@@ -139,9 +139,13 @@ namespace LogistiCore.Facility
             new[] { new Vector2(84.0f, 11.5f), new Vector2(89.6f, 11.5f), new Vector2(89.6f, 20.4f), new Vector2(84.0f, 20.4f) }
         };
 
-        /// <summary>Which loop each walking worker follows, and where on it (0..1 of its length) the worker starts.</summary>
-        static readonly int[] WorkerLoops = { 0, 0, 1, 2, 3 };
-        static readonly float[] WorkerPhases = { 0f, 0.5f, 0.3f, 0.7f, 0.1f };
+        /// <summary>
+        /// Which loop each walking worker follows, and where on it (0..1 of its length) the worker starts. The order is
+        /// the order they appear in as staff is hired (<see cref="FacilityWorkers.VisibleFor"/>): the first walks the
+        /// building's front, in the start view; walkers sharing a loop start apart on it.
+        /// </summary>
+        static readonly int[] WorkerLoops = { 1, 0, 2, 3, 0, 1, 2, 3 };
+        static readonly float[] WorkerPhases = { 0.3f, 0f, 0.7f, 0.1f, 0.5f, 0.8f, 0.2f, 0.6f };
 
         /// <summary>Tree clusters outside the fence: centre (x, y) and radius in yard metres, and how many trees.</summary>
         static readonly Vector4[] Clusters =

@@ -54,14 +54,23 @@ namespace LogistiCore.Facility
 
     /// <summary>
     /// Walks the yard workers along their loops (<see cref="FacilityYardDecor.WorkerLoop"/>): short, fixed paths that
-    /// stay off the trucks' ground. Cheap on purpose: one position and rotation per worker per frame and a small bob of
-    /// the body; no allocation after Awake, no physics, no animator.
+    /// stay off the trucks' ground. As many walk as the company has hired staff (<see cref="BindHiredCount"/>: the staff
+    /// read's total, the demo roster's without a session), at most <see cref="MaxVisible"/> for mobile performance; the
+    /// rest of the pool is inactive. Until a count is bound every worker of the pool shows (the generated scene in the
+    /// editor). Cheap on purpose: one position and rotation per shown worker per frame and a small bob of the body; no
+    /// allocation after Awake, no physics, no animator.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityWorkers : MonoBehaviour
     {
         public const float BobHeight = 0.05f;
         public const float StepsPerSecond = 2f;
+
+        /// <summary>The most walkers shown, however many are hired.</summary>
+        public const int MaxVisible = 8;
+
+        /// <summary>How often the bound hired count is read again, seconds.</summary>
+        public const float CountPollSeconds = 0.5f;
 
         [Tooltip("One per FacilityYardDecor worker, in order.")]
         [SerializeField] Transform[] workers = Array.Empty<Transform>();
@@ -75,8 +84,41 @@ namespace LogistiCore.Facility
         FacilityWorkerLoop[] _loops;
         float[] _bodyBase;
         float _elapsed;
+        Func<int> _hiredCount;
+        float _sincePoll;
+        int _visible = -1;
 
         public int WorkerCount => workers == null ? 0 : workers.Length;
+
+        /// <summary>Workers shown now: the bound hired count clamped to the pool and <see cref="MaxVisible"/>; the whole pool while unbound.</summary>
+        public int VisibleCount => _visible < 0 ? Mathf.Min(WorkerCount, FacilityYardDecor.WorkerCount) : _visible;
+
+        /// <summary>True once <see cref="BindHiredCount"/> gave a source.</summary>
+        public bool IsBound => _hiredCount != null;
+
+        /// <summary>Walkers shown for <paramref name="hired"/> hired staff: 0..<see cref="MaxVisible"/>.</summary>
+        public static int VisibleFor(int hired)
+        {
+            return Mathf.Clamp(hired, 0, MaxVisible);
+        }
+
+        /// <summary>
+        /// Follows a hired staff count from now on (read at once, then every <see cref="CountPollSeconds"/>). The function
+        /// must not allocate; it reads a cached roster. Null shows the whole pool again.
+        /// </summary>
+        public void BindHiredCount(Func<int> hiredCount)
+        {
+            _hiredCount = hiredCount;
+            _sincePoll = 0f;
+            if (hiredCount == null)
+            {
+                _visible = -1;
+                ApplyVisibility();
+                return;
+            }
+
+            SetVisible(VisibleFor(hiredCount()));
+        }
 
         void Awake()
         {
@@ -88,22 +130,59 @@ namespace LogistiCore.Facility
             Tick(Time.deltaTime);
         }
 
-        /// <summary>Advances the walk by <paramref name="deltaSeconds"/> and places every worker. Does not allocate.</summary>
+        /// <summary>Advances the walk by <paramref name="deltaSeconds"/> and places every shown worker. Does not allocate.</summary>
         internal void Tick(float deltaSeconds)
         {
             if (deltaSeconds > 0f && deltaSeconds < 1f)
                 _elapsed += deltaSeconds;
+            PollCount(deltaSeconds);
             Place(_elapsed, true);
         }
 
+        void PollCount(float deltaSeconds)
+        {
+            if (_hiredCount == null)
+                return;
+            if (deltaSeconds > 0f)
+                _sincePoll += deltaSeconds;
+            if (_sincePoll < CountPollSeconds)
+                return;
+            _sincePoll = 0f;
+            SetVisible(VisibleFor(_hiredCount()));
+        }
+
+        void SetVisible(int count)
+        {
+            if (count == _visible)
+                return;
+            _visible = count;
+            ApplyVisibility();
+        }
+
+        /// <summary>Activates the first <see cref="VisibleCount"/> workers and deactivates the rest; only on a change.</summary>
+        void ApplyVisibility()
+        {
+            if (workers == null)
+                return;
+            var shown = VisibleCount;
+            for (var i = 0; i < workers.Length; i++)
+            {
+                var worker = workers[i];
+                var show = i < shown;
+                if (worker != null && worker.gameObject.activeSelf != show)
+                    worker.gameObject.SetActive(show);
+            }
+        }
+
         /// <summary>
-        /// Puts every worker where it stands after <paramref name="seconds"/> of walking; with <paramref name="bob"/> the
-        /// body bobs over its resting height. The scene setup places them with no bob.
+        /// Puts every shown worker where it stands after <paramref name="seconds"/> of walking; with <paramref name="bob"/>
+        /// the body bobs over its resting height. The scene setup places them with no bob.
         /// </summary>
         internal void Place(float seconds, bool bob)
         {
             EnsureLoops();
-            for (var i = 0; i < workers.Length; i++)
+            var shown = VisibleCount;
+            for (var i = 0; i < workers.Length && i < shown; i++)
             {
                 var worker = workers[i];
                 if (worker == null || i >= FacilityYardDecor.WorkerCount)
