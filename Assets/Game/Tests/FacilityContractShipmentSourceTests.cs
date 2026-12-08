@@ -25,6 +25,7 @@ namespace LogistiCore.Tests
         {
             MapJobsStore.ClearOverride();
             MapJobsStore.ClearTrusted();
+            FacilityServedSet.Session.Clear();
         }
 
         [TearDown]
@@ -34,6 +35,7 @@ namespace LogistiCore.Tests
                 UnityEngine.Object.DestroyImmediate(_driver);
             MapJobsStore.ClearOverride();
             MapJobsStore.ClearTrusted();
+            FacilityServedSet.Session.Clear();
         }
 
         static MapJobsItem Row(

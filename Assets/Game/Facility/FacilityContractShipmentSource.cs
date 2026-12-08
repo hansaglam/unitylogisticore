@@ -16,7 +16,11 @@ namespace LogistiCore.Facility
     /// (<see cref="MapCities"/>). Contract rows carry no transport mode (ROAD FILTER CONTRACT HOLD), and phase one
     /// is road only.</item>
     /// <item>Order: contracts take turns in the read model's order (document id ascending, as getMyContracts pages
-    /// them), starting after the last one served and wrapping.</item>
+    /// them), starting after the last one handed out and wrapping.</item>
+    /// <item>Once a contract's truck has left (<see cref="MarkServed"/>) it does not dock again for the same signed-in
+    /// player (<see cref="FacilityServedSet"/>, emptied on sign-out or a different player).</item>
+    /// <item>While a refresh is loading, the last ready contract list is used, so trucks do not switch to demo
+    /// trucks for the length of a read.</item>
     /// <item>Fallback: with no trusted backend data (not configured, loading, error, a synthetic editor fixture) or no
     /// waiting contract, the next shipment comes from the fallback source, by default the local
     /// <see cref="FakeFacilityContract"/> demo (its shipments carry IsDemo, so the HUD shows the Demo mark).</item>
@@ -28,34 +32,72 @@ namespace LogistiCore.Facility
         const int MaxCachedShipments = 64;
 
         static readonly Func<MapJobsSnapshot> ReadStore = () => MapJobsStore.Current;
+        static readonly Func<string> ReadUid = () => MapJobsContractsRead.Uid;
+        static readonly Func<string> NoUid = () => string.Empty;
 
         readonly Func<MapJobsSnapshot> _read;
+        readonly Func<string> _uid;
+        readonly FacilityServedSet _served;
         readonly IFacilityShipmentSource _fallback;
+        MapJobsSnapshot _lastReady;
+        bool _hasLastReady;
         readonly Dictionary<string, FacilityShipment> _shipments = new Dictionary<string, FacilityShipment>(StringComparer.Ordinal);
         string _lastContractId = string.Empty;
 
-        /// <summary>Reads <see cref="MapJobsStore"/> and falls back to a new <see cref="FakeFacilityContract"/>.</summary>
+        /// <summary>
+        /// Reads <see cref="MapJobsStore"/> for the player signed in to <see cref="MapJobsContractsRead"/>, remembers
+        /// served contracts in <see cref="FacilityServedSet.Session"/>, and falls back to a new <see cref="FakeFacilityContract"/>.
+        /// </summary>
         public FacilityContractShipmentSource()
-            : this(ReadStore, new FakeFacilityContract())
+            : this(ReadStore, new FakeFacilityContract(), ReadUid, FacilityServedSet.Session)
+        {
+        }
+
+        /// <summary>A source with its own served set and no signed-in user id (for tests and composition).</summary>
+        public FacilityContractShipmentSource(Func<MapJobsSnapshot> read, IFacilityShipmentSource fallback)
+            : this(read, fallback, NoUid, new FacilityServedSet())
         {
         }
 
         /// <param name="read">Returns the current Jobs read model; called once per arriving truck.</param>
         /// <param name="fallback">Used while there is no waiting backend contract.</param>
-        public FacilityContractShipmentSource(Func<MapJobsSnapshot> read, IFacilityShipmentSource fallback)
+        /// <param name="uid">Returns the signed-in user id, or empty when signed out.</param>
+        /// <param name="served">Contracts whose truck already left.</param>
+        public FacilityContractShipmentSource(
+            Func<MapJobsSnapshot> read,
+            IFacilityShipmentSource fallback,
+            Func<string> uid,
+            FacilityServedSet served)
         {
             _read = read ?? throw new ArgumentNullException(nameof(read));
             _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
+            _uid = uid ?? throw new ArgumentNullException(nameof(uid));
+            _served = served ?? throw new ArgumentNullException(nameof(served));
         }
 
         public IFacilityShipmentSource Fallback => _fallback;
+
+        public FacilityServedSet Served => _served;
+
+        /// <summary>
+        /// Remembers that <paramref name="shipment"/>'s truck has loaded and left, so its contract does not dock
+        /// again. Demo shipments are ignored. Call it from <see cref="FacilityTruckLoop.TruckDeparted"/>.
+        /// </summary>
+        public void MarkServed(FacilityShipment shipment)
+        {
+            if (shipment == null || shipment.IsDemo)
+                return;
+
+            SyncUser();
+            _served.Add(shipment.ContractId);
+        }
 
         /// <summary>Contract id of the last backend shipment handed out, or empty.</summary>
         public string LastContractId => _lastContractId;
 
         public FacilityShipment Next()
         {
-            var snapshot = _read();
+            var snapshot = Current();
             if (TryNextBackend(snapshot, out var shipment))
                 return shipment;
 
@@ -65,18 +107,56 @@ namespace LogistiCore.Facility
         /// <summary>True when the read model now holds at least one contract that a truck would load.</summary>
         public bool HasBackendShipment()
         {
-            var snapshot = _read();
+            var snapshot = Current();
             if (!IsTrusted(snapshot))
                 return false;
 
             var items = snapshot.Items;
             for (var i = 0; i < items.Length; i++)
             {
-                if (Qualifies(items[i], out _))
+                if (IsWaiting(items[i], out _))
                     return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The contract list to use now: the read model, or while a refresh is loading the last ready list of the
+        /// same player. A change of player (or sign-out) forgets that list and the served contracts.
+        /// </summary>
+        MapJobsSnapshot Current()
+        {
+            SyncUser();
+            var snapshot = _read();
+            if (IsTrusted(snapshot))
+            {
+                _lastReady = snapshot;
+                _hasLastReady = true;
+                return snapshot;
+            }
+
+            if (_hasLastReady && !snapshot.Synthetic && snapshot.Status == MapJobsStatus.Loading)
+                return _lastReady;
+
+            _hasLastReady = false;
+            _lastReady = default;
+            return snapshot;
+        }
+
+        void SyncUser()
+        {
+            if (!_served.Sync(_uid()))
+                return;
+
+            _hasLastReady = false;
+            _lastReady = default;
+            _lastContractId = string.Empty;
+        }
+
+        bool IsWaiting(MapJobsItem item, out int units)
+        {
+            return Qualifies(item, out units) && !_served.Contains(item.ContractId);
         }
 
         /// <summary>
@@ -141,7 +221,7 @@ namespace LogistiCore.Facility
             for (var n = 0; n < count; n++)
             {
                 var item = items[(start + n) % count];
-                if (!Qualifies(item, out var units))
+                if (!IsWaiting(item, out var units))
                     continue;
 
                 shipment = ShipmentFor(item, units);
