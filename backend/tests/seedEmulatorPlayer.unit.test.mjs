@@ -96,6 +96,13 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
     assert.ok(lines.some(l => l.startsWith('pending') && l.includes('extra ramp #1')));
     assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('warehouse bonus 465.00 LGC (1500 bps)')), lines.join('\n'));
+    // DAILY_QUESTS_CONTRACT §10: the login reward is claimable and the easy delivery quest is in progress after the seed.
+    assert.equal(first.daily.dailyReady, true); assert.equal(first.daily.level, 3);
+    assert.equal(first.daily.login.claimableToday, true); assert.equal(first.daily.login.todayDay, 1); assert.equal(first.daily.login.todayRewardMinor, '100000');
+    const easy = first.daily.quests.find(q => q.slot === 'easy');
+    assert.equal(easy.type, 'delivery'); assert.equal(easy.progress, 1); assert.ok(easy.progress < easy.target && !easy.claimable);
+    assert.ok(db.get(`${root}/dailyQuests/${first.daily.dayKey}`)); assert.equal(db.get(`${root}/state/loginStreak`), undefined);
+    assert.ok(lines.some(l => l.startsWith('summary') && l.includes('login day 1 claimable')), lines.join('\n'));
 
     lines.length = 0;
     const second = await runPlayerSeed(db, deps);

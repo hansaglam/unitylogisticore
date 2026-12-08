@@ -14,6 +14,7 @@ import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
 import { deliveryPoints } from "./companyScoreModel";
+import { prepareDailyQuestProgress } from "./dailyQuests";
 import { arrivalTime, claimPayload, deliveryIdFor, startPayload, startSelection, validateDelivery, validateDeliveryRules } from "./deliveryModel";
 
 async function contractState(tx:Transaction,state:CompanyState,id:string) {
@@ -77,10 +78,13 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       const score=await prepareCompanyScore(tx,state,`delivery_${delivery.deliveryId}`);
       const debtBefore=reward.bankRepayment?null:await outstandingDebt(tx,db,state);
       const now=clockTime(clock);if(now<delivery.expectedArrivalAt.toMillis())throw new CommandError("DELIVERY_NOT_ARRIVED");
+      // DAILY_QUESTS_CONTRACT §4: today's quest progress, read before any write.
+      const quests=await prepareDailyQuestProgress(tx,db,state,now);
       release.apply();const paid=reward.apply();
       const debt=reward.bankRepayment?Number(reward.bankRepayment.debtAfter):debtBefore!;
       const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(paid.balance)-debt,
         deliveryPoints:deliveryPoints(contract.terms.route.distance,contract.terms.coldChain??false,contract.terms.cargo.capability)});
+      quests.apply({kind:"delivery",distanceKm:contract.terms.route.distance,originCityId:contract.terms.route.originCityId,destinationCityId:contract.terms.route.destinationCityId});
       tx.update(loaded.ref,{status:"completed",rewardState:"claimed",completedAt:Timestamp.fromMillis(now)});
       tx.update(loaded.contractRef,{status:"completed"});
       return {...settlementDto(contract.terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,coldChain:contract.terms.coldChain??false,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,

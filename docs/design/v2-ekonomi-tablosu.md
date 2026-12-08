@@ -108,7 +108,7 @@ netPerHour = max(0, grossPerHour - salaryPerHour)       pencere bazında, BigInt
 
 Örnek: 1 rampa, 1 operatör, 1 işçi, 1 bekleme alanı → `min(6,4,9)=4` yük × 500 = 2000/saat − 750 maaş = **1250 LGC/saat**; 4 saat = 5000 LGC.
 
-## 6. Günlük görev ve giriş ödülü — PROPOSED yer tutucular
+## 6. Günlük görev ve giriş ödülü — UYGULANDI (DAILY_QUESTS_CONTRACT v1, 11 Aralık; görev ödülleri CANDIDATE)
 
 | Kalem | Ödül (aday) | XP (aday) |
 |---|---|---|
@@ -116,10 +116,10 @@ netPerHour = max(0, grossPerHour - salaryPerHour)       pencere bazında, BigInt
 | Orta görev (örn. 1 inşa bitir) | 1500 LGC | 40 |
 | Zor görev (örn. 2 R2 sevkiyat) | 3000 LGC | 80 |
 | Günlük 3 görev toplamı | 5000 LGC | 140 |
-| Giriş ödülü gün 1–7 (9 Aralık kararı) | 1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC; seri kırılırsa gün 1, 7. günden sonra döngü baştan; doğrulanmış ödüllü reklamla o günün ödülü 2 kat; Altın gelince 7. gün Altın'a geçer ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §12) | 0 |
+| Giriş ödülü gün 1–7 (9 Aralık kararı) | 1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC; seri kırılırsa gün 1, 7. günden sonra döngü baştan; ödüllü reklamla 2 kat v2.1'e kaldı (v2.0'da gizli); Altın gelince 7. gün Altın'a geçer ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §3.1) | 0 |
 | Haftalık zincir, hızlandırma ve kozmetik ödüller | DEFERRED | — |
 
-Her ödül server-side kaynak ID'si (`daily_quest_{companyId}_{yyyymmdd}_{slot}` gibi) ile tek seferlik claim + ledger + receipt olmalıdır; reason adayları `daily_quest_reward`, `login_reward`. Gün sınırı sunucu UTC saatinden türetilir; istemci saat dilimi kabul edilmez (gün sınırı UTC mi Türkiye saati mi: açık soru).
+Her ödül server-side kaynak ID'siyle (`daily_quest_{dayKey}_{slot}`, `login_reward_{dayKey}`; ledger operationId şirketi içerir) tek seferlik claim + ledger + receipt'tir; reason `daily_quest_reward`, `login_reward`. Gün sınırı server saatiyle UTC+3 00:00'dır (8 Aralık kararı); istemci saat dilimi kabul edilmez. Görev ve giriş ödülleri Şirket Puanı vermez. Dev kataloğu: kolay = 2 veya 3 teslimat, orta = İstanbul'a/İstanbul'dan teslimat, 450 km+ teslimat, işçi al (sv. 2+) veya inşaat bitir (sv. 3+), zor = 5 teslimat, 2 uzun teslimat veya araç/römork/şoför al (sv. 3+).
 
 ## 7. XP eşikleri — PROPOSED yer tutucu
 

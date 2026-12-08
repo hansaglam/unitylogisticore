@@ -2,6 +2,7 @@ import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "fir
 import { CommandError, executeCommand, Json } from "./commands";
 import { readFoundation } from "./company";
 import { prepareCompanyScore } from "./companyScore";
+import { prepareDailyQuestProgress } from "./dailyQuests";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
@@ -244,6 +245,8 @@ export function claimStructureCompletionCommand(db: Firestore, auth: { uid: stri
     const now = clockTime(clock);
     if (!isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_FINISHED");
     if (target.xpClaimed) invalid();
+    // DAILY_QUESTS_CONTRACT §4: a claimed completion is build progress. Read before any write.
+    const quests = await prepareDailyQuestProgress(tx, db, state, now);
     // Write phase: no further reads.
     writeOfflineRebase(tx, offline, now);
     const structures = materialize(facility.facility.structures, now).map(s => s.structureId === structureId ? { ...s, xpClaimed: true } : s);
@@ -252,6 +255,7 @@ export function claimStructureCompletionCommand(db: Firestore, auth: { uid: stri
     // COMPANY_SCORE_CONTRACT §1.3: facility value = pinned LGC prices of every completed and claimed structure.
     const facilityValue = structures.filter(s => s.xpClaimed).reduce((sum, s) => sum + s.price, 0);
     const companyScore = score.apply({ reason: "facility", nowMs: now, level: paid.level, facilityValue });
+    quests.apply({ kind: "build" });
     return { structureId, status: "completed", completedAt: target.finishAt.toDate().toISOString(), xp, level: paid.level,
       operationId: paid.operationId, companyScore };
   });

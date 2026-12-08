@@ -2,6 +2,7 @@ import { FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/fi
 import { CommandError, executeCommand, Json } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
+import { prepareDailyQuestProgress } from "./dailyQuests";
 import { planEconomyMutation } from "./economy";
 import { invalid } from "./economyModel";
 import { facilityCapacity } from "./facilityModel";
@@ -67,11 +68,14 @@ export function hireStaffCommand(db: Firestore, auth: { uid: string } | undefine
       economy.level, economy.balance);
     if (check.code !== null) throw new CommandError(check.code);
     const spending = planEconomyMutation(tx, state, economy.config, sourceId, -check.def.hirePrice, 0, "staff_hire");
+    // DAILY_QUESTS_CONTRACT §4: read before any write.
+    const quests = await prepareDailyQuestProgress(tx, db, state, now);
     const employee: Employee = { staffId, hireSeq, role, specialty: loaded.staff.catalog.roles.find(r => r.role === role)!.specialty,
       level, hirePrice: check.def.hirePrice, salaryPerHour: check.def.salaryPerHour, hiredAt: Timestamp.fromMillis(now), sourceId };
     // Write phase: rebase with the old roster first, then the new roster and the debit.
     writeRebasedRoster(tx, state, loaded, now, [...loaded.staff.employees, employee], hireSeq);
     const paid = spending.apply();
+    quests.apply({ kind: "staff" });
     return { staffId, role, specialty: employee.specialty, level, hirePrice: String(check.def.hirePrice),
       salaryPerHour: String(check.def.salaryPerHour), hiredAt: iso(now), staffSeq: hireSeq,
       currency: paid.currency, scale: paid.scale, balance: paid.balance, operationId: paid.operationId };

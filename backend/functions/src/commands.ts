@@ -25,6 +25,8 @@ const errors = {
   AD_VERIFICATION_UNAVAILABLE: "failed-precondition", AD_REFUND_LIMIT_REACHED: "resource-exhausted",
   STAFF_NOT_READY: "failed-precondition", STAFF_STALE: "failed-precondition", STAFF_LOCKED: "failed-precondition",
   STAFF_LIMIT_REACHED: "resource-exhausted", STAFF_NOT_FOUND: "failed-precondition",
+  DAILY_QUESTS_NOT_READY: "failed-precondition", QUEST_NOT_COMPLETE: "failed-precondition", QUEST_ALREADY_CLAIMED: "failed-precondition",
+  QUEST_EXPIRED: "failed-precondition", LOGIN_REWARD_CLAIMED: "failed-precondition",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;
 
