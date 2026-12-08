@@ -66,6 +66,27 @@ namespace LogistiCore.Facility
             return false;
         }
 
+        /// <summary>Ramps with a gauge above their door: the yard's active ramps; 0 once the driver is gone.</summary>
+        public int RampCount => _driver != null ? _driver.RampCount : 0;
+
+        /// <summary>
+        /// Ramp <paramref name="index"/> (0-based) for its gauge: number, door position, truck, load and docking flag, from
+        /// the truck yard (<see cref="FacilityTruckLoopDriver.TryGetRamp"/>). Does not allocate.
+        /// </summary>
+        // TODO(day6 merge): the UI branch adds FacilityHudRamp and IFacilityHudSource.TryGetRamp; once merged, implement
+        // `public bool TryGetRamp(int index, out FacilityHudRamp ramp)` with this body mapping FacilityRampInfo field for
+        // field (Number, DoorWorldPosition, HasTruck, LoadProgress, Docking).
+        public bool TryGetRampInfo(int index, out FacilityRampInfo ramp)
+        {
+            if (_driver == null)
+            {
+                ramp = default;
+                return false;
+            }
+
+            return _driver.TryGetRamp(index, out ramp);
+        }
+
         public bool TryGetShipment(out HudShipment shipment)
         {
             var active = _driver != null ? _driver.ActiveShipment : null;

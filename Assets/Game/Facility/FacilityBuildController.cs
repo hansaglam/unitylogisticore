@@ -147,6 +147,14 @@ namespace LogistiCore.Facility
         public event Action<FacilityBuildCommandResult> CommandFinished;
 
         public ClientFacilityState State => _state;
+
+        public IFacilityBuildBackend Backend => _backend;
+
+        /// <summary>True when the backend is the local demo (no session or emulator): nothing it shows is the server's.</summary>
+        public bool IsDemo => _backend is FacilityDemoBuildBackend || (_backend is FacilitySessionBuildBackend session && session.IsDemo);
+
+        /// <summary>The plot in the world, for construction-site anchors; build mode sets its own.</summary>
+        public FacilityPlotLayout Layout { get; set; } = FacilityPlotLayout.Default;
         public FacilityReadPhase ReadPhase => _readPhase;
         /// <summary>The fault of the last read; None after a successful read.</summary>
         public ClientCallableFault ReadFault => _readFault;
@@ -330,6 +338,43 @@ namespace LogistiCore.Facility
             return Mathf.Clamp01(1f - (float)((double)RemainingAt(index) / duration));
         }
 
+        /// <summary>
+        /// The site of the read's active construction: the slot's cells (an extra ramp's ramp and wing together, or the
+        /// cold room slot), its world anchor above the top centre of the site for the UI's label, progress 0..1 and the
+        /// milliseconds left on the local countdown. False when nothing is being built. Does not allocate.
+        /// </summary>
+        public bool TryGetConstructionSite(out ClientFacilityRect site, out Vector3 anchor, out float progress, out long remainingMs)
+        {
+            site = default;
+            anchor = default;
+            progress = 0f;
+            remainingMs = 0L;
+            var active = _state.Construction;
+            if (!_state.FacilityReady || !active.Active || !_state.TryGetStructure(active.StructureId, out var structure))
+                return false;
+
+            site = SiteRect(_state, structure);
+            var layout = Layout;
+            anchor = layout.RectCenter(site) + Vector3.up * FacilityStructureModels.LabelHeight(structure.StructureType);
+            progress = ConstructionProgress(structure.StructureId);
+            remainingMs = RemainingMs(structure.StructureId);
+            return true;
+        }
+
+        /// <summary>The cells a structure's site covers: an extra ramp with its slot's wing, else its own rect.</summary>
+        public static ClientFacilityRect SiteRect(ClientFacilityState state, in ClientFacilityStructure structure)
+        {
+            var rect = structure.Rect;
+            if (structure.StructureType != ClientFacilityVocabulary.ExtraRamp || state == null
+                || !state.TryGetDockSlot(structure.Slot, out var slot) || !slot.HasWing)
+                return rect;
+
+            var wing = slot.Wing;
+            var x = Math.Min(rect.X, wing.X);
+            var y = Math.Min(rect.Y, wing.Y);
+            return new ClientFacilityRect(x, y, Math.Max(rect.XMax, wing.XMax) - x, Math.Max(rect.YMax, wing.YMax) - y);
+        }
+
         /// <summary>Completed by the server's status, or under construction with the local countdown at zero.</summary>
         public bool IsEffectivelyCompleted(string structureId)
         {
@@ -420,12 +465,6 @@ namespace LogistiCore.Facility
             _hasGhost = false;
             _verdict = FacilityPlacementVerdict.NoFacility;
             GhostChanged?.Invoke();
-        }
-
-        /// <summary>v3 places are fixed and have no rotation: nothing turns. Kept so a panel's rotate button stays harmless.</summary>
-        public bool Rotate()
-        {
-            return false;
         }
 
         /// <summary>Moves the ghost's top-left cell, clamped so the footprint stays on the plot. Does not allocate.</summary>

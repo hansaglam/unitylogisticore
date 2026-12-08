@@ -7,27 +7,27 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The facility scene's build mode: owns a <see cref="FacilityBuildController"/> (the API a UI panel drives),
-    /// draws the plot grid, the zones closed to building (red: the truck lane, the dock apron, the waiting yard) and the
-    /// selected build's assigned place while building, moves the ghost under taps and drags, and shows placed structures
-    /// (scaffold while under construction, the placeholder model once complete: an extra ramp's wing on its dock slot,
-    /// the cold room with its refrigeration unit). The starter building and ramps are part of the generated scene.
+    /// draws the plot grid, the zones closed to building (red: the entry and exit lanes, the dock apron, the waiting yard)
+    /// and the selected build's assigned place while building, shows the ghost there, and shows placed structures (a
+    /// construction site while under construction, the placeholder model once complete: an extra ramp's dock with its
+    /// building wing, the cold room with its refrigeration unit). The base building and starter ramps are part of the
+    /// generated scene.
     /// <list type="bullet">
     /// <item>Plot cells map to the world through <see cref="FacilityPlotLayout"/> (documented there).</item>
-    /// <item>A press that starts on the ghost drags it; any other press pans the camera (<see cref="FacilityGestures.DragTarget"/>).
-    /// A tap on the plot moves the ghost there.</item>
-    /// <item>The ghost is green only on the place the read assigns and red elsewhere (always red on a closed zone); this
-    /// is a preview only, the server places the structure.</item>
-    /// <item>Remaining construction time and progress come from the controller; world-space labels are the UI's,
-    /// placed with <see cref="TryGetStructureLabelAnchor"/>.</item>
+    /// <item>The ghost is a see-through model of the selected structure (ramp and wing, or cold room) pinned on the place
+    /// the read assigns: the server places every structure, so the ghost neither moves nor turns. It is green when the
+    /// build can be placed and red when not.</item>
+    /// <item>The active construction's site anchor, progress and time left come from
+    /// <see cref="TryGetConstructionSite"/>; world-space labels are the UI's.</item>
     /// </list>
-    /// The live backend reads only the approved local emulator; commands stay on LIVE_HOLD until live commands open.
+    /// The backend is chosen once: the approved local emulator when a session is ready (commands stay on LIVE_HOLD until
+    /// live commands open), else the local <see cref="FacilityDemoBuildBackend"/>.
     /// Per-frame work (countdown, ghost drag, completion swap) does not allocate.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityBuildMode : MonoBehaviour
     {
         public const string ObjectName = "BuildMode";
-        const float GrabMarginCells = 0.5f;
         const float PlotLineWidth = 0.08f;
         const float PlotLineLift = 0.04f;
         const float ZoneLift = 0.03f;
@@ -39,7 +39,7 @@ namespace LogistiCore.Facility
 
         [SerializeField] FacilityGestures gestures;
         [SerializeField] Camera viewCamera;
-        [SerializeField] Vector3 plotOrigin = new Vector3(-30f, 0f, 22f);
+        [SerializeField] Vector3 plotOrigin = FacilityPlotLayout.DefaultOrigin;
         [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
         [SerializeField] bool readOnStart = true;
         [SerializeField] FacilityBuildMaterials materials = new FacilityBuildMaterials();
@@ -63,10 +63,12 @@ namespace LogistiCore.Facility
         readonly ClientFacilityRect[] _oneRect = new ClientFacilityRect[1];
 
         Transform _ghostRoot;
+        Transform _ghostModel;
         Renderer[] _ghostRenderers;
         MaterialPropertyBlock _ghostBlock;
-        int _ghostSizedW;
-        int _ghostSizedH;
+        Material _ghostMaterial;
+        string _ghostType = "";
+        ClientFacilityRect _ghostTarget;
         bool _ghostColorValid;
         bool _ghostColorSet;
 
@@ -75,12 +77,10 @@ namespace LogistiCore.Facility
         readonly List<string> _removals = new List<string>();
         ClientFacilityState _structuresFor;
 
-        Vector2 _grabOffset;
-
         sealed class StructureEntry
         {
             public GameObject Root;
-            public GameObject Scaffold;
+            public GameObject Site;
             public GameObject Model;
             public bool ShowsCompleted;
             public ClientFacilityStructure Data;
@@ -92,7 +92,7 @@ namespace LogistiCore.Facility
             get
             {
                 if (_controller == null)
-                    _controller = new FacilityBuildController(new FacilityLiveBuildBackend());
+                    _controller = new FacilityBuildController(new FacilitySessionBuildBackend()) { Layout = Layout };
                 return _controller;
             }
         }
@@ -122,11 +122,6 @@ namespace LogistiCore.Facility
             controller.StateChanged += OnStateChanged;
             controller.GhostChanged += OnGhostChanged;
             controller.ModeChanged += OnModeChanged;
-            if (gestures != null)
-            {
-                gestures.DragTarget = new DragAdapter(this);
-                gestures.Tapped += OnTapped;
-            }
 
             EnsureObjects();
             OnModeChanged();
@@ -142,12 +137,6 @@ namespace LogistiCore.Facility
                 _controller.ModeChanged -= OnModeChanged;
             }
 
-            if (gestures != null)
-            {
-                if (gestures.DragTarget is DragAdapter adapter && adapter.Owner == this)
-                    gestures.DragTarget = null;
-                gestures.Tapped -= OnTapped;
-            }
         }
 
         void Start()
@@ -166,6 +155,8 @@ namespace LogistiCore.Facility
 
         void OnDestroy()
         {
+            if (_ghostMaterial != null)
+                Destroy(_ghostMaterial);
             ReleaseMesh(ref _gridMesh);
             ReleaseMesh(ref _zoneMesh);
             ReleaseMesh(ref _closedMesh);
@@ -192,8 +183,21 @@ namespace LogistiCore.Facility
             world = default;
             if (_controller == null || !_controller.State.TryGetStructure(structureId, out var structure))
                 return false;
-            world = Layout.RectCenter(structure.Rect) + Vector3.up * FacilityStructureModels.LabelHeight(structure.StructureType);
+            world = Layout.RectCenter(FacilityBuildController.SiteRect(_controller.State, structure))
+                + Vector3.up * FacilityStructureModels.LabelHeight(structure.StructureType);
             return true;
+        }
+
+        /// <summary>
+        /// The active construction for the UI's label: the world point above its site's top centre, progress 0..1 and
+        /// milliseconds left on the local countdown. False when nothing is being built. Does not allocate.
+        /// </summary>
+        public bool TryGetConstructionSite(out Vector3 anchor, out float progress, out long remainingMs)
+        {
+            anchor = default;
+            progress = 0f;
+            remainingMs = 0L;
+            return _controller != null && _controller.TryGetConstructionSite(out _, out anchor, out progress, out remainingMs);
         }
 
         /// <summary>World center of the ghost's footprint on the ground.</summary>
@@ -204,65 +208,6 @@ namespace LogistiCore.Facility
                 return false;
             world = Layout.RectCenter(_controller.GhostRect);
             return true;
-        }
-
-        // ----- Input -----
-
-        bool BeginDrag(Vector2 screen)
-        {
-            var controller = _controller;
-            if (controller == null || !controller.IsBuildMode || !controller.HasGhost || controller.IsBusy)
-                return false;
-            if (!TryScreenToPlot(screen, out var point) || !controller.GhostContains(point, GrabMarginCells))
-                return false;
-            var rect = controller.GhostRect;
-            _grabOffset = new Vector2(rect.X + rect.W * 0.5f - point.x, rect.Y + rect.H * 0.5f - point.y);
-            return true;
-        }
-
-        void Drag(Vector2 screen)
-        {
-            if (_controller == null || !TryScreenToPlot(screen, out var point))
-                return;
-            _controller.MoveGhostCenterTo(point + _grabOffset);
-        }
-
-        void OnTapped(Vector2 screen)
-        {
-            var controller = _controller;
-            if (controller == null || !controller.IsBuildMode || !controller.HasGhost || controller.IsBusy)
-                return;
-            if (!TryScreenToPlot(screen, out var point))
-                return;
-            var state = controller.State;
-            if (point.x < 0f || point.y < 0f || point.x >= state.GridWidth || point.y >= state.GridHeight)
-                return;
-            controller.MoveGhostCenterTo(point);
-        }
-
-        sealed class DragAdapter : IFacilityDragTarget
-        {
-            public DragAdapter(FacilityBuildMode owner)
-            {
-                Owner = owner;
-            }
-
-            public FacilityBuildMode Owner { get; }
-
-            public bool BeginDrag(Vector2 screen)
-            {
-                return Owner != null && Owner.BeginDrag(screen);
-            }
-
-            public void Drag(Vector2 screen)
-            {
-                if (Owner != null)
-                    Owner.Drag(screen);
-            }
-
-            public void EndDrag(Vector2 screen)
-            {
-            }
         }
 
         // ----- Views -----
@@ -285,7 +230,7 @@ namespace LogistiCore.Facility
 
             _ghostRoot = new GameObject("Ghost").transform;
             _ghostRoot.SetParent(transform, false);
-            _ghostRenderers = FacilityStructureModels.BuildGhost(_ghostRoot, materials.Ghost);
+            _ghostMaterial = GhostMaterial(materials.Ghost);
             _ghostBlock = new MaterialPropertyBlock();
             _ghostRoot.gameObject.SetActive(false);
 
@@ -294,6 +239,32 @@ namespace LogistiCore.Facility
             _structuresRoot.position = Vector3.zero;
             _structuresRoot.rotation = Quaternion.identity;
         }
+
+        /// <summary>A runtime copy of the ghost material, made see-through whatever the asset says.</summary>
+        static Material GhostMaterial(Material source)
+        {
+            Material material;
+            if (source != null)
+            {
+                material = new Material(source);
+            }
+            else
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Unlit");
+                if (shader == null)
+                    return null;
+                material = new Material(shader);
+                material.SetColor(BaseColorId, ValidColor);
+            }
+
+            material.name = "FacilityBuildGhost (runtime)";
+            FacilityBuildMaterials.MakeTransparent(material);
+            return material;
+        }
+
+        internal Material GhostMaterialInstance => _ghostMaterial;
+
+        internal Transform GhostRoot => _ghostRoot;
 
         static GameObject MeshObject(string name, Transform parent, Material material, out Mesh mesh)
         {
@@ -410,20 +381,17 @@ namespace LogistiCore.Facility
         {
             var controller = _controller;
             if (controller == null || !controller.IsBuildMode || !controller.HasGhost
-                || !controller.TryGetSelectedTarget(out _, out var target))
+                || !controller.TryGetSelectedTarget(out var build, out var target))
             {
                 _ghostRoot.gameObject.SetActive(false);
                 return;
             }
 
-            if (_ghostSizedW != target.W || _ghostSizedH != target.H)
-            {
-                _ghostSizedW = target.W;
-                _ghostSizedH = target.H;
-                FacilityStructureModels.SizeGhost(_ghostRoot, Layout.CellSize, target.W, target.H);
-            }
+            if (_ghostModel == null || _ghostType != build.StructureType || !_ghostTarget.Equals(target))
+                RebuildGhost(build.StructureType, target);
 
-            _ghostRoot.position = Layout.RectCenter(controller.GhostRect);
+            // Pinned on the assigned place: the server places the structure, nothing moves or turns.
+            _ghostRoot.position = Layout.RectCenter(target);
             _ghostRoot.rotation = Quaternion.identity;
 
             var valid = controller.GhostValid;
@@ -440,6 +408,37 @@ namespace LogistiCore.Facility
             }
 
             _ghostRoot.gameObject.SetActive(true);
+        }
+
+        /// <summary>Builds the ghost model for a structure type on its place; only when the selection or place changes.</summary>
+        void RebuildGhost(string structureType, ClientFacilityRect target)
+        {
+            if (_ghostModel != null)
+                Destroy(_ghostModel.gameObject);
+            _ghostType = structureType;
+            _ghostTarget = target;
+            _ghostColorSet = false;
+            _ghostModel = new GameObject("Model").transform;
+            _ghostModel.SetParent(_ghostRoot, false);
+
+            var hasWing = false;
+            var wingOffset = Vector3.zero;
+            var wing = default(ClientFacilityRect);
+            if (structureType == ClientFacilityVocabulary.ExtraRamp && _controller.TryGetSelectedBuild(out var build)
+                && _controller.State.TryGetDockSlot(build.Slot, out var slot) && slot.HasWing)
+            {
+                hasWing = true;
+                wing = slot.Wing;
+                wingOffset = Layout.RectCenter(wing) - Layout.RectCenter(target);
+            }
+
+            _ghostRenderers = FacilityStructureModels.BuildGhost(
+                structureType, _ghostModel, Layout.CellSize, target.W, target.H, hasWing, wingOffset, wing.W, wing.H, _ghostMaterial);
+            for (var i = 0; i < _ghostRenderers.Length; i++)
+            {
+                _ghostRenderers[i].shadowCastingMode = ShadowCastingMode.Off;
+                _ghostRenderers[i].receiveShadows = false;
+            }
         }
 
         void SyncStructures()
@@ -499,24 +498,36 @@ namespace LogistiCore.Facility
         {
             var w = row.W;
             var h = row.H;
+            var cell = Layout.CellSize;
+            var center = Layout.RectCenter(row.Rect);
 
             var root = new GameObject("Structure_" + row.StructureType + "_" + row.Ordinal).transform;
             root.SetParent(_structuresRoot, false);
-            root.position = Layout.RectCenter(row.Rect);
+            root.position = center;
             root.rotation = Quaternion.identity;
 
-            var scaffold = new GameObject("Scaffold").transform;
-            scaffold.SetParent(root, false);
-            FacilityStructureModels.BuildScaffold(scaffold, Layout.CellSize, w, h, materials);
+            // The site covers the whole slot: an extra ramp's dock and its building wing.
+            var siteRect = FacilityBuildController.SiteRect(_controller.State, row);
+            var site = new GameObject("ConstructionSite").transform;
+            site.SetParent(root, false);
+            site.localPosition = Layout.RectCenter(siteRect) - center;
+            FacilityStructureModels.BuildConstructionSite(site, cell, siteRect.W, siteRect.H, materials);
 
             var model = new GameObject("Model").transform;
             model.SetParent(root, false);
-            FacilityStructureModels.BuildCompleted(row.StructureType, model, Layout.CellSize, w, h, materials);
+            FacilityStructureModels.BuildCompleted(row.StructureType, model, cell, w, h, materials);
+            if (row.StructureType == ClientFacilityVocabulary.ExtraRamp && _controller.State.TryGetDockSlot(row.Slot, out var slot) && slot.HasWing)
+            {
+                var wing = new GameObject("Wing").transform;
+                wing.SetParent(model, false);
+                wing.localPosition = Layout.RectCenter(slot.Wing) - center;
+                FacilityStructureModels.BuildWing(wing, cell, slot.Wing.W, slot.Wing.H, materials);
+            }
 
             var entry = new StructureEntry
             {
                 Root = root.gameObject,
-                Scaffold = scaffold.gameObject,
+                Site = site.gameObject,
                 Model = model.gameObject,
                 Data = row
             };
@@ -539,8 +550,8 @@ namespace LogistiCore.Facility
         static void Show(StructureEntry entry, bool completed)
         {
             entry.ShowsCompleted = completed;
-            if (entry.Scaffold != null)
-                entry.Scaffold.SetActive(!completed);
+            if (entry.Site != null)
+                entry.Site.SetActive(!completed);
             if (entry.Model != null)
                 entry.Model.SetActive(completed);
         }

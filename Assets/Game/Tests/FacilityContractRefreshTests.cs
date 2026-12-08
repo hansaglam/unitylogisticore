@@ -337,7 +337,8 @@ namespace LogistiCore.Tests
             };
 
             var cycles = 4;
-            var steps = Mathf.CeilToInt((FacilityLoopTimings.Default.CycleSeconds * (cycles + 1) + 1f) / 0.05f);
+            // One ramp: a truck docks, loads and pulls out in well under two minutes.
+            var steps = Mathf.CeilToInt(120f * (cycles + 1) / 0.05f);
             for (var i = 0; i < steps; i++)
                 loop.Step(0.05f);
 
@@ -401,15 +402,22 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, driver.Refresh.RefreshCount, "entering the Facility refreshes");
 
             var guard = 0;
+            var lastRefreshes = driver.Refresh.RefreshCount;
             while (driver.Yard.TrucksServed == 0 && guard++ < 1000)
+            {
                 driver.Tick(0.5f);
+                if (driver.Yard.TrucksServed == 0)
+                    lastRefreshes = driver.Refresh.RefreshCount;
+            }
+
             Assert.AreEqual(1, driver.Yard.TrucksServed);
             Assert.IsTrue(source.Served.Contains("contract_a"), "the departed contract is served");
             Assert.IsTrue(driver.Refresh.Pending, "a departure asks for fresh contracts");
-            Assert.Less(timings.CycleSeconds, driver.Refresh.IntervalSeconds, "no periodic refresh happened in between");
+            var refreshesBefore = driver.Refresh.RefreshCount;
+            Assert.AreEqual(lastRefreshes, refreshesBefore, "the departure itself refreshed nothing yet");
 
             driver.Tick(0.5f);
-            Assert.AreEqual(2, driver.Refresh.RefreshCount);
+            Assert.AreEqual(refreshesBefore + 1, driver.Refresh.RefreshCount);
             Assert.IsFalse(driver.Refresh.Pending);
 
             guard = 0;

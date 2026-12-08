@@ -44,7 +44,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("1550000", ramp.PriceMinor);
             Assert.AreEqual("LGC", ramp.Currency);
             Assert.AreEqual(2, ramp.Scale);
-            Assert.AreEqual(600000L, ramp.DurationMs);
+            Assert.AreEqual(180000L, ramp.DurationMs, "ramp tier 1: 3 minutes");
             Assert.AreEqual(3, ramp.RequiredLevel);
             Assert.AreEqual(2, ramp.Width, "the assigned slot's ramp: 2 x 2 cells");
             Assert.AreEqual(2, ramp.Height);
@@ -176,7 +176,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityPlacementValidity.Valid, adapter.PlacementValidity, "rotating is harmless: nothing turns");
 
             controller.MoveGhostTo(10, 19);
-            Assert.AreEqual(FacilityPlacementValidity.Invalid, adapter.PlacementValidity, "the truck lane");
+            Assert.AreEqual(FacilityPlacementValidity.Invalid, adapter.PlacementValidity, "the entry lane");
 
             adapter.EndPlacement();
             Assert.IsFalse(controller.IsBuildMode);
@@ -254,7 +254,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("FACILITY_PLACEMENT_INVALID", results[0].ErrorCode, "no ghost");
 
             adapter.BeginPlacement("extra_ramp");
-            controller.MoveGhostTo(6, 9);
+            controller.MoveGhostTo(22, 9);
             results.Clear();
             adapter.Place(results.Add);
             Assert.AreEqual("FACILITY_CELL_OCCUPIED", results[0].ErrorCode);
