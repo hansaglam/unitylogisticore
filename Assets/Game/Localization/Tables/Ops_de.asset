@@ -590,6 +590,10 @@ MonoBehaviour:
     m_Localized: Gold
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301386
+    m_Localized: St.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

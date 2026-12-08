@@ -1122,6 +1122,7 @@ namespace LogistiCore.Map
             });
             TrackQuiet(OpsContent.Table, OpsContent.HudLevel, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudXp, _ => PresentEconomy());
+            TrackQuiet(OpsContent.Table, OpsContent.HudLevelShort, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudLoading, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudUnavailable, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudReputation, _ => PresentEconomy());
@@ -1217,7 +1218,11 @@ namespace LogistiCore.Map
                 LoadedLine(OpsContent.Table, OpsContent.HudUnavailable),
                 LoadedLine(OpsContent.Table, OpsContent.HudReputation));
             _hud.BindGoldCopy(LoadedLine(OpsContent.Table, OpsContent.HudGold));
+            _hud.BindLevelShortCopy(LoadedLine(OpsContent.Table, OpsContent.HudLevelShort));
             _hud.Present();
+            // Copy that arrives after the first layout changes the label widths, so lay the bar out again.
+            if (_width > 0 && _height > 0)
+                PlaceHud();
             PresentStrip(MapOperationStrip.Current);
         }
 

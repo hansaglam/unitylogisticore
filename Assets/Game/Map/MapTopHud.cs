@@ -53,6 +53,7 @@ namespace LogistiCore.Map
         string _goldCopy = "";
         string _levelCopy = "";
         string _xpCopy = "";
+        string _levelShortCopy = "";
         string _loadingCopy = "";
         string _unavailableCopy = "";
         string _reputationCopy = "";
@@ -153,6 +154,16 @@ namespace LogistiCore.Map
             _reputationCopy = reputation ?? "";
         }
 
+        /// <summary>
+        /// Short level word ("Lv", "Sv", "St.") for the label when there is no level to show.
+        /// </summary>
+        public void BindLevelShortCopy(string levelShort)
+        {
+            _levelShortCopy = levelShort ?? "";
+        }
+
+        public string LevelLabelText => _levelLabel != null ? _levelLabel.text : string.Empty;
+
         public void Present()
         {
             if (!Intact)
@@ -169,8 +180,8 @@ namespace LogistiCore.Map
                 _balanceText.text = NoValue;
                 // No trusted read: the badge and bar keep their shape with a dash, never an invented level.
                 _levelValue.text = "–";
-                _levelLabel.text = FirstNonEmpty(_levelCopy, "");
-                _xpLabel.text = Join(_xpCopy, "—");
+                _levelLabel.text = Join(FirstNonEmpty(_levelShortCopy, _levelCopy), NoValue);
+                _xpLabel.text = Join(_xpCopy, NoValue);
                 // Progress belongs to the account that was read; drop it on sign-out or switch.
                 _xpProgress = 0f;
                 _xpFillImage.fillAmount = 0f;
@@ -189,7 +200,7 @@ namespace LogistiCore.Map
             else
             {
                 _levelValue.text = "–";
-                _levelLabel.text = FirstNonEmpty(_levelCopy, "");
+                _levelLabel.text = Join(FirstNonEmpty(_levelShortCopy, _levelCopy), NoValue);
             }
 
             _xpLabel.text = Join(_xpCopy, economy.Xp.ToString());
@@ -281,6 +292,19 @@ namespace LogistiCore.Map
 
             var room = Mathf.Max(0f, safeRight - start);
             var stacked = inner >= 30f && room >= 420f;
+            // The number sits on the disc, and in the stacked layout the label and XP copy share the
+            // height, so each font is capped by its band (a Text line is about 1.15 × its size).
+            SetFont(_levelValue, Fit(body, badge * 0.8f));
+            if (stacked)
+            {
+                SetFont(_levelLabel, Fit(body, inner * 0.46f));
+                SetFont(_xpLabel, Fit(body - 1, inner * 0.42f));
+            }
+            else
+            {
+                SetFont(_levelLabel, Fit(body, inner));
+                SetFont(_xpLabel, Fit(body - 1, inner));
+            }
             _reputationRoot.gameObject.SetActive(false);
 
             var pad = 8f;
@@ -704,6 +728,12 @@ namespace LogistiCore.Map
             return string.IsNullOrEmpty(a) ? b ?? "" : a;
         }
 
+        static int Fit(int size, float band)
+        {
+            var cap = Mathf.FloorToInt(band / 1.15f);
+            return Mathf.Max(MinReadableFont, Mathf.Min(size, cap));
+        }
+
         static void SetFont(Text text, int size)
         {
             if (text != null)
@@ -789,7 +819,9 @@ namespace LogistiCore.Map
             text.raycastTarget = false;
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
+            // Truncate draws nothing when the line is taller than its band, which hid the level copy
+            // in the stacked layout. Fonts are fitted to their bands in Layout instead.
+            text.verticalOverflow = VerticalWrapMode.Overflow;
             text.text = string.Empty;
             return text;
         }

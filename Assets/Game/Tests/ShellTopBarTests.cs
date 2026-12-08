@@ -318,11 +318,11 @@ namespace LogistiCore.Tests
                 Bind(bar, l);
                 AssertNoValue(bar, l, label + " untrusted");
 
-                // A trusted read without a level keeps the plain level copy.
+                // A trusted read without a level shows the short level word with a dash.
                 Assert.IsTrue(MapCompanyStore.TryApplyTrusted(Economy("1501000", 0, 0)), label);
                 Bind(bar, l);
                 StringAssert.Contains("LGC", TextOf(bar, "Economy"), label);
-                Assert.AreEqual(Copy(OpsContent.HudLevel, l), TextOf(bar, "LevelLabel"), label);
+                Assert.AreEqual(NoLevel(l), TextOf(bar, "LevelLabel"), label);
                 Assert.AreEqual(MapTopHud.NoValue, TextOf(bar, "ReputationValue"), label);
                 AssertNoHoldCopy(bar, label + " trusted");
 
@@ -344,13 +344,40 @@ namespace LogistiCore.Tests
             {
                 LocaleService.TrySelect(Locales[l]);
                 bar.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-                var level = Copy(OpsContent.HudLevel, l);
+                var level = NoLevel(l);
                 for (var frame = 0; frame < 300 && TextOf(bar, "LevelLabel") != level; frame++)
                     yield return null;
 
                 bar.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
                 Assert.AreEqual(level, TextOf(bar, "LevelLabel"), Locales[l]);
                 AssertNoValue(bar, l, Locales[l] + " localized");
+            }
+        }
+
+        [Test]
+        public void LevelCopy_FitsItsBandAndIsNeverTruncatedAway()
+        {
+            var bar = Build();
+            Bind(bar, 1);
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var label = Screens[s] + " " + Safes[s];
+                bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                Bind(bar, 1);
+                bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                Assert.AreEqual("Sv " + MapTopHud.NoValue, TextOf(bar, "LevelLabel"), label);
+                string[] names = { "LevelValue", "LevelLabel", "Progress" };
+                for (var n = 0; n < names.Length; n++)
+                {
+                    var text = Find(bar.Header, names[n]).GetComponent<Text>();
+                    // Truncate drew nothing when a line was taller than its band: the empty-level bug.
+                    Assert.AreEqual(VerticalWrapMode.Overflow, text.verticalOverflow, label + " " + names[n]);
+                    if (!text.gameObject.activeInHierarchy)
+                        continue;
+                    Assert.GreaterOrEqual(text.fontSize, MapTopHud.MinReadableFont, label + " " + names[n]);
+                    if (text.fontSize > MapTopHud.MinReadableFont)
+                        Assert.LessOrEqual(text.fontSize * 1.15f, text.rectTransform.rect.height + 0.5f, label + " " + names[n]);
+                }
             }
         }
 
@@ -383,7 +410,14 @@ namespace LogistiCore.Tests
                 Copy(OpsContent.HudLoading, locale),
                 Copy(OpsContent.HudUnavailable, locale),
                 Copy(OpsContent.HudReputation, locale));
+            bar.Hud.BindLevelShortCopy(Copy(OpsContent.HudLevelShort, locale));
             bar.Hud.Present();
+        }
+
+        /// <summary>The level label without a level: "Lv —", "Sv —", "St. —".</summary>
+        static string NoLevel(int locale)
+        {
+            return Copy(OpsContent.HudLevelShort, locale) + " " + MapTopHud.NoValue;
         }
 
         static void AssertNoValue(ShellTopBar bar, int locale, string label)
@@ -391,7 +425,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapTopHud.NoValue, TextOf(bar, "Economy"), label);
             Assert.AreEqual("–", TextOf(bar, "LevelValue"), label);
             if (locale >= 0)
-                Assert.AreEqual(Copy(OpsContent.HudLevel, locale), TextOf(bar, "LevelLabel"), label);
+                Assert.AreEqual(NoLevel(locale), TextOf(bar, "LevelLabel"), label);
             Assert.IsTrue(Find(bar.Header, "BalanceIcon").GetComponent<Image>().sprite != null, label);
             Assert.AreSame(MapHudIcons.Get(MapHudIcons.Wallet), Find(bar.Header, "BalanceIcon").GetComponent<Image>().sprite, label);
             AssertNoHoldCopy(bar, label);

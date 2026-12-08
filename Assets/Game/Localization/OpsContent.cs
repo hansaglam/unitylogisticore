@@ -29,6 +29,7 @@ namespace LogistiCore.Localization
         public const string StripMultiple = "ops.strip.multiple";
         public const string HudLevel = "ops.hud.level";
         public const string HudXp = "ops.hud.xp";
+        public const string HudLevelShort = "ops.hud.level.short";
         public const string HudReputation = "ops.hud.reputation";
         public const string HudUnavailable = "ops.hud.unavailable";
         public const string HudLoading = "ops.hud.loading";
@@ -295,6 +296,7 @@ namespace LogistiCore.Localization
             RoadBack,
             HudLevel,
             HudXp,
+            HudLevelShort,
             HudReputation,
             HudUnavailable,
             HudLoading,
@@ -453,6 +455,7 @@ namespace LogistiCore.Localization
             new Line(RoadBack, "Delivery list", "Teslimat listesi", "Lieferliste"),
             new Line(HudLevel, "Level", "Seviye", "Stufe"),
             new Line(HudXp, "XP", "XP", "XP"),
+            new Line(HudLevelShort, "Lv", "Sv", "St."),
             new Line(HudReputation, "Reputation", "İtibar", "Ruf"),
             new Line(HudUnavailable, "Unavailable", "Kullanılamıyor", "Nicht verfügbar"),
             new Line(HudLoading, "Loading…", "Yükleniyor…", "Wird geladen…"),

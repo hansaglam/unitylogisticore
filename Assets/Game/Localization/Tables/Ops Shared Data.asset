@@ -587,6 +587,10 @@ MonoBehaviour:
     m_Key: ops.hud.gold
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301386
+    m_Key: ops.hud.level.short
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

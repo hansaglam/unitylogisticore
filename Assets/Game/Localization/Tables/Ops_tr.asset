@@ -590,6 +590,10 @@ MonoBehaviour:
     m_Localized: "Alt\u0131n"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301386
+    m_Localized: Sv
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
