@@ -894,6 +894,26 @@ MonoBehaviour:
     m_Localized: "Bug\xFCnk\xFC reklaml\u0131 iade hakk\u0131n\u0131 kulland\u0131n."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301462
+    m_Localized: "Personel hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Localized: "Personel de\u011Fi\u015Fti. Yenileyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Localized: "Bu g\xF6rev hen\xFCz kilitli."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Localized: "Personel s\u0131n\u0131r\u0131na ula\u015Ft\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Localized: "Bu \xE7al\u0131\u015Fan bulunamad\u0131."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
