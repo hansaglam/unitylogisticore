@@ -47,7 +47,7 @@ namespace LogistiCore.Tests
         };
 
         [Test]
-        public void ApplicationBuild_EnablesTheMapThenCompanyAndDisablesTestScenes()
+        public void ApplicationBuild_EnablesTheMapCompanyAndFacilityAndDisablesTestScenes()
         {
             // The game opens on the map; the Home screen is gone.
             Assert.IsFalse(File.Exists("Assets/Game/Scenes/Home.unity"));
@@ -59,6 +59,7 @@ namespace LogistiCore.Tests
 
             var sample = false;
             var verification = false;
+            var facility = false;
             var enabled = 0;
             for (var i = 0; i < scenes.Length; i++)
             {
@@ -76,6 +77,12 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(scenes[i].enabled);
                 }
 
+                if (scenes[i].path == AppNavigation.FacilityScenePath)
+                {
+                    facility = true;
+                    Assert.IsTrue(scenes[i].enabled, "the Facility tab opens this scene");
+                }
+
                 if (scenes[i].path == "Assets/Game/Scenes/FoundationVerification.unity")
                 {
                     verification = true;
@@ -85,7 +92,8 @@ namespace LogistiCore.Tests
 
             Assert.IsTrue(sample);
             Assert.IsTrue(verification);
-            Assert.AreEqual(2, enabled);
+            Assert.IsTrue(facility);
+            Assert.AreEqual(3, enabled);
         }
 
         [Test]

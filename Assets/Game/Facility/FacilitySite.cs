@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Facility
@@ -44,6 +45,15 @@ namespace LogistiCore.Facility
         internal static Vector3 OriginFor(Vector3 center, float cellSize, int width, int depth)
         {
             return new Vector3(center.x - width * cellSize * 0.5f, center.y, center.z - depth * cellSize * 0.5f);
+        }
+
+        /// <summary>
+        /// In play the site brings the shared top bar and tab bar (<see cref="FacilityShell"/>) into its scene.
+        /// </summary>
+        void Awake()
+        {
+            if (Application.isPlaying)
+                FacilityShell.Ensure(gameObject.scene);
         }
 
         void OnValidate()
