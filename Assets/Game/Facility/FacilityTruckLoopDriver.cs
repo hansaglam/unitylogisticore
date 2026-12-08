@@ -7,9 +7,10 @@ namespace LogistiCore.Facility
     /// <summary>
     /// Plays the facility truck yard in the scene. Thin on purpose: the rules live in <see cref="FacilityTruckYard"/>
     /// and the paths in <see cref="FacilityYardRoutes"/>; this component steps the yard each frame and puts every truck
-    /// and forklift where the yard says. As many trucks dock at once as there are ramps
-    /// (capacity.loadingDocks from the facility read of <see cref="buildMode"/>; <see cref="DemoRampCount"/> before a
-    /// read or without build mode), and one truck per ramp waits in the waiting yard.
+    /// and forklift where the yard says. As many trucks dock at once as there are usable ramps
+    /// (<see cref="ClientFacilityState.UsableRampCount"/> of the facility read of <see cref="buildMode"/>: an extra ramp
+    /// counts only once its completion is claimed; <see cref="DemoRampCount"/> before a read or without build mode),
+    /// and one truck per ramp waits in the waiting yard.
     /// <para>
     /// The scene holds one truck and one forklift; the driver clones them once into a pool of
     /// <see cref="FacilityTruckYard.MaxTrucks"/> trucks and <see cref="FacilityTruckYard.MaxRamps"/> forklifts, so
@@ -43,7 +44,7 @@ namespace LogistiCore.Facility
         [SerializeField] FacilityTruckView truck;
         [SerializeField] FacilityForkliftView forklift;
 
-        [Tooltip("Ramp count source: the facility read's capacity.loadingDocks. Optional.")]
+        [Tooltip("Ramp count source: the facility read's usable ramps (starter ramps and claimed extra ramps). Optional.")]
         [SerializeField] FacilityBuildMode buildMode;
 
         [Tooltip("Per dock slot 1..5: its waiting place lines and its bay markings. Shown only for active ramps.")]
@@ -77,6 +78,7 @@ namespace LogistiCore.Facility
         bool[] _forkliftShown;
         ClientFacilityState _rampSource;
         int _markedRamps = -1;
+        readonly FacilitySessionSignal _session = new FacilitySessionSignal();
 
         public FacilityTruckYard Yard
         {
@@ -166,7 +168,13 @@ namespace LogistiCore.Facility
 
         void OnEnable()
         {
+            _session.Attach();
             RequestRefresh();
+        }
+
+        void OnDisable()
+        {
+            _session.Detach();
         }
 
         void Update()
@@ -191,6 +199,7 @@ namespace LogistiCore.Facility
             EnsureYard();
             EnsureViews();
             FollowRampCount();
+            AdoptOnSessionChange();
             _refresh.Tick(deltaSeconds);
             _yard.Step(deltaSeconds);
             Apply();
@@ -228,12 +237,17 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>The ramp count for a facility read: capacity.loadingDocks once the facility exists, else the demo's.</summary>
+        /// <summary>
+        /// The ramp count for a facility read once the facility exists: its usable ramps
+        /// (<see cref="ClientFacilityState.UsableRampCount"/>: the starter ramps and the extra ramps whose completion was
+        /// claimed; a finished but unclaimed ramp is still a construction site), else the demo's.
+        /// </summary>
         internal static int RampCountFor(ClientFacilityState state)
         {
-            return state != null && state.FacilityReady && state.Capacity.LoadingDocks > 0
-                ? Mathf.Min(state.Capacity.LoadingDocks, FacilityTruckYard.MaxRamps)
-                : DemoRampCount;
+            if (state == null || !state.FacilityReady)
+                return DemoRampCount;
+            var usable = state.UsableRampCount;
+            return usable > 0 ? Mathf.Min(usable, FacilityTruckYard.MaxRamps) : DemoRampCount;
         }
 
         void FollowRampCount()
@@ -248,6 +262,20 @@ namespace LogistiCore.Facility
 
             _rampSource = state;
             _yard.SetRampCount(RampCountFor(state));
+        }
+
+        /// <summary>The session signal for tests: raising it makes the next tick adopt backend shipments.</summary>
+        internal FacilitySessionSignal Session => _session;
+
+        /// <summary>
+        /// After sign-in (or any refresh of the contract, delivery or economy reads) trucks still carrying a demo
+        /// shipment take the player's waiting contracts (<see cref="FacilityTruckYard.AdoptBackendShipments"/>), so the
+        /// card stops showing the demo without restarting. One flag check per frame; work only when it was raised.
+        /// </summary>
+        void AdoptOnSessionChange()
+        {
+            if (_session.Consume())
+                _yard.AdoptBackendShipments();
         }
 
         void OnTruckDeparted(FacilityShipment shipment)
@@ -384,7 +412,7 @@ namespace LogistiCore.Facility
 
         // ----- Per-ramp data (the ramp gauges) -----
 
-        /// <summary>Ramps shown with a gauge: the yard's active ramps (capacity.loadingDocks, 2 before a read).</summary>
+        /// <summary>Ramps shown with a gauge: the yard's active ramps (the read's usable ramps, 2 before a read).</summary>
         public int RampCount => Yard.RampCount;
 
         /// <summary>

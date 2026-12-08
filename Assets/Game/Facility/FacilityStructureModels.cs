@@ -147,8 +147,8 @@ namespace LogistiCore.Facility
         /// A loading dock on the building's south face (FACILITY_CONTRACT §0.3 ramp cells, 4 × 4 m): the dock floor out to
         /// the bay with a leveler and bumpers at its south edge, and in the face behind it (local +Z edge) a coloured
         /// roll-up door in a dark frame with its drum above, a yellow header, a shallow canopy and a dock light beside the
-        /// door (an unlit lens, no real light). The ramp gauge hangs just above the door's header
-        /// (<see cref="GaugeAnchorHeight"/>). The starter ramps and the built extra ramps use the same model; an extra
+        /// door (an unlit lens, no real light). The ramp gauge hangs above the door's top centre
+        /// (<see cref="GaugeAnchorHeight"/>, <see cref="GaugeAnchorOut"/>). The starter ramps and the built extra ramps use the same model; an extra
         /// ramp's building wing is <see cref="BuildWing"/>. About twenty boxes.
         /// </summary>
         public static void BuildRamp(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
@@ -169,7 +169,7 @@ namespace LogistiCore.Facility
 
             var doorWidth = DoorWidth(lx);
             var doorHeight = DoorHeight - DockHeight;
-            var doorZ = north - 0.08f;
+            var doorZ = north - DoorInset;
             Block("DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
             Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ), new Vector3(doorWidth, doorHeight, 0.08f), rollDoor, false);
             for (var i = 1; i <= DoorSlats; i++)
@@ -205,12 +205,17 @@ namespace LogistiCore.Facility
         public const float CanopyHeight = DoorHeight + 1.1f;
         public const float CanopyDepth = 1.2f;
 
+        /// <summary>How far the roll-up door's plane stands out from the dock face (the ramp module's north edge).</summary>
+        public const float DoorInset = 0.08f;
+
         /// <summary>
-        /// The ramp gauge's anchor: just above the door's header, a little out from the dock face, under the canopy. The
-        /// truck yard reports it as the ramp's door position (<see cref="FacilityYardRoutes.Door"/>).
+        /// The ramp gauge's anchor: exactly the top centre of the ramp's roll-up door (the door's top edge at
+        /// <see cref="DoorHeight"/>, in the door's plane <see cref="DoorInset"/> out from the dock face, at the ramp's
+        /// centre). The truck yard reports it as the ramp's door position (<see cref="FacilityYardRoutes.Door"/>); the HUD
+        /// hangs the gauge above it.
         /// </summary>
-        public const float GaugeAnchorHeight = DoorHeight + 0.45f;
-        public const float GaugeAnchorOut = 0.3f;
+        public const float GaugeAnchorHeight = DoorHeight;
+        public const float GaugeAnchorOut = DoorInset;
 
         /// <summary>
         /// The building wing an extra ramp adds (FACILITY_CONTRACT §0.3 dock slot wing): a lower warehouse block east of

@@ -207,9 +207,11 @@ namespace LogistiCore.Facility
         public Vector3 Waiting(int slot) => ToWorld(ParkedRoot(WaitingPlace(slot)));
 
         /// <summary>
-        /// World position of ramp <paramref name="ramp"/>'s gauge anchor: just above its door's header, a little out from
-        /// the dock face at the ramp's centre (<see cref="FacilityStructureModels.GaugeAnchorHeight"/>), so the ramp gauge
-        /// sits on the door and not on the roof.
+        /// World position of ramp <paramref name="ramp"/>'s (0-based; dock slot ramp + 1) gauge anchor: exactly the top
+        /// centre of that slot's roll-up door, as <see cref="FacilityStructureModels.BuildRamp"/> places it (x at the
+        /// ramp's centre, y <see cref="FacilityStructureModels.DoorHeight"/> above the plot, z in the door's plane
+        /// <see cref="FacilityStructureModels.DoorInset"/> out from the dock face). The same for the starter slots and the
+        /// wing slots 3..5, whose dock face is the same line.
         /// </summary>
         public Vector3 Door(int ramp) => _doors[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
 

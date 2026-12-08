@@ -104,6 +104,15 @@ namespace LogistiCore.Facility
             return _fallback.Next();
         }
 
+        /// <summary>
+        /// The next waiting backend contract's shipment, in the same turn order as <see cref="Next"/> but without the demo
+        /// fallback; false when the read model holds none (signed out, loading with no earlier list, error, none waiting).
+        /// </summary>
+        public bool TryNextBackendShipment(out FacilityShipment shipment)
+        {
+            return TryNextBackend(Current(), out shipment);
+        }
+
         /// <summary>True when the read model now holds at least one contract that a truck would load.</summary>
         public bool HasBackendShipment()
         {
