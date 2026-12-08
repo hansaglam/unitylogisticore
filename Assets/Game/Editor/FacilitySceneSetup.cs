@@ -38,6 +38,15 @@ namespace LogistiCore.EditorTools
 
         static readonly Color Sky = new Color(0.62f, 0.76f, 0.86f, 1f);
 
+        /// <summary>The truck root at the ramp: trailer rear against the dock bumpers, cab towards world -Z.</summary>
+        public static readonly Vector3 TruckDockedPosition = new Vector3(-4f, 0f, -7.2f);
+
+        /// <summary>Forklift pickup point, behind the dock door inside the warehouse (on the dock platform's height).</summary>
+        public static readonly Vector3 ForkliftPickup = new Vector3(-4f, 1.2f, 4f);
+
+        /// <summary>Forklift drop point at the trailer mouth; the forks and pallet reach inside the docked trailer.</summary>
+        public static readonly Vector3 ForkliftDrop = new Vector3(-4f, 1.2f, -0.6f);
+
         sealed class Palette
         {
             public Material Ground;
@@ -54,6 +63,8 @@ namespace LogistiCore.EditorTools
             public Material Trailer;
             public Material Livery;
             public Material Glass;
+            public Material Wood;
+            public Material Cargo;
         }
 
         [MenuItem(MenuPath)]
@@ -253,7 +264,9 @@ namespace LogistiCore.EditorTools
                 Cab = WriteMaterial("TruckCab", lit, new Color(0.80f, 0.20f, 0.16f)),
                 Trailer = WriteMaterial("TruckTrailer", lit, new Color(0.88f, 0.89f, 0.90f)),
                 Livery = WriteMaterial("TruckLivery", lit, Color.white),
-                Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f))
+                Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f)),
+                Wood = WriteMaterial("PalletWood", lit, new Color(0.55f, 0.38f, 0.22f)),
+                Cargo = WriteMaterial("Cargo", lit, new Color(0.74f, 0.58f, 0.38f))
             };
         }
 
@@ -316,7 +329,9 @@ namespace LogistiCore.EditorTools
                 CreateWarehouse(palette);
                 CreateLoadingDock(palette);
                 CreateWaitingArea(palette);
-                CreateTruck(palette);
+                var truck = CreateTruck(palette);
+                var forklift = CreateForklift(palette);
+                CreateTruckLoop(truck, forklift);
                 CreateCamera(rendererIndex, grid);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -415,10 +430,10 @@ namespace LogistiCore.EditorTools
             Block("LineRight", PrimitiveType.Cube, root, new Vector3(4.8f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
         }
 
-        static void CreateTruck(Palette palette)
+        static FacilityTruckView CreateTruck(Palette palette)
         {
             var truck = new GameObject("Truck");
-            truck.transform.position = new Vector3(-4f, 0f, -7.2f);
+            truck.transform.position = TruckDockedPosition;
 
             var cab = new GameObject("Cab").transform;
             cab.SetParent(truck.transform, false);
@@ -454,6 +469,66 @@ namespace LogistiCore.EditorTools
             slots.GetArrayElementAtIndex(0).objectReferenceValue = liveryLeft.GetComponent<MeshRenderer>();
             slots.GetArrayElementAtIndex(1).objectReferenceValue = liveryRight.GetComponent<MeshRenderer>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return view;
+        }
+
+        /// <summary>
+        /// Placeholder forklift facing world -Z (forks towards the truck), parked at the pickup point. The
+        /// forks carriage moves up and down; the pallet on it is shown only while one is carried.
+        /// </summary>
+        static FacilityForkliftView CreateForklift(Palette palette)
+        {
+            var forklift = new GameObject("Forklift");
+            forklift.transform.position = ForkliftPickup;
+
+            var root = forklift.transform;
+            Block("Body", PrimitiveType.Cube, root, new Vector3(0f, 0.75f, 0.35f), new Vector3(1.2f, 0.9f, 1.6f), palette.Safety, isStatic: false);
+            Block("Counterweight", PrimitiveType.Cube, root, new Vector3(0f, 0.8f, 1.2f), new Vector3(1.2f, 0.8f, 0.3f), palette.DockDoor, isStatic: false);
+            Block("Seat", PrimitiveType.Cube, root, new Vector3(0f, 1.35f, 0.6f), new Vector3(0.6f, 0.3f, 0.5f), palette.Rubber, isStatic: false);
+            Block("GuardRoof", PrimitiveType.Cube, root, new Vector3(0f, 2.15f, 0.35f), new Vector3(1.2f, 0.08f, 1.4f), palette.DockDoor, isStatic: false);
+            Block("GuardPostLeft", PrimitiveType.Cube, root, new Vector3(-0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
+            Block("GuardPostRight", PrimitiveType.Cube, root, new Vector3(0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
+            Block("MastLeft", PrimitiveType.Cube, root, new Vector3(-0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
+            Block("MastRight", PrimitiveType.Cube, root, new Vector3(0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
+            SmallWheel("WheelFrontLeft", root, new Vector3(-0.6f, 0.3f, -0.2f), palette.Rubber);
+            SmallWheel("WheelFrontRight", root, new Vector3(0.6f, 0.3f, -0.2f), palette.Rubber);
+            SmallWheel("WheelRearLeft", root, new Vector3(-0.6f, 0.3f, 0.85f), palette.Rubber);
+            SmallWheel("WheelRearRight", root, new Vector3(0.6f, 0.3f, 0.85f), palette.Rubber);
+
+            var forks = new GameObject("Forks").transform;
+            forks.SetParent(root, false);
+            forks.localPosition = new Vector3(0f, FacilityForkliftView.DefaultForkLowered, -0.62f);
+            Block("Backrest", PrimitiveType.Cube, forks, new Vector3(0f, 0.4f, 0f), new Vector3(1f, 0.8f, 0.06f), palette.Rubber, isStatic: false);
+            Block("TineLeft", PrimitiveType.Cube, forks, new Vector3(-0.3f, 0f, -0.55f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
+            Block("TineRight", PrimitiveType.Cube, forks, new Vector3(0.3f, 0f, -0.55f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
+
+            var pallet = new GameObject("Pallet");
+            pallet.transform.SetParent(forks, false);
+            Block("Base", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.09f, -0.6f), new Vector3(1.1f, 0.13f, 1.1f), palette.Wood, isStatic: false);
+            Block("Load", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.53f, -0.6f), new Vector3(1f, 0.75f, 1f), palette.Cargo, isStatic: false);
+            pallet.SetActive(false);
+
+            var view = forklift.AddComponent<FacilityForkliftView>();
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("forks").objectReferenceValue = forks;
+            serialized.FindProperty("pallet").objectReferenceValue = pallet;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return view;
+        }
+
+        /// <summary>The component that plays the truck loop on the truck and forklift, on the demo contract.</summary>
+        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift)
+        {
+            var loopObject = new GameObject("TruckLoop");
+            var driver = loopObject.AddComponent<FacilityTruckLoopDriver>();
+            var serialized = new SerializedObject(driver);
+            serialized.FindProperty("truck").objectReferenceValue = truck;
+            serialized.FindProperty("forklift").objectReferenceValue = forklift;
+            serialized.FindProperty("dockedPosition").vector3Value = TruckDockedPosition;
+            serialized.FindProperty("forkliftPickup").vector3Value = ForkliftPickup;
+            serialized.FindProperty("forkliftDrop").vector3Value = ForkliftDrop;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return driver;
         }
 
         static void CreateCamera(int rendererIndex, FacilityGrid grid)
@@ -526,6 +601,13 @@ namespace LogistiCore.EditorTools
         {
             // The cylinder is 2 units tall along Y; turned onto X it becomes a 1 m wheel, 0.5 m wide.
             var wheel = Block(name, PrimitiveType.Cylinder, parent, localPosition, new Vector3(1f, 0.25f, 1f), material, isStatic: false);
+            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
+        static void SmallWheel(string name, Transform parent, Vector3 localPosition, Material material)
+        {
+            // A 0.6 m forklift wheel, 0.24 m wide.
+            var wheel = Block(name, PrimitiveType.Cylinder, parent, localPosition, new Vector3(0.6f, 0.12f, 0.6f), material, isStatic: false);
             wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
         }
 
