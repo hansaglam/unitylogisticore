@@ -19,6 +19,15 @@ namespace LogistiCore.Facility
         public const string CargoFood = "cargo.food";
         public const string CargoMachinery = "cargo.machinery";
 
+        /// <summary>
+        /// Demo destination city ids. Phase one is road only and domestic, so every demo truck goes to a
+        /// Turkish city on the map; the HUD adapter turns the id into the map's localized city name.
+        /// </summary>
+        public const string CityAnkara = "ankara";
+        public const string CityIzmir = "izmir";
+        public const string CityBursa = "bursa";
+        public const string CityAntalya = "antalya";
+
         readonly FacilityShipment[] _shipments;
         int _next;
 
@@ -48,13 +57,13 @@ namespace LogistiCore.Facility
 
         static FacilityShipment[] CreateDemoShipments()
         {
-            // Cargo keys are identifiers for the HUD adapter, destinations are place names as data.
+            // Cargo keys and city ids are identifiers for the HUD adapter; the labels are only fallbacks.
             return new[]
             {
-                new FacilityShipment(ContractIdPrefix + "0001", CargoGeneral, "Hamburg", 24, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0002", CargoElectronics, "Rotterdam", 18, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Lyon", 30, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0004", CargoMachinery, "Milan", 12, isDemo: true)
+                new FacilityShipment(ContractIdPrefix + "0001", CargoGeneral, "Ankara", CityAnkara, 24, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0002", CargoElectronics, "İzmir", CityIzmir, 18, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Bursa", CityBursa, 30, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0004", CargoMachinery, "Antalya", CityAntalya, 12, isDemo: true)
             };
         }
     }

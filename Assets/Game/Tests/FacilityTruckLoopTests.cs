@@ -387,6 +387,7 @@ namespace LogistiCore.Tests
                 StringAssert.StartsWith(FakeFacilityContract.ContractIdPrefix, shipment.ContractId);
                 Assert.IsFalse(string.IsNullOrEmpty(shipment.CargoKey));
                 Assert.IsFalse(string.IsNullOrEmpty(shipment.DestinationLabel));
+                Assert.IsFalse(string.IsNullOrEmpty(shipment.DestinationCityId), "demo trucks go to map cities");
                 Assert.Greater(shipment.CargoUnits, 0);
             }
 
@@ -396,10 +397,12 @@ namespace LogistiCore.Tests
         [Test]
         public void Shipment_RejectsMissingData()
         {
-            Assert.Throws<ArgumentException>(() => new FacilityShipment("", "cargo.general", "Hamburg", 1, true));
-            Assert.Throws<ArgumentException>(() => new FacilityShipment("DEMO-1", null, "Hamburg", 1, true));
+            Assert.Throws<ArgumentException>(() => new FacilityShipment("", "cargo.general", "Ankara", 1, true));
+            Assert.Throws<ArgumentException>(() => new FacilityShipment("DEMO-1", null, "Ankara", 1, true));
             Assert.Throws<ArgumentException>(() => new FacilityShipment("DEMO-1", "cargo.general", "", 1, true));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityShipment("DEMO-1", "cargo.general", "Hamburg", 0, true));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityShipment("DEMO-1", "cargo.general", "Ankara", 0, true));
+            Assert.AreEqual(string.Empty, new FacilityShipment("DEMO-1", "cargo.general", "Ankara", 1, true).DestinationCityId);
+            Assert.AreEqual("ankara", new FacilityShipment("DEMO-1", "cargo.general", "Ankara", "ankara", 1, true).DestinationCityId);
             Assert.Throws<ArgumentException>(() => new FakeFacilityContract(new FacilityShipment[0]));
             Assert.Throws<ArgumentException>(() => new FakeFacilityContract(new FacilityShipment[] { null }));
         }
