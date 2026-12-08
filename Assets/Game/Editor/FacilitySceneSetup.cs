@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using LogistiCore.Backend;
 using LogistiCore.Facility;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -47,6 +48,16 @@ namespace LogistiCore.EditorTools
         /// <summary>Forklift drop point at the trailer mouth; the forks and pallet reach inside the docked trailer.</summary>
         public static readonly Vector3 ForkliftDrop = new Vector3(-4f, 1.2f, -0.6f);
 
+        /// <summary>
+        /// The starter building's plot cells (FACILITY_CONTRACT §3, fixed "starter_building"). The warehouse is built
+        /// on exactly these cells through <see cref="FacilityPlotLayout.Default"/>, so build mode's plot grid, zones and
+        /// placed structures line up with it: X −8..0, Z 2..12. The starter ramp {5,5,3,2} is the loading dock bay in
+        /// front of it on the truck's docking line X = −4.
+        /// </summary>
+        public static readonly ClientFacilityRect StarterBuildingCells = new ClientFacilityRect(0, 4, 5, 4);
+
+        public const float WarehouseHeight = 8f;
+
         sealed class Palette
         {
             public Material Ground;
@@ -65,6 +76,9 @@ namespace LogistiCore.EditorTools
             public Material Glass;
             public Material Wood;
             public Material Cargo;
+            public Material BuildGhost;
+            public Material BuildZone;
+            public Material BuildGridLine;
         }
 
         [MenuItem(MenuPath)]
@@ -266,8 +280,35 @@ namespace LogistiCore.EditorTools
                 Livery = WriteMaterial("TruckLivery", lit, Color.white),
                 Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f)),
                 Wood = WriteMaterial("PalletWood", lit, new Color(0.55f, 0.38f, 0.22f)),
-                Cargo = WriteMaterial("Cargo", lit, new Color(0.74f, 0.58f, 0.38f))
+                Cargo = WriteMaterial("Cargo", lit, new Color(0.74f, 0.58f, 0.38f)),
+                BuildGhost = WriteTransparentMaterial("BuildGhost", unlit, new Color(0.25f, 0.85f, 0.35f, 0.55f)),
+                BuildZone = WriteTransparentMaterial("BuildZone", unlit, new Color(0.30f, 0.62f, 0.95f, 0.28f)),
+                BuildGridLine = WriteMaterial("BuildGridLine", unlit, new Color(0.93f, 0.95f, 0.97f))
             };
+        }
+
+        /// <summary>A URP Unlit material switched to alpha-blended transparency (the ghost tints it per renderer).</summary>
+        static Material WriteTransparentMaterial(string name, Shader shader, Color color)
+        {
+            var material = WriteMaterial(name, shader, color);
+            SetIfPresent(material, "_Surface", 1f);
+            SetIfPresent(material, "_Blend", 0f);
+            SetIfPresent(material, "_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            SetIfPresent(material, "_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            SetIfPresent(material, "_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            SetIfPresent(material, "_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            SetIfPresent(material, "_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void SetIfPresent(Material material, string property, float value)
+        {
+            if (material.HasProperty(property))
+                material.SetFloat(property, value);
         }
 
         static Material WriteMaterial(string name, Shader shader, Color color)
@@ -332,7 +373,8 @@ namespace LogistiCore.EditorTools
                 var truck = CreateTruck(palette);
                 var forklift = CreateForklift(palette);
                 CreateTruckLoop(truck, forklift);
-                CreateCamera(rendererIndex, grid);
+                var camera = CreateCamera(rendererIndex, grid);
+                CreateBuildMode(camera, palette);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");
@@ -401,10 +443,14 @@ namespace LogistiCore.EditorTools
 
         static void CreateWarehouse(Palette palette)
         {
+            // The fixed starter building of the build plot, on its cells (see StarterBuildingCells).
             var root = new GameObject("Warehouse").transform;
-            Block("Walls", PrimitiveType.Cube, root, new Vector3(0f, 4f, 8f), new Vector3(20f, 8f, 12f), palette.Wall);
-            Block("Roof", PrimitiveType.Cube, root, new Vector3(0f, 8.2f, 8f), new Vector3(20.6f, 0.4f, 12.6f), palette.Roof);
-            Block("Plinth", PrimitiveType.Cube, root, new Vector3(0f, 0.25f, 8f), new Vector3(20.3f, 0.5f, 12.3f), palette.Concrete);
+            var layout = FacilityPlotLayout.Default;
+            var center = layout.RectCenter(StarterBuildingCells);
+            var size = layout.RectWorldSize(StarterBuildingCells);
+            Block("Walls", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight * 0.5f, center.z), new Vector3(size.x, WarehouseHeight, size.z), palette.Wall);
+            Block("Roof", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight + 0.2f, center.z), new Vector3(size.x + 0.6f, 0.4f, size.z + 0.6f), palette.Roof);
+            Block("Plinth", PrimitiveType.Cube, root, new Vector3(center.x, 0.25f, center.z), new Vector3(size.x + 0.3f, 0.5f, size.z + 0.3f), palette.Concrete);
         }
 
         static void CreateLoadingDock(Palette palette)
@@ -531,7 +577,37 @@ namespace LogistiCore.EditorTools
             return driver;
         }
 
-        static void CreateCamera(int rendererIndex, FacilityGrid grid)
+        /// <summary>
+        /// The build mode object: plot overlay, ghost and placed structures, driven by a UI panel through
+        /// <see cref="FacilityBuildMode.Controller"/>. Its plot origin and cell size are <see cref="FacilityPlotLayout.Default"/>.
+        /// </summary>
+        static FacilityBuildMode CreateBuildMode(Camera camera, Palette palette)
+        {
+            var buildObject = new GameObject(FacilityBuildMode.ObjectName);
+            var buildMode = buildObject.AddComponent<FacilityBuildMode>();
+            var serialized = new SerializedObject(buildMode);
+            serialized.FindProperty("gestures").objectReferenceValue = camera.GetComponent<FacilityGestures>();
+            serialized.FindProperty("viewCamera").objectReferenceValue = camera;
+            serialized.FindProperty("plotOrigin").vector3Value = FacilityPlotLayout.DefaultOrigin;
+            serialized.FindProperty("cellSize").floatValue = FacilityPlotLayout.DefaultCellSize;
+            var materials = serialized.FindProperty("materials");
+            materials.FindPropertyRelative("Ghost").objectReferenceValue = palette.BuildGhost;
+            materials.FindPropertyRelative("Zone").objectReferenceValue = palette.BuildZone;
+            materials.FindPropertyRelative("PlotLine").objectReferenceValue = palette.BuildGridLine;
+            materials.FindPropertyRelative("Scaffold").objectReferenceValue = palette.Safety;
+            materials.FindPropertyRelative("Foundation").objectReferenceValue = palette.Concrete;
+            materials.FindPropertyRelative("Concrete").objectReferenceValue = palette.Concrete;
+            materials.FindPropertyRelative("Safety").objectReferenceValue = palette.Safety;
+            materials.FindPropertyRelative("Wall").objectReferenceValue = palette.Wall;
+            materials.FindPropertyRelative("Roof").objectReferenceValue = palette.Roof;
+            materials.FindPropertyRelative("Marking").objectReferenceValue = palette.Marking;
+            materials.FindPropertyRelative("Pad").objectReferenceValue = palette.Pad;
+            materials.FindPropertyRelative("Door").objectReferenceValue = palette.DockDoor;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return buildMode;
+        }
+
+        static Camera CreateCamera(int rendererIndex, FacilityGrid grid)
         {
             var cameraObject = new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";
@@ -567,6 +643,7 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("startOrthographicSize").floatValue = StartOrthographicSize;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rig.ResetView();
+            return camera;
         }
 
         static GameObject Block(
