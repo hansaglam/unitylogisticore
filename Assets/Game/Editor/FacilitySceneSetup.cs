@@ -1,0 +1,522 @@
+using System;
+using System.IO;
+using LogistiCore.Facility;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace LogistiCore.EditorTools
+{
+    /// <summary>
+    /// Builds the 2.5D facility scene from code with Unity primitives as placeholders.
+    /// Menu: LogistiCore/Facility/Setup and Recreate Facility Scene. Safe to run again:
+    /// the 3D renderer is registered once as an extra URP renderer (the 2D default renderer and its
+    /// index stay as they are), materials are updated in place, and the scene file is rebuilt with
+    /// its .meta GUID kept. The scene is generated; edit this file rather than the scene.
+    /// </summary>
+    public static class FacilitySceneSetup
+    {
+        public const string SceneName = "Facility";
+        public const string ScenePath = "Assets/Game/Scenes/Facility.unity";
+        public const string PipelineAssetPath = "Assets/Settings/UniversalRP.asset";
+        public const string Renderer2DPath = "Assets/Settings/Renderer2D.asset";
+        public const string RendererPath = "Assets/Settings/FacilityUniversalRenderer.asset";
+        public const string GeneratedFolder = "Assets/Game/Facility/Generated";
+
+        const string MenuPath = "LogistiCore/Facility/Setup and Recreate Facility Scene";
+        const string LitShaderName = "Universal Render Pipeline/Simple Lit";
+        const string UnlitShaderName = "Universal Render Pipeline/Unlit";
+
+        public const float CameraPitch = FacilityCameraRig.DefaultPitch;
+        public const float CameraYaw = FacilityCameraRig.DefaultYaw;
+        public const float StartOrthographicSize = 16f;
+        public const float MinOrthographicSize = 7f;
+        public const float MaxOrthographicSize = 24f;
+
+        static readonly Color Sky = new Color(0.62f, 0.76f, 0.86f, 1f);
+
+        sealed class Palette
+        {
+            public Material Ground;
+            public Material GridLine;
+            public Material Wall;
+            public Material Roof;
+            public Material Concrete;
+            public Material DockDoor;
+            public Material Safety;
+            public Material Rubber;
+            public Material Marking;
+            public Material Pad;
+            public Material Cab;
+            public Material Trailer;
+            public Material Livery;
+            public Material Glass;
+        }
+
+        [MenuItem(MenuPath)]
+        public static void SetupFromMenu()
+        {
+            if (EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("[LogistiCore] Exit Play mode before creating the facility scene.");
+                return;
+            }
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            EnsureAll(openScene: true);
+        }
+
+        /// <summary>Registers the renderer, writes the materials, rebuilds the scene, and adds it to the build.</summary>
+        public static void EnsureAll(bool openScene)
+        {
+            if (EditorApplication.isPlaying)
+                throw new InvalidOperationException("Exit Play mode before creating the facility scene.");
+
+            var rendererIndex = EnsureRenderer();
+            var palette = EnsureMaterials();
+            CreateScene(rendererIndex, palette);
+            AddSceneToBuildSettings();
+            AssetDatabase.SaveAssets();
+
+            if (openScene)
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        }
+
+        /// <summary>
+        /// Creates <see cref="RendererPath"/> when missing and appends it to the pipeline's renderer list
+        /// once. The default renderer index is never changed. Returns the facility renderer's index.
+        /// </summary>
+        public static int EnsureRenderer()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
+            if (pipeline == null)
+                throw new InvalidOperationException("URP asset is missing at " + PipelineAssetPath);
+
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (renderer == null)
+            {
+                if (File.Exists(AbsoluteAsset(RendererPath)))
+                    throw new InvalidOperationException(RendererPath + " exists but is not a Universal Renderer.");
+
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                renderer.name = Path.GetFileNameWithoutExtension(RendererPath);
+                renderer.postProcessData = FindPostProcessData();
+                AssetDatabase.CreateAsset(renderer, RendererPath);
+                AssetDatabase.ImportAsset(RendererPath, ImportAssetOptions.ForceSynchronousImport);
+                renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+                if (renderer == null)
+                    throw new InvalidOperationException("The facility renderer could not be created.");
+            }
+
+            var serialized = new SerializedObject(pipeline);
+            var list = serialized.FindProperty("m_RendererDataList");
+            var defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
+            if (list == null || !list.isArray || defaultIndex == null)
+                throw new InvalidOperationException("The URP asset's renderer list could not be read.");
+
+            for (var i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == renderer)
+                    return i;
+            }
+
+            var keepDefault = defaultIndex.intValue;
+            var index = list.arraySize;
+            list.arraySize = index + 1;
+            list.GetArrayElementAtIndex(index).objectReferenceValue = renderer;
+            defaultIndex.intValue = keepDefault;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+            return index;
+        }
+
+        /// <summary>Index of the facility renderer in the pipeline's renderer list, or -1.</summary>
+        public static int FindRendererIndex()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
+            if (pipeline == null || renderer == null)
+                return -1;
+
+            var list = new SerializedObject(pipeline).FindProperty("m_RendererDataList");
+            if (list == null || !list.isArray)
+                return -1;
+
+            for (var i = 0; i < list.arraySize; i++)
+            {
+                if (list.GetArrayElementAtIndex(i).objectReferenceValue == renderer)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        static PostProcessData FindPostProcessData()
+        {
+            var renderer2D = AssetDatabase.LoadAssetAtPath<ScriptableObject>(Renderer2DPath);
+            if (renderer2D != null)
+            {
+                var property = new SerializedObject(renderer2D).FindProperty("m_PostProcessData");
+                if (property != null && property.objectReferenceValue is PostProcessData fromRenderer2D)
+                    return fromRenderer2D;
+            }
+
+            var guids = AssetDatabase.FindAssets("t:PostProcessData");
+            for (var i = 0; i < guids.Length; i++)
+            {
+                var data = AssetDatabase.LoadAssetAtPath<PostProcessData>(AssetDatabase.GUIDToAssetPath(guids[i]));
+                if (data != null)
+                    return data;
+            }
+
+            return null;
+        }
+
+        static Palette EnsureMaterials()
+        {
+            EnsureFolder(GeneratedFolder);
+            var lit = Shader.Find(LitShaderName);
+            var unlit = Shader.Find(UnlitShaderName);
+            if (lit == null || unlit == null)
+                throw new InvalidOperationException("URP Simple Lit or Unlit shader is missing.");
+
+            return new Palette
+            {
+                Ground = WriteMaterial("Ground", lit, new Color(0.35f, 0.37f, 0.39f)),
+                GridLine = WriteMaterial("GridLine", unlit, new Color(0.55f, 0.58f, 0.61f)),
+                Wall = WriteMaterial("WarehouseWall", lit, new Color(0.82f, 0.80f, 0.74f)),
+                Roof = WriteMaterial("WarehouseRoof", lit, new Color(0.33f, 0.42f, 0.52f)),
+                Concrete = WriteMaterial("Concrete", lit, new Color(0.66f, 0.66f, 0.64f)),
+                DockDoor = WriteMaterial("DockDoor", lit, new Color(0.22f, 0.25f, 0.29f)),
+                Safety = WriteMaterial("SafetyYellow", lit, new Color(0.95f, 0.75f, 0.15f)),
+                Rubber = WriteMaterial("Rubber", lit, new Color(0.08f, 0.08f, 0.09f)),
+                Marking = WriteMaterial("Marking", lit, new Color(0.92f, 0.92f, 0.90f)),
+                Pad = WriteMaterial("WaitingPad", lit, new Color(0.45f, 0.47f, 0.50f)),
+                Cab = WriteMaterial("TruckCab", lit, new Color(0.80f, 0.20f, 0.16f)),
+                Trailer = WriteMaterial("TruckTrailer", lit, new Color(0.88f, 0.89f, 0.90f)),
+                Livery = WriteMaterial("TruckLivery", lit, Color.white),
+                Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f))
+            };
+        }
+
+        static Material WriteMaterial(string name, Shader shader, Color color)
+        {
+            var path = GeneratedFolder + "/Facility" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.shader = shader;
+            material.SetColor("_BaseColor", color);
+            material.enableInstancing = false;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static NewSceneMode PrepareSceneSlot()
+        {
+            var existing = SceneManager.GetSceneByPath(ScenePath);
+            if (existing.IsValid() && existing.isLoaded)
+            {
+                if (SceneManager.sceneCount == 1)
+                    return NewSceneMode.Single;
+
+                EditorSceneManager.CloseScene(existing, true);
+            }
+
+            var active = SceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(active.path))
+            {
+                if (SceneManager.sceneCount == 1 && (!active.isDirty || Application.isBatchMode))
+                    return NewSceneMode.Single;
+
+                throw new InvalidOperationException("Save the open scene, then run " + MenuPath + ".");
+            }
+
+            return NewSceneMode.Additive;
+        }
+
+        static void CreateScene(int rendererIndex, Palette palette)
+        {
+            var mode = PrepareSceneSlot();
+            var previous = SceneManager.GetActiveScene();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, mode);
+            SceneManager.SetActiveScene(scene);
+            try
+            {
+                var light = CreateLight();
+                ConfigureEnvironment(light);
+
+                var siteObject = new GameObject("Site");
+                var site = siteObject.AddComponent<FacilitySite>();
+                var grid = site.CreateGrid();
+                CreateGround(siteObject.transform, grid, palette);
+
+                CreateWarehouse(palette);
+                CreateLoadingDock(palette);
+                CreateWaitingArea(palette);
+                CreateTruck(palette);
+                CreateCamera(rendererIndex, grid);
+
+                if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                    throw new InvalidOperationException("The facility scene could not be saved.");
+            }
+            finally
+            {
+                if (mode == NewSceneMode.Additive)
+                {
+                    if (previous.IsValid() && previous.isLoaded)
+                        SceneManager.SetActiveScene(previous);
+                    if (SceneManager.sceneCount > 1 && scene.IsValid() && scene.isLoaded)
+                        EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        static Light CreateLight()
+        {
+            var lightObject = new GameObject("Directional Light");
+            lightObject.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = new Color(1f, 0.96f, 0.90f, 1f);
+            light.intensity = 1.2f;
+            light.shadows = LightShadows.Soft;
+            light.shadowStrength = 0.6f;
+            return light;
+        }
+
+        static void ConfigureEnvironment(Light sun)
+        {
+            RenderSettings.skybox = null;
+            RenderSettings.sun = sun;
+            RenderSettings.fog = false;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.66f, 0.74f, 0.82f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.56f, 0.58f, 0.60f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.34f, 0.33f, 0.31f, 1f);
+        }
+
+        static void CreateGround(Transform site, FacilityGrid grid, Palette palette)
+        {
+            var bounds = grid.WorldBounds;
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Ground";
+            ground.transform.SetParent(site, false);
+            ground.transform.position = new Vector3(bounds.center.x, grid.Origin.y, bounds.center.z);
+            // Unity's plane is 10 x 10 units; leave a margin of 8 units around the grid.
+            ground.transform.localScale = new Vector3((bounds.size.x + 16f) / 10f, 1f, (bounds.size.z + 16f) / 10f);
+            var groundRenderer = ground.GetComponent<MeshRenderer>();
+            groundRenderer.sharedMaterial = palette.Ground;
+            groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            MarkStatic(ground);
+
+            var lines = new GameObject("GridLines", typeof(MeshFilter), typeof(MeshRenderer));
+            lines.transform.SetParent(site, false);
+            var linesRenderer = lines.GetComponent<MeshRenderer>();
+            linesRenderer.sharedMaterial = palette.GridLine;
+            linesRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            var view = lines.AddComponent<FacilityGridView>();
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("site").objectReferenceValue = site.GetComponent<FacilitySite>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            view.Rebuild();
+        }
+
+        static void CreateWarehouse(Palette palette)
+        {
+            var root = new GameObject("Warehouse").transform;
+            Block("Walls", PrimitiveType.Cube, root, new Vector3(0f, 4f, 8f), new Vector3(20f, 8f, 12f), palette.Wall);
+            Block("Roof", PrimitiveType.Cube, root, new Vector3(0f, 8.2f, 8f), new Vector3(20.6f, 0.4f, 12.6f), palette.Roof);
+            Block("Plinth", PrimitiveType.Cube, root, new Vector3(0f, 0.25f, 8f), new Vector3(20.3f, 0.5f, 12.3f), palette.Concrete);
+        }
+
+        static void CreateLoadingDock(Palette palette)
+        {
+            var root = new GameObject("LoadingDock").transform;
+            root.position = new Vector3(-4f, 0f, 0f);
+            Block("Platform", PrimitiveType.Cube, root, new Vector3(0f, 0.6f, 1f), new Vector3(8f, 1.2f, 2f), palette.Concrete);
+            Block("Door", PrimitiveType.Cube, root, new Vector3(0f, 3f, 1.95f), new Vector3(4f, 3.6f, 0.15f), palette.DockDoor);
+            Block("Ramp", PrimitiveType.Cube, root, new Vector3(0f, 1.15f, -0.3f), new Vector3(3f, 0.1f, 0.6f), palette.Safety);
+            Block("BumperLeft", PrimitiveType.Cube, root, new Vector3(-1.8f, 0.8f, -0.05f), new Vector3(0.4f, 0.6f, 0.3f), palette.Rubber);
+            Block("BumperRight", PrimitiveType.Cube, root, new Vector3(1.8f, 0.8f, -0.05f), new Vector3(0.4f, 0.6f, 0.3f), palette.Rubber);
+            Block("GuideLeft", PrimitiveType.Cube, root, new Vector3(-1.7f, 0.03f, -8f), new Vector3(0.15f, 0.02f, 14f), palette.Safety, castShadows: false);
+            Block("GuideRight", PrimitiveType.Cube, root, new Vector3(1.7f, 0.03f, -8f), new Vector3(0.15f, 0.02f, 14f), palette.Safety, castShadows: false);
+        }
+
+        static void CreateWaitingArea(Palette palette)
+        {
+            var root = new GameObject("WaitingArea").transform;
+            root.position = new Vector3(14f, 0f, -6f);
+            Block("Pad", PrimitiveType.Cube, root, new Vector3(0f, 0.015f, 0f), new Vector3(10f, 0.03f, 16f), palette.Pad, castShadows: false);
+            Block("LineLeft", PrimitiveType.Cube, root, new Vector3(-4.8f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
+            Block("LineMiddle", PrimitiveType.Cube, root, new Vector3(0f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
+            Block("LineRight", PrimitiveType.Cube, root, new Vector3(4.8f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
+        }
+
+        static void CreateTruck(Palette palette)
+        {
+            var truck = new GameObject("Truck");
+            truck.transform.position = new Vector3(-4f, 0f, -7.2f);
+
+            var cab = new GameObject("Cab").transform;
+            cab.SetParent(truck.transform, false);
+            cab.localPosition = new Vector3(0f, 0f, -7.6f);
+            Block("Body", PrimitiveType.Cube, cab, new Vector3(0f, 1.9f, 0f), new Vector3(2.5f, 2.6f, 2.4f), palette.Cab, isStatic: false);
+            Block("Windshield", PrimitiveType.Cube, cab, new Vector3(0f, 2.6f, -1.22f), new Vector3(2.2f, 0.9f, 0.05f), palette.Glass, isStatic: false);
+            Block("Chassis", PrimitiveType.Cube, cab, new Vector3(0f, 0.7f, 1.2f), new Vector3(1.6f, 0.4f, 5.2f), palette.Rubber, isStatic: false);
+            Wheel("WheelFrontLeft", cab, new Vector3(-1.1f, 0.5f, -0.4f), palette.Rubber);
+            Wheel("WheelFrontRight", cab, new Vector3(1.1f, 0.5f, -0.4f), palette.Rubber);
+            Wheel("WheelDriveLeft", cab, new Vector3(-1.1f, 0.5f, 2.6f), palette.Rubber);
+            Wheel("WheelDriveRight", cab, new Vector3(1.1f, 0.5f, 2.6f), palette.Rubber);
+
+            var trailer = new GameObject("Trailer").transform;
+            trailer.SetParent(truck.transform, false);
+            Block("Body", PrimitiveType.Cube, trailer, new Vector3(0f, 2.6f, 0f), new Vector3(2.5f, 2.8f, 12f), palette.Trailer, isStatic: false);
+            Wheel("WheelRearLeft", trailer, new Vector3(-1.1f, 0.5f, 3f), palette.Rubber);
+            Wheel("WheelRearRight", trailer, new Vector3(1.1f, 0.5f, 3f), palette.Rubber);
+            Wheel("WheelLastLeft", trailer, new Vector3(-1.1f, 0.5f, 4.4f), palette.Rubber);
+            Wheel("WheelLastRight", trailer, new Vector3(1.1f, 0.5f, 4.4f), palette.Rubber);
+
+            // Quads carry 0..1 UVs on one face, so a livery texture maps onto each trailer side once.
+            var liveryLeft = Block("LiveryLeft", PrimitiveType.Quad, trailer, new Vector3(-1.26f, 2.6f, 0f), new Vector3(11.6f, 2.6f, 1f), palette.Livery, isStatic: false, castShadows: false);
+            liveryLeft.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            var liveryRight = Block("LiveryRight", PrimitiveType.Quad, trailer, new Vector3(1.26f, 2.6f, 0f), new Vector3(11.6f, 2.6f, 1f), palette.Livery, isStatic: false, castShadows: false);
+            liveryRight.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+
+            var view = truck.AddComponent<FacilityTruckView>();
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("cab").objectReferenceValue = cab;
+            serialized.FindProperty("trailer").objectReferenceValue = trailer;
+            var slots = serialized.FindProperty("liveryRenderers");
+            slots.arraySize = 2;
+            slots.GetArrayElementAtIndex(0).objectReferenceValue = liveryLeft.GetComponent<MeshRenderer>();
+            slots.GetArrayElementAtIndex(1).objectReferenceValue = liveryRight.GetComponent<MeshRenderer>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void CreateCamera(int rendererIndex, FacilityGrid grid)
+        {
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Sky;
+            camera.orthographic = true;
+            camera.orthographicSize = StartOrthographicSize;
+            camera.nearClipPlane = 0.3f;
+            camera.farClipPlane = 300f;
+
+            var data = cameraObject.GetComponent<UniversalAdditionalCameraData>();
+            if (data == null)
+                data = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            data.SetRenderer(rendererIndex);
+            data.renderPostProcessing = false;
+            data.renderShadows = true;
+
+            cameraObject.AddComponent<AudioListener>();
+            var rig = cameraObject.AddComponent<FacilityCameraRig>();
+            cameraObject.AddComponent<FacilityGestures>();
+
+            var serialized = new SerializedObject(rig);
+            serialized.FindProperty("pitch").floatValue = CameraPitch;
+            serialized.FindProperty("yaw").floatValue = CameraYaw;
+            serialized.FindProperty("distance").floatValue = FacilityCameraRig.DefaultDistance;
+            serialized.FindProperty("groundHeight").floatValue = grid.Origin.y;
+            serialized.FindProperty("boundsMin").vector2Value = grid.MinXZ;
+            serialized.FindProperty("boundsMax").vector2Value = grid.MaxXZ;
+            serialized.FindProperty("minOrthographicSize").floatValue = MinOrthographicSize;
+            serialized.FindProperty("maxOrthographicSize").floatValue = MaxOrthographicSize;
+            serialized.FindProperty("startFocus").vector2Value = new Vector2(0f, -2f);
+            serialized.FindProperty("startOrthographicSize").floatValue = StartOrthographicSize;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            rig.ResetView();
+        }
+
+        static GameObject Block(
+            string name,
+            PrimitiveType type,
+            Transform parent,
+            Vector3 localPosition,
+            Vector3 localScale,
+            Material material,
+            bool isStatic = true,
+            bool castShadows = true)
+        {
+            var block = GameObject.CreatePrimitive(type);
+            block.name = name;
+            block.transform.SetParent(parent, false);
+            block.transform.localPosition = localPosition;
+            block.transform.localScale = localScale;
+            var collider = block.GetComponent<Collider>();
+            if (collider != null)
+                UnityEngine.Object.DestroyImmediate(collider);
+
+            var renderer = block.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            if (isStatic)
+                MarkStatic(block);
+
+            return block;
+        }
+
+        static void Wheel(string name, Transform parent, Vector3 localPosition, Material material)
+        {
+            // The cylinder is 2 units tall along Y; turned onto X it becomes a 1 m wheel, 0.5 m wide.
+            var wheel = Block(name, PrimitiveType.Cylinder, parent, localPosition, new Vector3(1f, 0.25f, 1f), material, isStatic: false);
+            wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
+        static void MarkStatic(GameObject target)
+        {
+            GameObjectUtility.SetStaticEditorFlags(target, StaticEditorFlags.BatchingStatic);
+        }
+
+        static void AddSceneToBuildSettings()
+        {
+            var scenes = EditorBuildSettings.scenes;
+            for (var i = 0; i < scenes.Length; i++)
+            {
+                if (scenes[i].path == ScenePath)
+                    return;
+            }
+
+            var updated = new EditorBuildSettingsScene[scenes.Length + 1];
+            for (var i = 0; i < scenes.Length; i++)
+                updated[i] = scenes[i];
+
+            updated[scenes.Length] = new EditorBuildSettingsScene(ScenePath, true);
+            EditorBuildSettings.scenes = updated;
+        }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+                return;
+
+            var slash = path.LastIndexOf('/');
+            var parent = path.Substring(0, slash);
+            var name = path.Substring(slash + 1);
+            if (!AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+
+            AssetDatabase.CreateFolder(parent, name);
+        }
+
+        static string AbsoluteAsset(string assetPath)
+        {
+            var project = Directory.GetParent(Application.dataPath).FullName;
+            return Path.Combine(project, assetPath);
+        }
+    }
+}
