@@ -894,6 +894,26 @@ MonoBehaviour:
     m_Localized: "Du hast die heutigen Werbe-Erstattungen schon genutzt."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301462
+    m_Localized: "Das Personal ist noch nicht bereit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Localized: "Das Personal hat sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Localized: "Diese Rolle ist noch gesperrt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Localized: "Du hast das Personallimit erreicht."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Localized: "Dieser Mitarbeiter wurde nicht gefunden."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

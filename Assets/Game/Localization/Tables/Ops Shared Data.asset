@@ -891,6 +891,26 @@ MonoBehaviour:
     m_Key: errors.ad_refund_limit_reached
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301462
+    m_Key: errors.staff_not_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Key: errors.staff_stale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Key: errors.staff_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Key: errors.staff_limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Key: errors.staff_not_found
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

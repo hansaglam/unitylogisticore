@@ -112,6 +112,11 @@ namespace LogistiCore.Localization
         public const string ErrorOfflineEarningsStale = "errors.offline_earnings_stale";
         public const string ErrorAdVerificationUnavailable = "errors.ad_verification_unavailable";
         public const string ErrorAdRefundLimitReached = "errors.ad_refund_limit_reached";
+        public const string ErrorStaffNotReady = "errors.staff_not_ready";
+        public const string ErrorStaffStale = "errors.staff_stale";
+        public const string ErrorStaffLocked = "errors.staff_locked";
+        public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
+        public const string ErrorStaffNotFound = "errors.staff_not_found";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -453,7 +458,12 @@ namespace LogistiCore.Localization
             ErrorOfflineEarningsNotReady,
             ErrorOfflineEarningsStale,
             ErrorAdVerificationUnavailable,
-            ErrorAdRefundLimitReached
+            ErrorAdRefundLimitReached,
+            ErrorStaffNotReady,
+            ErrorStaffStale,
+            ErrorStaffLocked,
+            ErrorStaffLimitReached,
+            ErrorStaffNotFound
         };
 
         public readonly struct Line
@@ -687,7 +697,12 @@ namespace LogistiCore.Localization
             new Line(ErrorOfflineEarningsNotReady, "Offline earnings aren't ready yet.", "Çevrimdışı kazanç henüz hazır değil.", "Offline-Einnahmen sind noch nicht bereit."),
             new Line(ErrorOfflineEarningsStale, "Offline earnings changed. Refresh and try again.", "Çevrimdışı kazanç değişti. Yenileyip tekrar dene.", "Offline-Einnahmen haben sich geändert. Aktualisiere und versuche es erneut."),
             new Line(ErrorAdVerificationUnavailable, "Ad check isn't available right now.", "Reklam doğrulaması şu an kullanılamıyor.", "Die Werbeprüfung ist gerade nicht verfügbar."),
-            new Line(ErrorAdRefundLimitReached, "You've used today's ad refunds.", "Bugünkü reklamlı iade hakkını kullandın.", "Du hast die heutigen Werbe-Erstattungen schon genutzt.")
+            new Line(ErrorAdRefundLimitReached, "You've used today's ad refunds.", "Bugünkü reklamlı iade hakkını kullandın.", "Du hast die heutigen Werbe-Erstattungen schon genutzt."),
+            new Line(ErrorStaffNotReady, "Staff isn't ready yet.", "Personel henüz hazır değil.", "Das Personal ist noch nicht bereit."),
+            new Line(ErrorStaffStale, "Staff changed. Refresh and try again.", "Personel değişti. Yenileyip tekrar dene.", "Das Personal hat sich geändert. Aktualisiere und versuche es erneut."),
+            new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
+            new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
+            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden.")
         };
 
         public static string CommandErrorKey(string detailsCode)

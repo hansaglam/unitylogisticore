@@ -894,6 +894,26 @@ MonoBehaviour:
     m_Localized: "You've used today's ad refunds."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301462
+    m_Localized: "Staff isn't ready yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Localized: "Staff changed. Refresh and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Localized: "This role is still locked."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Localized: "You've reached the staff limit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Localized: "This staff member wasn't found."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
