@@ -13,7 +13,7 @@ import { validateStaffCatalog } from '../functions/lib/staffModel.js';
 import { devFacilityCatalogDocument, devOfflineRulesDocument } from '../functions/lib/devFacilityCatalog.js';
 import { devStaffCatalogDocument } from '../functions/lib/devStaffCatalog.js';
 import {
-  LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_V2, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION,
+  LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION,
 } from '../functions/lib/facility.js';
 
 export const ECONOMY_PATH = `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`;
@@ -37,15 +37,12 @@ export function buildSeedDocuments(economyData) {
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
   const staff = validateStaffCatalog(staffDoc, LOCAL_DEV_STAFF_VERSION, economy, facility);
-  const rulesV2 = devOfflineRulesDocument(economy, facility);
-  const rulesV3 = devOfflineRulesDocument(economy, facility, staff);
-  validateOfflineRules(rulesV2, LOCAL_DEV_OFFLINE_RULES_V2, economy, facility);
-  validateOfflineRules(rulesV3, LOCAL_DEV_OFFLINE_RULES_VERSION, economy, facility);
+  const rules = devOfflineRulesDocument(economy, facility, staff);
+  validateOfflineRules(rules, LOCAL_DEV_OFFLINE_RULES_VERSION, economy, facility);
   return [
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
-    { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_V2}`, data: rulesV2 },
-    { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: rulesV3 },
+    { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: rules },
   ];
 }
 

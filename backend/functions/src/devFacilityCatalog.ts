@@ -1,6 +1,6 @@
 import { configHash, EconomyConfig } from "./economyModel";
 import { FacilityCatalog, facilityCatalogHash } from "./facilityModel";
-import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_V2, LOCAL_DEV_OFFLINE_RULES_VERSION } from "./facility";
+import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_NO_STAFF, LOCAL_DEV_OFFLINE_RULES_VERSION } from "./facility";
 import { StaffCatalog, staffCatalogHash } from "./staffModel";
 
 /** Immutable in-source emulator fixtures (FACILITY_CONTRACT §2/§3, OFFLINE_EARNINGS_CONTRACT §2).
@@ -12,49 +12,53 @@ import { StaffCatalog, staffCatalogHash } from "./staffModel";
  */
 export const DELIVERY_NET_UNIT_MINOR = 310000;
 const MINUTE_MS = 60000;
+const rect = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
+/** FACILITY_CONTRACT §0.3 geometry. Cell = 2 m; 30x22 plot; south dock face. */
 export function devFacilityCatalogDocument(economy: EconomyConfig): Record<string, unknown> {
   const tiers = (levels: number[], deliveries: number, minutes: number) => levels.map((requiredLevel, i) =>
     ({ ordinal: i + 1, requiredLevel, price: (i + 1) * deliveries * DELIVERY_NET_UNIT_MINOR, durationMs: (i + 1) * minutes * MINUTE_MS, xp: 30 }));
-  const none = { loadingDocks: 0, rampLoadsPerHour: 0, queueSlots: 0, arrivalPerHour: 0, storageUnits: 0, feePerLoadBonus: 0 };
   return {
-    schemaVersion: 1, version: LOCAL_DEV_FACILITY_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 2, version: LOCAL_DEV_FACILITY_VERSION, approval: "synthetic_emulator_only",
     economyVersion: economy.version, economyHash: configHash(economy), rulesVersion: economy.rulesVersion,
-    plotId: "starter_12x12",
-    grid: { width: 12, height: 12 },
-    fixed: [
-      { fixedId: "starter_building", type: "building", x: 0, y: 4, w: 5, h: 4 },
-      { fixedId: "starter_ramp", type: "ramp", x: 5, y: 5, w: 3, h: 2 },
+    plotId: "starter_30x22",
+    grid: { width: 30, height: 22 },
+    cellMeters: 2,
+    // Interim: the company has no start city yet (open question); the emulator dev contracts start in izmir.
+    starterCityId: "izmir",
+    building: rect(5, 1, 12, 8),
+    dockFace: "south",
+    dockSlots: [1, 2, 3, 4, 5].map(slot => ({ slot, ramp: rect(4 + 2 * slot, 9, 2, 2), bay: rect(4 + 2 * slot, 11, 2, 8),
+      waiting: rect(17 + 2 * slot, 11, 2, 8), fixed: slot <= 2 })),
+    coldRoomSlot: rect(1, 2, 4, 6),
+    closedZones: [
+      { zoneId: "truck_lane", ...rect(0, 19, 30, 2) },
+      { zoneId: "dock_apron", ...rect(5, 11, 12, 8) },
+      { zoneId: "waiting_yard", ...rect(19, 11, 10, 8) },
     ],
-    zones: {
-      dock: [{ x: 5, y: 0, w: 3, h: 12 }],
-      yard: [{ x: 8, y: 0, w: 4, h: 12 }],
-      storage: [{ x: 0, y: 0, w: 5, h: 4 }, { x: 0, y: 8, w: 5, h: 4 }],
-    },
     maxConstructionQueue: 1,
     cancelRefundBps: 5000,
     adCancelRefund: { refundBps: 10000, dailyLimit: 3 },
     structures: [
-      { type: "extra_ramp", zone: "dock", footprint: { w: 3, h: 2 }, allowedRotations: [0, 180],
-        effects: { ...none, loadingDocks: 1, rampLoadsPerHour: 6 }, tiers: tiers([3, 6, 9], 5, 10) },
-      { type: "waiting_area", zone: "yard", footprint: { w: 4, h: 3 }, allowedRotations: [0, 90, 180, 270],
-        effects: { ...none, queueSlots: 2, arrivalPerHour: 3 }, tiers: tiers([1, 5, 8], 3, 5) },
-      { type: "storage_section", zone: "storage", footprint: { w: 4, h: 4 }, allowedRotations: [0, 90, 180, 270],
-        effects: { ...none, storageUnits: 50, feePerLoadBonus: 10000 }, tiers: tiers([4, 7], 8, 30) },
+      // Tier 1 = owner decision (~5 deliveries, 10 min); tier n = n x tier 1.
+      { type: "extra_ramp", effects: { loadingDocks: 1, queueSlots: 1, coldRoom: 0 }, tiers: tiers([3, 6, 9], 5, 10) },
+      // CANDIDATE (v2-ekonomi-tablosu.md §3): ~8 deliveries, 30 min, level 4.
+      { type: "cold_room", effects: { loadingDocks: 0, queueSlots: 0, coldRoom: 1 }, tiers: tiers([4], 8, 30) },
     ],
   };
 }
 
-/** With a staff catalog: lc_dev_offline_v3 pinning it (STAFF_CONTRACT). Without: the pre-STAFF lc_dev_offline_v2
- * whose null pin means zero staff and zero production. Every other value is identical.
+/** With a staff catalog: lc_dev_offline_v4 pinning it (STAFF_CONTRACT). Without: a test-only null-pin document
+ * (zero staff, zero production) that is never seeded. Every other value is identical.
+ * Arrivals: 0 + 3 per queue slot (2 slots = 6/h, the v2 base; 5 slots = 15/h).
  */
 export function devOfflineRulesDocument(economy: EconomyConfig, facility: FacilityCatalog, staff: StaffCatalog | null = null): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: staff ? LOCAL_DEV_OFFLINE_RULES_VERSION : LOCAL_DEV_OFFLINE_RULES_V2, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: staff ? LOCAL_DEV_OFFLINE_RULES_VERSION : LOCAL_DEV_OFFLINE_RULES_NO_STAFF, approval: "synthetic_emulator_only",
     economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
     staffCatalogVersion: staff ? staff.version : null, staffCatalogHash: staff ? staffCatalogHash(staff) : null,
     policy: "offline_facility_v1",
-    baseArrivalPerHour: 6, baseFeePerLoad: 50000, baseCapMs: 14400000, managerCapBonusMs: 14400000, premiumCapBonusMs: 0,
+    baseArrivalPerHour: 0, arrivalPerQueueSlot: 3, baseFeePerLoad: 50000, baseCapMs: 14400000, managerCapBonusMs: 14400000, premiumCapBonusMs: 0,
     minClaimWindowMs: 60000, maxClaimMinor: Math.min(economy.maxBalance, 10000000),
   };
 }
