@@ -8,10 +8,11 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Screen chrome over the 3D facility scene: the shared top bar, the bottom tab bar with
-    /// Facility selected, and the facility HUD (<see cref="FacilityHud"/>) in the band between them.
+    /// Facility selected, the facility HUD (<see cref="FacilityHud"/>) and the build panel
+    /// (<see cref="FacilityBuildPanel"/>) in the band between them.
     /// It is an overlay canvas made at play by <see cref="Ensure"/> (the facility scene is generated,
     /// so nothing here is written into it). The facility gestures ignore touches that start over the
-    /// bars; the HUD takes no touches.
+    /// bars or the build panel's surfaces; the HUD takes no touches.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityShell : MonoBehaviour
@@ -28,6 +29,7 @@ namespace LogistiCore.UI
         ShellTopBar _topBar;
         AppTabBar _tabBar;
         FacilityHud _hud;
+        FacilityBuildPanel _buildPanel;
         bool _built;
         bool _subscribed;
         int _width = -1;
@@ -38,6 +40,7 @@ namespace LogistiCore.UI
         public ShellTopBar TopBar => _topBar;
         public AppTabBar TabBar => _tabBar;
         public FacilityHud Hud => _hud;
+        public FacilityBuildPanel BuildPanel => _buildPanel;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -104,6 +107,8 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
+            if (_hud != null && _buildPanel != null)
+                _hud.SetShipmentHidden(_buildPanel.CoversHud);
         }
 
         public void BuildIfNeeded()
@@ -127,6 +132,10 @@ namespace LogistiCore.UI
             // Drawn first, so the bars stay on top if a label ever reaches their edge.
             if (_hud != null)
                 _hud.transform.SetAsFirstSibling();
+            // Over the HUD, under the bars.
+            _buildPanel = FacilityBuildPanel.Attach(root, font);
+            if (_buildPanel != null)
+                _buildPanel.transform.SetSiblingIndex(_hud != null ? 1 : 0);
         }
 
         /// <summary>
@@ -137,6 +146,10 @@ namespace LogistiCore.UI
         /// </summary>
         internal void BindSourceIfUnbound()
         {
+            // Until the build controller's adapter is bound, the panel runs on its local demo.
+            if (_buildPanel != null && _buildPanel.Source == null)
+                _buildPanel.BindDemo();
+
             if (_hud == null || _hud.Source != null)
                 return;
 
@@ -214,6 +227,8 @@ namespace LogistiCore.UI
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
             if (_hud != null)
                 _hud.Apply(screenWidth, screenHeight, safeArea);
+            if (_buildPanel != null)
+                _buildPanel.Apply(screenWidth, screenHeight, safeArea);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
