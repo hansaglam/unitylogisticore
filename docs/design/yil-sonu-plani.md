@@ -238,4 +238,4 @@ Kararlı çalışma için:
 - [x] Model bütçesi: ücretli paket yok; v2.0 ücretsiz CC0 paketler ve kendi modellerimizle (karar verildi)
 - [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
-- [ ] authdiag yamalarının ne için hazırlandığı (arkadaşınıza sorulacak)
+- [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
