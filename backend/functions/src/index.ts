@@ -1,4 +1,6 @@
 import { readMyWorldEvents } from "./liveOps";
+import { cancelConstructionCommand, claimStructureCompletionCommand, placeStructureCommand, provisionCompanyStarterFacilityCommand, readMyFacilityState } from "./facility";
+import { claimOfflineEarningsCommand, readMyOfflineEarnings } from "./offlineEarnings";
 import { readMyMarketState } from "./market";
 import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
 import { bankCommand, readMyBankState } from "./bank";
@@ -99,3 +101,18 @@ export const openWarehouse = onCall({ region: "us-central1", maxInstances: 1 }, 
 
 export const upgradeWarehouse = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "upgradeWarehouse"));
 export const getMyAcquisitionOffers = onCall({ region: "us-central1", maxInstances: 1 }, request => readMyAcquisitionOffers(localFirestore, request.auth, request.data));
+
+export const provisionCompanyStarterFacility = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  provisionCompanyStarterFacilityCommand(localFirestore, request.auth, request.data));
+export const placeStructure = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  placeStructureCommand(localFirestore, request.auth, request.data));
+export const cancelConstruction = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  cancelConstructionCommand(localFirestore, request.auth, request.data));
+export const claimStructureCompletion = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  claimStructureCompletionCommand(localFirestore, request.auth, request.data));
+export const getMyFacilityState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  readMyFacilityState(localFirestore, request.auth, request.data));
+export const claimOfflineEarnings = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  claimOfflineEarningsCommand(localFirestore, request.auth, request.data));
+export const getMyOfflineEarnings = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  readMyOfflineEarnings(localFirestore, request.auth, request.data));

@@ -1,0 +1,69 @@
+// Minimal in-memory Firestore for unit-testing command flows without Java or the emulator.
+// Supports document refs only (no queries). Transactions enforce "all reads before the first write",
+// buffer writes, and resolve FieldValue.serverTimestamp() at commit. Not a production substitute.
+import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+
+const SERVER_TS = FieldValue.serverTimestamp();
+function clone(value, now) {
+  if (value instanceof FieldValue) {
+    if (value.isEqual(SERVER_TS)) return Timestamp.fromMillis(now());
+    throw Error('unsupported FieldValue in fake');
+  }
+  if (value instanceof Timestamp || value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(v => clone(v, now));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v, now)]));
+}
+
+class DocRef {
+  constructor(db, path) { this.db = db; this.path = path; this.id = path.split('/').at(-1); }
+  collection(name) { return new CollRef(this.db, `${this.path}/${name}`); }
+  async get() { return this.db.snapshot(this.path); }
+}
+class CollRef {
+  constructor(db, path) { this.db = db; this.path = path; }
+  doc(id) { return new DocRef(this.db, `${this.path}/${id}`); }
+}
+
+export class FakeFirestore {
+  constructor(now = () => Date.now()) { this.docs = new Map(); this.now = now; this.commits = 0; }
+  collection(name) { return new CollRef(this, name); }
+  snapshot(path) {
+    const data = this.docs.get(path);
+    return { exists: data !== undefined, id: path.split('/').at(-1), data: () => (data === undefined ? undefined : clone(data, this.now)) };
+  }
+  seed(path, data) { this.docs.set(path, clone(data, this.now)); }
+  get(path) { const d = this.docs.get(path); return d === undefined ? undefined : clone(d, this.now); }
+  async runTransaction(fn, options = {}) {
+    const writes = [];
+    let wrote = false;
+    const read = ref => {
+      if (wrote) throw Error('read after write in transaction');
+      if (!(ref instanceof DocRef)) throw Error('fake supports document reads only');
+      return this.snapshot(ref.path);
+    };
+    const write = (kind, ref, data) => {
+      if (options.readOnly) throw Error('write in read-only transaction');
+      wrote = true; writes.push({ kind, path: ref.path, data });
+    };
+    const tx = {
+      get: async ref => read(ref),
+      getAll: async (...refs) => refs.map(read),
+      create: (ref, data) => write('create', ref, data),
+      update: (ref, data) => write('update', ref, data),
+      set: (ref, data) => write('set', ref, data),
+      delete: ref => write('delete', ref),
+    };
+    const result = await fn(tx);
+    const next = new Map(this.docs);
+    for (const w of writes) {
+      const current = next.get(w.path);
+      if (w.kind === 'create' && current !== undefined) throw Object.assign(Error('already exists'), { code: 6 });
+      if (w.kind === 'update' && current === undefined) throw Object.assign(Error('not found'), { code: 5 });
+      if (w.kind === 'delete') next.delete(w.path);
+      else next.set(w.path, clone(w.kind === 'update' ? { ...current, ...w.data } : w.data, this.now));
+    }
+    this.docs = next;
+    if (writes.length) this.commits++;
+    return result;
+  }
+}
