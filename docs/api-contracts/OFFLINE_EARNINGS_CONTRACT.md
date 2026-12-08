@@ -50,7 +50,7 @@ createdAt, updatedAt
 - `pendingMinor` bakiye değildir ve ikinci para otoritesi değildir; yalnız henüz settle edilmemiş tahakkukun dondurulmuş kaydıdır. Wallet yalnız `state/finance`'tır.
 - Oluşturma: `provisionStarterFacility` ile aynı transaction'da `anchorAt=lastSeenAt=now`, pending 0, claimSeq 0 ([FACILITY_CONTRACT](FACILITY_CONTRACT.md) §4).
 
-**Rebase:** Personel işe alma/çıkarma gibi oranı değiştiren ve `finishAt` ile ifade edilemeyen her komut, kendi transaction'ında önce eski girdilerle `[anchorAt, now]` penceresini hesaplar, sonucu `pendingMinor`/`pendingCreditedMs`'e ekler (tavan dahilinde) ve `anchorAt=now` yapar. Ledger/wallet yazmaz. Yapı tamamlanmaları rebase gerektirmez; pencere `finishAt` noktalarında bölünür (§4).
+**Rebase:** Personel işe alma/çıkarma gibi oranı değiştiren ve `finishAt` ile ifade edilemeyen her komut, kendi transaction'ında önce eski girdilerle `[anchorAt, now]` penceresini hesaplar, sonucu `pendingMinor`/`pendingCreditedMs`'e ekler (tavan dahilinde) ve `anchorAt=now` yapar. Ledger/wallet yazmaz. ~~Yapı tamamlanmaları rebase gerektirmez; pencere `finishAt` noktalarında bölünür (§4).~~ **10 Aralık'tan beri (§17):** yapı etkisi claim ile başlar; `claimStructureCompletion` da rebase eden komutlardandır.
 
 ## 4. Pure hesap fonksiyonu — PROPOSED
 
@@ -59,7 +59,7 @@ Deterministik, saf, I/O'suz: aynı girdi daima aynı çıktı. Firestore, saat v
 ```text
 computeOfflineAccrual({
   rules, facilityCatalog, staffCatalog,
-  structures: [{type, finishAtMs}],            iptal edilmemiş yapılar (inşaatta olanlar dahil)
+  structures: [{type, finishAtMs}],            yalnız claim edilmiş yapılar (§17; eskiden: iptal edilmemiş tüm yapılar)
   staff: {warehouseWorkers, forkliftOperators, warehouseManagers},
   anchorMs, nowMs, pendingMinor, pendingCreditedMs
 }) -> {
@@ -157,7 +157,7 @@ Unity "Yokken {amount} kazandın" metnini `claimableMinor` + scale ile yerelleş
 - Tavan: kredilenen süre `capMs`'i aşamaz; tek claim `maxClaimMinor` üst sınırlı.
 - Tek pencere tek ödeme: `claimSeq` pin + kalıcı claim/ledger source; çok cihaz eşzamanlılığında Firestore transaction tek kazanan üretir.
 - Spam: `minClaimWindowMs` ve sıfır tutar reddi gereksiz yazıyı önler. Rate limit/App Check DEFERRED.
-- Geriye dönük oran manipülasyonu yok: personel değişimi rebase eder; yapı etkisi server'ın `finishAt`'inden başlar; iptal yalnız `finishAt` öncesi (geçmişe etkisi yok); gelecekteki hızlandırma `finishAt`'i trusted now'dan geriye çekemez (FACILITY_CONTRACT §10).
+- Geriye dönük oran manipülasyonu yok: personel değişimi ve yapı claim'i rebase eder; yapı etkisi claim anından başlar (§17); iptal yalnız `finishAt` öncesi (geçmişe etkisi yok); gelecekteki hızlandırma `finishAt`'i trusted now'dan geriye çekemez (FACILITY_CONTRACT §10).
 - Hesap değiştirme: tahakkuk şirkete bağlıdır, UID→company mapping her işlemde doğrulanır.
 
 ## 9. Ödüllü reklam 2× ve Premium — DEFERRED
@@ -228,3 +228,17 @@ Sentetik değerler: `baseArrivalPerHour 0`, `arrivalPerQueueSlot 3` (2 yer = 6/s
 ## 16. Gün 6 — facility v3.1 repin (10 Aralık 2026)
 
 Kurallar `lc_dev_offline_v5`: facility `lc_dev_facility_v4` + staff `lc_dev_staff_v3` pin'li. Formül ve değerler `lc_dev_offline_v4` ile birebir aynıdır (rampalar, bekleme yerleri, `arrivalPerQueueSlot 3`); yalnız pin'ler değişti. `lc_dev_offline_v4` facility v3'ü pinlediği için geçersizdir (yalnız yerel emülatör; yeniden başlat + seed + provision).
+
+## 17. Claim edilmemiş yapı sayılmaz (10 Aralık 2026 owner kararı)
+
+[FACILITY_CONTRACT](FACILITY_CONTRACT.md) §0.9: süresi bitmiş ama `claimStructureCompletion` ile claim edilmemiş ek rampa/soğuk oda şantiyedir ve çevrimdışı oranı etkilemez.
+
+```text
+structures (girdi) = facility.structures içinden xpClaimed=true olanlar
+ramps      = fixed rampalar (2) + Σ claim edilmiş extra_ramp.loadingDocks
+queueSlots = fixed rampalar (2) + Σ claim edilmiş extra_ramp.queueSlots      // daima == ramps
+```
+
+- `claimStructureCompletion` aynı transaction'da, yapıyı claim etmeden önce `rebaseOffline`'ı **claim öncesi** yapılarla çalıştırır (`anchorAt = now`, `pendingMinor`/`pendingCreditedMs` güncellenir; ledger/wallet yok). Bu nedenle claim edilmiş yapının `finishAt`'i hiçbir zaman `anchorAt`'ten sonra değildir ve claim'den önceki süre için geriye dönük kazanç oluşmaz; pencere bölme formülü (§4) değişmez.
+- Okuma (`getMyOfflineEarnings`) ve `claimOfflineEarnings` yapı claim etmez; `claimOfflineEarnings` yalnız `status`'ü materialize eder.
+- Kurallar/formül değerleri ve `lc_dev_offline_v5` pin'i değişmez (yalnız girdi kümesi daraldı).

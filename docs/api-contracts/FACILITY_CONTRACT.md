@@ -60,7 +60,7 @@ Aralıklar (hepsi sabit, katalog doğrulamasıyla zorunlu):
 
 `bay`/`waiting` dikdörtgenleri kapalı bölgelerin içindedir; bina, kanatlar, `ramp` ve `coldRoomSlot` hiçbir kapalı bölgeyle ve birbiriyle çakışmaz (katalog doğrulaması). Arsanın geri kalanı (ör. `x:1..12, y:1..10` batı avlu: güvenlik kulübesi, süs tırlar, palet yığınları; kanatların kuzeyi `x:29..44, y:1..2`; doğu `x:41..44, y:1..10`) süs/dekor ve yürüme alanıdır; v2.0'da orada inşa edilebilir yapı yoktur.
 
-Etkili rampa sayısı `loadingDocks = 2 + tamamlanmış extra_ramp sayısı` (2..5); etkili bekleme yeri `queueSlots == loadingDocks`. Görselde açık rampalar slot 1..loadingDocks, açık bekleme yerleri slot 1..queueSlots'tur. İnşaattaki rampa yeri (state `under_construction`) şantiye (iskele, bariyer, şerit) + ilerleme yüzdesi + kalan süre ile gösterilir ama sayılmaz.
+Etkili rampa sayısı `loadingDocks = 2 + claim edilmiş extra_ramp sayısı` (2..5); etkili bekleme yeri `queueSlots == loadingDocks`. Görselde açık rampalar slot 1..loadingDocks, açık bekleme yerleri slot 1..queueSlots'tur. İnşaattaki rampa yeri (state `under_construction`) şantiye (iskele, bariyer, şerit) + ilerleme yüzdesi + kalan süre ile gösterilir ama sayılmaz. Süresi bitmiş ama claim edilmemiş rampa (`status:"completed"`, `xpClaimable:true`) da hâlâ şantiyedir ve sayılmaz (§0.9).
 
 ### 0.4 Katalog şeması — `v2FacilityCatalog/{version}`, schemaVersion 3
 
@@ -127,16 +127,37 @@ closedZones:[{zoneId,x,y,w,h}]                                        entry_lane
 structures:[{structureId, structureType, ordinal, slot, x, y, w, h, status, placedAt, finishAt, completedAt, xpClaimable}]
 construction, nextBuilds, cancelRefundBps, cancelRefund, speedUp, currency, scale     (v2 ile aynı anlam)
 capacity:{loadingDocks, queueSlots, coldRoom}                         loadingDocks 2..5, queueSlots == loadingDocks, coldRoom bool
+                                                                      yalnız claim edilmiş yapılar (§0.9)
 ```
 
 `construction` aktif inşaatta `{structureId, finishAt, remainingMs}`; istemci şantiye yüzdesini `placedAt`/`finishAt` ve sunucu saatinden (zarf `serverTime` ile hizalanmış yerel saat) yalnız görüntü için hesaplar, otorite değildir. `nextBuilds[]`: `{structureType, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects}`; `effects` yalnız sıfır olmayan id'leri taşır: `extra_ramp → {loadingDocks:1, queueSlots:1}`, `cold_room → {coldRoom:1}`. Etki id'leri: **`loadingDocks`, `queueSlots`, `coldRoom`**.
 
 ### 0.8 Bağlantılar
 
-- **Depo bonusu:** sözleşmenin çıkış şehri `facilityCityId` ise backend teslimat net kârına bonus ekler; rampa sayısı ve `coldRoom` buradan okunur ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) "Depo bonusu" eki). Soğuk yükte de 2'nin üstündeki her rampa +%2 ekler (9 Aralık owner kararı).
-- **Personel:** forklift operatörü sınırı 2 + 1 × ek rampa; depo işçisi 2 + 1 × ek rampa + 2 × soğuk oda ([STAFF_CONTRACT](STAFF_CONTRACT.md) §14, `lc_dev_staff_v3`).
-- **Çevrimdışı kazanç:** rampalar ve bekleme yerleri ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §15, `lc_dev_offline_v5`).
+- **Depo bonusu:** sözleşmenin çıkış şehri `facilityCityId` ise backend teslimat net kârına bonus ekler; rampa sayısı ve `coldRoom` buradan (yalnız claim edilmiş yapılar, §0.9) okunur ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) "Depo bonusu" eki). Soğuk yükte de 2'nin üstündeki her rampa +%2 ekler (9 Aralık owner kararı).
+- **Personel:** forklift operatörü sınırı 2 + 1 × claim edilmiş ek rampa; depo işçisi 2 + 1 × claim edilmiş ek rampa + 2 × claim edilmiş soğuk oda ([STAFF_CONTRACT](STAFF_CONTRACT.md) §14, `lc_dev_staff_v3`).
+- **Çevrimdışı kazanç:** claim edilmiş rampalar ve bekleme yerleri ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §15–§16, `lc_dev_offline_v5`).
 - `facilityCityId` katalog sabitidir: v2.0'da herkes **Ankara**'dan başlar (`starterCityId:"ankara"`). Şehir seçimi v2.2'de gelir; o zaman şirket kaydından gelir.
+
+### 0.9 Claim kuralı — yapı claim edilene kadar şantiyedir (10 Aralık 2026 owner kararı), GEÇERLİ
+
+Süresi bitmiş (`now >= finishAt`) ama `claimStructureCompletion` ile **claim edilmemiş** ek rampa veya soğuk oda hâlâ şantiyedir: **sayılmaz ve kullanılmaz**. Etkisi yalnız başarılı `claimStructureCompletion` ile (`xpClaimed=true`) başlar. Bu kural §5.3 ve §6'daki "etki finishAt'te başlar" ifadelerinin yerine geçer.
+
+Yapı sayısından / soğuk oda varlığından türeyen her kural yalnız claim edilmiş yapıları sayar:
+
+| Kural | Girdi | Kaynak |
+|---|---|---|
+| `getMyFacilityState.capacity` | `loadingDocks = 2 + claim edilmiş extra_ramp`, `queueSlots == loadingDocks`, `coldRoom = claim edilmiş cold_room var` | `facilityCapacity` |
+| Depo bonusu (soğuk yük dahil) | teklifte pinlenen `warehouse.loadingDocks`, `warehouse.coldRoom` | [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) "Depo bonusu" |
+| Personel kadro sınırı | `base + Σ claim edilmiş yapı × perStructure` | [STAFF_CONTRACT](STAFF_CONTRACT.md) §2/§14 |
+| Çevrimdışı kazanç oranı | rampa sayısı, bekleme yeri (varış), forklift rampası | [OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §16 |
+| Personel okumaları `totals.rampLoadsPerHour/activeForklifts` | rampa sayısı | STAFF_CONTRACT §8 |
+| Şirket Puanı `facilityValue` | claim edilmiş yapıların pinlenmiş fiyatları (zaten claim tabanlıydı) | [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.3 |
+
+- `xpClaimed=true` yalnız tamamlanmış yapıda olabilir (strict state doğrulaması), dolayısıyla "claim edilmiş" = "tamamlanmış ve claim edilmiş".
+- **Çevrimdışı pencere:** `claimStructureCompletion` oranı değiştiren bir komuttur; aynı transaction'da, yapıyı claim etmeden önce çevrimdışı pencereyi eski (claim öncesi) yapılarla dondurur (`rebaseOffline`: `pendingMinor`/`pendingCreditedMs` güncellenir, `anchorAt = now`). Böylece claim'den önceki süre yeni rampayla geriye dönük kazanç üretmez. Ledger/wallet'a çevrimdışı yazı yapılmaz.
+- **DTO:** şekil değişmez. Süresi bitmiş/claim edilmemiş yapı `status:"completed"`, `xpClaimable:true` ile gelir ve `dockSlots[].state`/`coldRoomSlot.state` `"completed"` olur, ama `capacity` onu saymaz. İstemci `xpClaimable:true` yapıyı şantiye + "Tamamla" eylemiyle gösterir; bekleme yeri/rampa olarak açmaz.
+- Okumalar (`getMyFacilityState`, `getMyOfflineEarnings`, staff okumaları, teklif üretimi) hiçbir zaman claim etmez; otomatik claim yoktur.
 
 ## 1. Kapsam (v2 — §0 ile değişti)
 
@@ -282,7 +303,7 @@ Payload **tam olarak** `{structureId}` veya `{structureId, adRewardId}`. `adRewa
 {"protocolVersion":1,"idempotencyKey":"synthetic_complete_001","payload":{"structureId":"<sha256>"}}
 ```
 
-Koşul `now >= finishAt` (`CONSTRUCTION_NOT_FINISHED`), `xpClaimed=false`. Materialize + `xpClaimed=true` + `planEconomyMutation` delta 0, `xpDelta=tier.xp`, reason `facility_completion`, source `facility_complete_{structureId}`. Claim, yapının **etkisini** başlatmak için gerekmez (etki finishAt'te başlar); yalnız XP ve "inşaat bitti" ödül ekranı içindir. Result `{structureId,status:"completed",completedAt,xp,level,operationId}`.
+Koşul `now >= finishAt` (`CONSTRUCTION_NOT_FINISHED`), `xpClaimed=false`. Materialize + `xpClaimed=true` + `planEconomyMutation` delta 0, `xpDelta=tier.xp`, reason `facility_completion`, source `facility_complete_{structureId}`. ~~Claim, yapının **etkisini** başlatmak için gerekmez (etki finishAt'te başlar); yalnız XP ve "inşaat bitti" ödül ekranı içindir.~~ **10 Aralık'tan beri geçersiz (§0.9):** claim yapının etkisini başlatır; claim öncesi çevrimdışı pencere aynı transaction'da eski yapılarla dondurulur. Result `{structureId,status:"completed",completedAt,xp,level,operationId,companyScore}`.
 
 ## 6. Lazy completion — PROPOSED
 
@@ -291,7 +312,7 @@ Scheduler, cron, Pub/Sub, Cloud Tasks veya timer yoktur ([DELIVERY_CONTRACT](DEL
 - **Etkili durum** her okumada ve komutta türetilir: `status=completed` **veya** `now >= finishAt` ise completed.
 - Kalıcı `status` geçişi, o şirketin bir sonraki facility yazı komutunda (place/cancel/claimStructureCompletion veya OFFLINE_EARNINGS claim'i) yapılır; `completedAt` daima `finishAt`'e eşittir, materialize anına değil. Bu yüzden materialize gecikmesi etkileri, çevrimdışı kazanç hesabını veya kuyruğu değiştirmez.
 - Read callable hiçbir zaman yazmaz; sadece türetir.
-- Etkiler (yükleme kapasitesi, kuyruk, depolama, hizmet ücreti) `finishAt`'ten itibaren geçerlidir; [OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) pencereyi `finishAt` sınırlarında parçalara böler.
+- ~~Etkiler (yükleme kapasitesi, kuyruk, depolama, hizmet ücreti) `finishAt`'ten itibaren geçerlidir; [OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) pencereyi `finishAt` sınırlarında parçalara böler.~~ **§0.9 ile değişti:** lazy completion yalnız `status`/`completedAt`'i türetir; etkiler claim ile başlar.
 
 ## 7. getMyFacilityState — PROPOSED
 
@@ -340,7 +361,7 @@ SDK logical point read sayıları; fiyat garantisi değildir, retry/index ek ola
 |---|---|---|---|
 | placeStructure | ~13 (receipt 1, foundation 8, facility state 1, facility catalog 1, claim+ledger 2) | 6 (facility, finance, progression, ledger, claim, receipt) | commit sonrası +1 receipt read |
 | cancelConstruction | ~13 | 6 | aynı |
-| claimStructureCompletion | ~13 | 6 | delta 0, XP |
+| claimStructureCompletion | ~18 (+ offline state, offline rules, staff catalog, staff roster; §0.9) | 7 (+ offline state rebase) | delta 0, XP |
 | Replay | ~9–11 | 0 | current foundation + receipt (+state integrity) |
 | getMyFacilityState | foundation 7/8 + state 1 + catalog 1 ≈ 10 | 0 | query yok |
 
@@ -384,7 +405,7 @@ Sözleşmeden sapmalar (owner onayı gerekir):
 
 ## 14. Gün 4 — personel etkisi
 
-Yapılar personel kadro sınırlarını belirler ([STAFF_CONTRACT](STAFF_CONTRACT.md) §2/§5): tamamlanmış her **ek rampa** forklift operatörü sınırını +1, her **depo bölümü** depo işçisi sınırını +2 artırır (sentetik katalog); inşaattaki yapı saymaz. Personel komutları tesis belgesine yazmaz ve `getMyFacilityState` şekli değişmez. Tesis üretim oranları yalnız çevrimdışı tahakkuk formülünde birleşir ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §14).
+Yapılar personel kadro sınırlarını belirler ([STAFF_CONTRACT](STAFF_CONTRACT.md) §2/§5): claim edilmiş (§0.9) her **ek rampa** forklift operatörü sınırını +1, her **depo bölümü** depo işçisi sınırını +2 artırır (sentetik katalog); inşaattaki yapı saymaz. Personel komutları tesis belgesine yazmaz ve `getMyFacilityState` şekli değişmez. Tesis üretim oranları yalnız çevrimdışı tahakkuk formülünde birleşir ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §14).
 
 ## Gün 6 eki — Şirket Puanı (10 Aralık)
 
