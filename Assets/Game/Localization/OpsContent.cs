@@ -177,6 +177,11 @@ namespace LogistiCore.Localization
         public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
         public const string ErrorStaffNotFound = "errors.staff_not_found";
         public const string ErrorInsufficientFunds = "errors.insufficient_funds";
+        /// <summary>
+        /// A command refused on the client because live commands are on hold (LIVE_HOLD, test mode). The
+        /// details code is the client's own, so ClientCallableErrors.MessageKey("LIVE_HOLD") lands here.
+        /// </summary>
+        public const string ErrorLiveHold = "errors.live_hold";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -533,6 +538,7 @@ namespace LogistiCore.Localization
             ErrorStaffLimitReached,
             ErrorStaffNotFound,
             ErrorInsufficientFunds,
+            ErrorLiveHold,
             FacilityRampsTitle,
             FacilityRampsLoading,
             FacilityRampsDocking,
@@ -878,7 +884,8 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
             new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
             new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
-            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld.")
+            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld."),
+            new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)")
         };
 
         public static string CommandErrorKey(string detailsCode)
@@ -904,6 +911,8 @@ namespace LogistiCore.Localization
                     return JobsAcceptQuota;
                 case "RETRY_LATER":
                     return JobsAcceptUncertain;
+                case "LIVE_HOLD":
+                    return ErrorLiveHold;
                 default:
                     return JobsAcceptUnavailable;
             }

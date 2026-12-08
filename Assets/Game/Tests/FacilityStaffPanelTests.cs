@@ -113,7 +113,7 @@ namespace LogistiCore.Tests
 
             source.Reply(FacilityStaffResult.Failure("LIVE_HOLD"));
             Assert.IsFalse(panel.Pending);
-            Assert.AreEqual(OpsContent.StaffHold, panel.MessageKey);
+            Assert.AreEqual(OpsContent.ErrorLiveHold, panel.MessageKey);
             Assert.AreEqual(1, source.HireCalls, "never retried");
 
             panel.EmployeeButton(0).onClick.Invoke();
