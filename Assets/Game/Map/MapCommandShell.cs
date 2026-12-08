@@ -16,6 +16,8 @@ namespace LogistiCore.Map
     /// Runtime command shell for the world map. One header, one module rail,
     /// one city context panel, and one operational status strip. The map scene keeps
     /// its geography. Home goes through <see cref="AppNavigation.ShowHome"/>.
+    /// In play the shared bottom tab bar sits under the shell; Fleet, Jobs, Warehouses, and
+    /// Market open from those tabs, and the rail keeps Road and the coming-soon modes.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCommandShell : MonoBehaviour
@@ -107,6 +109,10 @@ namespace LogistiCore.Map
         int _width = -1;
         int _height = -1;
         Rect _safe;
+        Rect _layoutSafe;
+        float _rootLift;
+        AppTabBar _tabBar;
+        System.Func<AppTab> _tabSource;
         MapCommandLayout.Metrics _metrics;
         string _mapTitle = string.Empty;
         string _cityHeading = string.Empty;
@@ -163,7 +169,9 @@ namespace LogistiCore.Map
         public Rect ContextRect => _metrics.Context;
         public Rect SummaryRect => _metrics.Summary;
         public bool FutureModesVisible =>
-            _moduleButtons.Length > 1 && _moduleButtons[1] != null && _moduleButtons[1].gameObject.activeSelf;
+            _moduleButtons.Length > MapModuleIds.FirstTransport
+            && _moduleButtons[MapModuleIds.FirstTransport] != null
+            && _moduleButtons[MapModuleIds.FirstTransport].gameObject.activeSelf;
         public bool ContextOpen => _state != PanelState.Closed && _metrics.ContextOpen;
         public bool CoordinatesVisible => _state == PanelState.City && _coordinateValue != null && _coordinateValue.gameObject.activeSelf;
         public string SummaryText => _summaryText != null ? _summaryText.text : string.Empty;
@@ -183,6 +191,18 @@ namespace LogistiCore.Map
         public int ModuleIndex => _moduleIndex;
         public string ShownCity => _shownCity;
         public MapOperationStatus StripStatus => _stripStatus;
+
+        /// <summary>
+        /// The bottom tab that owns what the map shows now.
+        /// </summary>
+        public AppTab CurrentTab => ManagementOpen ? AppNavigation.TabFor(_management.Module) : AppTab.WorldMap;
+
+        internal AppTabBar TabBar => _tabBar;
+
+        /// <summary>
+        /// Screen y where the shell starts above the tab bar. Zero without a tab bar.
+        /// </summary>
+        internal float TabBarTop => _tabBar != null ? _layoutSafe.yMin : 0f;
         public bool RegionChipOverlapsBrand()
         {
             if (_brandLead == null || _brandTail == null || _regionChip == null)
@@ -216,6 +236,25 @@ namespace LogistiCore.Map
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             Attach(scene);
+        }
+
+        /// <summary>
+        /// Returns the shell already attached to <paramref name="scene"/>, without creating one.
+        /// </summary>
+        public static MapCommandShell Find(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var existing = roots[i].GetComponentInChildren<MapCommandShell>(true);
+                if (existing != null)
+                    return existing;
+            }
+
+            return null;
         }
 
         public static MapCommandShell Attach(Scene scene)
@@ -252,9 +291,52 @@ namespace LogistiCore.Map
             if (item.scene != scene)
                 SceneManager.MoveGameObjectToScene(item, scene);
             item.transform.SetParent(parent, false);
+            if (Application.isPlaying)
+                view.UseTabBar(AppTabBar.Attach(canvas.transform as RectTransform));
             item.SetActive(true);
             view.Apply(Screen.width, Screen.height, Screen.safeArea);
             return view;
+        }
+
+        /// <summary>
+        /// Adds the shared tab bar under <paramref name="canvasRoot"/> and lays the shell out above it.
+        /// Play attaches it automatically; Edit Mode tests call this explicitly.
+        /// </summary>
+        internal AppTabBar AttachTabBar(RectTransform canvasRoot)
+        {
+            UseTabBar(AppTabBar.Attach(canvasRoot));
+            Relayout();
+            return _tabBar;
+        }
+
+        void UseTabBar(AppTabBar bar)
+        {
+            _tabBar = bar;
+            if (_tabBar == null)
+                return;
+
+            if (_tabSource == null)
+                _tabSource = () => CurrentTab;
+            _tabBar.SetActiveSource(_tabSource);
+        }
+
+        /// <summary>
+        /// Takes the panel a bottom tab asked for. <see cref="MapModule.None"/> closes an open panel.
+        /// </summary>
+        public void TakeNavigationRequest()
+        {
+            if (!AppNavigation.TryTakeMapRequest(out var module))
+                return;
+
+            if (module == MapModule.None)
+            {
+                if (ManagementOpen)
+                    CloseContext();
+                return;
+            }
+
+            // Same path as a rail tap, so a coming-soon panel closes before the management panel opens.
+            ShowModule(MapModuleIds.RailIndex(module));
         }
 
         void Awake()
@@ -272,6 +354,7 @@ namespace LogistiCore.Map
             Subscribe();
             HookButtons();
             Apply(Screen.width, Screen.height, Screen.safeArea);
+            TakeNavigationRequest();
         }
 
         void OnDisable()
@@ -501,7 +584,8 @@ namespace LogistiCore.Map
             {
                 BuildIfNeeded();
                 HookButtons();
-                _metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, WantsContextPanel());
+                _layoutSafe = LayoutSafe(screenWidth, screenHeight, safeArea, out _rootLift);
+                _metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, _layoutSafe, WantsContextPanel());
                 if (!_metrics.ContextOpen && !ManagementOpen && !SoonOpen && _state != PanelState.Closed)
                     _state = PanelState.Closed;
 
@@ -509,7 +593,7 @@ namespace LogistiCore.Map
                 _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
                 _safe = safeArea;
                 ShowRailRows(true);
-                Place(_metrics, screenWidth, screenHeight, safeArea);
+                Place(_metrics, screenWidth, screenHeight, _layoutSafe);
                 transform.SetAsLastSibling();
                 Present();
                 PlaceManagement();
@@ -525,6 +609,25 @@ namespace LogistiCore.Map
         }
 
         string _shownCity;
+
+        /// <summary>
+        /// With a tab bar, the shell lays out on the safe rect above the bar and its root is lifted
+        /// by the same amount, so every frame placed against that rect lands above the bar.
+        /// Without a tab bar the given safe area is used unchanged.
+        /// </summary>
+        Rect LayoutSafe(float screenWidth, float screenHeight, Rect safeArea, out float lift)
+        {
+            lift = 0f;
+            if (_tabBar == null)
+                return safeArea;
+
+            var safe = safeArea.width < 1f || safeArea.height < 1f
+                ? new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight))
+                : safeArea;
+            var above = AppTabBarLayout.Above(screenWidth, screenHeight, safe);
+            lift = Mathf.Max(0f, above.yMin - safe.yMin);
+            return above;
+        }
 
         void Relayout()
         {
@@ -697,7 +800,7 @@ namespace LogistiCore.Map
             return LoadedLine(table, key);
         }
 
-        static string LoadedLine(string table, string key)
+        internal static string LoadedLine(string table, string key)
         {
             if (!LocaleService.IsReady)
                 return string.Empty;
@@ -748,6 +851,8 @@ namespace LogistiCore.Map
                 scale = 1f;
 
             StretchRoot();
+            if (_rect != null && _rootLift > 0f)
+                _rect.offsetMin = new Vector2(0f, _rootLift / scale);
             var leftBleed = Mathf.Max(0f, safe.xMin);
             var rightBleed = Mathf.Max(0f, screenWidth - safe.xMax);
             var bandBottom = metrics.Summary.yMax;
@@ -1389,7 +1494,7 @@ namespace LogistiCore.Map
             if (_soon == null)
                 return;
 
-            _soon.Place(_metrics, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _safe);
+            _soon.Place(_metrics, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _layoutSafe);
             if (_soon.transform != null)
                 _soon.transform.SetAsLastSibling();
         }
@@ -1400,7 +1505,7 @@ namespace LogistiCore.Map
             if (_management == null)
                 return;
 
-            _management.Place(_metrics, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _safe);
+            _management.Place(_metrics, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _layoutSafe);
             if (_management.transform != null)
                 _management.transform.SetAsLastSibling();
         }
@@ -2121,9 +2226,9 @@ namespace LogistiCore.Map
                 var scale = MapHudLayout.CanvasScale(_width, _height);
                 if (scale < 0.0001f)
                     scale = 1f;
-                var leftPad = _safe.width > 1f ? _safe.xMin / scale : 0f;
-                var topPad = _height > _safe.yMax ? (_height - _safe.yMax) / scale : 0f;
-                PlaceRegion(_metrics, BrandEndCanvas(leftPad, _metrics.CanvasTitle), topPad, scale, _safe);
+                var leftPad = _layoutSafe.width > 1f ? _layoutSafe.xMin / scale : 0f;
+                var topPad = _height > _layoutSafe.yMax ? (_height - _layoutSafe.yMax) / scale : 0f;
+                PlaceRegion(_metrics, BrandEndCanvas(leftPad, _metrics.CanvasTitle), topPad, scale, _layoutSafe);
             }
             else
             {
@@ -2233,7 +2338,7 @@ namespace LogistiCore.Map
             var chevronSize = chevron != null ? chevron.sizeDelta.x : 12f;
             var width = 10f + icon + 6f + textWidth + 6f + chevronSize + 10f;
             var headerWidth = _metrics.Header.width / scale;
-            var leftPad = _safe.xMin / scale;
+            var leftPad = _layoutSafe.xMin / scale;
             var brandEnd = Mathf.Max(BrandEndCanvas(leftPad, _metrics.CanvasTitle), MeasuredBrandEndCanvas());
             var gap = BrandChipGap(_metrics.CanvasTitle);
             var room = headerWidth - brandEnd - gap - 8f;
@@ -2398,8 +2503,12 @@ namespace LogistiCore.Map
 
             for (var i = 0; i < _moduleButtons.Length; i++)
             {
-                if (_moduleButtons[i] != null)
-                    _moduleButtons[i].gameObject.SetActive(i == 0 || futureModes);
+                if (_moduleButtons[i] == null)
+                    continue;
+
+                var shown = !MapModuleIds.IsTabbed(i) && (i == MapModuleIds.FirstVisibleRail || futureModes);
+                if (_moduleButtons[i].gameObject.activeSelf != shown)
+                    _moduleButtons[i].gameObject.SetActive(shown);
             }
         }
 
@@ -2414,7 +2523,7 @@ namespace LogistiCore.Map
             var rowHeight = MapCommandLayout.RailRowPixels(metrics.FontPixels, _width, _height) / scale;
             var width = Mathf.Max(44f, metrics.Rail.width / scale - leftPad);
             var viewportHeight = Mathf.Max(rowHeight, _rail.sizeDelta.y);
-            var count = MapContent.FutureModes.Length;
+            var count = MapModuleIds.VisibleRailCount;
             var iconGap = MapCommandLayout.RailIconLabelGap(metrics.FontPixels) / scale;
             var labelBlock = MapCommandLayout.RailLabelBlock(metrics.FontPixels) / scale;
             var keep = _railLaidOut ? _railNormalized : 1f;
@@ -2447,18 +2556,23 @@ namespace LogistiCore.Map
                 _future.anchoredPosition = Vector2.zero;
             }
 
+            var ordinal = 0;
             for (var i = 0; i < MapContent.FutureModes.Length; i++)
             {
+                // Tabbed rows are hidden but keep their inner frames, so they stay consistent if shown again.
+                var tabbed = MapModuleIds.IsTabbed(i);
                 PlaceRailRow(
                     _future.Find("Mode" + i) as RectTransform,
                     0f,
-                    -(topInset + i * (rowHeight + gap)),
+                    tabbed ? 0f : -(topInset + ordinal * (rowHeight + gap)),
                     width,
                     rowHeight,
                     icon,
                     labelBlock,
                     iconGap,
                     MapModuleIds.IsTransport(i));
+                if (!tabbed)
+                    ordinal++;
             }
 
             if (_railScroll == null)
@@ -2622,7 +2736,7 @@ namespace LogistiCore.Map
             if (screen < chip)
                 screen = chip;
             var canvas = screen / scale;
-            var maxScreen = _safe.width > 1f ? Mathf.Max(96f, _safe.width - 16f) : screen;
+            var maxScreen = _layoutSafe.width > 1f ? Mathf.Max(96f, _layoutSafe.width - 16f) : screen;
             if (screen > maxScreen)
             {
                 screen = maxScreen;
@@ -2632,8 +2746,8 @@ namespace LogistiCore.Map
             if (Mathf.Abs(_regionMenu.sizeDelta.x - canvas) > 0.5f)
                 _regionMenu.sizeDelta = new Vector2(canvas, _regionMenu.sizeDelta.y);
             var menuRight = _menuRest.x * scale + screen;
-            var limit = _safe.xMax - 8f;
-            if (_safe.width > 1f && menuRight > limit)
+            var limit = _layoutSafe.xMax - 8f;
+            if (_layoutSafe.width > 1f && menuRight > limit)
             {
                 var shift = (menuRight - limit) / scale;
                 _menuRest.x -= shift;

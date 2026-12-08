@@ -38,7 +38,7 @@ namespace LogistiCore.Tests
         static readonly string[] Locales = { "tr", "en", "de" };
 
         [Test]
-        public void PhoneRail_ShowsAllFutureModesWithScrollAndNoFooterOverlap()
+        public void PhoneRail_ShowsRoadAndFutureModesWithoutFooterOverlap()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var beforeSettings = Sha(ProjectSettingsPath);
@@ -61,15 +61,22 @@ namespace LogistiCore.Tests
                 var scroll = rail.GetComponent<ScrollRect>();
                 var viewport = Find(rail, "RailViewport") as RectTransform;
                 var content = Find(rail, "RailContent") as RectTransform;
-                Assert.IsTrue(scroll.vertical);
+                // Fleet, Jobs, Warehouses, and Market moved to the tab bar; the four remaining rows
+                // scroll only if they do not fit.
+                Assert.AreEqual(content.sizeDelta.y > viewport.sizeDelta.y + 1f, scroll.vertical);
                 Assert.IsFalse(scroll.horizontal);
-                Assert.Greater(content.sizeDelta.y, viewport.sizeDelta.y + 1f);
 
                 var touch = MapCommandLayout.TouchPixels(2868f, 1320f);
                 RectTransform previous = null;
                 for (var i = 0; i < 8; i++)
                 {
                     var row = Find(shell.transform, "Mode" + i) as RectTransform;
+                    if (MapModuleIds.IsTabbed(i))
+                    {
+                        Assert.IsFalse(row.gameObject.activeInHierarchy, "Mode" + i + " moved to the tab bar");
+                        continue;
+                    }
+
                     Assert.IsTrue(row.gameObject.activeInHierarchy, "Mode" + i);
                     Assert.GreaterOrEqual(row.sizeDelta.y * scale, touch - 1f, "Mode" + i);
                     Assert.GreaterOrEqual(row.sizeDelta.x * scale, touch - 1f, "Mode" + i);
@@ -81,15 +88,15 @@ namespace LogistiCore.Tests
                     Assert.Less(gap, row.sizeDelta.y * scale * 0.72f, "Mode" + i);
                     Assert.Greater(gap, icon.sizeDelta.y * scale * 0.2f, "Mode" + i);
 
-                    if (i == 0)
+                    if (i == MapModuleIds.FirstVisibleRail)
                     {
                         var bottom = ScreenY(rail, row, row.rect.yMin, phone, scale);
                         var top = ScreenY(rail, row, row.rect.yMax, phone, scale);
-                        Assert.GreaterOrEqual(bottom, phone.yMin - 0.5f, "Mode0");
-                        Assert.LessOrEqual(top, phone.yMax + 0.5f, "Mode0");
+                        Assert.GreaterOrEqual(bottom, phone.yMin - 0.5f, "first row");
+                        Assert.LessOrEqual(top, phone.yMax + 0.5f, "first row");
                         var summaryTop = 60f + (summary.anchoredPosition.y + summary.sizeDelta.y) * scale;
-                        Assert.GreaterOrEqual(bottom, summaryTop - 0.5f, "Mode0 footer");
-                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.5f), "Mode0 center");
+                        Assert.GreaterOrEqual(bottom, summaryTop - 0.5f, "first row footer");
+                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.5f), "first row center");
                     }
 
                     if (previous != null)
@@ -113,7 +120,7 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(shell.ManagementOpen);
                 Assert.IsFalse(shell.ContextOpen);
                 AssertBrandChip(shell, 2868f, 1320f, phone, null);
-                Assert.IsTrue(rail.GetComponent<ScrollRect>().vertical);
+                Assert.AreEqual(content.sizeDelta.y > viewport.sizeDelta.y + 1f, rail.GetComponent<ScrollRect>().vertical);
             }
             finally
             {
@@ -171,7 +178,7 @@ namespace LogistiCore.Tests
                     if (fits)
                     {
                         for (var mode = 0; mode < 8; mode++)
-                            Assert.IsTrue(Find(shell.transform, "Mode" + mode).gameObject.activeInHierarchy);
+                            Assert.AreEqual(!MapModuleIds.IsTabbed(mode), Find(shell.transform, "Mode" + mode).gameObject.activeInHierarchy);
                     }
                 }
             }

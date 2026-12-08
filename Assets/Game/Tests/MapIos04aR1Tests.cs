@@ -45,7 +45,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Rail_ScrollDoesNotFireARowAndPreservesOffsetThroughSoon()
+        public void Rail_DraggedTapDoesNotFireARowAndKeepsTheOffsetThroughSoon()
         {
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -55,10 +55,12 @@ namespace LogistiCore.Tests
                 var shell = FreshShell(scene);
                 shell.Apply(2868f, 1320f, Phone());
                 Canvas.ForceUpdateCanvases();
-                Assert.IsTrue(shell.RailScroll.vertical);
+                // Four rows remain on the rail after the tab move, so it may not need to scroll here.
+                var scrolls = shell.RailScroll.vertical;
                 shell.ScrollRail(0f);
                 var bottom = shell.RailScroll.verticalNormalizedPosition;
-                Assert.Less(bottom, 0.08f);
+                if (scrolls)
+                    Assert.Less(bottom, 0.08f);
                 var row = Find(shell.transform, "Mode7").GetComponent<EventTrigger>();
                 Assert.IsNotNull(row);
                 var pointer = new PointerEventData(EventSystem.current)
@@ -72,7 +74,8 @@ namespace LogistiCore.Tests
                 row.OnPointerClick(pointer);
                 Assert.IsFalse(shell.SoonOpen);
                 Assert.IsFalse(shell.ManagementOpen);
-                Assert.Less(shell.RailScroll.verticalNormalizedPosition, 0.08f);
+                if (scrolls)
+                    Assert.Less(shell.RailScroll.verticalNormalizedPosition, 0.08f);
                 Assert.Less(Mathf.Abs(shell.RailScroll.verticalNormalizedPosition - bottom), 0.05f);
                 Assert.AreEqual(0, Count<MapSoonPanel>(scene));
                 Assert.AreEqual(1, Count<EventSystem>(scene));
@@ -140,7 +143,7 @@ namespace LogistiCore.Tests
                 EditorSceneManager.SetActiveScene(scene);
                 var shell = FreshShell(scene);
                 shell.Apply(2868f, 1320f, Phone());
-                var first = Find(shell.transform, "Mode0") as RectTransform;
+                var first = Find(shell.transform, "Mode" + MapModuleIds.FirstVisibleRail) as RectTransform;
                 var last = Find(shell.transform, "Mode7") as RectTransform;
                 for (var i = 0; i < 20; i++)
                 {
@@ -218,8 +221,9 @@ namespace LogistiCore.Tests
             Canvas.ForceUpdateCanvases();
             var scale = MapHudLayout.CanvasScale(width, height);
             var scroll = shell.RailScroll;
-            var first = Find(shell.transform, "Mode0") as RectTransform;
+            var first = Find(shell.transform, "Mode" + MapModuleIds.FirstVisibleRail) as RectTransform;
             var last = Find(shell.transform, "Mode7") as RectTransform;
+            Assert.IsFalse(Find(shell.transform, "Mode0").gameObject.activeInHierarchy, width + " Fleet moved to the tab bar");
             Assert.GreaterOrEqual(first.sizeDelta.y * scale, minHit - 1f, width + " first hit");
             Assert.GreaterOrEqual(last.sizeDelta.y * scale, minHit - 1f, width + " last hit");
             Assert.IsTrue(Inside(scroll.viewport, first), width + " initial first");

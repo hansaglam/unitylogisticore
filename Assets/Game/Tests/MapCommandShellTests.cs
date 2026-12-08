@@ -302,15 +302,14 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(2868f, 186f + (phoneSummary.anchoredPosition.x + phoneSummary.sizeDelta.x) * phoneScale, 1f);
                 Assert.AreEqual(0f, 186f + phoneRail.anchoredPosition.x * phoneScale, 1f);
                 AssertRailColumn(shell, 2868f, 1320f, phone);
-                Assert.IsTrue(phoneRail.GetComponent<ScrollRect>().vertical);
-                var phoneContent = Find(phoneRail, "RailContent") as RectTransform;
-                var phoneViewport = Find(phoneRail, "RailViewport") as RectTransform;
-                Assert.Greater(phoneContent.sizeDelta.y, phoneViewport.sizeDelta.y + 1f);
-                var phoneIcon = Find(shell.transform, "Mode0").Find("Icon") as RectTransform;
-                var phoneLabel = Find(shell.transform, "Mode0").Find("Label").GetComponent<Text>();
+                // Fleet, Jobs, Warehouses, and Market open from the tab bar; Road leads the rail.
+                Assert.IsFalse(Find(shell.transform, "Mode0").gameObject.activeInHierarchy);
+                Assert.IsTrue(Find(shell.transform, "Mode4").gameObject.activeInHierarchy);
+                var phoneIcon = Find(shell.transform, "Mode4").Find("Icon") as RectTransform;
+                var phoneLabel = Find(shell.transform, "Mode4").Find("Label").GetComponent<Text>();
                 Assert.Greater(phoneIcon.sizeDelta.x * phoneScale, 36f);
                 Assert.Greater(phoneLabel.fontSize * phoneScale, 15f);
-                var phoneMode0 = Find(shell.transform, "Mode0") as RectTransform;
+                var phoneMode0 = Find(shell.transform, "Mode4") as RectTransform;
                 var phoneModeLabel = phoneMode0.Find("Label") as RectTransform;
                 Assert.Greater(phoneIcon.position.y, phoneModeLabel.position.y);
                 Assert.Less(
@@ -457,6 +456,9 @@ namespace LogistiCore.Tests
             switch (name)
             {
                 case "CommandHeader":
+                case "HudGoldAdd":
+                case "HudNotifications":
+                case "HudSettings":
                 case "ModuleRail":
                 case "RailViewport":
                 case "ContextPanel":

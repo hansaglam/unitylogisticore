@@ -11,8 +11,9 @@ using UnityEngine.UI;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// UNITY-IOS-04A: rail rows stay at 44 logical iOS points. Eight rows do not
-    /// fit the 2868×1320 band, so the rail scrolls instead of packing hits.
+    /// UNITY-IOS-04A: rail rows stay at 44 logical iOS points. Fleet, Jobs, Warehouses, and
+    /// Market moved to the bottom tab bar, so the rail keeps four rows (Road and the three
+    /// coming-soon modes). They fit the 2868×1320 band without scrolling or packing hits.
     /// Editor geometry is not a physical-touch PASS.
     /// </summary>
     public sealed class MapRailTouchTargetTests
@@ -22,7 +23,7 @@ namespace LogistiCore.Tests
         const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
 
         [Test]
-        public void PhoneRail_HitTargets_StayFortyFourPointsAndScroll()
+        public void PhoneRail_HitTargets_StayFortyFourPoints()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var settingsBefore = Sha(ProjectSettingsPath);
@@ -60,12 +61,12 @@ namespace LogistiCore.Tests
                 var viewport = Find(rail, "RailViewport") as RectTransform;
                 var content = Find(rail, "RailContent") as RectTransform;
                 var scroll = rail.GetComponent<ScrollRect>();
-                Assert.IsTrue(scroll.vertical);
-                Assert.Greater(content.sizeDelta.y, viewport.sizeDelta.y + 1f);
+                Assert.IsFalse(scroll.vertical);
+                Assert.LessOrEqual(content.sizeDelta.y, viewport.sizeDelta.y + 1f);
 
                 var bandScreen = metrics.Rail.height;
                 Assert.AreEqual(1012.8f, bandScreen, 1.5f);
-                Assert.Less(bandScreen, 8f * pointTouchScreen - 0.01f);
+                Assert.Greater(bandScreen, MapModuleIds.VisibleRailCount * pointTouchScreen);
 
                 Assert.AreEqual(1, Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.IsNotNull(viewport.GetComponent<RectMask2D>());
@@ -78,6 +79,12 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < 8; i++)
                 {
                     var row = rows[i];
+                    if (MapModuleIds.IsTabbed(i))
+                    {
+                        Assert.IsFalse(row.gameObject.activeInHierarchy, "Mode" + i + " moved to the tab bar");
+                        continue;
+                    }
+
                     Assert.IsTrue(row.gameObject.activeInHierarchy, "Mode" + i);
                     Assert.IsTrue(row.GetComponent<Button>().targetGraphic.raycastTarget, "Mode" + i);
 
@@ -86,12 +93,9 @@ namespace LogistiCore.Tests
                     Assert.GreaterOrEqual(hitScreen, pointTouchScreen - 1f, "Mode" + i + " screen");
                     Assert.GreaterOrEqual(hitPoints, MapCommandLayout.MinTouchPixels - 0.35f, "Mode" + i + " points");
 
-                    if (i == 0)
-                    {
-                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.98f), "Mode0 top");
-                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.5f), "Mode0 center");
-                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.02f), "Mode0 bottom");
-                    }
+                    AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.98f), "Mode" + i + " top");
+                    AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.5f), "Mode" + i + " center");
+                    AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.02f), "Mode" + i + " bottom");
 
                     AssertExclusiveSample(rows, i, new Vector2(0.5f, 0.98f), "Mode" + i + " top");
                     AssertExclusiveSample(rows, i, new Vector2(0.5f, 0.5f), "Mode" + i + " center");
@@ -144,6 +148,9 @@ namespace LogistiCore.Tests
                 0f));
             for (var i = 0; i < rows.Length; i++)
             {
+                if (!rows[i].gameObject.activeInHierarchy)
+                    continue;
+
                 var local = rows[i].InverseTransformPoint(world);
                 var inside = rows[i].rect.Contains(new Vector2(local.x, local.y));
                 if (i == owner)

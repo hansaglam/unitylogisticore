@@ -17,6 +17,29 @@ namespace LogistiCore.Map
         public const int FirstTransport = 5;
         public const int LastTransport = 7;
 
+        /// <summary>
+        /// Fleet, Jobs, Warehouses, and Market moved from the map rail into the bottom tabs
+        /// (Fleet, Contracts, Facility, Company). Their rail rows stay built but hidden, so rail
+        /// indices, <c>ShowModule</c>, and <c>OpenManagement</c> keep working for the tabs.
+        /// </summary>
+        public const int FirstTabbed = 0;
+        public const int LastTabbed = 3;
+
+        /// <summary>
+        /// The first rail row still shown on the map (Road).
+        /// </summary>
+        public const int FirstVisibleRail = 4;
+
+        /// <summary>
+        /// Rows still shown on the rail: Road and the three coming-soon transport modes.
+        /// </summary>
+        public const int VisibleRailCount = LastTransport - FirstVisibleRail + 1;
+
+        public static bool IsTabbed(int railIndex)
+        {
+            return railIndex >= FirstTabbed && railIndex <= LastTabbed;
+        }
+
         public static bool IsTransport(int railIndex)
         {
             return railIndex >= FirstTransport && railIndex <= LastTransport;
