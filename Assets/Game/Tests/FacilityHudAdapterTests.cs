@@ -39,6 +39,10 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
+            // The loop reads the shared Jobs read model; without trusted data it runs on the demo contract.
+            MapJobsStore.ClearOverride();
+            MapJobsStore.ClearTrusted();
+            FacilityServedSet.Session.Clear();
             _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         }
 

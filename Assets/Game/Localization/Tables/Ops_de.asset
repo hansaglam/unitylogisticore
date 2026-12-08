@@ -658,6 +658,102 @@ MonoBehaviour:
     m_Localized: Maschinen
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Localized: Lieferung abgeschlossen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Localized: "Verg\xFCtung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Localized: Fahrtzeit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Localized: "Firmenpunkte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Localized: Weiter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Localized: Ergebnis ansehen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301409
+    m_Localized: "Nettoertrag"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301410
+    m_Localized: "Bruttoverg\xFCtung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301411
+    m_Localized: "Kraftstoff"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301412
+    m_Localized: "Fahrer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301413
+    m_Localized: "Wartung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301414
+    m_Localized: "Maut"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301415
+    m_Localized: "Diese Anlage ist noch nicht bereit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301416
+    m_Localized: "Diese Anlage ist noch gesperrt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301417
+    m_Localized: "Du hast das Anlagenlimit erreicht."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301418
+    m_Localized: "Hier kann nicht gebaut werden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301419
+    m_Localized: "Dieser Platz ist schon belegt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301420
+    m_Localized: "Die Bauwarteschlange ist gerade voll."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301421
+    m_Localized: "Die Anlage hat sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301422
+    m_Localized: "Es l\xE4uft gerade kein Bau."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301423
+    m_Localized: "Der Bau ist noch nicht fertig."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301424
+    m_Localized: "Offline-Einnahmen sind noch nicht bereit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301425
+    m_Localized: "Offline-Einnahmen haben sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301426
+    m_Localized: "Die Werbepr\xFCfung ist gerade nicht verf\xFCgbar."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

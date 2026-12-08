@@ -655,6 +655,102 @@ MonoBehaviour:
     m_Key: ops.facility.cargo.machinery
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Key: ops.result.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Key: ops.result.reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Key: ops.result.duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Key: ops.result.company_score
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Key: ops.result.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Key: ops.jobs.result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301409
+    m_Key: ops.result.net
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301410
+    m_Key: ops.result.gross
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301411
+    m_Key: ops.result.fuel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301412
+    m_Key: ops.result.driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301413
+    m_Key: ops.result.maintenance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301414
+    m_Key: ops.result.toll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301415
+    m_Key: errors.facility_not_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301416
+    m_Key: errors.facility_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301417
+    m_Key: errors.facility_limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301418
+    m_Key: errors.facility_placement_invalid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301419
+    m_Key: errors.facility_cell_occupied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301420
+    m_Key: errors.facility_queue_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301421
+    m_Key: errors.facility_stale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301422
+    m_Key: errors.construction_not_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301423
+    m_Key: errors.construction_not_finished
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301424
+    m_Key: errors.offline_earnings_not_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301425
+    m_Key: errors.offline_earnings_stale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301426
+    m_Key: errors.ad_verification_unavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

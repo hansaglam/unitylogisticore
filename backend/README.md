@@ -131,3 +131,7 @@ Yeni callable'lar `startDelivery`, `claimDeliveryReward`, read-only `getMyDelive
 ## BACKEND-08B — sentetik yerel edinim
 
 LOCAL buyVehicle/hireDriver/acquireTrailer/openWarehouse/upgradeWarehouse ve read-only getMyAcquisitionOffers eklendi. Public offer publisher yok; config/offer yalnız kontrollü sentetik test setup'ında hazırlanır. Mevcut npm run validate komutu commerce suite'i de çalıştırır. [Sözleşme](../docs/api-contracts/COMMERCE_CONTRACT.md), [23 Ekim güvenlik yeniden değerlendirmesi](../docs/backend/BACKEND-08B_SECURITY_REASSESSMENT.md).
+
+## v2.0 Gün 3 — tesis inşa modu ve çevrimdışı kazanç (yerel)
+
+LOCAL callable'lar: `provisionCompanyStarterFacility`, `placeStructure`, `cancelConstruction`, `claimStructureCompletion`, read-only `getMyFacilityState`, `claimOfflineEarnings`, read-only `getMyOfflineEarnings`. Saf kurallar `facilityModel.ts` / `offlineEarningsModel.ts`; katalog ve kurallar yalnız Firestore'daki doğrulanmış belgelerden okunur (`v2FacilityCatalog/lc_dev_facility_v2`, `v2OfflineEarningsRules/lc_dev_offline_v2`, fixture `devFacilityCatalog.ts`). Personel (STAFF) Gün 5–6'dır; o zamana kadar çevrimdışı üretim 0'dır (`readOfflineStaff` uzatma noktası). Unit testler bellek içi Firestore sahtesiyle (`tests/fakeFirestore.mjs`) komut akışlarını Java olmadan sınar. Sözleşmeler ve sapmalar: [FACILITY_CONTRACT](../docs/api-contracts/FACILITY_CONTRACT.md) §12, [OFFLINE_EARNINGS_CONTRACT](../docs/api-contracts/OFFLINE_EARNINGS_CONTRACT.md) §13. Production BLOCK.

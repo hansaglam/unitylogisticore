@@ -384,7 +384,7 @@ namespace LogistiCore.Tests
 
         static bool AllowedRaycast(string name)
         {
-            if (name != null && (name.StartsWith("Management") || name.StartsWith("Soon") || name.StartsWith("MapSoon") || name.StartsWith("RailScroll")))
+            if (name != null && (name.StartsWith("Management") || name.StartsWith("DeliveryResult") || name.StartsWith("Soon") || name.StartsWith("MapSoon") || name.StartsWith("RailScroll")))
                 return true;
 
             switch (name)

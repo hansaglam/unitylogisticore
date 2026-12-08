@@ -658,6 +658,102 @@ MonoBehaviour:
     m_Localized: Makine
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Localized: "Teslimat tamamland\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Localized: "\xD6d\xFCl"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Localized: "Yolculuk s\xFCresi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Localized: "\u015Eirket Puan\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Localized: Devam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Localized: "Sonucu g\xF6r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301409
+    m_Localized: "Net kazan\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301410
+    m_Localized: "Br\xFCt \xF6d\xFCl"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301411
+    m_Localized: "Yak\u0131t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301412
+    m_Localized: "S\xFCr\xFCc\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301413
+    m_Localized: "Bak\u0131m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301414
+    m_Localized: "Otoyol"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301415
+    m_Localized: "Bu tesis hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301416
+    m_Localized: "Bu tesis hen\xFCz kilitli."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301417
+    m_Localized: "Tesis s\u0131n\u0131r\u0131na ula\u015Ft\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301418
+    m_Localized: "Buraya yerle\u015Ftirilemez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301419
+    m_Localized: "Bu alan zaten dolu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301420
+    m_Localized: "\u0130n\u015Faat kuyru\u011Fu \u015Fu an dolu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301421
+    m_Localized: "Tesis de\u011Fi\u015Fti. Yenileyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301422
+    m_Localized: "Devam eden bir in\u015Faat yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301423
+    m_Localized: "\u0130n\u015Faat hen\xFCz bitmedi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301424
+    m_Localized: "\xC7evrimd\u0131\u015F\u0131 kazan\xE7 hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301425
+    m_Localized: "\xC7evrimd\u0131\u015F\u0131 kazan\xE7 de\u011Fi\u015Fti. Yenileyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301426
+    m_Localized: "Reklam do\u011Frulamas\u0131 \u015Fu an kullan\u0131lam\u0131yor."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

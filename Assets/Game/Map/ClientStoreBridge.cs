@@ -114,6 +114,70 @@ namespace LogistiCore.Map
             return new MapMarketSnapshot(status, items, "", "", state.MarketVersion, state.PeriodEndsAt, false);
         }
 
+        /// <summary>
+        /// Completed rows of the page as delivery results, values exactly as the backend sent them.
+        /// </summary>
+        public static MapDeliveryResult[] CompletedResults(ClientDeliveryPage page)
+        {
+            if (page.Items == null || page.Items.Length == 0)
+                return new MapDeliveryResult[0];
+
+            var count = 0;
+            for (var i = 0; i < page.Items.Length; i++)
+            {
+                if (IsCompleted(page.Items[i]))
+                    count++;
+            }
+
+            var results = new MapDeliveryResult[count];
+            var n = 0;
+            for (var i = 0; i < page.Items.Length; i++)
+            {
+                var row = page.Items[i];
+                if (!IsCompleted(row))
+                    continue;
+                results[n] = new MapDeliveryResult(
+                    row.DeliveryId,
+                    row.ContractId,
+                    row.OriginCityId,
+                    row.DestinationCityId,
+                    row.CargoId,
+                    row.Reward,
+                    row.Currency,
+                    row.Scale,
+                    row.StartedAt,
+                    row.ExpectedArrivalAt,
+                    row.CompletedAt,
+                    Settlement(row.Settlement));
+                n++;
+            }
+
+            return results;
+        }
+
+        static MapDeliverySettlement Settlement(ClientSettlement settlement)
+        {
+            if (!settlement.Present)
+                return default;
+            return new MapDeliverySettlement(
+                settlement.GrossReward,
+                settlement.FuelCost,
+                settlement.DriverCost,
+                settlement.MaintenanceCost,
+                settlement.TollCost,
+                settlement.TotalOperatingCosts,
+                settlement.NetReward,
+                settlement.Currency,
+                settlement.Scale);
+        }
+
+        static bool IsCompleted(ClientDeliveryRow row)
+        {
+            return row.Status == "completed"
+                && !string.IsNullOrEmpty(row.DeliveryId)
+                && !string.IsNullOrEmpty(row.ContractId);
+        }
+
         public static MapRoadDeliverySnapshot Road(ClientDeliveryPage page)
         {
             var items = new MapRoadDeliveryItem[page.Items.Length];
@@ -152,7 +216,7 @@ namespace LogistiCore.Map
             }
 
             var status = items.Length == 0 ? MapRoadDeliveryStatus.Empty : MapRoadDeliveryStatus.Ready;
-            return new MapRoadDeliverySnapshot(status, items, "", false);
+            return new MapRoadDeliverySnapshot(status, items, "", false, CompletedResults(page));
         }
 
         public static bool CityKnown(string cityId)
