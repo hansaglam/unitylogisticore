@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { LOCAL_PROJECT, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironment.js';
 import { FakeFirestore } from './fakeFirestore.mjs';
 import {
-  assertPlayerSeedEnvironment, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
+  assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
   PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE,
 } from '../scripts/seed-emulator-player.mjs';
 
@@ -53,10 +53,14 @@ test('pure picks: step status, contract choice, entitlement', () => {
   assert.equal(stepStatus(true, true), 'replay'); assert.equal(stepStatus(true, false), 'replay');
   assert.equal(stepStatus(false, true), 'exists'); assert.equal(stepStatus(false, false), 'run');
   const c = (templateId, originCityId, coldChain) => ({ contractId: templateId, terms: { templateId, route: { originCityId }, coldChain } });
-  const pool = [c(DELIVER_TEMPLATE, 'izmir', false), c(COLD_TEMPLATE, 'izmir', true), c('other', 'istanbul', false)];
+  const pool = [c(DELIVER_TEMPLATE, 'ankara', false), c(COLD_TEMPLATE, 'ankara', true), c('other', 'istanbul', false)];
   assert.deepEqual(chooseContracts(pool), { deliver: pool[0], cold: pool[1] });
   assert.throws(() => chooseContracts(pool.slice(1)), /seed:emulator/);
-  assert.throws(() => chooseContracts([c(DELIVER_TEMPLATE, 'izmir', true), pool[1]]), /delivery offer/);
+  assert.throws(() => chooseContracts([c(DELIVER_TEMPLATE, 'ankara', true), pool[1]]), /delivery offer/);
+  assert.doesNotThrow(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v4', facilityCityId: 'ankara' }, 'lc_dev_facility_v4'));
+  // The day-5 emulator account (izmir, v3) cannot be migrated: the script stops and asks for an emulator restart.
+  assert.throws(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v3', facilityCityId: 'izmir' }, 'lc_dev_facility_v4'), /restart the emulators/);
+  assert.throws(() => assertCurrentFacility(undefined, 'lc_dev_facility_v4'), /missing/);
   const e = entitlementDocument('co', { version: 'v', currency: 'LGC', scale: 2, thresholds: [0, 100, 250] }, 'h');
   assert.equal(e.delta, 0); assert.equal(e.xpDelta, 250); assert.equal(e.reason, 'synthetic_reward'); assert.equal(e.ownerUid, PLAYER_UID);
 });
@@ -84,7 +88,7 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(cold.status, 'accepted'); assert.equal(cold.terms.coldChain, true); assert.equal(cold.terms.warehouse.bonusBps, 500);
     assert.equal(db.get(`${root}/contracts/${first.contracts.deliver}`).terms.warehouse.bonusBps, 1500);
     assert.equal(db.get(`${root}/provisioning/logisticsCatalogRepin`).toVersion, 'lc_dev_fleet_v2');
-    assert.equal(db.get(`${root}/facility/state`).facilityCityId, 'izmir');
+    assert.equal(db.get(`${root}/facility/state`).facilityCityId, 'ankara');
     assert.equal(db.get(`${root}/facility/state`).structures[0].status, 'under_construction');
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
     assert.ok(lines.some(l => l.startsWith('pending') && l.includes('extra ramp #1')));
@@ -96,7 +100,7 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(second.balance, 6500); assert.equal(second.xp, 270);
     assert.ok(!lines.some(l => l.startsWith('waiting')));
 
-    clock.now += 11 * 60000; // past the 10 min build
+    clock.now += 4 * 60000; // past the 3 min build (extra ramp tier 1)
     const third = await runPlayerSeed(db, deps);
     assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 6500); assert.equal(third.xp, 300);
     assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');

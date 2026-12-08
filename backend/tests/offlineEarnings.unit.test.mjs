@@ -12,7 +12,7 @@ const economy = validateConfig({
   maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
   thresholds: [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500], rulesVersion: 'synthetic_v1',
 }, 'synthetic_economy_v1');
-const facilityCatalog = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v3', economy);
+const facilityCatalog = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v4', economy);
 const rulesDoc = () => structuredClone(devOfflineRulesDocument(economy, facilityCatalog));
 const rules = validateOfflineRules(rulesDoc(), 'synthetic_offline_no_staff', economy, facilityCatalog);
 // Level-1 candidate STAFF numbers (STAFF_CONTRACT §2): headcount -> aggregated capacity.

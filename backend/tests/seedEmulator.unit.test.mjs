@@ -14,8 +14,8 @@ import { canonicalJson } from '../functions/lib/commands.js';
 
 const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fleet_v1', 'v2LogisticsCatalog/lc_dev_fleet_v2',
   'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
-  'v2DeliveryRules/lc_dev_contract_v1', 'v2FacilityCatalog/lc_dev_facility_v3', 'v2StaffCatalog/lc_dev_staff_v2',
-  'v2OfflineEarningsRules/lc_dev_offline_v4'];
+  'v2DeliveryRules/lc_dev_contract_v1', 'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
+  'v2OfflineEarningsRules/lc_dev_offline_v5'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -33,7 +33,7 @@ test('builds the full dev world in dependency order; every pin matches the model
   assert.equal(config.warehouseBonusPolicy, 'warehouse_bonus_v1'); assert.equal(config.costCatalogHash, digest(costs));
   assert.equal(config.epochDurationMs, 3600000);
   assert.ok(config.templates.some(t => t.coldChain) && config.templates.some(t => !t.coldChain));
-  assert.ok(config.templates.filter(t => config.routes.find(r => r.id === t.routeId).originCityId === 'izmir').length >= 2);
+  assert.ok(config.templates.filter(t => config.routes.find(r => r.id === t.routeId).originCityId === 'ankara').length >= 2);
   assert.ok(config.templates.every(t => t.minLevel === 1));
   assert.equal(byId[PATHS[6]].contractConfigHash, digest(config));
   // Every job pays the R1/R2 nets of the economy table (3100 / 8200 LGC).
@@ -42,11 +42,11 @@ test('builds the full dev world in dependency order; every pin matches the model
     const net = t.quantity * t.rewardPerUnit - Object.values(e.costs).reduce((a, b) => a + b, 0);
     assert.ok([310000, 820000].includes(net), `${t.id} ${net}`);
   }
-  const facility = validateFacilityCatalog(byId[PATHS[7]], 'lc_dev_facility_v3', economy);
-  assert.equal(facility.starterCityId, 'izmir');
-  const staff = validateStaffCatalog(byId[PATHS[8]], 'lc_dev_staff_v2', economy, facility);
-  const v4 = validateOfflineRules(byId[PATHS[9]], 'lc_dev_offline_v4', economy, facility);
-  assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v2'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
+  const facility = validateFacilityCatalog(byId[PATHS[7]], 'lc_dev_facility_v4', economy);
+  assert.equal(facility.starterCityId, 'ankara');
+  const staff = validateStaffCatalog(byId[PATHS[8]], 'lc_dev_staff_v3', economy, facility);
+  const v4 = validateOfflineRules(byId[PATHS[9]], 'lc_dev_offline_v5', economy, facility);
+  assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v3'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
   assert.deepEqual(buildSeedDocuments(), docs); // deterministic
   // Firestore-safe: plain JSON only (no undefined, Date or class instances), within the immutability comparison bounds.
   for (const d of docs) { assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data); canonicalJson(d.data, 65536); }

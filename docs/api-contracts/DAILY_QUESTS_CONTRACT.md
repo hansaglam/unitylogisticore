@@ -8,7 +8,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bu görevi
 
 - Her gün 3 görev: kolay, orta, zor (plan: 5 görev türü × 3 zorluk). Türler: `delivery` (sevkiyat), `build` (inşa), `staff` (personel), `fleet` (filo), `city` (şehir: belirli bir yurt içi şehirden/şehre teslimat).
 - 7 günlük giriş ödülü serisi; 7. gün Altın (Altın cüzdanı yoksa DEFERRED, §6).
-- DEFERRED: haftalık görev zinciri, hızlandırma/kozmetik ödüller, görev yenileme (reroll), reklamla 2× ödül, bildirim.
+- DEFERRED: haftalık görev zinciri, hızlandırma/kozmetik ödüller, görev yenileme (reroll), bildirim. Giriş ödülünün reklamla 2 katı §12'de (doğrulama hazır olana kadar kapalı).
 
 ## 2. Gün sınırı — karar: UTC+3 (§11)
 
@@ -30,7 +30,7 @@ loginRewards:[{day:1..7, rewardMinor, rewardXp, altin}]   altin v2.0'da 0 zorunl
 streakGraceDays                     0 veya 1 (öneri 0: bir gün kaçırılırsa seri gün 1'e döner)
 ```
 
-Aday değerler (§6 tablosu): kolay 500 LGC/20 XP (örn. 3 sevkiyat), orta 1500 LGC/40 XP (örn. 1 inşa bitir), zor 3000 LGC/80 XP (örn. 2 R2 sevkiyat); giriş gün 1–6: 1000/1500/2000/3000/4000/5000 LGC.
+Aday değerler (§6 tablosu): kolay 500 LGC/20 XP (örn. 3 sevkiyat), orta 1500 LGC/40 XP (örn. 1 inşa bitir), zor 3000 LGC/80 XP (örn. 2 R2 sevkiyat). Giriş ödülü gün 1–7: **1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC** (9 Aralık owner kararı, §12).
 
 ## 4. Görev seçimi ve ilerleme — PROPOSED
 
@@ -75,5 +75,23 @@ claim: ~13 read / 6 write. İlerleme hook'u: ilgili komuta +1–2 read (quest be
 - **Gün sınırı UTC+3:** `dayOffsetMs = 10800000` sabittir (§2 açık sorusu kapandı). `dayKey = utcDate(nowMs + 10800000)`; `nextResetAt` her gün 21:00:00.000Z.
 - **Seri kırılırsa 1. güne döner:** `streakGraceDays = 0`. Dün (dayKey − 1) claim edilmediyse bugünkü claim `streakDay = 1`; 7. günden sonra seri yine 1'e döner (`streakDay % 7 + 1`).
 - **7. gün ödülü:** Altın gelene kadar büyük LGC ödülü. Aday **10000 LGC** (1000000 minor), XP 0, `altin: 0`. 6000 LGC önerisinin yerine (gün 6'nın 5000'inin iki katı; seri tamamlamanın fark edilir ödülü). Altın cüzdanı geldiğinde yeni rules version'ı.
-- **İlk inşa ödülü (tek seferlik):** ekonomi tablosu §8a'ya göre Gün 1 kasası 5000 LGC altında kaldığı için, şirketin ilk tamamlanan yapısı için bir kerelik **3000 LGC** (300000 minor), XP 0. Kurallar kataloğu alanı `firstBuildRewardMinor`. Claim komutu `claimFirstBuildReward` payload `{}`: koşul şirketin en az bir effectively completed yapısı olması (`FIRST_BUILD_NOT_COMPLETE`), kaynak `onboarding_first_build` (şirket başına tek; ikinci claim `FIRST_BUILD_REWARD_CLAIMED`), reason **`onboarding_reward`**. `getMyDailyQuests` yanıtı `firstBuild:{rewardMinor, claimable, claimed}` taşır. Günlük görevlerden bağımsızdır (gün sınırı yok). Uygulama Gün 7 (plan satırı "ilk inşa görev ödülü").
-- §3 aday değerleri güncellenir: `loginRewards` gün 1–6 aynı, gün 7 `10000 LGC`.
+- ~~**İlk inşa ödülü (tek seferlik)**~~ — 9 Aralık owner kararıyla **kaldırıldı** (§12). `firstBuildRewardMinor`, `claimFirstBuildReward`, `onboarding_first_build`, `FIRST_BUILD_*` kodları ve `firstBuild` yanıt alanı yoktur.
+- §3 aday değerleri güncellenir: `loginRewards` gün 1–6 aynı, gün 7 `10000 LGC` (9 Aralık'ta gün 1–7 yeniden yazıldı, §12).
+
+## 12. Owner kararları — 9 Aralık 2026 (PROPOSED; uygulama Gün 7)
+
+- **İlk inşa görev ödülü yok.** §11'deki tek seferlik 3000 LGC ödülü kaldırıldı; ekonomi tablosu §8a güncellendi. Ödülsüz Gün 1 kasası için bkz. [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "Gün 1 varsayımları".
+- **Giriş ödülü (seri günü → ödül):** `loginRewards` tam 7 kayıt, XP 0, `altin: 0`:
+
+  | Gün | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+  |---|---|---|---|---|---|---|---|
+  | LGC | 1000 | 1500 | 2000 | 2500 | 3000 | 4000 | 10000 |
+  | minor | 100000 | 150000 | 200000 | 250000 | 300000 | 400000 | 1000000 |
+
+  Toplam bir döngü 24000 LGC.
+- **Seri:** dün (dayKey − 1, UTC+3) claim edildiyse `streakDay = streakDay % 7 + 1`, aksi halde `streakDay = 1` (`streakGraceDays = 0`). 7. günden sonraki claim döngüyü baştan başlatır (gün 1 = 1000 LGC).
+- **Ödüllü reklamla 2 kat:** `claimLoginReward` payload `{dayKey}` veya `{dayKey, adRewardId}`. `adRewardId` varsa server, FACILITY_CONTRACT §5.2 ile aynı `AdRewardVerifier` arayüzünden (`placement:"login_reward_double"`, `subjectId:dayKey`) **server'ın SSV callback'iyle yazdığı** tek kullanımlık reklam kaydını aynı transaction'da doğrular ve tüketir; ödül `2 × rewardMinor` olur, reason yine `login_reward`, kaynak `login_reward_{dayKey}` (gün başına tek ödül; reklamlı ve reklamsız claim aynı kaynağı paylaşır, ikisi birden alınamaz). İstemcinin "izledim" beyanı kabul edilmez. Doğrulayıcı hazır olana kadar `adRewardId`'li claim tüm isteği `AD_VERIFICATION_UNAVAILABLE` ile reddeder (reklamsız ödüle sessiz düşüş yok; oyuncu reklamsız claim'i ayrı kullanıcı eylemi olarak, yeni idempotencyKey ile gönderir; istemci otomatik yeniden denemez). Reklam ödülü günde 1 kez (giriş ödülü başına), ayrı sayaç gerekmez.
+- **Altın gelince:** 7. gün ödülü Altın'a geçer; bu yeni bir rules version'ıdır (`altin > 0`, 7. gün `rewardMinor: 0`), mevcut seri state'i korunur. O zamana kadar 7. gün 10000 LGC.
+- `getMyDailyQuests.login` alanları: `{streakDay, claimableToday, nextRewardMinor, rewards[7], adDouble:{verification:"unavailable"|"available"}}`.
+- Hata kodları §7'ye ek: `AD_VERIFICATION_UNAVAILABLE` (failed-precondition, mevcut kod).
+

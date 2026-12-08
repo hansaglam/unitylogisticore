@@ -1,6 +1,7 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3 in izmir, contract offers, two accepted contracts (one cold chain from izmir), one completed delivery
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers, two accepted contracts (one cold chain from ankara, so the
+// warehouse bonus shows), one completed delivery
 // with a settlement breakdown, one warehouse worker and one extra ramp.
 // Run after seed:emulator. Usage:
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
@@ -21,8 +22,9 @@ export const PASSWORD_ENV = 'LOGISTICORE_EMU_AUTH_PASSWORD';
 export const PASSWORD_FILE_ENV = 'LOGISTICORE_EMU_AUTH_FILE';
 export const COMPANY_NAME = 'LogistiCore Dev';
 export const ENTITLEMENT_ID = 'dev_player_level3_v1';
-export const DELIVER_TEMPLATE = 'lc_dev_job_izmir_bursa_v1';
-export const COLD_TEMPLATE = 'lc_dev_job_izmir_antalya_cold_v1';
+export const START_CITY = 'ankara';
+export const DELIVER_TEMPLATE = 'lc_dev_job_ankara_bursa_v1';
+export const COLD_TEMPLATE = 'lc_dev_job_ankara_antalya_cold_v1';
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const AUTH = `http://${LOCAL_ENDPOINTS.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/projects/${LOCAL_PROJECT}`;
 
@@ -30,7 +32,7 @@ const AUTH = `http://${LOCAL_ENDPOINTS.FIREBASE_AUTH_EMULATOR_HOST}/identitytool
 export const KEYS = {
   company: 'devseed_create_company', economy: 'devseed_init_economy', fleet: 'devseed_starter_fleet', repin: 'devseed_repin_fleet_v2',
   facility: 'devseed_starter_facility', level: 'devseed_level3_entitlement', offers: 'devseed_contract_offers',
-  acceptDeliver: 'devseed_accept_izmir_bursa', acceptCold: 'devseed_accept_izmir_antalya_cold', start: 'devseed_start_delivery',
+  acceptDeliver: 'devseed_accept_ankara_bursa', acceptCold: 'devseed_accept_ankara_antalya_cold', start: 'devseed_start_delivery',
   claim: 'devseed_claim_delivery', hire: 'devseed_hire_worker', place: 'devseed_place_extra_ramp_1', complete: 'devseed_complete_extra_ramp_1',
 };
 
@@ -67,7 +69,7 @@ export function stepStatus(receiptExists, effectExists) {
   return receiptExists ? 'replay' : effectExists ? 'exists' : 'run';
 }
 
-/** Pure: picks the delivery contract (plain R1 from izmir) and the cold-chain contract from the offered pool. */
+/** Pure: picks the delivery contract (plain R1 from the start city) and the cold-chain contract from the offered pool. */
 export function chooseContracts(contracts) {
   const pick = templateId => {
     const found = contracts.filter(c => c.terms?.templateId === templateId);
@@ -75,9 +77,19 @@ export function chooseContracts(contracts) {
     return found[0];
   };
   const deliver = pick(DELIVER_TEMPLATE), cold = pick(COLD_TEMPLATE);
-  if (deliver.terms.route.originCityId !== 'izmir' || deliver.terms.coldChain !== false) throw new Error('Unexpected delivery offer.');
-  if (cold.terms.route.originCityId !== 'izmir' || cold.terms.coldChain !== true) throw new Error('Unexpected cold-chain offer.');
+  if (deliver.terms.route.originCityId !== START_CITY || deliver.terms.coldChain !== false) throw new Error('Unexpected delivery offer.');
+  if (cold.terms.route.originCityId !== START_CITY || cold.terms.coldChain !== true) throw new Error('Unexpected cold-chain offer.');
   return { deliver, cold };
+}
+
+/** Pure: the account's facility must be the current layout in the start city. An emulator that still holds an older
+ * facility (for example the day-5 izmir v3 one) cannot be migrated: restart the emulators (data is not persistent). */
+export function assertCurrentFacility(state, version) {
+  if (!state) throw new Error('The starter facility is missing after provisioning.');
+  if (state.catalogVersion !== version || state.facilityCityId !== START_CITY) {
+    throw new Error(`This emulator holds an older facility (${state.catalogVersion}, ${state.facilityCityId}); restart the emulators, ` +
+      'then run npm run seed:emulator and npm run seed:emulator-player again.');
+  }
 }
 
 /** Pure: the immutable synthetic XP-only entitlement (ECONOMY_CONTRACT Gün 5). */
@@ -172,8 +184,9 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   // lc_dev_contract_v1 needs fleet v2: the real internal repin command (not a callable), run once here.
   await step('repin starter fleet to lc_dev_fleet_v2', KEYS.repin, () => has(`${root}/provisioning/${LOGISTICS_REPIN_MARKER}`),
     r => repinCompanyLogisticsCatalogCommand(db, auth, r));
-  await step('starter facility (v3)', KEYS.facility, () => has(`${root}/provisioning/starterFacility`),
+  await step('starter facility (v3.1)', KEYS.facility, () => has(`${root}/provisioning/starterFacility`),
     r => F.provisionCompanyStarterFacilityCommand(db, auth, r, clock), out => `${out.catalogVersion}, ${out.facilityCityId}`);
+  assertCurrentFacility(await read(`${root}/facility/state`), F.LOCAL_DEV_FACILITY_VERSION);
 
   const entitlementPath = `${root}/entitlements/${ENTITLEMENT_ID}`, wanted = entitlementDocument(cid, economy, configHash(economy));
   const current = await read(entitlementPath);
@@ -189,13 +202,13 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   const { deliver, cold } = chooseContracts(contracts);
   const accepted = c => async () => c.status !== 'offered';
   const describeAccept = out => `${out.contractId}, coldChain ${out.coldChain}, bonus ${out.settlement.warehouseBonusBps} bps = ${lgc(out.settlement.warehouseBonus)} LGC, net ${lgc(out.settlement.netReward)} LGC`;
-  await step('accept izmir-bursa', KEYS.acceptDeliver, accepted(deliver),
+  await step('accept ankara-bursa', KEYS.acceptDeliver, accepted(deliver),
     r => acceptContractCommand(db, auth, { ...r, payload: { contractId: deliver.contractId } }, clock), describeAccept);
-  await step('accept izmir-antalya (cold chain)', KEYS.acceptCold, accepted(cold),
+  await step('accept ankara-antalya (cold chain)', KEYS.acceptCold, accepted(cold),
     r => acceptContractCommand(db, auth, { ...r, payload: { contractId: cold.contractId } }, clock), describeAccept);
 
   const deliveryId = deliveryIdFor(cid, deliver.contractId), deliveryPath = `${root}/deliveries/${deliveryId}`;
-  await step('start delivery izmir-bursa', KEYS.start, () => has(deliveryPath),
+  await step('start delivery ankara-bursa', KEYS.start, () => has(deliveryPath),
     r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: deliver.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
     out => `arrives ${out.expectedArrivalAt}`);
   const delivery = await read(deliveryPath);
