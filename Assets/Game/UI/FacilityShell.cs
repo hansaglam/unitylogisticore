@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using BuildModeComponent = LogistiCore.Facility.FacilityBuildMode;
+using BuildPanelAdapter = LogistiCore.Facility.FacilityBuildPanelAdapter;
 using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
 using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 
@@ -8,10 +10,11 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Screen chrome over the 3D facility scene: the shared top bar, the bottom tab bar with
-    /// Facility selected, and the facility HUD (<see cref="FacilityHud"/>) in the band between them.
+    /// Facility selected, the facility HUD (<see cref="FacilityHud"/>) and the build panel
+    /// (<see cref="FacilityBuildPanel"/>) in the band between them.
     /// It is an overlay canvas made at play by <see cref="Ensure"/> (the facility scene is generated,
     /// so nothing here is written into it). The facility gestures ignore touches that start over the
-    /// bars; the HUD takes no touches.
+    /// bars or the build panel's surfaces; the HUD takes no touches.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityShell : MonoBehaviour
@@ -28,6 +31,7 @@ namespace LogistiCore.UI
         ShellTopBar _topBar;
         AppTabBar _tabBar;
         FacilityHud _hud;
+        FacilityBuildPanel _buildPanel;
         bool _built;
         bool _subscribed;
         int _width = -1;
@@ -38,6 +42,7 @@ namespace LogistiCore.UI
         public ShellTopBar TopBar => _topBar;
         public AppTabBar TabBar => _tabBar;
         public FacilityHud Hud => _hud;
+        public FacilityBuildPanel BuildPanel => _buildPanel;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -104,6 +109,8 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
+            if (_hud != null && _buildPanel != null)
+                _hud.SetShipmentHidden(_buildPanel.CoversHud);
         }
 
         public void BuildIfNeeded()
@@ -127,20 +134,36 @@ namespace LogistiCore.UI
             // Drawn first, so the bars stay on top if a label ever reaches their edge.
             if (_hud != null)
                 _hud.transform.SetAsFirstSibling();
+            // Over the HUD, under the bars.
+            _buildPanel = FacilityBuildPanel.Attach(root, font);
+            if (_buildPanel != null)
+                _buildPanel.transform.SetSiblingIndex(_hud != null ? 1 : 0);
         }
 
         /// <summary>
-        /// Gives the HUD its data when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// Gives the build panel and the HUD their data when nothing is bound yet. With an enabled
+        /// <see cref="LogistiCore.Facility.FacilityBuildMode"/> in the scene the panel drives its build controller
+        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/>; only without one does it run on the
+        /// local demo. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
         /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
         /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
         /// scene's truck. Either way it uses the scene camera.
         /// </summary>
         internal void BindSourceIfUnbound()
         {
+            var scene = gameObject.scene;
+            if (_buildPanel != null && _buildPanel.Source == null)
+            {
+                var buildMode = FindBuildMode(scene);
+                if (buildMode != null)
+                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller));
+                else
+                    _buildPanel.BindDemo();
+            }
+
             if (_hud == null || _hud.Source != null)
                 return;
 
-            var scene = gameObject.scene;
             var camera = FindCamera(scene);
             var driver = FindTruckLoop(scene);
             if (driver != null)
@@ -150,6 +173,26 @@ namespace LogistiCore.UI
             }
 
             _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
+        }
+
+        /// <summary>
+        /// The scene's enabled build mode on an active object, or null. Checked with enabled/activeInHierarchy
+        /// rather than isActiveAndEnabled so edit-mode tests see it too.
+        /// </summary>
+        internal static BuildModeComponent FindBuildMode(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var buildMode = roots[i].GetComponentInChildren<BuildModeComponent>(false);
+                if (buildMode != null && buildMode.enabled && buildMode.gameObject.activeInHierarchy)
+                    return buildMode;
+            }
+
+            return null;
         }
 
         /// <summary>The scene's active and enabled truck loop driver, or null.</summary>
@@ -214,6 +257,8 @@ namespace LogistiCore.UI
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
             if (_hud != null)
                 _hud.Apply(screenWidth, screenHeight, safeArea);
+            if (_buildPanel != null)
+                _buildPanel.Apply(screenWidth, screenHeight, safeArea);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);

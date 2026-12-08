@@ -754,6 +754,166 @@ MonoBehaviour:
     m_Localized: "Die Werbepr\xFCfung ist gerade nicht verf\xFCgbar."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301427
+    m_Localized: "Bauen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301428
+    m_Localized: "Bauen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301429
+    m_Localized: "Zus\xE4tzliche Rampe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301430
+    m_Localized: "Wartebereich"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301431
+    m_Localized: "Lagerabschnitt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301432
+    m_Localized: "Dauer {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301433
+    m_Localized: "Laderampen +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301434
+    m_Localized: "Ladungen pro Stunde +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301435
+    m_Localized: "Wartepl\xE4tze +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301436
+    m_Localized: "Ank\xFCnfte pro Stunde +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301437
+    m_Localized: "Lager +{0} Einheiten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301438
+    m_Localized: "Ladegeb\xFChr +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301439
+    m_Localized: "Erfordert Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301440
+    m_Localized: "Limit erreicht"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301441
+    m_Localized: "Noch keine Baudaten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301442
+    m_Localized: "Drehen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301443
+    m_Localized: "Platzieren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301444
+    m_Localized: "Abbrechen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301445
+    m_Localized: "Hier platzierbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301446
+    m_Localized: "Hier nicht platzierbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301447
+    m_Localized: "Platz w\xE4hlen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301448
+    m_Localized: "noch {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301449
+    m_Localized: "Bau fertig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301450
+    m_Localized: "Abholen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301451
+    m_Localized: "Wird bearbeitet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301452
+    m_Localized: "Etwas ist schiefgelaufen. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301453
+    m_Localized: "Bau abbrechen?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301454
+    m_Localized: "Du erh\xE4ltst {0} des Preises zur\xFCck."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301455
+    m_Localized: "Erstattung: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301456
+    m_Localized: "Werbung ansehen: {0} zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301457
+    m_Localized: "Erstattung per Werbung ist noch nicht verf\xFCgbar."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301458
+    m_Localized: "Heute noch {0} Werbe-Erstattungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301459
+    m_Localized: "Weiterbauen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301460
+    m_Localized: "Abbruch, {0} zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301461
+    m_Localized: "Du hast die heutigen Werbe-Erstattungen schon genutzt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301462
+    m_Localized: "Das Personal ist noch nicht bereit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Localized: "Das Personal hat sich ge\xE4ndert. Aktualisiere und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Localized: "Diese Rolle ist noch gesperrt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Localized: "Du hast das Personallimit erreicht."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Localized: "Dieser Mitarbeiter wurde nicht gefunden."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

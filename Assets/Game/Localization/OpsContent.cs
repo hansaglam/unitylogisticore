@@ -50,6 +50,40 @@ namespace LogistiCore.Localization
         public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
         public const string FacilityCargoFood = "ops.facility.cargo.food";
         public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
+        public const string BuildOpen = "ops.build.open";
+        public const string BuildTitle = "ops.build.title";
+        public const string BuildStructureExtraRamp = "ops.build.structure.extra_ramp";
+        public const string BuildStructureWaitingArea = "ops.build.structure.waiting_area";
+        public const string BuildStructureStorageSection = "ops.build.structure.storage_section";
+        public const string BuildTime = "ops.build.time";
+        public const string BuildEffectLoadingDocks = "ops.build.effect.loading_docks";
+        public const string BuildEffectRampLoadsPerHour = "ops.build.effect.ramp_loads_per_hour";
+        public const string BuildEffectQueueSlots = "ops.build.effect.queue_slots";
+        public const string BuildEffectArrivalPerHour = "ops.build.effect.arrival_per_hour";
+        public const string BuildEffectStorageUnits = "ops.build.effect.storage_units";
+        public const string BuildEffectFeePerLoadBonus = "ops.build.effect.fee_per_load_bonus";
+        public const string BuildLocked = "ops.build.locked";
+        public const string BuildLimitReached = "ops.build.limit_reached";
+        public const string BuildEmpty = "ops.build.empty";
+        public const string BuildRotate = "ops.build.rotate";
+        public const string BuildPlace = "ops.build.place";
+        public const string BuildCancel = "ops.build.cancel";
+        public const string BuildValid = "ops.build.valid";
+        public const string BuildInvalid = "ops.build.invalid";
+        public const string BuildChooseSpot = "ops.build.choose_spot";
+        public const string BuildRemaining = "ops.build.remaining";
+        public const string BuildFinished = "ops.build.finished";
+        public const string BuildClaim = "ops.build.claim";
+        public const string BuildBusy = "ops.build.busy";
+        public const string BuildError = "ops.build.error";
+        public const string BuildConfirmTitle = "ops.build.confirm.title";
+        public const string BuildConfirmRefund = "ops.build.confirm.refund";
+        public const string BuildConfirmRefundAmount = "ops.build.confirm.refund_amount";
+        public const string BuildConfirmAd = "ops.build.confirm.ad";
+        public const string BuildConfirmAdUnavailable = "ops.build.confirm.ad_unavailable";
+        public const string BuildConfirmAdRemaining = "ops.build.confirm.ad_remaining";
+        public const string BuildConfirmKeep = "ops.build.confirm.keep";
+        public const string BuildConfirmCancel = "ops.build.confirm.cancel";
         public const string ResultTitle = "ops.result.title";
         public const string ResultReward = "ops.result.reward";
         public const string ResultDuration = "ops.result.duration";
@@ -77,6 +111,12 @@ namespace LogistiCore.Localization
         public const string ErrorOfflineEarningsNotReady = "errors.offline_earnings_not_ready";
         public const string ErrorOfflineEarningsStale = "errors.offline_earnings_stale";
         public const string ErrorAdVerificationUnavailable = "errors.ad_verification_unavailable";
+        public const string ErrorAdRefundLimitReached = "errors.ad_refund_limit_reached";
+        public const string ErrorStaffNotReady = "errors.staff_not_ready";
+        public const string ErrorStaffStale = "errors.staff_stale";
+        public const string ErrorStaffLocked = "errors.staff_locked";
+        public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
+        public const string ErrorStaffNotFound = "errors.staff_not_found";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -360,6 +400,40 @@ namespace LogistiCore.Localization
             FacilityCargoElectronics,
             FacilityCargoFood,
             FacilityCargoMachinery,
+            BuildOpen,
+            BuildTitle,
+            BuildStructureExtraRamp,
+            BuildStructureWaitingArea,
+            BuildStructureStorageSection,
+            BuildTime,
+            BuildEffectLoadingDocks,
+            BuildEffectRampLoadsPerHour,
+            BuildEffectQueueSlots,
+            BuildEffectArrivalPerHour,
+            BuildEffectStorageUnits,
+            BuildEffectFeePerLoadBonus,
+            BuildLocked,
+            BuildLimitReached,
+            BuildEmpty,
+            BuildRotate,
+            BuildPlace,
+            BuildCancel,
+            BuildValid,
+            BuildInvalid,
+            BuildChooseSpot,
+            BuildRemaining,
+            BuildFinished,
+            BuildClaim,
+            BuildBusy,
+            BuildError,
+            BuildConfirmTitle,
+            BuildConfirmRefund,
+            BuildConfirmRefundAmount,
+            BuildConfirmAd,
+            BuildConfirmAdUnavailable,
+            BuildConfirmAdRemaining,
+            BuildConfirmKeep,
+            BuildConfirmCancel,
             ResultTitle,
             ResultReward,
             ResultDuration,
@@ -383,7 +457,13 @@ namespace LogistiCore.Localization
             ErrorConstructionNotFinished,
             ErrorOfflineEarningsNotReady,
             ErrorOfflineEarningsStale,
-            ErrorAdVerificationUnavailable
+            ErrorAdVerificationUnavailable,
+            ErrorAdRefundLimitReached,
+            ErrorStaffNotReady,
+            ErrorStaffStale,
+            ErrorStaffLocked,
+            ErrorStaffLimitReached,
+            ErrorStaffNotFound
         };
 
         public readonly struct Line
@@ -559,6 +639,40 @@ namespace LogistiCore.Localization
             new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
             new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
             new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen"),
+            new Line(BuildOpen, "Build", "İnşa", "Bauen"),
+            new Line(BuildTitle, "Build", "İnşa et", "Bauen"),
+            new Line(BuildStructureExtraRamp, "Extra ramp", "Ek rampa", "Zusätzliche Rampe"),
+            new Line(BuildStructureWaitingArea, "Waiting area", "Bekleme alanı", "Wartebereich"),
+            new Line(BuildStructureStorageSection, "Warehouse section", "Depo bölümü", "Lagerabschnitt"),
+            new Line(BuildTime, "Time {0}", "Süre {0}", "Dauer {0}"),
+            new Line(BuildEffectLoadingDocks, "Loading docks +{0}", "Yükleme rampası +{0}", "Laderampen +{0}"),
+            new Line(BuildEffectRampLoadsPerHour, "Loads per hour +{0}", "Saatlik yükleme +{0}", "Ladungen pro Stunde +{0}"),
+            new Line(BuildEffectQueueSlots, "Waiting slots +{0}", "Bekleme yeri +{0}", "Warteplätze +{0}"),
+            new Line(BuildEffectArrivalPerHour, "Arrivals per hour +{0}", "Saatlik varış +{0}", "Ankünfte pro Stunde +{0}"),
+            new Line(BuildEffectStorageUnits, "Storage +{0} units", "Depolama +{0} birim", "Lager +{0} Einheiten"),
+            new Line(BuildEffectFeePerLoadBonus, "Fee per load +{0}", "Yükleme ücreti +{0}", "Ladegebühr +{0}"),
+            new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),
+            new Line(BuildLimitReached, "Limit reached", "Sınıra ulaşıldı", "Limit erreicht"),
+            new Line(BuildEmpty, "No build data yet", "Henüz inşa verisi yok", "Noch keine Baudaten"),
+            new Line(BuildRotate, "Rotate", "Döndür", "Drehen"),
+            new Line(BuildPlace, "Place", "Yerleştir", "Platzieren"),
+            new Line(BuildCancel, "Cancel", "İptal", "Abbrechen"),
+            new Line(BuildValid, "Can place here", "Buraya yerleştirilebilir", "Hier platzierbar"),
+            new Line(BuildInvalid, "Can't place here", "Buraya yerleştirilemez", "Hier nicht platzierbar"),
+            new Line(BuildChooseSpot, "Choose a spot", "Bir yer seç", "Platz wählen"),
+            new Line(BuildRemaining, "{0} left", "{0} kaldı", "noch {0}"),
+            new Line(BuildFinished, "Build complete", "İnşaat bitti", "Bau fertig"),
+            new Line(BuildClaim, "Claim", "Teslim al", "Abholen"),
+            new Line(BuildBusy, "Working…", "İşleniyor…", "Wird bearbeitet…"),
+            new Line(BuildError, "Something went wrong. Try again.", "Bir sorun oluştu. Tekrar dene.", "Etwas ist schiefgelaufen. Versuche es erneut."),
+            new Line(BuildConfirmTitle, "Cancel construction?", "İnşaat iptal edilsin mi?", "Bau abbrechen?"),
+            new Line(BuildConfirmRefund, "You get {0} of the price back.", "Bedelin {0} kadarı iade edilir.", "Du erhältst {0} des Preises zurück."),
+            new Line(BuildConfirmRefundAmount, "Refund: {0}", "İade: {0}", "Erstattung: {0}"),
+            new Line(BuildConfirmAd, "Watch an ad: {0} back", "Reklam izle: {0} iade", "Werbung ansehen: {0} zurück"),
+            new Line(BuildConfirmAdUnavailable, "Ad refunds aren't available yet.", "Reklamlı iade henüz kullanılamıyor.", "Erstattung per Werbung ist noch nicht verfügbar."),
+            new Line(BuildConfirmAdRemaining, "{0} ad refunds left today", "Bugün {0} reklamlı iade hakkın kaldı", "Heute noch {0} Werbe-Erstattungen"),
+            new Line(BuildConfirmKeep, "Keep building", "İnşaata devam", "Weiterbauen"),
+            new Line(BuildConfirmCancel, "Cancel, {0} back", "İptal et, {0} iade", "Abbruch, {0} zurück"),
             new Line(ResultTitle, "Delivery complete", "Teslimat tamamlandı", "Lieferung abgeschlossen"),
             new Line(ResultReward, "Reward", "Ödül", "Vergütung"),
             new Line(ResultDuration, "Trip time", "Yolculuk süresi", "Fahrtzeit"),
@@ -582,7 +696,13 @@ namespace LogistiCore.Localization
             new Line(ErrorConstructionNotFinished, "Construction isn't finished yet.", "İnşaat henüz bitmedi.", "Der Bau ist noch nicht fertig."),
             new Line(ErrorOfflineEarningsNotReady, "Offline earnings aren't ready yet.", "Çevrimdışı kazanç henüz hazır değil.", "Offline-Einnahmen sind noch nicht bereit."),
             new Line(ErrorOfflineEarningsStale, "Offline earnings changed. Refresh and try again.", "Çevrimdışı kazanç değişti. Yenileyip tekrar dene.", "Offline-Einnahmen haben sich geändert. Aktualisiere und versuche es erneut."),
-            new Line(ErrorAdVerificationUnavailable, "Ad check isn't available right now.", "Reklam doğrulaması şu an kullanılamıyor.", "Die Werbeprüfung ist gerade nicht verfügbar.")
+            new Line(ErrorAdVerificationUnavailable, "Ad check isn't available right now.", "Reklam doğrulaması şu an kullanılamıyor.", "Die Werbeprüfung ist gerade nicht verfügbar."),
+            new Line(ErrorAdRefundLimitReached, "You've used today's ad refunds.", "Bugünkü reklamlı iade hakkını kullandın.", "Du hast die heutigen Werbe-Erstattungen schon genutzt."),
+            new Line(ErrorStaffNotReady, "Staff isn't ready yet.", "Personel henüz hazır değil.", "Das Personal ist noch nicht bereit."),
+            new Line(ErrorStaffStale, "Staff changed. Refresh and try again.", "Personel değişti. Yenileyip tekrar dene.", "Das Personal hat sich geändert. Aktualisiere und versuche es erneut."),
+            new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
+            new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
+            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden.")
         };
 
         public static string CommandErrorKey(string detailsCode)

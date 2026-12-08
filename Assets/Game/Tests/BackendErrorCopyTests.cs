@@ -25,7 +25,13 @@ namespace LogistiCore.Tests
             "CONSTRUCTION_NOT_FINISHED",
             "OFFLINE_EARNINGS_NOT_READY",
             "OFFLINE_EARNINGS_STALE",
-            "AD_VERIFICATION_UNAVAILABLE"
+            "AD_VERIFICATION_UNAVAILABLE",
+            "AD_REFUND_LIMIT_REACHED",
+            "STAFF_NOT_READY",
+            "STAFF_STALE",
+            "STAFF_LOCKED",
+            "STAFF_LIMIT_REACHED",
+            "STAFF_NOT_FOUND"
         };
 
         static readonly string[] Keys =
@@ -41,7 +47,13 @@ namespace LogistiCore.Tests
             OpsContent.ErrorConstructionNotFinished,
             OpsContent.ErrorOfflineEarningsNotReady,
             OpsContent.ErrorOfflineEarningsStale,
-            OpsContent.ErrorAdVerificationUnavailable
+            OpsContent.ErrorAdVerificationUnavailable,
+            OpsContent.ErrorAdRefundLimitReached,
+            OpsContent.ErrorStaffNotReady,
+            OpsContent.ErrorStaffStale,
+            OpsContent.ErrorStaffLocked,
+            OpsContent.ErrorStaffLimitReached,
+            OpsContent.ErrorStaffNotFound
         };
 
         static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
@@ -81,6 +93,9 @@ namespace LogistiCore.Tests
 
             Assert.AreEqual("Bu alan zaten dolu.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorFacilityCellOccupied));
             Assert.AreEqual("Die Werbeprüfung ist gerade nicht verfügbar.", Value(collection, LocaleCodes.German, OpsContent.ErrorAdVerificationUnavailable));
+            Assert.AreEqual("Bugünkü reklamlı iade hakkını kullandın.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorAdRefundLimitReached));
+            Assert.AreEqual("Personel sınırına ulaştın.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorStaffLimitReached));
+            Assert.AreEqual("Bu çalışan bulunamadı.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorStaffNotFound));
         }
 
         static string Value(StringTableCollection collection, string code, string key)

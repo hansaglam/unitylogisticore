@@ -1,6 +1,7 @@
 import { configHash, EconomyConfig } from "./economyModel";
 import { FacilityCatalog, facilityCatalogHash } from "./facilityModel";
-import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION } from "./facility";
+import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_V2, LOCAL_DEV_OFFLINE_RULES_VERSION } from "./facility";
+import { StaffCatalog, staffCatalogHash } from "./staffModel";
 
 /** Immutable in-source emulator fixtures (FACILITY_CONTRACT §2/§3, OFFLINE_EARNINGS_CONTRACT §2).
  * UNAPPROVED CANDIDATE values from docs/design/v2-ekonomi-tablosu.md. Not a Firestore write and not a
@@ -43,13 +44,15 @@ export function devFacilityCatalogDocument(economy: EconomyConfig): Record<strin
   };
 }
 
-export function devOfflineRulesDocument(economy: EconomyConfig, facility: FacilityCatalog): Record<string, unknown> {
+/** With a staff catalog: lc_dev_offline_v3 pinning it (STAFF_CONTRACT). Without: the pre-STAFF lc_dev_offline_v2
+ * whose null pin means zero staff and zero production. Every other value is identical.
+ */
+export function devOfflineRulesDocument(economy: EconomyConfig, facility: FacilityCatalog, staff: StaffCatalog | null = null): Record<string, unknown> {
   return {
-    schemaVersion: 1, version: LOCAL_DEV_OFFLINE_RULES_VERSION, approval: "synthetic_emulator_only",
+    schemaVersion: 1, version: staff ? LOCAL_DEV_OFFLINE_RULES_VERSION : LOCAL_DEV_OFFLINE_RULES_V2, approval: "synthetic_emulator_only",
     economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
-    // STAFF (Day 5–6) not implemented: null pin means zero headcount and zero production.
-    staffCatalogVersion: null, staffCatalogHash: null,
+    staffCatalogVersion: staff ? staff.version : null, staffCatalogHash: staff ? staffCatalogHash(staff) : null,
     policy: "offline_facility_v1",
     baseArrivalPerHour: 6, baseFeePerLoad: 50000, baseCapMs: 14400000, managerCapBonusMs: 14400000, premiumCapBonusMs: 0,
     minClaimWindowMs: 60000, maxClaimMinor: Math.min(economy.maxBalance, 10000000),

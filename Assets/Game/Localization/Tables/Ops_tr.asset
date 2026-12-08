@@ -754,6 +754,166 @@ MonoBehaviour:
     m_Localized: "Reklam do\u011Frulamas\u0131 \u015Fu an kullan\u0131lam\u0131yor."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301427
+    m_Localized: "\u0130n\u015Fa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301428
+    m_Localized: "\u0130n\u015Fa et"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301429
+    m_Localized: "Ek rampa"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301430
+    m_Localized: "Bekleme alan\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301431
+    m_Localized: "Depo b\xF6l\xFCm\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301432
+    m_Localized: "S\xFCre {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301433
+    m_Localized: "Y\xFCkleme rampas\u0131 +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301434
+    m_Localized: "Saatlik y\xFCkleme +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301435
+    m_Localized: "Bekleme yeri +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301436
+    m_Localized: "Saatlik var\u0131\u015F +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301437
+    m_Localized: "Depolama +{0} birim"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301438
+    m_Localized: "Y\xFCkleme \xFCcreti +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301439
+    m_Localized: "Seviye {0} gerekli"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301440
+    m_Localized: "S\u0131n\u0131ra ula\u015F\u0131ld\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301441
+    m_Localized: "Hen\xFCz in\u015Fa verisi yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301442
+    m_Localized: "D\xF6nd\xFCr"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301443
+    m_Localized: "Yerle\u015Ftir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301444
+    m_Localized: "\u0130ptal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301445
+    m_Localized: "Buraya yerle\u015Ftirilebilir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301446
+    m_Localized: "Buraya yerle\u015Ftirilemez"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301447
+    m_Localized: "Bir yer se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301448
+    m_Localized: "{0} kald\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301449
+    m_Localized: "\u0130n\u015Faat bitti"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301450
+    m_Localized: "Teslim al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301451
+    m_Localized: "\u0130\u015Fleniyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301452
+    m_Localized: "Bir sorun olu\u015Ftu. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301453
+    m_Localized: "\u0130n\u015Faat iptal edilsin mi?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301454
+    m_Localized: "Bedelin {0} kadar\u0131 iade edilir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301455
+    m_Localized: "\u0130ade: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301456
+    m_Localized: "Reklam izle: {0} iade"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301457
+    m_Localized: "Reklaml\u0131 iade hen\xFCz kullan\u0131lam\u0131yor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301458
+    m_Localized: "Bug\xFCn {0} reklaml\u0131 iade hakk\u0131n kald\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301459
+    m_Localized: "\u0130n\u015Faata devam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301460
+    m_Localized: "\u0130ptal et, {0} iade"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301461
+    m_Localized: "Bug\xFCnk\xFC reklaml\u0131 iade hakk\u0131n\u0131 kulland\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301462
+    m_Localized: "Personel hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Localized: "Personel de\u011Fi\u015Fti. Yenileyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Localized: "Bu g\xF6rev hen\xFCz kilitli."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Localized: "Personel s\u0131n\u0131r\u0131na ula\u015Ft\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Localized: "Bu \xE7al\u0131\u015Fan bulunamad\u0131."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -22,6 +22,15 @@ namespace LogistiCore.UI
         public static readonly Color EdgeShadow = new Color(0.008f, 0.016f, 0.028f, 0.9f);
         public static readonly Color TextSecondary = new Color(0.76f, 0.84f, 0.88f, 1f);
 
+        /// <summary>Status green (e.g. "can place here"); always shown with text, never alone.</summary>
+        public static readonly Color Positive = new Color(0.40f, 0.80f, 0.52f, 1f);
+
+        /// <summary>Status red (e.g. "can't place here"); always shown with text, never alone.</summary>
+        public static readonly Color Negative = new Color(0.93f, 0.40f, 0.36f, 1f);
+
+        /// <summary>Dimmed face of a control that cannot be used right now.</summary>
+        public static readonly Color Disabled = new Color(0.060f, 0.090f, 0.120f, 0.92f);
+
         public static Color Text => MapHudPalette.Text;
         public static Color TextMuted => MapHudPalette.TextMuted;
         public static Color Accent => MapHudPalette.Accent;

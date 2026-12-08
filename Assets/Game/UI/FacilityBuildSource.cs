@@ -1,0 +1,277 @@
+using System;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+
+namespace LogistiCore.UI
+{
+    /// <summary>
+    /// Where the ghost of the selected structure stands, as the facility grid judges it. It is a
+    /// preview hint only: the backend decides when the placement is sent.
+    /// </summary>
+    public enum FacilityPlacementValidity
+    {
+        Unknown = 0,
+        Valid = 1,
+        Invalid = 2
+    }
+
+    /// <summary>
+    /// Structure type ids, effect ids and their display keys and icons. The ids are the backend's
+    /// (FACILITY_CONTRACT §2); the panel never derives a rule from them.
+    /// </summary>
+    public static class FacilityBuildTypes
+    {
+        public const string ExtraRamp = "extra_ramp";
+        public const string WaitingArea = "waiting_area";
+        public const string StorageSection = "storage_section";
+
+        public const string EffectLoadingDocks = "loadingDocks";
+        public const string EffectRampLoadsPerHour = "rampLoadsPerHour";
+        public const string EffectQueueSlots = "queueSlots";
+        public const string EffectArrivalPerHour = "arrivalPerHour";
+        public const string EffectStorageUnits = "storageUnits";
+
+        /// <summary>A money effect: its value is minor units in the option's currency and scale.</summary>
+        public const string EffectFeePerLoadBonus = "feePerLoadBonus";
+
+        /// <summary>The Ops key of a structure's name; empty for an unknown type.</summary>
+        public static string NameKey(string structureType)
+        {
+            switch (structureType)
+            {
+                case ExtraRamp:
+                    return OpsContent.BuildStructureExtraRamp;
+                case WaitingArea:
+                    return OpsContent.BuildStructureWaitingArea;
+                case StorageSection:
+                    return OpsContent.BuildStructureStorageSection;
+                default:
+                    return string.Empty;
+            }
+        }
+
+        public static string Icon(string structureType)
+        {
+            switch (structureType)
+            {
+                case ExtraRamp:
+                    return UiIcons.Truck;
+                case WaitingArea:
+                    return UiIcons.Road;
+                default:
+                    return UiIcons.Warehouse;
+            }
+        }
+
+        /// <summary>The Ops key of an effect line ("Loading docks +{0}"); empty for an unknown effect.</summary>
+        public static string EffectKey(string effectId)
+        {
+            switch (effectId)
+            {
+                case EffectLoadingDocks:
+                    return OpsContent.BuildEffectLoadingDocks;
+                case EffectRampLoadsPerHour:
+                    return OpsContent.BuildEffectRampLoadsPerHour;
+                case EffectQueueSlots:
+                    return OpsContent.BuildEffectQueueSlots;
+                case EffectArrivalPerHour:
+                    return OpsContent.BuildEffectArrivalPerHour;
+                case EffectStorageUnits:
+                    return OpsContent.BuildEffectStorageUnits;
+                case EffectFeePerLoadBonus:
+                    return OpsContent.BuildEffectFeePerLoadBonus;
+                default:
+                    return string.Empty;
+            }
+        }
+    }
+
+    /// <summary>
+    /// One effect of a structure as the backend states it: an effect id and its value as a decimal
+    /// string (a count, or minor units for <see cref="FacilityBuildTypes.EffectFeePerLoadBonus"/>).
+    /// </summary>
+    public readonly struct FacilityBuildEffect
+    {
+        public readonly string Id;
+        public readonly string Value;
+
+        public FacilityBuildEffect(string id, string value)
+        {
+            Id = id ?? string.Empty;
+            Value = value ?? string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// The next build of one structure type, as display data from the backend (getMyFacilityState
+    /// nextBuilds). Price is minor units as a decimal string with the backend's currency and scale;
+    /// the duration is milliseconds. Locked and LimitReached are the backend's presentation hints.
+    /// Nothing here is computed on the client.
+    /// </summary>
+    public readonly struct FacilityBuildOption
+    {
+        public readonly string StructureType;
+        public readonly int NextOrdinal;
+        public readonly string PriceMinor;
+        public readonly string Currency;
+        public readonly int Scale;
+        public readonly long DurationMs;
+        public readonly int RequiredLevel;
+        public readonly int Width;
+        public readonly int Height;
+        public readonly bool Locked;
+        public readonly bool LimitReached;
+        public readonly FacilityBuildEffect[] Effects;
+
+        public FacilityBuildOption(
+            string structureType,
+            int nextOrdinal,
+            string priceMinor,
+            string currency,
+            int scale,
+            long durationMs,
+            int requiredLevel,
+            int width,
+            int height,
+            bool locked,
+            bool limitReached,
+            FacilityBuildEffect[] effects)
+        {
+            StructureType = structureType ?? string.Empty;
+            NextOrdinal = nextOrdinal < 0 ? 0 : nextOrdinal;
+            PriceMinor = priceMinor ?? string.Empty;
+            Currency = currency ?? string.Empty;
+            Scale = scale;
+            DurationMs = durationMs < 0 ? 0 : durationMs;
+            RequiredLevel = requiredLevel < 0 ? 0 : requiredLevel;
+            Width = width < 0 ? 0 : width;
+            Height = height < 0 ? 0 : height;
+            Locked = locked;
+            LimitReached = limitReached;
+            Effects = effects ?? Array.Empty<FacilityBuildEffect>();
+        }
+
+        /// <summary>True when the player may pick it to place (the backend still decides).</summary>
+        public bool CanSelect => !Locked && !LimitReached && !string.IsNullOrEmpty(StructureType);
+    }
+
+    /// <summary>
+    /// The facility's one active construction. RemainingMs is the backend's remaining time, kept
+    /// counting down by the source; 0 means finished. Claimable is true once it is finished and its
+    /// completion has not been claimed. RefundMinor is the cancel refund in minor units only when the
+    /// backend states it; empty otherwise (the panel then shows the refund share alone).
+    /// </summary>
+    public readonly struct FacilityBuildConstruction
+    {
+        public readonly string StructureId;
+        public readonly string StructureType;
+        public readonly long RemainingMs;
+        public readonly bool Claimable;
+        public readonly string RefundMinor;
+        public readonly string Currency;
+        public readonly int Scale;
+
+        public FacilityBuildConstruction(
+            string structureId,
+            string structureType,
+            long remainingMs,
+            bool claimable,
+            string refundMinor,
+            string currency,
+            int scale)
+        {
+            StructureId = structureId ?? string.Empty;
+            StructureType = structureType ?? string.Empty;
+            RemainingMs = remainingMs < 0 ? 0 : remainingMs;
+            Claimable = claimable;
+            RefundMinor = refundMinor ?? string.Empty;
+            Currency = currency ?? string.Empty;
+            Scale = scale;
+        }
+
+        public bool IsEmpty => string.IsNullOrEmpty(StructureId);
+        public bool IsFinished => RemainingMs <= 0;
+    }
+
+    /// <summary>
+    /// The backend's cancel terms (getMyFacilityState cancelRefund): refund shares in basis points,
+    /// whether the rewarded-ad refund can be used at all (server verification available) and how many
+    /// ad refunds are left today.
+    /// </summary>
+    public readonly struct FacilityBuildCancelTerms
+    {
+        public readonly int RefundBps;
+        public readonly int AdRefundBps;
+        public readonly bool AdAvailable;
+        public readonly int AdRemainingToday;
+
+        public FacilityBuildCancelTerms(int refundBps, int adRefundBps, bool adAvailable, int adRemainingToday)
+        {
+            RefundBps = refundBps < 0 ? 0 : refundBps;
+            AdRefundBps = adRefundBps < 0 ? 0 : adRefundBps;
+            AdAvailable = adAvailable;
+            AdRemainingToday = adRemainingToday < 0 ? 0 : adRemainingToday;
+        }
+
+        /// <summary>The ad option can be sent: verification is available and today's limit is not used up.</summary>
+        public bool AdUsable => AdAvailable && AdRemainingToday > 0;
+    }
+
+    /// <summary>
+    /// The outcome of one build intent: success, or the backend's details code (e.g.
+    /// FACILITY_QUEUE_BUSY). The panel shows <see cref="MessageKey"/> from the Ops table.
+    /// </summary>
+    public readonly struct FacilityBuildResult
+    {
+        public readonly bool Ok;
+        public readonly string ErrorCode;
+
+        FacilityBuildResult(bool ok, string errorCode)
+        {
+            Ok = ok;
+            ErrorCode = errorCode ?? string.Empty;
+        }
+
+        public static FacilityBuildResult Success => new FacilityBuildResult(true, string.Empty);
+
+        public static FacilityBuildResult Failure(string errorCode)
+        {
+            return new FacilityBuildResult(false, errorCode);
+        }
+
+        /// <summary>errors.&lt;code&gt;, the backend's messageKey; empty on success.</summary>
+        public string MessageKey => Ok ? string.Empty : ClientCallableErrors.MessageKey(ErrorCode);
+    }
+
+    /// <summary>
+    /// What the build panel reads and the intents it sends. The facility simulation's build
+    /// controller provides it through an adapter at merge time; until then
+    /// <see cref="FacilityDemoBuildSource"/> stands in. Placement preview calls (begin, rotate, end)
+    /// only move the ghost on the grid. Place, cancel and claim are player intents: each call sends
+    /// one command and calls <c>done</c> exactly once, possibly before it returns. The panel never
+    /// retries them.
+    /// </summary>
+    public interface IFacilityBuildSource
+    {
+        /// <summary>True when the data is local demo data rather than the backend's.</summary>
+        bool IsDemo { get; }
+
+        /// <summary>False while the facility state has not been read yet.</summary>
+        bool IsReady { get; }
+
+        int OptionCount { get; }
+        FacilityBuildOption GetOption(int index);
+
+        bool TryGetConstruction(out FacilityBuildConstruction construction);
+        FacilityBuildCancelTerms CancelTerms { get; }
+
+        void BeginPlacement(string structureType);
+        void RotatePlacement();
+        void EndPlacement();
+        FacilityPlacementValidity PlacementValidity { get; }
+
+        void Place(Action<FacilityBuildResult> done);
+        void CancelConstruction(bool withAd, Action<FacilityBuildResult> done);
+        void ClaimCompletion(Action<FacilityBuildResult> done);
+    }
+}

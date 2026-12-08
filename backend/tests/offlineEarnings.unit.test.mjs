@@ -4,7 +4,7 @@ import { validateConfig } from '../functions/lib/economyModel.js';
 import { validateFacilityCatalog } from '../functions/lib/facilityModel.js';
 import { devFacilityCatalogDocument, devOfflineRulesDocument } from '../functions/lib/devFacilityCatalog.js';
 import {
-  validateOfflineRules, computeOfflineAccrual, rateAt, claimNotReady, rebaseOffline, claimOfflinePayload, NO_STAFF, NO_STAFF_RATES,
+  validateOfflineRules, computeOfflineAccrual, rateAt, claimNotReady, rebaseOffline, claimOfflinePayload, NO_STAFF, rampLoadsPerHour,
 } from '../functions/lib/offlineEarningsModel.js';
 
 const economy = validateConfig({
@@ -15,10 +15,12 @@ const economy = validateConfig({
 const facilityCatalog = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v2', economy);
 const rulesDoc = () => structuredClone(devOfflineRulesDocument(economy, facilityCatalog));
 const rules = validateOfflineRules(rulesDoc(), 'lc_dev_offline_v2', economy, facilityCatalog);
-// Candidate STAFF numbers from OFFLINE_EARNINGS_CONTRACT §2 (synthetic; STAFF is Day 5–6).
-const staffRates = { workerPrepLoadsPerHour: 4, workerSalaryPerHour: 30000, forkliftRampLoadsPerHour: 6, forkliftSalaryPerHour: 45000, managerSalaryPerHour: 90000 };
+// Level-1 candidate STAFF numbers (STAFF_CONTRACT §2): headcount -> aggregated capacity.
+const cap = ({ warehouseWorkers, forkliftOperators, warehouseManagers }) => ({
+  prepLoadsPerHour: 4 * warehouseWorkers, forkliftLoadsPerHour: Array(forkliftOperators).fill(6),
+  salaryPerHour: 30000 * warehouseWorkers + 45000 * forkliftOperators + 90000 * warehouseManagers, capBonus: warehouseManagers >= 1 });
 const H = 3600000, T0 = 1_800_000_000_000;
-const base = (over = {}) => ({ rules, facilityCatalog, staffRates, staff: { warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 0 },
+const base = (over = {}) => ({ rules, facilityCatalog, staff: cap({ warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 0 }),
   structures: [{ type: 'waiting_area', finishAtMs: T0 - 1 }], anchorMs: T0, nowMs: T0 + 5 * H, pendingMinor: 0, pendingCreditedMs: 0, ...over });
 
 test('contract synthetic example: 5 h away, 4 h cap, net 500000 minor', () => {
@@ -38,8 +40,8 @@ test('deterministic: same input gives the same output', () => {
   assert.deepEqual(computeOfflineAccrual(base()), computeOfflineAccrual(base()));
 });
 
-test('no staff means zero production (Day 5–6 extension point)', () => {
-  const a = computeOfflineAccrual(base({ staff: NO_STAFF, staffRates: NO_STAFF_RATES }));
+test('no staff means zero production', () => {
+  const a = computeOfflineAccrual(base({ staff: NO_STAFF }));
   assert.equal(a.grossMinor, 0); assert.equal(a.salaryMinor, 0); assert.equal(a.claimableMinor, 0);
   assert.equal(claimNotReady(rules, a, T0 + 5 * H), true);
 });
@@ -57,18 +59,18 @@ test('window splits at finishAt; a structure only counts from its finishAt', () 
 });
 
 test('rate is the minimum of ramp, preparation and arrival capacity', () => {
-  const r = s => rateAt({ rules, facilityCatalog, staffRates, staff: s.staff, structures: s.structures }, T0);
+  const r = s => rateAt({ rules, facilityCatalog, staff: s.staff, structures: s.structures }, T0);
   // Ramp bound: 1 fixed ramp, 3 operators -> min(1,3)*6 = 6; workers 3 -> 12; arrival 6 -> 6.
-  assert.equal(r({ staff: { warehouseWorkers: 3, forkliftOperators: 3, warehouseManagers: 0 }, structures: [] }).loadsPerHour, 6);
+  assert.equal(r({ staff: cap({ warehouseWorkers: 3, forkliftOperators: 3, warehouseManagers: 0 }), structures: [] }).loadsPerHour, 6);
   // Extra ramp + waiting area: ramps 2 -> 12, workers 3 -> 12, arrival 6+3 = 9 -> 9.
-  assert.equal(r({ staff: { warehouseWorkers: 3, forkliftOperators: 3, warehouseManagers: 0 },
+  assert.equal(r({ staff: cap({ warehouseWorkers: 3, forkliftOperators: 3, warehouseManagers: 0 }),
     structures: [{ type: 'extra_ramp', finishAtMs: T0 }, { type: 'waiting_area', finishAtMs: T0 }] }).loadsPerHour, 9);
   // No operators -> nothing leaves the dock.
-  assert.equal(r({ staff: { warehouseWorkers: 3, forkliftOperators: 0, warehouseManagers: 0 }, structures: [] }).loadsPerHour, 0);
+  assert.equal(r({ staff: cap({ warehouseWorkers: 3, forkliftOperators: 0, warehouseManagers: 0 }), structures: [] }).loadsPerHour, 0);
 });
 
 test('manager adds cap bonus; credited time is the earliest part of the absence', () => {
-  const a = computeOfflineAccrual(base({ staff: { warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 1 }, nowMs: T0 + 10 * H }));
+  const a = computeOfflineAccrual(base({ staff: cap({ warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 1 }), nowMs: T0 + 10 * H }));
   assert.equal(a.capMs, 8 * H);
   assert.equal(a.windowEndMs, T0 + 8 * H);
   assert.equal(a.salaryMinor, (75000 + 90000) * 8);
@@ -77,7 +79,7 @@ test('manager adds cap bonus; credited time is the earliest part of the absence'
 });
 
 test('negative window net floors at zero; wallet never decreases', () => {
-  const a = computeOfflineAccrual(base({ staff: { warehouseWorkers: 0, forkliftOperators: 0, warehouseManagers: 1 } }));
+  const a = computeOfflineAccrual(base({ staff: cap({ warehouseWorkers: 0, forkliftOperators: 0, warehouseManagers: 1 }) }));
   assert.equal(a.grossMinor, 0);
   assert.equal(a.salaryMinor, 90000 * 5); // manager cap 8 h, 5 h away
   assert.equal(a.windowNetMinor, 0);
@@ -121,7 +123,7 @@ test('rebase freezes the old-rate window into pending and moves the anchor', () 
   const r = rebaseOffline(base({ nowMs: T0 + 2 * H }));
   assert.deepEqual(r, { anchorMs: T0 + 2 * H, pendingMinor: 250000, pendingCreditedMs: 2 * H });
   // Hiring a manager right before a claim cannot earn past hours: the window restarts at the rebase.
-  const after = computeOfflineAccrual(base({ staff: { warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 1 },
+  const after = computeOfflineAccrual(base({ staff: cap({ warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 1 }),
     anchorMs: r.anchorMs, pendingMinor: r.pendingMinor, pendingCreditedMs: r.pendingCreditedMs, nowMs: r.anchorMs + 1000 }));
   assert.equal(after.creditedMs, 2 * H + 1000);
 });
@@ -152,4 +154,17 @@ test('claim payload accepts only claimSeq', () => {
   for (const bad of [{}, { claimSeq: -1 }, { claimSeq: 1.5 }, { claimSeq: '7' }, { claimSeq: 7, awayMs: 1 }, { claimSeq: 7, adRewardId: 'x' }, { claimSeq: 7, amount: 1 }]) {
     assert.throws(() => claimOfflinePayload(bad), { code: 'invalid-argument' });
   }
+});
+
+test('mixed operator levels: only the best min(ramps, operators) forklifts count', () => {
+  assert.deepEqual(rampLoadsPerHour([6, 10, 8], 2), { loadsPerHour: 18, activeForklifts: 2 });
+  assert.deepEqual(rampLoadsPerHour([6], 3), { loadsPerHour: 6, activeForklifts: 1 });
+  assert.deepEqual(rampLoadsPerHour([], 3), { loadsPerHour: 0, activeForklifts: 0 });
+  const staff = { prepLoadsPerHour: 100, forkliftLoadsPerHour: [6, 10], salaryPerHour: 0, capBonus: false };
+  // One fixed ramp: the level-3 operator (10) works, the level-1 one waits for a ramp.
+  assert.equal(rateAt({ rules, facilityCatalog, staff, structures: [{ type: 'waiting_area', finishAtMs: 0 }, { type: 'waiting_area', finishAtMs: 0 }] }, T0).loadsPerHour, 10);
+  assert.equal(rateAt({ rules, facilityCatalog, staff, structures: [{ type: 'extra_ramp', finishAtMs: 0 }, { type: 'waiting_area', finishAtMs: 0 },
+    { type: 'waiting_area', finishAtMs: 0 }, { type: 'waiting_area', finishAtMs: 0 }] }, T0).loadsPerHour, 15); // arrival 6+9 caps 16
+  assert.throws(() => computeOfflineAccrual(base({ staff: { ...staff, forkliftLoadsPerHour: [1.5] } })));
+  assert.throws(() => computeOfflineAccrual(base({ staff: { ...staff, capBonus: 1 } })));
 });

@@ -751,6 +751,166 @@ MonoBehaviour:
     m_Key: errors.ad_verification_unavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301427
+    m_Key: ops.build.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301428
+    m_Key: ops.build.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301429
+    m_Key: ops.build.structure.extra_ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301430
+    m_Key: ops.build.structure.waiting_area
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301431
+    m_Key: ops.build.structure.storage_section
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301432
+    m_Key: ops.build.time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301433
+    m_Key: ops.build.effect.loading_docks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301434
+    m_Key: ops.build.effect.ramp_loads_per_hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301435
+    m_Key: ops.build.effect.queue_slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301436
+    m_Key: ops.build.effect.arrival_per_hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301437
+    m_Key: ops.build.effect.storage_units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301438
+    m_Key: ops.build.effect.fee_per_load_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301439
+    m_Key: ops.build.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301440
+    m_Key: ops.build.limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301441
+    m_Key: ops.build.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301442
+    m_Key: ops.build.rotate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301443
+    m_Key: ops.build.place
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301444
+    m_Key: ops.build.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301445
+    m_Key: ops.build.valid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301446
+    m_Key: ops.build.invalid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301447
+    m_Key: ops.build.choose_spot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301448
+    m_Key: ops.build.remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301449
+    m_Key: ops.build.finished
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301450
+    m_Key: ops.build.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301451
+    m_Key: ops.build.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301452
+    m_Key: ops.build.error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301453
+    m_Key: ops.build.confirm.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301454
+    m_Key: ops.build.confirm.refund
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301455
+    m_Key: ops.build.confirm.refund_amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301456
+    m_Key: ops.build.confirm.ad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301457
+    m_Key: ops.build.confirm.ad_unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301458
+    m_Key: ops.build.confirm.ad_remaining
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301459
+    m_Key: ops.build.confirm.keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301460
+    m_Key: ops.build.confirm.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301461
+    m_Key: errors.ad_refund_limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301462
+    m_Key: errors.staff_not_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301463
+    m_Key: errors.staff_stale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301464
+    m_Key: errors.staff_locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301465
+    m_Key: errors.staff_limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301466
+    m_Key: errors.staff_not_found
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
