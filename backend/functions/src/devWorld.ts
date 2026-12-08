@@ -16,6 +16,9 @@ import { validateFacilityCatalog } from "./facilityModel";
 import { validateStaffCatalog } from "./staffModel";
 import { validateOfflineRules } from "./offlineEarningsModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION } from "./facility";
+import { devDailyQuestRulesDocument } from "./devDailyQuests";
+import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
+import { validateDailyQuestRules } from "./dailyQuestsModel";
 
 /** Full emulator dev world (seed + tests). UNAPPROVED CANDIDATE numbers from docs/design/v2-ekonomi-tablosu.md
  * (§2 R1/R2 net, §7 thresholds). Not a runtime default: callables only read the seeded, validated documents.
@@ -104,6 +107,8 @@ export function devWorldDocuments(): SeedDocument[] {
   const staff = validateStaffCatalog(staffDoc, LOCAL_DEV_STAFF_VERSION, economy, facility);
   const offlineDoc = devOfflineRulesDocument(economy, facility, staff);
   validateOfflineRules(offlineDoc, LOCAL_DEV_OFFLINE_RULES_VERSION, economy, facility);
+  const dailyDoc = devDailyQuestRulesDocument(economy);
+  validateDailyQuestRules(dailyDoc, LOCAL_DEV_DAILY_QUEST_RULES_VERSION, economy);
   return [
     { path: `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`, data: economyDoc },
     { path: `v2LogisticsCatalog/${LOCAL_DEV_FLEET_VERSION}`, data: fleetV1 },
@@ -115,5 +120,6 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
     { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: offlineDoc },
+    { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_VERSION}`, data: dailyDoc },
   ];
 }

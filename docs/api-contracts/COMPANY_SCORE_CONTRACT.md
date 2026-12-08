@@ -1,6 +1,6 @@
 # LogistiCore — Company Score Contract (Şirket Puanı)
 
-Durum: **IMPLEMENTED / LOCAL-ONLY** (10 Aralık 2026, Gün 6). Tek proje `demo-logisticore-local`; production/deploy/migration **BLOCK** devam eder. Bütün sayılar **CANDIDATE**'tir (denge sırasında değişebilir; her değişiklik yeni `scoreVersion`). Plan ve gerekçe: [docs/backend/COMPANY_SCORE_PLAN.md](../backend/COMPANY_SCORE_PLAN.md). Kaynak kararlar: `docs/design/yil-sonu-plani.md` "Şirket Puanı", "8 Aralık kararları", 10 Aralık kapsam kararı (CLAUDE.md).
+Durum: **IMPLEMENTED / LOCAL-ONLY** (10 Aralık 2026, Gün 6; **scoreVersion 2** 11 Aralık 2026, Gün 7, §1.0). Tek proje `demo-logisticore-local`; production/deploy/migration **BLOCK** devam eder. Bütün sayılar **CANDIDATE**'tir (denge sırasında değişebilir; her değişiklik yeni `scoreVersion`). Plan ve gerekçe: [docs/backend/COMPANY_SCORE_PLAN.md](../backend/COMPANY_SCORE_PLAN.md). Kaynak kararlar: `docs/design/yil-sonu-plani.md` "Şirket Puanı", "8 Aralık kararları", 10 Aralık kapsam kararı (CLAUDE.md).
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. Şirket Puanı yalnız backend'de, puanı değiştiren domain komutunun **kendi transaction'ında** hesaplanır ve yazılır. İstemci puan, delta, hafta anahtarı, bileşen veya sıra göndermez; hiçbir komut payload'ı yeni alan almaz. Ayrı puan komutu, cron, trigger veya istemci submit'i yoktur.
 
@@ -17,7 +17,24 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. Şirket Puanı yalnız backe
 
 v2.0 istemcisi haftalık tablo yerine "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusunu gösterir (istemci metni; backend alanı yoktur).
 
-## 1. Formül (scoreVersion 1)
+## 1. Formül (scoreVersion 2)
+
+### 1.0 scoreVersion 2 — yeniden ağırlıklandırma (10 Aralık owner kararı, Gün 7)
+
+Seviyenin ağırlığı azaldı; ana puan kaynağı teslimattır (mesafe, yük zorluğu, zamanında teslim). Değişen sabitler (`SCORE_RULES`), diğer her şey aynı:
+
+| | v1 | **v2** |
+|---|---|---|
+| Teslimat katsayısı (`delivery.base`) | 10 | **25** |
+| Teslimat başına tavan | 1000 | **2500** |
+| Teslimat bileşeni tavanı | 60 000 | **150 000** |
+| İlerleme `300·(L−1) + 200·√(L−1)` | tavan 20 000 | **`100·(L−1) + 50·√(L−1)`, tavan 6 000** |
+| Toplam tavan | 112 000 | **188 000** |
+
+Örnek (dev dünyası, Ankara çıkışlı): seviye 3'teki oyuncunun Ankara–Bursa teslimatı v1'de 196 teslimat + 882 seviye idi (seviye teslimatın 4,5 katı); v2'de **490 teslimat + 270 seviye** (teslimat seviyenin 1,8 katı). Seviye 1→10 artık 1050 puan (v1: 3300), aynı süredeki ~30 R1 teslimatı ~14 700 puan.
+
+`scoreVersion` 1 belgeleri v2 okumada fail-closed olur (yalnız emülatör; migration yok — emülatörü yeniden başlatıp seed'leri tekrar çalıştırın).
+
 
 Eski repo `leaderboardScore.ts` (v3) temel alındı: teslimat, ilerleme (seviye), varlık (filo + tesis), finans (kasa), reputation, cezalar; her bileşen tavanlı, yeni oyuncu 0'dan başlar. v2 farkları:
 
@@ -27,28 +44,28 @@ Eski repo `leaderboardScore.ts` (v3) temel alındı: teslimat, ilerleme (seviye)
 
 `isqrt(n)` = `floor(√n)` (BigInt Newton). `sqrtMilli(n)` = `isqrt(n × 1 000 000)` = `floor(1000·√n)`.
 
-### 1.1 Teslimat (`delivery`, tavan 60 000)
+### 1.1 Teslimat (`delivery`, tavan 150 000)
 
 Her başarılı `claimDeliveryReward` için:
 
 ```
-deliveryPoints = min(1000, floor(10 × sqrtMilli(distanceKm) × cargoBps × statusBps / (1000 × 10000 × 10000)))
+deliveryPoints = min(2500, floor(25 × sqrtMilli(distanceKm) × cargoBps × statusBps / (1000 × 10000 × 10000)))
 ```
 
 - `distanceKm` = pinlenmiş sözleşme şartlarındaki `route.distance` (KGM il merkezi mesafesi). Karekök azalan getiri sağlar: uzun rota daha çok, ama doğrusal olmayan puan verir.
 - Yük zorluğu `cargoBps`: genel 10000 (1,0) / elektronik 12000 (1,2) / soğuk 13000 (1,3) / ağır 15000 (1,5). Sınıf: `terms.coldChain === true` → soğuk; `cargo.capability` `electronics` → elektronik; `heavy_haul` veya `heavy` → ağır; diğer her şey genel. Birden çok sınıf uyarsa en büyüğü.
 - Teslim durumu `statusBps`: zamanında 10000 (1,0) / geç 6000 (0,6). v2.0'da teslimat son tarihi olmadığından her claim zamanındadır.
-- Bileşen = `min(60000, Σ deliveryPoints)`. Teslimatın sonuç kartındaki katkısı tavan sonrası gerçek artıştır.
+- Bileşen = `min(150000, Σ deliveryPoints)`. Teslimatın sonuç kartındaki katkısı tavan sonrası gerçek artıştır.
 
-Dev dünyası örnekleri (Ankara çıkışlı): Ankara–Bursa 385 km genel → **196**; Ankara–İstanbul 453 km → **212**; Ankara–Adana 491 km soğuk → **288**; Ankara–Antalya 542 km soğuk → **302**.
+Dev dünyası örnekleri (Ankara çıkışlı, v2): Ankara–Bursa 385 km genel → **490**; Ankara–İstanbul 453 km → **532**; Ankara–Adana 491 km soğuk → **720**; Ankara–Antalya 542 km soğuk → **756**. 400 km: elektronik 600, ağır 750, geç 300.
 
-### 1.2 İlerleme (`progression`, tavan 20 000)
+### 1.2 İlerleme (`progression`, tavan 6 000)
 
 ```
-progression(L) = min(20000, 300 × (L − 1) + floor(200 × sqrtMilli(L − 1) / 1000))
+progression(L) = min(6000, 100 × (L − 1) + floor(50 × sqrtMilli(L − 1) / 1000))
 ```
 
-Seviye 1 → 0, 2 → 500, 3 → 882, 5 → 1600, 10 → 3300. Her puan olayında trusted progression seviyesinden yeniden hesaplanır ve en yüksek görülen seviye saklanır (seviye düşmez). Seviye atlatan teslimatın sonuç kartı katkısı bu artışı da içerir.
+Seviye 1 → 0, 2 → 150, 3 → 270, 5 → 500, 10 → 1050. Her puan olayında trusted progression seviyesinden yeniden hesaplanır ve en yüksek görülen seviye saklanır (seviye düşmez). Seviye atlatan teslimatın sonuç kartı katkısı bu artışı da içerir.
 
 ### 1.3 Varlık (`assets`, tavan 24 000)
 
@@ -79,7 +96,7 @@ finance = min(8000, max(0, cashCurve(peakNetWorthMajor) − cashCurve(startingBa
 ### 1.6 Toplam
 
 ```
-total = delivery + progression + assets + finance + reputation − penalty   (0 ≤ total ≤ 112 000)
+total = delivery + progression + assets + finance + reputation − penalty   (0 ≤ total ≤ 188 000)
 ```
 
 ## 2. Hafta
@@ -92,7 +109,7 @@ total = delivery + progression + assets + finance + reputation − penalty   (0 
 ## 3. Saklama (Rules: default-deny, istemci doğrudan okuyamaz/yazamaz)
 
 - `v2Companies/{companyId}/state/companyScore` (şirket başına tek belge; ilk puan olayında oluşturulur):
-  `schemaVersion:1, companyId, scoreVersion:1, rulesHash, inputs:{deliveryPoints, deliveries, level, facilityValue, fleetValue, peakNetWorth}, components:{delivery, progression, assets, finance, reputation, penalty}, total, weekKey, weekly, weekEvents, events, updatedAt`. `weekly`/`weekEvents` yalnız `weekKey` haftasına aittir.
+  `schemaVersion:1, companyId, scoreVersion:2, rulesHash, inputs:{deliveryPoints, deliveries, level, facilityValue, fleetValue, peakNetWorth}, components:{delivery, progression, assets, finance, reputation, penalty}, total, weekKey, weekly, weekEvents, events, updatedAt`. `weekly`/`weekEvents` yalnız `weekKey` haftasına aittir.
   Okumada `exact` şema + `components`/`total` girdilerden yeniden hesaplanıp eşitlik doğrulanır; uyuşmazlık `FAILED_PRECONDITION`.
 - `v2Companies/{companyId}/scoreLedger/{operationId}` create-only; `operationId = sha256(companyId:source)` (ekonomi ledger'ıyla aynı türetim, ayrı koleksiyon):
   `schemaVersion:1, companyId, operationId, source, reason ("delivery"|"facility"|"fleet"), delta, deliveryPoints, totalAfter, weekKey, weeklyAfter, scoreVersion, committedAt`.
@@ -118,11 +135,11 @@ Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazan�
 ### 5.1 `claimDeliveryReward` sonucu — ek alan
 
 ```json
-"companyScore": {"scoreVersion":1, "delta":1174, "deliveryPoints":196, "total":1174, "weekly":1174, "weekKey":"2026-W50"}
+"companyScore": {"scoreVersion":2, "delta":856, "deliveryPoints":490, "total":856, "weekly":856, "weekKey":"2026-W50"}
 ```
 
 - `delta` = bu teslimatın Şirket Puanı katkısı (teslimat puanı + bu claim'le gelen seviye/finans artışı). **Sonuç kartındaki "Puan" kutusu bunu gösterir.** `deliveryPoints` yalnız teslimat bileşenine eklenen kısımdır.
-- Örnek dev oyuncu seed'inin ilk teslimatıdır (seviye 3'te ilk puan olayı): 196 teslimat + 882 ilerleme + 96 finans. Seviye 1'deki yeni bir oyuncunun Ankara–Bursa teslimatı `delta:196` (+ varsa finans artışı) alır.
+- Örnek dev oyuncu seed'inin ilk teslimatıdır (seviye 3'te ilk puan olayı): 490 teslimat + 270 ilerleme + 96 finans = 856. Seviye 1'deki yeni bir oyuncunun Ankara–Bursa teslimatı `delta:490` (+ varsa finans artışı) alır; seviye 3'te zaten puanlanmış bir oyuncunun sonraki Ankara–Bursa teslimatı yine 490 (+ finans artışı).
 - Sayılar JSON number (safe integer). Idempotent replay özgün değerleri döndürür (BACKEND-03 receipt).
 - Aynı `companyScore` nesnesi `claimStructureCompletion` sonucuna ve `buyVehicle`/`acquireTrailer` sonucuna da eklenir (`deliveryPoints` orada 0).
 
@@ -136,9 +153,9 @@ Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazan�
 
 ```json
 "companyScore": {
-  "scoreVersion":1, "total":1174, "weekly":1174, "weekKey":"2026-W50",
+  "scoreVersion":2, "total":856, "weekly":856, "weekKey":"2026-W50",
   "weekStartsAt":"2026-12-06T21:00:00.000Z", "weekEndsAt":"2026-12-13T21:00:00.000Z",
-  "components":{"delivery":196,"progression":882,"assets":0,"finance":96,"reputation":0,"penalty":0},
+  "components":{"delivery":490,"progression":270,"assets":0,"finance":96,"reputation":0,"penalty":0},
   "deliveries":1, "leaderboard":"deferred_v2_1"
 }
 ```
@@ -160,10 +177,10 @@ Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazan�
 - İstemci hiçbir puan girdisi gönderemez; payload'lar değişmedi (strict allowlist).
 - Puan yalnız server tarafından doğrulanmış olaylardan gelir: settle edilmiş teslimat (pinlenmiş mesafe/yük), katalog fiyatlı LGC satın alma, süresi dolmuş ve claim edilmiş inşaat.
 - Kredi kasayı şişiremez (net değer = bakiye − borç); harca-geri al döngüsü yoktur (inşaat iptali puan almaz, araç satışı yok).
-- Teslimat başına 1000 ve bileşen tavanları; sözleşme havuzu kotası haftalık hızı sınırlar.
+- Teslimat başına 2500 ve bileşen tavanları; sözleşme havuzu kotası haftalık hızı sınırlar.
 - Başlangıç paketi (bakiye, seviye 1, tır, sürücü, 2 rampa) 0 puandır.
 - Rate limit / App Check DEFERRED (mevcut backend politikası).
 
 ## 8. Durum
 
-IMPLEMENTED (emülatör): formül v1, puan/ledger/hafta belgeleri, üç olay, üç okuma alanı, dev oyuncu seed'i. DEFERRED (v2.1+): haftalık sıralama callable'ı ve index, sezon kapanışı/ödüller, görünen ad politikası, reputation, gecikme/başarısızlık cezaları, Altın. **Production/deploy BLOCK.**
+IMPLEMENTED (emülatör): formül v2 (11 Aralık; v1 10 Aralık), puan/ledger/hafta belgeleri, üç olay, üç okuma alanı, dev oyuncu seed'i. DEFERRED (v2.1+): haftalık sıralama callable'ı ve index, sezon kapanışı/ödüller, görünen ad politikası, reputation, gecikme/başarısızlık cezaları, Altın. **Production/deploy BLOCK.**

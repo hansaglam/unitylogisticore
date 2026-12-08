@@ -2,6 +2,7 @@ import { FieldPath, FieldValue, Firestore, Timestamp, Transaction } from "fireba
 import { CommandError, executeCommand } from "./commands";
 import { readFoundation } from "./company";
 import { prepareCompanyScore } from "./companyScore";
+import { prepareDailyQuestProgress } from "./dailyQuests";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
@@ -96,6 +97,8 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
       // COMPANY_SCORE_CONTRACT §1.3: only LGC-bought vehicles and trailers are fleet value. Read before any write.
       const fleet = offer.item.kind === "buyVehicle" || offer.item.kind === "acquireTrailer";
       const score = fleet ? await prepareCompanyScore(tx,state,offer.sourceId) : null;
+      // DAILY_QUESTS_CONTRACT §4: every fleet acquisition (vehicle, trailer, driver) is fleet progress. Read before any write.
+      const quests = fleet || offer.item.kind === "hireDriver" ? await prepareDailyQuestProgress(tx,db,state,now) : null;
       const spending = planEconomyMutation(tx,state,state.economy!.config,offer.sourceId,-offer.item.price,0,"commerce_purchase");
       const timestamp = FieldValue.serverTimestamp();
       // Write phase: no further Firestore reads, nested transactions or external effects.
@@ -113,6 +116,7 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
       const paid = spending.apply();
       tx.update(loaded.ref,{status:"consumed",consumedAt:Timestamp.fromMillis(now),operationId:paid.operationId});
       const companyScore = score ? score.apply({reason:"fleet",nowMs:now,level:paid.level,fleetValueDelta:offer.item.price}) : null;
+      quests?.apply({kind:"fleet"});
       return {offerId:offer.offerId,kind,targetId:offer.targetId,status:"consumed",price:String(offer.item.price),currency:paid.currency,scale:paid.scale,
         balance:paid.balance,operationId:paid.operationId,...(companyScore?{companyScore}:{})};
     }

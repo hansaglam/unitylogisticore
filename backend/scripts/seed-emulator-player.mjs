@@ -3,7 +3,8 @@
 // facility v3.1 (lc_dev_facility_v4) in ankara, contract offers, two accepted contracts (one cold chain from ankara, so the
 // warehouse bonus shows), one completed delivery
 // with a settlement breakdown, one warehouse worker and one extra ramp. The delivery claim and the ramp completion claim
-// write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score.
+// write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score. The same commands move today's
+// daily quests (DAILY_QUESTS_CONTRACT §10): the easy delivery quest shows in progress; the login reward is left claimable.
 // Run after seed:emulator. Usage:
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
 // Password: only needed when the Auth account does not exist yet; read from LOGISTICORE_EMU_AUTH_PASSWORD or the file
@@ -158,6 +159,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   const { startDeliveryCommand, claimDeliveryRewardCommand } = await import('../functions/lib/deliveries.js');
   const { deliveryIdFor } = await import('../functions/lib/deliveryModel.js');
   const { hireStaffCommand } = await import('../functions/lib/staff.js');
+  const { readMyDailyState } = await import('../functions/lib/dailyQuests.js');
 
   const auth = { uid: PLAYER_UID }, cid = companyIdForUid(PLAYER_UID), root = `v2Companies/${cid}`;
   const request = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
@@ -239,7 +241,14 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   log('summary', 'wallet', `${lgc(finance.balance)} ${economy.currency}, XP ${progression.xp}, level ${progression.level}`);
   const score = await read(`${root}/state/companyScore`);
   log('summary', 'company score', score ? `total ${score.total}, week ${score.weekKey} ${score.weekly}` : 'none yet');
-  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, contracts: { deliver: deliver.contractId, cold: cold.contractId } };
+  // Read-only: the seed never claims the login reward or a quest, so both stay claimable for the client.
+  const daily = (await readMyDailyState(db, auth, { protocolVersion: 1 }, clock)).result;
+  if (daily.dailyReady) {
+    log('summary', 'daily', `${daily.dayKey} login day ${daily.login.todayDay} ${daily.login.claimableToday ? 'claimable' : 'claimed'}, quests ` +
+      daily.quests.map(q => `${q.slot} ${q.questId} ${q.progress}/${q.target}`).join(', '));
+  } else log('summary', 'daily', 'not ready (run npm run seed:emulator)');
+  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, daily,
+    contracts: { deliver: deliver.contractId, cold: cold.contractId } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

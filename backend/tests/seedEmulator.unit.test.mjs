@@ -11,11 +11,12 @@ import { validateFacilityCatalog } from '../functions/lib/facilityModel.js';
 import { validateStaffCatalog, staffCatalogHash } from '../functions/lib/staffModel.js';
 import { validateOfflineRules } from '../functions/lib/offlineEarningsModel.js';
 import { canonicalJson } from '../functions/lib/commands.js';
+import { validateDailyQuestRules } from '../functions/lib/dailyQuestsModel.js';
 
 const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fleet_v1', 'v2LogisticsCatalog/lc_dev_fleet_v2',
   'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
   'v2DeliveryRules/lc_dev_contract_v1', 'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
-  'v2OfflineEarningsRules/lc_dev_offline_v5'];
+  'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -47,6 +48,12 @@ test('builds the full dev world in dependency order; every pin matches the model
   const staff = validateStaffCatalog(byId[PATHS[8]], 'lc_dev_staff_v3', economy, facility);
   const v4 = validateOfflineRules(byId[PATHS[9]], 'lc_dev_offline_v5', economy, facility);
   assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v3'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
+  // DAILY_QUESTS_CONTRACT §3.1: the dev world includes the quest catalog and the 9 December login table.
+  const daily = validateDailyQuestRules(byId[PATHS[10]], 'lc_dev_daily_quests_v1', economy);
+  assert.deepEqual(daily.loginRewards.map(r => r.rewardMinor), [100000, 150000, 200000, 250000, 300000, 400000, 1000000]);
+  assert.equal(daily.dayOffsetMs, 10800000);
+  assert.deepEqual([...new Set(daily.quests.map(q => q.type))].sort(), ['build', 'city', 'delivery', 'fleet', 'staff']);
+  assert.ok(daily.quests.filter(q => q.difficulty === 'easy').every(q => q.type === 'delivery' && q.target >= 2));
   assert.deepEqual(buildSeedDocuments(), docs); // deterministic
   // Firestore-safe: plain JSON only (no undefined, Date or class instances), within the immutability comparison bounds.
   for (const d of docs) { assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data); canonicalJson(d.data, 65536); }

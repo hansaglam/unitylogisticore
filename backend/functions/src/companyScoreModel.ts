@@ -4,15 +4,16 @@ import { digest } from "./logisticsModel";
 
 /** COMPANY_SCORE_CONTRACT §1. Integer-only, pure. Any change to SCORE_RULES is a new scoreVersion (the hash is pinned
  * in every score document). Numbers are CANDIDATE.
+ * scoreVersion 2 (10 December owner decision): level weighs less, delivery is the main source.
  */
-export const SCORE_VERSION = 1;
+export const SCORE_VERSION = 2;
 export const SCORE_RULES = {
   scoreVersion: SCORE_VERSION,
-  delivery: { base: 10, maxPerDelivery: 1000, cap: 60000 },
+  delivery: { base: 25, maxPerDelivery: 2500, cap: 150000 },
   cargoBps: { general: 10000, electronics: 12000, cold: 13000, heavy: 15000 },
   cargoCapabilities: { electronics: ["electronics"], heavy: ["heavy", "heavy_haul"] },
   statusBps: { onTime: 10000, late: 6000 },
-  progression: { linear: 300, sqrt: 200, cap: 20000 },
+  progression: { linear: 100, sqrt: 50, cap: 6000 },
   assets: { sqrt: 8, cap: 24000 },
   finance: { sqrt: 7, softCapMajor: 80000, overflowSqrt: 2, cap: 8000 },
   week: { offsetMs: 3 * 3600000 },
@@ -41,7 +42,7 @@ export function cargoClass(coldChain: boolean, capability: string): CargoClass {
   if ((r.cargoCapabilities.heavy as readonly string[]).includes(capability)) classes.push("heavy");
   return classes.reduce((a, b) => (r.cargoBps[b] > r.cargoBps[a] ? b : a));
 }
-/** Per-delivery points: 10 × sqrt(distance) × cargo × status, at most 1000. */
+/** Per-delivery points: 25 × sqrt(distance) × cargo × status, at most 2500. */
 export function deliveryPoints(distanceKm: number, coldChain: boolean, capability: string, onTime = true): number {
   const r = SCORE_RULES, cargo = r.cargoBps[cargoClass(coldChain, capability)];
   const status = onTime ? r.statusBps.onTime : r.statusBps.late;

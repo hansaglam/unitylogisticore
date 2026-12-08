@@ -1,4 +1,5 @@
 import { readMyWorldEvents } from "./liveOps";
+import { claimLoginRewardCommand, claimQuestRewardCommand, readMyDailyState } from "./dailyQuests";
 import { cancelConstructionCommand, claimStructureCompletionCommand, placeStructureCommand, provisionCompanyStarterFacilityCommand, readMyFacilityState } from "./facility";
 import { claimOfflineEarningsCommand, readMyOfflineEarnings } from "./offlineEarnings";
 import { fireStaffCommand, hireStaffCommand, readMyStaff, readStaffHiringOptions } from "./staff";
@@ -125,3 +126,9 @@ export const getMyStaff = onCall({ region: "us-central1", maxInstances: 1 }, req
   readMyStaff(localFirestore, request.auth, request.data));
 export const getStaffHiringOptions = onCall({ region: "us-central1", maxInstances: 1 }, request =>
   readStaffHiringOptions(localFirestore, request.auth, request.data));
+export const getMyDailyState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  readMyDailyState(localFirestore, request.auth, request.data));
+export const claimLoginReward = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  claimLoginRewardCommand(localFirestore, request.auth, request.data));
+export const claimQuestReward = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  claimQuestRewardCommand(localFirestore, request.auth, request.data));

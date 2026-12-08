@@ -59,13 +59,13 @@ test('company score: claim transaction, idempotency, rollback, reads',{timeout:2
   await t.test('eight concurrent claims: one payout, one score event; result carries the delivery contribution',async()=>{
    const results=await Promise.allSettled(Array.from({length:8},(_,i)=>x.claim(id,`race_${i}`)));
    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);paid=results.find(r=>r.status==='fulfilled').value;
-   // Synthetic world: distance 1, general cargo -> 10; XP 10 -> level 2 -> 500; 1.02 TST net worth -> finance 0.
+   // Synthetic world (scoreVersion 2): distance 1, general cargo -> 25; XP 10 -> level 2 -> 150; 1.02 TST net worth -> finance 0.
    const week=M.scoreWeek(x.now).weekKey;
-   assert.deepEqual(paid.result.companyScore,{scoreVersion:1,delta:510,deliveryPoints:10,total:510,weekly:510,weekKey:week});
+   assert.deepEqual(paid.result.companyScore,{scoreVersion:2,delta:175,deliveryPoints:25,total:175,weekly:175,weekKey:week});
    const score=(await x.score.get()).data();
-   assert.equal(score.total,510);assert.equal(score.events,1);assert.equal(score.inputs.deliveries,1);assert.equal(score.rulesHash,M.SCORE_RULES_HASH);
-   const ledger=(await x.ledger(id).get()).data();assert.equal(ledger.delta,510);assert.equal(ledger.source,`delivery_${id}`);
-   const weekDoc=(await x.root.collection('scoreWeeks').doc(week).get()).data();assert.equal(weekDoc.weekly,510);assert.equal(weekDoc.companyId,x.cid);
+   assert.equal(score.total,175);assert.equal(score.events,1);assert.equal(score.inputs.deliveries,1);assert.equal(score.rulesHash,M.SCORE_RULES_HASH);
+   const ledger=(await x.ledger(id).get()).data();assert.equal(ledger.delta,175);assert.equal(ledger.source,`delivery_${id}`);
+   const weekDoc=(await x.root.collection('scoreWeeks').doc(week).get()).data();assert.equal(weekDoc.weekly,175);assert.equal(weekDoc.companyId,x.cid);
   });
   await t.test('replay returns the original score field and writes nothing new',async()=>{
    const winner=Array.from({length:8},(_,i)=>`race_${i}`);let replayed=null;
@@ -75,18 +75,18 @@ test('company score: claim transaction, idempotency, rollback, reads',{timeout:2
   });
   await t.test('second delivery accumulates; reads expose total, weekly and per-delivery deltas',async()=>{
    const second=await x.job('second');const r=await x.claim(second,'claim_second');
-   assert.equal(r.result.companyScore.delta,10);assert.equal(r.result.companyScore.total,520);assert.equal(r.result.companyScore.weekly,520);
+   assert.equal(r.result.companyScore.delta,25);assert.equal(r.result.companyScore.total,200);assert.equal(r.result.companyScore.weekly,200);
    const items=(await readMyDeliveries(db,x.auth,{protocolVersion:1},x.clock)).result.items;
-   assert.deepEqual(items.map(i=>i.companyScoreDelta).sort((a,b)=>a-b),[10,510]);
+   assert.deepEqual(items.map(i=>i.companyScoreDelta).sort((a,b)=>a-b),[25,175]);
    const read=(await readMyCompanyState(db,x.auth,{protocolVersion:1},x.clock)).result.companyScore;
-   assert.equal(read.total,520);assert.equal(read.deliveries,2);assert.deepEqual(read.components,{delivery:20,progression:500,assets:0,finance:0,reputation:0,penalty:0});
+   assert.equal(read.total,200);assert.equal(read.deliveries,2);assert.deepEqual(read.components,{delivery:50,progression:150,assets:0,finance:0,reputation:0,penalty:0});
    x.now+=7*86400000;
    const later=(await readMyCompanyState(db,x.auth,{protocolVersion:1},x.clock)).result.companyScore;
-   assert.equal(later.total,520);assert.equal(later.weekly,0);
+   assert.equal(later.total,200);assert.equal(later.weekly,0);
   });
   await t.test('callable getMyCompanyState returns the score to the trusted owner only',async()=>{
    const own=await post(endpoint('getMyCompanyState'),{data:{protocolVersion:1}},x.token);
-   assert.equal(own.status,200);assert.equal(own.body.result.result.companyScore.total,520);
+   assert.equal(own.status,200);assert.equal(own.body.result.result.companyScore.total,200);
    const spoof=await post(endpoint('getMyCompanyState'),{data:{protocolVersion:1,companyId:x.cid}},x.token);assert.notEqual(spoof.status,200);
    const other=await setup();
    const foreign=await post(endpoint('getMyCompanyState'),{data:{protocolVersion:1}},other.token);
