@@ -1,7 +1,6 @@
 using LogistiCore.Localization;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.Localization;
 using UnityEngine.UI;
 
@@ -262,21 +261,7 @@ namespace LogistiCore.UI
 
         void EnsureEventSystem()
         {
-            var scene = gameObject.scene;
-            if (!scene.IsValid())
-                return;
-
-            var roots = scene.GetRootGameObjects();
-            for (var i = 0; i < roots.Length; i++)
-            {
-                if (roots[i].GetComponentInChildren<EventSystem>(true) != null)
-                    return;
-            }
-
-            var eventObject = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            ShellWidgets.Mark(eventObject);
-            if (eventObject.scene != scene)
-                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(eventObject, scene);
+            ShellEventSystem.Ensure(gameObject.scene, Application.isPlaying);
         }
 
         void Subscribe()
