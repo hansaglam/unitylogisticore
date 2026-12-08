@@ -3,19 +3,22 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 
-/** FACILITY_CONTRACT v2.0 pure model: catalog, grid geometry, state schema and placement rules.
+/** FACILITY_CONTRACT §0 (v3 layout) pure model: catalog, fixed slot geometry, state schema and build rules.
  * No Firestore, clock or randomness. Callers pass trusted server time in milliseconds.
  */
-export const STRUCTURE_TYPES = ["extra_ramp", "waiting_area", "storage_section"] as const;
+export const STRUCTURE_TYPES = ["extra_ramp", "cold_room"] as const;
 export type StructureType = typeof STRUCTURE_TYPES[number];
-export const ZONES = ["dock", "yard", "storage"] as const;
-export type Zone = typeof ZONES[number];
-export const ROTATIONS = [0, 90, 180, 270] as const;
-export type Rotation = typeof ROTATIONS[number];
-export const EFFECT_KEYS = ["loadingDocks", "rampLoadsPerHour", "queueSlots", "arrivalPerHour", "storageUnits", "feePerLoadBonus"] as const;
+export const EFFECT_KEYS = ["loadingDocks", "queueSlots", "coldRoom"] as const;
 export type Effects = Record<typeof EFFECT_KEYS[number], number>;
+/** Fixed effects per type (contract §0.4); the catalog must state them exactly. */
+const TYPE_EFFECTS: Record<StructureType, Effects> = {
+  extra_ramp: { loadingDocks: 1, queueSlots: 1, coldRoom: 0 },
+  cold_room: { loadingDocks: 0, queueSlots: 0, coldRoom: 1 },
+};
 export type Rect = { x: number; y: number; w: number; h: number };
-export const MAX_STRUCTURES = 16;
+export const MAX_DOCK_SLOTS = 5;
+export const MAX_GRID = 64;
+export const MAX_STRUCTURES = 4;
 export const MIN_DURATION_MS = 1000;
 export const MAX_DURATION_MS = 604800000;
 /** Last representable millisecond of year 9999. */
@@ -38,33 +41,54 @@ export function overlaps(a: Rect, b: Rect): boolean {
 export function contains(outer: Rect, inner: Rect): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
 }
+function touches(a: Rect, b: Rect): boolean {
+  const horizontal = a.y < b.y + b.h && b.y < a.y + a.h && (a.x + a.w === b.x || b.x + b.w === a.x);
+  const vertical = a.x < b.x + b.w && b.x < a.x + a.w && (a.y + a.h === b.y || b.y + b.h === a.y);
+  return horizontal || vertical;
+}
 
 export function validateFacilityCatalog(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
-  exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,plotId,grid,fixed,zones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
-  if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
-      data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.rulesVersion !== economy.rulesVersion) invalid();
-  // Plot extension point: the plot only grows right/down in a future catalog version (new plotId, larger grid,
-  // extra zone rects) so existing coordinates stay valid. No expansion command exists in v2.0.
-  const plotId = versionId(data.plotId);
+  exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,plotId,grid,cellMeters,starterCityId,building,dockFace," +
+    "dockSlots,coldRoomSlot,closedZones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
+  if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+      data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.rulesVersion !== economy.rulesVersion ||
+      data.cellMeters !== 2 || data.dockFace !== "south") invalid();
+  // Plot extension point: the plot only grows right/down in a future catalog version (new plotId, larger grid)
+  // so existing coordinates stay valid. No expansion command exists in v2.0.
+  const plotId = versionId(data.plotId), starterCityId = versionId(data.starterCityId);
   exact(data.grid, "width,height");
-  const width = safe(data.grid.width, 32), height = safe(data.grid.height, 32);
+  const width = safe(data.grid.width, MAX_GRID), height = safe(data.grid.height, MAX_GRID);
   if (width < 1 || height < 1) invalid();
-  if (!Array.isArray(data.fixed) || data.fixed.length < 1 || data.fixed.length > 8) invalid();
-  const fixed = (data.fixed as unknown[]).map(entry => {
-    exact(entry as DocumentData, "fixedId,type,x,y,w,h");
-    const f = entry as DocumentData;
-    const r = rect({ x: f.x, y: f.y, w: f.w, h: f.h }, width, height);
-    return { fixedId: versionId(f.fixedId), type: oneOf(f.type, ["building", "ramp"] as const), ...r };
+  const building = rect(data.building, width, height);
+  if (!Array.isArray(data.dockSlots) || data.dockSlots.length !== MAX_DOCK_SLOTS) invalid();
+  const dockSlots = (data.dockSlots as unknown[]).map((entry, i) => {
+    exact(entry as DocumentData, "slot,ramp,bay,waiting,fixed");
+    const d = entry as DocumentData;
+    if (d.slot !== i + 1 || typeof d.fixed !== "boolean") invalid();
+    const ramp = rect(d.ramp, width, height), bay = rect(d.bay, width, height), waiting = rect(d.waiting, width, height);
+    // South dock face: the ramp sits on the building's bottom edge, the bay directly below the ramp.
+    if (ramp.y !== building.y + building.h || ramp.x < building.x || ramp.x + ramp.w > building.x + building.w ||
+        bay.y !== ramp.y + ramp.h || bay.x !== ramp.x || bay.w !== ramp.w) invalid();
+    return { slot: i + 1, ramp, bay, waiting, fixed: d.fixed as boolean };
   });
-  if (new Set(fixed.map(f => f.fixedId)).size !== fixed.length) invalid();
-  fixed.forEach((a, i) => fixed.slice(i + 1).forEach(b => { if (overlaps(a, b)) invalid(); }));
-  exact(data.zones, "dock,yard,storage");
-  const zones = {} as Record<Zone, Rect[]>;
-  for (const zone of ZONES) {
-    const list = data.zones[zone];
-    if (!Array.isArray(list) || list.length < 1 || list.length > 8) invalid();
-    zones[zone] = list.map((r: unknown) => rect(r, width, height));
-  }
+  const fixedRamps = dockSlots.filter(d => d.fixed).length;
+  if (fixedRamps < 1 || dockSlots.some((d, i) => d.fixed !== i < fixedRamps)) invalid();
+  const coldRoomSlot = rect(data.coldRoomSlot, width, height);
+  if (!touches(coldRoomSlot, building)) invalid();
+  if (!Array.isArray(data.closedZones) || data.closedZones.length < 1 || data.closedZones.length > 8) invalid();
+  const closedZones = (data.closedZones as unknown[]).map(entry => {
+    exact(entry as DocumentData, "zoneId,x,y,w,h");
+    const z = entry as DocumentData;
+    return { zoneId: versionId(z.zoneId), ...rect({ x: z.x, y: z.y, w: z.w, h: z.h }, width, height) };
+  });
+  if (new Set(closedZones.map(z => z.zoneId)).size !== closedZones.length || !closedZones.some(z => z.zoneId === "truck_lane")) invalid();
+  // Buildable cells (building, ramps, cold room) never overlap each other or a closed zone; truck cells are inside closed zones.
+  const solid = [building, coldRoomSlot, ...dockSlots.map(d => d.ramp)];
+  solid.forEach((a, i) => solid.slice(i + 1).forEach(b => { if (overlaps(a, b)) invalid(); }));
+  if (solid.some(a => closedZones.some(z => overlaps(a, z)))) invalid();
+  const truckCells = [...dockSlots.map(d => d.bay), ...dockSlots.map(d => d.waiting)];
+  truckCells.forEach((a, i) => truckCells.slice(i + 1).forEach(b => { if (overlaps(a, b)) invalid(); }));
+  if (truckCells.some(a => !closedZones.some(z => contains(z, a)))) invalid();
   if (data.maxConstructionQueue !== 1) invalid();
   const cancelRefundBps = safe(data.cancelRefundBps, 10000);
   exact(data.adCancelRefund, "refundBps,dailyLimit");
@@ -72,20 +96,15 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
   if (adCancelRefund.refundBps < cancelRefundBps) invalid();
   if (!Array.isArray(data.structures) || data.structures.length !== STRUCTURE_TYPES.length) invalid();
   const levels = economy.thresholds.length;
-  const structures = (data.structures as unknown[]).map(entry => {
-    exact(entry as DocumentData, "type,zone,footprint,allowedRotations,effects,tiers");
-    const s = entry as DocumentData;
-    exact(s.footprint, "w,h");
-    const w = safe(s.footprint.w, 8), h = safe(s.footprint.h, 8);
-    if (w < 1 || h < 1) invalid();
-    if (!Array.isArray(s.allowedRotations) || s.allowedRotations.length < 1 || s.allowedRotations.length > 4) invalid();
-    const allowedRotations = (s.allowedRotations as unknown[]).map(r => oneOf(r, ROTATIONS));
-    if (new Set(allowedRotations).size !== allowedRotations.length) invalid();
-    allowedRotations.sort((a, b) => a - b);
+  const structures = (data.structures as unknown[]).map((entry, index) => {
+    exact(entry as DocumentData, "type,effects,tiers");
+    const s = entry as DocumentData, type = STRUCTURE_TYPES[index]!;
+    if (s.type !== type) invalid();
     exact(s.effects, EFFECT_KEYS.join(","));
     const effects = {} as Effects;
-    for (const key of EFFECT_KEYS) effects[key] = safe(s.effects[key], key === "feePerLoadBonus" ? economy.maxBalance : 1000000);
-    if (!Array.isArray(s.tiers) || s.tiers.length < 1 || s.tiers.length > 8) invalid();
+    for (const key of EFFECT_KEYS) if ((effects[key] = s.effects[key]) !== TYPE_EFFECTS[type][key]) invalid();
+    const maxTiers = type === "extra_ramp" ? MAX_DOCK_SLOTS - fixedRamps : 1;
+    if (!Array.isArray(s.tiers) || s.tiers.length !== maxTiers) invalid();
     const tiers = (s.tiers as unknown[]).map((t, i) => {
       exact(t as DocumentData, "ordinal,requiredLevel,price,durationMs,xp");
       const tier = t as DocumentData;
@@ -95,23 +114,23 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
       if (requiredLevel < 1 || price < 1 || durationMs < MIN_DURATION_MS) invalid();
       return { ordinal: i + 1, requiredLevel, price, durationMs, xp: safe(tier.xp, economy.maxXp) };
     });
-    return { type: oneOf(s.type, STRUCTURE_TYPES), zone: oneOf(s.zone, ZONES), footprint: { w, h }, allowedRotations, effects, tiers };
+    return { type, effects, tiers };
   });
-  if (new Set(structures.map(s => s.type)).size !== structures.length) invalid();
-  structures.sort((a, b) => STRUCTURE_TYPES.indexOf(a.type) - STRUCTURE_TYPES.indexOf(b.type));
-  if (structures.reduce((n, s) => n + s.tiers.length, 0) > MAX_STRUCTURES) invalid();
-  return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
-    rulesVersion: economy.rulesVersion, plotId, grid: { width, height }, fixed, zones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
+  return { schemaVersion: 2, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+    rulesVersion: economy.rulesVersion, plotId, grid: { width, height }, cellMeters: 2, starterCityId, building, dockFace: "south",
+    dockSlots, coldRoomSlot, closedZones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
 }
 export type FacilityCatalog = ReturnType<typeof validateFacilityCatalog>;
 export function facilityCatalogHash(catalog: FacilityCatalog): string { return digest(catalog); }
 export function structureDef(catalog: FacilityCatalog, type: StructureType) { return catalog.structures.find(s => s.type === type)!; }
-export function fixedRampCount(catalog: FacilityCatalog): number { return catalog.fixed.filter(f => f.type === "ramp").length; }
+export function fixedRampCount(catalog: FacilityCatalog): number { return catalog.dockSlots.filter(d => d.fixed).length; }
 
-/** Rotated rectangle; the anchor is always the top-left cell of the rotated footprint. */
-export function footprintRect(catalog: FacilityCatalog, type: StructureType, x: number, y: number, rotation: Rotation): Rect {
-  const { w, h } = structureDef(catalog, type).footprint;
-  return rotation === 90 || rotation === 270 ? { x, y, w: h, h: w } : { x, y, w, h };
+/** Deterministic location: extra ramp ordinal n takes the n-th non-fixed dock slot; the cold room its own slot. */
+export function structureSlot(catalog: FacilityCatalog, type: StructureType, ordinal: number): { slot: number | null; rect: Rect } {
+  if (type === "cold_room") return { slot: null, rect: catalog.coldRoomSlot };
+  const dock = catalog.dockSlots[fixedRampCount(catalog) + ordinal - 1];
+  if (!dock || dock.fixed) invalid();
+  return { slot: dock.slot, rect: dock.ramp };
 }
 
 export function structureIdFor(companyId: string, type: StructureType, ordinal: number, placementSeq: number): string {
@@ -119,17 +138,18 @@ export function structureIdFor(companyId: string, type: StructureType, ordinal: 
 }
 
 export type Structure = {
-  structureId: string; placementSeq: number; type: StructureType; ordinal: number; x: number; y: number; rotation: Rotation;
+  structureId: string; placementSeq: number; type: StructureType; ordinal: number;
   status: "under_construction" | "completed"; price: number; durationMs: number; placedAt: Timestamp; finishAt: Timestamp;
   completedAt: Timestamp | null; xpClaimed: boolean; sourceId: string;
 };
-const STRUCTURE_KEYS = "structureId,placementSeq,type,ordinal,x,y,rotation,status,price,durationMs,placedAt,finishAt,xpClaimed,sourceId";
+const STRUCTURE_KEYS = "structureId,placementSeq,type,ordinal,status,price,durationMs,placedAt,finishAt,xpClaimed,sourceId";
 
-/** Strict canonical state; structural integrity (ordinals, overlap, zones, pinned tiers) is re-proven on every read. */
+/** Strict canonical state; structural integrity (ordinals, pinned tiers, ids) is re-proven on every read. */
 export function validateFacilityState(data: DocumentData | undefined, companyId: string, catalog: FacilityCatalog) {
-  exact(data, "schemaVersion,companyId,catalogVersion,catalogHash,layoutVersion,placementSeq,structures,createdAt,updatedAt");
-  if (data.schemaVersion !== 1 || data.companyId !== companyId || data.catalogVersion !== catalog.version ||
+  exact(data, "schemaVersion,companyId,catalogVersion,catalogHash,layoutVersion,facilityCityId,placementSeq,structures,createdAt,updatedAt");
+  if (data.schemaVersion !== 2 || data.companyId !== companyId || data.catalogVersion !== catalog.version ||
       data.catalogHash !== facilityCatalogHash(catalog) || data.layoutVersion !== catalog.version ||
+      data.facilityCityId !== catalog.starterCityId ||
       !(data.createdAt instanceof Timestamp) || !(data.updatedAt instanceof Timestamp)) invalid();
   const placementSeq = safe(data.placementSeq);
   if (!Array.isArray(data.structures) || data.structures.length > MAX_STRUCTURES) invalid();
@@ -137,7 +157,7 @@ export function validateFacilityState(data: DocumentData | undefined, companyId:
     const s = entry as DocumentData;
     const completed = s?.status === "completed";
     exact(s, completed ? `${STRUCTURE_KEYS},completedAt` : STRUCTURE_KEYS);
-    const type = oneOf(s.type, STRUCTURE_TYPES), rotation = oneOf(s.rotation, ROTATIONS);
+    const type = oneOf(s.type, STRUCTURE_TYPES);
     const seq = safe(s.placementSeq, placementSeq), ordinal = safe(s.ordinal);
     const def = structureDef(catalog, type), tier = def.tiers[ordinal - 1];
     if (seq < 1 || !tier || s.price !== tier.price || s.durationMs !== tier.durationMs ||
@@ -145,8 +165,7 @@ export function validateFacilityState(data: DocumentData | undefined, companyId:
         !(s.placedAt instanceof Timestamp) || !(s.finishAt instanceof Timestamp) || typeof s.xpClaimed !== "boolean" ||
         !["under_construction", "completed"].includes(s.status) || s.finishAt.toMillis() !== s.placedAt.toMillis() + tier.durationMs ||
         (completed ? !(s.completedAt instanceof Timestamp) || s.completedAt.toMillis() !== s.finishAt.toMillis() : s.xpClaimed)) invalid();
-    if (!allowedPlacement(catalog, type, safe(s.x), safe(s.y), rotation)) invalid();
-    return { structureId: s.structureId, placementSeq: seq, type, ordinal, x: s.x, y: s.y, rotation, status: s.status, price: s.price,
+    return { structureId: s.structureId, placementSeq: seq, type, ordinal, status: s.status, price: s.price,
       durationMs: s.durationMs, placedAt: s.placedAt, finishAt: s.finishAt, completedAt: completed ? s.completedAt : null,
       xpClaimed: s.xpClaimed, sourceId: s.sourceId };
   });
@@ -155,11 +174,7 @@ export function validateFacilityState(data: DocumentData | undefined, companyId:
     const ordinals = structures.filter(s => s.type === type).map(s => s.ordinal).sort((a, b) => a - b);
     if (ordinals.some((o, i) => o !== i + 1)) invalid();
   }
-  const rects = structures.map(s => footprintRect(catalog, s.type, s.x, s.y, s.rotation));
-  rects.forEach((a, i) => {
-    if (catalog.fixed.some(f => overlaps(a, f)) || rects.slice(i + 1).some(b => overlaps(a, b))) invalid();
-  });
-  return { placementSeq, structures, catalogVersion: catalog.version, catalogHash: data.catalogHash as string };
+  return { placementSeq, structures, facilityCityId: catalog.starterCityId, catalogVersion: catalog.version, catalogHash: data.catalogHash as string };
 }
 export type FacilityState = ReturnType<typeof validateFacilityState>;
 
@@ -180,23 +195,15 @@ export function structureRecord(s: Structure): DocumentData {
   return s.status === "completed" ? { ...rest, completedAt } : rest;
 }
 
-function allowedPlacement(catalog: FacilityCatalog, type: StructureType, x: number, y: number, rotation: Rotation): boolean {
-  const def = structureDef(catalog, type);
-  if (!def.allowedRotations.includes(rotation)) return false;
-  const r = footprintRect(catalog, type, x, y, rotation);
-  if (r.x + r.w > catalog.grid.width || r.y + r.h > catalog.grid.height) return false;
-  return catalog.zones[def.zone].some(zone => contains(zone, r));
-}
-
-export type PlaceIntent = { structureType: StructureType; ordinal: number; x: number; y: number; rotation: Rotation };
+export type PlaceIntent = { structureType: StructureType; ordinal: number };
 export function placePayload(payload: unknown): PlaceIntent {
   const p = payload as DocumentData;
-  if (typeof p !== "object" || p === null || Object.keys(p).sort().join(",") !== "ordinal,rotation,structureType,x,y" ||
-      !(STRUCTURE_TYPES as readonly unknown[]).includes(p.structureType) || !(ROTATIONS as readonly unknown[]).includes(p.rotation) ||
-      [p.ordinal, p.x, p.y].some(n => typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) || p.ordinal < 1) {
+  if (typeof p !== "object" || p === null || Object.keys(p).sort().join(",") !== "ordinal,structureType" ||
+      !(STRUCTURE_TYPES as readonly unknown[]).includes(p.structureType) ||
+      typeof p.ordinal !== "number" || !Number.isSafeInteger(p.ordinal) || p.ordinal < 1) {
     throw new CommandError("INVALID_ARGUMENT");
   }
-  return { structureType: p.structureType, ordinal: p.ordinal, x: p.x, y: p.y, rotation: p.rotation };
+  return { structureType: p.structureType, ordinal: p.ordinal };
 }
 export function structureIdPayload(payload: unknown): { structureId: string } {
   const p = payload as DocumentData;
@@ -218,33 +225,29 @@ export function cancelPayload(payload: unknown): { structureId: string; adReward
 /** Server UTC calendar day of a trusted timestamp, used for daily limits. */
 export function utcDay(nowMs: number): string { return new Date(nowMs).toISOString().slice(0, 10); }
 
-export type PlacementCode = "FACILITY_STALE" | "FACILITY_LIMIT_REACHED" | "FACILITY_LOCKED" | "FACILITY_PLACEMENT_INVALID" |
-  "FACILITY_CELL_OCCUPIED" | "FACILITY_QUEUE_BUSY" | "INSUFFICIENT_FUNDS";
-/** Contract §5.1 steps 5–8 in order. Returns the first failing public code, or the pinned tier. */
+export type PlacementCode = "FACILITY_STALE" | "FACILITY_LIMIT_REACHED" | "FACILITY_LOCKED" | "FACILITY_QUEUE_BUSY" | "INSUFFICIENT_FUNDS";
+/** Contract §5.1 steps 5, 7, 8 in order (v3: no cell step, the server assigns the slot). Returns the first failing public code, or the pinned tier. */
 export function checkPlacement(catalog: FacilityCatalog, state: FacilityState, intent: PlaceIntent, level: number, balance: number, nowMs: number):
-  { code: PlacementCode } | { code: null; tier: FacilityCatalog["structures"][number]["tiers"][number]; rect: Rect } {
+  { code: PlacementCode } | { code: null; tier: FacilityCatalog["structures"][number]["tiers"][number]; slot: number | null; rect: Rect } {
   const def = structureDef(catalog, intent.structureType);
   const count = state.structures.filter(s => s.type === intent.structureType).length;
   if (count >= def.tiers.length) return { code: "FACILITY_LIMIT_REACHED" };
   if (intent.ordinal !== count + 1) return { code: "FACILITY_STALE" };
   const tier = def.tiers[count]!;
   if (tier.requiredLevel > level) return { code: "FACILITY_LOCKED" };
-  if (!allowedPlacement(catalog, intent.structureType, intent.x, intent.y, intent.rotation)) return { code: "FACILITY_PLACEMENT_INVALID" };
-  const r = footprintRect(catalog, intent.structureType, intent.x, intent.y, intent.rotation);
-  if (catalog.fixed.some(f => overlaps(f, r)) ||
-      state.structures.some(s => overlaps(footprintRect(catalog, s.type, s.x, s.y, s.rotation), r))) return { code: "FACILITY_CELL_OCCUPIED" };
   if (activeConstruction(state.structures, nowMs)) return { code: "FACILITY_QUEUE_BUSY" };
   if (balance < tier.price) return { code: "INSUFFICIENT_FUNDS" };
-  return { code: null, tier, rect: r };
+  return { code: null, tier, ...structureSlot(catalog, intent.structureType, intent.ordinal) };
 }
 
-/** Effective completed structures at nowMs; fixed ramps count as loading docks. */
+/** Effective completed structures at nowMs. Fixed ramps count; queue slots always equal ramps. */
 export function facilityCapacity(catalog: FacilityCatalog, structures: Pick<Structure, "type" | "status" | "finishAt">[], nowMs: number) {
-  const capacity = { loadingDocks: fixedRampCount(catalog), queueSlots: 0, storageUnits: 0 };
+  const capacity = { loadingDocks: fixedRampCount(catalog), queueSlots: fixedRampCount(catalog), coldRoom: false };
   for (const s of structures) {
     if (!isEffectivelyCompleted(s, nowMs)) continue;
     const e = structureDef(catalog, s.type).effects;
-    capacity.loadingDocks += e.loadingDocks; capacity.queueSlots += e.queueSlots; capacity.storageUnits += e.storageUnits;
+    capacity.loadingDocks += e.loadingDocks; capacity.queueSlots += e.queueSlots;
+    if (e.coldRoom === 1) capacity.coldRoom = true;
   }
   return capacity;
 }
@@ -254,11 +257,10 @@ export function nextBuilds(catalog: FacilityCatalog, structures: Pick<Structure,
   return catalog.structures.map(def => {
     const count = structures.filter(s => s.type === def.type).length;
     const tier = def.tiers[count];
-    const effects = Object.fromEntries(EFFECT_KEYS.filter(k => def.effects[k] !== 0).map(k =>
-      [k, k === "feePerLoadBonus" ? String(def.effects[k]) : def.effects[k]]));
-    return { structureType: def.type, nextOrdinal: tier ? count + 1 : null, price: tier ? String(tier.price) : null,
-      durationMs: tier?.durationMs ?? null, requiredLevel: tier?.requiredLevel ?? null, w: def.footprint.w, h: def.footprint.h,
-      allowedRotations: def.allowedRotations, zone: def.zone, locked: tier ? tier.requiredLevel > level : false, limitReached: !tier, effects };
+    const effects = Object.fromEntries(EFFECT_KEYS.filter(k => def.effects[k] !== 0).map(k => [k, def.effects[k]]));
+    return { structureType: def.type, nextOrdinal: tier ? count + 1 : null, slot: tier ? structureSlot(catalog, def.type, count + 1).slot : null,
+      price: tier ? String(tier.price) : null, durationMs: tier?.durationMs ?? null, requiredLevel: tier?.requiredLevel ?? null,
+      locked: tier ? tier.requiredLevel > level : false, limitReached: !tier, effects };
   });
 }
 

@@ -7,10 +7,11 @@ import { exact, invalid, safe } from "./economyModel";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { paidNetReward } from "./operatingCosts";
 
 export async function prepareBankSettlement(tx:Transaction,s:CompanyState,id:string,t:ContractTerms,xp:number){
   assertLocalEnvironment(process.env,true);validateBankPolicy(t.bankPolicy!);if(!t.settlement||!s.economy)invalid();
-  const b=await readBank(tx,s.companyRef.firestore,s),profit=t.settlement.netReward,source=`delivery_${id}`,op=operationId(s.companyId,source);
+  const b=await readBank(tx,s.companyRef.firestore,s),profit=paidNetReward(t),source=`delivery_${id}`,op=operationId(s.companyId,source);
   const ref=s.companyRef.collection("settlementJournals").doc(op);if((await tx.get(ref)).exists)invalid();
   const loan=b.loan,available=BigInt(s.economy.balance)+BigInt(profit);
   const target=loan?Number(BigInt(profit)*BigInt(loan.terms.repaymentBps)/10000n):0;
@@ -45,7 +46,8 @@ export async function validateBankSettlement(tx:Transaction,s:CompanyState,id:st
     safe(j.principalBefore,loan.terms.principal);safe(j.feeBefore,loan.terms.fee);
     const before={...loan,remainingPrincipal:j.principalBefore,remainingFee:j.feeBefore};
     if(checkedAdd(before.remainingPrincipal,before.remainingFee)===0)invalid();
-    expected=repayment(before,Number(BigInt(t.settlement.netReward)*BigInt(loan.terms.repaymentBps)/10000n),BigInt(safe(j.previousBalance,e.maxBalance))+BigInt(t.settlement.netReward));
+    const net=paidNetReward(t);
+    expected=repayment(before,Number(BigInt(net)*BigInt(loan.terms.repaymentBps)/10000n),BigInt(safe(j.previousBalance,e.maxBalance))+BigInt(net));
     if(expected.total>0){const h=(await tx.get(s.companyRef.collection("loans").doc(j.loanId).collection("repayments").doc(source))).data();
       exact(h,"schemaVersion,loanId,companyId,source,kind,paymentSequence,total,fee,principal,debtBefore,debtAfter,remainingPrincipal,remainingFee,walletDelta,previousBalance,balanceAfter,committedAt");
       if(h.schemaVersion!==1||h.loanId!==loan.loanId||h.companyId!==s.companyId||h.source!==source||h.kind!=="delivery"||safe(h.paymentSequence)<1||h.paymentSequence>loan.paymentSequence||
@@ -53,7 +55,7 @@ export async function validateBankSettlement(tx:Transaction,s:CompanyState,id:st
       for(const key of Object.keys(expected) as (keyof typeof expected)[])if(h[key]!==expected[key])invalid();
     }
   }else if(j.loanTerms!==null||j.loanLevel!==null||j.principalBefore!==0||j.feeBefore!==0)invalid();
-  if(digest(j.repayment)!==digest(expected)||j.finalWalletDelta!==t.settlement.netReward-expected.total||
+  if(digest(j.repayment)!==digest(expected)||j.finalWalletDelta!==paidNetReward(t)-expected.total||
     checkedAdd(safe(j.previousBalance,e.maxBalance),j.finalWalletDelta,e.maxBalance)!==j.balanceAfter||l.schemaVersion!==1||l.operationId!==op||l.reason!=="delivery_net_reward"||
     l.delta!==j.finalWalletDelta||l.balanceAfter!==j.balanceAfter||l.currency!==t.currency||l.scale!==t.scale||l.source!==source||l.configVersion!==e.version||l.rulesVersion!==e.rulesVersion||
     !(l.committedAt instanceof Timestamp)||!l.committedAt.isEqual(j.committedAt)||c.schemaVersion!==1||c.source!==source||c.operationId!==op||c.configVersion!==e.version||

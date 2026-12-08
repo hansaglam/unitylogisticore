@@ -1,10 +1,124 @@
-# FACILITY_CONTRACT — v2.0 inşa modu (taslak)
+# FACILITY_CONTRACT — v2.0 inşa modu (taslak; v3 yerleşimi §0)
 
 8 Aralık 2026 taslak; **Gün 3 (8 Aralık 2026): yalnız yerel emülatörde IMPLEMENTED** (`backend/functions/src/facility.ts`, `facilityModel.ts`, `devFacilityCatalog.ts`). Sapmalar §12'dedir. Hedef ortam yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Bütün sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**'tir; JSON örnekleri sentetiktir.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "şu yapıyı şu hücreye şu yönle koymak istiyorum" der. Fiyat, süre, seviye kilidi, hücre uygunluğu, bitiş zamanı, etki ve para server'dadır. UID yalnız trusted Auth context'inden gelir. Finansal komutlar (place/cancel) istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı idempotencyKey ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir ([COMMAND_CONTRACT](COMMAND_CONTRACT.md)).
 
-## 1. Kapsam
+## 0. Facility v3 yerleşimi — Gün 5 (9 Aralık 2026), GEÇERLİ
+
+Bu bölüm 8 Aralık kararlarını ("İnşa modu", [yil-sonu-plani.md](../design/yil-sonu-plani.md)) uygular ve **§1–§3, §4 state şeması, §5.1 payload ve §7 DTO'nun v2 tanımlarının yerine geçer**. Aşağıdaki v2 metni geçmiş kayıt olarak durur; çelişkide §0 geçerlidir. Emülatör fixture'ı `lc_dev_facility_v3`. v2 belgeleri (`lc_dev_facility_v1/v2`) yeni strict şemada geçersizdir; yerel emülatörde yeniden seed + provision gerekir (migration yok, production BLOCK).
+
+### 0.1 Kapsam
+
+- İnşa edilebilen yalnız iki yapı türü vardır: **`extra_ramp`** ve **`cold_room`**.
+- **Kaldırılan türler:** `waiting_area`, `storage_section`. Katalogda, state'te, DTO'da, istemci tiplerinde, UI'da ve testlerde yer almazlar; payload'da gelirse `INVALID_ARGUMENT`.
+- Tesis **2 sabit rampayla** başlar (inşa edilmez, kaldırılamaz), en fazla **5 rampa**. `extra_ramp` tier 1..3 sıradaki boş rampa yerine gider.
+- **Rampa sayısı == bekleme yeri sayısı**, her zaman. Her ek rampa tam 1 bekleme yeri ekler ve binayı dıştan büyütür (yeni kapı/kanat; görsel, §0.3).
+- `cold_room`: tek seferlik yükseltme (tek tier), binaya bitişik ayrı bölüm + soğutma ünitesi.
+- Kamyon şeridi ve kamyon alanları inşaata kapalıdır; hiçbir şey yerleştirilemez.
+- Istemci artık hücre seçmez: yerler sabittir ve server sıradaki yeri atar (CLIENT SENDS INTENT: "sıradaki ek rampayı / soğuk odayı inşa et").
+
+### 0.2 Izgara ve ölçü
+
+- **Hücre = 2 m.** Koordinat orijini sol üst `(0,0)`, x sağa (doğu), y aşağı (güney); integer hücre; `rect={x,y,w,h}` `[x, x+w) × [y, y+h)` hücrelerini kaplar. Unity hücre→dünya dönüşümü yalnız sunumdur.
+- **Arsa:** `plotId:"starter_30x22"`, `grid:{width:30, height:22}` = 60 m × 44 m. Kenarda 1 hücrelik pay (x=0 / x=29 sütunları ve y=0 / y=21 satırları) çit ve kulübe içindir; kamyon şeridi giriş/çıkış için x=0 ve x=29'a kadar uzanır.
+- **Arsa yalnız sağa/aşağı büyür** kuralı korunur: gelecekteki genişleme yeni katalog version'ı (daha büyük `grid`, yeni `plotId`) ile gelir, mevcut koordinatlar değişmez. v3 düzeni v2'nin genişlemesi değildir (yeni düzen, yeniden provision).
+
+### 0.3 Sabit geometri (`lc_dev_facility_v3`)
+
+| Öğe | Rect (hücre) | Metre | Not |
+|---|---|---|---|
+| Bina `building` | `{x:5, y:1, w:12, h:8}` | 24 × 16 m | Sabit depo binası (tırın 2–3 katı). Rampa yüzü **güney** (`dockFace:"south"`, y=9 kenarı) |
+| Soğuk oda yeri `coldRoomSlot` | `{x:1, y:2, w:4, h:6}` | 8 × 12 m | Binanın **batı** yüzüne bitişik (x=5 kenarı). İnşa edilince soğutma üniteli ayrı bölüm |
+| Kamyon şeridi `truck_lane` (kapalı) | `{x:0, y:19, w:30, h:2}` | 60 × 4 m | Batıdan giriş (x=0), doğudan çıkış (x=29); daima boş |
+| Rampa önü `dock_apron` (kapalı) | `{x:5, y:11, w:12, h:8}` | 24 × 16 m | Rampaya yanaşmış tırların durduğu alan (5 `bay`) |
+| Bekleme alanı `waiting_yard` (kapalı) | `{x:19, y:11, w:10, h:8}` | 20 × 16 m | 5 bekleme yeri |
+
+Rampa yerleri (`dockSlots`, tam 5 kayıt, `slot` 1..5 sırası = doldurma sırası). Her yer üç dikdörtgen taşır: `ramp` (binanın güney yüzüne bitişik kapı + rampa modülü; inşa edilen rampa binayı dışa doğru büyüten kanat olarak çizilir), `bay` (yanaşmış tırın durduğu şerit, rampanın hemen güneyi, kamyon şeridine açılır) ve `waiting` (o rampaya karşılık gelen bekleme yeri):
+
+| slot | ramp | bay | waiting | başlangıç |
+|---|---|---|---|---|
+| 1 | `{x:6,  y:9, w:2, h:2}` | `{x:6,  y:11, w:2, h:8}` | `{x:19, y:11, w:2, h:8}` | sabit (`fixed:true`) |
+| 2 | `{x:8,  y:9, w:2, h:2}` | `{x:8,  y:11, w:2, h:8}` | `{x:21, y:11, w:2, h:8}` | sabit (`fixed:true`) |
+| 3 | `{x:10, y:9, w:2, h:2}` | `{x:10, y:11, w:2, h:8}` | `{x:23, y:11, w:2, h:8}` | `extra_ramp` tier 1 |
+| 4 | `{x:12, y:9, w:2, h:2}` | `{x:12, y:11, w:2, h:8}` | `{x:25, y:11, w:2, h:8}` | `extra_ramp` tier 2 |
+| 5 | `{x:14, y:9, w:2, h:2}` | `{x:14, y:11, w:2, h:8}` | `{x:27, y:11, w:2, h:8}` | `extra_ramp` tier 3 |
+
+Bir tır 2 × 8 hücre (4 × 16 m) yer kaplar. Bekleme yeri ve bay'ler şeride (y=19) dik açılır. `bay`/`waiting` dikdörtgenleri kapalı bölgelerin içindedir; `ramp` ve `coldRoomSlot` hiçbir kapalı bölgeyle, binayla ve birbiriyle çakışmaz (katalog doğrulaması). Arsanın geri kalanı (ör. `x:17..28, y:1..10` avlu, `x:1..4, y:8..18` batı şerit) süs/dekor ve yürüme alanıdır; v2.0'da orada inşa edilebilir yapı yoktur.
+
+Etkili rampa sayısı `loadingDocks = 2 + tamamlanmış extra_ramp sayısı` (2..5); etkili bekleme yeri `queueSlots == loadingDocks`. Görselde açık rampalar slot 1..loadingDocks, açık bekleme yerleri slot 1..queueSlots'tur. İnşaattaki rampa yeri (status `under_construction`) iskele olarak gösterilebilir ama sayılmaz.
+
+### 0.4 Katalog şeması — `v2FacilityCatalog/{version}`, schemaVersion 2
+
+```text
+schemaVersion:2, version, approval:"synthetic_emulator_only"
+economyVersion, economyHash, rulesVersion          canonical EconomyConfig pin'i
+plotId, grid:{width,height}                         1..64 hücre
+cellMeters:2
+starterCityId                                       tesisin şehri; provisioning bunu state.facilityCityId'ye kopyalar
+building:{x,y,w,h}, dockFace:"south"
+dockSlots:[{slot,ramp,bay,waiting,fixed}]           tam 5; slot 1..5 ardışık; fixed=true olanlar başta (v3: 2 adet)
+coldRoomSlot:{x,y,w,h}
+closedZones:[{zoneId,x,y,w,h}]                      1..8; zoneId unique ("truck_lane" zorunlu)
+maxConstructionQueue:1
+cancelRefundBps, adCancelRefund:{refundBps,dailyLimit}   v2 ile aynı (§5.2)
+structures:[StructureDef]                           tam 2 kayıt, sıra: extra_ramp, cold_room
+```
+
+`StructureDef` (strict): `{type, effects:{loadingDocks, queueSlots, coldRoom}, tiers:[{ordinal, requiredLevel, price, durationMs, xp}]}`. Kurallar: `extra_ramp.effects = {loadingDocks:1, queueSlots:1, coldRoom:0}` ve tier sayısı = `5 − fixed rampa sayısı` (= 3); `cold_room.effects = {loadingDocks:0, queueSlots:0, coldRoom:1}` ve tam 1 tier. Fiyat/süre/seviye/xp doğrulaması v2 ile aynı (price ≥ 1, durationMs 1000..604800000, requiredLevel 1..threshold, xp ≤ maxXp). `footprint`, `zone`, `allowedRotations` kaldırıldı (yerler sabit). Ek/eksik alan, float, bilinmeyen tür reddedilir; canonical SHA-256 hash state'e pinlenir.
+
+Sentetik fiyatlar (UNAPPROVED CANDIDATE; birim 1 teslimat = 310000 minor, [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md)):
+
+| type | tier | requiredLevel | price minor (LGC) | durationMs | xp | not |
+|---|---|---|---|---|---|---|
+| extra_ramp | 1 | 3 | 1550000 (15.500, ≈5 teslimat) | 600000 (10 dk) | 30 | owner kararı |
+| extra_ramp | 2 | 6 | 3100000 (31.000) | 1200000 (20 dk) | 30 | tier n = n × tier 1 |
+| extra_ramp | 3 | 9 | 4650000 (46.500) | 1800000 (30 dk) | 30 | tier n = n × tier 1 |
+| cold_room | 1 | 4 | 2480000 (24.800, ≈8 teslimat) | 1800000 (30 dk) | 30 | **aday** (ekonomi tablosu §3) |
+
+### 0.5 State şeması — `v2Companies/{companyId}/facility/state`, schemaVersion 2
+
+```text
+schemaVersion:2, companyId, catalogVersion, catalogHash, layoutVersion (= catalogVersion)
+facilityCityId                     provisioning anında catalog.starterCityId'den kopya; değişmez
+placementSeq, structures:[Structure] (0..4), createdAt, updatedAt
+```
+
+`Structure` v2 ile aynıdır ama **`x`, `y`, `rotation` alanları yoktur**: `{structureId, placementSeq, type, ordinal, status, price, durationMs, placedAt, finishAt, [completedAt], xpClaimed, sourceId}`. Yer deterministik türetilir: `extra_ramp` ordinal n → `dockSlots[fixedRamps + n − 1]` (v3: slot 2+n); `cold_room` → `coldRoomSlot`. İptal edilen rampa listeden çıkar, sonraki yerleştirme aynı yeri alır.
+
+### 0.6 placeStructure payload (v3)
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_place_001","payload":{"structureType":"extra_ramp","ordinal":1}}
+```
+
+Payload allowlist **tam olarak** `structureType, ordinal`. `x/y/rotation` artık `INVALID_ARGUMENT`. Doğrulama sırası §5.1 ile aynı, 6. adım (hücre) kalkar: yer server'dan gelir ve katalog doğrulaması zaten kapalı bölgelerle çakışmayı dışlar. Result'a `slot` (rampa için 3..5, soğuk oda için `null`) ve `rect` eklenir. `FACILITY_PLACEMENT_INVALID` ve `FACILITY_CELL_OCCUPIED` kodları v3'te üretilmez (tablolarda geriye uyum için kalır). `cancelConstruction` ve `claimStructureCompletion` değişmez.
+
+### 0.7 getMyFacilityState (v3 alanları)
+
+`result` (facilityReady iken) şunları taşır; v2'deki `fixed`, `zones` kaldırıldı:
+
+```text
+catalogVersion, plotId, grid, cellMeters, facilityCityId
+building, dockFace, dockSlots:[{slot, ramp, bay, waiting, fixed, state}]
+       state: "fixed" | "completed" | "under_construction" | "empty"   (türetilmiş, §6 lazy completion)
+coldRoomSlot:{x,y,w,h,state}                                          state: "completed" | "under_construction" | "empty"
+closedZones:[{zoneId,x,y,w,h}]
+structures:[{structureId, structureType, ordinal, slot, x, y, w, h, status, placedAt, finishAt, completedAt, xpClaimable}]
+construction, nextBuilds, cancelRefundBps, cancelRefund, speedUp, currency, scale     (v2 ile aynı anlam)
+capacity:{loadingDocks, queueSlots, coldRoom}                         loadingDocks 2..5, queueSlots == loadingDocks, coldRoom bool
+```
+
+`nextBuilds[]`: `{structureType, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects}`; `effects` yalnız sıfır olmayan id'leri taşır: `extra_ramp → {loadingDocks:1, queueSlots:1}`, `cold_room → {coldRoom:1}`. `storageUnits` kaldırıldı (anlamı kalmadı). Etki id'leri: **`loadingDocks`, `queueSlots`, `coldRoom`**.
+
+### 0.8 Bağlantılar
+
+- **Depo bonusu:** sözleşmenin çıkış şehri `facilityCityId` ise backend teslimat net kârına bonus ekler; rampa sayısı ve `coldRoom` buradan okunur ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) "Depo bonusu" eki).
+- **Personel:** forklift operatörü sınırı 2 + 1 × ek rampa; depo işçisi 2 + 1 × ek rampa + 2 × soğuk oda ([STAFF_CONTRACT](STAFF_CONTRACT.md) §14, `lc_dev_staff_v2`).
+- **Çevrimdışı kazanç:** rampalar ve bekleme yerleri ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §15, `lc_dev_offline_v4`).
+- `facilityCityId` geçici olarak katalog sabitidir (`starterCityId:"izmir"`, emülatör dev sözleşmelerinin çıkış şehri). Başlangıç şehri/ülkesi seçimi açık soru ([yil-sonu-plani.md](../design/yil-sonu-plani.md) Açık sorular); karar gelince şirket kaydından gelir.
+
+## 1. Kapsam (v2 — §0 ile değişti)
 
 v2.0'da üç inşa edilebilir yapı: **ek rampa**, **bekleme alanı**, **depo bölümü**. Başlangıç tesisi sabit bir depo binası ve bir başlangıç rampası içerir (ücretsiz, inşa edilmez, kaldırılamaz). Yapı taşıma, yıkma, yükseltme (`upgradeStructure`), ikinci inşaat kuyruğu, Altın/reklam hızlandırması **DEFERRED**.
 

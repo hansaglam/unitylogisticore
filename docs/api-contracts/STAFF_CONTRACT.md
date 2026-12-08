@@ -30,7 +30,7 @@ roles:[RoleDef]                                   tam 3 kayıt, sıra sabit:
 ```text
 role          "warehouse_worker" | "forklift_operator" | "warehouse_manager"
 specialty     rolün sabit eşi: "preparation" | "loading" | "management"
-limit         {base, perStructure:{extra_ramp, waiting_area, storage_section}}
+limit         {base, perStructure:{extra_ramp, cold_room}}   (Gün 5 §14; v1: extra_ramp, waiting_area, storage_section)
               rol başına üst sınır = base + Σ (tamamlanmış yapı sayısı × perStructure[tür])
 levels        1..5 kayıt, level 1..n ardışık:
               {level, requiredLevel, hirePrice, salaryPerHour, effects}
@@ -225,3 +225,15 @@ Sapmalar ve kararlar (owner onayı gerekir):
 5. **Okuma**: `getMyStaff` ve `getStaffHiringOptions` ortak alanları `catalogVersion`, `staffSeq`; tesis/offline/staff hazır değilse `{hasCompany, economyReady, staffReady:false}`. Bozuk roster/katalog okumada da `FAILED_PRECONDITION` (fail-closed).
 6. **Yapı materialize edilmez**: hire/fire tesis belgesine yazmaz; sınır hesabı `finishAt` ile türetilir.
 7. Testler: `tests/staff.unit.test.mjs` (saf model), `tests/staffFlow.unit.test.mjs` (bellek içi Firestore: not-ready/v2 rules, hire debit/ledger/replay/conflict/stale, lock/limit/fon, tamamlanan ek rampa ile sınır artışı, "Yokken" 500000, fire/hire rebase, müdür tavanı, bozuk roster), `tests/offlineEarnings.unit.test.mjs` (karışık seviye operatörler), `tests/seedEmulator.unit.test.mjs`. Java yok; emülatör integration testi yazılmadı/koşulmadı.
+
+## 14. Gün 5 — Facility v3 kadro sınırları (9 Aralık 2026)
+
+`limit.perStructure` anahtarları facility v3 yapı türleridir: **`{extra_ramp, cold_room}`** (`waiting_area`, `storage_section` kaldırıldı; eski anahtarlar reddedilir). Katalog `lc_dev_staff_v2` (facility v3 pin'li); seviye/fiyat/maaş/etki satırları `lc_dev_staff_v1` ile aynıdır, yalnız sınırlar değişir:
+
+| Rol | base | + ek rampa | + soğuk oda | Gerekçe |
+|---|---|---|---|---|
+| Depo işçisi | 2 | 1 | 2 | Depo bölümü kalktı; hazırlık kapasitesi rampa ve soğuk odayla büyür (en fazla 2+3+2 = 7) |
+| Forklift operatörü | 2 | 1 | 0 | Rampa başına 1 operatör; tesis 2 rampayla başlar (en fazla 5) |
+| Depo müdürü | 1 | 0 | 0 | Değişmedi |
+
+`maxStaffTotal = 16` (en fazla 7 + 5 + 1 = 13). Sınırlar yalnız tamamlanmış yapılarla büyür (inşaattaki yapı saymaz).

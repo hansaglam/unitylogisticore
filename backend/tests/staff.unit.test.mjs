@@ -17,9 +17,9 @@ const economy = validateConfig({
   maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
   thresholds: [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500], rulesVersion: 'synthetic_v1',
 }, 'synthetic_economy_v1');
-const facility = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v2', economy);
+const facility = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v3', economy);
 const doc = () => structuredClone(devStaffCatalogDocument(economy, facility));
-const catalog = validateStaffCatalog(doc(), 'lc_dev_staff_v1', economy, facility);
+const catalog = validateStaffCatalog(doc(), 'lc_dev_staff_v2', economy, facility);
 const CO = 'co_synthetic';
 const T0 = 1_800_000_000_000;
 const code = c => e => { assert.equal(e?.details?.code, c); return true; };
@@ -32,14 +32,14 @@ test('dev fixture is valid and matches the economy table level-1 candidates', ()
   assert.deepEqual(l1.map(l => [l.requiredLevel, l.hirePrice, l.salaryPerHour]), [[2, 300000, 30000], [3, 400000, 45000], [6, 1500000, 90000]]);
   assert.equal(l1[0].effects.prepLoadsPerHour, 4); assert.equal(l1[1].effects.rampLoadsPerHour, 6); assert.equal(l1[2].effects.offlineCapBonus, 1);
   assert.match(staffCatalogHash(catalog), /^[a-f0-9]{64}$/);
-  assert.equal(staffCatalogHash(catalog), staffCatalogHash(validateStaffCatalog(doc(), 'lc_dev_staff_v1', economy, facility)));
+  assert.equal(staffCatalogHash(catalog), staffCatalogHash(validateStaffCatalog(doc(), 'lc_dev_staff_v2', economy, facility)));
 });
 
-test('offline rules v3 pin the staff catalog; v2 keeps the null pin', () => {
-  const v3 = validateOfflineRules(devOfflineRulesDocument(economy, facility, catalog), 'lc_dev_offline_v3', economy, facility);
-  assert.equal(v3.staffCatalogVersion, 'lc_dev_staff_v1'); assert.equal(v3.staffCatalogHash, staffCatalogHash(catalog));
-  const v2 = validateOfflineRules(devOfflineRulesDocument(economy, facility), 'lc_dev_offline_v2', economy, facility);
-  assert.equal(v2.staffCatalogVersion, null);
+test('offline rules v4 pin the staff catalog; the test-only no-staff rules keep the null pin', () => {
+  const v4 = validateOfflineRules(devOfflineRulesDocument(economy, facility, catalog), 'lc_dev_offline_v4', economy, facility);
+  assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v2'); assert.equal(v4.staffCatalogHash, staffCatalogHash(catalog));
+  const none = validateOfflineRules(devOfflineRulesDocument(economy, facility), 'synthetic_offline_no_staff', economy, facility);
+  assert.equal(none.staffCatalogVersion, null);
 });
 
 test('catalog is strict', () => {
@@ -63,12 +63,14 @@ test('catalog is strict', () => {
     d => { d.roles[2].levels[0].effects.offlineCapBonus = 2; },
     d => { d.roles[2].levels[0].effects.prepLoadsPerHour = 1; },
     d => { d.roles[1].limit.perStructure.dock = 1; },
+    d => { d.roles[0].limit.perStructure.storage_section = 2; },  // removed in facility v3
+    d => { delete d.roles[0].limit.perStructure.cold_room; },
     d => { d.roles[1].limit.base = 40; },
     d => { d.roles[0].levels = []; },
   ];
   for (const mutate of bad) {
     const d = doc(); mutate(d);
-    assert.throws(() => validateStaffCatalog(d, 'lc_dev_staff_v1', economy, facility), code('FAILED_PRECONDITION'), mutate.toString());
+    assert.throws(() => validateStaffCatalog(d, 'lc_dev_staff_v2', economy, facility), code('FAILED_PRECONDITION'), mutate.toString());
   }
   assert.throws(() => validateStaffCatalog(doc(), 'other_version', economy, facility), code('FAILED_PRECONDITION'));
 });
@@ -79,7 +81,7 @@ const employee = (hireSeq, role, level) => {
   return { staffId, hireSeq, role, specialty: catalog.roles.find(r => r.role === role).specialty, level,
     hirePrice: def.hirePrice, salaryPerHour: def.salaryPerHour, hiredAt: Timestamp.fromMillis(T0), sourceId: staffSourceId(staffId) };
 };
-const stateDoc = employees => ({ schemaVersion: 1, companyId: CO, catalogVersion: 'lc_dev_staff_v1', catalogHash: staffCatalogHash(catalog),
+const stateDoc = employees => ({ schemaVersion: 1, companyId: CO, catalogVersion: 'lc_dev_staff_v2', catalogHash: staffCatalogHash(catalog),
   staffSeq: 5, employees, createdAt: Timestamp.fromMillis(T0), updatedAt: Timestamp.fromMillis(T0) });
 
 test('roster state re-proves ids and catalog values; drift fails closed', () => {
@@ -113,14 +115,16 @@ test('capacity aggregates per employee level; totals use only operators that hav
   assert.deepEqual(effectsDto(catalog.roles[1].levels[0].effects), { rampLoadsPerHour: 6 });
 });
 
-test('role limits grow only with completed structures', () => {
+test('role limits grow only with completed structures (facility v3: 2 fixed ramps, extra ramp, cold room)', () => {
   const s = (type, finishAtMs, status = 'under_construction') => ({ type, status, finishAt: Timestamp.fromMillis(finishAtMs) });
+  assert.deepEqual(catalog.roles.map(r => [r.limit.base, r.limit.perStructure]), [
+    [2, { extra_ramp: 1, cold_room: 2 }], [2, { extra_ramp: 1, cold_room: 0 }], [1, { extra_ramp: 0, cold_room: 0 }]]);
   assert.equal(roleLimit(catalog, 'warehouse_worker', [], T0), 2);
-  assert.equal(roleLimit(catalog, 'forklift_operator', [], T0), 1);
-  const structures = [s('storage_section', T0 + 1000), s('extra_ramp', T0 - 1), s('extra_ramp', T0 - 1, 'completed')];
-  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0), 2);      // still under construction
-  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0 + 1000), 4);
-  assert.equal(roleLimit(catalog, 'forklift_operator', structures, T0), 3);
+  assert.equal(roleLimit(catalog, 'forklift_operator', [], T0), 2);  // one operator per fixed ramp
+  const structures = [s('cold_room', T0 + 1000), s('extra_ramp', T0 - 1), s('extra_ramp', T0 - 1, 'completed')];
+  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0), 4);      // cold room still under construction
+  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0 + 1000), 6);
+  assert.equal(roleLimit(catalog, 'forklift_operator', structures, T0), 4);     // == ramps
   assert.equal(roleLimit(catalog, 'warehouse_manager', structures, T0 + 1000), 1);
 });
 

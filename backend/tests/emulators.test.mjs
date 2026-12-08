@@ -492,3 +492,5 @@ await import('./bank.emulators.test.mjs');
 await import('./market.emulators.test.mjs');
 
 await import('./liveops.emulators.test.mjs');
+
+await import('./facility.emulators.test.mjs');

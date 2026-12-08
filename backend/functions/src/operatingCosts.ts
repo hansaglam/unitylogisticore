@@ -58,8 +58,14 @@ export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyS
   if(terms.economyHash!==catalog.economyHash || terms.logisticsHash!==catalog.logisticsHash || terms.currency!==catalog.currency || terms.scale!==catalog.scale ||
     digest(makeCostQuote(catalog,terms.templateId,terms.route.id,terms.cargo.id,terms.reward))!==digest(q))invalid();
 }
+/** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5). */
+export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse">):number {
+  if(!terms.settlement)invalid();
+  return safe(terms.settlement.netReward+(terms.warehouse?.bonus??0));
+}
 export function settlementDto(terms:ContractTerms) {
   const q=terms.settlement;
   return q?{...(terms.liveOps?{liveOps:liveOpsDto(terms.liveOps)}:{}),...(terms.market?{market:marketDto(terms.market)}:{}),settlement:{settlementVersion:terms.bankPolicy?3:2,policy:terms.bankPolicy?.policy??q.policy,grossReward:String(q.grossReward),fuelCost:String(q.fuelCost),driverCost:String(q.driverCost),
-    maintenanceCost:String(q.maintenanceCost),tollCost:String(q.tollCost),totalOperatingCosts:String(q.totalOperatingCosts),netReward:String(q.netReward),currency:terms.currency,scale:terms.scale}}:{};
+    maintenanceCost:String(q.maintenanceCost),tollCost:String(q.tollCost),totalOperatingCosts:String(q.totalOperatingCosts),
+    warehouseBonusBps:terms.warehouse?.bonusBps??0,warehouseBonus:String(terms.warehouse?.bonus??0),netReward:String(paidNetReward(terms)),currency:terms.currency,scale:terms.scale}}:{};
 }
