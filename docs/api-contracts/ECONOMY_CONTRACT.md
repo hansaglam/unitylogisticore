@@ -74,3 +74,11 @@ Economy write hesaplaması `planEconomyMutation` ile ortak write-only plana ayr�
 ## BACKEND-09A — net settlement compatibility
 
 23 Ekim 2026. planEconomyMutation canonical finance/progression/ledger/claim yazarı olarak korunur. prepareEconomyReward yalnız internal reason seçeneğiyle delivery_reward (legacy default) veya delivery_net_reward kabul eder. V2 delivery tek net delta uygular; ledger schema1 alanları değişmedi. Aynı transaction'daki ayrı versioned settlementJournals kaydı gross/cost/net açıklamasıdır; ikinci wallet veya ikinci finansal claim değildir. getMyEconomyState API değişmedi; commerce_purchase ve historical entitlement/init/reward kayıtları korunur. Ayrıntı [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md). BANK-01 uygulanmadı.
+
+## Gün 5 — yerel dev oyuncu seed'i (entitlement yazıcısı)
+
+"Test dışında entitlement writer yoktur" kuralına tek istisna: `backend/scripts/seed-emulator-player.mjs` (`npm run seed:emulator-player`). Yalnız yerel emülatörde (`demo-logisticore-local`, loopback Auth/Firestore uçları, credential değişkeni yok) ve yalnız onaylı emülatör test hesabı UID'i (`EmulatorAuthTestGate.ExpectedUid`) için çalışır.
+
+- Tek entitlement: `v2Companies/{companyId}/entitlements/dev_player_level3_v1`, `approval: synthetic_emulator_only`, `reason: synthetic_reward`, `delta: 0`, `xpDelta` = seed edilmiş ekonominin seviye 3 eşiği (`thresholds[2]`; dev dünyası 250). Amaç: Facility v3'te ek rampa #1 (seviye 3) ve depo işçisi (seviye 2) Unity'de gösterilebilsin.
+- Belge immutable'dır (aynı içerik "unchanged", farklı içerik çakışma, yazma yok). Tüketim gerçek `consumeEconomyEntitlement` komut koduyla (`runEconomyCommand`, kind `entitlement`) sabit idempotency key ile yapılır; claim/ledger şeması değişmez. Kaynak `entitlement_dev_player_level3_v1`.
+- Para vermez. Ürün kuralı değildir; ürün reward kataloğu hâlâ DEFERRED. Callable olarak dışa açılmaz.

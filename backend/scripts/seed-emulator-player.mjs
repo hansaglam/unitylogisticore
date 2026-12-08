@@ -1,0 +1,230 @@
+// Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
+// so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
+// facility v3 in izmir, contract offers, two accepted contracts (one cold chain from izmir), one completed delivery
+// with a settlement breakdown, one warehouse worker and one extra ramp.
+// Run after seed:emulator. Usage:
+//   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
+// Password: only needed when the Auth account does not exist yet; read from LOGISTICORE_EMU_AUTH_PASSWORD or the file
+// named by LOGISTICORE_EMU_AUTH_FILE (absolute, outside the repository), the same variables Unity uses. Never logged.
+// Idempotent: every command uses a fixed idempotency key and a fixed payload, so a rerun replays receipts (no double
+// charge) and reports what already exists. The only direct write is the synthetic entitlement (ECONOMY_CONTRACT Gün 5).
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { assertSafeOverrides, LOCAL_ENDPOINTS, LOCAL_PROJECT } from '../functions/lib/localEnvironment.js';
+import { canonicalJson } from '../functions/lib/commands.js';
+
+/** Public constants of the approved emulator test account (EmulatorAuthTestGate.ExpectedUid, ClientEmulatorAuthCredentials.Email). */
+export const PLAYER_UID = 'oVzAaTajRgPMQzwlFTFectt0Sypu';
+export const PLAYER_EMAIL = 'logisticore-editor-integration@example.test';
+export const PASSWORD_ENV = 'LOGISTICORE_EMU_AUTH_PASSWORD';
+export const PASSWORD_FILE_ENV = 'LOGISTICORE_EMU_AUTH_FILE';
+export const COMPANY_NAME = 'LogistiCore Dev';
+export const ENTITLEMENT_ID = 'dev_player_level3_v1';
+export const DELIVER_TEMPLATE = 'lc_dev_job_izmir_bursa_v1';
+export const COLD_TEMPLATE = 'lc_dev_job_izmir_antalya_cold_v1';
+const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const AUTH = `http://${LOCAL_ENDPOINTS.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/projects/${LOCAL_PROJECT}`;
+
+/** Fixed idempotency keys, in run order. Changing one would make a rerun a new command: never do that. */
+export const KEYS = {
+  company: 'devseed_create_company', economy: 'devseed_init_economy', fleet: 'devseed_starter_fleet', repin: 'devseed_repin_fleet_v2',
+  facility: 'devseed_starter_facility', level: 'devseed_level3_entitlement', offers: 'devseed_contract_offers',
+  acceptDeliver: 'devseed_accept_izmir_bursa', acceptCold: 'devseed_accept_izmir_antalya_cold', start: 'devseed_start_delivery',
+  claim: 'devseed_claim_delivery', hire: 'devseed_hire_worker', place: 'devseed_place_extra_ramp_1', complete: 'devseed_complete_extra_ramp_1',
+};
+
+/** Throws unless this process can only reach the local emulators of the demo project. No arguments. */
+export function assertPlayerSeedEnvironment(env, argv = []) {
+  if (argv.length !== 0) throw new Error('seed-emulator-player takes no arguments.');
+  assertSafeOverrides(env);
+  for (const key of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
+    if (env[key] !== LOCAL_ENDPOINTS[key]) throw new Error(`${key}=${LOCAL_ENDPOINTS[key]} is required; refusing to run.`);
+  }
+}
+
+/** Password for creating the Auth account: env var first, then an owner file outside the repository. Never logged. */
+export function loadPassword(env, read = p => readFileSync(p, 'utf8'), exists = existsSync, repoRoot = REPO_ROOT) {
+  const fromEnv = env[PASSWORD_ENV];
+  if (fromEnv) {
+    if (fromEnv.length < 12) throw new Error(`${PASSWORD_ENV} must be at least 12 characters.`);
+    return fromEnv;
+  }
+  const file = env[PASSWORD_FILE_ENV];
+  if (!file) throw new Error(`The Auth account does not exist yet: set ${PASSWORD_ENV} or ${PASSWORD_FILE_ENV} (owner secret).`);
+  const resolved = path.resolve(file), root = path.resolve(repoRoot);
+  if (!path.isAbsolute(file) || resolved === root || resolved.startsWith(root + path.sep) || file.includes('/LogistiCore/')) {
+    throw new Error(`${PASSWORD_FILE_ENV} must be an absolute path outside the repository.`);
+  }
+  if (!exists(resolved)) throw new Error(`${PASSWORD_FILE_ENV} does not exist.`);
+  const password = read(resolved).trim();
+  if (password.length < 12) throw new Error(`${PASSWORD_FILE_ENV} must hold at least 12 characters.`);
+  return password;
+}
+
+/** Pure: the receipt for our fixed key wins (replay); otherwise existing state means it was done elsewhere. */
+export function stepStatus(receiptExists, effectExists) {
+  return receiptExists ? 'replay' : effectExists ? 'exists' : 'run';
+}
+
+/** Pure: picks the delivery contract (plain R1 from izmir) and the cold-chain contract from the offered pool. */
+export function chooseContracts(contracts) {
+  const pick = templateId => {
+    const found = contracts.filter(c => c.terms?.templateId === templateId);
+    if (found.length !== 1) throw new Error(`Expected exactly one offer for ${templateId}; is the dev world seeded (npm run seed:emulator)?`);
+    return found[0];
+  };
+  const deliver = pick(DELIVER_TEMPLATE), cold = pick(COLD_TEMPLATE);
+  if (deliver.terms.route.originCityId !== 'izmir' || deliver.terms.coldChain !== false) throw new Error('Unexpected delivery offer.');
+  if (cold.terms.route.originCityId !== 'izmir' || cold.terms.coldChain !== true) throw new Error('Unexpected cold-chain offer.');
+  return { deliver, cold };
+}
+
+/** Pure: the immutable synthetic XP-only entitlement (ECONOMY_CONTRACT Gün 5). */
+export function entitlementDocument(companyId, economy, economyHash) {
+  return { schemaVersion: 1, approval: 'synthetic_emulator_only', ownerUid: PLAYER_UID, companyId, configVersion: economy.version,
+    configHash: economyHash, currency: economy.currency, scale: economy.scale, delta: 0, xpDelta: economy.thresholds[2], reason: 'synthetic_reward' };
+}
+
+async function authCall(pathname, body) {
+  const response = await fetch(`${AUTH}${pathname}`, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify(body) });
+  const json = await response.json();
+  if (!response.ok) throw new Error(`Auth emulator refused (${json?.error?.message ?? response.status}).`);
+  return json;
+}
+
+/** Creates the approved account with its fixed UID if missing; refuses an account with another email. */
+async function ensureAuthAccount(env, log) {
+  const found = (await authCall('/accounts:lookup', { localId: [PLAYER_UID] })).users ?? [];
+  if (found.length) {
+    if (found[0].email !== PLAYER_EMAIL) throw new Error('The approved UID exists with another email; refusing.');
+    log('exists', 'auth account', PLAYER_EMAIL);
+    return;
+  }
+  const created = await authCall('/accounts', { localId: PLAYER_UID, email: PLAYER_EMAIL, password: loadPassword(env), emailVerified: false });
+  if (created.localId !== PLAYER_UID) throw new Error('Auth emulator returned another UID.');
+  log('created', 'auth account', PLAYER_EMAIL);
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const errorCode = error => error?.details?.code ?? error?.message ?? String(error);
+const lgc = minor => (Number(minor) / 100).toFixed(2);
+
+async function main() {
+  assertPlayerSeedEnvironment(process.env, process.argv.slice(2));
+  Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, FUNCTIONS_EMULATOR: 'true',
+    FUNCTIONS_EMULATOR_HOST: LOCAL_ENDPOINTS.FUNCTIONS_EMULATOR_HOST, FIRESTORE_ENABLE_TRACING: 'off' });
+  const log = (status, step, detail = '') => console.log(`${status.padEnd(9)} ${step}${detail ? `: ${detail}` : ''}`);
+  await ensureAuthAccount(process.env, log);
+  // The guard ran above; only now load the emulator-only Firestore client.
+  const { createLocalFirestore } = await import('../functions/lib/identity.js');
+  const db = createLocalFirestore();
+  try {
+    await runPlayerSeed(db, { log, sleep, now: () => Date.now(),
+      read: async p => (await db.doc(p).get()).data(), create: (p, data) => db.doc(p).create(data) });
+  } finally {
+    await db.terminate();
+  }
+}
+
+/**
+ * The account flow with the real command code. `db` is the Firestore the commands use; read/create are plain document
+ * accessors; clock (optional) is passed to every command that accepts one, now/sleep drive the arrival wait.
+ */
+export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }) {
+  const { initializeIdentity } = await import('../functions/lib/identity.js');
+  const { companyIdForUid, createCompanyCommand } = await import('../functions/lib/company.js');
+  const { initializeCompanyEconomyCommand, runEconomyCommand, LOCAL_DEV_ECONOMY_VERSION } = await import('../functions/lib/economy.js');
+  const { configHash, validateConfig } = await import('../functions/lib/economyModel.js');
+  const { provisionCompanyStarterFleetCommand, STARTER_TRUCK, STARTER_DRIVER } = await import('../functions/lib/fleet.js');
+  const { repinCompanyLogisticsCatalogCommand, LOGISTICS_REPIN_MARKER } = await import('../functions/lib/repinCatalog.js');
+  const F = await import('../functions/lib/facility.js');
+  const { generateCompanyContractOffersCommand } = await import('../functions/lib/devContract.js');
+  const { acceptContractCommand } = await import('../functions/lib/contracts.js');
+  const { startDeliveryCommand, claimDeliveryRewardCommand } = await import('../functions/lib/deliveries.js');
+  const { deliveryIdFor } = await import('../functions/lib/deliveryModel.js');
+  const { hireStaffCommand } = await import('../functions/lib/staff.js');
+
+  const auth = { uid: PLAYER_UID }, cid = companyIdForUid(PLAYER_UID), root = `v2Companies/${cid}`;
+  const request = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
+  const has = async p => (await read(p)) !== undefined;
+  const statuses = {};
+  /** Runs one real command with its fixed key unless it was done elsewhere. Returns the result, or null when skipped. */
+  async function step(name, key, effectExists, run, describe = () => '') {
+    const status = stepStatus(await has(`v2Players/${PLAYER_UID}/commands/${key}`), await effectExists());
+    statuses[key] = status;
+    if (status === 'exists') { log('exists', name, 'already present (not created by this script)'); return null; }
+    const out = await run(request(key));
+    log(status === 'replay' ? 'replayed' : 'done', name, describe(out.result));
+    return out.result;
+  }
+  const economyDoc = await read(`v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`);
+  if (!economyDoc) throw new Error('The dev world is not seeded: run npm run seed:emulator first.');
+  const economy = validateConfig(economyDoc, LOCAL_DEV_ECONOMY_VERSION);
+
+  await initializeIdentity(db, auth, { protocolVersion: 1 });
+  log('done', 'player identity');
+  await step('company', KEYS.company, () => has(root), r => createCompanyCommand(db, auth, { ...r, payload: { name: COMPANY_NAME } }), () => COMPANY_NAME);
+  await step('economy', KEYS.economy, () => has(`${root}/claims/initialization`), r => initializeCompanyEconomyCommand(db, auth, r),
+    () => `${lgc(economy.startingBalance)} ${economy.currency}`);
+  await step('starter fleet (lc_dev_fleet_v1)', KEYS.fleet, () => has(`${root}/provisioning/starterFleet`), r => provisionCompanyStarterFleetCommand(db, auth, r));
+  // lc_dev_contract_v1 needs fleet v2: the real internal repin command (not a callable), run once here.
+  await step('repin starter fleet to lc_dev_fleet_v2', KEYS.repin, () => has(`${root}/provisioning/${LOGISTICS_REPIN_MARKER}`),
+    r => repinCompanyLogisticsCatalogCommand(db, auth, r));
+  await step('starter facility (v3)', KEYS.facility, () => has(`${root}/provisioning/starterFacility`),
+    r => F.provisionCompanyStarterFacilityCommand(db, auth, r, clock), out => `${out.catalogVersion}, ${out.facilityCityId}`);
+
+  const entitlementPath = `${root}/entitlements/${ENTITLEMENT_ID}`, wanted = entitlementDocument(cid, economy, configHash(economy));
+  const current = await read(entitlementPath);
+  if (current === undefined) { await create(entitlementPath, wanted); log('created', 'level 3 entitlement', `+${wanted.xpDelta} XP, 0 LGC`); }
+  else if (canonicalJson(current, 65536) !== canonicalJson(wanted, 65536)) throw new Error('The dev entitlement exists with other content; refusing.');
+  else log('exists', 'level 3 entitlement');
+  await step('consume level 3 entitlement', KEYS.level, () => has(`${root}/claims/entitlement_${ENTITLEMENT_ID}`),
+    r => runEconomyCommand(db, auth, r, { kind: 'entitlement', id: ENTITLEMENT_ID }));
+
+  const offers = await step('contract offers', KEYS.offers, async () => false, r => generateCompanyContractOffersCommand(db, auth, r, clock),
+    out => `epoch ${out.epoch}, ${out.contractIds.length} offers`);
+  const contracts = await Promise.all(offers.contractIds.map(id => read(`${root}/contracts/${id}`)));
+  const { deliver, cold } = chooseContracts(contracts);
+  const accepted = c => async () => c.status !== 'offered';
+  const describeAccept = out => `${out.contractId}, coldChain ${out.coldChain}, bonus ${out.settlement.warehouseBonusBps} bps = ${lgc(out.settlement.warehouseBonus)} LGC, net ${lgc(out.settlement.netReward)} LGC`;
+  await step('accept izmir-bursa', KEYS.acceptDeliver, accepted(deliver),
+    r => acceptContractCommand(db, auth, { ...r, payload: { contractId: deliver.contractId } }, clock), describeAccept);
+  await step('accept izmir-antalya (cold chain)', KEYS.acceptCold, accepted(cold),
+    r => acceptContractCommand(db, auth, { ...r, payload: { contractId: cold.contractId } }, clock), describeAccept);
+
+  const deliveryId = deliveryIdFor(cid, deliver.contractId), deliveryPath = `${root}/deliveries/${deliveryId}`;
+  await step('start delivery izmir-bursa', KEYS.start, () => has(deliveryPath),
+    r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: deliver.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
+    out => `arrives ${out.expectedArrivalAt}`);
+  const delivery = await read(deliveryPath);
+  if (delivery?.status === 'active' && !(await has(`v2Players/${PLAYER_UID}/commands/${KEYS.claim}`))) {
+    const wait = delivery.expectedArrivalAt.toMillis() - now() + 1500;
+    if (wait > 0) { log('waiting', 'delivery arrival', `${Math.ceil(wait / 1000)} s`); await sleep(wait); }
+  }
+  await step('claim delivery', KEYS.claim, async () => (await read(deliveryPath))?.status === 'completed',
+    r => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId } }, clock),
+    out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
+
+  // Worker first: after the delivery the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
+  const staff = await read(`${root}/staff/state`);
+  await step('hire warehouse worker', KEYS.hire, async () => (staff?.employees ?? []).some(e => e.role === 'warehouse_worker'),
+    r => hireStaffCommand(db, auth, { ...r, payload: { role: 'warehouse_worker', level: 1, staffSeq: 0 } }, clock), out => `${out.staffId}, ${lgc(out.hirePrice)} LGC`);
+  const facility = await read(`${root}/facility/state`);
+  const placed = await step('place extra ramp #1', KEYS.place, async () => (facility?.structures ?? []).some(s => s.type === 'extra_ramp'),
+    r => F.placeStructureCommand(db, auth, { ...r, payload: { structureType: 'extra_ramp', ordinal: 1 } }, clock), out => `slot ${out.slot}, finishes ${out.finishAt}`);
+  if (placed) {
+    if (now() >= Date.parse(placed.finishAt)) {
+      await step('claim extra ramp #1 completion', KEYS.complete, async () => false,
+        r => F.claimStructureCompletionCommand(db, auth, { ...r, payload: { structureId: placed.structureId } }, clock), out => `+${out.xp} XP`);
+    } else log('pending', 'extra ramp #1', `under construction until ${placed.finishAt}; rerun after that to claim its XP`);
+  }
+  const finance = await read(`${root}/state/finance`), progression = await read(`${root}/state/progression`);
+  log('summary', 'wallet', `${lgc(finance.balance)} ${economy.currency}, XP ${progression.xp}, level ${progression.level}`);
+  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, deliveryId, contracts: { deliver: deliver.contractId, cold: cold.contractId } };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(error => { console.error(`failed: ${errorCode(error)}`); process.exitCode = 1; });
+}

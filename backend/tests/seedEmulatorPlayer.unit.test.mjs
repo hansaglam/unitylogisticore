@@ -1,0 +1,107 @@
+// seed-emulator-player: guards, password loading, pure picks, and the whole account flow with the REAL command code
+// on the in-memory Firestore over the real dev world (devWorldDocuments). No emulator needed.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LOCAL_PROJECT, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironment.js';
+import { FakeFirestore } from './fakeFirestore.mjs';
+import {
+  assertPlayerSeedEnvironment, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
+  PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE,
+} from '../scripts/seed-emulator-player.mjs';
+
+const OK_ENV = { FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' };
+
+test('guard: exact local Auth and Firestore hosts, demo project only, no credentials, no arguments', () => {
+  assert.doesNotThrow(() => assertPlayerSeedEnvironment(OK_ENV, []));
+  assert.doesNotThrow(() => assertPlayerSeedEnvironment({ ...OK_ENV, GCLOUD_PROJECT: LOCAL_PROJECT }, []));
+  assert.throws(() => assertPlayerSeedEnvironment(OK_ENV, ['--force']), /no arguments/);
+  assert.throws(() => assertPlayerSeedEnvironment({ FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' }), /FIREBASE_AUTH_EMULATOR_HOST/);
+  assert.throws(() => assertPlayerSeedEnvironment({ FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' }), /FIRESTORE_EMULATOR_HOST/);
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, FIRESTORE_EMULATOR_HOST: 'localhost:8080' }));
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, FIREBASE_AUTH_EMULATOR_HOST: '10.0.0.2:9099' }));
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, GOOGLE_CLOUD_PROJECT: 'logisticore-prod' }));
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, GOOGLE_APPLICATION_CREDENTIALS: '/tmp/sa.json' }));
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, FIREBASE_TOKEN: 'x' }));
+  assert.throws(() => assertPlayerSeedEnvironment({ ...OK_ENV, FUNCTIONS_EMULATOR_HOST: '127.0.0.1:5002' }));
+});
+
+test('account constants match the Unity gate (EmulatorAuthTestGate, ClientEmulatorAuthCredentials)', () => {
+  const gate = readFileSync(new URL('../../Assets/Game/Editor/EmulatorAuthTestGate.cs', import.meta.url), 'utf8');
+  const protocol = readFileSync(new URL('../../Assets/Game/Backend/ClientProtocol.cs', import.meta.url), 'utf8');
+  assert.ok(gate.includes(`ExpectedUid = "${PLAYER_UID}"`));
+  assert.ok(protocol.includes(`Email = "${PLAYER_EMAIL}"`));
+  assert.ok(protocol.includes(`PasswordEnvironmentVariable = "${PASSWORD_ENV}"`));
+  assert.ok(protocol.includes(`FileEnvironmentVariable = "${PASSWORD_FILE_ENV}"`));
+});
+
+test('password: env first, else an absolute owner file outside the repo, at least 12 characters; never invented', () => {
+  const files = { '/Users/owner/secrets/emu.txt': '  correct-horse-battery \n', '/Users/owner/short.txt': 'short' };
+  const read = p => files[p], exists = p => p in files, repo = '/Users/owner/LogistiCore-backend';
+  assert.equal(loadPassword({ [PASSWORD_ENV]: 'twelve-chars-ok' }, read, exists, repo), 'twelve-chars-ok');
+  assert.throws(() => loadPassword({ [PASSWORD_ENV]: 'short' }, read, exists, repo), /at least 12/);
+  assert.equal(loadPassword({ [PASSWORD_FILE_ENV]: '/Users/owner/secrets/emu.txt' }, read, exists, repo), 'correct-horse-battery');
+  assert.throws(() => loadPassword({}, read, exists, repo), /set LOGISTICORE_EMU_AUTH_PASSWORD or LOGISTICORE_EMU_AUTH_FILE/);
+  assert.throws(() => loadPassword({ [PASSWORD_FILE_ENV]: 'secrets/emu.txt' }, read, exists, repo), /absolute path outside/);
+  assert.throws(() => loadPassword({ [PASSWORD_FILE_ENV]: `${repo}/backend/.pw` }, read, exists, repo), /outside the repository/);
+  assert.throws(() => loadPassword({ [PASSWORD_FILE_ENV]: '/Users/x/LogistiCore/pw.txt' }, read, exists, repo), /outside the repository/);
+  assert.throws(() => loadPassword({ [PASSWORD_FILE_ENV]: '/Users/owner/missing.txt' }, read, exists, repo), /does not exist/);
+  assert.throws(() => loadPassword({ [PASSWORD_FILE_ENV]: '/Users/owner/short.txt' }, read, exists, repo), /at least 12/);
+});
+
+test('pure picks: step status, contract choice, entitlement', () => {
+  assert.equal(stepStatus(true, true), 'replay'); assert.equal(stepStatus(true, false), 'replay');
+  assert.equal(stepStatus(false, true), 'exists'); assert.equal(stepStatus(false, false), 'run');
+  const c = (templateId, originCityId, coldChain) => ({ contractId: templateId, terms: { templateId, route: { originCityId }, coldChain } });
+  const pool = [c(DELIVER_TEMPLATE, 'izmir', false), c(COLD_TEMPLATE, 'izmir', true), c('other', 'istanbul', false)];
+  assert.deepEqual(chooseContracts(pool), { deliver: pool[0], cold: pool[1] });
+  assert.throws(() => chooseContracts(pool.slice(1)), /seed:emulator/);
+  assert.throws(() => chooseContracts([c(DELIVER_TEMPLATE, 'izmir', true), pool[1]]), /delivery offer/);
+  const e = entitlementDocument('co', { version: 'v', currency: 'LGC', scale: 2, thresholds: [0, 100, 250] }, 'h');
+  assert.equal(e.delta, 0); assert.equal(e.xpDelta, 250); assert.equal(e.reason, 'synthetic_reward'); assert.equal(e.ownerUid, PLAYER_UID);
+});
+
+test('flow on the real dev world: real commands, bonus on the delivery, rerun replays without charging twice', async () => {
+  const saved = { ...process.env };
+  Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
+  try {
+    const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
+    const H = 3600000, clock = { now: Math.floor(1_800_000_000_000 / H) * H + 60000 };
+    const db = new FakeFirestore(() => clock.now);
+    for (const { path, data } of devWorldDocuments()) db.seed(path, data);
+    const lines = [];
+    const deps = { log: (...a) => lines.push(a.join(' ')), clock: () => clock.now, now: () => clock.now,
+      sleep: async ms => { clock.now += ms; }, read: async p => db.get(p), create: async (p, d) => db.seed(p, d) };
+
+    const first = await runPlayerSeed(db, deps);
+    assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
+    const root = `v2Companies/${first.companyId}`;
+    // 15000 start + (3100 net + 465 bonus) - 3000 worker - 15500 ramp = 65.00 LGC; XP 250 (entitlement) + 20 (R1).
+    assert.equal(first.balance, 6500); assert.equal(first.xp, 270);
+    const delivery = db.get(`${root}/deliveries/${first.deliveryId}`);
+    assert.equal(delivery.status, 'completed');
+    const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
+    assert.equal(cold.status, 'accepted'); assert.equal(cold.terms.coldChain, true); assert.equal(cold.terms.warehouse.bonusBps, 500);
+    assert.equal(db.get(`${root}/contracts/${first.contracts.deliver}`).terms.warehouse.bonusBps, 1500);
+    assert.equal(db.get(`${root}/provisioning/logisticsCatalogRepin`).toVersion, 'lc_dev_fleet_v2');
+    assert.equal(db.get(`${root}/facility/state`).facilityCityId, 'izmir');
+    assert.equal(db.get(`${root}/facility/state`).structures[0].status, 'under_construction');
+    assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
+    assert.ok(lines.some(l => l.startsWith('pending') && l.includes('extra ramp #1')));
+    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('warehouse bonus 465.00 LGC (1500 bps)')), lines.join('\n'));
+
+    lines.length = 0;
+    const second = await runPlayerSeed(db, deps);
+    assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));
+    assert.equal(second.balance, 6500); assert.equal(second.xp, 270);
+    assert.ok(!lines.some(l => l.startsWith('waiting')));
+
+    clock.now += 11 * 60000; // past the 10 min build
+    const third = await runPlayerSeed(db, deps);
+    assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 6500); assert.equal(third.xp, 300);
+    assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  }
+});
