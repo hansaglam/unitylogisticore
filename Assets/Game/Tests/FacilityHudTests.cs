@@ -72,11 +72,11 @@ namespace LogistiCore.Tests
         public void DemoSource_LoopsFreeArrivingLoadingDeparting()
         {
             var start = FacilityDemoHudSource.FreeSeconds + FacilityDemoHudSource.ArrivingSeconds;
-            Assert.AreEqual(FacilityDockState.Free, FacilityDemoHudSource.StateAt(0f));
-            Assert.AreEqual(FacilityDockState.Arriving, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.FreeSeconds + 0.1f));
-            Assert.AreEqual(FacilityDockState.Docked, FacilityDemoHudSource.StateAt(start + 0.1f));
-            Assert.AreEqual(FacilityDockState.Departing, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.CycleSeconds - 0.1f));
-            Assert.AreEqual(FacilityDockState.Free, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.CycleSeconds + 0.1f));
+            Assert.AreEqual(FacilityHudDockState.Free, FacilityDemoHudSource.StateAt(0f));
+            Assert.AreEqual(FacilityHudDockState.Arriving, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.FreeSeconds + 0.1f));
+            Assert.AreEqual(FacilityHudDockState.Docked, FacilityDemoHudSource.StateAt(start + 0.1f));
+            Assert.AreEqual(FacilityHudDockState.Departing, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.CycleSeconds - 0.1f));
+            Assert.AreEqual(FacilityHudDockState.Free, FacilityDemoHudSource.StateAt(FacilityDemoHudSource.CycleSeconds + 0.1f));
 
             Assert.AreEqual(0f, FacilityDemoHudSource.ProgressAt(start - 0.1f));
             Assert.AreEqual(0.5f, FacilityDemoHudSource.ProgressAt(start + FacilityDemoHudSource.LoadingSeconds * 0.5f), 0.0001f);
@@ -91,10 +91,10 @@ namespace LogistiCore.Tests
 
             var demo = new FacilityDemoHudSource(null);
             Assert.IsTrue(demo.IsDemo);
-            Assert.AreEqual(FacilityDockState.Free, demo.DockState);
+            Assert.AreEqual(FacilityHudDockState.Free, demo.DockState);
             Assert.IsFalse(demo.TryGetShipment(out _), "a free ramp has no shipment");
             demo.Advance(start + 1f);
-            Assert.AreEqual(FacilityDockState.Docked, demo.DockState);
+            Assert.AreEqual(FacilityHudDockState.Docked, demo.DockState);
             Assert.IsTrue(demo.TryGetShipment(out var shipment));
             Assert.AreEqual(FacilityDemoHudSource.DemoContractId, shipment.ContractId);
             Assert.AreEqual(OpsContent.JobsCargoGeneralFreight, shipment.CargoKey);
@@ -223,7 +223,7 @@ namespace LogistiCore.Tests
             var shell = Shell();
             shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
             Assert.IsNull(shell.Hud.Source, "edit mode binds nothing; play binds the demo");
-            Assert.AreEqual(FacilityDockState.Free, shell.Hud.ShownState);
+            Assert.AreEqual(FacilityHudDockState.Free, shell.Hud.ShownState);
             Assert.IsFalse(shell.Hud.HasShipmentShown);
             Assert.IsFalse(shell.Hud.LabelVisible);
             Assert.AreEqual(shell.Hud.Metrics.CardEmpty.height, shell.Hud.CardScreenRect.height, 0.5f);
@@ -245,7 +245,7 @@ namespace LogistiCore.Tests
                 FacilityDemoHudSource.FreeSeconds + FacilityDemoHudSource.ArrivingSeconds + 1f,
                 FacilityDemoHudSource.CycleSeconds - 0.5f
             };
-            var states = new[] { FacilityDockState.Free, FacilityDockState.Arriving, FacilityDockState.Docked, FacilityDockState.Departing };
+            var states = new[] { FacilityHudDockState.Free, FacilityHudDockState.Arriving, FacilityHudDockState.Docked, FacilityHudDockState.Departing };
 
             for (var l = 0; l < Locales.Length; l++)
             {
@@ -268,7 +268,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(Copy(OpsContent.FacilityRampTitle, l), shell.Hud.RampTitleText, label);
                     Assert.AreEqual(Copy(OpsContent.FacilityShipmentTitle, l), shell.Hud.CardTitleText, label);
                     Assert.AreEqual(Copy(OpsContent.FacilityDemo, l), shell.Hud.DemoText, label);
-                    if (states[s] == FacilityDockState.Free)
+                    if (states[s] == FacilityHudDockState.Free)
                     {
                         Assert.IsFalse(shell.Hud.HasShipmentShown, label);
                         Assert.AreEqual(Copy(OpsContent.FacilityShipmentNone, l), shell.Hud.CardEmptyText, label);
@@ -378,14 +378,14 @@ namespace LogistiCore.Tests
 
             var source = new FixedSource
             {
-                State = FacilityDockState.Arriving,
-                Shipment = new FacilityShipment("C-77", string.Empty, "Steel coils", string.Empty, "Port of Mersin", 1200)
+                State = FacilityHudDockState.Arriving,
+                Shipment = new FacilityHudShipment("C-77", string.Empty, "Steel coils", string.Empty, "Port of Mersin", 1200)
             };
             shell.Hud.Bind(source, null);
             Assert.AreSame(source, shell.Hud.Source);
             Assert.IsNull(shell.Hud.Demo);
             shell.Hud.Tick(5f);
-            Assert.AreEqual(FacilityDockState.Arriving, shell.Hud.ShownState);
+            Assert.AreEqual(FacilityHudDockState.Arriving, shell.Hud.ShownState);
             Assert.AreEqual(string.Empty, shell.Hud.DemoText, "real data carries no demo mark");
             if (LocaleService.IsReady && shell.Hud.RowLabelText(0).Length > 0)
             {
@@ -395,7 +395,7 @@ namespace LogistiCore.Tests
                 StringAssert.Contains("200", shell.Hud.RowValueText(3));
             }
 
-            source.Shipment = new FacilityShipment("C-78", string.Empty, "Grain", string.Empty, "Ankara", 5);
+            source.Shipment = new FacilityHudShipment("C-78", string.Empty, "Grain", string.Empty, "Ankara", 5);
             shell.Hud.Refresh();
             if (LocaleService.IsReady && shell.Hud.RowLabelText(0).Length > 0)
                 Assert.AreEqual("C-78", shell.Hud.RowValueText(0), "a new shipment replaces the card");
@@ -501,16 +501,16 @@ namespace LogistiCore.Tests
 
         sealed class FixedSource : IFacilityHudSource
         {
-            public FacilityDockState State;
+            public FacilityHudDockState State;
             public float Progress;
-            public FacilityShipment Shipment;
+            public FacilityHudShipment Shipment;
 
-            public FacilityDockState DockState => State;
+            public FacilityHudDockState DockState => State;
             public float LoadProgress => Progress;
             public Transform Truck => null;
             public bool IsDemo => false;
 
-            public bool TryGetShipment(out FacilityShipment shipment)
+            public bool TryGetShipment(out FacilityHudShipment shipment)
             {
                 shipment = Shipment;
                 return !Shipment.IsEmpty;

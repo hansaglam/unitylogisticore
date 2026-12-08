@@ -6,7 +6,7 @@ namespace LogistiCore.UI
     /// State of the facility loading ramp as the HUD shows it. <see cref="Docked"/> means the truck
     /// stands at the ramp and is being loaded.
     /// </summary>
-    public enum FacilityDockState
+    public enum FacilityHudDockState
     {
         Free = 0,
         Arriving = 1,
@@ -20,7 +20,7 @@ namespace LogistiCore.UI
     /// label as fallback; the destination is a localization key (Map table, e.g. a city key) with a
     /// plain label as fallback. The amount is whole cargo units.
     /// </summary>
-    public readonly struct FacilityShipment
+    public readonly struct FacilityHudShipment
     {
         public readonly string ContractId;
         public readonly string CargoKey;
@@ -29,7 +29,7 @@ namespace LogistiCore.UI
         public readonly string DestinationLabel;
         public readonly int Amount;
 
-        public FacilityShipment(
+        public FacilityHudShipment(
             string contractId,
             string cargoKey,
             string cargoLabel,
@@ -55,7 +55,7 @@ namespace LogistiCore.UI
     /// </summary>
     public interface IFacilityHudSource
     {
-        FacilityDockState DockState { get; }
+        FacilityHudDockState DockState { get; }
 
         /// <summary>Loading progress of the truck at the ramp, 0..1.</summary>
         float LoadProgress { get; }
@@ -66,6 +66,6 @@ namespace LogistiCore.UI
         /// <summary>True when the data is local demo data rather than the simulation's.</summary>
         bool IsDemo { get; }
 
-        bool TryGetShipment(out FacilityShipment shipment);
+        bool TryGetShipment(out FacilityHudShipment shipment);
     }
 }

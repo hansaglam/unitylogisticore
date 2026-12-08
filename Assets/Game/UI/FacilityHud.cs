@@ -73,11 +73,11 @@ namespace LogistiCore.UI
         bool _listening;
         bool _copyDirty = true;
 
-        FacilityDockState _shownState = FacilityDockState.Free;
+        FacilityHudDockState _shownState = FacilityHudDockState.Free;
         int _shownPercent = -1;
         bool _shownShipment;
         bool _shownDemo;
-        FacilityShipment _shipment;
+        FacilityHudShipment _shipment;
         bool _cardFull = true;
         bool _labelShown;
         Rect _labelRect;
@@ -90,7 +90,7 @@ namespace LogistiCore.UI
         public Camera BoundCamera => _camera;
         public FacilityHudLayout.Metrics Metrics => _metrics;
 
-        public FacilityDockState ShownState => _shownState;
+        public FacilityHudDockState ShownState => _shownState;
         public string RampTitleText => _rampTitle != null ? _rampTitle.text : string.Empty;
         public string RampStateText => _rampState != null ? _rampState.text : string.Empty;
         public string CardTitleText => _cardTitle != null ? _cardTitle.text : string.Empty;
@@ -215,9 +215,9 @@ namespace LogistiCore.UI
             if (!_built)
                 return;
 
-            var state = _source != null ? _source.DockState : FacilityDockState.Free;
+            var state = _source != null ? _source.DockState : FacilityHudDockState.Free;
             var percent = FacilityHudLayout.Percent(_source != null ? _source.LoadProgress : 0f);
-            var shipment = default(FacilityShipment);
+            var shipment = default(FacilityHudShipment);
             var hasShipment = _source != null && _source.TryGetShipment(out shipment) && !shipment.IsEmpty;
             var demo = _source != null && _source.IsDemo;
 
@@ -500,7 +500,7 @@ namespace LogistiCore.UI
         void PlaceTruckLabel()
         {
             var show = false;
-            if (_placed && _label != null && _source != null && _camera != null && _shownState == FacilityDockState.Docked)
+            if (_placed && _label != null && _source != null && _camera != null && _shownState == FacilityHudDockState.Docked)
             {
                 var truck = _source.Truck;
                 if (truck != null)
@@ -636,7 +636,7 @@ namespace LogistiCore.UI
             rect.offsetMax = new Vector2(-right, -top);
         }
 
-        static bool SameShipment(FacilityShipment a, FacilityShipment b)
+        static bool SameShipment(FacilityHudShipment a, FacilityHudShipment b)
         {
             return a.Amount == b.Amount
                 && string.Equals(a.ContractId, b.ContractId, System.StringComparison.Ordinal)
@@ -646,30 +646,30 @@ namespace LogistiCore.UI
                 && string.Equals(a.DestinationLabel, b.DestinationLabel, System.StringComparison.Ordinal);
         }
 
-        public static string StateKey(FacilityDockState state)
+        public static string StateKey(FacilityHudDockState state)
         {
             switch (state)
             {
-                case FacilityDockState.Arriving:
+                case FacilityHudDockState.Arriving:
                     return OpsContent.FacilityRampArriving;
-                case FacilityDockState.Docked:
+                case FacilityHudDockState.Docked:
                     return OpsContent.FacilityRampLoading;
-                case FacilityDockState.Departing:
+                case FacilityHudDockState.Departing:
                     return OpsContent.FacilityRampDeparting;
                 default:
                     return OpsContent.FacilityRampFree;
             }
         }
 
-        static Color StateColor(FacilityDockState state)
+        static Color StateColor(FacilityHudDockState state)
         {
             switch (state)
             {
-                case FacilityDockState.Arriving:
+                case FacilityHudDockState.Arriving:
                     return ShellPalette.AccentQuiet;
-                case FacilityDockState.Docked:
+                case FacilityHudDockState.Docked:
                     return ShellPalette.Accent;
-                case FacilityDockState.Departing:
+                case FacilityHudDockState.Departing:
                     return ShellPalette.TextSecondary;
                 default:
                     return ShellPalette.TextMuted;

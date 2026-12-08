@@ -32,7 +32,7 @@ namespace LogistiCore.UI
         public bool IsDemo => true;
         public float Clock => _clock;
 
-        public FacilityDockState DockState => StateAt(_clock);
+        public FacilityHudDockState DockState => StateAt(_clock);
         public float LoadProgress => ProgressAt(_clock);
 
         /// <summary>Moves the demo clock forward; it wraps every <see cref="CycleSeconds"/>.</summary>
@@ -49,15 +49,15 @@ namespace LogistiCore.UI
             _clock = float.IsNaN(seconds) || float.IsInfinity(seconds) ? 0f : Mathf.Repeat(seconds, CycleSeconds);
         }
 
-        public bool TryGetShipment(out FacilityShipment shipment)
+        public bool TryGetShipment(out FacilityHudShipment shipment)
         {
-            if (DockState == FacilityDockState.Free)
+            if (DockState == FacilityHudDockState.Free)
             {
                 shipment = default;
                 return false;
             }
 
-            shipment = new FacilityShipment(
+            shipment = new FacilityHudShipment(
                 DemoContractId,
                 OpsContent.JobsCargoGeneralFreight,
                 string.Empty,
@@ -67,18 +67,18 @@ namespace LogistiCore.UI
             return true;
         }
 
-        public static FacilityDockState StateAt(float clock)
+        public static FacilityHudDockState StateAt(float clock)
         {
             var t = Mathf.Repeat(clock, CycleSeconds);
             if (t < FreeSeconds)
-                return FacilityDockState.Free;
+                return FacilityHudDockState.Free;
             t -= FreeSeconds;
             if (t < ArrivingSeconds)
-                return FacilityDockState.Arriving;
+                return FacilityHudDockState.Arriving;
             t -= ArrivingSeconds;
             if (t < LoadingSeconds)
-                return FacilityDockState.Docked;
-            return FacilityDockState.Departing;
+                return FacilityHudDockState.Docked;
+            return FacilityHudDockState.Departing;
         }
 
         public static float ProgressAt(float clock)
