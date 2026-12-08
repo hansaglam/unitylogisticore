@@ -1,0 +1,371 @@
+using System.Collections;
+using LogistiCore.EditorTools;
+using LogistiCore.Facility;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Localization;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// The adapter that lets the facility HUD read the real truck loop, and the shell choosing it over
+    /// the demo source whenever the scene has a truck loop.
+    /// </summary>
+    public class FacilityHudAdapterTests
+    {
+        static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
+
+        Scene _scene;
+
+        sealed class OneShipment : IFacilityShipmentSource
+        {
+            public FacilityShipment Shipment;
+
+            public FacilityShipment Next()
+            {
+                return Shipment;
+            }
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_scene.IsValid() && _scene.isLoaded)
+                EditorSceneManager.CloseScene(_scene, true);
+            if (LocaleService.IsReady)
+                LocaleService.TrySelect(LocaleCodes.English);
+        }
+
+        GameObject InScene(string name)
+        {
+            var item = new GameObject(name);
+            SceneManager.MoveGameObjectToScene(item, _scene);
+            return item;
+        }
+
+        FacilityTruckLoopDriver Driver(bool withTruck)
+        {
+            var driver = InScene("TruckLoop").AddComponent<FacilityTruckLoopDriver>();
+            if (withTruck)
+            {
+                var truck = InScene("Truck").AddComponent<FacilityTruckView>();
+                var settings = new SerializedObject(driver);
+                settings.FindProperty("truck").objectReferenceValue = truck;
+                settings.FindProperty("dockedPosition").vector3Value = new Vector3(-4f, 0f, -7.2f);
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            return driver;
+        }
+
+        FacilityShell Shell()
+        {
+            var shell = FacilityShell.Ensure(_scene);
+            Assert.IsNotNull(shell);
+            shell.BuildIfNeeded();
+            return shell;
+        }
+
+        [Test]
+        public void ToHud_MapsEveryDockState()
+        {
+            Assert.AreEqual(FacilityHudDockState.Free, FacilityHudAdapter.ToHud(FacilityDockState.Free));
+            Assert.AreEqual(FacilityHudDockState.Arriving, FacilityHudAdapter.ToHud(FacilityDockState.Arriving));
+            Assert.AreEqual(FacilityHudDockState.Docked, FacilityHudAdapter.ToHud(FacilityDockState.Docked));
+            Assert.AreEqual(FacilityHudDockState.Departing, FacilityHudAdapter.ToHud(FacilityDockState.Departing));
+            Assert.Throws<System.ArgumentNullException>(() => new FacilityHudAdapter(null));
+        }
+
+        [Test]
+        public void Adapter_FollowsTheLoopThroughEveryStateWithProgressAndTruck()
+        {
+            var driver = Driver(withTruck: true);
+            var adapter = new FacilityHudAdapter(driver);
+            var timings = driver.Loop.Timings;
+
+            Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
+            Assert.AreEqual(0f, adapter.LoadProgress);
+            Assert.IsNull(adapter.Truck, "no truck while the ramp is free");
+            Assert.IsFalse(adapter.TryGetShipment(out var none));
+            Assert.IsTrue(none.IsEmpty);
+            Assert.IsTrue(adapter.IsDemo, "the loop runs on the demo contract");
+
+            driver.Tick(timings.FreeSeconds + 0.5f);
+            Assert.AreEqual(FacilityHudDockState.Arriving, adapter.DockState);
+            Assert.AreSame(driver.TruckTransform, adapter.Truck);
+            Assert.AreEqual(0f, adapter.LoadProgress);
+
+            driver.Tick(timings.ArriveSeconds);
+            Assert.AreEqual(FacilityHudDockState.Docked, adapter.DockState);
+            driver.Tick(timings.LoadSeconds * 0.5f);
+            Assert.AreEqual(driver.LoadProgress, adapter.LoadProgress);
+            Assert.Greater(adapter.LoadProgress, 0f);
+            Assert.Less(adapter.LoadProgress, 1f);
+            Assert.AreSame(driver.TruckTransform, adapter.Truck);
+
+            // Docked started half a second ago: this lands half a second into departure.
+            driver.Tick(timings.LoadSeconds * 0.5f);
+            Assert.AreEqual(FacilityHudDockState.Departing, adapter.DockState);
+            Assert.AreEqual(1f, adapter.LoadProgress);
+            Assert.IsNotNull(adapter.Truck);
+
+            driver.Tick(timings.DepartSeconds);
+            Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
+            Assert.AreEqual(0f, adapter.LoadProgress);
+            Assert.IsNull(adapter.Truck);
+            Assert.IsTrue(adapter.IsDemo, "the demo mark stays between demo trucks");
+        }
+
+        [Test]
+        public void Adapter_WithoutATruckViewReportsNoTruck()
+        {
+            var driver = Driver(withTruck: false);
+            var adapter = new FacilityHudAdapter(driver);
+
+            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            Assert.AreEqual(FacilityHudDockState.Arriving, adapter.DockState);
+            Assert.IsNull(adapter.Truck);
+        }
+
+        [Test]
+        public void Adapter_MapsTheShipmentOnceAndReadsWithoutAllocating()
+        {
+            var driver = Driver(withTruck: true);
+            var adapter = new FacilityHudAdapter(driver);
+            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+
+            Assert.IsTrue(adapter.TryGetShipment(out var shipment));
+            Assert.AreEqual("DEMO-0001", shipment.ContractId);
+            Assert.AreEqual(OpsContent.JobsCargoGeneralFreight, shipment.CargoKey);
+            Assert.AreEqual(string.Empty, shipment.CargoLabel, "a cargo id is never shown as text");
+            Assert.AreEqual(string.Empty, shipment.DestinationKey, "Hamburg is not a map city");
+            Assert.AreEqual("Hamburg", shipment.DestinationLabel);
+            Assert.AreEqual(24, shipment.Amount);
+            Assert.IsTrue(adapter.IsDemo);
+
+            Assert.IsTrue(adapter.TryGetShipment(out var again));
+            Assert.AreSame(shipment.CargoKey, again.CargoKey);
+            Assert.AreSame(shipment.DestinationLabel, again.DestinationLabel);
+
+            var sink = 0f;
+            TestDelegate reads = () =>
+            {
+                for (var i = 0; i < 100; i++)
+                {
+                    adapter.TryGetShipment(out var read);
+                    sink += read.Amount + adapter.LoadProgress + (int)adapter.DockState;
+                    if (adapter.Truck == null || !adapter.IsDemo)
+                        sink -= 1f;
+                }
+            };
+            reads();
+            Assert.That(reads, Is.Not.AllocatingGCMemory());
+            Assert.Greater(sink, 0f);
+        }
+
+        [Test]
+        public void Adapter_TakesIsDemoFromTheShipment()
+        {
+            var driver = Driver(withTruck: true);
+            var adapter = new FacilityHudAdapter(driver);
+            var source = new OneShipment
+            {
+                Shipment = new FacilityShipment("C-9", FakeFacilityContract.CargoFood, "Izmir", 7, isDemo: false)
+            };
+            driver.SetShipmentSource(source);
+            Assert.IsFalse(adapter.IsDemo, "a real source carries no demo mark");
+
+            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            Assert.IsTrue(adapter.TryGetShipment(out var shipment));
+            Assert.IsFalse(adapter.IsDemo);
+            Assert.AreEqual("C-9", shipment.ContractId);
+            Assert.AreEqual(OpsContent.FacilityCargoFood, shipment.CargoKey);
+            Assert.AreEqual(MapContent.CityKey("izmir"), shipment.DestinationKey, "a map city gets its key");
+            Assert.AreEqual("Izmir", shipment.DestinationLabel);
+            Assert.AreEqual(7, shipment.Amount);
+        }
+
+        [Test]
+        public void CargoAndCityKeys_MapToTheTables()
+        {
+            Assert.AreEqual(OpsContent.JobsCargoGeneralFreight, FacilityHudAdapter.OpsCargoKey(FakeFacilityContract.CargoGeneral));
+            Assert.AreEqual(OpsContent.FacilityCargoElectronics, FacilityHudAdapter.OpsCargoKey(FakeFacilityContract.CargoElectronics));
+            Assert.AreEqual(OpsContent.FacilityCargoFood, FacilityHudAdapter.OpsCargoKey(FakeFacilityContract.CargoFood));
+            Assert.AreEqual(OpsContent.FacilityCargoMachinery, FacilityHudAdapter.OpsCargoKey(FakeFacilityContract.CargoMachinery));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey("cargo.unknown"));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey(null));
+
+            Assert.AreEqual("cities.izmir", FacilityHudAdapter.CityKey("Izmir"));
+            Assert.AreEqual("cities.ankara", FacilityHudAdapter.CityKey(" ankara "));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("Hamburg"));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey(string.Empty));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey(null));
+        }
+
+        [Test]
+        public void DemoCargoKeys_ExistInEnglishTurkishAndGerman()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var collection = LocalizationEditorSettings.GetStringTableCollection(OpsContent.Table);
+            Assert.IsNotNull(collection);
+            var cargo = new[]
+            {
+                FakeFacilityContract.CargoGeneral,
+                FakeFacilityContract.CargoElectronics,
+                FakeFacilityContract.CargoFood,
+                FakeFacilityContract.CargoMachinery
+            };
+
+            for (var c = 0; c < cargo.Length; c++)
+            {
+                var key = FacilityHudAdapter.OpsCargoKey(cargo[c]);
+                Assert.IsFalse(string.IsNullOrEmpty(key), cargo[c]);
+                CollectionAssert.Contains(OpsContent.Keys, key);
+                for (var l = 0; l < Locales.Length; l++)
+                {
+                    var value = Value(collection, Locales[l], key);
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(value), key + " " + Locales[l]);
+                    Assert.AreEqual(Copy(key, l), value, key + " " + Locales[l]);
+                }
+            }
+
+            Assert.AreEqual("Gıda", Value(collection, LocaleCodes.Turkish, OpsContent.FacilityCargoFood));
+            Assert.AreEqual("Maschinen", Value(collection, LocaleCodes.German, OpsContent.FacilityCargoMachinery));
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_ShowsTheLoopsCargoTranslatedInEveryLanguage()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var driver = Driver(withTruck: true);
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            shell.BindSourceIfUnbound();
+            Assert.IsInstanceOf<FacilityHudAdapter>(shell.Hud.Source);
+
+            var contract = new FakeFacilityContract();
+            var timings = driver.Loop.Timings;
+            // Half a second into the first arrival, then one full cycle per demo shipment.
+            driver.Tick(timings.FreeSeconds + 0.5f);
+            for (var s = 0; s < contract.Count; s++)
+            {
+                var expected = contract.Next();
+                Assert.AreEqual(expected.ContractId, driver.ActiveShipment.ContractId);
+                var cargoKey = FacilityHudAdapter.OpsCargoKey(expected.CargoKey);
+
+                for (var l = 0; l < Locales.Length; l++)
+                {
+                    if (LocaleService.IsReady)
+                        LocaleService.TrySelect(Locales[l]);
+                    var cargo = Copy(cargoKey, l);
+                    for (var frame = 0; frame < 300 && shell.Hud.RowValueText(1) != cargo; frame++)
+                    {
+                        shell.Hud.Refresh();
+                        if (shell.Hud.RowValueText(1) != cargo)
+                            yield return null;
+                    }
+
+                    var label = Locales[l] + " " + expected.CargoKey;
+                    Assert.AreEqual(FacilityHudDockState.Arriving, shell.Hud.ShownState, label);
+                    Assert.AreEqual(expected.ContractId, shell.Hud.RowValueText(0), label);
+                    Assert.AreEqual(cargo, shell.Hud.RowValueText(1), label);
+                    Assert.AreEqual(expected.DestinationLabel, shell.Hud.RowValueText(2), label);
+                    StringAssert.Contains(expected.CargoUnits.ToString(), shell.Hud.RowValueText(3), label);
+                    Assert.AreEqual(Copy(OpsContent.FacilityDemo, l), shell.Hud.DemoText, label);
+                    StringAssert.DoesNotContain("cargo.", shell.Hud.RowValueText(1), label);
+                    StringAssert.DoesNotContain("ops.", shell.Hud.RowValueText(1), label);
+                }
+
+                driver.Tick(timings.CycleSeconds);
+            }
+        }
+
+        [Test]
+        public void Shell_PicksTheTruckLoopOverTheDemo()
+        {
+            var driver = Driver(withTruck: true);
+            var shell = Shell();
+            Assert.IsNull(shell.Hud.Source, "edit mode binds nothing by itself");
+            Assert.AreSame(driver, FacilityShell.FindTruckLoop(_scene));
+
+            shell.BindSourceIfUnbound();
+
+            var adapter = shell.Hud.Source as FacilityHudAdapter;
+            Assert.IsNotNull(adapter, "the HUD reads the real loop");
+            Assert.AreSame(driver, adapter.Driver);
+            Assert.IsNull(shell.Hud.Demo);
+
+            shell.BindSourceIfUnbound();
+            Assert.AreSame(adapter, shell.Hud.Source, "a bound source is kept");
+        }
+
+        [Test]
+        public void Shell_FallsBackToTheDemoWithoutAnActiveTruckLoop()
+        {
+            var shell = Shell();
+            Assert.IsNull(FacilityShell.FindTruckLoop(_scene));
+            shell.BindSourceIfUnbound();
+            Assert.IsNotNull(shell.Hud.Demo, "no truck loop: the demo stands in");
+            Assert.AreSame(shell.Hud.Demo, shell.Hud.Source);
+
+            var disabled = Driver(withTruck: false);
+            disabled.enabled = false;
+            var second = InScene("Inactive").AddComponent<FacilityTruckLoopDriver>();
+            second.gameObject.SetActive(false);
+            Assert.IsNull(FacilityShell.FindTruckLoop(_scene), "a disabled or inactive loop does not count");
+        }
+
+        static string Copy(string key, int locale)
+        {
+            for (var i = 0; i < OpsContent.Lines.Length; i++)
+            {
+                var line = OpsContent.Lines[i];
+                if (line.Key != key)
+                    continue;
+
+                switch (locale)
+                {
+                    case 1:
+                        return line.Turkish;
+                    case 2:
+                        return line.German;
+                    default:
+                        return line.English;
+                }
+            }
+
+            Assert.Fail("Missing " + key);
+            return null;
+        }
+
+        static string Value(StringTableCollection collection, string code, string key)
+        {
+            foreach (var table in collection.StringTables)
+            {
+                if (table.LocaleIdentifier.Code != code)
+                    continue;
+
+                var entry = table.GetEntry(key);
+                return entry != null ? entry.Value : null;
+            }
+
+            Assert.Fail(code);
+            return null;
+        }
+    }
+}

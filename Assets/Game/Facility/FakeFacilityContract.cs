@@ -13,6 +13,12 @@ namespace LogistiCore.Facility
     {
         public const string ContractIdPrefix = "DEMO-";
 
+        /// <summary>Demo cargo identifiers. The HUD adapter maps them to Ops localization keys.</summary>
+        public const string CargoGeneral = "cargo.general";
+        public const string CargoElectronics = "cargo.electronics";
+        public const string CargoFood = "cargo.food";
+        public const string CargoMachinery = "cargo.machinery";
+
         readonly FacilityShipment[] _shipments;
         int _next;
 
@@ -45,10 +51,10 @@ namespace LogistiCore.Facility
             // Cargo keys are identifiers for the HUD adapter, destinations are place names as data.
             return new[]
             {
-                new FacilityShipment(ContractIdPrefix + "0001", "cargo.general", "Hamburg", 24, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0002", "cargo.electronics", "Rotterdam", 18, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0003", "cargo.food", "Lyon", 30, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0004", "cargo.machinery", "Milan", 12, isDemo: true)
+                new FacilityShipment(ContractIdPrefix + "0001", CargoGeneral, "Hamburg", 24, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0002", CargoElectronics, "Rotterdam", 18, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Lyon", 30, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0004", CargoMachinery, "Milan", 12, isDemo: true)
             };
         }
     }

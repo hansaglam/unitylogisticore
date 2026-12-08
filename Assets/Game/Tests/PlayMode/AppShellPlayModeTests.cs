@@ -7,6 +7,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
+using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 
 namespace LogistiCore.Tests
 {
@@ -50,9 +52,20 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
                     Assert.AreEqual(AppTab.Facility, tabs.Active);
                     Assert.AreEqual(1, CountInActiveScene<EventSystem>());
-                    // The facility HUD runs on the demo source until the simulation binds its own.
+                    // The facility HUD reads the scene's truck loop; only a scene without one gets the demo.
                     Assert.IsNotNull(shell.Hud, "FacilityHud missing on cycle " + i);
                     Assert.IsNotNull(shell.Hud.Source, "FacilityHud has no source on cycle " + i);
+                    var truckLoop = FindInActiveScene<TruckLoopDriver>();
+                    if (truckLoop != null && truckLoop.isActiveAndEnabled)
+                    {
+                        Assert.IsInstanceOf<HudAdapter>(shell.Hud.Source, "the HUD reads the truck loop on cycle " + i);
+                        Assert.AreSame(truckLoop, ((HudAdapter)shell.Hud.Source).Driver);
+                        Assert.IsNull(shell.Hud.Demo, "no demo next to the real loop on cycle " + i);
+                    }
+                    else
+                    {
+                        Assert.IsNotNull(shell.Hud.Demo, "the demo stands in without a truck loop on cycle " + i);
+                    }
 
                     // The player can leave: the World Map tab goes back to the map.
                     tabs.TabButton(AppTab.WorldMap).onClick.Invoke();

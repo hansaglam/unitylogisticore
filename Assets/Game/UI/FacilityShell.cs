@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
+using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 
 namespace LogistiCore.UI
 {
@@ -19,7 +21,7 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// The root object FacilitySceneSetup names the truck. Used only to give the demo HUD source
-        /// a truck to label until the simulation's adapter binds its own source.
+        /// a truck to label when the scene has no truck loop to read.
         /// </summary>
         public const string DemoTruckObjectName = "Truck";
 
@@ -80,7 +82,7 @@ namespace LogistiCore.UI
 
             ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             Subscribe();
-            BindDemoIfUnbound();
+            BindSourceIfUnbound();
             ApplyCurrentScreen();
         }
 
@@ -128,16 +130,43 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// In play, until the simulation binds its own source, the HUD runs on local demo data with
-        /// the scene's truck and camera. A source bound earlier is kept.
+        /// Gives the HUD its data when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
+        /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
+        /// scene's truck. Either way it uses the scene camera.
         /// </summary>
-        void BindDemoIfUnbound()
+        internal void BindSourceIfUnbound()
         {
             if (_hud == null || _hud.Source != null)
                 return;
 
             var scene = gameObject.scene;
-            _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), FindCamera(scene));
+            var camera = FindCamera(scene);
+            var driver = FindTruckLoop(scene);
+            if (driver != null)
+            {
+                _hud.Bind(new HudAdapter(driver), camera);
+                return;
+            }
+
+            _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
+        }
+
+        /// <summary>The scene's active and enabled truck loop driver, or null.</summary>
+        internal static TruckLoopDriver FindTruckLoop(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var driver = roots[i].GetComponentInChildren<TruckLoopDriver>(false);
+                if (driver != null && driver.isActiveAndEnabled)
+                    return driver;
+            }
+
+            return null;
         }
 
         static Transform FindRoot(Scene scene, string name)

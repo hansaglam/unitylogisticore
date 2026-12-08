@@ -48,6 +48,9 @@ namespace LogistiCore.Facility
 
         public FacilityLoopTimings Timings => _timings;
 
+        /// <summary>Where the next truck's shipment comes from.</summary>
+        public IFacilityShipmentSource ShipmentSource => _source;
+
         public FacilityForklift Forklift => _forklift;
 
         public FacilityDockState DockState { get; private set; } = FacilityDockState.Free;
