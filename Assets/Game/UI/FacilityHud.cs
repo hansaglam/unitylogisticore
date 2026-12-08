@@ -33,6 +33,9 @@ namespace LogistiCore.UI
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.92f);
         static readonly Color Bar = new Color(0.016f, 0.034f, 0.058f, 1f);
 
+        /// <summary>The cold cargo mark: a cool blue, apart from the accent.</summary>
+        static readonly Color ColdInk = new Color(0.55f, 0.82f, 1f, 1f);
+
         static readonly string[] RowKeys =
         {
             OpsContent.FacilityShipmentContract,
@@ -55,6 +58,7 @@ namespace LogistiCore.UI
         Image _cardIcon;
         Text _cardTitle;
         Text _cardDemo;
+        Image _cardCold;
         Text _cardEmpty;
         readonly Text[] _rowLabel = new Text[FacilityHudLayout.CardRows];
         readonly Text[] _rowValue = new Text[FacilityHudLayout.CardRows];
@@ -100,6 +104,13 @@ namespace LogistiCore.UI
         public string CardEmptyText => _cardEmpty != null && _cardEmpty.gameObject.activeSelf ? _cardEmpty.text : string.Empty;
         public string DemoText => _cardDemo != null && _cardDemo.gameObject.activeSelf ? _cardDemo.text : string.Empty;
         public bool HasShipmentShown => _shownShipment;
+
+        /// <summary>True while the shipment card shows the cold cargo icon in its header.</summary>
+        public bool ColdIconVisible => _cardCold != null && _cardCold.gameObject.activeSelf;
+        internal RectTransform CardRect => _card;
+        internal RectTransform ColdIconRect => _cardCold != null ? (RectTransform)_cardCold.transform : null;
+        internal RectTransform CardTitleRect => _cardTitle != null ? _cardTitle.rectTransform : null;
+        internal RectTransform CardDemoRect => _cardDemo != null ? _cardDemo.rectTransform : null;
         public bool LabelVisible => _label != null && _label.gameObject.activeSelf;
         public string LabelText => LabelVisible && _labelPercent != null ? _labelPercent.text : string.Empty;
         public int LabelPercent => _shownPercent;
@@ -278,6 +289,8 @@ namespace LogistiCore.UI
             _cardTitle = Line(_card, "Title", font, FontStyle.Bold, ShellPalette.Text);
             _cardDemo = Line(_card, "Demo", font, FontStyle.Bold, ShellPalette.AccentQuiet);
             _cardDemo.alignment = TextAnchor.MiddleRight;
+            _cardCold = Icon(_card, "Cold", UiIcons.ColdChain, ColdInk);
+            _cardCold.gameObject.SetActive(false);
             var rule = Fill(_card, "Rule", ShellPalette.Rule);
             rule.rectTransform.anchorMin = new Vector2(0f, 1f);
             rule.rectTransform.anchorMax = new Vector2(1f, 1f);
@@ -354,7 +367,10 @@ namespace LogistiCore.UI
                 _rowValue[i].text = _shownShipment ? RowValue(i) : string.Empty;
             }
 
-            if (_cardFull != _shownShipment)
+            var cold = _shownShipment && _shipment.ColdChain && _cardCold.sprite != null;
+            var coldChanged = cold != _cardCold.gameObject.activeSelf;
+            _cardCold.gameObject.SetActive(cold);
+            if (_cardFull != _shownShipment || coldChanged)
             {
                 _cardFull = _shownShipment;
                 PlaceCard(_cardFull);
@@ -371,7 +387,12 @@ namespace LogistiCore.UI
                 case 0:
                     return _shipment.ContractId;
                 case 1:
-                    return Named(OpsContent.Table, _shipment.CargoKey, _shipment.CargoLabel, OpsContent.JobsCargoUnknown);
+                    var cargo = Named(OpsContent.Table, _shipment.CargoKey, _shipment.CargoLabel, OpsContent.JobsCargoUnknown);
+                    if (!_shipment.ColdChain)
+                        return cargo;
+                    // Cold cargo: "Food · Cold cargo" (the header icon marks it too).
+                    var coldLabel = Lookup(OpsContent.Table, OpsContent.ColdChain);
+                    return coldLabel.Length == 0 ? cargo : cargo.Length == 0 ? coldLabel : cargo + " · " + coldLabel;
                 case 2:
                     return Named(MapContent.Table, _shipment.DestinationKey, _shipment.DestinationLabel, OpsContent.JobsDestinationUnknown);
                 default:
@@ -454,8 +475,20 @@ namespace LogistiCore.UI
             iconRect.anchoredPosition = new Vector2(pad, -(pad + header * 0.5f));
 
             var demoW = Mathf.Min(width * 0.25f, _metrics.Canvas(56f));
-            Row(_cardTitle.rectTransform, pad + icon + pad * 0.6f, pad + demoW, pad, header);
+            // Cold cargo: an ac_unit icon between the title and the demo mark.
+            var cold = _cardCold != null && _cardCold.gameObject.activeSelf;
+            var coldW = cold ? icon + pad * 0.5f : 0f;
+            Row(_cardTitle.rectTransform, pad + icon + pad * 0.6f, pad + demoW + coldW, pad, header);
             _cardTitle.fontSize = titleFont;
+            if (_cardCold != null)
+            {
+                var coldRect = (RectTransform)_cardCold.transform;
+                coldRect.anchorMin = new Vector2(1f, 1f);
+                coldRect.anchorMax = new Vector2(1f, 1f);
+                coldRect.pivot = new Vector2(1f, 0.5f);
+                coldRect.sizeDelta = new Vector2(icon, icon);
+                coldRect.anchoredPosition = new Vector2(-(pad + demoW + pad * 0.5f), -(pad + header * 0.5f));
+            }
             Row(_cardDemo.rectTransform, Mathf.Max(pad, width - pad - demoW), pad, pad, header);
             _cardDemo.fontSize = captionFont;
 
@@ -652,6 +685,7 @@ namespace LogistiCore.UI
         static bool SameShipment(FacilityHudShipment a, FacilityHudShipment b)
         {
             return a.Amount == b.Amount
+                && a.ColdChain == b.ColdChain
                 && string.Equals(a.ContractId, b.ContractId, System.StringComparison.Ordinal)
                 && string.Equals(a.CargoKey, b.CargoKey, System.StringComparison.Ordinal)
                 && string.Equals(a.CargoLabel, b.CargoLabel, System.StringComparison.Ordinal)

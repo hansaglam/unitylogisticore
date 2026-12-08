@@ -18,7 +18,7 @@ namespace LogistiCore.Tests
         public void EveryIconName_LoadsACachedSquareSprite()
         {
             var names = IconNames();
-            Assert.GreaterOrEqual(names.Count, 28);
+            Assert.GreaterOrEqual(names.Count, 29);
             var seen = new HashSet<string>();
             for (var i = 0; i < names.Count; i++)
             {

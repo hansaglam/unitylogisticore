@@ -39,6 +39,9 @@ namespace LogistiCore.UI
         public const string Language = "language";
         public const string Check = "check";
 
+        /// <summary>Cold cargo (soğuk yük) and the cold room.</summary>
+        public const string ColdChain = "ac_unit";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

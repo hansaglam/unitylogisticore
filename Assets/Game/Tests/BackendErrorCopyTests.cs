@@ -1,6 +1,7 @@
 using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.Localization;
 
@@ -31,7 +32,8 @@ namespace LogistiCore.Tests
             "STAFF_STALE",
             "STAFF_LOCKED",
             "STAFF_LIMIT_REACHED",
-            "STAFF_NOT_FOUND"
+            "STAFF_NOT_FOUND",
+            "INSUFFICIENT_FUNDS"
         };
 
         static readonly string[] Keys =
@@ -53,7 +55,8 @@ namespace LogistiCore.Tests
             OpsContent.ErrorStaffStale,
             OpsContent.ErrorStaffLocked,
             OpsContent.ErrorStaffLimitReached,
-            OpsContent.ErrorStaffNotFound
+            OpsContent.ErrorStaffNotFound,
+            OpsContent.ErrorInsufficientFunds
         };
 
         static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
@@ -96,6 +99,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Bugünkü reklamlı iade hakkını kullandın.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorAdRefundLimitReached));
             Assert.AreEqual("Personel sınırına ulaştın.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorStaffLimitReached));
             Assert.AreEqual("Bu çalışan bulunamadı.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorStaffNotFound));
+            Assert.AreEqual("Bunun için yeterli paran yok.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorInsufficientFunds));
+            Assert.AreEqual(OpsContent.ErrorInsufficientFunds, FacilityBuildResult.Failure("INSUFFICIENT_FUNDS").MessageKey);
         }
 
         static string Value(StringTableCollection collection, string code, string key)

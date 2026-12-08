@@ -766,20 +766,12 @@ MonoBehaviour:
     m_Localized: "Ek rampa"
     m_Metadata:
       m_Items: []
-  - m_Id: 1855768067301430
-    m_Localized: "Bekleme alan\u0131"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301431
-    m_Localized: "Depo b\xF6l\xFCm\xFC"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1855768067301432
     m_Localized: "S\xFCre {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "Y\xFCkleme rampas\u0131 +{0}"
+    m_Localized: "+{0} rampa"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
@@ -787,7 +779,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "Bekleme yeri +{0}"
+    m_Localized: "+{0} bekleme yeri"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
@@ -912,6 +904,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301466
     m_Localized: "Bu \xE7al\u0131\u015Fan bulunamad\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301467
+    m_Localized: "So\u011Fuk oda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301468
+    m_Localized: "So\u011Fuk oda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301469
+    m_Localized: "Demo \xB7 \xF6rnek de\u011Ferler"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301470
+    m_Localized: "Demo de\u011Fer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301471
+    m_Localized: "Depo bonusu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301472
+    m_Localized: "Depo bonusu {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301473
+    m_Localized: "So\u011Fuk y\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301474
+    m_Localized: "Bunun i\xE7in yeterli paran yok."
     m_Metadata:
       m_Items: []
   references:

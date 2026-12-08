@@ -1,4 +1,5 @@
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -18,6 +19,9 @@ namespace LogistiCore.Map
         static readonly Color ChipOff = new Color(0.045f, 0.086f, 0.125f, 0.18f);
         static readonly Color Ink = MapHudPalette.Text;
         static readonly Color InkMuted = MapHudPalette.TextMuted;
+
+        /// <summary>The cold cargo mark (icon and label): a cool blue, apart from the accent.</summary>
+        internal static readonly Color ColdInk = new Color(0.55f, 0.82f, 1f, 1f);
 
         RectTransform _status;
         Text _statusText;
@@ -40,6 +44,8 @@ namespace LogistiCore.Map
         Text _detailStatus;
         Text _detailCargoLabel;
         Text _detailCargoValue;
+        Text _detailCold;
+        Image _detailColdIcon;
         Text _detailRewardLabel;
         Text _detailRewardValue;
         Text _detailBody;
@@ -69,6 +75,7 @@ namespace LogistiCore.Map
         readonly Button[] _rows = new Button[MaxRows];
         readonly Text[] _rowTitle = new Text[MaxRows];
         readonly Text[] _rowMeta = new Text[MaxRows];
+        readonly Image[] _rowCold = new Image[MaxRows];
         readonly string[] _rowIds = new string[MaxRows];
         bool _built;
         bool _watchingLocalization;
@@ -100,6 +107,7 @@ namespace LogistiCore.Map
                     Field(_detailStatus),
                     Field(_detailCargoLabel),
                     Field(_detailCargoValue),
+                    Field(_detailCold),
                     Field(_detailRewardLabel),
                     Field(_detailRewardValue),
                     Field(_detailBody),
@@ -268,6 +276,34 @@ namespace LogistiCore.Map
                 ? _rowMeta[index].text
                 : string.Empty;
         }
+
+        /// <summary>True when row <paramref name="index"/> shows the cold cargo icon.</summary>
+        internal bool RowColdVisible(int index)
+        {
+            return index >= 0 && index < _rowCold.Length && _rowCold[index] != null && _rows[index] != null
+                && _rows[index].gameObject.activeSelf && _rowCold[index].gameObject.activeSelf;
+        }
+
+        internal RectTransform RowRect(int index)
+        {
+            return index >= 0 && index < _rows.Length && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
+        }
+
+        internal RectTransform RowColdRect(int index)
+        {
+            return index >= 0 && index < _rowCold.Length && _rowCold[index] != null ? _rowCold[index].rectTransform : null;
+        }
+
+        internal RectTransform RowTitleRect(int index)
+        {
+            return index >= 0 && index < _rowTitle.Length && _rowTitle[index] != null ? _rowTitle[index].rectTransform : null;
+        }
+
+        /// <summary>The detail's cold cargo line; empty when the selected contract is not cold.</summary>
+        internal string DetailColdText => _detail != null && _detail.gameObject.activeInHierarchy && _detailCold != null
+            && _detailCold.gameObject.activeSelf ? _detailCold.text : string.Empty;
+
+        internal bool DetailColdIconVisible => _detailColdIcon != null && _detailColdIcon.gameObject.activeInHierarchy;
 
         public bool RowTitleOverlapsMeta(int index)
         {
@@ -830,8 +866,19 @@ namespace LogistiCore.Map
             var gap = 5f;
             var titleH = Mathf.Max(type.Route * 1.22f, 18f);
             var metaH = Mathf.Max(type.Support * 1.22f, 16f);
-            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH);
+            var cold = _rowCold[index] != null && _rowCold[index].gameObject.activeSelf;
+            var coldSize = Mathf.Max(14f, titleH * 0.9f);
+            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, cold ? coldSize + 4f : 0f);
             PlaceTop(_rowMeta[index].rectTransform, pad, pad + titleH + gap, metaH);
+            if (_rowCold[index] != null)
+            {
+                var icon = _rowCold[index].rectTransform;
+                icon.anchorMin = new Vector2(1f, 1f);
+                icon.anchorMax = new Vector2(1f, 1f);
+                icon.pivot = new Vector2(1f, 1f);
+                icon.sizeDelta = new Vector2(coldSize, coldSize);
+                icon.anchoredPosition = new Vector2(-pad, -(pad + (titleH - coldSize) * 0.5f));
+            }
             return Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
         }
 
@@ -842,6 +889,25 @@ namespace LogistiCore.Map
             y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y + 6f, 1.5f, 0f);
             y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
             y = StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, y + 2f, 1.7f, 0f);
+            var coldTop = y + 4f;
+            y = StackDetail(_detailCold, type.Value, FontStyle.Bold, ColdInk, coldTop, 1.35f, 0f);
+            if (_detailColdIcon != null)
+            {
+                var showIcon = _detailCold != null && _detailCold.gameObject.activeSelf && _detailColdIcon.sprite != null;
+                _detailColdIcon.gameObject.SetActive(showIcon);
+                if (showIcon)
+                {
+                    // The icon leads the line; the label moves right by the icon's width.
+                    var size = Mathf.Max(14f, type.Value * 1.1f);
+                    var icon = _detailColdIcon.rectTransform;
+                    icon.anchorMin = new Vector2(0f, 1f);
+                    icon.anchorMax = new Vector2(0f, 1f);
+                    icon.pivot = new Vector2(0f, 1f);
+                    icon.sizeDelta = new Vector2(size, size);
+                    icon.anchoredPosition = new Vector2(10f, -(coldTop + Mathf.Max(0f, (y - coldTop - size) * 0.5f)));
+                    PlaceTop(_detailCold.rectTransform, 10f + size + 6f, coldTop, y - coldTop);
+                }
+            }
             y = StackDetail(_detailRewardLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
             y = StackDetail(_detailRewardValue, type.Reward, FontStyle.Bold, MapHudPalette.Accent, y + 2f, 1.5f, 0f);
             if (_detailBody != null)
@@ -1006,6 +1072,7 @@ namespace LogistiCore.Map
                 var slot = i;
                 _rows[i] = Action(_content, "ManagementJobsRow" + i, font, out _rowTitle[i]);
                 _rowMeta[i] = Label(_rows[i].transform, "Meta", font, FontStyle.Normal, InkMuted);
+                _rowCold[i] = ColdIcon(_rows[i].transform, "Cold");
                 _rowTitle[i].alignment = TextAnchor.UpperLeft;
                 _rowMeta[i].alignment = TextAnchor.UpperLeft;
                 _rows[i].onClick.AddListener(() => Select(_rowIds[slot]));
@@ -1041,6 +1108,8 @@ namespace LogistiCore.Map
             _detailStatus = Label(_detailContent, "ManagementJobsDetailStatus", font, FontStyle.Bold, Ink);
             _detailCargoLabel = Label(_detailContent, "ManagementJobsDetailCargoLabel", font, FontStyle.Normal, InkMuted);
             _detailCargoValue = Label(_detailContent, "ManagementJobsDetailCargoValue", font, FontStyle.Normal, Ink);
+            _detailCold = Label(_detailContent, "ManagementJobsDetailCold", font, FontStyle.Bold, ColdInk);
+            _detailColdIcon = ColdIcon(_detailContent, "ManagementJobsDetailColdIcon");
             _detailRewardLabel = Label(_detailContent, "ManagementJobsDetailRewardLabel", font, FontStyle.Normal, InkMuted);
             _detailRewardValue = Label(_detailContent, "ManagementJobsDetailRewardValue", font, FontStyle.Bold, MapHudPalette.Accent);
             _detailBody = Label(_detailContent, "ManagementJobsDetailBody", font, FontStyle.Normal, InkMuted);
@@ -1135,6 +1204,7 @@ namespace LogistiCore.Map
                 _rowIds[i] = item.ContractId;
                 _rowTitle[i].text = RouteCopy(item);
                 _rowMeta[i].text = RowMeta(item);
+                _rowCold[i].gameObject.SetActive(item.ColdChain && _rowCold[i].sprite != null);
                 _rows[i].GetComponent<Image>().color = item.ContractId == snapshot.SelectedId ? RowSelected : Row;
             }
 
@@ -1157,6 +1227,7 @@ namespace LogistiCore.Map
                 : statusValue;
             _detailCargoLabel.text = selected.HasCargo || selected.HasQuantity ? Line(OpsContent.JobsCargo) : "";
             _detailCargoValue.text = CargoLine(selected);
+            _detailCold.text = selected.ColdChain ? Line(OpsContent.ColdChain) : "";
             if (selected.HasSafeReward)
             {
                 _detailRewardLabel.text = Line(OpsContent.JobsReward);
@@ -1336,6 +1407,18 @@ namespace LogistiCore.Map
 
         string RowMeta(MapJobsItem item)
         {
+            var meta = RowMetaBody(item);
+            if (!item.ColdChain)
+                return meta;
+            // Cold cargo leads the line so a narrow row clips the quantity, not the mark.
+            var cold = Line(OpsContent.ColdChain);
+            if (LooksLikeKey(cold) || string.IsNullOrEmpty(cold))
+                return meta;
+            return string.IsNullOrEmpty(meta) ? cold : cold + " · " + meta;
+        }
+
+        string RowMetaBody(MapJobsItem item)
+        {
             var cargo = item.HasCargo ? CargoCopy(item) : "";
             var qty = QuantityCopy(item);
             if (cargo.Length > 0 && qty.Length > 0)
@@ -1501,6 +1584,9 @@ namespace LogistiCore.Map
             SetText(_detailStatus, "");
             SetText(_detailCargoLabel, "");
             SetText(_detailCargoValue, "");
+            SetText(_detailCold, "");
+            if (_detailColdIcon != null)
+                _detailColdIcon.gameObject.SetActive(false);
             SetText(_detailRewardLabel, "");
             SetText(_detailRewardValue, "");
             SetText(_detailBody, "");
@@ -1560,7 +1646,7 @@ namespace LogistiCore.Map
         {
             if (!Alive(_status) || !Alive(_statusText) || !Alive(_cats) || !Alive(_list)
                 || !Alive(_content) || !Alive(_detail) || !Alive(_detailName) || !Alive(_detailStatus)
-                || !Alive(_detailCargoLabel) || !Alive(_detailCargoValue)
+                || !Alive(_detailCargoLabel) || !Alive(_detailCargoValue) || !Alive(_detailCold) || !Alive(_detailColdIcon)
                 || !Alive(_detailRewardLabel) || !Alive(_detailRewardValue) || !Alive(_detailBody)
                 || !Alive(_origin) || !Alive(_originLabel) || !Alive(_destination) || !Alive(_destinationLabel)
                 || !Alive(_back) || !Alive(_backLabel) || !Alive(_detailClose) || !Alive(_detailCloseIcon)
@@ -1584,7 +1670,7 @@ namespace LogistiCore.Map
 
             for (var i = 0; i < _rows.Length; i++)
             {
-                if (!Alive(_rows[i]) || !Alive(_rowTitle[i]) || !Alive(_rowMeta[i]))
+                if (!Alive(_rows[i]) || !Alive(_rowTitle[i]) || !Alive(_rowMeta[i]) || !Alive(_rowCold[i]))
                     return false;
             }
 
@@ -1608,6 +1694,7 @@ namespace LogistiCore.Map
                 _rows[i] = null;
                 _rowTitle[i] = null;
                 _rowMeta[i] = null;
+                _rowCold[i] = null;
                 _rowIds[i] = "";
             }
 
@@ -1657,6 +1744,8 @@ namespace LogistiCore.Map
             _detailStatus = null;
             _detailCargoLabel = null;
             _detailCargoValue = null;
+            _detailCold = null;
+            _detailColdIcon = null;
             _detailRewardLabel = null;
             _detailRewardValue = null;
             _detailBody = null;
@@ -1813,6 +1902,21 @@ namespace LogistiCore.Map
             label.raycastTarget = false;
             Inset(label.rectTransform, 6f, 0f, 0f, 6f);
             return button;
+        }
+
+        /// <summary>The cold cargo icon (Material Symbols ac_unit), hidden until a cold contract shows it.</summary>
+        static Image ColdIcon(Transform parent, string name)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.sprite = UiIcons.Get(UiIcons.ColdChain);
+            image.color = ColdInk;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            item.SetActive(false);
+            return image;
         }
 
         static Text Label(Transform parent, string name, Font font, FontStyle style, Color color)
