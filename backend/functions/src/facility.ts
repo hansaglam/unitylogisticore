@@ -1,6 +1,7 @@
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { CommandError, executeCommand, Json } from "./commands";
 import { readFoundation } from "./company";
+import { prepareCompanyScore } from "./companyScore";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
@@ -233,15 +234,20 @@ export function claimStructureCompletionCommand(db: Firestore, auth: { uid: stri
     const target = facility.facility.structures.find(s => s.structureId === structureId);
     if (!target) invalid();
     const xp = structureDef(facility.catalog, target.type).tiers[target.ordinal - 1]!.xp;
-    const plan = await prepareSourceMutation(tx, state, `facility_complete_${structureId}`, 0, xp, "facility_completion");
+    const source = `facility_complete_${structureId}`;
+    const plan = await prepareSourceMutation(tx, state, source, 0, xp, "facility_completion");
+    const score = await prepareCompanyScore(tx, state, source);
     const now = clockTime(clock);
     if (!isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_FINISHED");
     if (target.xpClaimed) invalid();
     const structures = materialize(facility.facility.structures, now).map(s => s.structureId === structureId ? { ...s, xpClaimed: true } : s);
     writeStructures(tx, facility, structures, facility.facility.placementSeq);
     const paid = plan.apply();
+    // COMPANY_SCORE_CONTRACT §1.3: facility value = pinned LGC prices of every completed and claimed structure.
+    const facilityValue = structures.filter(s => s.xpClaimed).reduce((sum, s) => sum + s.price, 0);
+    const companyScore = score.apply({ reason: "facility", nowMs: now, level: paid.level, facilityValue });
     return { structureId, status: "completed", completedAt: target.finishAt.toDate().toISOString(), xp, level: paid.level,
-      operationId: paid.operationId };
+      operationId: paid.operationId, companyScore };
   });
 }
 
