@@ -2,7 +2,8 @@
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
 // facility v3.1 (lc_dev_facility_v4) in ankara, contract offers, two accepted contracts (one cold chain from ankara, so the
 // warehouse bonus shows), one completed delivery
-// with a settlement breakdown, one warehouse worker and one extra ramp.
+// with a settlement breakdown, one warehouse worker and one extra ramp. The delivery claim and the ramp completion claim
+// write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score.
 // Run after seed:emulator. Usage:
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
 // Password: only needed when the Auth account does not exist yet; read from LOGISTICORE_EMU_AUTH_PASSWORD or the file
@@ -218,7 +219,8 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   }
   await step('claim delivery', KEYS.claim, async () => (await read(deliveryPath))?.status === 'completed',
     r => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId } }, clock),
-    out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
+    out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps), ` +
+      `company score +${out.companyScore.delta}`);
 
   // Worker first: after the delivery the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
   const staff = await read(`${root}/staff/state`);
@@ -230,12 +232,14 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   if (placed) {
     if (now() >= Date.parse(placed.finishAt)) {
       await step('claim extra ramp #1 completion', KEYS.complete, async () => false,
-        r => F.claimStructureCompletionCommand(db, auth, { ...r, payload: { structureId: placed.structureId } }, clock), out => `+${out.xp} XP`);
+        r => F.claimStructureCompletionCommand(db, auth, { ...r, payload: { structureId: placed.structureId } }, clock), out => `+${out.xp} XP, company score +${out.companyScore.delta}`);
     } else log('pending', 'extra ramp #1', `under construction until ${placed.finishAt}; rerun after that to claim its XP`);
   }
   const finance = await read(`${root}/state/finance`), progression = await read(`${root}/state/progression`);
   log('summary', 'wallet', `${lgc(finance.balance)} ${economy.currency}, XP ${progression.xp}, level ${progression.level}`);
-  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, deliveryId, contracts: { deliver: deliver.contractId, cold: cold.contractId } };
+  const score = await read(`${root}/state/companyScore`);
+  log('summary', 'company score', score ? `total ${score.total}, week ${score.weekKey} ${score.weekly}` : 'none yet');
+  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, contracts: { deliver: deliver.contractId, cold: cold.contractId } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

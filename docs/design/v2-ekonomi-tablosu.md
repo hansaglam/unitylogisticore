@@ -195,6 +195,22 @@ node backend/tools/economy-sim/run.mjs --input <scratch>/v2-input.json
 - Özel girdi (`candidate({costTiming:'net_completion'})`, IMPLEMENTED net-at-claim politikasına uygun): 13. teslimatta satın alma, nakit 5300; 30. işte nakit 58000. Kurucu ödülü adayıyla (`startingCash` 30000, 2×): 9. teslimatta satın alma, nakit 7900.
 - Sağlanan şey yalnız R1 teslimat ekonomisi ve ikinci tır eşiğidir. Yapılar, personel, maaş, çevrimdışı kazanç, görevler ve XP simülatörde **modellenmez**; §8 tablosu el hesabıdır. Simülatöre bu kalemleri eklemek ayrı bir iş olarak PROPOSED.
 
+## 9a. Şirket Puanı ölçeği (Gün 6, CANDIDATE)
+
+Formül [COMPANY_SCORE_CONTRACT](../api-contracts/COMPANY_SCORE_CONTRACT.md) §1'dedir. Ekonomiyle bağlantılı ölçek:
+
+| Olay | Puan |
+| --- | --- |
+| R1 teslimat Ankara–Bursa 385 km (genel) | 196 |
+| R2 teslimat Ankara–İstanbul 453 km | 212 |
+| Soğuk teslimat Ankara–Antalya 542 km | 302 |
+| Seviye 2 / 3 / 5 / 10 (toplam ilerleme) | 500 / 882 / 1600 / 3300 |
+| 1. ek rampa (15 500 LGC) | 995 |
+| + soğuk oda (toplam tesis 40 300 LGC) | 1605 (varlık toplamı) |
+| Net değer 15 000 → 18 565 LGC (ilk teslimat sonrası) | 96 |
+
+Yaklaşık oran: bir ek rampa ≈ 5 R1 teslimatı, bir seviye ≈ 2–3 teslimat. Tavanlar: teslimat 60 000, ilerleme 20 000, varlık 24 000, finans 8 000.
+
 ## 10. Açık sorular (kullanıcı kararı)
 
 1. Rota süreleri (R1 2 dk) ve epoch kotası (20 dk'da 5 iş) — ilk günün hızı bu ikisine bağlı.

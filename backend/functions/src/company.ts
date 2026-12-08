@@ -3,6 +3,7 @@ import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "fir
 import { CommandError, executeCommand } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { readCompanyScore } from "./companyScore";
 
 import { ECONOMY_READY, invalid, validateConfig, validateEconomy, versionId } from "./economyModel";
 
@@ -106,16 +107,21 @@ export function createCompanyCommand(db: Firestore, auth: { uid: string } | unde
   });
 }
 
-export async function readMyCompanyState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+export async function readMyCompanyState(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: () => number = Date.now) {
   assertLocalEnvironment(process.env, true);
   const uid = requireUid(auth);
   validateIdentityRequest(data);
   try {
-    const state = await db.runTransaction(tx => readFoundation(tx, db, uid), { readOnly: true });
+    const now = clock();
+    const { state, companyScore } = await db.runTransaction(async tx => {
+      const state = await readFoundation(tx, db, uid);
+      // COMPANY_SCORE_CONTRACT §5.3: own company only; absent until the economy exists.
+      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null };
+    }, { readOnly: true });
     const company = state.companyData;
-    return { protocolVersion: 1, serverTime: new Date().toISOString(), result: company ? {
+    return { protocolVersion: 1, serverTime: new Date(now).toISOString(), result: company ? {
       hasCompany: true, companyId: state.companyId, name: company.name as string,
-      schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy,
+      schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy, ...(companyScore ? { companyScore } : {}),
     } : { hasCompany: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;

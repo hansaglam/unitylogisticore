@@ -91,3 +91,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## Gün 5 — Soğuk yük ve depo bonusu eki (9 Aralık 2026)
 
 `getMyDeliveries` item'ları ve `claimDeliveryReward` sonucu **`coldChain`** (bool) taşır; `settlement` bloğu `warehouseBonusBps` (int) ve `warehouseBonus` (decimal minor string) alır ve `netReward` bonus dahildir. Ödenen tutar teklifte pinlenmiş bonusla aynıdır ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki); teslimat anındaki tesis durumu bonusu değiştirmez.
+
+## Gün 6 eki — Şirket Puanı (10 Aralık)
+
+`claimDeliveryReward` sonucu `companyScore` nesnesi (`scoreVersion, delta, deliveryPoints, total, weekly, weekKey`) taşır; sonuç kartındaki "Puan" kutusu `delta`'yı gösterir. `getMyDeliveries` completed item'ı `companyScoreDelta` (number veya `null`) taşır. Puan aynı claim transaction'ında yazılır; payload değişmez. Ayrıntı: [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md).

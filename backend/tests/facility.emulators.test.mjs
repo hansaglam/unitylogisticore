@@ -123,6 +123,10 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       const xpBefore = (await db.doc(`${root}/state/progression`).get()).data().xp;
       const claimed = await F.claimStructureCompletionCommand(db, auth, req('c1', { structureId: ramp.structureId }), clock);
       assert.equal(claimed.result.xp, 30);
+      // COMPANY_SCORE_CONTRACT §1.3: the claimed ramp's pinned price becomes facility value (the cancelled one never scored).
+      const score = (await db.doc(`${root}/state/companyScore`).get()).data();
+      assert.equal(score.inputs.facilityValue, ramp.price); assert.equal(claimed.result.companyScore.deliveryPoints, 0);
+      assert.equal(claimed.result.companyScore.total, score.total); assert.ok(score.components.assets >= 995);
       assert.equal((await db.doc(`${root}/state/progression`).get()).data().xp, Math.min(1000000, xpBefore + 30));
       const stored = (await facilityState()).structures[0];
       assert.equal(stored.status, 'completed'); assert.equal(stored.completedAt.toMillis(), ramp.finishAt.toMillis());
