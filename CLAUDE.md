@@ -1,0 +1,152 @@
+# CLAUDE.md — LogistiCore
+
+Bu dosya bu repoda çalışan Claude Code oturumları içindir. Ayrıntılı kaynaklar: `ARCHITECTURE.md` (Unity temeli), `docs/api-contracts/` (backend sözleşmeleri), `docs/backend/` (faz raporları ve kararlar), `backend/README.md`, `Assets/Game/Backend/CLIENT_CONTRACTS.md`.
+
+## Oyun özeti
+
+LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur. Oyuncu bir şirket kurar, bir başlangıç tırı ve sürücüyle başlar; dünya haritasında kontrat alır, teslimat yapar, filo (araç, sürücü, römork) ve depo büyütür, bölgesel piyasada işlem yapar, banka kredisi kullanır. Para birimi LGC'dir (LogistiCore Credits): kurgusal, gerçek paraya çevrilemez, scale 2 (15000.00 LGC = 1500000 minor unit). Ulaşım modları ROAD/RAIL/SEA/AIR olarak planlanmıştır; şu an istemcide ROAD akışı vardır.
+
+Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
+- İstemci (Unity): sunum, input, kamera, animasyon, interpolasyon, okuma cache'i, dil seçimi ve görüntü biçimlendirme.
+- Backend (Firebase Cloud Functions + Firestore): para, XP, ilerleme, kontratlar, teslimatlar, varlıklar, piyasa, ekonomi, event'ler ve kalıcı tüm durum.
+- İstemcide oyun kuralı/ekonomi hesabı yazma. TypeScript iş mantığını C#'a kopyalama.
+
+## Teknoloji
+
+- Unity **6000.3.23f1** (Unity 6.3 LTS), URP 2D (`Assets/Settings/UniversalRP.asset`, Renderer2D).
+- Backend: Node **22.x**, TypeScript 5.9.3, firebase-functions 7.4.0, firebase-admin 14.5.0, firebase-tools 15.34.0 (repo içinde, global CLI gerekmez), Java 21+ (Firestore emulator).
+
+## Klasör yapısı
+
+```text
+ARCHITECTURE.md             Unity foundation mimarisi (UNITY-00)
+Assets/
+  Game/                     Tüm oyun kodu ve içerik
+    LogistiCore.Runtime.asmdef   rootNamespace: LogistiCore
+    Core/                   RuntimeFoundation, MobileFrameRate, GameLog
+    UI/                     Home/Company shell, AppNavigation, SafeArea, ScreenLayouts, palette/typography
+    Map/                    Dünya haritası: kamera, jestler, HUD, katmanlar, Fleet/Jobs/Market/Warehouse/RoadDelivery store+view, shader'lar
+      Generated/ Resources/ Source/   Bake edilmiş coğrafya verisi ve kaynakları
+    Backend/                FirebaseClient, ClientCommandSession, Read/Command invoker'lar, ClientProtocol, read model'ler
+      Resources/ClientEnvironment.asset        commit'li, Unconfigured
+      Resources/LocalClientEnvironment.asset   gitignored yerel override — commit ETME
+    Localization/           LocaleService, LocaleCodes, LocalizedFormatting, *Content.cs anahtar sınıfları, Tables/ (Foundation, Map, Ops × en/tr/de)
+    Editor/                 LogistiCore.Editor: FoundationSetup, MapSceneSetup, MapDeviceBuild, fixture'lar, geography baker, emulator test pencereleri
+    Tests/                  LogistiCore.Tests (EditMode) + PlayMode/ (LogistiCore.PlayModeTests)
+    Scenes/                 FoundationVerification, Home, Company, WorldMapVerticalSlice
+  Scenes/, Settings/, AddressableAssetsData/   Template sahnesi, URP ayarları, Addressables
+  _Recovery/                Unity'nin otomatik kurtarma sahnesi (untracked) — commit etme
+backend/                    Firebase backend (npm workspace)
+  functions/src/            TypeScript Cloud Functions (lib/ üretilir, git dışı)
+  firestore.rules, firestore.indexes.json, firebase.json (yalnız demo emulator config)
+  scripts/emulators.mjs     Kontrollü emulator başlatıcı
+  tests/                    node:test unit + emulator integration testleri
+docs/
+  api-contracts/            *_CONTRACT.md — istemci/backend sözleşmeleri (tek doğruluk kaynağı)
+  backend/                  BACKEND-xx / BANK-xx / ECONOMY-00 rapor, tasarım ve kararlar
+GooglePackages/             Firebase/EDM Unity paketleri (.tgz, manifest'ten file: ile referanslı)
+Packages/                   manifest.json, packages-lock.json
+ProjectSettings/
+Builds/                     Yerel build çıktıları (gitignored)
+```
+
+## Kod kuralları
+
+### C# / Unity
+- Assembly'ler: `LogistiCore.Runtime`, `LogistiCore.Editor`, `LogistiCore.Tests`, `LogistiCore.PlayModeTests`. Namespace'ler `LogistiCore.<Alan>` (`LogistiCore.Map`, `LogistiCore.Backend`, `LogistiCore.Localization`, `LogistiCore.EditorTools`).
+- Stil: 4 boşluk girinti, Allman süslü parantez, varsayılan erişim için `private` yazılmaz, sabitler `PascalCase`, private static/instance alanlar `_camelCase`. Mevcut dosyalardaki stile uy.
+- Test seam'leri `internal` ve `InternalsVisibleTo` ile açılır (bkz. `Assets/Game/Backend/AssemblyInfo.cs`); test için `public` yapma.
+- Game manager, singleton servis veya DI container yok. Yeni global yönetici ekleme; mevcut `RuntimeFoundation` / store / view yapısını izle.
+- `Update` içinde alloc ve per-frame log yok. `GameLog.Info` release player'da derlenmez; hatalar kalır. Loglara asla credential, token veya UID yazma.
+- Domain değerleri sayısal kalır (para minor unit integer, float yok); biçimlendirme yalnız görüntü katmanında (`LocalizedFormatting`). Para birimi açık ISO kodudur, locale'den türetilmez. Tarihler çağıranın verdiği `DateTimeOffset` ile, cihaz saat dilimine kaydırılmadan gösterilir.
+- Yeni/taşınan/yeniden adlandırılan her asset ve `.cs` için `.meta` dosyasını birlikte commit et; GUID'leri koru.
+- Ekran yönü: dünya haritası `ScreenLayouts.Apply(Landscape)`, diğer ana ekranlar `Portrait`. Tam ekran UI `SafeAreaRect` ile safe area'ya oturur.
+
+### Yerelleştirme
+- Ana dil `en`; `tr` ve `de` V1 dilleri, eksik anahtar İngilizceye düşer. Locale'ler bölge değil dil kodudur.
+- Oyuncuya görünen hiçbir metin hard-code edilmez. Anahtarlar `*Content.cs` içinde `const string` olarak tanımlanır (ör. `OpsContent`, tablo `Ops`) ve **üç tabloya da** (en/tr/de) eklenir. Eksik anahtar regresyonları testlerle yakalanır (bkz. son commit `fix(unity): add missing OpsContent HUD keys`).
+- Anahtar biçimi: `<alan>.<bölüm>.<ad>` (ör. `ops.fleet.title`, `ui.verification.*`).
+
+### Backend iletişimi
+- Tüm çağrılar Firebase callable'larıdır; zarf `{protocolVersion:1, serverTime, result}`. İstek yalnız sözleşmede izinli alanları gönderir; yanıttaki bilinmeyen alanlar tolere edilir.
+- UID payload'dan alınmaz; kimlik her zaman trusted Auth context'tendir.
+- Finansal komutlar **asla otomatik yeniden denenmez**.
+- Production bağlantısı istemci tarafından her zaman reddedilir. İzinli tek proje `demo-logisticore-local` (Functions emulator, `us-central1`, `127.0.0.1`). Gerçek projeye bağlanma, deploy veya migration kullanıcı onayı olmadan yapılmaz.
+- Sözleşme değişikliğinde önce `docs/api-contracts/` güncellenir.
+
+### Backend (TypeScript)
+- `backend/` içinde çalış: `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` (build + typecheck + unit), `npm run test:emulators`, tam kontrol `npm run validate`.
+- Strict TS, ayrı linter yok. Tek kök `package-lock.json`; `functions/` altında ikinci lockfile oluşturma. Sürümler exact pin'lidir.
+- `.env`, service account, `*.pem`/`*.key`, `*.local.json` asla commit edilmez.
+
+### Testler
+- Unity: EditMode testleri `Assets/Game/Tests`, PlayMode testleri `Assets/Game/Tests/PlayMode`. Editörde `LogistiCore/Foundation/Run Edit Mode Tests` menüsü veya Test Runner. `Client*LiveTests` emulator gerektirir ve `ClientLiveTestGuard` ile korunur.
+- Komut satırı (editör kapalıyken): `Unity -batchmode -projectPath . -runTests -testPlatform EditMode -testResults <scratch>/results.xml`.
+
+### Git
+- Ana dal `main`; iş dalları `feature/...`, `fix/...`, `integration/...`. Commit mesajları Conventional Commits: `feat(unity-map): ...`, `fix(unity): ...`, `feat(backend): ...`, `docs(backend): ...`.
+- `mono_crash.*.json`, `Assets/_Recovery/`, `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Builds/` commit edilmez.
+
+## Paketler
+
+`Packages/manifest.json` ana bağımlılıkları:
+
+| Paket | Sürüm | Not |
+|---|---|---|
+| com.google.firebase.app | 13.17.0 | `file:../GooglePackages/...tgz` |
+| com.google.firebase.auth | 13.17.0 | `file:` tgz |
+| com.google.firebase.firestore | 13.17.0 | `file:` tgz |
+| com.google.firebase.functions | 13.17.0 | `file:` tgz; Runtime asmdef `Firebase.Functions` referanslar |
+| com.google.external-dependency-manager | 1.2.186 | EDM4U: iOS CocoaPods / Android Gradle bağımlılık çözümü |
+| com.unity.render-pipelines.universal | 17.3.0 | URP 2D |
+| com.unity.localization | 1.5.13 | Kendi `link.xml`'ini taşır |
+| com.unity.inputsystem | 1.20.0 | Active Input Handler = Input System |
+| com.unity.test-framework | 1.6.0 | |
+| com.unity.ugui | 2.0.0 | UI |
+| com.unity.2d.* | animation 13.0.6, aseprite 3.0.2, psdimporter 12.0.2, spriteshape 13.0.0, tilemap(.extras) | |
+| com.unity.timeline / visualscripting | 1.8.13 / 1.9.12 | |
+| com.unity.ide.rider / visualstudio | 3.0.40 / 2.0.26 | |
+
+- Firebase Analytics kapalı (`ProjectSettings/GvhProjectSettings.xml`). Crashlytics, Messaging, Remote Config kurulu değil.
+- `GoogleService-Info.plist` / `google-services.json` repoda yok; production config commit edilmez. Yerel ortam `LocalClientEnvironment.asset` (gitignored) üzerinden verilir.
+- Firebase paket sürümünü yükseltmek, paket eklemek/çıkarmak kullanıcı onayı gerektirir (EDM bağımlılıklarını ve iOS/Android native SDK'ları değiştirir).
+
+## ⚠️ GooglePackages ve authdiag yamaları — DOKUNMA
+
+`GooglePackages/` içindeki şu dosyalar Firebase Auth sorunlarının teşhisi için hazırlanmış özel yamalı paketlerdir:
+
+- `com.google.firebase.app-13.17.0-logisticore-authdiag.1.tgz`
+- `com.google.firebase.functions-13.17.0-logisticore-authdiag.1.tgz`
+
+Kurallar:
+- Bu dosyaları **silme, değiştirme, yeniden paketleme, yeniden adlandırma, açıp içeriğini düzenleme veya taşıma**.
+- `Packages/manifest.json`'daki Firebase girdilerini authdiag tgz'lerine ya da onlardan geri **kendi başına çevirme**; bu geçiş yalnız kullanıcının açık talebiyle yapılır.
+- Orijinal `*-13.17.0.tgz` paketleri ve EDM tgz'si de aynı şekilde değiştirilmez.
+- Temizlik (untracked dosya silme, `git clean` vb.) sırasında bu dosyaları kapsam dışında tut. Commit edilip edilmeyecekleri kullanıcının kararıdır.
+
+## Build notları
+
+Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
+
+### iOS
+- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore--`, minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
+- Cihaz test build'i: `LogistiCore.EditorTools.MapDeviceBuild` (`Assets/Game/Editor/MapDeviceBuild.cs`). Yalnız `WorldMapVerticalSlice.unity` sahnesini Development build olarak `Builds/iOS/MapDeviceTest*` altına üretir.
+  - Sahnenin SHA-256'sı koddaki `SceneSha` ile eşleşmezse build reddedilir (exit 2). Sahneyi bilerek değiştirdiysen hash'i de güncelle.
+  - Çıktı klasörü doluysa build reddedilir (exit 3); yeni bir hedef klasör/metod kullan, eskisini silme.
+  - Batch örneği: `Unity -batchmode -quit -projectPath . -executeMethod LogistiCore.EditorTools.MapDeviceBuild.Build -logFile <scratch>/ios-build.log`
+- Xcode projesi EDM4U ile CocoaPods kullanır: `.xcworkspace` açılmalı (`pod install` gerekebilir). Firebase native pod'ları buradan gelir.
+- Profil: fiziksel cihazda Unity Profiler veya Instruments (Time Profiler, Game Memory).
+
+### Android
+- Android Build Support bu editöre **kurulu değil**; Android build için önce Unity Hub'dan modül (SDK/NDK/OpenJDK) eklenmeli.
+- Application id hâlâ template değeri `com.DefaultCompany.urp_2d`; store'a çıkmadan önce değiştirilmeli (kullanıcı onayıyla). Min SDK 25, target SDK "highest installed", ARM64, IL2CPP.
+- Keystore oluşturulmadı; keystore/şifre asla commit edilmez.
+- Firebase Android bağımlılıkları EDM4U Android Resolver ile Gradle'a çözülür; build öncesi `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir. `google-services.json` gerektiğinde yerel tutulur.
+
+### Player settings
+- Orientation auto-rotation, portrait upside-down kapalı (PlayerSettings orientation HOLD açık — değiştirmeden önce sor).
+- `ProjectSettings/ProjectSettings.asset` değişikliklerini (cloud project id, organization vb.) kullanıcı onayı olmadan commit etme.
+
+## Açık HOLD'lar (değiştirmeden önce kullanıcıya sor)
+
+`CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok; PlayerSettings orientation HOLD. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.
