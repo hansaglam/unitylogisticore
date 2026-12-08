@@ -11,12 +11,13 @@ Kurallar:
 
 ## Şu an kullanılanlar
 
-v2.0 tesis sahnesi şu an yalnız Unity'nin yerleşik primitive'lerinden (Cube, Plane, Quad, Cylinder) ve koddan üretilen ızgara mesh'inden oluşur. Dışarıdan alınmış varlık yoktur.
+v2.0 tesis sahnesi şu an yalnız Unity'nin yerleşik primitive'lerinden (Cube, Plane, Quad, Cylinder) ve koddan üretilen ızgara mesh'inden oluşur. Dışarıdan alınan tek varlık, arayüzün ikon setidir (Google Material Symbols).
 
 | Varlık | Kaynak | URL | Lisans | Tarih | Not |
 | --- | --- | --- | --- | --- | --- |
 | Tesis yer tutucuları (zemin, depo, rampa, bekleme alanı, tır) | Unity yerleşik primitive'leri | — | Unity Editor'ün parçası; ayrı varlık değil | 2026-12-08 | `FacilitySceneSetup` ile koddan üretilir |
 | Tesis ızgara çizgileri | Kendi kodumuz (`FacilityGridView`) | — | Proje kodu | 2026-12-08 | Çalışma anında üretilen mesh |
+| Arayüz ikonları (alt menü, üst bar, harita, paneller): 28 ikon | Google Material Symbols, Rounded stil, dolu (fill 1), 24 px kaynak | https://github.com/google/material-design-icons (`symbols/web/<ad>/materialsymbolsrounded/<ad>_fill1_24px.svg`); https://fonts.google.com/icons | Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) | 2026-12-08 | `Assets/Game/UI/Resources/Icons/*.png`. SVG'ler beyaz dolgu ile 96×96 PNG'ye dönüştürüldü, başka değişiklik yok. Apache 2.0 ticari kullanıma izin verir; lisans metni ve bildirim, oyunun açık kaynak lisansları/künye ekranına eklenmeli. Kullanılan adlar `UiIcons` sınıfında. |
 
 ## Şablon
 

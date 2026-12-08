@@ -1,0 +1,75 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LogistiCore.UI
+{
+    /// <summary>
+    /// The one icon set of the game: Google Material Symbols Rounded (filled, Apache License 2.0),
+    /// rasterized to white 96 px PNGs under Resources/Icons and tinted by each control.
+    /// See docs/assets-lisanslar.md. A missing file returns null so callers can keep a drawn fallback.
+    /// </summary>
+    public static class UiIcons
+    {
+        public const string Map = "map";
+        public const string Warehouse = "warehouse";
+        public const string Contracts = "assignment";
+        public const string Truck = "local_shipping";
+        public const string Company = "apartment";
+        public const string Market = "trending_up";
+        public const string Road = "road";
+        public const string Train = "train";
+        public const string Ship = "directions_boat";
+        public const string Plane = "flight";
+        public const string Lock = "lock";
+        public const string Wallet = "account_balance_wallet";
+        public const string Gold = "toll";
+        public const string Notifications = "notifications";
+        public const string Settings = "settings";
+        public const string Add = "add";
+        public const string Expand = "open_in_full";
+        public const string Collapse = "close_fullscreen";
+        public const string Close = "close";
+        public const string Globe = "public";
+        public const string ChevronDown = "expand_more";
+        public const string ChevronUp = "expand_less";
+        public const string ZoomIn = "zoom_in";
+        public const string ZoomOut = "zoom_out";
+        public const string Restore = "restart_alt";
+        public const string Pin = "location_on";
+        public const string Language = "language";
+        public const string Check = "check";
+
+        internal const string Folder = "Icons/";
+        const float PixelsPerUnit = 96f;
+
+        static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void Reset()
+        {
+            Cache.Clear();
+        }
+
+        public static Sprite Get(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return null;
+            if (Cache.TryGetValue(name, out var cached) && cached != null)
+                return cached;
+
+            var texture = Resources.Load<Texture2D>(Folder + name);
+            if (texture == null)
+                return null;
+
+            var sprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f),
+                PixelsPerUnit);
+            sprite.name = name;
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            Cache[name] = sprite;
+            return sprite;
+        }
+    }
+}

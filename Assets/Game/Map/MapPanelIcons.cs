@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -17,6 +18,10 @@ namespace LogistiCore.Map
 
         public static Sprite Get(int kind)
         {
+            var themed = UiIcons.Get(kind == Close ? UiIcons.Close : kind == Collapse ? UiIcons.Collapse : UiIcons.Expand);
+            if (themed != null)
+                return themed;
+
             if (_icons == null)
             {
                 _icons = new Sprite[Count];

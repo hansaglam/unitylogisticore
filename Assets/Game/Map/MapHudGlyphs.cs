@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -19,6 +20,19 @@ namespace LogistiCore.Map
         static Sprite[] _glyphs;
         static Sprite _rounded;
 
+        static string Themed(int kind)
+        {
+            switch (kind)
+            {
+                case World: return UiIcons.Globe;
+                case Turkey: return UiIcons.Pin;
+                case ZoomIn: return UiIcons.ZoomIn;
+                case ZoomOut: return UiIcons.ZoomOut;
+                case Restore: return UiIcons.Restore;
+                default: return null;
+            }
+        }
+
         public static Sprite Rounded()
         {
             if (_rounded == null)
@@ -28,6 +42,10 @@ namespace LogistiCore.Map
 
         public static Sprite Get(int kind)
         {
+            var themed = UiIcons.Get(Themed(kind));
+            if (themed != null)
+                return themed;
+
             if (_glyphs == null)
             {
                 _glyphs = new Sprite[5];

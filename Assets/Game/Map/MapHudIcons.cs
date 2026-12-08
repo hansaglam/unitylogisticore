@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -26,6 +27,10 @@ namespace LogistiCore.Map
 
         public static Sprite Get(int kind)
         {
+            var themed = UiIcons.Get(Themed(kind));
+            if (themed != null)
+                return themed;
+
             if (_icons == null)
             {
                 _icons = new Sprite[Count];
@@ -40,6 +45,22 @@ namespace LogistiCore.Map
             if (kind < 0 || kind >= _icons.Length)
                 return _icons[Wallet];
             return _icons[kind];
+        }
+
+        /// <summary>
+        /// Material Symbols name for a kind. The level badge is a plain disc behind the number, not an icon.
+        /// </summary>
+        static string Themed(int kind)
+        {
+            switch (kind)
+            {
+                case Wallet: return UiIcons.Wallet;
+                case Coin: return UiIcons.Gold;
+                case Bell: return UiIcons.Notifications;
+                case Gear: return UiIcons.Settings;
+                case Plus: return UiIcons.Add;
+                default: return null;
+            }
         }
 
         static Sprite Make(System.Action<Color32[], int> draw)

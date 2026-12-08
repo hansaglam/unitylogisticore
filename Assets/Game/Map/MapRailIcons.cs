@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -17,7 +18,9 @@ namespace LogistiCore.Map
         public const int Train = 6;
         public const int Ship = 7;
         public const int Plane = 8;
-        public const int Count = 9;
+        public const int Company = 9;
+        public const int Lock = 10;
+        public const int Count = 11;
 
         const int Size = 64;
 
@@ -25,6 +28,10 @@ namespace LogistiCore.Map
 
         public static Sprite Get(int kind)
         {
+            var themed = UiIcons.Get(Themed(kind));
+            if (themed != null)
+                return themed;
+
             if (_icons == null)
             {
                 _icons = new Sprite[Count];
@@ -37,11 +44,32 @@ namespace LogistiCore.Map
                 _icons[Train] = Make(DrawTrain);
                 _icons[Ship] = Make(DrawShip);
                 _icons[Plane] = Make(DrawPlane);
+                _icons[Company] = _icons[Warehouse];
+                _icons[Lock] = _icons[Clipboard];
             }
 
             if (kind < 0 || kind >= _icons.Length)
                 return _icons[Map];
             return _icons[kind];
+        }
+
+        static string Themed(int kind)
+        {
+            switch (kind)
+            {
+                case Map: return UiIcons.Map;
+                case Truck: return UiIcons.Truck;
+                case Clipboard: return UiIcons.Contracts;
+                case Warehouse: return UiIcons.Warehouse;
+                case Chart: return UiIcons.Market;
+                case Road: return UiIcons.Road;
+                case Train: return UiIcons.Train;
+                case Ship: return UiIcons.Ship;
+                case Plane: return UiIcons.Plane;
+                case Company: return UiIcons.Company;
+                case Lock: return UiIcons.Lock;
+                default: return null;
+            }
         }
 
         static Sprite Make(System.Action<Color32[], int> draw)

@@ -34,7 +34,7 @@ namespace LogistiCore.UI
             MapRailIcons.Warehouse,
             MapRailIcons.Clipboard,
             MapRailIcons.Truck,
-            MapRailIcons.Chart
+            MapRailIcons.Company
         };
 
         static readonly Color Surface = new Color(0.016f, 0.036f, 0.062f, 1f);

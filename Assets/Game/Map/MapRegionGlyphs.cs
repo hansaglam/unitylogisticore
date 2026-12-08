@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -13,8 +14,8 @@ namespace LogistiCore.Map
         static Sprite _chevron;
         static Sprite _plate;
 
-        public static Sprite Globe => _globe != null ? _globe : (_globe = Make(DrawGlobe));
-        public static Sprite Chevron => _chevron != null ? _chevron : (_chevron = Make(DrawChevron));
+        public static Sprite Globe => _globe != null ? _globe : (_globe = UiIcons.Get(UiIcons.Globe) ?? Make(DrawGlobe));
+        public static Sprite Chevron => _chevron != null ? _chevron : (_chevron = UiIcons.Get(UiIcons.ChevronDown) ?? Make(DrawChevron));
         public static Sprite Plate => _plate != null ? _plate : (_plate = MakePlate());
 
         static Sprite Make(System.Action<Color32[], int> draw)
