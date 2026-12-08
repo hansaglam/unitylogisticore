@@ -385,3 +385,7 @@ Sözleşmeden sapmalar (owner onayı gerekir):
 ## 14. Gün 4 — personel etkisi
 
 Yapılar personel kadro sınırlarını belirler ([STAFF_CONTRACT](STAFF_CONTRACT.md) §2/§5): tamamlanmış her **ek rampa** forklift operatörü sınırını +1, her **depo bölümü** depo işçisi sınırını +2 artırır (sentetik katalog); inşaattaki yapı saymaz. Personel komutları tesis belgesine yazmaz ve `getMyFacilityState` şekli değişmez. Tesis üretim oranları yalnız çevrimdışı tahakkuk formülünde birleşir ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §14).
+
+## Gün 6 eki — Şirket Puanı (10 Aralık)
+
+`claimStructureCompletion` aynı transaction'da Şirket Puanı varlık bileşenini günceller (claim edilmiş yapıların pinlenmiş fiyatları) ve sonuca `companyScore` ekler. İptal edilen inşaat puan almaz. Ayrıntı: [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.3.
