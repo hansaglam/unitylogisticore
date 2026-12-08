@@ -12,7 +12,7 @@ namespace LogistiCore.Tests
     public sealed class MapFleetPlayModeTests
     {
         [UnityTest]
-        public IEnumerator Fleet_StaysUnconfiguredWithoutFakeVehicles()
+        public IEnumerator Fleet_ShowsTheDemoWithoutTouchingTheStore()
         {
             yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
             yield return null;
@@ -27,11 +27,12 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapFleetStore.HasOverride);
             Assert.AreNotEqual(MapFleetStatus.Ready, shell.Management.Fleet.Status);
             Assert.AreNotEqual(MapFleetStatus.Empty, shell.Management.Fleet.Status);
-            Assert.AreEqual(0, shell.Management.Fleet.ActiveRowCount);
-            Assert.IsFalse(shell.Management.Fleet.FocusActive);
+            // Without a session the screen shows the marked demo fleet; the store gets none of it.
+            Assert.IsTrue(shell.Management.Fleet.IsDemo);
+            Assert.AreEqual(MapFleetDemo.AssetCount, shell.Management.Fleet.ActiveRowCount);
+            Assert.AreEqual(MapFleetStatus.Unconfigured, MapFleetStore.Current.Status);
             Assert.AreEqual(1, Count<EventSystem>(scene));
             Assert.AreEqual(1, Count<MapManagementPanel>(scene));
-            Assert.IsFalse(shell.TryFocusFleetLocation());
         }
 
         static int Count<T>(Scene scene) where T : Component

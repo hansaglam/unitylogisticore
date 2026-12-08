@@ -935,19 +935,215 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301475
-    m_Localized: "Ramp {0} \xB7 {1}"
+    m_Localized: "R{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301476
-    m_Localized: "Ramp {0} \xB7 Docking"
+    m_Localized: "R{0} \xB7 Docking"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301477
-    m_Localized: "Ramp {0} \xB7 Free"
+    m_Localized: "R{0} \xB7 Free"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301478
     m_Localized: "{0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301479
+    m_Localized: "Ramps \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301480
+    m_Localized: "{0} loading"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301481
+    m_Localized: "{0} docking"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301482
+    m_Localized: "{0} free"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301483
+    m_Localized: "Active"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301484
+    m_Localized: "On delivery"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301485
+    m_Localized: "In maintenance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301486
+    m_Localized: "Idle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301487
+    m_Localized: "Driver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301488
+    m_Localized: "No driver assigned"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301489
+    m_Localized: "Current operation"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301490
+    m_Localized: "{0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301491
+    m_Localized: "Loading at the facility"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301492
+    m_Localized: "In the workshop"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301493
+    m_Localized: "No operation"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301494
+    m_Localized: "Location"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301495
+    m_Localized: "Follow"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301496
+    m_Localized: "Assign driver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301497
+    m_Localized: "Maintenance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301498
+    m_Localized: "Driver assignment and maintenance open with live play."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301499
+    m_Localized: "Demo fleet: no live connection."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301500
+    m_Localized: "Staff"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301501
+    m_Localized: "Staff"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301502
+    m_Localized: "Hired {0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301503
+    m_Localized: "Salaries {0} per hour"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301504
+    m_Localized: "Your staff"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301505
+    m_Localized: "No staff yet. Hire your first worker."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301506
+    m_Localized: "Hire"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301507
+    m_Localized: "Warehouse worker"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301508
+    m_Localized: "Forklift operator"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301509
+    m_Localized: "Warehouse manager"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301510
+    m_Localized: "{0} / {1} hired"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301511
+    m_Localized: "Level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301512
+    m_Localized: "Company level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301513
+    m_Localized: "Hire {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301514
+    m_Localized: "{0} per hour"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301515
+    m_Localized: "Preparation: {0} loads per hour"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301516
+    m_Localized: "Loading: {0} loads per hour"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301517
+    m_Localized: "Longer offline earnings"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301518
+    m_Localized: "Hire"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301519
+    m_Localized: "Dismiss"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301520
+    m_Localized: "Locked"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301521
+    m_Localized: "Limit reached"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301522
+    m_Localized: "Not enough LGC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301523
+    m_Localized: "More ramps and a cold room raise the limits."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301524
+    m_Localized: "Hiring and dismissal open with live play."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301525
+    m_Localized: "Sending\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301526
+    m_Localized: "Staff updated."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301527
+    m_Localized: "The weekly leaderboard returns with a new season in January."
     m_Metadata:
       m_Items: []
   references:

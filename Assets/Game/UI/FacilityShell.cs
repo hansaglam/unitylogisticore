@@ -10,8 +10,9 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Screen chrome over the 3D facility scene: the shared top bar, the bottom tab bar with
-    /// Facility selected, the facility HUD (<see cref="FacilityHud"/>) and the build panel
-    /// (<see cref="FacilityBuildPanel"/>) in the band between them.
+    /// Facility selected, the facility HUD (<see cref="FacilityHud"/>), the build panel
+    /// (<see cref="FacilityBuildPanel"/>) and the staff screen (<see cref="FacilityStaffPanel"/>) in the
+    /// band between them.
     /// It is an overlay canvas made at play by <see cref="Ensure"/> (the facility scene is generated,
     /// so nothing here is written into it). The facility gestures ignore touches that start over the
     /// bars or the build panel's surfaces; the HUD takes no touches.
@@ -32,6 +33,7 @@ namespace LogistiCore.UI
         AppTabBar _tabBar;
         FacilityHud _hud;
         FacilityBuildPanel _buildPanel;
+        FacilityStaffPanel _staffPanel;
         bool _built;
         bool _subscribed;
         int _width = -1;
@@ -44,6 +46,7 @@ namespace LogistiCore.UI
         public AppTabBar TabBar => _tabBar;
         public FacilityHud Hud => _hud;
         public FacilityBuildPanel BuildPanel => _buildPanel;
+        public FacilityStaffPanel StaffPanel => _staffPanel;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -123,15 +126,24 @@ namespace LogistiCore.UI
             if (_hud == null)
                 return;
 
+            var staffOpen = _staffPanel != null && _staffPanel.IsOpen;
+            var buildCovers = _buildPanel != null && _buildPanel.CoversHud;
+            // The Staff button steps aside while the build tray, bar or confirm is up.
+            if (_staffPanel != null)
+                _staffPanel.SetEntryHidden(buildCovers);
             if (_buildPanel == null)
             {
-                _hud.SetAvoidRects(_avoid, 0);
+                _hud.SetShipmentHidden(staffOpen);
+                _hud.SetAvoidRects(_avoid, _staffPanel != null ? _staffPanel.CollectSurfaces(_avoid, 0) : 0);
                 _hud.BindBuild(null);
                 return;
             }
 
-            _hud.SetShipmentHidden(_buildPanel.CoversHud);
-            _hud.SetAvoidRects(_avoid, _buildPanel.CollectSurfaces(_avoid));
+            _hud.SetShipmentHidden(buildCovers || staffOpen);
+            var count = _buildPanel.CollectSurfaces(_avoid);
+            if (_staffPanel != null)
+                count = _staffPanel.CollectSurfaces(_avoid, count);
+            _hud.SetAvoidRects(_avoid, count);
             _hud.BindBuild(_buildPanel.Shown);
         }
 
@@ -160,6 +172,10 @@ namespace LogistiCore.UI
             _buildPanel = FacilityBuildPanel.Attach(root, font);
             if (_buildPanel != null)
                 _buildPanel.transform.SetSiblingIndex(_hud != null ? 1 : 0);
+            // Over the build panel (it covers the frame while open), still under the bars.
+            _staffPanel = FacilityStaffPanel.Attach(root, font);
+            if (_staffPanel != null)
+                _staffPanel.transform.SetSiblingIndex((_hud != null ? 1 : 0) + (_buildPanel != null ? 1 : 0));
         }
 
         /// <summary>
@@ -183,6 +199,11 @@ namespace LogistiCore.UI
                 else
                     _buildPanel.BindDemo();
             }
+
+            // Staff: no client session adapter exists yet, so the screen shows the demo roster with
+            // hire and dismiss disabled (live commands stay on hold).
+            if (_staffPanel != null && _staffPanel.Source == null)
+                _staffPanel.BindDemo();
 
             if (_hud == null || _hud.Source != null)
                 return;
@@ -285,6 +306,8 @@ namespace LogistiCore.UI
                 _hud.Apply(screenWidth, screenHeight, safeArea);
             if (_buildPanel != null)
                 _buildPanel.Apply(screenWidth, screenHeight, safeArea);
+            if (_staffPanel != null)
+                _staffPanel.Apply(screenWidth, screenHeight, safeArea);
             SyncHud();
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
