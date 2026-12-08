@@ -10,6 +10,8 @@ const { validateConfig, configHash, levelFor } = await import('../functions/lib/
 const { companyIdForUid } = await import('../functions/lib/company.js');
 const { validateFacilityCatalog } = await import('../functions/lib/facilityModel.js');
 const { devFacilityCatalogDocument, devOfflineRulesDocument } = await import('../functions/lib/devFacilityCatalog.js');
+const { devStaffCatalogDocument } = await import('../functions/lib/devStaffCatalog.js');
+const { validateStaffCatalog } = await import('../functions/lib/staffModel.js');
 const F = await import('../functions/lib/facility.js');
 const O = await import('../functions/lib/offlineEarnings.js');
 const { operationId } = await import('../functions/lib/economy.js');
@@ -23,8 +25,8 @@ const economyDoc = {
   thresholds: [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500], rulesVersion: 'synthetic_v1',
 };
 const economy = validateConfig(economyDoc, economyDoc.version);
-const staffRates = { workerPrepLoadsPerHour: 4, workerSalaryPerHour: 30000, forkliftRampLoadsPerHour: 6, forkliftSalaryPerHour: 45000, managerSalaryPerHour: 90000 };
-const oneEach = async () => ({ staff: { warehouseWorkers: 1, forkliftOperators: 1, warehouseManagers: 0 }, rates: staffRates });
+// Injected STAFF reader: one level-1 worker and one level-1 operator, independent of the seeded roster.
+const oneEach = async () => ({ ready: false, capacity: { prepLoadsPerHour: 4, forkliftLoadsPerHour: [6], salaryPerHour: 75000, capBonus: false } });
 
 function setup({ xp = 4500, balance = 100000000 } = {}) {
   const clock = { now: T0 };
@@ -40,7 +42,11 @@ function setup({ xp = 4500, balance = 100000000 } = {}) {
   const facilityDoc = devFacilityCatalogDocument(economy);
   db.seed(`v2FacilityCatalog/${F.LOCAL_DEV_FACILITY_VERSION}`, facilityDoc);
   const catalog = validateFacilityCatalog(facilityDoc, F.LOCAL_DEV_FACILITY_VERSION, economy);
-  db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_VERSION}`, devOfflineRulesDocument(economy, catalog));
+  const staffDoc = devStaffCatalogDocument(economy, catalog);
+  db.seed(`v2StaffCatalog/${F.LOCAL_DEV_STAFF_VERSION}`, staffDoc);
+  const staffCatalog = validateStaffCatalog(staffDoc, F.LOCAL_DEV_STAFF_VERSION, economy, catalog);
+  db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_V2}`, devOfflineRulesDocument(economy, catalog));
+  db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_VERSION}`, devOfflineRulesDocument(economy, catalog, staffCatalog));
   const auth = { uid: UID };
   const cmd = (fn, key, payload, ...rest) => fn(db, auth, { protocolVersion: 1, idempotencyKey: key, payload }, () => clock.now, ...rest);
   const read = (fn, ...rest) => fn(db, auth, { protocolVersion: 1 }, () => clock.now, ...rest);
@@ -56,7 +62,7 @@ test('read before provisioning reports facilityReady:false; provisioning is sing
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p0', place('waiting_area', 1, 8, 0)), code('FACILITY_NOT_READY'));
   await assert.rejects(s.cmd(O.claimOfflineEarningsCommand, 'o0', { claimSeq: 0 }), code('OFFLINE_EARNINGS_NOT_READY'));
   const first = await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov1', {});
-  assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: 'lc_dev_facility_v2', rulesVersion: 'lc_dev_offline_v2' });
+  assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: 'lc_dev_facility_v2', rulesVersion: 'lc_dev_offline_v3' });
   assert.deepEqual(await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov1', {}), first);
   await assert.rejects(s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov2', {}), code('FAILED_PRECONDITION'));
   await assert.rejects(s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov3', { catalogVersion: 'x' }), code('FAILED_PRECONDITION'));
@@ -143,9 +149,9 @@ test('offline earnings: zero without staff, claimSeq pin, one payment per window
   const s = setup();
   await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
   s.clock.now = T0 + 5 * H;
-  // No STAFF yet: production 0, nothing claimable.
+  // STAFF catalog pinned but nobody hired: production 0, nothing claimable.
   const idle = (await s.read(O.readMyOfflineEarnings)).result;
-  assert.equal(idle.offlineReady, true); assert.equal(idle.claimable, false); assert.equal(idle.staffReady, false);
+  assert.equal(idle.offlineReady, true); assert.equal(idle.claimable, false); assert.equal(idle.staffReady, true);
   assert.equal(idle.estimate.claimableMinor, '0'); assert.equal(idle.awayMs, 5 * H);
   await assert.rejects(s.cmd(O.claimOfflineEarningsCommand, 'o1', { claimSeq: 0 }), code('OFFLINE_EARNINGS_NOT_READY'));
   await assert.rejects(s.cmd(O.claimOfflineEarningsCommand, 'o2', { claimSeq: 3 }), code('OFFLINE_EARNINGS_STALE'));

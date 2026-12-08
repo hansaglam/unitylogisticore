@@ -12,19 +12,17 @@ import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import {
-  AccrualInput, claimNotReady, claimOfflinePayload, computeOfflineAccrual, NO_STAFF, NO_STAFF_RATES, OfflineRules, offlineRulesHash,
-  rateAt, StaffHeadcount, StaffRates, validateOfflineRules, validateOfflineState,
+  AccrualInput, claimNotReady, claimOfflinePayload, computeOfflineAccrual, OfflineRules, offlineRulesHash,
+  rateAt, validateOfflineRules, validateOfflineState,
 } from "./offlineEarningsModel";
+import { readStaffRoster, StaffRead } from "./staffRoster";
 
-/** STAFF extension point (Day 5–6). Until a STAFF catalog is pinned by the rules, headcount and rates are 0,
- * so production is 0 by contract. A pinned staff catalog is rejected (fail closed) until STAFF implements
- * its validated reader here: read v2StaffCatalog/{rules.staffCatalogVersion} + the company staff summary,
- * check the hash pin, and return the role counts and per-role rates. Staff hire/fire must call rebaseOffline.
+/** STAFF reader (STAFF_CONTRACT §3/§5): v2StaffCatalog/{rules.staffCatalogVersion}, hash-pinned by the rules,
+ * plus the company roster. A null staff pin means zero capacity (production 0). Tests may inject a reader.
  */
-export async function readOfflineStaff(_tx: Transaction, _db: Firestore, _state: CompanyState, rules: OfflineRules):
-  Promise<{ staff: StaffHeadcount; rates: StaffRates }> {
-  if (rules.staffCatalogVersion === null) return { staff: NO_STAFF, rates: NO_STAFF_RATES };
-  invalid();
+export async function readOfflineStaff(tx: Transaction, db: Firestore, state: CompanyState, rules: OfflineRules,
+  facility: ReadyFacility): Promise<StaffRead> {
+  return readStaffRoster(tx, db, state, rules, facility.catalog);
 }
 
 /** Offline state + rules + facility + staff, pinned. Missing pieces are NOT_READY; drift/corruption is FAILED_PRECONDITION. */
@@ -44,14 +42,14 @@ export async function readOffline(tx: Transaction, db: Firestore, state: Company
   const rules = validateOfflineRules((await tx.get(db.collection("v2OfflineEarningsRules").doc(rulesVersion))).data(),
     rulesVersion, state.economy.config, facility.catalog);
   const offline = validateOfflineState(data, state.companyId, rules);
-  const { staff, rates } = await staffReader(tx, db, state, rules);
-  return { ready: true as const, ref, facility, rules, offline, staff, rates };
+  const staff = await staffReader(tx, db, state, rules, facility);
+  return { ready: true as const, ref, facility, rules, offline, staff };
 }
-type ReadyOffline = Extract<Awaited<ReturnType<typeof readOffline>>, { ready: true }>;
+export type ReadyOffline = Extract<Awaited<ReturnType<typeof readOffline>>, { ready: true }>;
 
-function accrualInput(loaded: ReadyOffline, nowMs: number): AccrualInput {
-  const { rules, facility, staff, rates, offline } = loaded;
-  return { rules, facilityCatalog: facility.catalog, staffRates: rates, staff,
+export function accrualInput(loaded: ReadyOffline, nowMs: number): AccrualInput {
+  const { rules, facility, staff, offline } = loaded;
+  return { rules, facilityCatalog: facility.catalog, staff: staff.capacity,
     structures: facility.facility.structures.map(s => ({ type: s.type, finishAtMs: s.finishAt.toMillis() })),
     anchorMs: offline.anchorMs, nowMs, pendingMinor: offline.pendingMinor, pendingCreditedMs: offline.pendingCreditedMs };
 }
@@ -129,7 +127,7 @@ export async function readMyOfflineEarnings(db: Firestore, auth: { uid: string }
         rate: { loadsPerHour: rate.loadsPerHour, feePerLoad: String(rate.feePerLoad), grossPerHour: String(grossPerHour),
           salaryPerHour: String(rate.salaryPerHour), netPerHour: String(grossPerHour - rate.salaryPerHour) },
         claimable: !claimNotReady(loaded.rules, accrual, now), minClaimWindowMs: loaded.rules.minClaimWindowMs,
-        staffReady: loaded.rules.staffCatalogVersion !== null,
+        staffReady: loaded.staff.ready,
         adBoost: { status: "deferred", multiplierBps: null, remainingToday: null }, premiumCapBonus: "deferred", currency, scale } };
     }, { readOnly: true });
   } catch (error) {

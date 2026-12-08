@@ -1,6 +1,7 @@
 import { readMyWorldEvents } from "./liveOps";
 import { cancelConstructionCommand, claimStructureCompletionCommand, placeStructureCommand, provisionCompanyStarterFacilityCommand, readMyFacilityState } from "./facility";
 import { claimOfflineEarningsCommand, readMyOfflineEarnings } from "./offlineEarnings";
+import { fireStaffCommand, hireStaffCommand, readMyStaff, readStaffHiringOptions } from "./staff";
 import { readMyMarketState } from "./market";
 import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
 import { bankCommand, readMyBankState } from "./bank";
@@ -116,3 +117,11 @@ export const claimOfflineEarnings = onCall({ region: "us-central1", maxInstances
   claimOfflineEarningsCommand(localFirestore, request.auth, request.data));
 export const getMyOfflineEarnings = onCall({ region: "us-central1", maxInstances: 1 }, request =>
   readMyOfflineEarnings(localFirestore, request.auth, request.data));
+export const hireStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  hireStaffCommand(localFirestore, request.auth, request.data));
+export const fireStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  fireStaffCommand(localFirestore, request.auth, request.data));
+export const getMyStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  readMyStaff(localFirestore, request.auth, request.data));
+export const getStaffHiringOptions = onCall({ region: "us-central1", maxInstances: 1 }, request =>
+  readStaffHiringOptions(localFirestore, request.auth, request.data));

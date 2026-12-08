@@ -16,7 +16,10 @@ import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
 export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v2";
-export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v2";
+/** Staff-pinned offline rules (STAFF_CONTRACT). lc_dev_offline_v2 (null staff pin) stays valid for companies provisioned before STAFF. */
+export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v3";
+export const LOCAL_DEV_OFFLINE_RULES_V2 = "lc_dev_offline_v2";
+export const LOCAL_DEV_STAFF_VERSION = "lc_dev_staff_v1";
 export const STARTER_FACILITY_MARKER = "starterFacility";
 
 export function facilityCatalogReader(tx: Transaction, db: Firestore, state: CompanyState) {
