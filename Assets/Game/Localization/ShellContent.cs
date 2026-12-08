@@ -26,6 +26,8 @@ namespace LogistiCore.Localization
         public const string TabContracts = "shell.tab.contracts";
         public const string TabFleet = "shell.tab.fleet";
         public const string TabCompany = "shell.tab.company";
+        public const string SettingsTitle = "shell.settings.title";
+        public const string SettingsLanguage = "shell.settings.language";
 
         public const string LongestWorldMapLabel = "Dünya Haritası";
         public const string LongestHomeLabel = "Startseite";
@@ -65,7 +67,9 @@ namespace LogistiCore.Localization
             TabFacility,
             TabContracts,
             TabFleet,
-            TabCompany
+            TabCompany,
+            SettingsTitle,
+            SettingsLanguage
         };
 
         public readonly struct Line
@@ -111,7 +115,9 @@ namespace LogistiCore.Localization
             new Line(TabFacility, "Facility", "Tesis", "Anlage"),
             new Line(TabContracts, "Contracts", "Sözleşmeler", "Aufträge"),
             new Line(TabFleet, "Fleet", "Filo", "Flotte"),
-            new Line(TabCompany, "Company", "Şirket", "Unternehmen")
+            new Line(TabCompany, "Company", "Şirket", "Unternehmen"),
+            new Line(SettingsTitle, "Settings", "Ayarlar", "Einstellungen"),
+            new Line(SettingsLanguage, "Language", "Dil", "Sprache")
         };
     }
 }

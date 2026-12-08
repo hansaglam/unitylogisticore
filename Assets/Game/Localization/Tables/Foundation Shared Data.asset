@@ -155,6 +155,14 @@ MonoBehaviour:
     m_Key: shell.tab.company
     m_Metadata:
       m_Items: []
+  - m_Id: 372236320
+    m_Key: shell.settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236321
+    m_Key: shell.settings.language
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

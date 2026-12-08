@@ -33,6 +33,10 @@ namespace LogistiCore.Map
         RectTransform _rule;
         RectTransform _xpTrack;
         RectTransform _xpFill;
+        float _xpProgress;
+        bool _showXpBar;
+        static readonly Color BadgeInk = new Color(0.02f, 0.06f, 0.09f, 1f);
+        static readonly Color TrackInk = new Color(1f, 1f, 1f, 0.14f);
         Image _xpFillImage;
         Text _levelValue;
         Text _levelLabel;
@@ -69,7 +73,7 @@ namespace LogistiCore.Map
         public Button NotificationsButton => _notifications;
 
         /// <summary>
-        /// Placeholder; tapping it does nothing yet.
+        /// Opens the settings overlay (language today).
         /// </summary>
         public Button SettingsButton => _settings;
 
@@ -87,12 +91,16 @@ namespace LogistiCore.Map
             hud._balanceRoot = Cluster(header, BalanceRootName);
             hud._reputationRoot = Cluster(header, ReputationRootName);
 
-            Icon(hud._levelRoot, "LevelBadge", MapHudIcons.Get(MapHudIcons.Badge), MapHudPalette.Accent);
-            hud._levelValue = Label(hud._levelRoot, "LevelValue", font, FontStyle.Bold, MapHudPalette.Text);
+            // A solid disc with the level number on it; the number is the badge, not an icon.
+            var badge = Bar(hud._levelRoot, "LevelBadge", MapHudPalette.Accent);
+            var badgeImage = badge.GetComponent<Image>();
+            badgeImage.sprite = MapHudGlyphs.Rounded();
+            badgeImage.type = Image.Type.Sliced;
+            hud._levelValue = Label(hud._levelRoot, "LevelValue", font, FontStyle.Bold, BadgeInk);
             hud._levelValue.alignment = TextAnchor.MiddleCenter;
             hud._levelLabel = Label(hud._levelRoot, "LevelLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
             hud._xpLabel = Label(hud._levelRoot, "Progress", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            hud._xpTrack = Bar(hud._levelRoot, "XpTrack", new Color(0.04f, 0.08f, 0.12f, 1f));
+            hud._xpTrack = Bar(hud._levelRoot, "XpTrack", TrackInk);
             hud._xpFill = Bar(hud._levelRoot, "XpFill", MapHudPalette.Accent);
             hud._xpFillImage = hud._xpFill.GetComponent<Image>();
             hud._xpFillImage.type = Image.Type.Filled;
@@ -117,6 +125,8 @@ namespace LogistiCore.Map
             hud._goldAdd = IconButton(hud._goldRoot, GoldAddName, MapHudIcons.Get(MapHudIcons.Plus), GoldInk);
             hud._notifications = IconButton(header, NotificationsName, MapHudIcons.Get(MapHudIcons.Bell), MapHudPalette.TextMuted);
             hud._settings = IconButton(header, SettingsName, MapHudIcons.Get(MapHudIcons.Gear), MapHudPalette.TextMuted);
+            // The gear opens the settings overlay; language moved there from the editor's game-view menu.
+            hud._settings.onClick.AddListener(() => LogistiCore.UI.AppSettingsPanel.Toggle(header));
             return hud;
         }
 
@@ -158,11 +168,14 @@ namespace LogistiCore.Map
                     ? FirstNonEmpty(_loadingCopy, "—")
                     : FirstNonEmpty(_unavailableCopy, "—");
                 _balanceText.text = hold;
-                _levelValue.text = "—";
+                // No trusted read: the badge and bar keep their shape with a dash, never an invented level.
+                _levelValue.text = "–";
                 _levelLabel.text = FirstNonEmpty(_levelCopy, "");
-                _xpLabel.text = "";
-                _xpTrack.gameObject.SetActive(false);
-                _xpFill.gameObject.SetActive(false);
+                _xpLabel.text = Join(_xpCopy, "—");
+                // Progress belongs to the account that was read; drop it on sign-out or switch.
+                _xpProgress = 0f;
+                _xpFillImage.fillAmount = 0f;
+                ShowXpBar();
                 _reputationRoot.gameObject.SetActive(false);
                 return;
             }
@@ -176,19 +189,43 @@ namespace LogistiCore.Map
             }
             else
             {
-                _levelValue.text = "—";
+                _levelValue.text = "–";
                 _levelLabel.text = FirstNonEmpty(_unavailableCopy, _levelCopy);
             }
 
             _xpLabel.text = Join(_xpCopy, economy.Xp.ToString());
-            _xpTrack.gameObject.SetActive(false);
-            _xpFill.gameObject.SetActive(false);
-            _xpFillImage.fillAmount = 0f;
+            // getMyEconomyState sends XP and level but not the next level's threshold, so the fill
+            // stays at what SetXpProgress was given (0 until the backend sends progress).
+            _xpFillImage.fillAmount = _xpProgress;
+            ShowXpBar();
             _reputationRoot.gameObject.SetActive(false);
             if (_reputationLabel != null)
                 _reputationLabel.text = _reputationCopy;
             if (_reputationValue != null)
                 _reputationValue.text = FirstNonEmpty(_unavailableCopy, "—");
+        }
+
+        /// <summary>
+        /// Fraction of the current level's XP band (0–1). Only a trusted backend value belongs here.
+        /// </summary>
+        public void SetXpProgress(float progress)
+        {
+            _xpProgress = Mathf.Clamp01(progress);
+            if (_xpFillImage != null && MapCompanyStore.HasTrusted)
+                _xpFillImage.fillAmount = _xpProgress;
+        }
+
+        public float XpFill => _xpFillImage != null ? _xpFillImage.fillAmount : 0f;
+        public bool XpBarVisible => _xpTrack != null && _xpTrack.gameObject.activeSelf;
+        public string LevelText => _levelValue != null ? _levelValue.text : string.Empty;
+
+        void ShowXpBar()
+        {
+            var show = _showXpBar && _levelRoot != null && _levelRoot.gameObject.activeSelf;
+            if (_xpTrack.gameObject.activeSelf != show)
+                _xpTrack.gameObject.SetActive(show);
+            if (_xpFill.gameObject.activeSelf != show)
+                _xpFill.gameObject.SetActive(show);
         }
 
         public const int MinReadableFont = 12;
@@ -265,9 +302,10 @@ namespace LogistiCore.Map
                 levelW = badge + pad;
                 if (stacked)
                 {
-                    var copyW = Mathf.Max(
-                        _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth : 0f,
-                        _xpLabel.gameObject.activeSelf ? _xpLabel.preferredWidth : 0f);
+                    var labelW = _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth : 0f;
+                    var xpW = _xpLabel.gameObject.activeSelf ? _xpLabel.preferredWidth : 0f;
+                    var barW = Mathf.Max(XpBarMin, labelW);
+                    var copyW = Mathf.Max(labelW, barW + XpGap + xpW);
                     levelW += Mathf.Max(36f, copyW + 8f);
                 }
                 else
@@ -287,6 +325,8 @@ namespace LogistiCore.Map
             }
 
             HideLevelGroup(showLevel);
+            _showXpBar = showLevel && stacked;
+            ShowXpBar();
 
             var balanceX = safeRight - balanceW;
             if (balanceX < start)
@@ -526,13 +566,16 @@ namespace LogistiCore.Map
             var x = pad + badge + 8f;
             if (stacked)
             {
-                var w = Mathf.Max(
-                    _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth + 2f : 24f,
-                    _xpLabel.gameObject.activeSelf ? _xpLabel.preferredWidth + 2f : 24f);
+                // Level label on top; the XP bar under it with the XP amount to its right.
+                var labelW = _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth + 2f : 24f;
                 if (_levelLabel.gameObject.activeSelf)
-                    Band(_levelLabel, x, w, inner * 0.46f, inner * 0.18f);
+                    Band(_levelLabel, x, labelW, inner * 0.46f, inner * 0.18f);
+                var barW = Mathf.Max(XpBarMin, labelW);
+                var barH = Mathf.Clamp(inner * 0.16f, 4f, 8f);
+                PlaceBar(_xpTrack, x, -inner * 0.16f, barW, barH);
+                PlaceBar(_xpFill, x, -inner * 0.16f, barW, barH);
                 if (_xpLabel.gameObject.activeSelf)
-                    Band(_xpLabel, x, w, inner * 0.42f, -inner * 0.16f);
+                    Band(_xpLabel, x + barW + XpGap, Mathf.Max(20f, _xpLabel.preferredWidth + 2f), inner * 0.42f, -inner * 0.16f);
                 return;
             }
 
@@ -563,6 +606,21 @@ namespace LogistiCore.Map
             }
 
             Band(_balanceText, pad + icon + 8f, Mathf.Max(48f, _balanceText.preferredWidth + 6f), inner, 0f);
+        }
+
+        const float XpBarMin = 64f;
+        const float XpGap = 6f;
+
+        static void PlaceBar(RectTransform bar, float x, float centerY, float width, float height)
+        {
+            if (bar == null)
+                return;
+
+            bar.anchorMin = new Vector2(0f, 0.5f);
+            bar.anchorMax = new Vector2(0f, 0.5f);
+            bar.pivot = new Vector2(0f, 0.5f);
+            bar.sizeDelta = new Vector2(width, height);
+            bar.anchoredPosition = new Vector2(x, centerY);
         }
 
         static void Band(Text text, float x, float width, float height, float y)

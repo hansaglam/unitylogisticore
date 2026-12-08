@@ -162,6 +162,14 @@ MonoBehaviour:
     m_Localized: Company
     m_Metadata:
       m_Items: []
+  - m_Id: 372236320
+    m_Localized: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236321
+    m_Localized: Language
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

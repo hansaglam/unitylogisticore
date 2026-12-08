@@ -162,6 +162,14 @@ MonoBehaviour:
     m_Localized: "\u015Eirket"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236320
+    m_Localized: Ayarlar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236321
+    m_Localized: Dil
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
