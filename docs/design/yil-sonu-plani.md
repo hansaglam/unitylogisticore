@@ -1,0 +1,241 @@
+# LogistiCore — Yıl Sonu Sürüm Planı
+
+Dec 8, 2026 · @han
+
+## Takvim
+
+Hedef: oyunun temelini kuran güncelleme yeni yıldan önce mağazada yayında olacak, kalan özellikler ardından gelecek güncellemelerle eklenecek. Yıl sonuna 23 gün kaldı. Mağaza incelemesi ve test payı düşülünce geliştirmeye yaklaşık 10 iş günü kalıyor. Bu yüzden yıl sonu sürümü (v2.0) dar tutuluyor, geri kalan her şey Ocak'tan itibaren güncellemelerle geliyor.
+
+| Tarih | Aşama |
+| --- | --- |
+| 9–18 Aralık | Geliştirme (10 iş günü) |
+| 19 Aralık | Kod dondurma: yeni özellik yok, sadece hata düzeltme |
+| 19–21 Aralık | Cihazda test (iOS + Android), denge ayarı |
+| 22 Aralık | App Store ve Google Play'e gönderim |
+| 23–31 Aralık | İnceleme ve yayın. Tatil döneminde inceleme gecikebilir, reddedilirse düzeltme payı |
+
+Gönderim 22 Aralık'tan sonraya kayarsa yıl sonu yayını riske girer.
+
+## Temel kararlar
+
+Aşağıdaki dört karar, kod yazımına başlamadan önce sabitleniyor. Gönderilen görseller referans; hedef aynı his, uygulaması mobilde çalışacak şekilde sadeleştirilmiş.
+
+| Konu | Karar | Neden |
+| --- | --- | --- |
+| Görsel yaklaşım | 2.5D: düşük poligonlu 3D modeller, sabit izometrik kamera, URP | Kamyon kaplaması ve reklam ihaleleriyle gelen marka giydirmeleri doku değişimine iner; kamyon, forklift ve inşa ızgarası 2D sprite'a göre çok daha az iş |
+| Ekran yönü | Yatay (landscape) | Geçiş zaten yapıldı; tüm yeni ekranlar yatay tasarlanır |
+| Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler ve Pazar Şirket'in içinde |
+| Para birimi | İki birim: LGC (oyunda kazanılan) + Altın (gerçek parayla alınan premium birim) | Ayrıntı: Para birimleri bölümü |
+
+Görsel varlıklar: Mekanik önce basit yer tutucu modellerle kurulur. Ücretli paket bütçesi yok; v2.0 için asgari varlık seti ücretsiz kaynaklardan ve kendi modellerimizden oluşur (aşağıdaki tablo). Kamyon tasarımları gerçek markalara benzememeli (Vektor gibi kurgusal markalar kalır).
+
+### v2.0 asgari varlık seti
+
+Oyuncunun başlangıçta ihtiyacı olan her şey Aralık'ta hazırlanır; daha fazla araç ve dorse sonraki güncellemelerle eklenir.
+
+| Varlık | v2.0'da adet | Kaynak |
+| --- | --- | --- |
+| Çekici (tır kabini) | 3 model, her biri renk/giydirme dokusu takabilir | Kenney veya Quaternius ücretsiz paketleri; uygun yoksa Unity ProBuilder ile basit özgün model |
+| Dorse | 2 (tenteli, kutu) | ProBuilder ile kendimiz (basit kutu formu) |
+| Forklift | 1 | Ücretsiz paket veya ProBuilder |
+| Depo binası, rampa, bekleme alanı, depo bölümü | Her biri 1 | Kenney şehir/endüstri paketleri + ProBuilder |
+| Çalışan karakteri | 1 model, renkli yelek varyasyonları | Quaternius ücretsiz karakter paketleri |
+| Sesler | Motor, geri vites uyarısı, forklift, kutu, para, arayüz tıklaması | Kenney ses paketleri (CC0) + lisansı uygun ücretsiz kütüphaneler |
+
+Kurallar:
+
+- Sadece ticari kullanıma izin veren lisanslar (CC0 tercih); her varlığın kaynağı ve lisansı `docs/assets-lisanslar.md` dosyasına yazılır.
+- ProBuilder Unity'nin ücretsiz paketi; basit kutu formundaki dorse, rampa ve yapıları doğrudan Unity içinde çıkarmak için yeterli.
+- Üretilen tüm modeller aynı düşük poligon stilinde ve aynı renk paletinde tutulur, böylece farklı kaynaklar bir arada uyumlu görünür.
+
+## Yıl sonu sürümü (v2.0) kapsamı
+
+v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriyor: Sözleşme al → tesiste hazırla → sevk et → kazan → geliştir. Listede olmayan her şey sonraki güncellemelere kalıyor.
+
+| # | Özellik | v2.0'daki kapsamı |
+| --- | --- | --- |
+| 1 | Canlı Tesis Sahası (2.5D) | Kamyon gelir, rampaya yanaşır, forklift yükler, yükleme yüzdesi görünür, kamyon çıkar. Akış sözleşme sistemine bağlı |
+| 2 | İnşa modu | 3 yapı: ek rampa, bekleme alanı, depo bölümü. Izgaraya yerleştirme, maliyet önizlemesi, etkisi (yükleme kapasitesi, kuyruk). Backend doğrular |
+| 3 | Sözleşmeler | Mevcut akışın yatay ekrana uyarlanması ve sonuç ekranı (kazanç, süre, puan) |
+| 4 | Filo (temel) | Araç listesi ve durumları (Aktif, Sevkiyatta, Bakımda, Boşta), sürücü atama, bakım |
+| 5 | Dünya Haritası | Mevcut dikey dilim + aktif sevkiyatların takibi |
+| 6 | Oyuncuyu tutan sistemler | Çevrimdışı kazanç, günlük görevler, bildirimler, ilk oyun rehberi (ayrıntı: sonraki bölüm) |
+| 7 | Ekonomi dengesi | Para kazanma ve harcama tablosu; ilk 7 günün ilerleme hızı ayarlanır |
+| 8 | Ölçüm | Firebase Analytics açılır: oturum süresi, 1. ve 7. gün geri dönüş, döngünün hangi adımında bırakıldığı |
+
+### Personel sistemi (v2.0'ın temeli)
+
+Şu an oyunda sadece şoför işe alınabiliyor. v2.0'da depo personeli ekleniyor; personel maaşını LGC ile alıyor ve oyuncu oyunda değilken de tesisi çalıştırıyor. Çevrimdışı kazancın asıl kaynağı personel oluyor.
+
+| Rol | Ne yapar | Etkisi |
+| --- | --- | --- |
+| Şoför (mevcut) | Aracı sürer | Sevkiyat süresi, yakıt tüketimi |
+| Depo işçisi | Yükü hazırlar, rafa dizer | Hazırlık hızı |
+| Forklift operatörü | Rampada yükleme ve boşaltma | Yükleme hızı; forklift başına 1 operatör |
+| Depo müdürü | Tesisi oyuncu yokken yönetir | Çevrimdışı çalışma süresini uzatır (örn. 4 saat → 8 saat); boşalan rampaya otomatik sözleşme alır |
+
+Kurallar:
+
+- Her çalışanın seviyesi, maaşı (saatlik LGC) ve tek bir uzmanlık alanı var. Maaş, LGC için düzenli bir harcama kalemi olur ve ekonomiyi dengeler.
+- Çevrimdışı çalışmayı backend hesaplar: oyuncu döndüğünde personel, rampa ve sözleşmelere göre ne kadar iş yapıldığı tek seferde bulunur. Simülasyon sadece oyuncu ekrandayken görsel olarak oynatılır.
+- Rol yöneticisi (vardiya sorumlusu, operasyon müdürü) ve uzmanlaşma v2.1'e kalıyor.
+
+Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ekranı Arayüz ajanına ekleniyor. Bunun için Filo'daki kaplama seçimi v2.1'e kayıyor.
+
+## Oyuncuyu tutacak sistemler
+
+Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.
+
+| Sistem | Oyuncuya ne yaptırır | v2.0 kapsamı |
+| --- | --- | --- |
+| Çevrimdışı kazanç | Oyun kapalıyken de tesis çalışır; dönünce "Yokken 45.000 LGC kazandın" ekranı | Oyunda zaten var; v2.0'da personele bağlanır (depo müdürü birikme süresini uzatır) |
+| Bildirimler | "Sevkiyat tamamlandı", "Rampa inşaatı bitti" ile oyuncuyu geri çağırır | Sevkiyat ve inşaat bitişi, günde en fazla 3 bildirim |
+| Günlük görevler | Her gün 3 kısa hedef (örn. 5 sevkiyat yap) ve giriş ödülü | Oyunda var; çeşitlendirilir: 5 görev türü (sevkiyat, inşa, personel, filo, şehir), 3 zorluk seviyesi, haftalık görev zinciri, ödül çeşitleri (LGC, Altın, hızlandırma, kozmetik). Giriş ödülü 7 günde Altın'la biter |
+| İlk oyun rehberi | İlk 5 dakikada döngüyü bir kez eksiksiz oynatır | Adım adım: ilk sözleşme, ilk yükleme, ilk sevkiyat, ilk inşa |
+
+Oturum içinde oyuncuyu ekranda tutan küçük dokunuşlar da eklenmeli:
+
+- **Her zaman bir sonraki hedef:** Ekranda hep tek bir "Sonraki hedef" kartı (konseptteki "Üretim Tesisi Aç" kartı gibi).
+- **Bekleme süreleri:** İnşaat ve sevkiyat süreleri kısa başlar (30 sn–2 dk), seviyeyle uzar. İlerisi için elmasla hızlandırma ve ödüllü reklam seçeneği.
+- **Ödül anı:** Sevkiyat bitince para ve XP animasyonu, seviye atlayınca yeni yapının kilidinin açıldığını gösteren ekran.
+
+Enerji sistemi (120/120) v2.0'dan çıkarılıyor: Oyuncuyu bekletiyor ve yakıt ile aynı işi görüyor. Yakıt oyun içi maliyet olarak kalıyor.
+
+## Sonraki güncellemeler ve çıkarılanlar
+
+Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Düzenli güncelleme ayrıca oyuncuyu tutmanın kendisi: her ay yeni bir şey gelmesi geri dönüş sebebi.
+
+| Sürüm | Gelecekler |
+| --- | --- |
+| v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, yol olayları (arıza, trafik, acil teslimat), kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
+| v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep |
+| v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
+| Uzun vade | Üretim, liman ve perakende işletmeleri; oyuncular arası ekonomi |
+
+### Reklam ihaleleri (v2.1)
+
+Oyuncu kurgusal markaların (örn. Lokola) reklam ihalelerine girer. İhaleyi kazanınca markanın giydirmesi tırlarına uygulanır ve giydirmeli tırların her sevkiyatı ek LGC kazandırır. 2.5D tercihinin ana sebeplerinden biri bu: giydirme tırın 3D modeline doku olarak giydirilir.
+
+- İhale: Süreli teklif penceresi; kazanmak için şirket seviyesi, filo büyüklüğü ve teslimat puanı gerekir.
+- Sözleşme: Belirli sayıda tır, belirli süre (örn. 5 tır, 7 gün); süre bitince yenilenir ya da yeni ihale açılır.
+- Kazanç: Sevkiyat başına ya da kilometre başına reklam geliri; geç ya da hasarlı teslimat geliri düşürür.
+- Markalar kurgusal kalır. İleride gerçek markalarla reklam anlaşması da bu sistemle yapılabilir, ama bu ayrı bir sözleşme ve lisans konusu.
+
+v2.0'da hazırlık: Tır modelleri giydirme dokusu takabilecek şekilde kurulur, böylece v2.1'de sistem kodu değiştirmeden eklenir.
+
+### Premium üyelik (v2.1, yetişmezse v2.2)
+
+Premium, oyuncuya konfor ve görünürlük satıyor, güç satmıyor. Haftalık sıralama gerçek ödül dağıttığı için şirket puanını ya da LGC kazancını doğrudan artıran bir avantaj (örn. "%20 fazla kazanç") Premium'a konmuyor; aksi halde sıralama parayla alınır hale gelir.
+
+| Ayrıcalık | Türü |
+| --- | --- |
+| Reklam izlemeden reklam ödülleri (hızlandırma, 2 kat ödül; günlük sınırlar aynı) | Konfor |
+| Her gün girişte az miktarda Altın | Değer |
+| Çevrimdışı çalışma süresi +4 saat | Konfor |
+| İkinci inşaat sırası (aynı anda 2 yapı) | Konfor |
+| Her ay yeni, sadece Premium'a özel tır giydirmesi; üyelik bitse de kazanılanlar kalır | Kozmetik |
+| Sıralamada Premium rozeti ve renkli şirket adı | Görünürlük |
+
+Paket biçimi önerisi: Aylık abonelik + indirimli yıllık abonelik. Ayrıca tek seferlik bir "Başlangıç Paketi" (Altın + bir giydirme), abonelik istemeyen oyuncular için. Fiyatlar ekonomi dengesiyle birlikte belirlenir.
+
+Mağaza kuralları: Abonelik şartları ve yenileme bilgisi satın alma ekranında açıkça yazılır, "Satın alımları geri yükle" düğmesi bulunur, abonelik durumu backend'de doğrulanır.
+
+Bilerek ertelenenler:
+
+- **Oyuncular arası ekonomi:** Hile, enflasyon ve moderasyon yükü getiriyor. Oyuncu sayısı ve aktif bir backend ekibi olmadan riskli.
+- **Ülke seçimi:** Her ülke ayrı şehirler, simgeler ve çeviri demek. Başlangıçta Türkiye'deki 3 şehirle sınırlı.
+- **Enerji sistemi:** Yukarıda açıklandığı gibi çıkarıldı.
+
+## İş planı ve görev dağılımı
+
+Üç ajan paralel çalışıyor, her biri kendi git dalında. Ana ajan planlama, iş dağıtımı ve birleştirmeyi yapıyor. Unity Editor'ü sadece siz açıyorsunuz ve her günün sonunda sonucu cihazda kontrol ediyorsunuz.
+
+| Gün | Simülasyon ajanı | Arayüz ajanı | Backend ajanı |
+| --- | --- | --- | --- |
+| 1 (9 Ara) | Yer tutucu modellerle izometrik tesis sahnesi, kamera | 5 sekmeli alt menü, üst bar (para, elmas, yakıt) | Ekonomi tablosu, inşa ve çevrimdışı kazanç için API sözleşmesi |
+| 2–4 | Kamyon → rampa → forklift → çıkış akışı, sözleşmeye bağlama | Tesis ekranı HUD'u, sözleşme ekranlarının yatay uyarlaması | İnşa doğrulaması, çevrimdışı kazanç hesabı |
+| 5–6 | İnşa modu ızgarası, 3 yapının yerleştirilmesi ve etkileri | İnşa paneli, Filo ekranı (temel), personel işe alım ekranı | Personel sistemi (maaş, çevrimdışı çalışma), günlük görevler ve giriş ödülü |
+| 7–8 | Asset Store modellerinin yerleştirilmesi, animasyonlar | İlk oyun rehberi, ödül ve seviye atlama ekranları | Bildirimler, Firebase Analytics olayları, ödüllü reklam doğrulaması |
+| 9–10 (18 Ara) | Birleştirme, performans (eski cihazlar) | Birleştirme, yazı boyutlarının cihazda kontrolü | Denge ayarı, hata düzeltme |
+
+Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
+
+## Konsept görsellere göre değişiklikler
+
+Üç konsept ekranın yönü doğru; değişiklikler çoğunlukla sadeleştirme. Telefonda yatay ekranda her ekran tek bir ana işe odaklanmalı.
+
+| Ekran | Kalsın | Çıkarılsın / sadeleşsin | Eklensin |
+| --- | --- | --- | --- |
+| Üst bar (tüm ekranlar) | LGC, Altın, yakıt, bildirim, ayarlar | Enerji (120/120); her birimin yanındaki "+" yalnızca Altın'da kalsın | Şirket seviyesi ve XP çubuğu (zaten var, korunsun) |
+| Filo | Araç listesi ve durum etiketleri, seçili aracın büyük görseli, atanan sürücü, mevcut operasyon ve "Takip Et" | "Aynı Araç Her Yerde" paneli; Sigorta sekmesi ve "Kirala" düğmesi (sonraki sürüm); seviye ile 5 yıldızdan biri (ikisi aynı şeyi anlatıyor) | 5 alt sekme 3'e iner: Genel Bilgi, Geliştir (Modifiye + Geliştirme), Görünüm (Kaplama + Aksesuar) |
+| Tesis / İnşa modu | Hayalet yerleştirme (yeşil onay), yapının etkisi ve maliyeti, Yerleştir / İptal, yükleme yüzdesi etiketi | — | Izgara çizgileri, döndürme düğmesi, inşaat süresi göstergesi, yerleştirilemeyen yerde kırmızı uyarı |
+| İşletmeler | Kilitli iş kolları ve gereken seviye (uzun vadeli hedef olarak çok değerli) | E-Ticaret'in "Aktif" ve istatistikli hali v2.0'da yok | Kilitli kartlarda "Yakında" etiketi; v2.0'da ekran "Şirket" sekmesinin içinde |
+| Genel atmosfer | Atakule gibi şehir simgeleri, çalışan ve forklift hareketi | Konseptlerdeki küçük yazılar (telefonda en az 14–16 pt) | Gün/gece döngüsü (v2.2'de, şehir atmosferleriyle birlikte) |
+
+Dikkat: Konseptteki tır kabini gerçek bir markaya çok benziyor. Asset paketlerinden seçilen modeller ve logolar özgün olmalı.
+
+## Para birimleri
+
+Oyunda iki ayrı birim olacak: oynayarak kazanılan **LGC** ve gerçek parayla satın alınan **Altın**. Konseptlerdeki altın para simgesi (1.860) zaten bu rolü görüyor.
+
+|  | LGC | Altın |
+| --- | --- | --- |
+| Nasıl elde edilir | Sevkiyat, çevrimdışı kazanç, görevler | Mağazadan satın alma; az miktarda başarı ve günlük ödülden |
+| Neye harcanır | Araç, inşa, bakım, yakıt, maaş | Süre hızlandırma, özel kaplamalar, ek rampa/araç yuvası |
+| Ekonomideki yeri | Sürekli döner, oyunun ana ekonomisi | Kıt ve değerli, gelir kaynağı |
+
+Neden bu şekilde:
+
+- **LGC ücretli yapılmamalı:** Oyuncu her sevkiyatta LGC kazanıyor. Satın alınan birim bol kazanılırsa kimse para vermez; az kazanılırsa oyun ilerlemez.
+- **TL ya da dolar kullanılmamalı:** Gerçek para birimi isimleri oyuncuyu karıştırır (oyun içi para ile gerçek para karışır), global oyuncuya da yabancı gelir. Konseptlerdeki ₺ işaretleri LGC simgesiyle değiştirilir.
+- **İsim:** Premium birimin adı Altın olarak kararlaştırıldı; simgesi konseptteki altın para.
+
+## Mevcut oyuncular ve sıralama
+
+Dikey sürümü oynayan oyuncular (App Store'da 215+ indirme, reklamsız) v2.0'da sıfırdan başlıyor ve karşılığında bir Kurucu ödülü alıyor. Mevcut sürümde fazla ilerleme olmadığı için kayıp küçük; sıfırlama yeni ekonomiyi temiz başlatıyor.
+
+| Kurucu ödülü | Neden |
+| --- | --- |
+| Başlangıç LGC bonusu (örn. normal başlangıcın 2 katı) | Hızlı bir başlangıç; çok yüksek olursa ekonomiyi bozar ve ilk günlerin zevkini alır |
+| Altın (miktarı, Altın sistemi oyuna eklendiğinde ekonomiyle birlikte belirlenir) | Premium birimi denemeleri için |
+| "Kurucu" rozeti (v2.0) ve özel Kurucu giydirmesi (v2.1, kaplama sistemiyle) | Sadece eski oyuncularda olan, satın alınamayan bir ayrıcalık; paradan daha kalıcı bir teşekkür |
+
+Uygulama:
+
+- Kurucu hakkı, Firebase hesabında eski kaydı bulunan oyunculara backend tarafından bir kez verilir.
+- Eski kayıtlar silinmez, arşivlenir.
+- İlk açılışta kısa bir ekran sıfırlamanın nedenini ve ödülü anlatır.
+- Eski sürümde gerçek parayla satın alma yok; iade gerekmiyor.
+
+Haftalık liderlik sıralaması (şirket puanına göre, haftalık ödüllü) korunuyor. v2.0 yayınıyla yeni bir sezon başlar; şirket puanının formülü yeni sistemlere (tesis, personel, inşa) göre güncellenir.
+
+## Gelir modeli
+
+Oyun iki yoldan gelir elde ediyor: Altın gerçek parayla satılıyor, reklamlar ise tamamen isteğe bağlı. Zorunlu reklam yok. Reklamlar, oyuncunun beklemek ile devam etmek arasında kaldığı anlara yerleştiriliyor. Reklam sistemi oyunda zaten var; v2.0'da yerleşimler sabitleniyor ve daha kararlı çalışması sağlanıyor.
+
+| Reklam yeri | Oyuncu ne kazanır | Günlük sınır |
+| --- | --- | --- |
+| Teslimat hızlandırma | Kalan sevkiyat süresinden 30 dk düşülür | 5 |
+| İnşaat hızlandırma | Kalan inşaat süresinden 30 dk düşülür | 5 |
+| Günlük ödül | Günlük giriş ödülü 2 katına çıkar | 1 |
+| Çevrimdışı kazanç | "Yokken kazandın" ekranında tutar 2 katına çıkar | 3 |
+
+Süreler ve sınırlar ilk değerlerdir; ekonomi dengesi sırasında ayarlanır.
+
+Kararlı çalışma için:
+
+- **Önceden yükleme:** Reklam düğmesi sadece reklam hazırsa görünür; hazır değilse düğme gizlenir, oyuncu boşa beklemez.
+- **Ödülü backend verir:** Ödül, reklam ağının sunucuya gönderdiği doğrulamayla verilir (sunucu tarafı doğrulama). "İstemci niyet gönderir, backend karar verir" ilkesine uygun ve hileyi önler.
+- **Hata durumu:** Reklam yarıda kesilirse ya da yüklenmezse hak düşmez, oyuncuya kısa bir mesaj gösterilir.
+- **Ölçüm:** Her yerleşim için gösterim, izlenme ve tamamlanma oranı Analytics'e yazılır.
+
+## Açık sorular
+
+- [x] Premium birimin adı: Altın (karar verildi)
+- [x] Para biriminin adı: LGC (karar verildi)
+- [x] Gelir modeli: Altın satışı + isteğe bağlı ödüllü reklam (karar verildi)
+- [x] Model bütçesi: ücretli paket yok; v2.0 ücretsiz CC0 paketler ve kendi modellerimizle (karar verildi)
+- [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
+- [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
+- [ ] authdiag yamalarının ne için hazırlandığı (arkadaşınıza sorulacak)
