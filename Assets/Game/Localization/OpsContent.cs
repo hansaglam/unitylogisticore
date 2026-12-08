@@ -321,7 +321,7 @@ namespace LogistiCore.Localization
         {
             new Line(TitleFleet, "Fleet", "Filo", "Flotte"),
             new Line(TitleJobs, "Jobs", "İşler", "Aufträge"),
-            new Line(TitleWarehouses, "Warehouses", "Depolar", "Lagerhäuser"),
+            new Line(TitleWarehouses, "Facility", "Tesis", "Anlage"),
             new Line(TitleMarket, "Market", "Pazar", "Markt"),
             new Line(TitleRoad, "Road", "Karayolu", "Straße"),
             new Line(BodyFleet, "No live fleet data connection.", "Canlı filo verisi bağlantısı yok.", "Keine Live-Fuhrparkverbindung."),
