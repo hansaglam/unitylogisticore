@@ -111,19 +111,6 @@ Builds/                     Yerel build çıktıları (gitignored)
 - `GoogleService-Info.plist` / `google-services.json` repoda yok; production config commit edilmez. Yerel ortam `LocalClientEnvironment.asset` (gitignored) üzerinden verilir.
 - Firebase paket sürümünü yükseltmek, paket eklemek/çıkarmak kullanıcı onayı gerektirir (EDM bağımlılıklarını ve iOS/Android native SDK'ları değiştirir).
 
-## ⚠️ GooglePackages ve authdiag yamaları — DOKUNMA
-
-`GooglePackages/` içindeki şu dosyalar Firebase Auth sorunlarının teşhisi için hazırlanmış özel yamalı paketlerdir:
-
-- `com.google.firebase.app-13.17.0-logisticore-authdiag.1.tgz`
-- `com.google.firebase.functions-13.17.0-logisticore-authdiag.1.tgz`
-
-Kurallar:
-- Bu dosyaları **silme, değiştirme, yeniden paketleme, yeniden adlandırma, açıp içeriğini düzenleme veya taşıma**.
-- `Packages/manifest.json`'daki Firebase girdilerini authdiag tgz'lerine ya da onlardan geri **kendi başına çevirme**; bu geçiş yalnız kullanıcının açık talebiyle yapılır.
-- Orijinal `*-13.17.0.tgz` paketleri ve EDM tgz'si de aynı şekilde değiştirilmez.
-- Temizlik (untracked dosya silme, `git clean` vb.) sırasında bu dosyaları kapsam dışında tut. Commit edilip edilmeyecekleri kullanıcının kararıdır.
-
 ## Build notları
 
 Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
