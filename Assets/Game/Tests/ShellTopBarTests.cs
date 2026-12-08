@@ -355,6 +355,71 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void TopBar_MatchesTheMapHeaderWithItsTabBar()
+        {
+            // The map lays its header out in the safe band above the tab bar; the bar off the map
+            // used the whole safe area, so its header, brand and chip came out larger.
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var map = MapCommandShell.Attach(scene);
+                var canvas = map.GetComponentInParent<Canvas>();
+                Assert.IsNotNull(map.AttachTabBar(canvas.transform as RectTransform));
+                var bar = Build();
+                bar.Subscribe();
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var w = Screens[s].x;
+                    var h = Screens[s].y;
+                    var label = Screens[s] + " " + Safes[s];
+                    map.Apply(w, h, Safes[s]);
+                    bar.Apply(w, h, Safes[s]);
+
+                    var mapHeader = map.HeaderRect;
+                    var shellHeader = ShellTopBar.HeaderMetrics(w, h, Safes[s]).Header;
+                    Assert.AreEqual(mapHeader.x, shellHeader.x, 0.5f, label + " header x");
+                    Assert.AreEqual(mapHeader.y, shellHeader.y, 0.5f, label + " header y");
+                    Assert.AreEqual(mapHeader.width, shellHeader.width, 0.5f, label + " header width");
+                    Assert.AreEqual(mapHeader.height, shellHeader.height, 0.5f, label + " header height");
+                    var scale = MapHudLayout.CanvasScale(w, h);
+                    Assert.AreEqual(mapHeader.height / scale, bar.Header.sizeDelta.y, 0.5f, label + " bar height");
+
+                    var mapBrand = Find(map.transform, "Brand").GetComponent<Text>();
+                    Assert.AreEqual(mapBrand.fontSize, bar.BrandLeadText.fontSize, label + " brand size");
+                    Assert.AreEqual(mapBrand.fontStyle, bar.BrandLeadText.fontStyle, label + " brand style");
+
+                    var mapChip = (RectTransform)map.RegionButton.transform;
+                    var shellChip = (RectTransform)bar.RegionChip.transform;
+                    Assert.AreEqual(mapChip.sizeDelta.y, shellChip.sizeDelta.y, 0.5f, label + " chip height");
+                    Assert.AreEqual(mapChip.anchoredPosition.x, shellChip.anchoredPosition.x, 1f, label + " chip x");
+                    Assert.AreEqual(mapChip.anchoredPosition.y, shellChip.anchoredPosition.y, 0.5f, label + " chip y");
+                    var mapName = mapChip.Find("Name").GetComponent<Text>();
+                    Assert.AreEqual(mapName.fontSize, bar.RegionText.fontSize, label + " chip name size");
+                    Assert.AreEqual(mapName.fontStyle, bar.RegionText.fontStyle, label + " chip name style");
+                    string[] parts = { "Glyph", "Chevron" };
+                    for (var i = 0; i < parts.Length; i++)
+                    {
+                        var mapPart = (RectTransform)mapChip.Find(parts[i]);
+                        var shellPart = (RectTransform)shellChip.Find(parts[i]);
+                        Assert.IsTrue(shellPart.gameObject.activeSelf, label + " " + parts[i]);
+                        Assert.IsNotNull(shellPart.GetComponent<Image>().sprite, label + " " + parts[i]);
+                        Assert.AreEqual(mapPart.sizeDelta.x, shellPart.sizeDelta.x, 0.5f, label + " " + parts[i]);
+                    }
+
+                    var mapBalance = Find(map.transform, "Economy").GetComponent<Text>();
+                    var shellBalance = Find(bar.Header, "Economy").GetComponent<Text>();
+                    Assert.AreEqual(mapBalance.fontSize, shellBalance.fontSize, label + " balance size");
+                }
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
         public void LevelCopy_FitsItsBandAndIsNeverTruncatedAway()
         {
             var bar = Build();

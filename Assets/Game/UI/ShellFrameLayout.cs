@@ -22,7 +22,8 @@ namespace LogistiCore.UI
         public static Rect Frame(float screenWidth, float screenHeight, Rect safeArea)
         {
             var safe = Normalize(screenWidth, screenHeight, safeArea);
-            var top = MapCommandLayout.Evaluate(screenWidth, screenHeight, safe, false).Header.yMin;
+            // The same header the shared top bar draws (laid out above the tab bar, as on the map).
+            var top = ShellTopBar.HeaderMetrics(screenWidth, screenHeight, safe).Header.yMin;
             var bottom = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safe).Top;
             if (top < bottom + 1f)
                 top = bottom + 1f;

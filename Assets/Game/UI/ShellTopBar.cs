@@ -44,6 +44,7 @@ namespace LogistiCore.UI
         Text _brandTail;
         Button _regionChip;
         Text _regionLabel;
+        string _regionName = string.Empty;
         RectTransform _regionFace;
         RectTransform _regionGlyph;
         RectTransform _regionChevron;
@@ -159,8 +160,9 @@ namespace LogistiCore.UI
             _regionSource = new LocalizedString(MapContent.Table, MapContent.RegionViews[region]);
             _regionHandler = value =>
             {
+                _regionName = value ?? string.Empty;
                 if (_regionLabel != null)
-                    _regionLabel.text = value ?? string.Empty;
+                    _regionLabel.text = _regionName;
                 PlaceBrandAndChip();
                 Layout();
             };
@@ -176,8 +178,10 @@ namespace LogistiCore.UI
             text.fontStyle = FontStyle.Bold;
             text.color = color;
             text.alignment = TextAnchor.MiddleLeft;
+            // Same settings as the map header's brand and chip name (MapCommandShell.Line).
+            text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
             text.raycastTarget = false;
             return text;
         }
@@ -221,8 +225,10 @@ namespace LogistiCore.UI
             var scale = Mathf.Max(0.01f, _scale);
             var header = _metrics.Header;
             var typePixels = MapCommandLayout.MenuTypePixels(header.xMax, header.yMax);
-            var label = _regionLabel.text ?? string.Empty;
-            _regionLabel.fontSize = _metrics.CanvasFont;
+            var label = _regionName ?? string.Empty;
+            _regionLabel.text = label;
+            // The map sizes the chip name as menu type, not body type (MapCommandShell.Place).
+            _regionLabel.fontSize = MapCommandLayout.MenuCanvasSize(_screenWidth, _screenHeight, scale);
             var textWidth = Mathf.Max(typePixels * 2.4f, MapCommandLayout.TextWidth(label, typePixels)) / scale;
             var safeBand = header.height - Mathf.Max(0f, header.yMax - _safe.yMax);
             var visual = Mathf.Min(safeBand, Mathf.Max(MapCommandLayout.MinTouchPixels, _metrics.FontPixels * 1.15f));
@@ -255,6 +261,11 @@ namespace LogistiCore.UI
             var nameRect = _regionLabel.rectTransform;
             nameRect.offsetMin = new Vector2(10f + icon + 6f, 0f);
             nameRect.offsetMax = new Vector2(-(10f + chevron + 4f), 0f);
+
+            // Like the map: a name wider than its room is shortened so it never covers the chevron.
+            var budget = width - (10f + icon + 6f) - (10f + chevron + 4f);
+            if (MapCommandLayout.TextWidth(label, _regionLabel.fontSize) > budget + 1f)
+                _regionLabel.text = MapManagementLayout.ClipLine(label, _regionLabel.fontSize, budget);
         }
 
         static void AnchorLeft(Text text, float x, float width, float topInset)
@@ -267,15 +278,34 @@ namespace LogistiCore.UI
             rect.anchoredPosition = new Vector2(x, -topInset * 0.5f);
         }
 
+        /// <summary>
+        /// The safe band the map lays its header out in while the tab bar is attached: the safe area
+        /// above the tab bar (MapCommandShell.LayoutSafe). Header height and every type size derive
+        /// from this band, so the bar off the map uses the same one to match the map exactly.
+        /// </summary>
+        public static Rect ChromeSafe(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            return AppTabBarLayout.Above(screenWidth, screenHeight, safeArea);
+        }
+
+        /// <summary>
+        /// Header metrics identical to the map's with its tab bar: same band, no context panel.
+        /// </summary>
+        public static MapCommandLayout.Metrics HeaderMetrics(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            return MapCommandLayout.Evaluate(screenWidth, screenHeight, ChromeSafe(screenWidth, screenHeight, safeArea), false);
+        }
+
+        public Text RegionText => _regionLabel;
+        public Text BrandLeadText => _brandLead;
+
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             if (_header == null)
                 return;
 
-            var safe = safeArea.width < 1f || safeArea.height < 1f
-                ? new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight))
-                : safeArea;
-            _metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, safe, false);
+            var safe = ChromeSafe(screenWidth, screenHeight, safeArea);
+            _metrics = HeaderMetrics(screenWidth, screenHeight, safeArea);
             _scale = MapHudLayout.CanvasScale(screenWidth, screenHeight);
             if (_scale < 0.0001f)
                 _scale = 1f;
