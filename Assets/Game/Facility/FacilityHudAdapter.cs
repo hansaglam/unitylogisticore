@@ -42,7 +42,7 @@ namespace LogistiCore.Facility
         public Transform Truck => _driver != null && _driver.IsTruckVisible ? _driver.TruckTransform : null;
 
         /// <summary>
-        /// The active shipment's demo flag. Between trucks it says whether the loop still runs on the
+        /// The active shipment's demo flag. Between trucks it says whether the next truck would come from the
         /// local demo contract, so the HUD's demo mark does not blink off while the ramp is free.
         /// </summary>
         public bool IsDemo
@@ -53,8 +53,17 @@ namespace LogistiCore.Facility
                     return false;
 
                 var shipment = _driver.ActiveShipment;
-                return shipment != null ? shipment.IsDemo : _driver.Loop.ShipmentSource is FakeFacilityContract;
+                return shipment != null ? shipment.IsDemo : SourceIsDemo(_driver.Loop.ShipmentSource);
             }
+        }
+
+        static bool SourceIsDemo(IFacilityShipmentSource source)
+        {
+            if (source is FakeFacilityContract)
+                return true;
+            if (source is FacilityContractShipmentSource contracts)
+                return !contracts.HasBackendShipment() && contracts.Fallback is FakeFacilityContract;
+            return false;
         }
 
         public bool TryGetShipment(out HudShipment shipment)
@@ -106,7 +115,10 @@ namespace LogistiCore.Facility
                 shipment.CargoUnits);
         }
 
-        /// <summary>The Ops table key for a simulation cargo id, or empty when there is none.</summary>
+        /// <summary>
+        /// The Ops table key for a cargo id: a demo cargo id or a backend cargo id (through
+        /// <see cref="OpsContent.CargoKey"/>), or empty when there is none.
+        /// </summary>
         public static string OpsCargoKey(string cargoKey)
         {
             switch (cargoKey)
@@ -120,7 +132,7 @@ namespace LogistiCore.Facility
                 case FakeFacilityContract.CargoMachinery:
                     return OpsContent.FacilityCargoMachinery;
                 default:
-                    return string.Empty;
+                    return string.IsNullOrEmpty(cargoKey) ? string.Empty : OpsContent.CargoKey(cargoKey) ?? string.Empty;
             }
         }
 
