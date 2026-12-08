@@ -135,3 +135,18 @@ LOCAL buyVehicle/hireDriver/acquireTrailer/openWarehouse/upgradeWarehouse ve rea
 ## v2.0 Gün 3 — tesis inşa modu ve çevrimdışı kazanç (yerel)
 
 LOCAL callable'lar: `provisionCompanyStarterFacility`, `placeStructure`, `cancelConstruction`, `claimStructureCompletion`, read-only `getMyFacilityState`, `claimOfflineEarnings`, read-only `getMyOfflineEarnings`. Saf kurallar `facilityModel.ts` / `offlineEarningsModel.ts`; katalog ve kurallar yalnız Firestore'daki doğrulanmış belgelerden okunur (`v2FacilityCatalog/lc_dev_facility_v2`, `v2OfflineEarningsRules/lc_dev_offline_v2`, fixture `devFacilityCatalog.ts`). Personel (STAFF) Gün 5–6'dır; o zamana kadar çevrimdışı üretim 0'dır (`readOfflineStaff` uzatma noktası). Unit testler bellek içi Firestore sahtesiyle (`tests/fakeFirestore.mjs`) komut akışlarını Java olmadan sınar. Sözleşmeler ve sapmalar: [FACILITY_CONTRACT](../docs/api-contracts/FACILITY_CONTRACT.md) §12, [OFFLINE_EARNINGS_CONTRACT](../docs/api-contracts/OFFLINE_EARNINGS_CONTRACT.md) §13. Production BLOCK.
+
+## v2.0 Gün 4 — tesis personeli (STAFF, yerel)
+
+LOCAL callable'lar: `hireStaff {role, level, staffSeq}`, `fireStaff {staffId, staffSeq}`, read-only `getMyStaff` ve `getStaffHiringOptions`. Saf kurallar `staffModel.ts`; Firestore okuyucusu `staffRoster.ts` (`readOfflineStaff` artık bunu kullanır); fixture `devStaffCatalog.ts` (`v2StaffCatalog/lc_dev_staff_v1`). Hire/fire kendi transaction'ında `rebaseOffline` ile eski pencereyi dondurur; maaş cron'suz, çevrimdışı tahakkukla aynı pencerede netlenir. Başlangıç tesisi artık staff pin'li `v2OfflineEarningsRules/lc_dev_offline_v3` ile provision edilir; `lc_dev_offline_v2` (null pin) ile provision edilmiş şirketler personel alamaz (`STAFF_NOT_READY`; emülatörü yeniden başlatıp yeniden provision et). Sözleşme: [STAFF_CONTRACT](../docs/api-contracts/STAFF_CONTRACT.md). Production BLOCK.
+
+### Emülatöre katalog seed'i
+
+`scripts/seed-emulator.mjs` yalnız çalışan yerel Firestore emülatörüne şu belgeleri yazar: `v2FacilityCatalog/lc_dev_facility_v2`, `v2StaffCatalog/lc_dev_staff_v1`, `v2OfflineEarningsRules/lc_dev_offline_v2` ve `lc_dev_offline_v3`. Belgeler emülatördeki `v2WorldConfig/lc_dev_economy_v1`'den türetilir (hash pin'leri); o belge yoksa script durur, ekonomi config'i uydurmaz.
+
+```text
+npm run emulators                                         # ayrı terminalde
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
+```
+
+Güvenlik: `FIRESTORE_EMULATOR_HOST` tam olarak `127.0.0.1:8080` olmalı; `demo-logisticore-local` dışındaki her proje değişkeni, credential değişkeni (`GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_TOKEN`…) veya argüman reddedilir. Version'lar immutable'dır: aynı içerik "unchanged" geçer, farklı içerik yazılmaz (emülatörü yeniden başlat). Belge üretimi ve guard `tests/seedEmulator.unit.test.mjs` ile emülatörsüz sınanır; Java bu makinede yok, script burada çalıştırılmadı.

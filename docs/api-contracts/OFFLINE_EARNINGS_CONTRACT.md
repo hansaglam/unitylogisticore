@@ -1,6 +1,6 @@
 # OFFLINE_EARNINGS_CONTRACT — v2.0 çevrimdışı kazanç (taslak)
 
-8 Aralık 2026 taslak; **Gün 3 (8 Aralık 2026): yalnız yerel emülatörde IMPLEMENTED** (`backend/functions/src/offlineEarnings.ts`, `offlineEarningsModel.ts`). Personel (STAFF) Gün 5–6 olduğundan üretim şu an daima 0'dır; sapmalar §13'tedir. Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. Legacy istemcideki çevrimdışı kazanç davranışının anlamı UNKNOWN'dır ve eşlenmez.
+8 Aralık 2026 taslak; **Gün 3 (8 Aralık 2026): yalnız yerel emülatörde IMPLEMENTED** (`backend/functions/src/offlineEarnings.ts`, `offlineEarningsModel.ts`). **Gün 4: personel bağlandı** ([STAFF_CONTRACT](STAFF_CONTRACT.md)); personel varken üretim sıfırdan büyüktür. Sapmalar §13–§14'tedir. Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. Legacy istemcideki çevrimdışı kazanç davranışının anlamı UNKNOWN'dır ve eşlenmez.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "birikeni topla" der. Süre, oran, tavan, maaş ve tutar tamamen server saatinden ve server state'inden hesaplanır. UID yalnız trusted Auth context'inden gelir. `claimOfflineEarnings` finansal komuttur: istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı key ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir.
 
@@ -8,7 +8,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "birikeni t
 
 Tesis, personel varken sürekli "üçüncü taraf yükleme hizmeti" üretir. Üretim zamana bağlı bir **tahakkuk**tur; para ancak `claimOfflineEarnings` ile tek ledger satırında wallet'a geçer. Scheduler, cron, Pub/Sub, timer veya arka plan ödemesi yoktur: hesap claim anında (ve gösterim için read anında) pure fonksiyonla yapılır. Bu, [DELIVERY_CONTRACT](DELIVERY_CONTRACT.md) lazy-completion modelinin aynısıdır.
 
-Personel yoksa üretim 0'dır (hazırlık kapasitesi 0). Personel kataloğu/state'i Gün 5–6 STAFF sözleşmesinin konusudur; bu belge yalnız ihtiyaç duyduğu özet alanları tanımlar.
+Personel yoksa üretim 0'dır (hazırlık kapasitesi 0). Personel kataloğu/state'i [STAFF_CONTRACT](STAFF_CONTRACT.md)'ın konusudur; bu belge yalnız ihtiyaç duyduğu özet alanları tanımlar.
 
 ## 2. Kurallar kataloğu — PROPOSED
 
@@ -187,7 +187,7 @@ Query, liste taraması, scheduler, global sayaç yoktur. SDK logical sayılarıd
 
 ## 12. Durum özeti
 
-IMPLEMENTED (yalnız yerel emülatör, Gün 3): kurallar kataloğu, state, pure fonksiyon, claim, read şekli, anti-abuse, hata kodları; `rebaseOffline` saf yardımcısı hazır fakat çağıran personel komutu yok. Sapmalar §13. Owner incelemesi bekleniyor. DEFERRED: ödüllü reklam 2×, Premium +4 sa, gerçek otomatik sözleşme, rate limit/App Check. UNKNOWN: nihai oranlar, maaşlar, tavanlar, negatif pencere politikası, legacy çevrimdışı kazanç anlamı. **Production/deploy BLOCK devam eder.**
+IMPLEMENTED (yalnız yerel emülatör, Gün 3–4): kurallar kataloğu, state, pure fonksiyon, claim, read şekli, anti-abuse, hata kodları; Gün 4'te STAFF okuyucusu ve `hireStaff`/`fireStaff` içinden `rebaseOffline` (§14). Sapmalar §13. Owner incelemesi bekleniyor. DEFERRED: ödüllü reklam 2×, Premium +4 sa, gerçek otomatik sözleşme, rate limit/App Check. UNKNOWN: nihai oranlar, maaşlar, tavanlar, negatif pencere politikası, legacy çevrimdışı kazanç anlamı. **Production/deploy BLOCK devam eder.**
 
 ## 13. Uygulama notu ve sapmalar — Gün 3
 
@@ -202,3 +202,11 @@ Sapmalar (owner onayı gerekir):
 5. **Saat geriye giderse** pencere 0 kredilenir (hata yerine). `minClaimWindowMs` kontrolü `now − anchorAt` ile yapılır.
 6. **Sınırlar**: `baseCapMs` 1..604800000, `managerCapBonusMs` ≤ 604800000, `minClaimWindowMs` ≤ `baseCapMs`, `maxClaimMinor` 1..maxBalance, `pendingMinor` ≤ `maxClaimMinor`, `premiumCapBonusMs` tam 0.
 7. Testler: `tests/offlineEarnings.unit.test.mjs` (§4 sentetik örneği = 500000, segment bölme, tavan/müdür, negatif taban, floor/ceil, pending, maxClaim, saat geri, rebase, kurallar, payload) ve `tests/facilityFlow.unit.test.mjs` (STAFF seam'i üzerinden enjekte edilen personelle claim, replay, STALE, NOT_READY, journal, materialize).
+
+## 14. Gün 4 — STAFF bağlantısı (8 Aralık 2026)
+
+- §13.1 kapandı: `readOfflineStaff` pin'li `v2StaffCatalog/{staffCatalogVersion}`'ı okur, hash'i rules'taki `staffCatalogHash` ile doğrular ve `v2Companies/{companyId}/staff/state` roster'ını katalogla yeniden kanıtlar ([STAFF_CONTRACT](STAFF_CONTRACT.md) §3). Null pin hâlâ "personel yok" demektir.
+- Yeni emülatör rules version'ı **`lc_dev_offline_v3`**: v2 ile aynı sayılar + `staffCatalogVersion:"lc_dev_staff_v1"` ve hash'i. Provisioning v3 kullanır; v2 belgeleri geçerli kalır.
+- §4 formülü çalışan bazlı kapasiteye genelleşti: `rampCap` = en yüksek `rampLoadsPerHour`'lu `min(ramps, operatör)` operatörün toplamı; `prepCap = Σ işçi.prepLoadsPerHour`; `salaryPerHour = Σ çalışan maaşı`; `capMs` tavan bonusu en az bir `offlineCapBonus=1` çalışan (müdür) varken. Seviye 1 kadroyla §4 örneği aynen 500000 minor'dur.
+- Rebase çağıranları: `hireStaff`, `fireStaff` (aynı transaction, wallet/ledger'a dokunmadan; işe alım ücreti ayrı `staff_hire` satırıdır). Maliyet tahmini §11 "Rebase" satırıyla uyumlu.
+- Okuma DTO'sundaki `staffReady` artık "STAFF kataloğu pin'li ve okunabilir" demektir.

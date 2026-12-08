@@ -56,7 +56,7 @@ Katalog ve doğrulama ayrıntısı: [FACILITY_CONTRACT](../api-contracts/FACILIT
 
 ## 4. Personel — PROPOSED yer tutucular
 
-Saatlik maaş LGC/saat; işe alım ücreti tek seferlik harcamadır. Personel sistemi Gün 5–6 kapsamıdır; burada yalnız denge için yer tutucu verilir.
+Saatlik maaş LGC/saat; işe alım ücreti tek seferlik harcamadır (ledger reason `staff_hire`). Gün 4'te yalnız emülatörde uygulandı: [STAFF_CONTRACT](../api-contracts/STAFF_CONTRACT.md) (fixture `lc_dev_staff_v1`). Aşağıdaki tablo seviye 1'dir; seviye 2–3 adayları STAFF_CONTRACT §2'dedir (işçi L2 6000/450/6 yük, L3 10000/600/8 yük; operatör L2 8000/650/8 yük, L3 13000/850/10 yük; açılış 5/8 ve 6/9).
 
 | Rol | Durum | İşe alım | Maaş | Açılış seviyesi | Üst sınır | Çevrimdışı etkisi |
 |---|---|---|---|---|---|---|
@@ -127,7 +127,7 @@ Varsayım: günde ~40–45 dk aktif oyun (2–3 oturum), gece bir çevrimdışı
 
 Hedef ilkeleri:
 
-- Gün 1: ilk oyun rehberi (ilk sözleşme, yükleme, sevkiyat, inşa) ilk 5 dakikada biter; gün sonunda ikinci tır alınabilir (ECONOMY-00 "10–15 starter delivery" yönüyle uyumlu, rezerv ≥ 5000). **8 Aralık fiyatlarıyla Gün 1 rezervi ≈ 2000 LGC'ye düşer (bekleme alanı 9300); hedefin altında — açık soru: 2. tırı bir teslimat sonra almak veya bekleme #1'i Gün 2'ye kaydırmak.** Gelir sütunları değişmedi; bakiyeler yalnız yeni yapı fiyatlarıyla yeniden hesaplandı.
+- Gün 1: ilk oyun rehberi (ilk sözleşme, yükleme, sevkiyat, inşa) ilk 5 dakikada biter; gün sonunda ikinci tır alınabilir (ECONOMY-00 "10–15 starter delivery" yönüyle uyumlu, rezerv ≥ 5000). **8 Aralık fiyatlarıyla Gün 1 rezervi ≈ 2000 LGC'ye düşer (bekleme alanı 9300); hedefin altında.** Öneri (Gün 4, PROPOSED): yapı fiyatlarına dokunmadan **başlangıç bakiyesi adayını 15000 → 18000 LGC'ye** (`startingBalance` 1500000 → 1800000 minor) çıkarmak: Gün 1 rezervi tam 5000 olur, ilk oyun rehberindeki "ilk inşa" Gün 1'de kalır, yeni ödül kaynağı veya kod gerekmez (tek config değeri). Bekleme #1'i Gün 2'ye kaydırmak rehberin ilk inşa adımıyla çelişir; 2. tırı ertelemek Gün 1 filo hedefini bozar. Alternatif: başlangıç bakiyesi sabit kalacaksa rehber "ilk inşa" adımına tek seferlik 3000 LGC ödül (Gün 5 görev/ödül işinde server kaynağı `onboarding_first_build`). Gelir sütunları değişmedi; bakiyeler yalnız yeni yapı fiyatlarıyla yeniden hesaplandı.
 - Gün 2–3: personel ve çevrimdışı kazanç tanıtılır; "Yokken X LGC kazandın" ilk kez anlamlı tutara (5000–13000) ulaşır.
 - Gün 5: depo müdürü 8 saatlik tavanı açar; gece kazancı plandaki "Yokken 45.000 LGC" örneğine Gün 6–7'de yaklaşır.
 - Aktif oyun çevrimdışından her gün daha kârlıdır (çevrimdışı/aktif oranı Gün 2'de ~%15, Gün 7'de ~%65); oran %100'ü geçerse aktif oynamanın anlamı azalır.
@@ -155,5 +155,7 @@ node backend/tools/economy-sim/run.mjs --input <scratch>/v2-input.json
 5. Günlük görev/giriş gün sınırı: UTC mi, Europe/Istanbul mu?
 6. Kurucu ödülü 2× başlangıç (30000 LGC) — sim'e göre ikinci tır 13 yerine 9. teslimata iner; kabul edilebilir mi?
 7. Gün 7 Altın ödülü: Altın cüzdanı v2.0'a yetişmezse LGC ile mi ikame edilsin?
+8. Gün 1 rezervi: başlangıç bakiyesi 18000 LGC mı (öneri), yoksa rehber "ilk inşa" ödülü 3000 LGC mı? (§8)
+9. Personel seviye 2–3 fiyat/maaş/verim adayları ve işten çıkarmada iade/tazminat olmaması (STAFF_CONTRACT §2/§7).
 
 **Production/deploy BLOCK devam eder.** Bu tablo onaylanmadan hiçbir sayı `v2WorldConfig`, katalog veya istemciye konmaz.
