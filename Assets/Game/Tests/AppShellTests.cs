@@ -406,6 +406,64 @@ namespace LogistiCore.Tests
             Assert.IsFalse(company.Overflow);
         }
 
+        /// <summary>
+        /// The leaderboard's place on the Company screen holds a small notice ("The weekly leaderboard
+        /// returns with a new season in January."), closable for the session, inside the frame at every
+        /// screen and never over the market button.
+        /// </summary>
+        [Test]
+        public void CompanyShell_ShowsTheLeaderboardNoticeUntilDismissedForTheSession()
+        {
+            MapSceneSetup.EnsureLocalization();
+            CompanyShell.LeaderboardNoticeDismissed = false;
+            var company = EditorSceneManager.OpenScene(AppNavigation.CompanyScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(company);
+                var shell = FindShell<CompanyShell>(company);
+                shell.BuildIfNeeded();
+                Vector2[] screens = { new Vector2(2868f, 1320f), new Vector2(1920f, 1080f), new Vector2(932f, 430f) };
+                Rect[] safes = { new Rect(186f, 60f, 2496f, 1200f), new Rect(0f, 0f, 1920f, 1080f), new Rect(59f, 21f, 814f, 409f) };
+                for (var s = 0; s < screens.Length; s++)
+                {
+                    var label = screens[s].x + "x" + screens[s].y;
+                    shell.Apply(screens[s].x, screens[s].y, safes[s]);
+                    Assert.IsTrue(shell.AnnouncementVisible, label);
+                    var m = CompanyShellLayout.Evaluate(screens[s].x, screens[s].y, safes[s], true);
+                    Assert.Greater(m.Announcement.height, 1f, label);
+                    Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, m.Announcement), label);
+                    Assert.IsFalse(m.Announcement.Overlaps(m.MarketButton), label);
+                    Assert.IsFalse(m.Announcement.Overlaps(m.Notice), label);
+                    Assert.IsFalse(m.Overflow, label);
+                }
+
+                var text = shell.AnnouncementText;
+                if (text.Length > 0)
+                {
+                    StringAssert.DoesNotContain("ops.", text);
+                    Assert.IsTrue(
+                        text == "The weekly leaderboard returns with a new season in January." ||
+                        text == "Haftalık sıralama yeni sezonla Ocak'ta dönüyor." ||
+                        text == "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück.", text);
+                }
+
+                Assert.IsNotNull(shell.AnnouncementCloseButton);
+                shell.AnnouncementCloseButton.onClick.Invoke();
+                Assert.IsFalse(shell.AnnouncementVisible);
+                Assert.IsTrue(CompanyShell.LeaderboardNoticeDismissed, "dismissed for the session");
+                shell.Apply(932f, 430f, safes[2]);
+                Assert.IsFalse(shell.AnnouncementVisible, "stays closed after a relayout");
+                var closed = CompanyShellLayout.Evaluate(932f, 430f, safes[2], false);
+                Assert.AreEqual(0f, closed.Announcement.height, 0.01f);
+            }
+            finally
+            {
+                CompanyShell.LeaderboardNoticeDismissed = false;
+                if (company.IsValid() && company.isLoaded)
+                    EditorSceneManager.CloseScene(company, true);
+            }
+        }
+
         [Test]
         public void CompanyShell_RoutesThroughTheExistingNavigation()
         {
