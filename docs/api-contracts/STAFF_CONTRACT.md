@@ -1,0 +1,217 @@
+# STAFF_CONTRACT — v2.0 tesis personeli (taslak)
+
+8 Aralık 2026 (plan Gün 4, "Gün 5–6" bloğu). **PROPOSED**; yalnız yerel emülatörde uygulanır (`backend/functions/src/staff.ts`, `staffModel.ts`, `staffRoster.ts`, `devStaffCatalog.ts`). Hedef yalnız `demo-logisticore-local`; **production/deploy/migration BLOCK devam eder**. Bütün sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) §4 kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. Uygulama sapmaları §13'tedir.
+
+CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bu rolden bu seviyede birini işe al" veya "bu çalışanı çıkar" der. İşe alım ücreti, maaş, seviye kilidi, kadro üst sınırı, etki ve para server'dadır. UID yalnız trusted Auth context'inden gelir. `hireStaff` finansal komuttur, `fireStaff` çevrimdışı tahakkuku dondurur: ikisi de istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı key ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir ([COMMAND_CONTRACT](COMMAND_CONTRACT.md)).
+
+## 1. Kapsam
+
+Tesis personeli: **depo işçisi** (hazırlık hızı), **forklift operatörü** (rampada yükleme hızı; forklift/rampa başına 1 operatör), **depo müdürü** (çevrimdışı birikme tavanını uzatır; boşalan rampaya otomatik iş etkisi v2.0'da oran formülü içinde soyutlanır). Her çalışanın bir **seviyesi**, saatlik LGC **maaşı** ve tek bir **uzmanlığı** vardır (v2.0'da uzmanlık rolden türetilir: `preparation`, `loading`, `management`).
+
+- **Şoför bu sözleşmenin dışındadır**: mevcut `hireDriver` ([COMMERCE_CONTRACT](COMMERCE_CONTRACT.md)) ve teslimat başına `driverCost` ([OPERATING_COST_CONTRACT](OPERATING_COST_CONTRACT.md)) aynen kalır. Şoförü saatlik maaşa çevirmek çift sayım yaratır (açık soru, ekonomi tablosu §10.3).
+- Personel **tesis** personelidir: başlangıç tesisi provision edilmeden ([FACILITY_CONTRACT](FACILITY_CONTRACT.md) §4) işe alım yapılamaz.
+- DEFERRED (v2.1+): vardiya sorumlusu, operasyon müdürü, uzmanlaşma/ikinci uzmanlık, terfi (seviye yükseltme), eğitim, çalışan adı/portresi, kıdem tazminatı, gerçek otomatik sözleşme kabulü (v2.3 otomasyon), Altın ile işe alım.
+
+## 2. Server katalog — PROPOSED
+
+`v2StaffCatalog/{version}` immutable, strict schema1:
+
+```text
+schemaVersion:1, version, approval:"synthetic_emulator_only"
+economyVersion, economyHash                       canonical EconomyConfig pin'i
+facilityCatalogVersion, facilityCatalogHash       kadro sınırları yapı türlerine bağlıdır
+maxStaffTotal                                     1..32 (tek belge sınırı)
+roles:[RoleDef]                                   tam 3 kayıt, sıra sabit:
+                                                  warehouse_worker, forklift_operator, warehouse_manager
+```
+
+`RoleDef`:
+
+```text
+role          "warehouse_worker" | "forklift_operator" | "warehouse_manager"
+specialty     rolün sabit eşi: "preparation" | "loading" | "management"
+limit         {base, perStructure:{extra_ramp, waiting_area, storage_section}}
+              rol başına üst sınır = base + Σ (tamamlanmış yapı sayısı × perStructure[tür])
+levels        1..5 kayıt, level 1..n ardışık:
+              {level, requiredLevel, hirePrice, salaryPerHour, effects}
+effects       {prepLoadsPerHour, rampLoadsPerHour, offlineCapBonus}
+```
+
+Doğrulama: `hirePrice` positive safe integer ≤ economy.maxBalance (ücretsiz işe alım yok); `salaryPerHour` positive safe integer ≤ economy.maxBalance (minor/saat); `requiredLevel` 1..threshold sayısı ve level ile azalmaz; `limit` değerleri 0..32. Etkiler rolle kısıtlıdır: işçi yalnız `prepLoadsPerHour ≥ 1`, operatör yalnız `rampLoadsPerHour ≥ 1`, müdür yalnız `offlineCapBonus = 1`; diğer etki alanları 0 olmak zorundadır. Ek/eksik alan, float, string sayı, bilinmeyen rol reddedilir. Canonical JSON SHA-256 hash `v2OfflineEarningsRules.staffCatalogHash` ve şirket personel belgesine pinlenir; aynı version içeriği değişirse fail-closed. Active pointer, publisher callable veya kaynak kodunda runtime default'u yoktur (fixture yalnız emülatör seed'i ve testler içindir).
+
+Sentetik katalog (`lc_dev_staff_v1`; birim LGC, minor = ×100):
+
+| Rol | Uzmanlık | Seviye | Açılış (şirket seviyesi) | İşe alım LGC (minor) | Maaş LGC/sa (minor) | Etki | Üst sınır |
+|---|---|---|---|---|---|---|---|
+| Depo işçisi | preparation | 1 | 2 | 3000 (300000) | 300 (30000) | hazırlık 4 yük/sa | 2 + 2 × depo bölümü |
+| Depo işçisi | preparation | 2 | 5 | 6000 (600000) | 450 (45000) | hazırlık 6 yük/sa | aynı |
+| Depo işçisi | preparation | 3 | 8 | 10000 (1000000) | 600 (60000) | hazırlık 8 yük/sa | aynı |
+| Forklift operatörü | loading | 1 | 3 | 4000 (400000) | 450 (45000) | rampa 6 yük/sa | 1 + 1 × ek rampa (= rampa sayısı) |
+| Forklift operatörü | loading | 2 | 6 | 8000 (800000) | 650 (65000) | rampa 8 yük/sa | aynı |
+| Forklift operatörü | loading | 3 | 9 | 13000 (1300000) | 850 (85000) | rampa 10 yük/sa | aynı |
+| Depo müdürü | management | 1 | 6 | 15000 (1500000) | 900 (90000) | tavan +4 sa (4 → 8 sa) | 1 |
+
+Seviye 1 satırları ekonomi tablosu §4'ün aynısıdır; seviye 2–3 yeni adaydır (verim/maaş oranı korunur, işe alım ücreti verim artışından hızlı büyür). `maxStaffTotal = 16`.
+
+## 3. Canonical state — PROPOSED
+
+`v2Companies/{companyId}/staff/state` (ilk işe alımda `create`; yokluğu "personel yok, staffSeq 0" demektir):
+
+```text
+schemaVersion:1, companyId
+catalogVersion, catalogHash      offline rules'un staff pin'i ile aynı olmak zorunda
+staffSeq                          monotonic safe integer; her başarılı hire/fire'da +1
+employees:[Employee]              0..maxStaffTotal, hireSeq artan sırada
+createdAt, updatedAt
+```
+
+`Employee`:
+
+```text
+staffId        "st_" + SHA-256(companyId + ":" + hireSeq) ilk 24 hex; deterministik, tekrar kullanılmaz
+hireSeq        işe alındığı andaki staffSeq + 1
+role, specialty, level
+hirePrice, salaryPerHour          katalogdan kopya; okumada katalogla birebir eşleşmezse fail-closed
+hiredAt                           trusted server Timestamp
+sourceId                          "staff_hire_" + staffId (ledger/claim kaynağı)
+```
+
+Bir şirketin kullanacağı staff kataloğu **istemci tarafından seçilmez**: `state/offlineEarnings.rulesVersion` → `v2OfflineEarningsRules/{v}.staffCatalogVersion/Hash`. Staff pin'i null olan kurallarla provision edilmiş şirket personel alamaz (`STAFF_NOT_READY`).
+
+## 4. Maaş nasıl kesilir — PROPOSED
+
+**Scheduler, cron, Pub/Sub, timer veya arka plan bordrosu yoktur.** Maaş zamana bağlı bir tahakkuktur ve tesis üretimiyle aynı pencerede, aynı pure fonksiyonla ([OFFLINE_EARNINGS_CONTRACT](OFFLINE_EARNINGS_CONTRACT.md) §4) hesaplanır:
+
+```text
+salaryPerHour (segment) = Σ çalışan.salaryPerHour
+salaryMinor  (pencere)  = ceil( Σ salaryPerHour × segMs / 3600000 )   BigInt
+windowNetMinor          = max(0, grossMinor − salaryMinor)
+```
+
+İyi tanımlı settle noktaları:
+
+1. **`claimOfflineEarnings`**: pencerenin net'i (üretim − maaş) tek `offline_earnings` ledger satırıyla wallet'a geçer; `offlineSettlements` journal'ı `grossMinor` ve `salaryMinor`'u ayrı saklar (denetlenebilir maaş kaydı).
+2. **`hireStaff` / `fireStaff`**: kendi transaction'larında **önce `rebaseOffline`** çağrılır: eski kadroyla `[anchorAt, now]` penceresi hesaplanır, net'i `pendingMinor`/`pendingCreditedMs`'e dondurulur, `anchorAt = now`. Ardından kadro değişir. Wallet/ledger yazılmaz (işe alım ücreti hariç, §6). Böylece yeni maaş ve yeni verim yalnız değişiklik anından sonrasına uygulanır; geriye dönük oran manipülasyonu yoktur.
+3. Maaş yalnız **kredilenen pencere** (birikme tavanı içinde) için tahakkuk eder. Oyuncu 3 gün yoksa yalnız tavan süresi kadar maaş düşer.
+4. Pencere net'i negatifse 0'a tabanlanır: wallet maaş yüzünden **asla azalmaz** (ECONOMY-00 soft-lock kararı; açık soru ekonomi tablosu §10.2). Her pencere ayrı tabanlanır; hire/fire ile pencere bölmek işe alım ücretine mal olur.
+
+Sonuç: maaş, LGC ekonomisinde düzenli bir gider kalemidir (net tesis gelirini düşürür) fakat bakiye eriten zamanlı kesinti değildir. Aktif ve çevrimdışı süre aynı tahakkuktur (tesis oyuncu ekrandayken de aynı formülle çalışır; Unity simülasyonu yalnız görseldir).
+
+## 5. Personelin tesis oranlarına etkisi — PROPOSED
+
+Her segment için (OFFLINE_EARNINGS_CONTRACT §4 genelleştirmesi, sapma §13 orada):
+
+```text
+ramps         = sabit rampa sayısı + Σ etkin extra_ramp.effects.loadingDocks
+rampCap       = en yüksek rampLoadsPerHour'lu min(ramps, operatör sayısı) operatörün rampLoadsPerHour toplamı
+prepCap       = Σ işçi.prepLoadsPerHour
+arrivalCap    = baseArrivalPerHour + Σ etkin arrivalPerHour
+loadsPerHour  = min(rampCap, prepCap, arrivalCap)
+capMs         = baseCapMs + (en az 1 çalışan offlineCapBonus=1 ise managerCapBonusMs : 0)
+```
+
+- Personel yoksa `loadsPerHour = 0` (üretim yok, maaş yok).
+- Tamamlanmış yapı kadro üst sınırını artırır (`limit.perStructure`); inşaattaki yapı saymaz. Yapılar tamamlandıktan sonra iptal edilemediğinden üst sınır hiç düşmez; mevcut kadro hiçbir zaman zorla çıkarılmaz.
+- `getMyFacilityState` değişmez. Unity simülasyonu hazırlık/yükleme animasyon hızını yalnız görsel olarak `getMyStaff.totals` alanlarından türetebilir; hiçbir oyun kuralı istemcide hesaplanmaz.
+
+## 6. hireStaff — PROPOSED
+
+LOCAL authenticated callable, `us-central1`, maxInstances 1, `executeCommand` receipt'li.
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_hire_001","payload":{"role":"warehouse_worker","level":1,"staffSeq":0}}
+```
+
+Payload allowlist **tam olarak** `role` (katalog rolü), `level` (safe integer ≥1), `staffSeq` (safe integer ≥0). Fiyat, maaş, companyId, UID, isim veya her ek alan `INVALID_ARGUMENT`. `staffSeq` istemcinin okuduğu kadroyu bağlar: çift dokunuş veya iki cihaz farklı key'lerle ikinci kez işe alamaz.
+
+Doğrulama sırası (tüm okumalar ilk yazıdan önce, tek transaction):
+
+1. Envelope/protocol/key/allowlist.
+2. Receipt; aynı key + intent → tarihsel replay, farklı intent → `IDEMPOTENCY_CONFLICT`.
+3. Trusted UID → `readFoundation`. Economy yok → `STAFF_NOT_READY`.
+4. Facility state + katalog pin, offline state + rules pin (yok → `STAFF_NOT_READY`; drift → FAILED_PRECONDITION). Rules staff pin'i null → `STAFF_NOT_READY`. Staff kataloğu + hash, staff state (varsa) + pin.
+5. `payload.staffSeq == state.staffSeq`, yoksa `STAFF_STALE`.
+6. Katalogda `role`/`level` yok → `INVALID_ARGUMENT`. `requiredLevel > şirket seviyesi` → `STAFF_LOCKED`. Rol sayısı ≥ rol üst sınırı veya toplam ≥ `maxStaffTotal` → `STAFF_LIMIT_REACHED`.
+7. Kaynak `staff_hire_{staffId}` claim/ledger yokluğu; trusted `now`.
+8. Bakiye < `hirePrice` → `INSUFFICIENT_FUNDS`. `planEconomyMutation` delta `−hirePrice`, XP 0, reason **`staff_hire`**.
+9. Tek write phase: `rebaseOffline` sonucu offline state'e (`anchorAt=now`, `pendingMinor`, `pendingCreditedMs`, updatedAt) + staff state create/update (`staffSeq+1`, yeni çalışan) + finance/progression/ledger/claim + receipt.
+
+Result:
+
+```json
+{"protocolVersion":1,"serverTime":"2026-12-10T08:00:00.000Z","result":{"staffId":"st_<24hex>","role":"warehouse_worker","specialty":"preparation","level":1,
+ "hirePrice":"300000","salaryPerHour":"30000","hiredAt":"2026-12-10T08:00:00.000Z","staffSeq":1,
+ "currency":"LGC","scale":2,"balance":"1200000","operationId":"<sha256>"}}
+```
+
+## 7. fireStaff — PROPOSED
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_fire_001","payload":{"staffId":"st_<24hex>","staffSeq":1}}
+```
+
+Payload allowlist tam olarak `staffId`, `staffSeq`. Adım 1–5 hireStaff ile aynı; bilinmeyen `staffId` → `STAFF_NOT_FOUND`. İşten çıkarma **parasızdır**: işe alım ücreti iade edilmez, tazminat yoktur, ledger satırı yazılmaz. Write phase: `rebaseOffline` (çıkarılan çalışanın verimi ve maaşı değişiklik anına kadar sayılır) + staff state (`staffSeq+1`, çalışan listeden çıkar) + receipt. `staffId` tekrar kullanılmaz.
+
+Result: `{"staffId":"st_…","status":"fired","staffSeq":2}`.
+
+## 8. getMyStaff — PROPOSED
+
+Request tam olarak `{"protocolVersion":1}`. Read-only transaction; rebase, materialize veya receipt yok.
+
+```json
+{"protocolVersion":1,"serverTime":"2026-12-10T08:00:00.000Z","result":{
+ "hasCompany":true,"economyReady":true,"staffReady":true,"catalogVersion":"lc_dev_staff_v1","staffSeq":2,
+ "employees":[{"staffId":"st_…","role":"warehouse_worker","specialty":"preparation","level":1,"salaryPerHour":"30000",
+   "effects":{"prepLoadsPerHour":4},"hiredAt":"2026-12-10T08:00:00.000Z"}],
+ "roles":[{"role":"warehouse_worker","specialty":"preparation","hired":1,"limit":2}, …],
+ "totalHired":1,"maxStaffTotal":16,
+ "totals":{"salaryPerHour":"30000","prepLoadsPerHour":4,"rampLoadsPerHour":0,"activeForklifts":0,"offlineCapBonus":false},
+ "currency":"LGC","scale":2}}
+```
+
+`totals.rampLoadsPerHour` yalnız rampa sayısıyla sınırlanmış (en iyi `activeForklifts` operatörün) toplamıdır. Hazır değilse `{hasCompany, economyReady, staffReady:false}`.
+
+## 9. getStaffHiringOptions — işe alım adayları/katalog okuması
+
+Request tam olarak `{"protocolVersion":1}`. Read-only. v2.0'da aday havuzu **katalog satırlarıdır** (rol × seviye); rastgele aday, yenileme veya isim yoktur.
+
+```json
+{"protocolVersion":1,"serverTime":"…","result":{"hasCompany":true,"economyReady":true,"staffReady":true,
+ "catalogVersion":"lc_dev_staff_v1","staffSeq":2,"companyLevel":4,"balance":"1200000","totalHired":1,"maxStaffTotal":16,
+ "roles":[{"role":"forklift_operator","specialty":"loading","hired":0,"limit":1,
+   "options":[{"level":1,"requiredLevel":3,"hirePrice":"400000","salaryPerHour":"45000","effects":{"rampLoadsPerHour":6},
+     "canHire":true,"blockedReason":null}, …]}, …],
+ "currency":"LGC","scale":2}}
+```
+
+`blockedReason`: `null` | `"locked"` | `"limit_reached"` | `"insufficient_funds"` (bu öncelikle). Yalnız bilgidir: mutation her şeyi yeniden doğrular. `effects` yalnız sıfır olmayan anahtarları içerir; para alanları decimal string'dir.
+
+## 10. Hata kodları — PROPOSED
+
+| details.code | Callable code | messageKey |
+|---|---|---|
+| STAFF_NOT_READY | failed-precondition | errors.staff_not_ready |
+| STAFF_STALE | failed-precondition | errors.staff_stale |
+| STAFF_LOCKED | failed-precondition | errors.staff_locked |
+| STAFF_LIMIT_REACHED | resource-exhausted | errors.staff_limit_reached |
+| STAFF_NOT_FOUND | failed-precondition | errors.staff_not_found |
+
+Mevcutlar: UNAUTHENTICATED, INVALID_ARGUMENT, UNSUPPORTED_PROTOCOL, IDEMPOTENCY_CONFLICT, INSUFFICIENT_FUNDS, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, RETRY_LATER, INTERNAL. Hiçbirinde otomatik retry yok; STALE'de istemci `getMyStaff`'ı yeniden okur.
+
+## 11. Maliyet tahmini — PROPOSED
+
+| İşlem | Read | Write |
+|---|---|---|
+| hireStaff | ~17 (receipt 1, foundation 8, facility state+marker+catalog 3, offline state+rules 2, staff catalog+state 2, claim+ledger 2) | 7 (offline state, staff state, finance, progression, ledger, claim, receipt) |
+| fireStaff | ~15 | 3 (offline state, staff state, receipt) |
+| getMyStaff / getStaffHiringOptions | ~15 | 0 |
+
+Query, liste taraması, scheduler, global sayaç yoktur. SDK logical sayılarıdır.
+
+## 12. Durum özeti
+
+PROPOSED, yalnız yerel emülatör. DEFERRED: §1 listesi. UNKNOWN: nihai maaş/ücret/verim değerleri, seviye 2–3 açılışları, negatif pencere politikası, şoför maaş modeli. **Production/deploy BLOCK devam eder.**
+
+## 13. Uygulama notu ve sapmalar
+
+(Uygulama ile birlikte doldurulur.)
