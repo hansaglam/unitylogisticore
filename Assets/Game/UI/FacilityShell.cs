@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using BuildModeComponent = LogistiCore.Facility.FacilityBuildMode;
+using BuildPanelAdapter = LogistiCore.Facility.FacilityBuildPanelAdapter;
 using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
 using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 
@@ -139,21 +141,29 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Gives the HUD its data when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// Gives the build panel and the HUD their data when nothing is bound yet. With an enabled
+        /// <see cref="LogistiCore.Facility.FacilityBuildMode"/> in the scene the panel drives its build controller
+        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/>; only without one does it run on the
+        /// local demo. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
         /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
         /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
         /// scene's truck. Either way it uses the scene camera.
         /// </summary>
         internal void BindSourceIfUnbound()
         {
-            // Until the build controller's adapter is bound, the panel runs on its local demo.
+            var scene = gameObject.scene;
             if (_buildPanel != null && _buildPanel.Source == null)
-                _buildPanel.BindDemo();
+            {
+                var buildMode = FindBuildMode(scene);
+                if (buildMode != null)
+                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller));
+                else
+                    _buildPanel.BindDemo();
+            }
 
             if (_hud == null || _hud.Source != null)
                 return;
 
-            var scene = gameObject.scene;
             var camera = FindCamera(scene);
             var driver = FindTruckLoop(scene);
             if (driver != null)
@@ -163,6 +173,26 @@ namespace LogistiCore.UI
             }
 
             _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
+        }
+
+        /// <summary>
+        /// The scene's enabled build mode on an active object, or null. Checked with enabled/activeInHierarchy
+        /// rather than isActiveAndEnabled so edit-mode tests see it too.
+        /// </summary>
+        internal static BuildModeComponent FindBuildMode(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var buildMode = roots[i].GetComponentInChildren<BuildModeComponent>(false);
+                if (buildMode != null && buildMode.enabled && buildMode.gameObject.activeInHierarchy)
+                    return buildMode;
+            }
+
+            return null;
         }
 
         /// <summary>The scene's active and enabled truck loop driver, or null.</summary>
