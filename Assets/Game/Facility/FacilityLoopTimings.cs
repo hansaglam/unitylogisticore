@@ -17,6 +17,9 @@ namespace LogistiCore.Facility
         public const float DefaultPickSeconds = 1f;
         public const float DefaultCarrySeconds = 1.8f;
         public const float DefaultDropSeconds = 1f;
+        public const float DefaultArrivalGapSeconds = 6f;
+        public const float DefaultMoveUpSeconds = 3f;
+        public const float DefaultQueueToDockSeconds = 7f;
 
         public static readonly FacilityLoopTimings Default = new FacilityLoopTimings(
             DefaultFreeSeconds,
@@ -25,7 +28,10 @@ namespace LogistiCore.Facility
             DefaultPalletsPerTruck,
             DefaultPickSeconds,
             DefaultCarrySeconds,
-            DefaultDropSeconds);
+            DefaultDropSeconds,
+            DefaultArrivalGapSeconds,
+            DefaultMoveUpSeconds,
+            DefaultQueueToDockSeconds);
 
         public FacilityLoopTimings(
             float freeSeconds,
@@ -35,6 +41,31 @@ namespace LogistiCore.Facility
             float pickSeconds,
             float carrySeconds,
             float dropSeconds)
+            : this(
+                freeSeconds,
+                arriveSeconds,
+                departSeconds,
+                palletsPerTruck,
+                pickSeconds,
+                carrySeconds,
+                dropSeconds,
+                DefaultArrivalGapSeconds,
+                DefaultMoveUpSeconds,
+                DefaultQueueToDockSeconds)
+        {
+        }
+
+        public FacilityLoopTimings(
+            float freeSeconds,
+            float arriveSeconds,
+            float departSeconds,
+            int palletsPerTruck,
+            float pickSeconds,
+            float carrySeconds,
+            float dropSeconds,
+            float arrivalGapSeconds,
+            float moveUpSeconds,
+            float queueToDockSeconds)
         {
             if (palletsPerTruck < 1)
                 throw new ArgumentOutOfRangeException(nameof(palletsPerTruck));
@@ -46,12 +77,15 @@ namespace LogistiCore.Facility
             PickSeconds = Seconds(pickSeconds, nameof(pickSeconds));
             CarrySeconds = Seconds(carrySeconds, nameof(carrySeconds));
             DropSeconds = Seconds(dropSeconds, nameof(dropSeconds));
+            ArrivalGapSeconds = Seconds(arrivalGapSeconds, nameof(arrivalGapSeconds));
+            MoveUpSeconds = Seconds(moveUpSeconds, nameof(moveUpSeconds));
+            QueueToDockSeconds = Seconds(queueToDockSeconds, nameof(queueToDockSeconds));
         }
 
         /// <summary>How long the ramp stays free between two trucks.</summary>
         public float FreeSeconds { get; }
 
-        /// <summary>From entering the site to standing at the ramp.</summary>
+        /// <summary>From entering the site to standing at the ramp, or at a waiting slot.</summary>
         public float ArriveSeconds { get; }
 
         /// <summary>From the ramp to leaving the site.</summary>
@@ -67,13 +101,22 @@ namespace LogistiCore.Facility
 
         public float DropSeconds { get; }
 
+        /// <summary>Least time between two trucks entering the site.</summary>
+        public float ArrivalGapSeconds { get; }
+
+        /// <summary>A waiting truck moving up one waiting slot.</summary>
+        public float MoveUpSeconds { get; }
+
+        /// <summary>From the first waiting slot to standing at a ramp.</summary>
+        public float QueueToDockSeconds { get; }
+
         /// <summary>
         /// Time at the ramp when the forklift waits at the pickup point as the truck docks: every pallet is
         /// picked, carried and dropped, with a trip back between pallets. The last trip back overlaps departure.
         /// </summary>
         public float LoadSeconds => PalletsPerTruck * (PickSeconds + CarrySeconds + DropSeconds) + (PalletsPerTruck - 1) * CarrySeconds;
 
-        /// <summary>One full loop from a free ramp back to a free ramp.</summary>
+        /// <summary>One full loop of a truck coming straight from the gate, from a free ramp back to a free ramp.</summary>
         public float CycleSeconds => FreeSeconds + ArriveSeconds + LoadSeconds + DepartSeconds;
 
         static float Seconds(float value, string name)
