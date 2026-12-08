@@ -210,3 +210,17 @@ Sapmalar (owner onayı gerekir):
 - §4 formülü çalışan bazlı kapasiteye genelleşti: `rampCap` = en yüksek `rampLoadsPerHour`'lu `min(ramps, operatör)` operatörün toplamı; `prepCap = Σ işçi.prepLoadsPerHour`; `salaryPerHour = Σ çalışan maaşı`; `capMs` tavan bonusu en az bir `offlineCapBonus=1` çalışan (müdür) varken. Seviye 1 kadroyla §4 örneği aynen 500000 minor'dur.
 - Rebase çağıranları: `hireStaff`, `fireStaff` (aynı transaction, wallet/ledger'a dokunmadan; işe alım ücreti ayrı `staff_hire` satırıdır). Maliyet tahmini §11 "Rebase" satırıyla uyumlu.
 - Okuma DTO'sundaki `staffReady` artık "STAFF kataloğu pin'li ve okunabilir" demektir.
+
+## 15. Gün 5 — Facility v3 (9 Aralık 2026)
+
+Kurallar `lc_dev_offline_v4` (facility `lc_dev_facility_v3` + staff `lc_dev_staff_v2` pin'li). Şema bir alan kazanır: **`arrivalPerQueueSlot`** (nonnegative safe integer, ≤ 1000000). Facility v3'te yapı etkileri yalnız `loadingDocks`, `queueSlots`, `coldRoom` olduğundan oran formülü:
+
+```text
+ramps      = fixed rampalar (2) + Σ loadingDocks (finishAt <= t)
+queueSlots = fixed rampalar (2) + Σ queueSlots   (finishAt <= t)       // daima == ramps
+arrival    = baseArrivalPerHour + arrivalPerQueueSlot × queueSlots
+loadsPerHour = min(en iyi min(ramps, operatör) forkliftlerin toplamı, prepLoadsPerHour, arrival)
+feePerLoad = baseFeePerLoad                                             // feePerLoadBonus ve storage kalktı
+```
+
+Sentetik değerler: `baseArrivalPerHour 0`, `arrivalPerQueueSlot 3` (2 yer = 6/sa, v2 tabanıyla aynı; 5 yer = 15/sa), diğerleri v3 ile aynı. Soğuk odanın çevrimdışı etkisi yoktur (değeri depo bonusudur, [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki). `lc_dev_offline_v1..v3` facility v1/v2'ye pinlidir ve yeni strict facility şemasında geçersizdir: yerel emülatörde yeniden seed + provision gerekir (migration yok). Null staff pin'i desteği kalır ama seed edilmez (yalnız testler).
