@@ -594,6 +594,58 @@ MonoBehaviour:
     m_Localized: Lv
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301387
+    m_Localized: Ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301388
+    m_Localized: Free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301389
+    m_Localized: Arriving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301390
+    m_Localized: Loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301391
+    m_Localized: Departing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301392
+    m_Localized: Active shipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301393
+    m_Localized: No active shipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301394
+    m_Localized: Contract
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301395
+    m_Localized: Cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301396
+    m_Localized: Destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301397
+    m_Localized: Amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301398
+    m_Localized: units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301399
+    m_Localized: Demo
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
