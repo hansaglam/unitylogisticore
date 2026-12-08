@@ -14,6 +14,7 @@ LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur.
 - Şirket Puanı kalıcıdır ve backend'de hesaplanır (eski repo `leaderboardScore.ts` temel alınır); liderlik tablosu haftalık puanı sıralar, toplam yanında görünür. Altınla alınan hiçbir şey doğrudan puan vermez.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
 - v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
+- v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de. v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**

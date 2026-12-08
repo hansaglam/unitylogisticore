@@ -201,12 +201,12 @@ Bilerek ertelenenler:
 | Gün | Simülasyon ajanı | Arayüz ajanı | Backend ajanı | Tahmin |
 | --- | --- | --- | --- | --- |
 | 5 (9 Ara) | Kamyon şeridi inşaata kapalı, rampa 2–5 (bina dıştan büyür), soğuk oda bölümü, rampa sayısı kadar kamyon + bekleme sırası | İnşa paneli demo kartları (ek rampa, soğuk oda), soğuk yük etiketi, depo bonusu satırı | İnşa sadeleştirme (rampa 2–5, soğuk oda), depo bonusu + soğuk yük, 1. gün kasası; emulator testleri | 1 gün |
-| 6 (10 Ara) | Tesis görseli 1: 24×16 m depo, çit, güvenlik kulübeleri, asfalt/çim, yön okları | Filo (temel), personel işe alım ekranı | Şirket Puanı (kalıcı + haftalık), teslimat puanı alanı | 1–1,5 gün |
-| 7 (11 Ara) | Tesis görseli 2: süs tırlar ve dorseler, palet yığınları, yürüyen çalışanlar (CC0) | Liderlik tablosu (haftalık + toplam), sonuç kartında Şirket Puanı, günlük görevler ekranı | Günlük görevler ve giriş ödülü (UTC+3, seri, 7. gün LGC), ilk inşa görev ödülü | 1 gün |
-| 8–9 (12–15 Ara) | Ücretsiz modellerin yerleştirilmesi, animasyonlar | İlk oyun rehberi, ödül ve seviye atlama ekranları | Bildirimler, Firebase Analytics olayları, ödüllü reklam doğrulaması | 2 gün |
-| 10 (16–18 Ara) | Birleştirme, performans (eski cihazlar) | Birleştirme, yazı boyutlarının cihazda kontrolü | Denge ayarı, hata düzeltme | 1–2 gün |
+| 6 (10 Ara) | Tesis görseli 1 + 10 Aralık düzeltmeleri: kamera açılışta bina ve rampalara yakın, belirgin rampa kapıları (renkli kapı, dock ışığı, zemin işareti), yalnız aktif rampa sayısı kadar bekleme yeri, park alanında süs tırlar ve dorseler, palet yığınları, yürüyen çalışanlar, kulübe giriş kapısında, çim dokusu ve doğal ağaç grupları | Filo (temel), personel işe alım ekranı, kısa rampa göstergeleri ("R1 · %78"), sol üstte tüm rampaların özeti, "Haftalık sıralama Ocak'ta dönüyor" duyurusu, reklamlı seçenekler gizli | Şirket Puanı (kalıcı + haftalık birikim), teslimat puanı alanı | 1–1,5 gün |
+| 7 (11 Ara) | Tesis görseli 2: ücretsiz (CC0) modeller, animasyonlar | Sonuç kartında Şirket Puanı, günlük görevler ve giriş ödülü ekranı | Günlük görevler ve giriş ödülü (UTC+3, seri, 7 günlük tablo) | 1 gün |
+| 8–9 (12–14 Ara) | Model ve animasyon cilası, performans | İlk oyun rehberi (kısa), ödül ve seviye atlama ekranları | Temel Analytics olayları (oturum, geri dönüş), backend güvenlik denetimi | 2 gün |
+| 10 (15–18 Ara) | Canlı geçiş: Android ve iOS build, cihaz testi, eski cihaz performansı | Canlı geçiş: Apple/Google ile giriş ekranı, LIVE_HOLD'un açılması, yazı boyutlarının cihazda kontrolü | Canlı geçiş: canlı Firebase bağlantısı, deploy (kullanıcıyla), eski kayıtların arşivi, denge ayarı | 3–4 gün |
 
-### Canlı ortama geçiş (9 Aralık planı, henüz uygulanmadı)
+### Canlı ortama geçiş (9 Aralık planı, 10 Aralık'ta onaylandı)
 
 Takvimde canlı geçiş için ayrılmış gün yoktu. Gerekli işler ve tahmini süreleri (ajan günü; kullanıcı onayı ve mağaza/Firebase konsolu işleri dahil değil):
 
@@ -222,7 +222,7 @@ Takvimde canlı geçiş için ayrılmış gün yoktu. Gerekli işler ve tahmini 
 Toplam yaklaşık 8–10 ajan günü; 22 Aralık gönderimine kadar paralel çalışmayla bile mevcut takvime sığmaz. **Öneri:**
 - v2.0'da kalsın: canlı Firebase bağlantısı, LIVE_HOLD'un açılması, Apple/Google ile giriş, Android ve iOS build (bunlar olmadan mağazaya gönderilemez). 15–18 Aralık'a yerleşir; 8–9. günlerin işleri buna göre daralır.
 - v2.1'e kaysın: haftalık sıralamanın taşınması (v2.0'da Şirket Puanı biriktirilir, tablo v2.1'de açılır), bildirimler, ilk oyun rehberinin ayrıntılı adımları (v2.0'da kısa sürüm), ödüllü reklam doğrulaması (v2.0'da reklamlı seçenekler gizli), Firebase Analytics olaylarının ayrıntısı (v2.0'da yalnız temel oturum ve geri dönüş olayları).
-- Bu öneri kabul edilmezse 22 Aralık gönderimi risk altındadır.
+- **10 Aralık kararı:** Öneri onaylandı. Giriş, canlı Firebase, LIVE_HOLD'un açılması ve iki build v2.0'da (15–18 Aralık). Haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması, ayrıntılı rehber ve Analytics ayrıntısı v2.1'e kaydı. v2.0'da Şirket Puanı birikmeye devam eder; oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu gösterilir. Reklamlı seçenekler gizli kalır.
 
 Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
 
