@@ -24,23 +24,23 @@ test('isqrt and sqrtMilli are exact floors', () => {
 });
 
 test('delivery points: sqrt distance x cargo difficulty x status, capped per delivery', () => {
-  assert.deepEqual([385, 453].map(d => M.deliveryPoints(d, false, 'road_freight')), [196, 212]);
-  assert.deepEqual([491, 542].map(d => M.deliveryPoints(d, true, 'road_freight')), [288, 302]);
+  assert.deepEqual([385, 453].map(d => M.deliveryPoints(d, false, 'road_freight')), [490, 532]);
+  assert.deepEqual([491, 542].map(d => M.deliveryPoints(d, true, 'road_freight')), [720, 756]);
   assert.equal(M.cargoClass(false, 'road_freight'), 'general');
   assert.equal(M.cargoClass(false, 'electronics'), 'electronics');
   assert.equal(M.cargoClass(true, 'heavy_haul'), 'heavy'); // the higher of cold 1.3 and heavy 1.5
   assert.equal(M.cargoClass(true, 'electronics'), 'cold');
-  assert.equal(M.deliveryPoints(400, false, 'electronics'), 240);
-  assert.equal(M.deliveryPoints(400, false, 'heavy'), 300);
-  assert.equal(M.deliveryPoints(400, false, 'road_freight', false), 120); // late 0.6
-  assert.equal(M.deliveryPoints(1, false, 'road_freight'), 10);
-  assert.equal(M.deliveryPoints(Number.MAX_SAFE_INTEGER, true, 'heavy'), 1000);
+  assert.equal(M.deliveryPoints(400, false, 'electronics'), 600);
+  assert.equal(M.deliveryPoints(400, false, 'heavy'), 750);
+  assert.equal(M.deliveryPoints(400, false, 'road_freight', false), 300); // late 0.6
+  assert.equal(M.deliveryPoints(1, false, 'road_freight'), 25);
+  assert.equal(M.deliveryPoints(Number.MAX_SAFE_INTEGER, true, 'heavy'), 2500);
   assert.throws(() => M.deliveryPoints(-5, false, 'road_freight'));
 });
 
 test('progression, asset and finance curves; starter baseline is zero', () => {
-  assert.deepEqual([1, 2, 3, 5, 10].map(M.progressionPoints), [0, 500, 882, 1600, 3300]);
-  assert.equal(M.progressionPoints(100000), 20000);
+  assert.deepEqual([1, 2, 3, 5, 10].map(M.progressionPoints), [0, 150, 270, 500, 1050]);
+  assert.equal(M.progressionPoints(100000), 6000);
   assert.equal(M.assetPoints(0, 2), 0); assert.equal(M.assetPoints(1550000, 2), 995); assert.equal(M.assetPoints(4030000, 2), 1605);
   assert.equal(M.cashCurve(80000), 1979); assert.equal(M.cashCurve(80000 + 10000), 1979 + 200);
   const empty = M.emptyScore(ECO);
@@ -67,14 +67,14 @@ test('events are monotonic; weekly resets on a new week; caps hold', () => {
   assert.equal(b.delta, 995); assert.equal(s.components.finance, 96); assert.equal(s.weekly, 292 + 995); assert.equal(s.weekEvents, 2);
   // A delivery whose net worth (balance - debt) is below the peak changes nothing in finance.
   const c = step({ reason: 'delivery', nowMs: WED + 2, level: 2, deliveryPoints: 196, netWorth: 100 });
-  assert.equal(c.delta, 196 + 500); assert.equal(s.inputs.peakNetWorth, 1856500);
+  assert.equal(c.delta, 196 + 150); assert.equal(s.inputs.peakNetWorth, 1856500);
   // Next week: weekly restarts from this event's delta, total keeps everything.
   const d = step({ reason: 'fleet', nowMs: WED + 7 * 86400000, level: 2, fleetValueDelta: 1550000 });
-  assert.equal(s.weekKey, '2026-W51'); assert.equal(s.weekly, d.delta); assert.equal(s.weekEvents, 1); assert.equal(s.total, 292 + 995 + 696 + 995);
+  assert.equal(s.weekKey, '2026-W51'); assert.equal(s.weekly, d.delta); assert.equal(s.weekEvents, 1); assert.equal(s.total, 292 + 995 + 346 + 995);
   // Delivery component cap.
-  s = { ...s, inputs: { ...s.inputs, deliveryPoints: 59900 } }; s.components = M.components(s.inputs, ECO); s.total = M.totalOf(s.components);
+  s = { ...s, inputs: { ...s.inputs, deliveryPoints: 149900 } }; s.components = M.components(s.inputs, ECO); s.total = M.totalOf(s.components);
   const e = step({ reason: 'delivery', nowMs: WED + 7 * 86400000, level: 2, deliveryPoints: 302 });
-  assert.equal(e.deliveryPoints, 100); assert.equal(s.components.delivery, 60000);
+  assert.equal(e.deliveryPoints, 100); assert.equal(s.components.delivery, 150000);
   assert.throws(() => M.applyScoreEvent(s, { reason: 'delivery', nowMs: WED, level: 2, deliveryPoints: 1, netWorth: 0.5 }, ECO));
 });
 
@@ -96,34 +96,35 @@ function harness(nowMs = WED) {
 
 test('helper writes score, ledger and week documents; a source scores once', async () => {
   const h = harness();
-  const r = await h.run('delivery_d1', { reason: 'delivery', level: 3, deliveryPoints: 196, netWorth: 1856500 });
-  assert.deepEqual(r, { scoreVersion: 1, delta: 1174, deliveryPoints: 196, total: 1174, weekly: 1174, weekKey: '2026-W50' });
+  const r = await h.run('delivery_d1', { reason: 'delivery', level: 3, deliveryPoints: 490, netWorth: 1856500 });
+  // scoreVersion 2: Ankara-Bursa 490 + level 3 progression 270 + finance 96.
+  assert.deepEqual(r, { scoreVersion: 2, delta: 856, deliveryPoints: 490, total: 856, weekly: 856, weekKey: '2026-W50' });
   const score = h.db.get(`${h.root}/state/companyScore`);
-  assert.equal(score.rulesHash, M.SCORE_RULES_HASH); assert.equal(score.total, 1174); assert.equal(score.events, 1);
-  assert.deepEqual(score.components, { delivery: 196, progression: 882, assets: 0, finance: 96, reputation: 0, penalty: 0 });
+  assert.equal(score.rulesHash, M.SCORE_RULES_HASH); assert.equal(score.total, 856); assert.equal(score.events, 1);
+  assert.deepEqual(score.components, { delivery: 490, progression: 270, assets: 0, finance: 96, reputation: 0, penalty: 0 });
   const ledger = h.db.get(`${h.root}/scoreLedger/${operationId(h.companyId, 'delivery_d1')}`);
-  assert.equal(ledger.delta, 1174); assert.equal(ledger.reason, 'delivery'); assert.equal(ledger.totalAfter, 1174);
+  assert.equal(ledger.delta, 856); assert.equal(ledger.reason, 'delivery'); assert.equal(ledger.totalAfter, 856);
   const week = h.db.get(`${h.root}/scoreWeeks/2026-W50`);
-  assert.equal(week.weekly, 1174); assert.equal(week.events, 1); assert.equal(week.weekStartsAt.toMillis(), Date.parse('2026-12-06T21:00:00Z'));
+  assert.equal(week.weekly, 856); assert.equal(week.events, 1); assert.equal(week.weekStartsAt.toMillis(), Date.parse('2026-12-06T21:00:00Z'));
   // Same source again: rejected before any write.
   const before = JSON.stringify([...h.db.docs.entries()]);
-  await assert.rejects(h.run('delivery_d1', { reason: 'delivery', level: 3, deliveryPoints: 196 }), e => e.details?.code === 'FAILED_PRECONDITION');
+  await assert.rejects(h.run('delivery_d1', { reason: 'delivery', level: 3, deliveryPoints: 490 }), e => e.details?.code === 'FAILED_PRECONDITION');
   assert.equal(JSON.stringify([...h.db.docs.entries()]), before);
   // Second event the same week accumulates; next week starts a new week document.
   await h.run('facility_complete_s1', { reason: 'facility', level: 3, facilityValue: 1550000 });
-  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W50`).weekly, 1174 + 995);
+  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W50`).weekly, 856 + 995);
   h.clock.now += 7 * 86400000;
-  const n = await h.run('delivery_d2', { reason: 'delivery', level: 3, deliveryPoints: 212, netWorth: 0 });
-  assert.equal(n.weekly, 212); assert.equal(n.weekKey, '2026-W51');
-  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W51`).weekly, 212);
-  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W50`).weekly, 2169); // history stays for v2.1
+  const n = await h.run('delivery_d2', { reason: 'delivery', level: 3, deliveryPoints: 532, netWorth: 0 });
+  assert.equal(n.weekly, 532); assert.equal(n.weekKey, '2026-W51');
+  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W51`).weekly, 532);
+  assert.equal(h.db.get(`${h.root}/scoreWeeks/2026-W50`).weekly, 1851); // history stays for v2.1
 });
 
 test('read DTO: zero for a new company, stale week reads 0 weekly, ledger delta per delivery, tamper fails closed', async () => {
   const h = harness();
   const read = () => h.db.runTransaction(tx => readCompanyScore(tx, h.state, h.clock.now), { readOnly: true });
   const empty = await read();
-  assert.deepEqual(empty, { scoreVersion: 1, total: 0, weekly: 0, weekKey: '2026-W50', weekStartsAt: '2026-12-06T21:00:00.000Z',
+  assert.deepEqual(empty, { scoreVersion: 2, total: 0, weekly: 0, weekKey: '2026-W50', weekStartsAt: '2026-12-06T21:00:00.000Z',
     weekEndsAt: '2026-12-13T21:00:00.000Z', components: { delivery: 0, progression: 0, assets: 0, finance: 0, reputation: 0, penalty: 0 },
     deliveries: 0, leaderboard: 'deferred_v2_1' });
   await h.run('delivery_d1', { reason: 'delivery', level: 1, deliveryPoints: 196 });
@@ -135,7 +136,7 @@ test('read DTO: zero for a new company, stale week reads 0 weekly, ledger delta 
   assert.equal(stale.total, 196); assert.equal(stale.weekly, 0); assert.equal(stale.weekKey, '2026-W51');
   const path = `${h.root}/state/companyScore`, good = h.db.get(path);
   for (const bad of [{ ...good, total: 9999 }, { ...good, components: { ...good.components, delivery: 500 } }, { ...good, rulesHash: '0'.repeat(64) },
-    { ...good, scoreVersion: 2 }, { ...good, companyId: 'co_other' }, { ...good, inputs: { ...good.inputs, peakNetWorth: 1 } }, { ...good, extra: 1 },
+    { ...good, scoreVersion: 1 }, { ...good, companyId: 'co_other' }, { ...good, inputs: { ...good.inputs, peakNetWorth: 1 } }, { ...good, extra: 1 },
     { ...good, updatedAt: 'now' }, { ...good, weekly: good.total + 1 }]) {
     h.db.seed(path, bad);
     await assert.rejects(read(), e => e.details?.code === 'FAILED_PRECONDITION');
