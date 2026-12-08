@@ -98,7 +98,7 @@ namespace LogistiCore.Tests
             MapCompanyStore.TryApplyTrusted(ReadyEconomy("1501000", "LGC", 2, 1, 1));
             LocaleService.TrySelect(LocaleCodes.English);
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-            Assert.AreEqual("15,010.00 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("15,010 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
             StringAssert.Contains("1", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
             StringAssert.Contains("1", Find(_shell.transform, "Progress").GetComponent<Text>().text);
             // The bar keeps its shape but is never filled from an invented threshold.
@@ -113,16 +113,51 @@ namespace LogistiCore.Tests
             MapCompanyStore.TryApplyTrusted(ReadyEconomy("1501000", "LGC", 2, 4, 2));
             LocaleService.TrySelect(LocaleCodes.English);
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-            Assert.AreEqual("15,010.00 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("15,010 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
             LocaleService.TrySelect(LocaleCodes.Turkish);
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-            Assert.AreEqual("15.010,00 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("15.010 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
             StringAssert.Contains("Seviye", Find(_shell.transform, "LevelLabel").GetComponent<Text>().text);
             LocaleService.TrySelect(LocaleCodes.German);
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-            Assert.AreEqual("15.010,00 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("15.010 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
             StringAssert.Contains("Stufe", Find(_shell.transform, "LevelLabel").GetComponent<Text>().text);
             Assert.IsFalse(Find(_shell.transform, "LevelLabel").GetComponent<Text>().text.Contains("ops.hud"));
+        }
+
+        [Test]
+        public void TopBarBalance_ShowsWholeLgcWithoutDecimals()
+        {
+            // 65.00 LGC read on device as "65,00 LGC"; the top bar shows whole LGC only.
+            MapCompanyStore.TryApplyTrusted(ReadyEconomy("6599", "LGC", 2, 1, 1));
+            LocaleService.TrySelect(LocaleCodes.Turkish);
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreEqual("65 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            LocaleService.TrySelect(LocaleCodes.English);
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreEqual("65 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+        }
+
+        [Test]
+        public void WholeMoney_FloorsTowardZeroAndGroupsPerLocale()
+        {
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("6500", "LGC", 2, ",", out var text));
+            Assert.AreEqual("65 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("6599", "lgc", 2, ",", out text));
+            Assert.AreEqual("65 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("99", "LGC", 2, ",", out text));
+            Assert.AreEqual("0 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("0", "LGC", 2, ".", out text));
+            Assert.AreEqual("0 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("150100099", "LGC", 2, ",", out text));
+            Assert.AreEqual("1.501.000 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("150100099", "LGC", 2, ".", out text));
+            Assert.AreEqual("1,501,000 LGC", text);
+            Assert.IsTrue(MapJobsMoney.TryFormatWhole("1234", "LGC", 0, ".", out text));
+            Assert.AreEqual("1,234 LGC", text);
+            Assert.IsFalse(MapJobsMoney.TryFormatWhole("-100", "LGC", 2, ".", out _));
+            Assert.IsFalse(MapJobsMoney.TryFormatWhole("100", "LG", 2, ".", out _));
+            Assert.IsFalse(MapJobsMoney.TryFormatWhole("", "LGC", 2, ".", out _));
         }
 
         [Test]
@@ -198,7 +233,7 @@ namespace LogistiCore.Tests
             Canvas.ForceUpdateCanvases();
             var balance = Find(_shell.transform, MapTopHud.BalanceRootName) as RectTransform;
             var amount = Find(_shell.transform, "Economy").GetComponent<Text>();
-            Assert.AreEqual("15.010,00 LGC", amount.text);
+            Assert.AreEqual("15.010 LGC", amount.text);
             Assert.AreEqual(HorizontalWrapMode.Overflow, amount.horizontalOverflow);
             Assert.GreaterOrEqual(amount.rectTransform.sizeDelta.x, amount.preferredWidth - 1f);
             Assert.IsFalse(MapTopHud.Overlaps(balance, locale));
@@ -219,7 +254,7 @@ namespace LogistiCore.Tests
             _shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
             Canvas.ForceUpdateCanvases();
             var amount = Find(_shell.transform, "Economy").GetComponent<Text>();
-            Assert.AreEqual("1.501.000,00 LGC", amount.text);
+            Assert.AreEqual("1.501.000 LGC", amount.text);
             Assert.AreEqual(HorizontalWrapMode.Overflow, amount.horizontalOverflow);
             Assert.GreaterOrEqual(amount.rectTransform.sizeDelta.x, amount.preferredWidth - 1f);
             Assert.GreaterOrEqual(amount.fontSize, MapTopHud.MinReadableFont);

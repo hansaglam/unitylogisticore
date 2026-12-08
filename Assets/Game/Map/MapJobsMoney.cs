@@ -41,6 +41,24 @@ namespace LogistiCore.Map
             return true;
         }
 
+        /// <summary>
+        /// Whole currency units only ("65 LGC", "15.010 LGC"): minor units divided by 10^scale, rounded
+        /// toward zero, grouped per <paramref name="decimalSeparator"/> (the other mark groups thousands).
+        /// Display only (the top bar); the amount itself stays the backend's minor-unit string.
+        /// </summary>
+        public static bool TryFormatWhole(string minorUnits, string currency, int scale, string decimalSeparator, out string display)
+        {
+            display = "";
+            if (!TryFormat(minorUnits, currency, scale, decimalSeparator, out _))
+                return false;
+
+            var digits = TrimLeadingZeros(minorUnits);
+            var whole = digits.Length > scale ? digits.Substring(0, digits.Length - scale) : "0";
+            var sep = string.IsNullOrEmpty(decimalSeparator) ? "." : decimalSeparator;
+            display = Group(whole, sep) + " " + currency.ToUpperInvariant();
+            return true;
+        }
+
         public static bool TryGroupDigits(string digits, string thousandsSeparator, out string grouped)
         {
             grouped = "";
