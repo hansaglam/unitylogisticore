@@ -259,6 +259,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, FacilityTruckLoopDriver.RampCountFor(ClientFacilityState.Empty));
 
             var state = F.ReadyState();
+            state["dockSlots"] = F.Items(
+                F.DockSlot(1, "fixed"), F.DockSlot(2, "fixed"), F.DockSlot(3, "completed"), F.DockSlot(4, "completed"), F.DockSlot(5, "empty"));
             state["capacity"] = F.Map("loadingDocks", 4L, "queueSlots", 4L, "coldRoom", false);
             Assert.AreEqual(4, FacilityTruckLoopDriver.RampCountFor(F.Parse(state)));
             Assert.AreEqual(2, FacilityTruckLoopDriver.RampCountFor(F.Parse(F.ReadyState())), "the demo plot has two starter ramps");
@@ -281,9 +283,8 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(docked.z, routes.Waiting(r).z, 1e-4f, "waiting places line up with the bays");
                 Assert.Greater(routes.ForkliftPickup(r).z, bMin.y, "picks inside the building");
                 Assert.Less(routes.ForkliftDrop(r).z, bMin.y);
-                Assert.AreEqual(bMin.y - FacilityStructureModels.GaugeAnchorOut, routes.Door(r).z, 1e-4f, "the gauge anchor is just out from the dock face");
-                Assert.AreEqual(FacilityStructureModels.GaugeAnchorHeight, routes.Door(r).y - layout.Origin.y, 1e-4f, "just above the door");
-                Assert.Greater(routes.Door(r).y, FacilityStructureModels.DoorHeight, "above the door top");
+                Assert.AreEqual(bMin.y - FacilityStructureModels.DoorInset, routes.Door(r).z, 1e-4f, "the gauge anchor is in the door's plane");
+                Assert.AreEqual(FacilityStructureModels.DoorHeight, routes.Door(r).y - layout.Origin.y, 1e-4f, "at the door's top edge");
                 Assert.Less(routes.Door(r).y, FacilityStructureModels.CanopyHeight, "under the canopy, not on the roof");
                 Assert.Less(routes.Door(r).y, FacilityStructureModels.WarehouseHeight * 0.6f);
 

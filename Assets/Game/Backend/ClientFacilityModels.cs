@@ -276,6 +276,12 @@ namespace LogistiCore.Backend
         public string CompletedAt { get; }
         public bool XpClaimable { get; }
         public bool IsCompleted => Status == ClientFacilityVocabulary.Completed;
+
+        /// <summary>
+        /// Completed and its completion claimed (the server no longer offers its XP). Only then does the client show it
+        /// as built: a finished but unclaimed structure stays a construction site that is ready to claim.
+        /// </summary>
+        public bool IsClaimed => IsCompleted && !XpClaimable;
     }
 
     /// <summary>The single active construction, or none (<see cref="Active"/> false).</summary>
@@ -549,6 +555,56 @@ namespace LogistiCore.Backend
 
             dockSlot = default;
             return false;
+        }
+
+        /// <summary>
+        /// True when dock slot <paramref name="slot"/> has a ramp the client shows as usable: a starter ramp, or an extra
+        /// ramp the server reports completed whose completion has been claimed (<see cref="ClientFacilityStructure.IsClaimed"/>).
+        /// A finished ramp that is not claimed yet is still a construction site. Does not allocate.
+        /// </summary>
+        public bool IsRampUsable(int slot)
+        {
+            if (!TryGetDockSlot(slot, out var dockSlot))
+                return false;
+            if (dockSlot.IsFixed || dockSlot.State == ClientFacilityVocabulary.SlotFixed)
+                return true;
+            if (dockSlot.State != ClientFacilityVocabulary.SlotCompleted)
+                return false;
+
+            for (var i = 0; i < Structures.Length; i++)
+            {
+                var structure = Structures[i];
+                if (structure.StructureType == ClientFacilityVocabulary.ExtraRamp && structure.Slot == slot)
+                    return structure.IsClaimed;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The ramps the facility shows as in use (gauges, waiting places, docking trucks): the leading dock slots
+        /// 1, 2, … whose ramp is usable (<see cref="IsRampUsable"/>), never more than capacity.loadingDocks. Slots fill in
+        /// order, so the count stops at the first slot without a usable ramp. Without dock slots (no facility) it is
+        /// capacity.loadingDocks. Presentation only: the server's capacity stays the authority for the economy.
+        /// Does not allocate.
+        /// </summary>
+        public int UsableRampCount
+        {
+            get
+            {
+                if (DockSlots.Length == 0)
+                    return Capacity.LoadingDocks;
+
+                var count = 0;
+                for (var slot = 1; slot <= DockSlots.Length; slot++)
+                {
+                    if (!IsRampUsable(slot))
+                        break;
+                    count++;
+                }
+
+                return Capacity.LoadingDocks > 0 && count > Capacity.LoadingDocks ? Capacity.LoadingDocks : count;
+            }
         }
 
         /// <summary>
