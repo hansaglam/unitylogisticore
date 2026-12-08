@@ -33,30 +33,34 @@ namespace LogistiCore.EditorTools
 
         public const float CameraPitch = FacilityCameraRig.DefaultPitch;
         public const float CameraYaw = FacilityCameraRig.DefaultYaw;
-        public const float StartOrthographicSize = 16f;
-        public const float MinOrthographicSize = 7f;
-        public const float MaxOrthographicSize = 24f;
+        public const float StartOrthographicSize = 22f;
+        public const float MinOrthographicSize = 9f;
+        public const float MaxOrthographicSize = 32f;
+
+        /// <summary>Where the camera looks first: between the dock face and the truck lane.</summary>
+        public static readonly Vector2 StartFocus = new Vector2(-4f, -4f);
 
         static readonly Color Sky = new Color(0.62f, 0.76f, 0.86f, 1f);
 
-        /// <summary>The truck root at the ramp: trailer rear against the dock bumpers, cab towards world -Z.</summary>
-        public static readonly Vector3 TruckDockedPosition = new Vector3(-4f, 0f, -7.2f);
-
-        /// <summary>Forklift pickup point, behind the dock door inside the warehouse (on the dock platform's height).</summary>
-        public static readonly Vector3 ForkliftPickup = new Vector3(-4f, 1.2f, 4f);
-
-        /// <summary>Forklift drop point at the trailer mouth; the forks and pallet reach inside the docked trailer.</summary>
-        public static readonly Vector3 ForkliftDrop = new Vector3(-4f, 1.2f, -0.6f);
-
         /// <summary>
-        /// The starter building's plot cells (FACILITY_CONTRACT §3, fixed "starter_building"). The warehouse is built
-        /// on exactly these cells through <see cref="FacilityPlotLayout.Default"/>, so build mode's plot grid, zones and
-        /// placed structures line up with it: X −8..0, Z 2..12. The starter ramp {5,5,3,2} is the loading dock bay in
-        /// front of it on the truck's docking line X = −4.
+        /// The building's plot cells (FACILITY_CONTRACT §0 v3, building {5,1,12,8}): 24 x 16 m at X −20..4, Z 4..20
+        /// through <see cref="FacilityPlotLayout.Default"/>, dock face south. Build mode's plot grid, closed zones and
+        /// placed structures line up with it.
         /// </summary>
-        public static readonly ClientFacilityRect StarterBuildingCells = new ClientFacilityRect(0, 4, 5, 4);
+        public static readonly ClientFacilityRect BuildingCells = FacilityV3Layout.Building;
 
-        public const float WarehouseHeight = 8f;
+        public const float WarehouseHeight = 9f;
+
+        /// <summary>Name of the root holding the starter ramps, one child per fixed dock slot ("Ramp 1", "Ramp 2").</summary>
+        public const string StarterRampsName = "StarterRamps";
+
+        public const string TruckLaneName = "TruckLane";
+
+        /// <summary>The scene truck's root before the yard takes it: docked at ramp 1.</summary>
+        public static Vector3 TruckStartPosition => new FacilityYardRoutes(FacilityPlotLayout.Default).Docked(0);
+
+        /// <summary>The scene forklift's start: ramp 1's pickup point inside the building.</summary>
+        public static Vector3 ForkliftStartPosition => new FacilityYardRoutes(FacilityPlotLayout.Default).ForkliftPickup(0);
 
         sealed class Palette
         {
@@ -79,6 +83,10 @@ namespace LogistiCore.EditorTools
             public Material BuildGhost;
             public Material BuildZone;
             public Material BuildGridLine;
+            public Material BuildClosed;
+            public Material ColdPanel;
+            public Material Machine;
+            public Material Lane;
         }
 
         [MenuItem(MenuPath)]
@@ -165,9 +173,9 @@ namespace LogistiCore.EditorTools
         /// <summary>
         /// Shadow reach in world units. The isometric camera sits <see cref="FacilityCameraRig.DefaultDistance"/>
         /// back from its focus, and URP measures shadow distance from the camera, so the default 50 left
-        /// the whole visible ground outside it. The far ground corner is about 30 units past the focus.
+        /// the whole visible ground outside it. The far corner of the 60 x 44 m plot is about 40 units past the focus.
         /// </summary>
-        public const float ShadowDistance = 130f;
+        public const float ShadowDistance = 140f;
 
         /// <summary>
         /// Turns on soft shadows in the pipeline (a Soft light falls back to hard ones without it) and
@@ -283,7 +291,11 @@ namespace LogistiCore.EditorTools
                 Cargo = WriteMaterial("Cargo", lit, new Color(0.74f, 0.58f, 0.38f)),
                 BuildGhost = WriteTransparentMaterial("BuildGhost", unlit, new Color(0.25f, 0.85f, 0.35f, 0.55f)),
                 BuildZone = WriteTransparentMaterial("BuildZone", unlit, new Color(0.30f, 0.62f, 0.95f, 0.28f)),
-                BuildGridLine = WriteMaterial("BuildGridLine", unlit, new Color(0.93f, 0.95f, 0.97f))
+                BuildGridLine = WriteMaterial("BuildGridLine", unlit, new Color(0.93f, 0.95f, 0.97f)),
+                BuildClosed = WriteTransparentMaterial("BuildClosed", unlit, new Color(0.92f, 0.22f, 0.20f, 0.30f)),
+                ColdPanel = WriteMaterial("ColdPanel", lit, new Color(0.90f, 0.93f, 0.96f)),
+                Machine = WriteMaterial("Machine", lit, new Color(0.40f, 0.44f, 0.48f)),
+                Lane = WriteMaterial("TruckLane", lit, new Color(0.27f, 0.28f, 0.30f))
             };
         }
 
@@ -368,13 +380,13 @@ namespace LogistiCore.EditorTools
                 CreateGround(siteObject.transform, grid, palette);
 
                 CreateWarehouse(palette);
-                CreateLoadingDock(palette);
-                CreateWaitingArea(palette);
+                CreateStarterRamps(palette);
+                CreateTruckLane(palette);
                 var truck = CreateTruck(palette);
                 var forklift = CreateForklift(palette);
-                CreateTruckLoop(truck, forklift);
                 var camera = CreateCamera(rendererIndex, grid);
-                CreateBuildMode(camera, palette);
+                var buildMode = CreateBuildMode(camera, palette);
+                CreateTruckLoop(truck, forklift, buildMode);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");
@@ -443,43 +455,75 @@ namespace LogistiCore.EditorTools
 
         static void CreateWarehouse(Palette palette)
         {
-            // The fixed starter building of the build plot, on its cells (see StarterBuildingCells).
+            // The fixed building of the build plot, on its cells (see BuildingCells).
             var root = new GameObject("Warehouse").transform;
             var layout = FacilityPlotLayout.Default;
-            var center = layout.RectCenter(StarterBuildingCells);
-            var size = layout.RectWorldSize(StarterBuildingCells);
+            var center = layout.RectCenter(BuildingCells);
+            var size = layout.RectWorldSize(BuildingCells);
             Block("Walls", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight * 0.5f, center.z), new Vector3(size.x, WarehouseHeight, size.z), palette.Wall);
             Block("Roof", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight + 0.2f, center.z), new Vector3(size.x + 0.6f, 0.4f, size.z + 0.6f), palette.Roof);
             Block("Plinth", PrimitiveType.Cube, root, new Vector3(center.x, 0.25f, center.z), new Vector3(size.x + 0.3f, 0.5f, size.z + 0.3f), palette.Concrete);
         }
 
-        static void CreateLoadingDock(Palette palette)
+        /// <summary>
+        /// The two fixed ramps (dock slots 1 and 2) with the same model as a built extra ramp, so slots 3..5 grow
+        /// the dock face the same way when build mode adds them.
+        /// </summary>
+        static void CreateStarterRamps(Palette palette)
         {
-            var root = new GameObject("LoadingDock").transform;
-            root.position = new Vector3(-4f, 0f, 0f);
-            Block("Platform", PrimitiveType.Cube, root, new Vector3(0f, 0.6f, 1f), new Vector3(8f, 1.2f, 2f), palette.Concrete);
-            Block("Door", PrimitiveType.Cube, root, new Vector3(0f, 3f, 1.95f), new Vector3(4f, 3.6f, 0.15f), palette.DockDoor);
-            Block("Ramp", PrimitiveType.Cube, root, new Vector3(0f, 1.15f, -0.3f), new Vector3(3f, 0.1f, 0.6f), palette.Safety);
-            Block("BumperLeft", PrimitiveType.Cube, root, new Vector3(-1.8f, 0.8f, -0.05f), new Vector3(0.4f, 0.6f, 0.3f), palette.Rubber);
-            Block("BumperRight", PrimitiveType.Cube, root, new Vector3(1.8f, 0.8f, -0.05f), new Vector3(0.4f, 0.6f, 0.3f), palette.Rubber);
-            Block("GuideLeft", PrimitiveType.Cube, root, new Vector3(-1.7f, 0.03f, -8f), new Vector3(0.15f, 0.02f, 14f), palette.Safety, castShadows: false);
-            Block("GuideRight", PrimitiveType.Cube, root, new Vector3(1.7f, 0.03f, -8f), new Vector3(0.15f, 0.02f, 14f), palette.Safety, castShadows: false);
+            var root = new GameObject(StarterRampsName).transform;
+            var layout = FacilityPlotLayout.Default;
+            var materials = BuildMaterials(palette);
+            for (var slot = 1; slot <= FacilityV3Layout.FixedRamps; slot++)
+            {
+                var rect = FacilityV3Layout.Ramp(slot);
+                var ramp = new GameObject("Ramp " + slot).transform;
+                ramp.SetParent(root, false);
+                ramp.position = layout.RectCenter(rect);
+                FacilityStructureModels.BuildRamp(ramp, layout.CellSize, rect.W, rect.H, materials);
+                foreach (var child in ramp.GetComponentsInChildren<Transform>(true))
+                    MarkStatic(child.gameObject);
+            }
         }
 
-        static void CreateWaitingArea(Palette palette)
+        /// <summary>The truck lane as a plain pad on its cells; build mode draws it red when placing.</summary>
+        static void CreateTruckLane(Palette palette)
         {
-            var root = new GameObject("WaitingArea").transform;
-            root.position = new Vector3(14f, 0f, -6f);
-            Block("Pad", PrimitiveType.Cube, root, new Vector3(0f, 0.015f, 0f), new Vector3(10f, 0.03f, 16f), palette.Pad, castShadows: false);
-            Block("LineLeft", PrimitiveType.Cube, root, new Vector3(-4.8f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
-            Block("LineMiddle", PrimitiveType.Cube, root, new Vector3(0f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
-            Block("LineRight", PrimitiveType.Cube, root, new Vector3(4.8f, 0.035f, 0f), new Vector3(0.15f, 0.02f, 15f), palette.Marking, castShadows: false);
+            var root = new GameObject(TruckLaneName).transform;
+            var layout = FacilityPlotLayout.Default;
+            var center = layout.RectCenter(FacilityV3Layout.TruckLane);
+            var size = layout.RectWorldSize(FacilityV3Layout.TruckLane);
+            // Runs past both plot edges, where the trucks come in and leave.
+            Block("Pad", PrimitiveType.Cube, root, new Vector3(center.x, 0.015f, center.z), new Vector3(size.x + 2f * FacilityYardRoutes.DefaultOffPlotDistance + 16f, 0.03f, size.z), palette.Lane, castShadows: false);
+        }
+
+        static FacilityBuildMaterials BuildMaterials(Palette palette)
+        {
+            return new FacilityBuildMaterials
+            {
+                Ghost = palette.BuildGhost,
+                Zone = palette.BuildZone,
+                PlotLine = palette.BuildGridLine,
+                Scaffold = palette.Safety,
+                Foundation = palette.Concrete,
+                Concrete = palette.Concrete,
+                Safety = palette.Safety,
+                Wall = palette.Wall,
+                Roof = palette.Roof,
+                Marking = palette.Marking,
+                Pad = palette.Pad,
+                Door = palette.DockDoor,
+                Closed = palette.BuildClosed,
+                ColdPanel = palette.ColdPanel,
+                Machine = palette.Machine,
+                Rubber = palette.Rubber
+            };
         }
 
         static FacilityTruckView CreateTruck(Palette palette)
         {
             var truck = new GameObject("Truck");
-            truck.transform.position = TruckDockedPosition;
+            truck.transform.position = TruckStartPosition;
 
             var cab = new GameObject("Cab").transform;
             cab.SetParent(truck.transform, false);
@@ -525,7 +569,7 @@ namespace LogistiCore.EditorTools
         static FacilityForkliftView CreateForklift(Palette palette)
         {
             var forklift = new GameObject("Forklift");
-            forklift.transform.position = ForkliftPickup;
+            forklift.transform.position = ForkliftStartPosition;
 
             var root = forklift.transform;
             Block("Body", PrimitiveType.Cube, root, new Vector3(0f, 0.75f, 0.35f), new Vector3(1.2f, 0.9f, 1.6f), palette.Safety, isStatic: false);
@@ -562,17 +606,20 @@ namespace LogistiCore.EditorTools
             return view;
         }
 
-        /// <summary>The component that plays the truck loop on the truck and forklift, on the demo contract.</summary>
-        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift)
+        /// <summary>
+        /// The component that plays the truck yard: it clones the truck and forklift into its pools in play and takes
+        /// the ramp count from build mode's facility read (two starter ramps before it), on the demo contract.
+        /// </summary>
+        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode)
         {
             var loopObject = new GameObject("TruckLoop");
             var driver = loopObject.AddComponent<FacilityTruckLoopDriver>();
             var serialized = new SerializedObject(driver);
             serialized.FindProperty("truck").objectReferenceValue = truck;
             serialized.FindProperty("forklift").objectReferenceValue = forklift;
-            serialized.FindProperty("dockedPosition").vector3Value = TruckDockedPosition;
-            serialized.FindProperty("forkliftPickup").vector3Value = ForkliftPickup;
-            serialized.FindProperty("forkliftDrop").vector3Value = ForkliftDrop;
+            serialized.FindProperty("buildMode").objectReferenceValue = buildMode;
+            serialized.FindProperty("plotOrigin").vector3Value = FacilityPlotLayout.DefaultOrigin;
+            serialized.FindProperty("cellSize").floatValue = FacilityPlotLayout.DefaultCellSize;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return driver;
         }
@@ -603,6 +650,10 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("Marking").objectReferenceValue = palette.Marking;
             materials.FindPropertyRelative("Pad").objectReferenceValue = palette.Pad;
             materials.FindPropertyRelative("Door").objectReferenceValue = palette.DockDoor;
+            materials.FindPropertyRelative("Closed").objectReferenceValue = palette.BuildClosed;
+            materials.FindPropertyRelative("ColdPanel").objectReferenceValue = palette.ColdPanel;
+            materials.FindPropertyRelative("Machine").objectReferenceValue = palette.Machine;
+            materials.FindPropertyRelative("Rubber").objectReferenceValue = palette.Rubber;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return buildMode;
         }
@@ -639,7 +690,7 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("boundsMax").vector2Value = grid.MaxXZ;
             serialized.FindProperty("minOrthographicSize").floatValue = MinOrthographicSize;
             serialized.FindProperty("maxOrthographicSize").floatValue = MaxOrthographicSize;
-            serialized.FindProperty("startFocus").vector2Value = new Vector2(0f, -2f);
+            serialized.FindProperty("startFocus").vector2Value = StartFocus;
             serialized.FindProperty("startOrthographicSize").floatValue = StartOrthographicSize;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             rig.ResetView();

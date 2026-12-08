@@ -5,7 +5,7 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The dock forklift's state machine: for each pallet it picks at the pickup point, carries it to the
-    /// truck, drops it in the trailer and drives back. <see cref="FacilityTruckLoop"/> advances it inside
+    /// truck, drops it in the trailer and drives back. <see cref="FacilityTruckYard"/> advances it inside
     /// its own step, so the two never drift apart. Nothing here allocates after construction.
     /// </summary>
     public sealed class FacilityForklift

@@ -228,12 +228,15 @@ namespace LogistiCore.Facility
 
             var options = new BuildOption[builds.Length];
             for (var i = 0; i < builds.Length; i++)
-                options[i] = ToOption(builds[i], state.Currency, state.Scale);
+            {
+                state.TryGetTarget(builds[i], out var target);
+                options[i] = ToOption(builds[i], target, state.Currency, state.Scale);
+            }
             _options = options;
             return _options;
         }
 
-        internal static BuildOption ToOption(ClientFacilityNextBuild build, string currency, int scale)
+        internal static BuildOption ToOption(ClientFacilityNextBuild build, ClientFacilityRect target, string currency, int scale)
         {
             return new BuildOption(
                 build.StructureType,
@@ -243,8 +246,8 @@ namespace LogistiCore.Facility
                 scale,
                 build.DurationMs,
                 build.RequiredLevel,
-                build.W,
-                build.H,
+                target.W,
+                target.H,
                 build.Locked,
                 build.LimitReached,
                 ToEffects(build.Effects));
@@ -253,14 +256,10 @@ namespace LogistiCore.Facility
         /// <summary>The effects the backend lists (non-zero), in the contract's key order.</summary>
         internal static BuildEffect[] ToEffects(ClientFacilityEffects effects)
         {
-            var list = new List<BuildEffect>(6);
-            AddCount(list, LogistiCore.UI.FacilityBuildTypes.EffectLoadingDocks, effects.LoadingDocks);
-            AddCount(list, LogistiCore.UI.FacilityBuildTypes.EffectRampLoadsPerHour, effects.RampLoadsPerHour);
-            AddCount(list, LogistiCore.UI.FacilityBuildTypes.EffectQueueSlots, effects.QueueSlots);
-            AddCount(list, LogistiCore.UI.FacilityBuildTypes.EffectArrivalPerHour, effects.ArrivalPerHour);
-            AddCount(list, LogistiCore.UI.FacilityBuildTypes.EffectStorageUnits, effects.StorageUnits);
-            if (!string.IsNullOrEmpty(effects.FeePerLoadBonus) && effects.FeePerLoadBonus.TrimStart('0').Length > 0)
-                list.Add(new BuildEffect(LogistiCore.UI.FacilityBuildTypes.EffectFeePerLoadBonus, effects.FeePerLoadBonus));
+            var list = new List<BuildEffect>(3);
+            AddCount(list, ClientFacilityVocabulary.EffectLoadingDocks, effects.LoadingDocks);
+            AddCount(list, ClientFacilityVocabulary.EffectQueueSlots, effects.QueueSlots);
+            AddCount(list, ClientFacilityVocabulary.EffectColdRoom, effects.ColdRoom);
             return list.Count == 0 ? NoEffects : list.ToArray();
         }
 

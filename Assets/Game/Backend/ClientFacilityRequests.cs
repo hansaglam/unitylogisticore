@@ -16,15 +16,16 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "protocolVersion", ClientProtocol.Version } };
         }
 
-        public static Dictionary<string, object> PlacePayload(string structureType, int ordinal, int x, int y, int rotation)
+        /// <summary>
+        /// placeStructure payload (FACILITY_CONTRACT §0.6): exactly the structure type and the ordinal the player saw.
+        /// The server assigns the slot; the client never sends cells or a rotation.
+        /// </summary>
+        public static Dictionary<string, object> PlacePayload(string structureType, int ordinal)
         {
             return new Dictionary<string, object>
             {
                 { "structureType", structureType },
-                { "ordinal", ordinal },
-                { "x", x },
-                { "y", y },
-                { "rotation", rotation }
+                { "ordinal", ordinal }
             };
         }
 
@@ -98,19 +99,12 @@ namespace LogistiCore.Backend
 
         static bool IsPlacePayload(IDictionary payload)
         {
-            if (payload.Count != 5)
+            if (payload.Count != 2)
                 return false;
             if (!ClientValue.TryString(ClientValue.Get(payload, "structureType"), out var type)
                 || !ClientFacilityVocabulary.IsStructureType(type))
                 return false;
-            if (!ClientValue.TryInt(ClientValue.Get(payload, "ordinal"), out var ordinal) || ordinal < 1)
-                return false;
-            if (!ClientValue.TryInt(ClientValue.Get(payload, "x"), out var x) || x < 0)
-                return false;
-            if (!ClientValue.TryInt(ClientValue.Get(payload, "y"), out var y) || y < 0)
-                return false;
-            return ClientValue.TryInt(ClientValue.Get(payload, "rotation"), out var rotation)
-                && ClientFacilityVocabulary.IsRotation(rotation);
+            return ClientValue.TryInt(ClientValue.Get(payload, "ordinal"), out var ordinal) && ordinal >= 1;
         }
     }
 }

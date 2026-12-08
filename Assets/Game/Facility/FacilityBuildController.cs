@@ -69,11 +69,14 @@ namespace LogistiCore.Facility
 
     /// <summary>
     /// Build mode as plain C#, for a UI panel and the facility scene to drive. Holds the last
-    /// getMyFacilityState snapshot, the selected structure type, the ghost (anchor cell, rotation, preview
-    /// verdict) and the one command in flight.
+    /// getMyFacilityState snapshot, the selected structure type, the ghost (anchor cell and preview verdict) and the
+    /// one command in flight.
     /// <list type="bullet">
-    /// <item>CLIENT SENDS INTENT: <see cref="Confirm"/> sends placeStructure with type, ordinal, cell and rotation only.
-    /// Prices, durations, effects and locks are shown from the read; nothing is computed here.</item>
+    /// <item>CLIENT SENDS INTENT: <see cref="Confirm"/> sends placeStructure with the type and ordinal only
+    /// (FACILITY_CONTRACT §0.6); the server assigns the place. Prices, durations, effects, locks and the place are shown
+    /// from the read; nothing is computed here.</item>
+    /// <item>Selecting a type drops the ghost on the place the read names for it (the next free dock slot's ramp, or the
+    /// cold room slot). The ghost can be dragged, but it is green only there and red on any closed zone.</item>
     /// <item>The ghost verdict is a preview from the read geometry. The server decides; its error code comes back in
     /// <see cref="FacilityBuildCommandResult.DetailsCode"/>.</item>
     /// <item>One command at a time, one transport call per command, never retried. A lost response keeps the
@@ -106,7 +109,6 @@ namespace LogistiCore.Facility
 
         bool _buildMode;
         string _selection = "";
-        int _rotation;
         int _anchorX;
         int _anchorY;
         bool _hasGhost;
@@ -154,7 +156,6 @@ namespace LogistiCore.Facility
         /// <summary>The selected structure type, or empty.</summary>
         public string Selection => _selection;
         public bool HasGhost => _hasGhost;
-        public int Rotation => _rotation;
         public Vector2Int GhostAnchor => new Vector2Int(_anchorX, _anchorY);
         public FacilityPlacementVerdict GhostVerdict => _verdict;
         public bool GhostValid => _hasGhost && _verdict == FacilityPlacementVerdict.Valid;
@@ -167,15 +168,22 @@ namespace LogistiCore.Facility
         /// <summary>True when the last command's response was lost; see <see cref="FacilityBuildCommandResult.Uncertain"/>.</summary>
         public bool HasUnconfirmedCommand => _pendingKey.Length > 0 && !_busy;
 
-        /// <summary>The ghost's rotated footprint. Meaningless without <see cref="HasGhost"/>.</summary>
+        /// <summary>The ghost's footprint: the size of the selected build's place, at the ghost's anchor. Meaningless without <see cref="HasGhost"/>.</summary>
         public ClientFacilityRect GhostRect
         {
             get
             {
-                if (!_hasGhost || !_state.TryGetNextBuild(_selection, out var build))
+                if (!_hasGhost || !TryGetSelectedTarget(out _, out var target))
                     return default;
-                return build.Footprint(_anchorX, _anchorY, _rotation);
+                return new ClientFacilityRect(_anchorX, _anchorY, target.W, target.H);
             }
+        }
+
+        /// <summary>The place the read assigns to the selected build.</summary>
+        public bool TryGetSelectedTarget(out ClientFacilityNextBuild build, out ClientFacilityRect target)
+        {
+            target = default;
+            return TryGetSelectedBuild(out build) && _state.TryGetTarget(build, out target);
         }
 
         public bool TryGetSelectedBuild(out ClientFacilityNextBuild build)
@@ -231,7 +239,16 @@ namespace LogistiCore.Facility
 
             StateChanged?.Invoke();
             if (outcome.Ok && _hasGhost)
+            {
+                // The next build's place may have moved (a ramp was placed): the ghost follows it.
+                if (TryGetSelectedTarget(out _, out var target))
+                {
+                    _anchorX = target.X;
+                    _anchorY = target.Y;
+                }
+
                 ReevaluateGhost(true);
+            }
 
             if (_readAgain)
             {
@@ -362,34 +379,37 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// Picks a structure type from the read's nextBuilds and drops the ghost on the first free spot of its zone.
+        /// Picks a structure type from the read's nextBuilds and drops the ghost on the place the read assigns to it.
         /// A locked or exhausted type can still be selected; the verdict says why it cannot be placed.
         /// </summary>
         public bool Select(string structureType)
         {
-            if (!_buildMode || !_state.TryGetNextBuild(structureType, out var build) || build.AllowedRotationCount == 0)
+            if (!_buildMode || !_state.TryGetNextBuild(structureType, out var build))
                 return false;
 
             _selection = build.StructureType;
-            if (!build.AllowsRotation(_rotation))
-                _rotation = build.AllowedRotation(0);
-
-            if (FacilityPlacementPreview.TryFindFreeAnchor(_state, build, _rotation, out var x, out var y))
+            if (_state.TryGetTarget(build, out var target))
             {
-                _anchorX = x;
-                _anchorY = y;
+                _anchorX = target.X;
+                _anchorY = target.Y;
             }
             else
             {
-                var zones = _state.ZonesFor(build.Zone);
-                _anchorX = zones.Length > 0 ? zones[0].X : 0;
-                _anchorY = zones.Length > 0 ? zones[0].Y : 0;
-                Clamp(build, ref _anchorX, ref _anchorY);
+                _anchorX = 0;
+                _anchorY = 0;
             }
 
             _hasGhost = true;
             ReevaluateGhost(true);
             return true;
+        }
+
+        /// <summary>Puts the ghost back on the place the read assigns to the selected build.</summary>
+        public bool SnapGhostToTarget()
+        {
+            if (!_hasGhost || !TryGetSelectedTarget(out _, out var target))
+                return false;
+            return MoveGhostTo(target.X, target.Y);
         }
 
         public void ClearSelection()
@@ -402,41 +422,18 @@ namespace LogistiCore.Facility
             GhostChanged?.Invoke();
         }
 
-        /// <summary>Turns the ghost to the next rotation the catalog allows, keeping its center where it is.</summary>
+        /// <summary>v3 places are fixed and have no rotation: nothing turns. Kept so a panel's rotate button stays harmless.</summary>
         public bool Rotate()
         {
-            if (!_hasGhost || !_state.TryGetNextBuild(_selection, out var build) || build.AllowedRotationCount < 2)
-                return false;
-
-            var count = build.AllowedRotationCount;
-            var next = build.AllowedRotation(0);
-            for (var i = 0; i < count; i++)
-            {
-                if (build.AllowedRotation(i) == _rotation)
-                {
-                    next = build.AllowedRotation((i + 1) % count);
-                    break;
-                }
-            }
-
-            var before = build.Footprint(_anchorX, _anchorY, _rotation);
-            var centerX = before.X + before.W * 0.5f;
-            var centerY = before.Y + before.H * 0.5f;
-            _rotation = next;
-            var after = build.Footprint(0, 0, _rotation);
-            _anchorX = Mathf.RoundToInt(centerX - after.W * 0.5f);
-            _anchorY = Mathf.RoundToInt(centerY - after.H * 0.5f);
-            Clamp(build, ref _anchorX, ref _anchorY);
-            ReevaluateGhost(true);
-            return true;
+            return false;
         }
 
         /// <summary>Moves the ghost's top-left cell, clamped so the footprint stays on the plot. Does not allocate.</summary>
         public bool MoveGhostTo(int x, int y)
         {
-            if (!_hasGhost || !_state.TryGetNextBuild(_selection, out var build))
+            if (!_hasGhost || !TryGetSelectedTarget(out _, out var target))
                 return false;
-            Clamp(build, ref x, ref y);
+            Clamp(target, ref x, ref y);
             if (x == _anchorX && y == _anchorY)
                 return false;
             _anchorX = x;
@@ -451,14 +448,13 @@ namespace LogistiCore.Facility
         /// </summary>
         public bool MoveGhostCenterTo(Vector2 plotPoint)
         {
-            if (!_hasGhost || !_state.TryGetNextBuild(_selection, out var build))
+            if (!_hasGhost || !TryGetSelectedTarget(out _, out var target))
                 return false;
             if (float.IsNaN(plotPoint.x) || float.IsNaN(plotPoint.y) || float.IsInfinity(plotPoint.x) || float.IsInfinity(plotPoint.y))
                 return false;
-            var size = build.Footprint(0, 0, _rotation);
             return MoveGhostTo(
-                Mathf.RoundToInt(Mathf.Clamp(plotPoint.x - size.W * 0.5f, -1000f, 1000f)),
-                Mathf.RoundToInt(Mathf.Clamp(plotPoint.y - size.H * 0.5f, -1000f, 1000f)));
+                Mathf.RoundToInt(Mathf.Clamp(plotPoint.x - target.W * 0.5f, -1000f, 1000f)),
+                Mathf.RoundToInt(Mathf.Clamp(plotPoint.y - target.H * 0.5f, -1000f, 1000f)));
         }
 
         /// <summary>True when a plot point lies on the ghost's footprint (with an optional margin in cells).</summary>
@@ -471,9 +467,8 @@ namespace LogistiCore.Facility
                 && plotPoint.y >= rect.Y - marginCells && plotPoint.y <= rect.YMax + marginCells;
         }
 
-        void Clamp(in ClientFacilityNextBuild build, ref int x, ref int y)
+        void Clamp(ClientFacilityRect size, ref int x, ref int y)
         {
-            var size = build.Footprint(0, 0, _rotation);
             var maxX = _state.GridWidth - size.W;
             var maxY = _state.GridHeight - size.H;
             x = maxX < 0 ? 0 : Mathf.Clamp(x, 0, maxX);
@@ -484,7 +479,7 @@ namespace LogistiCore.Facility
         {
             var before = _verdict;
             _verdict = _hasGhost
-                ? FacilityPlacementPreview.Evaluate(_state, _selection, _anchorX, _anchorY, _rotation, IsConstructionActive)
+                ? FacilityPlacementPreview.Evaluate(_state, _selection, GhostRect, IsConstructionActive)
                 : FacilityPlacementVerdict.NoFacility;
             if (notifyAlways || before != _verdict)
                 GhostChanged?.Invoke();
@@ -493,7 +488,7 @@ namespace LogistiCore.Facility
         // ----- Commands -----
 
         /// <summary>
-        /// Sends placeStructure for the ghost when the preview is green. Returns false (and sends nothing) when not in
+        /// Sends placeStructure (type and ordinal) when the ghost is green on its assigned place. Returns false (and sends nothing) when not in
         /// build mode, busy, without a selection or with a red ghost.
         /// </summary>
         public bool Confirm(Action<FacilityBuildCommandResult> completed = null)
@@ -504,8 +499,8 @@ namespace LogistiCore.Facility
             if (_verdict != FacilityPlacementVerdict.Valid)
                 return false;
 
-            var payload = ClientFacilityRequests.PlacePayload(build.StructureType, build.NextOrdinal, _anchorX, _anchorY, _rotation);
-            var signature = "place|" + build.StructureType + "|" + build.NextOrdinal + "|" + _anchorX + "|" + _anchorY + "|" + _rotation;
+            var payload = ClientFacilityRequests.PlacePayload(build.StructureType, build.NextOrdinal);
+            var signature = "place|" + build.StructureType + "|" + build.NextOrdinal;
             return Send(FacilityBuildCommandKind.Place, ClientFacilityCallables.PlaceStructure, payload, signature, "", completed);
         }
 
