@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Shared uGUI pieces for the portrait shells. Decorative graphics do not take touches.
+    /// Shared uGUI pieces for the landscape shell screens. Decorative graphics do not take touches.
     /// </summary>
     public static class ShellWidgets
     {
@@ -261,6 +261,75 @@ namespace LogistiCore.UI
             labelElement.flexibleWidth = 0f;
             labelElement.ignoreLayout = false;
             return button;
+        }
+
+        /// <summary>
+        /// A full-width row whose children sit side by side at their preferred widths.
+        /// </summary>
+        public static RectTransform HorizontalBand(Transform parent, string name, float spacing)
+        {
+            var band = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            band.transform.SetParent(parent, false);
+            Mark(band);
+            var layout = band.GetComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.UpperLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = true;
+            layout.spacing = spacing;
+            band.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            return (RectTransform)band.transform;
+        }
+
+        /// <summary>
+        /// Fixes one box's width so a <see cref="HorizontalBand"/> lays it out at exactly that width.
+        /// </summary>
+        public static void SetWidth(LayoutElement element, float canvasWidth)
+        {
+            if (element == null)
+                return;
+
+            element.minWidth = canvasWidth;
+            element.preferredWidth = canvasWidth;
+            element.flexibleWidth = 0f;
+        }
+
+        /// <summary>
+        /// Points the shell's canvas at the shared landscape reference (1920×1080, match 0.5),
+        /// the same one the map and the tab bar use. Scenes saved with the portrait reference are corrected at play.
+        /// </summary>
+        public static void UseLandscapeReference(Component shell)
+        {
+            if (shell == null)
+                return;
+
+            var scaler = shell.GetComponentInParent<CanvasScaler>();
+            if (scaler == null)
+                return;
+
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(HomeShellLayout.ReferenceWidth, HomeShellLayout.ReferenceHeight);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = HomeShellLayout.Match;
+        }
+
+        /// <summary>
+        /// Insets the column viewport inside the safe rect so it fills only the frame between the bars.
+        /// </summary>
+        public static void FitFrame(Column column, Rect safeArea, float screenWidth, float screenHeight, Rect frame, float canvasScale)
+        {
+            if (column.Viewport == null)
+                return;
+
+            var safe = safeArea.width < 1f || safeArea.height < 1f
+                ? new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight))
+                : safeArea;
+            var scale = canvasScale < 0.0001f ? 1f : canvasScale;
+            column.Viewport.anchorMin = Vector2.zero;
+            column.Viewport.anchorMax = Vector2.one;
+            column.Viewport.offsetMin = new Vector2(0f, Mathf.Max(0f, frame.yMin - safe.yMin) / scale);
+            column.Viewport.offsetMax = new Vector2(0f, -Mathf.Max(0f, safe.yMax - frame.yMax) / scale);
         }
 
         public static void SetLine(Text text, int size, int lines)

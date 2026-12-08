@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Portrait entry. Widgets are created when play starts and are not written back into the scene.
-    /// The two actions are the World Map card and the Company card.
+    /// Landscape entry. Widgets are created when play starts and are not written back into the scene.
+    /// The shared top bar sits above the column and the shared tab bar below it. The two cards,
+    /// World Map and Company, sit side by side.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HomeShell : MonoBehaviour
@@ -25,10 +26,13 @@ namespace LogistiCore.UI
         Button _mapButton;
         Button _companyButton;
         Image _background;
+        LayoutElement _cardsElement;
         LayoutElement _mapElement;
         LayoutElement _companyElement;
         LayoutElement _noticeElement;
         ShellWidgets.Column _column;
+        ShellTopBar _topBar;
+        AppTabBar _tabBar;
         bool _built;
         bool _subscribed;
         bool _listening;
@@ -49,6 +53,8 @@ namespace LogistiCore.UI
         public Button MapButton => _mapButton;
         public Button CompanyButton => _companyButton;
         public int ButtonCount { get; private set; }
+        public ShellTopBar TopBar => _topBar;
+        public AppTabBar TabBar => _tabBar;
 
         void Awake()
         {
@@ -60,7 +66,7 @@ namespace LogistiCore.UI
             if (!Application.isPlaying)
                 return;
 
-            ScreenLayouts.Apply(ScreenLayoutMode.Portrait);
+            ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             Subscribe();
             if (_mapButton != null && !_listening)
             {
@@ -97,6 +103,8 @@ namespace LogistiCore.UI
         void OnDestroy()
         {
             Unsubscribe();
+            if (_topBar != null)
+                _topBar.Dispose();
             DisposeSource(ref _brandSource);
             DisposeSource(ref _headingSource);
             DisposeSource(ref _supportSource);
@@ -146,6 +154,7 @@ namespace LogistiCore.UI
             if (root == null)
                 return;
 
+            ShellWidgets.UseLandscapeReference(this);
             _background = root.GetComponent<Image>();
             if (_background == null)
                 _background = root.gameObject.AddComponent<Image>();
@@ -159,8 +168,10 @@ namespace LogistiCore.UI
 
             _column = ShellWidgets.ScrollColumn(safeObject.transform);
             ShellWidgets.Header(_column.Content, font, true, out _brand, out _heading, out _support);
+            var cards = ShellWidgets.HorizontalBand(_column.Content, "Cards", ShellTypography.BlockGap);
+            _cardsElement = cards.GetComponent<LayoutElement>();
             _mapButton = ShellWidgets.FeatureCard(
-                _column.Content,
+                cards,
                 "WorldMap",
                 font,
                 true,
@@ -169,7 +180,7 @@ namespace LogistiCore.UI
                 out _mapTitle,
                 out _mapCaption);
             _companyButton = ShellWidgets.FeatureCard(
-                _column.Content,
+                cards,
                 "Company",
                 font,
                 false,
@@ -182,6 +193,11 @@ namespace LogistiCore.UI
             _companyElement = _companyButton.GetComponent<LayoutElement>();
             _noticeElement = notice.GetComponent<LayoutElement>();
             ButtonCount = 2;
+
+            _topBar = ShellTopBar.Build(root, font);
+            _tabBar = AppTabBar.Attach(root);
+            if (_tabBar != null)
+                _tabBar.SetActive(AppTab.None);
 
             _brandSource = Bind(_brand, ShellContent.Brand);
             _headingSource = Bind(_heading, ShellContent.Heading);
@@ -197,10 +213,13 @@ namespace LogistiCore.UI
         {
             BuildIfNeeded();
             var metrics = HomeShellLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            var scale = metrics.CanvasScale;
+            ShellWidgets.FitFrame(_column, safeArea, screenWidth, screenHeight, metrics.Frame, scale);
             if (_column.Layout != null)
             {
-                var pad = Mathf.RoundToInt(metrics.Padding / metrics.CanvasScale);
-                _column.Layout.padding = new RectOffset(pad, pad, pad, pad);
+                var padX = Mathf.RoundToInt(metrics.Padding / scale);
+                var padY = Mathf.RoundToInt(metrics.PaddingY / scale);
+                _column.Layout.padding = new RectOffset(padX, padX, padY, padY);
                 _column.Layout.spacing = ShellTypography.BlockGap;
             }
 
@@ -213,9 +232,16 @@ namespace LogistiCore.UI
             ShellWidgets.SetLine(_companyTitle, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetLine(_companyCaption, metrics.CaptionSize, 2);
             ShellWidgets.SetLine(_noticeBody, metrics.BodySize, 2);
-            ShellWidgets.SetBox(_mapElement, metrics.ButtonHeight / metrics.CanvasScale);
-            ShellWidgets.SetBox(_companyElement, metrics.CompanyButton.height / metrics.CanvasScale);
-            ShellWidgets.SetBox(_noticeElement, metrics.Notice.height / metrics.CanvasScale);
+            ShellWidgets.SetBox(_cardsElement, metrics.ButtonHeight / scale);
+            ShellWidgets.SetBox(_mapElement, metrics.Button.height / scale);
+            ShellWidgets.SetWidth(_mapElement, metrics.Button.width / scale);
+            ShellWidgets.SetBox(_companyElement, metrics.CompanyButton.height / scale);
+            ShellWidgets.SetWidth(_companyElement, metrics.CompanyButton.width / scale);
+            ShellWidgets.SetBox(_noticeElement, metrics.Notice.height / scale);
+            if (_topBar != null)
+                _topBar.Apply(screenWidth, screenHeight, safeArea);
+            if (_tabBar != null)
+                _tabBar.Apply(screenWidth, screenHeight, safeArea);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
@@ -266,6 +292,8 @@ namespace LogistiCore.UI
             Listen(_companySource, OnCompany);
             Listen(_companyCaptionSource, OnCompanyCaption);
             Listen(_noticeSource, OnNotice);
+            if (_topBar != null)
+                _topBar.Subscribe();
             _subscribed = true;
         }
 
@@ -282,6 +310,8 @@ namespace LogistiCore.UI
             Unlisten(_companySource, OnCompany);
             Unlisten(_companyCaptionSource, OnCompanyCaption);
             Unlisten(_noticeSource, OnNotice);
+            if (_topBar != null)
+                _topBar.Unsubscribe();
             _subscribed = false;
         }
 

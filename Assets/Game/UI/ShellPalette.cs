@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Opaque portrait surfaces derived from the map HUD. The map itself stays translucent
+    /// Opaque shell surfaces derived from the map HUD. The map itself stays translucent
     /// because the world shows through; these screens have no map behind them.
     /// </summary>
     public static class ShellPalette

@@ -1,26 +1,32 @@
+using LogistiCore.Map;
 using UnityEngine;
 
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Screen-pixel geometry for the portrait Home shell.
-    /// Type and card sizes are canvas units. CanvasScaler (1080×1920, match 0.5)
-    /// converts them to screen pixels, so a 1320×2868 framebuffer stays readable.
-    /// Earlier caps of 22px labels and 64px buttons were physical pixels. On this
-    /// phone those caps are about 7pt and 21pt, which left the rest of the screen empty.
+    /// Screen-pixel geometry for the landscape Home shell.
+    /// The shared top bar takes the top of the safe area and the tab bar takes the bottom; the
+    /// column sits in the frame between them: header, then the World Map and Company cards side
+    /// by side (the map card is wider), then the offline notice.
+    /// Type and card sizes are canvas units. CanvasScaler (1920×1080, match 0.5, the map's
+    /// reference) converts them to screen pixels, so a rotated phone renders the same point sizes
+    /// the portrait 1080×1920 reference did.
     /// </summary>
     public static class HomeShellLayout
     {
-        public const float ReferenceWidth = 1080f;
-        public const float ReferenceHeight = 1920f;
+        public const float ReferenceWidth = 1920f;
+        public const float ReferenceHeight = 1080f;
         public const float Match = 0.5f;
         public const float MinButtonPixels = 48f;
         public const float ButtonGapPixels = 12f;
+        public const float MapCardShare = 0.58f;
 
         public readonly struct Metrics
         {
             public readonly float CanvasScale;
             public readonly float Padding;
+            public readonly float PaddingY;
+            public readonly Rect Frame;
             public readonly Rect Content;
             public readonly Rect Button;
             public readonly Rect CompanyButton;
@@ -36,6 +42,8 @@ namespace LogistiCore.UI
             public Metrics(
                 float canvasScale,
                 float padding,
+                float paddingY,
+                Rect frame,
                 Rect content,
                 Rect button,
                 Rect companyButton,
@@ -50,6 +58,8 @@ namespace LogistiCore.UI
             {
                 CanvasScale = canvasScale;
                 Padding = padding;
+                PaddingY = paddingY;
+                Frame = frame;
                 Content = content;
                 Button = button;
                 CompanyButton = companyButton;
@@ -64,57 +74,72 @@ namespace LogistiCore.UI
             }
         }
 
+        /// <summary>
+        /// The safe band between the shared top bar and the bottom tab bar, in screen pixels.
+        /// </summary>
+        public static Rect Frame(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            var safe = Normalize(screenWidth, screenHeight, safeArea);
+            var top = MapCommandLayout.Evaluate(screenWidth, screenHeight, safe, false).Header.yMin;
+            var bottom = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safe).Top;
+            if (top < bottom + 1f)
+                top = bottom + 1f;
+            return Rect.MinMaxRect(safe.xMin, bottom, safe.xMax, top);
+        }
+
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
         {
-            var safe = safeArea.width < 1f || safeArea.height < 1f
-                ? new Rect(0f, 0f, screenWidth, screenHeight)
-                : safeArea;
             var scale = CanvasScale(screenWidth, screenHeight);
             if (scale < 0.0001f)
                 scale = 1f;
 
+            var frame = Frame(screenWidth, screenHeight, safeArea);
             var padding = ShellTypography.Padding * scale;
+            // Landscape height is the scarce side, so the vertical inset is the header gap, not the block gap.
+            var paddingY = ShellTypography.HeaderGap * scale;
             var content = new Rect(
-                safe.xMin + padding,
-                safe.yMin + padding,
-                Mathf.Max(1f, safe.width - padding * 2f),
-                Mathf.Max(1f, safe.height - padding * 2f));
+                frame.xMin + padding,
+                frame.yMin + paddingY,
+                Mathf.Max(1f, frame.width - padding * 2f),
+                Mathf.Max(1f, frame.height - paddingY * 2f));
 
-            var mapHeight = ShellTypography.MapCard * scale;
-            var companyHeight = ShellTypography.CompanyCard * scale;
+            var gap = ShellTypography.BlockGap * scale;
+            var cardHeight = ShellTypography.MapCard * scale;
             var noticeHeight = ShellTypography.NoticeCard * scale;
             var header = ShellTypography.HeaderBlock * scale;
-            var gaps = ShellTypography.BlockGap * 3f * scale;
-            var floor = MinButtonPixels;
+            // Floors keep two body lines in the notice and the motif plus padding in a card, and
+            // never drop a card below one comfortable touch target.
+            var noticeFloor = (ShellTypography.Body * 2f + 36f) * scale;
+            var cardFloor = Mathf.Max(
+                MinButtonPixels * 2f,
+                Mathf.Max(cardHeight * 0.4f, (ShellTypography.Motif + ShellTypography.CardPad * 2f) * scale));
             var overflow = false;
-            var spare = content.height - (header + gaps + mapHeight + companyHeight + noticeHeight);
+            var spare = content.height - (header + gap * 2f + cardHeight + noticeHeight);
             if (spare < 0f)
             {
                 var needed = -spare;
-                var mapSlack = Mathf.Max(0f, mapHeight - Mathf.Max(floor * 2f, mapHeight * 0.72f));
-                var companySlack = Mathf.Max(0f, companyHeight - Mathf.Max(floor * 1.6f, companyHeight * 0.72f));
-                var noticeSlack = Mathf.Max(0f, noticeHeight - floor);
+                var noticeSlack = Mathf.Max(0f, noticeHeight - noticeFloor);
+                var cardSlack = Mathf.Max(0f, cardHeight - cardFloor);
                 var take = Mathf.Min(needed, noticeSlack);
                 noticeHeight -= take;
                 needed -= take;
-                take = Mathf.Min(needed, companySlack);
-                companyHeight -= take;
-                needed -= take;
-                take = Mathf.Min(needed, mapSlack);
-                mapHeight -= take;
+                take = Mathf.Min(needed, cardSlack);
+                cardHeight -= take;
                 needed -= take;
                 overflow = needed > 1f;
             }
 
-            var y = content.yMax - header - ShellTypography.BlockGap * scale;
-            var map = new Rect(content.xMin, y - mapHeight, content.width, mapHeight);
-            y = map.yMin - ShellTypography.BlockGap * scale;
-            var company = new Rect(content.xMin, y - companyHeight, content.width, companyHeight);
-            y = company.yMin - ShellTypography.BlockGap * scale;
-            var notice = new Rect(content.xMin, y - noticeHeight, content.width, noticeHeight);
+            var mapWidth = Mathf.Max(1f, (content.width - gap) * MapCardShare);
+            var companyWidth = Mathf.Max(1f, content.width - gap - mapWidth);
+            var y = content.yMax - header - gap;
+            var map = new Rect(content.xMin, y - cardHeight, mapWidth, cardHeight);
+            var company = new Rect(map.xMax + gap, y - cardHeight, companyWidth, cardHeight);
+            var notice = new Rect(content.xMin, map.yMin - gap - noticeHeight, content.width, noticeHeight);
             return new Metrics(
                 scale,
                 padding,
+                paddingY,
+                frame,
                 content,
                 map,
                 company,
@@ -124,13 +149,13 @@ namespace LogistiCore.UI
                 ShellTypography.Body,
                 ShellTypography.Button,
                 ShellTypography.Caption,
-                mapHeight,
+                cardHeight,
                 overflow);
         }
 
         public static float CanvasScale(float screenWidth, float screenHeight)
         {
-            return Map.MapHudLayout.CanvasScale(
+            return MapHudLayout.CanvasScale(
                 screenWidth,
                 screenHeight,
                 new Vector2(ReferenceWidth, ReferenceHeight),
@@ -147,13 +172,24 @@ namespace LogistiCore.UI
 
         public static bool LabelFits(string text, int canvasFontSize, float canvasWidth)
         {
-            return Map.MapHudLayout.FitsOneLine(text, canvasFontSize, canvasWidth);
+            return MapHudLayout.FitsOneLine(text, canvasFontSize, canvasWidth);
         }
 
-        public static float CardTextWidth(float contentWidth, float canvasScale)
+        /// <summary>
+        /// Canvas width left for a card's title and caption after the motif and padding.
+        /// </summary>
+        public static float CardTextWidth(float cardWidth, float canvasScale)
         {
             var scale = canvasScale < 0.0001f ? 1f : canvasScale;
-            return contentWidth / scale - ShellTypography.Motif - ShellTypography.CardPad * 2f - 16f;
+            return cardWidth / scale - ShellTypography.Motif - ShellTypography.CardPad * 2f - 16f;
+        }
+
+        static Rect Normalize(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            if (safeArea.width < 1f || safeArea.height < 1f)
+                return new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight));
+
+            return safeArea;
         }
     }
 }

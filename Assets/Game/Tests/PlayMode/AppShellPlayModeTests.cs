@@ -29,7 +29,7 @@ namespace LogistiCore.Tests
                 // The bootstrap scene can overlap this first load. Product transitions
                 // go through AppNavigation, which is what the cycles below exercise.
                 _eventSystemWarnings = 0;
-                AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Portrait);
+                AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
 
                 for (var i = 0; i < 10; i++)
                 {
@@ -72,15 +72,16 @@ namespace LogistiCore.Tests
                     }
                     if (i == 0)
                     {
-                        Button fleetRow = null;
                         var rows = back.GetComponentsInChildren<Button>(true);
                         for (var r = 0; r < rows.Length; r++)
-                        {
-                            if (rows[r].name == "Mode0")
-                                fleetRow = rows[r];
                             Assert.AreNotEqual("CurrentMode", rows[r].name);
-                        }
 
+                        // Fleet left the rail for the bottom tab bar.
+                        var tabs = FindInActiveScene<AppTabBar>();
+                        Assert.IsNotNull(tabs);
+                        Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
+                        Assert.AreEqual(AppTab.WorldMap, tabs.Active);
+                        var fleetRow = tabs.TabButton(AppTab.Fleet);
                         Assert.IsNotNull(fleetRow);
                         var page = false;
                         var named = back.GetComponentsInChildren<Transform>(true);
@@ -92,8 +93,10 @@ namespace LogistiCore.Tests
 
                         Assert.IsFalse(page);
                         yield return WaitForLabel(fleetRow, "Fleet", "Filo", "Flotte");
-                        back.ShowModule(0);
+                        fleetRow.onClick.Invoke();
                         yield return null;
+                        Assert.AreEqual(AppNavigation.MapSceneName, SceneManager.GetActiveScene().name);
+                        Assert.AreEqual(AppTab.Fleet, tabs.Active);
                         Assert.AreEqual(MapCommandShell.PanelState.Module, back.State);
                         var bodyReady = 0f;
                         while (bodyReady < 8f && string.IsNullOrEmpty(back.ModuleBody))
@@ -118,7 +121,7 @@ namespace LogistiCore.Tests
                     yield return null;
                     yield return null;
 
-                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Portrait);
+                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
                     Assert.AreEqual(1, CountInActiveScene<HomeShell>());
                     Assert.IsNull(FindInActiveScene<MapHomeReturn>());
                     Assert.IsNull(FindInActiveScene<MapCommandShell>());
@@ -134,7 +137,7 @@ namespace LogistiCore.Tests
         }
 
         [UnityTest]
-        public IEnumerator HomeAndCompany_TenCyclesKeepOneEventSystemAndPortrait()
+        public IEnumerator HomeAndCompany_TenCyclesKeepOneEventSystemAndLandscape()
         {
             _eventSystemWarnings = 0;
             Application.logMessageReceived += OnLog;
@@ -161,7 +164,7 @@ namespace LogistiCore.Tests
                     yield return null;
                     yield return null;
 
-                    AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Portrait);
+                    AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Landscape);
                     Assert.AreEqual(1, CountInActiveScene<CompanyShell>());
                     Assert.AreEqual(0, CountInActiveScene<HomeShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapHomeReturn>());
@@ -171,7 +174,11 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(company);
                     Assert.IsNotNull(company.HomeButton);
                     Assert.IsTrue(company.HomeButton.interactable);
-                    company.Apply(1320f, 2868f, new Rect(0f, 120f, 1320f, 2600f));
+                    company.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
+                    Assert.IsNotNull(company.MarketButton);
+                    Assert.IsTrue(company.MarketButton.interactable);
+                    Assert.IsNotNull(company.TabBar);
+                    Assert.AreEqual(AppTab.Company, company.TabBar.Active);
                     Assert.IsTrue(company.HomeButton.interactable);
                     yield return WaitForLabel(company.HomeButton, "Home", "Ana Sayfa", "Startseite");
                     var ready = 0f;
@@ -192,7 +199,7 @@ namespace LogistiCore.Tests
                     yield return null;
                     yield return null;
 
-                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Portrait);
+                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
                     Assert.AreEqual(1, CountInActiveScene<HomeShell>());
                     Assert.AreEqual(0, CountInActiveScene<CompanyShell>());
                 }
@@ -266,8 +273,8 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(shell.RegionMenuOpen);
                 var rail = FindInActiveScene<MapCommandShell>().RegionButton;
                 Assert.IsNotNull(rail);
-                var fleet = FindNamed(shell.transform, "Mode0");
-                yield return WaitForLabel(fleet.GetComponent<Button>(), "Fleet", "Filo", "Flotte");
+                var fleet = FindInActiveScene<AppTabBar>().TabButton(AppTab.Fleet);
+                yield return WaitForLabel(fleet, "Fleet", "Filo", "Flotte");
             }
 
             Assert.IsTrue(LogistiCore.Localization.LocaleService.TrySelect("en"));
@@ -362,7 +369,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(shell.SelectRegion(2));
             Assert.AreEqual(2, shell.RegionIndex);
 
-            var fleetButton = FindNamed(shell.transform, "Mode0").GetComponent<Button>();
+            var fleetButton = FindInActiveScene<AppTabBar>().TabButton(AppTab.Fleet);
             fleetButton.onClick.Invoke();
             yield return null;
             Assert.AreEqual(MapCommandShell.PanelState.Module, shell.State);

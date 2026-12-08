@@ -3,9 +3,9 @@ using UnityEngine;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Portrait geometry for the company overview.
-    /// The overview frame sits under the shared header. The Home action sits under that frame,
-    /// with the remaining tall-phone space left as quiet margin.
+    /// Landscape geometry for the company overview, inside the same frame as Home (between the
+    /// shared top bar and the tab bar). The overview frame sits under the title; the Home and
+    /// Market actions share one row under that frame.
     /// </summary>
     public static class CompanyShellLayout
     {
@@ -13,9 +13,12 @@ namespace LogistiCore.UI
         {
             public readonly float CanvasScale;
             public readonly float Padding;
+            public readonly float PaddingY;
+            public readonly Rect Frame;
             public readonly Rect Content;
             public readonly Rect Notice;
             public readonly Rect HomeButton;
+            public readonly Rect MarketButton;
             public readonly int BrandSize;
             public readonly int HeadingSize;
             public readonly int BodySize;
@@ -27,9 +30,12 @@ namespace LogistiCore.UI
             public Metrics(
                 float canvasScale,
                 float padding,
+                float paddingY,
+                Rect frame,
                 Rect content,
                 Rect notice,
                 Rect homeButton,
+                Rect marketButton,
                 int brandSize,
                 int headingSize,
                 int bodySize,
@@ -40,9 +46,12 @@ namespace LogistiCore.UI
             {
                 CanvasScale = canvasScale;
                 Padding = padding;
+                PaddingY = paddingY;
+                Frame = frame;
                 Content = content;
                 Notice = notice;
                 HomeButton = homeButton;
+                MarketButton = marketButton;
                 BrandSize = brandSize;
                 HeadingSize = headingSize;
                 BodySize = bodySize;
@@ -70,17 +79,22 @@ namespace LogistiCore.UI
             var overflow = overview + reserved > content.height + 1f;
             var top = content.yMax - header - gap;
             var notice = new Rect(content.xMin, top - overview, content.width, overview);
+            var buttonWidth = Mathf.Max(1f, (content.width - gap) * 0.5f);
             var button = new Rect(
                 content.xMin,
                 notice.yMin - gap - buttonHeight,
-                content.width,
+                buttonWidth,
                 buttonHeight);
+            var market = new Rect(button.xMax + gap, button.y, buttonWidth, buttonHeight);
             return new Metrics(
                 home.CanvasScale,
                 home.Padding,
+                home.PaddingY,
+                home.Frame,
                 content,
                 notice,
                 button,
+                market,
                 ShellTypography.Brand,
                 ShellTypography.Heading,
                 ShellTypography.Body,
