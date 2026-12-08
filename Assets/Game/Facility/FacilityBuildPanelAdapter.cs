@@ -29,10 +29,10 @@ namespace LogistiCore.Facility
     public sealed class FacilityBuildPanelAdapter : BuildSource
     {
         /// <summary>The code reported when a command's response was lost or unreadable and it may have applied.</summary>
-        public const string ResponseLostCode = "RESPONSE_LOST";
+        public const string ResponseLostCode = FacilityCommandFailures.ResponseLostCode;
 
-        /// <summary>The code reported when a command failed without a backend code (offline, held, not signed in).</summary>
-        public const string UnavailableCode = "UNAVAILABLE";
+        /// <summary>The code reported when a command failed without a backend code (offline, not signed in, no transport).</summary>
+        public const string UnavailableCode = FacilityCommandFailures.UnavailableCode;
 
         /// <summary>The code reported when an intent is refused because another command is still pending.</summary>
         public const string BusyCode = "RETRY_LATER";
@@ -216,9 +216,8 @@ namespace LogistiCore.Facility
         {
             if (result.Ok)
                 return BuildResult.Success;
-            if (result.DetailsCode.Length > 0)
-                return BuildResult.Failure(result.DetailsCode);
-            return BuildResult.Failure(result.Uncertain ? ResponseLostCode : UnavailableCode);
+            // A session-gate refusal (ConnectionHold, no code) shows the live-commands hold like the invoker's LIVE_HOLD.
+            return BuildResult.Failure(FacilityCommandFailures.Code(result.Fault, result.DetailsCode, result.Uncertain));
         }
 
         BuildOption[] Options()
