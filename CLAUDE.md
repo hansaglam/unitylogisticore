@@ -6,6 +6,8 @@ Bu dosya bu repoda çalışan Claude Code oturumları içindir. Ayrıntılı kay
 
 LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur. Oyuncu bir şirket kurar, bir başlangıç tırı ve sürücüyle başlar; dünya haritasında kontrat alır, teslimat yapar, filo (araç, sürücü, römork) ve depo büyütür, bölgesel piyasada işlem yapar, banka kredisi kullanır. Para birimi LGC'dir (LogistiCore Credits): kurgusal, gerçek paraya çevrilemez, scale 2 (15000.00 LGC = 1500000 minor unit). Ulaşım modları ROAD/RAIL/SEA/AIR olarak planlanmıştır; şu an istemcide ROAD akışı vardır.
 
+İlk aşama kuralı: yalnız karayolu (ROAD) açıktır ve oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapar. Demo ve yer tutucu veriler de yurt içi şehirleri (haritadaki `MapContent` şehirleri) kullanır. Yurt dışı sözleşmeler demiryolu/denizyolu açıldığında gelecek. Başlangıç ülkesinin nasıl seçileceği (konuma göre mi, herkes Türkiye'den mi) henüz kararlaştırılmadı; bkz. `docs/design/yil-sonu-plani.md` Açık sorular.
+
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
 - İstemci (Unity): sunum, input, kamera, animasyon, interpolasyon, okuma cache'i, dil seçimi ve görüntü biçimlendirme.
 - Backend (Firebase Cloud Functions + Firestore): para, XP, ilerleme, kontratlar, teslimatlar, varlıklar, piyasa, ekonomi, event'ler ve kalıcı tüm durum.
