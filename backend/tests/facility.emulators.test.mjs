@@ -152,11 +152,12 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       assert.equal(view.staffReady, true); assert.equal(view.capped, true); assert.equal(view.claimable, true);
       // prep 4/h is the bottleneck (3 ramps, 1 operator 6/h, arrival 9/h): 4 x 50000 - (30000 + 45000) = 125000/h.
       assert.deepEqual(view.rate, { loadsPerHour: 4, feePerLoad: '50000', grossPerHour: '200000', salaryPerHour: '75000', netPerHour: '125000' });
-      // The staffless 10 min ramp build before the first hire was credited (at rate 0) against the 4 h cap: 3 h 50 min paid.
+      // The staffless 3 min ramp build (extra_ramp tier 1, lc_dev_facility_v4) before the first hire was credited (at rate 0)
+      // against the 4 h cap: 3 h 57 min paid. Salary 75000/h x 3.95 h = 296250; gross at most 200000/h x 3.95 h = 790000.
       const e = view.estimate;
-      assert.equal(e.salaryMinor, '287500'); assert.equal(e.pendingMinor, '0');
-      assert.ok(BigInt(e.grossMinor) > 750000n && BigInt(e.grossMinor) <= 766667n, e.grossMinor);
-      assert.equal(BigInt(e.claimableMinor), BigInt(e.grossMinor) - 287500n);
+      assert.equal(e.salaryMinor, '296250'); assert.equal(e.pendingMinor, '0');
+      assert.ok(BigInt(e.grossMinor) > 773333n && BigInt(e.grossMinor) <= 790000n, e.grossMinor);
+      assert.equal(BigInt(e.claimableMinor), BigInt(e.grossMinor) - 296250n);
       const offline = (await db.doc(`${root}/state/offlineEarnings`).get()).data();
       const before = await balance();
       const claimed = await O.claimOfflineEarningsCommand(db, auth, req('o1', { claimSeq: offline.claimSeq }), clock);
