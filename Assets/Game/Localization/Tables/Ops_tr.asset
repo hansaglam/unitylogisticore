@@ -727,7 +727,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "\u0130n\u015Faat kuyru\u011Fu \u015Fu an dolu."
+    m_Localized: "Bir in\u015Faat s\xFCr\xFCyor. Bitti\u011Finde yenisini ba\u015Flatabilirsin (kalan s\xFCre: {0})"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
@@ -804,10 +804,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301441
     m_Localized: "Hen\xFCz in\u015Fa verisi yok"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301442
-    m_Localized: "D\xF6nd\xFCr"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301443
@@ -936,6 +932,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301474
     m_Localized: "Bunun i\xE7in yeterli paran yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301475
+    m_Localized: "Rampa {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301476
+    m_Localized: "Rampa {0} \xB7 Yana\u015F\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301477
+    m_Localized: "Rampa {0} \xB7 Bo\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301478
+    m_Localized: "{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   references:

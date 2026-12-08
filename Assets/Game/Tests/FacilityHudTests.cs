@@ -48,7 +48,11 @@ namespace LogistiCore.Tests
             OpsContent.FacilityShipmentDestination,
             OpsContent.FacilityShipmentAmount,
             OpsContent.FacilityShipmentUnits,
-            OpsContent.FacilityDemo
+            OpsContent.FacilityDemo,
+            OpsContent.FacilityGaugeLoading,
+            OpsContent.FacilityGaugeDocking,
+            OpsContent.FacilityGaugeFree,
+            OpsContent.FacilityConstructionLabel
         };
 
         Scene _scene;
@@ -151,30 +155,115 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(m.Ramp.Overlaps(m.Card), label + " ramp and card overlap");
                 Assert.AreEqual(m.Card.yMax, m.CardEmpty.yMax, 0.5f, label + " the empty card keeps its top edge");
                 Assert.GreaterOrEqual(m.Ramp.height, 44f * m.Point - 0.5f, label + " ramp status is a full touch row high");
-                Assert.LessOrEqual(m.LabelSize.x, frame.width, label);
-                Assert.LessOrEqual(m.LabelSize.y, frame.height, label);
+                Assert.LessOrEqual(m.GaugeSize.x, frame.width, label);
+                Assert.LessOrEqual(m.GaugeSize.y, frame.height, label);
+                Assert.LessOrEqual(m.SiteSize.x, frame.width, label);
             }
         }
 
         [Test]
-        public void LabelRect_FollowsThePointAndHidesOffFrameOrBehindTheCamera()
+        public void AnchoredRect_FollowsThePointAndHidesOffFrameOrBehindTheCamera()
         {
             var m = FacilityHudLayout.Evaluate(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var size = m.GaugeSize;
             var centre = m.Frame.center;
-            Assert.IsTrue(FacilityHudLayout.TryLabelRect(m, new Vector3(centre.x, centre.y, 10f), out var a));
-            Assert.AreEqual(centre.x, a.center.x, 0.5f, "centred over the truck");
-            Assert.Greater(a.yMin, centre.y, "above the truck");
-            Assert.IsTrue(FacilityHudLayout.TryLabelRect(m, new Vector3(centre.x + 100f, centre.y, 10f), out var b));
-            Assert.AreEqual(100f, b.x - a.x, 0.5f, "moves with the truck");
+            Assert.IsTrue(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, centre.y, 10f), size, null, 0, out var a));
+            Assert.AreEqual(centre.x, a.center.x, 0.5f, "centred over the door");
+            Assert.Greater(a.yMin, centre.y, "above the door");
+            Assert.IsTrue(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x + 100f, centre.y, 10f), size, null, 0, out var b));
+            Assert.AreEqual(100f, b.x - a.x, 0.5f, "moves with the door");
 
-            Assert.IsFalse(FacilityHudLayout.TryLabelRect(m, new Vector3(centre.x, centre.y, -1f), out _), "behind the camera");
-            Assert.IsFalse(FacilityHudLayout.TryLabelRect(m, new Vector3(m.Frame.xMax + 5f, centre.y, 10f), out _), "off the right edge");
-            Assert.IsFalse(FacilityHudLayout.TryLabelRect(m, new Vector3(centre.x, m.Frame.yMax + 5f, 10f), out _), "under the top bar");
-            Assert.IsFalse(FacilityHudLayout.TryLabelRect(m, new Vector3(centre.x, m.Frame.yMin - 5f, 10f), out _), "over the tab bar");
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, centre.y, -1f), size, null, 0, out _), "behind the camera");
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(m.Frame.xMax + 5f, centre.y, 10f), size, null, 0, out _), "off the right edge");
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, m.Frame.yMax + 5f, 10f), size, null, 0, out _), "under the top bar");
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, m.Frame.yMin - 5f, 10f), size, null, 0, out _), "over the tab bar");
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(float.NaN, centre.y, 10f), size, null, 0, out _));
 
-            // Near the top edge the label is pushed down so it never reaches the top bar.
-            Assert.IsTrue(FacilityHudLayout.TryLabelRect(m, new Vector3(m.Frame.xMin + 1f, m.Frame.yMax - 1f, 10f), out var edge));
+            // Near the top edge the gauge is pushed down so it never reaches the top bar.
+            Assert.IsTrue(FacilityHudLayout.TryAnchoredRect(m, new Vector3(m.Frame.xMin + 1f, m.Frame.yMax - 1f, 10f), size, null, 0, out var edge));
             Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, edge), edge.ToString());
+
+            // A button where the gauge would go: the gauge moves the shortest way clear of it.
+            var button = new Rect(a.x - 20f, a.y - 10f, a.width + 40f, a.height + 20f);
+            Assert.IsTrue(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, centre.y, 10f), size, new[] { button }, 1, out var moved));
+            Assert.IsFalse(moved.Overlaps(button), moved + " over " + button);
+            Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, moved));
+
+            // No clear spot at all: hidden rather than drawn over a button.
+            Assert.IsFalse(FacilityHudLayout.TryAnchoredRect(m, new Vector3(centre.x, centre.y, 10f), size, new[] { m.Frame }, 1, out _));
+        }
+
+        [Test]
+        public void Clock_IsShortMinutesAndSeconds()
+        {
+            Assert.AreEqual("0:00", FacilityHudLayout.Clock(0));
+            Assert.AreEqual("0:00", FacilityHudLayout.Clock(-4));
+            Assert.AreEqual("1:45", FacilityHudLayout.Clock(105));
+            Assert.AreEqual("3:00", FacilityHudLayout.Clock(180));
+            Assert.AreEqual("45:00", FacilityHudLayout.Clock(2700));
+            Assert.AreEqual("1:02:03", FacilityHudLayout.Clock(3723));
+        }
+
+        /// <summary>
+        /// Gauges anchored on every build-panel surface and next to the ramp status, at the three
+        /// screens: each stays inside the frame (between the bars, inside the safe area) and clear of
+        /// every button, panel and other gauge.
+        /// </summary>
+        [Test]
+        public void AnchoredRects_StayInTheFrameClearOfButtonsBarsAndEachOther()
+        {
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var w = Screens[s].x;
+                var h = Screens[s].y;
+                var safe = Safes[s];
+                var label = w + "x" + h;
+                var m = FacilityHudLayout.Evaluate(w, h, safe);
+                var b = FacilityBuildLayout.Evaluate(w, h, safe);
+                var barBottom = ShellTopBar.HeaderMetrics(w, h, safe).Header.yMin;
+                var tabTop = AppTabBarLayout.Evaluate(w, h, safe).Top;
+
+                // Closed panel (Build button, chip), the tray with its close button, the placement bar.
+                Rect[][] states =
+                {
+                    new[] { b.Entry, b.Chip, m.Ramp, m.Card },
+                    new[] { b.Tray, b.TrayMessage, m.Ramp },
+                    new[] { b.Bar, b.MessageOverBar, m.Ramp }
+                };
+                Vector2[] probes =
+                {
+                    b.Entry.center, b.Chip.center, b.Tray.center, b.TrayClose.center, b.Bar.center, b.BarPlace.center,
+                    m.Ramp.center, m.Card.center, new Vector2(m.Frame.center.x, m.Frame.yMax - 1f),
+                    new Vector2(m.Frame.xMax - 1f, m.Frame.yMin + 1f)
+                };
+
+                for (var st = 0; st < states.Length; st++)
+                {
+                    var blocked = new Rect[states[st].Length + MaxGauges];
+                    for (var probe = 0; probe < probes.Length; probe++)
+                    {
+                        var n = states[st].Length;
+                        System.Array.Copy(states[st], blocked, n);
+                        // Five gauges side by side around the probe point, as five ramp doors would be.
+                        for (var g = 0; g < MaxGauges; g++)
+                        {
+                            var point = new Vector3(probes[probe].x + (g - 2) * m.GaugeSize.x * 0.5f, probes[probe].y, 10f);
+                            var tag = label + " state " + st + " probe " + probe + " gauge " + g;
+                            if (!FacilityHudLayout.TryAnchoredRect(m, point, m.GaugeSize, blocked, n, out var rect))
+                                continue;
+
+                            Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, rect), tag + " " + rect + " in " + m.Frame);
+                            Assert.LessOrEqual(rect.yMax, barBottom + 0.5f, tag + " under the top bar");
+                            Assert.GreaterOrEqual(rect.yMin, tabTop - 0.5f, tag + " over the tab bar");
+                            Assert.GreaterOrEqual(rect.xMin, safe.xMin - 0.5f, tag + " left safe");
+                            Assert.LessOrEqual(rect.xMax, safe.xMax + 0.5f, tag + " right safe");
+                            for (var k = 0; k < n; k++)
+                                Assert.IsFalse(rect.Overlaps(blocked[k]), tag + " " + rect + " overlaps " + blocked[k]);
+                            blocked[n++] = rect;
+                        }
+                    }
+                }
+            }
         }
 
         [Test]
@@ -225,7 +314,8 @@ namespace LogistiCore.Tests
             Assert.IsNull(shell.Hud.Source, "edit mode binds nothing; play binds the demo");
             Assert.AreEqual(FacilityHudDockState.Free, shell.Hud.ShownState);
             Assert.IsFalse(shell.Hud.HasShipmentShown);
-            Assert.IsFalse(shell.Hud.LabelVisible);
+            Assert.IsFalse(shell.Hud.GaugeVisible(0));
+            Assert.IsFalse(shell.Hud.ConstructionVisible);
             Assert.AreEqual(shell.Hud.Metrics.CardEmpty.height, shell.Hud.CardScreenRect.height, 0.5f);
             AssertNoRawKeys(shell.Hud);
         }
@@ -292,79 +382,271 @@ namespace LogistiCore.Tests
                     }
 
                     AssertNoRawKeys(shell.Hud);
-                    Assert.IsFalse(shell.Hud.LabelVisible, label + " no camera, no truck label");
+                    Assert.IsFalse(shell.Hud.GaugeVisible(0), label + " no camera, no gauge");
                 }
             }
         }
 
-        [Test]
-        public void TruckLabel_ShowsTheLoadPercentAboveTheTruckAndFollowsIt()
+        [UnityTest]
+        public IEnumerator Gauges_ShowEachRampAboveItsDoorAndNoTruckLabel()
         {
             var shell = Shell();
             var w = 1920f;
             var h = 1080f;
-            shell.Apply(w, h, new Rect(0f, 0f, w, h));
+            var safe = new Rect(0f, 0f, w, h);
+            shell.Apply(w, h, safe);
             var camera = Camera3D(w / h);
-            var truck = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            truck.name = FacilityShell.DemoTruckObjectName;
-            SceneManager.MoveGameObjectToScene(truck, _scene);
-            truck.transform.position = Vector3.zero;
-            truck.transform.localScale = new Vector3(2f, 3f, 6f);
+            var source = new RampSource(2);
+            source.Ramps[0] = new FacilityHudRamp(1, new Vector3(-4f, 4.5f, 0f), true, 0.78f, false);
+            source.Ramps[1] = new FacilityHudRamp(2, new Vector3(4f, 4.5f, 0f), false, 0f, false);
+            shell.Hud.Bind(source, camera);
+            yield return WaitForGauge(shell.Hud, 1);
 
-            var demo = shell.Hud.BindDemo(truck.transform, camera);
-            var start = FacilityDemoHudSource.FreeSeconds + FacilityDemoHudSource.ArrivingSeconds;
+            Assert.IsNull(shell.Hud.transform.Find("FacilityTruckLabel"), "no floating label over the truck any more");
+            var culture = LocaleService.CurrentCulture;
+            Assert.IsTrue(shell.Hud.GaugeVisible(0));
+            Assert.IsTrue(shell.Hud.GaugeVisible(1), "a free ramp shows a muted gauge");
+            Assert.IsFalse(shell.Hud.GaugeVisible(2), "only as many gauges as ramps");
+            Assert.AreEqual(78, shell.Hud.GaugePercent(0));
+            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeLoading, 0), "1", (0.78).ToString("P0", culture)), shell.Hud.GaugeText(0));
+            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeFree, 0), "2"), shell.Hud.GaugeText(1));
+            Assert.AreEqual(ShellPalette.TextMuted, shell.Hud.GaugeColor(1));
+            Assert.AreEqual(-1, shell.Hud.GaugePercent(1));
 
-            demo.SetClock(FacilityDemoHudSource.FreeSeconds + 0.5f);
+            // Each gauge sits centred just above its own door.
+            for (var i = 0; i < 2; i++)
+            {
+                var door = FacilityHud.Project(camera, source.Ramps[i].DoorWorldPosition, w, h);
+                var rect = shell.Hud.GaugeScreenRect(i);
+                Assert.AreEqual(door.x, rect.center.x, 1f, "gauge " + i);
+                Assert.Greater(rect.yMin, door.y, "gauge " + i + " above its door");
+                Assert.IsTrue(ShellFrameLayout.Contains(shell.Hud.Metrics.Frame, rect));
+            }
+
+            Assert.IsFalse(shell.Hud.GaugeScreenRect(0).Overlaps(shell.Hud.GaugeScreenRect(1)));
+
+            // Text is written only when the whole percent changes.
+            var writes = shell.Hud.LabelWrites;
+            source.Ramps[0].LoadProgress = 0.781f;
             shell.Hud.Refresh();
-            Assert.IsFalse(shell.Hud.LabelVisible, "no loading label while the truck is arriving");
-
-            demo.SetClock(start + FacilityDemoHudSource.LoadingSeconds * 0.5f);
+            source.Ramps[0].LoadProgress = 0.789f;
             shell.Hud.Refresh();
-            Assert.IsTrue(shell.Hud.LabelVisible);
-            Assert.AreEqual(50, shell.Hud.LabelPercent);
-            StringAssert.Contains("50", shell.Hud.LabelText);
-            StringAssert.Contains("%", shell.Hud.LabelText);
-            var frame = ShellFrameLayout.Frame(w, h, new Rect(0f, 0f, w, h));
-            var first = shell.Hud.LabelScreenRect;
-            Assert.IsTrue(ShellFrameLayout.Contains(frame, first), first.ToString());
-
-            // Centred over the top of the truck, a little above it.
-            var top = FacilityHud.Project(camera, new Vector3(0f, 1.5f, 0f), w, h);
-            Assert.AreEqual(top.x, first.center.x, 1f);
-            Assert.Greater(first.yMin, top.y);
-
-            demo.SetClock(start + FacilityDemoHudSource.LoadingSeconds * 0.75f);
+            Assert.AreEqual(writes, shell.Hud.LabelWrites, "no rewrite within the same whole percent");
+            source.Ramps[0].LoadProgress = 0.79f;
             shell.Hud.Refresh();
-            Assert.AreEqual(75, shell.Hud.LabelPercent);
-            StringAssert.Contains("75", shell.Hud.LabelText);
+            Assert.AreEqual(writes + 1, shell.Hud.LabelWrites);
+            Assert.AreEqual(79, shell.Hud.GaugePercent(0));
 
-            truck.transform.position = new Vector3(4f, 0f, 0f);
+            // Backing in, then a truck at ramp 2.
+            source.Ramps[0].Docking = true;
             shell.Hud.Refresh();
-            var moved = shell.Hud.LabelScreenRect;
-            Assert.IsTrue(shell.Hud.LabelVisible);
-            Assert.Greater(Mathf.Abs(moved.center.x - first.center.x) + Mathf.Abs(moved.center.y - first.center.y), 5f, "the label follows the truck");
-            var expected = FacilityHud.Project(camera, new Vector3(4f, 1.5f, 0f), w, h);
-            Assert.AreEqual(expected.x, moved.center.x, 1f);
+            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeDocking, 0), "1"), shell.Hud.GaugeText(0));
+            source.Ramps[1].HasTruck = true;
+            source.Ramps[1].LoadProgress = 0.05f;
+            shell.Hud.Refresh();
+            Assert.AreEqual(5, shell.Hud.GaugePercent(1));
 
-            // The camera moves (pan): the label moves on screen with the truck's projection.
+            // The camera pans: the gauges follow their doors on screen.
             camera.transform.position += new Vector3(-3f, 0f, 0f);
             shell.Hud.Refresh();
-            var panned = FacilityHud.Project(camera, new Vector3(4f, 1.5f, 0f), w, h);
-            Assert.AreEqual(panned.x, shell.Hud.LabelScreenRect.center.x, 1f);
+            var panned = FacilityHud.Project(camera, source.Ramps[1].DoorWorldPosition, w, h);
+            Assert.AreEqual(panned.x, shell.Hud.GaugeScreenRect(1).center.x, 1f);
 
-            truck.transform.position = new Vector3(500f, 0f, 0f);
+            source.Ramps[1].DoorWorldPosition = new Vector3(500f, 4.5f, 0f);
             shell.Hud.Refresh();
-            Assert.IsFalse(shell.Hud.LabelVisible, "off screen");
+            Assert.IsFalse(shell.Hud.GaugeVisible(1), "off screen");
+            Assert.IsTrue(shell.Hud.GaugeVisible(0));
 
-            truck.transform.position = Vector3.zero;
-            camera.transform.position = new Vector3(0f, 20f, 40f);
-            camera.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            source.Count = 0;
             shell.Hud.Refresh();
-            Assert.IsFalse(shell.Hud.LabelVisible, "behind the camera");
+            Assert.IsFalse(shell.Hud.GaugeVisible(0));
+            AssertNoRawKeys(shell.Hud);
+        }
 
-            demo.SetClock(FacilityDemoHudSource.CycleSeconds - 0.5f);
+        [Test]
+        public void DemoSource_ReportsTwoRampsHalfACycleApart()
+        {
+            var demo = new FacilityDemoHudSource(null);
+            Assert.AreEqual(2, demo.RampCount);
+            Assert.IsTrue(demo.TryGetRamp(0, out var first));
+            Assert.IsTrue(demo.TryGetRamp(1, out var second));
+            Assert.IsFalse(demo.TryGetRamp(2, out _));
+            Assert.IsFalse(demo.TryGetRamp(-1, out _));
+            Assert.AreEqual(1, first.Number);
+            Assert.AreEqual(2, second.Number);
+            Assert.AreEqual(FacilityDemoHudSource.DefaultDoor1, first.DoorWorldPosition);
+            Assert.AreEqual(FacilityDemoHudSource.DefaultDoor2, second.DoorWorldPosition);
+            Assert.IsFalse(first.HasTruck, "ramp 1 starts free");
+            Assert.IsTrue(second.HasTruck, "ramp 2 runs half a cycle behind");
+
+            var start = FacilityDemoHudSource.FreeSeconds + FacilityDemoHudSource.ArrivingSeconds;
+            demo.SetClock(FacilityDemoHudSource.FreeSeconds + 0.5f);
+            demo.TryGetRamp(0, out first);
+            Assert.IsTrue(first.HasTruck);
+            Assert.IsTrue(first.Docking);
+            demo.SetClock(start + FacilityDemoHudSource.LoadingSeconds * 0.5f);
+            demo.TryGetRamp(0, out first);
+            Assert.IsFalse(first.Docking);
+            Assert.AreEqual(0.5f, first.LoadProgress, 0.001f);
+
+            demo.SetDoor(1, new Vector3(1f, 2f, 3f));
+            demo.TryGetRamp(1, out second);
+            Assert.AreEqual(new Vector3(1f, 2f, 3f), second.DoorWorldPosition);
+        }
+
+        /// <summary>
+        /// Doors whose projections land on the Build button, the tray's close button and the placement
+        /// bar's Place button: the gauges move clear of them (or hide), at every screen size.
+        /// </summary>
+        [Test]
+        public void Gauges_NeverCoverTheBuildPanelButtonsOrTheBars()
+        {
+            var shell = Shell();
+            var panel = shell.BuildPanel;
+            var build = panel.BindDemo();
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var w = Screens[s].x;
+                var h = Screens[s].y;
+                var label = w + "x" + h;
+                shell.Apply(w, h, Safes[s]);
+                var camera = Camera3D(w / h);
+                var source = new RampSource(MaxGauges);
+                shell.Hud.Bind(source, camera);
+                var b = panel.Metrics;
+                var barBottom = shell.TopBar.Bottom;
+                var tabTop = shell.TabBar.Metrics.Top;
+
+                for (var mode = 0; mode < 3; mode++)
+                {
+                    if (mode == 1)
+                        Assert.IsTrue(panel.OpenList(), label);
+                    if (mode == 2)
+                        Assert.IsTrue(panel.Select(0), label);
+                    shell.SyncHud();
+
+                    Rect[] buttons =
+                    {
+                        mode == 0 ? b.Entry : mode == 1 ? b.TrayClose : b.BarPlace,
+                        mode == 0 ? b.Chip : mode == 1 ? b.Tray : b.Bar
+                    };
+                    for (var g = 0; g < MaxGauges; g++)
+                    {
+                        // Doors right under the button, spread along it.
+                        var target = buttons[0].center + new Vector2((g - 2) * buttons[0].width * 0.3f, 0f);
+                        var world = camera.ViewportToWorldPoint(new Vector3(target.x / w, target.y / h, 30f));
+                        source.Ramps[g] = new FacilityHudRamp(g + 1, world, g % 2 == 0, 0.4f, false);
+                    }
+
+                    shell.Hud.Refresh();
+                    var panelSurfaces = new Rect[FacilityHud.MaxAvoidRects];
+                    var count = panel.CollectSurfaces(panelSurfaces);
+                    for (var g = 0; g < MaxGauges; g++)
+                    {
+                        if (!shell.Hud.GaugeVisible(g))
+                            continue;
+
+                        var rect = shell.Hud.GaugeScreenRect(g);
+                        var tag = label + " mode " + mode + " gauge " + g + " " + rect;
+                        Assert.IsTrue(ShellFrameLayout.Contains(shell.Hud.Metrics.Frame, rect), tag);
+                        Assert.LessOrEqual(rect.yMax, barBottom + 0.5f, tag + " under the top bar");
+                        Assert.GreaterOrEqual(rect.yMin, tabTop - 0.5f, tag + " over the tab bar");
+                        for (var k = 0; k < buttons.Length; k++)
+                            Assert.IsFalse(rect.Overlaps(buttons[k]), tag + " covers " + buttons[k]);
+                        for (var k = 0; k < count; k++)
+                            Assert.IsFalse(rect.Overlaps(panelSurfaces[k]), tag + " covers panel surface " + panelSurfaces[k]);
+                        Assert.IsFalse(rect.Overlaps(shell.Hud.RampScreenRect), tag + " covers the ramp status");
+                        for (var o = 0; o < g; o++)
+                        {
+                            if (shell.Hud.GaugeVisible(o))
+                                Assert.IsFalse(rect.Overlaps(shell.Hud.GaugeScreenRect(o)), tag + " covers gauge " + o);
+                        }
+                    }
+                }
+
+                panel.CancelPlacement();
+                panel.CloseList();
+                Object.DestroyImmediate(camera.gameObject);
+            }
+
+            Assert.IsNotNull(build);
+        }
+
+        [UnityTest]
+        public IEnumerator ConstructionLabel_ShowsPercentAndTimeAboveTheSiteEveryTwoSeconds()
+        {
+            var shell = Shell();
+            var w = 2868f;
+            var h = 1320f;
+            var safe = new Rect(186f, 60f, 2496f, 1200f);
+            shell.Apply(w, h, safe);
+            var camera = Camera3D(w / h);
+            shell.Hud.Bind(new RampSource(0), camera);
+            var panel = shell.BuildPanel;
+            var build = panel.BindDemo();
+            build.Anchor = new Vector3(2f, 4f, 0f);
+            shell.SyncHud();
+            Assert.AreSame(build, shell.Hud.BuildSource, "the HUD reads the source the panel shows");
             shell.Hud.Refresh();
-            Assert.IsFalse(shell.Hud.LabelVisible, "no loading label while departing");
+            Assert.IsFalse(shell.Hud.ConstructionVisible, "nothing is being built");
+
+            build.BeginPlacement(FacilityBuildTypes.ExtraRamp);
+            build.Place(_ => { });
+            build.EndPlacement();
+            build.Advance(75f);
+            for (var frame = 0; frame < 300 && shell.Hud.ConstructionText.Length == 0; frame++)
+            {
+                MapSceneSetup.EnsureLocalization();
+                shell.Hud.Refresh();
+                if (shell.Hud.ConstructionText.Length == 0)
+                    yield return null;
+            }
+
+            var culture = LocaleService.CurrentCulture;
+            var template = Copy(OpsContent.FacilityConstructionLabel, 0);
+            Assert.IsTrue(shell.Hud.ConstructionVisible);
+            // 75 s of 3 min: 41 %, 1:45 left.
+            Assert.AreEqual(string.Format(culture, template, (0.41).ToString("P0", culture), "1:45"), shell.Hud.ConstructionText);
+            var site = FacilityHud.Project(camera, build.Anchor, w, h);
+            var rect = shell.Hud.ConstructionScreenRect;
+            Assert.AreEqual(site.x, rect.center.x, 1f);
+            Assert.Greater(rect.yMin, site.y);
+            Assert.IsTrue(ShellFrameLayout.Contains(shell.Hud.Metrics.Frame, rect));
+
+            // Not rewritten every frame: only once ~2 s have passed.
+            build.Advance(1f);
+            shell.Hud.Tick(1f);
+            Assert.AreEqual(string.Format(culture, template, (0.41).ToString("P0", culture), "1:45"), shell.Hud.ConstructionText);
+            build.Advance(1.1f);
+            shell.Hud.Tick(1.1f);
+            Assert.AreEqual(string.Format(culture, template, (0.42).ToString("P0", culture), "1:43"), shell.Hud.ConstructionText);
+
+            // Clamped like the gauges: a site under the Build button keeps clear of it.
+            var entry = panel.Metrics.Entry;
+            build.Anchor = camera.ViewportToWorldPoint(new Vector3(entry.center.x / w, entry.center.y / h, 30f));
+            shell.SyncHud();
+            shell.Hud.Refresh();
+            if (shell.Hud.ConstructionVisible)
+                Assert.IsFalse(shell.Hud.ConstructionScreenRect.Overlaps(entry), shell.Hud.ConstructionScreenRect + " covers " + entry);
+
+            build.Advance(600f);
+            shell.Hud.Refresh();
+            Assert.IsFalse(shell.Hud.ConstructionVisible, "a finished construction waits for its claim in the chip");
+        }
+
+        static IEnumerator WaitForGauge(FacilityHud hud, int index)
+        {
+            MapSceneSetup.EnsureLocalization();
+            for (var frame = 0; frame < 300 && hud.GaugeText(index).Length == 0; frame++)
+            {
+                if (LocaleService.IsReady)
+                    LocaleService.TrySelect(LocaleCodes.English);
+                hud.Refresh();
+                if (hud.GaugeText(index).Length == 0)
+                    yield return null;
+            }
+
+            Assert.IsTrue(hud.GaugeText(index).Length > 0, "the Ops table did not load");
         }
 
         [Test]
@@ -497,6 +779,38 @@ namespace LogistiCore.Tests
 
             Assert.Fail(code);
             return null;
+        }
+
+        const int MaxGauges = FacilityHud.MaxRamps;
+
+        /// <summary>A source with ramps the test sets by hand.</summary>
+        sealed class RampSource : IFacilityHudSource
+        {
+            public readonly FacilityHudRamp[] Ramps = new FacilityHudRamp[FacilityHud.MaxRamps];
+            public int Count;
+
+            public RampSource(int count)
+            {
+                Count = count;
+            }
+
+            public FacilityHudDockState DockState => FacilityHudDockState.Docked;
+            public float LoadProgress => 0.5f;
+            public Transform Truck => null;
+            public bool IsDemo => false;
+            public int RampCount => Count;
+
+            public bool TryGetShipment(out FacilityHudShipment shipment)
+            {
+                shipment = default;
+                return false;
+            }
+
+            public bool TryGetRamp(int index, out FacilityHudRamp ramp)
+            {
+                ramp = index >= 0 && index < Count ? Ramps[index] : default;
+                return index >= 0 && index < Count;
+            }
         }
 
         sealed class FixedSource : IFacilityHudSource

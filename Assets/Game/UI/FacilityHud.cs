@@ -10,11 +10,15 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas: the ramp status
-    /// (Free / Arriving / Loading / Departing), a label above the truck with the loading percent that
-    /// follows the truck through the facility camera, and the active shipment card. It only reads an
-    /// <see cref="IFacilityHudSource"/>; with no source bound it shows the ramp as free and no shipment.
+    /// (Free / Arriving / Loading / Departing), one fixed gauge above each ramp door ("Ramp 1 · 78%",
+    /// muted "Ramp 2 · Free" when no truck is there), the label above the ramp slot under construction
+    /// ("%42 · 1:45", refreshed every <see cref="ConstructionRefreshSeconds"/>), and the active shipment
+    /// card. It only reads an <see cref="IFacilityHudSource"/> and, for the construction label, an
+    /// <see cref="IFacilityBuildSource"/>; with no source bound it shows the ramp as free and no shipment.
     /// Everything stays in the band between the top bar and the tab bar and takes no touches, so the
-    /// facility gestures keep working underneath.
+    /// facility gestures keep working underneath. World labels keep clear of the rects the shell passes
+    /// in <see cref="SetAvoidRects"/> (the build panel's buttons and panels), of the HUD's own panels
+    /// and of each other; a gauge's text is rewritten only when its whole percent changes.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityHud : MonoBehaviour
@@ -22,19 +26,43 @@ namespace LogistiCore.UI
         public const string ObjectName = "FacilityHud";
         public const string RampName = "FacilityRampStatus";
         public const string CardName = "FacilityShipmentCard";
-        public const string LabelName = "FacilityTruckLabel";
+        public const string GaugeNamePrefix = "FacilityRampGauge";
+        public const string ConstructionName = "FacilityConstructionLabel";
 
-        /// <summary>World units between the top of the truck and the label anchor.</summary>
-        public const float LabelLift = 0.8f;
+        /// <summary>Gauges the HUD has: v3 facilities have 2..5 ramps.</summary>
+        public const int MaxRamps = 5;
 
-        /// <summary>Used when the truck has no renderers to measure.</summary>
-        public const float FallbackTruckHeight = 3f;
+        /// <summary>How often the construction label's percent and remaining time are rewritten.</summary>
+        public const float ConstructionRefreshSeconds = 2f;
+
+        /// <summary>The most outside rects (build panel surfaces) the world labels keep clear of.</summary>
+        public const int MaxAvoidRects = 12;
+
+        const int KindNone = -1;
+        const int KindFree = 0;
+        const int KindDocking = 1;
+        const int KindLoading = 2;
 
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.92f);
         static readonly Color Bar = new Color(0.016f, 0.034f, 0.058f, 1f);
 
         /// <summary>The cold cargo mark: a cool blue, apart from the accent.</summary>
         static readonly Color ColdInk = new Color(0.55f, 0.82f, 1f, 1f);
+
+        /// <summary>A world-anchored label: one ramp gauge, or the construction label.</summary>
+        sealed class WorldLabel
+        {
+            public RectTransform Rect;
+            public Text Line;
+            public RectTransform Track;
+            public RectTransform Fill;
+            public bool Shown;
+            public Rect Screen;
+            public int Kind = KindNone;
+            public int Number = -1;
+            public int Percent = -1;
+            public string Text = string.Empty;
+        }
 
         static readonly string[] RowKeys =
         {
@@ -63,11 +91,16 @@ namespace LogistiCore.UI
         readonly Text[] _rowLabel = new Text[FacilityHudLayout.CardRows];
         readonly Text[] _rowValue = new Text[FacilityHudLayout.CardRows];
 
-        RectTransform _label;
-        Image _labelIcon;
-        Text _labelPercent;
-        RectTransform _barTrack;
-        RectTransform _barFill;
+        readonly WorldLabel[] _gauges = new WorldLabel[MaxRamps];
+        WorldLabel _site;
+        IFacilityBuildSource _build;
+        string _siteId = string.Empty;
+        float _siteClock;
+        bool _siteDirty = true;
+
+        readonly Rect[] _avoid = new Rect[MaxAvoidRects];
+        int _avoidCount;
+        readonly Rect[] _blocked = new Rect[MaxAvoidRects + MaxRamps + 3];
 
         FacilityHudLayout.Metrics _metrics;
         float _screenWidth;
@@ -83,11 +116,6 @@ namespace LogistiCore.UI
         bool _shownDemo;
         FacilityHudShipment _shipment;
         bool _cardFull = true;
-        bool _labelShown;
-        Rect _labelRect;
-
-        Transform _truck;
-        Renderer[] _truckRenderers;
 
         public IFacilityHudSource Source => _source;
 
@@ -111,11 +139,30 @@ namespace LogistiCore.UI
         internal RectTransform ColdIconRect => _cardCold != null ? (RectTransform)_cardCold.transform : null;
         internal RectTransform CardTitleRect => _cardTitle != null ? _cardTitle.rectTransform : null;
         internal RectTransform CardDemoRect => _cardDemo != null ? _cardDemo.rectTransform : null;
-        public bool LabelVisible => _label != null && _label.gameObject.activeSelf;
-        public string LabelText => LabelVisible && _labelPercent != null ? _labelPercent.text : string.Empty;
-        public int LabelPercent => _shownPercent;
-        public Rect LabelScreenRect => LabelVisible ? _labelRect : default;
+        public int LoadPercent => _shownPercent;
         public Rect RampScreenRect => ScreenRect(_ramp);
+
+        /// <summary>The build source the construction label reads; null when none is bound.</summary>
+        public IFacilityBuildSource BuildSource => _build;
+
+        public bool GaugeVisible(int index)
+        {
+            return index >= 0 && index < _gauges.Length && _gauges[index] != null && _gauges[index].Rect.gameObject.activeSelf;
+        }
+
+        public string GaugeText(int index) => GaugeVisible(index) ? _gauges[index].Line.text : string.Empty;
+        public Rect GaugeScreenRect(int index) => GaugeVisible(index) ? _gauges[index].Screen : default;
+        public Color GaugeColor(int index) => GaugeVisible(index) ? _gauges[index].Line.color : Color.clear;
+
+        /// <summary>The whole percent the gauge shows; -1 while it shows no percent (free or docking).</summary>
+        public int GaugePercent(int index) => GaugeVisible(index) && _gauges[index].Kind == KindLoading ? _gauges[index].Percent : -1;
+
+        public bool ConstructionVisible => _site != null && _site.Rect.gameObject.activeSelf;
+        public string ConstructionText => ConstructionVisible ? _site.Line.text : string.Empty;
+        public Rect ConstructionScreenRect => ConstructionVisible ? _site.Screen : default;
+
+        /// <summary>How many times a world label's text was written; tests check text is not rewritten every frame.</summary>
+        internal int LabelWrites { get; private set; }
         public Rect CardScreenRect => ScreenRect(_card);
 
         public string RowLabelText(int index)
@@ -180,6 +227,32 @@ namespace LogistiCore.UI
                 _card.gameObject.SetActive(!hidden);
         }
 
+        /// <summary>
+        /// The build source whose active construction gets the world label above its slot; null hides
+        /// it. The shell passes the source the build panel shows (the adapter, or the demo).
+        /// </summary>
+        public void BindBuild(IFacilityBuildSource source)
+        {
+            if (ReferenceEquals(source, _build))
+                return;
+
+            _build = source;
+            _siteId = string.Empty;
+            _siteDirty = true;
+        }
+
+        /// <summary>
+        /// Screen rects (pixels) the ramp gauges and the construction label keep clear of: the build
+        /// panel's buttons and panels. Copied (at most <see cref="MaxAvoidRects"/>); nothing is kept.
+        /// </summary>
+        public void SetAvoidRects(Rect[] rects, int count)
+        {
+            var n = rects == null ? 0 : Mathf.Clamp(count, 0, Mathf.Min(rects.Length, _avoid.Length));
+            for (var i = 0; i < n; i++)
+                _avoid[i] = rects[i];
+            _avoidCount = n;
+        }
+
         public FacilityDemoHudSource BindDemo(Transform truck, Camera camera)
         {
             var demo = new FacilityDemoHudSource(truck);
@@ -216,6 +289,16 @@ namespace LogistiCore.UI
         {
             if (_demo != null && ReferenceEquals(_source, _demo))
                 _demo.Advance(deltaTime);
+            if (deltaTime > 0f && !float.IsInfinity(deltaTime))
+            {
+                _siteClock += deltaTime;
+                if (_siteClock >= ConstructionRefreshSeconds)
+                {
+                    _siteClock = 0f;
+                    _siteDirty = true;
+                }
+            }
+
             Refresh();
         }
 
@@ -228,7 +311,9 @@ namespace LogistiCore.UI
             _placed = true;
             PlaceRamp();
             PlaceCard(_cardFull);
-            PlaceLabelContent();
+            for (var i = 0; i < _gauges.Length; i++)
+                PlaceLabelContent(_gauges[i], _metrics.GaugeSize);
+            PlaceLabelContent(_site, _metrics.SiteSize);
             // Lines clipped for the old size are written again at full length, then clipped anew.
             _copyDirty = true;
             Refresh();
@@ -260,12 +345,9 @@ namespace LogistiCore.UI
             }
 
             if (percent != _shownPercent)
-            {
                 _shownPercent = percent;
-                PresentPercent();
-            }
 
-            PlaceTruckLabel();
+            PlaceWorldLabels();
         }
 
         void Build(Font font)
@@ -303,20 +385,9 @@ namespace LogistiCore.UI
                 _rowValue[i].alignment = TextAnchor.MiddleRight;
             }
 
-            _label = Panel(root, LabelName);
-            _labelIcon = Icon(_label, "Icon", UiIcons.Truck, ShellPalette.Accent);
-            _labelPercent = Line(_label, "Percent", font, FontStyle.Bold, ShellPalette.Text);
-            _labelPercent.alignment = TextAnchor.MiddleRight;
-            var track = Fill(_label, "Track", Bar);
-            _barTrack = track.rectTransform;
-            var fill = Fill(track.rectTransform, "Fill", ShellPalette.Accent);
-            _barFill = fill.rectTransform;
-            _barFill.anchorMin = Vector2.zero;
-            _barFill.anchorMax = new Vector2(0f, 1f);
-            _barFill.pivot = new Vector2(0f, 0.5f);
-            _barFill.offsetMin = Vector2.zero;
-            _barFill.offsetMax = Vector2.zero;
-            _label.gameObject.SetActive(false);
+            for (var i = 0; i < _gauges.Length; i++)
+                _gauges[i] = MakeWorldLabel(root, GaugeNamePrefix + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), font);
+            _site = MakeWorldLabel(root, ConstructionName, font);
             _cardEmpty.gameObject.SetActive(false);
         }
 
@@ -341,6 +412,7 @@ namespace LogistiCore.UI
         void OnLocale(Locale locale)
         {
             _copyDirty = true;
+            ResetWorldText();
             if (this != null && isActiveAndEnabled)
                 Refresh();
         }
@@ -412,16 +484,6 @@ namespace LogistiCore.UI
             if (!string.IsNullOrEmpty(label))
                 return label;
             return Lookup(OpsContent.Table, unknownKey);
-        }
-
-        void PresentPercent()
-        {
-            if (_labelPercent == null)
-                return;
-
-            _labelPercent.text = (_shownPercent / 100.0).ToString("P0", LocaleService.CurrentCulture);
-            if (_barFill != null)
-                _barFill.anchorMax = new Vector2(_shownPercent / 100f, 1f);
         }
 
         void PlaceRamp()
@@ -514,96 +576,194 @@ namespace LogistiCore.UI
             ClipCard();
         }
 
-        void PlaceLabelContent()
+        void PlaceLabelContent(WorldLabel label, Vector2 screenSize)
         {
-            if (!_placed || _label == null)
+            if (!_placed || label == null)
                 return;
 
-            var size = new Vector2(_metrics.LabelSize.x / _metrics.CanvasScale, _metrics.LabelSize.y / _metrics.CanvasScale);
-            _label.anchorMin = Vector2.zero;
-            _label.anchorMax = Vector2.zero;
-            _label.pivot = Vector2.zero;
-            _label.sizeDelta = size;
+            var size = new Vector2(screenSize.x / _metrics.CanvasScale, screenSize.y / _metrics.CanvasScale);
+            label.Rect.anchorMin = Vector2.zero;
+            label.Rect.anchorMax = Vector2.zero;
+            label.Rect.pivot = Vector2.zero;
+            label.Rect.sizeDelta = size;
             var pad = _metrics.Canvas(8f);
             var barH = _metrics.Canvas(4f);
-            var icon = Mathf.Min(_metrics.Canvas(18f), size.y * 0.5f);
-            var textH = size.y - pad - barH - pad * 0.5f;
-            var iconRect = (RectTransform)_labelIcon.transform;
-            iconRect.anchorMin = new Vector2(0f, 1f);
-            iconRect.anchorMax = new Vector2(0f, 1f);
-            iconRect.pivot = new Vector2(0f, 0.5f);
-            iconRect.sizeDelta = new Vector2(icon, icon);
-            iconRect.anchoredPosition = new Vector2(pad, -(pad * 0.5f + textH * 0.5f));
-            Row(_labelPercent.rectTransform, pad + icon + pad * 0.5f, pad, pad * 0.5f, textH);
-            _labelPercent.fontSize = _metrics.CanvasFont(FacilityHudLayout.PercentPoints);
-            _barTrack.anchorMin = new Vector2(0f, 0f);
-            _barTrack.anchorMax = new Vector2(1f, 0f);
-            _barTrack.pivot = new Vector2(0.5f, 0f);
-            _barTrack.sizeDelta = new Vector2(-pad * 2f, barH);
-            _barTrack.anchoredPosition = new Vector2(0f, pad);
+            var textH = Mathf.Max(0f, size.y - pad * 0.5f - barH - pad * 0.75f);
+            Row(label.Line.rectTransform, pad, pad, pad * 0.5f, textH);
+            label.Line.fontSize = _metrics.CanvasFont(FacilityHudLayout.BodyPoints);
+            label.Track.anchorMin = new Vector2(0f, 0f);
+            label.Track.anchorMax = new Vector2(1f, 0f);
+            label.Track.pivot = new Vector2(0.5f, 0f);
+            label.Track.sizeDelta = new Vector2(-pad * 2f, barH);
+            label.Track.anchoredPosition = new Vector2(0f, pad * 0.75f);
+            // Written again (and clipped) for the new size.
+            label.Kind = KindNone;
+            label.Text = string.Empty;
+            _siteDirty = true;
         }
 
-        void PlaceTruckLabel()
+        void ResetWorldText()
         {
-            var show = false;
-            if (_placed && _label != null && _source != null && _camera != null && _shownState == FacilityHudDockState.Docked)
+            for (var i = 0; i < _gauges.Length; i++)
             {
-                var truck = _source.Truck;
-                if (truck != null)
-                {
-                    var screen = Project(_camera, LabelAnchor(truck), _screenWidth, _screenHeight);
-                    if (FacilityHudLayout.TryLabelRect(_metrics, screen, out var rect))
-                    {
-                        show = true;
-                        _labelRect = rect;
-                        _label.anchoredPosition = new Vector2(rect.x / _metrics.CanvasScale, rect.y / _metrics.CanvasScale);
-                    }
-                }
+                if (_gauges[i] != null)
+                    _gauges[i].Kind = KindNone;
             }
 
-            if (show != _labelShown || (_label != null && _label.gameObject.activeSelf != show))
-            {
-                _labelShown = show;
-                if (_label != null)
-                    _label.gameObject.SetActive(show);
-            }
+            _siteDirty = true;
         }
 
         /// <summary>
-        /// The world point the label hangs from: above the top of the truck's renderers, at their
-        /// centre. Renderers are looked up once per truck, not every frame.
+        /// Places the ramp gauges, then the construction label, each clear of the outside rects, the
+        /// HUD's own panels and the labels placed before it. Positions follow the camera every frame;
+        /// texts change only when what they say changes.
         /// </summary>
-        internal Vector3 LabelAnchor(Transform truck)
+        void PlaceWorldLabels()
         {
-            if (!ReferenceEquals(truck, _truck) || _truckRenderers == null)
+            var blocked = 0;
+            for (var i = 0; i < _avoidCount && blocked < _blocked.Length; i++)
+                _blocked[blocked++] = _avoid[i];
+            if (_placed && _ramp != null && _ramp.gameObject.activeSelf)
+                _blocked[blocked++] = ScreenRect(_ramp);
+            if (_placed && _card != null && _card.gameObject.activeSelf)
+                _blocked[blocked++] = ScreenRect(_card);
+
+            var canPlace = _placed && _camera != null;
+            var count = canPlace && _source != null ? Mathf.Clamp(_source.RampCount, 0, MaxRamps) : 0;
+            for (var i = 0; i < _gauges.Length; i++)
             {
-                _truck = truck;
-                _truckRenderers = truck.GetComponentsInChildren<Renderer>(false);
+                var gauge = _gauges[i];
+                var show = false;
+                if (i < count && _source.TryGetRamp(i, out var ramp)
+                    && PlaceAt(gauge, ramp.DoorWorldPosition, _metrics.GaugeSize, blocked))
+                {
+                    show = true;
+                    PresentGauge(gauge, ramp);
+                    if (blocked < _blocked.Length)
+                        _blocked[blocked++] = gauge.Screen;
+                }
+
+                SetShown(gauge, show);
             }
 
-            var found = false;
-            var bounds = default(Bounds);
-            for (var i = 0; i < _truckRenderers.Length; i++)
+            var siteShown = false;
+            if (canPlace && _build != null
+                && _build.TryGetConstruction(out var construction)
+                && !construction.IsEmpty
+                && !construction.IsFinished
+                && _build.TryGetConstructionAnchor(out var anchor)
+                && PlaceAt(_site, anchor, _metrics.SiteSize, blocked))
             {
-                var item = _truckRenderers[i];
-                if (item == null || !item.enabled || !item.gameObject.activeInHierarchy)
-                    continue;
-
-                if (!found)
-                {
-                    bounds = item.bounds;
-                    found = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(item.bounds);
-                }
+                siteShown = true;
+                PresentSite(construction);
             }
 
-            if (!found)
-                return truck.position + Vector3.up * (FallbackTruckHeight + LabelLift);
+            SetShown(_site, siteShown);
+            if (!siteShown)
+                _siteId = string.Empty;
+        }
 
-            return new Vector3(bounds.center.x, bounds.max.y + LabelLift, bounds.center.z);
+        bool PlaceAt(WorldLabel label, Vector3 world, Vector2 size, int blocked)
+        {
+            var screen = Project(_camera, world, _screenWidth, _screenHeight);
+            if (!FacilityHudLayout.TryAnchoredRect(_metrics, screen, size, _blocked, blocked, out var rect))
+                return false;
+
+            label.Screen = rect;
+            label.Rect.anchoredPosition = new Vector2(rect.x / _metrics.CanvasScale, rect.y / _metrics.CanvasScale);
+            return true;
+        }
+
+        void PresentGauge(WorldLabel gauge, FacilityHudRamp ramp)
+        {
+            var kind = !ramp.HasTruck ? KindFree : ramp.Docking ? KindDocking : KindLoading;
+            var percent = kind == KindLoading ? FacilityHudLayout.Percent(ramp.LoadProgress) : -1;
+            if (kind == gauge.Kind && ramp.Number == gauge.Number && percent == gauge.Percent)
+                return;
+
+            var culture = LocaleService.CurrentCulture;
+            var number = ramp.Number.ToString("N0", culture);
+            string text;
+            Color color;
+            switch (kind)
+            {
+                case KindLoading:
+                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeLoading), number, (percent / 100.0).ToString("P0", culture));
+                    color = ShellPalette.Text;
+                    break;
+                case KindDocking:
+                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeDocking), number, string.Empty);
+                    color = ShellPalette.AccentQuiet;
+                    break;
+                default:
+                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeFree), number, string.Empty);
+                    color = ShellPalette.TextMuted;
+                    break;
+            }
+
+            // While the tables load nothing is written, and the gauge tries again next frame.
+            gauge.Kind = text.Length > 0 ? kind : KindNone;
+            gauge.Number = ramp.Number;
+            gauge.Percent = percent;
+            WriteLabel(gauge, text, color, kind == KindLoading ? percent / 100f : 0f);
+        }
+
+        void PresentSite(FacilityBuildConstruction construction)
+        {
+            if (!_siteDirty && string.Equals(construction.StructureId, _siteId, System.StringComparison.Ordinal))
+                return;
+
+            var progress = _build.ConstructionProgress;
+            var percent = FacilityHudLayout.Percent(progress);
+            var seconds = construction.RemainingMs <= 0 ? 0 : (construction.RemainingMs + 999) / 1000;
+            var text = Format(
+                Lookup(OpsContent.Table, OpsContent.FacilityConstructionLabel),
+                (percent / 100.0).ToString("P0", LocaleService.CurrentCulture),
+                FacilityHudLayout.Clock(seconds));
+            if (text.Length == 0)
+                return;
+
+            _siteDirty = false;
+            _siteClock = 0f;
+            _siteId = construction.StructureId;
+            _site.Percent = percent;
+            WriteLabel(_site, text, ShellPalette.Text, percent / 100f);
+        }
+
+        void WriteLabel(WorldLabel label, string text, Color color, float fill)
+        {
+            label.Text = text;
+            label.Line.text = text;
+            label.Line.color = color;
+            ClipLine(label.Line);
+            label.Fill.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+            LabelWrites++;
+        }
+
+        static void SetShown(WorldLabel label, bool show)
+        {
+            if (label == null)
+                return;
+
+            label.Shown = show;
+            if (label.Rect.gameObject.activeSelf != show)
+                label.Rect.gameObject.SetActive(show);
+        }
+
+        /// <summary>The template with {0} and {1} filled in; empty for an empty template, unchanged if malformed.</summary>
+        internal static string Format(string template, string first, string second)
+        {
+            if (string.IsNullOrEmpty(template))
+                return string.Empty;
+
+            try
+            {
+                return string.Format(LocaleService.CurrentCulture, template, first ?? string.Empty, second ?? string.Empty);
+            }
+            catch (System.FormatException)
+            {
+                return template;
+            }
         }
 
         /// <summary>
@@ -767,6 +927,25 @@ namespace LogistiCore.UI
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
             return rect;
+        }
+
+        static WorldLabel MakeWorldLabel(Transform parent, string name, Font font)
+        {
+            var label = new WorldLabel();
+            label.Rect = Panel(parent, name);
+            label.Line = Line(label.Rect, "Line", font, FontStyle.Bold, ShellPalette.Text);
+            label.Line.alignment = TextAnchor.MiddleCenter;
+            var track = Fill(label.Rect, "Track", Bar);
+            label.Track = track.rectTransform;
+            var fill = Fill(track.rectTransform, "Fill", ShellPalette.Accent);
+            label.Fill = fill.rectTransform;
+            label.Fill.anchorMin = Vector2.zero;
+            label.Fill.anchorMax = new Vector2(0f, 1f);
+            label.Fill.pivot = new Vector2(0f, 0.5f);
+            label.Fill.offsetMin = Vector2.zero;
+            label.Fill.offsetMax = Vector2.zero;
+            label.Rect.gameObject.SetActive(false);
+            return label;
         }
 
         static Image Icon(Transform parent, string name, string icon, Color color)
