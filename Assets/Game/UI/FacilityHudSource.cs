@@ -53,6 +53,32 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
+    /// One loading ramp as the HUD's per-ramp gauge shows it. <see cref="Number"/> is the ramp's
+    /// 1-based number ("Ramp 1"). <see cref="DoorWorldPosition"/> is the world point the gauge hangs
+    /// above: the top centre of the ramp door. <see cref="HasTruck"/> is true while a truck stands at
+    /// (or is backing into) this ramp; <see cref="Docking"/> is true while it is still backing in, before
+    /// loading starts. <see cref="LoadProgress"/> is the docked truck's loading progress, 0..1.
+    /// Display data only: no money, XP or reward.
+    /// </summary>
+    public struct FacilityHudRamp
+    {
+        public int Number;
+        public Vector3 DoorWorldPosition;
+        public bool HasTruck;
+        public float LoadProgress;
+        public bool Docking;
+
+        public FacilityHudRamp(int number, Vector3 doorWorldPosition, bool hasTruck, float loadProgress, bool docking)
+        {
+            Number = number;
+            DoorWorldPosition = doorWorldPosition;
+            HasTruck = hasTruck;
+            LoadProgress = loadProgress;
+            Docking = docking;
+        }
+    }
+
+    /// <summary>
     /// What the facility HUD reads every frame. The facility simulation provides it through a small
     /// adapter at merge time; until then <see cref="FacilityDemoHudSource"/> stands in. The HUD only
     /// reads: it never changes the source or the truck.
@@ -64,12 +90,28 @@ namespace LogistiCore.UI
         /// <summary>Loading progress of the truck at the ramp, 0..1.</summary>
         float LoadProgress { get; }
 
-        /// <summary>The truck at or near the ramp; null when there is none.</summary>
+        /// <summary>
+        /// The truck at or near the ramp; null when there is none. The HUD no longer draws a label over
+        /// the truck (the per-ramp gauges replace it); it stays for sources that still report it.
+        /// </summary>
         Transform Truck { get; }
 
         /// <summary>True when the data is local demo data rather than the simulation's.</summary>
         bool IsDemo { get; }
 
         bool TryGetShipment(out FacilityHudShipment shipment);
+
+        /// <summary>
+        /// How many loading ramps the facility has (2..5 in v3). The HUD draws one gauge above each
+        /// ramp door. The default (no ramps) keeps a source that predates the gauges compiling.
+        /// </summary>
+        int RampCount => 0;
+
+        /// <summary>Ramp <paramref name="index"/> (0-based, below <see cref="RampCount"/>); false when there is none.</summary>
+        bool TryGetRamp(int index, out FacilityHudRamp ramp)
+        {
+            ramp = default;
+            return false;
+        }
     }
 }

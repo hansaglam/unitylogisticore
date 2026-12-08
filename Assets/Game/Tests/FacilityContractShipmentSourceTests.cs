@@ -265,7 +265,8 @@ namespace LogistiCore.Tests
             var loop = new FacilityTruckYard(FacilityLoopTimings.Default, Source(store), 1);
             var timings = loop.Timings;
 
-            loop.Step(timings.FreeSeconds + timings.ArriveSeconds + timings.LoadSeconds + 0.5f);
+            for (var i = 0; i < 20000 && loop.DockState != FacilityDockState.Departing; i++)
+                loop.Step(0.05f);
             Assert.AreEqual(FacilityDockState.Departing, loop.DockState);
             Assert.AreEqual("contract_a", loop.ActiveShipment.ContractId);
             Assert.AreEqual(18, loop.LoadedUnits);
@@ -340,9 +341,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(adapter.IsDemo);
 
             store.Snapshot = MapJobsSnapshot.Unconfigured();
-            var timings = driver.Yard.Timings;
-            driver.Tick(timings.ArriveSeconds + timings.LoadSeconds + timings.DepartSeconds);
-            Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
+            for (var i = 0; i < 20000 && driver.Yard.TrucksServed == 0; i++)
+                driver.Tick(0.05f);
+            for (var i = 0; i < 20000 && (driver.ActiveShipment == null || driver.ActiveShipment.ContractId == "contract_a"); i++)
+                driver.Tick(0.05f);
             Assert.IsTrue(adapter.IsDemo, "signed out: the next truck is a demo truck");
         }
 

@@ -50,4 +50,65 @@ namespace LogistiCore.Facility
                 completed);
         }
     }
+
+    /// <summary>
+    /// Picks the build backend once, on its first call: the live sessions when a session is ready
+    /// (<see cref="ClientFacilityFunctionsInvoker.SessionReady"/>: approved emulator, SDK ready, signed in), else the
+    /// local <see cref="FacilityDemoBuildBackend"/>. The choice then stays for the scene, so a facility never mixes demo
+    /// and server state. Live commands stay on LIVE_HOLD as before.
+    /// </summary>
+    public sealed class FacilitySessionBuildBackend : IFacilityBuildBackend
+    {
+        readonly Func<bool> _sessionReady;
+        readonly Func<IFacilityBuildBackend> _live;
+        readonly Func<IFacilityBuildBackend> _demo;
+        IFacilityBuildBackend _chosen;
+
+        public FacilitySessionBuildBackend()
+            : this(ClientFacilityFunctionsInvoker.SessionReady, () => new FacilityLiveBuildBackend(), () => new FacilityDemoBuildBackend())
+        {
+        }
+
+        public FacilitySessionBuildBackend(Func<bool> sessionReady, Func<IFacilityBuildBackend> live, Func<IFacilityBuildBackend> demo)
+        {
+            _sessionReady = sessionReady ?? throw new ArgumentNullException(nameof(sessionReady));
+            _live = live ?? throw new ArgumentNullException(nameof(live));
+            _demo = demo ?? throw new ArgumentNullException(nameof(demo));
+        }
+
+        /// <summary>True when the demo backend is (or, before the first call, would be) used.</summary>
+        public bool IsDemo => _chosen != null ? _chosen is FacilityDemoBuildBackend : !SafeSessionReady();
+
+        /// <summary>The backend in use; null before the first call.</summary>
+        public IFacilityBuildBackend Chosen => _chosen;
+
+        public void ReadState(Action<ClientFacilityReadOutcome> completed)
+        {
+            Choose().ReadState(completed);
+        }
+
+        public void Execute(string callable, IReadOnlyDictionary<string, object> request, Action<ClientCommandOutcome> completed)
+        {
+            Choose().Execute(callable, request, completed);
+        }
+
+        IFacilityBuildBackend Choose()
+        {
+            if (_chosen == null)
+                _chosen = (SafeSessionReady() ? _live() : null) ?? _demo();
+            return _chosen;
+        }
+
+        bool SafeSessionReady()
+        {
+            try
+            {
+                return _sessionReady();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+    }
 }

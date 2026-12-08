@@ -113,6 +113,18 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityTruckYard.MaxTrucks, _root.GetComponentsInChildren<FacilityTruckView>(true).Length, "the pool is made once");
         }
 
+        static bool TickUntil(FacilityTruckLoopDriver driver, System.Func<bool> done, float maxSeconds = 600f, float step = 0.05f)
+        {
+            for (var t = 0f; t < maxSeconds; t += step)
+            {
+                if (done())
+                    return true;
+                driver.Tick(step);
+            }
+
+            return done();
+        }
+
         [Test]
         public void Driver_MovesTheTruckAndForkliftThroughTheLoop()
         {
@@ -120,16 +132,15 @@ namespace LogistiCore.Tests
             driver.Yard.SetRampCount(1);
             var timings = driver.Yard.Timings;
 
-            driver.Tick(timings.FreeSeconds);
+            driver.Tick(0.01f);
             Assert.AreEqual(FacilityDockState.Arriving, driver.DockState);
             Assert.IsTrue(_truck.activeSelf);
             Assert.IsTrue(driver.IsTruckVisible);
             Assert.IsTrue(driver.ActiveShipment.IsDemo);
-            AssertNear(driver.Routes.GateToBay(0).Start, _truck.transform.position);
-            Assert.Less(_truck.transform.position.x, -30f, "enters from the west, off the plot");
+            Assert.Less(_truck.transform.position.x, FacilityPlotLayout.DefaultOrigin.x, "comes down the main road, west of the plot");
+            Assert.Greater(_truck.transform.position.z, FacilityPlotLayout.DefaultOrigin.z, "north of the plot");
 
-            driver.Tick(timings.ArriveSeconds);
-            Assert.AreEqual(FacilityDockState.Docked, driver.DockState);
+            Assert.IsTrue(TickUntil(driver, () => driver.DockState == FacilityDockState.Docked));
             AssertNear(driver.Routes.Docked(0), _truck.transform.position);
             Assert.Less(Quaternion.Angle(Quaternion.identity, _truck.transform.rotation), 0.01f, "cab south");
             Assert.AreEqual(FacilityForkliftState.Picking, driver.Yard.RampForklift(0).State);
@@ -139,8 +150,7 @@ namespace LogistiCore.Tests
             AssertNear(Vector3.Lerp(driver.Routes.ForkliftPickup(0), driver.Routes.ForkliftDrop(0), 0.5f), _forklift.transform.position);
             Assert.IsTrue(driver.Forklift.Pallet.activeSelf, "the pallet shows while carried");
 
-            driver.Tick(timings.LoadSeconds);
-            Assert.AreEqual(FacilityDockState.Departing, driver.DockState);
+            Assert.IsTrue(TickUntil(driver, () => driver.DockState == FacilityDockState.Departing));
             Assert.AreEqual(1f, driver.LoadProgress);
         }
 
@@ -148,15 +158,11 @@ namespace LogistiCore.Tests
         public void Driver_ShowsTheWaitingLineAndOneTruckPerRamp()
         {
             var driver = CreateDriver();
-            var timings = driver.Yard.Timings;
-            // Long enough for both ramps to fill and both waiting slots to take a truck.
-            var guard = 0;
-            while (driver.Yard.QueueCount < driver.Yard.RampCount && guard++ < 2000)
-                driver.Tick(0.25f);
-            driver.Tick(timings.ArriveSeconds);
+            Assert.IsTrue(TickUntil(driver, () => driver.Yard.QueueCount == driver.Yard.RampCount
+                && driver.Yard.TruckState(driver.Yard.QueueTruck(driver.Yard.QueueCount - 1)) == FacilityYardTruckState.Queued));
 
-            Assert.AreEqual(2, driver.Yard.QueueCount);
             var visible = 0;
+            var waiting = 0;
             for (var i = 0; i < FacilityTruckYard.MaxTrucks; i++)
             {
                 var view = driver.TruckView(i);
@@ -166,12 +172,52 @@ namespace LogistiCore.Tests
 
                 visible++;
                 if (driver.Yard.TruckState(i) == FacilityYardTruckState.Queued)
+                {
+                    waiting++;
                     AssertNear(driver.Routes.Waiting(driver.Yard.TruckSlot(i)), view.transform.position);
+                }
+
                 if (driver.Yard.TruckState(i) == FacilityYardTruckState.Docked)
                     AssertNear(driver.Routes.Docked(driver.Yard.TruckRamp(i)), view.transform.position);
             }
 
-            Assert.AreEqual(4, visible, "two at the ramps, two waiting");
+            Assert.AreEqual(2, waiting, "both waiting places taken");
+            Assert.LessOrEqual(visible, 4, "at most two at the ramps, two waiting");
+        }
+
+        [Test]
+        public void Driver_ReportsEachRampForItsGauge()
+        {
+            var driver = CreateDriver();
+            driver.Yard.SetRampCount(3);
+            Assert.AreEqual(3, driver.RampCount);
+            Assert.IsFalse(driver.TryGetRamp(-1, out _));
+            Assert.IsFalse(driver.TryGetRamp(3, out _));
+            for (var r = 0; r < 3; r++)
+            {
+                Assert.IsTrue(driver.TryGetRamp(r, out var free));
+                Assert.AreEqual(r + 1, free.Number, "stable 1-based number");
+                AssertNear(driver.Routes.Door(r), free.DoorWorldPosition);
+                Assert.IsFalse(free.HasTruck);
+                Assert.IsFalse(free.Docking);
+                Assert.AreEqual(0f, free.LoadProgress);
+            }
+
+            driver.Tick(0.01f);
+            Assert.IsTrue(driver.TryGetRamp(0, out var docking));
+            Assert.IsTrue(docking.HasTruck, "a truck backing on counts as the ramp's truck");
+            Assert.IsTrue(docking.Docking);
+            Assert.AreEqual(0f, docking.LoadProgress);
+
+            Assert.IsTrue(TickUntil(driver, () => driver.Yard.RampLoadProgress(0) > 0.3f));
+            Assert.IsTrue(driver.TryGetRamp(0, out var loading));
+            Assert.IsTrue(loading.HasTruck);
+            Assert.IsFalse(loading.Docking);
+            Assert.AreEqual(driver.Yard.RampLoadProgress(0), loading.LoadProgress, 1e-6f);
+
+            // Doors sit 4 cells (8 m) apart along the dock face, slot 1 westmost.
+            Assert.AreEqual(8f, driver.Routes.Door(1).x - driver.Routes.Door(0).x, 1e-4f);
+            Assert.AreEqual(driver.Routes.Door(0).z, driver.Routes.Door(4).z, 1e-4f);
         }
 
         [Test]
@@ -187,45 +233,27 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Routes_FollowTheV3Plot()
+        public void Routes_FollowTheV31Plot()
         {
             var routes = new FacilityYardRoutes(FacilityPlotLayout.Default);
-            Assert.AreEqual(-18f, routes.LaneZ, 1e-4f, "the centre of lane rows 19..20");
-            for (var r = 0; r < FacilityV3Layout.MaxRamps; r++)
-            {
-                var docked = routes.Docked(r);
-                Assert.AreEqual(FacilityPlotLayout.Default.RectCenter(FacilityV3Layout.Bay(r + 1)).x, docked.x, 1e-4f, "ramp " + r);
-                Assert.AreEqual(-6.1f, docked.z, 1e-4f, "trailer rear at the ramp edge (Z 0)");
-                AssertNear(docked, routes.GateToBay(r).End);
-                AssertNear(docked, routes.WaitingToBay(r).End);
-                AssertNear(docked, routes.Departure(r).Start);
-                AssertNear(routes.Waiting(0), routes.WaitingToBay(r).Start);
-                AssertNear(routes.Waiting(r), routes.GateToWaiting(r).End);
-                Assert.Greater(routes.Departure(r).End.x, 30f, "leaves east, off the plot");
-                Assert.Greater(routes.ForkliftPickup(r).z, 4f, "picks inside the building");
-                Assert.Less(routes.ForkliftDrop(r).z, 4f);
-
-                routes.GateToBay(r).Sample(1f, out _, out var heading);
-                Assert.Less(Vector3.Angle(FacilityTruckRoute.DockedHeading, heading), 0.5f, "backs in with the cab south");
-            }
-
-            for (var s = 0; s < FacilityV3Layout.MaxRamps - 1; s++)
-            {
-                AssertNear(routes.Waiting(s + 1), routes.MoveUp(s).Start);
-                AssertNear(routes.Waiting(s), routes.MoveUp(s).End);
-            }
-
-            // Every point of every route stays on the lane, a bay or the waiting yard, never in the building.
             var layout = FacilityPlotLayout.Default;
+            Assert.AreEqual(40f, routes.EntryLaneY, 1e-4f, "the centre of entry-lane rows 19..20");
+            Assert.AreEqual(44f, routes.ExitLaneY, 1e-4f, "the centre of exit-lane rows 21..22");
             layout.RectWorldBounds(FacilityV3Layout.Building, out var bMin, out var bMax);
             for (var r = 0; r < FacilityV3Layout.MaxRamps; r++)
             {
-                for (var t = 0f; t <= 1f; t += 0.02f)
-                {
-                    routes.WaitingToBay(r).Sample(t, out var p, out _);
-                    Assert.IsFalse(p.x > bMin.x && p.x < bMax.x && p.z > bMin.y && p.z < bMax.y, "ramp " + r + " t " + t);
-                    Assert.Less(p.z, 0f, "south of the ramps");
-                }
+                var docked = routes.Docked(r);
+                Assert.AreEqual(layout.RectCenter(FacilityV3Layout.Bay(r + 1)).x, docked.x, 1e-4f, "ramp " + r);
+                Assert.AreEqual(layout.Origin.z - (22f + FacilityYardRoutes.DockGap + FacilityYardRoutes.RearOverhang), docked.z, 1e-4f, "trailer rear at the ramp edge");
+                Assert.AreEqual(layout.RectCenter(FacilityV3Layout.Waiting(r + 1)).x, routes.Waiting(r).x, 1e-4f);
+                Assert.AreEqual(docked.z, routes.Waiting(r).z, 1e-4f, "waiting places line up with the bays");
+                Assert.Greater(routes.ForkliftPickup(r).z, bMin.y, "picks inside the building");
+                Assert.Less(routes.ForkliftDrop(r).z, bMin.y);
+                Assert.AreEqual(bMin.y, routes.Door(r).z, 1e-4f, "the door is on the dock face");
+
+                Assert.AreEqual(FacilityYardRoutes.BayPlace(r), routes.GateToBay(r).ToPlace);
+                Assert.AreEqual(-1, routes.Departure(r).ToPlace);
+                Assert.AreEqual(FacilityYardRoutes.WaitingPlace(r), routes.WaitingToBay(r, 0).FromPlace);
             }
         }
     }

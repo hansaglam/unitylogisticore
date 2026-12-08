@@ -47,6 +47,10 @@ namespace LogistiCore.Localization
         public const string FacilityShipmentAmount = "ops.facility.shipment.amount";
         public const string FacilityShipmentUnits = "ops.facility.shipment.units";
         public const string FacilityDemo = "ops.facility.demo";
+        public const string FacilityGaugeLoading = "ops.facility.gauge.loading";
+        public const string FacilityGaugeDocking = "ops.facility.gauge.docking";
+        public const string FacilityGaugeFree = "ops.facility.gauge.free";
+        public const string FacilityConstructionLabel = "ops.facility.construction.label";
         public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
         public const string FacilityCargoFood = "ops.facility.cargo.food";
         public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
@@ -67,7 +71,6 @@ namespace LogistiCore.Localization
         public const string BuildLocked = "ops.build.locked";
         public const string BuildLimitReached = "ops.build.limit_reached";
         public const string BuildEmpty = "ops.build.empty";
-        public const string BuildRotate = "ops.build.rotate";
         public const string BuildPlace = "ops.build.place";
         public const string BuildCancel = "ops.build.cancel";
         public const string BuildValid = "ops.build.valid";
@@ -405,6 +408,10 @@ namespace LogistiCore.Localization
             FacilityShipmentAmount,
             FacilityShipmentUnits,
             FacilityDemo,
+            FacilityGaugeLoading,
+            FacilityGaugeDocking,
+            FacilityGaugeFree,
+            FacilityConstructionLabel,
             FacilityCargoElectronics,
             FacilityCargoFood,
             FacilityCargoMachinery,
@@ -425,7 +432,6 @@ namespace LogistiCore.Localization
             BuildLocked,
             BuildLimitReached,
             BuildEmpty,
-            BuildRotate,
             BuildPlace,
             BuildCancel,
             BuildValid,
@@ -650,6 +656,10 @@ namespace LogistiCore.Localization
             new Line(FacilityShipmentAmount, "Amount", "Miktar", "Menge"),
             new Line(FacilityShipmentUnits, "units", "birim", "Einheiten"),
             new Line(FacilityDemo, "Demo", "Demo", "Demo"),
+            new Line(FacilityGaugeLoading, "Ramp {0} · {1}", "Rampa {0} · {1}", "Rampe {0} · {1}"),
+            new Line(FacilityGaugeDocking, "Ramp {0} · Docking", "Rampa {0} · Yanaşıyor", "Rampe {0} · Dockt an"),
+            new Line(FacilityGaugeFree, "Ramp {0} · Free", "Rampa {0} · Boş", "Rampe {0} · Frei"),
+            new Line(FacilityConstructionLabel, "{0} · {1}", "{0} · {1}", "{0} · {1}"),
             new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
             new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
             new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen"),
@@ -670,7 +680,6 @@ namespace LogistiCore.Localization
             new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),
             new Line(BuildLimitReached, "Limit reached", "Sınıra ulaşıldı", "Limit erreicht"),
             new Line(BuildEmpty, "No build data yet", "Henüz inşa verisi yok", "Noch keine Baudaten"),
-            new Line(BuildRotate, "Rotate", "Döndür", "Drehen"),
             new Line(BuildPlace, "Place", "Yerleştir", "Platzieren"),
             new Line(BuildCancel, "Cancel", "İptal", "Abbrechen"),
             new Line(BuildValid, "Can place here", "Buraya yerleştirilebilir", "Hier platzierbar"),
@@ -709,7 +718,7 @@ namespace LogistiCore.Localization
             new Line(ErrorFacilityLimitReached, "You've reached the facility limit.", "Tesis sınırına ulaştın.", "Du hast das Anlagenlimit erreicht."),
             new Line(ErrorFacilityPlacementInvalid, "It can't be placed there.", "Buraya yerleştirilemez.", "Hier kann nicht gebaut werden."),
             new Line(ErrorFacilityCellOccupied, "That spot is already taken.", "Bu alan zaten dolu.", "Dieser Platz ist schon belegt."),
-            new Line(ErrorFacilityQueueBusy, "The build queue is busy right now.", "İnşaat kuyruğu şu an dolu.", "Die Bauwarteschlange ist gerade voll."),
+            new Line(ErrorFacilityQueueBusy, "A construction is in progress. You can start a new one when it finishes (time left: {0})", "Bir inşaat sürüyor. Bittiğinde yenisini başlatabilirsin (kalan süre: {0})", "Ein Bau läuft gerade. Du kannst einen neuen starten, sobald er fertig ist (Restzeit: {0})"),
             new Line(ErrorFacilityStale, "The facility changed. Refresh and try again.", "Tesis değişti. Yenileyip tekrar dene.", "Die Anlage hat sich geändert. Aktualisiere und versuche es erneut."),
             new Line(ErrorConstructionNotActive, "No construction is in progress.", "Devam eden bir inşaat yok.", "Es läuft gerade kein Bau."),
             new Line(ErrorConstructionNotFinished, "Construction isn't finished yet.", "İnşaat henüz bitmedi.", "Der Bau ist noch nicht fertig."),

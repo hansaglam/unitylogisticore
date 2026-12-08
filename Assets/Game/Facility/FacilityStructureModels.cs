@@ -22,11 +22,62 @@ namespace LogistiCore.Facility
         public Material Marking;
         public Material Pad;
         public Material Door;
-        /// <summary>Red overlay for zones closed to building (the truck lane).</summary>
+        /// <summary>Red overlay for zones closed to building (the lanes, the dock apron, the waiting yard).</summary>
         public Material Closed;
         public Material ColdPanel;
         public Material Machine;
         public Material Rubber;
+        /// <summary>Red-and-white construction barriers; Safety stands in when missing.</summary>
+        public Material Barrier;
+        /// <summary>Construction tape between the site's posts; Safety stands in when missing.</summary>
+        public Material Tape;
+
+        static readonly int SurfaceId = Shader.PropertyToID("_Surface");
+        static readonly int BlendId = Shader.PropertyToID("_Blend");
+        static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
+        static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
+        static readonly int SrcBlendAlphaId = Shader.PropertyToID("_SrcBlendAlpha");
+        static readonly int DstBlendAlphaId = Shader.PropertyToID("_DstBlendAlpha");
+        static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
+
+        /// <summary>
+        /// Switches a URP Unlit (or Lit) material to alpha-blended transparency: surface type, blend factors, no depth
+        /// write, the transparent keyword, render type tag and queue. The editor's scene setup writes the ghost asset with
+        /// it, and build mode applies it again to its runtime copy, so the ghost stays see-through even if the asset was
+        /// saved opaque.
+        /// </summary>
+        public static void MakeTransparent(Material material)
+        {
+            if (material == null)
+                return;
+            SetIfPresent(material, SurfaceId, 1f);
+            SetIfPresent(material, BlendId, 0f);
+            SetIfPresent(material, SrcBlendId, (float)BlendMode.SrcAlpha);
+            SetIfPresent(material, DstBlendId, (float)BlendMode.OneMinusSrcAlpha);
+            SetIfPresent(material, SrcBlendAlphaId, (float)BlendMode.One);
+            SetIfPresent(material, DstBlendAlphaId, (float)BlendMode.OneMinusSrcAlpha);
+            SetIfPresent(material, ZWriteId, 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.DisableKeyword("_ALPHATEST_ON");
+            material.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        /// <summary>True when the material is set up as <see cref="MakeTransparent"/> leaves it.</summary>
+        public static bool IsTransparent(Material material)
+        {
+            return material != null
+                && material.renderQueue >= (int)RenderQueue.Transparent
+                && material.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT")
+                && material.GetTag("RenderType", false) == "Transparent"
+                && (!material.HasProperty(ZWriteId) || material.GetFloat(ZWriteId) == 0f);
+        }
+
+        static void SetIfPresent(Material material, int id, float value)
+        {
+            if (material.HasProperty(id))
+                material.SetFloat(id, value);
+        }
     }
 
     /// <summary>
@@ -43,8 +94,11 @@ namespace LogistiCore.Facility
         /// <summary>Height of the loading dock floor: the forklift drives on it and the trailer floor meets it.</summary>
         public const float DockHeight = 1.2f;
 
-        /// <summary>Height of a ramp's wing, under the warehouse roof.</summary>
-        public const float WingHeight = 6f;
+        /// <summary>Height of a building wing an extra ramp adds, under the base warehouse's roof.</summary>
+        public const float WingHeight = 7f;
+
+        /// <summary>Top of a dock door in the dock face; the ramp gauge sits above it.</summary>
+        public const float DoorHeight = 4.4f;
 
         public const float ColdRoomHeight = 6.5f;
 
@@ -80,9 +134,10 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// A loading dock module on the building's south face: the dock floor out to the bay, a dock leveler and bumpers
-        /// at its south edge, and a wing (side walls, roof, rolled-up door) that grows the building outward. The starter
-        /// ramps and the built extra ramps use the same model.
+        /// A loading dock on the building's south face (FACILITY_CONTRACT §0.3 ramp cells, 4 × 4 m): the dock floor out to
+        /// the bay with a leveler and bumpers at its south edge, a canopy, and the dock door in the face behind it (local
+        /// +Z edge). The starter ramps and the built extra ramps use the same model; an extra ramp's building wing is
+        /// <see cref="BuildWing"/>.
         /// </summary>
         public static void BuildRamp(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
         {
@@ -90,16 +145,29 @@ namespace LogistiCore.Facility
             var lx = w * cellSize;
             var lz = h * cellSize;
             var south = -lz * 0.5f;
+            var north = lz * 0.5f;
             Block("Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), m.Concrete, true);
             Block("Leveler", parent, new Vector3(0f, DockHeight + 0.02f, south + 0.35f), new Vector3(lx * 0.65f, 0.05f, 0.7f), m.Safety, false);
             Block("BumperLeft", parent, new Vector3(-lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
             Block("BumperRight", parent, new Vector3(lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
-            var wallHeight = WingHeight - DockHeight;
-            var wallY = DockHeight + wallHeight * 0.5f;
-            Block("WingLeft", parent, new Vector3(-lx * 0.5f + 0.1f, wallY, 0.2f), new Vector3(0.2f, wallHeight, lz - 0.4f), m.Wall, true);
-            Block("WingRight", parent, new Vector3(lx * 0.5f - 0.1f, wallY, 0.2f), new Vector3(0.2f, wallHeight, lz - 0.4f), m.Wall, true);
-            Block("WingRoof", parent, new Vector3(0f, WingHeight + 0.15f, 0f), new Vector3(lx + 0.2f, 0.3f, lz + 0.2f), m.Roof, true);
-            Block("Door", parent, new Vector3(0f, WingHeight - 0.8f, south + 0.3f), new Vector3(lx - 0.4f, 1.3f, 0.12f), m.Door, true);
+            var doorHeight = DoorHeight - DockHeight;
+            Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, north - 0.05f), new Vector3(lx - 0.8f, doorHeight, 0.12f), m.Door, false);
+            Block("DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.06f), new Vector3(lx - 0.6f, 0.3f, 0.14f), m.Safety, false);
+            Block("Canopy", parent, new Vector3(0f, DoorHeight + 0.6f, north - lz * 0.35f), new Vector3(lx - 0.2f, 0.15f, lz * 0.7f), m.Roof, true);
+        }
+
+        /// <summary>
+        /// The building wing an extra ramp adds (FACILITY_CONTRACT §0.3 dock slot wing): a lower warehouse block east of
+        /// the base building, so the dock face grows outward with every extra ramp.
+        /// </summary>
+        public static void BuildWing(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
+            var lx = w * cellSize;
+            var lz = h * cellSize;
+            Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx, 0.5f, lz), m.Concrete, true);
+            Block("Walls", parent, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(lx - 0.1f, WingHeight, lz - 0.1f), m.Wall, true);
+            Block("Roof", parent, new Vector3(0f, WingHeight + 0.15f, 0f), new Vector3(lx + 0.2f, 0.3f, lz + 0.3f), m.Roof, true);
         }
 
         /// <summary>The cold room: an insulated section against the building with its door south and a refrigeration unit on the roof.</summary>
@@ -163,26 +231,81 @@ namespace LogistiCore.Facility
             Block("RailMid", parent, new Vector3(0f, ScaffoldHeight * 0.5f, -pz), new Vector3(px * 2f, 0.1f, 0.1f), m.Scaffold, true);
         }
 
-        /// <summary>Ghost: a translucent slab over the footprint and a marker on its south side.</summary>
-        public static Renderer[] BuildGhost(Transform parent, Material material)
+        /// <summary>
+        /// The construction site on a slot (w × h cells): a foundation slab, the scaffold, red-and-white barriers along
+        /// its south side and construction tape on posts around it. Low poly: about twenty boxes.
+        /// </summary>
+        public static void BuildConstructionSite(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
         {
-            var body = Block("Body", parent, new Vector3(0f, GhostHeight * 0.5f, 0f), Vector3.one, material, false);
-            var front = Block("Front", parent, new Vector3(0f, GhostHeight + 0.05f, -0.4f), new Vector3(0.6f, 0.1f, 0.2f), material, false);
-            return new[] { body.GetComponent<Renderer>(), front.GetComponent<Renderer>() };
-        }
-
-        /// <summary>Sizes a ghost built by <see cref="BuildGhost"/> for a footprint of w × h cells.</summary>
-        public static void SizeGhost(Transform parent, float cellSize, int w, int h)
-        {
-            if (parent == null || parent.childCount < 2)
-                return;
+            var m = materials ?? new FacilityBuildMaterials();
             var lx = w * cellSize;
             var lz = h * cellSize;
-            var body = parent.GetChild(0);
-            body.localScale = new Vector3(lx - 0.1f, GhostHeight, lz - 0.1f);
-            var front = parent.GetChild(1);
-            front.localPosition = new Vector3(0f, GhostHeight + 0.05f, -lz * 0.5f + 0.4f);
-            front.localScale = new Vector3(lx * 0.6f, 0.1f, 0.3f);
+            BuildScaffold(parent, cellSize, w, h, m);
+
+            var barrier = m.Barrier != null ? m.Barrier : m.Safety;
+            var tape = m.Tape != null ? m.Tape : m.Safety;
+            var south = -lz * 0.5f - 0.6f;
+            var count = Mathf.Max(2, Mathf.FloorToInt(lx / 1.6f));
+            var span = lx / count;
+            for (var i = 0; i < count; i++)
+            {
+                var x = -lx * 0.5f + span * (i + 0.5f);
+                Block("Barrier" + i, parent, new Vector3(x, 0.4f, south), new Vector3(span - 0.25f, 0.8f, 0.35f), (i & 1) == 0 ? barrier : m.Marking, true);
+            }
+
+            var hx = lx * 0.5f + 0.3f;
+            var hz = lz * 0.5f + 0.3f;
+            var postScale = new Vector3(0.1f, 1.1f, 0.1f);
+            Block("TapePostA", parent, new Vector3(-hx, 0.55f, hz), postScale, m.Marking, false);
+            Block("TapePostB", parent, new Vector3(hx, 0.55f, hz), postScale, m.Marking, false);
+            Block("TapePostC", parent, new Vector3(-hx, 0.55f, -hz), postScale, m.Marking, false);
+            Block("TapePostD", parent, new Vector3(hx, 0.55f, -hz), postScale, m.Marking, false);
+            Block("TapeNorth", parent, new Vector3(0f, 0.95f, hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
+            Block("TapeSouth", parent, new Vector3(0f, 0.95f, -hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
+            Block("TapeWest", parent, new Vector3(-hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
+            Block("TapeEast", parent, new Vector3(hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
+        }
+
+        /// <summary>
+        /// The ghost of a structure on its assigned place, in <paramref name="material"/> (made see-through by the caller):
+        /// an extra ramp shows its dock and, when its slot has one, its building wing at <paramref name="wingOffset"/>
+        /// (world metres from the ramp's centre); a cold room shows its insulated block. Returns the renderers so the caller
+        /// can tint them.
+        /// </summary>
+        public static Renderer[] BuildGhost(
+            string structureType,
+            Transform parent,
+            float cellSize,
+            int w,
+            int h,
+            bool hasWing,
+            Vector3 wingOffset,
+            int wingW,
+            int wingH,
+            Material material)
+        {
+            switch (structureType)
+            {
+                case ClientFacilityVocabulary.ExtraRamp:
+                    Block("Dock", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, DockHeight, h * cellSize), material, false);
+                    if (hasWing)
+                    {
+                        var wing = new GameObject("Wing").transform;
+                        wing.SetParent(parent, false);
+                        wing.localPosition = wingOffset;
+                        Block("Body", wing, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(wingW * cellSize - 0.1f, WingHeight, wingH * cellSize - 0.1f), material, false);
+                    }
+
+                    break;
+                case ClientFacilityVocabulary.ColdRoom:
+                    Block("Body", parent, new Vector3(0f, ColdRoomHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.2f, ColdRoomHeight, h * cellSize - 0.2f), material, false);
+                    break;
+                default:
+                    Block("Body", parent, new Vector3(0f, GhostHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, GhostHeight, h * cellSize - 0.1f), material, false);
+                    break;
+            }
+
+            return parent.GetComponentsInChildren<Renderer>(true);
         }
 
         public static GameObject Block(string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material, bool castShadows)

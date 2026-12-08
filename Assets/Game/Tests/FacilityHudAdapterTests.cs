@@ -78,6 +78,18 @@ namespace LogistiCore.Tests
             return driver;
         }
 
+        static bool TickUntil(FacilityTruckLoopDriver driver, System.Func<bool> done, float maxSeconds = 600f, float step = 0.05f)
+        {
+            for (var t = 0f; t < maxSeconds; t += step)
+            {
+                if (done())
+                    return true;
+                driver.Tick(step);
+            }
+
+            return done();
+        }
+
         FacilityShell Shell()
         {
             var shell = FacilityShell.Ensure(_scene);
@@ -110,30 +122,58 @@ namespace LogistiCore.Tests
             Assert.IsTrue(none.IsEmpty);
             Assert.IsTrue(adapter.IsDemo, "the loop runs on the demo contract");
 
-            driver.Tick(timings.FreeSeconds + 0.5f);
+            driver.Tick(0.5f);
             Assert.AreEqual(FacilityHudDockState.Arriving, adapter.DockState);
             Assert.AreSame(driver.TruckTransform, adapter.Truck);
             Assert.AreEqual(0f, adapter.LoadProgress);
 
-            driver.Tick(timings.ArriveSeconds);
-            Assert.AreEqual(FacilityHudDockState.Docked, adapter.DockState);
-            driver.Tick(timings.LoadSeconds * 0.5f);
+            Assert.IsTrue(TickUntil(driver, () => adapter.DockState == FacilityHudDockState.Docked));
+            Assert.IsTrue(TickUntil(driver, () => adapter.LoadProgress > 0.3f));
             Assert.AreEqual(driver.LoadProgress, adapter.LoadProgress);
-            Assert.Greater(adapter.LoadProgress, 0f);
             Assert.Less(adapter.LoadProgress, 1f);
             Assert.AreSame(driver.TruckTransform, adapter.Truck);
 
-            // Docked started half a second ago: this lands half a second into departure.
-            driver.Tick(timings.LoadSeconds * 0.5f);
-            Assert.AreEqual(FacilityHudDockState.Departing, adapter.DockState);
+            Assert.IsTrue(TickUntil(driver, () => adapter.DockState == FacilityHudDockState.Departing));
             Assert.AreEqual(1f, adapter.LoadProgress);
             Assert.IsNotNull(adapter.Truck);
 
-            driver.Tick(timings.DepartSeconds);
-            Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
+            Assert.IsTrue(TickUntil(driver, () => adapter.DockState == FacilityHudDockState.Free));
             Assert.AreEqual(0f, adapter.LoadProgress);
             Assert.IsNull(adapter.Truck);
             Assert.IsTrue(adapter.IsDemo, "the demo mark stays between demo trucks");
+        }
+
+        [Test]
+        public void Adapter_ReportsEachRampForItsGauge()
+        {
+            var driver = Driver(withTruck: true);
+            driver.Yard.SetRampCount(3);
+            var adapter = new FacilityHudAdapter(driver);
+            Assert.AreEqual(3, adapter.RampCount);
+            Assert.IsFalse(adapter.TryGetRampInfo(3, out _));
+            Assert.IsTrue(adapter.TryGetRampInfo(2, out var third));
+            Assert.AreEqual(3, third.Number);
+            Assert.AreEqual(driver.Routes.Door(2), third.DoorWorldPosition);
+
+            driver.Tick(0.05f);
+            Assert.IsTrue(adapter.TryGetRampInfo(0, out var first));
+            Assert.IsTrue(first.HasTruck);
+            Assert.IsTrue(first.Docking);
+            Assert.IsTrue(TickUntil(driver, () => driver.Yard.RampLoadProgress(0) > 0.3f));
+            Assert.IsTrue(adapter.TryGetRampInfo(0, out first));
+            Assert.IsFalse(first.Docking);
+            Assert.AreEqual(driver.Yard.RampLoadProgress(0), first.LoadProgress, 1e-6f);
+
+            // The HUD's interface sees the same ramp.
+            IFacilityHudSource source = adapter;
+            Assert.AreEqual(3, source.RampCount);
+            Assert.IsTrue(source.TryGetRamp(0, out var hud));
+            Assert.AreEqual(1, hud.Number);
+            Assert.AreEqual(first.DoorWorldPosition, hud.DoorWorldPosition);
+            Assert.IsTrue(hud.HasTruck);
+            Assert.IsFalse(hud.Docking);
+            Assert.AreEqual(first.LoadProgress, hud.LoadProgress, 1e-6f);
+            Assert.IsFalse(source.TryGetRamp(3, out _));
         }
 
         [Test]
@@ -330,7 +370,9 @@ namespace LogistiCore.Tests
                     StringAssert.DoesNotContain("ops.", shell.Hud.RowValueText(1), label);
                 }
 
-                driver.Tick(timings.CycleSeconds);
+                // On to the next truck at the ramp.
+                Assert.IsTrue(TickUntil(driver, () => driver.ActiveShipment != null && driver.ActiveShipment.ContractId != expected.ContractId
+                    && driver.DockState == FacilityDockState.Arriving));
             }
         }
 

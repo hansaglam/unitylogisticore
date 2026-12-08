@@ -7,7 +7,10 @@ namespace LogistiCore.UI
     /// <summary>
     /// Local demo data for the facility HUD while the simulation is developed separately. It loops
     /// Free → Arriving → Docked (loading 0..1) → Departing → Free on its own clock, advanced by
-    /// <see cref="Advance"/>. It never moves the truck and carries no money, XP or reward.
+    /// <see cref="Advance"/>. It also reports <see cref="DemoRampCount"/> ramps for the per-ramp gauges:
+    /// ramp 1 follows that loop, ramp 2 runs half a cycle behind. The doors stand at
+    /// <see cref="DefaultDoor1"/> and <see cref="DefaultDoor2"/> unless <see cref="SetDoor"/> moves them.
+    /// It never moves the truck and carries no money, XP or reward.
     /// </summary>
     public sealed class FacilityDemoHudSource : IFacilityHudSource
     {
@@ -21,6 +24,11 @@ namespace LogistiCore.UI
         public const string DemoDestinationCity = "izmir";
         public const int DemoAmount = 24;
 
+        public const int DemoRampCount = 2;
+        public static readonly Vector3 DefaultDoor1 = new Vector3(-4f, 4.5f, 0f);
+        public static readonly Vector3 DefaultDoor2 = new Vector3(4f, 4.5f, 0f);
+
+        readonly Vector3[] _doors = { DefaultDoor1, DefaultDoor2 };
         float _clock;
 
         public FacilityDemoHudSource(Transform truck)
@@ -50,6 +58,34 @@ namespace LogistiCore.UI
         public void SetClock(float seconds)
         {
             _clock = float.IsNaN(seconds) || float.IsInfinity(seconds) ? 0f : Mathf.Repeat(seconds, CycleSeconds);
+        }
+
+        public int RampCount => DemoRampCount;
+
+        public bool TryGetRamp(int index, out FacilityHudRamp ramp)
+        {
+            if (index < 0 || index >= DemoRampCount)
+            {
+                ramp = default;
+                return false;
+            }
+
+            var clock = _clock + index * CycleSeconds * 0.5f;
+            var state = StateAt(clock);
+            ramp = new FacilityHudRamp(
+                index + 1,
+                _doors[index],
+                state == FacilityHudDockState.Arriving || state == FacilityHudDockState.Docked,
+                state == FacilityHudDockState.Docked ? ProgressAt(clock) : 0f,
+                state == FacilityHudDockState.Arriving);
+            return true;
+        }
+
+        /// <summary>Moves demo ramp <paramref name="index"/>'s door (world position of its top centre).</summary>
+        public void SetDoor(int index, Vector3 worldPosition)
+        {
+            if (index >= 0 && index < _doors.Length)
+                _doors[index] = worldPosition;
         }
 
         public bool TryGetShipment(out FacilityHudShipment shipment)

@@ -25,7 +25,7 @@ test('bonus bps: origin city only, +200 per ramp above 2, cold chain 500/1500 by
   assert.equal(bps(at('izmir', 5), 'izmir', false), 2100);
   assert.equal(bps(at('izmir', 5, true), 'izmir', false), 2100);   // cold room does not change dry cargo
   assert.equal(bps(at('izmir', 2), 'izmir', true), 500);            // cold chain without a cold room
-  assert.equal(bps(at('izmir', 5), 'izmir', true), 1100);           // ramp share still added (contract assumption)
+  assert.equal(bps(at('izmir', 5), 'izmir', true), 1100);           // ramp share also applies to cold chain (owner decision)
   assert.equal(bps(at('izmir', 2, true), 'izmir', true), 1500);
   assert.equal(bps(at('izmir', 5, true), 'izmir', true), 2100);
   assert.equal(bps(at('izmir', 9), 'izmir', false), 2100);          // clamped to 5 ramps

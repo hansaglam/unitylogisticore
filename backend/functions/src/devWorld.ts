@@ -46,13 +46,15 @@ const TIERS = {
   r1: { gross: 450000, costs: { fuelCost: 70000, driverCost: 40000, maintenanceCost: 20000, tollCost: 10000 }, durationMs: 120000, xp: 20 },
   r2: { gross: 1200000, costs: { fuelCost: 190000, driverCost: 100000, maintenanceCost: 50000, tollCost: 40000 }, durationMs: 600000, xp: 35 },
 } as const;
-/** Domestic ROAD jobs. Four start in izmir (the dev facility city), so the warehouse bonus is visible; two are cold chain. */
+/** Domestic ROAD jobs. Four start in ankara (the v2.0 start city and dev facility city), so the warehouse bonus is
+ * visible; two of those are cold chain. One inbound job (istanbul-ankara) shows a contract without the bonus.
+ */
 export const DEV_WORLD_JOBS = [
-  { id: "lc_dev_job_izmir_bursa_v1", routeId: "izmir-bursa", tier: "r1", coldChain: false },
-  { id: "lc_dev_job_izmir_antalya_cold_v1", routeId: "izmir-antalya", tier: "r1", coldChain: true },
-  { id: "lc_dev_job_izmir_istanbul_v1", routeId: "izmir-istanbul", tier: "r2", coldChain: false },
-  { id: "lc_dev_job_izmir_ankara_cold_v1", routeId: "izmir-ankara", tier: "r2", coldChain: true },
-  { id: "lc_dev_job_istanbul_izmir_v1", routeId: "istanbul-izmir", tier: "r2", coldChain: false },
+  { id: "lc_dev_job_ankara_bursa_v1", routeId: "ankara-bursa", tier: "r1", coldChain: false },
+  { id: "lc_dev_job_ankara_antalya_cold_v1", routeId: "ankara-antalya", tier: "r1", coldChain: true },
+  { id: "lc_dev_job_ankara_istanbul_v1", routeId: "ankara-istanbul", tier: "r2", coldChain: false },
+  { id: "lc_dev_job_ankara_adana_cold_v1", routeId: "ankara-adana", tier: "r2", coldChain: true },
+  { id: "lc_dev_job_istanbul_ankara_v1", routeId: "istanbul-ankara", tier: "r2", coldChain: false },
 ] as const;
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };

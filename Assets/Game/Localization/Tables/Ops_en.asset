@@ -727,7 +727,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "The build queue is busy right now."
+    m_Localized: "A construction is in progress. You can start a new one when it finishes (time left: {0})"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
@@ -804,10 +804,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301441
     m_Localized: "No build data yet"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301442
-    m_Localized: "Rotate"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301443
@@ -936,6 +932,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301474
     m_Localized: "You don't have enough money for this."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301475
+    m_Localized: "Ramp {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301476
+    m_Localized: "Ramp {0} \xB7 Docking"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301477
+    m_Localized: "Ramp {0} \xB7 Free"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301478
+    m_Localized: "{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   references:

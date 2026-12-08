@@ -3,6 +3,7 @@ using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
 using HudDockState = LogistiCore.UI.FacilityHudDockState;
+using HudRamp = LogistiCore.UI.FacilityHudRamp;
 using HudShipment = LogistiCore.UI.FacilityHudShipment;
 using HudSource = LogistiCore.UI.IFacilityHudSource;
 
@@ -64,6 +65,37 @@ namespace LogistiCore.Facility
             if (source is FacilityContractShipmentSource contracts)
                 return !contracts.HasBackendShipment() && contracts.Fallback is FakeFacilityContract;
             return false;
+        }
+
+        /// <summary>Ramps with a gauge above their door: the yard's active ramps; 0 once the driver is gone.</summary>
+        public int RampCount => _driver != null ? _driver.RampCount : 0;
+
+        /// <summary>
+        /// Ramp <paramref name="index"/> (0-based) for its gauge above the door: number, door position, truck, load and
+        /// docking flag, from the truck yard (<see cref="FacilityTruckLoopDriver.TryGetRamp"/>). Does not allocate.
+        /// </summary>
+        public bool TryGetRamp(int index, out HudRamp ramp)
+        {
+            if (!TryGetRampInfo(index, out var info))
+            {
+                ramp = default;
+                return false;
+            }
+
+            ramp = new HudRamp(info.Number, info.DoorWorldPosition, info.HasTruck, info.LoadProgress, info.Docking);
+            return true;
+        }
+
+        /// <summary>The yard's own view of ramp <paramref name="index"/>; <see cref="TryGetRamp"/> maps it for the HUD.</summary>
+        public bool TryGetRampInfo(int index, out FacilityRampInfo ramp)
+        {
+            if (_driver == null)
+            {
+                ramp = default;
+                return false;
+            }
+
+            return _driver.TryGetRamp(index, out ramp);
         }
 
         public bool TryGetShipment(out HudShipment shipment)

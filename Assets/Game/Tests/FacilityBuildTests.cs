@@ -40,17 +40,17 @@ namespace LogistiCore.Tests
         public void Layout_AxesAndExtents()
         {
             var layout = FacilityPlotLayout.Default;
-            AssertNear(new Vector3(-29f, 0f, 21f), layout.CellCenter(0, 0));
+            AssertNear(new Vector3(-45f, 0f, 23f), layout.CellCenter(0, 0));
             // Backend +x runs along world +X (east), backend +y along world -Z (south).
-            AssertNear(new Vector3(-27f, 0f, 21f), layout.CellCenter(1, 0));
-            AssertNear(new Vector3(-29f, 0f, 19f), layout.CellCenter(0, 1));
-            AssertNear(new Vector3(-30f, 0f, 22f), layout.GridPoint(0, 0));
-            AssertNear(new Vector3(30f, 0f, -22f), layout.GridPoint(30, 22));
+            AssertNear(new Vector3(-43f, 0f, 23f), layout.CellCenter(1, 0));
+            AssertNear(new Vector3(-45f, 0f, 21f), layout.CellCenter(0, 1));
+            AssertNear(new Vector3(-46f, 0f, 24f), layout.GridPoint(0, 0));
+            AssertNear(new Vector3(46f, 0f, -24f), layout.GridPoint(46, 24));
 
-            var plot = new ClientFacilityRect(0, 0, 30, 22);
+            var plot = new ClientFacilityRect(0, 0, 46, 24);
             layout.RectWorldBounds(plot, out var min, out var max);
-            Assert.AreEqual(new Vector2(-30f, -22f), min);
-            Assert.AreEqual(new Vector2(30f, 22f), max);
+            Assert.AreEqual(new Vector2(-46f, -24f), min);
+            Assert.AreEqual(new Vector2(46f, 24f), max);
         }
 
         [Test]
@@ -58,41 +58,77 @@ namespace LogistiCore.Tests
         {
             var layout = FacilityPlotLayout.Default;
             var building = FacilityV3Layout.Building;
-            AssertNear(new Vector3(-8f, 0f, 12f), layout.RectCenter(building));
+            AssertNear(new Vector3(0f, 0f, 14f), layout.RectCenter(building));
             AssertNear(new Vector3(24f, 0f, 16f), layout.RectWorldSize(building));
 
-            // Every ramp sits against the building's south wall (Z = 4) and its bay runs south to the lane (Z = -16).
+            // Every ramp sits against the dock face (Z = 6), 8 m apart, and its bay runs south to the entry lane (Z = -14).
             for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
             {
                 layout.RectWorldBounds(FacilityV3Layout.Ramp(slot), out var rampMin, out var rampMax);
-                Assert.AreEqual(4f, rampMax.y, 1e-4f, "ramp " + slot);
+                Assert.AreEqual(6f, rampMax.y, 1e-4f, "ramp " + slot);
+                if (slot > 1)
+                {
+                    layout.RectWorldBounds(FacilityV3Layout.Ramp(slot - 1), out var westMin, out _);
+                    Assert.AreEqual(8f, rampMin.x - westMin.x, 1e-4f, "ramp pitch 4 cells");
+                }
+
                 layout.RectWorldBounds(FacilityV3Layout.Bay(slot), out var bayMin, out var bayMax);
                 Assert.AreEqual(rampMin.y, bayMax.y, 1e-4f, "bay " + slot + " starts at the ramp edge");
-                Assert.AreEqual(-16f, bayMin.y, 1e-4f, "bay " + slot + " opens to the lane");
+                Assert.AreEqual(-14f, bayMin.y, 1e-4f, "bay " + slot + " opens to the entry lane");
             }
 
-            layout.RectWorldBounds(FacilityV3Layout.TruckLane, out var laneMin, out var laneMax);
-            Assert.AreEqual(new Vector2(-30f, -20f), laneMin);
-            Assert.AreEqual(new Vector2(30f, -16f), laneMax);
+            // Slots 1 and 2 are on the base building; slots 3..5 each come with a wing east of it.
+            layout.RectWorldBounds(building, out var buildingMin, out var buildingMax);
+            for (var slot = 1; slot <= 2; slot++)
+            {
+                layout.RectWorldBounds(FacilityV3Layout.Ramp(slot), out var rampMin, out var rampMax);
+                Assert.IsTrue(rampMin.x >= buildingMin.x && rampMax.x <= buildingMax.x, "slot " + slot + " on the base building");
+            }
+
+            for (var slot = 3; slot <= 5; slot++)
+            {
+                Assert.IsTrue(FacilityV3Layout.TryGetWing(slot, out var wing));
+                layout.RectWorldBounds(wing, out var wingMin, out var wingMax);
+                layout.RectWorldBounds(FacilityV3Layout.Ramp(slot), out var rampMin, out var rampMax);
+                Assert.GreaterOrEqual(wingMin.x, buildingMax.x, "slot " + slot + "'s wing grows the building east");
+                Assert.IsTrue(rampMin.x >= wingMin.x && rampMax.x <= wingMax.x, "slot " + slot + "'s ramp sits on its wing");
+                Assert.AreEqual(rampMax.y, wingMin.y, 1e-4f, "the wing's south wall is the dock face");
+            }
+
+            layout.RectWorldBounds(FacilityV3Layout.EntryLane, out var laneMin, out var laneMax);
+            Assert.AreEqual(new Vector2(-46f, -18f), laneMin);
+            Assert.AreEqual(new Vector2(44f, -14f), laneMax);
+            layout.RectWorldBounds(FacilityV3Layout.ExitLane, out var exitMin, out var exitMax);
+            Assert.AreEqual(new Vector2(-46f, -22f), exitMin);
+            Assert.AreEqual(new Vector2(44f, -18f), exitMax);
+            layout.RectWorldBounds(FacilityV3Layout.Gate, out var gateMin, out var gateMax);
+            Assert.AreEqual(-46f, gateMin.x, 1e-4f, "the lanes end at the gate on the west edge");
+            Assert.AreEqual(exitMin.y, gateMin.y, 1e-4f);
+            Assert.AreEqual(laneMax.y, gateMax.y, 1e-4f);
         }
 
         [Test]
         public void Layout_MatchesTheContractCells()
         {
             // FACILITY_CONTRACT §0.3 table, cell for cell.
-            Assert.AreEqual(new ClientFacilityRect(5, 1, 12, 8), FacilityV3Layout.Building);
-            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), FacilityV3Layout.ColdRoomSlot);
-            Assert.AreEqual(new ClientFacilityRect(0, 19, 30, 2), FacilityV3Layout.TruckLane);
-            Assert.AreEqual(new ClientFacilityRect(5, 11, 12, 8), FacilityV3Layout.DockApron);
-            Assert.AreEqual(new ClientFacilityRect(19, 11, 10, 8), FacilityV3Layout.WaitingYard);
-            var ramps = new[] { 6, 8, 10, 12, 14 };
-            var waits = new[] { 19, 21, 23, 25, 27 };
+            Assert.AreEqual(new ClientFacilityRect(17, 1, 12, 8), FacilityV3Layout.Building);
+            Assert.AreEqual(new ClientFacilityRect(13, 2, 4, 6), FacilityV3Layout.ColdRoomSlot);
+            Assert.AreEqual(new ClientFacilityRect(0, 19, 1, 4), FacilityV3Layout.Gate);
+            Assert.AreEqual(new ClientFacilityRect(0, 19, 45, 2), FacilityV3Layout.EntryLane);
+            Assert.AreEqual(new ClientFacilityRect(0, 21, 45, 2), FacilityV3Layout.ExitLane);
+            Assert.AreEqual(new ClientFacilityRect(20, 11, 25, 8), FacilityV3Layout.DockApron);
+            Assert.AreEqual(new ClientFacilityRect(2, 11, 18, 8), FacilityV3Layout.WaitingYard);
+            var ramps = new[] { 22, 26, 30, 34, 38 };
+            var waits = new[] { 18, 14, 10, 6, 2 };
             for (var i = 0; i < 5; i++)
             {
                 Assert.AreEqual(new ClientFacilityRect(ramps[i], 9, 2, 2), FacilityV3Layout.Ramp(i + 1));
                 Assert.AreEqual(new ClientFacilityRect(ramps[i], 11, 2, 8), FacilityV3Layout.Bay(i + 1));
                 Assert.AreEqual(new ClientFacilityRect(waits[i], 11, 2, 8), FacilityV3Layout.Waiting(i + 1));
                 Assert.AreEqual(i < 2, FacilityV3Layout.IsFixedSlot(i + 1));
+                Assert.AreEqual(i >= 2, FacilityV3Layout.TryGetWing(i + 1, out var wing));
+                if (i >= 2)
+                    Assert.AreEqual(new ClientFacilityRect(29 + 4 * (i - 2), 3, 4, 6), wing);
             }
 
             // The read of the contract's sample state carries the same geometry.
@@ -174,37 +210,37 @@ namespace LogistiCore.Tests
             Assert.IsTrue(state.TryGetNextBuild("extra_ramp", out var ramp));
             Assert.IsTrue(state.TryGetTarget(ramp, out var rampTarget));
             Assert.AreEqual(FacilityV3Layout.Ramp(3), rampTarget, "the first extra ramp goes into slot 3");
-            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(state, "extra_ramp", R(10, 9, 2, 2)));
-            Assert.AreEqual(FacilityPlacementVerdict.OutsideSlot, Preview(state, "extra_ramp", R(12, 9, 2, 2)), "slot 4 is not next");
-            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(state, "extra_ramp", R(6, 9, 2, 2)), "a starter ramp");
-            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(state, "extra_ramp", R(8, 5, 2, 2)), "the building");
-            Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, Preview(state, "extra_ramp", R(10, 11, 2, 2)), "the dock apron");
-            Assert.AreEqual(FacilityPlacementVerdict.OutOfBounds, Preview(state, "extra_ramp", R(29, 0, 2, 2)));
+            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(state, "extra_ramp", R(30, 9, 2, 2)));
+            Assert.AreEqual(FacilityPlacementVerdict.OutsideSlot, Preview(state, "extra_ramp", R(34, 9, 2, 2)), "slot 4 is not next");
+            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(state, "extra_ramp", R(22, 9, 2, 2)), "a starter ramp");
+            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(state, "extra_ramp", R(20, 5, 2, 2)), "the building");
+            Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, Preview(state, "extra_ramp", R(30, 11, 2, 2)), "the dock apron");
+            Assert.AreEqual(FacilityPlacementVerdict.OutOfBounds, Preview(state, "extra_ramp", R(45, 0, 2, 2)));
 
             Assert.IsTrue(state.TryGetNextBuild("cold_room", out var cold));
             Assert.AreEqual(0, cold.Slot);
             Assert.IsTrue(state.TryGetTarget(cold, out var coldTarget));
             Assert.AreEqual(FacilityV3Layout.ColdRoomSlot, coldTarget);
-            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(state, "cold_room", R(1, 2, 4, 6)));
-            Assert.AreEqual(FacilityPlacementVerdict.OutsideSlot, Preview(state, "cold_room", R(0, 2, 4, 6)));
+            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(state, "cold_room", R(13, 2, 4, 6)));
+            Assert.AreEqual(FacilityPlacementVerdict.OutsideSlot, Preview(state, "cold_room", R(12, 2, 4, 6)));
 
             Assert.AreEqual(FacilityPlacementVerdict.UnknownType, Preview(state, "waiting_area", R(19, 0, 4, 3)), "removed type");
             Assert.AreEqual(FacilityPlacementVerdict.UnknownType, Preview(state, "storage_section", R(0, 0, 4, 4)), "removed type");
-            Assert.AreEqual(FacilityPlacementVerdict.NoFacility, Preview(ClientFacilityState.Empty, "extra_ramp", R(10, 9, 2, 2)));
-            Assert.AreEqual(FacilityPlacementVerdict.NoFacility, Preview(null, "extra_ramp", R(10, 9, 2, 2)));
+            Assert.AreEqual(FacilityPlacementVerdict.NoFacility, Preview(ClientFacilityState.Empty, "extra_ramp", R(30, 9, 2, 2)));
+            Assert.AreEqual(FacilityPlacementVerdict.NoFacility, Preview(null, "extra_ramp", R(30, 9, 2, 2)));
         }
 
         [Test]
-        public void Preview_TheTruckLaneIsNeverValid()
+        public void Preview_TheEntryAndExitLanesAreNeverValid()
         {
             var state = F.Parse(F.ReadyState());
-            for (var x = 0; x < 30; x++)
+            for (var x = 0; x < 46; x++)
             {
-                for (var y = 18; y < 21; y++)
+                for (var y = 18; y < 23; y++)
                 {
-                    // Any footprint that touches lane rows 19..20, whatever its size, for both types, queue or not.
-                    var small = R(Mathf.Min(x, 28), y, 2, 2);
-                    var cold = R(Mathf.Min(x, 26), Mathf.Min(y, 16), 4, 6);
+                    // Any footprint that touches lane rows 19..22, whatever its size, for both types, queue or not.
+                    var small = R(Mathf.Min(x, 44), y, 2, 2);
+                    var cold = R(Mathf.Min(x, 42), Mathf.Min(y, 18), 4, 6);
                     foreach (var busy in new[] { false, true })
                     {
                         Assert.AreEqual(FacilityPlacementVerdict.ClosedZone,
@@ -216,7 +252,8 @@ namespace LogistiCore.Tests
                 }
             }
 
-            Assert.IsTrue(FacilityPlacementPreview.IsClosed(state, FacilityV3Layout.TruckLane));
+            Assert.IsTrue(FacilityPlacementPreview.IsClosed(state, FacilityV3Layout.EntryLane));
+            Assert.IsTrue(FacilityPlacementPreview.IsClosed(state, FacilityV3Layout.ExitLane));
             Assert.IsFalse(FacilityPlacementPreview.IsClosed(state, FacilityV3Layout.Ramp(3)));
         }
 
@@ -226,15 +263,15 @@ namespace LogistiCore.Tests
             var building = F.Parse(F.BuildingState());
             Assert.IsTrue(building.TryGetNextBuild("extra_ramp", out var ramp));
             Assert.AreEqual(4, ramp.Slot, "slot 3 is taken by the ramp under construction");
-            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(building, "extra_ramp", R(10, 9, 2, 2)), "under construction still occupies");
-            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(building, "extra_ramp", R(12, 9, 2, 2)));
+            Assert.AreEqual(FacilityPlacementVerdict.Occupied, Preview(building, "extra_ramp", R(30, 9, 2, 2)), "under construction still occupies");
+            Assert.AreEqual(FacilityPlacementVerdict.Valid, Preview(building, "extra_ramp", R(34, 9, 2, 2)));
             Assert.AreEqual(FacilityPlacementVerdict.QueueBusy,
-                FacilityPlacementPreview.Evaluate(building, "extra_ramp", R(12, 9, 2, 2), true));
-            Assert.AreEqual(FacilityPlacementVerdict.LimitReached, Preview(building, "cold_room", R(1, 2, 4, 6)), "one cold room only");
+                FacilityPlacementPreview.Evaluate(building, "extra_ramp", R(34, 9, 2, 2), true));
+            Assert.AreEqual(FacilityPlacementVerdict.LimitReached, Preview(building, "cold_room", R(13, 2, 4, 6)), "one cold room only");
 
             var locked = F.ReadyState();
             Row(locked, 1)["locked"] = true;
-            Assert.AreEqual(FacilityPlacementVerdict.Locked, Preview(F.Parse(locked), "cold_room", R(1, 2, 4, 6)));
+            Assert.AreEqual(FacilityPlacementVerdict.Locked, Preview(F.Parse(locked), "cold_room", R(13, 2, 4, 6)));
         }
 
         // ----- Controller -----
@@ -250,11 +287,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(controller.Select("extra_ramp"), "selection needs build mode");
             controller.EnterBuildMode();
             Assert.IsTrue(controller.Select("extra_ramp"));
-            Assert.AreEqual(new Vector2Int(10, 9), controller.GhostAnchor);
+            Assert.AreEqual(new Vector2Int(30, 9), controller.GhostAnchor);
             Assert.AreEqual(FacilityV3Layout.Ramp(3), controller.GhostRect);
             Assert.IsTrue(controller.GhostValid);
             Assert.Greater(ghostEvents, 0);
-            Assert.IsFalse(controller.Rotate(), "v3 places have no rotation");
 
             Assert.IsTrue(controller.Select("cold_room"));
             Assert.AreEqual(FacilityV3Layout.ColdRoomSlot, controller.GhostRect);
@@ -262,11 +298,11 @@ namespace LogistiCore.Tests
 
             // Drag far outside: the anchor clamps so the footprint stays on the plot, and lands on closed zones.
             Assert.IsTrue(controller.MoveGhostCenterTo(new Vector2(40f, 40f)));
-            Assert.AreEqual(new Vector2Int(26, 16), controller.GhostAnchor);
+            Assert.AreEqual(new Vector2Int(38, 18), controller.GhostAnchor);
             Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, controller.GhostVerdict);
             Assert.IsFalse(controller.MoveGhostCenterTo(new Vector2(40f, 40f)), "no move, no event");
             Assert.IsTrue(controller.MoveGhostCenterTo(new Vector2(15f, 20f)));
-            Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, controller.GhostVerdict, "the truck lane");
+            Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, controller.GhostVerdict, "the lanes");
             Assert.IsFalse(controller.GhostValid);
             Assert.IsTrue(controller.SnapGhostToTarget());
             Assert.IsTrue(controller.GhostValid);
@@ -409,15 +445,15 @@ namespace LogistiCore.Tests
             controller.EnterBuildMode();
             Assert.IsFalse(controller.Confirm(), "nothing selected");
             controller.Select("extra_ramp");
-            controller.MoveGhostTo(12, 9);
+            controller.MoveGhostTo(34, 9);
             Assert.AreEqual(FacilityPlacementVerdict.OutsideSlot, controller.GhostVerdict);
             Assert.IsFalse(controller.Confirm(), "red ghost");
-            controller.MoveGhostTo(12, 19);
+            controller.MoveGhostTo(34, 19);
             Assert.AreEqual(FacilityPlacementVerdict.ClosedZone, controller.GhostVerdict);
             Assert.IsFalse(controller.Confirm(), "red on the lane");
             Assert.AreEqual(0, backend.Commands);
 
-            controller.MoveGhostTo(10, 9);
+            controller.MoveGhostTo(30, 9);
             Assert.IsTrue(controller.Confirm());
             Assert.IsTrue(controller.IsBusy);
             Assert.AreEqual(FacilityBuildCommandKind.Place, controller.BusyKind);
@@ -584,8 +620,6 @@ namespace LogistiCore.Tests
                     controller.Tick(0.016f);
                     var valid = controller.GhostValid;
                     var rect = controller.GhostRect;
-                    if (i % 500 == 0)
-                        controller.Rotate();
                 }
             }, Is.Not.AllocatingGCMemory());
         }

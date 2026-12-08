@@ -1,6 +1,7 @@
 using System;
 using LogistiCore.Backend;
 using LogistiCore.Localization;
+using UnityEngine;
 
 namespace LogistiCore.UI
 {
@@ -253,8 +254,8 @@ namespace LogistiCore.UI
     /// <summary>
     /// What the build panel reads and the intents it sends. The facility simulation's build
     /// controller provides it through an adapter at merge time; until then
-    /// <see cref="FacilityDemoBuildSource"/> stands in. Placement preview calls (begin, rotate, end)
-    /// only move the ghost on the grid. Place, cancel and claim are player intents: each call sends
+    /// <see cref="FacilityDemoBuildSource"/> stands in. Placement preview calls (begin, end) only show
+    /// the ghost in the place the server assigns; there is no rotation. Place, cancel and claim are player intents: each call sends
     /// one command and calls <c>done</c> exactly once, possibly before it returns. The panel never
     /// retries them.
     /// </summary>
@@ -273,12 +274,28 @@ namespace LogistiCore.UI
         FacilityBuildCancelTerms CancelTerms { get; }
 
         void BeginPlacement(string structureType);
-        void RotatePlacement();
         void EndPlacement();
         FacilityPlacementValidity PlacementValidity { get; }
 
         void Place(Action<FacilityBuildResult> done);
         void CancelConstruction(bool withAd, Action<FacilityBuildResult> done);
         void ClaimCompletion(Action<FacilityBuildResult> done);
+
+        /// <summary>
+        /// The world point above the slot under construction (the top centre of its site), where the
+        /// HUD hangs the construction label; false when nothing is being built or the slot is unknown.
+        /// The default keeps a source that predates the label compiling.
+        /// </summary>
+        bool TryGetConstructionAnchor(out Vector3 worldPosition)
+        {
+            worldPosition = default;
+            return false;
+        }
+
+        /// <summary>
+        /// Progress of the active construction, 0..1, from the server's start and end times (the
+        /// source's own countdown between reads); 0 when nothing is being built.
+        /// </summary>
+        float ConstructionProgress => 0f;
     }
 }

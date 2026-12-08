@@ -84,7 +84,7 @@ test('hire debits the catalog price once, pins the catalog, replays and conflict
   const ledger = s.db.get(`v2Companies/${CO}/ledger/${operationId(CO, `staff_hire_${r.staffId}`)}`);
   assert.equal(ledger.reason, 'staff_hire'); assert.equal(ledger.delta, -300000);
   const roster = s.roster();
-  assert.equal(roster.catalogVersion, 'lc_dev_staff_v2'); assert.equal(roster.staffSeq, 1); assert.equal(roster.employees.length, 1);
+  assert.equal(roster.catalogVersion, 'lc_dev_staff_v3'); assert.equal(roster.staffSeq, 1); assert.equal(roster.employees.length, 1);
   // Replay is historical; a different intent under the same key conflicts; a second tap with a new key is stale.
   s.clock.now += 1000;
   assert.deepEqual(await s.cmd(S.hireStaffCommand, 'h1', { role: 'warehouse_worker', level: 1, staffSeq: 0 }), hired);

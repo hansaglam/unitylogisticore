@@ -15,7 +15,7 @@ const economy = validateConfig({
   maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
   thresholds: [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500], rulesVersion: 'synthetic_v1',
 }, 'synthetic_economy_v1');
-const V = 'lc_dev_facility_v3';
+const V = 'lc_dev_facility_v4';
 const doc = () => structuredClone(devFacilityCatalogDocument(economy));
 const catalog = validateFacilityCatalog(doc(), V, economy);
 const CO = 'co_synthetic';
@@ -30,7 +30,7 @@ function structure(type, ordinal, seq, placedMs, extra = {}) {
 }
 function stateDoc(structures, placementSeq = structures.length) {
   return { schemaVersion: 2, companyId: CO, catalogVersion: catalog.version, catalogHash: facilityCatalogHash(catalog),
-    layoutVersion: catalog.version, facilityCityId: 'izmir', placementSeq, structures: structures.map(structureRecord),
+    layoutVersion: catalog.version, facilityCityId: 'ankara', placementSeq, structures: structures.map(structureRecord),
     createdAt: Timestamp.fromMillis(NOW - 1e6), updatedAt: Timestamp.fromMillis(NOW - 1e6) };
 }
 const intent = (structureType, ordinal) => ({ structureType, ordinal });
@@ -45,26 +45,36 @@ test('dev catalog validates and pins the canonical economy; hash is stable', () 
   assert.throws(() => validateFacilityCatalog(doc(), V, otherEconomy), { code: 'failed-precondition' });
 });
 
-test('v3 geometry matches FACILITY_CONTRACT §0.3 exactly', () => {
-  assert.equal(catalog.plotId, 'starter_30x22');
-  assert.deepEqual(catalog.grid, { width: 30, height: 22 });
+test('v3.1 geometry matches FACILITY_CONTRACT §0.3 exactly', () => {
+  assert.equal(catalog.schemaVersion, 3);
+  assert.equal(catalog.plotId, 'starter_46x24');
+  assert.deepEqual(catalog.grid, { width: 46, height: 24 });
   assert.equal(catalog.cellMeters, 2);
-  assert.equal(catalog.starterCityId, 'izmir');
-  assert.deepEqual(catalog.building, { x: 5, y: 1, w: 12, h: 8 }); // 24 x 16 m
+  assert.equal(catalog.starterCityId, 'ankara');
+  assert.deepEqual(catalog.building, { x: 17, y: 1, w: 12, h: 8 }); // 24 x 16 m
   assert.equal(catalog.dockFace, 'south');
-  assert.deepEqual(catalog.coldRoomSlot, { x: 1, y: 2, w: 4, h: 6 });
+  assert.deepEqual(catalog.gate, { x: 0, y: 19, w: 1, h: 4 });
+  assert.deepEqual(catalog.coldRoomSlot, { x: 13, y: 2, w: 4, h: 6 });
   assert.deepEqual(catalog.closedZones, [
-    { zoneId: 'truck_lane', x: 0, y: 19, w: 30, h: 2 },
-    { zoneId: 'dock_apron', x: 5, y: 11, w: 12, h: 8 },
-    { zoneId: 'waiting_yard', x: 19, y: 11, w: 10, h: 8 },
+    { zoneId: 'entry_lane', x: 0, y: 19, w: 45, h: 2 },
+    { zoneId: 'exit_lane', x: 0, y: 21, w: 45, h: 2 },
+    { zoneId: 'waiting_yard', x: 2, y: 11, w: 18, h: 8 },
+    { zoneId: 'dock_apron', x: 20, y: 11, w: 25, h: 8 },
   ]);
   assert.deepEqual(catalog.dockSlots.map(d => [d.slot, d.ramp.x, d.ramp.y, d.bay.x, d.bay.y, d.waiting.x, d.waiting.y, d.fixed]), [
-    [1, 6, 9, 6, 11, 19, 11, true], [2, 8, 9, 8, 11, 21, 11, true], [3, 10, 9, 10, 11, 23, 11, false],
-    [4, 12, 9, 12, 11, 25, 11, false], [5, 14, 9, 14, 11, 27, 11, false]]);
+    [1, 22, 9, 22, 11, 18, 11, true], [2, 26, 9, 26, 11, 14, 11, true], [3, 30, 9, 30, 11, 10, 11, false],
+    [4, 34, 9, 34, 11, 6, 11, false], [5, 38, 9, 38, 11, 2, 11, false]]);
+  assert.deepEqual(catalog.dockSlots.map(d => d.wing), [null, null,
+    { x: 29, y: 3, w: 4, h: 6 }, { x: 33, y: 3, w: 4, h: 6 }, { x: 37, y: 3, w: 4, h: 6 }]);
   for (const d of catalog.dockSlots) {
     assert.deepEqual([d.ramp.w, d.ramp.h, d.bay.w, d.bay.h, d.waiting.w, d.waiting.h], [2, 2, 2, 8, 2, 8]);
     assert.ok(!catalog.closedZones.some(z => overlaps(z, d.ramp)), 'ramp outside closed zones');
     assert.ok(catalog.closedZones.some(z => contains(z, d.bay)) && catalog.closedZones.some(z => contains(z, d.waiting)));
+  }
+  // Ramp pitch 4 cells: 2-cell ramps with 2-cell (4 m) gaps; waiting slots keep the same 4 m safe gap.
+  for (let i = 1; i < 5; i++) {
+    assert.equal(catalog.dockSlots[i].ramp.x - catalog.dockSlots[i - 1].ramp.x, 4);
+    assert.equal(catalog.dockSlots[i - 1].waiting.x - catalog.dockSlots[i].waiting.x, 4);
   }
   assert.ok(!catalog.closedZones.some(z => overlaps(z, catalog.coldRoomSlot)));
   assert.ok(!overlaps(catalog.building, catalog.coldRoomSlot));
@@ -74,7 +84,7 @@ test('catalog rejects extra/missing fields, removed types, wrong effects, overla
   const mutations = [
     d => { d.extra = 1; },
     d => { delete d.cancelRefundBps; },
-    d => { d.schemaVersion = 1; },
+    d => { d.schemaVersion = 2; },
     d => { d.version = 'other'; },
     d => { d.grid.width = 65; },
     d => { d.grid.width = 15.5; },
@@ -104,13 +114,28 @@ test('catalog rejects extra/missing fields, removed types, wrong effects, overla
     d => { d.dockSlots[2].fixed = true; d.dockSlots[1].fixed = false; },
     d => { d.dockSlots[0].ramp.y = 10; },                   // not on the dock face
     d => { d.dockSlots[0].bay.x = 7; },                     // bay must sit under its ramp
-    d => { d.dockSlots[0].waiting = { x: 1, y: 11, w: 2, h: 8 }; }, // waiting outside a closed zone
+    d => { d.dockSlots[4].waiting = { x: 0, y: 11, w: 2, h: 8 }; }, // waiting outside a closed zone
     d => { d.dockSlots[1].waiting = d.dockSlots[0].waiting; },      // two trucks on one waiting cell
-    d => { d.coldRoomSlot = { x: 1, y: 18, w: 4, h: 3 }; }, // on the truck lane
-    d => { d.coldRoomSlot = { x: 20, y: 2, w: 4, h: 4 }; }, // not attached to the building
-    d => { d.closedZones = d.closedZones.filter(z => z.zoneId !== 'truck_lane'); },
-    d => { d.closedZones.push({ zoneId: 'kiosk', x: 6, y: 9, w: 1, h: 1 }); }, // closes a ramp cell
-    d => { d.closedZones[1].zoneId = 'truck_lane'; },
+    d => { d.coldRoomSlot = { x: 13, y: 5, w: 4, h: 7 }; }, // on the waiting yard
+    d => { d.coldRoomSlot = { x: 1, y: 2, w: 4, h: 4 }; },  // not attached to the building
+    d => { d.closedZones = d.closedZones.filter(z => z.zoneId !== 'entry_lane'); },
+    d => { d.closedZones = d.closedZones.filter(z => z.zoneId !== 'exit_lane'); },
+    d => { d.closedZones.push({ zoneId: 'kiosk', x: 22, y: 9, w: 1, h: 1 }); }, // closes a ramp cell
+    d => { d.closedZones.push({ zoneId: 'kiosk', x: 30, y: 5, w: 1, h: 1 }); }, // closes a wing cell
+    d => { d.closedZones[1].zoneId = 'entry_lane'; },
+    d => { delete d.gate; },
+    d => { d.gate = { x: 1, y: 19, w: 1, h: 4 }; },             // not on the plot edge
+    d => { d.gate = { x: 0, y: 19, w: 1, h: 2 }; },             // the exit lane must end in the gate too
+    d => { d.gate = { x: 0, y: 17, w: 1, h: 6 }; },             // gate cells off the lanes
+    d => { d.dockSlots[0].wing = { x: 29, y: 3, w: 4, h: 6 }; },  // fixed slots have no wing
+    d => { d.dockSlots[2].wing = null; },                       // every extra slot grows the building
+    d => { delete d.dockSlots[2].wing; },
+    d => { d.dockSlots[2].wing = { x: 30, y: 3, w: 4, h: 6 }; },  // wing detached from the building
+    d => { d.dockSlots[3].wing = { x: 33, y: 3, w: 4, h: 5 }; },  // wing not flush with the dock face
+    d => { d.dockSlots[2].ramp.x = 28; d.dockSlots[2].bay.x = 28; },  // ramp off its wing
+    d => { d.dockSlots[1].ramp.x = 25; d.dockSlots[1].bay.x = 25; },  // ramp gap below one truck width
+    d => { d.dockSlots[0].waiting = { x: 19, y: 11, w: 2, h: 8 }; },  // no safe gap between parked trucks
+    d => { d.dockSlots[1].waiting = { x: 16, y: 11, w: 2, h: 8 }; },  // waiting slots touching
     d => { d.approval = 'production'; },
     d => { delete d.plotId; },
     d => { d.adCancelRefund.refundBps = 4999; },
@@ -122,9 +147,9 @@ test('catalog rejects extra/missing fields, removed types, wrong effects, overla
 });
 
 test('server assigns slots: extra ramp n -> dock slot 2+n, cold room -> its slot', () => {
-  assert.deepEqual(structureSlot(catalog, 'extra_ramp', 1), { slot: 3, rect: { x: 10, y: 9, w: 2, h: 2 } });
-  assert.deepEqual(structureSlot(catalog, 'extra_ramp', 3), { slot: 5, rect: { x: 14, y: 9, w: 2, h: 2 } });
-  assert.deepEqual(structureSlot(catalog, 'cold_room', 1), { slot: null, rect: { x: 1, y: 2, w: 4, h: 6 } });
+  assert.deepEqual(structureSlot(catalog, 'extra_ramp', 1), { slot: 3, rect: { x: 30, y: 9, w: 2, h: 2 } });
+  assert.deepEqual(structureSlot(catalog, 'extra_ramp', 3), { slot: 5, rect: { x: 38, y: 9, w: 2, h: 2 } });
+  assert.deepEqual(structureSlot(catalog, 'cold_room', 1), { slot: null, rect: { x: 13, y: 2, w: 4, h: 6 } });
   assert.throws(() => structureSlot(catalog, 'extra_ramp', 4), { code: 'failed-precondition' });
 });
 
@@ -157,12 +182,12 @@ test('all three ramps and the cold room fit at once; 5 ramps == 5 queue slots', 
   assert.ok(nextBuilds(catalog, state.structures, 10).every(r => r.limitReached && r.slot === null));
 });
 
-test('prices are whole multiples of one early-game delivery net (R1 3100 LGC); tier n = n x tier 1', () => {
+test('prices are whole multiples of one early-game delivery net (R1 3100 LGC); durations 3/15/45 min and 20 min', () => {
   assert.equal(DELIVERY_NET_UNIT_MINOR, 310000);
   const ramp = catalog.structures[0].tiers, cold = catalog.structures[1].tiers;
   assert.deepEqual(ramp.map(t => [t.requiredLevel, t.price, t.durationMs, t.xp]),
-    [[3, 1550000, 600000, 30], [6, 3100000, 1200000, 30], [9, 4650000, 1800000, 30]]);
-  assert.deepEqual(cold.map(t => [t.requiredLevel, t.price, t.durationMs, t.xp]), [[4, 2480000, 1800000, 30]]);
+    [[3, 1550000, 180000, 30], [6, 3100000, 900000, 30], [9, 4650000, 2700000, 30]]);
+  assert.deepEqual(cold.map(t => [t.requiredLevel, t.price, t.durationMs, t.xp]), [[4, 2480000, 1200000, 30]]);
   assert.equal(catalog.cancelRefundBps, 5000);
   assert.deepEqual(catalog.adCancelRefund, { refundBps: 10000, dailyLimit: 3 });
   for (const d of catalog.structures) for (const t of d.tiers) assert.equal(t.price % DELIVERY_NET_UNIT_MINOR, 0);
@@ -181,18 +206,18 @@ test('cancel payload allows only structureId and an optional server-verifiable a
 });
 
 test('a structure under construction blocks the single queue until finishAt (lazy completion)', () => {
-  const ramp = structure('extra_ramp', 1, 1, NOW - 10000); // finishes NOW + 590000
+  const ramp = structure('extra_ramp', 1, 1, NOW - 10000); // finishes NOW + 170000
   const state = validateFacilityState(stateDoc([ramp]), CO, catalog);
   assert.equal(checkPlacement(catalog, state, intent('extra_ramp', 1), 10, 1e9, NOW).code, 'FACILITY_STALE');
   assert.equal(checkPlacement(catalog, state, intent('cold_room', 1), 10, 1e9, NOW).code, 'FACILITY_QUEUE_BUSY');
-  assert.equal(checkPlacement(catalog, state, intent('cold_room', 1), 10, 1e9, NOW + 590000).code, null);
-  assert.equal(activeConstruction(state.structures, NOW + 589999).structureId, ramp.structureId);
-  assert.equal(activeConstruction(state.structures, NOW + 590000), undefined);
+  assert.equal(checkPlacement(catalog, state, intent('cold_room', 1), 10, 1e9, NOW + 170000).code, null);
+  assert.equal(activeConstruction(state.structures, NOW + 169999).structureId, ramp.structureId);
+  assert.equal(activeConstruction(state.structures, NOW + 170000), undefined);
 });
 
 test('capacity counts only effectively completed structures; two fixed ramps and two queue slots at start', () => {
-  const ramp = structure('extra_ramp', 1, 1, NOW - 600000);  // finishes NOW
-  const cold = structure('cold_room', 1, 2, NOW - 1780000);  // finishes NOW + 20000
+  const ramp = structure('extra_ramp', 1, 1, NOW - 180000);  // finishes NOW
+  const cold = structure('cold_room', 1, 2, NOW - 1180000);  // finishes NOW + 20000
   const state = validateFacilityState(stateDoc([ramp, cold]), CO, catalog);
   assert.deepEqual(facilityCapacity(catalog, [], NOW), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
   assert.deepEqual(facilityCapacity(catalog, state.structures, NOW - 1), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
@@ -201,7 +226,7 @@ test('capacity counts only effectively completed structures; two fixed ramps and
 });
 
 test('materialize sets completedAt to finishAt, never the materialize time', () => {
-  const ramp = structure('extra_ramp', 1, 1, NOW - 600000);
+  const ramp = structure('extra_ramp', 1, 1, NOW - 180000);
   const [done] = materialize([ramp], NOW + 5_000_000);
   assert.equal(done.status, 'completed');
   assert.equal(done.completedAt.toMillis(), ramp.finishAt.toMillis());
@@ -214,12 +239,12 @@ test('state schema is strict and re-proves integrity', () => {
   const ramp = structure('extra_ramp', 1, 1, NOW);
   const good = stateDoc([ramp]);
   const valid = validateFacilityState(good, CO, catalog);
-  assert.equal(valid.facilityCityId, 'izmir');
+  assert.equal(valid.facilityCityId, 'ankara');
   const bad = [
     d => { d.schemaVersion = 1; },
     d => { d.companyId = 'co_other'; },
     d => { d.catalogHash = '0'.repeat(64); },
-    d => { d.facilityCityId = 'ankara'; },                   // must be the catalog's starter city
+    d => { d.facilityCityId = 'izmir'; },                   // must be the catalog's starter city
     d => { delete d.facilityCityId; },
     d => { d.extra = true; },
     d => { d.structures[0].price = 1; },
@@ -268,9 +293,9 @@ test('cancel refund floors in BigInt', () => {
 test('nextBuilds shows slot, lock, price strings and nonzero effects only', () => {
   const rows = nextBuilds(catalog, [], 1);
   assert.deepEqual(rows, [
-    { structureType: 'extra_ramp', nextOrdinal: 1, slot: 3, price: '1550000', durationMs: 600000, requiredLevel: 3,
+    { structureType: 'extra_ramp', nextOrdinal: 1, slot: 3, price: '1550000', durationMs: 180000, requiredLevel: 3,
       locked: true, limitReached: false, effects: { loadingDocks: 1, queueSlots: 1 } },
-    { structureType: 'cold_room', nextOrdinal: 1, slot: null, price: '2480000', durationMs: 1800000, requiredLevel: 4,
+    { structureType: 'cold_room', nextOrdinal: 1, slot: null, price: '2480000', durationMs: 1200000, requiredLevel: 4,
       locked: true, limitReached: false, effects: { coldRoom: 1 } },
   ]);
   assert.equal(nextBuilds(catalog, [{ type: 'extra_ramp' }], 6)[0].slot, 4);

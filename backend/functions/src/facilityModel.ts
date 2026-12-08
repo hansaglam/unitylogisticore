@@ -3,7 +3,7 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 
-/** FACILITY_CONTRACT §0 (v3 layout) pure model: catalog, fixed slot geometry, state schema and build rules.
+/** FACILITY_CONTRACT §0 (v3.1 layout) pure model: catalog, fixed slot geometry, state schema and build rules.
  * No Firestore, clock or randomness. Callers pass trusted server time in milliseconds.
  */
 export const STRUCTURE_TYPES = ["extra_ramp", "cold_room"] as const;
@@ -47,10 +47,14 @@ function touches(a: Rect, b: Rect): boolean {
   return horizontal || vertical;
 }
 
+/** Minimum horizontal clearance between consecutive ramps and between parked trucks (2 cells = 4 m > 2.55 m truck width). */
+export const MIN_TRUCK_GAP_CELLS = 2;
+export const LANE_ZONES = ["entry_lane", "exit_lane"] as const;
+
 export function validateFacilityCatalog(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,plotId,grid,cellMeters,starterCityId,building,dockFace," +
-    "dockSlots,coldRoomSlot,closedZones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
-  if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
+    "gate,dockSlots,coldRoomSlot,closedZones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
+  if (data.schemaVersion !== 3 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.rulesVersion !== economy.rulesVersion ||
       data.cellMeters !== 2 || data.dockFace !== "south") invalid();
   // Plot extension point: the plot only grows right/down in a future catalog version (new plotId, larger grid)
@@ -60,19 +64,32 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
   const width = safe(data.grid.width, MAX_GRID), height = safe(data.grid.height, MAX_GRID);
   if (width < 1 || height < 1) invalid();
   const building = rect(data.building, width, height);
+  const dockEdge = building.y + building.h;
   if (!Array.isArray(data.dockSlots) || data.dockSlots.length !== MAX_DOCK_SLOTS) invalid();
+  let hostRight = building.x + building.w;
   const dockSlots = (data.dockSlots as unknown[]).map((entry, i) => {
-    exact(entry as DocumentData, "slot,ramp,bay,waiting,fixed");
+    exact(entry as DocumentData, "slot,wing,ramp,bay,waiting,fixed");
     const d = entry as DocumentData;
     if (d.slot !== i + 1 || typeof d.fixed !== "boolean") invalid();
     const ramp = rect(d.ramp, width, height), bay = rect(d.bay, width, height), waiting = rect(d.waiting, width, height);
-    // South dock face: the ramp sits on the building's bottom edge, the bay directly below the ramp.
-    if (ramp.y !== building.y + building.h || ramp.x < building.x || ramp.x + ramp.w > building.x + building.w ||
+    // Fixed slots sit on the base building; every extra slot carries a wing that extends the building east along the dock face.
+    let wing: Rect | null = null, host = building;
+    if (d.fixed) {
+      if (d.wing !== null) invalid();
+    } else {
+      wing = host = rect(d.wing, width, height);
+      if (wing.x !== hostRight || wing.y < building.y || wing.y + wing.h !== dockEdge) invalid();
+      hostRight = wing.x + wing.w;
+    }
+    // South dock face: the ramp sits on its host's bottom edge, the bay directly below the ramp.
+    if (ramp.y !== dockEdge || ramp.x < host.x || ramp.x + ramp.w > host.x + host.w ||
         bay.y !== ramp.y + ramp.h || bay.x !== ramp.x || bay.w !== ramp.w) invalid();
-    return { slot: i + 1, ramp, bay, waiting, fixed: d.fixed as boolean };
+    return { slot: i + 1, wing, ramp, bay, waiting, fixed: d.fixed as boolean };
   });
   const fixedRamps = dockSlots.filter(d => d.fixed).length;
   if (fixedRamps < 1 || dockSlots.some((d, i) => d.fixed !== i < fixedRamps)) invalid();
+  // Ramp pitch: consecutive ramps run west to east with at least one truck width of clearance.
+  dockSlots.slice(1).forEach((d, i) => { if (d.ramp.x - (dockSlots[i]!.ramp.x + dockSlots[i]!.ramp.w) < MIN_TRUCK_GAP_CELLS) invalid(); });
   const coldRoomSlot = rect(data.coldRoomSlot, width, height);
   if (!touches(coldRoomSlot, building)) invalid();
   if (!Array.isArray(data.closedZones) || data.closedZones.length < 1 || data.closedZones.length > 8) invalid();
@@ -81,13 +98,23 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
     const z = entry as DocumentData;
     return { zoneId: versionId(z.zoneId), ...rect({ x: z.x, y: z.y, w: z.w, h: z.h }, width, height) };
   });
-  if (new Set(closedZones.map(z => z.zoneId)).size !== closedZones.length || !closedZones.some(z => z.zoneId === "truck_lane")) invalid();
-  // Buildable cells (building, ramps, cold room) never overlap each other or a closed zone; truck cells are inside closed zones.
-  const solid = [building, coldRoomSlot, ...dockSlots.map(d => d.ramp)];
+  if (new Set(closedZones.map(z => z.zoneId)).size !== closedZones.length) invalid();
+  const lanes = LANE_ZONES.map(id => closedZones.find(z => z.zoneId === id) ?? invalid());
+  // The gate sits on the plot edge; both lanes end in it and every gate cell is lane.
+  const gate = rect(data.gate, width, height);
+  if (!(gate.x === 0 || gate.y === 0 || gate.x + gate.w === width || gate.y + gate.h === height)) invalid();
+  if (lanes.some(lane => !overlaps(lane, gate))) invalid();
+  for (let x = gate.x; x < gate.x + gate.w; x++) for (let y = gate.y; y < gate.y + gate.h; y++)
+    if (!lanes.some(lane => contains(lane, { x, y, w: 1, h: 1 }))) invalid();
+  // Buildable cells (building, wings, ramps, cold room) never overlap each other or a closed zone; truck cells are inside closed zones.
+  const solid = [building, coldRoomSlot, ...dockSlots.flatMap(d => d.wing ? [d.wing, d.ramp] : [d.ramp])];
   solid.forEach((a, i) => solid.slice(i + 1).forEach(b => { if (overlaps(a, b)) invalid(); }));
   if (solid.some(a => closedZones.some(z => overlaps(a, z)))) invalid();
+  // Parked trucks (bays and waiting slots) keep a fixed horizontal safety gap from each other.
   const truckCells = [...dockSlots.map(d => d.bay), ...dockSlots.map(d => d.waiting)];
-  truckCells.forEach((a, i) => truckCells.slice(i + 1).forEach(b => { if (overlaps(a, b)) invalid(); }));
+  truckCells.forEach((a, i) => truckCells.slice(i + 1).forEach(b => {
+    if (overlaps({ x: a.x - MIN_TRUCK_GAP_CELLS, y: a.y, w: a.w + 2 * MIN_TRUCK_GAP_CELLS, h: a.h }, b)) invalid();
+  }));
   if (truckCells.some(a => !closedZones.some(z => contains(z, a)))) invalid();
   if (data.maxConstructionQueue !== 1) invalid();
   const cancelRefundBps = safe(data.cancelRefundBps, 10000);
@@ -116,9 +143,9 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
     });
     return { type, effects, tiers };
   });
-  return { schemaVersion: 2, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
+  return { schemaVersion: 3, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
     rulesVersion: economy.rulesVersion, plotId, grid: { width, height }, cellMeters: 2, starterCityId, building, dockFace: "south",
-    dockSlots, coldRoomSlot, closedZones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
+    gate, dockSlots, coldRoomSlot, closedZones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
 }
 export type FacilityCatalog = ReturnType<typeof validateFacilityCatalog>;
 export function facilityCatalogHash(catalog: FacilityCatalog): string { return digest(catalog); }

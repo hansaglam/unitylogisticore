@@ -16,14 +16,14 @@ import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
-export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v3";
-/** Staff-pinned offline rules for facility v3 (FACILITY_CONTRACT §0, STAFF_CONTRACT). Earlier v1–v3 rules pin
- * facility v1/v2 catalogs, which no longer validate; those companies must be re-provisioned (local emulator only).
+export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v4";
+/** Staff-pinned offline rules for facility v4 (FACILITY_CONTRACT §0 v3.1, STAFF_CONTRACT). Earlier v1–v4 rules pin
+ * facility v1–v3 catalogs, which no longer validate; those companies must be re-provisioned (local emulator only).
  */
-export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v4";
+export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v5";
 /** Test-only null-staff-pin rules id (zero staff, zero production). Never seeded. */
 export const LOCAL_DEV_OFFLINE_RULES_NO_STAFF = "synthetic_offline_no_staff";
-export const LOCAL_DEV_STAFF_VERSION = "lc_dev_staff_v2";
+export const LOCAL_DEV_STAFF_VERSION = "lc_dev_staff_v3";
 export const STARTER_FACILITY_MARKER = "starterFacility";
 
 export function facilityCatalogReader(tx: Transaction, db: Firestore, state: CompanyState) {
@@ -258,7 +258,7 @@ export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, l
   const slotState = (slot: number | null) => structures.find(s => s.slot === slot)?.status ?? "empty";
   return {
     catalogVersion: catalog.version, plotId: catalog.plotId, grid: catalog.grid, cellMeters: catalog.cellMeters, facilityCityId: facility.facilityCityId,
-    building: catalog.building, dockFace: catalog.dockFace,
+    building: catalog.building, dockFace: catalog.dockFace, gate: catalog.gate,
     dockSlots: catalog.dockSlots.map(d => ({ ...d, state: d.fixed ? "fixed" : slotState(d.slot) })),
     coldRoomSlot: { ...catalog.coldRoomSlot, state: structures.find(s => s.structureType === "cold_room")?.status ?? "empty" },
     closedZones: catalog.closedZones,

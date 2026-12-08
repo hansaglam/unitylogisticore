@@ -1,4 +1,4 @@
-// Facility v3, offline earnings and staff against the real Firestore/Auth/Functions emulators (run by npm run test:emulators).
+// Facility v3.1 (lc_dev_facility_v4 geometry), offline earnings and staff against the real Firestore/Auth/Functions emulators (run by npm run test:emulators).
 // Catalog versions are random per run, so nothing collides with the seeded lc_dev_* documents or other test files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +27,7 @@ async function post(url, data, token) {
 }
 const endpoint = name => `http://127.0.0.1:5001/${LOCAL_PROJECT}/us-central1/${name}`;
 
-test('facility v3, offline earnings and staff on the emulators', { timeout: 300000 }, async t => {
+test('facility v3.1, offline earnings and staff on the emulators', { timeout: 300000 }, async t => {
   const previous = process.env.FUNCTIONS_EMULATOR; process.env.FUNCTIONS_EMULATOR = 'true';
   const db = createLocalFirestore(), catalogs = [];
   let token, uid, cid;
@@ -66,11 +66,11 @@ test('facility v3, offline earnings and staff on the emulators', { timeout: 3000
     await t.test('provision: state v2 with facilityCityId, offline state, marker; replay is historical; second package refused', async () => {
       await assert.rejects(F.placeStructureCommand(db, auth, req('early', { structureType: 'extra_ramp', ordinal: 1 }), clock), code('FACILITY_NOT_READY'));
       const first = await F.provisionStarterFacility(db, auth, req('prov'), V.facility, V.rules, clock);
-      assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: V.facility, rulesVersion: V.rules, facilityCityId: 'izmir' });
+      assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: V.facility, rulesVersion: V.rules, facilityCityId: 'ankara' });
       assert.deepEqual(await F.provisionStarterFacility(db, auth, req('prov'), V.facility, V.rules, clock), first);
       await assert.rejects(F.provisionStarterFacility(db, auth, req('prov2'), V.facility, V.rules, clock), code('FAILED_PRECONDITION'));
       const state = await facilityState();
-      assert.equal(state.schemaVersion, 2); assert.equal(state.facilityCityId, 'izmir'); assert.deepEqual(state.structures, []);
+      assert.equal(state.schemaVersion, 2); assert.equal(state.facilityCityId, 'ankara'); assert.deepEqual(state.structures, []);
       assert.equal((await db.doc(`${root}/state/offlineEarnings`).get()).data().rulesVersion, V.rules);
       assert.equal((await db.doc(`${root}/provisioning/starterFacility`).get()).exists, true);
     });
@@ -78,19 +78,24 @@ test('facility v3, offline earnings and staff on the emulators', { timeout: 3000
     await t.test('place: server-assigned slot, debit, single queue, strict payload, read derives without writing', async () => {
       const before = await balance();
       const placed = await F.placeStructureCommand(db, auth, req('p1', { structureType: 'extra_ramp', ordinal: 1 }), clock);
-      assert.equal(placed.result.slot, 3); assert.deepEqual(placed.result.rect, { x: 10, y: 9, w: 2, h: 2 });
+      assert.equal(placed.result.slot, 3); assert.deepEqual(placed.result.rect, { x: 30, y: 9, w: 2, h: 2 });
+      assert.equal(Date.parse(placed.result.finishAt) - Date.parse(placed.result.placedAt), 180000); // tier 1 = 3 min server time
       assert.equal(placed.result.price, '1550000'); assert.equal(await balance(), before - 1550000);
       const ledger = (await db.doc(`${root}/ledger/${operationId(cid, `facility_build_${placed.result.structureId}`)}`).get()).data();
       assert.equal(ledger.reason, 'facility_construction'); assert.equal(ledger.delta, -1550000);
       assert.deepEqual(await F.placeStructureCommand(db, auth, req('p1', { structureType: 'extra_ramp', ordinal: 1 }), clock), placed);
       await assert.rejects(F.placeStructureCommand(db, auth, req('p1', { structureType: 'cold_room', ordinal: 1 }), clock), code('IDEMPOTENCY_CONFLICT'));
       await assert.rejects(F.placeStructureCommand(db, auth, req('p2', { structureType: 'cold_room', ordinal: 1 }), clock), code('FACILITY_QUEUE_BUSY'));
-      await assert.rejects(F.placeStructureCommand(db, auth, req('p3', { structureType: 'extra_ramp', ordinal: 1, x: 10, y: 9, rotation: 0 }), clock), code('INVALID_ARGUMENT'));
+      await assert.rejects(F.placeStructureCommand(db, auth, req('p3', { structureType: 'extra_ramp', ordinal: 1, x: 30, y: 9, rotation: 0 }), clock), code('INVALID_ARGUMENT'));
       await assert.rejects(F.placeStructureCommand(db, auth, req('p4', { structureType: 'waiting_area', ordinal: 1 }), clock), code('INVALID_ARGUMENT'));
       const stored = JSON.stringify(await facilityState());
       const view = (await F.readMyFacilityState(db, auth, { protocolVersion: 1 }, clock)).result;
       assert.equal(JSON.stringify(await facilityState()), stored);
-      assert.equal(view.plotId, 'starter_30x22'); assert.equal(view.facilityCityId, 'izmir');
+      assert.equal(view.plotId, 'starter_46x24'); assert.equal(view.facilityCityId, 'ankara');
+      assert.deepEqual(view.gate, { x: 0, y: 19, w: 1, h: 4 });
+      assert.deepEqual(view.closedZones.map(z => z.zoneId), ['entry_lane', 'exit_lane', 'waiting_yard', 'dock_apron']);
+      assert.deepEqual(view.dockSlots.map(d => d.wing?.x ?? null), [null, null, 29, 33, 37]);
+      assert.deepEqual(view.nextBuilds.map(b => [b.structureType, b.durationMs]), [['extra_ramp', 900000], ['cold_room', 1200000]]);
       assert.deepEqual(view.dockSlots.map(d => d.state), ['fixed', 'fixed', 'under_construction', 'empty', 'empty']);
       assert.deepEqual(view.capacity, { loadingDocks: 2, queueSlots: 2, coldRoom: false });
     });
@@ -147,11 +152,12 @@ test('facility v3, offline earnings and staff on the emulators', { timeout: 3000
       assert.equal(view.staffReady, true); assert.equal(view.capped, true); assert.equal(view.claimable, true);
       // prep 4/h is the bottleneck (3 ramps, 1 operator 6/h, arrival 9/h): 4 x 50000 - (30000 + 45000) = 125000/h.
       assert.deepEqual(view.rate, { loadsPerHour: 4, feePerLoad: '50000', grossPerHour: '200000', salaryPerHour: '75000', netPerHour: '125000' });
-      // The staffless 10 min ramp build before the first hire was credited (at rate 0) against the 4 h cap: 3 h 50 min paid.
+      // The staffless 3 min ramp build (extra_ramp tier 1, lc_dev_facility_v4) before the first hire was credited (at rate 0)
+      // against the 4 h cap: 3 h 57 min paid. Salary 75000/h x 3.95 h = 296250; gross at most 200000/h x 3.95 h = 790000.
       const e = view.estimate;
-      assert.equal(e.salaryMinor, '287500'); assert.equal(e.pendingMinor, '0');
-      assert.ok(BigInt(e.grossMinor) > 750000n && BigInt(e.grossMinor) <= 766667n, e.grossMinor);
-      assert.equal(BigInt(e.claimableMinor), BigInt(e.grossMinor) - 287500n);
+      assert.equal(e.salaryMinor, '296250'); assert.equal(e.pendingMinor, '0');
+      assert.ok(BigInt(e.grossMinor) > 773333n && BigInt(e.grossMinor) <= 790000n, e.grossMinor);
+      assert.equal(BigInt(e.claimableMinor), BigInt(e.grossMinor) - 296250n);
       const offline = (await db.doc(`${root}/state/offlineEarnings`).get()).data();
       const before = await balance();
       const claimed = await O.claimOfflineEarningsCommand(db, auth, req('o1', { claimSeq: offline.claimSeq }), clock);
@@ -175,7 +181,7 @@ test('facility v3, offline earnings and staff on the emulators', { timeout: 3000
     await t.test('callables over HTTP: authenticated read works; unauthenticated, extra fields and client cells are refused', async () => {
       const read = await post(endpoint('getMyFacilityState'), { data: { protocolVersion: 1 } }, token);
       assert.equal(read.status, 200, JSON.stringify(read.body));
-      assert.equal(read.body.result.result.facilityReady, true); assert.equal(read.body.result.result.plotId, 'starter_30x22');
+      assert.equal(read.body.result.result.facilityReady, true); assert.equal(read.body.result.result.plotId, 'starter_46x24');
       assert.equal((await post(endpoint('getMyFacilityState'), { data: { protocolVersion: 1 } })).status, 401);
       assert.equal((await post(endpoint('getMyFacilityState'), { data: { protocolVersion: 1, uid: 'other' } }, token)).status, 400);
       assert.equal((await post(endpoint('placeStructure'), { data: req('http_p', { structureType: 'cold_room', ordinal: 1, x: 1, y: 2 }) }, token)).status, 400);
