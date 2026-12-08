@@ -61,12 +61,11 @@ export function planSeed(documents, existing) {
 async function main() {
   assertSeedEnvironment(process.env, process.argv.slice(2));
   Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT });
-  const { initializeApp } = await import('firebase-admin/app');
-  const { getFirestore } = await import('firebase-admin/firestore');
-  // Emulator-only credential: never discover ADC or a developer's cloud credentials.
-  const app = initializeApp({ projectId: LOCAL_PROJECT,
-    credential: { getAccessToken: async () => ({ access_token: 'owner', expires_in: 3600 }) } }, 'logisticore-seed');
-  const db = getFirestore(app);
+  // Emulator-safe client (same pattern as the emulator tests): a plain Firestore pointed at the local emulator,
+  // no firebase-admin app and no credential object, so ADC or cloud credentials are never discovered.
+  process.env.FIRESTORE_ENABLE_TRACING = 'off';
+  const { Firestore } = await import('@google-cloud/firestore');
+  const db = new Firestore({ projectId: LOCAL_PROJECT, host: LOCAL_ENDPOINTS.FIRESTORE_EMULATOR_HOST, ssl: false });
   const economy = await db.doc(ECONOMY_PATH).get();
   if (!economy.exists) throw new Error(`${ECONOMY_PATH} is missing in the emulator; seed the economy config first.`);
   const documents = buildSeedDocuments(economy.data());
