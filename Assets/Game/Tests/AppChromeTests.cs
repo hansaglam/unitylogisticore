@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// v2.0 shared chrome: the bottom tab bar, the shared top bar, and the rail after the tab move.
+    /// v2.0 shared chrome: the bottom tab bar, the shared top bar, and the transport menu that replaced the rail.
     /// Editor geometry is not a physical-touch PASS.
     /// </summary>
     public sealed class AppChromeTests
@@ -165,7 +165,13 @@ namespace LogistiCore.Tests
                 var tabs = AppTabBarLayout.Evaluate(2868f, 1320f, safe);
                 Assert.AreEqual(tabs.Top, shell.TabBarTop, 0.5f);
                 Assert.GreaterOrEqual(shell.Viewport.yMin, tabs.Top - 0.5f);
-                Assert.GreaterOrEqual(shell.RailRect.yMin, tabs.Top - 0.5f);
+                // The transport button replaced the rail; it sits in the map viewport above the tab bar.
+                var above = AppTabBarLayout.Above(2868f, 1320f, safe);
+                var transport = TransportGeometry.ButtonScreenRect(shell, 2868f, 1320f, above);
+                Assert.GreaterOrEqual(transport.yMin, tabs.Top - 0.5f);
+                Assert.GreaterOrEqual(transport.yMin, shell.Viewport.yMin - 0.5f);
+                Assert.GreaterOrEqual(transport.xMin, shell.Viewport.xMin - 0.5f);
+                Assert.LessOrEqual(transport.yMax, shell.Viewport.yMax + 0.5f);
                 Assert.AreEqual(AppTab.WorldMap, bar.Active);
 
                 AppNavigation.BlockSceneLoad = true;
@@ -202,7 +208,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Rail_KeepsRoadAndDropsTheTabbedModules()
+        public void Transport_ReplacesTheRailAndKeepsOnlyRoadLive()
         {
             var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
             try
@@ -212,28 +218,34 @@ namespace LogistiCore.Tests
                 for (var s = 0; s < Screens.Length; s++)
                 {
                     shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
-                    for (var i = 0; i < MapContent.FutureModes.Length; i++)
-                    {
-                        var row = Find(shell.transform, "Mode" + i);
-                        Assert.IsNotNull(row, "Mode" + i);
-                        if (MapModuleIds.IsTabbed(i))
-                        {
-                            Assert.IsFalse(row.gameObject.activeInHierarchy, Screens[s] + " Mode" + i);
-                            Assert.IsTrue(MapModuleIds.TryFromRail(i, out var module));
-                            Assert.AreNotEqual(AppTab.WorldMap, AppNavigation.TabFor(module), module.ToString());
-                        }
-                    }
-
-                    var road = Find(shell.transform, "Mode" + MapModuleIds.FirstVisibleRail);
-                    Assert.IsTrue(road.gameObject.activeInHierarchy, Screens[s].ToString());
-                    Assert.IsTrue(MapModuleIds.TryFromRail(MapModuleIds.FirstVisibleRail, out var roadModule));
-                    Assert.AreEqual(MapModule.Road, roadModule);
+                    var label = Screens[s].ToString();
+                    Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf, label);
+                    Assert.AreEqual(0f, shell.RailRect.width, 0.01f, label);
+                    Assert.AreEqual(Safes[s].xMin, shell.Viewport.xMin, 0.5f, label);
+                    var transport = shell.Transport;
+                    Assert.IsNotNull(transport, label);
+                    Assert.IsTrue(transport.Root.gameObject.activeInHierarchy, label);
+                    for (var i = 0; i < MapTransportMenu.ModeCount; i++)
+                        Assert.AreEqual(i == MapTransportMenu.Road, transport.Row(i).interactable, label + " Mode" + i);
                 }
 
-                Assert.AreEqual(4, MapModuleIds.VisibleRailCount);
+                // The four management modules open from the tab bar; Road opens from the transport menu.
+                for (var i = 0; i < MapContent.FutureModes.Length; i++)
+                {
+                    if (!MapModuleIds.IsTabbed(i))
+                        continue;
+
+                    Assert.IsTrue(MapModuleIds.TryFromRail(i, out var module));
+                    Assert.AreNotEqual(AppTab.WorldMap, AppNavigation.TabFor(module), module.ToString());
+                }
+
                 Assert.IsTrue(MapModuleIds.IsTabbed(0));
                 Assert.IsTrue(MapModuleIds.IsTabbed(3));
                 Assert.IsFalse(MapModuleIds.IsTabbed(4));
+                shell.Transport.ChooseRoad();
+                Assert.AreEqual(MapModule.Road, shell.ActiveModule);
+                Assert.AreEqual(AppTab.WorldMap, AppNavigation.TabFor(shell.ActiveModule));
+                shell.CloseContext();
             }
             finally
             {

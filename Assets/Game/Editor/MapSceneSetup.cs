@@ -931,6 +931,7 @@ namespace LogistiCore.EditorTools
                 { MapContent.RailRail, Row("Rail", "Demiryolu", "Schiene") },
                 { MapContent.RailSea, Row("Sea", "Denizyolu", "See") },
                 { MapContent.RailAir, Row("Air", "Havayolu", "Luft") },
+                { MapContent.TransportTitle, Row("Transport", "Ulaşım", "Verkehr") },
                 { "cities.izmir", Row("Izmir", "İzmir", "Izmir") },
                 { "cities.istanbul", Row("Istanbul", "İstanbul", "Istanbul") },
                 { "cities.ankara", Row("Ankara", "Ankara", "Ankara") },

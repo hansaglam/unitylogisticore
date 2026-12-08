@@ -28,6 +28,7 @@ namespace LogistiCore.Map
         RectTransform _rect;
         RectTransform _header;
         RectTransform _rail;
+        MapTransportMenu _transport;
         RectTransform _railViewport;
         RectTransform _railContent;
         ScrollRect _railScroll;
@@ -186,6 +187,11 @@ namespace LogistiCore.Map
         public ScrollRect RailScroll => _railScroll;
         public ScrollRect RegionScroll => _regionScroll;
         public bool ManagementOpen => _management != null && _management.IsOpen;
+
+        /// <summary>
+        /// Bottom-left transport control that replaced the left rail.
+        /// </summary>
+        public MapTransportMenu Transport => _transport;
         public bool ManagementExpanded => _management != null && _management.Expanded;
         public MapModule ActiveModule => _management != null && _management.IsOpen ? _management.Module : MapModule.None;
         public int ModuleIndex => _moduleIndex;
@@ -422,6 +428,8 @@ namespace LogistiCore.Map
             }
 
             PresentStrip(MapOperationStrip.Current);
+            if (_transport != null)
+                _transport.SetVisible(!ManagementOpen);
         }
 
         public void OpenHome()
@@ -853,14 +861,17 @@ namespace LogistiCore.Map
             StretchRoot();
             if (_rect != null && _rootLift > 0f)
                 _rect.offsetMin = new Vector2(0f, _rootLift / scale);
-            var leftBleed = Mathf.Max(0f, safe.xMin);
             var rightBleed = Mathf.Max(0f, screenWidth - safe.xMax);
             var bandBottom = metrics.Summary.yMax;
             var bandHeight = Mathf.Max(0f, metrics.Header.yMin - bandBottom);
-            PlaceBleed(_leftBleed, new Rect(0f, bandBottom, leftBleed, bandHeight), safe, scale);
+            // No rail on the left any more: the map shows through the left safe-area bleed too.
+            PlaceBleed(_leftBleed, new Rect(0f, bandBottom, 0f, bandHeight), safe, scale);
             PlaceBleed(_rightBleed, new Rect(screenWidth - rightBleed, bandBottom, rightBleed, bandHeight), safe, scale);
             PlaceRect(_header, metrics.Header, safe, scale);
             PlaceRect(_rail, metrics.Rail, safe, scale);
+            // The left rail was replaced by the transport control; the map uses the full width.
+            if (_rail != null && _rail.gameObject.activeSelf)
+                _rail.gameObject.SetActive(false);
             PlaceRect(_context, metrics.Context, safe, scale);
             PlaceRect(_summary, metrics.Summary, safe, scale);
             var leftPad = Mathf.Max(0f, safe.xMin) / scale;
@@ -898,6 +909,27 @@ namespace LogistiCore.Map
             var brandEnd = PlaceBrand(leftPad, topPad, metrics.CanvasTitle);
             PlaceRegion(metrics, brandEnd, topPad, scale, safe);
             PlaceHud();
+            PlaceTransport(metrics, screenWidth, screenHeight, safe, scale);
+        }
+
+        void PlaceTransport(MapCommandLayout.Metrics metrics, float screenWidth, float screenHeight, Rect safe, float scale)
+        {
+            if (_transport == null)
+                return;
+
+            _transport.SetVisible(!ManagementOpen);
+            _transport.Layout(
+                metrics.Viewport,
+                safe,
+                scale,
+                MapCommandLayout.TouchPixels(screenWidth, screenHeight),
+                metrics.CanvasFont,
+                metrics.Gap);
+        }
+
+        void OpenRoadFromTransport()
+        {
+            ShowModule(MapModuleIds.RailIndex(MapModule.Road));
         }
 
         void BuildIfNeeded()
@@ -940,6 +972,7 @@ namespace LogistiCore.Map
             _progressText = _hud.ProgressText;
             PresentEconomy();
             BuildRegion(font);
+            _transport = MapTransportMenu.Build(_rect, font, OpenRoadFromTransport);
             _contextImage.color = Surface;
             Stroke(_header);
             Stroke(_rail);
@@ -1005,7 +1038,27 @@ namespace LogistiCore.Map
                 _regionSoon = value;
                 PaintRegion();
                 PaintRows();
+                if (_transport != null)
+                    _transport.SetSoonCopy(value);
             });
+            TrackQuiet(MapContent.Table, MapContent.TransportTitle, value =>
+            {
+                if (_transport != null)
+                    _transport.SetCaption(value);
+                if (!_applying)
+                    Relayout();
+            });
+            for (var i = 0; i < MapContent.TransportModes.Length; i++)
+            {
+                var slot = i;
+                TrackQuiet(MapContent.Table, MapContent.TransportModes[i], value =>
+                {
+                    if (_transport != null)
+                        _transport.SetModeCopy(slot, value);
+                    if (!_applying)
+                        Relayout();
+                });
+            }
             Subscribe();
             Track(MapContent.Table, MapContent.Title, null, value =>
             {

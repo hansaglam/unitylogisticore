@@ -16,76 +16,6 @@ namespace LogistiCore.Tests
     {
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
-        const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
-
-        [Test]
-        public void Rail_FirstRowStartsVisibleAndLastRowFitsAfterScroll()
-        {
-            Assert.AreEqual(SceneSha, Sha(ScenePath));
-            var settings = Sha(ProjectSettingsPath);
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
-            try
-            {
-                EditorSceneManager.SetActiveScene(scene);
-                var shell = FreshShell(scene);
-                AssertRailEnds(shell, 2868f, 1320f, Phone(), 132f);
-                AssertRailEnds(shell, 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f), 44f);
-                AssertRailEnds(shell, 1280f, 720f, new Rect(0f, 0f, 1280f, 720f), 44f);
-                AssertRailEnds(shell, 932f, 430f, Compact(), 44f);
-                Assert.AreEqual(1, Count<EventSystem>(scene));
-            }
-            finally
-            {
-                if (scene.IsValid() && scene.isLoaded)
-                    EditorSceneManager.CloseScene(scene, true);
-            }
-
-            Assert.AreEqual(SceneSha, Sha(ScenePath));
-            Assert.AreEqual(settings, Sha(ProjectSettingsPath));
-        }
-
-        [Test]
-        public void Rail_DraggedTapDoesNotFireARowAndKeepsTheOffsetThroughSoon()
-        {
-            MapSceneSetup.EnsureLocalization();
-            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
-            try
-            {
-                EditorSceneManager.SetActiveScene(scene);
-                var shell = FreshShell(scene);
-                shell.Apply(2868f, 1320f, Phone());
-                Canvas.ForceUpdateCanvases();
-                // Four rows remain on the rail after the tab move, so it may not need to scroll here.
-                var scrolls = shell.RailScroll.vertical;
-                shell.ScrollRail(0f);
-                var bottom = shell.RailScroll.verticalNormalizedPosition;
-                if (scrolls)
-                    Assert.Less(bottom, 0.08f);
-                var row = Find(shell.transform, "Mode7").GetComponent<EventTrigger>();
-                Assert.IsNotNull(row);
-                var pointer = new PointerEventData(EventSystem.current)
-                {
-                    button = PointerEventData.InputButton.Left,
-                    dragging = true
-                };
-                row.OnPointerClick(pointer);
-                Assert.IsFalse(shell.SoonOpen);
-                pointer.dragging = false;
-                row.OnPointerClick(pointer);
-                Assert.IsFalse(shell.SoonOpen);
-                Assert.IsFalse(shell.ManagementOpen);
-                if (scrolls)
-                    Assert.Less(shell.RailScroll.verticalNormalizedPosition, 0.08f);
-                Assert.Less(Mathf.Abs(shell.RailScroll.verticalNormalizedPosition - bottom), 0.05f);
-                Assert.AreEqual(0, Count<MapSoonPanel>(scene));
-                Assert.AreEqual(1, Count<EventSystem>(scene));
-            }
-            finally
-            {
-                if (scene.IsValid() && scene.isLoaded)
-                    EditorSceneManager.CloseScene(scene, true);
-            }
-        }
 
         [Test]
         public void Region_LastLocalizedRowIsSelectableAfterScroll()
@@ -134,7 +64,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TwentyCycles_KeepScrollReachableAndOneEventSystem()
+        public void TwentyCycles_KeepTheTransportMenuReachableAndOneEventSystem()
         {
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -143,27 +73,30 @@ namespace LogistiCore.Tests
                 EditorSceneManager.SetActiveScene(scene);
                 var shell = FreshShell(scene);
                 shell.Apply(2868f, 1320f, Phone());
-                var first = Find(shell.transform, "Mode" + MapModuleIds.FirstVisibleRail) as RectTransform;
-                var last = Find(shell.transform, "Mode7") as RectTransform;
+                var transport = shell.Transport;
                 for (var i = 0; i < 20; i++)
                 {
-                    shell.ScrollRail(1f);
-                    Assert.IsTrue(Inside(shell.RailScroll.viewport, first), "cycle " + i + " first");
+                    Assert.IsTrue(transport.Root.gameObject.activeInHierarchy, "cycle " + i + " menu");
                     shell.ShowModule(0);
+                    Assert.IsFalse(transport.Root.gameObject.activeSelf, "cycle " + i + " hidden");
                     shell.SetManagementExpanded(true);
                     shell.Management.CloseButton.onClick.Invoke();
-                    shell.ScrollRail(0f);
-                    Assert.IsTrue(Inside(shell.RailScroll.viewport, last), "cycle " + i + " last");
+                    Assert.IsTrue(transport.Root.gameObject.activeInHierarchy, "cycle " + i + " back");
+                    transport.Toggle();
+                    Assert.IsTrue(transport.List.gameObject.activeInHierarchy, "cycle " + i + " list");
+                    transport.Row(MapTransportMenu.ModeCount - 1).onClick.Invoke();
                     shell.ShowModule(7);
                     shell.CloseSoon();
+                    Assert.IsFalse(shell.ManagementOpen, "cycle " + i + " locked");
+                    transport.Close();
                     Assert.AreEqual(1, Count<MapCommandShell>(scene), "cycle " + i);
                     Assert.AreEqual(1, Count<EventSystem>(scene), "cycle " + i);
                     Assert.AreEqual(0, Count<MapSoonPanel>(scene), "cycle " + i);
                     Assert.AreEqual(SceneSha, Sha(ScenePath), "cycle " + i);
                 }
 
-                shell.ScrollRail(1f);
-                Assert.IsTrue(Inside(shell.RailScroll.viewport, first), "final first");
+                Assert.IsTrue(transport.Root.gameObject.activeInHierarchy, "final");
+                Assert.IsFalse(transport.Open, "final");
             }
             finally
             {
@@ -173,7 +106,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void CloseAndSoon_SurviveRailScrollOffset()
+        public void CloseAndSoon_KeepTheCameraRegionAndCity()
         {
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -187,7 +120,6 @@ namespace LogistiCore.Tests
                 shell.ShowCity("trabzon");
                 var pos = camera.transform.position;
                 var size = camera.orthographicSize;
-                shell.ScrollRail(0f);
                 for (var i = 0; i < 4; i++)
                 {
                     shell.ShowModule(i);
@@ -197,7 +129,6 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(shell.ManagementOpen);
                 }
 
-                shell.ScrollRail(0f);
                 shell.ShowModule(7);
                 Assert.IsFalse(shell.SoonOpen);
                 Assert.IsFalse(shell.ManagementOpen);
@@ -213,35 +144,6 @@ namespace LogistiCore.Tests
                 if (scene.IsValid() && scene.isLoaded)
                     EditorSceneManager.CloseScene(scene, true);
             }
-        }
-
-        static void AssertRailEnds(MapCommandShell shell, float width, float height, Rect safe, float minHit)
-        {
-            shell.Apply(width, height, safe);
-            Canvas.ForceUpdateCanvases();
-            var scale = MapHudLayout.CanvasScale(width, height);
-            var scroll = shell.RailScroll;
-            var first = Find(shell.transform, "Mode" + MapModuleIds.FirstVisibleRail) as RectTransform;
-            var last = Find(shell.transform, "Mode7") as RectTransform;
-            Assert.IsFalse(Find(shell.transform, "Mode0").gameObject.activeInHierarchy, width + " Fleet moved to the tab bar");
-            Assert.GreaterOrEqual(first.sizeDelta.y * scale, minHit - 1f, width + " first hit");
-            Assert.GreaterOrEqual(last.sizeDelta.y * scale, minHit - 1f, width + " last hit");
-            Assert.IsTrue(Inside(scroll.viewport, first), width + " initial first");
-            Assert.IsTrue(Inside(scroll.viewport, first.Find("Icon") as RectTransform), width + " initial icon");
-            Assert.IsTrue(Inside(scroll.viewport, first.Find("Label") as RectTransform), width + " initial label");
-            if (!scroll.vertical)
-            {
-                Assert.IsTrue(Inside(scroll.viewport, last), width + " unscrolled last");
-                return;
-            }
-
-            Assert.IsFalse(Inside(scroll.viewport, last), width + " last starts below the viewport");
-            shell.ScrollRail(0f);
-            Assert.IsTrue(Inside(scroll.viewport, last), width + " last after scroll");
-            Assert.IsTrue(Inside(scroll.viewport, last.Find("Icon") as RectTransform), width + " last icon");
-            Assert.IsTrue(Inside(scroll.viewport, last.Find("Label") as RectTransform), width + " last label");
-            shell.ScrollRail(1f);
-            Assert.IsTrue(Inside(scroll.viewport, first), width + " first after return");
         }
 
         static bool Inside(RectTransform viewport, RectTransform item)

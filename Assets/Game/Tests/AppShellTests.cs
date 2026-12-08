@@ -317,6 +317,9 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(view.RegionButton.interactable);
                     Assert.IsNull(FindNamed(view.transform, "TopBar"));
                     Assert.IsNull(FindNamed(view.transform, "CommandRail"));
+                    Assert.IsFalse(FindNamed(view.transform, "ModuleRail").gameObject.activeSelf);
+                    Assert.IsNotNull(view.Transport);
+                    Assert.IsTrue(view.Transport.Intact);
                 }
                 finally
                 {
@@ -568,12 +571,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, metrics.Summary.yMin, 0.5f, width + "x" + height);
             Assert.Greater(metrics.Summary.yMax, safe.yMin, width + "x" + height);
             Assert.Less(metrics.Summary.yMax - safe.yMin, safe.height * 0.1f, width + "x" + height);
+            // The left rail is gone: it has no width and the map viewport starts at the safe-area edge.
             Assert.AreEqual(0f, metrics.Rail.xMin, 0.5f, width + "x" + height);
-            var railContent = metrics.Rail.width - Mathf.Max(0f, safe.xMin);
-            Assert.GreaterOrEqual(railContent, MapCommandLayout.RailTouchPixels(metrics.FontPixels) - 0.5f, width + "x" + height);
-            Assert.LessOrEqual(railContent, MapCommandLayout.RailContentPixels(metrics.FontPixels) + 0.6f, width + "x" + height);
-            Assert.Less(railContent, MapCommandLayout.TextWidth(MapCommandLayout.LongestMode, metrics.FontPixels), width + "x" + height);
-            Assert.AreEqual(metrics.Rail.xMax, metrics.Viewport.xMin, 0.5f, width + "x" + height);
+            Assert.AreEqual(0f, metrics.Rail.width, 0.01f, width + "x" + height);
+            Assert.AreEqual(safe.xMin, metrics.Viewport.xMin, 0.5f, width + "x" + height);
             Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Viewport), width + "x" + height);
             Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Home), metrics.Home.ToString());
             Assert.IsTrue(HomeShellLayout.Contains(metrics.Header, metrics.Home), metrics.Home.ToString());

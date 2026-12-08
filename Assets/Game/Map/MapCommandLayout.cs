@@ -108,10 +108,9 @@ namespace LogistiCore.Map
             }
 
             var future = safe.height >= 640f && safe.width >= 1100f && headerH + summaryH + gap * 2f < safe.height * 0.4f;
-            var railW = RailContentPixels(font);
-            var cap = safe.width * (future ? 0.18f : 0.3f);
-            if (railW > cap)
-                railW = Mathf.Max(cap, RailTouchPixels(font));
+            // The left rail is gone (the transport control sits inside the map), so the map viewport
+            // starts at the safe-area edge and uses the full width.
+            var railW = 0f;
 
             var open = contextOpen;
             var contextW = 0f;
@@ -129,8 +128,6 @@ namespace LogistiCore.Map
                 open = false;
                 contextW = 0f;
                 chrome = railW + gap * 2f;
-                if (chrome > safe.width * 0.5f)
-                    railW = Mathf.Max(88f, safe.width * 0.34f);
             }
 
             if (!future)
@@ -146,8 +143,8 @@ namespace LogistiCore.Map
             var bandBottom = safe.yMin + summaryH + seam;
             var bandTop = safe.yMax - headerH - seam;
             var bandHeight = Mathf.Max(48f, bandTop - bandBottom);
-            var rail = new Rect(0f, bandBottom, leftBleed + railW, bandHeight);
-            var left = rail.xMax + seam;
+            var rail = new Rect(0f, bandBottom, railW, bandHeight);
+            var left = leftBleed + railW + seam;
             var rightInset = open ? contextW + seam : 0f;
             var viewport = new Rect(left, bandBottom, Mathf.Max(48f, safe.xMax - rightInset - left), bandHeight);
             var context = open

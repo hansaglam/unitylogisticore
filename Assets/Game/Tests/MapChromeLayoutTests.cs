@@ -38,7 +38,7 @@ namespace LogistiCore.Tests
         static readonly string[] Locales = { "tr", "en", "de" };
 
         [Test]
-        public void PhoneRail_ShowsRoadAndFutureModesWithoutFooterOverlap()
+        public void PhoneTransport_ShowsRoadAndFutureModesWithoutFooterOverlap()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var beforeSettings = Sha(ProjectSettingsPath);
@@ -52,60 +52,43 @@ namespace LogistiCore.Tests
                 Canvas.ForceUpdateCanvases();
 
                 var metrics = MapCommandLayout.Evaluate(2868f, 1320f, phone, true);
-                Assert.IsTrue(metrics.FutureModes);
-                Assert.AreEqual(8, MapContent.FutureModes.Length);
+                Assert.AreEqual(0f, metrics.Rail.width, 0.01f);
+                Assert.AreEqual(phone.xMin, metrics.Viewport.xMin, 0.5f);
+                Assert.AreEqual(4, MapContent.TransportModes.Length);
+                Assert.AreEqual(MapTransportMenu.ModeCount, MapContent.TransportModes.Length);
+                Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
 
-                var scale = MapHudLayout.CanvasScale(2868f, 1320f);
-                var rail = Find(shell.transform, "ModuleRail") as RectTransform;
                 var summary = Find(shell.transform, "SummaryBar") as RectTransform;
-                var scroll = rail.GetComponent<ScrollRect>();
-                var viewport = Find(rail, "RailViewport") as RectTransform;
-                var content = Find(rail, "RailContent") as RectTransform;
-                // Fleet, Jobs, Warehouses, and Market moved to the tab bar; the four remaining rows
-                // scroll only if they do not fit.
-                Assert.AreEqual(content.sizeDelta.y > viewport.sizeDelta.y + 1f, scroll.vertical);
-                Assert.IsFalse(scroll.horizontal);
+                var scale = MapHudLayout.CanvasScale(2868f, 1320f);
+                var summaryTop = 60f + (summary.anchoredPosition.y + summary.sizeDelta.y) * scale;
+                var transport = shell.Transport;
+                transport.Toggle();
+                Assert.IsTrue(transport.List.gameObject.activeInHierarchy);
 
                 var touch = MapCommandLayout.TouchPixels(2868f, 1320f);
-                RectTransform previous = null;
-                for (var i = 0; i < 8; i++)
+                var button = TransportGeometry.ButtonScreenRect(shell, 2868f, 1320f, phone);
+                Assert.GreaterOrEqual(button.yMin, summaryTop - 0.5f, "button footer");
+                Rect previous = default;
+                for (var i = 0; i < MapTransportMenu.ModeCount; i++)
                 {
-                    var row = Find(shell.transform, "Mode" + i) as RectTransform;
-                    if (MapModuleIds.IsTabbed(i))
-                    {
-                        Assert.IsFalse(row.gameObject.activeInHierarchy, "Mode" + i + " moved to the tab bar");
-                        continue;
-                    }
+                    var row = TransportGeometry.RowScreenRect(shell, i, 2868f, 1320f, phone);
+                    Assert.IsTrue(transport.Row(i).gameObject.activeInHierarchy, "Mode" + i);
+                    Assert.GreaterOrEqual(row.height, touch - 1f, "Mode" + i);
+                    Assert.GreaterOrEqual(row.width, touch - 1f, "Mode" + i);
+                    Assert.GreaterOrEqual(row.yMin, button.yMax - 0.5f, "Mode" + i + " above the button");
+                    Assert.GreaterOrEqual(row.xMin, metrics.Viewport.xMin - 0.5f, "Mode" + i);
+                    Assert.LessOrEqual(row.yMax, metrics.Viewport.yMax + 0.5f, "Mode" + i + " below the header");
+                    Assert.GreaterOrEqual(row.yMin, summaryTop - 0.5f, "Mode" + i + " footer");
 
-                    Assert.IsTrue(row.gameObject.activeInHierarchy, "Mode" + i);
-                    Assert.GreaterOrEqual(row.sizeDelta.y * scale, touch - 1f, "Mode" + i);
-                    Assert.GreaterOrEqual(row.sizeDelta.x * scale, touch - 1f, "Mode" + i);
+                    var icon = transport.Row(i).transform.Find("Icon") as RectTransform;
+                    var label = transport.Row(i).transform.Find("Label") as RectTransform;
+                    Assert.IsNotNull(icon, "Mode" + i);
+                    Assert.IsNotNull(label, "Mode" + i);
+                    Assert.Less(icon.anchoredPosition.x, label.anchoredPosition.x, "Mode" + i + " icon leads");
 
-                    var icon = row.Find("Icon") as RectTransform;
-                    var label = row.Find("Label") as RectTransform;
-                    Assert.Greater(icon.position.y, label.position.y, "Mode" + i);
-                    var gap = icon.position.y - label.position.y;
-                    Assert.Less(gap, row.sizeDelta.y * scale * 0.72f, "Mode" + i);
-                    Assert.Greater(gap, icon.sizeDelta.y * scale * 0.2f, "Mode" + i);
-
-                    if (i == MapModuleIds.FirstVisibleRail)
-                    {
-                        var bottom = ScreenY(rail, row, row.rect.yMin, phone, scale);
-                        var top = ScreenY(rail, row, row.rect.yMax, phone, scale);
-                        Assert.GreaterOrEqual(bottom, phone.yMin - 0.5f, "first row");
-                        Assert.LessOrEqual(top, phone.yMax + 0.5f, "first row");
-                        var summaryTop = 60f + (summary.anchoredPosition.y + summary.sizeDelta.y) * scale;
-                        Assert.GreaterOrEqual(bottom, summaryTop - 0.5f, "first row footer");
-                        AssertInsideViewport(viewport, row, new Vector2(0.5f, 0.5f), "first row center");
-                    }
-
-                    if (previous != null)
-                    {
-                        var previousBottom = rail.InverseTransformPoint(previous.TransformPoint(new Vector3(0f, previous.rect.yMin, 0f))).y;
-                        var nextTop = rail.InverseTransformPoint(row.TransformPoint(new Vector3(0f, row.rect.yMax, 0f))).y;
-                        Assert.LessOrEqual(nextTop, previousBottom + 0.4f, "Mode" + i);
-                    }
-
+                    // Road at the top, then Rail, Sea, and Air below without overlapping.
+                    if (i > 0)
+                        Assert.LessOrEqual(row.yMax, previous.yMin + 0.5f, "Mode" + i);
                     previous = row;
                 }
 
@@ -119,8 +102,9 @@ namespace LogistiCore.Tests
                 shell.ShowModule(0);
                 Assert.IsTrue(shell.ManagementOpen);
                 Assert.IsFalse(shell.ContextOpen);
+                Assert.IsFalse(transport.Root.gameObject.activeSelf);
+                Assert.IsFalse(transport.Open);
                 AssertBrandChip(shell, 2868f, 1320f, phone, null);
-                Assert.AreEqual(content.sizeDelta.y > viewport.sizeDelta.y + 1f, rail.GetComponent<ScrollRect>().vertical);
             }
             finally
             {
@@ -166,20 +150,13 @@ namespace LogistiCore.Tests
                         }
                     }
 
-                    if (!metrics.FutureModes)
-                        continue;
-
-                    var rail = Find(shell.transform, "ModuleRail") as RectTransform;
-                    var scroll = rail.GetComponent<ScrollRect>();
-                    var content = Find(rail, "RailContent") as RectTransform;
-                    var viewport = Find(rail, "RailViewport") as RectTransform;
-                    var fits = content.sizeDelta.y <= viewport.sizeDelta.y + 1f;
-                    Assert.AreEqual(fits, !scroll.vertical, screen.ToString());
-                    if (fits)
-                    {
-                        for (var mode = 0; mode < 8; mode++)
-                            Assert.AreEqual(!MapModuleIds.IsTabbed(mode), Find(shell.transform, "Mode" + mode).gameObject.activeInHierarchy);
-                    }
+                    // The transport control stays in the map viewport at every fixture.
+                    Assert.AreEqual(safe.xMin, metrics.Viewport.xMin, 0.5f, screen.ToString());
+                    var transport = TransportGeometry.ButtonScreenRect(shell, screen.x, screen.y, safe);
+                    Assert.IsTrue(shell.Transport.Root.gameObject.activeInHierarchy, screen.ToString());
+                    Assert.GreaterOrEqual(transport.xMin, safe.xMin - 0.5f, screen.ToString());
+                    Assert.GreaterOrEqual(transport.yMin, metrics.Viewport.yMin - 0.5f, screen.ToString());
+                    Assert.LessOrEqual(transport.yMax, metrics.Viewport.yMax + 0.5f, screen.ToString());
                 }
             }
             finally
@@ -222,22 +199,6 @@ namespace LogistiCore.Tests
             Assert.GreaterOrEqual(chipLeft, safe.xMin - 0.5f);
             if (!string.IsNullOrEmpty(expectedChip))
                 Assert.AreEqual(expectedChip, Find(chip, "Name").GetComponent<Text>().text);
-        }
-
-        static void AssertInsideViewport(RectTransform viewport, RectTransform row, Vector2 normalized, string label)
-        {
-            var local = new Vector3(
-                Mathf.Lerp(row.rect.xMin, row.rect.xMax, normalized.x),
-                Mathf.Lerp(row.rect.yMin, row.rect.yMax, normalized.y),
-                0f);
-            var inViewport = viewport.InverseTransformPoint(row.TransformPoint(local));
-            Assert.IsTrue(viewport.rect.Contains(new Vector2(inViewport.x, inViewport.y)), label);
-        }
-
-        static float ScreenY(RectTransform rail, RectTransform row, float localY, Rect safe, float scale)
-        {
-            var point = rail.InverseTransformPoint(row.TransformPoint(new Vector3(0f, localY, 0f)));
-            return safe.yMin + (rail.anchoredPosition.y + point.y) * scale;
         }
 
         static Transform Find(Transform root, string name)

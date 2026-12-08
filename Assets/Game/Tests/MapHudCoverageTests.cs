@@ -71,7 +71,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapHudSampleKind.Map, MapHudCoverage.Classify(metrics, touch, true, false, mapProbe));
             Assert.AreEqual(MapHudSampleKind.Header, MapHudCoverage.Classify(metrics, touch, true, true, metrics.Header.center));
             Assert.AreEqual(MapHudSampleKind.Footer, MapHudCoverage.Classify(metrics, touch, true, true, metrics.Summary.center));
-            Assert.AreEqual(MapHudSampleKind.Rail, MapHudCoverage.Classify(metrics, touch, true, true, RailSample(metrics.Rail)));
+            // No left rail any more: the left edge of the viewport is map, right at the safe-area edge.
+            Assert.AreEqual(0f, metrics.Rail.width, 0.01f);
+            Assert.AreEqual(compactSafe.xMin, metrics.Viewport.xMin, 0.5f);
+            var leftEdge = new Vector2(metrics.Viewport.xMin + 1f, metrics.Viewport.center.y);
+            Assert.AreEqual(MapHudSampleKind.Map, MapHudCoverage.Classify(metrics, touch, false, false, leftEdge));
             TestContext.WriteLine("932 viewport=" + metrics.Viewport + " panel=" + panel + " blocker=" + blocker + " hole=" + hole + " kind=" + expandedKind);
         }
 
@@ -223,11 +227,6 @@ namespace LogistiCore.Tests
         static ClientBackendStatus Phase(ClientBackendPhase phase)
         {
             return new ClientBackendStatus(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, phase, "");
-        }
-
-        static Vector2 RailSample(Rect rail)
-        {
-            return new Vector2(rail.xMin + Mathf.Min(8f, rail.width * 0.25f), rail.center.y);
         }
 
         static bool Overlaps(Rect a, Rect b)
