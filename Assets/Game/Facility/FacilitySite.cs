@@ -12,8 +12,8 @@ namespace LogistiCore.Facility
     public sealed class FacilitySite : MonoBehaviour
     {
         public const float DefaultCellSize = 2f;
-        public const int DefaultWidth = 24;
-        public const int DefaultDepth = 16;
+        public const int DefaultWidth = FacilityV3Layout.GridWidth;
+        public const int DefaultDepth = FacilityV3Layout.GridHeight;
 
         [SerializeField] float cellSize = DefaultCellSize;
         [SerializeField] int width = DefaultWidth;
