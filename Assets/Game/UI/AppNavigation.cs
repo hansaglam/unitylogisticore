@@ -20,18 +20,17 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// Single-scene routes between Home, Company, Facility, and the map. Every route is landscape.
+    /// Single-scene routes between the map, Company, and Facility. Every route is landscape. The game
+    /// opens on the map (the first build scene); there is no Home screen.
     /// Tabs that live inside the map (Contracts, Fleet, and Facility while its scene is missing)
     /// leave one pending map panel request that the map command shell takes when it is enabled.
     /// There is no persistent navigation object.
     /// </summary>
     public static class AppNavigation
     {
-        public const string HomeSceneName = "Home";
         public const string MapSceneName = "WorldMapVerticalSlice";
         public const string CompanySceneName = "Company";
         public const string FacilitySceneName = "Facility";
-        public const string HomeScenePath = "Assets/Game/Scenes/Home.unity";
         public const string MapScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         public const string CompanyScenePath = "Assets/Game/Scenes/Company.unity";
         public const string FacilityScenePath = "Assets/Game/Scenes/Facility.unity";
@@ -59,9 +58,6 @@ namespace LogistiCore.UI
             }
         }
 
-        public static Destination HomeDestination =>
-            new Destination(HomeSceneName, ScreenLayoutMode.Landscape);
-
         public static Destination MapDestination =>
             new Destination(MapSceneName, ScreenLayoutMode.Landscape);
 
@@ -88,9 +84,20 @@ namespace LogistiCore.UI
         /// </summary>
         internal static Func<string, bool> SceneAvailableOverride { get; set; }
 
+        /// <summary>
+        /// Index into <see cref="MapContent.RegionViews"/> the map opens on (Turkey).
+        /// </summary>
+        public const int DefaultRegion = 1;
+
+        /// <summary>
+        /// The map region shown last, so the top bar off the map names the same region the map shows.
+        /// </summary>
+        public static int LastRegion { get; private set; } = DefaultRegion;
+
         static bool _loading;
         static bool _hasMapRequest;
         static MapModule _mapRequest;
+        static bool _regionMenuRequest;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -99,6 +106,7 @@ namespace LogistiCore.UI
             BlockSceneLoad = false;
             SceneAvailableOverride = null;
             LastTab = AppTab.None;
+            LastRegion = DefaultRegion;
             ClearMapRequest();
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
@@ -110,16 +118,26 @@ namespace LogistiCore.UI
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        public static void ShowHome()
-        {
-            LastTab = AppTab.None;
-            ClearMapRequest();
-            Go(HomeDestination);
-        }
-
         public static void ShowMap()
         {
             ShowMapPanel(MapModule.None);
+        }
+
+        /// <summary>
+        /// The region selector off the map: opens the map with its region menu open.
+        /// </summary>
+        public static void ShowMapRegions()
+        {
+            RequestMap(MapModule.None, true);
+        }
+
+        /// <summary>
+        /// The map shell records the region it shows.
+        /// </summary>
+        public static void RememberRegion(int index)
+        {
+            if (index >= 0 && index < MapContent.RegionViews.Length)
+                LastRegion = index;
         }
 
         public static void ShowCompany()
@@ -134,6 +152,16 @@ namespace LogistiCore.UI
         /// </summary>
         public static void ShowMapPanel(MapModule module)
         {
+            RequestMap(module, false);
+        }
+
+        /// <summary>
+        /// Every map request replaces the previous one, so a region-menu request never outlives the
+        /// navigation that made it.
+        /// </summary>
+        static void RequestMap(MapModule module, bool regionMenu)
+        {
+            _regionMenuRequest = regionMenu;
             LastTab = TabFor(module);
             _mapRequest = module;
             _hasMapRequest = true;
@@ -184,8 +212,6 @@ namespace LogistiCore.UI
                     return FacilityAvailable ? FacilityDestination : MapDestination;
                 case AppTab.Company:
                     return CompanyDestination;
-                case AppTab.None:
-                    return HomeDestination;
                 default:
                     return MapDestination;
             }
@@ -248,7 +274,21 @@ namespace LogistiCore.UI
             if (!_hasMapRequest)
                 return false;
 
-            ClearMapRequest();
+            // The region-menu flag stays for TryTakeRegionMenuRequest, which the shell asks next.
+            _hasMapRequest = false;
+            _mapRequest = MapModule.None;
+            return true;
+        }
+
+        /// <summary>
+        /// The map shell calls this with its panel request. True at most once per <see cref="ShowMapRegions"/>.
+        /// </summary>
+        public static bool TryTakeRegionMenuRequest()
+        {
+            if (!_regionMenuRequest)
+                return false;
+
+            _regionMenuRequest = false;
             return true;
         }
 
@@ -258,6 +298,7 @@ namespace LogistiCore.UI
         {
             _hasMapRequest = false;
             _mapRequest = MapModule.None;
+            _regionMenuRequest = false;
         }
 
         public static void Go(Destination destination)
@@ -332,8 +373,7 @@ namespace LogistiCore.UI
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             _loading = false;
-            if (scene.name == HomeSceneName
-                || scene.name == CompanySceneName
+            if (scene.name == CompanySceneName
                 || scene.name == MapSceneName
                 || scene.name == FacilitySceneName)
             {

@@ -13,11 +13,11 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Runtime command shell for the world map. One header, one module rail,
-    /// one city context panel, and one operational status strip. The map scene keeps
-    /// its geography. Home goes through <see cref="AppNavigation.ShowHome"/>.
-    /// In play the shared bottom tab bar sits under the shell; Fleet, Jobs, Warehouses, and
-    /// Market open from those tabs, and the rail keeps Road and the coming-soon modes.
+    /// Runtime command shell for the world map, the screen the game opens on. One header, one
+    /// city context panel, one operational status strip, and the Transport menu in the map's
+    /// bottom-left corner (Road live, the other modes coming soon). The map scene keeps its
+    /// geography. In play the shared bottom tab bar sits under the shell; Fleet, Jobs, Warehouses,
+    /// and Market open from those tabs.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCommandShell : MonoBehaviour
@@ -130,7 +130,6 @@ namespace LogistiCore.Map
             Module = 2
         }
 
-        public Button HomeButton => null;
         public Button RegionButton => _regionChip;
         public bool RegionUiIntact => RegionRowsIntact();
         public int AliveRegionRowCount
@@ -338,6 +337,9 @@ namespace LogistiCore.Map
             {
                 if (ManagementOpen)
                     CloseContext();
+                // The region selector in another screen's top bar lands here with the menu open.
+                if (AppNavigation.TryTakeRegionMenuRequest() && !RegionMenuOpen)
+                    ToggleRegionMenu();
                 return;
             }
 
@@ -430,11 +432,6 @@ namespace LogistiCore.Map
             PresentStrip(MapOperationStrip.Current);
             if (_transport != null)
                 _transport.SetVisible(!ManagementOpen);
-        }
-
-        public void OpenHome()
-        {
-            AppNavigation.ShowHome();
         }
 
         public void ShowMapContext()
@@ -986,12 +983,18 @@ namespace LogistiCore.Map
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);
-            var closeMark = Line(_close.transform, "Mark", font, FontStyle.Bold, MapHudPalette.Accent);
-            closeMark.text = "\u00d7";
-            closeMark.alignment = TextAnchor.MiddleCenter;
-            var closeMarkRect = closeMark.rectTransform;
-            closeMarkRect.anchorMin = Vector2.zero;
-            closeMarkRect.anchorMax = Vector2.one;
+            // Material Symbols close icon, centred at 60% of the button.
+            var closeMark = new GameObject("Mark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            closeMark.hideFlags = HideFlags.DontSave;
+            closeMark.transform.SetParent(_close.transform, false);
+            var closeMarkImage = closeMark.GetComponent<Image>();
+            closeMarkImage.sprite = UiIcons.Get(UiIcons.Close);
+            closeMarkImage.color = MapHudPalette.Accent;
+            closeMarkImage.preserveAspect = true;
+            closeMarkImage.raycastTarget = false;
+            var closeMarkRect = (RectTransform)closeMark.transform;
+            closeMarkRect.anchorMin = new Vector2(0.2f, 0.2f);
+            closeMarkRect.anchorMax = new Vector2(0.8f, 0.8f);
             closeMarkRect.offsetMin = Vector2.zero;
             closeMarkRect.offsetMax = Vector2.zero;
             _summaryText = Line(_summary, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
@@ -1397,20 +1400,6 @@ namespace LogistiCore.Map
             rect.anchorMax = new Vector2(0.5f, 0.5f);
             rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = Vector2.zero;
-            rect.anchoredPosition = Vector2.zero;
-        }
-
-        static void Edge(Transform parent, string name, Font font)
-        {
-            var text = Line(parent, name, font, FontStyle.Bold, MapHudPalette.Accent);
-            text.text = "\u2190";
-            text.alignment = TextAnchor.MiddleCenter;
-            var rect = text.rectTransform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
             rect.anchoredPosition = Vector2.zero;
         }
 
@@ -2218,6 +2207,7 @@ namespace LogistiCore.Map
                 next = 1;
             if (next != _region)
                 _region = next;
+            AppNavigation.RememberRegion(_region);
         }
 
         void EnsureRig()
@@ -2362,6 +2352,7 @@ namespace LogistiCore.Map
             else
                 _rig.FocusRegion((MapScope)index);
             _region = index;
+            AppNavigation.RememberRegion(index);
             CloseRegionMenu();
             PaintRegion();
             return true;

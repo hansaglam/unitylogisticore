@@ -110,17 +110,27 @@ namespace LogistiCore.Tests
             Assert.IsTrue(AppNavigation.TryTakeMapRequest(out _));
             Assert.IsFalse(AppNavigation.TryTakeMapRequest(out _));
 
-            // Leaving for Home or Company drops a pending panel.
+            // Leaving for Company drops a pending panel and a pending region menu.
             AppNavigation.ShowTab(AppTab.Contracts);
-            AppNavigation.ShowHome();
+            AppNavigation.ShowCompany();
             Assert.IsFalse(AppNavigation.HasMapRequest);
-            Assert.AreEqual(AppTab.None, AppNavigation.LastTab);
+            Assert.AreEqual(AppTab.Company, AppNavigation.LastTab);
+            AppNavigation.ShowMapRegions();
+            AppNavigation.ShowCompany();
+            Assert.IsFalse(AppNavigation.HasMapRequest);
+            Assert.IsFalse(AppNavigation.TryTakeRegionMenuRequest());
+
+            // No tab means the map; ShowTab(None) routes nowhere.
+            Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.TabDestination(AppTab.None).SceneName);
+            Assert.AreEqual(MapModule.None, AppNavigation.MapModuleFor(AppTab.None));
+            AppNavigation.ShowTab(AppTab.None);
+            Assert.AreEqual(AppNavigation.CompanySceneName, AppNavigation.LastDestination.SceneName);
+            Assert.IsFalse(AppNavigation.HasMapRequest);
         }
 
         [Test]
         public void EveryDestination_IsLandscape()
         {
-            Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.HomeDestination.Layout);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.MapDestination.Layout);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.CompanyDestination.Layout);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.FacilityDestination.Layout);
@@ -137,8 +147,9 @@ namespace LogistiCore.Tests
                     AppNavigation.ShowTab(tab);
                     Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested, tab.ToString());
                     Assert.AreEqual(AppNavigation.TabDestination(tab).SceneName, AppNavigation.LastDestination.SceneName, tab.ToString());
-                    AppNavigation.ShowHome();
+                    AppNavigation.ShowMap();
                     Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested, tab.ToString());
+                    Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName, tab.ToString());
                 }
             }
         }
@@ -276,7 +287,7 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < AppNavigation.TabCount; i++)
                 {
                     var tab = m.Tab(i);
-                    Assert.IsTrue(HomeShellLayout.Contains(safe, tab), label + " tab " + i);
+                    Assert.IsTrue(ShellFrameLayout.Contains(safe, tab), label + " tab " + i);
                     if (i > 0)
                         Assert.GreaterOrEqual(tab.xMin, m.Tab(i - 1).xMax - 0.01f, label + " tab " + i);
                 }
@@ -380,11 +391,11 @@ namespace LogistiCore.Tests
         [Test]
         public void ShellTopBars_ShareTheMapClustersAndTheTabBar()
         {
-            var home = EditorSceneManager.OpenScene(AppNavigation.HomeScenePath, OpenSceneMode.Additive);
+            var company = EditorSceneManager.OpenScene(AppNavigation.CompanyScenePath, OpenSceneMode.Additive);
             try
             {
-                EditorSceneManager.SetActiveScene(home);
-                var shell = FindInScene<HomeShell>(home);
+                EditorSceneManager.SetActiveScene(company);
+                var shell = FindInScene<CompanyShell>(company);
                 shell.BuildIfNeeded();
                 for (var s = 0; s < Screens.Length; s++)
                 {
@@ -392,27 +403,12 @@ namespace LogistiCore.Tests
                     Canvas.ForceUpdateCanvases();
                     Assert.IsNotNull(shell.TopBar);
                     Assert.IsTrue(shell.TopBar.Hud.Intact);
-                    AssertTopBar(shell.TopBar.Header, Screens[s].x, Screens[s].y, "home " + Screens[s]);
-                    var frame = HomeShellLayout.Frame(Screens[s].x, Screens[s].y, Safes[s]);
+                    AssertTopBar(shell.TopBar.Header, Screens[s].x, Screens[s].y, "company " + Screens[s]);
+                    var frame = ShellFrameLayout.Frame(Screens[s].x, Screens[s].y, Safes[s]);
                     Assert.AreEqual(shell.TopBar.Bottom, frame.yMax, 0.5f);
                     Assert.AreEqual(shell.TabBar.Metrics.Top, frame.yMin, 0.5f);
                 }
 
-                Assert.AreEqual(AppTab.None, shell.TabBar.Active);
-                Assert.AreEqual(1, CountInScene<AppTabBar>(home));
-            }
-            finally
-            {
-                if (home.IsValid() && home.isLoaded)
-                    EditorSceneManager.CloseScene(home, true);
-            }
-
-            var company = EditorSceneManager.OpenScene(AppNavigation.CompanyScenePath, OpenSceneMode.Additive);
-            try
-            {
-                EditorSceneManager.SetActiveScene(company);
-                var shell = FindInScene<CompanyShell>(company);
-                shell.BuildIfNeeded();
                 shell.Apply(844f, 390f, new Rect(47f, 21f, 750f, 369f));
                 Canvas.ForceUpdateCanvases();
                 AssertTopBar(shell.TopBar.Header, 844f, 390f, "company");

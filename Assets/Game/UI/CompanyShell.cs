@@ -9,44 +9,35 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Landscape company overview, the Company tab. Widgets are created at play and are not written into the scene.
+    /// The shared top bar carries the brand; there is no Home screen to return to (the tab bar navigates).
     /// There is no company read contract yet, so the frame stays the unconnected state.
     /// The Market action opens the existing market panel on the map until a company-side market exists.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CompanyShell : MonoBehaviour
     {
-        Text _brand;
-        Text _heading;
         Text _status;
         Text _body;
-        Text _buttonLabel;
         Text _marketLabel;
-        Button _homeButton;
         Button _marketButton;
         Image _background;
         LayoutElement _overviewElement;
         LayoutElement _actionsElement;
-        LayoutElement _buttonElement;
         LayoutElement _marketElement;
         ShellWidgets.Column _column;
         ShellTopBar _topBar;
         AppTabBar _tabBar;
         bool _built;
         bool _subscribed;
-        bool _listening;
         bool _marketListening;
         int _width = -1;
         int _height = -1;
         Rect _safe;
         bool _layoutApplied;
-        LocalizedString _brandSource;
-        LocalizedString _headingSource;
         LocalizedString _statusSource;
         LocalizedString _bodySource;
-        LocalizedString _buttonSource;
         LocalizedString _marketSource;
 
-        public Button HomeButton => _homeButton;
         public Button MarketButton => _marketButton;
         public string Body => _body != null ? _body.text : string.Empty;
         public ShellTopBar TopBar => _topBar;
@@ -64,12 +55,6 @@ namespace LogistiCore.UI
 
             ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             Subscribe();
-            if (_homeButton != null && !_listening)
-            {
-                _homeButton.onClick.AddListener(OpenHome);
-                _listening = true;
-            }
-
             if (_marketButton != null && !_marketListening)
             {
                 _marketButton.onClick.AddListener(OpenMarket);
@@ -81,12 +66,6 @@ namespace LogistiCore.UI
 
         void OnDisable()
         {
-            if (_homeButton != null && _listening)
-            {
-                _homeButton.onClick.RemoveListener(OpenHome);
-                _listening = false;
-            }
-
             if (_marketButton != null && _marketListening)
             {
                 _marketButton.onClick.RemoveListener(OpenMarket);
@@ -101,11 +80,8 @@ namespace LogistiCore.UI
             Unsubscribe();
             if (_topBar != null)
                 _topBar.Dispose();
-            DisposeSource(ref _brandSource);
-            DisposeSource(ref _headingSource);
             DisposeSource(ref _statusSource);
             DisposeSource(ref _bodySource);
-            DisposeSource(ref _buttonSource);
             DisposeSource(ref _marketSource);
         }
 
@@ -124,11 +100,6 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
-        }
-
-        public void OpenHome()
-        {
-            AppNavigation.ShowHome();
         }
 
         /// <summary>
@@ -164,14 +135,11 @@ namespace LogistiCore.UI
             ShellWidgets.Stretch((RectTransform)safeObject.transform);
 
             _column = ShellWidgets.ScrollColumn(safeObject.transform);
-            ShellWidgets.Header(_column.Content, font, false, out _brand, out _heading, out _);
             var overview = ShellWidgets.Overview(_column.Content, font, out _status, out _body);
             var actions = ShellWidgets.HorizontalBand(_column.Content, "Actions", ShellTypography.BlockGap);
             _actionsElement = actions.GetComponent<LayoutElement>();
-            _homeButton = ShellWidgets.ActionBar(actions, "Home", font, out _buttonLabel);
-            _marketButton = ShellWidgets.ActionBar(actions, "Market", font, out _marketLabel);
+            _marketButton = ShellWidgets.ActionBar(actions, "Market", font, UiIcons.Market, out _marketLabel);
             _overviewElement = overview.GetComponent<LayoutElement>();
-            _buttonElement = _homeButton.GetComponent<LayoutElement>();
             _marketElement = _marketButton.GetComponent<LayoutElement>();
 
             _topBar = ShellTopBar.Build(root, font);
@@ -179,11 +147,8 @@ namespace LogistiCore.UI
             if (_tabBar != null)
                 _tabBar.SetActive(AppTab.Company);
 
-            _brandSource = Bind(_brand, ShellContent.Brand);
-            _headingSource = Bind(_heading, ShellContent.CompanyHeading);
             _statusSource = Bind(_status, ShellContent.CompanyStatus);
             _bodySource = Bind(_body, ShellContent.CompanyUnconnected);
-            _buttonSource = Bind(_buttonLabel, ShellContent.Home);
             _marketSource = Bind(_marketLabel, ShellContent.CompanyMarket);
         }
 
@@ -202,16 +167,11 @@ namespace LogistiCore.UI
             }
 
             ShellWidgets.UseScroll(_column, metrics.Overflow);
-            ShellWidgets.SetLine(_brand, metrics.BrandSize, 1);
-            ShellWidgets.SetLine(_heading, metrics.HeadingSize, 1);
             ShellWidgets.SetLine(_status, metrics.StatusSize, 1);
             ShellWidgets.SetLine(_body, metrics.BodySize, 2);
-            ShellWidgets.SetLine(_buttonLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetLine(_marketLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetBox(_overviewElement, metrics.Notice.height / scale);
             ShellWidgets.SetBox(_actionsElement, metrics.ButtonHeight / scale);
-            ShellWidgets.SetBox(_buttonElement, metrics.ButtonHeight / scale);
-            ShellWidgets.SetWidth(_buttonElement, metrics.HomeButton.width / scale);
             ShellWidgets.SetBox(_marketElement, metrics.ButtonHeight / scale);
             ShellWidgets.SetWidth(_marketElement, metrics.MarketButton.width / scale);
             if (_topBar != null)
@@ -246,16 +206,10 @@ namespace LogistiCore.UI
             if (_subscribed)
                 return;
 
-            if (_brandSource != null)
-                _brandSource.StringChanged += OnBrand;
-            if (_headingSource != null)
-                _headingSource.StringChanged += OnHeading;
             if (_statusSource != null)
                 _statusSource.StringChanged += OnStatus;
             if (_bodySource != null)
                 _bodySource.StringChanged += OnBody;
-            if (_buttonSource != null)
-                _buttonSource.StringChanged += OnButton;
             if (_marketSource != null)
                 _marketSource.StringChanged += OnMarket;
             if (_topBar != null)
@@ -268,16 +222,10 @@ namespace LogistiCore.UI
             if (!_subscribed)
                 return;
 
-            if (_brandSource != null)
-                _brandSource.StringChanged -= OnBrand;
-            if (_headingSource != null)
-                _headingSource.StringChanged -= OnHeading;
             if (_statusSource != null)
                 _statusSource.StringChanged -= OnStatus;
             if (_bodySource != null)
                 _bodySource.StringChanged -= OnBody;
-            if (_buttonSource != null)
-                _buttonSource.StringChanged -= OnButton;
             if (_marketSource != null)
                 _marketSource.StringChanged -= OnMarket;
             if (_topBar != null)
@@ -285,11 +233,8 @@ namespace LogistiCore.UI
             _subscribed = false;
         }
 
-        void OnBrand(string value) { Set(_brand, value); }
-        void OnHeading(string value) { Set(_heading, value); }
         void OnStatus(string value) { Set(_status, value); }
         void OnBody(string value) { Set(_body, value); }
-        void OnButton(string value) { Set(_buttonLabel, value); }
         void OnMarket(string value) { Set(_marketLabel, value); }
 
         static void Set(Text text, string value)

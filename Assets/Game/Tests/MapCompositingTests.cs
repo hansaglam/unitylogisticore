@@ -41,7 +41,6 @@ namespace LogistiCore.Tests
                 Assert.IsNull(canvas.worldCamera);
                 Assert.AreEqual(1, Count<Camera>(scene));
                 Assert.AreEqual(1, Count<EventSystem>(scene));
-                Assert.IsNull(shell.HomeButton);
                 Assert.IsNotNull(shell.RegionButton);
 
                 shell.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));

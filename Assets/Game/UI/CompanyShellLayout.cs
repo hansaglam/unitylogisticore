@@ -3,9 +3,9 @@ using UnityEngine;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Landscape geometry for the company overview, inside the same frame as Home (between the
-    /// shared top bar and the tab bar). The overview frame sits under the title; the Home and
-    /// Market actions share one row under that frame.
+    /// Landscape geometry for the company overview, in the frame between the shared top bar and
+    /// the tab bar. The overview card fills the top of the frame; the Market action sits under it.
+    /// The top bar carries the brand, so the column has no title block of its own.
     /// </summary>
     public static class CompanyShellLayout
     {
@@ -17,10 +17,7 @@ namespace LogistiCore.UI
             public readonly Rect Frame;
             public readonly Rect Content;
             public readonly Rect Notice;
-            public readonly Rect HomeButton;
             public readonly Rect MarketButton;
-            public readonly int BrandSize;
-            public readonly int HeadingSize;
             public readonly int BodySize;
             public readonly int StatusSize;
             public readonly int ButtonLabelSize;
@@ -34,10 +31,7 @@ namespace LogistiCore.UI
                 Rect frame,
                 Rect content,
                 Rect notice,
-                Rect homeButton,
                 Rect marketButton,
-                int brandSize,
-                int headingSize,
                 int bodySize,
                 int statusSize,
                 int buttonLabelSize,
@@ -50,10 +44,7 @@ namespace LogistiCore.UI
                 Frame = frame;
                 Content = content;
                 Notice = notice;
-                HomeButton = homeButton;
                 MarketButton = marketButton;
-                BrandSize = brandSize;
-                HeadingSize = headingSize;
                 BodySize = bodySize;
                 StatusSize = statusSize;
                 ButtonLabelSize = buttonLabelSize;
@@ -64,39 +55,38 @@ namespace LogistiCore.UI
 
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
         {
-            var home = HomeShellLayout.Evaluate(screenWidth, screenHeight, safeArea);
-            var scale = home.CanvasScale < 0.0001f ? 1f : home.CanvasScale;
-            var content = home.Content;
-            var header = ShellTypography.TitleBlock * scale;
-            var buttonHeight = ShellTypography.ActionHeight * scale;
+            var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
+            if (scale < 0.0001f)
+                scale = 1f;
+
+            var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
+            var padding = ShellTypography.Padding * scale;
+            // Landscape height is the scarce side, so the vertical inset is the header gap, not the block gap.
+            var paddingY = ShellTypography.HeaderGap * scale;
+            var content = new Rect(
+                frame.xMin + padding,
+                frame.yMin + paddingY,
+                Mathf.Max(1f, frame.width - padding * 2f),
+                Mathf.Max(1f, frame.height - paddingY * 2f));
+            var buttonHeight = Mathf.Max(ShellTypography.ActionHeight * scale, ShellFrameLayout.MinButtonPixels);
             var gap = ShellTypography.BlockGap * scale;
-            var reserved = header + buttonHeight + gap * 2f;
+            var reserved = buttonHeight + gap;
             var room = Mathf.Max(0f, content.height - reserved);
             var overview = Mathf.Clamp(
-                content.height * 0.42f,
+                room,
                 Mathf.Min(ShellTypography.OverviewMin * scale, room),
                 Mathf.Min(ShellTypography.OverviewMax * scale, room));
-            var overflow = overview + reserved > content.height + 1f;
-            var top = content.yMax - header - gap;
-            var notice = new Rect(content.xMin, top - overview, content.width, overview);
-            var buttonWidth = Mathf.Max(1f, (content.width - gap) * 0.5f);
-            var button = new Rect(
-                content.xMin,
-                notice.yMin - gap - buttonHeight,
-                buttonWidth,
-                buttonHeight);
-            var market = new Rect(button.xMax + gap, button.y, buttonWidth, buttonHeight);
+            var overflow = ShellTypography.OverviewMin * scale + reserved > content.height + 1f;
+            var notice = new Rect(content.xMin, content.yMax - overview, content.width, overview);
+            var market = new Rect(content.xMin, notice.yMin - gap - buttonHeight, content.width, buttonHeight);
             return new Metrics(
-                home.CanvasScale,
-                home.Padding,
-                home.PaddingY,
-                home.Frame,
+                scale,
+                padding,
+                paddingY,
+                frame,
                 content,
                 notice,
-                button,
                 market,
-                ShellTypography.Brand,
-                ShellTypography.Heading,
                 ShellTypography.Body,
                 ShellTypography.Section,
                 ShellTypography.Button,

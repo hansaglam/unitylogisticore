@@ -214,7 +214,6 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
                 Assert.IsFalse(shell.Transport.Open);
                 Assert.IsFalse(shell.CloseButton.gameObject.activeInHierarchy);
-                Assert.IsNull(shell.HomeButton);
                 Assert.IsNull(Find(shell.transform, "Home"));
                 var closedWidth = shell.Viewport.width;
 
@@ -381,8 +380,6 @@ namespace LogistiCore.Tests
                 if (graphics[i].gameObject != transport.Button.gameObject)
                     Assert.IsFalse(graphics[i].raycastTarget, label + " " + graphics[i].name);
             }
-
-            Assert.IsNull(shell.HomeButton);
         }
 
         static bool AllowedRaycast(string name)

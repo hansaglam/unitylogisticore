@@ -10,7 +10,7 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// Requests a layout at runtime. Every main screen (Home, Company, the map, Facility) requests
+    /// Requests a layout at runtime. Every main screen (the map, Company, Facility) requests
     /// landscape, and PlayerSettings allow only LandscapeLeft and LandscapeRight.
     /// Portrait remains for the foundation verification scene only. This does not write PlayerSettings.
     /// </summary>

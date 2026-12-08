@@ -99,94 +99,6 @@ namespace LogistiCore.UI
             }
         }
 
-        public static RectTransform Header(
-            Transform parent,
-            Font font,
-            bool withSupport,
-            out Text brand,
-            out Text heading,
-            out Text support)
-        {
-            var block = new GameObject("Header", typeof(RectTransform), typeof(VerticalLayoutGroup));
-            block.transform.SetParent(parent, false);
-            Mark(block);
-            var layout = block.GetComponent<VerticalLayoutGroup>();
-            layout.childAlignment = TextAnchor.UpperLeft;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-            layout.spacing = ShellTypography.HeaderGap;
-            var brandRow = new GameObject("BrandRow", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-            brandRow.transform.SetParent(block.transform, false);
-            Mark(brandRow);
-            var brandLayout = brandRow.GetComponent<HorizontalLayoutGroup>();
-            brandLayout.childAlignment = TextAnchor.MiddleLeft;
-            brandLayout.childControlWidth = true;
-            brandLayout.childControlHeight = true;
-            brandLayout.childForceExpandWidth = false;
-            brandLayout.childForceExpandHeight = false;
-            brandLayout.spacing = 12f;
-            brandRow.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            var mark = new GameObject("BrandMark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
-            mark.transform.SetParent(brandRow.transform, false);
-            Mark(mark);
-            var markImage = mark.GetComponent<Image>();
-            markImage.color = ShellPalette.Accent;
-            markImage.raycastTarget = false;
-            var markElement = mark.GetComponent<LayoutElement>();
-            markElement.preferredWidth = 14f;
-            markElement.preferredHeight = 14f;
-            markElement.minWidth = 14f;
-            markElement.minHeight = 14f;
-            markElement.flexibleWidth = 0f;
-            markElement.flexibleHeight = 0f;
-            brand = Text(brandRow.transform, "Brand", font, FontStyle.Bold, ShellPalette.Accent, TextAnchor.MiddleLeft);
-            heading = Text(block.transform, "Heading", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.UpperLeft);
-            var rule = Rule(block.transform, 210f);
-            rule.GetComponent<Image>().color = new Color(ShellPalette.Accent.r, ShellPalette.Accent.g, ShellPalette.Accent.b, 0.72f);
-            support = null;
-            if (withSupport)
-            {
-                support = Text(block.transform, "Support", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.UpperLeft);
-                support.horizontalOverflow = HorizontalWrapMode.Wrap;
-            }
-
-            return (RectTransform)block.transform;
-        }
-
-        public static Button FeatureCard(
-            Transform parent,
-            string name,
-            Font font,
-            bool mapMotif,
-            Color face,
-            Color border,
-            out Text title,
-            out Text caption)
-        {
-            var button = Face(parent, name, face, out var root);
-            Surface(root, mapMotif, border);
-            var row = Row(root);
-            Motif(row, mapMotif, ShellTypography.Motif);
-            var copy = new GameObject("Copy", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-            copy.transform.SetParent(row, false);
-            Mark(copy);
-            var copyLayout = copy.GetComponent<VerticalLayoutGroup>();
-            copyLayout.childAlignment = TextAnchor.MiddleLeft;
-            copyLayout.childControlWidth = true;
-            copyLayout.childControlHeight = true;
-            copyLayout.childForceExpandWidth = true;
-            copyLayout.childForceExpandHeight = false;
-            copyLayout.spacing = 8f;
-            var copyElement = copy.GetComponent<LayoutElement>();
-            copyElement.flexibleWidth = 1f;
-            title = Text(copy.transform, "Title", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
-            caption = Text(copy.transform, "Caption", font, FontStyle.Normal, ShellPalette.TextSecondary, TextAnchor.MiddleLeft);
-            caption.horizontalOverflow = HorizontalWrapMode.Wrap;
-            return button;
-        }
-
         public static RectTransform Overview(Transform parent, Font font, out Text status, out Text body)
         {
             var frameObject = new GameObject(
@@ -215,7 +127,7 @@ namespace LogistiCore.UI
             layout.childForceExpandHeight = false;
             layout.spacing = 14f;
             layout.padding = new RectOffset(28, 28, 28, 28);
-            Motif((RectTransform)inner.transform, false, 112f);
+            IconWell((RectTransform)inner.transform, UiIcons.Company, 112f);
             status = Text(inner.transform, "Status", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleCenter);
             var rule = Rule(inner.transform, 128f);
             rule.GetComponent<Image>().color = new Color(ShellPalette.Accent.r, ShellPalette.Accent.g, ShellPalette.Accent.b, 0.78f);
@@ -225,7 +137,7 @@ namespace LogistiCore.UI
             return (RectTransform)frameObject.transform;
         }
 
-        public static Button ActionBar(Transform parent, string name, Font font, out Text label)
+        public static Button ActionBar(Transform parent, string name, Font font, string icon, out Text label)
         {
             var button = Face(parent, name, ShellPalette.Action, out var root);
             var colors = button.colors;
@@ -242,17 +154,19 @@ namespace LogistiCore.UI
             cluster.childForceExpandWidth = false;
             cluster.childForceExpandHeight = false;
             cluster.spacing = 14f;
-            var glyph = new GameObject("ReturnMark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+            var glyph = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
             glyph.transform.SetParent(root, false);
             Mark(glyph);
             var glyphImage = glyph.GetComponent<Image>();
+            glyphImage.sprite = UiIcons.Get(icon);
+            glyphImage.preserveAspect = true;
             glyphImage.color = ShellPalette.Accent;
             glyphImage.raycastTarget = false;
             var glyphElement = glyph.GetComponent<LayoutElement>();
-            glyphElement.preferredWidth = 18f;
-            glyphElement.preferredHeight = 18f;
-            glyphElement.minWidth = 18f;
-            glyphElement.minHeight = 18f;
+            glyphElement.preferredWidth = 48f;
+            glyphElement.preferredHeight = 48f;
+            glyphElement.minWidth = 48f;
+            glyphElement.minHeight = 48f;
             glyphElement.flexibleWidth = 0f;
             glyphElement.flexibleHeight = 0f;
             glyphElement.ignoreLayout = false;
@@ -309,9 +223,9 @@ namespace LogistiCore.UI
                 return;
 
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(HomeShellLayout.ReferenceWidth, HomeShellLayout.ReferenceHeight);
+            scaler.referenceResolution = new Vector2(ShellFrameLayout.ReferenceWidth, ShellFrameLayout.ReferenceHeight);
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = HomeShellLayout.Match;
+            scaler.matchWidthOrHeight = ShellFrameLayout.Match;
         }
 
         /// <summary>
@@ -391,28 +305,10 @@ namespace LogistiCore.UI
             return button;
         }
 
-        static RectTransform Row(RectTransform root)
-        {
-            var row = new GameObject("Row", typeof(RectTransform), typeof(HorizontalLayoutGroup));
-            row.transform.SetParent(root, false);
-            Mark(row);
-            Stretch((RectTransform)row.transform);
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-            layout.spacing = 16f;
-            layout.padding = new RectOffset(
-                Mathf.RoundToInt(ShellTypography.CardPad),
-                Mathf.RoundToInt(ShellTypography.CardPad),
-                Mathf.RoundToInt(ShellTypography.CardPad),
-                Mathf.RoundToInt(ShellTypography.CardPad));
-            return (RectTransform)row.transform;
-        }
-
-        static void Motif(RectTransform parent, bool map, float preferredHeight)
+        /// <summary>
+        /// A square well with one Material Symbols icon in it.
+        /// </summary>
+        static void IconWell(RectTransform parent, string icon, float preferredHeight)
         {
             var host = new GameObject("Motif", typeof(RectTransform), typeof(LayoutElement));
             host.transform.SetParent(parent, false);
@@ -436,25 +332,29 @@ namespace LogistiCore.UI
             var wellImage = well.GetComponent<Image>();
             wellImage.color = ShellPalette.Well;
             wellImage.raycastTarget = false;
-            if (map)
-            {
-                Bar(rect, 0.12f, 0.78f, 0.34f, 0.88f, ShellPalette.Accent);
-                Bar(rect, 0.12f, 0.62f, 0.22f, 0.88f, ShellPalette.Accent);
-                Bar(rect, 0.66f, 0.12f, 0.88f, 0.22f, ShellPalette.Accent);
-                Bar(rect, 0.78f, 0.12f, 0.88f, 0.34f, ShellPalette.Accent);
-                Bar(rect, 0.22f, 0.28f, 0.40f, 0.46f, ShellPalette.Accent);
-                Bar(rect, 0.34f, 0.32f, 0.62f, 0.42f, ShellPalette.Accent);
-                Bar(rect, 0.52f, 0.36f, 0.62f, 0.64f, ShellPalette.Accent);
-                Bar(rect, 0.48f, 0.58f, 0.70f, 0.80f, ShellPalette.Text);
-            }
-            else
-            {
-                Bar(rect, 0.16f, 0.16f, 0.84f, 0.34f, ShellPalette.AccentQuiet);
-                Bar(rect, 0.34f, 0.34f, 0.66f, 0.66f, ShellPalette.Accent);
-                Bar(rect, 0.24f, 0.66f, 0.76f, 0.80f, ShellPalette.Accent);
-                Bar(rect, 0.42f, 0.80f, 0.58f, 0.90f, ShellPalette.Accent);
-                Bar(rect, 0.44f, 0.44f, 0.56f, 0.56f, ShellPalette.Well);
-            }
+            Glyph(rect, "Icon", icon, ShellPalette.Accent, 0.62f);
+        }
+
+        /// <summary>
+        /// A Material Symbols icon centred in its parent at the given share of the parent's size.
+        /// </summary>
+        static Image Glyph(RectTransform parent, string name, string icon, Color color, float share)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.transform.SetParent(parent, false);
+            Mark(item);
+            var rect = (RectTransform)item.transform;
+            var inset = (1f - share) * 0.5f;
+            rect.anchorMin = new Vector2(inset, inset);
+            rect.anchorMax = new Vector2(1f - inset, 1f - inset);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var image = item.GetComponent<Image>();
+            image.sprite = UiIcons.Get(icon);
+            image.preserveAspect = true;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
         }
 
         static void Surface(RectTransform root, bool primary, Color side)
@@ -488,21 +388,6 @@ namespace LogistiCore.UI
                 Mathf.Clamp01(color.g + amount),
                 Mathf.Clamp01(color.b + amount),
                 1f);
-        }
-
-        static void Bar(RectTransform parent, float x0, float y0, float x1, float y1, Color color)
-        {
-            var item = new GameObject("Mark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            item.transform.SetParent(parent, false);
-            Mark(item);
-            var rect = (RectTransform)item.transform;
-            rect.anchorMin = new Vector2(x0, y0);
-            rect.anchorMax = new Vector2(x1, y1);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-            var image = item.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
         }
 
         static void Edge(RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, Color color)

@@ -15,172 +15,108 @@ namespace LogistiCore.Tests
         int _eventSystemWarnings;
 
         [UnityTest]
-        public IEnumerator HomeAndMap_TenCyclesKeepOneEventSystemAndTheRequestedLayout()
+        public IEnumerator MapAndCompany_TenCyclesKeepOneEventSystemAndTheRequestedLayout()
         {
             _eventSystemWarnings = 0;
             Application.logMessageReceived += OnLog;
             try
             {
+                // The game opens on the map, the first build scene; there is no Home screen.
                 ReleaseEventSystems();
-                yield return SceneManager.LoadSceneAsync(AppNavigation.HomeSceneName, LoadSceneMode.Single);
+                yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
                 yield return null;
                 yield return null;
 
                 // The bootstrap scene can overlap this first load. Product transitions
                 // go through AppNavigation, which is what the cycles below exercise.
                 _eventSystemWarnings = 0;
-                AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
+                AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
 
                 for (var i = 0; i < 10; i++)
                 {
-                    var home = FindInActiveScene<HomeShell>();
-                    Assert.IsNotNull(home, "Cycle " + i);
-                    Assert.AreEqual(1, CountInActiveScene<HomeShell>());
-                    Assert.IsNull(FindInActiveScene<MapHomeReturn>());
-                    Assert.IsNull(FindInActiveScene<MapCommandShell>());
-                    Assert.IsNotNull(home.MapButton);
-                    Assert.IsTrue(home.MapButton.interactable);
-                    yield return WaitForLabel(home.MapButton, "World Map", "Dünya Haritası", "Weltkarte");
-
-                    home.MapButton.onClick.Invoke();
-                    yield return null;
-                    yield return null;
-
                     AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
-                    Assert.AreEqual(1, CountInActiveScene<MapCameraRig>());
-                    Assert.AreEqual(0, CountInActiveScene<HomeShell>());
-                    var back = FindInActiveScene<MapCommandShell>();
-                    Assert.IsNotNull(back, "MapCommandShell missing on cycle " + i);
+                    Assert.AreEqual(1, CountInActiveScene<MapCameraRig>(), "Cycle " + i);
+                    Assert.AreEqual(0, CountInActiveScene<CompanyShell>(), "Cycle " + i);
+                    var map = FindInActiveScene<MapCommandShell>();
+                    Assert.IsNotNull(map, "MapCommandShell missing on cycle " + i);
                     Assert.AreEqual(1, CountInActiveScene<MapCommandShell>());
-                    Assert.AreEqual(0, CountInActiveScene<MapHomeReturn>());
-                    Assert.IsTrue(back.gameObject.activeInHierarchy);
-                    Assert.IsNull(back.HomeButton);
-                    Assert.IsNotNull(back.RegionButton);
-                    Assert.IsFalse(back.RegionMenuOpen);
-                    Assert.AreEqual(MapCommandShell.PanelState.Closed, back.State);
-                    Assert.IsFalse(back.ContextOpen);
-                    Assert.IsTrue(back.RegionButton.interactable);
+                    Assert.IsTrue(map.gameObject.activeInHierarchy);
+                    Assert.IsNull(FindNamed(map.transform, "Home"));
+                    Assert.IsNotNull(map.RegionButton);
+                    Assert.IsFalse(map.RegionMenuOpen);
+                    Assert.AreEqual(MapCommandShell.PanelState.Closed, map.State);
+                    Assert.IsFalse(map.ContextOpen);
+                    Assert.IsTrue(map.RegionButton.interactable);
+                    var tabs = FindInActiveScene<AppTabBar>();
+                    Assert.IsNotNull(tabs);
+                    Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
+                    Assert.AreEqual(AppTab.WorldMap, tabs.Active);
 
                     if (i == 0)
                     {
-                        back.Apply(1320f, 2868f, new Rect(0f, 0f, 1320f, 2868f));
-                        Assert.IsTrue(back.gameObject.activeInHierarchy);
-                        back.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
-                        Assert.Greater(back.Viewport.width, 400f);
-                        Assert.IsTrue(back.RegionButton.interactable);
-                        Assert.GreaterOrEqual(back.RegionButton.GetComponent<RectTransform>().rect.height, 28f);
-                    }
-                    if (i == 0)
-                    {
-                        var rows = back.GetComponentsInChildren<Button>(true);
+                        map.Apply(1320f, 2868f, new Rect(0f, 0f, 1320f, 2868f));
+                        Assert.IsTrue(map.gameObject.activeInHierarchy);
+                        map.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
+                        Assert.Greater(map.Viewport.width, 400f);
+                        Assert.IsTrue(map.RegionButton.interactable);
+                        Assert.GreaterOrEqual(map.RegionButton.GetComponent<RectTransform>().rect.height, 28f);
+
+                        var rows = map.GetComponentsInChildren<Button>(true);
                         for (var r = 0; r < rows.Length; r++)
                             Assert.AreNotEqual("CurrentMode", rows[r].name);
 
                         // Fleet left the rail for the bottom tab bar.
-                        var tabs = FindInActiveScene<AppTabBar>();
-                        Assert.IsNotNull(tabs);
-                        Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
-                        Assert.AreEqual(AppTab.WorldMap, tabs.Active);
                         var fleetRow = tabs.TabButton(AppTab.Fleet);
                         Assert.IsNotNull(fleetRow);
-                        var page = false;
-                        var named = back.GetComponentsInChildren<Transform>(true);
-                        for (var n = 0; n < named.Length; n++)
-                        {
-                            if (named[n].name == "Page")
-                                page = true;
-                        }
-
-                        Assert.IsFalse(page);
+                        Assert.IsNull(FindNamed(map.transform, "Page"));
                         yield return WaitForLabel(fleetRow, "Fleet", "Filo", "Flotte");
                         fleetRow.onClick.Invoke();
                         yield return null;
                         Assert.AreEqual(AppNavigation.MapSceneName, SceneManager.GetActiveScene().name);
                         Assert.AreEqual(AppTab.Fleet, tabs.Active);
-                        Assert.AreEqual(MapCommandShell.PanelState.Module, back.State);
+                        Assert.AreEqual(MapCommandShell.PanelState.Module, map.State);
                         var bodyReady = 0f;
-                        while (bodyReady < 8f && string.IsNullOrEmpty(back.ModuleBody))
+                        while (bodyReady < 8f && string.IsNullOrEmpty(map.ModuleBody))
                         {
                             bodyReady += Time.unscaledDeltaTime;
                             yield return null;
                         }
 
                         Assert.That(
-                            back.ModuleBody,
+                            map.ModuleBody,
                             Is.EqualTo("No live fleet data connection.")
                                 .Or.EqualTo("Canlı filo verisi bağlantısı yok.")
                                 .Or.EqualTo("Keine Live-Fuhrparkverbindung."));
-                        Assert.IsTrue(back.ManagementOpen);
-                        Assert.AreEqual(MapModule.Fleet, back.ActiveModule);
-                        back.CloseContext();
-                        Assert.AreEqual(MapCommandShell.PanelState.Closed, back.State);
-                        Assert.IsFalse(back.ContextOpen);
+                        Assert.IsTrue(map.ManagementOpen);
+                        Assert.AreEqual(MapModule.Fleet, map.ActiveModule);
+                        map.CloseContext();
+                        Assert.AreEqual(MapCommandShell.PanelState.Closed, map.State);
+                        Assert.IsFalse(map.ContextOpen);
                     }
 
-                    back.OpenHome();
-                    yield return null;
-                    yield return null;
-
-                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
-                    Assert.AreEqual(1, CountInActiveScene<HomeShell>());
-                    Assert.IsNull(FindInActiveScene<MapHomeReturn>());
-                    Assert.IsNull(FindInActiveScene<MapCommandShell>());
-                    Assert.AreEqual(0, CountInActiveScene<MapCameraRig>());
-                }
-
-                Assert.AreEqual(0, _eventSystemWarnings, "EventSystem overlap warning during navigation.");
-            }
-            finally
-            {
-                Application.logMessageReceived -= OnLog;
-            }
-        }
-
-        [UnityTest]
-        public IEnumerator HomeAndCompany_TenCyclesKeepOneEventSystemAndLandscape()
-        {
-            _eventSystemWarnings = 0;
-            Application.logMessageReceived += OnLog;
-            try
-            {
-                ReleaseEventSystems();
-                yield return SceneManager.LoadSceneAsync(AppNavigation.HomeSceneName, LoadSceneMode.Single);
-                yield return null;
-                yield return null;
-                _eventSystemWarnings = 0;
-
-                for (var i = 0; i < 10; i++)
-                {
-                    var home = FindInActiveScene<HomeShell>();
-                    Assert.IsNotNull(home, "Cycle " + i);
-                    Assert.AreEqual(1, CountInActiveScene<HomeShell>());
-                    Assert.AreEqual(2, home.ButtonCount);
-                    Assert.IsNotNull(home.CompanyButton);
-                    Assert.IsTrue(home.CompanyButton.interactable);
-                    Assert.IsTrue(home.MapButton.interactable);
-                    yield return WaitForLabel(home.CompanyButton, "Company", "Şirket", "Unternehmen");
-
-                    home.CompanyButton.onClick.Invoke();
+                    var companyTab = tabs.TabButton(AppTab.Company);
+                    Assert.IsNotNull(companyTab);
+                    yield return WaitForLabel(companyTab, "Company", "Şirket", "Unternehmen");
+                    companyTab.onClick.Invoke();
                     yield return null;
                     yield return null;
 
                     AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Landscape);
                     Assert.AreEqual(1, CountInActiveScene<CompanyShell>());
-                    Assert.AreEqual(0, CountInActiveScene<HomeShell>());
-                    Assert.AreEqual(0, CountInActiveScene<MapHomeReturn>());
                     Assert.AreEqual(0, CountInActiveScene<MapCommandShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapCameraRig>());
                     var company = FindInActiveScene<CompanyShell>();
                     Assert.IsNotNull(company);
-                    Assert.IsNotNull(company.HomeButton);
-                    Assert.IsTrue(company.HomeButton.interactable);
+                    Assert.IsNull(FindNamed(company.transform, "Home"));
                     company.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
                     Assert.IsNotNull(company.MarketButton);
                     Assert.IsTrue(company.MarketButton.interactable);
                     Assert.IsNotNull(company.TabBar);
                     Assert.AreEqual(AppTab.Company, company.TabBar.Active);
-                    Assert.IsTrue(company.HomeButton.interactable);
-                    yield return WaitForLabel(company.HomeButton, "Home", "Ana Sayfa", "Startseite");
+                    Assert.IsNotNull(company.TopBar);
+                    Assert.AreEqual("LogistiCore", company.TopBar.BrandText);
+                    Assert.IsTrue(company.TopBar.RegionChip.interactable);
+                    yield return WaitForLabel(company.MarketButton, "Market", "Pazar", "Markt");
                     var ready = 0f;
                     while (ready < 8f && string.IsNullOrEmpty(company.Body))
                     {
@@ -195,21 +131,68 @@ namespace LogistiCore.Tests
                             .Or.EqualTo("Unternehmensdaten sind noch nicht verbunden."));
                     StringAssert.DoesNotContain("no company", company.Body.ToLowerInvariant());
 
-                    company.HomeButton.onClick.Invoke();
+                    company.TabBar.TabButton(AppTab.WorldMap).onClick.Invoke();
                     yield return null;
                     yield return null;
-
-                    AssertSettled(AppNavigation.HomeSceneName, ScreenLayoutMode.Landscape);
-                    Assert.AreEqual(1, CountInActiveScene<HomeShell>());
-                    Assert.AreEqual(0, CountInActiveScene<CompanyShell>());
                 }
 
-                Assert.AreEqual(0, _eventSystemWarnings, "EventSystem overlap warning during company navigation.");
+                AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
+                Assert.AreEqual(0, CountInActiveScene<CompanyShell>());
+                Assert.AreEqual(0, _eventSystemWarnings, "EventSystem overlap warning during navigation.");
             }
             finally
             {
                 Application.logMessageReceived -= OnLog;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator CompanyRegionChip_NamesTheMapRegionAndOpensTheRegionMenu()
+        {
+            ReleaseEventSystems();
+            yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+
+            var map = FindInActiveScene<MapCommandShell>();
+            Assert.IsNotNull(map);
+            Assert.IsTrue(map.SelectRegion(2));
+            Assert.AreEqual(2, AppNavigation.LastRegion);
+            yield return null;
+
+            FindInActiveScene<AppTabBar>().TabButton(AppTab.Company).onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Landscape);
+            var company = FindInActiveScene<CompanyShell>();
+            Assert.IsNotNull(company);
+            var chip = company.TopBar.RegionChip;
+            Assert.IsNotNull(chip);
+            Assert.AreEqual(ShellTopBar.RegionChipName, chip.name);
+
+            // The chip names the region the map showed last.
+            var waited = 0f;
+            while (waited < 8f && string.IsNullOrEmpty(company.TopBar.RegionLabel))
+            {
+                waited += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            Assert.That(company.TopBar.RegionLabel, Is.EqualTo("Europe").Or.EqualTo("Avrupa").Or.EqualTo("Europa"));
+
+            chip.onClick.Invoke();
+            yield return null;
+            yield return null;
+            AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
+            map = FindInActiveScene<MapCommandShell>();
+            Assert.IsNotNull(map);
+            Assert.AreEqual(1, CountInActiveScene<MapCommandShell>());
+            Assert.IsTrue(map.RegionMenuOpen, "The map did not open on its region menu.");
+            Assert.AreEqual(AppTab.WorldMap, FindInActiveScene<AppTabBar>().Active);
+            Assert.IsFalse(AppNavigation.TryTakeRegionMenuRequest());
+            map.ToggleRegionMenu();
+            Assert.IsFalse(map.RegionMenuOpen);
+            Assert.IsTrue(map.SelectRegion(AppNavigation.DefaultRegion));
         }
 
         [UnityTest]
@@ -404,7 +387,6 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, EnabledEventSystems());
             Assert.IsTrue(shell.RegionButton.interactable);
         }
-
 
         static IEnumerator WaitForFrame(MapCameraRig rig)
         {
