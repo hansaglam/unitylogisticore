@@ -53,9 +53,30 @@ namespace LogistiCore.Localization
         public const string ResultTitle = "ops.result.title";
         public const string ResultReward = "ops.result.reward";
         public const string ResultDuration = "ops.result.duration";
-        public const string ResultScore = "ops.result.score";
+        public const string ResultCompanyScore = "ops.result.company_score";
         public const string ResultContinue = "ops.result.continue";
         public const string JobsResult = "ops.jobs.result";
+        public const string ResultNet = "ops.result.net";
+        public const string ResultGross = "ops.result.gross";
+        public const string ResultFuel = "ops.result.fuel";
+        public const string ResultDriver = "ops.result.driver";
+        public const string ResultMaintenance = "ops.result.maintenance";
+        public const string ResultToll = "ops.result.toll";
+
+        // Backend error messageKeys (errors.<code>, ClientCallableErrors.MessageKey). They live in
+        // the Ops table; the key is the backend's messageKey verbatim.
+        public const string ErrorFacilityNotReady = "errors.facility_not_ready";
+        public const string ErrorFacilityLocked = "errors.facility_locked";
+        public const string ErrorFacilityLimitReached = "errors.facility_limit_reached";
+        public const string ErrorFacilityPlacementInvalid = "errors.facility_placement_invalid";
+        public const string ErrorFacilityCellOccupied = "errors.facility_cell_occupied";
+        public const string ErrorFacilityQueueBusy = "errors.facility_queue_busy";
+        public const string ErrorFacilityStale = "errors.facility_stale";
+        public const string ErrorConstructionNotActive = "errors.construction_not_active";
+        public const string ErrorConstructionNotFinished = "errors.construction_not_finished";
+        public const string ErrorOfflineEarningsNotReady = "errors.offline_earnings_not_ready";
+        public const string ErrorOfflineEarningsStale = "errors.offline_earnings_stale";
+        public const string ErrorAdVerificationUnavailable = "errors.ad_verification_unavailable";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -342,9 +363,27 @@ namespace LogistiCore.Localization
             ResultTitle,
             ResultReward,
             ResultDuration,
-            ResultScore,
+            ResultCompanyScore,
             ResultContinue,
-            JobsResult
+            JobsResult,
+            ResultNet,
+            ResultGross,
+            ResultFuel,
+            ResultDriver,
+            ResultMaintenance,
+            ResultToll,
+            ErrorFacilityNotReady,
+            ErrorFacilityLocked,
+            ErrorFacilityLimitReached,
+            ErrorFacilityPlacementInvalid,
+            ErrorFacilityCellOccupied,
+            ErrorFacilityQueueBusy,
+            ErrorFacilityStale,
+            ErrorConstructionNotActive,
+            ErrorConstructionNotFinished,
+            ErrorOfflineEarningsNotReady,
+            ErrorOfflineEarningsStale,
+            ErrorAdVerificationUnavailable
         };
 
         public readonly struct Line
@@ -523,9 +562,27 @@ namespace LogistiCore.Localization
             new Line(ResultTitle, "Delivery complete", "Teslimat tamamlandı", "Lieferung abgeschlossen"),
             new Line(ResultReward, "Reward", "Ödül", "Vergütung"),
             new Line(ResultDuration, "Trip time", "Yolculuk süresi", "Fahrtzeit"),
-            new Line(ResultScore, "Score", "Puan", "Bewertung"),
+            new Line(ResultCompanyScore, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(ResultContinue, "Continue", "Devam", "Weiter"),
-            new Line(JobsResult, "View result", "Sonucu gör", "Ergebnis ansehen")
+            new Line(JobsResult, "View result", "Sonucu gör", "Ergebnis ansehen"),
+            new Line(ResultNet, "Net earnings", "Net kazanç", "Nettoertrag"),
+            new Line(ResultGross, "Gross reward", "Brüt ödül", "Bruttovergütung"),
+            new Line(ResultFuel, "Fuel", "Yakıt", "Kraftstoff"),
+            new Line(ResultDriver, "Driver", "Sürücü", "Fahrer"),
+            new Line(ResultMaintenance, "Maintenance", "Bakım", "Wartung"),
+            new Line(ResultToll, "Tolls", "Otoyol", "Maut"),
+            new Line(ErrorFacilityNotReady, "This facility isn't ready yet.", "Bu tesis henüz hazır değil.", "Diese Anlage ist noch nicht bereit."),
+            new Line(ErrorFacilityLocked, "This facility is still locked.", "Bu tesis henüz kilitli.", "Diese Anlage ist noch gesperrt."),
+            new Line(ErrorFacilityLimitReached, "You've reached the facility limit.", "Tesis sınırına ulaştın.", "Du hast das Anlagenlimit erreicht."),
+            new Line(ErrorFacilityPlacementInvalid, "It can't be placed there.", "Buraya yerleştirilemez.", "Hier kann nicht gebaut werden."),
+            new Line(ErrorFacilityCellOccupied, "That spot is already taken.", "Bu alan zaten dolu.", "Dieser Platz ist schon belegt."),
+            new Line(ErrorFacilityQueueBusy, "The build queue is busy right now.", "İnşaat kuyruğu şu an dolu.", "Die Bauwarteschlange ist gerade voll."),
+            new Line(ErrorFacilityStale, "The facility changed. Refresh and try again.", "Tesis değişti. Yenileyip tekrar dene.", "Die Anlage hat sich geändert. Aktualisiere und versuche es erneut."),
+            new Line(ErrorConstructionNotActive, "No construction is in progress.", "Devam eden bir inşaat yok.", "Es läuft gerade kein Bau."),
+            new Line(ErrorConstructionNotFinished, "Construction isn't finished yet.", "İnşaat henüz bitmedi.", "Der Bau ist noch nicht fertig."),
+            new Line(ErrorOfflineEarningsNotReady, "Offline earnings aren't ready yet.", "Çevrimdışı kazanç henüz hazır değil.", "Offline-Einnahmen sind noch nicht bereit."),
+            new Line(ErrorOfflineEarningsStale, "Offline earnings changed. Refresh and try again.", "Çevrimdışı kazanç değişti. Yenileyip tekrar dene.", "Offline-Einnahmen haben sich geändert. Aktualisiere und versuche es erneut."),
+            new Line(ErrorAdVerificationUnavailable, "Ad check isn't available right now.", "Reklam doğrulaması şu an kullanılamıyor.", "Die Werbeprüfung ist gerade nicht verfügbar.")
         };
 
         public static string CommandErrorKey(string detailsCode)

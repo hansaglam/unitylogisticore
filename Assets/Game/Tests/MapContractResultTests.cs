@@ -43,7 +43,13 @@ namespace LogistiCore.Tests
             OpsContent.ResultTitle,
             OpsContent.ResultReward,
             OpsContent.ResultDuration,
-            OpsContent.ResultScore,
+            OpsContent.ResultCompanyScore,
+            OpsContent.ResultNet,
+            OpsContent.ResultGross,
+            OpsContent.ResultFuel,
+            OpsContent.ResultDriver,
+            OpsContent.ResultMaintenance,
+            OpsContent.ResultToll,
             OpsContent.ResultContinue,
             OpsContent.JobsResult
         };
@@ -91,8 +97,12 @@ namespace LogistiCore.Tests
             Assert.AreEqual("—", dash);
 
             var result = Done(DoneDelivery, "150000", "LGC", 2, "2026-10-20T12:00:00.000Z", "2026-10-20T14:30:00.000Z");
-            Assert.IsFalse(result.HasScore, "the backend sends no score");
-            Assert.AreEqual(dash, result.ScoreText());
+            Assert.IsFalse(result.HasCompanyScore, "the backend sends no Company Score yet");
+            Assert.AreEqual(dash, result.CompanyScoreText());
+            Assert.IsFalse(result.HasSettlement, "a v1 row has no settlement");
+            Assert.AreEqual(result.RewardText(culture), result.HeadlineText(culture), "v1 falls back to the gross reward");
+            Assert.AreEqual(dash, result.GrossText(culture));
+            Assert.AreEqual(dash, result.CostText(MapDeliveryCost.Fuel, culture));
 
             Assert.AreEqual(dash, Done(DoneDelivery, "", "LGC", 2, "", "").RewardText(culture), "no reward");
             Assert.AreEqual(dash, Done(DoneDelivery, "1.5", "LGC", 2, "", "").RewardText(culture), "not minor units");
@@ -108,6 +118,35 @@ namespace LogistiCore.Tests
                 dash,
                 Done(DoneDelivery, "1", "LGC", 2, "2026-10-20T14:30:00.000Z", "2026-10-20T12:00:00.000Z").TripTimeText(culture),
                 "arrival before start");
+        }
+
+        [Test]
+        public void Settlement_ShowsNetWithTheFourCostsFromTheModel()
+        {
+            var culture = CultureInfo.GetCultureInfo("en-US");
+            var result = Net(DoneDelivery);
+            Assert.IsTrue(result.HasSettlement);
+            Assert.AreEqual("1,180.00 LGC", result.HeadlineText(culture), "the headline is the backend's net reward");
+            Assert.AreEqual(LocalizedFormatting.Currency(1180.00m, "LGC", culture), result.HeadlineText(culture));
+            Assert.AreEqual("1,500.00 LGC", result.GrossText(culture));
+            Assert.AreEqual("\u2212200.00 LGC", result.CostText(MapDeliveryCost.Fuel, culture));
+            Assert.AreEqual("\u221280.00 LGC", result.CostText(MapDeliveryCost.Driver, culture));
+            Assert.AreEqual("\u221225.00 LGC", result.CostText(MapDeliveryCost.Maintenance, culture));
+            Assert.AreEqual("0.00 LGC", result.CostText(MapDeliveryCost.Toll, culture), "a zero cost has no minus sign");
+            Assert.AreEqual("1.180,00 LGC", result.HeadlineText(CultureInfo.GetCultureInfo("tr-TR")));
+
+            // The client shows the backend's amounts; it does not recompute net from gross and costs.
+            var odd = new MapDeliveryResult(
+                DoneDelivery, "c", "antalya", "adana", "timber", "150000", "LGC", 2, "", "", "",
+                new MapDeliverySettlement("150000", "1", "1", "1", "1", "4", "99", "LGC", 2));
+            Assert.AreEqual("0.99 LGC", odd.HeadlineText(culture));
+
+            // Amounts that cannot be shown appear as the dash, never as a guess.
+            var broken = new MapDeliveryResult(
+                DoneDelivery, "c", "antalya", "adana", "timber", "150000", "LGC", 2, "", "", "",
+                new MapDeliverySettlement("150000", "x", "1", "1", "1", "4", "", "LGC", 2));
+            Assert.AreEqual(LocalizedFormatting.Missing, broken.HeadlineText(culture));
+            Assert.AreEqual(LocalizedFormatting.Missing, broken.CostText(MapDeliveryCost.Fuel, culture));
         }
 
         [Test]
@@ -136,6 +175,24 @@ namespace LogistiCore.Tests
             Assert.IsFalse(snapshot.TryGetCompleted("delivery_active", out _));
             Assert.IsTrue(snapshot.WithSelected("delivery_active").TryGetCompleted(DoneDelivery, out _), "selection keeps the results");
             Assert.IsFalse(default(MapRoadDeliverySnapshot).TryGetCompleted(DoneDelivery, out _));
+        }
+
+        [Test]
+        public void Bridge_CarriesTheSettlementToTheResult()
+        {
+            Assert.IsTrue(ClientReadParser.TryDeliveries(
+                ClientSettlementParserTests.Page(ClientSettlementParserTests.Item("d1", "completed", ClientSettlementParserTests.Settlement()), ClientSettlementParserTests.Item("d2", "completed", null)),
+                out var page));
+            var snapshot = ClientStoreBridge.Road(page);
+            Assert.IsTrue(snapshot.TryGetCompleted("d1", out var net));
+            Assert.IsTrue(net.HasSettlement);
+            Assert.AreEqual("118000", net.Settlement.NetReward);
+            Assert.AreEqual("20000", net.Settlement.Cost(MapDeliveryCost.Fuel));
+            Assert.AreEqual("8000", net.Settlement.Cost(MapDeliveryCost.Driver));
+            Assert.AreEqual("2500", net.Settlement.Cost(MapDeliveryCost.Maintenance));
+            Assert.AreEqual("0", net.Settlement.Cost(MapDeliveryCost.Toll));
+            Assert.IsTrue(snapshot.TryGetCompleted("d2", out var v1));
+            Assert.IsFalse(v1.HasSettlement);
         }
 
         [Test]
@@ -211,11 +268,12 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(bar);
                 var done = Done(DoneDelivery, "150000", "LGC", 2, "2026-10-20T12:00:00.000Z", "2026-10-20T14:30:00.000Z");
                 var noTimes = Done("delivery_no_times", "2500", "LGC", 2, "", "");
+                var net = Net("delivery_net");
                 MapRoadDeliveryStore.Override(MapRoadDeliverySnapshot.Fixture(
                     MapRoadDeliveryStatus.Empty,
                     null,
                     "",
-                    new[] { done, noTimes }));
+                    new[] { done, noTimes, net }));
 
                 for (var s = 0; s < Screens.Length; s++)
                 {
@@ -230,10 +288,14 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(view, label);
                     Assert.IsTrue(view.IsOpen, label);
 
+                    // v1: the gross reward labelled as reward, no breakdown, no score tile.
                     var culture = LocaleService.CurrentCulture;
-                    Assert.AreEqual(done.RewardText(culture), view.RewardText, label);
+                    Assert.AreEqual(done.RewardText(culture), view.HeadlineText, label);
+                    Assert.AreEqual(Ops(OpsContent.ResultReward), view.HeadlineLabelText, label);
+                    Assert.IsFalse(view.BreakdownVisible, label + " v1 has no breakdown");
+                    Assert.IsFalse(view.GrossVisible, label);
+                    Assert.IsFalse(view.ScoreVisible, label + " the Company Score tile is hidden");
                     Assert.AreEqual(done.TripTimeText(culture), view.DurationText, label);
-                    Assert.AreEqual(LocalizedFormatting.Missing, view.ScoreText, label + " no score from the backend");
                     Assert.IsFalse(string.IsNullOrEmpty(view.TitleText), label);
                     Assert.IsFalse(string.IsNullOrEmpty(view.ContinueText), label);
                     StringAssert.Contains("→", view.RouteText, label);
@@ -256,24 +318,44 @@ namespace LogistiCore.Tests
                     AssertInside(m.Card, m.Title, label + " title");
                     AssertInside(m.Card, m.Route, label + " route");
                     AssertInside(m.Card, m.Button, label + " continue");
-                    for (var i = 0; i < MapContractResultLayout.TileCount; i++)
-                    {
-                        AssertInside(m.Card, m.Tile(i), label + " tile " + i);
-                        Assert.IsFalse(m.Tile(i).Overlaps(m.Button), label + " tile " + i + " over continue");
-                        Assert.IsFalse(m.Tile(i).Overlaps(m.Route), label + " tile " + i + " over route");
-                        for (var j = i + 1; j < MapContractResultLayout.TileCount; j++)
-                            Assert.IsFalse(m.Tile(i).Overlaps(m.Tile(j)), label + " tiles " + i + "/" + j);
-                    }
+                    AssertBody(m, label + " v1");
+                    Assert.IsFalse(m.HasBreakdown, label);
+                    Assert.IsFalse(m.HasScore, label);
 
                     var touch = MapCommandLayout.TouchPixels(w, h) - 0.5f;
                     Assert.GreaterOrEqual(m.Button.height, touch, label + " continue height");
                     Assert.GreaterOrEqual(m.Button.width, touch, label + " continue width");
                     AssertReadable(view, w, h, label);
 
+                    // v2: net headline, gross line and the four costs, still between the bars.
+                    Assert.IsTrue(shell.ShowDeliveryResult("delivery_net"), label);
+                    Assert.AreEqual(net.HeadlineText(culture), view.HeadlineText, label);
+                    Assert.AreEqual(Ops(OpsContent.ResultNet), view.HeadlineLabelText, label);
+                    Assert.IsTrue(view.GrossVisible, label);
+                    StringAssert.Contains(net.GrossText(culture), view.GrossText, label);
+                    Assert.IsTrue(view.BreakdownVisible, label);
+                    for (var i = 0; i < MapContractResultLayout.CostRows; i++)
+                    {
+                        Assert.AreEqual(net.CostText((MapDeliveryCost)i, culture), view.CostText(i), label + " cost " + i);
+                        Assert.IsFalse(string.IsNullOrEmpty(view.CostLabelText(i)), label + " cost label " + i);
+                    }
+
+                    Assert.AreEqual(Ops(OpsContent.ResultFuel), view.CostLabelText(0), label);
+                    Assert.AreEqual(Ops(OpsContent.ResultToll), view.CostLabelText(3), label);
+                    Assert.IsFalse(view.ScoreVisible, label);
+                    m = view.PlacedMetrics;
+                    Assert.IsTrue(m.HasBreakdown, label);
+                    AssertInside(viewport, m.Card, label + " v2 card");
+                    AssertInside(m.Card, m.Button, label + " v2 continue");
+                    AssertBody(m, label + " v2");
+                    Assert.GreaterOrEqual(m.Button.height, touch, label + " v2 continue height");
+                    AssertNoRawKeys(view, label + " v2");
+                    AssertReadable(view, w, h, label + " v2");
+
                     // A missing duration shows the dash; continue closes the card.
                     Assert.IsTrue(shell.ShowDeliveryResult("delivery_no_times"), label);
                     Assert.AreEqual(LocalizedFormatting.Missing, view.DurationText, label);
-                    Assert.AreEqual(noTimes.RewardText(culture), view.RewardText, label);
+                    Assert.AreEqual(noTimes.RewardText(culture), view.HeadlineText, label);
                     view.ContinueButton.onClick.Invoke();
                     Assert.IsFalse(view.IsOpen, label);
                     Assert.IsFalse(shell.ShowDeliveryResult("delivery_unknown"), label + " only backend results open");
@@ -381,6 +463,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Teslimat tamamlandı", Value(collection, LocaleCodes.Turkish, OpsContent.ResultTitle));
             Assert.AreEqual("Ödül", Value(collection, LocaleCodes.Turkish, OpsContent.ResultReward));
             Assert.AreEqual("Vergütung", Value(collection, LocaleCodes.German, OpsContent.ResultReward));
+            Assert.AreEqual("Şirket Puanı", Value(collection, LocaleCodes.Turkish, OpsContent.ResultCompanyScore));
+            Assert.AreEqual("Firmenpunkte", Value(collection, LocaleCodes.German, OpsContent.ResultCompanyScore));
+            Assert.AreEqual("Company Score", Value(collection, LocaleCodes.English, OpsContent.ResultCompanyScore));
+            Assert.AreEqual("Otoyol", Value(collection, LocaleCodes.Turkish, OpsContent.ResultToll));
         }
 
         MapContractResultView Standalone()
@@ -405,6 +491,61 @@ namespace LogistiCore.Tests
                 started,
                 arrival,
                 string.IsNullOrEmpty(arrival) ? "" : arrival);
+        }
+
+        /// <summary>A v2 delivery: gross 1500.00, costs 200 + 80 + 25 + 0, net 1180.00 LGC (backend values).</summary>
+        static MapDeliveryResult Net(string id)
+        {
+            return new MapDeliveryResult(
+                id,
+                "contract_" + id,
+                "izmir",
+                "ankara",
+                "timber",
+                "150000",
+                "LGC",
+                2,
+                "2026-10-20T12:00:00.000Z",
+                "2026-10-20T15:00:00.000Z",
+                "2026-10-20T15:00:00.000Z",
+                new MapDeliverySettlement("150000", "20000", "8000", "2500", "0", "30500", "118000", "LGC", 2));
+        }
+
+        static string Ops(string key)
+        {
+            var table = UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase.GetTable(
+                OpsContent.Table,
+                UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale) as UnityEngine.Localization.Tables.StringTable;
+            var entry = table != null ? table.GetEntry(key) : null;
+            Assert.IsNotNull(entry, key);
+            return entry.GetLocalizedString();
+        }
+
+        /// <summary>Every body block sits inside the card, clear of the route and the button and of each other.</summary>
+        static void AssertBody(MapContractResultLayout.Metrics m, string label)
+        {
+            var blocks = new System.Collections.Generic.List<Rect> { m.Earnings, m.Duration };
+            if (m.HasBreakdown)
+                blocks.Add(m.Breakdown);
+            if (m.HasScore)
+                blocks.Add(m.Score);
+            for (var i = 0; i < blocks.Count; i++)
+            {
+                AssertInside(m.Card, blocks[i], label + " block " + i);
+                Assert.IsFalse(blocks[i].Overlaps(m.Button), label + " block " + i + " over continue");
+                Assert.IsFalse(blocks[i].Overlaps(m.Route), label + " block " + i + " over route");
+                for (var j = i + 1; j < blocks.Count; j++)
+                    Assert.IsFalse(blocks[i].Overlaps(blocks[j]), label + " blocks " + i + "/" + j);
+            }
+
+            if (!m.HasBreakdown)
+                return;
+            for (var i = 0; i < MapContractResultLayout.CostRows; i++)
+            {
+                AssertInside(m.Breakdown, m.CostRow(i), label + " cost row " + i);
+                for (var j = i + 1; j < MapContractResultLayout.CostRows; j++)
+                    Assert.IsFalse(m.CostRow(i).Overlaps(m.CostRow(j)), label + " cost rows " + i + "/" + j);
+            }
         }
 
         static MapRoadDeliverySnapshot Snapshot(params MapDeliveryResult[] completed)

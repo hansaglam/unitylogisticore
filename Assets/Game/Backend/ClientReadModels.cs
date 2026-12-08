@@ -266,6 +266,55 @@ namespace LogistiCore.Backend
         public string Kind { get; }
     }
 
+    /// <summary>
+    /// The v2 net settlement snapshot of a contract/delivery (OPERATING_COST_CONTRACT): every amount
+    /// a decimal minor-unit string in <see cref="Currency"/> at <see cref="Scale"/>. The client only
+    /// carries it for display; <see cref="NetReward"/> is what the claim credits. A v1 row has none
+    /// (<see cref="Present"/> false).
+    /// </summary>
+    public readonly struct ClientSettlement
+    {
+        public ClientSettlement(
+            int settlementVersion,
+            string policy,
+            string grossReward,
+            string fuelCost,
+            string driverCost,
+            string maintenanceCost,
+            string tollCost,
+            string totalOperatingCosts,
+            string netReward,
+            string currency,
+            int scale)
+        {
+            Present = true;
+            SettlementVersion = settlementVersion;
+            Policy = policy ?? "";
+            GrossReward = grossReward ?? "";
+            FuelCost = fuelCost ?? "";
+            DriverCost = driverCost ?? "";
+            MaintenanceCost = maintenanceCost ?? "";
+            TollCost = tollCost ?? "";
+            TotalOperatingCosts = totalOperatingCosts ?? "";
+            NetReward = netReward ?? "";
+            Currency = currency ?? "";
+            Scale = scale;
+        }
+
+        public bool Present { get; }
+        public int SettlementVersion { get; }
+        public string Policy { get; }
+        public string GrossReward { get; }
+        public string FuelCost { get; }
+        public string DriverCost { get; }
+        public string MaintenanceCost { get; }
+        public string TollCost { get; }
+        public string TotalOperatingCosts { get; }
+        public string NetReward { get; }
+        public string Currency { get; }
+        public int Scale { get; }
+    }
+
     public readonly struct ClientDeliveryRow
     {
         public ClientDeliveryRow(
@@ -283,7 +332,8 @@ namespace LogistiCore.Backend
             string completedAt,
             string reward,
             string currency,
-            int scale)
+            int scale,
+            ClientSettlement settlement = default)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -300,6 +350,7 @@ namespace LogistiCore.Backend
             Reward = reward ?? "";
             Currency = currency ?? "";
             Scale = scale;
+            Settlement = settlement;
         }
 
         public string DeliveryId { get; }
@@ -317,6 +368,9 @@ namespace LogistiCore.Backend
         public string Reward { get; }
         public string Currency { get; }
         public int Scale { get; }
+
+        /// <summary>The v2 settlement snapshot; <c>Settlement.Present</c> is false for a v1 row.</summary>
+        public ClientSettlement Settlement { get; }
         public bool HasTransportMode => false;
     }
 
@@ -638,9 +692,10 @@ namespace LogistiCore.Backend
                 ClientValue.TryInt(ClientValue.Get(row, "scale"), out var scale);
                 if (row.Contains("transportMode"))
                     return false;
+                TrySettlement(ClientValue.Get(row, "settlement"), out var settlement);
                 items[i] = new ClientDeliveryRow(
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
-                    reward, currency, scale);
+                    reward, currency, scale, settlement);
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -765,6 +820,43 @@ namespace LogistiCore.Backend
             }
 
             return assets;
+        }
+
+        /// <summary>
+        /// Reads a settlement DTO. Absent or null is a v1 row. A DTO that is not a map, or whose
+        /// amounts are not valid minor units in one valid currency/scale, is not shown (treated as
+        /// absent) rather than failing the whole page. Unknown fields are ignored.
+        /// </summary>
+        public static bool TrySettlement(object raw, out ClientSettlement settlement)
+        {
+            settlement = default;
+            if (raw == null || !ClientValue.TryMap(raw, out var map))
+                return false;
+
+            ClientValue.TryInt(ClientValue.Get(map, "settlementVersion"), out var version);
+            ClientValue.TryString(ClientValue.Get(map, "policy"), out var policy);
+            var gross = StringOrNumber(ClientValue.Get(map, "grossReward"));
+            var fuel = StringOrNumber(ClientValue.Get(map, "fuelCost"));
+            var driver = StringOrNumber(ClientValue.Get(map, "driverCost"));
+            var maintenance = StringOrNumber(ClientValue.Get(map, "maintenanceCost"));
+            var toll = StringOrNumber(ClientValue.Get(map, "tollCost"));
+            var total = StringOrNumber(ClientValue.Get(map, "totalOperatingCosts"));
+            var net = StringOrNumber(ClientValue.Get(map, "netReward"));
+            if (!ClientValue.TryString(ClientValue.Get(map, "currency"), out var currency))
+                return false;
+            if (!ClientValue.TryInt(ClientValue.Get(map, "scale"), out var scale))
+                return false;
+            if (!ClientMoney.TryValidate(gross, currency, scale)
+                || !ClientMoney.TryValidate(fuel, currency, scale)
+                || !ClientMoney.TryValidate(driver, currency, scale)
+                || !ClientMoney.TryValidate(maintenance, currency, scale)
+                || !ClientMoney.TryValidate(toll, currency, scale)
+                || !ClientMoney.TryValidate(total, currency, scale)
+                || !ClientMoney.TryValidate(net, currency, scale))
+                return false;
+
+            settlement = new ClientSettlement(version, policy, gross, fuel, driver, maintenance, toll, total, net, currency, scale);
+            return true;
         }
 
         static string StringOrNumber(object value)

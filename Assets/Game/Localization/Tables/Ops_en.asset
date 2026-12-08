@@ -671,7 +671,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301406
-    m_Localized: Score
+    m_Localized: "Company Score"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301407
@@ -680,6 +680,78 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301408
     m_Localized: View result
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301409
+    m_Localized: "Net earnings"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301410
+    m_Localized: "Gross reward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301411
+    m_Localized: "Fuel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301412
+    m_Localized: "Driver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301413
+    m_Localized: "Maintenance"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301414
+    m_Localized: "Tolls"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301415
+    m_Localized: "This facility isn't ready yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301416
+    m_Localized: "This facility is still locked."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301417
+    m_Localized: "You've reached the facility limit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301418
+    m_Localized: "It can't be placed there."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301419
+    m_Localized: "That spot is already taken."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301420
+    m_Localized: "The build queue is busy right now."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301421
+    m_Localized: "The facility changed. Refresh and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301422
+    m_Localized: "No construction is in progress."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301423
+    m_Localized: "Construction isn't finished yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301424
+    m_Localized: "Offline earnings aren't ready yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301425
+    m_Localized: "Offline earnings changed. Refresh and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301426
+    m_Localized: "Ad check isn't available right now."
     m_Metadata:
       m_Items: []
   references:

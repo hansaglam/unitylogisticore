@@ -5,85 +5,121 @@ namespace LogistiCore.Map
     /// <summary>
     /// Screen-pixel geometry of the delivery result card, in points. The card sits centred in the map
     /// viewport (the band between the map header and the tab bar, inside the safe area): a header
-    /// with the check icon and title, the route, three stat tiles side by side (reward, trip time,
-    /// score) for landscape, and a continue button one touch target high.
+    /// with the check icon and title, the route, then one landscape row of columns, and a continue
+    /// button one touch target high.
+    ///
+    /// The columns are the earnings tile (net headline, gross line), the cost breakdown (fuel,
+    /// driver, maintenance, toll; only for a v2 settlement) and a side column with the trip time and,
+    /// once the backend sends it, the Company Score tile. Hidden columns give their width to the
+    /// others.
     /// </summary>
     public static class MapContractResultLayout
     {
-        public const float MarginPoints = 12f;
+        public const float MarginPoints = 8f;
         public const float PadPoints = 16f;
-        public const float HeaderPoints = 32f;
-        public const float IconPoints = 28f;
-        public const float RoutePoints = 22f;
-        public const float GapPoints = 10f;
-        public const float TilePoints = 64f;
-        public const float TileGapPoints = 8f;
-        public const float MaxWidthPoints = 640f;
+        public const float HeaderPoints = 28f;
+        public const float IconPoints = 24f;
+        public const float RoutePoints = 20f;
+        public const float GapPoints = 8f;
+        public const float BodyPoints = 96f;
+        public const float ColumnGapPoints = 8f;
+        public const float MaxWidthPoints = 680f;
         public const float ButtonMinWidthPoints = 160f;
-        public const float RewardShare = 0.42f;
 
-        public const float TitleType = 18f;
+        /// <summary>Earnings share of the row with the breakdown; without it the earnings tile is wider.</summary>
+        public const float EarningsShare = 0.37f;
+        public const float EarningsShareAlone = 0.55f;
+        public const float BreakdownShare = 0.38f;
+
+        public const float TitleType = 17f;
         public const float RouteType = 14f;
         public const float LabelType = 13f;
-        public const float ValueType = 17f;
-        public const float RewardType = 22f;
+        public const float ValueType = 16f;
+        public const float HeadlineType = 22f;
+        public const float RowType = 13f;
         public const float ButtonType = 15f;
 
         /// <summary>The smallest type the card draws, in points.</summary>
         public const float MinReadablePoints = 12f;
 
-        public const int TileCount = 3;
-        public const int RewardTile = 0;
-        public const int DurationTile = 1;
-        public const int ScoreTile = 2;
+        public const int CostRows = MapDeliverySettlement.CostCount;
 
         public readonly struct Metrics
         {
+            readonly Rect _row0;
+            readonly Rect _row1;
+            readonly Rect _row2;
+            readonly Rect _row3;
+
             public readonly Rect Card;
             public readonly Rect Icon;
             public readonly Rect Title;
             public readonly Rect Route;
-            public readonly Rect Reward;
+            public readonly Rect Earnings;
+
+            /// <summary>The breakdown column; empty when the delivery has no settlement.</summary>
+            public readonly Rect Breakdown;
             public readonly Rect Duration;
+
+            /// <summary>The Company Score tile; empty while the score is hidden.</summary>
             public readonly Rect Score;
             public readonly Rect Button;
             public readonly float Point;
             public readonly float Touch;
+            public readonly bool HasBreakdown;
+            public readonly bool HasScore;
 
             public Metrics(
                 Rect card,
                 Rect icon,
                 Rect title,
                 Rect route,
-                Rect reward,
+                Rect earnings,
+                Rect breakdown,
+                Rect row0,
+                Rect row1,
+                Rect row2,
+                Rect row3,
                 Rect duration,
                 Rect score,
                 Rect button,
                 float point,
-                float touch)
+                float touch,
+                bool hasBreakdown,
+                bool hasScore)
             {
                 Card = card;
                 Icon = icon;
                 Title = title;
                 Route = route;
-                Reward = reward;
+                Earnings = earnings;
+                Breakdown = breakdown;
+                _row0 = row0;
+                _row1 = row1;
+                _row2 = row2;
+                _row3 = row3;
                 Duration = duration;
                 Score = score;
                 Button = button;
                 Point = point;
                 Touch = touch;
+                HasBreakdown = hasBreakdown;
+                HasScore = hasScore;
             }
 
-            public Rect Tile(int index)
+            /// <summary>One breakdown row (fuel, driver, maintenance, toll); empty without a breakdown.</summary>
+            public Rect CostRow(int index)
             {
                 switch (index)
                 {
-                    case RewardTile:
-                        return Reward;
-                    case DurationTile:
-                        return Duration;
+                    case 0:
+                        return _row0;
+                    case 1:
+                        return _row1;
+                    case 2:
+                        return _row2;
                     default:
-                        return Score;
+                        return _row3;
                 }
             }
         }
@@ -91,11 +127,11 @@ namespace LogistiCore.Map
         /// <summary>Height the card needs, in points.</summary>
         public static float NeededPoints(float touchPoints)
         {
-            return PadPoints + HeaderPoints + RoutePoints + GapPoints + TilePoints + GapPoints
+            return PadPoints + HeaderPoints + RoutePoints + GapPoints + BodyPoints + GapPoints
                 + Mathf.Max(touchPoints, MapCommandLayout.MinTouchPixels) + PadPoints;
         }
 
-        public static Metrics Evaluate(Rect viewport, float screenWidth, float screenHeight)
+        public static Metrics Evaluate(Rect viewport, float screenWidth, float screenHeight, bool breakdown, bool score)
         {
             var point = Mathf.Max(0.0001f, MapCommandLayout.PointScale(screenWidth, screenHeight));
             var touch = Mathf.Max(MapCommandLayout.TouchPixels(screenWidth, screenHeight), MapCommandLayout.MinTouchPixels * point);
@@ -122,17 +158,61 @@ namespace LogistiCore.Map
             var route = new Rect(card.xMin + pad, top - routeH, inner, routeH);
             top -= routeH + GapPoints * point;
 
-            var tileH = TilePoints * point;
-            var tileGap = TileGapPoints * point;
-            var rewardW = Mathf.Max(1f, inner * RewardShare);
-            var otherW = Mathf.Max(1f, (inner - rewardW - tileGap * 2f) * 0.5f);
-            var reward = new Rect(card.xMin + pad, top - tileH, rewardW, tileH);
-            var duration = new Rect(reward.xMax + tileGap, top - tileH, otherW, tileH);
-            var score = new Rect(duration.xMax + tileGap, top - tileH, otherW, tileH);
+            var bodyH = BodyPoints * point;
+            var bodyY = top - bodyH;
+            var gap = ColumnGapPoints * point;
+            var earningsW = Mathf.Max(1f, inner * (breakdown ? EarningsShare : EarningsShareAlone));
+            var breakdownW = breakdown ? Mathf.Max(1f, inner * BreakdownShare) : 0f;
+            var x = card.xMin + pad;
+            var earnings = new Rect(x, bodyY, earningsW, bodyH);
+            x = earnings.xMax + gap;
+            var breakdownRect = default(Rect);
+            Rect row0 = default, row1 = default, row2 = default, row3 = default;
+            if (breakdown)
+            {
+                breakdownRect = new Rect(x, bodyY, breakdownW, bodyH);
+                var rowH = bodyH / CostRows;
+                row0 = new Rect(x, bodyY + rowH * 3f, breakdownW, rowH);
+                row1 = new Rect(x, bodyY + rowH * 2f, breakdownW, rowH);
+                row2 = new Rect(x, bodyY + rowH, breakdownW, rowH);
+                row3 = new Rect(x, bodyY, breakdownW, rowH);
+                x = breakdownRect.xMax + gap;
+            }
+
+            var sideW = Mathf.Max(1f, card.xMax - pad - x);
+            Rect duration;
+            var scoreRect = default(Rect);
+            if (score)
+            {
+                var half = (bodyH - gap) * 0.5f;
+                duration = new Rect(x, bodyY + half + gap, sideW, half);
+                scoreRect = new Rect(x, bodyY, sideW, half);
+            }
+            else
+            {
+                duration = new Rect(x, bodyY, sideW, bodyH);
+            }
 
             var buttonW = Mathf.Min(inner, Mathf.Max(touch * 3f, ButtonMinWidthPoints * point));
             var button = new Rect(card.xMax - pad - buttonW, card.yMin + pad, buttonW, touch);
-            return new Metrics(card, icon, title, route, reward, duration, score, button, point, touch);
+            return new Metrics(
+                card,
+                icon,
+                title,
+                route,
+                earnings,
+                breakdownRect,
+                row0,
+                row1,
+                row2,
+                row3,
+                duration,
+                scoreRect,
+                button,
+                point,
+                touch,
+                breakdown,
+                score);
         }
 
         /// <summary>A canvas font size that is <paramref name="points"/> on screen.</summary>
