@@ -934,6 +934,10 @@ MonoBehaviour:
     m_Localized: "K\xFChlfracht"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301474
+    m_Localized: "Daf\xFCr hast du nicht genug Geld."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

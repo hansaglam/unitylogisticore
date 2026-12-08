@@ -124,6 +124,7 @@ namespace LogistiCore.Localization
         public const string ErrorStaffLocked = "errors.staff_locked";
         public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
         public const string ErrorStaffNotFound = "errors.staff_not_found";
+        public const string ErrorInsufficientFunds = "errors.insufficient_funds";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -475,7 +476,8 @@ namespace LogistiCore.Localization
             ErrorStaffStale,
             ErrorStaffLocked,
             ErrorStaffLimitReached,
-            ErrorStaffNotFound
+            ErrorStaffNotFound,
+            ErrorInsufficientFunds
         };
 
         public readonly struct Line
@@ -719,7 +721,8 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffStale, "Staff changed. Refresh and try again.", "Personel değişti. Yenileyip tekrar dene.", "Das Personal hat sich geändert. Aktualisiere und versuche es erneut."),
             new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
             new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
-            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden.")
+            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
+            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld.")
         };
 
         public static string CommandErrorKey(string detailsCode)

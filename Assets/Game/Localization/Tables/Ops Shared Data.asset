@@ -931,6 +931,10 @@ MonoBehaviour:
     m_Key: ops.cargo.cold_chain
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301474
+    m_Key: errors.insufficient_funds
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -934,6 +934,10 @@ MonoBehaviour:
     m_Localized: "Cold cargo"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301474
+    m_Localized: "You don't have enough money for this."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
