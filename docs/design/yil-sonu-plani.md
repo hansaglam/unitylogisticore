@@ -16,6 +16,8 @@ Hedef: oyunun temelini kuran güncelleme yeni yıldan önce mağazada yayında o
 
 Gönderim 22 Aralık'tan sonraya kayarsa yıl sonu yayını riske girer.
 
+**Durum (8 Aralık akşamı):** Plandaki 1–4. günlerin işleri 8 Aralık'ta bitti ve main'e girdi. Takvimin yaklaşık 3 gün önündeyiz. 8 Aralık kararları (aşağıda) yaklaşık 3 ajan-günü paralel iş ekliyor. Bu iş öndeki 3 günü tüketiyor: geliştirme yine 18 Aralık'ta bitiyor, 22 Aralık gönderimi şu an risk altında değil, ama tampon kalmadı. Riskler: günlük Unity kontrolünün bir gün kayması, Firebase Analytics için paket/ayar değişikliği (kullanıcı onayı gerekir), ücretsiz model bulunamazsa yer tutucu modellerle gönderim.
+
 ## Temel kararlar
 
 Aşağıdaki dört karar, kod yazımına başlamadan önce sabitleniyor. Gönderilen görseller referans; hedef aynı his, uygulaması mobilde çalışacak şekilde sadeleştirilmiş.
@@ -24,7 +26,7 @@ Aşağıdaki dört karar, kod yazımına başlamadan önce sabitleniyor. Gönder
 | --- | --- | --- |
 | Görsel yaklaşım | 2.5D: düşük poligonlu 3D modeller, sabit izometrik kamera, URP | Kamyon kaplaması ve reklam ihaleleriyle gelen marka giydirmeleri doku değişimine iner; kamyon, forklift ve inşa ızgarası 2D sprite'a göre çok daha az iş |
 | Ekran yönü | Yatay (landscape) | Geçiş zaten yapıldı; tüm yeni ekranlar yatay tasarlanır |
-| Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler ve Pazar Şirket'in içinde |
+| Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler Şirket'in içinde. Alım-satım piyasası rafa kalktı (8 Aralık kararı) |
 | Para birimi | İki birim: LGC (oyunda kazanılan) + Altın (gerçek parayla alınan premium birim) | Ayrıntı: Para birimleri bölümü |
 
 Görsel varlıklar: Mekanik önce basit yer tutucu modellerle kurulur. Ücretli paket bütçesi yok; v2.0 için asgari varlık seti ücretsiz kaynaklardan ve kendi modellerimizden oluşur (aşağıdaki tablo). Kamyon tasarımları gerçek markalara benzememeli (Vektor gibi kurgusal markalar kalır).
@@ -57,8 +59,8 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | # | Özellik | v2.0'daki kapsamı |
 | --- | --- | --- |
 | 1 | Canlı Tesis Sahası (2.5D) | Kamyon gelir, rampaya yanaşır, forklift yükler, yükleme yüzdesi görünür, kamyon çıkar. Akış sözleşme sistemine bağlı |
-| 2 | İnşa modu | 3 yapı: ek rampa, bekleme alanı, depo bölümü. Izgaraya yerleştirme, maliyet önizlemesi, etkisi (yükleme kapasitesi, kuyruk). Backend doğrular |
-| 3 | Sözleşmeler | Mevcut akışın yatay ekrana uyarlanması ve sonuç ekranı (kazanç, süre, puan) |
+| 2 | İnşa modu | 2 yapı: ek rampa (tesis 2 rampayla başlar, en fazla 5; her ek rampa 1 bekleme yeri ekler ve binayı dıştan büyütür) ve soğuk oda. Izgaraya yerleştirme, maliyet önizlemesi, etkisi. Kamyon şeridi inşaata kapalı. Backend doğrular |
+| 3 | Sözleşmeler | Mevcut akışın yatay ekrana uyarlanması ve sonuç ekranı (net kazanç + gider dökümü, planlanan süre, Şirket Puanı katkısı); sözleşmelerde soğuk yük bilgisi |
 | 4 | Filo (temel) | Araç listesi ve durumları (Aktif, Sevkiyatta, Bakımda, Boşta), sürücü atama, bakım |
 | 5 | Dünya Haritası | Mevcut dikey dilim + aktif sevkiyatların takibi |
 | 6 | Oyuncuyu tutan sistemler | Çevrimdışı kazanç, günlük görevler, bildirimler, ilk oyun rehberi (ayrıntı: sonraki bölüm) |
@@ -83,6 +85,31 @@ Kurallar:
 - Rol yöneticisi (vardiya sorumlusu, operasyon müdürü) ve uzmanlaşma v2.1'e kalıyor.
 
 Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ekranı Arayüz ajanına ekleniyor. Bunun için Filo'daki kaplama seçimi v2.1'e kayıyor.
+
+### 8 Aralık kararları
+
+**Depo modeli.** Sözleşmeler her şehirden depo şartı olmadan alınır. Yükün çıktığı şehirde oyuncunun deposu varsa teslimat net kârına +%15 depo bonusu eklenir; 2'nin üstündeki her rampa +%2 ekler (5 rampada %21). Soğuk yüklü sözleşmelerde soğuk oda yoksa depo bonusu %5, varsa %15 (+ rampa payı). Sözleşmeler "soğuk yük" bilgisini taşır. Bonusu backend hesaplar.
+
+**İnşa modu.** "Depo bölümü" ve ayrı "bekleme alanı" yapıları kaldırıldı. İnşa edilebilenler: ek rampa ve soğuk oda.
+- Rampa: tesis 2 rampayla başlar, en fazla 5. Rampa sayısı ile bekleme yeri sayısı her zaman eşittir. Her ek rampa binayı dıştan büyütür (yeni kapı/kanat). 2. ve 3. kademe fiyatları 1. kademenin 2 ve 3 katı.
+- Soğuk oda: depoya kurulan yükseltme; 2.5D sahnede soğutma üniteli ayrı bölüm olarak görünür.
+- Kamyon şeridi ızgarada inşaata kapalıdır; yapılar ve süsler yolun üstüne gelmez.
+- Rampa sayısı kadar kamyon aynı anda yanaşır; fazlası bekleme yerlerinde sırada görünür.
+
+**Şirket Puanı (kalıcı).** Eski repodaki `logisticoreyeni/backend/src/leaderboardScore.ts` formülü temel alınır: teslimat, seviye, itibar, filo/tesis değeri, kasa, cezalar. Yeni oyuncu 0'dan başlar, her parça tavanlıdır.
+- Teslimat puanı = mesafe × yük zorluğu (genel 1,0 / elektronik 1,2 / soğuk 1,3 / ağır 1,5) × teslim durumu (zamanında 1,0 / geç 0,6), azalan getirili.
+- Altınla alınan hiçbir şey doğrudan puan vermez.
+- Liderlik tablosu haftalık puanı sıralar, toplam puan yanında görünür. Sonuç kartındaki Puan kutusu teslimatın Şirket Puanı katkısını gösterir. Puanı backend hesaplar.
+
+**Personel.** 2–3. seviye maaşları onaylandı (denge sırasında değişebilir). İşten çıkarmada tazminat yok. Maaş bir dönemin kazancını aşarsa o dönemin kazancı sıfır olur, kasadan düşülmez.
+
+**Ekonomi.** Başlangıç parası 15.000 LGC kalır. 1. gün kasası yeni depo bonusuyla yeniden hesaplanır; 5.000 LGC'nin altında kalırsa ilk inşaya bir kerelik 3.000 LGC görev ödülü verilir.
+
+**Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür.
+
+**Canlı ortam.** İstemcide canlı komutlar (LIVE_HOLD) şimdilik kapalı kalır; canlı ortama geçişte birlikte açılır.
+
+**Tesis görseli (yer tutucu/primitive ve ücretsiz CC0 modellerle).** Depo binası gerçekçi ölçüde (yaklaşık 24×16 m, tırın 2–3 katı); gerekirse arsa büyür ve kamera ayarlanır. Giriş ve çıkışta bariyerli güvenlik kulübesi ve görevli, arsanın çevresinde çit. Arsanın dışı çim ve ağaç; içeride asfalt yol, yön okları, park çizgileri. Bekleme alanı dışında başka firmalarınmış gibi park etmiş birkaç süs tır ve dorse (farklı renkler, hareketsiz), palet yığınları, yürüyen çalışanlar. Kamyon şeridi her zaman boş kalır. Mobil performans için poligon ve ışık sayısı düşük tutulur.
 
 ## Oyuncuyu tutacak sistemler
 
@@ -158,9 +185,17 @@ Bilerek ertelenenler:
 | --- | --- | --- | --- |
 | 1 (9 Ara) | Yer tutucu modellerle izometrik tesis sahnesi, kamera | 5 sekmeli alt menü, üst bar (para, elmas, yakıt) | Ekonomi tablosu, inşa ve çevrimdışı kazanç için API sözleşmesi |
 | 2–4 | Kamyon → rampa → forklift → çıkış akışı, sözleşmeye bağlama | Tesis ekranı HUD'u, sözleşme ekranlarının yatay uyarlaması | İnşa doğrulaması, çevrimdışı kazanç hesabı |
-| 5–6 | İnşa modu ızgarası, 3 yapının yerleştirilmesi ve etkileri | İnşa paneli, Filo ekranı (temel), personel işe alım ekranı | Personel sistemi (maaş, çevrimdışı çalışma), günlük görevler ve giriş ödülü |
-| 7–8 | Asset Store modellerinin yerleştirilmesi, animasyonlar | İlk oyun rehberi, ödül ve seviye atlama ekranları | Bildirimler, Firebase Analytics olayları, ödüllü reklam doğrulaması |
-| 9–10 (18 Ara) | Birleştirme, performans (eski cihazlar) | Birleştirme, yazı boyutlarının cihazda kontrolü | Denge ayarı, hata düzeltme |
+| 5–6 (ilk yarı 8 Ara'da bitti) | İnşa modu ızgarası, yerleştirme | İnşa paneli | Personel sistemi (maaş, çevrimdışı çalışma) |
+
+**8 Aralık kararlarından sonra güncel takvim** (1–4. günler ve 5–6'nın ilk yarısı 8 Aralık'ta bitti):
+
+| Gün | Simülasyon ajanı | Arayüz ajanı | Backend ajanı | Tahmin |
+| --- | --- | --- | --- | --- |
+| 5 (9 Ara) | Kamyon şeridi inşaata kapalı, rampa 2–5 (bina dıştan büyür), soğuk oda bölümü, rampa sayısı kadar kamyon + bekleme sırası | İnşa paneli demo kartları (ek rampa, soğuk oda), soğuk yük etiketi, depo bonusu satırı | İnşa sadeleştirme (rampa 2–5, soğuk oda), depo bonusu + soğuk yük, 1. gün kasası; emulator testleri | 1 gün |
+| 6 (10 Ara) | Tesis görseli 1: 24×16 m depo, çit, güvenlik kulübeleri, asfalt/çim, yön okları | Filo (temel), personel işe alım ekranı | Şirket Puanı (kalıcı + haftalık), teslimat puanı alanı | 1–1,5 gün |
+| 7 (11 Ara) | Tesis görseli 2: süs tırlar ve dorseler, palet yığınları, yürüyen çalışanlar (CC0) | Liderlik tablosu (haftalık + toplam), sonuç kartında Şirket Puanı, günlük görevler ekranı | Günlük görevler ve giriş ödülü (UTC+3, seri, 7. gün LGC), ilk inşa görev ödülü | 1 gün |
+| 8–9 (12–15 Ara) | Ücretsiz modellerin yerleştirilmesi, animasyonlar | İlk oyun rehberi, ödül ve seviye atlama ekranları | Bildirimler, Firebase Analytics olayları, ödüllü reklam doğrulaması | 2 gün |
+| 10 (16–18 Ara) | Birleştirme, performans (eski cihazlar) | Birleştirme, yazı boyutlarının cihazda kontrolü | Denge ayarı, hata düzeltme | 1–2 gün |
 
 Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
 
@@ -243,3 +278,7 @@ Kararlı çalışma için:
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
 - [ ] Başlangıç ülkesi: oyuncu konumuna göre mi seçilecek, yoksa herkes Türkiye'den mi başlayacak? (karar bekliyor)
+- [x] Personel 2–3. seviye maaşları, tazminat, negatif dönem (8 Aralık: onaylandı)
+- [x] 1. gün kasası: başlangıç 15.000 LGC kalır, gerekirse ilk inşaya 3.000 LGC görev ödülü (8 Aralık)
+- [x] Günlük görevler: UTC+3, seri kırılınca 1. gün, 7. gün büyük LGC ödülü (8 Aralık)
+- [x] Canlı komutlar (LIVE_HOLD): canlı ortama geçişte birlikte açılacak (8 Aralık)
