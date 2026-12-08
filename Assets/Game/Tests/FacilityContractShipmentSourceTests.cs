@@ -231,7 +231,7 @@ namespace LogistiCore.Tests
         {
             var store = new Store { Snapshot = Ready(Row("contract_a", quantity: "18"), Row("contract_b", destination: "bursa")) };
             var source = Source(store);
-            var loop = new FacilityTruckLoop(FacilityLoopTimings.Default, source);
+            var loop = new FacilityTruckYard(FacilityLoopTimings.Default, source);
             var served = 0;
             loop.TruckDeparted += shipment =>
             {
@@ -260,7 +260,7 @@ namespace LogistiCore.Tests
         public void Loop_ShowsTheBackendQuantityAsLoadedUnits()
         {
             var store = new Store { Snapshot = Ready(Row("contract_a", quantity: "18")) };
-            var loop = new FacilityTruckLoop(FacilityLoopTimings.Default, Source(store));
+            var loop = new FacilityTruckYard(FacilityLoopTimings.Default, Source(store), 1);
             var timings = loop.Timings;
 
             loop.Step(timings.FreeSeconds + timings.ArriveSeconds + timings.LoadSeconds + 0.5f);
@@ -276,12 +276,13 @@ namespace LogistiCore.Tests
             Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey("synthetic_cargo"), "unknown cargo shows the unknown-cargo line");
 
             var driver = CreateDriver();
+            driver.Yard.SetRampCount(1);
             var adapter = new FacilityHudAdapter(driver);
             var store = new Store { Snapshot = Ready(Row("contract_a", destination: "antalya", quantity: "9")) };
             driver.SetShipmentSource(Source(store));
             Assert.IsFalse(adapter.IsDemo, "a waiting contract will dock next");
 
-            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            driver.Tick(driver.Yard.Timings.FreeSeconds + 0.5f);
             Assert.IsTrue(adapter.TryGetShipment(out var shipment));
             Assert.AreEqual("contract_a", shipment.ContractId);
             Assert.AreEqual(OpsContent.JobsCargoGeneralFreight, shipment.CargoKey);
@@ -290,7 +291,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(adapter.IsDemo);
 
             store.Snapshot = MapJobsSnapshot.Unconfigured();
-            var timings = driver.Loop.Timings;
+            var timings = driver.Yard.Timings;
             driver.Tick(timings.ArriveSeconds + timings.LoadSeconds + timings.DepartSeconds);
             Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
             Assert.IsTrue(adapter.IsDemo, "signed out: the next truck is a demo truck");
@@ -301,7 +302,7 @@ namespace LogistiCore.Tests
         {
             var driver = CreateDriver();
 
-            var source = driver.Loop.ShipmentSource as FacilityContractShipmentSource;
+            var source = driver.Yard.ShipmentSource as FacilityContractShipmentSource;
             Assert.IsNotNull(source);
             Assert.IsInstanceOf<FakeFacilityContract>(source.Fallback);
             Assert.IsFalse(source.HasBackendShipment(), "no trusted Jobs data in edit mode");

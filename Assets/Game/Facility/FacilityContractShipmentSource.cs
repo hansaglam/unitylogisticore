@@ -81,7 +81,7 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// Remembers that <paramref name="shipment"/>'s truck has loaded and left, so its contract does not dock
-        /// again. Demo shipments are ignored. Call it from <see cref="FacilityTruckLoop.TruckDeparted"/>.
+        /// again. Demo shipments are ignored. Call it from <see cref="FacilityTruckYard.TruckDeparted"/>.
         /// </summary>
         public void MarkServed(FacilityShipment shipment)
         {

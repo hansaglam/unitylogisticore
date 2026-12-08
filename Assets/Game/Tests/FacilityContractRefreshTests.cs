@@ -326,17 +326,18 @@ namespace LogistiCore.Tests
         {
             var store = new Store { Snapshot = Ready(Row("contract_a"), Row("contract_b", "izmir")) };
             var source = Source(store);
-            var loop = new FacilityTruckLoop(FacilityLoopTimings.Default, source);
+            // One ramp, so the trucks dock one after another.
+            var loop = new FacilityTruckYard(FacilityLoopTimings.Default, source, 1);
             loop.TruckDeparted += source.MarkServed;
             var arrived = new List<string>();
-            loop.DockStateChanged += state =>
+            loop.DockStateChanged += (ramp, state) =>
             {
                 if (state == FacilityDockState.Arriving)
-                    arrived.Add(loop.ActiveShipment.ContractId);
+                    arrived.Add(loop.RampShipment(ramp).ContractId);
             };
 
             var cycles = 4;
-            var steps = Mathf.CeilToInt((FacilityLoopTimings.Default.CycleSeconds * cycles + 1f) / 0.05f);
+            var steps = Mathf.CeilToInt((FacilityLoopTimings.Default.CycleSeconds * (cycles + 1) + 1f) / 0.05f);
             for (var i = 0; i < steps; i++)
                 loop.Step(0.05f);
 
@@ -352,7 +353,7 @@ namespace LogistiCore.Tests
         {
             var store = new Store { Snapshot = Ready(Row("contract_a"), Row("contract_b", "bursa")) };
             var source = Source(store);
-            var loop = new FacilityTruckLoop(FacilityLoopTimings.Default, source);
+            var loop = new FacilityTruckYard(FacilityLoopTimings.Default, source);
             loop.TruckDeparted += source.MarkServed;
             var counter = new Counter();
             var refresh = new FacilityContractRefresh(10f, 2f, counter.Refresh);
@@ -386,10 +387,11 @@ namespace LogistiCore.Tests
         {
             _driver = new GameObject("TruckLoop");
             var driver = _driver.AddComponent<FacilityTruckLoopDriver>();
+            driver.Yard.SetRampCount(1);
             var store = new Store { Snapshot = Ready(Row("contract_a", "antalya")) };
             var source = Source(store);
             driver.SetShipmentSource(source);
-            var timings = driver.Loop.Timings;
+            var timings = driver.Yard.Timings;
 
             Assert.AreEqual(FacilityContractRefresh.DefaultIntervalSeconds, driver.Refresh.IntervalSeconds, Epsilon);
             driver.Tick(0.01f);
@@ -399,9 +401,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, driver.Refresh.RefreshCount, "entering the Facility refreshes");
 
             var guard = 0;
-            while (driver.Loop.TrucksServed == 0 && guard++ < 1000)
+            while (driver.Yard.TrucksServed == 0 && guard++ < 1000)
                 driver.Tick(0.5f);
-            Assert.AreEqual(1, driver.Loop.TrucksServed);
+            Assert.AreEqual(1, driver.Yard.TrucksServed);
             Assert.IsTrue(source.Served.Contains("contract_a"), "the departed contract is served");
             Assert.IsTrue(driver.Refresh.Pending, "a departure asks for fresh contracts");
             Assert.Less(timings.CycleSeconds, driver.Refresh.IntervalSeconds, "no periodic refresh happened in between");
@@ -410,7 +412,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, driver.Refresh.RefreshCount);
             Assert.IsFalse(driver.Refresh.Pending);
 
-            driver.Tick(timings.FreeSeconds);
+            guard = 0;
+            while (driver.DockState != FacilityDockState.Arriving && guard++ < 1000)
+                driver.Tick(0.25f);
             Assert.AreEqual(FacilityDockState.Arriving, driver.DockState);
             Assert.IsTrue(driver.ActiveShipment.IsDemo, "contract_a does not dock again");
         }
@@ -420,7 +424,7 @@ namespace LogistiCore.Tests
         {
             _driver = new GameObject("TruckLoop");
             var driver = _driver.AddComponent<FacilityTruckLoopDriver>();
-            var source = driver.Loop.ShipmentSource as FacilityContractShipmentSource;
+            var source = driver.Yard.ShipmentSource as FacilityContractShipmentSource;
             Assert.IsNotNull(source);
             Assert.AreSame(FacilityServedSet.Session, source.Served, "survives leaving and re-entering the Facility");
         }

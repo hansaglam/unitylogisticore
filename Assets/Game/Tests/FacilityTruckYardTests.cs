@@ -424,5 +424,68 @@ namespace LogistiCore.Tests
             }, Is.Not.AllocatingGCMemory());
             Assert.Greater(changes, 0);
         }
+
+        [Test]
+        public void OneRamp_KeepsTheSingleTruckSequenceTheHudFollows()
+        {
+            // The timeline of FacilityHudAdapterTests: free, arriving, docked, departing, free again.
+            var timings = FacilityLoopTimings.Default;
+            var yard = new FacilityTruckYard(timings, new FakeFacilityContract(), 1);
+            Assert.AreEqual(FacilityDockState.Free, yard.DockState);
+            yard.Step(timings.FreeSeconds + 0.5f);
+            Assert.AreEqual(FacilityDockState.Arriving, yard.DockState);
+            Assert.AreEqual("DEMO-0001", yard.ActiveShipment.ContractId);
+            yard.Step(timings.ArriveSeconds);
+            Assert.AreEqual(FacilityDockState.Docked, yard.DockState);
+            yard.Step(timings.LoadSeconds * 0.5f);
+            Assert.Greater(yard.LoadProgress, 0f);
+            Assert.Less(yard.LoadProgress, 1f);
+            yard.Step(timings.LoadSeconds * 0.5f);
+            Assert.AreEqual(FacilityDockState.Departing, yard.DockState);
+            Assert.AreEqual(1f, yard.LoadProgress);
+            Assert.AreEqual(1, yard.QueueCount, "the next truck waits meanwhile");
+            yard.Step(timings.DepartSeconds);
+            Assert.AreEqual(FacilityDockState.Free, yard.DockState, "the ramp rests before the waiting truck comes");
+            Assert.AreEqual(0f, yard.LoadProgress);
+            Assert.IsNull(yard.ActiveShipment);
+
+            // One cycle after the first arrival, the next demo shipment is arriving from the waiting slot.
+            var fresh = new FacilityTruckYard(timings, new FakeFacilityContract(), 1);
+            var contract = new FakeFacilityContract();
+            fresh.Step(timings.FreeSeconds + 0.5f);
+            for (var s = 0; s < 4; s++)
+            {
+                Assert.AreEqual(FacilityDockState.Arriving, fresh.DockState, "cycle " + s);
+                Assert.AreEqual(contract.Next().ContractId, fresh.ActiveShipment.ContractId, "cycle " + s);
+                fresh.Step(timings.CycleSeconds);
+            }
+        }
+
+        [Test]
+        public void TwoRamps_FillBothRampsThenBothWaitingSlots()
+        {
+            // The timeline of FacilityTruckLoopDriverTests.Driver_ShowsTheWaitingLineAndOneTruckPerRamp.
+            var timings = FacilityLoopTimings.Default;
+            var yard = new FacilityTruckYard(timings, new FakeFacilityContract());
+            var guard = 0;
+            while (yard.QueueCount < yard.RampCount && guard++ < 2000)
+                yard.Step(0.25f);
+            yard.Step(timings.ArriveSeconds);
+
+            int docked = 0, queued = 0, active = 0;
+            for (var i = 0; i < FacilityTruckYard.MaxTrucks; i++)
+            {
+                if (yard.IsTruckActive(i))
+                    active++;
+                if (yard.TruckState(i) == FacilityYardTruckState.Docked)
+                    docked++;
+                if (yard.TruckState(i) == FacilityYardTruckState.Queued)
+                    queued++;
+            }
+
+            Assert.AreEqual(4, active);
+            Assert.AreEqual(2, docked);
+            Assert.AreEqual(2, queued);
+        }
     }
 }

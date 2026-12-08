@@ -1,17 +1,25 @@
+using LogistiCore.Backend;
 using LogistiCore.Map;
 using UnityEngine;
 
 namespace LogistiCore.Facility
 {
     /// <summary>
-    /// Plays the facility truck loop in the scene. Thin on purpose: the rules live in
-    /// <see cref="FacilityTruckLoop"/> and the paths in <see cref="FacilityTruckRoute"/>; this component
-    /// steps the loop each frame and puts the truck and forklift where the loop says.
+    /// Plays the facility truck yard in the scene. Thin on purpose: the rules live in <see cref="FacilityTruckYard"/>
+    /// and the paths in <see cref="FacilityYardRoutes"/>; this component steps the yard each frame and puts every truck
+    /// and forklift where the yard says. As many trucks dock at once as there are ramps
+    /// (capacity.loadingDocks from the facility read of <see cref="buildMode"/>; <see cref="DemoRampCount"/> before a
+    /// read or without build mode), and one truck per ramp waits in the waiting yard.
+    /// <para>
+    /// The scene holds one truck and one forklift; the driver clones them once into a pool of
+    /// <see cref="FacilityTruckYard.MaxTrucks"/> trucks and <see cref="FacilityTruckYard.MaxRamps"/> forklifts, so
+    /// nothing is created while the yard runs.
+    /// </para>
     /// <para>
     /// HUD contract (shared shape): poll <see cref="DockState"/>, <see cref="LoadProgress"/>,
     /// <see cref="ActiveShipment"/> and <see cref="TruckTransform"/> (label it only while
-    /// <see cref="IsTruckVisible"/>), or listen to the events on <see cref="Loop"/>. The loop exists from
-    /// the first read of <see cref="Loop"/>, so a HUD can subscribe in its own Awake or Start.
+    /// <see cref="IsTruckVisible"/>), or listen to the events on <see cref="Yard"/>. They describe the yard's focus
+    /// truck. The yard exists from the first read of <see cref="Yard"/>, so a HUD can subscribe in its own Awake or Start.
     /// </para>
     /// Shipments come from the player's accepted contracts that wait to leave
     /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model); with no signed-in
@@ -29,22 +37,20 @@ namespace LogistiCore.Facility
     [DisallowMultipleComponent]
     public sealed class FacilityTruckLoopDriver : MonoBehaviour
     {
-        public const float DefaultStagingDistance = 8.8f;
-        public const float DefaultTurnRadius = 4f;
-        public const float DefaultTravelDistance = 44f;
+        /// <summary>Ramps the yard runs before the facility read arrives, and in the demo.</summary>
+        public const int DemoRampCount = FacilityTruckYard.DefaultRamps;
 
         [SerializeField] FacilityTruckView truck;
         [SerializeField] FacilityForkliftView forklift;
 
-        [Header("Route (the dock faces world -Z)")]
-        [SerializeField] Vector3 dockedPosition;
-        [SerializeField] float stagingDistance = DefaultStagingDistance;
-        [SerializeField] float turnRadius = DefaultTurnRadius;
-        [SerializeField] float travelDistance = DefaultTravelDistance;
+        [Tooltip("Ramp count source: the facility read's capacity.loadingDocks. Optional.")]
+        [SerializeField] FacilityBuildMode buildMode;
 
-        [Header("Forklift points")]
-        [SerializeField] Vector3 forkliftPickup;
-        [SerializeField] Vector3 forkliftDrop;
+        [Header("Plot (backend x along world +X, y along world -Z)")]
+        [SerializeField] Vector3 plotOrigin = new Vector3(-30f, 0f, 22f);
+        [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
+        [SerializeField] float turnRadius = FacilityYardRoutes.DefaultTurnRadius;
+        [SerializeField] float offPlotDistance = FacilityYardRoutes.DefaultOffPlotDistance;
 
         [Header("Timings (seconds)")]
         [SerializeField] float freeSeconds = FacilityLoopTimings.DefaultFreeSeconds;
@@ -54,64 +60,107 @@ namespace LogistiCore.Facility
         [SerializeField] float pickSeconds = FacilityLoopTimings.DefaultPickSeconds;
         [SerializeField] float carrySeconds = FacilityLoopTimings.DefaultCarrySeconds;
         [SerializeField] float dropSeconds = FacilityLoopTimings.DefaultDropSeconds;
+        [SerializeField] float arrivalGapSeconds = FacilityLoopTimings.DefaultArrivalGapSeconds;
+        [SerializeField] float moveUpSeconds = FacilityLoopTimings.DefaultMoveUpSeconds;
+        [SerializeField] float queueToDockSeconds = FacilityLoopTimings.DefaultQueueToDockSeconds;
 
         [Header("Contracts")]
         [SerializeField] float refreshSeconds = FacilityContractRefresh.DefaultIntervalSeconds;
 
         static readonly System.Action RefreshContractReads = RequestContractReads;
 
-        FacilityTruckLoop _loop;
+        FacilityTruckYard _yard;
         FacilityContractRefresh _refresh;
-        FacilityTruckRoute _arrival;
-        FacilityTruckRoute _departure;
-        bool _truckShown;
+        FacilityYardRoutes _routes;
+        FacilityTruckView[] _trucks;
+        FacilityForkliftView[] _forklifts;
+        bool[] _truckShown;
+        bool[] _forkliftShown;
+        ClientFacilityState _rampSource;
 
-        public FacilityTruckLoop Loop
+        public FacilityTruckYard Yard
         {
             get
             {
-                EnsureLoop();
-                return _loop;
+                EnsureYard();
+                return _yard;
             }
         }
 
-        public FacilityDockState DockState => Loop.DockState;
+        /// <summary>The truck paths and stand points the driver uses.</summary>
+        public FacilityYardRoutes Routes
+        {
+            get
+            {
+                EnsureYard();
+                return _routes;
+            }
+        }
 
-        /// <summary>0..1 of the truck at the ramp; see <see cref="FacilityTruckLoop.LoadProgress"/>.</summary>
-        public float LoadProgress => Loop.LoadProgress;
+        public FacilityDockState DockState => Yard.DockState;
 
-        public FacilityShipment ActiveShipment => Loop.ActiveShipment;
+        /// <summary>0..1 of the focus truck at its ramp; see <see cref="FacilityTruckYard.LoadProgress"/>.</summary>
+        public float LoadProgress => Yard.LoadProgress;
 
-        /// <summary>The truck's root transform, for a label above it. Its object is inactive while the ramp is free.</summary>
-        public Transform TruckTransform => truck == null ? null : truck.transform;
+        public FacilityShipment ActiveShipment => Yard.ActiveShipment;
 
-        public bool IsTruckVisible => truck != null && Loop.DockState != FacilityDockState.Free;
+        /// <summary>
+        /// The focus truck's root transform, for a label above it; the scene's truck while no truck is at a ramp
+        /// (its object is then inactive or elsewhere: check <see cref="IsTruckVisible"/>).
+        /// </summary>
+        public Transform TruckTransform
+        {
+            get
+            {
+                var view = TruckView(Yard.FocusTruck);
+                if (view == null)
+                    view = truck;
+                return view == null ? null : view.transform;
+            }
+        }
 
+        public bool IsTruckVisible => truck != null && Yard.FocusTruck >= 0;
+
+        /// <summary>The scene's truck: the template of the pool and pool truck 0.</summary>
         public FacilityTruckView Truck => truck;
 
+        /// <summary>The scene's forklift: the template of the pool and ramp 0's forklift.</summary>
         public FacilityForkliftView Forklift => forklift;
 
-        public Vector3 DockedPosition => dockedPosition;
+        /// <summary>The view of yard truck <paramref name="index"/>, or null before the pool exists or without a truck.</summary>
+        public FacilityTruckView TruckView(int index)
+        {
+            EnsureViews();
+            return _trucks != null && index >= 0 && index < _trucks.Length ? _trucks[index] : null;
+        }
+
+        /// <summary>The forklift view of ramp <paramref name="ramp"/>, or null.</summary>
+        public FacilityForkliftView ForkliftView(int ramp)
+        {
+            EnsureViews();
+            return _forklifts != null && ramp >= 0 && ramp < _forklifts.Length ? _forklifts[ramp] : null;
+        }
 
         /// <summary>When the Facility refreshes the contract reads.</summary>
         public FacilityContractRefresh Refresh
         {
             get
             {
-                EnsureLoop();
+                EnsureYard();
                 return _refresh;
             }
         }
 
-        /// <summary>Replaces the shipment source; the next truck to arrive takes its shipment from <paramref name="source"/>.</summary>
+        /// <summary>Replaces the shipment source; the next truck to enter takes its shipment from <paramref name="source"/>.</summary>
         public void SetShipmentSource(IFacilityShipmentSource source)
         {
-            Loop.SetShipmentSource(source);
+            Yard.SetShipmentSource(source);
         }
 
         void Awake()
         {
-            EnsureLoop();
+            EnsureYard();
+            EnsureViews();
             Apply();
         }
 
@@ -128,25 +177,50 @@ namespace LogistiCore.Facility
         /// <summary>Asks for a contract refresh on the next tick the minimum gap allows (entering the Facility).</summary>
         internal void RequestRefresh()
         {
-            EnsureLoop();
+            EnsureYard();
             _refresh.RequestSoon();
         }
 
         /// <summary>
-        /// Refreshes the contracts when due, steps the loop and moves the truck and forklift. Update calls it with
-        /// the frame time. It allocates only when a read actually starts.
+        /// Refreshes the contracts when due, follows the ramp count of the latest facility read, steps the yard and
+        /// moves the trucks and forklifts. Update calls it with the frame time. It allocates only when a read
+        /// actually starts (and once, the first time, to clone the pool).
         /// </summary>
         internal void Tick(float deltaSeconds)
         {
-            EnsureLoop();
+            EnsureYard();
+            EnsureViews();
+            FollowRampCount();
             _refresh.Tick(deltaSeconds);
-            _loop.Step(deltaSeconds);
+            _yard.Step(deltaSeconds);
             Apply();
+        }
+
+        /// <summary>The ramp count for a facility read: capacity.loadingDocks once the facility exists, else the demo's.</summary>
+        internal static int RampCountFor(ClientFacilityState state)
+        {
+            return state != null && state.FacilityReady && state.Capacity.LoadingDocks > 0
+                ? Mathf.Min(state.Capacity.LoadingDocks, FacilityTruckYard.MaxRamps)
+                : DemoRampCount;
+        }
+
+        void FollowRampCount()
+        {
+            if (buildMode == null)
+                return;
+
+            // Compared by reference: a new read is a new state object, so this is one check per frame.
+            var state = buildMode.Controller.State;
+            if (ReferenceEquals(state, _rampSource))
+                return;
+
+            _rampSource = state;
+            _yard.SetRampCount(RampCountFor(state));
         }
 
         void OnTruckDeparted(FacilityShipment shipment)
         {
-            if (_loop.ShipmentSource is FacilityContractShipmentSource contracts)
+            if (_yard.ShipmentSource is FacilityContractShipmentSource contracts)
                 contracts.MarkServed(shipment);
             _refresh.RequestSoon();
         }
@@ -161,9 +235,9 @@ namespace LogistiCore.Facility
             MapRoadDeliveriesRead.TryRefresh();
         }
 
-        void EnsureLoop()
+        void EnsureYard()
         {
-            if (_loop != null)
+            if (_yard != null)
                 return;
 
             var timings = new FacilityLoopTimings(
@@ -173,56 +247,129 @@ namespace LogistiCore.Facility
                 Mathf.Max(1, palletsPerTruck),
                 Seconds(pickSeconds),
                 Seconds(carrySeconds),
-                Seconds(dropSeconds));
-            _loop = new FacilityTruckLoop(timings, new FacilityContractShipmentSource());
-            _loop.TruckDeparted += OnTruckDeparted;
+                Seconds(dropSeconds),
+                Seconds(arrivalGapSeconds),
+                Seconds(moveUpSeconds),
+                Seconds(queueToDockSeconds));
+            _yard = new FacilityTruckYard(timings, new FacilityContractShipmentSource(), DemoRampCount);
+            _yard.TruckDeparted += OnTruckDeparted;
             var interval = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
             _refresh = new FacilityContractRefresh(interval, FacilityContractRefresh.DefaultMinGapSeconds, RefreshContractReads);
 
-            var staging = Distance(stagingDistance);
-            var radius = Distance(turnRadius);
-            var travel = Distance(travelDistance);
-            _arrival = FacilityTruckRoute.Arrival(dockedPosition, staging, radius, travel);
-            _departure = FacilityTruckRoute.Departure(dockedPosition, staging, radius, travel);
-            _truckShown = truck != null && truck.gameObject.activeSelf;
+            var size = float.IsNaN(cellSize) || float.IsInfinity(cellSize) || cellSize <= 0f ? FacilityPlotLayout.DefaultCellSize : cellSize;
+            _routes = new FacilityYardRoutes(new FacilityPlotLayout(plotOrigin, size), Distance(turnRadius), Distance(offPlotDistance));
+        }
+
+        /// <summary>Clones the scene's truck and forklift into the pools, once, the first time both are known.</summary>
+        void EnsureViews()
+        {
+            if (_trucks == null && truck != null)
+            {
+                _trucks = new FacilityTruckView[FacilityTruckYard.MaxTrucks];
+                _truckShown = new bool[_trucks.Length];
+                _trucks[0] = truck;
+                var parent = truck.transform.parent;
+                for (var i = 1; i < _trucks.Length; i++)
+                {
+                    _trucks[i] = Instantiate(truck, parent);
+                    _trucks[i].name = truck.name + " " + (i + 1);
+                }
+
+                for (var i = 0; i < _trucks.Length; i++)
+                {
+                    _trucks[i].gameObject.SetActive(false);
+                    _truckShown[i] = false;
+                }
+            }
+
+            if (_forklifts == null && forklift != null)
+            {
+                _forklifts = new FacilityForkliftView[FacilityTruckYard.MaxRamps];
+                _forkliftShown = new bool[_forklifts.Length];
+                _forklifts[0] = forklift;
+                var parent = forklift.transform.parent;
+                for (var i = 1; i < _forklifts.Length; i++)
+                {
+                    _forklifts[i] = Instantiate(forklift, parent);
+                    _forklifts[i].name = forklift.name + " " + (i + 1);
+                }
+
+                for (var i = 0; i < _forklifts.Length; i++)
+                {
+                    _forkliftShown[i] = _forklifts[i].gameObject.activeSelf;
+                }
+            }
         }
 
         void Apply()
         {
-            if (truck != null)
+            if (_trucks != null)
             {
-                var state = _loop.DockState;
-                var show = state != FacilityDockState.Free;
-                if (show != _truckShown)
+                for (var i = 0; i < _trucks.Length; i++)
                 {
-                    truck.gameObject.SetActive(show);
-                    _truckShown = show;
-                }
-
-                if (show)
-                {
-                    Vector3 position;
-                    Vector3 heading;
-                    switch (state)
+                    var show = _yard.IsTruckActive(i);
+                    if (show != _truckShown[i])
                     {
-                        case FacilityDockState.Arriving:
-                            _arrival.Sample(_loop.StateProgress, out position, out heading);
-                            break;
-                        case FacilityDockState.Departing:
-                            _departure.Sample(_loop.StateProgress, out position, out heading);
-                            break;
-                        default:
-                            position = dockedPosition;
-                            heading = FacilityTruckRoute.DockedHeading;
-                            break;
+                        _trucks[i].gameObject.SetActive(show);
+                        _truckShown[i] = show;
                     }
 
-                    truck.transform.SetPositionAndRotation(position, FacilityTruckRoute.TruckRotation(heading));
+                    if (show)
+                    {
+                        Pose(i, out var position, out var heading);
+                        _trucks[i].transform.SetPositionAndRotation(position, FacilityTruckRoute.TruckRotation(heading));
+                    }
                 }
             }
 
-            if (forklift != null)
-                forklift.Apply(_loop.Forklift, forkliftPickup, forkliftDrop);
+            if (_forklifts != null)
+            {
+                for (var r = 0; r < _forklifts.Length; r++)
+                {
+                    // Ramp 0's forklift always shows; the others while their ramp is active or still has a truck.
+                    var show = r == 0 || r < _yard.RampCount || _yard.RampTruck(r) >= 0;
+                    if (show != _forkliftShown[r])
+                    {
+                        _forklifts[r].gameObject.SetActive(show);
+                        _forkliftShown[r] = show;
+                    }
+
+                    if (show)
+                        _forklifts[r].Apply(_yard.RampForklift(r), _routes.ForkliftPickup(r), _routes.ForkliftDrop(r));
+                }
+            }
+        }
+
+        /// <summary>Where yard truck <paramref name="index"/> stands now and where its cab points.</summary>
+        internal void Pose(int index, out Vector3 position, out Vector3 heading)
+        {
+            var progress = _yard.TruckStateProgress(index);
+            switch (_yard.TruckState(index))
+            {
+                case FacilityYardTruckState.ToQueue:
+                    _routes.GateToWaiting(_yard.TruckSlot(index)).Sample(progress, out position, out heading);
+                    return;
+                case FacilityYardTruckState.MoveUp:
+                    _routes.MoveUp(_yard.TruckSlot(index)).Sample(progress, out position, out heading);
+                    return;
+                case FacilityYardTruckState.Queued:
+                    position = _routes.Waiting(_yard.TruckSlot(index));
+                    heading = FacilityTruckRoute.DockedHeading;
+                    return;
+                case FacilityYardTruckState.ToDock:
+                    var route = _yard.TruckFromSlot(index) >= 0
+                        ? _routes.WaitingToBay(_yard.TruckRamp(index))
+                        : _routes.GateToBay(_yard.TruckRamp(index));
+                    route.Sample(progress, out position, out heading);
+                    return;
+                case FacilityYardTruckState.Departing:
+                    _routes.Departure(_yard.TruckRamp(index)).Sample(progress, out position, out heading);
+                    return;
+                default:
+                    position = _routes.Docked(Mathf.Max(0, _yard.TruckRamp(index)));
+                    heading = FacilityTruckRoute.DockedHeading;
+                    return;
+            }
         }
 
         static float Seconds(float value)
@@ -248,10 +395,13 @@ namespace LogistiCore.Facility
             pickSeconds = Seconds(pickSeconds);
             carrySeconds = Seconds(carrySeconds);
             dropSeconds = Seconds(dropSeconds);
+            arrivalGapSeconds = Seconds(arrivalGapSeconds);
+            moveUpSeconds = Seconds(moveUpSeconds);
+            queueToDockSeconds = Seconds(queueToDockSeconds);
             refreshSeconds = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
-            stagingDistance = Distance(stagingDistance);
+            cellSize = cellSize > 0f ? cellSize : FacilityPlotLayout.DefaultCellSize;
             turnRadius = Distance(turnRadius);
-            travelDistance = Distance(travelDistance);
+            offPlotDistance = Distance(offPlotDistance);
         }
     }
 }
