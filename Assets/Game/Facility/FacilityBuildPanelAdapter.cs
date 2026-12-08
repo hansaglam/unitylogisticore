@@ -115,14 +115,6 @@ namespace LogistiCore.Facility
             _controller.Select(structureType);
         }
 
-        /// <summary>
-        /// No rotation: the server assigns every place. A no-op kept only while the UI's build source still declares it
-        /// (the UI branch drops it; delete this then).
-        /// </summary>
-        public void RotatePlacement()
-        {
-        }
-
         /// <summary>The world point above the slot under construction, for the UI's construction label.</summary>
         public bool TryGetConstructionAnchor(out Vector3 worldPosition)
         {

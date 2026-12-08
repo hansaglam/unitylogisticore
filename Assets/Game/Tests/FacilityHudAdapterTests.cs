@@ -163,6 +163,17 @@ namespace LogistiCore.Tests
             Assert.IsTrue(adapter.TryGetRampInfo(0, out first));
             Assert.IsFalse(first.Docking);
             Assert.AreEqual(driver.Yard.RampLoadProgress(0), first.LoadProgress, 1e-6f);
+
+            // The HUD's interface sees the same ramp.
+            IFacilityHudSource source = adapter;
+            Assert.AreEqual(3, source.RampCount);
+            Assert.IsTrue(source.TryGetRamp(0, out var hud));
+            Assert.AreEqual(1, hud.Number);
+            Assert.AreEqual(first.DoorWorldPosition, hud.DoorWorldPosition);
+            Assert.IsTrue(hud.HasTruck);
+            Assert.IsFalse(hud.Docking);
+            Assert.AreEqual(first.LoadProgress, hud.LoadProgress, 1e-6f);
+            Assert.IsFalse(source.TryGetRamp(3, out _));
         }
 
         [Test]

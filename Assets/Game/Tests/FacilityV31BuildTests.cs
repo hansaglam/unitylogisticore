@@ -311,6 +311,73 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0.5f, adapter.ConstructionProgress, 0.01f);
             Assert.AreEqual(90000L, adapter.ConstructionRemainingMs, 50L);
             Assert.IsTrue(adapter.IsDemo);
+
+            // Through the UI's build source interface (default members overridden by the adapter).
+            LogistiCore.UI.IFacilityBuildSource source = adapter;
+            Assert.IsTrue(source.TryGetConstructionAnchor(out var sourceAnchor));
+            Assert.AreEqual(anchor, sourceAnchor);
+            Assert.AreEqual(0.5f, source.ConstructionProgress, 0.01f);
+        }
+
+        [Test]
+        public void PanelFlow_WithoutASession_RunsAWholeRampBuildOnTheDemoBackend()
+        {
+            // What FacilityShell binds when the scene has build mode: the adapter over build mode's controller, whose
+            // session backend falls back to the local demo without a session or emulator.
+            var clock = new Clock();
+            var liveMade = 0;
+            var backend = new FacilitySessionBuildBackend(
+                () => false,
+                () =>
+                {
+                    liveMade++;
+                    return null;
+                },
+                () => new FacilityDemoBuildBackend(() => clock.Now));
+            var controller = new FacilityBuildController(backend);
+            LogistiCore.UI.IFacilityBuildSource source = new FacilityBuildPanelAdapter(controller);
+            Assert.IsTrue(source.IsDemo, "Demo before the first read");
+            controller.Refresh();
+            Assert.IsTrue(source.IsReady, "the demo facility is ready at once");
+            Assert.IsTrue(source.IsDemo, "the cards are marked Demo");
+            Assert.AreEqual(0, liveMade, "no backend is ever made");
+            Assert.AreEqual(2, source.OptionCount);
+            var ramp = source.GetOption(0);
+            Assert.AreEqual(ClientFacilityVocabulary.ExtraRamp, ramp.StructureType);
+            Assert.AreEqual(180000L, ramp.DurationMs);
+            Assert.IsFalse(source.TryGetConstructionAnchor(out _));
+            Assert.AreEqual(0f, source.ConstructionProgress);
+
+            source.BeginPlacement(ClientFacilityVocabulary.ExtraRamp);
+            Assert.AreEqual(LogistiCore.UI.FacilityPlacementValidity.Valid, source.PlacementValidity);
+            var results = new List<LogistiCore.UI.FacilityBuildResult>();
+            source.Place(results.Add);
+            Assert.AreEqual(1, results.Count);
+            Assert.IsTrue(results[0].Ok, results[0].ErrorCode);
+
+            Assert.IsTrue(source.TryGetConstruction(out var construction));
+            Assert.AreEqual(ClientFacilityVocabulary.ExtraRamp, construction.StructureType);
+            Assert.AreEqual(180000L, construction.RemainingMs, "a real-time 3 minute construction");
+            Assert.IsTrue(source.TryGetConstructionAnchor(out var anchor), "the HUD hangs its label here");
+            Assert.Greater(anchor.y, 0f);
+            Assert.AreEqual(0f, source.ConstructionProgress, 1e-4f);
+
+            controller.Tick(120f);
+            Assert.AreEqual(2f / 3f, source.ConstructionProgress, 0.01f);
+            Assert.IsTrue(source.TryGetConstruction(out construction));
+            Assert.AreEqual(60000L, construction.RemainingMs, 50L);
+
+            // Three minutes later on the device clock the demo has finished it; the reward is claimed locally.
+            clock.Now = Start.AddMinutes(3);
+            controller.Tick(61f);
+            controller.Refresh();
+            Assert.IsTrue(source.TryGetConstruction(out construction));
+            Assert.IsTrue(construction.Claimable);
+            results.Clear();
+            source.ClaimCompletion(results.Add);
+            Assert.IsTrue(results[0].Ok, results[0].ErrorCode);
+            Assert.IsFalse(source.TryGetConstructionAnchor(out _));
+            Assert.AreEqual(3, controller.State.Capacity.LoadingDocks, "the third ramp docks trucks");
         }
 
         [Test]

@@ -172,9 +172,6 @@ namespace LogistiCore.Tests
             Assert.AreEqual("extra_ramp", controller.Selection);
             Assert.AreEqual(FacilityPlacementValidity.Valid, adapter.PlacementValidity);
 
-            adapter.RotatePlacement();
-            Assert.AreEqual(FacilityPlacementValidity.Valid, adapter.PlacementValidity, "rotating is harmless: nothing turns");
-
             controller.MoveGhostTo(10, 19);
             Assert.AreEqual(FacilityPlacementValidity.Invalid, adapter.PlacementValidity, "the entry lane");
 
