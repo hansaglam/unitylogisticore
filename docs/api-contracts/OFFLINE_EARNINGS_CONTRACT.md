@@ -1,0 +1,190 @@
+# OFFLINE_EARNINGS_CONTRACT — v2.0 çevrimdışı kazanç (taslak)
+
+8 Aralık 2026. **PROPOSED. Uygulanmadı: kod, Rules, katalog veya callable yoktur.** Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. v2 backend'de bugün çevrimdışı kazanç yoktur; legacy istemcideki davranışın anlamı UNKNOWN'dır ve eşlenmez.
+
+CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "birikeni topla" der. Süre, oran, tavan, maaş ve tutar tamamen server saatinden ve server state'inden hesaplanır. UID yalnız trusted Auth context'inden gelir. `claimOfflineEarnings` finansal komuttur: istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı key ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir.
+
+## 1. Model özeti
+
+Tesis, personel varken sürekli "üçüncü taraf yükleme hizmeti" üretir. Üretim zamana bağlı bir **tahakkuk**tur; para ancak `claimOfflineEarnings` ile tek ledger satırında wallet'a geçer. Scheduler, cron, Pub/Sub, timer veya arka plan ödemesi yoktur: hesap claim anında (ve gösterim için read anında) pure fonksiyonla yapılır. Bu, [DELIVERY_CONTRACT](DELIVERY_CONTRACT.md) lazy-completion modelinin aynısıdır.
+
+Personel yoksa üretim 0'dır (hazırlık kapasitesi 0). Personel kataloğu/state'i Gün 5–6 STAFF sözleşmesinin konusudur; bu belge yalnız ihtiyaç duyduğu özet alanları tanımlar.
+
+## 2. Kurallar kataloğu — PROPOSED
+
+`v2OfflineEarningsRules/{version}` immutable, strict schema1:
+
+```text
+schemaVersion:1, version, approval:"synthetic_emulator_only"
+economyVersion, economyHash
+facilityCatalogVersion, facilityCatalogHash          FACILITY_CONTRACT kataloğu
+staffCatalogVersion, staffCatalogHash                 PROPOSED STAFF kataloğu (maaş ve verim)
+policy:"offline_facility_v1"
+baseArrivalPerHour        aday 6
+baseFeePerLoad            aday 50000 (minor)
+baseCapMs                 aday 14400000 (4 sa)
+managerCapBonusMs         aday 14400000 (+4 sa, depo müdürüyle 8 sa)
+premiumCapBonusMs         v2.0'da zorunlu 0 (Premium +4 sa DEFERRED)
+minClaimWindowMs          aday 60000
+maxClaimMinor             tek claim üst sınırı, ≤ economy.maxBalance
+```
+
+Staff kataloğundan okunan alanlar (aday): `warehouse_worker {prepLoadsPerHour:4, salaryPerHour:30000}`, `forklift_operator {rampLoadsPerHour:6, salaryPerHour:45000}`, `warehouse_manager {salaryPerHour:90000, capBonus:true}`. Facility kataloğundan: rampa/bekleme/depo `effects` ve fixed rampa sayısı. Tüm değerler nonnegative safe integer; hash zinciri acyclic (rules → facility/staff/economy). Version içeriği değişirse fail-closed; latest pointer yoktur.
+
+## 3. Canonical state — PROPOSED
+
+`v2Companies/{companyId}/state/offlineEarnings`:
+
+```text
+schemaVersion:1, companyId
+rulesVersion, rulesHash
+anchorAt              canlı tahakkuk penceresinin başlangıcı (trusted server Timestamp)
+lastSeenAt            son başarılı claim'in trusted server zamanı ("yokken" süresinin başı)
+pendingMinor          rebase ile eski oranlarda dondurulmuş, henüz ödenmemiş tahakkuk (safe integer ≥0)
+pendingCreditedMs     pendingMinor'u üreten, tavana sayılmış süre (ms)
+claimSeq              monotonic safe integer; her başarılı claim'de +1
+createdAt, updatedAt
+```
+
+- `lastSeenAt` ve `anchorAt` **yalnız server saatinden** yazılır; istemci zaman, süre, timezone veya "kaç saat yoktum" alanı gönderemez. Cihaz saatini değiştirmek hiçbir şeyi etkilemez.
+- `pendingMinor` bakiye değildir ve ikinci para otoritesi değildir; yalnız henüz settle edilmemiş tahakkukun dondurulmuş kaydıdır. Wallet yalnız `state/finance`'tır.
+- Oluşturma: `provisionStarterFacility` ile aynı transaction'da `anchorAt=lastSeenAt=now`, pending 0, claimSeq 0 ([FACILITY_CONTRACT](FACILITY_CONTRACT.md) §4).
+
+**Rebase:** Personel işe alma/çıkarma gibi oranı değiştiren ve `finishAt` ile ifade edilemeyen her komut, kendi transaction'ında önce eski girdilerle `[anchorAt, now]` penceresini hesaplar, sonucu `pendingMinor`/`pendingCreditedMs`'e ekler (tavan dahilinde) ve `anchorAt=now` yapar. Ledger/wallet yazmaz. Yapı tamamlanmaları rebase gerektirmez; pencere `finishAt` noktalarında bölünür (§4).
+
+## 4. Pure hesap fonksiyonu — PROPOSED
+
+Deterministik, saf, I/O'suz: aynı girdi daima aynı çıktı. Firestore, saat veya rasgelelik okumaz; çağıran trusted `nowMs` verir.
+
+```text
+computeOfflineAccrual({
+  rules, facilityCatalog, staffCatalog,
+  structures: [{type, finishAtMs}],            iptal edilmemiş yapılar (inşaatta olanlar dahil)
+  staff: {warehouseWorkers, forkliftOperators, warehouseManagers},
+  anchorMs, nowMs, pendingMinor, pendingCreditedMs
+}) -> {
+  capMs, creditedMs, cappedMs, capped,
+  grossMinor, salaryMinor, windowNetMinor,
+  claimableMinor,                              = pendingMinor + windowNetMinor
+  segments: [{fromMs, toMs, loadsPerHour, feePerLoad, salaryPerHour}]
+}
+```
+
+Hesap:
+
+```text
+capMs        = baseCapMs + (warehouseManagers >= 1 ? managerCapBonusMs : 0) + premiumCapBonusMs(=0)
+remainingCap = max(0, capMs - pendingCreditedMs)
+windowEnd    = min(nowMs, anchorMs + remainingCap)      en erken kısım kredilenir
+segments     = [anchorMs, windowEnd] aralığı, içine düşen finishAtMs noktalarında bölünür
+her segment için (segment başında etkin yapılarla):
+  ramps        = fixedRamps + count(extra_ramp, finishAtMs <= fromMs)
+  rampCap      = min(ramps, forkliftOperators) * rampLoadsPerHour
+  prepCap      = warehouseWorkers * prepLoadsPerHour
+  arrivalCap   = baseArrivalPerHour + count(waiting_area etkin) * arrivalPerHour
+  loadsPerHour = min(rampCap, prepCap, arrivalCap)
+  feePerLoad   = baseFeePerLoad + count(storage_section etkin) * feePerLoadBonus
+  salaryPerHour= Σ rol sayısı * salaryPerHour
+grossMinor     = floor( Σ loadsPerHour*feePerLoad*segMs / 3600000 )     BigInt
+salaryMinor    = ceil ( Σ salaryPerHour*segMs / 3600000 )               BigInt
+windowNetMinor = max(0, grossMinor - salaryMinor)
+claimableMinor = min(pendingMinor + windowNetMinor, maxClaimMinor)
+```
+
+- Bütün ara işlemler BigInt; sonuçlar `Number.isSafeInteger` ile doğrulanır. Float, yüzde, ondalık saat yok.
+- Maaş yalnız kredilenen pencere için tahakkuk eder; oyuncu 3 gün yoksa yalnız tavan süresi kadar maaş düşer. Pencere net'i negatifse 0'a tabanlanır: wallet çevrimdışı hesap yüzünden **asla azalmaz** (soft-lock yok). Tabanlama açık sorudur.
+- Müdür tavanı rebase sayesinde yalnız işe alındığı andan sonrasına uygulanır; claim'den hemen önce müdür alıp geçmiş 8 saati kazanmak mümkün değildir.
+
+Sentetik örnek: 1 sabit rampa, 1 operatör, 1 işçi, 1 bekleme alanı, depo bölümü yok; 5 saat yok. `capMs=14400000`, `creditedMs=14400000`, `capped=true`; `loadsPerHour=min(6,4,9)=4`, `feePerLoad=50000`; gross `4*50000*4 = 800000`, maaş `75000*4 = 300000`, net **500000 minor (5000 LGC)**.
+
+## 5. Teslimatlarla etkileşim — çift sayım yok
+
+- Formül **teslimat, sözleşme veya araç belgelerini girdi olarak almaz.** Oyuncunun kendi sevkiyatları (aktif sözleşmeler) yalnız `claimDeliveryReward` ile, kendi `delivery_{deliveryId}` kaynağı ve `delivery_net_reward` ledger satırıyla settle olur.
+- `claimOfflineEarnings` hiçbir teslimatı tamamlamaz, assignment bırakmaz, delivery ödülünü toplamaz. Yokken varmış teslimatlar `getMyDeliveries` içinde `arrivalReady:true` görünür ve ayrı ayrı claim edilir.
+- "Yokken kazandın" ekranı iki kaynağı yan yana gösterebilir (tesis tahakkuku + hazır teslimatların toplam net'i), fakat bunlar ayrı komut, ayrı source, ayrı ledger satırıdır; tek ledger'da toplanmaz.
+- Depo müdürünün "boşalan rampaya otomatik sözleşme" etkisi v2.0'da oranların içinde soyutlanır; hiçbir contract/delivery belgesi yaratılmaz. Gerçek otomatik sözleşme kabulü (v2.3 otomasyon) DEFERRED; eklenirse soyut terim yeni rules version'da kaldırılmalıdır.
+
+## 6. claimOfflineEarnings — PROPOSED
+
+LOCAL authenticated callable, `us-central1`, maxInstances 1, `executeCommand` receipt'li.
+
+```json
+{"protocolVersion":1,"idempotencyKey":"synthetic_offline_001","payload":{"claimSeq":7}}
+```
+
+Payload allowlist **tam olarak** `claimSeq` (safe integer). Süre, saat, tutar, çarpan, boost, companyId, UID gibi her ek alan `INVALID_ARGUMENT`. `claimSeq` istemcinin okuduğu pencereyi bağlar.
+
+Doğrulama sırası (tüm okumalar ilk yazıdan önce, tek transaction):
+
+1. Envelope/protocol/key/allowlist.
+2. Receipt read; aynı key + intent → tarihsel replay (özgün result ve serverTime), farklı intent → `IDEMPOTENCY_CONFLICT`.
+3. Trusted UID → `readFoundation` owner/company/identity/economy/migration.
+4. Offline state + `v2OfflineEarningsRules/{state.rulesVersion}` hash pin; facility state + katalog pin; staff özeti + katalog pin. Eksik → `OFFLINE_EARNINGS_NOT_READY`; drift → `FAILED_PRECONDITION`.
+5. `payload.claimSeq == state.claimSeq`, yoksa `OFFLINE_EARNINGS_STALE` (iki cihaz/çift dokunuşta ikinci farklı key'li claim tek kazananla biter).
+6. Trusted `now`; `computeOfflineAccrual`. `pendingMinor == 0` ve canlı pencere `< minClaimWindowMs`, veya `claimableMinor == 0` → `OFFLINE_EARNINGS_NOT_READY` (yazı yok).
+7. `planEconomyMutation`: delta `+claimableMinor`, XP 0, reason **`offline_earnings`**, source `offline_{SHA-256(companyId + ':' + claimSeq)}`; claim/ledger yokluğu; wallet maxBalance taşarsa tüm işlem reddedilir (kısmi ödeme/capping yok, delivery politikasıyla aynı).
+8. Tek write phase: offline state (`anchorAt=lastSeenAt=now`, pending 0, `claimSeq+1`, updatedAt) + finance/progression/ledger/claim + create-only açıklama kaydı `v2Companies/{companyId}/offlineSettlements/{operationId}` (`schemaVersion, operationId, claimSeq, windowStart, windowEnd, capMs, creditedMs, pendingMinor, grossMinor, salaryMinor, netMinor, rulesVersion, rulesHash, inputsHash, committedAt`) + gerekiyorsa facility completion materialize + receipt.
+
+Açıklama kaydı ikinci wallet veya ikinci claim değildir ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) journal modeli). Kaynak claimSeq'e bağlı olduğundan her pencere tek kez ödenir; aynı veya farklı key ikinci ödeme yapamaz.
+
+Result:
+```json
+{"protocolVersion":1,"serverTime":"2026-12-10T08:00:00.000Z","result":{"claimSeq":7,"status":"claimed","amount":"500000","currency":"LGC","scale":2,"awayMs":18000000,"creditedMs":14400000,"capMs":14400000,"capped":true,"balance":"3310000","operationId":"<sha256>","adBoost":{"status":"deferred"}}}
+```
+
+## 7. getMyOfflineEarnings — "Yokken X LGC kazandın" okuma şekli
+
+Request tam olarak `{"protocolVersion":1}`. Read-only transaction; claim, rebase, materialize veya receipt yok. Tutar bir tahmindir; mutation yeniden hesaplar.
+
+```json
+{"protocolVersion":1,"serverTime":"2026-12-10T07:59:58.000Z","result":{
+ "hasCompany":true,"economyReady":true,"offlineReady":true,
+ "claimSeq":7,"lastSeenAt":"2026-12-10T02:59:58.000Z","awayMs":18000000,
+ "capMs":14400000,"creditedMs":14400000,"capped":true,
+ "estimate":{"grossMinor":"800000","salaryMinor":"300000","pendingMinor":"0","claimableMinor":"500000"},
+ "rate":{"loadsPerHour":4,"feePerLoad":"50000","grossPerHour":"200000","salaryPerHour":"75000","netPerHour":"125000"},
+ "claimable":true,"minClaimWindowMs":60000,
+ "adBoost":{"status":"deferred","multiplierBps":null,"remainingToday":null},
+ "premiumCapBonus":"deferred",
+ "currency":"LGC","scale":2}}
+```
+
+Unity "Yokken {amount} kazandın" metnini `claimableMinor` + scale ile yerelleştirir (EN/TR/DE, `LocalizedFormatting`); `awayMs` ve `capped` ile "Tavan doldu, depo müdürü ile 8 saate çıkar" ipucu gösterebilir. Ekran claim sonucu gelen `amount`'u nihai gösterir. İstemci tutarı kendi hesaplamaz.
+
+## 8. Anti-abuse — PROPOSED
+
+- Saat yalnız server: `Date.now` callable içinde; istemci süre/saat alanı reddedilir; cihaz saati önemsiz.
+- Tavan: kredilenen süre `capMs`'i aşamaz; tek claim `maxClaimMinor` üst sınırlı.
+- Tek pencere tek ödeme: `claimSeq` pin + kalıcı claim/ledger source; çok cihaz eşzamanlılığında Firestore transaction tek kazanan üretir.
+- Spam: `minClaimWindowMs` ve sıfır tutar reddi gereksiz yazıyı önler. Rate limit/App Check DEFERRED.
+- Geriye dönük oran manipülasyonu yok: personel değişimi rebase eder; yapı etkisi server'ın `finishAt`'inden başlar; iptal yalnız `finishAt` öncesi (geçmişe etkisi yok); gelecekteki hızlandırma `finishAt`'i trusted now'dan geriye çekemez (FACILITY_CONTRACT §10).
+- Hesap değiştirme: tahakkuk şirkete bağlıdır, UID→company mapping her işlemde doğrulanır.
+
+## 9. Ödüllü reklam 2× ve Premium — DEFERRED
+
+- Gelecek payload `{claimSeq, adRewardId}`: `adRewardId`, reklam ağının server-side verification (SSV) callback'iyle server'ın yazdığı tek kullanımlık kayıttır; istemci beyanı kabul edilmez. Çarpan aday `multiplierBps:20000`, günde 3 (server UTC günü). Bonus ayrı source ve ayrı ledger satırı (`offline_earnings_ad_bonus`) ile yazılır ki taban tutar denetlenebilir kalsın. v2.0'da `adRewardId` gönderilirse `INVALID_ARGUMENT`.
+- Premium +4 sa: `premiumCapBonusMs` v2.0 rules'ta 0 olmak zorundadır; ileride server'da doğrulanmış abonelik entitlement'ı ile, yeni rules version'da açılır. Premium kazanç oranını artırmaz (sıralama adaleti).
+
+## 10. Hata kodları — PROPOSED
+
+| details.code | Callable code | messageKey |
+|---|---|---|
+| OFFLINE_EARNINGS_NOT_READY | failed-precondition | errors.offline_earnings_not_ready |
+| OFFLINE_EARNINGS_STALE | failed-precondition | errors.offline_earnings_stale |
+
+Mevcutlar: UNAUTHENTICATED, INVALID_ARGUMENT, UNSUPPORTED_PROTOCOL, IDEMPOTENCY_CONFLICT, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, RETRY_LATER, INTERNAL. Bounds/config/claim hataları generic FAILED_PRECONDITION; details sabit `{code,messageKey}`. STALE/NOT_READY'de otomatik retry yok; istemci state'i yeniden okur.
+
+## 11. Maliyet tahmini — PROPOSED
+
+| İşlem | Read | Write |
+|---|---|---|
+| claimOfflineEarnings | ~18 (receipt 1, foundation 8, offline state 1, rules 1, facility state+catalog 2, staff özeti+catalog 2, claim+ledger 2, journal 1) | 7 (offline state, finance, progression, ledger, claim, journal, receipt) +1 materialize gerekirse; commit sonrası +1 receipt read |
+| Replay | ~9–11 | 0 |
+| getMyOfflineEarnings | foundation 7/8 + 6 ≈ 14 | 0 |
+| Rebase (personel komutu içinde) | +4 (offline state, rules, facility state, catalog; staff zaten okunur) | +1 (offline state) |
+
+Query, liste taraması, scheduler, global sayaç yoktur. SDK logical sayılarıdır; fiyat garantisi değildir.
+
+## 12. Durum özeti
+
+IMPLEMENTED: yok. PROPOSED: kurallar kataloğu, state, pure fonksiyon, claim, read şekli, rebase, anti-abuse, hata kodları. DEFERRED: ödüllü reklam 2×, Premium +4 sa, gerçek otomatik sözleşme, rate limit/App Check. UNKNOWN: nihai oranlar, maaşlar, tavanlar, negatif pencere politikası, legacy çevrimdışı kazanç anlamı. **Production/deploy BLOCK devam eder.**
