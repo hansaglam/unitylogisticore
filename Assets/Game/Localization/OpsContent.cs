@@ -27,6 +27,11 @@ namespace LogistiCore.Localization
         public const string StripIdle = "ops.strip.idle";
         public const string StripSingle = "ops.strip.single";
         public const string StripMultiple = "ops.strip.multiple";
+        public const string HudLevel = "ops.hud.level";
+        public const string HudXp = "ops.hud.xp";
+        public const string HudReputation = "ops.hud.reputation";
+        public const string HudUnavailable = "ops.hud.unavailable";
+        public const string HudLoading = "ops.hud.loading";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -286,7 +291,12 @@ namespace LogistiCore.Localization
             RoadArrivalUnknown,
             RoadShowOrigin,
             RoadShowDestination,
-            RoadBack
+            RoadBack,
+            HudLevel,
+            HudXp,
+            HudReputation,
+            HudUnavailable,
+            HudLoading
         };
 
         public readonly struct Line
@@ -438,7 +448,12 @@ namespace LogistiCore.Localization
             new Line(RoadArrivalUnknown, "Arrival time not provided", "Varış zamanı yok", "Ankunftszeit nicht angegeben"),
             new Line(RoadShowOrigin, "Show origin", "Kalkışı göster", "Start zeigen"),
             new Line(RoadShowDestination, "Show destination", "Varışı göster", "Ziel zeigen"),
-            new Line(RoadBack, "Delivery list", "Teslimat listesi", "Lieferliste")
+            new Line(RoadBack, "Delivery list", "Teslimat listesi", "Lieferliste"),
+            new Line(HudLevel, "Level", "Seviye", "Stufe"),
+            new Line(HudXp, "XP", "XP", "XP"),
+            new Line(HudReputation, "Reputation", "İtibar", "Ruf"),
+            new Line(HudUnavailable, "Unavailable", "Kullanılamıyor", "Nicht verfügbar"),
+            new Line(HudLoading, "Loading…", "Yükleniyor…", "Wird geladen…")
         };
 
         public static string CommandErrorKey(string detailsCode)
