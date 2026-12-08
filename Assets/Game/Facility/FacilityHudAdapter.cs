@@ -14,8 +14,8 @@ namespace LogistiCore.Facility
     /// <list type="bullet">
     /// <item>The truck is reported only while it is visible, so the HUD never labels a parked, hidden truck.</item>
     /// <item>Shipments are mapped once per shipment instance and cached, so per-frame reads do not allocate.</item>
-    /// <item>Cargo ids become Ops localization keys; destinations become Map city keys when the city exists
-    /// there, and stay plain place names (the HUD's fallback label) otherwise.</item>
+    /// <item>Cargo ids become Ops localization keys; the shipment's destination city id becomes its Map
+    /// city key when that city is on the map. The destination label always goes along as the HUD's fallback.</item>
     /// </list>
     /// When the driver is destroyed the adapter reports a free ramp with no shipment.
     /// </summary>
@@ -101,7 +101,7 @@ namespace LogistiCore.Facility
                 shipment.ContractId,
                 OpsCargoKey(shipment.CargoKey),
                 string.Empty,
-                CityKey(shipment.DestinationLabel),
+                CityKey(shipment.DestinationCityId),
                 shipment.DestinationLabel,
                 shipment.CargoUnits);
         }
@@ -124,13 +124,13 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>The Map table key for a destination place name when that city is on the map, else empty.</summary>
-        public static string CityKey(string destinationLabel)
+        /// <summary>The Map table key for a city id (exact, for example "izmir") when that city is on the map, else empty.</summary>
+        public static string CityKey(string cityId)
         {
-            if (string.IsNullOrEmpty(destinationLabel))
+            if (string.IsNullOrEmpty(cityId))
                 return string.Empty;
 
-            var key = MapContent.CityKey(destinationLabel.Trim().ToLowerInvariant());
+            var key = MapContent.CityKey(cityId);
             var keys = MapContent.Keys;
             for (var i = 0; i < keys.Length; i++)
             {

@@ -153,8 +153,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual("DEMO-0001", shipment.ContractId);
             Assert.AreEqual(OpsContent.JobsCargoGeneralFreight, shipment.CargoKey);
             Assert.AreEqual(string.Empty, shipment.CargoLabel, "a cargo id is never shown as text");
-            Assert.AreEqual(string.Empty, shipment.DestinationKey, "Hamburg is not a map city");
-            Assert.AreEqual("Hamburg", shipment.DestinationLabel);
+            Assert.AreEqual(MapContent.CityKey(FakeFacilityContract.CityAnkara), shipment.DestinationKey);
+            Assert.AreEqual("Ankara", shipment.DestinationLabel);
             Assert.AreEqual(24, shipment.Amount);
             Assert.IsTrue(adapter.IsDemo);
 
@@ -185,7 +185,7 @@ namespace LogistiCore.Tests
             var adapter = new FacilityHudAdapter(driver);
             var source = new OneShipment
             {
-                Shipment = new FacilityShipment("C-9", FakeFacilityContract.CargoFood, "Izmir", 7, isDemo: false)
+                Shipment = new FacilityShipment("C-9", FakeFacilityContract.CargoFood, "İzmir", "izmir", 7, isDemo: false)
             };
             driver.SetShipmentSource(source);
             Assert.IsFalse(adapter.IsDemo, "a real source carries no demo mark");
@@ -195,8 +195,8 @@ namespace LogistiCore.Tests
             Assert.IsFalse(adapter.IsDemo);
             Assert.AreEqual("C-9", shipment.ContractId);
             Assert.AreEqual(OpsContent.FacilityCargoFood, shipment.CargoKey);
-            Assert.AreEqual(MapContent.CityKey("izmir"), shipment.DestinationKey, "a map city gets its key");
-            Assert.AreEqual("Izmir", shipment.DestinationLabel);
+            Assert.AreEqual(MapContent.CityKey("izmir"), shipment.DestinationKey, "a map city id gets its key");
+            Assert.AreEqual("İzmir", shipment.DestinationLabel);
             Assert.AreEqual(7, shipment.Amount);
         }
 
@@ -210,9 +210,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey("cargo.unknown"));
             Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey(null));
 
-            Assert.AreEqual("cities.izmir", FacilityHudAdapter.CityKey("Izmir"));
-            Assert.AreEqual("cities.ankara", FacilityHudAdapter.CityKey(" ankara "));
-            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("Hamburg"));
+            Assert.AreEqual("cities.izmir", FacilityHudAdapter.CityKey("izmir"));
+            Assert.AreEqual("cities.ankara", FacilityHudAdapter.CityKey("ankara"));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("İzmir"), "ids are exact, never display names");
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("Izmir"));
+            Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("hamburg"), "not a map city");
             Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey(string.Empty));
             Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey(null));
         }
@@ -248,10 +250,33 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Maschinen", Value(collection, LocaleCodes.German, OpsContent.FacilityCargoMachinery));
         }
 
-        [UnityTest]
-        public IEnumerator Hud_ShowsTheLoopsCargoTranslatedInEveryLanguage()
+        [Test]
+        public void DemoDestinations_AreDomesticMapCitiesInEveryLanguage()
         {
             MapSceneSetup.EnsureLocalization();
+            var cities = LocalizationEditorSettings.GetStringTableCollection(MapContent.Table);
+            Assert.IsNotNull(cities);
+            var contract = new FakeFacilityContract();
+
+            for (var s = 0; s < contract.Count; s++)
+            {
+                var shipment = contract.Next();
+                var cityKey = FacilityHudAdapter.CityKey(shipment.DestinationCityId);
+                Assert.IsFalse(string.IsNullOrEmpty(cityKey), shipment.ContractId + " goes to a map city");
+                Assert.AreEqual(MapContent.CityKey(shipment.DestinationCityId), cityKey);
+                CollectionAssert.Contains(MapContent.Keys, cityKey);
+                Assert.IsFalse(string.IsNullOrEmpty(shipment.DestinationLabel), shipment.ContractId + " keeps a fallback label");
+                for (var l = 0; l < Locales.Length; l++)
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(Value(cities, Locales[l], cityKey)), cityKey + " " + Locales[l]);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_ShowsTheLoopsCargoAndCityTranslatedInEveryLanguage()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var cities = LocalizationEditorSettings.GetStringTableCollection(MapContent.Table);
+            Assert.IsNotNull(cities);
             var driver = Driver(withTruck: true);
             var shell = Shell();
             shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
@@ -267,16 +292,20 @@ namespace LogistiCore.Tests
                 var expected = contract.Next();
                 Assert.AreEqual(expected.ContractId, driver.ActiveShipment.ContractId);
                 var cargoKey = FacilityHudAdapter.OpsCargoKey(expected.CargoKey);
+                var cityKey = FacilityHudAdapter.CityKey(expected.DestinationCityId);
+                Assert.IsFalse(string.IsNullOrEmpty(cityKey), expected.DestinationCityId);
 
                 for (var l = 0; l < Locales.Length; l++)
                 {
                     if (LocaleService.IsReady)
                         LocaleService.TrySelect(Locales[l]);
                     var cargo = Copy(cargoKey, l);
-                    for (var frame = 0; frame < 300 && shell.Hud.RowValueText(1) != cargo; frame++)
+                    var city = Value(cities, Locales[l], cityKey);
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(city), cityKey + " " + Locales[l]);
+                    for (var frame = 0; frame < 300 && (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city); frame++)
                     {
                         shell.Hud.Refresh();
-                        if (shell.Hud.RowValueText(1) != cargo)
+                        if (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city)
                             yield return null;
                     }
 
@@ -284,7 +313,8 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(FacilityHudDockState.Arriving, shell.Hud.ShownState, label);
                     Assert.AreEqual(expected.ContractId, shell.Hud.RowValueText(0), label);
                     Assert.AreEqual(cargo, shell.Hud.RowValueText(1), label);
-                    Assert.AreEqual(expected.DestinationLabel, shell.Hud.RowValueText(2), label);
+                    Assert.AreEqual(city, shell.Hud.RowValueText(2), label + " city from the Map table");
+                    StringAssert.DoesNotContain("cities.", shell.Hud.RowValueText(2), label);
                     StringAssert.Contains(expected.CargoUnits.ToString(), shell.Hud.RowValueText(3), label);
                     Assert.AreEqual(Copy(OpsContent.FacilityDemo, l), shell.Hud.DemoText, label);
                     StringAssert.DoesNotContain("cargo.", shell.Hud.RowValueText(1), label);

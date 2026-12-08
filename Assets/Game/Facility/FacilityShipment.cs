@@ -10,6 +10,18 @@ namespace LogistiCore.Facility
     public sealed class FacilityShipment
     {
         public FacilityShipment(string contractId, string cargoKey, string destinationLabel, int cargoUnits, bool isDemo)
+            : this(contractId, cargoKey, destinationLabel, null, cargoUnits, isDemo)
+        {
+        }
+
+        /// <param name="destinationCityId">The map's id for the destination city (for example "izmir"), or null when it is not a map city.</param>
+        public FacilityShipment(
+            string contractId,
+            string cargoKey,
+            string destinationLabel,
+            string destinationCityId,
+            int cargoUnits,
+            bool isDemo)
         {
             if (string.IsNullOrEmpty(contractId))
                 throw new ArgumentException("A shipment needs a contract id.", nameof(contractId));
@@ -23,6 +35,7 @@ namespace LogistiCore.Facility
             ContractId = contractId;
             CargoKey = cargoKey;
             DestinationLabel = destinationLabel;
+            DestinationCityId = destinationCityId ?? string.Empty;
             CargoUnits = cargoUnits;
             IsDemo = isDemo;
         }
@@ -32,8 +45,14 @@ namespace LogistiCore.Facility
         /// <summary>Cargo identifier; the HUD adapter turns it into localized text. Never shown as is.</summary>
         public string CargoKey { get; }
 
-        /// <summary>Destination name as data (a place name), for the HUD adapter to show.</summary>
+        /// <summary>Destination name as data (a place name): the fallback when the city id has no localized name.</summary>
         public string DestinationLabel { get; }
+
+        /// <summary>
+        /// The destination's city id on the map (for example "izmir"), or empty. Carried as an id so the HUD
+        /// adapter never has to guess it from a display name such as "İzmir".
+        /// </summary>
+        public string DestinationCityId { get; }
 
         /// <summary>Cargo amount in whole units.</summary>
         public int CargoUnits { get; }
