@@ -20,6 +20,9 @@ namespace LogistiCore.Map
         ScrollRect _scroll;
         RectTransform _content;
         RectTransform _detail;
+        RectTransform _detailScroll;
+        ScrollRect _detailScrollRect;
+        RectTransform _detailContent;
         Text _detailName;
         Text _detailBody;
         Button _focus;
@@ -41,6 +44,9 @@ namespace LogistiCore.Map
         float _touch;
         float _scale = 1f;
         MapFleetSnapshot _shown;
+        string _detailLaidOutId = "";
+        bool _split;
+        float _listFraction = MapJobsLayout.ListShare;
 
         public MapFleetStatus Status => MapFleetStore.Current.Status;
         public string SelectedId => MapFleetStore.Current.SelectedId;
@@ -84,6 +90,44 @@ namespace LogistiCore.Map
 
                 return count;
             }
+        }
+
+        /// <summary>The expanded panel is wide enough for the list and the detail side by side.</summary>
+        internal bool SplitActive => _split;
+
+        /// <summary>The list and the detail are both shown, the list on the left of the detail.</summary>
+        internal bool ListBesideDetail =>
+            ListVisible && DetailVisible && _list.anchorMax.x < 1f && _list.anchorMax.x <= _detail.anchorMin.x + 0.0001f;
+
+        internal float ListFractionShown => _listFraction;
+        internal bool BackVisible => _back != null && _back.gameObject.activeInHierarchy;
+        internal bool DetailScrollEnabled => _detailScrollRect != null && _detailScrollRect.vertical;
+
+        internal Rect BackHitPixels()
+        {
+            return _back == null ? default : MapManagementLayout.HitRect((RectTransform)_back.transform, PlacedScale());
+        }
+
+        /// <summary>True when the scrolling detail text reaches under the focus button.</summary>
+        internal bool DetailTextUnderFocus()
+        {
+            if (!DetailVisible || _focus == null || !_focus.gameObject.activeInHierarchy)
+                return false;
+            var text = WorldRect(_detailScroll);
+            var focus = WorldRect((RectTransform)_focus.transform);
+            var x = Mathf.Min(text.xMax, focus.xMax) - Mathf.Max(text.xMin, focus.xMin);
+            var y = Mathf.Min(text.yMax, focus.yMax) - Mathf.Max(text.yMin, focus.yMin);
+            return x > 0.5f && y > 0.5f;
+        }
+
+        /// <summary>True when a row's kind and its state line overlap.</summary>
+        internal bool RowTitleOverlapsMeta(int index)
+        {
+            if (index < 0 || index >= _rows.Length || _rows[index] == null || !_rows[index].gameObject.activeSelf)
+                return false;
+            var title = WorldRect(_rowTitle[index].rectTransform);
+            var meta = WorldRect(_rowMeta[index].rectTransform);
+            return Mathf.Min(title.yMax, meta.yMax) - Mathf.Max(title.yMin, meta.yMin) > 0.5f;
         }
 
         public static MapFleetView Attach(RectTransform panel)
@@ -188,9 +232,13 @@ namespace LogistiCore.Map
 
         public Rect FocusHitPixels()
         {
+            return MapManagementLayout.HitRect((RectTransform)_focus.transform, PlacedScale());
+        }
+
+        float PlacedScale()
+        {
             var panel = GetComponentInParent<MapManagementPanel>();
-            var scale = panel != null ? panel.PlacedCanvasScale : _scale;
-            return MapManagementLayout.HitRect((RectTransform)_focus.transform, scale);
+            return panel != null ? panel.PlacedCanvasScale : _scale;
         }
 
         public void Place(float pad, float top, float font, float title, float touch, float scale, bool expanded)
@@ -219,16 +267,23 @@ namespace LogistiCore.Map
             root.offsetMin = new Vector2(_pad, _pad);
             root.offsetMax = new Vector2(-_pad, -_top);
 
-            var statusH = Mathf.Max(_touch * 0.55f, _font * 1.6f);
+            var type = ReadType();
+            var statusH = Mathf.Max(_touch * 0.55f, type.Label * 1.6f);
             _status.anchorMin = new Vector2(0f, 1f);
             _status.anchorMax = new Vector2(1f, 1f);
             _status.pivot = new Vector2(0.5f, 1f);
             _status.anchoredPosition = Vector2.zero;
             _status.sizeDelta = new Vector2(0f, statusH);
-            _statusText.fontSize = Mathf.Max(11, Mathf.RoundToInt(_font));
+            _statusText.fontSize = type.Label;
             _statusText.alignment = TextAnchor.UpperLeft;
 
-            var split = _expanded && root.rect.width >= 560f;
+            // Decided in points like the Contracts panel, so a 932x430 phone and a 3x 2868x1320 phone
+            // both get the list and the selected vehicle side by side.
+            var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
+            var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
+            var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
+            _split = split;
+            _listFraction = listFraction;
             var stackedDetail = _expanded && _detailPage && !split;
             var ready = _shown.Status == MapFleetStatus.Ready && _shown.Assets != null && _shown.Assets.Length > 0;
             var showList = !stackedDetail && ready;
@@ -240,20 +295,66 @@ namespace LogistiCore.Map
             _list.gameObject.SetActive(showList);
             _detail.gameObject.SetActive(showDetail);
             _back.gameObject.SetActive(stackedDetail && showDetail);
+            var top = statusH + 6f;
             if (showList)
             {
                 _list.anchorMin = new Vector2(0f, 0f);
-                _list.anchorMax = showDetail && split ? new Vector2(0.42f, 1f) : new Vector2(1f, 1f);
+                _list.anchorMax = showDetail && split ? new Vector2(listFraction, 1f) : new Vector2(1f, 1f);
                 _list.offsetMin = Vector2.zero;
-                _list.offsetMax = new Vector2(showDetail && split ? -6f : 0f, -statusH - 6f);
+                _list.offsetMax = new Vector2(showDetail && split ? -8f : 0f, -top);
             }
 
+            _focusLabel.fontSize = type.Action;
+            _backLabel.fontSize = type.Action;
             if (showDetail)
             {
-                _detail.anchorMin = split ? new Vector2(0.42f, 0f) : new Vector2(0f, 0f);
+                _detail.anchorMin = split ? new Vector2(listFraction, 0f) : new Vector2(0f, 0f);
                 _detail.anchorMax = Vector2.one;
-                _detail.offsetMin = new Vector2(split ? 6f : 0f, stackedDetail ? _touch + 8f : 0f);
-                _detail.offsetMax = new Vector2(0f, -statusH - 6f);
+                _detail.offsetMin = new Vector2(split ? 10f : 0f, stackedDetail ? _touch + 8f : 0f);
+                _detail.offsetMax = new Vector2(0f, -top);
+
+                // The focus action sits along the bottom of the detail, one touch target high; the
+                // text above it scrolls when it does not fit, so nothing runs under the button.
+                var actions = 0f;
+                if (_focus.gameObject.activeSelf)
+                {
+                    var focus = (RectTransform)_focus.transform;
+                    focus.anchorMin = new Vector2(0f, 0f);
+                    focus.anchorMax = new Vector2(1f, 0f);
+                    focus.pivot = new Vector2(0.5f, 0f);
+                    focus.sizeDelta = new Vector2(0f, _touch);
+                    focus.anchoredPosition = Vector2.zero;
+                    if (_focusLabel.rectTransform.rect.width > 8f)
+                        MapManagementLayout.ClipLabel(_focusLabel);
+                    actions = _touch + 8f;
+                }
+
+                _detailScroll.anchorMin = Vector2.zero;
+                _detailScroll.anchorMax = Vector2.one;
+                _detailScroll.offsetMin = new Vector2(0f, actions);
+                _detailScroll.offsetMax = Vector2.zero;
+                var contentHeight = LayoutDetail(type) + 8f;
+                _detailContent.anchorMin = new Vector2(0f, 1f);
+                _detailContent.anchorMax = new Vector2(1f, 1f);
+                _detailContent.pivot = new Vector2(0.5f, 1f);
+                _detailContent.sizeDelta = new Vector2(0f, contentHeight);
+                var selectedId = _shown.SelectedId ?? "";
+                if (selectedId != _detailLaidOutId)
+                {
+                    _detailLaidOutId = selectedId;
+                    _detailContent.anchoredPosition = Vector2.zero;
+                }
+
+                var scrolls = contentHeight > _detailScroll.rect.height + 1f;
+                _detailScrollRect.horizontal = false;
+                _detailScrollRect.vertical = scrolls;
+                if (!scrolls)
+                    _detailContent.anchoredPosition = Vector2.zero;
+            }
+            else
+            {
+                _detailScrollRect.vertical = false;
+                _detailLaidOutId = "";
             }
 
             if (stackedDetail && showDetail)
@@ -262,22 +363,17 @@ namespace LogistiCore.Map
                 back.anchorMin = new Vector2(0f, 0f);
                 back.anchorMax = new Vector2(0f, 0f);
                 back.pivot = new Vector2(0f, 0f);
-                back.sizeDelta = new Vector2(Mathf.Max(_touch, 120f), _touch);
+                back.sizeDelta = new Vector2(
+                    Mathf.Min(
+                        Mathf.Max(_touch * 2f, MapManagementLayout.ControlWidth(_backLabel.text, type.Action, _touch, 12f)),
+                        Mathf.Max(_touch * 2f, root.rect.width * 0.48f)),
+                    _touch);
                 back.anchoredPosition = Vector2.zero;
             }
 
-            var focus = (RectTransform)_focus.transform;
-            focus.anchorMin = new Vector2(0f, 0f);
-            focus.anchorMax = new Vector2(1f, 0f);
-            focus.pivot = new Vector2(0.5f, 0f);
-            focus.sizeDelta = new Vector2(0f, _touch);
-            focus.anchoredPosition = Vector2.zero;
-            _focusLabel.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
-            _detailName.fontSize = Mathf.Max(13, Mathf.RoundToInt(_title));
-            _detailBody.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
-            _backLabel.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
-
-            var rowH = Mathf.Max(_touch, _font * 2.35f + 18f);
+            var titleH = type.Value * 1.22f;
+            var metaH = type.Label * 1.22f;
+            var rowH = Mathf.Max(_touch, 8f + titleH + 4f + metaH + 8f);
             var used = 0;
             for (var i = 0; i < _rows.Length; i++)
             {
@@ -290,8 +386,15 @@ namespace LogistiCore.Map
                 row.pivot = new Vector2(0.5f, 1f);
                 row.sizeDelta = new Vector2(0f, rowH);
                 row.anchoredPosition = new Vector2(0f, -used * (rowH + 6f));
-                _rowTitle[i].fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
-                _rowMeta[i].fontSize = Mathf.Max(11, Mathf.RoundToInt(_font * 0.92f));
+                // Title and state stacked from the top of the row, so larger type never overlaps.
+                var inner = 8f + titleH + 4f + metaH + 8f;
+                var y = Mathf.Max(0f, (rowH - inner) * 0.5f) + 8f;
+                PlaceTop(_rowTitle[i].rectTransform, 10f, y, titleH);
+                PlaceTop(_rowMeta[i].rectTransform, 10f, y + titleH + 4f, metaH);
+                _rowTitle[i].fontSize = type.Value;
+                _rowMeta[i].fontSize = type.Label;
+                _rowTitle[i].alignment = TextAnchor.UpperLeft;
+                _rowMeta[i].alignment = TextAnchor.UpperLeft;
                 MapManagementLayout.ClipLabel(_rowTitle[i]);
                 MapManagementLayout.ClipLabel(_rowMeta[i]);
                 used++;
@@ -299,6 +402,80 @@ namespace LogistiCore.Map
 
             _content.sizeDelta = new Vector2(0f, used * (rowH + 6f));
             _scroll.vertical = showList && _content.sizeDelta.y > _list.rect.height + 1f;
+        }
+
+        /// <summary>Stacks the vehicle name and its facts in the scrolling detail; returns the height.</summary>
+        float LayoutDetail(FleetType type)
+        {
+            var y = 8f;
+            var nameH = type.Title * 1.3f;
+            _detailName.fontSize = type.Title;
+            PlaceTop(_detailName.rectTransform, 10f, y, nameH);
+            if (_detailName.rectTransform.rect.width > 8f)
+                MapManagementLayout.ClipLabel(_detailName);
+            y += nameH + 8f;
+
+            _detailBody.fontSize = type.Value;
+            _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
+            PlaceTop(_detailBody.rectTransform, 10f, y, type.Value * 1.3f);
+            var lines = 1;
+            var body = _detailBody.text ?? "";
+            for (var i = 0; i < body.Length; i++)
+            {
+                if (body[i] == '\n')
+                    lines++;
+            }
+
+            var bodyH = Mathf.Max(_detailBody.preferredHeight, lines * type.Value * 1.3f) + 4f;
+            PlaceTop(_detailBody.rectTransform, 10f, y, bodyH);
+            return y + bodyH;
+        }
+
+        readonly struct FleetType
+        {
+            public readonly int Title;
+            public readonly int Value;
+            public readonly int Label;
+            public readonly int Action;
+
+            public FleetType(int title, int value, int label, int action)
+            {
+                Title = title;
+                Value = value;
+                Label = label;
+                Action = action;
+            }
+        }
+
+        /// <summary>
+        /// Type sizes in canvas units. The old canvas clamps stay as a floor; on a phone, where the
+        /// canvas scale is small, the point sizes win (names 17 pt, values 15 pt, labels 13 pt).
+        /// </summary>
+        FleetType ReadType()
+        {
+            var cpp = MapJobsLayout.CanvasPerPoint(_touch);
+            var title = MapJobsLayout.Font(MapJobsLayout.RoutePoints, cpp, Mathf.Max(13, Mathf.RoundToInt(_title)));
+            var value = MapJobsLayout.Font(MapJobsLayout.ValuePoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
+            var label = MapJobsLayout.Font(MapJobsLayout.LabelPoints, cpp, Mathf.Max(11, Mathf.RoundToInt(_font * 0.92f)));
+            var action = MapJobsLayout.Font(MapJobsLayout.TabPoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
+            return new FleetType(title, value, label, action);
+        }
+
+        static void PlaceTop(RectTransform rect, float pad, float y, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(pad, -y);
+            rect.sizeDelta = new Vector2(-pad * 2f, height);
+        }
+
+        static Rect WorldRect(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         void BuildIfNeeded()
@@ -361,16 +538,34 @@ namespace LogistiCore.Map
             var detailImage = _detail.gameObject.AddComponent<Image>();
             detailImage.color = new Color(0.035f, 0.067f, 0.110f, 0.08f);
             detailImage.raycastTarget = true;
-            _detailName = Label(_detail, "ManagementFleetDetailName", font, FontStyle.Bold, MapHudPalette.Text);
-            _detailBody = Label(_detail, "ManagementFleetDetailBody", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            // The detail text scrolls above the focus button on short landscape screens.
+            _detailScroll = Host("ManagementFleetDetailScroll", _detail);
+            Inset(_detailScroll, 0f, 0f, 0f, 0f);
+            var detailViewport = Host("ManagementFleetDetailViewport", _detailScroll);
+            var detailViewportImage = detailViewport.gameObject.AddComponent<Image>();
+            detailViewportImage.color = new Color(1f, 1f, 1f, 0f);
+            detailViewportImage.raycastTarget = true;
+            detailViewport.gameObject.AddComponent<RectMask2D>();
+            Inset(detailViewport, 0f, 0f, 0f, 0f);
+            _detailContent = Host("ManagementFleetDetailContent", detailViewport);
+            _detailContent.anchorMin = new Vector2(0f, 1f);
+            _detailContent.anchorMax = new Vector2(1f, 1f);
+            _detailContent.pivot = new Vector2(0.5f, 1f);
+            _detailContent.sizeDelta = Vector2.zero;
+            _detailContent.anchoredPosition = Vector2.zero;
+            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
+            _detailScrollRect.viewport = detailViewport;
+            _detailScrollRect.content = _detailContent;
+            _detailScrollRect.horizontal = false;
+            _detailScrollRect.vertical = false;
+            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            _detailScrollRect.scrollSensitivity = 24f;
+            _detailName = Label(_detailContent, "ManagementFleetDetailName", font, FontStyle.Bold, MapHudPalette.Text);
+            _detailBody = Label(_detailContent, "ManagementFleetDetailBody", font, FontStyle.Normal, MapHudPalette.TextMuted);
             _detailName.alignment = TextAnchor.UpperLeft;
             _detailBody.alignment = TextAnchor.UpperLeft;
-            Inset(_detailName.rectTransform, 10f, 0f, 8f, 10f);
-            _detailName.rectTransform.anchorMin = new Vector2(0f, 1f);
-            _detailName.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _detailName.rectTransform.pivot = new Vector2(0f, 1f);
-            _detailName.rectTransform.sizeDelta = new Vector2(-20f, 32f);
-            Inset(_detailBody.rectTransform, 10f, 52f, 52f, 10f);
+            PlaceTop(_detailName.rectTransform, 10f, 8f, 32f);
+            PlaceTop(_detailBody.rectTransform, 10f, 48f, 32f);
             _focus = Action(_detail, "ManagementFleetFocus", font, out _focusLabel);
             _focus.onClick.AddListener(() => TryFocusSelected());
             _back = Action(root, "ManagementFleetBack", font, out _backLabel);

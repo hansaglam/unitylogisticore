@@ -3,7 +3,7 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Landscape geometry and type for the Contracts (Jobs) panel, in points. The panel gets its
+    /// Landscape geometry and type for the Contracts (Jobs) and Fleet panels, in points. The panel gets its
     /// canvas touch size from the management overlay (44 pt in canvas units), so canvas units per
     /// point are that size over 44. Deciding in points keeps a 3x phone (2868×1320) and a point-sized
     /// screen (932×430) on the same layout instead of splitting only on dense framebuffers.

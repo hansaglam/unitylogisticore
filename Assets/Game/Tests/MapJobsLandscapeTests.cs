@@ -143,9 +143,12 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(jobs.DetailBlocksOverlap(), label);
                     jobs.SetCategory(MapJobCategory.Available);
 
-                    // The other tabs keep the compact panel.
+                    // Fleet opens wide too; the other tabs keep the compact panel.
                     bar.TabButton(AppTab.Fleet).onClick.Invoke();
                     Assert.AreEqual(MapModule.Fleet, shell.ActiveModule, label);
+                    Assert.IsTrue(shell.Management.Expanded, label);
+                    bar.TabButton(AppTab.Facility).onClick.Invoke();
+                    Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule, label);
                     Assert.IsFalse(shell.Management.Expanded, label);
                     shell.CloseContext();
                     Assert.IsFalse(shell.ManagementOpen, label);

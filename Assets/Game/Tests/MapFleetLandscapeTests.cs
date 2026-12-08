@@ -1,0 +1,236 @@
+using LogistiCore.EditorTools;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// The Fleet tab on landscape phones: the fleet panel opens expanded with the vehicle list and the
+    /// selected vehicle side by side, every control is a 44 pt touch target, type is readable, and
+    /// the panel stays between the map header and the tab bar.
+    /// </summary>
+    public sealed class MapFleetLandscapeTests
+    {
+        static readonly Vector2[] Screens =
+        {
+            new Vector2(2868f, 1320f),
+            new Vector2(1920f, 1080f),
+            new Vector2(932f, 430f)
+        };
+
+        static readonly Rect[] Safes =
+        {
+            new Rect(186f, 60f, 2496f, 1200f),
+            new Rect(0f, 0f, 1920f, 1080f),
+            new Rect(59f, 21f, 814f, 409f)
+        };
+
+        GameObject _root;
+
+        [TearDown]
+        public void TearDown()
+        {
+            MapFleetStore.ClearOverride();
+            AppNavigation.BlockSceneLoad = false;
+            AppNavigation.SceneAvailableOverride = null;
+            AppNavigation.ClearMapRequest();
+            if (_root != null)
+                Object.DestroyImmediate(_root);
+        }
+
+        [Test]
+        public void FleetTab_OpensExpandedWithTheListBesideTheDetail()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                var canvas = shell.GetComponentInParent<Canvas>();
+                Assert.IsNotNull(canvas);
+                var bar = shell.AttachTabBar(canvas.transform as RectTransform);
+                Assert.IsNotNull(bar);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var w = Screens[s].x;
+                    var h = Screens[s].y;
+                    var safe = Safes[s];
+                    var label = w + "x" + h;
+                    shell.Apply(w, h, safe);
+                    bar.Apply(w, h, safe);
+
+                    bar.TabButton(AppTab.Fleet).onClick.Invoke();
+                    Assert.IsTrue(shell.ManagementOpen, label);
+                    Assert.AreEqual(MapModule.Fleet, shell.ActiveModule, label);
+                    Assert.AreEqual(AppTab.Fleet, bar.Active, label);
+                    Assert.IsTrue(shell.Management.Expanded, label + " the Fleet tab uses the whole width");
+
+                    var fleet = shell.Management.Fleet;
+                    Assert.AreEqual(3, fleet.ActiveRowCount, label);
+                    Assert.AreEqual("starter_truck", fleet.SelectedId, label);
+                    Assert.IsTrue(fleet.SplitActive, label);
+                    Assert.IsTrue(fleet.ListVisible, label);
+                    Assert.IsTrue(fleet.DetailVisible, label + " the selected vehicle opens beside the list");
+                    Assert.IsTrue(fleet.ListBesideDetail, label);
+                    Assert.IsFalse(fleet.BackVisible, label + " no back button side by side");
+                    Assert.IsTrue(fleet.FocusActive, label + " the starter truck has a known city");
+
+                    AssertBetweenTheBars(shell, w, h, safe, label);
+                    var need = MapCommandLayout.TouchPixels(w, h) - 0.5f;
+                    for (var i = 0; i < fleet.ActiveRowCount; i++)
+                    {
+                        AssertTouch(fleet.RowHitPixels(i), need, label + " row " + i);
+                        Assert.IsFalse(fleet.RowTitleOverlapsMeta(i), label + " row " + i);
+                    }
+
+                    AssertTouch(fleet.FocusHitPixels(), need, label + " focus");
+                    AssertTouch(shell.Management.CloseHitPixels(), need, label + " panel close");
+                    AssertTouch(shell.Management.ExpandHitPixels(), need, label + " panel expand");
+                    AssertTouch(shell.Management.ChipHitPixels(), need, label + " module chip");
+                    AssertReadable(fleet, w, h, label);
+                    Assert.IsFalse(fleet.DetailTextUnderFocus(), label);
+
+                    // Another row opens beside the list; the list stays.
+                    fleet.Select("busy_truck");
+                    Assert.AreEqual("busy_truck", fleet.SelectedId, label);
+                    Assert.IsTrue(fleet.ListBesideDetail, label);
+                    Assert.IsFalse(fleet.BackVisible, label);
+                    fleet.Select("starter_truck");
+
+                    // The other tabs keep the compact panel.
+                    bar.TabButton(AppTab.Facility).onClick.Invoke();
+                    Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule, label);
+                    Assert.IsFalse(shell.Management.Expanded, label);
+                    bar.TabButton(AppTab.Fleet).onClick.Invoke();
+                    Assert.IsTrue(shell.Management.Expanded, label + " Fleet opens wide again");
+                    shell.CloseContext();
+                    Assert.IsFalse(shell.ManagementOpen, label);
+                }
+            }
+            finally
+            {
+                MapFleetStore.ClearOverride();
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void NarrowPanel_StacksTheDetailWithABackButton()
+        {
+            var view = Attach(480f, 320f);
+            MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            Assert.IsFalse(view.SplitActive);
+            Assert.IsTrue(view.ListVisible);
+            Assert.IsFalse(view.DetailVisible, "no detail without room beside the list until a row is picked");
+
+            view.Select("busy_truck");
+            Assert.IsTrue(view.DetailVisible);
+            Assert.IsFalse(view.ListVisible);
+            Assert.IsTrue(view.BackVisible);
+            var back = view.BackHitPixels();
+            Assert.GreaterOrEqual(back.height, 43.5f);
+            Assert.GreaterOrEqual(back.width, 43.5f);
+
+            view.ShowList();
+            Assert.IsTrue(view.ListVisible);
+            Assert.IsFalse(view.DetailVisible);
+            Assert.IsFalse(view.BackVisible);
+        }
+
+        [Test]
+        public void WidePanel_SplitsInPointsAndCompactPanelKeepsItsList()
+        {
+            var view = Attach(1280f, 720f);
+            MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            Assert.IsTrue(view.SplitActive);
+            Assert.IsTrue(view.DetailVisible);
+            Assert.IsTrue(view.ListBesideDetail);
+            Assert.AreEqual(MapJobsLayout.ListShare, view.ListFractionShown, 0.0001f);
+
+            // The same canvas width on a 3x denser canvas is only ~420 pt: stacked, not split.
+            view.Place(8f, 40f, 14f, 16f, 132f, 1f, true);
+            Assert.IsFalse(view.SplitActive);
+
+            // Compact (the rail's narrow panel) is unchanged: list only.
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, false);
+            Assert.IsFalse(view.SplitActive);
+            Assert.IsFalse(view.DetailVisible);
+            Assert.IsTrue(view.ListVisible);
+        }
+
+        [Test]
+        public void ShortDetail_ScrollsAboveTheFocusButton()
+        {
+            var view = Attach(1280f, 200f);
+            MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            Assert.IsTrue(view.DetailVisible);
+            Assert.IsTrue(view.FocusActive);
+            Assert.IsTrue(view.DetailScrollEnabled, "the facts scroll when they do not fit");
+            Assert.IsFalse(view.DetailTextUnderFocus());
+            var focus = view.FocusHitPixels();
+            Assert.GreaterOrEqual(focus.height, 43.5f);
+
+            _root.GetComponent<RectTransform>().sizeDelta = new Vector2(1280f, 900f);
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            Assert.IsFalse(view.DetailScrollEnabled, "no scrolling when everything fits");
+        }
+
+        MapFleetView Attach(float width, float height)
+        {
+            _root = new GameObject("FleetLandscapeRoot", typeof(RectTransform), typeof(Canvas));
+            var root = (RectTransform)_root.transform;
+            root.sizeDelta = new Vector2(width, height);
+            return MapFleetView.Attach(root);
+        }
+
+        static void AssertBetweenTheBars(MapCommandShell shell, float w, float h, Rect safe, string label)
+        {
+            var frame = shell.Management.PlacedScreenFrame;
+            var tabTop = AppTabBarLayout.Evaluate(w, h, safe).Top;
+            Assert.Greater(frame.width, 1f, label);
+            Assert.GreaterOrEqual(frame.yMin, tabTop - 0.5f, label + " under the tab bar " + frame);
+            Assert.LessOrEqual(frame.yMax, shell.HeaderRect.yMin + 0.5f, label + " under the top bar " + frame);
+            Assert.GreaterOrEqual(frame.xMin, safe.xMin - 0.5f, label + " left safe " + frame);
+            Assert.LessOrEqual(frame.xMax, safe.xMax + 0.5f, label + " right safe " + frame);
+        }
+
+        static void AssertTouch(Rect hit, float need, string label)
+        {
+            Assert.GreaterOrEqual(hit.height, need, label + " " + hit);
+            Assert.GreaterOrEqual(hit.width, need, label + " " + hit);
+        }
+
+        static void AssertReadable(MapFleetView fleet, float w, float h, string label)
+        {
+            var scale = MapHudLayout.CanvasScale(w, h);
+            var point = MapCommandLayout.PointScale(w, h);
+            var texts = fleet.GetComponentsInChildren<Text>(false);
+            var checkedAny = false;
+            for (var i = 0; i < texts.Length; i++)
+            {
+                if (!texts[i].enabled || string.IsNullOrEmpty(texts[i].text))
+                    continue;
+
+                checkedAny = true;
+                var points = texts[i].fontSize * scale / point;
+                Assert.GreaterOrEqual(points, MapJobsLayout.MinReadablePoints * 0.95f, label + " " + texts[i].name + " " + points + " pt");
+            }
+
+            Assert.IsTrue(checkedAny, label);
+        }
+    }
+}
