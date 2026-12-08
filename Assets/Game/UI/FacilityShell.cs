@@ -38,6 +38,7 @@ namespace LogistiCore.UI
         int _height = -1;
         Rect _safe;
         bool _layoutApplied;
+        readonly Rect[] _avoid = new Rect[FacilityHud.MaxAvoidRects];
 
         public ShellTopBar TopBar => _topBar;
         public AppTabBar TabBar => _tabBar;
@@ -109,8 +110,29 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
-            if (_hud != null && _buildPanel != null)
-                _hud.SetShipmentHidden(_buildPanel.CoversHud);
+            SyncHud();
+        }
+
+        /// <summary>
+        /// Hands the HUD what it reads from the build panel: whether the shipment card must hide, the
+        /// panel's visible surfaces for the world labels to keep clear of, and the build source whose
+        /// construction gets the label above its slot. Called every frame; allocates nothing.
+        /// </summary>
+        internal void SyncHud()
+        {
+            if (_hud == null)
+                return;
+
+            if (_buildPanel == null)
+            {
+                _hud.SetAvoidRects(_avoid, 0);
+                _hud.BindBuild(null);
+                return;
+            }
+
+            _hud.SetShipmentHidden(_buildPanel.CoversHud);
+            _hud.SetAvoidRects(_avoid, _buildPanel.CollectSurfaces(_avoid));
+            _hud.BindBuild(_buildPanel.Shown);
         }
 
         public void BuildIfNeeded()
@@ -141,10 +163,11 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Gives the build panel and the HUD their data when nothing is bound yet. With an enabled
-        /// <see cref="LogistiCore.Facility.FacilityBuildMode"/> in the scene the panel drives its build controller
-        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/>, showing the local demo cards until
-        /// the adapter is first ready (no emulator: the demo stays); without one it runs on the local demo. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// Gives the build panel and the HUD their data when nothing is bound yet. Whenever an enabled
+        /// <see cref="LogistiCore.Facility.FacilityBuildMode"/> is in the scene the panel drives its build controller
+        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/> (with no emulator the facility code's
+        /// local demo backend stands behind the adapter, so ghost, construction site and completion are the
+        /// scene's own); without one it runs on the UI's local demo source. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
         /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
         /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
         /// scene's truck. Either way it uses the scene camera.
@@ -155,10 +178,8 @@ namespace LogistiCore.UI
             if (_buildPanel != null && _buildPanel.Source == null)
             {
                 var buildMode = FindBuildMode(scene);
-                // Until the adapter's first facility read is ready (never, without the emulator) the
-                // panel shows its local demo cards, marked Demo, then switches to the real data.
                 if (buildMode != null)
-                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller), true);
+                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller));
                 else
                     _buildPanel.BindDemo();
             }
@@ -171,10 +192,13 @@ namespace LogistiCore.UI
             if (driver != null)
             {
                 _hud.Bind(new HudAdapter(driver), camera);
-                return;
+            }
+            else
+            {
+                _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
             }
 
-            _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
+            SyncHud();
         }
 
         /// <summary>
@@ -261,6 +285,7 @@ namespace LogistiCore.UI
                 _hud.Apply(screenWidth, screenHeight, safeArea);
             if (_buildPanel != null)
                 _buildPanel.Apply(screenWidth, screenHeight, safeArea);
+            SyncHud();
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);

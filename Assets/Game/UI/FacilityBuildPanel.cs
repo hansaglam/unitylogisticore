@@ -22,12 +22,14 @@ namespace LogistiCore.UI
     /// <summary>
     /// Facility build panel (İnşa paneli) in the facility shell's overlay canvas, in the band between
     /// the top bar and the tab bar: a Build button, a tray with one card per structure (icon, name,
-    /// footprint, price, build time, effects, lock or limit state), a placement bar (status, Rotate,
-    /// Cancel, Place), the active construction with its remaining time and a Claim button, and a
+    /// footprint, price, build time, effects, lock or limit state), a placement bar (status, Cancel,
+    /// Place; no Rotate: the server assigns the place), the active construction with its remaining time and a Claim button, and a
     /// cancel confirm with the refund share and the rewarded-ad option, greyed out while ad
     /// verification is unavailable. It reads an <see cref="IFacilityBuildSource"/> and sends intents
     /// through it, one per tap; while one is pending every intent button is disabled, and nothing is
-    /// retried. Backend error codes are shown through their errors.* keys in the Ops table. Prices,
+    /// retried. Backend error codes are shown through their errors.* keys in the Ops table; the busy
+    /// queue line (errors.facility_queue_busy) carries the active construction's remaining time and is
+    /// also shown, as information, in the tray while a construction runs. Prices,
     /// times, levels, effects and refund shares are the source's numbers, only formatted here.
     /// </summary>
     [DisallowMultipleComponent]
@@ -94,6 +96,7 @@ namespace LogistiCore.UI
         float _errorSeconds;
         string _messageKey = string.Empty;
         string _writtenKey = string.Empty;
+        long _writtenSeconds = -1;
         FacilityBuildResult _lastResult;
 
         bool _shownConstruction;
@@ -130,9 +133,6 @@ namespace LogistiCore.UI
         Image _barPip;
         Text _barName;
         Text _barValidity;
-        Button _rotate;
-        Text _rotateLabel;
-        Image _rotateIcon;
         Button _cancel;
         Text _cancelLabel;
         Image _cancelIcon;
@@ -158,6 +158,9 @@ namespace LogistiCore.UI
         /// <summary>The source given to <see cref="Bind"/> (the adapter, or the demo).</summary>
         public IFacilityBuildSource Source => _bound;
 
+        /// <summary>The source the panel shows and drives now: the bound one, or the demo standing in for it.</summary>
+        public IFacilityBuildSource Shown => _source;
+
         /// <summary>The demo the panel shows now (bound, or standing in for a real source not yet ready); null otherwise.</summary>
         public FacilityDemoBuildSource Demo => _demo;
 
@@ -175,7 +178,7 @@ namespace LogistiCore.UI
         /// <summary>True while the tray, the bar or the confirm covers the frame (the HUD hides its shipment card).</summary>
         public bool CoversHud => _mode != FacilityBuildPanelMode.Closed;
 
-        /// <summary>The key of the line shown in the message strip (an errors.* key, or the busy line); empty when none.</summary>
+        /// <summary>The key of the line shown in the message strip (an errors.* key, or the working line); empty when none.</summary>
         public string MessageKey => _messageKey;
         public string MessageText => _message != null && _message.gameObject.activeSelf ? _messageLine.text : string.Empty;
         public bool MessageVisible => _message != null && _message.gameObject.activeSelf;
@@ -211,7 +214,6 @@ namespace LogistiCore.UI
         internal Button ChipCancelButton => _chipCancel;
         internal Button ClaimButton => _chipClaim;
         internal Button TrayCloseButton => _trayClose;
-        internal Button RotateButton => _rotate;
         internal Button CancelButton => _cancel;
         internal Button PlaceButton => _place;
         internal Button ConfirmAdButton => _confirmAd;
@@ -448,15 +450,6 @@ namespace LogistiCore.UI
             return true;
         }
 
-        public bool Rotate()
-        {
-            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Placing)
-                return false;
-
-            _source.RotatePlacement();
-            return true;
-        }
-
         /// <summary>Leaves placement (İptal) and goes back to the tray. Sends nothing.</summary>
         public bool CancelPlacement()
         {
@@ -667,7 +660,6 @@ namespace LogistiCore.UI
             _entryLabel.text = open;
             _trayTitle.text = Lookup(OpsContent.BuildTitle);
             _trayEmpty.text = Lookup(OpsContent.BuildEmpty);
-            _rotateLabel.text = Lookup(OpsContent.BuildRotate);
             _cancelLabel.text = Lookup(OpsContent.BuildCancel);
             _placeLabel.text = Lookup(OpsContent.BuildPlace);
             _chipCancelLabel.text = Lookup(OpsContent.BuildCancel);
@@ -680,7 +672,6 @@ namespace LogistiCore.UI
             ClipLine(_entryLabel);
             ClipLine(_trayTitle);
             ClipLine(_trayDemo);
-            ClipLine(_rotateLabel);
             ClipLine(_cancelLabel);
             ClipLine(_placeLabel);
             ClipLine(_chipCancelLabel);
@@ -918,7 +909,6 @@ namespace LogistiCore.UI
             }
 
             var valid = _source != null && _source.PlacementValidity == FacilityPlacementValidity.Valid;
-            SetInteractable(_rotate, _rotateLabel, _rotateIcon, idle);
             SetInteractable(_cancel, _cancelLabel, _cancelIcon, idle);
             SetInteractable(_place, _placeLabel, _placeIcon, idle && valid);
             var adUsable = _source != null && _source.CancelTerms.AdUsable;
@@ -929,12 +919,27 @@ namespace LogistiCore.UI
 
         void PresentMessage(bool force)
         {
-            var key = _pending ? OpsContent.BuildBusy : _errorKey;
+            // Working…, then the last error; with neither, the tray says why a new build must wait.
+            var info = false;
+            string key;
+            if (_pending)
+                key = OpsContent.BuildBusy;
+            else if (_errorKey.Length > 0)
+                key = _errorKey;
+            else if (_mode == FacilityBuildPanelMode.List && _shownConstruction && !_construction.IsEmpty && !_construction.IsFinished)
+            {
+                key = OpsContent.ErrorFacilityQueueBusy;
+                info = true;
+            }
+            else
+                key = string.Empty;
+
             _messageKey = key;
             var show = key.Length > 0 && _mode != FacilityBuildPanelMode.Confirm;
             if (!show)
             {
                 _writtenKey = string.Empty;
+                _writtenSeconds = -1;
                 Show(_message.gameObject, false);
                 return;
             }
@@ -960,18 +965,73 @@ namespace LogistiCore.UI
                 force = true;
             }
 
-            if (force || !string.Equals(key, _writtenKey, StringComparison.Ordinal))
+            var queueBusy = string.Equals(key, OpsContent.ErrorFacilityQueueBusy, StringComparison.Ordinal);
+            var seconds = queueBusy ? QueueSeconds() : -1;
+            if (force || seconds != _writtenSeconds || !string.Equals(key, _writtenKey, StringComparison.Ordinal))
             {
                 _writtenKey = key;
-                var text = Lookup(key);
-                if (text.Length == 0 && !_pending)
-                    text = Lookup(OpsContent.BuildError);
-                _messageLine.text = text;
-                _messageLine.color = _pending ? ShellPalette.TextSecondary : ShellPalette.Negative;
-                ClipLine(_messageLine);
+                _writtenSeconds = seconds;
+                _messageLine.text = MessageLine(key, seconds);
+                _messageLine.color = _pending || info ? ShellPalette.TextSecondary : ShellPalette.Negative;
             }
 
             Show(_message.gameObject, true);
+        }
+
+        /// <summary>Whole seconds left on the active construction; 0 when none is running or the time is unknown.</summary>
+        long QueueSeconds()
+        {
+            if (!_shownConstruction || _construction.IsEmpty || _construction.IsFinished)
+                return 0;
+            return (_construction.RemainingMs + 999) / 1000;
+        }
+
+        /// <summary>
+        /// The message line for a key: its copy (the generic build error when it has none), with the
+        /// queue-busy line's {0} filled with the active construction's remaining time ("—" when unknown).
+        /// </summary>
+        internal string MessageLine(string key, long seconds)
+        {
+            var text = Lookup(key);
+            if (text.Length == 0 && !_pending)
+                return Lookup(OpsContent.BuildError);
+            if (!string.Equals(key, OpsContent.ErrorFacilityQueueBusy, StringComparison.Ordinal))
+                return text;
+
+            var time = seconds > 0
+                ? LocalizedFormatting.Duration(TimeSpan.FromSeconds(seconds), LocaleService.CurrentCulture)
+                : LocalizedFormatting.Missing;
+            return Format(text, time);
+        }
+
+        /// <summary>
+        /// Writes the screen rects (pixels) of the panel's visible surfaces (Build button, construction
+        /// chip, tray with its close button, placement bar, cancel confirm, message strip) into
+        /// <paramref name="into"/> and returns how many. The HUD keeps its world labels clear of them.
+        /// Allocates nothing.
+        /// </summary>
+        public int CollectSurfaces(Rect[] into)
+        {
+            if (into == null || !_placed)
+                return 0;
+
+            var n = 0;
+            n = AddSurface(into, n, _entry != null ? (RectTransform)_entry.transform : null);
+            n = AddSurface(into, n, _chip);
+            n = AddSurface(into, n, _tray);
+            n = AddSurface(into, n, _bar);
+            n = AddSurface(into, n, _confirm);
+            n = AddSurface(into, n, _message);
+            return n;
+        }
+
+        int AddSurface(Rect[] into, int n, RectTransform rect)
+        {
+            if (n >= into.Length || rect == null || !rect.gameObject.activeSelf)
+                return n;
+
+            into[n] = ScreenRect(rect);
+            return n + 1;
         }
 
         string EffectText(FacilityBuildEffect effect, FacilityBuildOption option, CultureInfo culture)
@@ -1102,8 +1162,6 @@ namespace LogistiCore.UI
             _barPip = Fill(_bar, "Pip", ShellPalette.TextMuted);
             _barName = Line(_bar, "Name", font, FontStyle.Normal, ShellPalette.TextMuted);
             _barValidity = Line(_bar, "Validity", font, FontStyle.Bold, ShellPalette.TextMuted);
-            _rotate = MakeButton(_bar, "Rotate", font, UiIcons.Restore, false, true, out _rotateLabel, out _rotateIcon);
-            _rotate.onClick.AddListener(() => Rotate());
             _cancel = MakeButton(_bar, "Cancel", font, UiIcons.Close, false, true, out _cancelLabel, out _cancelIcon);
             _cancel.onClick.AddListener(() => CancelPlacement());
             _place = MakeButton(_bar, "Place", font, UiIcons.Check, true, true, out _placeLabel, out _placeIcon);
@@ -1130,6 +1188,9 @@ namespace LogistiCore.UI
             _message.GetComponent<Image>().raycastTarget = false;
             _messageLine = Line(_message, "Line", font, FontStyle.Bold, ShellPalette.Negative);
             _messageLine.alignment = TextAnchor.MiddleCenter;
+            // The busy line with its remaining time can take two lines.
+            _messageLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _messageLine.verticalOverflow = VerticalWrapMode.Truncate;
 
             _entry.gameObject.SetActive(false);
             _chip.gameObject.SetActive(false);
@@ -1227,10 +1288,8 @@ namespace LogistiCore.UI
             PlaceIn(_barValidity.rectTransform, new Rect(textX, status.y, textW, status.height * 0.5f), m.Bar);
             _barName.fontSize = bodyFont;
             _barValidity.fontSize = titleFont;
-            PlaceIn((RectTransform)_rotate.transform, m.BarRotate, m.Bar);
             PlaceIn((RectTransform)_cancel.transform, m.BarCancel, m.Bar);
             PlaceIn((RectTransform)_place.transform, m.BarPlace, m.Bar);
-            LayoutButton(_rotate, _rotateLabel, _rotateIcon, buttonFont);
             LayoutButton(_cancel, _cancelLabel, _cancelIcon, buttonFont);
             LayoutButton(_place, _placeLabel, _placeIcon, buttonFont);
 

@@ -55,7 +55,6 @@ namespace LogistiCore.Tests
             OpsContent.BuildLocked,
             OpsContent.BuildLimitReached,
             OpsContent.BuildEmpty,
-            OpsContent.BuildRotate,
             OpsContent.BuildPlace,
             OpsContent.BuildCancel,
             OpsContent.BuildValid,
@@ -74,7 +73,8 @@ namespace LogistiCore.Tests
             OpsContent.BuildConfirmAdRemaining,
             OpsContent.BuildConfirmKeep,
             OpsContent.BuildConfirmCancel,
-            OpsContent.ErrorAdRefundLimitReached
+            OpsContent.ErrorAdRefundLimitReached,
+            OpsContent.ErrorFacilityQueueBusy
         };
 
         /// <summary>Keys whose copy fills in one value ({0}).</summary>
@@ -93,7 +93,8 @@ namespace LogistiCore.Tests
             OpsContent.BuildConfirmRefundAmount,
             OpsContent.BuildConfirmAd,
             OpsContent.BuildConfirmAdRemaining,
-            OpsContent.BuildConfirmCancel
+            OpsContent.BuildConfirmCancel,
+            OpsContent.ErrorFacilityQueueBusy
         };
 
         Scene _scene;
@@ -134,7 +135,7 @@ namespace LogistiCore.Tests
                 Rect[] parts =
                 {
                     m.Entry, m.Chip, m.ChipButton, m.Tray, m.TrayHeader, m.TrayClose, m.TrayMessage, m.CardArea,
-                    m.Card(0), m.Card(1), m.Card(2), m.Bar, m.BarStatus, m.BarRotate, m.BarCancel, m.BarPlace,
+                    m.Card(0), m.Card(1), m.Card(2), m.Bar, m.BarStatus, m.BarCancel, m.BarPlace,
                     m.Confirm, m.ConfirmTitle, m.ConfirmBody, m.ConfirmAd, m.ConfirmNote, m.ConfirmKeep,
                     m.ConfirmCancel, m.MessageOverBottom, m.MessageOverBar
                 };
@@ -152,7 +153,7 @@ namespace LogistiCore.Tests
 
                 Rect[] targets =
                 {
-                    m.Entry, m.ChipButton, m.TrayClose, m.Card(0), m.Card(1), m.Card(2), m.BarRotate, m.BarCancel,
+                    m.Entry, m.ChipButton, m.TrayClose, m.Card(0), m.Card(1), m.Card(2), m.BarCancel,
                     m.BarPlace, m.ConfirmAd, m.ConfirmKeep, m.ConfirmCancel
                 };
                 for (var t = 0; t < targets.Length; t++)
@@ -166,8 +167,7 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(m.Card(1).Overlaps(m.Card(2)), label + " cards 1 and 2");
                 Assert.IsFalse(m.Card(0).Overlaps(m.TrayHeader), label + " cards under the header");
                 Assert.IsFalse(m.TrayClose.Overlaps(m.TrayMessage), label + " close and message");
-                Assert.IsFalse(m.BarStatus.Overlaps(m.BarRotate), label + " status and Rotate");
-                Assert.IsFalse(m.BarRotate.Overlaps(m.BarCancel), label + " Rotate and Cancel");
+                Assert.IsFalse(m.BarStatus.Overlaps(m.BarCancel), label + " status and Cancel");
                 Assert.IsFalse(m.BarCancel.Overlaps(m.BarPlace), label + " Cancel and Place");
                 Assert.IsFalse(m.ConfirmKeep.Overlaps(m.ConfirmCancel), label + " confirm buttons");
                 Assert.IsFalse(m.MessageOverBar.Overlaps(m.Bar), label + " message over the bar");
@@ -205,7 +205,7 @@ namespace LogistiCore.Tests
                 var m = panel.Metrics;
 
                 var buttons = panel.GetComponentsInChildren<Button>(true);
-                Assert.GreaterOrEqual(buttons.Length, 12, label);
+                Assert.GreaterOrEqual(buttons.Length, 11, label);
                 for (var b = 0; b < buttons.Length; b++)
                 {
                     var rect = panel.ScreenRect((RectTransform)buttons[b].transform);
@@ -275,14 +275,8 @@ namespace LogistiCore.Tests
 
             Assert.AreEqual(FacilityPlacementValidity.Unknown, demo.PlacementValidity);
             demo.BeginPlacement(FacilityBuildTypes.ColdRoom);
-            Assert.AreEqual(FacilityPlacementValidity.Valid, demo.PlacementValidity);
-            demo.RotatePlacement();
-            Assert.AreEqual(FacilityPlacementValidity.Invalid, demo.PlacementValidity);
+            Assert.AreEqual(FacilityPlacementValidity.Valid, demo.PlacementValidity, "the server assigns the place: always valid");
             var result = default(FacilityBuildResult);
-            demo.Place(r => result = r);
-            Assert.IsFalse(result.Ok);
-            Assert.AreEqual("errors.facility_placement_invalid", result.MessageKey);
-            demo.RotatePlacement();
             demo.Place(r => result = r);
             Assert.IsTrue(result.Ok);
             Assert.IsTrue(demo.TryGetConstruction(out var construction));
@@ -313,6 +307,171 @@ namespace LogistiCore.Tests
             demo.ClaimCompletion(r => result = r);
             Assert.IsTrue(result.Ok);
             Assert.IsFalse(demo.TryGetConstruction(out _));
+        }
+
+        [Test]
+        public void DemoSource_RunsTheBuildFlowEndToEndWithTheDecidedDurations()
+        {
+            var demo = new FacilityDemoBuildSource();
+            Assert.AreEqual(180000L, demo.GetOption(0).DurationMs, "extra ramp tier 1: 3 min");
+            Assert.AreEqual(1200000L, demo.GetOption(1).DurationMs, "cold room: 20 min");
+            Assert.AreEqual("2480000", demo.GetOption(1).PriceMinor, "cold room: 24,800.00 LGC");
+            Assert.IsFalse(demo.TryGetConstructionAnchor(out _), "no anchor while nothing is built");
+            Assert.AreEqual(0f, demo.ConstructionProgress);
+
+            long[] tiers = { 180000, 900000, 2700000 };
+            string[] prices = { "1550000", "3100000", "4650000" };
+            var result = default(FacilityBuildResult);
+            for (var tier = 0; tier < tiers.Length; tier++)
+            {
+                var option = demo.GetOption(0);
+                Assert.AreEqual(tier + 1, option.NextOrdinal, "tier " + tier);
+                Assert.AreEqual(tiers[tier], option.DurationMs, "tier " + tier);
+                Assert.AreEqual(prices[tier], option.PriceMinor, "tier " + tier);
+                Assert.IsTrue(option.CanSelect, "tier " + tier);
+
+                demo.BeginPlacement(FacilityBuildTypes.ExtraRamp);
+                Assert.AreEqual(FacilityPlacementValidity.Valid, demo.PlacementValidity);
+                demo.Place(r => result = r);
+                Assert.IsTrue(result.Ok, "the demo never errors on a free queue: " + result.ErrorCode);
+                demo.EndPlacement();
+
+                Assert.IsTrue(demo.TryGetConstructionAnchor(out var anchor));
+                Assert.AreEqual(demo.Anchor, anchor);
+                Assert.AreEqual(0f, demo.ConstructionProgress, 0.0001f);
+                demo.Advance(tiers[tier] / 4000f);
+                Assert.AreEqual(0.25f, demo.ConstructionProgress, 0.001f);
+                demo.Advance(tiers[tier] / 1000f);
+                Assert.AreEqual(1f, demo.ConstructionProgress, 0.0001f);
+                Assert.IsTrue(demo.TryGetConstruction(out var finished));
+                Assert.IsTrue(finished.Claimable);
+                demo.ClaimCompletion(r => result = r);
+                Assert.IsTrue(result.Ok);
+                Assert.AreEqual(tier + 1, demo.RampsBuilt);
+                Assert.IsFalse(demo.TryGetConstructionAnchor(out _));
+            }
+
+            Assert.IsTrue(demo.GetOption(0).LimitReached, "5 ramps is the limit");
+            Assert.IsFalse(demo.GetOption(0).CanSelect);
+            demo.BeginPlacement(FacilityBuildTypes.ExtraRamp);
+            demo.Place(r => result = r);
+            Assert.AreEqual("FACILITY_LIMIT_REACHED", result.ErrorCode);
+
+            demo.BeginPlacement(FacilityBuildTypes.ColdRoom);
+            demo.Place(r => result = r);
+            Assert.IsTrue(result.Ok);
+            demo.Advance(1200f);
+            demo.ClaimCompletion(r => result = r);
+            Assert.IsTrue(demo.ColdRoomBuilt);
+            Assert.IsTrue(demo.GetOption(1).LimitReached, "one cold room");
+        }
+
+        [Test]
+        public void Panel_HasNoRotateButtonOrRotateIntent()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var buttons = shell.BuildPanel.GetComponentsInChildren<Button>(true);
+            for (var i = 0; i < buttons.Length; i++)
+                StringAssert.DoesNotContain("Rotate", buttons[i].name);
+            CollectionAssert.DoesNotContain(OpsContent.Keys, "ops.build.rotate");
+            Assert.IsNull(typeof(IFacilityBuildSource).GetMethod("RotatePlacement"), "the server assigns the place");
+            Assert.IsNull(typeof(FacilityBuildPanel).GetMethod("Rotate"));
+            for (var i = 0; i < OpsContent.Lines.Length; i++)
+                Assert.AreNotEqual("ops.build.rotate", OpsContent.Lines[i].Key);
+        }
+
+        [UnityTest]
+        public IEnumerator QueueBusy_SaysAConstructionIsRunningWithItsTimeLeft()
+        {
+            var shell = Shell();
+            shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
+            var panel = shell.BuildPanel;
+            var source = Source();
+            source.Options[1] = Option(FacilityBuildTypes.ExtraRamp, "3100000", 900000, 6, 0, 0, false, false,
+                Effect(FacilityBuildTypes.EffectLoadingDocks, "1"));
+            source.HasConstruction = true;
+            source.Construction = new FacilityBuildConstruction("S-1", FacilityBuildTypes.ExtraRamp, 105000, false, "", "LGC", 2);
+            panel.Bind(source);
+            yield return WaitForCopy(panel);
+            var culture = LocaleService.CurrentCulture;
+            var template = Copy(OpsContent.ErrorFacilityQueueBusy, 0);
+            StringAssert.Contains("in progress", template);
+            StringAssert.Contains("{0}", template);
+
+            // In the tray, before any tap: the information line with the time left.
+            Assert.IsTrue(panel.OpenList());
+            Assert.AreEqual(OpsContent.ErrorFacilityQueueBusy, panel.MessageKey);
+            Assert.IsTrue(panel.MessageVisible);
+            var expected = string.Format(culture, template, LocalizedFormatting.Duration(TimeSpan.FromSeconds(105), culture));
+            Assert.AreEqual(expected, panel.MessageText);
+            Assert.AreNotEqual(ShellPalette.Negative, MessageColor(panel), "information, not an error");
+            var message = panel.ScreenRect(panel.transform.Find(FacilityBuildPanel.MessageName) as RectTransform);
+            Assert.IsFalse(message.Overlaps(panel.ScreenRect((RectTransform)panel.TrayCloseButton.transform)), "the message never covers the close button");
+
+            // The time follows the construction's countdown.
+            source.Construction = new FacilityBuildConstruction("S-1", FacilityBuildTypes.ExtraRamp, 45000, false, "", "LGC", 2);
+            panel.Refresh();
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Duration(TimeSpan.FromSeconds(45), culture)), panel.MessageText);
+
+            // The backend refuses a placement while it runs: the same line, now as the error.
+            Assert.IsTrue(panel.Select(1));
+            Assert.IsTrue(panel.ConfirmPlacement());
+            source.Complete(FacilityBuildResult.Failure("FACILITY_QUEUE_BUSY"));
+            Assert.AreEqual(OpsContent.ErrorFacilityQueueBusy, panel.MessageKey);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Duration(TimeSpan.FromSeconds(45), culture)), panel.MessageText);
+            Assert.AreEqual(ShellPalette.Negative, MessageColor(panel));
+
+            // Every language has its own sentence with the time slot.
+            for (var l = 0; l < Locales.Length; l++)
+            {
+                var copy = Copy(OpsContent.ErrorFacilityQueueBusy, l);
+                StringAssert.Contains("{0}", copy, Locales[l]);
+                if (l > 0)
+                    Assert.AreNotEqual(template, copy, Locales[l] + " has its own copy");
+            }
+
+            // Once nothing is being built, the tray carries no line.
+            source.HasConstruction = false;
+            panel.Tick(FacilityBuildPanel.MessageSeconds + 0.1f);
+            Assert.IsTrue(panel.CancelPlacement());
+            panel.Refresh();
+            Assert.AreEqual(FacilityBuildPanelMode.List, panel.Mode);
+            Assert.IsFalse(panel.MessageVisible);
+        }
+
+        [Test]
+        public void CollectSurfaces_ListsTheVisibleButtonsAndPanels()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var panel = shell.BuildPanel;
+            var into = new Rect[FacilityHud.MaxAvoidRects];
+            Assert.AreEqual(0, panel.CollectSurfaces(into), "nothing bound: nothing shows");
+            panel.Bind(Source());
+            panel.Refresh();
+            Assert.AreEqual(1, panel.CollectSurfaces(into), "the Build button");
+            Assert.IsTrue(Near(panel.Metrics.Entry, into[0]), into[0] + " vs " + panel.Metrics.Entry);
+            Assert.IsTrue(panel.OpenList());
+            var n = panel.CollectSurfaces(into);
+            Assert.GreaterOrEqual(n, 1);
+            var tray = panel.Metrics.Tray;
+            var found = false;
+            for (var i = 0; i < n; i++)
+                found |= Near(into[i], tray);
+            Assert.IsTrue(found, "the tray (with its close button) is a surface");
+        }
+
+        static bool Near(Rect a, Rect b)
+        {
+            return Mathf.Abs(a.x - b.x) < 0.5f && Mathf.Abs(a.y - b.y) < 0.5f
+                && Mathf.Abs(a.width - b.width) < 0.5f && Mathf.Abs(a.height - b.height) < 0.5f;
+        }
+
+        static Color MessageColor(FacilityBuildPanel panel)
+        {
+            var line = panel.transform.Find(FacilityBuildPanel.MessageName + "/Line");
+            return line != null ? line.GetComponent<Text>().color : Color.clear;
         }
 
         // ---- Cards ----
@@ -579,11 +738,6 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildChooseSpot, 0), panel.ValidityText);
             Assert.IsFalse(panel.PlaceInteractable);
 
-            panel.RotateButton.onClick.Invoke();
-            panel.RotateButton.onClick.Invoke();
-            Assert.AreEqual(2, source.RotateCalls);
-            Assert.AreEqual(0, source.PlaceCalls, "rotating sends no intent");
-
             panel.CancelButton.onClick.Invoke();
             Assert.AreEqual(FacilityBuildPanelMode.List, panel.Mode);
             Assert.AreEqual(1, source.EndCalls);
@@ -611,7 +765,6 @@ namespace LogistiCore.Tests
             Assert.IsFalse(panel.PlaceInteractable, "Place is disabled while the intent is on its way");
             panel.PlaceButton.onClick.Invoke();
             Assert.IsFalse(panel.ConfirmPlacement());
-            Assert.IsFalse(panel.Rotate());
             Assert.IsFalse(panel.CancelPlacement());
             Assert.AreEqual(1, source.PlaceCalls, "a second tap sends nothing");
             Assert.AreEqual(OpsContent.BuildBusy, panel.MessageKey);
@@ -621,7 +774,9 @@ namespace LogistiCore.Tests
             Assert.IsFalse(panel.Pending);
             Assert.AreEqual(FacilityBuildPanelMode.Placing, panel.Mode, "a failed placement keeps the ghost");
             Assert.AreEqual("errors.facility_queue_busy", panel.MessageKey);
-            Assert.AreEqual(Copy(OpsContent.ErrorFacilityQueueBusy, 0), panel.MessageText);
+            // No construction is known to this source: the time reads as missing, never as a raw {0}.
+            Assert.AreEqual(string.Format(Copy(OpsContent.ErrorFacilityQueueBusy, 0), LocalizedFormatting.Missing), panel.MessageText);
+            StringAssert.DoesNotContain("{0}", panel.MessageText);
             Assert.AreEqual(1, source.PlaceCalls, "nothing is retried");
 
             // A second reply to the same request changes nothing.
@@ -1021,7 +1176,6 @@ namespace LogistiCore.Tests
             public FacilityBuildCancelTerms Terms = new FacilityBuildCancelTerms(5000, 10000, false, 0);
             public FacilityPlacementValidity Validity = FacilityPlacementValidity.Valid;
             public int BeginCalls;
-            public int RotateCalls;
             public int EndCalls;
             public int PlaceCalls;
             public int CancelCalls;
@@ -1052,11 +1206,6 @@ namespace LogistiCore.Tests
             {
                 BeginCalls++;
                 BeganType = structureType;
-            }
-
-            public void RotatePlacement()
-            {
-                RotateCalls++;
             }
 
             public void EndPlacement()

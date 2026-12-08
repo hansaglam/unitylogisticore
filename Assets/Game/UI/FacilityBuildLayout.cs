@@ -48,8 +48,9 @@ namespace LogistiCore.UI
         public const float ConfirmButtonPoints = 48f;
         public const float ConfirmNotePoints = 20f;
 
-        public const float MessageHeightPoints = 32f;
-        public const float MessageMaxWidthPoints = 480f;
+        /// <summary>Two lines of body type: the busy message with its remaining time wraps.</summary>
+        public const float MessageHeightPoints = 44f;
+        public const float MessageMaxWidthPoints = 640f;
         public const float MessageGapPoints = 6f;
 
         public const float TitlePoints = 15f;
@@ -81,7 +82,6 @@ namespace LogistiCore.UI
             public readonly float CardGap;
             public readonly Rect Bar;
             public readonly Rect BarStatus;
-            public readonly Rect BarRotate;
             public readonly Rect BarCancel;
             public readonly Rect BarPlace;
             public readonly Rect Confirm;
@@ -113,7 +113,6 @@ namespace LogistiCore.UI
                 float cardGap,
                 Rect bar,
                 Rect barStatus,
-                Rect barRotate,
                 Rect barCancel,
                 Rect barPlace,
                 Rect confirm,
@@ -144,7 +143,6 @@ namespace LogistiCore.UI
                 CardGap = cardGap;
                 Bar = bar;
                 BarStatus = barStatus;
-                BarRotate = barRotate;
                 BarCancel = barCancel;
                 BarPlace = barPlace;
                 Confirm = confirm;
@@ -224,7 +222,7 @@ namespace LogistiCore.UI
             var cardArea = Rect.MinMaxRect(tray.xMin + pad, tray.yMin + pad, tray.xMax - pad, Mathf.Max(tray.yMin + pad, header.yMin));
             var cardW = Mathf.Max(0f, (cardArea.width - (Columns - 1) * gap) / Columns);
 
-            // Placement bar, bottom centre: status, Rotate, Cancel, Place.
+            // Placement bar, bottom centre: status, Cancel, Place (no Rotate: the server assigns the place).
             var barPad = BarPadPoints * point;
             var barGap = BarGapPoints * point;
             var barH = Mathf.Min(Mathf.Max(BarHeightPoints * point, touch + barPad * 2f), inner.height);
@@ -232,8 +230,8 @@ namespace LogistiCore.UI
             var bar = new Rect(inner.center.x - barW * 0.5f, inner.yMin, barW, barH);
             var buttonW = BarButtonWidthPoints * point;
             var placeW = BarPlaceWidthPoints * point;
-            var room = barW - barPad * 2f - barGap * 3f - BarStatusMinPoints * point;
-            var want = buttonW * 2f + placeW;
+            var room = barW - barPad * 2f - barGap * 2f - BarStatusMinPoints * point;
+            var want = buttonW + placeW;
             if (room < want && want > 0f)
             {
                 var k = Mathf.Max(0f, room) / want;
@@ -244,8 +242,7 @@ namespace LogistiCore.UI
             var buttonH = Mathf.Max(0f, barH - barPad * 2f);
             var place = new Rect(bar.xMax - barPad - placeW, bar.y + barPad, placeW, buttonH);
             var cancel = new Rect(place.xMin - barGap - buttonW, bar.y + barPad, buttonW, buttonH);
-            var rotate = new Rect(cancel.xMin - barGap - buttonW, bar.y + barPad, buttonW, buttonH);
-            var status = Rect.MinMaxRect(bar.xMin + barPad, bar.yMin + barPad, Mathf.Max(bar.xMin + barPad, rotate.xMin - barGap), bar.yMax - barPad);
+            var status = Rect.MinMaxRect(bar.xMin + barPad, bar.yMin + barPad, Mathf.Max(bar.xMin + barPad, cancel.xMin - barGap), bar.yMax - barPad);
 
             // Cancel confirm, centred in the frame.
             var confirmW = Mathf.Min(ConfirmWidthPoints * point, inner.width);
@@ -285,7 +282,6 @@ namespace LogistiCore.UI
                 gap,
                 bar,
                 status,
-                rotate,
                 cancel,
                 place,
                 confirm,

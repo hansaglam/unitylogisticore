@@ -727,7 +727,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301420
-    m_Localized: "Die Bauwarteschlange ist gerade voll."
+    m_Localized: "Ein Bau l\xE4uft gerade. Du kannst einen neuen starten, sobald er fertig ist (Restzeit: {0})"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301421
@@ -804,10 +804,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301441
     m_Localized: "Noch keine Baudaten"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301442
-    m_Localized: "Drehen"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301443
@@ -936,6 +932,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301474
     m_Localized: "Daf\xFCr hast du nicht genug Geld."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301475
+    m_Localized: "Rampe {0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301476
+    m_Localized: "Rampe {0} \xB7 Dockt an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301477
+    m_Localized: "Rampe {0} \xB7 Frei"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301478
+    m_Localized: "{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   references:
