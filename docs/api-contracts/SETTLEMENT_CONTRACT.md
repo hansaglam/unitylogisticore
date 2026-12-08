@@ -82,3 +82,45 @@ Yukarıdaki24 Ekim HOLD/not-run notu ilk uygulama anına aittir. SECURITY-02 rem
 ## BACKEND-09B — Dynamic gross eki
 
 26 Ekim 2026. Contract/delivery schema4, original market epoch'unda sabitlenmiş adjusted gross ve mevcut pinned costs ile çalışır. Cost quote V2, bank-aware settlement V3, journal schema2 korunur; yeni settlement version veya wallet yoktur. Loan yoksa repayment0; varsa mevcut BANK-01 capped repayment aynı transaction içindedir. Market değişimi costs, loan policy, XP veya historical receipt'i yeniden hesaplatmaz. Pinned market/config drift fail-closed; current selector tarihsel delivery'yi değiştirmez. Bkz. [DYNAMIC_PRICING_CONTRACT](DYNAMIC_PRICING_CONTRACT.md) ve [BACKEND-09B_REPORT](../backend/BACKEND-09B_REPORT.md).
+
+## Gün 5 — Depo bonusu ve soğuk yük eki (9 Aralık 2026)
+
+8 Aralık "Depo modeli" kararını uygular. Yalnız yerel emülatör; production BLOCK devam eder. Bonusu **backend hesaplar**; istemci yalnız gösterir.
+
+**Kural (`warehouse_bonus_v1`, kaynak kod sabiti; politika id'si sözleşme kataloğuna pinlenir):**
+
+```text
+facilityCityId == null veya route.originCityId != facilityCityId      -> bonusBps = 0
+aksi halde:
+  base = coldChain ? (coldRoom ? 1500 : 500) : 1500
+  ramps = clamp(loadingDocks, 2, 5)
+  bonusBps = base + 200 × (ramps − 2)                                  (5 rampa: 2100; soğuk yük + soğuk oda yok + 5 rampa: 1100)
+netOperatingProfit = grossReward − totalOperatingCosts                (> 0, makeCostQuote garantisi)
+warehouseBonus     = floor(netOperatingProfit × bonusBps / 10000)     BigInt, aşağı yuvarlama
+netReward (ödenen) = netOperatingProfit + warehouseBonus
+```
+
+**Varsayım (sözleşmeye not edildi):** soğuk yüklü sözleşmede rampa payı (+200 bps/rampa) taban %5 veya %15'in üstüne yine eklenir. Owner aksini söylerse yalnız politika id'si değişir (`warehouse_bonus_v2`).
+
+**Ne zaman hesaplanır:** teklif üretiminde (`generateContractOffers`), şirketin tesis durumu (`facilityCityId`, etkili `loadingDocks`, `coldRoom`, trusted now) okunarak **terms'e pinlenir**. Kabul edilmiş/başlamış sözleşme yeniden fiyatlanmaz; teklif sonrası biten rampa yalnız sonraki tekliflere yansır. `acceptContract` terms'i pinlenmiş girdilerle yeniden üretir (canlı tesisle değil). Tesisi provision edilmemiş şirkette `facilityCityId:null`, bonus 0.
+
+**Pinlenen terms bloğu** (yalnız katalogda `warehouseBonusPolicy` varsa; [CONTRACT_CONTRACT](CONTRACT_CONTRACT.md) Gün 5 eki):
+
+```text
+coldChain: bool
+warehouse: { policy:"warehouse_bonus_v1", facilityCityId:string|null, loadingDocks:2..5, coldRoom:bool, bonusBps:0..2100, bonus:int }
+```
+
+`bonus` ve `bonusBps` okumada girdilerden yeniden hesaplanır; uyuşmazlık `FAILED_PRECONDITION` (repair yok). `facilityCityId:null` iken `loadingDocks:2, coldRoom:false, bonusBps:0, bonus:0` zorunludur.
+
+**Ödeme:** `claimDeliveryReward` cüzdana `netReward` (bonus dahil) yazar; ledger `delta`, settlement journal `balanceAfter` ve banka geri ödeme tabanı (`repaymentBps × netReward`) bonus dahil tutardır. Journal şekli değişmez (bonus termsHash ile kanıtlanır).
+
+**DTO (`settlement`, settlementVersion 2 ve 3):** iki alan eklenir, `netReward` bonusu içerir:
+
+```json
+"settlement":{"settlementVersion":2,"policy":"synthetic_net_claim_v1","grossReward":"450000","fuelCost":"80000","driverCost":"30000",
+ "maintenanceCost":"20000","tollCost":"10000","totalOperatingCosts":"140000","warehouseBonusBps":1500,"warehouseBonus":"46500",
+ "netReward":"356500","currency":"LGC","scale":2}
+```
+
+`warehouseBonusBps` integer, `warehouseBonus` decimal minor-unit string. Politikasız (eski) sözleşmelerde `0` / `"0"` ve `netReward` eskisiyle aynıdır. İstemci bonus veya net hesaplamaz.
