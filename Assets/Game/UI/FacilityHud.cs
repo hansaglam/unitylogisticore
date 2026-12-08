@@ -12,8 +12,9 @@ namespace LogistiCore.UI
     /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas: the ramp summary over
     /// all ramps at the top left ("Ramps · 2" / "1 loading · 1 free"; a source without per-ramp data
     /// keeps the single-ramp status Free / Arriving / Loading / Departing), one short gauge above each
-    /// ramp door ("R1 · 78%", muted "R2 · Free" when no truck is there; laid out together so gauges never
-    /// overlap and are never clipped, see <see cref="FacilityHudLayout.LayoutGauges"/>), the label above the ramp slot under construction
+    /// ramp door ("R1 · 78%", muted "R2 · Free" when no truck is there; each anchored to its own door,
+    /// never overlapping or clipped: a gauge with no room at its door hides, free ramps first, see
+    /// <see cref="FacilityHudLayout.LayoutGauges"/>), the label above the ramp slot under construction
     /// ("%42 · 1:45", refreshed every <see cref="ConstructionRefreshSeconds"/>), and the active shipment
     /// card. It only reads an <see cref="IFacilityHudSource"/> and, for the construction label, an
     /// <see cref="IFacilityBuildSource"/>; with no source bound it shows the ramp as free and no shipment.
@@ -110,6 +111,7 @@ namespace LogistiCore.UI
         readonly Rect[] _gaugeRects = new Rect[MaxRamps];
         readonly bool[] _gaugeShown = new bool[MaxRamps];
         readonly int[] _gaugeOrder = new int[MaxRamps];
+        readonly int[] _gaugePriority = new int[MaxRamps];
 
         // The ramp summary shown: ramps, loading, docking (-1 = the single-ramp status).
         int _summaryRamps = -1;
@@ -709,8 +711,8 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Places the ramp gauges together (<see cref="FacilityHudLayout.LayoutGauges"/>: left to
-        /// right, sliding or stacking so none overlaps another), then the construction label, all clear
+        /// Places the ramp gauges, each anchored above its own door (<see cref="FacilityHudLayout.LayoutGauges"/>:
+        /// a gauge with no room there hides, ramps with a truck first), then the construction label, all clear
         /// of the outside rects and the HUD's own panels. Positions follow the camera every frame; texts
         /// change only when what they say changes. Allocates nothing.
         /// </summary>
@@ -733,12 +735,13 @@ namespace LogistiCore.UI
                     if (!_rampKnown[i])
                         break;
                     _doorPoints[i] = Project(_camera, _ramps[i].DoorWorldPosition, _screenWidth, _screenHeight);
+                    _gaugePriority[i] = _ramps[i].HasTruck ? FacilityHudLayout.GaugePriorityBusy : FacilityHudLayout.GaugePriorityFree;
                     count = i + 1;
                 }
             }
 
             var shownCount = FacilityHudLayout.LayoutGauges(
-                _metrics, _doorPoints, count, _metrics.GaugeSize, _fixed, fixedCount, _blocked, _gaugeOrder, _gaugeRects, _gaugeShown);
+                _metrics, _doorPoints, count, _metrics.GaugeSize, _fixed, fixedCount, _blocked, _gaugeOrder, _gaugeRects, _gaugeShown, _gaugePriority);
             for (var i = 0; i < _gauges.Length; i++)
             {
                 var gauge = _gauges[i];

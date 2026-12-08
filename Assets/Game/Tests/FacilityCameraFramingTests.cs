@@ -143,11 +143,11 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// The UI's ramp gauges (<see cref="FacilityHudLayout.LayoutGauges"/>) on the real door anchors
-        /// (<see cref="FacilityYardRoutes.Door"/>) as the start camera shows them: with the starter ramps (and a third
-        /// once built) every gauge shows, sits right above its own door on the wall below the eaves (never on the roof),
-        /// overlaps no other gauge, the all-ramps summary or the truck card, and stays inside the band. With four or
-        /// five ramps the farther doors climb towards the top bar; a gauge without room hides (the summary still counts
-        /// it) and none overlaps anything.
+        /// (<see cref="FacilityYardRoutes.Door"/>) as the start camera shows them: the starter ramps' gauges always show (a later
+        /// ramp's gauge hides while the truck card covers its spot); each shown gauge sits centred right above its own door on the wall below the eaves (never on the
+        /// roof), overlaps no other gauge, the all-ramps summary or the truck card, and stays inside the band. With four or
+        /// five ramps the farther doors climb towards the top bar; a gauge without room at its door hides (the summary
+        /// still counts it), it never moves away from the door, and none overlaps anything.
         /// </summary>
         [Test]
         public void StartView_RampGaugesSitOnTheWallAboveTheirDoors()
@@ -179,7 +179,18 @@ namespace LogistiCore.Tests
                     {
                         if (!shown[r])
                         {
-                            Assert.GreaterOrEqual(r, 3, what + ": the gauge of ramp " + (r + 1) + " shows");
+                            // The starter ramps always show. A later ramp's gauge hides only when its spot above its door
+                            // is taken (the truck card beyond a small nudge, another gauge) or leaves the band.
+                            Assert.GreaterOrEqual(r, FacilityV3Layout.FixedRamps, what + ": the gauge of ramp " + (r + 1) + " shows");
+                            var gap = FacilityHudLayout.GaugeGapPoints * m.Point;
+                            var spot = new Rect(doors[r].x - m.GaugeSize.x * 0.5f, doors[r].y + gap, m.GaugeSize.x, m.GaugeSize.y);
+                            var reach = m.GaugeSize.x * FacilityHudLayout.GaugeNudgeShare;
+                            var taken = spot.yMin < m.Frame.yMin || spot.yMax > m.Frame.yMax;
+                            foreach (var panel in panels)
+                                taken |= spot.Overlaps(panel) && spot.xMax - reach > panel.xMin - 1f && spot.xMin + reach < panel.xMax + 1f;
+                            for (var o = 0; o < ramps; o++)
+                                taken |= o != r && shown[o] && spot.Overlaps(rects[o]);
+                            Assert.IsTrue(taken, what + ": the gauge of ramp " + (r + 1) + " hides only without room at its door");
                             continue;
                         }
 
@@ -196,14 +207,14 @@ namespace LogistiCore.Tests
                         {
                             Assert.GreaterOrEqual(rects[r].yMin, doors[r].y, what + ": gauge " + (r + 1) + " above its door");
                             Assert.LessOrEqual(rects[r].yMax, eaves[r].y, what + ": gauge " + (r + 1) + " on the wall, under the eaves, not on the roof");
-                            if (r < FacilityV3Layout.FixedRamps)
-                                Assert.That(doors[r].x, Is.InRange(rects[r].xMin, rects[r].xMax), what + ": gauge " + (r + 1) + " over its own door");
-                            else
-                                Assert.Less(Mathf.Abs(rects[r].center.x - doors[r].x), rects[r].width, what + ": gauge " + (r + 1) + " beside its door (it may slide off the truck card)");
                         }
+
+                        // Anchored to its own door: over it (at most a small nudge off the truck card), never stacked.
+                        Assert.LessOrEqual(Mathf.Abs(doors[r].x - rects[r].center.x), m.GaugeSize.x * FacilityHudLayout.GaugeNudgeShare + 0.01f, what + ": gauge " + (r + 1) + " over its own door");
+                        Assert.AreEqual(doors[r].y + FacilityHudLayout.GaugeGapPoints * m.Point, rects[r].yMin, 0.01f, what + ": gauge " + (r + 1) + " just above its door");
                     }
 
-                    Assert.GreaterOrEqual(placed, Mathf.Min(ramps, 3), what);
+                    Assert.GreaterOrEqual(placed, FacilityV3Layout.FixedRamps, what);
                 }
             }
         }

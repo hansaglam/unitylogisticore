@@ -43,12 +43,6 @@ namespace LogistiCore.UI
         /// <summary>Gauge text size: one step over body so the short line reads at a glance.</summary>
         public const float GaugePoints = 14f;
 
-        /// <summary>
-        /// How many rows a gauge may move up (or one down) from its door to clear another gauge, before
-        /// it is hidden. Rows are a gauge height plus the gap apart.
-        /// </summary>
-        public const int GaugeRowsUp = 2;
-
         /// <summary>Gap between a world label and its anchor, and between a label and what it moves away from.</summary>
         public const float GaugeGapPoints = 6f;
 
@@ -227,14 +221,47 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Lays out the ramp gauges together, deterministically, for door points already projected to
-        /// the screen (viewport × screen size). Each gauge wants to sit centred just above its door.
-        /// Gauges are placed in screen order from left to right; one whose spot is taken (by an earlier
-        /// gauge or a rect in <paramref name="avoid"/>) takes the cheapest clear spot: slid sideways
-        /// past what is in the way, or stacked one or two rows up (one row down as a last resort).
-        /// Every gauge shown is whole inside the frame (never under the bars, never clipped) and
-        /// overlaps no other gauge and no avoid rect. A door behind the camera or off the frame, or a
-        /// gauge with no clear spot, is not shown. <paramref name="blocked"/> is scratch of at least
+        /// The most a gauge may shift sideways from its door, as a share of its width, to clear a panel, a
+        /// button or the screen edge; the door stays under the gauge's middle half. Never up or down.
+        /// </summary>
+        public const float GaugeNudgeShare = 0.25f;
+
+        /// <summary>Gauge priority: a free ramp's gauge gives way first.</summary>
+        public const int GaugePriorityFree = 0;
+
+        /// <summary>Gauge priority: a ramp with a truck (docking or loading) keeps its gauge.</summary>
+        public const int GaugePriorityBusy = 1;
+
+        /// <summary>
+        /// Same as the overload with priorities, every gauge at the same priority (lower ramp index wins).
+        /// </summary>
+        public static int LayoutGauges(
+            Metrics metrics,
+            Vector3[] points,
+            int count,
+            Vector2 size,
+            Rect[] avoid,
+            int avoidCount,
+            Rect[] blocked,
+            int[] order,
+            Rect[] rects,
+            bool[] shown)
+        {
+            return LayoutGauges(metrics, points, count, size, avoid, avoidCount, blocked, order, rects, shown, null);
+        }
+
+        /// <summary>
+        /// Lays out the ramp gauges, deterministically, for door points already projected to the screen
+        /// (viewport × screen size). Each gauge is anchored to its own door: centred on the door's x with
+        /// its bottom one gap above the door, so it follows the door as the camera pans and zooms. A gauge
+        /// is never stacked or moved up or down: when its spot would reach under the top bar or the tab bar,
+        /// or covers a gauge already placed, it is hidden. To clear a rect in <paramref name="avoid"/>
+        /// (panels, buttons) or the screen's side edge it may shift sideways by at most
+        /// <see cref="GaugeNudgeShare"/> of its width (it stays over its door); with no such spot it is hidden.
+        /// Gauges are placed by <paramref name="priority"/> (higher first; null means all equal, see
+        /// <see cref="GaugePriorityBusy"/>), ties by ramp index, so when doors crowd together at a far zoom
+        /// the docking or loading ramps keep their gauges and the free ones give way. A door behind the
+        /// camera or off the frame shows no gauge. <paramref name="blocked"/> is scratch of at least
         /// avoidCount + count rects and <paramref name="order"/> of at least count ints; nothing is
         /// allocated. Returns how many gauges are shown.
         /// </summary>
@@ -248,7 +275,8 @@ namespace LogistiCore.UI
             Rect[] blocked,
             int[] order,
             Rect[] rects,
-            bool[] shown)
+            bool[] shown,
+            int[] priority)
         {
             if (points == null || rects == null || shown == null || blocked == null || order == null)
                 return 0;
@@ -270,9 +298,10 @@ namespace LogistiCore.UI
                     || p.x < frame.xMin || p.x > frame.xMax || p.y < frame.yMin || p.y > frame.yMax)
                     continue;
 
-                // Insertion by screen x, ties by ramp index: the same input always gives the same layout.
+                // Insertion by priority (higher first), ties by ramp index: the same input always gives the same layout.
+                var rank = Priority(priority, i);
                 var at = valid;
-                while (at > 0 && points[order[at - 1]].x > p.x)
+                while (at > 0 && Priority(priority, order[at - 1]) < rank)
                 {
                     order[at] = order[at - 1];
                     at--;
@@ -286,45 +315,43 @@ namespace LogistiCore.UI
                 return 0;
 
             var gap = GaugeGapPoints * metrics.Point;
-            var row = size.y + gap;
             var placed = 0;
             for (var k = 0; k < valid; k++)
             {
                 var i = order[k];
                 var p = points[i];
-                var bx = Mathf.Clamp(p.x - size.x * 0.5f, frame.xMin, frame.xMax - size.x);
-                var by = Mathf.Clamp(p.y + gap, frame.yMin, frame.yMax - size.y);
+                var centred = p.x - size.x * 0.5f;
+                var y = p.y + gap;
+                // Never moved up or down: a gauge that would reach under the top bar or the tab bar hides.
+                if (y < frame.yMin - 0.01f || y + size.y > frame.yMax + 0.01f)
+                    continue;
+                // Another gauge on this spot wins (placed first by priority): this one hides, it is not stacked.
+                if (!IsClear(centred, y, size, blocked, n, avoidN))
+                    continue;
+
+                var reach = size.x * GaugeNudgeShare;
                 var best = float.MaxValue;
-                var bestX = 0f;
-                var bestY = 0f;
-                for (var r = 0; r <= GaugeRowsUp + 1; r++)
+                var x = 0f;
+                Nudge(centred, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                if (best > 0f)
                 {
-                    // Rows 0, 1 .. GaugeRowsUp up, then one row down.
-                    var dy = r <= GaugeRowsUp ? r * row : -row;
-                    var y = by + dy;
-                    if (y < frame.yMin - 0.01f || y + size.y > frame.yMax + 0.01f)
-                        continue;
-
-                    var rowCost = Mathf.Abs(dy) * 1.5f;
-                    if (rowCost >= best)
-                        continue;
-
-                    Consider(bx, y, rowCost, bx, size, frame, blocked, n, ref best, ref bestX, ref bestY);
-                    for (var b = 0; b < n; b++)
+                    Nudge(frame.xMin, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                    Nudge(frame.xMax - size.x, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                    for (var b = 0; b < avoidN; b++)
                     {
                         var a = blocked[b];
                         if (!(a.width > 0f) || !(a.height > 0f) || a.yMax <= y || a.yMin >= y + size.y)
                             continue;
 
-                        Consider(a.xMax + gap, y, rowCost, bx, size, frame, blocked, n, ref best, ref bestX, ref bestY);
-                        Consider(a.xMin - gap - size.x, y, rowCost, bx, size, frame, blocked, n, ref best, ref bestX, ref bestY);
+                        Nudge(a.xMax + gap, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                        Nudge(a.xMin - gap - size.x, centred, y, reach, size, frame, blocked, n, ref best, ref x);
                     }
                 }
 
                 if (best == float.MaxValue)
                     continue;
 
-                rects[i] = new Rect(bestX, bestY, size.x, size.y);
+                rects[i] = new Rect(x, y, size.x, size.y);
                 shown[i] = true;
                 placed++;
                 if (n < blocked.Length)
@@ -334,24 +361,39 @@ namespace LogistiCore.UI
             return placed;
         }
 
-        static void Consider(float x, float y, float rowCost, float bx, Vector2 size, Rect frame, Rect[] blocked, int n, ref float best, ref float bestX, ref float bestY)
+        /// <summary>
+        /// Takes <paramref name="x"/> when it is inside the frame, at most <paramref name="reach"/> from the
+        /// centred spot, clear of everything in <paramref name="blocked"/>, and nearer than the best so far.
+        /// </summary>
+        static void Nudge(float x, float centred, float y, float reach, Vector2 size, Rect frame, Rect[] blocked, int n, ref float best, ref float bestX)
         {
+            var distance = Mathf.Abs(x - centred);
+            if (distance > reach + 0.01f || distance >= best)
+                return;
             if (x < frame.xMin - 0.01f || x + size.x > frame.xMax + 0.01f)
                 return;
-
-            var cost = rowCost + Mathf.Abs(x - bx);
-            if (cost >= best || !IsClear(x, y, size, blocked, n))
+            if (!IsClear(x, y, size, blocked, n))
                 return;
 
-            best = cost;
+            best = distance;
             bestX = x;
-            bestY = y;
+        }
+
+        static int Priority(int[] priority, int index)
+        {
+            return priority != null && index < priority.Length ? priority[index] : GaugePriorityFree;
         }
 
         static bool IsClear(float x, float y, Vector2 size, Rect[] avoid, int count)
         {
+            return IsClear(x, y, size, avoid, count, 0);
+        }
+
+        /// <summary>Whether the rect at (x, y) overlaps none of avoid[from .. count).</summary>
+        static bool IsClear(float x, float y, Vector2 size, Rect[] avoid, int count, int from)
+        {
             var candidate = new Rect(x, y, size.x, size.y);
-            for (var i = 0; i < count; i++)
+            for (var i = from; i < count; i++)
             {
                 var a = avoid[i];
                 if (a.width > 0f && a.height > 0f && candidate.Overlaps(a))
