@@ -658,6 +658,30 @@ MonoBehaviour:
     m_Localized: Machinery
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Localized: Delivery complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Localized: Reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Localized: Trip time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Localized: Score
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Localized: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Localized: View result
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
