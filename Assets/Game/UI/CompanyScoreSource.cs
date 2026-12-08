@@ -10,8 +10,8 @@ namespace LogistiCore.UI
     public sealed class CompanyScoreSource
     {
         /// <summary>The demo's total and weekly score (the contract's first-delivery example).</summary>
-        public const int DemoTotal = 1174;
-        public const int DemoWeekly = 1174;
+        public const int DemoTotal = 856;
+        public const int DemoWeekly = 856;
 
         readonly bool _demo;
         readonly ClientReadSession _session;
