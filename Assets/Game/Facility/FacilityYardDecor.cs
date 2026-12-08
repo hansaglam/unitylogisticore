@@ -1,0 +1,246 @@
+using UnityEngine;
+
+namespace LogistiCore.Facility
+{
+    /// <summary>A decorative vehicle parked "by another company": a whole truck or a lone trailer. No logic.</summary>
+    public readonly struct FacilityDecorVehicle
+    {
+        public FacilityDecorVehicle(Vector2 root, bool hasCab, int livery)
+        {
+            Root = root;
+            HasCab = hasCab;
+            Livery = livery;
+        }
+
+        /// <summary>Yard position of the vehicle's root (the trailer's centre, as for the yard's trucks); the cab points south.</summary>
+        public Vector2 Root { get; }
+
+        /// <summary>False for a lone trailer standing on its legs.</summary>
+        public bool HasCab { get; }
+
+        /// <summary>Colour pair index, 0..<see cref="FacilityYardDecor.LiveryCount"/>−1 (cab colour and trailer colour).</summary>
+        public int Livery { get; }
+
+        /// <summary>The footprint: a whole truck as the yard's trucks have it, or the trailer alone.</summary>
+        public FacilityYardBox Box
+        {
+            get
+            {
+                return HasCab
+                    ? FacilityYardBox.Truck(Root, Vector2.up)
+                    : new FacilityYardBox(Root, Vector2.up, FacilityYardDecor.TrailerHalfLength, FacilityYardRoutes.HalfWidth);
+            }
+        }
+    }
+
+    /// <summary>A stack of loaded pallets: its centre in the yard and how many pallets high.</summary>
+    public readonly struct FacilityPalletStack
+    {
+        public FacilityPalletStack(Vector2 center, int layers)
+        {
+            Center = center;
+            Layers = layers;
+        }
+
+        public Vector2 Center { get; }
+        public int Layers { get; }
+
+        public FacilityYardBox Box => new FacilityYardBox(Center, Vector2.right, FacilityYardDecor.PalletHalfSize, FacilityYardDecor.PalletHalfSize);
+    }
+
+    /// <summary>A tree outside the plot: where, how big, and which of the two low-poly shapes.</summary>
+    public readonly struct FacilityDecorTree
+    {
+        public FacilityDecorTree(Vector2 position, float scale, bool conifer, bool dark)
+        {
+            Position = position;
+            Scale = scale;
+            Conifer = conifer;
+            Dark = dark;
+        }
+
+        public Vector2 Position { get; }
+        public float Scale { get; }
+        public bool Conifer { get; }
+        public bool Dark { get; }
+    }
+
+    /// <summary>
+    /// The facility's decor, in yard metres (x east, y south from the plot's north-west corner): a white-lined parking
+    /// lot in the west yard with trucks and trailers "from other companies", pallet stacks, the loops the yard workers
+    /// walk, the gate guard's spot and tree clusters outside the fence. All of it stays off the trucks' ground (the zones
+    /// of <see cref="FacilityYardRoutes"/>: waiting places, bays, lanes, the main road), off the building, its wings,
+    /// ramps and the cold room's place, and inside the plot (trees outside it); the traffic tests check every truck path
+    /// against it. FACILITY_CONTRACT §0.3 leaves the west yard (cells x 1..12, y 1..10), the strip north of the wings and
+    /// the east margin to decor.
+    /// <para>
+    /// Static data; the editor's FacilitySceneSetup builds the static decor from it (batched) and
+    /// <see cref="FacilityWorkers"/> walks the workers along <see cref="WorkerLoop"/>.
+    /// </para>
+    /// </summary>
+    public static class FacilityYardDecor
+    {
+        public const float TrailerHalfLength = 6f;
+        public const float PalletHalfSize = 0.6f;
+        public const float PalletLayerHeight = 1f;
+
+        /// <summary>Cab and trailer colour pairs for the parked vehicles.</summary>
+        public const int LiveryCount = 4;
+
+        /// <summary>The parking lot: places 4 m wide between white lines, from <see cref="LotWest"/> east.</summary>
+        public const float LotWest = 4f;
+        public const float LotPlaceWidth = 4f;
+        public const int LotPlaces = 5;
+        public const float LotNorth = 3f;
+        public const float LotSouth = 19.5f;
+
+        /// <summary>Where a parked vehicle's trailer rear stands, just inside the lot's back line.</summary>
+        public const float LotRearY = LotNorth + 0.6f;
+
+        /// <summary>A walking worker's footprint half size, for the clearance checks.</summary>
+        public const float WorkerHalfSize = 0.35f;
+
+        public const float WorkerSpeed = 1.2f;
+
+        static readonly FacilityDecorVehicle[] Vehicles =
+        {
+            new FacilityDecorVehicle(LotRoot(0), true, 0),
+            new FacilityDecorVehicle(LotRoot(1), false, 1),
+            new FacilityDecorVehicle(LotRoot(2), true, 2),
+            new FacilityDecorVehicle(LotRoot(4), true, 3)
+        };
+
+        static readonly FacilityPalletStack[] Pallets =
+        {
+            // The free lot place, at its back.
+            new FacilityPalletStack(new Vector2(17.2f, 4.6f), 2),
+            new FacilityPalletStack(new Vector2(18.6f, 4.6f), 3),
+            new FacilityPalletStack(new Vector2(17.2f, 6.0f), 1),
+            // Before the cold room's place, against the building's front.
+            new FacilityPalletStack(new Vector2(28.0f, 17.2f), 2),
+            new FacilityPalletStack(new Vector2(29.4f, 17.2f), 1),
+            new FacilityPalletStack(new Vector2(31.6f, 17.2f), 3),
+            // The east margin.
+            new FacilityPalletStack(new Vector2(86.0f, 8.0f), 3),
+            new FacilityPalletStack(new Vector2(87.4f, 8.0f), 2),
+            new FacilityPalletStack(new Vector2(86.0f, 9.4f), 1),
+            new FacilityPalletStack(new Vector2(86.8f, 15.6f), 2)
+        };
+
+        static readonly Vector2[][] Loops =
+        {
+            // Around the parking lot.
+            new[] { new Vector2(2.6f, 1.5f), new Vector2(25.2f, 1.5f), new Vector2(25.2f, 20.6f), new Vector2(2.6f, 20.6f) },
+            // Along the building's front, between the cold room's place and ramp 1.
+            new[] { new Vector2(27.0f, 19.3f), new Vector2(42.6f, 19.3f), new Vector2(42.6f, 20.9f), new Vector2(27.0f, 20.9f) },
+            // North of the wings.
+            new[] { new Vector2(60.0f, 3.0f), new Vector2(88.0f, 3.0f), new Vector2(88.0f, 4.8f), new Vector2(60.0f, 4.8f) },
+            // Round the pallets in the east margin.
+            new[] { new Vector2(84.0f, 11.5f), new Vector2(89.6f, 11.5f), new Vector2(89.6f, 20.4f), new Vector2(84.0f, 20.4f) }
+        };
+
+        /// <summary>Which loop each walking worker follows, and where on it (0..1 of its length) the worker starts.</summary>
+        static readonly int[] WorkerLoops = { 0, 0, 1, 2, 3 };
+        static readonly float[] WorkerPhases = { 0f, 0.5f, 0.3f, 0.7f, 0.1f };
+
+        /// <summary>Tree clusters outside the fence: centre (x, y) and radius in yard metres, and how many trees.</summary>
+        static readonly Vector4[] Clusters =
+        {
+            new Vector4(8f, -9f, 5f, 5f),
+            new Vector4(30f, -14f, 7f, 7f),
+            new Vector4(55f, -8f, 5f, 4f),
+            new Vector4(78f, -12f, 6f, 6f),
+            new Vector4(101f, -6f, 5f, 4f),
+            new Vector4(104f, 14f, 6f, 5f),
+            new Vector4(108f, 36f, 5f, 4f),
+            new Vector4(14f, 60f, 6f, 6f),
+            new Vector4(40f, 64f, 7f, 6f),
+            new Vector4(66f, 59f, 5f, 4f),
+            new Vector4(92f, 62f, 6f, 5f),
+            new Vector4(-33f, -8f, 4f, 3f),
+            new Vector4(-33f, 30f, 4f, 3f),
+            new Vector4(-34f, 66f, 4f, 3f)
+        };
+
+        static FacilityDecorTree[] _trees;
+
+        public static int VehicleCount => Vehicles.Length;
+        public static FacilityDecorVehicle Vehicle(int index) => Vehicles[index];
+
+        public static int PalletStackCount => Pallets.Length;
+        public static FacilityPalletStack PalletStack(int index) => Pallets[index];
+
+        public static int LoopCount => Loops.Length;
+
+        /// <summary>The closed walking loop <paramref name="index"/>: corners in order; the last joins the first.</summary>
+        public static Vector2[] WorkerLoop(int index) => Loops[index];
+
+        public static int WorkerCount => WorkerLoops.Length;
+        public static int WorkerLoopOf(int worker) => WorkerLoops[worker];
+        public static float WorkerPhase(int worker) => WorkerPhases[worker];
+
+        /// <summary>The gate guard's spot, beside the booth inside the gate.</summary>
+        public static Vector2 GuardSpot(float cellSize)
+        {
+            var booth = FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, cellSize);
+            return new Vector2(booth.Center.x + booth.HalfExtents.x + 0.5f, booth.Center.y);
+        }
+
+        /// <summary>The white lines of the parking lot: x of each line between places.</summary>
+        public static float LotLineX(int index) => LotWest + LotPlaceWidth * index;
+
+        /// <summary>Centre x of lot place <paramref name="place"/> (0 westmost).</summary>
+        public static float LotPlaceX(int place) => LotWest + LotPlaceWidth * (place + 0.5f);
+
+        static Vector2 LotRoot(int place)
+        {
+            return new Vector2(LotPlaceX(place), LotRearY + FacilityYardRoutes.RearOverhang);
+        }
+
+        public static int TreeCount => Trees().Length;
+        public static FacilityDecorTree Tree(int index) => Trees()[index];
+
+        /// <summary>The trees, laid out once: each cluster as a sunflower spiral with a deterministic jitter.</summary>
+        static FacilityDecorTree[] Trees()
+        {
+            if (_trees != null)
+                return _trees;
+
+            var count = 0;
+            for (var c = 0; c < Clusters.Length; c++)
+                count += (int)Clusters[c].w;
+
+            var trees = new FacilityDecorTree[count];
+            var n = 0;
+            for (var c = 0; c < Clusters.Length; c++)
+            {
+                var cluster = Clusters[c];
+                var size = (int)cluster.w;
+                for (var i = 0; i < size; i++)
+                {
+                    var angle = i * 2.39996f + c * 1.3f;
+                    var r = cluster.z * Mathf.Sqrt((i + 0.5f) / size);
+                    var jitter = Hash(c * 31 + i);
+                    var position = new Vector2(cluster.x + Mathf.Cos(angle) * r, cluster.y + Mathf.Sin(angle) * r);
+                    trees[n++] = new FacilityDecorTree(position, 0.8f + 0.5f * jitter, ((c + i) % 3) == 0, (i & 1) == 1);
+                }
+            }
+
+            _trees = trees;
+            return trees;
+        }
+
+        /// <summary>A repeatable 0..1 value for an integer.</summary>
+        static float Hash(int value)
+        {
+            unchecked
+            {
+                var h = (uint)value * 2654435761u;
+                h ^= h >> 15;
+                h *= 2246822519u;
+                h ^= h >> 13;
+                return (h & 0xFFFF) / 65535f;
+            }
+        }
+    }
+}

@@ -132,7 +132,7 @@ namespace LogistiCore.Facility
                 var x = (ramp.X + ramp.W * 0.5f) * c;
                 var face = ramp.Y * c;
                 var edge = ramp.YMax * c;
-                _doors[r] = ToWorld(new Vector2(x, face), FacilityStructureModels.DoorHeight);
+                _doors[r] = ToWorld(new Vector2(x, face + FacilityStructureModels.GaugeAnchorOut), FacilityStructureModels.GaugeAnchorHeight);
                 _forkliftDrop[r] = ToWorld(new Vector2(x, edge - 0.5f), FacilityStructureModels.DockHeight);
                 _forkliftPickup[r] = ToWorld(new Vector2(x, edge - 6.5f), FacilityStructureModels.DockHeight);
             }
@@ -206,7 +206,11 @@ namespace LogistiCore.Facility
         /// <summary>World position of a truck at waiting place <paramref name="slot"/> (0-based).</summary>
         public Vector3 Waiting(int slot) => ToWorld(ParkedRoot(WaitingPlace(slot)));
 
-        /// <summary>World position of ramp <paramref name="ramp"/>'s door: the dock face at the ramp's centre, at the door's top.</summary>
+        /// <summary>
+        /// World position of ramp <paramref name="ramp"/>'s gauge anchor: just above its door's header, a little out from
+        /// the dock face at the ramp's centre (<see cref="FacilityStructureModels.GaugeAnchorHeight"/>), so the ramp gauge
+        /// sits on the door and not on the roof.
+        /// </summary>
         public Vector3 Door(int ramp) => _doors[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
 
         public Vector3 ForkliftPickup(int ramp) => _forkliftPickup[Mathf.Clamp(ramp, 0, MaxRamps - 1)];
