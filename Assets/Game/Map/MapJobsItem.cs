@@ -39,7 +39,8 @@ namespace LogistiCore.Map
             string requirementDriver = "",
             string requirementTrailer = "",
             MapJobCandidate[] candidates = null,
-            bool candidatesPresent = false)
+            bool candidatesPresent = false,
+            bool coldChain = false)
         {
             ContractId = contractId ?? "";
             ContractStatus = contractStatus;
@@ -62,6 +63,7 @@ namespace LogistiCore.Map
             RequirementTrailer = requirementTrailer ?? "";
             Candidates = candidates ?? new MapJobCandidate[0];
             CandidatesPresent = candidatesPresent;
+            ColdChain = coldChain;
         }
 
         public string ContractId { get; }
@@ -85,6 +87,9 @@ namespace LogistiCore.Map
         public string RequirementTrailer { get; }
         public MapJobCandidate[] Candidates { get; }
         public bool CandidatesPresent { get; }
+
+        /// <summary>Cold cargo (soğuk yük), the backend's contract flag. Shown as a label only.</summary>
+        public bool ColdChain { get; }
         public bool RequiresTrailer
         {
             get
@@ -192,7 +197,8 @@ namespace LogistiCore.Map
                 RequirementDriver,
                 RequirementTrailer,
                 Candidates,
-                CandidatesPresent);
+                CandidatesPresent,
+                ColdChain);
         }
 
         public bool TryCandidate(MapFleetKind kind, out MapJobCandidate candidate)

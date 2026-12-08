@@ -18,7 +18,8 @@ namespace LogistiCore.UI
     /// The shipment the ramp is working on, as display data only. It carries no money, XP or reward:
     /// those come from the backend later. The cargo is a localization key (Ops table) with a plain
     /// label as fallback; the destination is a localization key (Map table, e.g. a city key) with a
-    /// plain label as fallback. The amount is whole cargo units.
+    /// plain label as fallback. The amount is whole cargo units. <see cref="ColdChain"/> is the
+    /// contract's cold cargo flag (soğuk yük) as the backend sent it; the HUD shows a mark for it.
     /// </summary>
     public readonly struct FacilityHudShipment
     {
@@ -28,6 +29,7 @@ namespace LogistiCore.UI
         public readonly string DestinationKey;
         public readonly string DestinationLabel;
         public readonly int Amount;
+        public readonly bool ColdChain;
 
         public FacilityHudShipment(
             string contractId,
@@ -35,7 +37,8 @@ namespace LogistiCore.UI
             string cargoLabel,
             string destinationKey,
             string destinationLabel,
-            int amount)
+            int amount,
+            bool coldChain = false)
         {
             ContractId = contractId ?? string.Empty;
             CargoKey = cargoKey ?? string.Empty;
@@ -43,6 +46,7 @@ namespace LogistiCore.UI
             DestinationKey = destinationKey ?? string.Empty;
             DestinationLabel = destinationLabel ?? string.Empty;
             Amount = amount < 0 ? 0 : amount;
+            ColdChain = coldChain;
         }
 
         public bool IsEmpty => string.IsNullOrEmpty(ContractId);
