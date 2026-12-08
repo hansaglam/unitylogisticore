@@ -30,6 +30,7 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
+        /// Null when the scene is not loaded: call it from Start or later, not from Awake during a load.
         /// </summary>
         public static FacilityShell Ensure(Scene scene)
         {

@@ -48,12 +48,17 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// In play the site brings the shared top bar and tab bar (<see cref="FacilityShell"/>) into its scene.
+        /// In play the site brings the shared top bar and tab bar (<see cref="FacilityShell"/>) into its
+        /// scene. Start, not Awake: while LoadScene runs Awake the scene is not marked loaded yet, so
+        /// it cannot take a new root object (that silently left the facility without its chrome).
         /// </summary>
-        void Awake()
+        void Start()
         {
-            if (Application.isPlaying)
-                FacilityShell.Ensure(gameObject.scene);
+            if (!Application.isPlaying)
+                return;
+
+            if (FacilityShell.Ensure(gameObject.scene) == null)
+                GameLog.Error("Facility", "The facility scene could not get its top bar and tab bar.");
         }
 
         void OnValidate()

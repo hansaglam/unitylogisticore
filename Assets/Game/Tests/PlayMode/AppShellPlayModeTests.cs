@@ -15,6 +15,61 @@ namespace LogistiCore.Tests
         int _eventSystemWarnings;
 
         [UnityTest]
+        public IEnumerator FacilityTab_OpensTheFacilitySceneWithTheTopBarAndTabBar()
+        {
+            _eventSystemWarnings = 0;
+            Application.logMessageReceived += OnLog;
+            try
+            {
+                ReleaseEventSystems();
+                yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+                yield return null;
+                yield return null;
+                _eventSystemWarnings = 0;
+                Assert.IsTrue(AppNavigation.FacilityAvailable, "Facility must be in the build list");
+
+                for (var i = 0; i < 3; i++)
+                {
+                    // A real Single load through the tab: the regression was an Awake that ran
+                    // before the scene counted as loaded and silently made no chrome.
+                    AppNavigation.ShowTab(AppTab.Facility);
+                    yield return null;
+                    yield return null;
+                    yield return null;
+                    AssertSettled(AppNavigation.FacilitySceneName, ScreenLayoutMode.Landscape);
+                    var shell = FindInActiveScene<FacilityShell>();
+                    Assert.IsNotNull(shell, "FacilityShell missing on cycle " + i);
+                    Assert.AreEqual(1, CountInActiveScene<FacilityShell>());
+                    Assert.IsTrue(shell.gameObject.activeInHierarchy);
+                    Assert.IsNotNull(shell.TopBar);
+                    Assert.IsTrue(shell.TopBar.Header.gameObject.activeInHierarchy);
+                    Assert.Greater(shell.TopBar.Header.rect.height, 1f);
+                    Assert.AreEqual("LogistiCore", shell.TopBar.BrandText);
+                    var tabs = FindInActiveScene<AppTabBar>();
+                    Assert.IsNotNull(tabs);
+                    Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
+                    Assert.AreEqual(AppTab.Facility, tabs.Active);
+                    Assert.AreEqual(1, CountInActiveScene<EventSystem>());
+
+                    // The player can leave: the World Map tab goes back to the map.
+                    tabs.TabButton(AppTab.WorldMap).onClick.Invoke();
+                    yield return null;
+                    yield return null;
+                    yield return null;
+                    AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
+                    Assert.IsNotNull(FindInActiveScene<MapCommandShell>());
+                }
+
+                Assert.AreEqual(0, _eventSystemWarnings);
+            }
+            finally
+            {
+                Application.logMessageReceived -= OnLog;
+                AppNavigation.ClearMapRequest();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator MapAndCompany_TenCyclesKeepOneEventSystemAndTheRequestedLayout()
         {
             _eventSystemWarnings = 0;
