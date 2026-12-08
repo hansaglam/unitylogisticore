@@ -97,8 +97,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual("—", dash);
 
             var result = Done(DoneDelivery, "150000", "LGC", 2, "2026-10-20T12:00:00.000Z", "2026-10-20T14:30:00.000Z");
-            Assert.IsFalse(result.HasCompanyScore, "the backend sends no Company Score yet");
-            Assert.AreEqual(dash, result.CompanyScoreText());
+            Assert.IsFalse(result.HasCompanyScore, "a row without companyScoreDelta has no score");
+            Assert.AreEqual(dash, result.CompanyScoreText(culture));
             Assert.IsFalse(result.HasSettlement, "a v1 row has no settlement");
             Assert.AreEqual(result.RewardText(culture), result.HeadlineText(culture), "v1 falls back to the gross reward");
             Assert.AreEqual(dash, result.GrossText(culture));
@@ -269,11 +269,12 @@ namespace LogistiCore.Tests
                 var done = Done(DoneDelivery, "150000", "LGC", 2, "2026-10-20T12:00:00.000Z", "2026-10-20T14:30:00.000Z");
                 var noTimes = Done("delivery_no_times", "2500", "LGC", 2, "", "");
                 var net = Net("delivery_net");
+                var scored = Scored("delivery_scored", 1174);
                 MapRoadDeliveryStore.Override(MapRoadDeliverySnapshot.Fixture(
                     MapRoadDeliveryStatus.Empty,
                     null,
                     "",
-                    new[] { done, noTimes, net }));
+                    new[] { done, noTimes, net, scored }));
 
                 for (var s = 0; s < Screens.Length; s++)
                 {
@@ -351,6 +352,22 @@ namespace LogistiCore.Tests
                     Assert.GreaterOrEqual(m.Button.height, touch, label + " v2 continue height");
                     AssertNoRawKeys(view, label + " v2");
                     AssertReadable(view, w, h, label + " v2");
+
+                    // Day 7: the backend's companyScoreDelta fills the "Puan" tile, next to the bonus.
+                    Assert.IsTrue(shell.ShowDeliveryResult("delivery_scored"), label);
+                    Assert.IsTrue(view.ScoreVisible, label + " the Company Score tile shows");
+                    Assert.AreEqual(scored.CompanyScoreText(culture), view.ScoreText, label);
+                    StringAssert.StartsWith("+", view.ScoreText, label);
+                    Assert.AreEqual(Ops(OpsContent.ResultCompanyScore), view.ScoreLabelText, label);
+                    m = view.PlacedMetrics;
+                    Assert.IsTrue(m.HasScore, label);
+                    Assert.IsTrue(m.HasBreakdown, label);
+                    AssertInside(viewport, m.Card, label + " scored card");
+                    AssertInside(safe, m.Card, label + " scored card in safe area");
+                    AssertBody(m, label + " scored");
+                    Assert.GreaterOrEqual(m.Button.height, touch, label + " scored continue height");
+                    AssertNoRawKeys(view, label + " scored");
+                    AssertReadable(view, w, h, label + " scored");
 
                     // A missing duration shows the dash; continue closes the card.
                     Assert.IsTrue(shell.ShowDeliveryResult("delivery_no_times"), label);
@@ -509,6 +526,26 @@ namespace LogistiCore.Tests
                 "2026-10-20T15:00:00.000Z",
                 "2026-10-20T15:00:00.000Z",
                 new MapDeliverySettlement("150000", "20000", "8000", "2500", "0", "30500", "118000", "LGC", 2));
+        }
+
+        /// <summary>A v2 delivery with a warehouse bonus and the backend's Company Score contribution.</summary>
+        static MapDeliveryResult Scored(string id, int delta)
+        {
+            return new MapDeliveryResult(
+                id,
+                "contract_" + id,
+                "ankara",
+                "bursa",
+                "timber",
+                "150000",
+                "LGC",
+                2,
+                "2026-12-11T09:00:00.000Z",
+                "2026-12-11T13:00:00.000Z",
+                "2026-12-11T13:00:00.000Z",
+                new MapDeliverySettlement("150000", "20000", "8000", "2500", "0", "30500", "135700", "LGC", 2, 1500, "17700"),
+                false,
+                delta);
         }
 
         static string Ops(string key)

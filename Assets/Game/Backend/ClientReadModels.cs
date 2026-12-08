@@ -24,13 +24,15 @@ namespace LogistiCore.Backend
             string companyId,
             string name,
             string bootstrapStatus,
-            bool economyReady)
+            bool economyReady,
+            ClientCompanyScore companyScore = default)
         {
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
             Name = name ?? "";
             BootstrapStatus = bootstrapStatus ?? "";
             EconomyReady = economyReady;
+            CompanyScore = companyScore;
         }
 
         public bool HasCompany { get; }
@@ -38,6 +40,47 @@ namespace LogistiCore.Backend
         public string Name { get; }
         public string BootstrapStatus { get; }
         public bool EconomyReady { get; }
+
+        /// <summary>getMyCompanyState <c>companyScore</c>; <c>Present</c> is false when the backend sent none.</summary>
+        public ClientCompanyScore CompanyScore { get; }
+    }
+
+    /// <summary>
+    /// The company's Company Score (Şirket Puanı) as getMyCompanyState sends it (COMPANY_SCORE_CONTRACT
+    /// §5.3). Display only: the backend computes every number; the client never adds or ranks them.
+    /// </summary>
+    public readonly struct ClientCompanyScore
+    {
+        /// <summary>No Company Score contribution for a delivery (absent, null or not a whole number).</summary>
+        public const int NoDelta = -1;
+
+        /// <summary>v2.0: the weekly leaderboard is not there yet; the client shows its notice.</summary>
+        public const string LeaderboardDeferred = "deferred_v2_1";
+
+        public ClientCompanyScore(
+            int total,
+            int weekly,
+            string weekKey,
+            string weekStartsAt,
+            string weekEndsAt,
+            string leaderboard)
+        {
+            Present = true;
+            Total = total < 0 ? 0 : total;
+            Weekly = weekly < 0 ? 0 : weekly;
+            WeekKey = weekKey ?? "";
+            WeekStartsAt = weekStartsAt ?? "";
+            WeekEndsAt = weekEndsAt ?? "";
+            Leaderboard = leaderboard ?? "";
+        }
+
+        public bool Present { get; }
+        public int Total { get; }
+        public int Weekly { get; }
+        public string WeekKey { get; }
+        public string WeekStartsAt { get; }
+        public string WeekEndsAt { get; }
+        public string Leaderboard { get; }
     }
 
     public readonly struct ClientEconomyState
@@ -355,7 +398,8 @@ namespace LogistiCore.Backend
             string currency,
             int scale,
             ClientSettlement settlement = default,
-            bool coldChain = false)
+            bool coldChain = false,
+            int companyScoreDelta = ClientCompanyScore.NoDelta)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -374,6 +418,7 @@ namespace LogistiCore.Backend
             Scale = scale;
             Settlement = settlement;
             ColdChain = coldChain;
+            CompanyScoreDelta = companyScoreDelta < 0 ? ClientCompanyScore.NoDelta : companyScoreDelta;
         }
 
         public string DeliveryId { get; }
@@ -397,6 +442,13 @@ namespace LogistiCore.Backend
 
         /// <summary>Cold cargo (soğuk yük), as the backend flags it; false when the field is absent.</summary>
         public bool ColdChain { get; }
+
+        /// <summary>
+        /// The completed delivery's Company Score contribution (COMPANY_SCORE_CONTRACT §5.2
+        /// <c>companyScoreDelta</c>); <see cref="ClientCompanyScore.NoDelta"/> when the field is absent or null.
+        /// </summary>
+        public int CompanyScoreDelta { get; }
+        public bool HasCompanyScoreDelta => CompanyScoreDelta >= 0;
         public bool HasTransportMode => false;
     }
 
@@ -554,8 +606,55 @@ namespace LogistiCore.Backend
                 return false;
             ClientValue.TryString(ClientValue.Get(map, "bootstrapStatus"), out var bootstrap);
             ClientValue.TryBool(ClientValue.Get(map, "economyReady"), out var ready);
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready);
+            TryCompanyScore(ClientValue.Get(map, "companyScore"), out var score);
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score);
             return true;
+        }
+
+        /// <summary>
+        /// getMyCompanyState <c>companyScore</c> (COMPANY_SCORE_CONTRACT §5.3). Absent, or without whole
+        /// <c>total</c> and <c>weekly</c> numbers, is no score: the company state still parses and the score
+        /// stays hidden. Unknown fields (components, deliveries) are tolerated and not used.
+        /// </summary>
+        public static bool TryCompanyScore(object value, out ClientCompanyScore score)
+        {
+            score = default;
+            if (!ClientValue.TryMap(value, out var map))
+                return false;
+            if (!ClientValue.TryInt(ClientValue.Get(map, "total"), out var total) || total < 0)
+                return false;
+            if (!ClientValue.TryInt(ClientValue.Get(map, "weekly"), out var weekly) || weekly < 0)
+                return false;
+            ClientValue.TryString(ClientValue.Get(map, "weekKey"), out var weekKey);
+            ClientValue.TryString(ClientValue.Get(map, "weekStartsAt"), out var starts);
+            ClientValue.TryString(ClientValue.Get(map, "weekEndsAt"), out var ends);
+            ClientValue.TryString(ClientValue.Get(map, "leaderboard"), out var leaderboard);
+            score = new ClientCompanyScore(total, weekly, weekKey, starts, ends, leaderboard);
+            return true;
+        }
+
+        /// <summary>
+        /// A delivery's Company Score contribution: a getMyDeliveries item's <c>companyScoreDelta</c>
+        /// (number or null), or the <c>delta</c> of a claimDeliveryReward result's <c>companyScore</c>.
+        /// Absent, null, negative or not a whole number reads as <see cref="ClientCompanyScore.NoDelta"/>.
+        /// </summary>
+        public static int CompanyScoreDelta(object value)
+        {
+            return ClientValue.TryInt(value, out var delta) && delta >= 0 ? delta : ClientCompanyScore.NoDelta;
+        }
+
+        /// <summary>
+        /// The claimDeliveryReward result's <c>companyScore.delta</c> (COMPANY_SCORE_CONTRACT §5.1): the
+        /// delivery's contribution the result card shows. False when the result carries none.
+        /// </summary>
+        public static bool TryClaimCompanyScoreDelta(object result, out int delta)
+        {
+            delta = ClientCompanyScore.NoDelta;
+            if (!ClientValue.TryMap(result, out var map)
+                || !ClientValue.TryMap(ClientValue.Get(map, "companyScore"), out var score))
+                return false;
+            delta = CompanyScoreDelta(ClientValue.Get(score, "delta"));
+            return delta >= 0;
         }
 
         public static bool TryEconomy(object result, out ClientEconomyState parsed)
@@ -721,9 +820,10 @@ namespace LogistiCore.Backend
                     return false;
                 TrySettlement(ClientValue.Get(row, "settlement"), out var settlement);
                 var cold = ColdChain(row);
+                var scoreDelta = CompanyScoreDelta(ClientValue.Get(row, "companyScoreDelta"));
                 items[i] = new ClientDeliveryRow(
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
-                    reward, currency, scale, settlement, cold);
+                    reward, currency, scale, settlement, cold, scoreDelta);
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");

@@ -14,7 +14,7 @@ namespace LogistiCore.Map
     ///   the fuel, driver, maintenance and toll costs beside it;
     /// - a v1 delivery (no settlement) shows the gross reward labelled as reward, without breakdown;
     /// - the planned trip time;
-    /// - the Company Score tile stays hidden until the backend sends that value.
+    /// - the Company Score tile shows the backend's contribution (companyScoreDelta) and stays hidden without it.
     /// A value the backend sends in a form that cannot be shown appears as "—".
     ///
     /// It opens by itself when a delivery appears as completed in <see cref="MapRoadDeliveryStore"/>
@@ -94,6 +94,8 @@ namespace LogistiCore.Map
         internal string DurationLabelText => TextOf(_durationLabel);
         internal string DurationText => TextOf(_durationValue);
         internal bool ScoreVisible => _score != null && _score.gameObject.activeInHierarchy;
+        internal string ScoreText => ScoreVisible ? _scoreValue.text : string.Empty;
+        internal string ScoreLabelText => ScoreVisible ? _scoreLabel.text : string.Empty;
         internal MapContractResultLayout.Metrics PlacedMetrics => _metrics;
         internal Rect BlockerScreenRect => _open ? _viewport : default;
         internal bool RewardMomentRunning => _moment < RewardMomentSeconds;
@@ -356,7 +358,7 @@ namespace LogistiCore.Map
             _durationLabel.text = Line(OpsContent.Table, OpsContent.ResultDuration);
             _durationValue.text = _shown.TripTimeText(culture);
             _scoreLabel.text = Line(OpsContent.Table, OpsContent.ResultCompanyScore);
-            _scoreValue.text = _shown.HasCompanyScore ? _shown.CompanyScoreText() : "";
+            _scoreValue.text = _shown.HasCompanyScore ? _shown.CompanyScoreText(culture) : "";
             _continueLabel.text = Line(OpsContent.Table, OpsContent.ResultContinue);
         }
 
