@@ -34,6 +34,19 @@ namespace LogistiCore.Localization
         public const string HudUnavailable = "ops.hud.unavailable";
         public const string HudLoading = "ops.hud.loading";
         public const string HudGold = "ops.hud.gold";
+        public const string FacilityRampTitle = "ops.facility.ramp.title";
+        public const string FacilityRampFree = "ops.facility.ramp.free";
+        public const string FacilityRampArriving = "ops.facility.ramp.arriving";
+        public const string FacilityRampLoading = "ops.facility.ramp.loading";
+        public const string FacilityRampDeparting = "ops.facility.ramp.departing";
+        public const string FacilityShipmentTitle = "ops.facility.shipment.title";
+        public const string FacilityShipmentNone = "ops.facility.shipment.none";
+        public const string FacilityShipmentContract = "ops.facility.shipment.contract";
+        public const string FacilityShipmentCargo = "ops.facility.shipment.cargo";
+        public const string FacilityShipmentDestination = "ops.facility.shipment.destination";
+        public const string FacilityShipmentAmount = "ops.facility.shipment.amount";
+        public const string FacilityShipmentUnits = "ops.facility.shipment.units";
+        public const string FacilityDemo = "ops.facility.demo";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -300,7 +313,20 @@ namespace LogistiCore.Localization
             HudReputation,
             HudUnavailable,
             HudLoading,
-            HudGold
+            HudGold,
+            FacilityRampTitle,
+            FacilityRampFree,
+            FacilityRampArriving,
+            FacilityRampLoading,
+            FacilityRampDeparting,
+            FacilityShipmentTitle,
+            FacilityShipmentNone,
+            FacilityShipmentContract,
+            FacilityShipmentCargo,
+            FacilityShipmentDestination,
+            FacilityShipmentAmount,
+            FacilityShipmentUnits,
+            FacilityDemo
         };
 
         public readonly struct Line
@@ -459,7 +485,20 @@ namespace LogistiCore.Localization
             new Line(HudReputation, "Reputation", "İtibar", "Ruf"),
             new Line(HudUnavailable, "Unavailable", "Kullanılamıyor", "Nicht verfügbar"),
             new Line(HudLoading, "Loading…", "Yükleniyor…", "Wird geladen…"),
-            new Line(HudGold, "Gold", "Altın", "Gold")
+            new Line(HudGold, "Gold", "Altın", "Gold"),
+            new Line(FacilityRampTitle, "Ramp", "Rampa", "Rampe"),
+            new Line(FacilityRampFree, "Free", "Boş", "Frei"),
+            new Line(FacilityRampArriving, "Arriving", "Geliyor", "Fährt an"),
+            new Line(FacilityRampLoading, "Loading", "Yükleniyor", "Wird beladen"),
+            new Line(FacilityRampDeparting, "Departing", "Ayrılıyor", "Fährt ab"),
+            new Line(FacilityShipmentTitle, "Active shipment", "Aktif sevkiyat", "Aktive Sendung"),
+            new Line(FacilityShipmentNone, "No active shipment", "Aktif sevkiyat yok", "Keine aktive Sendung"),
+            new Line(FacilityShipmentContract, "Contract", "Sözleşme", "Auftrag"),
+            new Line(FacilityShipmentCargo, "Cargo", "Kargo", "Fracht"),
+            new Line(FacilityShipmentDestination, "Destination", "Varış", "Ziel"),
+            new Line(FacilityShipmentAmount, "Amount", "Miktar", "Menge"),
+            new Line(FacilityShipmentUnits, "units", "birim", "Einheiten"),
+            new Line(FacilityDemo, "Demo", "Demo", "Demo")
         };
 
         public static string CommandErrorKey(string detailsCode)

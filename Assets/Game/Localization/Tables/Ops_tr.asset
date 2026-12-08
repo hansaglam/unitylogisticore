@@ -594,6 +594,58 @@ MonoBehaviour:
     m_Localized: Sv
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301387
+    m_Localized: Rampa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301388
+    m_Localized: "Bo\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301389
+    m_Localized: Geliyor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301390
+    m_Localized: "Y\xFCkleniyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301391
+    m_Localized: "Ayr\u0131l\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301392
+    m_Localized: Aktif sevkiyat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301393
+    m_Localized: Aktif sevkiyat yok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301394
+    m_Localized: "S\xF6zle\u015Fme"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301395
+    m_Localized: Kargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301396
+    m_Localized: "Var\u0131\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301397
+    m_Localized: Miktar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301398
+    m_Localized: birim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301399
+    m_Localized: Demo
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

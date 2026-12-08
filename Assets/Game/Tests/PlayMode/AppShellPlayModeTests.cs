@@ -50,6 +50,9 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(1, CountInActiveScene<AppTabBar>());
                     Assert.AreEqual(AppTab.Facility, tabs.Active);
                     Assert.AreEqual(1, CountInActiveScene<EventSystem>());
+                    // The facility HUD runs on the demo source until the simulation binds its own.
+                    Assert.IsNotNull(shell.Hud, "FacilityHud missing on cycle " + i);
+                    Assert.IsNotNull(shell.Hud.Source, "FacilityHud has no source on cycle " + i);
 
                     // The player can leave: the World Map tab goes back to the map.
                     tabs.TabButton(AppTab.WorldMap).onClick.Invoke();

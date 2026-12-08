@@ -36,6 +36,7 @@ namespace LogistiCore.Map
         float _placedWidth;
         float _placedHeight;
         float _placedScale = 1f;
+        Rect _placedFrame;
         MapModule _module = MapModule.Fleet;
         MapFleetView _fleet;
         MapJobsView _jobs;
@@ -216,6 +217,7 @@ namespace LogistiCore.Map
             var frame = _expanded
                 ? MapManagementLayout.Expanded(metrics.Viewport, metrics.FontPixels)
                 : MapManagementLayout.Compact(metrics.Viewport, metrics.FontPixels, touch);
+            _placedFrame = frame;
             MapManagementLayout.Place(_panel, frame, origin, scale);
             PlaceChrome(metrics, scale, touch, screenWidth, screenHeight);
             PlaceFleet(metrics, scale, touch);
@@ -227,6 +229,9 @@ namespace LogistiCore.Map
         }
 
         public float PlacedCanvasScale => _placedScale;
+
+        /// <summary>The open panel's last frame in screen pixels (the map viewport, or part of it).</summary>
+        internal Rect PlacedScreenFrame => IsOpen ? _placedFrame : default;
 
         public Rect CloseHitPixels()
         {
