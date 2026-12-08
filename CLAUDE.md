@@ -129,7 +129,7 @@ Kurallar:
 Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
 
 ### iOS
-- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore--`, minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
+- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore--` (sonda `--` var; Android application id `com.ethemsincar.logisticore` ile aynı değil), minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
 - Cihaz test build'i: `LogistiCore.EditorTools.MapDeviceBuild` (`Assets/Game/Editor/MapDeviceBuild.cs`). Yalnız `WorldMapVerticalSlice.unity` sahnesini Development build olarak `Builds/iOS/MapDeviceTest*` altına üretir.
   - Sahnenin SHA-256'sı koddaki `SceneSha` ile eşleşmezse build reddedilir (exit 2). Sahneyi bilerek değiştirdiysen hash'i de güncelle.
   - Çıktı klasörü doluysa build reddedilir (exit 3); yeni bir hedef klasör/metod kullan, eskisini silme.
@@ -139,7 +139,7 @@ Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping p
 
 ### Android
 - Android Build Support bu editöre **kurulu değil**; Android build için önce Unity Hub'dan modül (SDK/NDK/OpenJDK) eklenmeli.
-- Application id hâlâ template değeri `com.DefaultCompany.urp_2d`; store'a çıkmadan önce değiştirilmeli (kullanıcı onayıyla). Min SDK 25, target SDK "highest installed", ARM64, IL2CPP.
+- Application id: `com.ethemsincar.logisticore` (Play Store'daki gerçek değer). Kullanıcı onayı olmadan değiştirme. Min SDK 25, target SDK "highest installed", ARM64, IL2CPP.
 - Keystore oluşturulmadı; keystore/şifre asla commit edilmez.
 - Firebase Android bağımlılıkları EDM4U Android Resolver ile Gradle'a çözülür; build öncesi `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir. `google-services.json` gerektiğinde yerel tutulur.
 
