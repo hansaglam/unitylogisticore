@@ -8,19 +8,16 @@ namespace LogistiCore.Facility
     {
         Inactive = 0,
 
-        /// <summary>Driving in from the gate to its waiting slot.</summary>
+        /// <summary>Driving in from the main road to its waiting place.</summary>
         ToQueue = 1,
 
-        /// <summary>Standing at its waiting slot.</summary>
+        /// <summary>Standing at its waiting place.</summary>
         Queued = 2,
 
-        /// <summary>Moving up from its waiting slot to the next one.</summary>
-        MoveUp = 3,
-
-        /// <summary>Driving to its ramp, from the gate or from the first waiting slot, and backing on.</summary>
+        /// <summary>Driving to its ramp, from the main road or from a waiting place, and backing on: the docking manoeuvre.</summary>
         ToDock = 4,
 
-        /// <summary>At the ramp while the ramp's forklift loads it.</summary>
+        /// <summary>At the ramp while the ramp's forklift loads it, and, loaded, until its way out is clear.</summary>
         Docked = 5,
 
         /// <summary>Loaded and driving off site.</summary>
@@ -28,86 +25,120 @@ namespace LogistiCore.Facility
     }
 
     /// <summary>
-    /// The facility's trucks, ramps and waiting slots as a plain simulation: as many trucks dock at once as there
-    /// are active ramps (<see cref="RampCount"/>, 1..<see cref="MaxRamps"/>; the facility read's
-    /// capacity.loadingDocks), and up to one more truck per ramp waits in the waiting slots, first come first
-    /// served. When a ramp frees, the truck at the first waiting slot drives to it and the others move up a slot.
+    /// The facility's trucks, ramps and waiting places as a plain simulation on the v3.1 yard
+    /// (<see cref="FacilityYardRoutes"/>): as many trucks dock at once as there are active ramps
+    /// (<see cref="RampCount"/>, 1..<see cref="MaxRamps"/>; the facility read's capacity.loadingDocks), and up to one more
+    /// truck per ramp waits at the waiting places, first come first served.
     /// <list type="bullet">
-    /// <item>A new truck enters at most every <see cref="FacilityLoopTimings.ArrivalGapSeconds"/>: straight to the
-    /// lowest free ramp when nobody waits, else to the next waiting slot when every ramp is taken.</item>
-    /// <item>A ramp stays free for <see cref="FacilityLoopTimings.FreeSeconds"/> after a truck leaves before it takes
-    /// the next one. Each ramp has its own forklift; the truck leaves when its last pallet is in.</item>
+    /// <item>Trucks never touch: a move starts only when every zone it will cross is free of the other trucks — the rest
+    /// of their moves and the places they stand at (<see cref="FacilityYardClaim"/>). Waiting places keep a fixed 4 m gap.</item>
+    /// <item>Only one truck performs the docking manoeuvre at a time (<see cref="DockingCount"/> ≤ 1); the others wait at
+    /// their waiting place or at the gate.</item>
+    /// <item>A loaded truck leaves before anything else starts moving, so it is never stuck behind arrivals.</item>
+    /// <item>A new truck enters at most every <see cref="FacilityLoopTimings.ArrivalGapSeconds"/>: straight to the lowest
+    /// ready ramp when nobody waits and nobody docks, else to the free waiting place nearest the ramps. Waiting trucks keep
+    /// their place; the one that came first docks first, at the ramp that has been free longest.</item>
+    /// <item>A ramp stays free for <see cref="FacilityLoopTimings.FreeSeconds"/> after its truck has pulled out before it
+    /// takes the next one. Each ramp has its own forklift; the truck is loaded when its last pallet is in.</item>
     /// <item>A contract never has two trucks on site at once (demo shipments excepted).</item>
     /// </list>
-    /// Time only moves through <see cref="Step"/>, which lands every transition at its exact time, so stepping 1 s
-    /// once or 0.1 s ten times ends in the same state. Presentation only: no economy value is decided here; the
-    /// shipments come from an <see cref="IFacilityShipmentSource"/>.
+    /// Time only moves through <see cref="Step"/>, which lands every transition at its exact time, so stepping 1 s once or
+    /// 0.1 s ten times ends in the same state. Presentation only: no economy value is decided here; the shipments come
+    /// from an <see cref="IFacilityShipmentSource"/>.
     /// <para>
     /// HUD contract (shared shape): <see cref="DockState"/>, <see cref="LoadProgress"/> and <see cref="ActiveShipment"/>
-    /// describe the focus truck (<see cref="FocusTruck"/>): the one truck at a ramp that the HUD labels. Focus stays on
-    /// a truck until it leaves, then moves to the docked truck with the most load, else the one arriving with the most
-    /// progress, else one departing. Per-ramp and per-truck data are available too.
+    /// describe the focus truck (<see cref="FocusTruck"/>); per-ramp data (<see cref="RampState"/>,
+    /// <see cref="RampLoadProgress"/>) drives each ramp's gauge.
     /// </para>
     /// Nothing here allocates after construction, as long as the shipment source does not.
     /// </summary>
     public sealed class FacilityTruckYard
     {
-        public const int MaxRamps = 5;
+        public const int MaxRamps = FacilityYardRoutes.MaxRamps;
         public const int DefaultRamps = 2;
 
-        /// <summary>One truck per ramp plus one per waiting slot.</summary>
+        /// <summary>One truck per ramp plus one per waiting place.</summary>
         public const int MaxTrucks = MaxRamps * 2;
 
         /// <summary>Longer steps are cut to this, so a long pause does not run hundreds of trucks at once.</summary>
         public const float MaxStepSeconds = 60f;
 
-        const int MaxTransitionsPerStep = 4096;
+        const int MaxTransitionsPerStep = 8192;
+
+        /// <summary>Elapsed time this close to a claim chunk's end counts as past it, so float sums of steps agree.</summary>
+        const float ChunkTolerance = 0.0001f;
 
         sealed class Truck
         {
             public FacilityYardTruckState State;
             public float Elapsed;
             public FacilityShipment Shipment;
+            public FacilityYardMove Move;
+            public int Chunk;
             public int Ramp = -1;
             public int Slot = -1;
             public int FromSlot = -1;
+            public bool Loaded;
+            public long LoadedOrder;
         }
 
         sealed class Ramp
         {
             public int Truck = -1;
             public float FreeElapsed;
+            public long FreedOrder;
             public FacilityForklift Forklift;
         }
 
+        static FacilityYardRoutes _sharedRoutes;
+
         readonly FacilityLoopTimings _timings;
+        readonly FacilityYardRoutes _routes;
         readonly Truck[] _trucks = new Truck[MaxTrucks];
         readonly Ramp[] _ramps = new Ramp[MaxRamps];
-        readonly int[] _queue = new int[MaxRamps];
+        readonly int[] _queue = new int[MaxTrucks];
+        readonly int[] _slotTruck = new int[MaxRamps];
         IFacilityShipmentSource _source;
         int _queueCount;
         int _rampCount;
         float _gateElapsed;
         int _trucksServed;
         int _focus = -1;
+        long _loadedCounter;
+        long _freedCounter;
+        bool _blocked;
 
-        public FacilityTruckYard(FacilityLoopTimings timings, IFacilityShipmentSource source, int rampCount = DefaultRamps)
+        public FacilityTruckYard(FacilityLoopTimings timings, IFacilityShipmentSource source, int rampCount = DefaultRamps, FacilityYardRoutes routes = null)
         {
             _timings = timings ?? throw new ArgumentNullException(nameof(timings));
             _source = source ?? throw new ArgumentNullException(nameof(source));
+            _routes = routes ?? DefaultRoutes(timings);
             for (var i = 0; i < MaxTrucks; i++)
                 _trucks[i] = new Truck();
             for (var i = 0; i < MaxRamps; i++)
-                _ramps[i] = new Ramp { Forklift = new FacilityForklift(timings) };
+                _ramps[i] = new Ramp { Forklift = new FacilityForklift(timings), FreeElapsed = timings.FreeSeconds };
+            for (var i = 0; i < MaxRamps; i++)
+                _slotTruck[i] = -1;
             _rampCount = ClampRamps(rampCount);
-            // The first truck enters as soon as the first ramp has been free for FreeSeconds.
             _gateElapsed = timings.ArrivalGapSeconds;
+        }
+
+        /// <summary>The routes on the default plot layout for these speeds, built once and shared (they never change).</summary>
+        static FacilityYardRoutes DefaultRoutes(FacilityLoopTimings timings)
+        {
+            var shared = _sharedRoutes;
+            if (shared != null && shared.ForwardSpeed == timings.ForwardSpeed && shared.ReverseSpeed == timings.ReverseSpeed
+                && shared.Layout.Origin == FacilityPlotLayout.DefaultOrigin && shared.Layout.CellSize == FacilityPlotLayout.DefaultCellSize)
+                return shared;
+            shared = new FacilityYardRoutes(FacilityPlotLayout.Default, timings.ForwardSpeed, timings.ReverseSpeed);
+            _sharedRoutes = shared;
+            return shared;
         }
 
         /// <summary>Raised after a ramp's state changes: ramp index and new state.</summary>
         public event Action<int, FacilityDockState> DockStateChanged;
 
-        /// <summary>Raised when the last pallet is in and the truck starts to leave.</summary>
+        /// <summary>Raised when the last pallet is in.</summary>
         public event Action<FacilityShipment> LoadCompleted;
 
         /// <summary>Raised when a truck has left the site.</summary>
@@ -118,22 +149,40 @@ namespace LogistiCore.Facility
 
         public FacilityLoopTimings Timings => _timings;
 
+        public FacilityYardRoutes Routes => _routes;
+
         public IFacilityShipmentSource ShipmentSource => _source;
 
-        /// <summary>Active ramps (= waiting slots).</summary>
+        /// <summary>Active ramps (= waiting places).</summary>
         public int RampCount => _rampCount;
 
-        /// <summary>Waiting slots: always one per active ramp.</summary>
+        /// <summary>Waiting places: always one per active ramp.</summary>
         public int QueueSlotCount => _rampCount;
 
-        /// <summary>Trucks in the waiting line, including those still driving to or between waiting slots.</summary>
+        /// <summary>Trucks in the waiting line, including those still driving to their waiting place.</summary>
         public int QueueCount => _queueCount;
 
-        /// <summary>Trucks that have loaded and left since the yard started.</summary>
+        /// <summary>Trucks that have left since the yard started.</summary>
         public int TrucksServed => _trucksServed;
 
         /// <summary>Seconds the gate has waited since the last truck entered (capped at the arrival gap).</summary>
         public float GateElapsed => _gateElapsed;
+
+        /// <summary>Trucks performing the docking manoeuvre now: never more than one.</summary>
+        public int DockingCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < MaxTrucks; i++)
+                {
+                    if (_trucks[i].State == FacilityYardTruckState.ToDock)
+                        count++;
+                }
+
+                return count;
+            }
+        }
 
         // ----- Focus (the HUD's truck) -----
 
@@ -177,7 +226,7 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>The truck at or heading to a ramp, or -1.</summary>
+        /// <summary>The truck at, heading to or pulling out of a ramp, or -1.</summary>
         public int RampTruck(int ramp)
         {
             return ValidRamp(ramp) ? _ramps[ramp].Truck : -1;
@@ -195,14 +244,17 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// 0..1 of the truck at a ramp, rising as each pallet is set down: 0 while free or arriving, 1 while
-        /// departing; it never falls during one truck's visit.
+        /// 0..1 of the truck at a ramp, rising as each pallet is set down: 0 while free or arriving, 1 once loaded and
+        /// while pulling out; it never falls during one truck's visit.
         /// </summary>
         public float RampLoadProgress(int ramp)
         {
             switch (RampState(ramp))
             {
                 case FacilityDockState.Docked:
+                    var truck = _trucks[_ramps[ramp].Truck];
+                    if (truck.Loaded)
+                        return 1f;
                     var forklift = _ramps[ramp].Forklift;
                     var loaded = forklift.PalletsDelivered + forklift.DropFraction;
                     return Mathf.Clamp01(loaded / _timings.PalletsPerTruck);
@@ -246,22 +298,45 @@ namespace LogistiCore.Facility
             return ValidTruck(truck) ? _trucks[truck].Ramp : -1;
         }
 
-        /// <summary>The waiting slot a truck stands at or drives to, or -1 outside the waiting line.</summary>
+        /// <summary>The waiting place (0-based) a truck stands at or drives to, or -1 outside the waiting line.</summary>
         public int TruckSlot(int truck)
         {
             return ValidTruck(truck) ? _trucks[truck].Slot : -1;
         }
 
-        /// <summary>For <see cref="FacilityYardTruckState.ToDock"/>: the waiting slot it left (0), or -1 from the gate.</summary>
+        /// <summary>For <see cref="FacilityYardTruckState.ToDock"/>: the waiting place it left, or -1 from the gate.</summary>
         public int TruckFromSlot(int truck)
         {
             return ValidTruck(truck) ? _trucks[truck].FromSlot : -1;
         }
 
+        /// <summary>The move a driving truck follows; null while it stands or is off site.</summary>
+        public FacilityYardMove TruckMove(int truck)
+        {
+            return ValidTruck(truck) && IsMoving(_trucks[truck].State) ? _trucks[truck].Move : null;
+        }
+
+        /// <summary>Seconds into the truck's current state.</summary>
+        public float TruckElapsed(int truck)
+        {
+            return ValidTruck(truck) ? _trucks[truck].Elapsed : 0f;
+        }
+
+        /// <summary>True once a docked truck's last pallet is in (it leaves when its way out is clear).</summary>
+        public bool IsTruckLoaded(int truck)
+        {
+            return ValidTruck(truck) && _trucks[truck].Loaded;
+        }
+
         /// <summary>Length of a truck's current state; Docked reports the planned load time, the forklift decides when it ends.</summary>
         public float TruckStateDuration(int truck)
         {
-            return ValidTruck(truck) ? DurationOf(_trucks[truck]) : 0f;
+            if (!ValidTruck(truck))
+                return 0f;
+            var t = _trucks[truck];
+            if (IsMoving(t.State))
+                return t.Move.Duration;
+            return t.State == FacilityYardTruckState.Docked ? _timings.LoadSeconds : 0f;
         }
 
         /// <summary>0..1 through a truck's current state; Docked reports its ramp's load progress.</summary>
@@ -271,19 +346,46 @@ namespace LogistiCore.Facility
                 return 0f;
 
             var t = _trucks[truck];
+            if (IsMoving(t.State))
+                return Mathf.Clamp01(t.Elapsed / t.Move.Duration);
+            return t.State == FacilityYardTruckState.Docked ? RampLoadProgress(t.Ramp) : 0f;
+        }
+
+        /// <summary>Where a truck is now: on its move, or standing at its place (cab south).</summary>
+        public void TruckPose(int truck, out Vector3 position, out Vector3 heading)
+        {
+            heading = FacilityTruckRoute.DockedHeading;
+            if (!ValidTruck(truck))
+            {
+                position = _routes.Docked(0);
+                return;
+            }
+
+            var t = _trucks[truck];
             switch (t.State)
             {
-                case FacilityYardTruckState.Inactive:
+                case FacilityYardTruckState.ToQueue:
+                case FacilityYardTruckState.ToDock:
+                case FacilityYardTruckState.Departing:
+                    _routes.Pose(t.Move, t.Elapsed, out position, out heading);
+                    return;
                 case FacilityYardTruckState.Queued:
-                    return 0f;
-                case FacilityYardTruckState.Docked:
-                    return RampLoadProgress(t.Ramp);
+                    position = _routes.Waiting(t.Slot);
+                    return;
                 default:
-                    return Mathf.Clamp01(t.Elapsed / DurationOf(t));
+                    position = _routes.Docked(Mathf.Max(0, t.Ramp));
+                    return;
             }
         }
 
-        /// <summary>The truck at waiting-line position <paramref name="position"/> (0 = next to dock), or -1.</summary>
+        /// <summary>A truck's footprint in yard space now (for tests and debugging).</summary>
+        public FacilityYardBox TruckBox(int truck)
+        {
+            TruckPose(truck, out var position, out var heading);
+            return FacilityYardBox.Truck(_routes.ToYard(position), new Vector2(heading.x, -heading.z));
+        }
+
+        /// <summary>The truck at waiting-line position <paramref name="position"/> (0 = first to dock), or -1.</summary>
         public int QueueTruck(int position)
         {
             return position >= 0 && position < _queueCount ? _queue[position] : -1;
@@ -299,7 +401,7 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// Sets the active ramps (clamped to 1..<see cref="MaxRamps"/>). A ramp switched off finishes the truck it has;
-        /// a waiting line longer than the new slot count keeps its trucks but takes no new ones until it is shorter.
+        /// trucks at waiting places that are switched off stay until they dock, but no new truck goes there.
         /// </summary>
         public void SetRampCount(int count)
         {
@@ -326,9 +428,19 @@ namespace LogistiCore.Facility
                 var step = remaining;
                 for (var i = 0; i < MaxTrucks; i++)
                 {
-                    var left = TimeLeft(_trucks[i]);
+                    var truck = _trucks[i];
+                    if (!IsMoving(truck.State))
+                        continue;
+                    var left = truck.Move.Duration - truck.Elapsed;
                     if (left < step)
                         step = left;
+                    // Claims shrink at chunk boundaries: stop there when someone waits for them or a ramp waits to free.
+                    if ((_blocked || (truck.State == FacilityYardTruckState.Departing && truck.Ramp >= 0)) && truck.Chunk < FacilityYardClaim.Chunks - 1)
+                    {
+                        var boundary = ChunkEnd(truck) - truck.Elapsed;
+                        if (boundary < step)
+                            step = boundary;
+                    }
                 }
 
                 for (var r = 0; r < MaxRamps; r++)
@@ -359,6 +471,12 @@ namespace LogistiCore.Facility
                 CompleteDue();
                 Dispatch();
             }
+        }
+
+        /// <summary>When the truck's current claim chunk ends: its claim shrinks then.</summary>
+        static float ChunkEnd(Truck truck)
+        {
+            return (truck.Chunk + 1) * truck.Move.Duration / FacilityYardClaim.Chunks;
         }
 
         void Advance(float step)
@@ -394,9 +512,11 @@ namespace LogistiCore.Facility
                 if (ramp.Truck >= 0)
                 {
                     var truck = _trucks[ramp.Truck];
-                    if (truck.State == FacilityYardTruckState.Docked && ramp.Forklift.PalletsDelivered >= _timings.PalletsPerTruck)
+                    if (truck.State == FacilityYardTruckState.Docked && !truck.Loaded
+                        && ramp.Forklift.PalletsDelivered >= _timings.PalletsPerTruck)
                     {
-                        Enter(ramp.Truck, FacilityYardTruckState.Departing);
+                        truck.Loaded = true;
+                        truck.LoadedOrder = ++_loadedCounter;
                         RaiseRamp(r);
                         LoadCompleted?.Invoke(truck.Shipment);
                     }
@@ -405,15 +525,26 @@ namespace LogistiCore.Facility
 
             for (var i = 0; i < MaxTrucks; i++)
             {
-                if (TimeLeft(_trucks[i]) > 0f)
+                var truck = _trucks[i];
+                if (!IsMoving(truck.State))
                     continue;
 
-                var truck = _trucks[i];
+                while (truck.Chunk < FacilityYardClaim.Chunks - 1 && truck.Elapsed >= ChunkEnd(truck) - ChunkTolerance)
+                    truck.Chunk++;
+
+                // A departing truck gives its ramp back once its way out no longer crosses the bay.
+                if (truck.State == FacilityYardTruckState.Departing && truck.Ramp >= 0
+                    && !truck.Move.Claim.RemainingIntersectsFrom(truck.Chunk, _routes.ParkedClaim(FacilityYardRoutes.BayPlace(truck.Ramp))))
+                    ReleaseRamp(i);
+
+                if (truck.Elapsed < truck.Move.Duration)
+                    continue;
+
                 switch (truck.State)
                 {
                     case FacilityYardTruckState.ToQueue:
-                    case FacilityYardTruckState.MoveUp:
                         Enter(i, FacilityYardTruckState.Queued);
+                        QueueChanged?.Invoke();
                         break;
                     case FacilityYardTruckState.ToDock:
                         Enter(i, FacilityYardTruckState.Docked);
@@ -427,106 +558,222 @@ namespace LogistiCore.Facility
             }
         }
 
-        void Depart(int index)
+        void ReleaseRamp(int index)
         {
             var truck = _trucks[index];
             var rampIndex = truck.Ramp;
+            truck.Ramp = -1;
+            if (ValidRamp(rampIndex) && _ramps[rampIndex].Truck == index)
+            {
+                _ramps[rampIndex].Truck = -1;
+                _ramps[rampIndex].FreeElapsed = 0f;
+                _ramps[rampIndex].FreedOrder = ++_freedCounter;
+            }
+
+            UpdateFocus();
+            RaiseRamp(rampIndex);
+        }
+
+        void Depart(int index)
+        {
+            if (_trucks[index].Ramp >= 0)
+                ReleaseRamp(index);
+
+            var truck = _trucks[index];
             var shipment = truck.Shipment;
             truck.State = FacilityYardTruckState.Inactive;
             truck.Elapsed = 0f;
             truck.Shipment = null;
-            truck.Ramp = -1;
+            truck.Move = null;
             truck.Slot = -1;
             truck.FromSlot = -1;
-            if (ValidRamp(rampIndex))
-            {
-                _ramps[rampIndex].Truck = -1;
-                _ramps[rampIndex].FreeElapsed = 0f;
-            }
-
+            truck.Loaded = false;
             _trucksServed++;
             UpdateFocus();
-            RaiseRamp(rampIndex);
             TruckDeparted?.Invoke(shipment);
         }
 
-        /// <summary>Instant moves: the first waiting truck to a free ramp, a new truck from the gate, waiting trucks moving up.</summary>
+        /// <summary>
+        /// Starts every move that may start now, in priority order: loaded trucks leave, then one truck docks (the first in
+        /// the waiting line, or one from the gate when nobody waits), then a new truck drives to a waiting place.
+        /// </summary>
         void Dispatch()
         {
-            var queueChanged = false;
+            _blocked = false;
+            var departurePending = DispatchDepartures();
+            if (departurePending)
+                return;
 
-            // The first waiting truck takes the lowest free ramp once it stands at the first slot.
-            if (_queueCount > 0)
-            {
-                var head = _queue[0];
-                var truck = _trucks[head];
-                var ramp = AvailableRamp();
-                if (ramp >= 0 && truck.State == FacilityYardTruckState.Queued && truck.Slot == 0)
-                {
-                    RemoveQueueHead();
-                    truck.FromSlot = 0;
-                    truck.Slot = -1;
-                    AssignRamp(head, ramp);
-                    queueChanged = true;
-                }
-            }
-
-            // The gate lets a truck in when the arrival gap has passed and there is room for it.
-            if (_gateElapsed >= _timings.ArrivalGapSeconds)
-            {
-                var ramp = _queueCount == 0 ? AvailableRamp() : -1;
-                var toQueue = ramp < 0 && AllRampsTaken() && _queueCount < _rampCount;
-                if (ramp >= 0 || toQueue)
-                {
-                    var free = FreeTruck();
-                    if (free >= 0)
-                    {
-                        var shipment = _source.Next();
-                        _gateElapsed = 0f;
-                        if (shipment != null && !IsOnSite(shipment))
-                        {
-                            var truck = _trucks[free];
-                            truck.Shipment = shipment;
-                            truck.FromSlot = -1;
-                            if (ramp >= 0)
-                            {
-                                AssignRamp(free, ramp);
-                            }
-                            else
-                            {
-                                truck.Slot = _queueCount;
-                                _queue[_queueCount++] = free;
-                                Enter(free, FacilityYardTruckState.ToQueue);
-                                queueChanged = true;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Waiting trucks standing behind an empty slot move up one slot.
-            for (var position = 0; position < _queueCount; position++)
-            {
-                var index = _queue[position];
-                var truck = _trucks[index];
-                if (truck.State == FacilityYardTruckState.Queued && truck.Slot > position)
-                {
-                    truck.Slot--;
-                    Enter(index, FacilityYardTruckState.MoveUp);
-                }
-            }
-
+            var queueChanged = DispatchDocking();
+            queueChanged |= DispatchToQueue();
             if (queueChanged)
                 QueueChanged?.Invoke();
         }
 
-        void AssignRamp(int truckIndex, int rampIndex)
+        /// <summary>Loaded trucks leave in the order they finished; returns true while one still waits for its way out.</summary>
+        bool DispatchDepartures()
+        {
+            var pending = false;
+            while (true)
+            {
+                var next = -1;
+                for (var i = 0; i < MaxTrucks; i++)
+                {
+                    var t = _trucks[i];
+                    if (t.State == FacilityYardTruckState.Docked && t.Loaded && (next < 0 || t.LoadedOrder < _trucks[next].LoadedOrder))
+                        next = i;
+                }
+
+                if (next < 0)
+                    return pending;
+
+                var move = _routes.Departure(_trucks[next].Ramp);
+                if (!IsClear(move.Claim.Full, next))
+                {
+                    _blocked = true;
+                    return true;
+                }
+
+                Start(next, FacilityYardTruckState.Departing, move);
+                RaiseRamp(_trucks[next].Ramp);
+                pending = false;
+            }
+        }
+
+        bool DispatchDocking()
+        {
+            if (DockingCount > 0)
+                return false;
+            var ramp = AvailableRamp();
+            if (ramp < 0)
+                return false;
+
+            if (_queueCount > 0)
+            {
+                var head = _queue[0];
+                var truck = _trucks[head];
+                if (truck.State != FacilityYardTruckState.Queued)
+                    return false;
+                var move = _routes.WaitingToBay(truck.Slot, ramp);
+                if (!IsClear(move.Claim.Full, head))
+                {
+                    _blocked = true;
+                    return false;
+                }
+
+                RemoveQueueHead();
+                _slotTruck[truck.Slot] = -1;
+                truck.FromSlot = truck.Slot;
+                truck.Slot = -1;
+                AssignRamp(head, ramp, move);
+                return true;
+            }
+
+            if (_gateElapsed < _timings.ArrivalGapSeconds)
+                return false;
+            var gateMove = _routes.GateToBay(ramp);
+            if (!IsClear(gateMove.Claim.Full, -1))
+            {
+                _blocked = true;
+                return false;
+            }
+
+            var free = FreeTruck();
+            if (free < 0 || !TakeShipment(free))
+                return false;
+            _trucks[free].FromSlot = -1;
+            AssignRamp(free, ramp, gateMove);
+            return false;
+        }
+
+        /// <summary>
+        /// A new truck drives to the free waiting place nearest the ramps when it cannot go straight to a ramp: every ramp
+        /// is taken, another truck is docking now, or trucks already wait (they go first).
+        /// </summary>
+        bool DispatchToQueue()
+        {
+            if (_gateElapsed < _timings.ArrivalGapSeconds || (!AllRampsTaken() && DockingCount == 0 && _queueCount == 0))
+                return false;
+            // A ramp is ready and nobody docks: the waiting line moves first, a new truck would only cross its way.
+            if (_queueCount > 0 && DockingCount == 0 && AvailableRamp() >= 0)
+                return false;
+            var slot = FreeSlot();
+            if (slot < 0)
+                return false;
+            var move = _routes.GateToWaiting(slot);
+            if (!IsClear(move.Claim.Full, -1))
+            {
+                _blocked = true;
+                return false;
+            }
+
+            var free = FreeTruck();
+            if (free < 0 || !TakeShipment(free))
+                return false;
+            var truck = _trucks[free];
+            truck.Slot = slot;
+            truck.FromSlot = -1;
+            _slotTruck[slot] = free;
+            _queue[_queueCount++] = free;
+            Start(free, FacilityYardTruckState.ToQueue, move);
+            return true;
+        }
+
+        /// <summary>Takes the next shipment for a truck at the gate; the gate waits a full gap after every try.</summary>
+        bool TakeShipment(int truckIndex)
+        {
+            var shipment = _source.Next();
+            _gateElapsed = 0f;
+            if (shipment == null || IsOnSite(shipment))
+                return false;
+            _trucks[truckIndex].Shipment = shipment;
+            return true;
+        }
+
+        /// <summary>True when no other truck's standing place or rest of its move shares a zone with <paramref name="claim"/>.</summary>
+        bool IsClear(ulong[] claim, int self)
+        {
+            for (var i = 0; i < MaxTrucks; i++)
+            {
+                if (i == self)
+                    continue;
+                var t = _trucks[i];
+                switch (t.State)
+                {
+                    case FacilityYardTruckState.Queued:
+                        if (FacilityYardZones.Intersects(claim, _routes.ParkedClaim(FacilityYardRoutes.WaitingPlace(t.Slot))))
+                            return false;
+                        break;
+                    case FacilityYardTruckState.Docked:
+                        if (FacilityYardZones.Intersects(claim, _routes.ParkedClaim(FacilityYardRoutes.BayPlace(t.Ramp))))
+                            return false;
+                        break;
+                    case FacilityYardTruckState.ToQueue:
+                    case FacilityYardTruckState.ToDock:
+                    case FacilityYardTruckState.Departing:
+                        if (t.Move.Claim.RemainingIntersectsFrom(t.Chunk, claim))
+                            return false;
+                        break;
+                }
+            }
+
+            return true;
+        }
+
+        void AssignRamp(int truckIndex, int rampIndex, FacilityYardMove move)
         {
             _ramps[rampIndex].Truck = truckIndex;
             _trucks[truckIndex].Ramp = rampIndex;
-            Enter(truckIndex, FacilityYardTruckState.ToDock);
+            Start(truckIndex, FacilityYardTruckState.ToDock, move);
             UpdateFocus();
             RaiseRamp(rampIndex);
+        }
+
+        void Start(int index, FacilityYardTruckState state, FacilityYardMove move)
+        {
+            var truck = _trucks[index];
+            truck.Move = move;
+            Enter(index, state);
         }
 
         void RemoveQueueHead()
@@ -537,16 +784,18 @@ namespace LogistiCore.Facility
             _queue[_queueCount] = -1;
         }
 
+        /// <summary>The ready ramp that has been free longest (never used first, lowest slot first), or -1.</summary>
         int AvailableRamp()
         {
+            var best = -1;
             for (var r = 0; r < _rampCount; r++)
             {
                 var ramp = _ramps[r];
-                if (ramp.Truck < 0 && ramp.FreeElapsed >= _timings.FreeSeconds)
-                    return r;
+                if (ramp.Truck < 0 && ramp.FreeElapsed >= _timings.FreeSeconds && (best < 0 || ramp.FreedOrder < _ramps[best].FreedOrder))
+                    best = r;
             }
 
-            return -1;
+            return best;
         }
 
         bool AllRampsTaken()
@@ -558,6 +807,18 @@ namespace LogistiCore.Facility
             }
 
             return true;
+        }
+
+        /// <summary>The free active waiting place nearest the ramps, or -1.</summary>
+        int FreeSlot()
+        {
+            for (var s = 0; s < _rampCount; s++)
+            {
+                if (_slotTruck[s] < 0)
+                    return s;
+            }
+
+            return -1;
         }
 
         int FreeTruck()
@@ -592,6 +853,7 @@ namespace LogistiCore.Facility
             var truck = _trucks[index];
             truck.State = state;
             truck.Elapsed = 0f;
+            truck.Chunk = 0;
         }
 
         void RaiseRamp(int ramp)
@@ -600,7 +862,7 @@ namespace LogistiCore.Facility
                 DockStateChanged?.Invoke(ramp, RampState(ramp));
         }
 
-        /// <summary>Keeps focus on a truck until it leaves, then picks the most advanced truck at a ramp.</summary>
+        /// <summary>Keeps focus on a truck until it leaves its ramp, then picks the most advanced truck at a ramp.</summary>
         void UpdateFocus()
         {
             if (_focus >= 0 && _trucks[_focus].Ramp >= 0 && _trucks[_focus].State != FacilityYardTruckState.Inactive)
@@ -641,37 +903,9 @@ namespace LogistiCore.Facility
             }
         }
 
-        float TimeLeft(Truck truck)
+        static bool IsMoving(FacilityYardTruckState state)
         {
-            switch (truck.State)
-            {
-                case FacilityYardTruckState.ToQueue:
-                case FacilityYardTruckState.MoveUp:
-                case FacilityYardTruckState.ToDock:
-                case FacilityYardTruckState.Departing:
-                    return Mathf.Max(0f, DurationOf(truck) - truck.Elapsed);
-                default:
-                    return float.PositiveInfinity;
-            }
-        }
-
-        float DurationOf(Truck truck)
-        {
-            switch (truck.State)
-            {
-                case FacilityYardTruckState.ToQueue:
-                    return _timings.ArriveSeconds;
-                case FacilityYardTruckState.MoveUp:
-                    return _timings.MoveUpSeconds;
-                case FacilityYardTruckState.ToDock:
-                    return truck.FromSlot >= 0 ? _timings.QueueToDockSeconds : _timings.ArriveSeconds;
-                case FacilityYardTruckState.Docked:
-                    return _timings.LoadSeconds;
-                case FacilityYardTruckState.Departing:
-                    return _timings.DepartSeconds;
-                default:
-                    return 0f;
-            }
+            return state == FacilityYardTruckState.ToQueue || state == FacilityYardTruckState.ToDock || state == FacilityYardTruckState.Departing;
         }
 
         static int ClampRamps(int count)

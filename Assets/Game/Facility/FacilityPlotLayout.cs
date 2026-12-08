@@ -12,10 +12,11 @@ namespace LogistiCore.Facility
     /// X ∈ [Origin.x + x·c, Origin.x + (x+1)·c] and Z ∈ [Origin.z − (y+1)·c, Origin.z − y·c] with c = <see cref="CellSize"/>.
     /// </para>
     /// <para>
-    /// With the defaults (origin (−30, 0, 22), 2 m cells, the v3 plot of 30 × 22 cells) the plot spans world X −30..30 and
-    /// Z −22..22, centered on the world origin. The building {5,1,12,8} stands at X −20..4, Z 4..20 with its dock face
-    /// (south) towards world −Z; the truck lane {0,19,30,2} runs east along Z −20..−16 (the editor's FacilitySceneSetup
-    /// builds the scene from these numbers).
+    /// With the defaults (origin (−46, 0, 24), 2 m cells, the v3.1 plot of 46 × 24 cells) the plot spans world X −46..46
+    /// and Z −24..24, centered on the world origin. The base building {17,1,12,8} stands at X −12..12, Z 6..22 with its
+    /// dock face (south) towards world −Z; the entry lane {0,19,45,2} runs east along Z −18..−14 and the exit lane
+    /// {0,21,45,2} along Z −22..−18, from the west gate (the editor's FacilitySceneSetup builds the scene from these
+    /// numbers).
     /// </para>
     /// <para>
     /// A structure model is authored in local space with its footprint width (backend x) along local +X and its height
@@ -30,7 +31,7 @@ namespace LogistiCore.Facility
         public const int DefaultPlotHeight = FacilityV3Layout.GridHeight;
 
         /// <summary>World position of plot cell (0, 0)'s outer corner in the generated facility scene.</summary>
-        public static readonly Vector3 DefaultOrigin = new Vector3(-30f, 0f, 22f);
+        public static readonly Vector3 DefaultOrigin = new Vector3(-46f, 0f, 24f);
 
         public FacilityPlotLayout(Vector3 origin, float cellSize)
         {

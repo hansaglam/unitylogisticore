@@ -47,22 +47,18 @@ namespace LogistiCore.Facility
         [SerializeField] FacilityBuildMode buildMode;
 
         [Header("Plot (backend x along world +X, y along world -Z)")]
-        [SerializeField] Vector3 plotOrigin = new Vector3(-30f, 0f, 22f);
+        [SerializeField] Vector3 plotOrigin = FacilityPlotLayout.DefaultOrigin;
         [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
-        [SerializeField] float turnRadius = FacilityYardRoutes.DefaultTurnRadius;
-        [SerializeField] float offPlotDistance = FacilityYardRoutes.DefaultOffPlotDistance;
 
-        [Header("Timings (seconds)")]
+        [Header("Timings (seconds) and speeds (metres per second)")]
         [SerializeField] float freeSeconds = FacilityLoopTimings.DefaultFreeSeconds;
-        [SerializeField] float arriveSeconds = FacilityLoopTimings.DefaultArriveSeconds;
-        [SerializeField] float departSeconds = FacilityLoopTimings.DefaultDepartSeconds;
         [SerializeField] int palletsPerTruck = FacilityLoopTimings.DefaultPalletsPerTruck;
         [SerializeField] float pickSeconds = FacilityLoopTimings.DefaultPickSeconds;
         [SerializeField] float carrySeconds = FacilityLoopTimings.DefaultCarrySeconds;
         [SerializeField] float dropSeconds = FacilityLoopTimings.DefaultDropSeconds;
         [SerializeField] float arrivalGapSeconds = FacilityLoopTimings.DefaultArrivalGapSeconds;
-        [SerializeField] float moveUpSeconds = FacilityLoopTimings.DefaultMoveUpSeconds;
-        [SerializeField] float queueToDockSeconds = FacilityLoopTimings.DefaultQueueToDockSeconds;
+        [SerializeField] float forwardSpeed = FacilityLoopTimings.DefaultForwardSpeed;
+        [SerializeField] float reverseSpeed = FacilityLoopTimings.DefaultReverseSpeed;
 
         [Header("Contracts")]
         [SerializeField] float refreshSeconds = FacilityContractRefresh.DefaultIntervalSeconds;
@@ -242,22 +238,24 @@ namespace LogistiCore.Facility
 
             var timings = new FacilityLoopTimings(
                 Seconds(freeSeconds),
-                Seconds(arriveSeconds),
-                Seconds(departSeconds),
                 Mathf.Max(1, palletsPerTruck),
                 Seconds(pickSeconds),
                 Seconds(carrySeconds),
                 Seconds(dropSeconds),
                 Seconds(arrivalGapSeconds),
-                Seconds(moveUpSeconds),
-                Seconds(queueToDockSeconds));
-            _yard = new FacilityTruckYard(timings, new FacilityContractShipmentSource(), DemoRampCount);
+                Speed(forwardSpeed),
+                Speed(reverseSpeed));
+            var size = float.IsNaN(cellSize) || float.IsInfinity(cellSize) || cellSize <= 0f ? FacilityPlotLayout.DefaultCellSize : cellSize;
+            var layout = new FacilityPlotLayout(plotOrigin, size);
+            _routes = layout.Origin == FacilityPlotLayout.DefaultOrigin && layout.CellSize == FacilityPlotLayout.DefaultCellSize
+                ? null
+                : new FacilityYardRoutes(layout, timings.ForwardSpeed, timings.ReverseSpeed);
+            _yard = new FacilityTruckYard(timings, new FacilityContractShipmentSource(), DemoRampCount, _routes);
+            _routes = _yard.Routes;
             _yard.TruckDeparted += OnTruckDeparted;
             var interval = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
             _refresh = new FacilityContractRefresh(interval, FacilityContractRefresh.DefaultMinGapSeconds, RefreshContractReads);
 
-            var size = float.IsNaN(cellSize) || float.IsInfinity(cellSize) || cellSize <= 0f ? FacilityPlotLayout.DefaultCellSize : cellSize;
-            _routes = new FacilityYardRoutes(new FacilityPlotLayout(plotOrigin, size), Distance(turnRadius), Distance(offPlotDistance));
         }
 
         /// <summary>Clones the scene's truck and forklift into the pools, once, the first time both are known.</summary>
@@ -316,7 +314,7 @@ namespace LogistiCore.Facility
 
                     if (show)
                     {
-                        Pose(i, out var position, out var heading);
+                        _yard.TruckPose(i, out var position, out var heading);
                         _trucks[i].transform.SetPositionAndRotation(position, FacilityTruckRoute.TruckRotation(heading));
                     }
                 }
@@ -343,33 +341,37 @@ namespace LogistiCore.Facility
         /// <summary>Where yard truck <paramref name="index"/> stands now and where its cab points.</summary>
         internal void Pose(int index, out Vector3 position, out Vector3 heading)
         {
-            var progress = _yard.TruckStateProgress(index);
-            switch (_yard.TruckState(index))
+            EnsureYard();
+            _yard.TruckPose(index, out position, out heading);
+        }
+
+        // ----- Per-ramp data (the ramp gauges) -----
+
+        /// <summary>Ramps shown with a gauge: the yard's active ramps (capacity.loadingDocks, 2 before a read).</summary>
+        public int RampCount => Yard.RampCount;
+
+        /// <summary>
+        /// Ramp <paramref name="index"/> (0-based) for its gauge above the door: its stable number (1-based, the dock slot),
+        /// its door in the world, whether a truck stands at it or is backing onto it, the docked truck's load 0..1, and
+        /// whether that truck is still backing on. False outside 0..<see cref="RampCount"/>−1. Does not allocate.
+        /// </summary>
+        public bool TryGetRamp(int index, out FacilityRampInfo ramp)
+        {
+            var yard = Yard;
+            if (index < 0 || index >= yard.RampCount)
             {
-                case FacilityYardTruckState.ToQueue:
-                    _routes.GateToWaiting(_yard.TruckSlot(index)).Sample(progress, out position, out heading);
-                    return;
-                case FacilityYardTruckState.MoveUp:
-                    _routes.MoveUp(_yard.TruckSlot(index)).Sample(progress, out position, out heading);
-                    return;
-                case FacilityYardTruckState.Queued:
-                    position = _routes.Waiting(_yard.TruckSlot(index));
-                    heading = FacilityTruckRoute.DockedHeading;
-                    return;
-                case FacilityYardTruckState.ToDock:
-                    var route = _yard.TruckFromSlot(index) >= 0
-                        ? _routes.WaitingToBay(_yard.TruckRamp(index))
-                        : _routes.GateToBay(_yard.TruckRamp(index));
-                    route.Sample(progress, out position, out heading);
-                    return;
-                case FacilityYardTruckState.Departing:
-                    _routes.Departure(_yard.TruckRamp(index)).Sample(progress, out position, out heading);
-                    return;
-                default:
-                    position = _routes.Docked(Mathf.Max(0, _yard.TruckRamp(index)));
-                    heading = FacilityTruckRoute.DockedHeading;
-                    return;
+                ramp = default;
+                return false;
             }
+
+            var state = yard.RampState(index);
+            ramp = new FacilityRampInfo(
+                index + 1,
+                _routes.Door(index),
+                state == FacilityDockState.Docked || state == FacilityDockState.Arriving,
+                state == FacilityDockState.Docked ? Mathf.Clamp01(yard.RampLoadProgress(index)) : 0f,
+                state == FacilityDockState.Arriving);
+            return true;
         }
 
         static float Seconds(float value)
@@ -379,29 +381,25 @@ namespace LogistiCore.Facility
                 : Mathf.Max(FacilityLoopTimings.MinSeconds, value);
         }
 
-        static float Distance(float value)
+        static float Speed(float value)
         {
             return float.IsNaN(value) || float.IsInfinity(value)
-                ? FacilityTruckRoute.MinSegmentLength
-                : Mathf.Max(FacilityTruckRoute.MinSegmentLength, value);
+                ? FacilityLoopTimings.MinSpeed
+                : Mathf.Max(FacilityLoopTimings.MinSpeed, value);
         }
 
         void OnValidate()
         {
             palletsPerTruck = Mathf.Max(1, palletsPerTruck);
             freeSeconds = Seconds(freeSeconds);
-            arriveSeconds = Seconds(arriveSeconds);
-            departSeconds = Seconds(departSeconds);
             pickSeconds = Seconds(pickSeconds);
             carrySeconds = Seconds(carrySeconds);
             dropSeconds = Seconds(dropSeconds);
             arrivalGapSeconds = Seconds(arrivalGapSeconds);
-            moveUpSeconds = Seconds(moveUpSeconds);
-            queueToDockSeconds = Seconds(queueToDockSeconds);
+            forwardSpeed = Speed(forwardSpeed);
+            reverseSpeed = Speed(reverseSpeed);
             refreshSeconds = Mathf.Max(FacilityContractRefresh.DefaultMinGapSeconds, Seconds(refreshSeconds));
             cellSize = cellSize > 0f ? cellSize : FacilityPlotLayout.DefaultCellSize;
-            turnRadius = Distance(turnRadius);
-            offPlotDistance = Distance(offPlotDistance);
         }
     }
 }

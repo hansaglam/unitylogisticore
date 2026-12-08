@@ -47,6 +47,17 @@ namespace LogistiCore.Backend
             }
         }
 
+        /// <summary>
+        /// True when a facility read could go out now: the approved local emulator is allowed, the SDK is ready and a
+        /// user is signed in. The facility scene uses the local demo backend when this is false.
+        /// </summary>
+        public static bool SessionReady()
+        {
+            return ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
+                && FirebaseClient.SdkAppReady
+                && HasSignedInUser();
+        }
+
         public static void Read(
             string callable,
             IReadOnlyDictionary<string, object> payload,

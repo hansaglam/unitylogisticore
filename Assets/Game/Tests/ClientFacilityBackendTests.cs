@@ -43,12 +43,13 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ClientFacilityParser.TryParseState(F.BuildingState(), F.ServerTime, out var state));
             Assert.IsTrue(state.HasCompany && state.EconomyReady && state.FacilityReady);
             Assert.AreEqual(F.ServerTime, state.ServerTime);
-            Assert.AreEqual("starter_30x22", state.PlotId);
-            Assert.AreEqual(30, state.GridWidth);
-            Assert.AreEqual(22, state.GridHeight);
+            Assert.AreEqual("starter_46x24", state.PlotId);
+            Assert.AreEqual(46, state.GridWidth);
+            Assert.AreEqual(24, state.GridHeight);
             Assert.AreEqual(2, state.CellMeters);
-            Assert.AreEqual("izmir", state.FacilityCityId);
-            Assert.AreEqual(new ClientFacilityRect(5, 1, 12, 8), state.Building);
+            Assert.AreEqual("ankara", state.FacilityCityId);
+            Assert.AreEqual(new ClientFacilityRect(17, 1, 12, 8), state.Building);
+            Assert.AreEqual(new ClientFacilityRect(0, 19, 1, 4), state.Gate);
             Assert.AreEqual(ClientFacilityVocabulary.DockFaceSouth, state.DockFace);
 
             Assert.AreEqual(5, state.DockSlots.Length);
@@ -57,14 +58,19 @@ namespace LogistiCore.Tests
             Assert.AreEqual(ClientFacilityVocabulary.SlotUnderConstruction, state.DockSlots[2].State);
             Assert.IsFalse(state.DockSlots[2].HasRamp, "a ramp under construction takes no truck");
             Assert.AreEqual(ClientFacilityVocabulary.SlotEmpty, state.DockSlots[4].State);
-            Assert.AreEqual(new ClientFacilityRect(10, 9, 2, 2), state.DockSlots[2].Ramp);
-            Assert.AreEqual(new ClientFacilityRect(10, 11, 2, 8), state.DockSlots[2].Bay);
-            Assert.AreEqual(new ClientFacilityRect(23, 11, 2, 8), state.DockSlots[2].Waiting);
-            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), state.ColdRoomSlot.Rect);
+            Assert.AreEqual(new ClientFacilityRect(30, 9, 2, 2), state.DockSlots[2].Ramp);
+            Assert.AreEqual(new ClientFacilityRect(30, 11, 2, 8), state.DockSlots[2].Bay);
+            Assert.AreEqual(new ClientFacilityRect(10, 11, 2, 8), state.DockSlots[2].Waiting);
+            Assert.IsTrue(state.DockSlots[2].HasWing);
+            Assert.AreEqual(new ClientFacilityRect(29, 3, 4, 6), state.DockSlots[2].Wing);
+            Assert.IsFalse(state.DockSlots[0].HasWing, "a fixed slot stands on the base building");
+            Assert.AreEqual(new ClientFacilityRect(13, 2, 4, 6), state.ColdRoomSlot.Rect);
             Assert.AreEqual(ClientFacilityVocabulary.SlotCompleted, state.ColdRoomSlot.State);
-            Assert.AreEqual(3, state.ClosedZones.Length);
-            Assert.AreEqual(ClientFacilityVocabulary.TruckLane, state.ClosedZones[0].ZoneId);
-            Assert.AreEqual(new ClientFacilityRect(0, 19, 30, 2), state.ClosedZones[0].Rect);
+            Assert.AreEqual(4, state.ClosedZones.Length);
+            Assert.AreEqual(ClientFacilityVocabulary.EntryLane, state.ClosedZones[0].ZoneId);
+            Assert.AreEqual(new ClientFacilityRect(0, 19, 45, 2), state.ClosedZones[0].Rect);
+            Assert.AreEqual(ClientFacilityVocabulary.ExitLane, state.ClosedZones[1].ZoneId);
+            Assert.AreEqual(new ClientFacilityRect(0, 21, 45, 2), state.ClosedZones[1].Rect);
 
             Assert.AreEqual(2, state.Structures.Length);
             var ramp = state.Structures[0];
@@ -291,7 +297,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("2810000", place.Balance);
             Assert.AreEqual(2, place.Scale);
             Assert.AreEqual(3, place.Slot);
-            Assert.AreEqual(new ClientFacilityRect(10, 9, 2, 2), place.Rect);
+            Assert.AreEqual(new ClientFacilityRect(30, 9, 2, 2), place.Rect);
             Assert.IsTrue(ClientFacilityParser.TryParsePlace(F.PlaceResult("cold_room"), out var coldPlace));
             Assert.AreEqual(0, coldPlace.Slot);
             Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), coldPlace.Rect);

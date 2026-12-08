@@ -48,7 +48,14 @@ namespace LogistiCore.Backend
         public const string DockFaceSouth = "south";
 
         /// <summary>The closed zone every catalog has: the truck lane, where nothing may be placed.</summary>
+        /// <summary>v3 (Gün 5) closed lane id; v3.1 replaced it with <see cref="EntryLane"/> and <see cref="ExitLane"/>.</summary>
         public const string TruckLane = "truck_lane";
+
+        /// <summary>v3.1: the lane trucks drive in on, from the gate; closed to building, always present.</summary>
+        public const string EntryLane = "entry_lane";
+
+        /// <summary>v3.1: the lane trucks drive out on, to the gate; closed to building, always present.</summary>
+        public const string ExitLane = "exit_lane";
 
         public const string EffectLoadingDocks = "loadingDocks";
         public const string EffectQueueSlots = "queueSlots";
@@ -149,11 +156,25 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// One of the five dock slots (FACILITY_CONTRACT §0.3): the ramp module on the building's dock face, the bay the
-    /// docked truck stands in and the waiting place that belongs to it. Slots fill in order 1..5.
+    /// docked truck stands in, the waiting place that belongs to it and, for an extra ramp's slot, the building wing it
+    /// adds (v3.1). Slots fill in order 1..5.
     /// </summary>
     public readonly struct ClientFacilityDockSlot
     {
         public ClientFacilityDockSlot(int slot, ClientFacilityRect ramp, ClientFacilityRect bay, ClientFacilityRect waiting, bool isFixed, string state)
+            : this(slot, ramp, bay, waiting, isFixed, state, false, default)
+        {
+        }
+
+        public ClientFacilityDockSlot(
+            int slot,
+            ClientFacilityRect ramp,
+            ClientFacilityRect bay,
+            ClientFacilityRect waiting,
+            bool isFixed,
+            string state,
+            bool hasWing,
+            ClientFacilityRect wing)
         {
             Slot = slot;
             Ramp = ramp;
@@ -161,6 +182,8 @@ namespace LogistiCore.Backend
             Waiting = waiting;
             IsFixed = isFixed;
             State = state ?? "";
+            HasWing = hasWing;
+            Wing = hasWing ? wing : default;
         }
 
         /// <summary>1..5.</summary>
@@ -174,6 +197,12 @@ namespace LogistiCore.Backend
         public string State { get; }
         /// <summary>A ramp stands here (fixed or built), so trucks can dock at it.</summary>
         public bool HasRamp => State == ClientFacilityVocabulary.SlotFixed || State == ClientFacilityVocabulary.SlotCompleted;
+
+        /// <summary>True for an extra ramp's slot: <see cref="Wing"/> is the building wing it adds. Starter slots have none.</summary>
+        public bool HasWing { get; }
+
+        /// <summary>The building wing (v3.1 <c>wing</c>), drawn while the slot is under construction or built; default when <see cref="HasWing"/> is false.</summary>
+        public ClientFacilityRect Wing { get; }
     }
 
     /// <summary>The cold room's place beside the building and whether it is built.</summary>
@@ -399,6 +428,7 @@ namespace LogistiCore.Backend
             string facilityCityId,
             ClientFacilityRect building,
             string dockFace,
+            ClientFacilityRect gate,
             ClientFacilityDockSlot[] dockSlots,
             ClientFacilityColdRoomSlot coldRoomSlot,
             ClientFacilityClosedZone[] closedZones,
@@ -422,6 +452,7 @@ namespace LogistiCore.Backend
             FacilityCityId = facilityCityId ?? "";
             Building = building;
             DockFace = dockFace ?? "";
+            Gate = gate;
             DockSlots = dockSlots ?? NoSlots;
             ColdRoomSlot = coldRoomSlot;
             ClosedZones = closedZones ?? NoZones;
@@ -441,7 +472,7 @@ namespace LogistiCore.Backend
         public static ClientFacilityState NotReady(string serverTime, bool hasCompany, bool economyReady, string currency, int scale)
         {
             return new ClientFacilityState(
-                serverTime, hasCompany, economyReady, false, "", "", 0, 0, 0, "", default, "", null, default, null,
+                serverTime, hasCompany, economyReady, false, "", "", 0, 0, 0, "", default, "", default, null, default, null,
                 null, default, default, null, default, currency, scale);
         }
 
@@ -458,6 +489,8 @@ namespace LogistiCore.Backend
         public string FacilityCityId { get; }
         public ClientFacilityRect Building { get; }
         public string DockFace { get; }
+        /// <summary>The gate in the plot fence where the entry and exit lanes end (v3.1); the main road outside leads to it.</summary>
+        public ClientFacilityRect Gate { get; }
         /// <summary>The five dock slots in slot order (1..5).</summary>
         public ClientFacilityDockSlot[] DockSlots { get; }
         public ClientFacilityColdRoomSlot ColdRoomSlot { get; }

@@ -3,93 +3,60 @@ using System;
 namespace LogistiCore.Facility
 {
     /// <summary>
-    /// Durations of the truck loop in seconds. Presentation pacing only, not economy values.
-    /// Every duration is at least <see cref="MinSeconds"/>, so a simulation step always ends.
+    /// Pacing of the truck loop: how long a ramp stays free, the forklift's trips, how often a truck may enter, and how
+    /// fast trucks drive (the time of a move comes from its path's length, <see cref="FacilityYardPath"/>). Presentation
+    /// pacing only, not economy values. Every duration is at least <see cref="MinSeconds"/>, so a simulation step always
+    /// ends.
     /// </summary>
     public sealed class FacilityLoopTimings
     {
         public const float MinSeconds = 0.05f;
+        public const float MinSpeed = 0.5f;
 
         public const float DefaultFreeSeconds = 1.5f;
-        public const float DefaultArriveSeconds = 9f;
-        public const float DefaultDepartSeconds = 7f;
-        public const int DefaultPalletsPerTruck = 4;
+        public const int DefaultPalletsPerTruck = 5;
         public const float DefaultPickSeconds = 1f;
         public const float DefaultCarrySeconds = 1.8f;
         public const float DefaultDropSeconds = 1f;
-        public const float DefaultArrivalGapSeconds = 6f;
-        public const float DefaultMoveUpSeconds = 3f;
-        public const float DefaultQueueToDockSeconds = 7f;
+        public const float DefaultArrivalGapSeconds = 5f;
+        public const float DefaultForwardSpeed = FacilityYardRoutes.DefaultForwardSpeed;
+        public const float DefaultReverseSpeed = FacilityYardRoutes.DefaultReverseSpeed;
 
         public static readonly FacilityLoopTimings Default = new FacilityLoopTimings(
             DefaultFreeSeconds,
-            DefaultArriveSeconds,
-            DefaultDepartSeconds,
             DefaultPalletsPerTruck,
             DefaultPickSeconds,
             DefaultCarrySeconds,
             DefaultDropSeconds,
             DefaultArrivalGapSeconds,
-            DefaultMoveUpSeconds,
-            DefaultQueueToDockSeconds);
+            DefaultForwardSpeed,
+            DefaultReverseSpeed);
 
         public FacilityLoopTimings(
             float freeSeconds,
-            float arriveSeconds,
-            float departSeconds,
-            int palletsPerTruck,
-            float pickSeconds,
-            float carrySeconds,
-            float dropSeconds)
-            : this(
-                freeSeconds,
-                arriveSeconds,
-                departSeconds,
-                palletsPerTruck,
-                pickSeconds,
-                carrySeconds,
-                dropSeconds,
-                DefaultArrivalGapSeconds,
-                DefaultMoveUpSeconds,
-                DefaultQueueToDockSeconds)
-        {
-        }
-
-        public FacilityLoopTimings(
-            float freeSeconds,
-            float arriveSeconds,
-            float departSeconds,
             int palletsPerTruck,
             float pickSeconds,
             float carrySeconds,
             float dropSeconds,
-            float arrivalGapSeconds,
-            float moveUpSeconds,
-            float queueToDockSeconds)
+            float arrivalGapSeconds = DefaultArrivalGapSeconds,
+            float forwardSpeed = DefaultForwardSpeed,
+            float reverseSpeed = DefaultReverseSpeed)
         {
             if (palletsPerTruck < 1)
                 throw new ArgumentOutOfRangeException(nameof(palletsPerTruck));
 
             FreeSeconds = Seconds(freeSeconds, nameof(freeSeconds));
-            ArriveSeconds = Seconds(arriveSeconds, nameof(arriveSeconds));
-            DepartSeconds = Seconds(departSeconds, nameof(departSeconds));
             PalletsPerTruck = palletsPerTruck;
             PickSeconds = Seconds(pickSeconds, nameof(pickSeconds));
             CarrySeconds = Seconds(carrySeconds, nameof(carrySeconds));
             DropSeconds = Seconds(dropSeconds, nameof(dropSeconds));
             ArrivalGapSeconds = Seconds(arrivalGapSeconds, nameof(arrivalGapSeconds));
-            MoveUpSeconds = Seconds(moveUpSeconds, nameof(moveUpSeconds));
-            QueueToDockSeconds = Seconds(queueToDockSeconds, nameof(queueToDockSeconds));
+            ForwardSpeed = Speed(forwardSpeed, nameof(forwardSpeed));
+            ReverseSpeed = Speed(reverseSpeed, nameof(reverseSpeed));
         }
 
         /// <summary>How long the ramp stays free between two trucks.</summary>
         public float FreeSeconds { get; }
-
-        /// <summary>From entering the site to standing at the ramp, or at a waiting slot.</summary>
-        public float ArriveSeconds { get; }
-
-        /// <summary>From the ramp to leaving the site.</summary>
-        public float DepartSeconds { get; }
 
         /// <summary>Forklift trips that fill one truck.</summary>
         public int PalletsPerTruck { get; }
@@ -104,11 +71,11 @@ namespace LogistiCore.Facility
         /// <summary>Least time between two trucks entering the site.</summary>
         public float ArrivalGapSeconds { get; }
 
-        /// <summary>A waiting truck moving up one waiting slot.</summary>
-        public float MoveUpSeconds { get; }
+        /// <summary>Cruise speed driving forward, metres per second.</summary>
+        public float ForwardSpeed { get; }
 
-        /// <summary>From the first waiting slot to standing at a ramp.</summary>
-        public float QueueToDockSeconds { get; }
+        /// <summary>Cruise speed reversing, metres per second.</summary>
+        public float ReverseSpeed { get; }
 
         /// <summary>
         /// Time at the ramp when the forklift waits at the pickup point as the truck docks: every pallet is
@@ -116,12 +83,17 @@ namespace LogistiCore.Facility
         /// </summary>
         public float LoadSeconds => PalletsPerTruck * (PickSeconds + CarrySeconds + DropSeconds) + (PalletsPerTruck - 1) * CarrySeconds;
 
-        /// <summary>One full loop of a truck coming straight from the gate, from a free ramp back to a free ramp.</summary>
-        public float CycleSeconds => FreeSeconds + ArriveSeconds + LoadSeconds + DepartSeconds;
-
         static float Seconds(float value, string name)
         {
             if (!(value >= MinSeconds) || float.IsInfinity(value))
+                throw new ArgumentOutOfRangeException(name);
+
+            return value;
+        }
+
+        static float Speed(float value, string name)
+        {
+            if (!(value >= MinSpeed) || float.IsInfinity(value))
                 throw new ArgumentOutOfRangeException(name);
 
             return value;

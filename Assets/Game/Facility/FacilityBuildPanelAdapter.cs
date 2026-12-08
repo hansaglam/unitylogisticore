@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using UnityEngine;
 using BuildCancelTerms = LogistiCore.UI.FacilityBuildCancelTerms;
 using BuildConstruction = LogistiCore.UI.FacilityBuildConstruction;
 using BuildEffect = LogistiCore.UI.FacilityBuildEffect;
@@ -50,7 +51,8 @@ namespace LogistiCore.Facility
 
         public FacilityBuildController Controller => _controller;
 
-        public bool IsDemo => false;
+        /// <summary>True on the local demo backend (no session or emulator).</summary>
+        public bool IsDemo => _controller.IsDemo;
 
         public bool IsReady => _controller.ReadPhase == FacilityReadPhase.Ready && _controller.State.FacilityReady;
 
@@ -113,10 +115,25 @@ namespace LogistiCore.Facility
             _controller.Select(structureType);
         }
 
+        /// <summary>
+        /// No rotation: the server assigns every place. A no-op kept only while the UI's build source still declares it
+        /// (the UI branch drops it; delete this then).
+        /// </summary>
         public void RotatePlacement()
         {
-            _controller.Rotate();
         }
+
+        /// <summary>The world point above the slot under construction, for the UI's construction label.</summary>
+        public bool TryGetConstructionAnchor(out Vector3 worldPosition)
+        {
+            return _controller.TryGetConstructionSite(out _, out worldPosition, out _, out _);
+        }
+
+        /// <summary>Progress 0..1 of the active construction on the local countdown; 0 when nothing is being built.</summary>
+        public float ConstructionProgress => _controller.TryGetConstructionSite(out _, out _, out var progress, out _) ? progress : 0f;
+
+        /// <summary>Milliseconds left on the active construction; 0 when nothing is being built.</summary>
+        public long ConstructionRemainingMs => _controller.TryGetConstructionSite(out _, out _, out _, out var remaining) ? remaining : 0L;
 
         public void EndPlacement()
         {

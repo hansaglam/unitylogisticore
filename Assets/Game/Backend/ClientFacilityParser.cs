@@ -3,7 +3,7 @@ using System.Collections;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// Strict parsers for the facility read and command results (FACILITY_CONTRACT §0 v3 layout, §5, §12.6).
+    /// Strict parsers for the facility read and command results (FACILITY_CONTRACT §0 v3.1 layout, §5, §12.6).
     /// Every field the contract requires must be present with the right type and range; unknown extra fields
     /// are ignored. Anything malformed rejects the whole result: a broken row is never hidden or repaired.
     /// Removed v2 types (waiting_area, storage_section) are unknown types and reject the result.
@@ -68,6 +68,8 @@ namespace LogistiCore.Backend
                 return false;
             if (!TryClosedZones(map, plot, out var closedZones))
                 return false;
+            if (!TryGate(map, plot, closedZones, out var gate))
+                return false;
             if (!TryDockSlots(map, plot, building, closedZones, out var dockSlots))
                 return false;
             if (!TryColdRoomSlot(map, plot, building, closedZones, dockSlots, out var coldRoomSlot))
@@ -85,7 +87,7 @@ namespace LogistiCore.Backend
 
             state = new ClientFacilityState(
                 serverTime, true, true, true, catalogVersion, plotId, width, height, cellMeters, facilityCityId,
-                building, ClientFacilityVocabulary.DockFaceSouth, dockSlots, coldRoomSlot, closedZones, structures,
+                building, ClientFacilityVocabulary.DockFaceSouth, gate, dockSlots, coldRoomSlot, closedZones, structures,
                 construction, capacity, nextBuilds, cancelRefund, currency, scale);
             return true;
         }
@@ -186,7 +188,8 @@ namespace LogistiCore.Backend
             if (!ClientValue.TryList(ClientValue.Get(map, "closedZones"), out var list) || list.Count < 1 || list.Count > MaxClosedZones)
                 return false;
             var parsed = new ClientFacilityClosedZone[list.Count];
-            var hasLane = false;
+            var hasEntry = false;
+            var hasExit = false;
             for (var i = 0; i < list.Count; i++)
             {
                 if (!ClientValue.TryMap(list[i], out var row)
@@ -199,19 +202,55 @@ namespace LogistiCore.Backend
                         return false;
                 }
 
-                hasLane |= zoneId == ClientFacilityVocabulary.TruckLane;
+                hasEntry |= zoneId == ClientFacilityVocabulary.EntryLane;
+                hasExit |= zoneId == ClientFacilityVocabulary.ExitLane;
                 parsed[i] = new ClientFacilityClosedZone(zoneId, rect);
             }
 
-            if (!hasLane)
+            if (!hasEntry || !hasExit)
                 return false;
             zones = parsed;
             return true;
         }
 
         /// <summary>
+        /// The gate (v3.1): on the plot edge, every cell inside the entry or the exit lane, touching both lanes.
+        /// </summary>
+        static bool TryGate(IDictionary map, ClientFacilityRect plot, ClientFacilityClosedZone[] zones, out ClientFacilityRect gate)
+        {
+            gate = default;
+            if (!ClientValue.TryMap(ClientValue.Get(map, "gate"), out var row) || !TryRect(row, plot, out gate))
+                return false;
+            if (gate.X != 0 && gate.Y != 0 && gate.XMax != plot.W && gate.YMax != plot.H)
+                return false;
+            var entry = default(ClientFacilityRect);
+            var exit = default(ClientFacilityRect);
+            for (var i = 0; i < zones.Length; i++)
+            {
+                if (zones[i].ZoneId == ClientFacilityVocabulary.EntryLane)
+                    entry = zones[i].Rect;
+                else if (zones[i].ZoneId == ClientFacilityVocabulary.ExitLane)
+                    exit = zones[i].Rect;
+            }
+
+            if (!gate.Overlaps(entry) || !gate.Overlaps(exit))
+                return false;
+            for (var y = gate.Y; y < gate.YMax; y++)
+            {
+                for (var x = gate.X; x < gate.XMax; x++)
+                {
+                    if (!entry.ContainsCell(x, y) && !exit.ContainsCell(x, y))
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Exactly five slots numbered 1..5 in order; fixed slots come first and say "fixed"; a ramp rect never
-        /// touches the building, a closed zone or another ramp.
+        /// touches the building, a closed zone or another ramp. v3.1: every slot carries <c>wing</c>, null on a fixed slot
+        /// and a rect on an extra slot that stays off the building, the closed zones, the ramps and the other wings.
         /// </summary>
         static bool TryDockSlots(
             IDictionary map,
@@ -233,6 +272,7 @@ namespace LogistiCore.Backend
                     || !TryNestedRect(row, "bay", plot, out var bay)
                     || !TryNestedRect(row, "waiting", plot, out var waiting)
                     || !TryBool(row, "fixed", out var isFixed)
+                    || !row.Contains("wing")
                     || !ClientValue.TryString(ClientValue.Get(row, "state"), out var slotState)
                     || !ClientFacilityVocabulary.IsSlotState(slotState))
                     return false;
@@ -243,13 +283,28 @@ namespace LogistiCore.Backend
                 fixedEnded |= !isFixed;
                 if (ramp.Overlaps(building) || OverlapsAny(closedZones, ramp))
                     return false;
+
+                var wing = default(ClientFacilityRect);
+                var hasWing = row["wing"] != null;
+                if (hasWing == isFixed)
+                    return false;
+                if (hasWing)
+                {
+                    if (!TryNestedRect(row, "wing", plot, out wing) || wing.Overlaps(building) || OverlapsAny(closedZones, wing) || wing.Overlaps(ramp))
+                        return false;
+                }
+
                 for (var j = 0; j < i; j++)
                 {
                     if (parsed[j].Ramp.Overlaps(ramp))
                         return false;
+                    if (hasWing && (parsed[j].Ramp.Overlaps(wing) || (parsed[j].HasWing && parsed[j].Wing.Overlaps(wing))))
+                        return false;
+                    if (parsed[j].HasWing && parsed[j].Wing.Overlaps(ramp))
+                        return false;
                 }
 
-                parsed[i] = new ClientFacilityDockSlot(slot, ramp, bay, waiting, isFixed, slotState);
+                parsed[i] = new ClientFacilityDockSlot(slot, ramp, bay, waiting, isFixed, slotState, hasWing, wing);
             }
 
             slots = parsed;
@@ -276,7 +331,7 @@ namespace LogistiCore.Backend
                 return false;
             for (var i = 0; i < dockSlots.Length; i++)
             {
-                if (dockSlots[i].Ramp.Overlaps(rect))
+                if (dockSlots[i].Ramp.Overlaps(rect) || (dockSlots[i].HasWing && dockSlots[i].Wing.Overlaps(rect)))
                     return false;
             }
 
