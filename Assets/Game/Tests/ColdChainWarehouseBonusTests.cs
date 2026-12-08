@@ -223,8 +223,17 @@ namespace LogistiCore.Tests
                 var m = MapContractResultLayout.Evaluate(viewport, w, h, true, false, true);
                 Assert.IsFalse(plain.HasBonus, label);
                 Assert.IsTrue(m.HasBonus, label);
-                Assert.AreEqual(plain.Card, m.Card, label + " the card keeps its size");
-                Assert.AreEqual(plain.Breakdown, m.Breakdown, label + " the breakdown keeps its place");
+                Assert.AreEqual(
+                    plain.Card.height + MapContractResultLayout.RowPoints * point,
+                    m.Card.height,
+                    0.01f,
+                    label + " the card grows by one row");
+                Assert.AreEqual(plain.Breakdown.height + MapContractResultLayout.RowPoints * point, m.Breakdown.height, 0.01f, label);
+                Assert.AreEqual(plain.CostRow(0).height, m.CostRow(0).height, 0.01f, label + " rows keep their height");
+                Assert.IsTrue(ShellFrameLayout.Contains(viewport, m.Card), label + " the taller card stays in the viewport");
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Card, m.Breakdown), label + " breakdown in the card");
+                Assert.IsFalse(m.Breakdown.Overlaps(m.Button), label + " breakdown clear of continue");
+                Assert.IsFalse(m.Breakdown.Overlaps(m.Route), label + " breakdown clear of the route");
                 var rows = new List<Rect>();
                 for (var i = 0; i < MapContractResultLayout.CostRows; i++)
                     rows.Add(m.CostRow(i));

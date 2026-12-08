@@ -23,6 +23,9 @@ namespace LogistiCore.Map
         public const float RoutePoints = 20f;
         public const float GapPoints = 8f;
         public const float BodyPoints = 96f;
+
+        /// <summary>Height of one breakdown row: the body holds the four cost rows.</summary>
+        public const float RowPoints = BodyPoints / MapDeliverySettlement.CostCount;
         public const float ColumnGapPoints = 8f;
         public const float MaxWidthPoints = 680f;
         public const float ButtonMinWidthPoints = 160f;
@@ -139,7 +142,19 @@ namespace LogistiCore.Map
         /// <summary>Height the card needs, in points.</summary>
         public static float NeededPoints(float touchPoints)
         {
-            return PadPoints + HeaderPoints + RoutePoints + GapPoints + BodyPoints + GapPoints
+            return NeededPoints(touchPoints, false);
+        }
+
+        /// <summary>The body grows by one row for the warehouse bonus.</summary>
+        public static float BodyPointsFor(bool bonus)
+        {
+            return bonus ? BodyPoints + RowPoints : BodyPoints;
+        }
+
+        /// <summary>Height the card needs, in points, with or without the warehouse bonus row.</summary>
+        public static float NeededPoints(float touchPoints, bool bonus)
+        {
+            return PadPoints + HeaderPoints + RoutePoints + GapPoints + BodyPointsFor(bonus) + GapPoints
                 + Mathf.Max(touchPoints, MapCommandLayout.MinTouchPixels) + PadPoints;
         }
 
@@ -160,7 +175,7 @@ namespace LogistiCore.Map
             var margin = MarginPoints * point;
             var pad = PadPoints * point;
             var width = Mathf.Max(1f, Mathf.Min(viewport.width - margin * 2f, MaxWidthPoints * point));
-            var needed = NeededPoints(touch / point) * point;
+            var needed = NeededPoints(touch / point, bonus) * point;
             var height = Mathf.Max(1f, Mathf.Min(viewport.height - margin * 2f, needed));
             var card = new Rect(
                 viewport.center.x - width * 0.5f,
@@ -180,7 +195,10 @@ namespace LogistiCore.Map
             var route = new Rect(card.xMin + pad, top - routeH, inner, routeH);
             top -= routeH + GapPoints * point;
 
-            var bodyH = BodyPoints * point;
+            // The body is one row taller with the bonus; on a viewport too short for the whole card it
+            // takes what is left between the route and the button, never more.
+            var fixedH = (PadPoints + HeaderPoints + RoutePoints + GapPoints + GapPoints + PadPoints) * point + touch;
+            var bodyH = Mathf.Max(1f, Mathf.Min(BodyPointsFor(bonus) * point, height - fixedH));
             var bodyY = top - bodyH;
             var gap = ColumnGapPoints * point;
             var earningsW = Mathf.Max(1f, inner * (breakdown ? EarningsShare : EarningsShareAlone));
@@ -194,14 +212,15 @@ namespace LogistiCore.Map
             {
                 breakdownRect = new Rect(x, bodyY, breakdownW, bodyH);
                 var rows = bonus ? RowsWithBonus : CostRows;
-                var rowH = bodyH / rows;
-                var first = bodyY + rowH * (rows - 1);
-                row0 = new Rect(x, first, breakdownW, rowH);
-                row1 = new Rect(x, first - rowH, breakdownW, rowH);
-                row2 = new Rect(x, first - rowH * 2f, breakdownW, rowH);
-                row3 = new Rect(x, first - rowH * 3f, breakdownW, rowH);
+                // Every row from the same base: slot 0 is the bottom (the bonus, else the toll), the
+                // fuel row the top. A hair of space between rows keeps float rounding from making two
+                // neighbours touch.
+                row0 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 1);
+                row1 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 2);
+                row2 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 3);
+                row3 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 4);
                 if (bonus)
-                    bonusRow = new Rect(x, bodyY, breakdownW, rowH);
+                    bonusRow = Slot(x, bodyY, breakdownW, bodyH, rows, 0);
                 x = breakdownRect.xMax + gap;
             }
 
@@ -241,6 +260,18 @@ namespace LogistiCore.Map
                 score,
                 bonusRow,
                 bonus);
+        }
+
+        /// <summary>Gap between breakdown rows in pixels, so neighbouring rows never overlap after rounding.</summary>
+        public const float RowSeamPixels = 0.05f;
+
+        /// <summary>Breakdown row <paramref name="slot"/> of <paramref name="rows"/>, counted from the bottom.</summary>
+        static Rect Slot(float x, float bodyY, float width, float bodyH, int rows, int slot)
+        {
+            var rowH = bodyH / rows;
+            var y = bodyY + rowH * slot;
+            var top = slot == rows - 1 ? bodyY + bodyH : bodyY + rowH * (slot + 1) - RowSeamPixels;
+            return new Rect(x, y, width, Mathf.Max(0f, top - y));
         }
 
         /// <summary>A canvas font size that is <paramref name="points"/> on screen.</summary>
