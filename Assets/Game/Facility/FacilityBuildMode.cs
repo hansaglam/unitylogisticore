@@ -7,13 +7,16 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The facility scene's build mode: owns a <see cref="FacilityBuildController"/> (the API a UI panel drives),
-    /// draws the 12 × 12 plot grid and the selected type's zones while building, moves the ghost under taps and
-    /// drags, and shows placed structures (scaffold while under construction, the placeholder model once complete).
+    /// draws the plot grid, the zones closed to building (red: the truck lane, the dock apron, the waiting yard) and the
+    /// selected build's assigned place while building, moves the ghost under taps and drags, and shows placed structures
+    /// (scaffold while under construction, the placeholder model once complete: an extra ramp's wing on its dock slot,
+    /// the cold room with its refrigeration unit). The starter building and ramps are part of the generated scene.
     /// <list type="bullet">
     /// <item>Plot cells map to the world through <see cref="FacilityPlotLayout"/> (documented there).</item>
     /// <item>A press that starts on the ghost drags it; any other press pans the camera (<see cref="FacilityGestures.DragTarget"/>).
     /// A tap on the plot moves the ghost there.</item>
-    /// <item>The ghost is green when the read geometry says it fits and red otherwise; this is a preview only.</item>
+    /// <item>The ghost is green only on the place the read assigns and red elsewhere (always red on a closed zone); this
+    /// is a preview only, the server places the structure.</item>
     /// <item>Remaining construction time and progress come from the controller; world-space labels are the UI's,
     /// placed with <see cref="TryGetStructureLabelAnchor"/>.</item>
     /// </list>
@@ -36,7 +39,7 @@ namespace LogistiCore.Facility
 
         [SerializeField] FacilityGestures gestures;
         [SerializeField] Camera viewCamera;
-        [SerializeField] Vector3 plotOrigin = new Vector3(8f, 0f, 12f);
+        [SerializeField] Vector3 plotOrigin = new Vector3(-30f, 0f, 22f);
         [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
         [SerializeField] bool readOnStart = true;
         [SerializeField] FacilityBuildMaterials materials = new FacilityBuildMaterials();
@@ -52,13 +55,18 @@ namespace LogistiCore.Facility
         int _gridHeight;
         GameObject _zoneObject;
         Mesh _zoneMesh;
-        string _zoneShownFor = "";
-        ClientFacilityState _zoneShownState;
+        ClientFacilityRect _zoneShownRect;
+        bool _zoneShown;
+        GameObject _closedObject;
+        Mesh _closedMesh;
+        ClientFacilityState _closedShownState;
+        readonly ClientFacilityRect[] _oneRect = new ClientFacilityRect[1];
 
         Transform _ghostRoot;
         Renderer[] _ghostRenderers;
         MaterialPropertyBlock _ghostBlock;
-        string _ghostSizedFor = "";
+        int _ghostSizedW;
+        int _ghostSizedH;
         bool _ghostColorValid;
         bool _ghostColorSet;
 
@@ -160,6 +168,7 @@ namespace LogistiCore.Facility
         {
             ReleaseMesh(ref _gridMesh);
             ReleaseMesh(ref _zoneMesh);
+            ReleaseMesh(ref _closedMesh);
         }
 
         /// <summary>The continuous plot point under a screen position (see <see cref="FacilityPlotLayout.WorldToPlot"/>).</summary>
@@ -271,7 +280,8 @@ namespace LogistiCore.Facility
             _overlayRoot.localScale = Vector3.one;
 
             _gridObject = MeshObject("PlotGrid", _overlayRoot, materials.PlotLine, out _gridMesh);
-            _zoneObject = MeshObject("Zones", _overlayRoot, materials.Zone, out _zoneMesh);
+            _zoneObject = MeshObject("TargetPlace", _overlayRoot, materials.Zone, out _zoneMesh);
+            _closedObject = MeshObject("ClosedZones", _overlayRoot, materials.Closed, out _closedMesh);
 
             _ghostRoot = new GameObject("Ghost").transform;
             _ghostRoot.SetParent(transform, false);
@@ -309,6 +319,7 @@ namespace LogistiCore.Facility
             _gridObject.SetActive(building);
             if (building)
                 RefreshGrid();
+            RefreshClosedZones();
             RefreshZones();
             RefreshGhost();
         }
@@ -319,6 +330,7 @@ namespace LogistiCore.Facility
                 return;
             if (_controller.IsBuildMode)
                 RefreshGrid();
+            RefreshClosedZones();
             RefreshZones();
             SyncStructures();
         }
@@ -334,8 +346,8 @@ namespace LogistiCore.Facility
         void RefreshGrid()
         {
             var state = _controller.State;
-            var width = state.FacilityReady ? state.GridWidth : FacilityPlotLayout.DefaultPlotSide;
-            var height = state.FacilityReady ? state.GridHeight : FacilityPlotLayout.DefaultPlotSide;
+            var width = state.FacilityReady ? state.GridWidth : FacilityPlotLayout.DefaultPlotWidth;
+            var height = state.FacilityReady ? state.GridHeight : FacilityPlotLayout.DefaultPlotHeight;
             if (width == _gridWidth && height == _gridHeight)
                 return;
             _gridWidth = width;
@@ -343,23 +355,52 @@ namespace LogistiCore.Facility
             FacilityPlotMeshes.FillGridLines(_gridMesh, Layout, width, height, PlotLineWidth, PlotLineLift);
         }
 
-        void RefreshZones()
+        /// <summary>The zones closed to building, red, while in build mode: from the read, or the v3 layout before one.</summary>
+        void RefreshClosedZones()
         {
-            ClientFacilityNextBuild build = default;
-            if (!_controller.IsBuildMode || !_controller.TryGetSelectedBuild(out build))
+            if (!_controller.IsBuildMode)
             {
-                _zoneObject.SetActive(false);
-                _zoneShownFor = "";
-                _zoneShownState = null;
+                _closedObject.SetActive(false);
                 return;
             }
 
             var state = _controller.State;
-            if (_zoneShownFor != build.Zone || !ReferenceEquals(_zoneShownState, state))
+            if (!ReferenceEquals(_closedShownState, state))
             {
-                _zoneShownFor = build.Zone;
-                _zoneShownState = state;
-                FacilityPlotMeshes.FillRects(_zoneMesh, Layout, state.ZonesFor(build.Zone), ZoneInset, ZoneLift);
+                _closedShownState = state;
+                if (state.FacilityReady)
+                    FillClosed(state.ClosedZones);
+                else
+                    FillClosed(FacilityV3Layout.ClosedZones());
+            }
+
+            _closedObject.SetActive(true);
+        }
+
+        void FillClosed(ClientFacilityClosedZone[] zones)
+        {
+            var rects = new ClientFacilityRect[zones.Length];
+            for (var i = 0; i < zones.Length; i++)
+                rects[i] = zones[i].Rect;
+            FacilityPlotMeshes.FillRects(_closedMesh, Layout, rects, ZoneInset, ZoneLift);
+        }
+
+        /// <summary>The selected build's assigned place (the next dock slot's ramp, or the cold room slot).</summary>
+        void RefreshZones()
+        {
+            if (!_controller.IsBuildMode || !_controller.TryGetSelectedTarget(out _, out var target))
+            {
+                _zoneObject.SetActive(false);
+                _zoneShown = false;
+                return;
+            }
+
+            if (!_zoneShown || !_zoneShownRect.Equals(target))
+            {
+                _zoneShown = true;
+                _zoneShownRect = target;
+                _oneRect[0] = target;
+                FacilityPlotMeshes.FillRects(_zoneMesh, Layout, _oneRect, ZoneInset, ZoneLift * 1.5f);
             }
 
             _zoneObject.SetActive(true);
@@ -369,20 +410,21 @@ namespace LogistiCore.Facility
         {
             var controller = _controller;
             if (controller == null || !controller.IsBuildMode || !controller.HasGhost
-                || !controller.TryGetSelectedBuild(out var build))
+                || !controller.TryGetSelectedTarget(out _, out var target))
             {
                 _ghostRoot.gameObject.SetActive(false);
                 return;
             }
 
-            if (_ghostSizedFor != build.StructureType)
+            if (_ghostSizedW != target.W || _ghostSizedH != target.H)
             {
-                _ghostSizedFor = build.StructureType;
-                FacilityStructureModels.SizeGhost(_ghostRoot, Layout.CellSize, build.W, build.H);
+                _ghostSizedW = target.W;
+                _ghostSizedH = target.H;
+                FacilityStructureModels.SizeGhost(_ghostRoot, Layout.CellSize, target.W, target.H);
             }
 
             _ghostRoot.position = Layout.RectCenter(controller.GhostRect);
-            _ghostRoot.rotation = FacilityPlotLayout.StructureRotation(controller.Rotation);
+            _ghostRoot.rotation = Quaternion.identity;
 
             var valid = controller.GhostValid;
             if (!_ghostColorSet || valid != _ghostColorValid)
@@ -450,21 +492,18 @@ namespace LogistiCore.Facility
 
         static bool SameGeometry(ClientFacilityStructure a, ClientFacilityStructure b)
         {
-            return a.StructureType == b.StructureType && a.X == b.X && a.Y == b.Y && a.Rotation == b.Rotation
-                && a.W == b.W && a.H == b.H;
+            return a.StructureType == b.StructureType && a.Rect.Equals(b.Rect);
         }
 
         StructureEntry CreateEntry(ClientFacilityStructure row)
         {
-            // The rotation-0 footprint: the server reports the rotated one.
-            var swapped = ClientFacilityVocabulary.SwapsAxes(row.Rotation);
-            var w = swapped ? row.H : row.W;
-            var h = swapped ? row.W : row.H;
+            var w = row.W;
+            var h = row.H;
 
             var root = new GameObject("Structure_" + row.StructureType + "_" + row.Ordinal).transform;
             root.SetParent(_structuresRoot, false);
             root.position = Layout.RectCenter(row.Rect);
-            root.rotation = FacilityPlotLayout.StructureRotation(row.Rotation);
+            root.rotation = Quaternion.identity;
 
             var scaffold = new GameObject("Scaffold").transform;
             scaffold.SetParent(root, false);
