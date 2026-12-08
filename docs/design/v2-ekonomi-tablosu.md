@@ -36,20 +36,22 @@ R1, ECONOMY-00 base adayının aynısıdır (gross 4500, gider 1400, net 3100). 
 
 Katalog ve doğrulama ayrıntısı: [FACILITY_CONTRACT](../api-contracts/FACILITY_CONTRACT.md). "Seviye" v2.0'da aynı türden **kaçıncı yapı** olduğudur (ordinal); mevcut yapının yükseltilmesi (`upgradeStructure`) DEFERRED. Başlangıç tesisi 1 sabit rampa içerir (ücretsiz, inşa edilmez).
 
-| Yapı | Ordinal | Açılış seviyesi | Maliyet LGC (minor) | İnşa süresi | Etki |
-|---|---|---|---|---|---|
-| Bekleme alanı | #1 | 1 | 5000 (500000) | 30 sn | Kuyruk +2 tır; çevrimdışı varış kapasitesi +3 yük/saat |
-| Bekleme alanı | #2 | 5 | 18000 (1800000) | 5 dk | aynı |
-| Bekleme alanı | #3 | 8 | 45000 (4500000) | 30 dk | aynı |
-| Ek rampa | #1 | 3 | 15000 (1500000) | 90 sn | Eşzamanlı yükleme +1 rampa; operatörlü rampa +6 yük/saat |
-| Ek rampa | #2 | 6 | 40000 (4000000) | 15 dk | aynı |
-| Ek rampa | #3 | 9 | 90000 (9000000) | 60 dk | aynı |
-| Depo bölümü | #1 | 4 | 20000 (2000000) | 2 dk | Depolama +50 birim; yük başına hizmet ücreti +100 LGC |
-| Depo bölümü | #2 | 7 | 50000 (5000000) | 20 dk | aynı |
-| Depo bölümü | #3 | 10 | 110000 (11000000) | 90 dk | aynı |
+**Fiyat birimi (owner kararı, 8 Aralık 2026): 1 teslimat = erken oyun R1 tipik net kazancı = 3100 LGC (310000 minor)** (§2). Fiyatlar bu birimin tam katlarıdır. Başlangıç arsası 12×12 hücre (genişletilebilir; genişleme DEFERRED). #1 değerleri owner kararı; #2/#3 aday (ordinal n = n × #1, fiyat ve süre).
 
-- İlk ordinal'ler plan aralığındadır (30 sn–2 dk); sonrakiler uzar. Tek inşaat kuyruğu (aynı anda 1 yapı). Premium ikinci kuyruk DEFERRED.
-- Harcama ledger reason adayı `facility_construction`; iptal iadesi `facility_construction_refund` (bkz. FACILITY_CONTRACT).
+| Yapı | Ölçü | Ordinal | Açılış seviyesi | Maliyet LGC (minor) | ≈ teslimat | İnşa süresi | Etki |
+|---|---|---|---|---|---|---|---|
+| Ek rampa | 3×2 | #1 | 3 | 15500 (1550000) | 5 | 10 dk | Eşzamanlı yükleme +1 rampa; operatörlü rampa +6 yük/saat |
+| Ek rampa | 3×2 | #2 | 6 | 31000 (3100000) | 10 | 20 dk | aynı |
+| Ek rampa | 3×2 | #3 | 9 | 46500 (4650000) | 15 | 30 dk | aynı |
+| Bekleme alanı | 4×3 | #1 | 1 | 9300 (930000) | 3 | 5 dk | Kuyruk +2 tır; çevrimdışı varış kapasitesi +3 yük/saat |
+| Bekleme alanı | 4×3 | #2 | 5 | 18600 (1860000) | 6 | 10 dk | aynı |
+| Bekleme alanı | 4×3 | #3 | 8 | 27900 (2790000) | 9 | 15 dk | aynı |
+| Depo bölümü | 4×4 | #1 | 4 | 24800 (2480000) | 8 | 30 dk | Depolama +50 birim; yük başına hizmet ücreti +100 LGC |
+| Depo bölümü | 4×4 | #2 | 7 | 49600 (4960000) | 16 | 60 dk | aynı |
+
+- Depo bölümü başlangıç arsasında 2 yere sığar; #3 arsa genişlemesiyle gelir. Tek inşaat kuyruğu (aynı anda 1 yapı). Premium ikinci kuyruk DEFERRED.
+- İptal iadesi: reklamsız **%50**; doğrulanmış ödüllü reklamla **%100**, şirket başına günde **3** (server UTC günü). Reklam doğrulaması (SSV) Gün 7–8; o zamana kadar reklamlı iptal `AD_VERIFICATION_UNAVAILABLE` ile reddedilir.
+- Harcama ledger reason `facility_construction`; iptal iadesi `facility_construction_refund`, reklamlı iade `facility_construction_refund_ad` (bkz. FACILITY_CONTRACT).
 - Altın ile hızlandırma ve ödüllü reklam hızlandırması (−30 dk, günde 5) **DEFERRED**.
 
 ## 4. Personel — PROPOSED yer tutucular
@@ -115,17 +117,17 @@ Varsayım: günde ~40–45 dk aktif oyun (2–3 oturum), gece bir çevrimdışı
 
 | Gün | Hedef seviye (gün sonu) | Filo | Tamamlanan yapılar | Personel | Gelir (aktif + görev + giriş + çevrimdışı) | Ana harcama | Gün sonu bakiye ≈ | Gece çevrimdışı (tavan) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 3 | 2 tır (gün sonu) | Bekleme #1 | — | 40300 + 5000 + 1000 = 46300 | Bekleme 5000, 2. tır+şoför 50000 | 6300 | 0 (personel yok) |
-| 2 | 4 | 2 | + Ek rampa #1 | 1 işçi, 1 operatör | 34100 + 5000 + 1500 = 40600 | Rampa 15000, personel 7000 | 24900 | 1250/sa → 5000 (4 sa) |
-| 3 | 5 | 2 | + Depo bölümü #1 | 2 işçi, 2 operatör | 5000 + 35000 + 5000 + 2000 = 47000 | Depo 20000, personel 7000 | 44900 | 3300/sa → 13200 (4 sa) |
-| 4 | 6 | 3 | + Bekleme #2 | 3 işçi, 2 operatör | 13200 + 43200 + 5000 + 3000 = 64400 | 3. tır+şoför 65000, bekleme 18000, işçi 3000 | 23300 | 5400/sa → 21600 (4 sa) |
-| 5 | 7 | 3 | + Ek rampa #2 | + depo müdürü, 3. operatör | 21600 + 51400 + 5000 + 4000 = 82000 | Müdür 15000, rampa 40000, operatör 4000 | 46300 | 4050/sa → 32400 (8 sa) |
-| 6 | 7 | 4 | + Depo bölümü #2 | 4 işçi | 32400 + 61500 + 5000 + 5000 = 103900 | Depo 50000, 4. tır+şoför 85000, işçi 3000 | 12200 | 4950/sa → 39600 (8 sa) |
-| 7 | 8 | 4 | + Bekleme #3 | aynı | 39600 + 86000 + 5000 + 20 Altın = 130600 LGC | Bekleme 45000 | 97800 | 7050/sa → 56400 (8 sa) |
+| 1 | 3 | 2 tır (gün sonu) | Bekleme #1 | — | 40300 + 5000 + 1000 = 46300 | Bekleme 9300, 2. tır+şoför 50000 | 2000 | 0 (personel yok) |
+| 2 | 4 | 2 | + Ek rampa #1 | 1 işçi, 1 operatör | 34100 + 5000 + 1500 = 40600 | Rampa 15500, personel 7000 | 20100 | 1250/sa → 5000 (4 sa) |
+| 3 | 5 | 2 | + Depo bölümü #1 | 2 işçi, 2 operatör | 5000 + 35000 + 5000 + 2000 = 47000 | Depo 24800, personel 7000 | 35300 | 3300/sa → 13200 (4 sa) |
+| 4 | 6 | 3 | + Bekleme #2 | 3 işçi, 2 operatör | 13200 + 43200 + 5000 + 3000 = 64400 | 3. tır+şoför 65000, bekleme 18600, işçi 3000 | 13300 | 5400/sa → 21600 (4 sa) |
+| 5 | 7 | 3 | + Ek rampa #2 | + depo müdürü, 3. operatör | 21600 + 51400 + 5000 + 4000 = 82000 | Müdür 15000, rampa 31000, operatör 4000 | 45300 | 4050/sa → 32400 (8 sa) |
+| 6 | 7 | 4 | + Depo bölümü #2 | 4 işçi | 32400 + 61500 + 5000 + 5000 = 103900 | Depo 49600, 4. tır+şoför 85000, işçi 3000 | 11600 | 4950/sa → 39600 (8 sa) |
+| 7 | 8 | 4 | + Bekleme #3 | aynı | 39600 + 86000 + 5000 + 20 Altın = 130600 LGC | Bekleme 27900 | 114300 | 7050/sa → 56400 (8 sa) |
 
 Hedef ilkeleri:
 
-- Gün 1: ilk oyun rehberi (ilk sözleşme, yükleme, sevkiyat, inşa) ilk 5 dakikada biter; gün sonunda ikinci tır alınabilir (ECONOMY-00 "10–15 starter delivery" yönüyle uyumlu, rezerv ≥ 5000).
+- Gün 1: ilk oyun rehberi (ilk sözleşme, yükleme, sevkiyat, inşa) ilk 5 dakikada biter; gün sonunda ikinci tır alınabilir (ECONOMY-00 "10–15 starter delivery" yönüyle uyumlu, rezerv ≥ 5000). **8 Aralık fiyatlarıyla Gün 1 rezervi ≈ 2000 LGC'ye düşer (bekleme alanı 9300); hedefin altında — açık soru: 2. tırı bir teslimat sonra almak veya bekleme #1'i Gün 2'ye kaydırmak.** Gelir sütunları değişmedi; bakiyeler yalnız yeni yapı fiyatlarıyla yeniden hesaplandı.
 - Gün 2–3: personel ve çevrimdışı kazanç tanıtılır; "Yokken X LGC kazandın" ilk kez anlamlı tutara (5000–13000) ulaşır.
 - Gün 5: depo müdürü 8 saatlik tavanı açar; gece kazancı plandaki "Yokken 45.000 LGC" örneğine Gün 6–7'de yaklaşır.
 - Aktif oyun çevrimdışından her gün daha kârlıdır (çevrimdışı/aktif oranı Gün 2'de ~%15, Gün 7'de ~%65); oran %100'ü geçerse aktif oynamanın anlamı azalır.
@@ -149,7 +151,7 @@ node backend/tools/economy-sim/run.mjs --input <scratch>/v2-input.json
 1. Rota süreleri (R1 2 dk) ve epoch kotası (20 dk'da 5 iş) — ilk günün hızı bu ikisine bağlı.
 2. Negatif çevrimdışı pencere: 0'a tabanlama mı, yoksa bakiyeden maaş düşme mi? (Öneri: tabanlama; soft-lock yok.)
 3. Şoför saatlik maaşa geçsin mi, yoksa teslimat başına `driverCost` mı kalsın? (Öneri: kalsın.)
-4. Yapı iptalinde iade oranı: %100 mü, %50 mi?
+4. ~~Yapı iptalinde iade oranı~~ — karar: %50, reklamla %100 (günde 3).
 5. Günlük görev/giriş gün sınırı: UTC mi, Europe/Istanbul mu?
 6. Kurucu ödülü 2× başlangıç (30000 LGC) — sim'e göre ikinci tır 13 yerine 9. teslimata iner; kabul edilebilir mi?
 7. Gün 7 Altın ödülü: Altın cüzdanı v2.0'a yetişmezse LGC ile mi ikame edilsin?

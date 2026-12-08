@@ -12,9 +12,9 @@ const economy = validateConfig({
   maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
   thresholds: [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500], rulesVersion: 'synthetic_v1',
 }, 'synthetic_economy_v1');
-const facilityCatalog = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v1', economy);
+const facilityCatalog = validateFacilityCatalog(devFacilityCatalogDocument(economy), 'lc_dev_facility_v2', economy);
 const rulesDoc = () => structuredClone(devOfflineRulesDocument(economy, facilityCatalog));
-const rules = validateOfflineRules(rulesDoc(), 'lc_dev_offline_v1', economy, facilityCatalog);
+const rules = validateOfflineRules(rulesDoc(), 'lc_dev_offline_v2', economy, facilityCatalog);
 // Candidate STAFF numbers from OFFLINE_EARNINGS_CONTRACT §2 (synthetic; STAFF is Day 5–6).
 const staffRates = { workerPrepLoadsPerHour: 4, workerSalaryPerHour: 30000, forkliftRampLoadsPerHour: 6, forkliftSalaryPerHour: 45000, managerSalaryPerHour: 90000 };
 const H = 3600000, T0 = 1_800_000_000_000;
@@ -97,7 +97,7 @@ test('pending accrual consumes the cap and is paid with the live window; maxClai
   assert.equal(a.claimableMinor, 1000 + 125000);
   const full = computeOfflineAccrual(base({ pendingMinor: 7, pendingCreditedMs: 4 * H }));
   assert.equal(full.windowMs, 0); assert.equal(full.claimableMinor, 7); assert.equal(full.capped, true);
-  const small = validateOfflineRules({ ...rulesDoc(), maxClaimMinor: 100000 }, 'lc_dev_offline_v1', economy, facilityCatalog);
+  const small = validateOfflineRules({ ...rulesDoc(), maxClaimMinor: 100000 }, 'lc_dev_offline_v2', economy, facilityCatalog);
   assert.equal(computeOfflineAccrual(base({ rules: small })).claimableMinor, 100000);
   assert.throws(() => computeOfflineAccrual(base({ rules: small, pendingMinor: 100001 })), { code: 'failed-precondition' });
 });
@@ -141,10 +141,10 @@ test('rules are strict: premium bonus must be 0, staff pin is null-pair or versi
   ];
   for (const mutate of bad) {
     const d = rulesDoc(); mutate(d);
-    assert.throws(() => validateOfflineRules(d, 'lc_dev_offline_v1', economy, facilityCatalog), { code: 'failed-precondition' }, mutate.toString());
+    assert.throws(() => validateOfflineRules(d, 'lc_dev_offline_v2', economy, facilityCatalog), { code: 'failed-precondition' }, mutate.toString());
   }
   const pinned = { ...rulesDoc(), staffCatalogVersion: 'staff_v1', staffCatalogHash: 'a'.repeat(64) };
-  assert.equal(validateOfflineRules(pinned, 'lc_dev_offline_v1', economy, facilityCatalog).staffCatalogVersion, 'staff_v1');
+  assert.equal(validateOfflineRules(pinned, 'lc_dev_offline_v2', economy, facilityCatalog).staffCatalogVersion, 'staff_v1');
 });
 
 test('claim payload accepts only claimSeq', () => {

@@ -15,11 +15,13 @@ v2.0'da üç inşa edilebilir yapı: **ek rampa**, **bekleme alanı**, **depo b�
 ```text
 schemaVersion:1, version, approval:"synthetic_emulator_only"
 economyVersion, economyHash, rulesVersion            canonical EconomyConfig pin'i
-grid:{width,height}                                   1..32 hücre
+plotId                                                başlangıç arsası kimliği, ör. "starter_12x12" (genişleme uzatma noktası, §3)
+grid:{width,height}                                   arsa boyutu, 1..32 hücre
 fixed:[{fixedId,type,x,y,w,h}]                        starter_building, starter_ramp; 1..8
 zones:{dock:[rect], yard:[rect], storage:[rect]}      rect={x,y,w,h}; tür başına 1..8
 maxConstructionQueue:1
-cancelRefundBps                                       0..10000
+cancelRefundBps                                       0..10000 (reklamsız iptal iadesi)
+adCancelRefund:{refundBps, dailyLimit}                refundBps cancelRefundBps..10000; dailyLimit 0..100 (server UTC günü)
 structures:[StructureDef]                             tam 3 kayıt, unique type
 ```
 
@@ -38,21 +40,26 @@ tiers           1..8 kayıt, ordinal 1..n ardışık:
 
 Doğrulama: price positive safe integer ≤ economy.maxBalance (ücretsiz yapı yok); durationMs 1000..604800000 (teknik guard, oyun süresi kararı değildir); requiredLevel 1..threshold sayısı; xp ≤ maxXp; maxCount = tiers uzunluğu. Fixed ve zone rect'leri grid içinde, fixed'ler birbiriyle çakışmaz. Ek alan, eksik alan, float, string sayı, unsafe integer, bilinmeyen tür/zone/rotation reddedilir. Canonical JSON SHA-256 hash facility state'e pinlenir; aynı version içeriği değişirse fail-closed. Active pointer, publisher callable veya kaynak kodunda fiyat default'u yoktur.
 
-Sentetik katalog örneği (aday değerler):
+Sentetik katalog (owner kararı, Gün 3 düzeltmesi; değerler hâlâ UNAPPROVED CANDIDATE ekonomi dengesi açısından).
+
+**Fiyat birimi: 1 teslimat = erken oyun R1 rotasının tipik net kazancı = 3100 LGC = 310000 minor** ([v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) §2: gross 4500 − gider 1400). Fiyatlar bu birimin tam katlarıdır. Tier 1 fiyat/süreleri owner kararıdır; tier 2–3 adaydır (fiyat ve süre tier numarasıyla doğrusal: tier n = n × tier 1).
 
 | type | zone | footprint | rotations | effects | tiers (ordinal: seviye / fiyat minor / süre ms / xp) |
 |---|---|---|---|---|---|
-| extra_ramp | dock | 2×3 | 0,180 | loadingDocks 1, rampLoadsPerHour 6 | 1: L3/1500000/90000/30 · 2: L6/4000000/900000/30 · 3: L9/9000000/3600000/30 |
-| waiting_area | yard | 3×2 | 0,90,180,270 | queueSlots 2, arrivalPerHour 3 | 1: L1/500000/30000/30 · 2: L5/1800000/300000/30 · 3: L8/4500000/1800000/30 |
-| storage_section | storage | 3×3 | 0,90,180,270 | storageUnits 50, feePerLoadBonus 10000 | 1: L4/2000000/120000/30 · 2: L7/5000000/1200000/30 · 3: L10/11000000/5400000/30 |
+| extra_ramp | dock | 3×2 | 0,180 | loadingDocks 1, rampLoadsPerHour 6 | 1: L3/1550000 (≈5 teslimat)/600000 (10 dk)/30 · 2: L6/3100000/1200000/30 · 3: L9/4650000/1800000/30 |
+| waiting_area | yard | 4×3 | 0,90,180,270 | queueSlots 2, arrivalPerHour 3 | 1: L1/930000 (≈3)/300000 (5 dk)/30 · 2: L5/1860000/600000/30 · 3: L8/2790000/900000/30 |
+| storage_section | storage | 4×4 | 0,90,180,270 | storageUnits 50, feePerLoadBonus 10000 | 1: L4/2480000 (≈8)/1800000 (30 dk)/30 · 2: L7/4960000/3600000/30 |
 
-`cancelRefundBps` adayı 10000 (%100; açık soru).
+Depo bölümü başlangıç arsasında yalnız 2 yere sığar (§3); bu yüzden 2 tier'dır. Üçüncü yer arsa genişlemesiyle gelir.
+
+İptal iadesi: reklamsız `cancelRefundBps = 5000` (%50). Ödüllü reklam doğrulanmışsa `adCancelRefund.refundBps = 10000` (%100), şirket başına günde `dailyLimit = 3` (server UTC günü). Ayrıntı §5.2.
 
 ## 3. Izgara modeli — PROPOSED
 
-- Aday grid **16×12** hücre (yatay ekran). Koordinat orijini sol üst `(0,0)`, x sağa, y aşağı; integer hücre. Unity hücre→dünya dönüşümü yalnız sunumdur.
-- Fixed: `starter_building {x:0,y:4,w:6,h:4}`, `starter_ramp {x:6,y:0,w:2,h:3}`.
-- Zones: `dock [{x:6,y:0,w:2,h:12}]` (binaya bitişik şerit, 4 rampa yeri), `yard [{x:8,y:0,w:8,h:12}]`, `storage [{x:0,y:0,w:6,h:4},{x:0,y:8,w:6,h:4}]`.
+- Başlangıç arsası **12×12** hücre (`plotId:"starter_12x12"`). Koordinat orijini sol üst `(0,0)`, x sağa, y aşağı; integer hücre. Unity hücre→dünya dönüşümü yalnız sunumdur.
+- Fixed: `starter_building {x:0,y:4,w:5,h:4}`, `starter_ramp {x:5,y:5,w:3,h:2}` (binanın doğu yüzüne bitişik).
+- Zones: `dock [{x:5,y:0,w:3,h:12}]` (binaya bitişik 3 hücrelik şerit; sabit rampa dışında 4 adet 3×2 rampa yeri: y=0, 2 ve y=7, 9), `yard [{x:8,y:0,w:4,h:12}]` (4 adet 4×3 bekleme alanı), `storage [{x:0,y:0,w:5,h:4},{x:0,y:8,w:5,h:4}]` (her birinde bir 4×4 depo bölümü). Hepsi 12×12 içinde, fixed'ler çakışmaz; testler tüm tier'ların aynı anda yerleşebildiğini doğrular.
+- **Genişleme uzatma noktası (DEFERRED, özellik yok):** arsa yalnız sağa/aşağı büyür, orijin ve mevcut koordinatlar değişmez; böylece yerleşmiş yapılar genişlemeden sonra da geçerlidir. Genişleme yeni katalog version'ı (daha büyük `grid`, yeni `plotId`, ek zone rect'leri) ve state'e `plotId` + server doğrulamalı `expandPlot` komutu (schemaVersion artışı, migration) gerektirir. v2.0'da `grid` = başlangıç arsasıdır.
 - Rotation 0/90/180/270. 90 ve 270'te footprint `{w:h, h:w}` olur; anchor `(x,y)` daima dönmüş dikdörtgenin sol üst hücresidir. Kapladığı hücreler `[x, x+w') × [y, y+h')`.
 - Uygunluk: dönmüş dikdörtgen tamamen grid içinde **ve** tamamen yapının zone rect'lerinden birinin içinde olmalı; fixed veya mevcut (inşaatta olanlar dahil) hiçbir yapıyla tek hücre bile çakışmamalı. Occupancy ayrı saklanmaz; yapı listesinden deterministik türetilir (en çok 2 fixed + 9 yapı; O(n) dikdörtgen kesişimi).
 
@@ -125,7 +132,15 @@ Para alanları decimal minor-unit string. Replay özgün result ve committed ser
 {"protocolVersion":1,"idempotencyKey":"synthetic_cancel_001","payload":{"structureId":"<sha256>"}}
 ```
 
-Yalnız `structureId`. Koşul: yapı `under_construction` ve trusted `now < finishAt` (aksi `CONSTRUCTION_NOT_ACTIVE`). Yapı listeden çıkarılır; `placementSeq` geri alınmaz, böylece aynı ordinal yeniden yerleştirilirse yeni structureId/source üretir ve kalıcı claim çakışmaz. İade `floor(price * cancelRefundBps / 10000)`, BigInt; `planEconomyMutation` signed `+refund`, reason `facility_construction_refund`, source `facility_cancel_{structureId}`; aynı yapı için ikinci iade claim ile engellenir. İade 0 ise yine zero-delta ledger kanıtı yazılır. Wallet maxBalance taşarsa tüm işlem reddedilir. Result `{structureId,status:"cancelled",refund,currency,scale,balance,operationId}`.
+Payload **tam olarak** `{structureId}` veya `{structureId, adRewardId}`. `adRewardId` 1..128 karakter `[A-Za-z0-9_-]`; istemcinin "reklam izledim" beyanı tek başına hiçbir şey kazandırmaz (aşağıya bakın). Koşul: yapı `under_construction` ve trusted `now < finishAt` (aksi `CONSTRUCTION_NOT_ACTIVE`). Yapı listeden çıkarılır; `placementSeq` geri alınmaz, böylece aynı ordinal yeniden yerleştirilirse yeni structureId/source üretir ve kalıcı claim çakışmaz. İade `floor(price * cancelRefundBps / 10000)`, BigInt; `planEconomyMutation` signed `+refund`, reason `facility_construction_refund`, source `facility_cancel_{structureId}`; aynı yapı için ikinci iade claim ile engellenir. İade 0 ise yine zero-delta ledger kanıtı yazılır. Wallet maxBalance taşarsa tüm işlem reddedilir. Result `{structureId,status:"cancelled",refund,refundBps,adRefund,adRefundsRemainingToday,currency,scale,balance,operationId}`.
+
+**Reklamlı %100 iade yolu** (`adRewardId` varsa):
+
+1. Yapı aktif inşaat olmalı (yukarıdaki koşul).
+2. Günlük sayaç `v2Companies/{companyId}/facility/adCancelRefunds` (strict: `schemaVersion:1, companyId, day:"YYYY-MM-DD", count, updatedAt`) trusted now'un **server UTC günü** ile okunur; farklı gün → count 0 sayılır. `count >= adCancelRefund.dailyLimit` → `AD_REFUND_LIMIT_REACHED` (reklam tüketilmez).
+3. `AdRewardVerifier.prepare({adRewardId, placement:"facility_cancel_refund", subjectId:structureId, companyId, nowMs})` aynı transaction'da okur ve doğrular; yalnız reklam ağının server-side verification (SSV) callback'iyle **server'ın yazdığı** tek kullanımlık ödül kaydı kabul edilir. Doğrulayıcı yazma aşamasında kaydı tüketir.
+4. **Gün 7–8'e kadar doğrulayıcı daima `AD_VERIFICATION_UNAVAILABLE` ile reddeder.** Ret tüm iptali reddeder; %50'ye sessiz düşüş yoktur. Oyuncu reklamsız iptali ayrı bir kullanıcı eylemi olarak (yeni idempotencyKey, `adRewardId`'siz payload) gönderir; istemci otomatik yeniden denemez.
+5. Başarıda iade `floor(price * adCancelRefund.refundBps / 10000)`, reason `facility_construction_refund_ad`, aynı source `facility_cancel_{structureId}` (yapı başına tek iade); sayaç `count+1` yazılır.
 
 ### 5.3 claimStructureCompletion (XP anı)
 
@@ -151,13 +166,14 @@ Request tam olarak `{"protocolVersion":1}`; UID/company/catalog alanı reddedili
 ```json
 {"protocolVersion":1,"serverTime":"2026-12-09T10:00:45.000Z","result":{
  "hasCompany":true,"economyReady":true,"facilityReady":true,"catalogVersion":"synthetic_fixture",
- "grid":{"width":16,"height":12},
- "fixed":[{"fixedId":"starter_building","type":"building","x":0,"y":4,"w":6,"h":4},{"fixedId":"starter_ramp","type":"ramp","x":6,"y":0,"w":2,"h":3}],
- "zones":{"dock":[{"x":6,"y":0,"w":2,"h":12}],"yard":[{"x":8,"y":0,"w":8,"h":12}],"storage":[{"x":0,"y":0,"w":6,"h":4},{"x":0,"y":8,"w":6,"h":4}]},
- "structures":[{"structureId":"<sha256>","structureType":"extra_ramp","ordinal":1,"x":6,"y":3,"rotation":0,"w":2,"h":3,"status":"under_construction","placedAt":"2026-12-09T10:00:00.000Z","finishAt":"2026-12-09T10:01:30.000Z","completedAt":null,"xpClaimable":false}],
- "construction":{"structureId":"<sha256>","finishAt":"2026-12-09T10:01:30.000Z","remainingMs":45000},
+ "plotId":"starter_12x12","grid":{"width":12,"height":12},
+ "fixed":[{"fixedId":"starter_building","type":"building","x":0,"y":4,"w":5,"h":4},{"fixedId":"starter_ramp","type":"ramp","x":5,"y":5,"w":3,"h":2}],
+ "zones":{"dock":[{"x":5,"y":0,"w":3,"h":12}],"yard":[{"x":8,"y":0,"w":4,"h":12}],"storage":[{"x":0,"y":0,"w":5,"h":4},{"x":0,"y":8,"w":5,"h":4}]},
+ "structures":[{"structureId":"<sha256>","structureType":"extra_ramp","ordinal":1,"x":5,"y":0,"rotation":0,"w":3,"h":2,"status":"under_construction","placedAt":"2026-12-09T10:00:00.000Z","finishAt":"2026-12-09T10:10:00.000Z","completedAt":null,"xpClaimable":false}],
+ "construction":{"structureId":"<sha256>","finishAt":"2026-12-09T10:10:00.000Z","remainingMs":555000},
  "capacity":{"loadingDocks":1,"queueSlots":0,"storageUnits":0},
- "nextBuilds":[{"structureType":"extra_ramp","nextOrdinal":2,"price":"4000000","durationMs":900000,"requiredLevel":6,"w":2,"h":3,"allowedRotations":[0,180],"locked":true,"limitReached":false,"effects":{"loadingDocks":1,"rampLoadsPerHour":6}}],
+ "nextBuilds":[{"structureType":"extra_ramp","nextOrdinal":2,"price":"3100000","durationMs":1200000,"requiredLevel":6,"w":3,"h":2,"allowedRotations":[0,180],"locked":true,"limitReached":false,"effects":{"loadingDocks":1,"rampLoadsPerHour":6}}],
+ "cancelRefund":{"refundBps":5000,"ad":{"refundBps":10000,"dailyLimit":3,"usedToday":0,"remainingToday":3,"verification":"unavailable"}},
  "speedUp":{"altin":"deferred","rewardedAd":"deferred"},
  "currency":"LGC","scale":2}}
 ```
@@ -177,6 +193,8 @@ Request tam olarak `{"protocolVersion":1}`; UID/company/catalog alanı reddedili
 | FACILITY_STALE | failed-precondition | errors.facility_stale |
 | CONSTRUCTION_NOT_ACTIVE | failed-precondition | errors.construction_not_active |
 | CONSTRUCTION_NOT_FINISHED | failed-precondition | errors.construction_not_finished |
+| AD_VERIFICATION_UNAVAILABLE | failed-precondition | errors.ad_verification_unavailable |
+| AD_REFUND_LIMIT_REACHED | resource-exhausted | errors.ad_refund_limit_reached |
 
 Mevcutlar korunur: INSUFFICIENT_FUNDS, UNAUTHENTICATED, INVALID_ARGUMENT, UNSUPPORTED_PROTOCOL, IDEMPOTENCY_CONFLICT, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, RETRY_LATER, INTERNAL. Config/hash/claim/bounds hataları generic FAILED_PRECONDITION. Details sabit `{code,messageKey}`; path/stack/private state yok. Unity EN/TR/DE anahtarları üç tabloya eklenir. Conflict/invalid/stale/busy hatalarında otomatik retry yok.
 
@@ -216,9 +234,16 @@ Sözleşmeden sapmalar (owner onayı gerekir):
 
 1. **`Structure.placementSeq`** alanı eklendi. structureId `{domain,companyId,type,ordinal,placementSeq}` hash'i olduğundan, okumada kimliği yeniden kanıtlamak için yerleştirme anındaki seq saklanır. Strict şema bu alanı zorunlu tutar.
 2. **`layoutVersion`** = katalog version'ı (ayrı layout kimliği yok; fixed/zone katalogdadır).
-3. **Provisioning callable'ı**: §4'teki internal `provisionStarterFacility`, `provisionCompanyStarterFleet` modeliyle LOCAL callable `provisionCompanyStarterFacility` olarak açıldı (payload `{}`; seçiciler server sabiti `lc_dev_facility_v1` / `lc_dev_offline_v1`). Aynı transaction'da facility state + `state/offlineEarnings` + marker `provisioning/starterFacility` `{schemaVersion,companyId,catalogVersion,catalogHash,rulesVersion,rulesHash,committedAt}` yazılır. Economy hazır değilse FAILED_PRECONDITION; ikinci paket FAILED_PRECONDITION.
+3. **Provisioning callable'ı**: §4'teki internal `provisionStarterFacility`, `provisionCompanyStarterFleet` modeliyle LOCAL callable `provisionCompanyStarterFacility` olarak açıldı (payload `{}`; seçiciler server sabiti `lc_dev_facility_v2` / `lc_dev_offline_v2`; Gün 3 düzeltmesinden önce v1). Aynı transaction'da facility state + `state/offlineEarnings` + marker `provisioning/starterFacility` `{schemaVersion,companyId,catalogVersion,catalogHash,rulesVersion,rulesHash,committedAt}` yazılır. Economy hazır değilse FAILED_PRECONDITION; ikinci paket FAILED_PRECONDITION.
 4. **Hata eşlemeleri**: economy hazır değil veya facility yok → `FACILITY_NOT_READY`. `count == maxCount` iken her ordinal `FACILITY_LIMIT_REACHED` (STALE'den önce). `cancelConstruction` bilinmeyen/tamamlanmış structureId → `CONSTRUCTION_NOT_ACTIVE`. `claimStructureCompletion` bilinmeyen structureId veya ikinci claim → generic `FAILED_PRECONDITION`. maxXp taşması → FAILED_PRECONDITION.
 5. **Katalog sınırları** (sözleşmede yoktu): toplam tier sayısı ≤ 16 (= state structures üst sınırı); effect değerleri ≤ 1000000 (feePerLoadBonus ≤ maxBalance); allowedRotations unique ve sıralı saklanır.
 6. **getMyFacilityState ek alanları**: `nextBuilds[].zone`, `cancelRefundBps`; limit dolmuş satırda `nextOrdinal/price/durationMs/requiredLevel` null; `effects` yalnız sıfır olmayan anahtarları içerir ve `feePerLoadBonus` decimal string'dir; `construction` aktif inşaat yoksa null. Economy hazır değilse `{hasCompany, economyReady:false, facilityReady:false}`.
 7. **Fiyat fixture'ı kaynak kodda**: `devFacilityCatalogDocument(economy)` yalnız emülatör seed'i ve testler içindir (`devFleetCatalog.ts` modeli); callable'lar yalnız Firestore'daki doğrulanmış katalog belgesini okur, runtime default'u yoktur. Emülatöre seed eden bir araç bu fazda eklenmedi.
 8. Testler: `tests/facility.unit.test.mjs` (saf kurallar), `tests/facilityFlow.unit.test.mjs` (bellek içi Firestore sahtesiyle uçtan uca komut akışları: provisioning, place/replay/conflict/busy/stale/occupied, lazy completion, claim XP, cancel/refund, lock/fon/allowlist). Java bu makinede yok; emülatör integration testi yazılmadı/koşulmadı.
+
+## 13. Gün 3 düzeltmesi — owner kararları (8 Aralık 2026)
+
+- Başlangıç arsası 12×12, `plotId` katalog alanı ve genişleme uzatma noktası (§3). Yapı ölçüleri ve fiyatları §2 (birim: 1 teslimat = R1 net 3100 LGC).
+- İptal iadesi %50; doğrulanmış ödüllü reklamla %100, günde 3 (§5.2). Doğrulama arayüzü (`AdRewardVerifier`, `facility.ts`) şimdilik daima `AD_VERIFICATION_UNAVAILABLE` döner; gerçek SSV doğrulaması Gün 7–8.
+- getMyFacilityState ek alanları: `plotId`, `cancelRefund{refundBps, ad{refundBps, dailyLimit, usedToday, remainingToday, verification}}` (`verification:"unavailable"` doğrulayıcı hazır olana kadar). `cancelRefundBps` geriye uyum için korunur.
+- Katalog şeması: `plotId` ve `adCancelRefund` alanları eklendi (schemaVersion 1 korunur; emülatör fixture'ı yeni version `lc_dev_facility_v2`). Eski `lc_dev_facility_v1` belgeleri yeni strict şemada geçersizdir; emülatörde yeniden seed + provision gerekir (yalnız yerel; migration yok). Offline kuralları facility hash'ini pinlediği için fixture `lc_dev_offline_v2` oldu.
