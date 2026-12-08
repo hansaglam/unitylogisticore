@@ -3,11 +3,11 @@ import { CommandError, executeCommand } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
-import { exact, invalid, versionId } from "./economyModel";
+import { exact, invalid, safe, versionId } from "./economyModel";
 import {
-  activeConstruction, cancelRefund, checkPlacement, facilityCapacity, FacilityCatalog, facilityCatalogHash, footprintRect, FacilityState,
+  activeConstruction, cancelPayload, cancelRefund, checkPlacement, facilityCapacity, FacilityCatalog, facilityCatalogHash, footprintRect, FacilityState,
   isEffectivelyCompleted, materialize, MAX_TIME_MS, nextBuilds, placePayload, Structure, structureDef, structureIdFor, structureIdPayload,
-  structureRecord, validateFacilityCatalog, validateFacilityState,
+  structureRecord, utcDay, validateFacilityCatalog, validateFacilityState,
 } from "./facilityModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
@@ -15,8 +15,8 @@ import { assertLocalEnvironment } from "./localEnvironment";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
-export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v1";
-export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v1";
+export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v2";
+export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v2";
 export const STARTER_FACILITY_MARKER = "starterFacility";
 
 export function facilityCatalogReader(tx: Transaction, db: Firestore, state: CompanyState) {
@@ -153,19 +153,63 @@ export function placeStructureCommand(db: Firestore, auth: { uid: string } | und
   });
 }
 
-export function cancelConstructionCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  return facilityCommand(db, auth, data, "cancelConstruction", structureIdPayload, async (tx, state, facility, { structureId }) => {
+/** Rewarded-ad verification seam (days 7–8). prepare() runs in the read phase of the same transaction and must
+ * only accept a single-use reward record written by the server from the ad network's server-side verification
+ * callback; a client flag alone is never enough. The returned consume() runs in the write phase.
+ */
+export type AdRewardPlacement = "facility_cancel_refund";
+export interface AdRewardVerifier {
+  prepare(tx: Transaction, db: Firestore, request: { companyId: string; adRewardId: string; placement: AdRewardPlacement; subjectId: string; nowMs: number }):
+    Promise<{ consume(): void }>;
+}
+/** Current verifier: SSV is not implemented, so every ad claim is rejected with a stable code. */
+export const unavailableAdVerifier: AdRewardVerifier = {
+  async prepare() { throw new CommandError("AD_VERIFICATION_UNAVAILABLE"); },
+};
+export function adCancelCounterRef(state: CompanyState) { return state.companyRef.collection("facility").doc("adCancelRefunds"); }
+/** Strict daily counter; a different server UTC day counts as 0. */
+export function adCancelUsedToday(data: DocumentData | undefined, companyId: string, nowMs: number): number {
+  if (data === undefined) return 0;
+  exact(data, "schemaVersion,companyId,day,count,updatedAt");
+  if (data.schemaVersion !== 1 || data.companyId !== companyId || typeof data.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.day) ||
+      !(data.updatedAt instanceof Timestamp)) invalid();
+  const count = safe(data.count, 100);
+  return data.day === utcDay(nowMs) ? count : 0;
+}
+
+export function cancelConstructionCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock,
+  adVerifier: AdRewardVerifier = unavailableAdVerifier) {
+  return facilityCommand(db, auth, data, "cancelConstruction", cancelPayload, async (tx, state, facility, payload) => {
+    const { structureId } = payload, adRewardId = payload.adRewardId;
     const target = facility.facility.structures.find(s => s.structureId === structureId);
     if (!target || target.status !== "under_construction") throw new CommandError("CONSTRUCTION_NOT_ACTIVE");
-    const refund = cancelRefund(target.price, facility.catalog.cancelRefundBps);
-    const plan = await prepareSourceMutation(tx, state, `facility_cancel_${structureId}`, refund, 0, "facility_construction_refund");
+    const { catalog } = facility, ad = adRewardId !== undefined;
+    const refundBps = ad ? catalog.adCancelRefund.refundBps : catalog.cancelRefundBps;
+    const refund = cancelRefund(target.price, refundBps);
+    const plan = await prepareSourceMutation(tx, state, `facility_cancel_${structureId}`, refund, 0,
+      ad ? "facility_construction_refund_ad" : "facility_construction_refund");
+    const counterRef = adCancelCounterRef(state);
+    // Trusted clock after the uniqueness reads; the daily counter key depends on it.
     const now = clockTime(clock);
     if (isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_ACTIVE");
+    let used = 0, consume: (() => void) | null = null;
+    if (ad) {
+      used = adCancelUsedToday((await tx.get(counterRef)).data(), state.companyId, now);
+      if (used >= catalog.adCancelRefund.dailyLimit) throw new CommandError("AD_REFUND_LIMIT_REACHED");
+      consume = (await adVerifier.prepare(tx, db, { companyId: state.companyId, adRewardId, placement: "facility_cancel_refund",
+        subjectId: structureId, nowMs: now })).consume;
+    }
+    // Write phase: no further reads.
     const remaining = materialize(facility.facility.structures.filter(s => s.structureId !== structureId), now);
     writeStructures(tx, facility, remaining, facility.facility.placementSeq);
+    if (consume) {
+      consume();
+      tx.set(counterRef, { schemaVersion: 1, companyId: state.companyId, day: utcDay(now), count: used + 1, updatedAt: FieldValue.serverTimestamp() });
+    }
     const paid = plan.apply();
-    return { structureId, status: "cancelled", refund: String(refund), currency: paid.currency, scale: paid.scale,
-      balance: paid.balance, operationId: paid.operationId };
+    return { structureId, status: "cancelled", refund: String(refund), refundBps, adRefund: ad,
+      adRefundsRemainingToday: ad ? catalog.adCancelRefund.dailyLimit - used - 1 : null,
+      currency: paid.currency, scale: paid.scale, balance: paid.balance, operationId: paid.operationId };
   });
 }
 
@@ -186,10 +230,12 @@ export function claimStructureCompletionCommand(db: Firestore, auth: { uid: stri
   });
 }
 
-export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, level: number, nowMs: number) {
+export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, level: number, nowMs: number, adCancelUsed: number,
+  adVerification: "available" | "unavailable" = "unavailable") {
   const active = activeConstruction(facility.structures, nowMs);
+  const { refundBps, dailyLimit } = catalog.adCancelRefund;
   return {
-    catalogVersion: catalog.version, grid: catalog.grid, fixed: catalog.fixed, zones: catalog.zones,
+    catalogVersion: catalog.version, plotId: catalog.plotId, grid: catalog.grid, fixed: catalog.fixed, zones: catalog.zones,
     structures: facility.structures.map(s => {
       const done = isEffectivelyCompleted(s, nowMs), r = footprintRect(catalog, s.type, s.x, s.y, s.rotation);
       return { structureId: s.structureId, structureType: s.type, ordinal: s.ordinal, x: s.x, y: s.y, rotation: s.rotation, w: r.w, h: r.h,
@@ -201,6 +247,8 @@ export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, l
     capacity: facilityCapacity(catalog, facility.structures, nowMs),
     nextBuilds: nextBuilds(catalog, facility.structures, level),
     cancelRefundBps: catalog.cancelRefundBps,
+    cancelRefund: { refundBps: catalog.cancelRefundBps, ad: { refundBps, dailyLimit, usedToday: adCancelUsed,
+      remainingToday: Math.max(0, dailyLimit - adCancelUsed), verification: adVerification } },
     speedUp: { altin: "deferred", rewardedAd: "deferred" },
   };
 }
@@ -215,9 +263,11 @@ export async function readMyFacilityState(db: Firestore, auth: { uid: string } |
       if (!state.economy) return { protocolVersion: 1, serverTime: iso(clockTime(clock)),
         result: { hasCompany: !!state.companyData, economyReady: false, facilityReady: false } };
       const facility = await readFacility(tx, db, state);
+      const counter = facility.ready ? (await tx.get(adCancelCounterRef(state))).data() : undefined;
       const now = clockTime(clock), { currency, scale } = state.economy.config;
       return { protocolVersion: 1, serverTime: iso(now), result: facility.ready
-        ? { hasCompany: true, economyReady: true, facilityReady: true, ...facilityDto(facility.catalog, facility.facility, state.economy.level, now), currency, scale }
+        ? { hasCompany: true, economyReady: true, facilityReady: true, ...facilityDto(facility.catalog, facility.facility, state.economy.level, now,
+          adCancelUsedToday(counter, state.companyId, now)), currency, scale }
         : { hasCompany: true, economyReady: true, facilityReady: false, currency, scale } };
     }, { readOnly: true });
   } catch (error) {

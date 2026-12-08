@@ -40,9 +40,12 @@ export function contains(outer: Rect, inner: Rect): boolean {
 }
 
 export function validateFacilityCatalog(data: DocumentData | undefined, version: string, economy: EconomyConfig) {
-  exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,grid,fixed,zones,maxConstructionQueue,cancelRefundBps,structures");
+  exact(data, "schemaVersion,version,approval,economyVersion,economyHash,rulesVersion,plotId,grid,fixed,zones,maxConstructionQueue,cancelRefundBps,adCancelRefund,structures");
   if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.rulesVersion !== economy.rulesVersion) invalid();
+  // Plot extension point: the plot only grows right/down in a future catalog version (new plotId, larger grid,
+  // extra zone rects) so existing coordinates stay valid. No expansion command exists in v2.0.
+  const plotId = versionId(data.plotId);
   exact(data.grid, "width,height");
   const width = safe(data.grid.width, 32), height = safe(data.grid.height, 32);
   if (width < 1 || height < 1) invalid();
@@ -64,6 +67,9 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
   }
   if (data.maxConstructionQueue !== 1) invalid();
   const cancelRefundBps = safe(data.cancelRefundBps, 10000);
+  exact(data.adCancelRefund, "refundBps,dailyLimit");
+  const adCancelRefund = { refundBps: safe(data.adCancelRefund.refundBps, 10000), dailyLimit: safe(data.adCancelRefund.dailyLimit, 100) };
+  if (adCancelRefund.refundBps < cancelRefundBps) invalid();
   if (!Array.isArray(data.structures) || data.structures.length !== STRUCTURE_TYPES.length) invalid();
   const levels = economy.thresholds.length;
   const structures = (data.structures as unknown[]).map(entry => {
@@ -95,7 +101,7 @@ export function validateFacilityCatalog(data: DocumentData | undefined, version:
   structures.sort((a, b) => STRUCTURE_TYPES.indexOf(a.type) - STRUCTURE_TYPES.indexOf(b.type));
   if (structures.reduce((n, s) => n + s.tiers.length, 0) > MAX_STRUCTURES) invalid();
   return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
-    rulesVersion: economy.rulesVersion, grid: { width, height }, fixed, zones, maxConstructionQueue: 1, cancelRefundBps, structures };
+    rulesVersion: economy.rulesVersion, plotId, grid: { width, height }, fixed, zones, maxConstructionQueue: 1, cancelRefundBps, adCancelRefund, structures };
 }
 export type FacilityCatalog = ReturnType<typeof validateFacilityCatalog>;
 export function facilityCatalogHash(catalog: FacilityCatalog): string { return digest(catalog); }
@@ -198,6 +204,19 @@ export function structureIdPayload(payload: unknown): { structureId: string } {
       typeof p.structureId !== "string" || !/^[a-f0-9]{64}$/.test(p.structureId)) throw new CommandError("INVALID_ARGUMENT");
   return { structureId: p.structureId };
 }
+
+export function cancelPayload(payload: unknown): { structureId: string; adRewardId?: string } {
+  const p = payload as DocumentData;
+  if (typeof p !== "object" || p === null) throw new CommandError("INVALID_ARGUMENT");
+  const keys = Object.keys(p).sort().join(",");
+  if (keys === "structureId") return structureIdPayload(p);
+  if (keys !== "adRewardId,structureId" || typeof p.adRewardId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(p.adRewardId)) {
+    throw new CommandError("INVALID_ARGUMENT");
+  }
+  return { ...structureIdPayload({ structureId: p.structureId }), adRewardId: p.adRewardId };
+}
+/** Server UTC calendar day of a trusted timestamp, used for daily limits. */
+export function utcDay(nowMs: number): string { return new Date(nowMs).toISOString().slice(0, 10); }
 
 export type PlacementCode = "FACILITY_STALE" | "FACILITY_LIMIT_REACHED" | "FACILITY_LOCKED" | "FACILITY_PLACEMENT_INVALID" |
   "FACILITY_CELL_OCCUPIED" | "FACILITY_QUEUE_BUSY" | "INSUFFICIENT_FUNDS";

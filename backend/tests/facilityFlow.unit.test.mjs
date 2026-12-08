@@ -56,7 +56,7 @@ test('read before provisioning reports facilityReady:false; provisioning is sing
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p0', place('waiting_area', 1, 8, 0)), code('FACILITY_NOT_READY'));
   await assert.rejects(s.cmd(O.claimOfflineEarningsCommand, 'o0', { claimSeq: 0 }), code('OFFLINE_EARNINGS_NOT_READY'));
   const first = await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov1', {});
-  assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: 'lc_dev_facility_v1', rulesVersion: 'lc_dev_offline_v1' });
+  assert.deepEqual(first.result, { facilityReady: true, offlineReady: true, catalogVersion: 'lc_dev_facility_v2', rulesVersion: 'lc_dev_offline_v2' });
   assert.deepEqual(await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov1', {}), first);
   await assert.rejects(s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov2', {}), code('FAILED_PRECONDITION'));
   await assert.rejects(s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov3', { catalogVersion: 'x' }), code('FAILED_PRECONDITION'));
@@ -68,27 +68,27 @@ test('read before provisioning reports facilityReady:false; provisioning is sing
 test('place → busy queue → lazy completion → claim XP; replay and conflict', async () => {
   const s = setup();
   await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
-  const placed = await s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 6, 3));
+  const placed = await s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 5, 0));
   const r = placed.result;
-  assert.equal(r.status, 'under_construction'); assert.equal(r.price, '1500000'); assert.equal(r.balance, String(100000000 - 1500000));
-  assert.equal(r.finishAt, new Date(T0 + 90000).toISOString());
-  assert.equal(s.balance(), 100000000 - 1500000);
+  assert.equal(r.status, 'under_construction'); assert.equal(r.price, '1550000'); assert.equal(r.balance, String(100000000 - 1550000));
+  assert.equal(r.finishAt, new Date(T0 + 600000).toISOString());
+  assert.equal(s.balance(), 100000000 - 1550000);
   const ledger = s.db.get(`v2Companies/${CO}/ledger/${operationId(CO, `facility_build_${r.structureId}`)}`);
-  assert.equal(ledger.reason, 'facility_construction'); assert.equal(ledger.delta, -1500000);
+  assert.equal(ledger.reason, 'facility_construction'); assert.equal(ledger.delta, -1550000);
   // Replay returns the historical result; a different intent under the same key conflicts.
   s.clock.now += 1000;
-  assert.deepEqual(await s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 6, 3)), placed);
-  await assert.rejects(s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 6, 6)), code('IDEMPOTENCY_CONFLICT'));
+  assert.deepEqual(await s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 5, 0)), placed);
+  await assert.rejects(s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 5, 7)), code('IDEMPOTENCY_CONFLICT'));
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p2', place('waiting_area', 1, 8, 0)), code('FACILITY_QUEUE_BUSY'));
-  await assert.rejects(s.cmd(F.placeStructureCommand, 'p3', place('extra_ramp', 1, 6, 6)), code('FACILITY_STALE'));
-  await assert.rejects(s.cmd(F.placeStructureCommand, 'p4', place('extra_ramp', 2, 6, 4)), code('FACILITY_CELL_OCCUPIED'));
+  await assert.rejects(s.cmd(F.placeStructureCommand, 'p3', place('extra_ramp', 1, 5, 7)), code('FACILITY_STALE'));
+  await assert.rejects(s.cmd(F.placeStructureCommand, 'p4', place('extra_ramp', 2, 5, 1)), code('FACILITY_CELL_OCCUPIED'));
   await assert.rejects(s.cmd(F.claimStructureCompletionCommand, 'c0', { structureId: r.structureId }), code('CONSTRUCTION_NOT_FINISHED'));
   let view = (await s.read(F.readMyFacilityState)).result;
-  assert.equal(view.construction.remainingMs, 89000);
+  assert.equal(view.construction.remainingMs, 599000);
   assert.deepEqual(view.capacity, { loadingDocks: 1, queueSlots: 0, storageUnits: 0 });
-  assert.equal(view.structures[0].w, 2); assert.equal(view.structures[0].h, 3);
+  assert.equal(view.structures[0].w, 3); assert.equal(view.structures[0].h, 2);
   // Lazy completion: the read derives completion but never writes.
-  s.clock.now = T0 + 90000;
+  s.clock.now = T0 + 600000;
   const commits = s.db.commits;
   view = (await s.read(F.readMyFacilityState)).result;
   assert.equal(s.db.commits, commits);
@@ -99,27 +99,27 @@ test('place → busy queue → lazy completion → claim XP; replay and conflict
   assert.equal(s.facility().structures[0].status, 'under_construction');
   const xp = s.xp();
   const claimed = await s.cmd(F.claimStructureCompletionCommand, 'c1', { structureId: r.structureId });
-  assert.equal(claimed.result.xp, 30); assert.equal(claimed.result.completedAt, new Date(T0 + 90000).toISOString());
+  assert.equal(claimed.result.xp, 30); assert.equal(claimed.result.completedAt, new Date(T0 + 600000).toISOString());
   assert.equal(s.xp(), xp + 30);
   const stored = s.facility().structures[0];
-  assert.equal(stored.status, 'completed'); assert.equal(stored.xpClaimed, true); assert.equal(stored.completedAt.toMillis(), T0 + 90000);
+  assert.equal(stored.status, 'completed'); assert.equal(stored.xpClaimed, true); assert.equal(stored.completedAt.toMillis(), T0 + 600000);
   await assert.rejects(s.cmd(F.claimStructureCompletionCommand, 'c2', { structureId: r.structureId }), code('FAILED_PRECONDITION'));
   // Queue is free again.
   assert.equal((await s.cmd(F.placeStructureCommand, 'p5', place('waiting_area', 1, 8, 0))).result.status, 'under_construction');
 });
 
-test('cancel refunds by catalog bps, removes the structure, never rewinds placementSeq', async () => {
+test('cancel refunds 50% by catalog bps, removes the structure, never rewinds placementSeq', async () => {
   const s = setup();
   await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
   const { result: a } = await s.cmd(F.placeStructureCommand, 'p1', place('waiting_area', 1, 8, 0));
   const cancelled = await s.cmd(F.cancelConstructionCommand, 'x1', { structureId: a.structureId });
-  assert.equal(cancelled.result.status, 'cancelled'); assert.equal(cancelled.result.refund, '500000');
-  assert.equal(s.balance(), 100000000);
+  assert.equal(cancelled.result.status, 'cancelled'); assert.equal(cancelled.result.refund, '465000'); assert.equal(cancelled.result.refundBps, 5000); assert.equal(cancelled.result.adRefund, false);
+  assert.equal(s.balance(), 100000000 - 465000); // 50% of 930000 without an ad
   assert.equal(s.facility().structures.length, 0); assert.equal(s.facility().placementSeq, 1);
   await assert.rejects(s.cmd(F.cancelConstructionCommand, 'x2', { structureId: a.structureId }), code('CONSTRUCTION_NOT_ACTIVE'));
   const { result: b } = await s.cmd(F.placeStructureCommand, 'p2', place('waiting_area', 1, 8, 0));
   assert.notEqual(b.structureId, a.structureId);
-  s.clock.now += 30000;
+  s.clock.now += 300000;
   await assert.rejects(s.cmd(F.cancelConstructionCommand, 'x3', { structureId: b.structureId }), code('CONSTRUCTION_NOT_ACTIVE'));
 });
 
@@ -127,7 +127,7 @@ test('level lock, insufficient funds and placement errors write nothing', async 
   const s = setup({ xp: 0, balance: 400000 });
   await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
   const before = s.db.commits;
-  await assert.rejects(s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 6, 3)), code('FACILITY_LOCKED'));
+  await assert.rejects(s.cmd(F.placeStructureCommand, 'p1', place('extra_ramp', 1, 5, 0)), code('FACILITY_LOCKED'));
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p2', place('waiting_area', 1, 8, 0)), code('INSUFFICIENT_FUNDS'));
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p3', place('waiting_area', 1, 2, 0)), code('FACILITY_PLACEMENT_INVALID'));
   await assert.rejects(s.cmd(F.placeStructureCommand, 'p4', { ...place('waiting_area', 1, 8, 0), price: 1 }), code('INVALID_ARGUMENT'));
@@ -178,9 +178,64 @@ test('offline claim materializes finished construction with completedAt == finis
   const { result } = await s.cmd(F.placeStructureCommand, 'p1', place('storage_section', 1, 0, 0));
   s.clock.now = T0 + 2 * H;
   const claimed = await s.cmd(O.claimOfflineEarningsCommand, 'o1', { claimSeq: 0 }, oneEach);
-  // 120 s at fee 50000, then fee 60000: floor(4*50000*120000/H) + floor-free remainder in one BigInt sum.
-  assert.equal(claimed.result.amount, String(Math.floor((4 * 50000 * 120000 + 4 * 60000 * (2 * H - 120000)) / H) - 150000));
+  // 30 min at fee 50000, then fee 60000 (one BigInt sum, floored), minus 2 h salary 75000/h.
+  assert.equal(claimed.result.amount, String(Math.floor((4 * 50000 * 1800000 + 4 * 60000 * (2 * H - 1800000)) / H) - 150000));
   const stored = s.facility().structures[0];
   assert.equal(stored.structureId, result.structureId); assert.equal(stored.status, 'completed');
-  assert.equal(stored.completedAt.toMillis(), T0 + 120000);
+  assert.equal(stored.completedAt.toMillis(), T0 + 1800000);
+});
+
+const acceptingVerifier = (log) => ({
+  async prepare(_tx, _db, request) { log.push({ prepared: request }); return { consume() { log.push({ consumed: request.adRewardId }); } }; },
+});
+
+test('ad refund: verifier unavailable rejects the whole cancel with no writes and no silent 50% fallback', async () => {
+  const s = setup();
+  await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
+  const { result } = await s.cmd(F.placeStructureCommand, 'p1', place('waiting_area', 1, 8, 0));
+  const commits = s.db.commits, balance = s.balance();
+  await assert.rejects(s.cmd(F.cancelConstructionCommand, 'x1', { structureId: result.structureId, adRewardId: 'ad_reward_1' }),
+    code('AD_VERIFICATION_UNAVAILABLE'));
+  assert.equal(s.db.commits, commits); assert.equal(s.balance(), balance); assert.equal(s.facility().structures.length, 1);
+  assert.equal(s.db.get(`v2Companies/${CO}/facility/adCancelRefunds`), undefined);
+  // A client flag is not a field the server accepts at all.
+  await assert.rejects(s.cmd(F.cancelConstructionCommand, 'x2', { structureId: result.structureId, adWatched: true }), code('INVALID_ARGUMENT'));
+  const view = (await s.read(F.readMyFacilityState)).result;
+  assert.deepEqual(view.cancelRefund, { refundBps: 5000, ad: { refundBps: 10000, dailyLimit: 3, usedToday: 0, remainingToday: 3, verification: 'unavailable' } });
+  assert.equal(view.plotId, 'starter_12x12'); assert.deepEqual(view.grid, { width: 12, height: 12 });
+});
+
+test('ad refund with a verified reward: 100% refund, daily limit 3 per server UTC day, counter resets next day', async () => {
+  const s = setup();
+  await s.cmd(F.provisionCompanyStarterFacilityCommand, 'prov', {});
+  const log = [], verifier = acceptingVerifier(log);
+  s.clock.now = Date.UTC(2027, 0, 15, 23, 0, 0);
+  for (let i = 1; i <= 3; i++) {
+    const { result } = await s.cmd(F.placeStructureCommand, `p${i}`, place('waiting_area', 1, 8, 0));
+    const balance = s.balance();
+    const out = await s.cmd(F.cancelConstructionCommand, `x${i}`, { structureId: result.structureId, adRewardId: `ad_${i}` }, verifier);
+    assert.equal(out.result.refund, '930000'); assert.equal(out.result.refundBps, 10000); assert.equal(out.result.adRefund, true);
+    assert.equal(out.result.adRefundsRemainingToday, 3 - i);
+    assert.equal(s.balance(), balance + 930000);
+    const ledger = s.db.get(`v2Companies/${CO}/ledger/${operationId(CO, `facility_cancel_${result.structureId}`)}`);
+    assert.equal(ledger.reason, 'facility_construction_refund_ad');
+  }
+  assert.deepEqual(log.filter(e => e.consumed).map(e => e.consumed), ['ad_1', 'ad_2', 'ad_3']);
+  assert.equal(log[0].prepared.placement, 'facility_cancel_refund'); assert.equal(log[0].prepared.companyId, CO);
+  const counter = s.db.get(`v2Companies/${CO}/facility/adCancelRefunds`);
+  assert.equal(counter.day, '2027-01-15'); assert.equal(counter.count, 3);
+  const { result: fourth } = await s.cmd(F.placeStructureCommand, 'p4', place('waiting_area', 1, 8, 0));
+  const prepared = log.length;
+  await assert.rejects(s.cmd(F.cancelConstructionCommand, 'x4', { structureId: fourth.structureId, adRewardId: 'ad_4' }, verifier),
+    code('AD_REFUND_LIMIT_REACHED'));
+  assert.equal(log.length, prepared); // limit is checked before the ad reward is touched
+  assert.equal((await s.read(F.readMyFacilityState)).result.cancelRefund.ad.remainingToday, 0);
+  // Plain 50% cancel still works when the ad limit is exhausted.
+  assert.equal((await s.cmd(F.cancelConstructionCommand, 'x5', { structureId: fourth.structureId })).result.refund, '465000');
+  // Next server UTC day: the counter starts over.
+  s.clock.now = Date.UTC(2027, 0, 16, 0, 0, 1);
+  const { result: fifth } = await s.cmd(F.placeStructureCommand, 'p5', place('waiting_area', 1, 8, 0));
+  const next = await s.cmd(F.cancelConstructionCommand, 'x6', { structureId: fifth.structureId, adRewardId: 'ad_5' }, verifier);
+  assert.equal(next.result.adRefundsRemainingToday, 2);
+  assert.deepEqual(s.db.get(`v2Companies/${CO}/facility/adCancelRefunds`).day, '2027-01-16');
 });
