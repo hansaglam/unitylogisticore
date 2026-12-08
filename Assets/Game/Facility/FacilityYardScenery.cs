@@ -4,21 +4,37 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The fixed scenery trucks must keep clear of, in yard metres (x east, y south from the plot's north-west corner):
-    /// the plot fence with its opening at the gate, and the gate booth beside the main road. The editor's
-    /// FacilitySceneSetup builds these pieces from the same boxes, and the traffic tests check every truck path against them.
+    /// the plot fence with its opening at the gate, the gate's two barrier posts and the security booth just inside the
+    /// gate, south of the exit lane beside the exit barrier. The editor's FacilitySceneSetup builds these pieces from the
+    /// same boxes, and the traffic tests check every truck path against them.
+    /// <para>
+    /// The booth stands south of the lanes because the strip north of the entry lane inside the gate is where a truck
+    /// backing into waiting place 5 swings; south of the exit lane only the fence is near.
+    /// </para>
     /// </summary>
     public static class FacilityYardScenery
     {
         /// <summary>Half the fence's thickness.</summary>
         public const float FenceHalf = 0.1f;
 
-        public const int Count = 7;
+        public const int Count = 8;
 
-        public const int BoothIndex = 6;
+        /// <summary>The entry barrier's post, outside the fence north of the gate opening.</summary>
+        public const int EntryBarrierIndex = 5;
+
+        /// <summary>The exit barrier's post, just inside the gate south of the exit lane.</summary>
+        public const int ExitBarrierIndex = 6;
+
+        public const int BoothIndex = 7;
+
+        /// <summary>The booth's footprint, metres: along the fence (x) and across it (y).</summary>
+        public const float BoothWidth = 2.6f;
+        public const float BoothDepth = 1.6f;
 
         /// <summary>
         /// Scenery box <paramref name="index"/>: 0 north fence, 1 east fence, 2 south fence, 3 west fence north of the gate,
-        /// 4 west fence south of the gate, 5 the gate's barrier post north of the opening, 6 the gate booth west of the road.
+        /// 4 west fence south of the gate, 5 the entry barrier's post north of the opening, 6 the exit barrier's post
+        /// inside the gate south of the exit lane, 7 the security booth beside it, inside the fence.
         /// </summary>
         public static FacilityYardBox Box(int index, float cellSize)
         {
@@ -26,7 +42,6 @@ namespace LogistiCore.Facility
             var h = FacilityV3Layout.GridHeight * cellSize;
             var gateTop = FacilityV3Layout.Gate.Y * cellSize;
             var gateBottom = FacilityV3Layout.Gate.YMax * cellSize;
-            var roadX = FacilityV3Layout.Gate.X * cellSize - FacilityYardRoutes.RoadOffset;
             switch (index)
             {
                 case 0:
@@ -39,11 +54,13 @@ namespace LogistiCore.Facility
                     return Rect(-FenceHalf, 0f, FenceHalf, gateTop);
                 case 4:
                     return Rect(-FenceHalf, gateBottom, FenceHalf, h);
-                case 5:
+                case EntryBarrierIndex:
                     return Rect(-0.6f, gateTop - 1.2f, 0f, gateTop);
+                case ExitBarrierIndex:
+                    return Rect(FenceHalf + 0.1f, gateBottom + 0.2f, FenceHalf + 0.5f, gateBottom + 1f);
                 default:
-                    var west = roadX - FacilityYardRoutes.RoadHalfWidth - 4.5f;
-                    return Rect(west, gateTop - 3f, west + 3f, gateTop);
+                    var west = FenceHalf + 0.7f;
+                    return Rect(west, gateBottom + 0.2f, west + BoothWidth, gateBottom + 0.2f + BoothDepth);
             }
         }
 

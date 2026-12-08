@@ -134,6 +134,11 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(FacilitySceneSetup.CameraBoundsMin(grid), rig.BoundsMin, "the camera may pan west to the gate and the main road");
                 Assert.Less(rig.BoundsMin.x, grid.MinXZ.x);
                 Assert.AreEqual(grid.MaxXZ, rig.BoundsMax);
+                var rigSettings = new SerializedObject(rig);
+                Assert.AreEqual(FacilitySceneSetup.StartFocus, rigSettings.FindProperty("startFocus").vector2Value, "opens on the dock face");
+                Assert.AreEqual(FacilitySceneSetup.StartOrthographicSize, rigSettings.FindProperty("startOrthographicSize").floatValue, 0.001f);
+                Assert.AreEqual(FacilitySceneSetup.MaxOrthographicSize, rigSettings.FindProperty("maxOrthographicSize").floatValue, 0.001f, "zooms out to the whole site");
+                Assert.Less(FacilitySceneSetup.StartOrthographicSize, 20f, "a close-up start");
                 Assert.IsNotNull(gridView);
                 Assert.AreSame(site, gridView.Site);
 
@@ -196,6 +201,11 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(door, "ramp " + slot + " door");
                     Assert.AreEqual(layout.RectCenter(FacilityV3Layout.Ramp(slot)).x, door.position.x, 0.001f);
                     Assert.Less(Mathf.Abs(door.position.z - walls.position.z + walls.localScale.z * 0.5f), 0.1f, "the door is in the dock face");
+                    Assert.AreEqual("FacilityRollDoor", door.GetComponent<Renderer>().sharedMaterial.name, "a coloured roll-up door");
+                    var lamp = ramp.Find("DockLight");
+                    Assert.IsNotNull(lamp, "ramp " + slot + " dock light");
+                    Assert.AreEqual("Universal Render Pipeline/Unlit", lamp.GetComponent<Renderer>().sharedMaterial.shader.name, "an unlit lens, no real light");
+                    Assert.IsNotNull(ramp.Find("Slat1"));
                 }
 
                 Assert.AreEqual(8f, ramps.transform.Find("Ramp 2").position.x - ramps.transform.Find("Ramp 1").position.x, 0.001f, "doors 4 cells apart");
@@ -216,6 +226,34 @@ namespace LogistiCore.Tests
                     Assert.AreEqual((laneMin.y + laneMax.y) * 0.5f, bounds.center.z, 0.01f);
                 }
 
+                var markings = yard.transform.Find(FacilitySceneSetup.SlotMarkingsName);
+                Assert.IsNotNull(markings, "per-slot markings");
+                Assert.AreEqual(FacilityV3Layout.MaxRamps, markings.childCount);
+                var slotMarkings = loopSettings.FindProperty("slotMarkings");
+                Assert.AreEqual(FacilityV3Layout.MaxRamps, slotMarkings.arraySize, "the truck loop shows them by ramp count");
+                for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+                {
+                    var group = markings.Find("Slot " + slot);
+                    Assert.IsNotNull(group, "Slot " + slot);
+                    Assert.AreSame(group.gameObject, slotMarkings.GetArrayElementAtIndex(slot - 1).objectReferenceValue);
+                    Assert.AreEqual(slot <= FacilityV3Layout.FixedRamps, group.gameObject.activeSelf, "only the active ramps' waiting places show");
+                    foreach (var part in new[] { "WaitLineWest", "WaitLineEast", "WaitLineBack", "BayLineWest", "BayLineEast", "StopLine", "ChevronWest", "ChevronEast" })
+                        Assert.IsNotNull(group.Find(part), "slot " + slot + " " + part);
+                    Assert.AreEqual("FacilitySafetyYellow", group.Find("WaitLineWest").GetComponent<Renderer>().sharedMaterial.name, "yellow-lined waiting place");
+                }
+
+                var arrows = yard.transform.Find("LaneArrows");
+                Assert.IsNotNull(arrows, "direction arrows on the lanes");
+                Assert.AreEqual(FacilitySceneSetup.LaneArrowCount * 2, arrows.childCount);
+
+                Assert.IsNotNull(site.transform.Find("PlotPaving"), "paving inside the fence");
+                var groundMaterial = site.transform.Find("Ground").GetComponent<Renderer>().sharedMaterial;
+                var grass = AssetDatabase.LoadAssetAtPath<Texture2D>(FacilitySceneSetup.GrassTexturePath);
+                Assert.IsNotNull(grass, "the generated grass texture");
+                Assert.AreSame(grass, groundMaterial.GetTexture("_BaseMap"), "grass outside the plot");
+                Assert.AreEqual(TextureWrapMode.Repeat, grass.wrapMode);
+                Assert.Greater(groundMaterial.GetTextureScale("_BaseMap").x, 4f, "tiled");
+
                 var road = FindRoot(scene, FacilitySceneSetup.MainRoadName);
                 Assert.IsNotNull(road, "MainRoad");
                 var roadBounds = road.transform.Find("Road").GetComponent<Renderer>().bounds;
@@ -229,8 +267,29 @@ namespace LogistiCore.Tests
 
                 var fence = FindRoot(scene, FacilitySceneSetup.FenceName);
                 Assert.IsNotNull(fence, "Fence");
-                Assert.IsNotNull(fence.transform.Find("Booth"));
-                Assert.IsNotNull(FindRoot(scene, FacilitySceneSetup.DecorName), "Decor");
+                var booth = fence.transform.Find("Booth");
+                Assert.IsNotNull(booth);
+                Assert.Greater(booth.GetComponent<Renderer>().bounds.min.x, grid.MinXZ.x, "the booth stands inside the gate");
+                var exitBarrier = fence.transform.Find("ExitBarrierPost");
+                Assert.IsNotNull(exitBarrier, "the exit barrier beside the booth");
+                Assert.Less(Vector3.Distance(booth.position, exitBarrier.position), 3f);
+                Assert.IsNotNull(fence.transform.Find("BarrierPost"));
+
+                var decor = FindRoot(scene, FacilitySceneSetup.DecorName);
+                Assert.IsNotNull(decor, "Decor");
+                Assert.AreEqual(FacilityYardDecor.TreeCount, decor.transform.Find("Trees").childCount, "tree clusters");
+                Assert.AreEqual(FacilityYardDecor.VehicleCount, decor.transform.Find("ParkedVehicles").childCount, "other companies' trucks");
+                Assert.AreEqual(FacilityYardDecor.PalletStackCount, decor.transform.Find("PalletStacks").childCount);
+                Assert.IsNotNull(decor.transform.Find("ParkingLot"));
+                Assert.IsNotNull(decor.transform.Find("Guard"));
+                Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(decor.transform.Find("ParkedVehicles").GetChild(0).gameObject, StaticEditorFlags.BatchingStatic), "static decor is batched");
+
+                var workersRoot = FindRoot(scene, FacilitySceneSetup.WorkersName);
+                Assert.IsNotNull(workersRoot, "Workers");
+                var workers = workersRoot.GetComponent<FacilityWorkers>();
+                Assert.IsNotNull(workers);
+                Assert.AreEqual(FacilityYardDecor.WorkerCount, workers.WorkerCount);
+                Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(workersRoot.transform.GetChild(0).gameObject, StaticEditorFlags.BatchingStatic), "walking workers are not static");
                 Assert.IsNull(FindRoot(scene, "LoadingDock"), "the v2 loading dock is gone");
                 Assert.IsNull(FindRoot(scene, "WaitingArea"), "the v2 waiting area is gone");
 
@@ -253,6 +312,8 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(materials.FindPropertyRelative("ColdPanel").objectReferenceValue, "cold room material");
                 Assert.IsNotNull(materials.FindPropertyRelative("Machine").objectReferenceValue, "refrigeration unit material");
                 Assert.IsNotNull(materials.FindPropertyRelative("Rubber").objectReferenceValue, "bumper material");
+                Assert.IsNotNull(materials.FindPropertyRelative("RollDoor").objectReferenceValue, "roll-up door material for built ramps");
+                Assert.IsNotNull(materials.FindPropertyRelative("DockLight").objectReferenceValue, "dock light material for built ramps");
                 Assert.AreSame(buildMode, loopSettings.FindProperty("buildMode").objectReferenceValue);
             }
             finally

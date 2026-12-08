@@ -46,6 +46,9 @@ namespace LogistiCore.Facility
         [Tooltip("Ramp count source: the facility read's capacity.loadingDocks. Optional.")]
         [SerializeField] FacilityBuildMode buildMode;
 
+        [Tooltip("Per dock slot 1..5: its waiting place lines and its bay markings. Shown only for active ramps.")]
+        [SerializeField] GameObject[] slotMarkings = System.Array.Empty<GameObject>();
+
         [Header("Plot (backend x along world +X, y along world -Z)")]
         [SerializeField] Vector3 plotOrigin = FacilityPlotLayout.DefaultOrigin;
         [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
@@ -73,6 +76,7 @@ namespace LogistiCore.Facility
         bool[] _truckShown;
         bool[] _forkliftShown;
         ClientFacilityState _rampSource;
+        int _markedRamps = -1;
 
         public FacilityTruckYard Yard
         {
@@ -192,6 +196,38 @@ namespace LogistiCore.Facility
             Apply();
         }
 
+        /// <summary>
+        /// Whether dock slot <paramref name="slotIndex"/>'s (0-based) waiting place and bay markings show: only for the
+        /// active ramps (one waiting place per ramp), so each built ramp reveals one more. The yard sends trucks only to
+        /// these waiting places.
+        /// </summary>
+        internal static bool SlotMarkingVisible(int slotIndex, int rampCount)
+        {
+            return slotIndex >= 0 && slotIndex < rampCount;
+        }
+
+        /// <summary>The scene's per-slot markings (waiting place lines and bay markings), index = dock slot − 1.</summary>
+        internal GameObject SlotMarking(int slotIndex)
+        {
+            return slotMarkings != null && slotIndex >= 0 && slotIndex < slotMarkings.Length ? slotMarkings[slotIndex] : null;
+        }
+
+        void ApplySlotMarkings()
+        {
+            var ramps = _yard.RampCount;
+            if (ramps == _markedRamps || slotMarkings == null)
+                return;
+
+            _markedRamps = ramps;
+            for (var i = 0; i < slotMarkings.Length; i++)
+            {
+                var marking = slotMarkings[i];
+                var show = SlotMarkingVisible(i, ramps);
+                if (marking != null && marking.activeSelf != show)
+                    marking.SetActive(show);
+            }
+        }
+
         /// <summary>The ramp count for a facility read: capacity.loadingDocks once the facility exists, else the demo's.</summary>
         internal static int RampCountFor(ClientFacilityState state)
         {
@@ -301,6 +337,7 @@ namespace LogistiCore.Facility
 
         void Apply()
         {
+            ApplySlotMarkings();
             if (_trucks != null)
             {
                 for (var i = 0; i < _trucks.Length; i++)

@@ -31,6 +31,10 @@ namespace LogistiCore.Facility
         public Material Barrier;
         /// <summary>Construction tape between the site's posts; Safety stands in when missing.</summary>
         public Material Tape;
+        /// <summary>The coloured roll-up dock door; Door stands in when missing.</summary>
+        public Material RollDoor;
+        /// <summary>The dock light's lens, an unlit "emissive" colour (no real light); Safety stands in when missing.</summary>
+        public Material DockLight;
 
         static readonly int SurfaceId = Shader.PropertyToID("_Surface");
         static readonly int BlendId = Shader.PropertyToID("_Blend");
@@ -102,6 +106,9 @@ namespace LogistiCore.Facility
 
         public const float ColdRoomHeight = 6.5f;
 
+        /// <summary>Wall height of the base warehouse (the generated scene's building).</summary>
+        public const float WarehouseHeight = 9f;
+
         /// <summary>Height above the ground where world-space UI (construction progress) can sit for a structure type.</summary>
         public static float LabelHeight(string structureType)
         {
@@ -135,26 +142,72 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// A loading dock on the building's south face (FACILITY_CONTRACT §0.3 ramp cells, 4 × 4 m): the dock floor out to
-        /// the bay with a leveler and bumpers at its south edge, a canopy, and the dock door in the face behind it (local
-        /// +Z edge). The starter ramps and the built extra ramps use the same model; an extra ramp's building wing is
-        /// <see cref="BuildWing"/>.
+        /// the bay with a leveler and bumpers at its south edge, and in the face behind it (local +Z edge) a coloured
+        /// roll-up door in a dark frame with its drum above, a yellow header, a shallow canopy and a dock light beside the
+        /// door (an unlit lens, no real light). The ramp gauge hangs just above the door's header
+        /// (<see cref="GaugeAnchorHeight"/>). The starter ramps and the built extra ramps use the same model; an extra
+        /// ramp's building wing is <see cref="BuildWing"/>. About twenty boxes.
         /// </summary>
         public static void BuildRamp(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
         {
             var m = materials ?? new FacilityBuildMaterials();
+            var rollDoor = m.RollDoor != null ? m.RollDoor : m.Door;
+            var lens = m.DockLight != null ? m.DockLight : m.Safety;
+            var frame = m.Rubber != null ? m.Rubber : m.Door;
             var lx = w * cellSize;
             var lz = h * cellSize;
             var south = -lz * 0.5f;
             var north = lz * 0.5f;
             Block("Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), m.Concrete, true);
             Block("Leveler", parent, new Vector3(0f, DockHeight + 0.02f, south + 0.35f), new Vector3(lx * 0.65f, 0.05f, 0.7f), m.Safety, false);
+            Block("EdgeStripe", parent, new Vector3(0f, DockHeight - 0.12f, south - 0.01f), new Vector3(lx - 0.1f, 0.24f, 0.04f), m.Safety, false);
             Block("BumperLeft", parent, new Vector3(-lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
             Block("BumperRight", parent, new Vector3(lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
+
+            var doorWidth = DoorWidth(lx);
             var doorHeight = DoorHeight - DockHeight;
-            Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, north - 0.05f), new Vector3(lx - 0.8f, doorHeight, 0.12f), m.Door, false);
-            Block("DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.06f), new Vector3(lx - 0.6f, 0.3f, 0.14f), m.Safety, false);
-            Block("Canopy", parent, new Vector3(0f, DoorHeight + 0.6f, north - lz * 0.35f), new Vector3(lx - 0.2f, 0.15f, lz * 0.7f), m.Roof, true);
+            var doorZ = north - 0.08f;
+            Block("DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
+            Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ), new Vector3(doorWidth, doorHeight, 0.08f), rollDoor, false);
+            for (var i = 1; i <= DoorSlats; i++)
+            {
+                var y = DockHeight + doorHeight * i / (DoorSlats + 1f);
+                Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false);
+            }
+
+            Block("DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.1f), new Vector3(doorWidth + 0.5f, 0.3f, 0.14f), m.Safety, false);
+            Block("Drum", parent, new Vector3(0f, DoorHeight + 0.55f, north - 0.25f), new Vector3(doorWidth + 0.2f, 0.4f, 0.4f), m.Machine != null ? m.Machine : m.Door, false);
+            Block("Canopy", parent, new Vector3(0f, CanopyHeight, north - CanopyDepth * 0.5f), new Vector3(lx - 0.2f, 0.12f, CanopyDepth), m.Roof, true);
+
+            // The dock light: a dark housing on an arm east of the door, its lens facing the bay.
+            var lightX = doorWidth * 0.5f + 0.35f;
+            Block("DockLightArm", parent, new Vector3(lightX, DockLightHeight, north - 0.25f), new Vector3(0.08f, 0.08f, 0.5f), frame, false);
+            Block("DockLightHousing", parent, new Vector3(lightX, DockLightHeight, north - 0.55f), new Vector3(0.32f, 0.32f, 0.3f), frame, false);
+            Block("DockLight", parent, new Vector3(lightX, DockLightHeight, north - 0.72f), new Vector3(0.24f, 0.24f, 0.06f), lens, false);
         }
+
+        /// <summary>Width of a ramp's roll-up door on a module <paramref name="moduleWidth"/> metres wide.</summary>
+        public static float DoorWidth(float moduleWidth)
+        {
+            return Mathf.Max(0.5f, moduleWidth - 1.2f);
+        }
+
+        /// <summary>Horizontal slats on a roll-up door.</summary>
+        public const int DoorSlats = 4;
+
+        /// <summary>Height of the dock light beside the door.</summary>
+        public const float DockLightHeight = 3.6f;
+
+        /// <summary>The ramp canopy: high above the door and shallow, so the door stays in view from the isometric camera.</summary>
+        public const float CanopyHeight = DoorHeight + 1.1f;
+        public const float CanopyDepth = 1.2f;
+
+        /// <summary>
+        /// The ramp gauge's anchor: just above the door's header, a little out from the dock face, under the canopy. The
+        /// truck yard reports it as the ramp's door position (<see cref="FacilityYardRoutes.Door"/>).
+        /// </summary>
+        public const float GaugeAnchorHeight = DoorHeight + 0.45f;
+        public const float GaugeAnchorOut = 0.3f;
 
         /// <summary>
         /// The building wing an extra ramp adds (FACILITY_CONTRACT §0.3 dock slot wing): a lower warehouse block east of
