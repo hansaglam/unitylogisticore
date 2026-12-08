@@ -41,15 +41,17 @@ namespace LogistiCore.Tests
             OpsContent.BuildOpen,
             OpsContent.BuildTitle,
             OpsContent.BuildStructureExtraRamp,
-            OpsContent.BuildStructureWaitingArea,
-            OpsContent.BuildStructureStorageSection,
+            OpsContent.BuildStructureColdRoom,
             OpsContent.BuildTime,
             OpsContent.BuildEffectLoadingDocks,
-            OpsContent.BuildEffectRampLoadsPerHour,
             OpsContent.BuildEffectQueueSlots,
+            OpsContent.BuildEffectColdRoom,
+            OpsContent.BuildEffectRampLoadsPerHour,
             OpsContent.BuildEffectArrivalPerHour,
             OpsContent.BuildEffectStorageUnits,
             OpsContent.BuildEffectFeePerLoadBonus,
+            OpsContent.BuildDemo,
+            OpsContent.BuildDemoValue,
             OpsContent.BuildLocked,
             OpsContent.BuildLimitReached,
             OpsContent.BuildEmpty,
@@ -240,29 +242,39 @@ namespace LogistiCore.Tests
         // ---- Demo source ----
 
         [Test]
-        public void DemoSource_IsMarkedDemoAndShowsEveryState()
+        public void DemoSource_IsMarkedDemoAndShowsTheRampAndTheColdRoom()
         {
             var demo = new FacilityDemoBuildSource();
             Assert.IsTrue(demo.IsDemo);
             Assert.IsTrue(demo.IsReady);
-            Assert.AreEqual(3, demo.OptionCount);
-            Assert.AreEqual(FacilityBuildTypes.ExtraRamp, demo.GetOption(0).StructureType);
-            Assert.AreEqual(FacilityBuildTypes.WaitingArea, demo.GetOption(1).StructureType);
-            Assert.AreEqual(FacilityBuildTypes.StorageSection, demo.GetOption(2).StructureType);
-            Assert.IsTrue(demo.GetOption(0).Locked);
-            Assert.IsTrue(demo.GetOption(1).CanSelect);
-            Assert.IsTrue(demo.GetOption(2).LimitReached);
-            Assert.AreEqual(3, demo.GetOption(0).Width);
-            Assert.AreEqual(2, demo.GetOption(0).Height);
-            Assert.AreEqual(4, demo.GetOption(1).Width);
-            Assert.AreEqual(3, demo.GetOption(1).Height);
-            Assert.AreEqual(4, demo.GetOption(2).Width);
-            Assert.AreEqual(4, demo.GetOption(2).Height);
+            Assert.AreEqual(2, demo.OptionCount, "v3 builds only the extra ramp and the cold room");
+            var ramp = demo.GetOption(0);
+            var cold = demo.GetOption(1);
+            Assert.AreEqual(FacilityBuildTypes.ExtraRamp, ramp.StructureType);
+            Assert.AreEqual(FacilityBuildTypes.ColdRoom, cold.StructureType);
+            Assert.IsTrue(ramp.CanSelect);
+            Assert.IsTrue(cold.CanSelect);
+            Assert.AreEqual(1, ramp.NextOrdinal);
+            Assert.AreEqual(FacilityDemoBuildSource.DemoRampPrice, ramp.PriceMinor);
+            Assert.AreEqual(FacilityDemoBuildSource.DemoColdRoomPrice, cold.PriceMinor);
+            Assert.AreEqual("LGC", ramp.Currency);
+            Assert.AreEqual(2, ramp.Scale);
+            Assert.Greater(ramp.DurationMs, 0L);
+            Assert.Greater(cold.DurationMs, 0L);
+            Assert.AreEqual(0, ramp.Width, "v3 places structures in fixed slots: no footprint");
+            Assert.AreEqual(0, cold.Height);
+            Assert.AreEqual(2, ramp.Effects.Length);
+            Assert.AreEqual(FacilityBuildTypes.EffectLoadingDocks, ramp.Effects[0].Id);
+            Assert.AreEqual("1", ramp.Effects[0].Value);
+            Assert.AreEqual(FacilityBuildTypes.EffectQueueSlots, ramp.Effects[1].Id);
+            Assert.AreEqual("1", ramp.Effects[1].Value, "one waiting spot per ramp");
+            Assert.AreEqual(1, cold.Effects.Length);
+            Assert.AreEqual(FacilityBuildTypes.EffectColdRoom, cold.Effects[0].Id);
             Assert.IsFalse(demo.GetOption(5).CanSelect, "out of range is no option");
             Assert.IsFalse(demo.CancelTerms.AdUsable, "ad verification is not available yet");
 
             Assert.AreEqual(FacilityPlacementValidity.Unknown, demo.PlacementValidity);
-            demo.BeginPlacement(FacilityBuildTypes.WaitingArea);
+            demo.BeginPlacement(FacilityBuildTypes.ColdRoom);
             Assert.AreEqual(FacilityPlacementValidity.Valid, demo.PlacementValidity);
             demo.RotatePlacement();
             Assert.AreEqual(FacilityPlacementValidity.Invalid, demo.PlacementValidity);
@@ -274,7 +286,7 @@ namespace LogistiCore.Tests
             demo.Place(r => result = r);
             Assert.IsTrue(result.Ok);
             Assert.IsTrue(demo.TryGetConstruction(out var construction));
-            Assert.AreEqual(FacilityBuildTypes.WaitingArea, construction.StructureType);
+            Assert.AreEqual(FacilityBuildTypes.ColdRoom, construction.StructureType);
             StringAssert.StartsWith(FacilityDemoBuildSource.DemoStructureIdPrefix, construction.StructureId);
             Assert.IsFalse(construction.IsFinished);
 
@@ -287,12 +299,12 @@ namespace LogistiCore.Tests
 
             demo.Advance(1f);
             Assert.IsTrue(demo.TryGetConstruction(out construction));
-            Assert.AreEqual(demo.GetOption(1).DurationMs - 1000, construction.RemainingMs);
+            Assert.AreEqual(cold.DurationMs - 1000, construction.RemainingMs);
             demo.Advance(float.NaN);
             demo.Advance(-3f);
             Assert.IsTrue(demo.TryGetConstruction(out var same));
             Assert.AreEqual(construction.RemainingMs, same.RemainingMs, "bad steps are ignored");
-            demo.Advance(3600f);
+            demo.Advance(7200f);
             Assert.IsTrue(demo.TryGetConstruction(out construction));
             Assert.IsTrue(construction.IsFinished);
             Assert.IsTrue(construction.Claimable);
@@ -319,49 +331,53 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityBuildPanelMode.List, panel.Mode);
             Assert.IsTrue(panel.TrayVisible);
             Assert.IsFalse(panel.EntryVisible);
-            Assert.AreEqual(3, panel.CardCount);
+            Assert.AreEqual(2, panel.CardCount);
             Assert.AreEqual(Copy(OpsContent.BuildTitle, 0), panel.TrayTitleText);
             Assert.AreEqual(string.Empty, panel.DemoText, "backend data carries no demo mark");
 
             var culture = LocaleService.CurrentCulture;
-            Assert.AreEqual(Copy(OpsContent.BuildStructureWaitingArea, 0), panel.CardName(0));
-            Assert.AreEqual("4×3", panel.CardFootprint(0));
-            Assert.AreEqual(LocalizedFormatting.Currency(9300.00m, "LGC", culture), panel.CardPrice(0));
+            Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(0));
+            Assert.AreEqual(string.Empty, panel.CardFootprint(0), "no footprint in v3");
+            Assert.AreEqual(LocalizedFormatting.Currency(24800.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
-                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(5), culture)),
+                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(30), culture)),
                 panel.CardTime(0));
-            Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectQueueSlots, 0), "2"), panel.CardEffect(0, 0));
-            Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectArrivalPerHour, 0), "3"), panel.CardEffect(0, 1));
-            Assert.AreEqual(string.Empty, panel.CardStatus(0));
+            Assert.AreEqual(Copy(OpsContent.BuildEffectColdRoom, 0), panel.CardEffect(0, 0), "a yes/no effect has no number");
+            Assert.AreEqual(string.Empty, panel.CardEffect(0, 1));
+            Assert.AreEqual(string.Empty, panel.CardStatus(0), "real data has no demo or lock line");
             Assert.IsTrue(panel.CardInteractable(0));
             Assert.IsFalse(panel.CardLockShown(0));
 
             Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(1));
+            Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectLoadingDocks, 0), "1"), panel.CardEffect(1, 0));
+            Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectQueueSlots, 0), "1"), panel.CardEffect(1, 1));
+            Assert.AreEqual("+1 ramp", panel.CardEffect(1, 0));
+            Assert.AreEqual("+1 waiting spot", panel.CardEffect(1, 1));
             Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildLocked, 0), "6"), panel.CardStatus(1));
             Assert.IsFalse(panel.CardInteractable(1), "a locked structure cannot be picked");
             Assert.IsTrue(panel.CardLockShown(1));
 
-            Assert.AreEqual(Copy(OpsContent.BuildStructureStorageSection, 0), panel.CardName(2));
-            Assert.AreEqual(Copy(OpsContent.BuildLimitReached, 0), panel.CardStatus(2));
-            Assert.AreEqual(LocalizedFormatting.Missing, panel.CardPrice(2), "a full structure has no next price");
-            Assert.AreEqual(
-                FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectFeePerLoadBonus, 0), LocalizedFormatting.Currency(100.00m, "LGC", culture)),
-                panel.CardEffect(2, 1));
-            Assert.IsFalse(panel.CardInteractable(2), "a full structure cannot be picked");
-            Assert.IsFalse(panel.CardLockShown(2));
-
             Assert.IsFalse(panel.Select(1));
-            Assert.IsFalse(panel.Select(2));
             panel.CardButton(1).onClick.Invoke();
             Assert.AreEqual(FacilityBuildPanelMode.List, panel.Mode);
             Assert.AreEqual(0, source.BeginCalls);
 
             // A new state from the source rewrites the cards: the ramp unlocks.
-            source.Options[1] = Option(FacilityBuildTypes.ExtraRamp, "1550000", 600000, 3, 3, 2, false, false, Effect(FacilityBuildTypes.EffectLoadingDocks, "1"));
+            source.Options[1] = Option(FacilityBuildTypes.ExtraRamp, "1550000", 600000, 3, 0, 0, false, false,
+                Effect(FacilityBuildTypes.EffectLoadingDocks, "1"), Effect(FacilityBuildTypes.EffectQueueSlots, "1"));
             panel.Refresh();
             Assert.IsTrue(panel.CardInteractable(1));
             Assert.AreEqual(string.Empty, panel.CardStatus(1));
             Assert.IsFalse(panel.CardLockShown(1));
+
+            // Five ramps: the backend says the limit is reached; no next price.
+            source.Options[1] = Option(FacilityBuildTypes.ExtraRamp, string.Empty, 0, 0, 0, 0, false, true);
+            panel.Refresh();
+            Assert.AreEqual(Copy(OpsContent.BuildLimitReached, 0), panel.CardStatus(1));
+            Assert.AreEqual(LocalizedFormatting.Missing, panel.CardPrice(1), "a full structure has no next price");
+            Assert.IsFalse(panel.CardInteractable(1), "a full structure cannot be picked");
+            Assert.IsFalse(panel.CardLockShown(1));
+            Assert.IsFalse(panel.Select(1));
 
             source.Ready = false;
             panel.Refresh();
@@ -398,11 +414,129 @@ namespace LogistiCore.Tests
                 }
 
                 Assert.AreEqual(title, panel.TrayTitleText, Locales[l]);
-                Assert.AreEqual(Copy(OpsContent.FacilityDemo, l), panel.DemoText, Locales[l]);
-                Assert.AreEqual(Copy(OpsContent.BuildStructureWaitingArea, l), panel.CardName(1), Locales[l]);
+                Assert.AreEqual(Copy(OpsContent.BuildDemo, l), panel.DemoText, Locales[l]);
+                Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, l), panel.CardName(0), Locales[l]);
+                Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, l), panel.CardName(1), Locales[l]);
+                Assert.AreEqual(Copy(OpsContent.BuildDemoValue, l), panel.CardStatus(0), Locales[l] + " demo values are marked");
+                Assert.AreEqual(Copy(OpsContent.BuildDemoValue, l), panel.CardStatus(1), Locales[l]);
                 Assert.IsNotEmpty(expected);
                 AssertNoRawKeys(panel);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Demo_CardsShowWithoutABackend()
+        {
+            var shell = Shell();
+            shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
+            var panel = shell.BuildPanel;
+            shell.BindSourceIfUnbound();
+            yield return WaitForCopy(panel);
+
+            Assert.IsTrue(panel.ShowsDemo);
+            Assert.IsTrue(panel.OpenList());
+            Assert.AreEqual(2, panel.CardCount, "the tray is never empty in demo mode");
+            Assert.IsFalse(panel.TrayEmptyVisible);
+            Assert.AreEqual(Copy(OpsContent.BuildDemo, 0), panel.DemoText);
+            var culture = LocaleService.CurrentCulture;
+            Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(0));
+            Assert.AreEqual(LocalizedFormatting.Currency(15500.00m, "LGC", culture), panel.CardPrice(0));
+            Assert.AreEqual(
+                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(10), culture)),
+                panel.CardTime(0));
+            Assert.AreEqual("+1 ramp", panel.CardEffect(0, 0));
+            Assert.AreEqual("+1 waiting spot", panel.CardEffect(0, 1));
+            Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(0));
+            Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(1));
+            Assert.AreEqual(LocalizedFormatting.Currency(24800.00m, "LGC", culture), panel.CardPrice(1));
+            Assert.AreEqual(Copy(OpsContent.BuildEffectColdRoom, 0), panel.CardEffect(1, 0));
+            Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(1));
+            Assert.IsTrue(panel.CardInteractable(0));
+            Assert.IsTrue(panel.CardInteractable(1));
+            AssertNoRawKeys(panel);
+        }
+
+        [UnityTest]
+        public IEnumerator Demo_StandsInUntilTheRealSourceIsReadyThenStepsAside()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var panel = shell.BuildPanel;
+            var source = Source();
+            source.Ready = false;
+            panel.Bind(source, true);
+            yield return WaitForCopy(panel);
+
+            Assert.AreSame(source, panel.Source, "the real source stays bound");
+            Assert.IsTrue(panel.ShowsDemoFallback);
+            Assert.IsTrue(panel.ShowsDemo);
+            Assert.IsNotNull(panel.Demo);
+            Assert.IsTrue(panel.OpenList());
+            Assert.AreEqual(2, panel.CardCount);
+            Assert.AreEqual(Copy(OpsContent.BuildDemo, 0), panel.DemoText);
+            Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(0));
+
+            // A demo placement never reaches the real source.
+            panel.CardButton(1).onClick.Invoke();
+            Assert.AreEqual(FacilityBuildPanelMode.Placing, panel.Mode);
+            Assert.AreEqual(0, source.BeginCalls);
+            Assert.AreEqual(FacilityBuildTypes.ColdRoom, panel.Demo.PlacingType);
+            Assert.IsTrue(panel.CancelPlacement());
+
+            // The first ready read switches to the real data.
+            source.Ready = true;
+            panel.Refresh();
+            Assert.IsFalse(panel.ShowsDemoFallback);
+            Assert.IsFalse(panel.ShowsDemo);
+            Assert.IsNull(panel.Demo);
+            Assert.AreEqual(FacilityBuildPanelMode.Closed, panel.Mode, "the switch closes the tray");
+            Assert.IsTrue(panel.OpenList());
+            Assert.AreEqual(string.Empty, panel.DemoText);
+            Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(0));
+            Assert.AreEqual(string.Empty, panel.CardStatus(0));
+
+            // A later re-read (not ready for a moment) does not bring the demo back.
+            source.Ready = false;
+            panel.Refresh();
+            Assert.IsFalse(panel.ShowsDemo);
+            Assert.AreEqual(0, panel.CardCount);
+            Assert.IsTrue(panel.TrayEmptyVisible);
+
+            // Without the flag a not-ready source stays empty, as before.
+            var plain = Source();
+            plain.Ready = false;
+            panel.Bind(plain);
+            Assert.IsFalse(panel.ShowsDemo);
+            Assert.IsTrue(panel.OpenList());
+            Assert.AreEqual(0, panel.CardCount);
+            AssertNoRawKeys(panel);
+        }
+
+        [UnityTest]
+        public IEnumerator Demo_ConstructionDoesNotFollowIntoTheRealData()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var panel = shell.BuildPanel;
+            var source = Source();
+            source.Ready = false;
+            panel.Bind(source, true);
+            yield return WaitForCopy(panel);
+
+            Assert.IsTrue(panel.ShowsDemoFallback);
+            Assert.IsTrue(panel.OpenList());
+            panel.CardButton(0).onClick.Invoke();
+            Assert.IsTrue(panel.ConfirmPlacement(), "the demo places on an unrotated ghost");
+            Assert.IsFalse(panel.Pending, "the demo answers at once");
+            Assert.IsTrue(panel.Demo.TryGetConstruction(out _));
+            Assert.IsTrue(panel.ChipVisible);
+            Assert.AreEqual(0, source.PlaceCalls, "nothing reaches the real source");
+
+            source.Ready = true;
+            panel.Refresh();
+            Assert.IsFalse(panel.ShowsDemo);
+            Assert.IsFalse(panel.ChipVisible, "the demo construction does not follow into the real data");
+            Assert.AreEqual(0, source.PlaceCalls);
         }
 
         // ---- Placement ----
@@ -421,10 +555,10 @@ namespace LogistiCore.Tests
             panel.CardButton(0).onClick.Invoke();
             Assert.AreEqual(FacilityBuildPanelMode.Placing, panel.Mode);
             Assert.AreEqual(1, source.BeginCalls);
-            Assert.AreEqual(FacilityBuildTypes.WaitingArea, source.BeganType);
+            Assert.AreEqual(FacilityBuildTypes.ColdRoom, source.BeganType);
             Assert.IsTrue(panel.BarVisible);
             Assert.IsFalse(panel.TrayVisible);
-            Assert.AreEqual(Copy(OpsContent.BuildStructureWaitingArea, 0), panel.BarNameText);
+            Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.BarNameText);
 
             source.Validity = FacilityPlacementValidity.Valid;
             panel.Refresh();
@@ -626,7 +760,7 @@ namespace LogistiCore.Tests
             var panel = shell.BuildPanel;
             var source = Source();
             source.HasConstruction = true;
-            source.Construction = new FacilityBuildConstruction("S-2", FacilityBuildTypes.WaitingArea, 30000, false, string.Empty, "LGC", 2);
+            source.Construction = new FacilityBuildConstruction("S-2", FacilityBuildTypes.ColdRoom, 30000, false, string.Empty, "LGC", 2);
             source.Terms = new FacilityBuildCancelTerms(5000, 10000, true, 2);
             panel.Bind(source);
             yield return WaitForCopy(panel);
@@ -661,7 +795,7 @@ namespace LogistiCore.Tests
             var panel = shell.BuildPanel;
             var source = Source();
             source.HasConstruction = true;
-            source.Construction = new FacilityBuildConstruction("S-3", FacilityBuildTypes.StorageSection, 0, true, string.Empty, "LGC", 2);
+            source.Construction = new FacilityBuildConstruction("S-3", FacilityBuildTypes.ExtraRamp, 0, true, string.Empty, "LGC", 2);
             panel.Bind(source);
             yield return WaitForCopy(panel);
 
@@ -728,7 +862,7 @@ namespace LogistiCore.Tests
         [Test]
         public void StructureAndEffectIds_HaveKeysAndIcons()
         {
-            string[] types = { FacilityBuildTypes.ExtraRamp, FacilityBuildTypes.WaitingArea, FacilityBuildTypes.StorageSection };
+            string[] types = { FacilityBuildTypes.ExtraRamp, FacilityBuildTypes.ColdRoom };
             for (var i = 0; i < types.Length; i++)
             {
                 StringAssert.StartsWith("ops.build.structure.", FacilityBuildTypes.NameKey(types[i]));
@@ -736,11 +870,28 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(UiIcons.Get(FacilityBuildTypes.Icon(types[i])), types[i] + " icon file");
             }
 
+            Assert.AreEqual("extra_ramp", FacilityBuildTypes.ExtraRamp);
+            Assert.AreEqual("cold_room", FacilityBuildTypes.ColdRoom);
+            Assert.AreEqual(UiIcons.ColdChain, FacilityBuildTypes.Icon(FacilityBuildTypes.ColdRoom));
             Assert.AreEqual(string.Empty, FacilityBuildTypes.NameKey("castle"));
+            Assert.AreEqual(string.Empty, FacilityBuildTypes.NameKey("waiting_area"), "removed in v3");
+            Assert.AreEqual(string.Empty, FacilityBuildTypes.NameKey("storage_section"), "removed in v3");
+            CollectionAssert.DoesNotContain(OpsContent.Keys, "ops.build.structure.waiting_area");
+            CollectionAssert.DoesNotContain(OpsContent.Keys, "ops.build.structure.storage_section");
+
+            Assert.AreEqual("loadingDocks", FacilityBuildTypes.EffectLoadingDocks);
+            Assert.AreEqual("queueSlots", FacilityBuildTypes.EffectQueueSlots);
+            Assert.AreEqual("coldRoom", FacilityBuildTypes.EffectColdRoom);
+            Assert.AreEqual(OpsContent.BuildEffectLoadingDocks, FacilityBuildTypes.EffectKey(FacilityBuildTypes.EffectLoadingDocks));
+            Assert.AreEqual(OpsContent.BuildEffectQueueSlots, FacilityBuildTypes.EffectKey(FacilityBuildTypes.EffectQueueSlots));
+            Assert.AreEqual(OpsContent.BuildEffectColdRoom, FacilityBuildTypes.EffectKey(FacilityBuildTypes.EffectColdRoom));
+            Assert.AreEqual("+1 ramp", FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectLoadingDocks, 0), "1"));
+            Assert.AreEqual("+1 waiting spot", FacilityBuildPanel.Format(Copy(OpsContent.BuildEffectQueueSlots, 0), "1"));
+            Assert.AreEqual("Cold room", Copy(OpsContent.BuildEffectColdRoom, 0));
             string[] effects =
             {
-                FacilityBuildTypes.EffectLoadingDocks, FacilityBuildTypes.EffectRampLoadsPerHour,
-                FacilityBuildTypes.EffectQueueSlots, FacilityBuildTypes.EffectArrivalPerHour,
+                FacilityBuildTypes.EffectLoadingDocks, FacilityBuildTypes.EffectQueueSlots, FacilityBuildTypes.EffectColdRoom,
+                FacilityBuildTypes.EffectRampLoadsPerHour, FacilityBuildTypes.EffectArrivalPerHour,
                 FacilityBuildTypes.EffectStorageUnits, FacilityBuildTypes.EffectFeePerLoadBonus
             };
             for (var i = 0; i < effects.Length; i++)
@@ -784,12 +935,10 @@ namespace LogistiCore.Tests
             var source = new FakeSource();
             source.Options = new[]
             {
-                Option(FacilityBuildTypes.WaitingArea, "930000", 300000, 1, 4, 3, false, false,
-                    Effect(FacilityBuildTypes.EffectQueueSlots, "2"), Effect(FacilityBuildTypes.EffectArrivalPerHour, "3")),
-                Option(FacilityBuildTypes.ExtraRamp, "3100000", 1200000, 6, 3, 2, true, false,
-                    Effect(FacilityBuildTypes.EffectLoadingDocks, "1"), Effect(FacilityBuildTypes.EffectRampLoadsPerHour, "6")),
-                Option(FacilityBuildTypes.StorageSection, string.Empty, 0, 0, 4, 4, false, true,
-                    Effect(FacilityBuildTypes.EffectStorageUnits, "50"), Effect(FacilityBuildTypes.EffectFeePerLoadBonus, "10000"))
+                Option(FacilityBuildTypes.ColdRoom, "2480000", 1800000, 4, 0, 0, false, false,
+                    Effect(FacilityBuildTypes.EffectColdRoom, "1")),
+                Option(FacilityBuildTypes.ExtraRamp, "3100000", 1200000, 6, 0, 0, true, false,
+                    Effect(FacilityBuildTypes.EffectLoadingDocks, "1"), Effect(FacilityBuildTypes.EffectQueueSlots, "1"))
             };
             return source;
         }

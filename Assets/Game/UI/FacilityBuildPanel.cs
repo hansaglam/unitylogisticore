@@ -70,8 +70,14 @@ namespace LogistiCore.UI
             public FacilityBuildOption Shown;
         }
 
+        // _bound is what Bind was given; _source is what the panel shows and drives: the bound source,
+        // or the demo fallback while a bound real source has not been ready yet.
+        IFacilityBuildSource _bound;
         IFacilityBuildSource _source;
         FacilityDemoBuildSource _demo;
+        FacilityDemoBuildSource _fallback;
+        bool _demoUntilReady;
+        bool _boundWasReady;
         FacilityBuildLayout.Metrics _metrics;
         bool _built;
         bool _placed;
@@ -149,8 +155,17 @@ namespace LogistiCore.UI
         RectTransform _message;
         Text _messageLine;
 
-        public IFacilityBuildSource Source => _source;
+        /// <summary>The source given to <see cref="Bind"/> (the adapter, or the demo).</summary>
+        public IFacilityBuildSource Source => _bound;
+
+        /// <summary>The demo the panel shows now (bound, or standing in for a real source not yet ready); null otherwise.</summary>
         public FacilityDemoBuildSource Demo => _demo;
+
+        /// <summary>True while the panel shows demo data: a bound demo, or the demo fallback.</summary>
+        public bool ShowsDemo => _source != null && _source.IsDemo;
+
+        /// <summary>True while the demo stands in for a bound real source that has not been ready yet.</summary>
+        public bool ShowsDemoFallback => _source != null && ReferenceEquals(_source, _fallback) && !ReferenceEquals(_bound, _fallback);
         public FacilityBuildLayout.Metrics Metrics => _metrics;
         public FacilityBuildPanelMode Mode => _mode;
         public bool Pending => _pending;
@@ -270,12 +285,55 @@ namespace LogistiCore.UI
         /// <summary>
         /// Points the panel at a source. A later call replaces it (how the build controller's adapter
         /// takes over from the demo): the panel closes, and a reply still on its way from the old
-        /// source is ignored.
+        /// source is ignored. With <paramref name="demoUntilReady"/> the panel shows a local
+        /// <see cref="FacilityDemoBuildSource"/>, marked Demo, until <paramref name="source"/> is ready
+        /// for the first time (no emulator: it never is), then switches to it for good.
         /// </summary>
-        public void Bind(IFacilityBuildSource source)
+        public void Bind(IFacilityBuildSource source, bool demoUntilReady = false)
+        {
+            var untilReady = demoUntilReady && source != null && !source.IsDemo;
+            if (ReferenceEquals(source, _bound) && untilReady == _demoUntilReady)
+                return;
+
+            _bound = source;
+            _demoUntilReady = untilReady;
+            _boundWasReady = false;
+            Activate(Wanted());
+        }
+
+        /// <summary>The source to show: the bound one, or the demo fallback until the bound one is first ready.</summary>
+        IFacilityBuildSource Wanted()
+        {
+            if (_bound == null || !_demoUntilReady)
+                return _bound;
+            if (!_boundWasReady && _bound.IsReady)
+                _boundWasReady = true;
+            if (_boundWasReady)
+                return _bound;
+            if (_fallback == null)
+                _fallback = new FacilityDemoBuildSource();
+            return _fallback;
+        }
+
+        /// <summary>Switches to the real source once it is ready; never while an intent is pending.</summary>
+        void FollowBound()
+        {
+            if (!_demoUntilReady || _pending)
+                return;
+
+            var wanted = Wanted();
+            if (!ReferenceEquals(wanted, _source))
+                Activate(wanted);
+        }
+
+        void Activate(IFacilityBuildSource source)
         {
             if (ReferenceEquals(source, _source))
+            {
+                _copyDirty = true;
+                _dirty = true;
                 return;
+            }
 
             if (_source != null && _mode == FacilityBuildPanelMode.Placing)
                 _source.EndPlacement();
@@ -554,6 +612,8 @@ namespace LogistiCore.UI
             if (!_built)
                 return;
 
+            FollowBound();
+
             var construction = default(FacilityBuildConstruction);
             var hasConstruction = _source != null && _source.TryGetConstruction(out construction) && !construction.IsEmpty;
             if (_mode == FacilityBuildPanelMode.Confirm && !_pending && (!hasConstruction || construction.IsFinished))
@@ -615,10 +675,11 @@ namespace LogistiCore.UI
             _confirmTitle.text = Lookup(OpsContent.BuildConfirmTitle);
             _confirmKeepLabel.text = Lookup(OpsContent.BuildConfirmKeep);
             var demo = _source != null && _source.IsDemo;
-            _trayDemo.text = demo ? Lookup(OpsContent.FacilityDemo) : string.Empty;
+            _trayDemo.text = demo ? Lookup(OpsContent.BuildDemo) : string.Empty;
             Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
             ClipLine(_entryLabel);
             ClipLine(_trayTitle);
+            ClipLine(_trayDemo);
             ClipLine(_rotateLabel);
             ClipLine(_cancelLabel);
             ClipLine(_placeLabel);
@@ -751,6 +812,13 @@ namespace LogistiCore.UI
                 card.Status.text = Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
                 card.Status.color = ShellPalette.TextMuted;
                 Show(card.LockIcon.gameObject, card.LockIcon.sprite != null);
+            }
+            else if (_source != null && _source.IsDemo)
+            {
+                // Demo numbers are placeholders, not the server catalog: every demo card says so.
+                card.Status.text = Lookup(OpsContent.BuildDemoValue);
+                card.Status.color = ShellPalette.AccentQuiet;
+                Show(card.LockIcon.gameObject, false);
             }
             else
             {
@@ -911,6 +979,9 @@ namespace LogistiCore.UI
             var template = Lookup(FacilityBuildTypes.EffectKey(effect.Id));
             if (template.Length == 0)
                 return string.Empty;
+            // A yes/no effect ("Cold room"): the line has no number.
+            if (effect.Id == FacilityBuildTypes.EffectColdRoom)
+                return template;
 
             string value;
             if (effect.Id == FacilityBuildTypes.EffectFeePerLoadBonus)
@@ -1133,7 +1204,9 @@ namespace LogistiCore.UI
             Place(_tray, m.Tray);
             var header = m.TrayHeader;
             PlaceIn(_trayTitle.rectTransform, new Rect(header.x, header.y, header.width * 0.22f, header.height), m.Tray);
-            PlaceIn(_trayDemo.rectTransform, new Rect(header.x + header.width * 0.22f, header.y, header.width * 0.12f, header.height), m.Tray);
+            // The demo note ("Demo · sample values") gets the header between the title and the close button.
+            var demoX = header.x + header.width * 0.24f;
+            PlaceIn(_trayDemo.rectTransform, new Rect(demoX, header.y, Mathf.Max(0f, m.TrayClose.xMin - demoX - header.width * 0.02f), header.height), m.Tray);
             _trayTitle.fontSize = titleFont;
             _trayDemo.fontSize = captionFont;
             PlaceIn((RectTransform)_trayClose.transform, m.TrayClose, m.Tray);

@@ -763,14 +763,6 @@ MonoBehaviour:
     m_Key: ops.build.structure.extra_ramp
     m_Metadata:
       m_Items: []
-  - m_Id: 1855768067301430
-    m_Key: ops.build.structure.waiting_area
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301431
-    m_Key: ops.build.structure.storage_section
-    m_Metadata:
-      m_Items: []
   - m_Id: 1855768067301432
     m_Key: ops.build.time
     m_Metadata:
@@ -909,6 +901,34 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301466
     m_Key: errors.staff_not_found
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301467
+    m_Key: ops.build.structure.cold_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301468
+    m_Key: ops.build.effect.cold_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301469
+    m_Key: ops.build.demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301470
+    m_Key: ops.build.demo_value
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301471
+    m_Key: ops.result.warehouse_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301472
+    m_Key: ops.result.warehouse_bonus_share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301473
+    m_Key: ops.cargo.cold_chain
     m_Metadata:
       m_Items: []
   m_Metadata:

@@ -766,20 +766,12 @@ MonoBehaviour:
     m_Localized: "Zus\xE4tzliche Rampe"
     m_Metadata:
       m_Items: []
-  - m_Id: 1855768067301430
-    m_Localized: "Wartebereich"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301431
-    m_Localized: "Lagerabschnitt"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1855768067301432
     m_Localized: "Dauer {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "Laderampen +{0}"
+    m_Localized: "+{0} Rampe"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
@@ -787,7 +779,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "Wartepl\xE4tze +{0}"
+    m_Localized: "+{0} Warteplatz"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
@@ -912,6 +904,34 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301466
     m_Localized: "Dieser Mitarbeiter wurde nicht gefunden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301467
+    m_Localized: "K\xFChlraum"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301468
+    m_Localized: "K\xFChlraum"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301469
+    m_Localized: "Demo \xB7 Beispielwerte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301470
+    m_Localized: "Demowert"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301471
+    m_Localized: "Lagerbonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301472
+    m_Localized: "Lagerbonus {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301473
+    m_Localized: "K\xFChlfracht"
     m_Metadata:
       m_Items: []
   references:
