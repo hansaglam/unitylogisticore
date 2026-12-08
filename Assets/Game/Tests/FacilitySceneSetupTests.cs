@@ -54,6 +54,25 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Setup_TurnsOnSoftShadowsThatReachTheGround()
+        {
+            RequireEditorReady();
+
+            FacilitySceneSetup.EnsureShadows();
+            RendererList(out var pipeline, out _);
+            Assert.IsTrue(pipeline.FindProperty("m_MainLightShadowsSupported").boolValue);
+            Assert.IsTrue(pipeline.FindProperty("m_SoftShadowsSupported").boolValue);
+            var distance = pipeline.FindProperty("m_ShadowDistance").floatValue;
+            Assert.GreaterOrEqual(distance, FacilitySceneSetup.ShadowDistance);
+            // URP measures shadow distance from the camera; the ground centre sits DefaultDistance away.
+            Assert.Greater(distance, FacilityCameraRig.DefaultDistance + 24f);
+
+            FacilitySceneSetup.EnsureShadows();
+            RendererList(out pipeline, out _);
+            Assert.AreEqual(distance, pipeline.FindProperty("m_ShadowDistance").floatValue, 0.001f);
+        }
+
+        [Test]
         public void Setup_BuildsTheFacilitySceneWithTheIsometricCamera()
         {
             RequireEditorReady();

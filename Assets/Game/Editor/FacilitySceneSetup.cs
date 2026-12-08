@@ -78,6 +78,7 @@ namespace LogistiCore.EditorTools
                 throw new InvalidOperationException("Exit Play mode before creating the facility scene.");
 
             var rendererIndex = EnsureRenderer();
+            EnsureShadows();
             var palette = EnsureMaterials();
             CreateScene(rendererIndex, palette);
             AddSceneToBuildSettings();
@@ -134,6 +135,57 @@ namespace LogistiCore.EditorTools
             EditorUtility.SetDirty(pipeline);
             AssetDatabase.SaveAssets();
             return index;
+        }
+
+        /// <summary>
+        /// Shadow reach in world units. The isometric camera sits <see cref="FacilityCameraRig.DefaultDistance"/>
+        /// back from its focus, and URP measures shadow distance from the camera, so the default 50 left
+        /// the whole visible ground outside it. The far ground corner is about 30 units past the focus.
+        /// </summary>
+        public const float ShadowDistance = 130f;
+
+        /// <summary>
+        /// Turns on soft shadows in the pipeline (a Soft light falls back to hard ones without it) and
+        /// makes the shadow distance reach the facility ground. Only raises the distance, never lowers
+        /// it. The 2D map renderer does not draw URP shadows, so the map is unaffected.
+        /// </summary>
+        public static void EnsureShadows()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelineAssetPath);
+            if (pipeline == null)
+                throw new InvalidOperationException("URP asset is missing at " + PipelineAssetPath);
+
+            var serialized = new SerializedObject(pipeline);
+            var changed = false;
+            changed |= SetBool(serialized, "m_MainLightShadowsSupported", true);
+            changed |= SetBool(serialized, "m_SoftShadowsSupported", true);
+            var distance = serialized.FindProperty("m_ShadowDistance");
+            if (distance == null)
+                throw new InvalidOperationException("The URP asset's shadow distance could not be read.");
+            if (distance.floatValue < ShadowDistance)
+            {
+                distance.floatValue = ShadowDistance;
+                changed = true;
+            }
+
+            if (!changed)
+                return;
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+        }
+
+        static bool SetBool(SerializedObject serialized, string name, bool value)
+        {
+            var property = serialized.FindProperty(name);
+            if (property == null)
+                throw new InvalidOperationException("The URP asset has no " + name + " setting.");
+            if (property.boolValue == value)
+                return false;
+
+            property.boolValue = value;
+            return true;
         }
 
         /// <summary>Index of the facility renderer in the pipeline's renderer list, or -1.</summary>
