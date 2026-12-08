@@ -46,7 +46,8 @@ namespace LogistiCore.Tests
             string cargo = GeneralFreight,
             string quantity = "12",
             MapJobDeliveryStatus delivery = MapJobDeliveryStatus.None,
-            bool expired = false)
+            bool expired = false,
+            bool cold = false)
         {
             return new MapJobsItem(
                 contractId,
@@ -63,7 +64,8 @@ namespace LogistiCore.Tests
                 delivery == MapJobDeliveryStatus.None ? "" : "delivery_" + contractId,
                 delivery,
                 "",
-                "");
+                "",
+                coldChain: cold);
         }
 
         static MapJobsSnapshot Ready(params MapJobsItem[] rows)
@@ -267,6 +269,53 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityDockState.Departing, loop.DockState);
             Assert.AreEqual("contract_a", loop.ActiveShipment.ContractId);
             Assert.AreEqual(18, loop.LoadedUnits);
+        }
+
+        [Test]
+        public void ColdChain_IsCarriedFromTheContractRowToTheHudShipment()
+        {
+            var store = new Store { Snapshot = Ready(Row("contract_cold", cold: true), Row("contract_dry")) };
+            var source = Source(store);
+
+            var cold = source.Next();
+            Assert.AreEqual("contract_cold", cold.ContractId);
+            Assert.IsTrue(cold.ColdChain);
+            Assert.IsTrue(FacilityHudAdapter.ToHud(cold).ColdChain, "the HUD card shows the cold mark");
+            var dry = source.Next();
+            Assert.AreEqual("contract_dry", dry.ContractId);
+            Assert.IsFalse(dry.ColdChain, "an absent flag reads as false");
+            Assert.IsFalse(FacilityHudAdapter.ToHud(dry).ColdChain);
+
+            Assert.AreSame(cold, source.Next(), "same row, same cached shipment");
+
+            // The backend flips the flag on a refresh: the shipment is rebuilt rather than served stale.
+            store.Snapshot = Ready(Row("contract_cold", cold: false), Row("contract_dry"));
+            var refreshed = source.Next();
+            Assert.AreEqual("contract_dry", refreshed.ContractId);
+            refreshed = source.Next();
+            Assert.AreEqual("contract_cold", refreshed.ContractId);
+            Assert.AreNotSame(cold, refreshed);
+            Assert.IsFalse(refreshed.ColdChain);
+        }
+
+        [Test]
+        public void ColdChain_OneDemoShipmentIsColdAndTheRestAreNot()
+        {
+            var demo = new FakeFacilityContract();
+            var coldCount = 0;
+            for (var i = 0; i < demo.Count; i++)
+            {
+                var shipment = demo.Next();
+                Assert.IsTrue(shipment.IsDemo);
+                Assert.AreEqual(shipment.CargoKey == FakeFacilityContract.CargoFood, shipment.ColdChain, shipment.ContractId);
+                Assert.AreEqual(shipment.ColdChain, FacilityHudAdapter.ToHud(shipment).ColdChain);
+                if (shipment.ColdChain)
+                    coldCount++;
+            }
+
+            Assert.AreEqual(1, coldCount, "the food demo truck carries cold cargo");
+            Assert.IsFalse(new FacilityShipment("C-1", FakeFacilityContract.CargoGeneral, "Ankara", "ankara", 3, isDemo: false).ColdChain,
+                "the older constructors default to dry cargo");
         }
 
         [Test]

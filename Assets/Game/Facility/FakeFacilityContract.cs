@@ -62,7 +62,7 @@ namespace LogistiCore.Facility
             {
                 new FacilityShipment(ContractIdPrefix + "0001", CargoGeneral, "Ankara", CityAnkara, 24, isDemo: true),
                 new FacilityShipment(ContractIdPrefix + "0002", CargoElectronics, "İzmir", CityIzmir, 18, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Bursa", CityBursa, 30, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Bursa", CityBursa, 30, isDemo: true, coldChain: true),
                 new FacilityShipment(ContractIdPrefix + "0004", CargoMachinery, "Antalya", CityAntalya, 12, isDemo: true)
             };
         }
