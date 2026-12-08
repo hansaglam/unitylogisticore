@@ -150,7 +150,8 @@ namespace LogistiCore.Map
                     row.ExpectedArrivalAt,
                     row.CompletedAt,
                     Settlement(row.Settlement),
-                    row.ColdChain);
+                    row.ColdChain,
+                    row.HasCompanyScoreDelta ? row.CompanyScoreDelta : MapDeliveryResult.NoCompanyScore);
                 n++;
             }
 

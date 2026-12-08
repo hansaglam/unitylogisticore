@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -14,6 +15,9 @@ namespace LogistiCore.UI
     /// The Market action opens the existing market panel on the map until a company-side market exists.
     /// Where the weekly leaderboard will be, a small notice says it returns with a new season in January
     /// (v2.0, 10 December decision); its close button hides it for the rest of the session.
+    /// Next to the notice, the Company Score tile shows the total and this week's score from
+    /// getMyCompanyState (demo values without a session). The Daily rewards action opens the
+    /// <see cref="DailyPanel"/> (login reward strip and daily quests) over the frame.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CompanyShell : MonoBehaviour
@@ -45,6 +49,29 @@ namespace LogistiCore.UI
         Button _announcementClose;
         LocalizedString _announcementSource;
         bool _announcementListening;
+        RectTransform _band;
+        LayoutElement _bandElement;
+        RectTransform _score;
+        LayoutElement _scoreElement;
+        Image _scoreIcon;
+        LayoutElement _scoreIconElement;
+        Text _scoreTotalLabel;
+        Text _scoreTotalValue;
+        Text _scoreWeeklyLabel;
+        Text _scoreWeeklyValue;
+        Button _dailyButton;
+        Text _dailyLabel;
+        LayoutElement _dailyElement;
+        bool _dailyListening;
+        DailyPanel _daily;
+        CompanyScoreSource _scoreSource;
+        ClientCompanyScore _shownScore;
+        bool _scoreShown;
+        string _scoreCulture = string.Empty;
+        float _sessionClock;
+
+        /// <summary>How often a demo Company screen looks for a signed-in session, in seconds.</summary>
+        public const float SessionCheckSeconds = 2f;
 
         /// <summary>
         /// True once the player closed the leaderboard notice; it stays closed until the app restarts.
@@ -67,6 +94,18 @@ namespace LogistiCore.UI
         public Button AnnouncementCloseButton => _announcementClose;
         internal RectTransform AnnouncementRect => _announcement;
         public AppTabBar TabBar => _tabBar;
+
+        public Button DailyButton => _dailyButton;
+        public string DailyButtonText => _dailyLabel != null ? _dailyLabel.text : string.Empty;
+        public DailyPanel Daily => _daily;
+        public CompanyScoreSource ScoreSource => _scoreSource;
+        public bool ScoreVisible => _score != null && _score.gameObject.activeInHierarchy;
+        public string ScoreTotalLabel => _scoreTotalLabel != null ? _scoreTotalLabel.text : string.Empty;
+        public string ScoreTotalText => _scoreTotalValue != null ? _scoreTotalValue.text : string.Empty;
+        public string ScoreWeeklyLabel => _scoreWeeklyLabel != null ? _scoreWeeklyLabel.text : string.Empty;
+        public string ScoreWeeklyText => _scoreWeeklyValue != null ? _scoreWeeklyValue.text : string.Empty;
+        internal RectTransform ScoreRect => _score;
+        internal RectTransform DailyRect => _dailyButton != null ? (RectTransform)_dailyButton.transform : null;
 
         void Awake()
         {
@@ -92,6 +131,13 @@ namespace LogistiCore.UI
                 _announcementListening = true;
             }
 
+            if (_dailyButton != null && !_dailyListening)
+            {
+                _dailyButton.onClick.AddListener(OpenDaily);
+                _dailyListening = true;
+            }
+
+            ChooseScoreSource();
             ApplyCurrentScreen();
         }
 
@@ -107,6 +153,12 @@ namespace LogistiCore.UI
             {
                 _announcementClose.onClick.RemoveListener(DismissAnnouncement);
                 _announcementListening = false;
+            }
+
+            if (_dailyButton != null && _dailyListening)
+            {
+                _dailyButton.onClick.RemoveListener(OpenDaily);
+                _dailyListening = false;
             }
 
             Unsubscribe();
@@ -138,6 +190,100 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
+            if (_scoreSource != null && _scoreSource.IsDemo)
+            {
+                _sessionClock += Time.unscaledDeltaTime;
+                if (_sessionClock >= SessionCheckSeconds)
+                {
+                    _sessionClock = 0f;
+                    ChooseScoreSource();
+                }
+            }
+
+            PresentScore();
+        }
+
+        /// <summary>
+        /// The score's source: the signed-in session's getMyCompanyState when the approved local emulator is
+        /// ready, else the demo values. A live source reads once each time the screen is shown.
+        /// </summary>
+        void ChooseScoreSource()
+        {
+            var live = ClientFacilityFunctionsInvoker.SessionReady();
+            if (live)
+            {
+                if (_scoreSource == null || _scoreSource.IsDemo)
+                    _scoreSource = CompanyScoreSource.Live();
+                _scoreSource.Refresh();
+            }
+            else if (_scoreSource == null || !_scoreSource.IsDemo)
+            {
+                _scoreSource = CompanyScoreSource.Demo();
+            }
+        }
+
+        /// <summary>Binds a score source by hand (tests): the screen shows it on its next present.</summary>
+        internal void BindScore(CompanyScoreSource source)
+        {
+            _scoreSource = source;
+            _scoreShown = false;
+            PresentScore();
+        }
+
+        /// <summary>
+        /// Writes the score labels, the Daily rewards label and the score numbers when the score or the locale
+        /// changed (and again while a label waits for its table); "—" while there is no score.
+        /// </summary>
+        public void PresentScore()
+        {
+            if (_scoreTotalValue == null)
+                return;
+
+            var labelsMissing = _scoreTotalLabel.text.Length == 0
+                || _scoreWeeklyLabel.text.Length == 0
+                || _dailyLabel.text.Length == 0;
+
+            var culture = LocaleService.CurrentCulture;
+            var score = default(ClientCompanyScore);
+            var has = _scoreSource != null && _scoreSource.TryGetScore(out score);
+            if (!has)
+                score = default;
+            var cultureName = culture != null ? culture.Name : string.Empty;
+            if (_scoreShown
+                && !labelsMissing
+                && has == _shownScore.Present
+                && score.Total == _shownScore.Total
+                && score.Weekly == _shownScore.Weekly
+                && cultureName == _scoreCulture)
+                return;
+
+            _scoreShown = true;
+            _shownScore = score;
+            _scoreCulture = cultureName;
+            _scoreTotalLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyScoreTotal);
+            _scoreWeeklyLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyScoreWeekly);
+            _dailyLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyDaily);
+            _scoreTotalValue.text = has && culture != null ? score.Total.ToString("N0", culture) : LocalizedFormatting.Missing;
+            _scoreWeeklyValue.text = has && culture != null ? score.Weekly.ToString("N0", culture) : LocalizedFormatting.Missing;
+        }
+
+        /// <summary>
+        /// Opens the Daily screen: the signed-in session's getMyDailyState on the approved local emulator,
+        /// else the demo. Claims stay single intents; while live commands are off they answer LIVE_HOLD.
+        /// </summary>
+        public void OpenDaily()
+        {
+            if (_daily == null)
+                return;
+
+            var live = ClientFacilityFunctionsInvoker.SessionReady();
+            if (live && (_daily.Source == null || _daily.Source.IsDemo))
+                _daily.Bind(new DailyLiveSource());
+            else if (!live && (_daily.Source == null || !_daily.Source.IsDemo))
+                _daily.BindDemo();
+            if (_width >= 0)
+                _daily.Apply(_width, _height, _safe);
+            _daily.Open();
         }
 
         /// <summary>
@@ -183,7 +329,12 @@ namespace LogistiCore.UI
             ShellWidgets.Stretch((RectTransform)safeObject.transform);
 
             _column = ShellWidgets.ScrollColumn(safeObject.transform);
-            _announcement = ShellWidgets.Notice(_column.Content, font, out _announcementBody);
+            // Demo values until a signed-in session is found (OnEnable, then every SessionCheckSeconds).
+            _scoreSource = CompanyScoreSource.Demo();
+            _band = ShellWidgets.HorizontalBand(_column.Content, "ScoreBand", ShellTypography.BlockGap);
+            _bandElement = _band.GetComponent<LayoutElement>();
+            BuildScore(_band, font);
+            _announcement = ShellWidgets.Notice(_band, font, out _announcementBody);
             _announcement.name = "LeaderboardNotice";
             _announcementElement = _announcement.GetComponent<LayoutElement>();
             var noticeIcon = _announcement.Find("Pip");
@@ -203,6 +354,8 @@ namespace LogistiCore.UI
             var overview = ShellWidgets.Overview(_column.Content, font, out _status, out _body);
             var actions = ShellWidgets.HorizontalBand(_column.Content, "Actions", ShellTypography.BlockGap);
             _actionsElement = actions.GetComponent<LayoutElement>();
+            _dailyButton = ShellWidgets.ActionBar(actions, "Daily", font, UiIcons.Daily, out _dailyLabel);
+            _dailyElement = _dailyButton.GetComponent<LayoutElement>();
             _marketButton = ShellWidgets.ActionBar(actions, "Market", font, UiIcons.Market, out _marketLabel);
             _overviewElement = overview.GetComponent<LayoutElement>();
             _marketElement = _marketButton.GetComponent<LayoutElement>();
@@ -211,6 +364,7 @@ namespace LogistiCore.UI
             _tabBar = AppTabBar.Attach(root);
             if (_tabBar != null)
                 _tabBar.SetActive(AppTab.Company);
+            _daily = DailyPanel.Attach(root, font);
 
             _statusSource = Bind(_status, ShellContent.CompanyStatus);
             _bodySource = Bind(_body, ShellContent.CompanyUnconnected);
@@ -218,6 +372,73 @@ namespace LogistiCore.UI
             if (_announcementBody != null)
                 _announcementBody.text = string.Empty;
             _announcementSource = new LocalizedString(LogistiCore.Localization.OpsContent.Table, LogistiCore.Localization.OpsContent.CompanyLeaderboardNotice);
+            PresentScore();
+        }
+
+        /// <summary>
+        /// The Company Score tile: the score icon, then "Company Score" over the total and "This week" over
+        /// the weekly score, each a caption over a bold number.
+        /// </summary>
+        void BuildScore(Transform parent, Font font)
+        {
+            var item = new GameObject(
+                "CompanyScore",
+                typeof(RectTransform),
+                typeof(CanvasRenderer),
+                typeof(Image),
+                typeof(HorizontalLayoutGroup),
+                typeof(LayoutElement));
+            item.transform.SetParent(parent, false);
+            ShellWidgets.Mark(item);
+            _score = (RectTransform)item.transform;
+            var face = item.GetComponent<Image>();
+            face.color = ShellPalette.Card;
+            face.raycastTarget = false;
+            var layout = item.GetComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+            layout.spacing = ShellTypography.CardPad;
+            layout.padding = new RectOffset(22, 22, 12, 12);
+            _scoreElement = item.GetComponent<LayoutElement>();
+
+            var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+            icon.transform.SetParent(item.transform, false);
+            ShellWidgets.Mark(icon);
+            _scoreIcon = icon.GetComponent<Image>();
+            _scoreIcon.sprite = UiIcons.Get(UiIcons.Score);
+            _scoreIcon.preserveAspect = true;
+            _scoreIcon.color = ShellPalette.Accent;
+            _scoreIcon.raycastTarget = false;
+            _scoreIconElement = icon.GetComponent<LayoutElement>();
+            _scoreIconElement.minWidth = _scoreIconElement.preferredWidth = 56f;
+            _scoreIconElement.minHeight = _scoreIconElement.preferredHeight = 56f;
+            _scoreIconElement.flexibleWidth = 0f;
+
+            ScoreColumn(item.transform, "Total", font, out _scoreTotalLabel, out _scoreTotalValue);
+            ScoreColumn(item.transform, "Weekly", font, out _scoreWeeklyLabel, out _scoreWeeklyValue);
+        }
+
+        static void ScoreColumn(Transform parent, string name, Font font, out Text label, out Text value)
+        {
+            var column = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+            column.transform.SetParent(parent, false);
+            ShellWidgets.Mark(column);
+            var layout = column.GetComponent<VerticalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.spacing = 2f;
+            column.GetComponent<LayoutElement>().flexibleWidth = 1f;
+            label = ShellWidgets.Text(column.transform, "Label", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.MiddleLeft);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            value = ShellWidgets.Text(column.transform, "Value", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
+            value.horizontalOverflow = HorizontalWrapMode.Overflow;
+            value.text = LocalizedFormatting.Missing;
         }
 
         /// <summary>The notice's close button: a 104 canvas-unit (at least 44 pt) touch target with the close icon at its right end.</summary>
@@ -273,6 +494,13 @@ namespace LogistiCore.UI
             ShellWidgets.SetLine(_body, metrics.BodySize, 2);
             ShellWidgets.SetLine(_marketLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetBox(_overviewElement, metrics.Notice.height / scale);
+            ShellWidgets.SetBox(_bandElement, metrics.Band.height / scale);
+            ShellWidgets.SetBox(_scoreElement, metrics.Score.height / scale);
+            ShellWidgets.SetWidth(_scoreElement, metrics.Score.width / scale);
+            ShellWidgets.SetLine(_scoreTotalLabel, ShellTypography.Caption, 1);
+            ShellWidgets.SetLine(_scoreWeeklyLabel, ShellTypography.Caption, 1);
+            ShellWidgets.SetLine(_scoreTotalValue, metrics.StatusSize, 1);
+            ShellWidgets.SetLine(_scoreWeeklyValue, metrics.StatusSize, 1);
             if (showNotice)
             {
                 ShellWidgets.SetBox(_announcementElement, metrics.AnnouncementHeight / scale);
@@ -280,12 +508,17 @@ namespace LogistiCore.UI
                 ShellWidgets.SetLine(_announcementBody, metrics.BodySize, 2);
             }
             ShellWidgets.SetBox(_actionsElement, metrics.ButtonHeight / scale);
+            ShellWidgets.SetBox(_dailyElement, metrics.ButtonHeight / scale);
+            ShellWidgets.SetWidth(_dailyElement, metrics.DailyButton.width / scale);
+            ShellWidgets.SetLine(_dailyLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetBox(_marketElement, metrics.ButtonHeight / scale);
             ShellWidgets.SetWidth(_marketElement, metrics.MarketButton.width / scale);
             if (_topBar != null)
                 _topBar.Apply(screenWidth, screenHeight, safeArea);
             if (_tabBar != null)
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
+            if (_daily != null)
+                _daily.Apply(screenWidth, screenHeight, safeArea);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
@@ -322,6 +555,7 @@ namespace LogistiCore.UI
                 _marketSource.StringChanged += OnMarket;
             if (_announcementSource != null)
                 _announcementSource.StringChanged += OnAnnouncement;
+
             if (_topBar != null)
                 _topBar.Subscribe();
             _subscribed = true;
@@ -340,6 +574,7 @@ namespace LogistiCore.UI
                 _marketSource.StringChanged -= OnMarket;
             if (_announcementSource != null)
                 _announcementSource.StringChanged -= OnAnnouncement;
+
             if (_topBar != null)
                 _topBar.Unsubscribe();
             _subscribed = false;
@@ -349,6 +584,7 @@ namespace LogistiCore.UI
         void OnBody(string value) { Set(_body, value); }
         void OnMarket(string value) { Set(_marketLabel, value); }
         void OnAnnouncement(string value) { Set(_announcementBody, value); }
+
 
         static void Set(Text text, string value)
         {
@@ -362,5 +598,6 @@ namespace LogistiCore.UI
                 target.text = string.Empty;
             return new LocalizedString(ShellContent.Table, key);
         }
+
     }
 }

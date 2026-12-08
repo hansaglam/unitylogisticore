@@ -90,7 +90,8 @@ namespace LogistiCore.Map
     ///   claim credited), with fuel, driver, maintenance and toll costs and the gross reward below;
     /// - v1 deliveries have none: the headline falls back to the gross <see cref="Reward"/>;
     /// - the trip time is the server's <c>expectedArrivalAt - startedAt</c> (the planned duration);
-    /// - the Company Score contribution has no backend field yet, so it is hidden.
+    /// - the Company Score contribution is the backend's <c>companyScoreDelta</c>
+    ///   (COMPANY_SCORE_CONTRACT §5.2); without it (older rows, an older backend) the tile is hidden.
     /// </summary>
     public readonly struct MapDeliveryResult
     {
@@ -116,7 +117,8 @@ namespace LogistiCore.Map
             string expectedArrivalAt,
             string completedAt,
             MapDeliverySettlement settlement = default,
-            bool coldChain = false)
+            bool coldChain = false,
+            int companyScoreDelta = NoCompanyScore)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -131,7 +133,11 @@ namespace LogistiCore.Map
             CompletedAt = completedAt ?? "";
             Settlement = settlement;
             ColdChain = coldChain;
+            CompanyScoreDelta = companyScoreDelta < 0 ? NoCompanyScore : companyScoreDelta;
         }
+
+        /// <summary>No Company Score contribution (the backend sent none).</summary>
+        public const int NoCompanyScore = -1;
 
         public string DeliveryId { get; }
         public string ContractId { get; }
@@ -156,14 +162,18 @@ namespace LogistiCore.Map
         /// <summary>A v2 delivery: net headline and cost breakdown.</summary>
         public bool HasSettlement => Settlement.Present;
 
-        // TODO(COMPANY-SCORE): show the delivery's contribution to Company Score (e.g. "+120 Şirket
-        // Puanı") once the backend sends it; see docs/backend/COMPANY_SCORE_PLAN.md. Until a field is
-        // in the contract, nothing is parsed and the tile stays hidden. Do not derive it on the client.
-        public bool HasCompanyScore => false;
+        /// <summary>The backend's Company Score contribution of this delivery; <see cref="NoCompanyScore"/> when absent.</summary>
+        public int CompanyScoreDelta { get; }
 
-        public string CompanyScoreText()
+        /// <summary>True when the backend sent the delivery's Company Score contribution (0 included: a capped delivery).</summary>
+        public bool HasCompanyScore => CompanyScoreDelta >= 0;
+
+        /// <summary>The contribution with a plus sign ("+1,174", "+1.174"); "—" without one. Never derived on the client.</summary>
+        public string CompanyScoreText(CultureInfo culture)
         {
-            return LocalizedFormatting.Missing;
+            if (!HasCompanyScore || culture == null)
+                return LocalizedFormatting.Missing;
+            return BonusSign + CompanyScoreDelta.ToString("N0", culture);
         }
 
         /// <summary>The gross reward in major units: the backend's minor units moved <see cref="Scale"/> places.</summary>

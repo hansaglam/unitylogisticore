@@ -1150,6 +1150,162 @@ MonoBehaviour:
     m_Localized: "Live-Befehle sind aus (Testmodus)"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301611
+    m_Localized: "Firmenpunkte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301612
+    m_Localized: "Diese Woche"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301613
+    m_Localized: "T\xE4gliche Belohnungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301614
+    m_Localized: "T\xE4gliche Belohnungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301615
+    m_Localized: "Login-Belohnung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301616
+    m_Localized: "Tag {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301617
+    m_Localized: "Heute"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301618
+    m_Localized: "Serie: Tag {0} von 7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301619
+    m_Localized: "Hol sie heute ab, um eine Serie zu starten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301620
+    m_Localized: "{0} abholen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301621
+    m_Localized: "Heute abgeholt. Komm morgen wieder."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301622
+    m_Localized: "T\xE4gliche Aufgaben"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301623
+    m_Localized: "Neuer Tag in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301624
+    m_Localized: "{0}/{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301625
+    m_Localized: "+{0} EP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301626
+    m_Localized: "Abholen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301627
+    m_Localized: "Abgeholt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301628
+    m_Localized: "L\xE4uft"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301629
+    m_Localized: "Leicht"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301630
+    m_Localized: "Mittel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301631
+    m_Localized: "Schwer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301632
+    m_Localized: "Lieferungen abschlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301633
+    m_Localized: "Lieferungen ab {0} km abschlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301634
+    m_Localized: "Liefere von oder nach {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301635
+    m_Localized: "Schlie\xDFe einen Bau ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301636
+    m_Localized: "Stelle Personal ein"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301637
+    m_Localized: "Vergr\xF6\xDFere deine Flotte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301638
+    m_Localized: "Tagesaufgabe"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301639
+    m_Localized: "T\xE4gliche Belohnungen werden geladen\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301640
+    m_Localized: "T\xE4gliche Belohnungen sind noch nicht verf\xFCgbar."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301641
+    m_Localized: "T\xE4gliche Belohnungen konnten nicht geladen werden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301642
+    m_Localized: "Wird gesendet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301643
+    m_Localized: "Belohnung abgeholt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301644
+    m_Localized: "T\xE4gliche Aufgaben sind noch nicht bereit."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301645
+    m_Localized: "Diese Aufgabe ist noch nicht erledigt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301646
+    m_Localized: "Du hast diese Belohnung schon abgeholt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301647
+    m_Localized: "Ein neuer Tag hat begonnen. Aktualisiere und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301648
+    m_Localized: "Du hast die heutige Login-Belohnung schon abgeholt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301649
+    m_Localized: "Die Abholung ist unbest\xE4tigt. Pr\xFCfe es, bevor du es erneut versuchst."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

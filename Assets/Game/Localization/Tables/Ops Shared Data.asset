@@ -1147,6 +1147,162 @@ MonoBehaviour:
     m_Key: errors.live_hold
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301611
+    m_Key: ops.company.score.total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301612
+    m_Key: ops.company.score.weekly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301613
+    m_Key: ops.company.daily
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301614
+    m_Key: ops.daily.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301615
+    m_Key: ops.daily.login.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301616
+    m_Key: ops.daily.login.day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301617
+    m_Key: ops.daily.login.today
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301618
+    m_Key: ops.daily.login.streak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301619
+    m_Key: ops.daily.login.streak_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301620
+    m_Key: ops.daily.login.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301621
+    m_Key: ops.daily.login.claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301622
+    m_Key: ops.daily.quests.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301623
+    m_Key: ops.daily.reset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301624
+    m_Key: ops.daily.progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301625
+    m_Key: ops.daily.reward_xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301626
+    m_Key: ops.daily.claim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301627
+    m_Key: ops.daily.claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301628
+    m_Key: ops.daily.in_progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301629
+    m_Key: ops.daily.difficulty.easy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301630
+    m_Key: ops.daily.difficulty.medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301631
+    m_Key: ops.daily.difficulty.hard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301632
+    m_Key: ops.daily.quest.delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301633
+    m_Key: ops.daily.quest.delivery_long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301634
+    m_Key: ops.daily.quest.city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301635
+    m_Key: ops.daily.quest.build
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301636
+    m_Key: ops.daily.quest.staff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301637
+    m_Key: ops.daily.quest.fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301638
+    m_Key: ops.daily.quest.other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301639
+    m_Key: ops.daily.loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301640
+    m_Key: ops.daily.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301641
+    m_Key: ops.daily.load_error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301642
+    m_Key: ops.daily.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301643
+    m_Key: ops.daily.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301644
+    m_Key: errors.daily_quests_not_ready
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301645
+    m_Key: errors.quest_not_complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301646
+    m_Key: errors.quest_already_claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301647
+    m_Key: errors.quest_expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301648
+    m_Key: errors.login_reward_claimed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301649
+    m_Key: ops.daily.uncertain
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

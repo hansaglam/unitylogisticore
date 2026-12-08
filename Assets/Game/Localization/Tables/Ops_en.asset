@@ -1150,6 +1150,162 @@ MonoBehaviour:
     m_Localized: "Live commands are off (test mode)"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301611
+    m_Localized: "Company Score"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301612
+    m_Localized: "This week"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301613
+    m_Localized: "Daily rewards"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301614
+    m_Localized: "Daily rewards"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301615
+    m_Localized: "Login reward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301616
+    m_Localized: "Day {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301617
+    m_Localized: "Today"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301618
+    m_Localized: "Streak: day {0} of 7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301619
+    m_Localized: "Claim today to start a streak"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301620
+    m_Localized: "Claim {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301621
+    m_Localized: "Claimed today. Come back tomorrow."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301622
+    m_Localized: "Daily quests"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301623
+    m_Localized: "New day in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301624
+    m_Localized: "{0}/{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301625
+    m_Localized: "+{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301626
+    m_Localized: "Claim"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301627
+    m_Localized: "Claimed"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301628
+    m_Localized: "In progress"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301629
+    m_Localized: "Easy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301630
+    m_Localized: "Medium"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301631
+    m_Localized: "Hard"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301632
+    m_Localized: "Complete deliveries"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301633
+    m_Localized: "Complete deliveries of {0} km or more"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301634
+    m_Localized: "Deliver to or from {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301635
+    m_Localized: "Finish a construction"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301636
+    m_Localized: "Hire staff"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301637
+    m_Localized: "Grow your fleet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301638
+    m_Localized: "Daily quest"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301639
+    m_Localized: "Loading daily rewards\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301640
+    m_Localized: "Daily rewards are not available yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301641
+    m_Localized: "Daily rewards could not be loaded."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301642
+    m_Localized: "Sending\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301643
+    m_Localized: "Reward claimed."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301644
+    m_Localized: "Daily quests aren't ready yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301645
+    m_Localized: "This quest isn't complete yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301646
+    m_Localized: "You've already claimed this reward."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301647
+    m_Localized: "A new day started. Refresh and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301648
+    m_Localized: "You've already claimed today's login reward."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301649
+    m_Localized: "The claim wasn't confirmed. Check again before retrying."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

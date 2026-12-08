@@ -57,6 +57,12 @@ namespace LogistiCore.UI
         /// <summary>A notice or announcement.</summary>
         public const string Announcement = "campaign";
 
+        /// <summary>Daily rewards: the login reward strip and the daily quests.</summary>
+        public const string Daily = "redeem";
+
+        /// <summary>Company Score (Şirket Puanı).</summary>
+        public const string Score = "emoji_events";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

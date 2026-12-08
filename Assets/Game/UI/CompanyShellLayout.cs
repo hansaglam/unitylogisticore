@@ -4,10 +4,11 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// Landscape geometry for the company overview, in the frame between the shared top bar and
-    /// the tab bar. The overview card fills the top of the frame; the Market action sits under it.
-    /// The top bar carries the brand, so the column has no title block of its own. While the weekly
-    /// leaderboard notice shows (v2.0: "The weekly leaderboard returns with a new season in January",
-    /// where the leaderboard will be), it takes a band at the top and the overview shrinks under it.
+    /// the tab bar. The top bar carries the brand, so the column has no title block of its own.
+    /// A band at the top holds the Company Score tile (total and this week's score, day 7) and, while
+    /// it shows, the weekly leaderboard notice next to it (v2.0: "The weekly leaderboard returns with a
+    /// new season in January", where the leaderboard will be). The overview card fills the middle; the
+    /// Daily rewards and Market actions sit side by side under it.
     /// </summary>
     public static class CompanyShellLayout
     {
@@ -20,6 +21,9 @@ namespace LogistiCore.UI
             public readonly Rect Content;
             public readonly Rect Notice;
             public readonly Rect MarketButton;
+            public readonly Rect DailyButton;
+            public readonly Rect Score;
+            public readonly Rect Band;
             public readonly Rect Announcement;
             public readonly float AnnouncementHeight;
             public readonly int BodySize;
@@ -36,6 +40,9 @@ namespace LogistiCore.UI
                 Rect content,
                 Rect notice,
                 Rect marketButton,
+                Rect dailyButton,
+                Rect score,
+                Rect band,
                 Rect announcement,
                 float announcementHeight,
                 int bodySize,
@@ -51,6 +58,9 @@ namespace LogistiCore.UI
                 Content = content;
                 Notice = notice;
                 MarketButton = marketButton;
+                DailyButton = dailyButton;
+                Score = score;
+                Band = band;
                 Announcement = announcement;
                 AnnouncementHeight = announcementHeight;
                 BodySize = bodySize;
@@ -63,6 +73,12 @@ namespace LogistiCore.UI
 
         /// <summary>The notice band: two lines of body type with its padding.</summary>
         public const float AnnouncementCanvasHeight = ShellTypography.NoticeCard;
+
+        /// <summary>The score tile's width: the icon and two caption-over-number columns.</summary>
+        public const float ScoreCanvasWidth = 720f;
+
+        /// <summary>The most of the band the score tile takes, so the notice keeps two readable lines.</summary>
+        public const float ScoreMaxShare = 0.42f;
 
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool announcement = false)
         {
@@ -81,29 +97,40 @@ namespace LogistiCore.UI
                 Mathf.Max(1f, frame.height - paddingY * 2f));
             var buttonHeight = Mathf.Max(ShellTypography.ActionHeight * scale, ShellFrameLayout.MinButtonPixels);
             var gap = ShellTypography.BlockGap * scale;
-            var announcementH = announcement ? Mathf.Max(AnnouncementCanvasHeight * scale, ShellFrameLayout.MinButtonPixels) : 0f;
-            var reserved = buttonHeight + gap + (announcement ? announcementH + gap : 0f);
+            // The top band is always there: it holds the score tile, and the notice beside it while it shows.
+            var bandH = Mathf.Max(AnnouncementCanvasHeight * scale, ShellFrameLayout.MinButtonPixels);
+            var announcementH = announcement ? bandH : 0f;
+            var reserved = buttonHeight + gap + bandH + gap;
             var room = Mathf.Max(0f, content.height - reserved);
             var overview = Mathf.Clamp(
                 room,
                 Mathf.Min(ShellTypography.OverviewMin * scale, room),
                 Mathf.Min(ShellTypography.OverviewMax * scale, room));
             var overflow = ShellTypography.OverviewMin * scale + reserved > content.height + 1f;
-            var band = announcement
-                ? new Rect(content.xMin, content.yMax - announcementH, content.width, announcementH)
-                : new Rect(content.xMin, content.yMax, content.width, 0f);
-            var noticeTop = announcement ? band.yMin - gap : content.yMax;
-            var notice = new Rect(content.xMin, noticeTop - overview, content.width, overview);
-            var market = new Rect(content.xMin, notice.yMin - gap - buttonHeight, content.width, buttonHeight);
+            var band = new Rect(content.xMin, content.yMax - bandH, content.width, bandH);
+            var scoreW = Mathf.Min(ScoreCanvasWidth * scale, content.width * ScoreMaxShare);
+            var score = new Rect(content.xMin, band.yMin, scoreW, bandH);
+            var notice = announcement
+                ? new Rect(score.xMax + gap, band.yMin, Mathf.Max(1f, content.xMax - score.xMax - gap), bandH)
+                : new Rect(score.xMax + gap, content.yMax, Mathf.Max(1f, content.xMax - score.xMax - gap), 0f);
+            var overviewTop = band.yMin - gap;
+            var card = new Rect(content.xMin, overviewTop - overview, content.width, overview);
+            var half = Mathf.Max(1f, (content.width - gap) * 0.5f);
+            var actionsY = card.yMin - gap - buttonHeight;
+            var daily = new Rect(content.xMin, actionsY, half, buttonHeight);
+            var market = new Rect(daily.xMax + gap, actionsY, Mathf.Max(1f, content.xMax - daily.xMax - gap), buttonHeight);
             return new Metrics(
                 scale,
                 padding,
                 paddingY,
                 frame,
                 content,
-                notice,
+                card,
                 market,
+                daily,
+                score,
                 band,
+                notice,
                 announcementH,
                 ShellTypography.Body,
                 ShellTypography.Section,

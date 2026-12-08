@@ -1150,6 +1150,162 @@ MonoBehaviour:
     m_Localized: "Canl\u0131 komutlar kapal\u0131 (test modu)"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301611
+    m_Localized: "\u015Eirket Puan\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301612
+    m_Localized: "Bu hafta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301613
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCller"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301614
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCller"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301615
+    m_Localized: "Giri\u015F \xF6d\xFCl\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301616
+    m_Localized: "{0}. g\xFCn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301617
+    m_Localized: "Bug\xFCn"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301618
+    m_Localized: "Seri: 7 g\xFCn\xFCn {0}. g\xFCn\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301619
+    m_Localized: "Seriyi ba\u015Flatmak i\xE7in bug\xFCn al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301620
+    m_Localized: "{0} al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301621
+    m_Localized: "Bug\xFCn al\u0131nd\u0131. Yar\u0131n tekrar gel."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301622
+    m_Localized: "G\xFCnl\xFCk g\xF6revler"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301623
+    m_Localized: "Yeni g\xFCn {0} sonra"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301624
+    m_Localized: "{0}/{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301625
+    m_Localized: "+{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301626
+    m_Localized: "Al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301627
+    m_Localized: "Al\u0131nd\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301628
+    m_Localized: "S\xFCr\xFCyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301629
+    m_Localized: "Kolay"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301630
+    m_Localized: "Orta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301631
+    m_Localized: "Zor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301632
+    m_Localized: "Teslimat yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301633
+    m_Localized: "{0} km ve \xFCzeri teslimat yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301634
+    m_Localized: "{0} \xE7\u0131k\u0131\u015Fl\u0131 ya da var\u0131\u015Fl\u0131 teslimat yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301635
+    m_Localized: "Bir in\u015Faat\u0131 tamamla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301636
+    m_Localized: "Personel i\u015Fe al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301637
+    m_Localized: "Filonu b\xFCy\xFCt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301638
+    m_Localized: "G\xFCnl\xFCk g\xF6rev"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301639
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCller y\xFCkleniyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301640
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCller hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301641
+    m_Localized: "G\xFCnl\xFCk \xF6d\xFCller y\xFCklenemedi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301642
+    m_Localized: "G\xF6nderiliyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301643
+    m_Localized: "\xD6d\xFCl al\u0131nd\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301644
+    m_Localized: "G\xFCnl\xFCk g\xF6revler hen\xFCz haz\u0131r de\u011Fil."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301645
+    m_Localized: "Bu g\xF6rev hen\xFCz tamamlanmad\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301646
+    m_Localized: "Bu \xF6d\xFCl\xFC zaten ald\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301647
+    m_Localized: "Yeni g\xFCn ba\u015Flad\u0131. Yenileyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301648
+    m_Localized: "Bug\xFCn\xFCn giri\u015F \xF6d\xFCl\xFCn\xFC zaten ald\u0131n."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301649
+    m_Localized: "\xD6d\xFCl alma do\u011Frulanmad\u0131. Tekrar denemeden \xF6nce kontrol et."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
