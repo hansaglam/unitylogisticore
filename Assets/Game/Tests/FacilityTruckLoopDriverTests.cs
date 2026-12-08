@@ -23,6 +23,7 @@ namespace LogistiCore.Tests
             // The loop reads the shared Jobs read model; without trusted data it runs on the demo contract.
             MapJobsStore.ClearOverride();
             MapJobsStore.ClearTrusted();
+            FacilityServedSet.Session.Clear();
         }
 
         [TearDown]
