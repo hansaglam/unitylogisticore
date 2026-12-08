@@ -1,0 +1,54 @@
+using System;
+
+namespace LogistiCore.Facility
+{
+    /// <summary>
+    /// The shipment a truck at the ramp is loaded with. Part of the shared shape the facility HUD reads.
+    /// Presentation data only: it carries no money, XP or rewards; those come from the backend.
+    /// Immutable, so a source can hand out the same instance again without allocating.
+    /// </summary>
+    public sealed class FacilityShipment
+    {
+        public FacilityShipment(string contractId, string cargoKey, string destinationLabel, int cargoUnits, bool isDemo)
+        {
+            if (string.IsNullOrEmpty(contractId))
+                throw new ArgumentException("A shipment needs a contract id.", nameof(contractId));
+            if (string.IsNullOrEmpty(cargoKey))
+                throw new ArgumentException("A shipment needs a cargo key.", nameof(cargoKey));
+            if (string.IsNullOrEmpty(destinationLabel))
+                throw new ArgumentException("A shipment needs a destination.", nameof(destinationLabel));
+            if (cargoUnits <= 0)
+                throw new ArgumentOutOfRangeException(nameof(cargoUnits));
+
+            ContractId = contractId;
+            CargoKey = cargoKey;
+            DestinationLabel = destinationLabel;
+            CargoUnits = cargoUnits;
+            IsDemo = isDemo;
+        }
+
+        public string ContractId { get; }
+
+        /// <summary>Cargo identifier; the HUD adapter turns it into localized text. Never shown as is.</summary>
+        public string CargoKey { get; }
+
+        /// <summary>Destination name as data (a place name), for the HUD adapter to show.</summary>
+        public string DestinationLabel { get; }
+
+        /// <summary>Cargo amount in whole units.</summary>
+        public int CargoUnits { get; }
+
+        /// <summary>True for the local demo data of <see cref="FakeFacilityContract"/>, never for a backend contract.</summary>
+        public bool IsDemo { get; }
+    }
+
+    /// <summary>Supplies the shipment for each truck that comes to the ramp.</summary>
+    public interface IFacilityShipmentSource
+    {
+        /// <summary>
+        /// The next truck's shipment, or null when there is none yet; the ramp then stays free and asks again
+        /// after the free time. Called from the simulation step: it should not allocate.
+        /// </summary>
+        FacilityShipment Next();
+    }
+}

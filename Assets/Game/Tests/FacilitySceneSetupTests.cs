@@ -96,6 +96,8 @@ namespace LogistiCore.Tests
                 FacilitySite site = null;
                 FacilityGridView gridView = null;
                 FacilityTruckView truck = null;
+                FacilityForkliftView forklift = null;
+                FacilityTruckLoopDriver loop = null;
                 Light sun = null;
                 foreach (var root in scene.GetRootGameObjects())
                 {
@@ -107,6 +109,10 @@ namespace LogistiCore.Tests
                         gridView = root.GetComponentInChildren<FacilityGridView>(true);
                     if (truck == null)
                         truck = root.GetComponentInChildren<FacilityTruckView>(true);
+                    if (forklift == null)
+                        forklift = root.GetComponentInChildren<FacilityForkliftView>(true);
+                    if (loop == null)
+                        loop = root.GetComponentInChildren<FacilityTruckLoopDriver>(true);
                     if (sun == null)
                         sun = root.GetComponentInChildren<Light>(true);
                 }
@@ -134,6 +140,19 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(truck.Cab);
                 Assert.IsNotNull(truck.Trailer);
                 Assert.AreEqual(2, truck.LiverySlotCount);
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckDockedPosition, truck.transform.position), 0.001f);
+
+                Assert.IsNotNull(forklift, "Forklift");
+                Assert.IsNotNull(forklift.Forks);
+                Assert.IsNotNull(forklift.Pallet);
+                Assert.IsTrue(forklift.Pallet.transform.IsChildOf(forklift.Forks), "the pallet rides on the forks");
+                Assert.IsFalse(forklift.Pallet.activeSelf, "no pallet before loading starts");
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.ForkliftPickup, forklift.transform.position), 0.001f);
+
+                Assert.IsNotNull(loop, "TruckLoop");
+                Assert.AreSame(truck, loop.Truck);
+                Assert.AreSame(forklift, loop.Forklift);
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckDockedPosition, loop.DockedPosition), 0.001f);
 
                 Assert.IsNotNull(sun);
                 Assert.AreEqual(LightType.Directional, sun.type);
