@@ -1,0 +1,163 @@
+using LogistiCore.EditorTools;
+using LogistiCore.Facility;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace LogistiCore.Tests
+{
+    public class FacilitySceneSetupTests
+    {
+        static void RequireEditorReady()
+        {
+            if (EditorApplication.isPlaying)
+                Assert.Ignore("Exit Play mode to run the facility scene setup test.");
+
+            var active = SceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(active.path) && active.isDirty && !Application.isBatchMode)
+                Assert.Ignore("Save the open scene to run the facility scene setup test.");
+        }
+
+        static SerializedProperty RendererList(out SerializedObject pipeline, out int defaultIndex)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(FacilitySceneSetup.PipelineAssetPath);
+            Assert.IsNotNull(asset, "URP asset");
+            pipeline = new SerializedObject(asset);
+            defaultIndex = pipeline.FindProperty("m_DefaultRendererIndex").intValue;
+            return pipeline.FindProperty("m_RendererDataList");
+        }
+
+        [Test]
+        public void Setup_RegistersTheThreeDRendererOnceAndKeepsTheTwoDDefault()
+        {
+            RequireEditorReady();
+
+            var first = FacilitySceneSetup.EnsureRenderer();
+            var list = RendererList(out _, out var defaultIndex);
+            var count = list.arraySize;
+            var second = FacilitySceneSetup.EnsureRenderer();
+            list = RendererList(out _, out var defaultAfter);
+
+            Assert.AreEqual(first, second);
+            Assert.AreEqual(count, list.arraySize);
+            Assert.AreEqual(first, FacilitySceneSetup.FindRendererIndex());
+            Assert.AreNotEqual(defaultAfter, first);
+            Assert.AreEqual(defaultIndex, defaultAfter);
+            Assert.AreEqual(
+                FacilitySceneSetup.Renderer2DPath,
+                AssetDatabase.GetAssetPath(list.GetArrayElementAtIndex(defaultAfter).objectReferenceValue));
+            var registered = list.GetArrayElementAtIndex(first).objectReferenceValue;
+            Assert.AreEqual(FacilitySceneSetup.RendererPath, AssetDatabase.GetAssetPath(registered));
+            Assert.AreEqual("UniversalRendererData", registered.GetType().Name);
+        }
+
+        [Test]
+        public void Setup_TurnsOnSoftShadowsThatReachTheGround()
+        {
+            RequireEditorReady();
+
+            FacilitySceneSetup.EnsureShadows();
+            RendererList(out var pipeline, out _);
+            Assert.IsTrue(pipeline.FindProperty("m_MainLightShadowsSupported").boolValue);
+            Assert.IsTrue(pipeline.FindProperty("m_SoftShadowsSupported").boolValue);
+            var distance = pipeline.FindProperty("m_ShadowDistance").floatValue;
+            Assert.GreaterOrEqual(distance, FacilitySceneSetup.ShadowDistance);
+            // URP measures shadow distance from the camera; the ground centre sits DefaultDistance away.
+            Assert.Greater(distance, FacilityCameraRig.DefaultDistance + 24f);
+
+            FacilitySceneSetup.EnsureShadows();
+            RendererList(out pipeline, out _);
+            Assert.AreEqual(distance, pipeline.FindProperty("m_ShadowDistance").floatValue, 0.001f);
+        }
+
+        [Test]
+        public void Setup_BuildsTheFacilitySceneWithTheIsometricCamera()
+        {
+            RequireEditorReady();
+
+            FacilitySceneSetup.EnsureAll(openScene: false);
+            var rendererIndex = FacilitySceneSetup.FindRendererIndex();
+            Assert.Greater(rendererIndex, 0);
+
+            var inBuild = false;
+            var scenes = EditorBuildSettings.scenes;
+            for (var i = 0; i < scenes.Length; i++)
+                inBuild |= scenes[i].path == FacilitySceneSetup.ScenePath && scenes[i].enabled;
+            Assert.IsTrue(inBuild, "Facility scene is in the build settings.");
+
+            var scene = EditorSceneManager.OpenScene(FacilitySceneSetup.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Assert.AreEqual(FacilitySceneSetup.SceneName, scene.name);
+
+                FacilityCameraRig rig = null;
+                FacilitySite site = null;
+                FacilityGridView gridView = null;
+                FacilityTruckView truck = null;
+                Light sun = null;
+                foreach (var root in scene.GetRootGameObjects())
+                {
+                    if (rig == null)
+                        rig = root.GetComponentInChildren<FacilityCameraRig>(true);
+                    if (site == null)
+                        site = root.GetComponentInChildren<FacilitySite>(true);
+                    if (gridView == null)
+                        gridView = root.GetComponentInChildren<FacilityGridView>(true);
+                    if (truck == null)
+                        truck = root.GetComponentInChildren<FacilityTruckView>(true);
+                    if (sun == null)
+                        sun = root.GetComponentInChildren<Light>(true);
+                }
+
+                Assert.IsNotNull(rig);
+                Assert.IsNotNull(rig.GetComponent<FacilityGestures>());
+                var camera = rig.GetComponent<Camera>();
+                Assert.IsTrue(camera.orthographic);
+                Assert.AreEqual("MainCamera", camera.tag);
+                Assert.AreEqual(FacilitySceneSetup.CameraPitch, rig.Pitch, 0.001f);
+                Assert.AreEqual(FacilitySceneSetup.CameraYaw, rig.Yaw, 0.001f);
+
+                var cameraData = rig.GetComponent("UniversalAdditionalCameraData");
+                Assert.IsNotNull(cameraData);
+                Assert.AreEqual(rendererIndex, new SerializedObject(cameraData).FindProperty("m_RendererIndex").intValue);
+
+                Assert.IsNotNull(site);
+                var grid = site.CreateGrid();
+                Assert.AreEqual(grid.MinXZ, rig.BoundsMin);
+                Assert.AreEqual(grid.MaxXZ, rig.BoundsMax);
+                Assert.IsNotNull(gridView);
+                Assert.AreSame(site, gridView.Site);
+
+                Assert.IsNotNull(truck);
+                Assert.IsNotNull(truck.Cab);
+                Assert.IsNotNull(truck.Trailer);
+                Assert.AreEqual(2, truck.LiverySlotCount);
+
+                Assert.IsNotNull(sun);
+                Assert.AreEqual(LightType.Directional, sun.type);
+
+                Assert.IsNotNull(FindRoot(scene, "Warehouse"), "Warehouse");
+                Assert.IsNotNull(FindRoot(scene, "LoadingDock"), "LoadingDock");
+                Assert.IsNotNull(FindRoot(scene, "WaitingArea"), "WaitingArea");
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded && SceneManager.sceneCount > 1)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        static GameObject FindRoot(Scene scene, string name)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.name == name)
+                    return root;
+            }
+
+            return null;
+        }
+    }
+}
