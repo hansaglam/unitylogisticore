@@ -1146,6 +1146,10 @@ MonoBehaviour:
     m_Localized: "Haftal\u0131k s\u0131ralama yeni sezonla Ocak'ta d\xF6n\xFCyor."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301610
+    m_Localized: "Canl\u0131 komutlar kapal\u0131 (test modu)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

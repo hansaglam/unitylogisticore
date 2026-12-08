@@ -1146,6 +1146,10 @@ MonoBehaviour:
     m_Localized: "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zur\xFCck."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301610
+    m_Localized: "Live-Befehle sind aus (Testmodus)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -74,7 +74,8 @@ namespace LogistiCore.Tests
             OpsContent.BuildConfirmKeep,
             OpsContent.BuildConfirmCancel,
             OpsContent.ErrorAdRefundLimitReached,
-            OpsContent.ErrorFacilityQueueBusy
+            OpsContent.ErrorFacilityQueueBusy,
+            OpsContent.ErrorLiveHold
         };
 
         /// <summary>Keys whose copy fills in one value ({0}).</summary>
@@ -790,8 +791,8 @@ namespace LogistiCore.Tests
 
             // Unknown codes fall back to the general line.
             Assert.IsTrue(panel.ConfirmPlacement());
-            source.Complete(FacilityBuildResult.Failure("INSUFFICIENT_FUNDS"));
-            Assert.AreEqual("errors.insufficient_funds", panel.MessageKey);
+            source.Complete(FacilityBuildResult.Failure("UNKNOWN_TEST_CODE"));
+            Assert.AreEqual("errors.unknown_test_code", panel.MessageKey);
             Assert.AreEqual(Copy(OpsContent.BuildError, 0), panel.MessageText);
 
             // The player tries again by hand: a new intent, then success closes the panel.
@@ -1027,6 +1028,28 @@ namespace LogistiCore.Tests
             source.HasConstruction = false;
             panel.Refresh();
             Assert.IsFalse(panel.ChipVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Claim_UnderLiveHold_SaysCommandsAreOffNotGeneric()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var panel = shell.BuildPanel;
+            var source = Source();
+            source.HasConstruction = true;
+            source.Construction = new FacilityBuildConstruction("S-3", FacilityBuildTypes.ExtraRamp, 0, true, string.Empty, "LGC", 2);
+            panel.Bind(source);
+            yield return WaitForCopy(panel);
+
+            Assert.IsTrue(panel.Claim());
+            source.Complete(FacilityBuildResult.Failure("LIVE_HOLD"));
+            Assert.AreEqual(OpsContent.ErrorLiveHold, panel.MessageKey);
+            Assert.AreEqual(Copy(OpsContent.ErrorLiveHold, 0), panel.MessageText);
+            Assert.AreNotEqual(Copy(OpsContent.BuildError, 0), panel.MessageText);
+            Assert.AreEqual(1, source.ClaimCalls, "never retried");
+
+            // Place and cancel read the same result.MessageKey path (LiveHoldMessageTests covers the key).
         }
 
         // ---- Keys ----

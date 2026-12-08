@@ -1146,6 +1146,10 @@ MonoBehaviour:
     m_Localized: "The weekly leaderboard returns with a new season in January."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301610
+    m_Localized: "Live commands are off (test mode)"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

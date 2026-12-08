@@ -7,9 +7,12 @@ using UnityEngine;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// The short ramp gauges laid out together (<see cref="FacilityHudLayout.LayoutGauges"/>): above
-    /// their doors, never overlapping each other or the panels, never clipped by the frame, the same
-    /// layout for the same input, at the three reference screens. Pure geometry: no scene.
+    /// The short ramp gauges (<see cref="FacilityHudLayout.LayoutGauges"/>): each anchored to its own door
+    /// (centred on it, bottom just above it) and following it, never stacked or moved up or down (at most a
+    /// small sideways nudge off a panel or the screen edge); a gauge with no room at its door hides (free
+    /// ramps before busy ones) instead of moving. Never overlapping each
+    /// other or the panels, never clipped by the frame, the same layout for the same input, at the three
+    /// reference screens. Pure geometry: no scene.
     /// </summary>
     public sealed class FacilityGaugeLayoutTests
     {
@@ -41,24 +44,23 @@ namespace LogistiCore.Tests
                     var spacing = Mathf.Min(m.GaugeSize.x * 1.3f, (m.Frame.width - m.GaugeSize.x - 2f) / (ramps - 1));
                     var points = Doors(m, ramps, spacing, 0.35f);
                     var result = Layout(m, points, ramps, null, 0, out var shown);
-                    Assert.AreEqual(ramps, result, label + " ramps " + ramps);
                     AssertClear(m, shown, ramps, null, 0, label);
+                    AssertAnchored(m, points, shown, ramps, label);
                     if (spacing < m.GaugeSize.x + gap)
                         continue;
 
+                    Assert.AreEqual(ramps, result, label + " ramps " + ramps);
                     for (var i = 0; i < ramps; i++)
                     {
                         Assert.IsTrue(shown.Shown[i], label + " gauge " + i);
-                        Assert.AreEqual(points[i].x, shown.Rects[i].center.x, 0.5f, label + " gauge " + i + " centred over its door");
-                        Assert.Greater(shown.Rects[i].yMin, points[i].y, label + " gauge " + i + " above its door");
-                        Assert.Less(shown.Rects[i].yMin - points[i].y, m.GaugeSize.y, label + " gauge " + i + " just above, not a row up");
+                        Assert.AreEqual(points[i].x, shown.Rects[i].center.x, 0.01f, label + " gauge " + i + " centred on its door");
                     }
                 }
             }
         }
 
         [Test]
-        public void CrowdedDoors_StackOrSlideButNeverOverlapOrClip()
+        public void CrowdedDoors_HideGaugesButNeverMoveOrOverlapThem()
         {
             float[] spacings = { 0f, 0.1f, 0.35f, 0.6f, 0.9f };
             float[] heights = { 0.1f, 0.35f, 0.6f, 0.85f };
@@ -73,10 +75,111 @@ namespace LogistiCore.Tests
                         var points = Doors(m, FacilityHud.MaxRamps, m.GaugeSize.x * spacings[sp], heights[h]);
                         var result = Layout(m, points, FacilityHud.MaxRamps, null, 0, out var shown);
                         var tag = label + " spacing " + spacings[sp] + " height " + heights[h];
-                        Assert.AreEqual(FacilityHud.MaxRamps, result, tag + ": every ramp keeps its gauge");
                         AssertClear(m, shown, FacilityHud.MaxRamps, null, 0, tag);
+                        AssertAnchored(m, points, shown, FacilityHud.MaxRamps, tag);
+                        // The first ramp's spot is free when it fits the frame: it always shows.
+                        if (Fits(m, points[0]))
+                        {
+                            Assert.IsTrue(shown.Shown[0], tag + ": the first gauge shows");
+                            Assert.GreaterOrEqual(result, 1, tag);
+                        }
+
+                        // Every hidden gauge had no room at its own door.
+                        for (var i = 0; i < FacilityHud.MaxRamps; i++)
+                        {
+                            if (!shown.Shown[i])
+                                Assert.IsFalse(Fits(m, points[i]) && ClearOf(Anchored(m, points[i]), shown, i), tag + " gauge " + i + " hid with room at its door");
+                        }
                     }
                 }
+            }
+        }
+
+        [Test]
+        public void CrowdedDoors_BusyRampsKeepTheirGaugesOverFreeOnes()
+        {
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var m = Metrics(s);
+                var label = Label(s);
+                // Five doors packed into less than one gauge width: only one gauge fits.
+                var points = Doors(m, FacilityHud.MaxRamps, m.GaugeSize.x * 0.1f, 0.4f);
+                var priority = new int[FacilityHud.MaxRamps];
+                priority[3] = FacilityHudLayout.GaugePriorityBusy;
+                var result = Layout(m, points, FacilityHud.MaxRamps, null, 0, priority, out var shown);
+                Assert.AreEqual(1, result, label);
+                Assert.IsTrue(shown.Shown[3], label + ": the loading ramp keeps its gauge");
+                AssertAnchored(m, points, shown, FacilityHud.MaxRamps, label);
+
+                // Two busy ramps: the lower ramp index wins the tie; free ramps give way to both.
+                priority[1] = FacilityHudLayout.GaugePriorityBusy;
+                Layout(m, points, FacilityHud.MaxRamps, null, 0, priority, out shown);
+                Assert.IsTrue(shown.Shown[1], label);
+                Assert.IsFalse(shown.Shown[0], label);
+                Assert.IsFalse(shown.Shown[3], label);
+            }
+        }
+
+        [Test]
+        public void Gauges_FollowTheirDoorsAsTheCameraMoves()
+        {
+            var m = Metrics(1);
+            var points = Doors(m, 2, m.GaugeSize.x * 1.5f, 0.4f);
+            Layout(m, points, 2, null, 0, out var before);
+            var shift = new Vector3(37f, -21f, 0f);
+            points[0] += shift;
+            points[1] += shift;
+            Layout(m, points, 2, null, 0, out var after);
+            for (var i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(before.Shown[i] && after.Shown[i]);
+                Assert.AreEqual(before.Rects[i].x + shift.x, after.Rects[i].x, 0.01f);
+                Assert.AreEqual(before.Rects[i].y + shift.y, after.Rects[i].y, 0.01f);
+            }
+        }
+
+        [Test]
+        public void GaugeWithoutRoomAboveItsDoor_HidesInsteadOfMoving()
+        {
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var m = Metrics(s);
+                var label = Label(s);
+                // A door just under the top bar: its gauge would cross the bar, so it hides.
+                var points = Doors(m, 2, m.GaugeSize.x * 1.5f, 0.4f);
+                points[1] = new Vector3(points[1].x, m.Frame.yMax - m.GaugeSize.y * 0.5f, 10f);
+                var result = Layout(m, points, 2, null, 0, out var shown);
+                Assert.AreEqual(1, result, label);
+                Assert.IsTrue(shown.Shown[0], label);
+                Assert.IsFalse(shown.Shown[1], label + ": under the top bar it hides");
+
+                // A door at the frame's side edge: half its gauge would be off screen, so it hides.
+                points[1] = new Vector3(m.Frame.xMin + 2f, points[0].y, 10f);
+                Layout(m, points, 2, null, 0, out shown);
+                Assert.IsFalse(shown.Shown[1], label + ": clipped by the edge it hides");
+
+                // A panel just clipping the spot: the gauge shifts a little sideways and stays over its door.
+                points = Doors(m, 2, m.GaugeSize.x * 1.5f, 0.4f);
+                var spot = Anchored(m, points[1]);
+                var edge = new[] { new Rect(spot.xMax - spot.width * 0.1f, spot.y - 4f, spot.width, spot.height + 8f) };
+                result = Layout(m, points, 2, edge, 1, out shown);
+                Assert.AreEqual(2, result, label);
+                Assert.IsTrue(shown.Shown[1], label + ": a small nudge clears the panel");
+                Assert.Less(shown.Rects[1].center.x, points[1].x, label + ": nudged away from the panel");
+                Assert.That(points[1].x, Is.InRange(shown.Rects[1].xMin, shown.Rects[1].xMax), label + ": still over its door");
+                Assert.AreEqual(spot.y, shown.Rects[1].y, 0.01f, label + ": never moved up or down");
+                AssertClear(m, shown, 2, edge, 1, label);
+                AssertAnchored(m, points, shown, 2, label);
+
+                // A panel over the door's spot hides the gauge, it does not slide far off the panel.
+                points = Doors(m, 2, m.GaugeSize.x * 1.5f, 0.4f);
+                var panel = Anchored(m, points[1]);
+                panel = new Rect(panel.x + panel.width * 0.5f, panel.y, panel.width, panel.height);
+                var avoid = new[] { panel };
+                result = Layout(m, points, 2, avoid, 1, out shown);
+                Assert.AreEqual(1, result, label);
+                Assert.IsFalse(shown.Shown[1], label + ": covered by a panel it hides");
+                AssertClear(m, shown, 2, avoid, 1, label);
             }
         }
 
@@ -91,16 +194,16 @@ namespace LogistiCore.Tests
                 var staff = FacilityStaffLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s]);
                 var avoid = new[] { m.Ramp, m.Card, build.Entry, build.Chip, staff.Entry };
 
-                // Doors along the top band (under the ramp summary and the card) and the bottom band
-                // (over the buttons): the gauges find room and cover none of them.
+                // Doors along the top band (under the ramp summary and the card), the middle and the bottom
+                // band (over the buttons): the gauges shown cover none of them and stay on their doors.
                 float[] heights = { 0.05f, 0.5f, 0.92f };
                 for (var h = 0; h < heights.Length; h++)
                 {
                     var points = Doors(m, FacilityHud.MaxRamps, m.GaugeSize.x * 0.5f, heights[h]);
-                    var result = Layout(m, points, FacilityHud.MaxRamps, avoid, avoid.Length, out var shown);
+                    Layout(m, points, FacilityHud.MaxRamps, avoid, avoid.Length, out var shown);
                     var tag = label + " height " + heights[h];
-                    Assert.Greater(result, 0, tag);
                     AssertClear(m, shown, FacilityHud.MaxRamps, avoid, avoid.Length, tag);
+                    AssertAnchored(m, points, shown, FacilityHud.MaxRamps, tag);
                 }
             }
         }
@@ -226,10 +329,53 @@ namespace LogistiCore.Tests
 
         static int Layout(FacilityHudLayout.Metrics m, Vector3[] points, int count, Rect[] avoid, int avoidCount, out Placed placed)
         {
+            return Layout(m, points, count, avoid, avoidCount, null, out placed);
+        }
+
+        static int Layout(FacilityHudLayout.Metrics m, Vector3[] points, int count, Rect[] avoid, int avoidCount, int[] priority, out Placed placed)
+        {
             placed = new Placed();
             var blocked = new Rect[avoidCount + FacilityHud.MaxRamps];
             var order = new int[FacilityHud.MaxRamps];
-            return FacilityHudLayout.LayoutGauges(m, points, count, m.GaugeSize, avoid, avoidCount, blocked, order, placed.Rects, placed.Shown);
+            return FacilityHudLayout.LayoutGauges(m, points, count, m.GaugeSize, avoid, avoidCount, blocked, order, placed.Rects, placed.Shown, priority);
+        }
+
+        /// <summary>The gauge's one spot: centred on the door, its bottom one gap above it.</summary>
+        static Rect Anchored(FacilityHudLayout.Metrics m, Vector3 door)
+        {
+            var gap = FacilityHudLayout.GaugeGapPoints * m.Point;
+            return new Rect(door.x - m.GaugeSize.x * 0.5f, door.y + gap, m.GaugeSize.x, m.GaugeSize.y);
+        }
+
+        static bool Fits(FacilityHudLayout.Metrics m, Vector3 door)
+        {
+            return door.z > 0f && ShellFrameLayout.Contains(m.Frame, Anchored(m, door));
+        }
+
+        static bool ClearOf(Rect rect, Placed placed, int skip)
+        {
+            for (var i = 0; i < placed.Shown.Length; i++)
+            {
+                if (i != skip && placed.Shown[i] && rect.Overlaps(placed.Rects[i]))
+                    return false;
+            }
+
+            return true;
+        }
+
+        static void AssertAnchored(FacilityHudLayout.Metrics m, Vector3[] points, Placed placed, int count, string label)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                if (!placed.Shown[i])
+                    continue;
+
+                var expected = Anchored(m, points[i]);
+                var reach = m.GaugeSize.x * FacilityHudLayout.GaugeNudgeShare + 0.01f;
+                Assert.LessOrEqual(Mathf.Abs(points[i].x - placed.Rects[i].center.x), reach, label + " gauge " + i + " over its door, at most a small nudge sideways");
+                Assert.AreEqual(expected.y, placed.Rects[i].y, 0.01f, label + " gauge " + i + " just above its door");
+                Assert.Greater(placed.Rects[i].yMin, points[i].y, label + " gauge " + i + " above its door");
+            }
         }
 
         static void AssertClear(FacilityHudLayout.Metrics m, Placed placed, int count, Rect[] avoid, int avoidCount, string label)

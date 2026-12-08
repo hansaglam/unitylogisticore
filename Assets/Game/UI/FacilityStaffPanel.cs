@@ -262,7 +262,7 @@ namespace LogistiCore.UI
             }
             else if (result.ErrorCode == "LIVE_HOLD")
             {
-                _messageKey = OpsContent.StaffHold;
+                _messageKey = OpsContent.ErrorLiveHold;
                 _messageIsError = false;
             }
             else

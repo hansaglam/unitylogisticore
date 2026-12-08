@@ -22,7 +22,8 @@ namespace LogistiCore.UI
         public const string Plane = "flight";
         public const string Lock = "lock";
         public const string Wallet = "account_balance_wallet";
-        public const string Gold = "toll";
+        /// <summary>The Altın (gold) slot: "paid", a one-piece coin. "toll" had a detached sliver that read as a stray "ı".</summary>
+        public const string Gold = "paid";
         public const string Notifications = "notifications";
         public const string Settings = "settings";
         public const string Add = "add";

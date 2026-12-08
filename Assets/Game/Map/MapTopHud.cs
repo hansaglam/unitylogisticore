@@ -709,7 +709,8 @@ namespace LogistiCore.Map
                 return "—";
             var sep = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
             string display;
-            if (!MapJobsMoney.TryFormat(economy.Balance, economy.Currency, economy.Scale, sep, out display))
+            // The top bar shows whole LGC ("65 LGC"); exact amounts stay on result cards and rows.
+            if (!MapJobsMoney.TryFormatWhole(economy.Balance, economy.Currency, economy.Scale, sep, out display))
                 return "—";
             return display;
         }
