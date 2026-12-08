@@ -1,0 +1,227 @@
+import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { CommandError, executeCommand } from "./commands";
+import { readFoundation } from "./company";
+import { clockTime, ServerClock, serverClock } from "./contractModel";
+import { operationId, planEconomyMutation } from "./economy";
+import { exact, invalid, versionId } from "./economyModel";
+import {
+  activeConstruction, cancelRefund, checkPlacement, facilityCapacity, FacilityCatalog, facilityCatalogHash, footprintRect, FacilityState,
+  isEffectivelyCompleted, materialize, MAX_TIME_MS, nextBuilds, placePayload, Structure, structureDef, structureIdFor, structureIdPayload,
+  structureRecord, validateFacilityCatalog, validateFacilityState,
+} from "./facilityModel";
+import { requireUid, validateIdentityRequest } from "./identity";
+import { CompanyState } from "./logisticsContext";
+import { assertLocalEnvironment } from "./localEnvironment";
+import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
+
+/** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
+export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v1";
+export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v1";
+export const STARTER_FACILITY_MARKER = "starterFacility";
+
+export function facilityCatalogReader(tx: Transaction, db: Firestore, state: CompanyState) {
+  const cache = new Map<string, FacilityCatalog>();
+  return async (version: unknown) => {
+    if (!state.economy) invalid();
+    const id = versionId(version);
+    if (!cache.has(id)) cache.set(id, validateFacilityCatalog((await tx.get(db.collection("v2FacilityCatalog").doc(id))).data(), id, state.economy.config));
+    return cache.get(id)!;
+  };
+}
+
+/** Marker and state must agree; absence of both is "not provisioned", anything partial is corrupt. */
+export async function readFacility(tx: Transaction, db: Firestore, state: CompanyState) {
+  assertLocalEnvironment(process.env, true);
+  const ref = state.companyRef.collection("facility").doc("state");
+  const markerRef = state.companyRef.collection("provisioning").doc(STARTER_FACILITY_MARKER);
+  const [doc, marker] = await tx.getAll(ref, markerRef);
+  if (!doc!.exists || !marker!.exists) {
+    if (doc!.exists || marker!.exists) invalid();
+    return { ready: false as const, ref, markerRef };
+  }
+  if (!state.economy) invalid();
+  const data = doc!.data();
+  const catalog = await facilityCatalogReader(tx, db, state)(data?.catalogVersion);
+  const facility = validateFacilityState(data, state.companyId, catalog);
+  const m = marker!.data();
+  exact(m, "schemaVersion,companyId,catalogVersion,catalogHash,rulesVersion,rulesHash,committedAt");
+  if (m.schemaVersion !== 1 || m.companyId !== state.companyId || m.catalogVersion !== catalog.version ||
+      m.catalogHash !== facilityCatalogHash(catalog) || !(m.committedAt instanceof Timestamp)) invalid();
+  versionId(m.rulesVersion);
+  return { ready: true as const, ref, markerRef, catalog, facility };
+}
+export type ReadyFacility = Extract<Awaited<ReturnType<typeof readFacility>>, { ready: true }>;
+
+/** Reads claim+ledger uniqueness for a trusted source, then returns the write-only economy plan. */
+export async function assertSourceUnused(tx: Transaction, state: CompanyState, source: string) {
+  const refs = [state.companyRef.collection("claims").doc(source), state.companyRef.collection("ledger").doc(operationId(state.companyId, source))];
+  if ((await tx.getAll(...refs)).some(doc => doc.exists)) invalid();
+}
+export async function prepareSourceMutation(tx: Transaction, state: CompanyState, source: string, delta: number, xpDelta: number, reason: string) {
+  if (!state.economy) invalid();
+  await assertSourceUnused(tx, state, source);
+  // Computes balance/XP bounds now (overflow throws before any write).
+  return planEconomyMutation(tx, state, state.economy.config, source, delta, xpDelta, reason);
+}
+
+function iso(ms: number): string { return new Date(ms).toISOString(); }
+export function writeStructures(tx: Transaction, facility: ReadyFacility, structures: Structure[], placementSeq: number) {
+  tx.update(facility.ref, { structures: structures.map(structureRecord), placementSeq, updatedAt: FieldValue.serverTimestamp() });
+}
+
+/** Narrow callable wrapper. Selectors are server-owned; client payload must be empty. */
+export function provisionCompanyStarterFacilityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
+  return provisionStarterFacility(db, auth, data, LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, clock);
+}
+/** Creates facility state + offline earnings state + permanent marker atomically. A second package is impossible. */
+export function provisionStarterFacility(db: Firestore, auth: { uid: string } | undefined, data: unknown,
+  catalogVersion: string, rulesVersion: string, clock: ServerClock = serverClock) {
+  const selector = { catalogVersion: versionId(catalogVersion), rulesVersion: versionId(rulesVersion) };
+  const attempts = new WeakMap<Transaction, { state: CompanyState; facility: Awaited<ReturnType<typeof readFacility>> }>();
+  return executeCommand(db, auth, data, {
+    name: "provisionStarterFacility",
+    validate(payload) { exact(payload as DocumentData, ""); return selector; },
+    async resolveCompany(tx, uid) {
+      const state = await readFoundation(tx, db, uid);
+      if (!state.economy) invalid();
+      attempts.set(tx, { state, facility: await readFacility(tx, db, state) });
+      return state.companyId;
+    },
+    async apply(tx) {
+      const { state, facility } = attempts.get(tx)!;
+      if (facility.ready) invalid();
+      const catalog = await facilityCatalogReader(tx, db, state)(selector.catalogVersion);
+      const rules = validateOfflineRules((await tx.get(db.collection("v2OfflineEarningsRules").doc(selector.rulesVersion))).data(),
+        selector.rulesVersion, state.economy!.config, catalog);
+      const offlineRef = state.companyRef.collection("state").doc("offlineEarnings");
+      if ((await tx.get(offlineRef)).exists) invalid();
+      const now = Timestamp.fromMillis(clockTime(clock)), timestamp = FieldValue.serverTimestamp();
+      const catalogHash = facilityCatalogHash(catalog), rulesHash = offlineRulesHash(rules);
+      tx.create(facility.ref, { schemaVersion: 1, companyId: state.companyId, catalogVersion: catalog.version, catalogHash,
+        layoutVersion: catalog.version, placementSeq: 0, structures: [], createdAt: timestamp, updatedAt: timestamp });
+      tx.create(offlineRef, { schemaVersion: 1, companyId: state.companyId, rulesVersion: rules.version, rulesHash,
+        anchorAt: now, lastSeenAt: now, pendingMinor: 0, pendingCreditedMs: 0, claimSeq: 0, createdAt: timestamp, updatedAt: timestamp });
+      tx.create(facility.markerRef, { schemaVersion: 1, companyId: state.companyId, catalogVersion: catalog.version, catalogHash,
+        rulesVersion: rules.version, rulesHash, committedAt: timestamp });
+      return { facilityReady: true, offlineReady: true, catalogVersion: catalog.version, rulesVersion: rules.version };
+    },
+  });
+}
+
+function facilityCommand<P extends { [key: string]: string | number }>(db: Firestore, auth: { uid: string } | undefined, data: unknown,
+  name: string, validate: (payload: unknown) => P,
+  apply: (tx: Transaction, state: CompanyState, facility: ReadyFacility, payload: P) => Promise<{ [key: string]: string | number | boolean | null }>) {
+  const attempts = new WeakMap<Transaction, { state: CompanyState; facility: ReadyFacility }>();
+  return executeCommand(db, auth, data, {
+    name, validate,
+    async resolveCompany(tx, uid) {
+      const state = await readFoundation(tx, db, uid);
+      if (!state.economy) throw new CommandError("FACILITY_NOT_READY");
+      const facility = await readFacility(tx, db, state);
+      if (!facility.ready) throw new CommandError("FACILITY_NOT_READY");
+      attempts.set(tx, { state, facility });
+      return state.companyId;
+    },
+    async apply(tx, _uid, payload) {
+      const { state, facility } = attempts.get(tx)!;
+      return apply(tx, state, facility, payload);
+    },
+  });
+}
+
+export function placeStructureCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
+  return facilityCommand(db, auth, data, "placeStructure", placePayload, async (tx, state, facility, intent) => {
+    const economy = state.economy!, seq = facility.facility.placementSeq + 1;
+    const structureId = structureIdFor(state.companyId, intent.structureType, intent.ordinal, seq);
+    const sourceId = `facility_build_${structureId}`;
+    // Uniqueness read must precede the trusted clock and every write.
+    await assertSourceUnused(tx, state, sourceId);
+    const now = clockTime(clock);
+    const check = checkPlacement(facility.catalog, facility.facility, intent, economy.level, economy.balance, now);
+    if (check.code !== null) throw new CommandError(check.code);
+    const finishMs = now + check.tier.durationMs;
+    if (finishMs > MAX_TIME_MS) invalid();
+    const spending = planEconomyMutation(tx, state, economy.config, sourceId, -check.tier.price, 0, "facility_construction");
+    const structure: Structure = { structureId, placementSeq: seq, type: intent.structureType, ordinal: intent.ordinal, x: intent.x, y: intent.y,
+      rotation: intent.rotation, status: "under_construction", price: check.tier.price, durationMs: check.tier.durationMs,
+      placedAt: Timestamp.fromMillis(now), finishAt: Timestamp.fromMillis(finishMs), completedAt: null, xpClaimed: false, sourceId };
+    writeStructures(tx, facility, [...materialize(facility.facility.structures, now), structure], seq);
+    const paid = spending.apply();
+    return { structureId, structureType: intent.structureType, ordinal: intent.ordinal, status: "under_construction",
+      placedAt: iso(now), finishAt: iso(finishMs), price: String(check.tier.price), currency: paid.currency, scale: paid.scale,
+      balance: paid.balance, operationId: paid.operationId };
+  });
+}
+
+export function cancelConstructionCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
+  return facilityCommand(db, auth, data, "cancelConstruction", structureIdPayload, async (tx, state, facility, { structureId }) => {
+    const target = facility.facility.structures.find(s => s.structureId === structureId);
+    if (!target || target.status !== "under_construction") throw new CommandError("CONSTRUCTION_NOT_ACTIVE");
+    const refund = cancelRefund(target.price, facility.catalog.cancelRefundBps);
+    const plan = await prepareSourceMutation(tx, state, `facility_cancel_${structureId}`, refund, 0, "facility_construction_refund");
+    const now = clockTime(clock);
+    if (isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_ACTIVE");
+    const remaining = materialize(facility.facility.structures.filter(s => s.structureId !== structureId), now);
+    writeStructures(tx, facility, remaining, facility.facility.placementSeq);
+    const paid = plan.apply();
+    return { structureId, status: "cancelled", refund: String(refund), currency: paid.currency, scale: paid.scale,
+      balance: paid.balance, operationId: paid.operationId };
+  });
+}
+
+export function claimStructureCompletionCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
+  return facilityCommand(db, auth, data, "claimStructureCompletion", structureIdPayload, async (tx, state, facility, { structureId }) => {
+    const target = facility.facility.structures.find(s => s.structureId === structureId);
+    if (!target) invalid();
+    const xp = structureDef(facility.catalog, target.type).tiers[target.ordinal - 1]!.xp;
+    const plan = await prepareSourceMutation(tx, state, `facility_complete_${structureId}`, 0, xp, "facility_completion");
+    const now = clockTime(clock);
+    if (!isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_FINISHED");
+    if (target.xpClaimed) invalid();
+    const structures = materialize(facility.facility.structures, now).map(s => s.structureId === structureId ? { ...s, xpClaimed: true } : s);
+    writeStructures(tx, facility, structures, facility.facility.placementSeq);
+    const paid = plan.apply();
+    return { structureId, status: "completed", completedAt: target.finishAt.toDate().toISOString(), xp, level: paid.level,
+      operationId: paid.operationId };
+  });
+}
+
+export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, level: number, nowMs: number) {
+  const active = activeConstruction(facility.structures, nowMs);
+  return {
+    catalogVersion: catalog.version, grid: catalog.grid, fixed: catalog.fixed, zones: catalog.zones,
+    structures: facility.structures.map(s => {
+      const done = isEffectivelyCompleted(s, nowMs), r = footprintRect(catalog, s.type, s.x, s.y, s.rotation);
+      return { structureId: s.structureId, structureType: s.type, ordinal: s.ordinal, x: s.x, y: s.y, rotation: s.rotation, w: r.w, h: r.h,
+        status: done ? "completed" : "under_construction", placedAt: s.placedAt.toDate().toISOString(), finishAt: s.finishAt.toDate().toISOString(),
+        completedAt: done ? s.finishAt.toDate().toISOString() : null, xpClaimable: done && !s.xpClaimed };
+    }),
+    construction: active ? { structureId: active.structureId, finishAt: active.finishAt.toDate().toISOString(),
+      remainingMs: active.finishAt.toMillis() - nowMs } : null,
+    capacity: facilityCapacity(catalog, facility.structures, nowMs),
+    nextBuilds: nextBuilds(catalog, facility.structures, level),
+    cancelRefundBps: catalog.cancelRefundBps,
+    speedUp: { altin: "deferred", rewardedAd: "deferred" },
+  };
+}
+
+/** Read-only: never creates, repairs, materializes or writes a receipt. */
+export async function readMyFacilityState(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
+  assertLocalEnvironment(process.env, true);
+  const uid = requireUid(auth); validateIdentityRequest(data);
+  try {
+    return await db.runTransaction(async tx => {
+      const state = await readFoundation(tx, db, uid);
+      if (!state.economy) return { protocolVersion: 1, serverTime: iso(clockTime(clock)),
+        result: { hasCompany: !!state.companyData, economyReady: false, facilityReady: false } };
+      const facility = await readFacility(tx, db, state);
+      const now = clockTime(clock), { currency, scale } = state.economy.config;
+      return { protocolVersion: 1, serverTime: iso(now), result: facility.ready
+        ? { hasCompany: true, economyReady: true, facilityReady: true, ...facilityDto(facility.catalog, facility.facility, state.economy.level, now), currency, scale }
+        : { hasCompany: true, economyReady: true, facilityReady: false, currency, scale } };
+    }, { readOnly: true });
+  } catch (error) {
+    if (error instanceof CommandError) throw error;
+    throw new CommandError("INTERNAL");
+  }
+}
