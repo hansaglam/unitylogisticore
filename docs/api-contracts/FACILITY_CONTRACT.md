@@ -1,6 +1,6 @@
 # FACILITY_CONTRACT — v2.0 inşa modu (taslak)
 
-8 Aralık 2026. **PROPOSED. Uygulanmadı: kod, Rules, index, katalog veya callable yoktur.** Hedef ortam yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Bütün sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**'tir; JSON örnekleri sentetiktir.
+8 Aralık 2026 taslak; **Gün 3 (8 Aralık 2026): yalnız yerel emülatörde IMPLEMENTED** (`backend/functions/src/facility.ts`, `facilityModel.ts`, `devFacilityCatalog.ts`). Sapmalar §12'dedir. Hedef ortam yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Bütün sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**'tir; JSON örnekleri sentetiktir.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "şu yapıyı şu hücreye şu yönle koymak istiyorum" der. Fiyat, süre, seviye kilidi, hücre uygunluğu, bitiş zamanı, etki ve para server'dadır. UID yalnız trusted Auth context'inden gelir. Finansal komutlar (place/cancel) istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı idempotencyKey ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir ([COMMAND_CONTRACT](COMMAND_CONTRACT.md)).
 
@@ -206,4 +206,19 @@ Gelecekte `speedUpConstruction` komutu: payload `{structureId, method}`; `method
 
 ## 11. Durum özeti
 
-IMPLEMENTED: yok. PROPOSED: katalog, ızgara, state şeması, place/cancel/claimStructureCompletion, lazy completion, read DTO, hata kodları. DEFERRED: upgrade/taşıma/yıkma, hızlandırma, ikinci kuyruk, gerçek katalog yayımı. UNKNOWN: nihai grid boyutu, zone yerleşimi, fiyat/süre/etki değerleri, iptal iade oranı. **Production/deploy BLOCK devam eder.**
+IMPLEMENTED (yalnız yerel emülatör, Gün 3): katalog doğrulaması, ızgara, state şeması, provisioning, place/cancel/claimStructureCompletion, lazy completion, getMyFacilityState, hata kodları; sapmalar §12. Owner incelemesi bekleniyor. DEFERRED: upgrade/taşıma/yıkma, hızlandırma, ikinci kuyruk, gerçek katalog yayımı. UNKNOWN: nihai grid boyutu, zone yerleşimi, fiyat/süre/etki değerleri, iptal iade oranı. **Production/deploy BLOCK devam eder.**
+
+## 12. Uygulama notu ve sapmalar — Gün 3
+
+Kod: `facilityModel.ts` (saf katalog/ızgara/state/yerleştirme kuralları), `facility.ts` (callable'lar, okuma), `devFacilityCatalog.ts` (emülatör fixture'ı). Callable'lar (LOCAL, `us-central1`, maxInstances 1): `provisionCompanyStarterFacility`, `placeStructure`, `cancelConstruction`, `claimStructureCompletion`, `getMyFacilityState`. Rules/index değişmedi (default-deny yeterli, query yok).
+
+Sözleşmeden sapmalar (owner onayı gerekir):
+
+1. **`Structure.placementSeq`** alanı eklendi. structureId `{domain,companyId,type,ordinal,placementSeq}` hash'i olduğundan, okumada kimliği yeniden kanıtlamak için yerleştirme anındaki seq saklanır. Strict şema bu alanı zorunlu tutar.
+2. **`layoutVersion`** = katalog version'ı (ayrı layout kimliği yok; fixed/zone katalogdadır).
+3. **Provisioning callable'ı**: §4'teki internal `provisionStarterFacility`, `provisionCompanyStarterFleet` modeliyle LOCAL callable `provisionCompanyStarterFacility` olarak açıldı (payload `{}`; seçiciler server sabiti `lc_dev_facility_v1` / `lc_dev_offline_v1`). Aynı transaction'da facility state + `state/offlineEarnings` + marker `provisioning/starterFacility` `{schemaVersion,companyId,catalogVersion,catalogHash,rulesVersion,rulesHash,committedAt}` yazılır. Economy hazır değilse FAILED_PRECONDITION; ikinci paket FAILED_PRECONDITION.
+4. **Hata eşlemeleri**: economy hazır değil veya facility yok → `FACILITY_NOT_READY`. `count == maxCount` iken her ordinal `FACILITY_LIMIT_REACHED` (STALE'den önce). `cancelConstruction` bilinmeyen/tamamlanmış structureId → `CONSTRUCTION_NOT_ACTIVE`. `claimStructureCompletion` bilinmeyen structureId veya ikinci claim → generic `FAILED_PRECONDITION`. maxXp taşması → FAILED_PRECONDITION.
+5. **Katalog sınırları** (sözleşmede yoktu): toplam tier sayısı ≤ 16 (= state structures üst sınırı); effect değerleri ≤ 1000000 (feePerLoadBonus ≤ maxBalance); allowedRotations unique ve sıralı saklanır.
+6. **getMyFacilityState ek alanları**: `nextBuilds[].zone`, `cancelRefundBps`; limit dolmuş satırda `nextOrdinal/price/durationMs/requiredLevel` null; `effects` yalnız sıfır olmayan anahtarları içerir ve `feePerLoadBonus` decimal string'dir; `construction` aktif inşaat yoksa null. Economy hazır değilse `{hasCompany, economyReady:false, facilityReady:false}`.
+7. **Fiyat fixture'ı kaynak kodda**: `devFacilityCatalogDocument(economy)` yalnız emülatör seed'i ve testler içindir (`devFleetCatalog.ts` modeli); callable'lar yalnız Firestore'daki doğrulanmış katalog belgesini okur, runtime default'u yoktur. Emülatöre seed eden bir araç bu fazda eklenmedi.
+8. Testler: `tests/facility.unit.test.mjs` (saf kurallar), `tests/facilityFlow.unit.test.mjs` (bellek içi Firestore sahtesiyle uçtan uca komut akışları: provisioning, place/replay/conflict/busy/stale/occupied, lazy completion, claim XP, cancel/refund, lock/fon/allowlist). Java bu makinede yok; emülatör integration testi yazılmadı/koşulmadı.

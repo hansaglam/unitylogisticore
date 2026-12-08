@@ -1,6 +1,6 @@
 # OFFLINE_EARNINGS_CONTRACT — v2.0 çevrimdışı kazanç (taslak)
 
-8 Aralık 2026. **PROPOSED. Uygulanmadı: kod, Rules, katalog veya callable yoktur.** Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. v2 backend'de bugün çevrimdışı kazanç yoktur; legacy istemcideki davranışın anlamı UNKNOWN'dır ve eşlenmez.
+8 Aralık 2026 taslak; **Gün 3 (8 Aralık 2026): yalnız yerel emülatörde IMPLEMENTED** (`backend/functions/src/offlineEarnings.ts`, `offlineEarningsModel.ts`). Personel (STAFF) Gün 5–6 olduğundan üretim şu an daima 0'dır; sapmalar §13'tedir. Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**, sign-in ve production işleri beklemededir. Sayılar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) kaynaklı **UNAPPROVED CANDIDATE**; JSON örnekleri sentetiktir. Legacy istemcideki çevrimdışı kazanç davranışının anlamı UNKNOWN'dır ve eşlenmez.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "birikeni topla" der. Süre, oran, tavan, maaş ve tutar tamamen server saatinden ve server state'inden hesaplanır. UID yalnız trusted Auth context'inden gelir. `claimOfflineEarnings` finansal komuttur: istemcide **asla otomatik yeniden denenmez**; kayıp yanıt aynı key ve aynı payload ile kullanıcı eylemiyle tekrar gönderilir.
 
@@ -187,4 +187,18 @@ Query, liste taraması, scheduler, global sayaç yoktur. SDK logical sayılarıd
 
 ## 12. Durum özeti
 
-IMPLEMENTED: yok. PROPOSED: kurallar kataloğu, state, pure fonksiyon, claim, read şekli, rebase, anti-abuse, hata kodları. DEFERRED: ödüllü reklam 2×, Premium +4 sa, gerçek otomatik sözleşme, rate limit/App Check. UNKNOWN: nihai oranlar, maaşlar, tavanlar, negatif pencere politikası, legacy çevrimdışı kazanç anlamı. **Production/deploy BLOCK devam eder.**
+IMPLEMENTED (yalnız yerel emülatör, Gün 3): kurallar kataloğu, state, pure fonksiyon, claim, read şekli, anti-abuse, hata kodları; `rebaseOffline` saf yardımcısı hazır fakat çağıran personel komutu yok. Sapmalar §13. Owner incelemesi bekleniyor. DEFERRED: ödüllü reklam 2×, Premium +4 sa, gerçek otomatik sözleşme, rate limit/App Check. UNKNOWN: nihai oranlar, maaşlar, tavanlar, negatif pencere politikası, legacy çevrimdışı kazanç anlamı. **Production/deploy BLOCK devam eder.**
+
+## 13. Uygulama notu ve sapmalar — Gün 3
+
+Kod: `offlineEarningsModel.ts` (saf `computeOfflineAccrual`, `rateAt`, `claimNotReady`, `rebaseOffline`, kurallar/state doğrulaması), `offlineEarnings.ts` (`claimOfflineEarnings`, `getMyOfflineEarnings`, `readOfflineStaff` uzatma noktası). Rules/index değişmedi.
+
+Sapmalar (owner onayı gerekir):
+
+1. **STAFF pin'i null olabilir**: `staffCatalogVersion` ve `staffCatalogHash` ikisi birlikte `null` olabilir; bu "STAFF kataloğu yok" demektir ve personel sayısı/oranları 0 alınır (üretim 0, claim daima `OFFLINE_EARNINGS_NOT_READY`). Null olmayan pin şu an **fail-closed** reddedilir: `readOfflineStaff` (offlineEarnings.ts) STAFF tarafından `v2StaffCatalog/{version}` + şirket personel özeti okuyucusuyla doldurulacak tek uzatma noktasıdır. Personel işe alma/çıkarma komutları kendi transaction'larında `rebaseOffline` çağırmalıdır.
+2. **Oran kaynakları genelleştirildi**: rampa başına yük/saat STAFF `forklift_operator.rampLoadsPerHour`'dan gelir; `ramps = sabit rampa sayısı + Σ etkin extra_ramp.effects.loadingDocks`; `arrivalCap = baseArrivalPerHour + Σ etkin arrivalPerHour`; `feePerLoad = baseFeePerLoad + Σ etkin feePerLoadBonus`. Aday katalogda sonuç §4 formülüyle aynıdır.
+3. **Journal kimliği** `offlineSettlements/{operationId}` = ledger operationId'si (`sha256(companyId:source)`). `inputsHash` = hesap girdilerinin canonical digest'i (kurallar hash'i + katalog version'ı ile).
+4. **Okuma DTO'su** ek alan `staffReady` (STAFF pin'i var mı); şirket/economy/offline hazır değilse `{hasCompany, economyReady, offlineReady:false}`. `rate.netPerHour` negatif olabilir (decimal string).
+5. **Saat geriye giderse** pencere 0 kredilenir (hata yerine). `minClaimWindowMs` kontrolü `now − anchorAt` ile yapılır.
+6. **Sınırlar**: `baseCapMs` 1..604800000, `managerCapBonusMs` ≤ 604800000, `minClaimWindowMs` ≤ `baseCapMs`, `maxClaimMinor` 1..maxBalance, `pendingMinor` ≤ `maxClaimMinor`, `premiumCapBonusMs` tam 0.
+7. Testler: `tests/offlineEarnings.unit.test.mjs` (§4 sentetik örneği = 500000, segment bölme, tavan/müdür, negatif taban, floor/ceil, pending, maxClaim, saat geri, rebase, kurallar, payload) ve `tests/facilityFlow.unit.test.mjs` (STAFF seam'i üzerinden enjekte edilen personelle claim, replay, STALE, NOT_READY, journal, materialize).
