@@ -64,8 +64,9 @@ namespace LogistiCore.Tests
             }
             finally
             {
+                // No ClearMapRequest here: it is internal to the edit-mode tests, and the last World Map
+                // tap above already handed its request to the map.
                 Application.logMessageReceived -= OnLog;
-                AppNavigation.ClearMapRequest();
             }
         }
 
