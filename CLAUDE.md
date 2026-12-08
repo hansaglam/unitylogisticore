@@ -60,7 +60,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 - `Update` içinde alloc ve per-frame log yok. `GameLog.Info` release player'da derlenmez; hatalar kalır. Loglara asla credential, token veya UID yazma.
 - Domain değerleri sayısal kalır (para minor unit integer, float yok); biçimlendirme yalnız görüntü katmanında (`LocalizedFormatting`). Para birimi açık ISO kodudur, locale'den türetilmez. Tarihler çağıranın verdiği `DateTimeOffset` ile, cihaz saat dilimine kaydırılmadan gösterilir.
 - Yeni/taşınan/yeniden adlandırılan her asset ve `.cs` için `.meta` dosyasını birlikte commit et; GUID'leri koru.
-- Ekran yönü: dünya haritası `ScreenLayouts.Apply(Landscape)`, diğer ana ekranlar `Portrait`. Tam ekran UI `SafeAreaRect` ile safe area'ya oturur.
+- Ekran yönü: tüm ana ekranlar (Home, Company, dünya haritası, Facility) yataydır ve `ScreenLayouts.Apply(Landscape)` ister. Tam ekran UI `SafeAreaRect` ile safe area'ya oturur. Ortak alt menü `AppTabBar`, ortak üst bar `MapTopHud`.
 
 ### Yerelleştirme
 - Ana dil `en`; `tr` ve `de` V1 dilleri, eksik anahtar İngilizceye düşer. Locale'ler bölge değil dil kodudur.
@@ -144,9 +144,9 @@ Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping p
 - Firebase Android bağımlılıkları EDM4U Android Resolver ile Gradle'a çözülür; build öncesi `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir. `google-services.json` gerektiğinde yerel tutulur.
 
 ### Player settings
-- Orientation auto-rotation, portrait upside-down kapalı (PlayerSettings orientation HOLD açık — değiştirmeden önce sor).
+- Orientation yalnız yatay: LandscapeLeft/LandscapeRight auto-rotation, portrait ve portrait upside-down kapalı.
 - `ProjectSettings/ProjectSettings.asset` değişikliklerini (cloud project id, organization vb.) kullanıcı onayı olmadan commit etme.
 
 ## Açık HOLD'lar (değiştirmeden önce kullanıcıya sor)
 
-`CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok; PlayerSettings orientation HOLD. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.
+`CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.

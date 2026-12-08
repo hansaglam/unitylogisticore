@@ -41,7 +41,7 @@ Formatting cultures are separate from the currency: `en` uses `en-US`, `tr` uses
 
 ## Screen layout
 
-Player orientation stays on auto-rotation. Portrait upside-down is disabled. The world map should call `ScreenLayouts.Apply(Landscape)`. Other main screens should call `Portrait`. `SafeAreaRect` insets one full-screen rectangle to `Screen.safeArea`. Unity has no safe-area callback, so the component compares the screen and safe rect while it is enabled and does nothing when they are unchanged.
+Player orientation is landscape only: LandscapeLeft and LandscapeRight auto-rotate, portrait and portrait upside-down are disabled. Every main screen (Home, Company, the world map, Facility) calls `ScreenLayouts.Apply(Landscape)`. `SafeAreaRect` insets one full-screen rectangle to `Screen.safeArea`. Unity has no safe-area callback, so the component compares the screen and safe rect while it is enabled and does nothing when they are unchanged.
 
 ## Performance
 
