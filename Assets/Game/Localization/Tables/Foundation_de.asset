@@ -138,6 +138,38 @@ MonoBehaviour:
     m_Localized: Noch nicht verbunden
     m_Metadata:
       m_Items: []
+  - m_Id: 372236314
+    m_Localized: Markt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236315
+    m_Localized: Weltkarte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236316
+    m_Localized: Anlage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236317
+    m_Localized: "Auftr\xE4ge"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236318
+    m_Localized: Flotte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236319
+    m_Localized: Unternehmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236320
+    m_Localized: Einstellungen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236321
+    m_Localized: Sprache
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

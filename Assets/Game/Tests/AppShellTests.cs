@@ -19,12 +19,24 @@ namespace LogistiCore.Tests
     {
         const string MapSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
 
-        static readonly Vector2[] PortraitViewports =
+        // The region chip, gold "+", notifications, and settings in the shared top bar.
+        const int ShellTopBarButtons = 4;
+
+        static readonly Vector2[] PhoneViewports =
         {
-            new Vector2(393f, 852f),
-            new Vector2(430f, 932f),
-            new Vector2(440f, 956f),
-            new Vector2(360f, 800f)
+            new Vector2(852f, 393f),
+            new Vector2(932f, 430f),
+            new Vector2(956f, 440f),
+            new Vector2(844f, 390f),
+            new Vector2(800f, 360f)
+        };
+
+        static readonly Vector2[] TabletViewports =
+        {
+            new Vector2(1920f, 1080f),
+            new Vector2(1280f, 720f),
+            new Vector2(1024f, 768f),
+            new Vector2(2048f, 1536f)
         };
 
         static readonly Vector2[] LandscapeViewports =
@@ -35,21 +47,22 @@ namespace LogistiCore.Tests
         };
 
         [Test]
-        public void ApplicationBuild_EnablesHomeThenTheMapAndDisablesTestScenes()
+        public void ApplicationBuild_EnablesTheMapThenCompanyAndDisablesTestScenes()
         {
+            // The game opens on the map; the Home screen is gone.
+            Assert.IsFalse(File.Exists("Assets/Game/Scenes/Home.unity"));
             var scenes = EditorBuildSettings.scenes;
-            Assert.AreEqual(AppNavigation.HomeScenePath, scenes[0].path);
+            Assert.AreEqual(AppNavigation.MapScenePath, scenes[0].path);
             Assert.IsTrue(scenes[0].enabled);
-            Assert.AreEqual(AppNavigation.MapScenePath, scenes[1].path);
+            Assert.AreEqual(AppNavigation.CompanyScenePath, scenes[1].path);
             Assert.IsTrue(scenes[1].enabled);
-            Assert.AreEqual(AppNavigation.CompanyScenePath, scenes[2].path);
-            Assert.IsTrue(scenes[2].enabled);
 
             var sample = false;
             var verification = false;
             var enabled = 0;
             for (var i = 0; i < scenes.Length; i++)
             {
+                StringAssert.DoesNotContain("Home.unity", scenes[i].path);
                 if (scenes[i].enabled)
                 {
                     enabled++;
@@ -72,17 +85,19 @@ namespace LogistiCore.Tests
 
             Assert.IsTrue(sample);
             Assert.IsTrue(verification);
-            Assert.AreEqual(3, enabled);
+            Assert.AreEqual(2, enabled);
         }
 
         [Test]
-        public void Routes_RequestPortraitHomeAndLandscapeMap()
+        public void Routes_RequestLandscapeForEveryScreen()
         {
             Assert.AreEqual(LoadSceneMode.Single, AppNavigation.NavigationMode);
-            Assert.AreEqual(AppNavigation.HomeSceneName, AppNavigation.HomeDestination.SceneName);
-            Assert.AreEqual(ScreenLayoutMode.Portrait, AppNavigation.HomeDestination.Layout);
             Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.MapDestination.SceneName);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.MapDestination.Layout);
+            Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.CompanyDestination.Layout);
+            // No tab picked means the map, the screen the game opens on.
+            Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.TabDestination(AppTab.None).SceneName);
+            Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.TabDestination(AppTab.None).Layout);
             Assert.AreEqual(34f, MapMarkerLod.AggregateScreenPixels);
             Assert.AreEqual(22f, MapMarkerLod.AggregateHitRadius);
             Assert.AreEqual(18f, MapCameraRig.CityClearancePixels);
@@ -93,38 +108,45 @@ namespace LogistiCore.Tests
             {
                 for (var i = 0; i < 10; i++)
                 {
-                    AppNavigation.ShowHome();
-                    Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
-                    Assert.AreEqual(AppNavigation.HomeSceneName, AppNavigation.LastDestination.SceneName);
                     AppNavigation.ShowMap();
                     Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
                     Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
-                    AppNavigation.ShowHome();
-                    Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
                     AppNavigation.ShowCompany();
-                    Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
+                    Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
                     Assert.AreEqual(AppNavigation.CompanySceneName, AppNavigation.LastDestination.SceneName);
-                    AppNavigation.ShowHome();
-                    Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
+                    AppNavigation.ShowTab(AppTab.WorldMap);
+                    Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
+                    Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
+                    AppNavigation.ShowTab(AppTab.Company);
+                    Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
+                    Assert.AreEqual(AppNavigation.CompanySceneName, AppNavigation.LastDestination.SceneName);
                 }
             }
             finally
             {
                 AppNavigation.BlockSceneLoad = false;
+                AppNavigation.ClearMapRequest();
             }
         }
 
         [Test]
-        public void HomeLayout_StaysInsidePortraitSafeAreas()
+        public void CompanyLayout_StaysInsideLandscapeSafeAreas()
         {
-            for (var i = 0; i < PortraitViewports.Length; i++)
+            for (var i = 0; i < PhoneViewports.Length; i++)
             {
-                var viewport = PortraitViewports[i];
-                ExpectHome(viewport.x, viewport.y, new Rect(0f, 0f, viewport.x, viewport.y));
-                ExpectHome(viewport.x, viewport.y, new Rect(0f, 34f, viewport.x, viewport.y - 93f));
-                ExpectCompany(viewport.x, viewport.y, new Rect(0f, 0f, viewport.x, viewport.y));
-                ExpectCompany(viewport.x, viewport.y, new Rect(0f, 34f, viewport.x, viewport.y - 93f));
+                var viewport = PhoneViewports[i];
+                ExpectCompany(viewport.x, viewport.y, new Rect(0f, 0f, viewport.x, viewport.y), true);
+                ExpectCompany(viewport.x, viewport.y, new Rect(59f, 21f, viewport.x - 118f, viewport.y - 21f), true);
             }
+
+            for (var i = 0; i < TabletViewports.Length; i++)
+            {
+                var viewport = TabletViewports[i];
+                ExpectCompany(viewport.x, viewport.y, new Rect(0f, 0f, viewport.x, viewport.y), false);
+                ExpectCompany(viewport.x, viewport.y, new Rect(0f, 20f, viewport.x, viewport.y - 44f), false);
+            }
+
+            ExpectCompany(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f), false);
         }
 
         [Test]
@@ -181,80 +203,21 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void HomeAndMap_CanBeEnteredTenTimesWithoutDuplicatingOwners()
+        public void Map_CanBeEnteredTenTimesWithoutDuplicatingOwners()
         {
             Assert.AreEqual(MapSha, Sha(AppNavigation.MapScenePath));
             var mapText = File.ReadAllText(AppNavigation.MapScenePath);
             StringAssert.DoesNotContain("HomeReturn", mapText);
             StringAssert.DoesNotContain("HomeShell", mapText);
 
-            var listed = false;
+            // The map is the first build scene: the screen the game opens on.
             var scenes = EditorBuildSettings.scenes;
-            for (var i = 0; i < scenes.Length; i++)
-            {
-                if (scenes[i].path == AppNavigation.HomeScenePath)
-                {
-                    listed = scenes[i].enabled;
-                    Assert.AreEqual(0, i);
-                }
-
-                if (scenes[i].path == AppNavigation.MapScenePath)
-                    Assert.IsTrue(scenes[i].enabled);
-            }
-
-            Assert.IsTrue(listed);
+            Assert.Greater(scenes.Length, 0);
+            Assert.AreEqual(AppNavigation.MapScenePath, scenes[0].path);
+            Assert.IsTrue(scenes[0].enabled);
 
             for (var i = 0; i < 10; i++)
             {
-                var home = EditorSceneManager.OpenScene(AppNavigation.HomeScenePath, OpenSceneMode.Additive);
-                try
-                {
-                    EditorSceneManager.SetActiveScene(home);
-                    HomeShell shell = null;
-                    var roots = home.GetRootGameObjects();
-                    for (var r = 0; r < roots.Length; r++)
-                    {
-                        shell = roots[r].GetComponentInChildren<HomeShell>(true);
-                        if (shell != null)
-                            break;
-                    }
-
-                    Assert.IsNotNull(shell);
-                    shell.BuildIfNeeded();
-                    shell.BuildIfNeeded();
-                    shell.Apply(393f, 852f, new Rect(0f, 34f, 393f, 759f));
-                    Assert.AreEqual(1, Count<EventSystem>(home));
-                    Assert.AreEqual(1, Count<Canvas>(home));
-                    Assert.AreEqual(1, Count<Camera>(home));
-                    Assert.AreEqual(2, shell.ButtonCount);
-                    Assert.IsNotNull(shell.MapButton);
-                    Assert.IsNotNull(shell.CompanyButton);
-                    Assert.AreEqual(string.Empty, shell.MapButton.GetComponentInChildren<Text>(true).text);
-                    Assert.AreEqual(2, shell.GetComponentsInChildren<Button>(true).Length);
-                    Assert.AreEqual(0, shell.MapButton.onClick.GetPersistentEventCount());
-                    Assert.AreEqual(0, shell.CompanyButton.onClick.GetPersistentEventCount());
-                    AssertTouchesOnlyTheCard(shell.MapButton);
-                    AssertTouchesOnlyTheCard(shell.CompanyButton);
-                    Assert.AreNotEqual(shell.MapButton.colors.normalColor, shell.MapButton.colors.pressedColor);
-                    Assert.IsNotNull(FindNamed(shell.MapButton.transform, "Motif"));
-                    Assert.IsNotNull(FindNamed(shell.CompanyButton.transform, "Motif"));
-                    Assert.IsNotNull(FindNamed(shell.transform, "Rule"));
-                    Assert.IsNull(FindNamed(shell.transform, "Notice").GetComponent<Button>());
-                    var height = shell.MapButton.GetComponent<LayoutElement>().preferredHeight;
-                    var companyHeight = shell.CompanyButton.GetComponent<LayoutElement>().preferredHeight;
-                    var metrics = HomeShellLayout.Evaluate(393f, 852f, new Rect(0f, 34f, 393f, 759f));
-                    Assert.AreEqual(metrics.ButtonHeight / metrics.CanvasScale, height, 0.1f);
-                    Assert.AreEqual(metrics.CompanyButton.height / metrics.CanvasScale, companyHeight, 0.1f);
-                    Assert.Greater(height, companyHeight);
-                }
-                finally
-                {
-                    if (home.IsValid() && home.isLoaded)
-                        EditorSceneManager.CloseScene(home, true);
-                }
-
-                Assert.AreEqual(0, ObjectCount<HomeShell>());
-
                 var map = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
                 try
                 {
@@ -265,12 +228,10 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(1, cameras);
                     var before = Count<MapCommandShell>(map);
                     Assert.AreEqual(0, before);
-                    Assert.AreEqual(0, Count<MapHomeReturn>(map));
                     var view = MapCommandShell.Attach(map);
                     var again = MapCommandShell.Attach(map);
                     Assert.AreSame(view, again);
                     Assert.AreEqual(1, Count<MapCommandShell>(map));
-                    Assert.AreEqual(0, Count<MapHomeReturn>(map));
                     Assert.AreEqual(systems, Count<EventSystem>(map));
                     Assert.AreEqual(cameras, Count<MapCameraRig>(map));
                     view.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
@@ -278,11 +239,14 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(MapCommandShell.PanelState.Closed, view.State);
                     Assert.IsFalse(view.ContextOpen);
                     Assert.IsNull(FindNamed(view.transform, "Collapse"));
-                    Assert.IsNull(view.HomeButton);
+                    Assert.IsNull(FindNamed(view.transform, "Home"));
                     Assert.IsNotNull(view.RegionButton);
                     Assert.IsTrue(view.RegionButton.interactable);
                     Assert.IsNull(FindNamed(view.transform, "TopBar"));
                     Assert.IsNull(FindNamed(view.transform, "CommandRail"));
+                    Assert.IsFalse(FindNamed(view.transform, "ModuleRail").gameObject.activeSelf);
+                    Assert.IsNotNull(view.Transport);
+                    Assert.IsTrue(view.Transport.Intact);
                 }
                 finally
                 {
@@ -291,7 +255,6 @@ namespace LogistiCore.Tests
                 }
 
                 Assert.AreEqual(0, ObjectCount<MapCommandShell>());
-                Assert.AreEqual(0, ObjectCount<MapHomeReturn>());
                 Assert.AreEqual(0, ObjectCount<MapCameraRig>());
             }
 
@@ -299,7 +262,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void CompanyScene_ResolvesAPortraitShellWithoutChangingTheMap()
+        public void CompanyScene_ResolvesALandscapeShellWithoutChangingTheMap()
         {
             Assert.AreEqual(MapSha, Sha(AppNavigation.MapScenePath));
             var companyBefore = Sha(AppNavigation.CompanyScenePath);
@@ -318,23 +281,57 @@ namespace LogistiCore.Tests
 
                 Assert.IsNotNull(shell);
                 shell.BuildIfNeeded();
-                shell.Apply(430f, 932f, new Rect(0f, 54f, 430f, 820f));
+                shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
                 Assert.AreEqual(1, Count<CompanyShell>(company));
                 Assert.AreEqual(1, Count<EventSystem>(company));
                 Assert.AreEqual(1, Count<Canvas>(company));
                 Assert.AreEqual(0, Count<MapCameraRig>(company));
-                Assert.AreEqual(0, Count<HomeShell>(company));
-                Assert.IsNotNull(shell.HomeButton);
-                Assert.AreEqual(1, shell.GetComponentsInChildren<Button>(true).Length);
+                Assert.IsNotNull(shell.MarketButton);
+
+                // No Home button and no title block: the shared top bar carries the brand.
+                Assert.IsNull(FindNamed(shell.transform, "Home"));
+                Assert.IsNull(FindNamed(shell.transform, "BrandRow"));
+                Assert.IsNull(FindNamed(shell.transform, "Heading"));
+                Assert.IsNotNull(shell.TopBar);
+                Assert.AreEqual("LogistiCore", shell.TopBar.BrandText);
+                Assert.IsNotNull(shell.TopBar.RegionChip);
+
+                var safe = FindNamed(shell.transform, "Safe");
+                Assert.AreEqual(1, safe.GetComponentsInChildren<Button>(true).Length);
+                Assert.AreEqual(
+                    1 + AppNavigation.TabCount + ShellTopBarButtons,
+                    shell.GetComponentsInChildren<Button>(true).Length);
+                Assert.IsNotNull(shell.TabBar);
+                Assert.AreEqual(AppTab.Company, shell.TabBar.Active);
+                Assert.AreEqual(0, shell.MarketButton.onClick.GetPersistentEventCount());
+                AssertTouchesOnlyTheCard(shell.MarketButton);
+                Assert.AreNotEqual(shell.MarketButton.colors.normalColor, shell.MarketButton.colors.pressedColor);
+                Assert.IsNotNull(FindNamed(shell.MarketButton.transform, "Label"));
                 Assert.IsNotNull(FindNamed(shell.transform, "Overview"));
                 Assert.AreEqual(string.Empty, shell.Body);
-                Assert.AreEqual(0, shell.HomeButton.onClick.GetPersistentEventCount());
-                AssertTouchesOnlyTheCard(shell.HomeButton);
-                Assert.AreNotEqual(shell.HomeButton.colors.normalColor, shell.HomeButton.colors.pressedColor);
-                Assert.IsNotNull(FindNamed(shell.transform, "Motif"));
                 Assert.IsNotNull(FindNamed(shell.transform, "Rule"));
-                Assert.IsNotNull(FindNamed(shell.HomeButton.transform, "Label"));
-                Assert.AreEqual(ScreenLayoutMode.Portrait, AppNavigation.CompanyDestination.Layout);
+
+                // Icons are Material Symbols sprites: the company icon in the overview well, the market icon on the action.
+                var motif = FindNamed(shell.transform, "Motif");
+                Assert.IsNotNull(motif);
+                Assert.IsTrue(motif.IsChildOf(FindNamed(shell.transform, "Overview")));
+                var companyIcon = FindNamed(motif, "Icon").GetComponent<Image>();
+                Assert.AreSame(UiIcons.Get(UiIcons.Company), companyIcon.sprite);
+                Assert.IsFalse(companyIcon.raycastTarget);
+                var marketIcon = FindNamed(shell.MarketButton.transform, "Icon").GetComponent<Image>();
+                Assert.AreSame(UiIcons.Get(UiIcons.Market), marketIcon.sprite);
+                Assert.IsNull(FindNamed(shell.MarketButton.transform, "Motif"));
+                var images = safe.GetComponentsInChildren<Image>(true);
+                for (var i = 0; i < images.Length; i++)
+                {
+                    var sprite = images[i].sprite;
+                    if (sprite == null)
+                        continue;
+
+                    Assert.AreSame(UiIcons.Get(sprite.name), sprite, images[i].name);
+                }
+
+                Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.CompanyDestination.Layout);
             }
             finally
             {
@@ -347,131 +344,102 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, ObjectCount<CompanyShell>());
         }
 
-        static void ExpectHome(float width, float height, Rect safe)
+        static void ExpectCompany(float width, float height, Rect safe, bool phone)
         {
-            var metrics = HomeShellLayout.Evaluate(width, height, safe);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Content), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Button), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.CompanyButton), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Notice), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(metrics.Content, metrics.CompanyButton), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(metrics.Content, metrics.Notice), width + "x" + height);
-            Assert.GreaterOrEqual(metrics.Button.yMin, metrics.CompanyButton.yMax - 0.01f);
-            Assert.GreaterOrEqual(metrics.CompanyButton.yMin, metrics.Notice.yMax - 0.01f);
-            Assert.Greater(metrics.Notice.yMin, metrics.Content.yMin + 8f);
-            Assert.Greater(metrics.Button.center.y, metrics.Content.center.y);
-            Assert.Greater(metrics.Button.height, metrics.CompanyButton.height);
-            Assert.Greater(metrics.CompanyButton.height, metrics.Notice.height);
-            Assert.GreaterOrEqual(metrics.Button.height, 96f);
-            Assert.GreaterOrEqual(metrics.CompanyButton.height, HomeShellLayout.MinButtonPixels);
-            Assert.Less(metrics.Button.height, metrics.Content.height * 0.55f);
-            Assert.IsFalse(metrics.Overflow);
-            var renderedHeading = metrics.HeadingSize * metrics.CanvasScale;
-            var renderedLabel = metrics.ButtonLabelSize * metrics.CanvasScale;
-            Assert.GreaterOrEqual(renderedHeading, 24f);
-            Assert.LessOrEqual(renderedHeading, 32f);
-            Assert.GreaterOrEqual(renderedLabel, 16f);
-            Assert.LessOrEqual(renderedLabel, 21f);
-            var canvasWidth = metrics.Content.width / metrics.CanvasScale;
-            var cardText = HomeShellLayout.CardTextWidth(metrics.Content.width, metrics.CanvasScale);
-            Assert.IsTrue(HomeShellLayout.LabelFits(ShellContent.LongestWorldMapLabel, metrics.ButtonLabelSize, cardText));
-            Assert.IsTrue(HomeShellLayout.LabelFits(ShellContent.LongestCompanyLabel, metrics.ButtonLabelSize, cardText));
-            Assert.IsTrue(
-                CaptionFits(ShellContent.LongestMapCaption, metrics.CaptionSize, cardText, 2),
-                width + "x" + height + " " + ShellContent.LongestMapCaption);
-            Assert.IsTrue(HomeShellLayout.LabelFits(ShellContent.LongestHeading, metrics.HeadingSize, canvasWidth));
-            Assert.IsTrue(HomeShellLayout.LabelFits("Startseite", metrics.HeadingSize, canvasWidth));
-            Assert.IsTrue(HomeShellLayout.LabelFits(ShellContent.LongestCompanyLabel, metrics.HeadingSize, canvasWidth));
-        }
-
-        static void ExpectCompany(float width, float height, Rect safe)
-        {
+            var label = width + "x" + height + " " + safe;
             var metrics = CompanyShellLayout.Evaluate(width, height, safe);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Content), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.HomeButton), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(metrics.Content, metrics.Notice), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(metrics.Content, metrics.HomeButton), width + "x" + height);
-            Assert.GreaterOrEqual(metrics.Notice.yMin, metrics.HomeButton.yMax - 0.01f);
-            Assert.Greater(metrics.HomeButton.yMin, metrics.Content.yMin + 4f);
-            Assert.GreaterOrEqual(metrics.HomeButton.height, HomeShellLayout.MinButtonPixels);
-            Assert.LessOrEqual(metrics.HomeButton.height, 64.1f);
-            Assert.Greater(metrics.Notice.height, metrics.BodySize * metrics.CanvasScale * 2f);
-            Assert.Less(metrics.Notice.height, metrics.Content.height * 0.7f);
-            Assert.IsFalse(metrics.Overflow);
+            var frame = ShellFrameLayout.Frame(width, height, safe);
+            var top = MapCommandLayout.Evaluate(width, height, safe, false).Header;
+            var tabs = AppTabBarLayout.Evaluate(width, height, safe);
+            Assert.AreEqual(top.yMin, frame.yMax, 0.5f, label);
+            Assert.AreEqual(tabs.Top, frame.yMin, 0.5f, label);
+            Assert.AreEqual(frame.yMin, metrics.Frame.yMin, 0.01f, label);
+            Assert.AreEqual(frame.yMax, metrics.Frame.yMax, 0.01f, label);
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, metrics.Frame), label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Frame, metrics.Content), label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.Notice), label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.MarketButton), label);
+
+            // No title block: the overview starts at the top of the content and Market sits under it, full width.
+            Assert.AreEqual(metrics.Content.yMax, metrics.Notice.yMax, 0.5f, label);
+            Assert.GreaterOrEqual(metrics.Notice.yMin, metrics.MarketButton.yMax - 0.01f, label);
+            Assert.AreEqual(metrics.Content.xMin, metrics.MarketButton.xMin, 0.5f, label);
+            Assert.AreEqual(metrics.Content.width, metrics.MarketButton.width, 0.5f, label);
+            Assert.AreEqual(metrics.ButtonHeight, metrics.MarketButton.height, 0.01f, label);
+            Assert.GreaterOrEqual(metrics.MarketButton.height, ShellFrameLayout.MinButtonPixels, label);
+            Assert.Greater(metrics.Notice.height, metrics.BodySize * metrics.CanvasScale * 2f, label);
+            Assert.IsFalse(metrics.Overflow, label);
+            if (phone)
+                Assert.LessOrEqual(metrics.MarketButton.height, 64.1f, label);
+
             var canvasWidth = metrics.Notice.width / metrics.CanvasScale;
-            Assert.IsTrue(HomeShellLayout.LabelFits("Unternehmensdaten", metrics.BodySize, canvasWidth - 56f));
-            Assert.IsTrue(HomeShellLayout.LabelFits("Noch nicht verbunden", metrics.StatusSize, canvasWidth - 56f));
-            Assert.IsTrue(HomeShellLayout.LabelFits(ShellContent.LongestHomeLabel, metrics.ButtonLabelSize, metrics.HomeButton.width / metrics.CanvasScale));
-            Assert.GreaterOrEqual(metrics.ButtonLabelSize * metrics.CanvasScale, 16f);
+            Assert.IsTrue(ShellFrameLayout.LabelFits("Unternehmensdaten", metrics.BodySize, canvasWidth - 56f), label);
+            Assert.IsTrue(ShellFrameLayout.LabelFits("Noch nicht verbunden", metrics.StatusSize, canvasWidth - 56f), label);
+            // The market label shares the button with its 48-unit icon and the 14-unit gap.
+            var market = Line(ShellContent.CompanyMarket);
+            var labelWidth = metrics.MarketButton.width / metrics.CanvasScale - 62f;
+            Assert.IsTrue(ShellFrameLayout.LabelFits(market.English, metrics.ButtonLabelSize, labelWidth), label);
+            Assert.IsTrue(ShellFrameLayout.LabelFits(market.Turkish, metrics.ButtonLabelSize, labelWidth), label);
+            Assert.IsTrue(ShellFrameLayout.LabelFits(market.German, metrics.ButtonLabelSize, labelWidth), label);
+            Assert.GreaterOrEqual(metrics.ButtonLabelSize * metrics.CanvasScale, 16f, label);
         }
 
         [Test]
         public void PhoneFramebuffer_KeepsReadableTypeAndTouchTargets()
         {
-            var safe = new Rect(0f, 120f, 1320f, 2600f);
-            var home = HomeShellLayout.Evaluate(1320f, 2868f, safe);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, home.Button));
-            Assert.IsTrue(HomeShellLayout.Contains(safe, home.CompanyButton));
-            Assert.IsTrue(HomeShellLayout.Contains(safe, home.Notice));
-            Assert.GreaterOrEqual(home.Button.height, 132f);
-            Assert.GreaterOrEqual(home.CompanyButton.height, 132f);
-            Assert.GreaterOrEqual(home.ButtonLabelSize * home.CanvasScale, 48f);
-            Assert.GreaterOrEqual(home.HeadingSize * home.CanvasScale, 72f);
-            Assert.IsFalse(home.Overflow);
-            Assert.Greater(home.Notice.yMin, home.Content.yMin);
-
-            var company = CompanyShellLayout.Evaluate(1320f, 2868f, safe);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, company.Notice));
-            Assert.IsTrue(HomeShellLayout.Contains(safe, company.HomeButton));
-            Assert.GreaterOrEqual(company.Notice.yMin, company.HomeButton.yMax - 0.01f);
-            Assert.GreaterOrEqual(company.HomeButton.height, 132f);
-            Assert.Greater(company.HomeButton.yMin, company.Content.yMin);
+            var safe = new Rect(186f, 60f, 2496f, 1200f);
+            var company = CompanyShellLayout.Evaluate(2868f, 1320f, safe);
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, company.Notice));
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, company.MarketButton));
+            Assert.GreaterOrEqual(company.Notice.yMin, company.MarketButton.yMax - 0.01f);
+            Assert.GreaterOrEqual(company.MarketButton.height, 132f);
+            Assert.GreaterOrEqual(company.MarketButton.yMin, company.Content.yMin - 0.01f);
+            Assert.GreaterOrEqual(company.ButtonLabelSize * company.CanvasScale, 48f);
             Assert.IsFalse(company.Overflow);
         }
 
         [Test]
-        public void PortraitShells_RouteThroughTheExistingNavigation()
+        public void CompanyShell_RoutesThroughTheExistingNavigation()
         {
-            var home = EditorSceneManager.OpenScene(AppNavigation.HomeScenePath, OpenSceneMode.Additive);
-            try
-            {
-                EditorSceneManager.SetActiveScene(home);
-                var shell = FindShell<HomeShell>(home);
-                shell.BuildIfNeeded();
-                shell.BuildIfNeeded();
-                Assert.AreEqual(2, shell.ButtonCount);
-                Assert.AreEqual(1, Count<EventSystem>(home));
-                AppNavigation.BlockSceneLoad = true;
-                shell.OpenMap();
-                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
-                Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
-                shell.OpenCompany();
-                Assert.AreEqual(AppNavigation.CompanySceneName, AppNavigation.LastDestination.SceneName);
-                Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
-            }
-            finally
-            {
-                AppNavigation.BlockSceneLoad = false;
-                if (home.IsValid() && home.isLoaded)
-                    EditorSceneManager.CloseScene(home, true);
-            }
-
             var company = EditorSceneManager.OpenScene(AppNavigation.CompanyScenePath, OpenSceneMode.Additive);
             try
             {
                 EditorSceneManager.SetActiveScene(company);
                 var shell = FindShell<CompanyShell>(company);
                 shell.BuildIfNeeded();
+                shell.BuildIfNeeded();
                 Assert.AreEqual(1, Count<EventSystem>(company));
-                Assert.AreEqual(0, Count<HomeShell>(company));
+                Assert.AreEqual(1, Count<AppTabBar>(company));
+                Assert.AreEqual(1, Count<CompanyShell>(company));
                 AppNavigation.BlockSceneLoad = true;
-                shell.OpenHome();
-                Assert.AreEqual(AppNavigation.HomeSceneName, AppNavigation.LastDestination.SceneName);
-                Assert.AreEqual(ScreenLayoutMode.Portrait, ScreenLayouts.Requested);
+                shell.OpenMarket();
+                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
+                Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
+                Assert.IsTrue(AppNavigation.TryTakeMapRequest(out var module));
+                Assert.AreEqual(MapModule.Market, module);
+                Assert.IsFalse(AppNavigation.TryTakeRegionMenuRequest());
+
+                // Back to Company and to the map through the tab bar: there is no Home step in between.
+                shell.TabBar.TabButton(AppTab.Company).onClick.Invoke();
+                Assert.AreEqual(AppNavigation.CompanySceneName, AppNavigation.LastDestination.SceneName);
+                shell.TabBar.TabButton(AppTab.WorldMap).onClick.Invoke();
+                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
+                Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
+                Assert.IsTrue(AppNavigation.TryTakeMapRequest(out module));
+                Assert.AreEqual(MapModule.None, module);
+                Assert.IsFalse(AppNavigation.TryTakeRegionMenuRequest());
+
+                // The region chip opens the map with its region menu.
+                shell.TopBar.RegionChip.onClick.Invoke();
+                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
+                Assert.IsTrue(AppNavigation.TryTakeMapRequest(out module));
+                Assert.AreEqual(MapModule.None, module);
+                Assert.IsTrue(AppNavigation.TryTakeRegionMenuRequest());
             }
             finally
             {
                 AppNavigation.BlockSceneLoad = false;
+                AppNavigation.ClearMapRequest();
                 if (company.IsValid() && company.isLoaded)
                     EditorSceneManager.CloseScene(company, true);
             }
@@ -497,15 +465,13 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, metrics.Summary.yMin, 0.5f, width + "x" + height);
             Assert.Greater(metrics.Summary.yMax, safe.yMin, width + "x" + height);
             Assert.Less(metrics.Summary.yMax - safe.yMin, safe.height * 0.1f, width + "x" + height);
+            // The left rail is gone: it has no width and the map viewport starts at the safe-area edge.
             Assert.AreEqual(0f, metrics.Rail.xMin, 0.5f, width + "x" + height);
-            var railContent = metrics.Rail.width - Mathf.Max(0f, safe.xMin);
-            Assert.GreaterOrEqual(railContent, MapCommandLayout.RailTouchPixels(metrics.FontPixels) - 0.5f, width + "x" + height);
-            Assert.LessOrEqual(railContent, MapCommandLayout.RailContentPixels(metrics.FontPixels) + 0.6f, width + "x" + height);
-            Assert.Less(railContent, MapCommandLayout.TextWidth(MapCommandLayout.LongestMode, metrics.FontPixels), width + "x" + height);
-            Assert.AreEqual(metrics.Rail.xMax, metrics.Viewport.xMin, 0.5f, width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Viewport), width + "x" + height);
-            Assert.IsTrue(HomeShellLayout.Contains(safe, metrics.Home), metrics.Home.ToString());
-            Assert.IsTrue(HomeShellLayout.Contains(metrics.Header, metrics.Home), metrics.Home.ToString());
+            Assert.AreEqual(0f, metrics.Rail.width, 0.01f, width + "x" + height);
+            Assert.AreEqual(safe.xMin, metrics.Viewport.xMin, 0.5f, width + "x" + height);
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, metrics.Viewport), width + "x" + height);
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, metrics.Home), metrics.Home.ToString());
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Header, metrics.Home), metrics.Home.ToString());
             Assert.GreaterOrEqual(metrics.Home.height, 28f, width + "x" + height);
             Assert.GreaterOrEqual(metrics.Home.width, 28f, width + "x" + height);
             Assert.LessOrEqual(metrics.Home.width, Mathf.Max(metrics.Home.height, MapCommandLayout.MinTouchPixels) + 0.5f, width + "x" + height);
@@ -603,6 +569,18 @@ namespace LogistiCore.Tests
             return Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
         }
 
+        static ShellContent.Line Line(string key)
+        {
+            for (var i = 0; i < ShellContent.Lines.Length; i++)
+            {
+                if (ShellContent.Lines[i].Key == key)
+                    return ShellContent.Lines[i];
+            }
+
+            Assert.Fail("Missing " + key);
+            return default;
+        }
+
         static string Value(StringTableCollection collection, string code, string key)
         {
             foreach (var table in collection.StringTables)
@@ -613,36 +591,6 @@ namespace LogistiCore.Tests
 
             Assert.Fail("Missing table " + code);
             return null;
-        }
-
-        static bool CaptionFits(string text, int fontSize, float width, int maxLines)
-        {
-            if (string.IsNullOrEmpty(text) || fontSize < 1 || width <= 1f || maxLines < 1)
-                return false;
-
-            var advance = fontSize * 0.62f;
-            var words = text.Split(' ');
-            var lines = 1;
-            var line = 0f;
-            for (var i = 0; i < words.Length; i++)
-            {
-                var word = words[i].Length * advance;
-                if (word > width)
-                    return false;
-
-                var gap = line > 0f ? advance : 0f;
-                if (line + gap + word > width)
-                {
-                    lines++;
-                    line = word;
-                }
-                else
-                {
-                    line += gap + word;
-                }
-            }
-
-            return lines <= maxLines;
         }
 
         static string Sha(string path)

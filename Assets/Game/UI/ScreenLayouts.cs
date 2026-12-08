@@ -10,9 +10,9 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// Requests a layout without locking the project to one orientation.
-    /// Home and later main tabs request portrait. The world map requests landscape.
-    /// PlayerSettings already allow portrait and both landscapes. This does not write them.
+    /// Requests a layout at runtime. Every main screen (the map, Company, Facility) requests
+    /// landscape, and PlayerSettings allow only LandscapeLeft and LandscapeRight.
+    /// Portrait remains for the foundation verification scene only. This does not write PlayerSettings.
     /// </summary>
     public static class ScreenLayouts
     {

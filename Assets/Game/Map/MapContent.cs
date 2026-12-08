@@ -47,6 +47,7 @@ namespace LogistiCore.Map
         public const string RailRail = "map.rail.rail";
         public const string RailSea = "map.rail.sea";
         public const string RailAir = "map.rail.air";
+        public const string TransportTitle = "map.transport.title";
         public const string WaterBlackSea = "map.water.black_sea";
         public const string WaterAegean = "map.water.aegean_sea";
         public const string WaterMediterranean = "map.water.mediterranean_sea";
@@ -68,6 +69,17 @@ namespace LogistiCore.Map
         public const string OceanIndian = "map.ocean.indian";
         public const string OceanArctic = "map.ocean.arctic";
         public const string OceanSouthern = "map.ocean.southern";
+
+        /// <summary>
+        /// Rows of the bottom-left transport menu, top to bottom: Road, Rail, Sea, Air.
+        /// </summary>
+        public static readonly string[] TransportModes =
+        {
+            RailRoad,
+            RailRail,
+            RailSea,
+            RailAir
+        };
 
         public static readonly string[] FutureModes =
         {
@@ -151,6 +163,7 @@ namespace LogistiCore.Map
             RailRail,
             RailSea,
             RailAir,
+            TransportTitle,
             "cities.izmir",
             "cities.istanbul",
             "cities.ankara",

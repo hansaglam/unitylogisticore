@@ -191,7 +191,7 @@ namespace LogistiCore.Tests
                 Assert.AreSame(shell, again);
                 shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
                 Assert.AreEqual(1f, GraphicAlpha(shell.transform, "CommandHeader"), 0.001f);
-                Assert.AreEqual(1f, GraphicAlpha(shell.transform, "ModuleRail"), 0.001f);
+                Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
                 Assert.AreEqual(1f, GraphicAlpha(shell.transform, "ContextPanel"), 0.001f);
                 Assert.AreEqual(1f, GraphicAlpha(shell.transform, "SummaryBar"), 0.001f);
                 Assert.IsNull(Find(shell.transform, "BrandMark"));
@@ -200,9 +200,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual("Core", Find(shell.transform, "BrandCore").GetComponent<Text>().text);
                 Assert.IsNotNull(Find(shell.transform, "Icon"));
                 Assert.IsNull(Find(shell.transform, "Motif"));
-                for (var mode = 0; mode < 8; mode++)
-                    Assert.IsNull(Find(shell.transform, "Mode" + mode).Find("Soon"), "Mode" + mode);
-                AssertRailColumn(shell, 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+                AssertTransport(shell, 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
                 Assert.IsNotNull(Find(shell.transform, "CommandHeader"));
                 Assert.IsNotNull(Find(shell.transform, "ModuleRail"));
                 Assert.IsNotNull(Find(shell.transform, "ContextPanel"));
@@ -213,13 +211,10 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapCommandShell.PanelState.Closed, shell.State);
                 Assert.IsNull(Find(shell.transform, "CurrentMode"));
                 Assert.IsNull(Find(shell.transform, "Page"));
-                Assert.IsFalse(SurfaceRaised(shell, "Mode0"));
+                Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
+                Assert.IsFalse(shell.Transport.Open);
                 Assert.IsFalse(shell.CloseButton.gameObject.activeInHierarchy);
-                Assert.IsNull(shell.HomeButton);
                 Assert.IsNull(Find(shell.transform, "Home"));
-                var future = Find(shell.transform, "FutureModes");
-                Assert.IsNotNull(future);
-                Assert.AreEqual(MapContent.FutureModes.Length, future.GetComponentsInChildren<Button>(true).Length);
                 var closedWidth = shell.Viewport.width;
 
                 var graphics = shell.GetComponentsInChildren<Graphic>(true);
@@ -252,18 +247,16 @@ namespace LogistiCore.Tests
                 Assert.IsFalse(shell.CoordinatesVisible);
                 Assert.IsFalse(shell.ContextOpen);
                 Assert.AreEqual(closedWidth, shell.Viewport.width, 0.5f);
-                Assert.AreEqual(SurfaceRaised(shell, "Mode0"), true);
-                Assert.IsFalse(SurfaceRaised(shell, "Mode1"));
+                // The transport control hides while a management panel is open.
+                Assert.IsFalse(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowModule(3);
                 Assert.AreEqual(MapModule.Market, shell.ActiveModule);
-                Assert.IsFalse(SurfaceRaised(shell, "Mode0"));
-                Assert.IsTrue(SurfaceRaised(shell, "Mode3"));
+                Assert.IsFalse(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowMapContext();
                 Assert.AreEqual(MapCommandShell.PanelState.Module, shell.State);
                 Assert.IsFalse(shell.ManagementOpen);
                 Assert.IsNull(Find(shell.transform, "CurrentMode"));
-                Assert.IsFalse(SurfaceRaised(shell, "Mode0"));
-                Assert.IsFalse(SurfaceRaised(shell, "Mode3"));
+                Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
                 shell.CloseContext();
                 Assert.AreEqual(MapCommandShell.PanelState.Closed, shell.State);
                 Assert.IsFalse(shell.CloseButton.gameObject.activeInHierarchy);
@@ -286,13 +279,14 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0f, shell.SummaryRect.xMin, 0.5f);
                 Assert.AreEqual(2868f, shell.SummaryRect.xMax, 0.5f);
                 Assert.AreEqual(0f, shell.RailRect.xMin, 0.5f);
+                Assert.AreEqual(0f, shell.RailRect.width, 0.01f);
+                Assert.AreEqual(phone.xMin, shell.Viewport.xMin, 0.5f);
                 Assert.AreEqual(1320f, shell.HeaderRect.yMax, 1f);
                 Assert.AreEqual(0f, shell.SummaryRect.yMin, 1f);
                 Assert.IsTrue(shell.ContextOpen);
                 var phoneScale = MapHudLayout.CanvasScale(2868f, 1320f);
                 var phoneHeader = Find(shell.transform, "CommandHeader") as RectTransform;
                 var phoneSummary = Find(shell.transform, "SummaryBar") as RectTransform;
-                var phoneRail = Find(shell.transform, "ModuleRail") as RectTransform;
                 var phoneContext = Find(shell.transform, "ContextPanel") as RectTransform;
                 Assert.AreEqual(0f, 186f + phoneHeader.anchoredPosition.x * phoneScale, 1f);
                 Assert.AreEqual(2868f, 186f + (phoneHeader.anchoredPosition.x + phoneHeader.sizeDelta.x) * phoneScale, 1f);
@@ -300,25 +294,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0f, 60f + phoneSummary.anchoredPosition.y * phoneScale, 1f);
                 Assert.AreEqual(0f, 186f + phoneSummary.anchoredPosition.x * phoneScale, 1f);
                 Assert.AreEqual(2868f, 186f + (phoneSummary.anchoredPosition.x + phoneSummary.sizeDelta.x) * phoneScale, 1f);
-                Assert.AreEqual(0f, 186f + phoneRail.anchoredPosition.x * phoneScale, 1f);
-                AssertRailColumn(shell, 2868f, 1320f, phone);
-                Assert.IsTrue(phoneRail.GetComponent<ScrollRect>().vertical);
-                var phoneContent = Find(phoneRail, "RailContent") as RectTransform;
-                var phoneViewport = Find(phoneRail, "RailViewport") as RectTransform;
-                Assert.Greater(phoneContent.sizeDelta.y, phoneViewport.sizeDelta.y + 1f);
-                var phoneIcon = Find(shell.transform, "Mode0").Find("Icon") as RectTransform;
-                var phoneLabel = Find(shell.transform, "Mode0").Find("Label").GetComponent<Text>();
-                Assert.Greater(phoneIcon.sizeDelta.x * phoneScale, 36f);
-                Assert.Greater(phoneLabel.fontSize * phoneScale, 15f);
-                var phoneMode0 = Find(shell.transform, "Mode0") as RectTransform;
-                var phoneModeLabel = phoneMode0.Find("Label") as RectTransform;
-                Assert.Greater(phoneIcon.position.y, phoneModeLabel.position.y);
-                Assert.Less(
-                    phoneIcon.position.y - phoneModeLabel.position.y,
-                    phoneMode0.sizeDelta.y * phoneScale * 0.72f);
-                var safeSlice = shell.RailRect.width - phone.xMin;
-                Assert.Less(safeSlice, MapCommandLayout.TextWidth(MapCommandLayout.LongestMode, MapCommandLayout.Evaluate(2868f, 1320f, phone, true).FontPixels));
-                Assert.LessOrEqual(safeSlice, MapCommandLayout.RailContentPixels(MapCommandLayout.Evaluate(2868f, 1320f, phone, true).FontPixels) + 0.6f);
+                AssertTransport(shell, 2868f, 1320f, phone);
                 Assert.AreEqual(2868f, 186f + (phoneContext.anchoredPosition.x + phoneContext.sizeDelta.x) * phoneScale, 1f);
                 var brand = Find(shell.transform, "Brand") as RectTransform;
                 var brandCore = Find(shell.transform, "BrandCore") as RectTransform;
@@ -352,19 +328,19 @@ namespace LogistiCore.Tests
                 StringAssert.Contains("40", shell.CoordinateText);
                 var compact = new Rect(32f, 16f, 868f, 398f);
                 shell.Apply(932f, 430f, compact);
-                Assert.IsTrue(shell.FutureModesVisible);
-                var rail = Find(shell.transform, "ModuleRail") as RectTransform;
+                Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
                 var scale = MapHudLayout.CanvasScale(932f, 430f);
-                Assert.AreEqual(shell.RailRect.height, rail.sizeDelta.y * scale, 1.5f);
                 var leftBleed = Find(shell.transform, "LeftBleed") as RectTransform;
                 var rightBleed = Find(shell.transform, "RightBleed") as RectTransform;
                 Assert.IsFalse(leftBleed.GetComponent<UnityEngine.UI.Image>().raycastTarget);
                 Assert.IsFalse(rightBleed.GetComponent<UnityEngine.UI.Image>().raycastTarget);
+                // No rail: the map shows through the left safe-area inset, so the left bleed is empty.
                 Assert.AreEqual(0f, 32f + leftBleed.anchoredPosition.x * scale, 1f);
-                Assert.AreEqual(32f, leftBleed.sizeDelta.x * scale, 1f);
+                Assert.AreEqual(0f, leftBleed.sizeDelta.x * scale, 0.5f);
+                Assert.IsFalse(leftBleed.gameObject.activeSelf);
                 Assert.AreEqual(932f, 32f + (rightBleed.anchoredPosition.x + rightBleed.sizeDelta.x) * scale, 1f);
-                Assert.GreaterOrEqual(leftBleed.sizeDelta.y * scale, rail.sizeDelta.y * scale - 0.5f);
-                AssertRailColumn(shell, 932f, 430f, compact);
+                Assert.GreaterOrEqual(rightBleed.sizeDelta.y * scale, shell.Viewport.height - 0.5f);
+                AssertTransport(shell, 932f, 430f, compact);
                 Assert.AreEqual("izmir", MapCities.All[0].Id);
                 Assert.AreEqual(38.438096d, MapCities.All[0].Latitude, 0.0000001d);
             }
@@ -378,75 +354,32 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, Object.FindObjectsByType<MapCommandShell>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
         }
 
-        static void AssertRailColumn(MapCommandShell shell, float width, float height, Rect safe)
+        static void AssertTransport(MapCommandShell shell, float width, float height, Rect safe)
         {
-            var scale = MapHudLayout.CanvasScale(width, height);
-            var metrics = MapCommandLayout.Evaluate(width, height, safe, true);
-            var touch = MapCommandLayout.RailRowPixels(metrics.FontPixels, width, height);
-            var iconPixels = MapCommandLayout.RailIconPixels(metrics.FontPixels) / scale;
-            var labelPixels = MapCommandLayout.RailLabelPixels(metrics.FontPixels) / scale;
-            var rail = Find(shell.transform, "ModuleRail") as RectTransform;
-            var scroll = rail.GetComponent<ScrollRect>();
-            var viewport = Find(rail, "RailViewport") as RectTransform;
-            var content = Find(rail, "RailContent") as RectTransform;
-            Assert.IsNotNull(scroll);
-            Assert.IsNotNull(viewport.GetComponent<RectMask2D>());
-            Assert.IsFalse(rail.GetComponent<Image>().raycastTarget);
-            Assert.IsTrue(viewport.GetComponent<Image>().raycastTarget);
-            Assert.IsFalse(scroll.horizontal);
-            Assert.AreEqual(content.sizeDelta.y > viewport.sizeDelta.y + 1f, scroll.vertical);
-            var names = new[] { "Mode0", "Mode1", "Mode2", "Mode3", "Mode4", "Mode5", "Mode6", "Mode7" };
-            var icons = new Sprite[names.Length];
-            RectTransform previous = null;
-            for (var i = 0; i < names.Length; i++)
+            var label = width + "x" + height;
+            var touch = MapCommandLayout.TouchPixels(width, height);
+            Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf, label);
+            Assert.AreEqual(0f, shell.RailRect.width, 0.01f, label);
+            Assert.AreEqual(safe.xMin, shell.Viewport.xMin, 0.5f, label);
+            var transport = shell.Transport;
+            Assert.IsNotNull(transport, label);
+            Assert.IsTrue(transport.Intact, label);
+            Assert.AreEqual(1, CountNamed(shell.transform, MapTransportMenu.RootName), label);
+            var button = TransportGeometry.ButtonScreenRect(shell, width, height, safe);
+            Assert.GreaterOrEqual(button.width, touch - 1f, label);
+            Assert.GreaterOrEqual(button.height, touch - 1f, label);
+            Assert.GreaterOrEqual(button.xMin, shell.Viewport.xMin - 0.5f, label);
+            Assert.GreaterOrEqual(button.yMin, shell.Viewport.yMin - 0.5f, label);
+            Assert.LessOrEqual(button.xMax, shell.Viewport.xMax + 0.5f, label);
+            Assert.LessOrEqual(button.yMax, shell.Viewport.yMax + 0.5f, label);
+            var face = transport.Button.GetComponent<Image>();
+            Assert.IsTrue(face.raycastTarget, label);
+            var graphics = transport.Button.GetComponentsInChildren<Graphic>(true);
+            for (var i = 0; i < graphics.Length; i++)
             {
-                var row = Find(shell.transform, names[i]) as RectTransform;
-                Assert.IsNotNull(row, names[i]);
-                var icon = row.Find("Icon") as RectTransform;
-                var label = row.Find("Label") as RectTransform;
-                Assert.IsNotNull(icon);
-                Assert.IsNotNull(label);
-                var iconImage = icon.GetComponent<Image>();
-                Assert.IsFalse(iconImage.raycastTarget);
-                var expectedIcon = MapModuleIds.IsTransport(i) ? iconPixels * 0.62f : iconPixels;
-                Assert.AreEqual(expectedIcon, icon.sizeDelta.x, 0.75f, names[i]);
-                Assert.AreEqual(icon.sizeDelta.x, icon.sizeDelta.y, 0.05f, names[i]);
-                Assert.AreEqual(MapRailIcons.Get(i + 1), iconImage.sprite);
-                icons[i] = iconImage.sprite;
-                var text = label.GetComponent<Text>();
-                Assert.AreEqual(TextAnchor.MiddleCenter, text.alignment);
-                Assert.AreEqual(VerticalWrapMode.Overflow, text.verticalOverflow);
-                if (!MapModuleIds.IsTransport(i))
-                    Assert.GreaterOrEqual(text.fontSize, labelPixels - 1.1f, names[i]);
-                Assert.Greater(icon.position.y, label.position.y, names[i]);
-                if (!row.gameObject.activeInHierarchy)
-                    continue;
-
-                Assert.GreaterOrEqual(row.sizeDelta.x * scale, touch - 1f, names[i]);
-                Assert.GreaterOrEqual(row.sizeDelta.y * scale, touch - 1f, names[i]);
-                var edge = rail.InverseTransformPoint(row.TransformPoint(new Vector3(row.rect.xMin, 0f, 0f)));
-                var left = safe.xMin + (rail.anchoredPosition.x + edge.x) * scale;
-                Assert.GreaterOrEqual(left, safe.xMin - 0.5f, names[i]);
-                Assert.LessOrEqual(left, safe.xMin + 8f, names[i]);
-                var right = left + row.sizeDelta.x * scale;
-                Assert.LessOrEqual(right, safe.xMax + 0.5f, names[i]);
-                if (previous != null)
-                {
-                    var previousBottom = rail.InverseTransformPoint(previous.TransformPoint(new Vector3(0f, previous.rect.yMin, 0f))).y;
-                    var nextTop = rail.InverseTransformPoint(row.TransformPoint(new Vector3(0f, row.rect.yMax, 0f))).y;
-                    Assert.LessOrEqual(nextTop, previousBottom + 0.4f, names[i]);
-                }
-
-                previous = row;
+                if (graphics[i].gameObject != transport.Button.gameObject)
+                    Assert.IsFalse(graphics[i].raycastTarget, label + " " + graphics[i].name);
             }
-
-            for (var i = 0; i < icons.Length; i++)
-            {
-                for (var j = i + 1; j < icons.Length; j++)
-                    Assert.AreNotSame(icons[i], icons[j]);
-            }
-
-            Assert.IsNull(shell.HomeButton);
         }
 
         static bool AllowedRaycast(string name)
@@ -457,6 +390,11 @@ namespace LogistiCore.Tests
             switch (name)
             {
                 case "CommandHeader":
+                case "HudGoldAdd":
+                case "HudNotifications":
+                case "HudSettings":
+                case "TransportButton":
+                case "TransportList":
                 case "ModuleRail":
                 case "RailViewport":
                 case "ContextPanel":
@@ -485,12 +423,6 @@ namespace LogistiCore.Tests
                 default:
                     return false;
             }
-        }
-
-        static bool SurfaceRaised(MapCommandShell shell, string name)
-        {
-            var image = Find(shell.transform, name).GetComponent<Image>();
-            return image != null && image.color.a > 0.9f;
         }
 
         static string Value(StringTableCollection collection, string code, string key)

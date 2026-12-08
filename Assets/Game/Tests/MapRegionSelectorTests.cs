@@ -51,7 +51,6 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(1, CountNamed(shell.transform, "RegionChip"));
                 Assert.AreEqual(1, CountNamed(shell.transform, "RegionMenu"));
                 Assert.IsNull(Find(shell.transform, "BrandMark"));
-                Assert.IsNull(shell.HomeButton);
                 Assert.IsNull(Find(shell.transform, "Home"));
                 Assert.AreEqual("Logisti", Find(shell.transform, "Brand").GetComponent<Text>().text);
                 Assert.AreEqual("Core", Find(shell.transform, "BrandCore").GetComponent<Text>().text);

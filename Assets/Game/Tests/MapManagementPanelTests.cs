@@ -29,11 +29,11 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(collection);
             Assert.AreEqual("Filo", Value(collection, "tr", OpsContent.TitleFleet));
             Assert.AreEqual("İşler", Value(collection, "tr", OpsContent.TitleJobs));
-            Assert.AreEqual("Depolar", Value(collection, "tr", OpsContent.TitleWarehouses));
+            Assert.AreEqual("Tesis", Value(collection, "tr", OpsContent.TitleWarehouses));
             Assert.AreEqual("Pazar", Value(collection, "tr", OpsContent.TitleMarket));
             Assert.AreEqual("Keine Live-Fuhrparkverbindung.", Value(collection, "de", OpsContent.BodyFleet));
             Assert.AreEqual("Keine Live-Auftragsverbindung.", Value(collection, "de", OpsContent.BodyJobs));
-            Assert.AreEqual("Lagerhäuser", Value(collection, "de", OpsContent.TitleWarehouses));
+            Assert.AreEqual("Anlage", Value(collection, "de", OpsContent.TitleWarehouses));
             for (var i = 0; i < OpsContent.Keys.Length; i++)
             {
                 Assert.IsFalse(string.IsNullOrWhiteSpace(Value(collection, "en", OpsContent.Keys[i])));
@@ -130,7 +130,7 @@ namespace LogistiCore.Tests
                 var shell = MapCommandShell.Attach(scene);
                 var compact = new Rect(32f, 16f, 868f, 398f);
                 shell.Apply(932f, 430f, compact);
-                Assert.IsTrue(shell.FutureModesVisible);
+                Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowModule(0);
                 Assert.IsTrue(shell.ManagementOpen);
                 Assert.AreEqual(MapModule.Fleet, shell.ActiveModule);

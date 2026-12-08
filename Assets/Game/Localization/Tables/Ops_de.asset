@@ -27,7 +27,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 493871105
-    m_Localized: "Lagerh\xE4user"
+    m_Localized: Anlage
     m_Metadata:
       m_Items: []
   - m_Id: 493871106
@@ -584,6 +584,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301384
     m_Localized: Wetter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301385
+    m_Localized: Gold
     m_Metadata:
       m_Items: []
   references:

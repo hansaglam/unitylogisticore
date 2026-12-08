@@ -1,0 +1,418 @@
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.UI;
+
+namespace LogistiCore.UI
+{
+    /// <summary>
+    /// Settings overlay opened from the top bar's gear. Today it holds the language choice
+    /// (English, Türkçe, Deutsch), which used to be the editor's game-view locale menu.
+    /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class AppSettingsPanel : MonoBehaviour
+    {
+        public const string ObjectName = "SettingsPanel";
+        public const string CardName = "SettingsCard";
+        public const string CloseName = "SettingsClose";
+
+        static readonly string[] Codes = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
+
+        static readonly string[] CodeKeys =
+        {
+            LocalizationContent.LanguageEnglish,
+            LocalizationContent.LanguageTurkish,
+            LocalizationContent.LanguageGerman
+        };
+
+        static readonly Color Backdrop = new Color(0f, 0f, 0f, 0.55f);
+        static readonly Color Card = new Color(0.035f, 0.075f, 0.11f, 0.98f);
+        static readonly Color Row = new Color(0.07f, 0.13f, 0.18f, 1f);
+
+        Text _title;
+        Text _section;
+        readonly Button[] _languages = new Button[3];
+        readonly Text[] _languageLabels = new Text[3];
+        readonly Image[] _checks = new Image[3];
+        Button _close;
+        LocalizedString _titleSource;
+        LocalizedString _sectionSource;
+        readonly LocalizedString[] _languageSources = new LocalizedString[3];
+        bool _built;
+        string _painted;
+        RectTransform _card;
+        RectTransform _closeRect;
+        Image _sectionIcon;
+        readonly RectTransform[] _rows = new RectTransform[3];
+        Vector2Int _fittedScreen;
+
+        public bool IsOpen => gameObject.activeSelf;
+        public Button CloseButton => _close;
+
+        public Button Language(int index)
+        {
+            return index >= 0 && index < _languages.Length ? _languages[index] : null;
+        }
+
+        public static string LanguageCode(int index)
+        {
+            return index >= 0 && index < Codes.Length ? Codes[index] : LocaleCodes.English;
+        }
+
+        /// <summary>
+        /// Opens the panel on the root canvas above <paramref name="anchor"/>, or closes it when it is open.
+        /// </summary>
+        public static AppSettingsPanel Toggle(Transform anchor)
+        {
+            var panel = FindOrCreate(anchor);
+            if (panel == null)
+                return null;
+
+            panel.SetOpen(!panel.IsOpen);
+            return panel;
+        }
+
+        public static AppSettingsPanel FindOrCreate(Transform anchor)
+        {
+            if (anchor == null)
+                return null;
+
+            var canvas = anchor.GetComponentInParent<Canvas>();
+            var root = canvas != null ? canvas.rootCanvas.transform : anchor.root;
+            var existing = root.Find(ObjectName);
+            if (existing != null && existing.TryGetComponent<AppSettingsPanel>(out var found))
+                return found;
+
+            var item = new GameObject(ObjectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(root, false);
+            item.SetActive(false);
+            var panel = item.AddComponent<AppSettingsPanel>();
+            panel.BuildIfNeeded();
+            return panel;
+        }
+
+        public void SetOpen(bool open)
+        {
+            BuildIfNeeded();
+            if (open)
+            {
+                transform.SetAsLastSibling();
+                Fit(Screen.width, Screen.height);
+                Paint();
+            }
+
+            if (gameObject.activeSelf != open)
+                gameObject.SetActive(open);
+        }
+
+        public void Choose(int index)
+        {
+            if (index < 0 || index >= Codes.Length)
+                return;
+
+            LocaleService.TrySelect(Codes[index]);
+            Paint();
+        }
+
+        void OnEnable()
+        {
+            Subscribe(true);
+            Paint();
+        }
+
+        void OnDisable()
+        {
+            Subscribe(false);
+        }
+
+        void LateUpdate()
+        {
+            if (_painted != LocaleService.CurrentCode)
+                Paint();
+            if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height)
+                Fit(Screen.width, Screen.height);
+        }
+
+        public RectTransform CardRect => _card;
+
+        /// <summary>
+        /// Sizes the card from the screen's touch target so every row and the close button stay at
+        /// least one touch target and the text stays readable; shrinks to fit very short screens.
+        /// </summary>
+        public void Fit(float screenWidth, float screenHeight)
+        {
+            BuildIfNeeded();
+            _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale < 0.0001f)
+                scale = 1f;
+
+            var canvasW = Mathf.Max(1f, screenWidth / scale);
+            var canvasH = Mathf.Max(1f, screenHeight / scale);
+            var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
+            var row = Mathf.Max(touch, 48f);
+            // title row + section line + three language rows + gaps and padding, in row units
+            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f;
+            if (row * units > canvasH * 0.94f)
+                row = canvasH * 0.94f / units;
+            var pad = row * 0.45f;
+            var gap = row * 0.2f;
+            var label = Mathf.Max(MapTopHud.MinReadableFont, Mathf.RoundToInt(row * 0.38f));
+            var title = Mathf.Max(label + 2, Mathf.RoundToInt(row * 0.48f));
+            var section = Mathf.Max(MapTopHud.MinReadableFont, label - 2);
+            var cardW = Mathf.Min(canvasW * 0.9f, Mathf.Max(row * 8f, 360f));
+            var cardH = row * units;
+
+            _card.sizeDelta = new Vector2(cardW, cardH);
+            _title.fontSize = title;
+            Pin(_title.rectTransform, pad, -pad * 0.5f, -(row + pad * 0.5f), row);
+            _closeRect.sizeDelta = new Vector2(row, row);
+            _closeRect.anchoredPosition = new Vector2(-pad * 0.25f, -pad * 0.25f);
+            var glyph = _closeRect.Find("Glyph") as RectTransform;
+            if (glyph != null)
+                glyph.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+
+            var sectionTop = pad * 0.5f + row;
+            var sectionH = row * 0.75f;
+            var iconSize = sectionH * 0.6f;
+            _sectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+            _sectionIcon.rectTransform.anchoredPosition = new Vector2(pad, -(sectionTop + (sectionH - iconSize) * 0.5f));
+            _section.fontSize = section;
+            Pin(_section.rectTransform, pad + iconSize + pad * 0.5f, -sectionTop, -pad, sectionH);
+
+            var rowsTop = sectionTop + sectionH + gap;
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                var rect = _rows[i];
+                rect.offsetMin = new Vector2(pad, 0f);
+                rect.offsetMax = new Vector2(-pad, 0f);
+                rect.sizeDelta = new Vector2(rect.sizeDelta.x, row);
+                rect.anchoredPosition = new Vector2(0f, -(rowsTop + i * (row + gap)));
+                _languageLabels[i].fontSize = label;
+                Pin(_languageLabels[i].rectTransform, pad, 0f, -(row * 0.9f), row, true);
+                var check = _checks[i].rectTransform;
+                check.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+                check.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
+            }
+        }
+
+        void BuildIfNeeded()
+        {
+            if (_built)
+                return;
+
+            _built = true;
+            var font = ShellWidgets.Builtin();
+            var rect = (RectTransform)transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var backdrop = GetComponent<Image>();
+            backdrop.color = Backdrop;
+            backdrop.raycastTarget = true;
+            var dismiss = gameObject.AddComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.targetGraphic = backdrop;
+            dismiss.onClick.AddListener(() => SetOpen(false));
+
+            var card = Box(transform, CardName, Card);
+            _card = card;
+            card.anchorMin = new Vector2(0.5f, 0.5f);
+            card.anchorMax = new Vector2(0.5f, 0.5f);
+            card.pivot = new Vector2(0.5f, 0.5f);
+            card.sizeDelta = new Vector2(520f, 380f);
+            // The card swallows taps so only the backdrop closes the panel. A click bubbles up to the
+            // nearest handler, so the card needs its own (inert) one or it would reach the backdrop.
+            card.GetComponent<Image>().raycastTarget = true;
+            var swallow = card.gameObject.AddComponent<Button>();
+            swallow.transition = Selectable.Transition.None;
+            swallow.navigation = new Navigation { mode = Navigation.Mode.None };
+            swallow.targetGraphic = card.GetComponent<Image>();
+
+            _title = Label(card, "Title", font, 30, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_title.rectTransform, 28f, -24f, -96f, 44f);
+            _close = IconButton(card, CloseName, UiIcons.Get(UiIcons.Close));
+            var closeRect = (RectTransform)_close.transform;
+            _closeRect = closeRect;
+            closeRect.anchorMin = new Vector2(1f, 1f);
+            closeRect.anchorMax = new Vector2(1f, 1f);
+            closeRect.pivot = new Vector2(1f, 1f);
+            closeRect.sizeDelta = new Vector2(64f, 64f);
+            closeRect.anchoredPosition = new Vector2(-12f, -12f);
+            _close.onClick.AddListener(() => SetOpen(false));
+
+            var sectionIcon = Glyph(card, "LanguageIcon", UiIcons.Get(UiIcons.Language), MapHudPalette.Accent);
+            _sectionIcon = sectionIcon;
+            sectionIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
+            sectionIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
+            sectionIcon.rectTransform.pivot = new Vector2(0f, 1f);
+            sectionIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
+            sectionIcon.rectTransform.anchoredPosition = new Vector2(28f, -92f);
+            _section = Label(card, "Section", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            Pin(_section.rectTransform, 66f, -88f, -28f, 36f);
+
+            for (var i = 0; i < Codes.Length; i++)
+            {
+                var row = Box(card, "Language" + i, Row);
+                _rows[i] = row;
+                row.anchorMin = new Vector2(0f, 1f);
+                row.anchorMax = new Vector2(1f, 1f);
+                row.pivot = new Vector2(0.5f, 1f);
+                row.offsetMin = new Vector2(24f, 0f);
+                row.offsetMax = new Vector2(-24f, 0f);
+                row.sizeDelta = new Vector2(row.sizeDelta.x, 64f);
+                row.anchoredPosition = new Vector2(0f, -136f - i * 76f);
+                var button = row.gameObject.AddComponent<Button>();
+                button.targetGraphic = row.GetComponent<Image>();
+                var slot = i;
+                button.onClick.AddListener(() => Choose(slot));
+                _languages[i] = button;
+                _languageLabels[i] = Label(row, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+                Pin(_languageLabels[i].rectTransform, 20f, 0f, -72f, 64f, true);
+                _checks[i] = Glyph(row, "Check", UiIcons.Get(UiIcons.Check), MapHudPalette.Accent);
+                var checkRect = _checks[i].rectTransform;
+                checkRect.anchorMin = new Vector2(1f, 0.5f);
+                checkRect.anchorMax = new Vector2(1f, 0.5f);
+                checkRect.pivot = new Vector2(1f, 0.5f);
+                checkRect.sizeDelta = new Vector2(32f, 32f);
+                checkRect.anchoredPosition = new Vector2(-20f, 0f);
+            }
+
+            _titleSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsTitle);
+            _sectionSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsLanguage);
+            for (var i = 0; i < CodeKeys.Length; i++)
+                _languageSources[i] = new LocalizedString(ShellContent.Table, CodeKeys[i]);
+        }
+
+        void Subscribe(bool on)
+        {
+            if (_titleSource == null)
+                return;
+
+            if (on)
+            {
+                _titleSource.StringChanged += OnTitle;
+                _sectionSource.StringChanged += OnSection;
+                _languageSources[0].StringChanged += OnEnglish;
+                _languageSources[1].StringChanged += OnTurkish;
+                _languageSources[2].StringChanged += OnGerman;
+            }
+            else
+            {
+                _titleSource.StringChanged -= OnTitle;
+                _sectionSource.StringChanged -= OnSection;
+                _languageSources[0].StringChanged -= OnEnglish;
+                _languageSources[1].StringChanged -= OnTurkish;
+                _languageSources[2].StringChanged -= OnGerman;
+            }
+        }
+
+        void OnTitle(string value) => _title.text = value ?? string.Empty;
+        void OnSection(string value) => _section.text = value ?? string.Empty;
+        void OnEnglish(string value) => _languageLabels[0].text = value ?? string.Empty;
+        void OnTurkish(string value) => _languageLabels[1].text = value ?? string.Empty;
+        void OnGerman(string value) => _languageLabels[2].text = value ?? string.Empty;
+
+        void Paint()
+        {
+            if (!_built)
+                return;
+
+            var current = LocaleService.CurrentCode;
+            for (var i = 0; i < Codes.Length; i++)
+            {
+                if (_checks[i] != null)
+                    _checks[i].enabled = Codes[i] == current;
+            }
+
+            _painted = current;
+        }
+
+        static RectTransform Box(Transform parent, string name, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.sprite = MapHudGlyphs.Rounded();
+            image.type = Image.Type.Sliced;
+            image.color = color;
+            image.raycastTarget = true;
+            return (RectTransform)item.transform;
+        }
+
+        static Image Glyph(Transform parent, string name, Sprite sprite, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        static Button IconButton(Transform parent, string name, Sprite sprite)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var face = item.GetComponent<Image>();
+            face.color = new Color(1f, 1f, 1f, 0f);
+            face.raycastTarget = true;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = face;
+            var glyph = Glyph(item.transform, "Glyph", sprite, MapHudPalette.TextMuted);
+            glyph.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+            glyph.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            glyph.rectTransform.sizeDelta = new Vector2(32f, 32f);
+            return button;
+        }
+
+        static Text Label(Transform parent, string name, Font font, int size, FontStyle style, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var text = item.GetComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.fontStyle = style;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            return text;
+        }
+
+        /// <summary>
+        /// Top-stretched band: left inset, top offset, right inset (negative), height.
+        /// With <paramref name="centered"/> the band fills its parent vertically instead.
+        /// </summary>
+        static void Pin(RectTransform rect, float left, float top, float right, float height, bool centered = false)
+        {
+            if (centered)
+            {
+                rect.anchorMin = new Vector2(0f, 0f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.offsetMin = new Vector2(left, 0f);
+                rect.offsetMax = new Vector2(right, 0f);
+                return;
+            }
+
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left, top - height);
+            rect.offsetMax = new Vector2(right, top);
+        }
+    }
+}

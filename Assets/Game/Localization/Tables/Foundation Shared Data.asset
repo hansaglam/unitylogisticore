@@ -131,6 +131,38 @@ MonoBehaviour:
     m_Key: shell.company.status
     m_Metadata:
       m_Items: []
+  - m_Id: 372236314
+    m_Key: shell.company.market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236315
+    m_Key: shell.tab.world_map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236316
+    m_Key: shell.tab.facility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236317
+    m_Key: shell.tab.contracts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236318
+    m_Key: shell.tab.fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236319
+    m_Key: shell.tab.company
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236320
+    m_Key: shell.settings.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236321
+    m_Key: shell.settings.language
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

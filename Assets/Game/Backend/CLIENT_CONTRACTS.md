@@ -25,7 +25,6 @@ Financial commands are never auto-retried.
 - ROAD FILTER CONTRACT HOLD: `getMyDeliveries` has no `transportMode`.
 - Region-chip overlap UX debt on the physical iPhone.
 - Footer Jobs CTA TOUCH HOLD.
-- PlayerSettings orientation HOLD.
 - General backend security audit HOLD; worker reliability HOLD; production/deploy/migration BLOCK.
 
 Backend contract sources live under `docs/api-contracts/`. Do not copy TypeScript business logic into C#.

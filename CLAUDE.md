@@ -24,7 +24,7 @@ Assets/
   Game/                     Tüm oyun kodu ve içerik
     LogistiCore.Runtime.asmdef   rootNamespace: LogistiCore
     Core/                   RuntimeFoundation, MobileFrameRate, GameLog
-    UI/                     Home/Company shell, AppNavigation, SafeArea, ScreenLayouts, palette/typography
+    UI/                     Company shell, ShellTopBar, AppTabBar, AppNavigation, SafeArea, ScreenLayouts, UiIcons, palette/typography
     Map/                    Dünya haritası: kamera, jestler, HUD, katmanlar, Fleet/Jobs/Market/Warehouse/RoadDelivery store+view, shader'lar
       Generated/ Resources/ Source/   Bake edilmiş coğrafya verisi ve kaynakları
     Backend/                FirebaseClient, ClientCommandSession, Read/Command invoker'lar, ClientProtocol, read model'ler
@@ -33,7 +33,7 @@ Assets/
     Localization/           LocaleService, LocaleCodes, LocalizedFormatting, *Content.cs anahtar sınıfları, Tables/ (Foundation, Map, Ops × en/tr/de)
     Editor/                 LogistiCore.Editor: FoundationSetup, MapSceneSetup, MapDeviceBuild, fixture'lar, geography baker, emulator test pencereleri
     Tests/                  LogistiCore.Tests (EditMode) + PlayMode/ (LogistiCore.PlayModeTests)
-    Scenes/                 FoundationVerification, Home, Company, WorldMapVerticalSlice
+    Scenes/                 WorldMapVerticalSlice (açılış sahnesi), Company, FoundationVerification
   Scenes/, Settings/, AddressableAssetsData/   Template sahnesi, URP ayarları, Addressables
   _Recovery/                Unity'nin otomatik kurtarma sahnesi (untracked) — commit etme
 backend/                    Firebase backend (npm workspace)
@@ -60,7 +60,8 @@ Builds/                     Yerel build çıktıları (gitignored)
 - `Update` içinde alloc ve per-frame log yok. `GameLog.Info` release player'da derlenmez; hatalar kalır. Loglara asla credential, token veya UID yazma.
 - Domain değerleri sayısal kalır (para minor unit integer, float yok); biçimlendirme yalnız görüntü katmanında (`LocalizedFormatting`). Para birimi açık ISO kodudur, locale'den türetilmez. Tarihler çağıranın verdiği `DateTimeOffset` ile, cihaz saat dilimine kaydırılmadan gösterilir.
 - Yeni/taşınan/yeniden adlandırılan her asset ve `.cs` için `.meta` dosyasını birlikte commit et; GUID'leri koru.
-- Ekran yönü: dünya haritası `ScreenLayouts.Apply(Landscape)`, diğer ana ekranlar `Portrait`. Tam ekran UI `SafeAreaRect` ile safe area'ya oturur.
+- Ekran yönü: tüm ana ekranlar (dünya haritası, Company, Facility) yataydır ve `ScreenLayouts.Apply(Landscape)` ister. Ana Sayfa ekranı yok; oyun dünya haritasıyla açılır. Tam ekran UI `SafeAreaRect` ile safe area'ya oturur. Ortak alt menü `AppTabBar`; üst bar her ekranda aynıdır (marka, bölge seçici, `MapTopHud` kümeleri; harita dışında `ShellTopBar`).
+- İkonlar yalnız Material Symbols Rounded setinden gelir (`UiIcons`, `Assets/Game/UI/Resources/Icons`, Apache 2.0, `docs/assets-lisanslar.md`). Kodla piksel ikon çizme.
 
 ### Yerelleştirme
 - Ana dil `en`; `tr` ve `de` V1 dilleri, eksik anahtar İngilizceye düşer. Locale'ler bölge değil dil kodudur.
@@ -131,9 +132,9 @@ Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping p
 - Firebase Android bağımlılıkları EDM4U Android Resolver ile Gradle'a çözülür; build öncesi `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir. `google-services.json` gerektiğinde yerel tutulur.
 
 ### Player settings
-- Orientation auto-rotation, portrait upside-down kapalı (PlayerSettings orientation HOLD açık — değiştirmeden önce sor).
+- Orientation yalnız yatay: LandscapeLeft/LandscapeRight auto-rotation, portrait ve portrait upside-down kapalı.
 - `ProjectSettings/ProjectSettings.asset` değişikliklerini (cloud project id, organization vb.) kullanıcı onayı olmadan commit etme.
 
 ## Açık HOLD'lar (değiştirmeden önce kullanıcıya sor)
 
-`CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok; PlayerSettings orientation HOLD. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.
+`CLIENT_CONTRACTS.md` ve `docs/backend/` kaynaklı: production/deploy/migration BLOCK; emulator dışı bağlantı HOLD; genel backend güvenlik denetimi ve worker güvenilirliği HOLD; `getMyDeliveries` `transportMode` filtresi yok. Legacy `money/cash` ve `level/companyLevel` eşlemesi UNKNOWN — eşleme yapma.

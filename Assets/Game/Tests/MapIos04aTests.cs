@@ -82,7 +82,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TransportEntries_OpenOneComingSoonPopupAndRestoreMap()
+        public void TransportMenu_LocksFutureModesAndOpensRoadWithoutMovingTheMap()
         {
             MapSceneSetup.EnsureLocalization();
             var collection = LocalizationEditorSettings.GetStringTableCollection(MapContent.Table);
@@ -106,37 +106,45 @@ namespace LogistiCore.Tests
                 var camera = Find<MapCameraRig>(scene).GetComponent<Camera>();
                 var pos = camera.transform.position;
                 var size = camera.orthographicSize;
+                var transport = shell.Transport;
+                Assert.IsNotNull(transport);
+
+                // The transport control hides behind an open management panel.
                 shell.OpenManagement(MapModule.Jobs);
                 shell.SetManagementExpanded(true);
+                Assert.IsFalse(transport.Root.gameObject.activeSelf);
+                shell.CloseContext();
+                Assert.IsTrue(transport.Root.gameObject.activeSelf);
 
-                shell.ShowModule(4);
-                Assert.IsFalse(shell.SoonOpen);
-                Assert.AreEqual(0, Count<MapSoonPanel>(scene));
-                Assert.IsTrue(shell.ManagementOpen);
-                Assert.AreEqual(MapModule.Road, shell.ActiveModule);
-                Assert.AreEqual(pos.x, camera.transform.position.x, 0.0001f);
-                Assert.AreEqual(size, camera.orthographicSize, 0.0001f);
-
-                for (var i = 5; i <= 7; i++)
+                transport.Toggle();
+                Assert.IsTrue(transport.Open);
+                for (var i = 0; i < MapTransportMenu.ModeCount; i++)
                 {
-                    shell.ShowModule(i);
+                    if (MapTransportMenu.IsLive(i))
+                        continue;
+
+                    var row = transport.Row(i);
+                    Assert.IsFalse(row.interactable, "Mode" + i);
+                    Assert.IsNotNull(row.transform.Find("Lock"), "Mode" + i);
+                    var status = row.transform.Find("Soon").GetComponent<Text>().text;
+                    Assert.IsTrue(status == "YAKINDA" || status == "COMING SOON" || status == "DEMNÄCHST", status);
+                    row.onClick.Invoke();
                     Assert.IsFalse(shell.SoonOpen, "soon " + i);
                     Assert.AreEqual(0, Count<MapSoonPanel>(scene));
-                    Assert.AreEqual(MapModule.Road, shell.ActiveModule);
-                    var status = Find(shell.transform, "Mode" + i).Find("Status").GetComponent<Text>().text;
-                    Assert.IsTrue(status == "YAKINDA" || status == "COMING SOON" || status == "DEMNÄCHST", status);
-                    Assert.IsFalse(Find(shell.transform, "Mode" + i).GetComponent<Button>().interactable);
+                    Assert.IsFalse(shell.ManagementOpen, "locked " + i);
+                    Assert.IsTrue(transport.Open, "locked " + i);
                 }
 
+                Assert.AreEqual(pos.x, camera.transform.position.x, 0.0001f);
+                Assert.AreEqual(size, camera.orthographicSize, 0.0001f);
+
+                transport.Row(MapTransportMenu.Road).onClick.Invoke();
+                Assert.IsFalse(transport.Open);
+                Assert.IsFalse(shell.SoonOpen);
                 Assert.IsTrue(shell.ManagementOpen);
                 Assert.AreEqual(MapModule.Road, shell.ActiveModule);
                 Assert.AreEqual(pos.x, camera.transform.position.x, 0.0001f);
                 Assert.AreEqual(size, camera.orthographicSize, 0.0001f);
-
-                shell.CloseContext();
-                shell.ShowModule(4);
-                Assert.IsFalse(shell.SoonOpen);
-                Assert.AreEqual(MapModule.Road, shell.ActiveModule);
                 shell.CloseContext();
                 Assert.IsFalse(shell.ManagementOpen);
                 Assert.AreEqual(1, Count<EventSystem>(scene));

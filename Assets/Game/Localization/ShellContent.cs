@@ -1,7 +1,8 @@
 namespace LogistiCore.Localization
 {
     /// <summary>
-    /// Player-facing copy for the portrait shell. Values live in the Foundation string table.
+    /// Player-facing copy for the landscape shell screens and the shared bottom tab bar.
+    /// Values live in the Foundation string table.
     /// </summary>
     public static class ShellContent
     {
@@ -19,12 +20,33 @@ namespace LogistiCore.Localization
         public const string CompanyUnconnected = "shell.company.unconnected";
         public const string CompanyAction = "shell.action.company";
         public const string CompanyCaption = "shell.home.company_caption";
+        public const string CompanyMarket = "shell.company.market";
+        public const string TabWorldMap = "shell.tab.world_map";
+        public const string TabFacility = "shell.tab.facility";
+        public const string TabContracts = "shell.tab.contracts";
+        public const string TabFleet = "shell.tab.fleet";
+        public const string TabCompany = "shell.tab.company";
+        public const string SettingsTitle = "shell.settings.title";
+        public const string SettingsLanguage = "shell.settings.language";
 
         public const string LongestWorldMapLabel = "Dünya Haritası";
         public const string LongestHomeLabel = "Startseite";
         public const string LongestCompanyLabel = "Unternehmen";
         public const string LongestHeading = "Operationszentrum";
         public const string LongestMapCaption = "Şehirleri ve dünya haritasını keşfet.";
+        public const string LongestTabLabel = "Dünya Haritası";
+
+        /// <summary>
+        /// Bottom tab labels in <see cref="LogistiCore.UI.AppTab"/> order.
+        /// </summary>
+        public static readonly string[] TabKeys =
+        {
+            TabWorldMap,
+            TabFacility,
+            TabContracts,
+            TabFleet,
+            TabCompany
+        };
 
         public static readonly string[] Keys =
         {
@@ -39,7 +61,15 @@ namespace LogistiCore.Localization
             CompanyStatus,
             CompanyUnconnected,
             CompanyAction,
-            CompanyCaption
+            CompanyCaption,
+            CompanyMarket,
+            TabWorldMap,
+            TabFacility,
+            TabContracts,
+            TabFleet,
+            TabCompany,
+            SettingsTitle,
+            SettingsLanguage
         };
 
         public readonly struct Line
@@ -79,7 +109,15 @@ namespace LogistiCore.Localization
                 "Şirket verisi henüz bağlı değil.",
                 "Unternehmensdaten sind noch nicht verbunden."),
             new Line(CompanyAction, "Company", "Şirket", "Unternehmen"),
-            new Line(CompanyCaption, "Open the company overview.", "Şirket özetini açın.", "Übersicht öffnen.")
+            new Line(CompanyCaption, "Open the company overview.", "Şirket özetini açın.", "Übersicht öffnen."),
+            new Line(CompanyMarket, "Market", "Pazar", "Markt"),
+            new Line(TabWorldMap, "World Map", "Dünya Haritası", "Weltkarte"),
+            new Line(TabFacility, "Facility", "Tesis", "Anlage"),
+            new Line(TabContracts, "Contracts", "Sözleşmeler", "Aufträge"),
+            new Line(TabFleet, "Fleet", "Filo", "Flotte"),
+            new Line(TabCompany, "Company", "Şirket", "Unternehmen"),
+            new Line(SettingsTitle, "Settings", "Ayarlar", "Einstellungen"),
+            new Line(SettingsLanguage, "Language", "Dil", "Sprache")
         };
     }
 }

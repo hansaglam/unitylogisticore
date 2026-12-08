@@ -272,7 +272,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TurkeyFit2868_ShowsAegeanClearOfIzmirAndTheRail()
+        public void TurkeyFit2868_ShowsAegeanClearOfIzmirAndTheTransportButton()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             MapSceneSetup.EnsureLocalization();
@@ -316,7 +316,16 @@ namespace LogistiCore.Tests
                         continue;
                     Assert.GreaterOrEqual(placed[i].Bounds.xMin, viewport.xMin - 0.5f);
                     Assert.LessOrEqual(placed[i].Bounds.xMax, viewport.xMax + 0.5f);
-                    Assert.GreaterOrEqual(placed[i].Bounds.xMin, viewport.xMin + MapWaterLabels.ViewportInset - 0.5f, "Aegean sat on the rail.");
+                    Assert.GreaterOrEqual(placed[i].Bounds.xMin, viewport.xMin + MapWaterLabels.ViewportInset - 0.5f, "Aegean sat on the viewport edge.");
+                }
+
+                // The left rail is gone; the Aegean must not sit under the bottom-left transport button.
+                Assert.AreEqual(safe.xMin, viewport.xMin, 0.5f);
+                var transport = TransportGeometry.ButtonScreenRect(shell, 2868f, 1320f, safe);
+                for (var i = 0; i < copied; i++)
+                {
+                    if (placed[i].Id == "aegean_sea")
+                        Assert.IsFalse(placed[i].Bounds.Overlaps(transport), "Aegean sat under the transport button.");
                 }
 
                 PoseCapture(camera, MapScope.Turkey, 1920, 1080, Full(1920, 1080));

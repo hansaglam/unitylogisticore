@@ -70,24 +70,29 @@ namespace LogistiCore.Tests
                 EditorSceneManager.SetActiveScene(scene);
                 var shell = FreshShell(scene);
                 shell.Apply(2868f, 1320f, Phone());
-                shell.OpenManagement(MapModule.Warehouses);
-                shell.SetManagementExpanded(true);
-                for (var i = 5; i <= 7; i++)
+                var transport = shell.Transport;
+                transport.Toggle();
+                Assert.IsTrue(transport.Open);
+                for (var i = 0; i < MapTransportMenu.ModeCount; i++)
                 {
-                    var button = Find(shell.transform, "Mode" + i).GetComponent<Button>();
+                    if (MapTransportMenu.IsLive(i))
+                        continue;
+
+                    var button = transport.Row(i);
                     Assert.IsFalse(button.interactable, "mode " + i);
-                    var soon = Find(shell.transform, "Mode" + i).Find("Status").GetComponent<Text>().text;
+                    var soon = button.transform.Find("Soon").GetComponent<Text>().text;
                     Assert.IsTrue(soon == "YAKINDA" || soon == "COMING SOON" || soon == "DEMNÄCHST", soon);
-                    shell.ShowModule(i);
+                    // The rail index of the same mode stays a no-op too.
+                    shell.ShowModule(MapModuleIds.RailIndex(MapModule.Road) + i);
                     button.onClick.Invoke();
                     Assert.IsFalse(shell.SoonOpen);
                     Assert.AreEqual(0, Count<MapSoonPanel>(scene));
-                    Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule);
+                    Assert.IsFalse(shell.ManagementOpen, "mode " + i);
                 }
 
-                Assert.IsTrue(shell.Management.CloseButton.interactable);
-                shell.Management.CloseButton.onClick.Invoke();
-                Assert.IsFalse(shell.ManagementOpen);
+                transport.Close();
+                Assert.IsFalse(transport.Open);
+                Assert.IsFalse(transport.List.gameObject.activeSelf);
                 Assert.IsNull(Object.FindAnyObjectByType<MapSoonPanel>());
             }
             finally
@@ -250,14 +255,17 @@ namespace LogistiCore.Tests
                 EditorSceneManager.SetActiveScene(scene);
                 var shell = FreshShell(scene);
                 shell.Apply(1280f, 720f, new Rect(0f, 0f, 1280f, 720f));
-                shell.ScrollRail(0f);
-                var row = (RectTransform)Find(shell.transform, "Mode7");
+                var transport = shell.Transport;
+                transport.Toggle();
+                Canvas.ForceUpdateCanvases();
+                var row = (RectTransform)transport.Row(MapTransportMenu.ModeCount - 1).transform;
                 var system = Object.FindAnyObjectByType<EventSystem>();
                 Assert.IsNotNull(system);
                 var pointer = new PointerEventData(system) { position = ScreenPoint(row) };
                 var hits = new List<RaycastResult>();
                 if (system != null)
                     system.RaycastAll(pointer, hits);
+                transport.Row(MapTransportMenu.ModeCount - 1).onClick.Invoke();
                 Assert.IsFalse(shell.SoonOpen);
                 Assert.AreEqual(0, Count<MapSoonPanel>(scene));
                 shell.ShowModule(7);

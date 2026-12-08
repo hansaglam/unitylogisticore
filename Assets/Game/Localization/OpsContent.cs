@@ -32,6 +32,7 @@ namespace LogistiCore.Localization
         public const string HudReputation = "ops.hud.reputation";
         public const string HudUnavailable = "ops.hud.unavailable";
         public const string HudLoading = "ops.hud.loading";
+        public const string HudGold = "ops.hud.gold";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -296,7 +297,8 @@ namespace LogistiCore.Localization
             HudXp,
             HudReputation,
             HudUnavailable,
-            HudLoading
+            HudLoading,
+            HudGold
         };
 
         public readonly struct Line
@@ -319,7 +321,7 @@ namespace LogistiCore.Localization
         {
             new Line(TitleFleet, "Fleet", "Filo", "Flotte"),
             new Line(TitleJobs, "Jobs", "İşler", "Aufträge"),
-            new Line(TitleWarehouses, "Warehouses", "Depolar", "Lagerhäuser"),
+            new Line(TitleWarehouses, "Facility", "Tesis", "Anlage"),
             new Line(TitleMarket, "Market", "Pazar", "Markt"),
             new Line(TitleRoad, "Road", "Karayolu", "Straße"),
             new Line(BodyFleet, "No live fleet data connection.", "Canlı filo verisi bağlantısı yok.", "Keine Live-Fuhrparkverbindung."),
@@ -453,7 +455,8 @@ namespace LogistiCore.Localization
             new Line(HudXp, "XP", "XP", "XP"),
             new Line(HudReputation, "Reputation", "İtibar", "Ruf"),
             new Line(HudUnavailable, "Unavailable", "Kullanılamıyor", "Nicht verfügbar"),
-            new Line(HudLoading, "Loading…", "Yükleniyor…", "Wird geladen…")
+            new Line(HudLoading, "Loading…", "Yükleniyor…", "Wird geladen…"),
+            new Line(HudGold, "Gold", "Altın", "Gold")
         };
 
         public static string CommandErrorKey(string detailsCode)

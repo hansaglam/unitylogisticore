@@ -306,6 +306,10 @@ MonoBehaviour:
     m_Localized: "Dieser Transportmodus ist noch nicht verf\xFCgbar."
     m_Metadata:
       m_Items: []
+  - m_Id: 120578118
+    m_Localized: Verkehr
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

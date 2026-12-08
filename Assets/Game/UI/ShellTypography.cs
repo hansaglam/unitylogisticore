@@ -1,9 +1,11 @@
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Portrait type and spacing in canvas units of the 1080×1920 shell reference.
+    /// Shell type and spacing in canvas units. The shells now use the landscape 1920×1080, match 0.5
+    /// reference; with match 0.5 a rotated phone gets the same canvas scale the portrait 1080×1920
+    /// reference gave, so these values keep their rendered sizes.
     /// CanvasScaler turns these into screen pixels. They are not physical-pixel caps.
-    /// On a 390-wide phone the rendered sizes land near the point-size targets:
+    /// On an 844×390 phone the rendered sizes land near the point-size targets:
     /// brand ~15, heading ~26, section ~18, body ~15, button ~17, caption ~13.
     /// </summary>
     public static class ShellTypography

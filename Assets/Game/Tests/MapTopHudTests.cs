@@ -19,7 +19,7 @@ namespace LogistiCore.Tests
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
         const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
-        const string ProjectSettingsSha = "a9dc1d5a46c849d1a049955afc63dadd6fcab98de7082dccfb656787940b3c4a";
+        const string ProjectSettingsSha = "4039c780f040724149d3459ff919cea864c96cb55775624c19b834d146fbff3b";
 
         MapCommandShell _shell;
         GameObject _root;
@@ -75,8 +75,11 @@ namespace LogistiCore.Tests
             var economy = Find(_shell.transform, "Economy").GetComponent<Text>().text;
             StringAssert.DoesNotContain("15010", economy);
             StringAssert.DoesNotContain("LGC", economy);
+            // Signed out: the wallet icon with a dash, never a word such as "Unavailable".
+            Assert.AreEqual(MapTopHud.NoValue, economy);
             Assert.IsFalse(Find(_shell.transform, "HudReputation").gameObject.activeSelf);
-            Assert.IsFalse(Find(_shell.transform, "XpFill").gameObject.activeSelf);
+            // The bar keeps its shape but is never filled from an invented threshold.
+            Assert.AreEqual(0f, Find(_shell.transform, "XpFill").GetComponent<Image>().fillAmount, 0.0001f);
         }
 
         [Test]
@@ -90,7 +93,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void ReadyEconomy_FormatsLgcWithoutInventingXpBar()
+        public void ReadyEconomy_FormatsLgcWithoutInventingXpFill()
         {
             MapCompanyStore.TryApplyTrusted(ReadyEconomy("1501000", "LGC", 2, 1, 1));
             LocaleService.TrySelect(LocaleCodes.English);
@@ -98,7 +101,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual("15,010.00 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
             StringAssert.Contains("1", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
             StringAssert.Contains("1", Find(_shell.transform, "Progress").GetComponent<Text>().text);
-            Assert.IsFalse(Find(_shell.transform, "XpFill").gameObject.activeSelf);
+            // The bar keeps its shape but is never filled from an invented threshold.
+            Assert.AreEqual(0f, Find(_shell.transform, "XpFill").GetComponent<Image>().fillAmount, 0.0001f);
             Assert.IsFalse(Find(_shell.transform, "HudReputation").gameObject.activeSelf);
             Assert.IsNull(Find(_shell.transform, "HeaderMeta"));
         }
@@ -266,11 +270,17 @@ namespace LogistiCore.Tests
             Assert.IsNull(Find(_shell.transform, "BrandMark"));
             Assert.IsNull(Find(_shell.transform, "HudNotify"));
             Assert.IsNull(Find(_shell.transform, "HudClock"));
+
+            // The notification button is a placeholder: one glyph, no badge or count.
+            var notifications = Find(_shell.transform, MapTopHud.NotificationsName);
+            Assert.IsNotNull(notifications);
+            Assert.AreEqual(1, notifications.childCount);
+            Assert.AreEqual(0, notifications.GetComponentsInChildren<Text>(true).Length);
             Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(null, default));
         }
 
         [Test]
-        public void SceneHeader_KeepsRailAndSingleShell()
+        public void SceneHeader_KeepsSingleShellWithTheTransportMenuInsteadOfTheRail()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -282,7 +292,9 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(1, Count<MapCommandShell>(scene));
                 Assert.AreEqual(1, CountNamed(shell.transform, "CommandHeader"));
                 Assert.AreEqual(1, CountNamed(shell.transform, "ModuleRail"));
-                Assert.IsNotNull(Find(shell.transform, "Mode0"));
+                Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
+                Assert.AreEqual(1, CountNamed(shell.transform, MapTransportMenu.RootName));
+                Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowModule(0);
                 Assert.IsTrue(shell.ManagementOpen);
                 Assert.AreEqual(MapModule.Fleet, shell.ActiveModule);
@@ -296,6 +308,106 @@ namespace LogistiCore.Tests
                 if (scene.IsValid() && scene.isLoaded)
                     EditorSceneManager.CloseScene(scene, true);
             }
+        }
+
+        [Test]
+        public void LevelBadge_IsASolidDiscWithTheNumberOnIt()
+        {
+            var badge = Find(_shell.transform, "LevelBadge");
+            var value = Find(_shell.transform, "LevelValue");
+            Assert.IsNotNull(badge);
+            Assert.IsNotNull(value);
+            var image = badge.GetComponent<Image>();
+            Assert.AreEqual(MapHudGlyphs.Rounded(), image.sprite);
+            Assert.IsNotNull(image.sprite);
+            // The badge kind has no icon; the disc is a shape.
+            Assert.IsNull(MapHudIcons.Get(MapHudIcons.Badge));
+            Assert.AreEqual(Image.Type.Sliced, image.type);
+            Assert.AreEqual(MapHudPalette.Accent, image.color);
+            Assert.IsFalse(image.raycastTarget);
+            Assert.AreEqual(badge.parent, value.parent);
+            Assert.Greater(value.GetSiblingIndex(), badge.GetSiblingIndex(), "the number draws over the disc");
+            Assert.AreEqual(TextAnchor.MiddleCenter, value.GetComponent<Text>().alignment);
+        }
+
+        [Test]
+        public void UntrustedEconomy_ShowsDashesAndAnEmptyXpBar()
+        {
+            Assert.IsFalse(MapCompanyStore.HasTrusted);
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreEqual("–", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
+            Assert.AreEqual(MapTopHud.NoValue, Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            var levelLabel = Find(_shell.transform, "LevelLabel").GetComponent<Text>().text;
+            StringAssert.DoesNotContain("Unavailable", levelLabel);
+            StringAssert.DoesNotContain("Loading", levelLabel);
+            var progress = Find(_shell.transform, "Progress").GetComponent<Text>().text;
+            StringAssert.Contains("—", progress);
+            for (var i = 0; i < progress.Length; i++)
+                Assert.IsFalse(char.IsDigit(progress[i]), progress);
+            Assert.AreEqual(0f, Find(_shell.transform, "XpFill").GetComponent<Image>().fillAmount, 0.0001f);
+
+            // The stacked 1920 header shows the bar under the level label; it keeps its shape, empty.
+            Assert.IsTrue(Find(_shell.transform, MapTopHud.LevelRootName).gameObject.activeInHierarchy);
+            Assert.IsTrue(Find(_shell.transform, "XpTrack").gameObject.activeInHierarchy);
+            Assert.IsTrue(Find(_shell.transform, "XpFill").gameObject.activeInHierarchy);
+        }
+
+        [Test]
+        public void TrustedEconomy_ShowsTheLevelAndFillsOnlyFromTrustedProgress()
+        {
+            var root = new GameObject("XpHudRoot", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var header = new GameObject("Header", typeof(RectTransform));
+                header.transform.SetParent(root.transform, false);
+                var hud = MapTopHud.Build((RectTransform)header.transform, Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+                Assert.IsTrue(hud.Intact);
+                hud.Present();
+                Assert.AreEqual("–", hud.LevelText);
+                Assert.AreEqual(0f, hud.XpFill, 0.0001f);
+
+                // Without a trusted read a progress value does not paint the bar.
+                hud.SetXpProgress(0.5f);
+                Assert.AreEqual(0f, hud.XpFill, 0.0001f);
+                hud.SetXpProgress(0f);
+
+                MapCompanyStore.TryApplyTrusted(ReadyEconomy("1501000", "LGC", 2, 40, 7));
+                hud.Present();
+                Assert.AreEqual("7", hud.LevelText);
+                Assert.AreEqual(0f, hud.XpFill, 0.0001f, "no invented threshold");
+                StringAssert.Contains("40", hud.ProgressText.text);
+
+                hud.SetXpProgress(0.4f);
+                Assert.AreEqual(0.4f, hud.XpFill, 0.0001f);
+                hud.SetXpProgress(3f);
+                Assert.AreEqual(1f, hud.XpFill, 0.0001f);
+                hud.SetXpProgress(-1f);
+                Assert.AreEqual(0f, hud.XpFill, 0.0001f);
+                hud.SetXpProgress(0.25f);
+                hud.Present();
+                Assert.AreEqual(0.25f, hud.XpFill, 0.0001f);
+
+                MapCompanyEconomyRead.SignOut();
+                hud.Present();
+                Assert.AreEqual("–", hud.LevelText);
+                Assert.AreEqual(0f, hud.XpFill, 0.0001f);
+                Assert.IsFalse(hud.XpBarVisible, "the bar shows only after a stacked layout");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void TrustedEconomy_ShowsTheLevelNumberInTheShellBadge()
+        {
+            MapCompanyStore.TryApplyTrusted(ReadyEconomy("1501000", "LGC", 2, 40, 7));
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreEqual("7", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
+            StringAssert.Contains("40", Find(_shell.transform, "Progress").GetComponent<Text>().text);
+            Assert.IsTrue(Find(_shell.transform, "XpTrack").gameObject.activeInHierarchy);
+            Assert.AreEqual(0f, Find(_shell.transform, "XpFill").GetComponent<Image>().fillAmount, 0.0001f);
         }
 
         static RectTransform CreateLocaleChrome(Transform header)

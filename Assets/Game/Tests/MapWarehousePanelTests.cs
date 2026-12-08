@@ -80,8 +80,8 @@ namespace LogistiCore.Tests
         {
             MapSceneSetup.EnsureLocalization();
             var collection = LocalizationEditorSettings.GetStringTableCollection(OpsContent.Table);
-            Assert.AreEqual("Depolar", Value(collection, "tr", OpsContent.TitleWarehouses));
-            Assert.AreEqual("Lagerhäuser", Value(collection, "de", OpsContent.TitleWarehouses));
+            Assert.AreEqual("Tesis", Value(collection, "tr", OpsContent.TitleWarehouses));
+            Assert.AreEqual("Anlage", Value(collection, "de", OpsContent.TitleWarehouses));
             Assert.AreEqual("Lagerdaten konnten nicht geladen werden.", Value(collection, "de", OpsContent.WarehousesError));
             Assert.AreEqual("Güterverkehrslagerhaus-Verwaltung".Length > 20, true);
             for (var i = 0; i < OpsContent.Keys.Length; i++)
