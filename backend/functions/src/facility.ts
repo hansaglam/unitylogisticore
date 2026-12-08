@@ -13,6 +13,7 @@ import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
+import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
 export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v3";
@@ -57,6 +58,15 @@ export async function readFacility(tx: Transaction, db: Firestore, state: Compan
   return { ready: true as const, ref, markerRef, catalog, facility };
 }
 export type ReadyFacility = Extract<Awaited<ReturnType<typeof readFacility>>, { ready: true }>;
+
+/** Warehouse bonus facts (SETTLEMENT_CONTRACT Gün 5): read-only, no materialize. Not provisioned = no facility, no bonus.
+ * Call readFacility in the read phase, then this with the trusted clock.
+ */
+export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>, nowMs: number): WarehouseInputs {
+  if (!facility.ready) return NO_WAREHOUSE;
+  const capacity = facilityCapacity(facility.catalog, facility.facility.structures, nowMs);
+  return { facilityCityId: facility.facility.facilityCityId, loadingDocks: capacity.loadingDocks, coldRoom: capacity.coldRoom };
+}
 
 /** Reads claim+ledger uniqueness for a trusted source, then returns the write-only economy plan. */
 export async function assertSourceUnused(tx: Transaction, state: CompanyState, source: string) {

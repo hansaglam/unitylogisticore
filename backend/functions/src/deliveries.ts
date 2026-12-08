@@ -75,7 +75,7 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       release.apply();const paid=reward.apply();
       tx.update(loaded.ref,{status:"completed",rewardState:"claimed",completedAt:Timestamp.fromMillis(now)});
       tx.update(loaded.contractRef,{status:"completed"});
-      return {...settlementDto(contract.terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
+      return {...settlementDto(contract.terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,coldChain:contract.terms.coldChain??false,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
         scale:contract.terms.scale,operationId:paid.operationId,balance:paid.balance,xp:paid.xp,level:paid.level};
     }
   });
@@ -96,7 +96,7 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
       }
       const now=clockTime(clock);
       return {serverTime:new Date(now).toISOString(),items:rows.map(({delivery:d,contract:c})=>({...settlementDto(c.terms),deliveryId:d.deliveryId,contractId:d.contractId,status:d.status,
-        originCityId:c.terms.route.originCityId,destinationCityId:c.terms.route.destinationCityId,routeId:c.terms.route.id,cargoId:c.terms.cargo.id,
+        originCityId:c.terms.route.originCityId,destinationCityId:c.terms.route.destinationCityId,routeId:c.terms.route.id,cargoId:c.terms.cargo.id,coldChain:c.terms.coldChain??false,
         quantity:String(c.terms.quantity),unit:c.terms.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:d.expectedArrivalAt.toDate().toISOString(),
         arrivalReady:d.status==="active"&&now>=d.expectedArrivalAt.toMillis(),completedAt:d.completedAt?.toDate().toISOString()??null,
         reward:String(c.terms.reward),currency:c.terms.currency,scale:c.terms.scale})),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};

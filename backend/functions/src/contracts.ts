@@ -16,6 +16,8 @@ import { LOCAL_DEV_FLEET_V2, validateDevFleetV2 } from "./devFleetCatalog";
 import { LOCAL_DEV_ROUTE_NETWORK_V2, devRouteNetworkV2Digest } from "./devRouteNetworkV2";
 import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { assertLogisticsRepinComplete } from "./repinCatalog";
+import { readFacility, warehouseInputs } from "./facility";
+import { warehouseInputsOf } from "./warehouseBonus";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 
 const poolRef = (state: CompanyState, epoch: number) => state.companyRef.collection("contractPools").doc(`epoch_${safe(epoch)}`);
@@ -78,7 +80,10 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
            config.offerTtlMs!==DEV_FIRST_CONTRACT_CANDIDATES.offerTtlMs) invalid();
       }
       if((await tx.get(poolRef(state,epoch))).exists) invalid();
-      const now=clockTime(clock); const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
+      // Warehouse bonus facts are read before the trusted clock; a corrupt facility rejects the whole pool.
+      const facility=config.warehouseBonusPolicy?await readFacility(tx,db,state):undefined;
+      const now=clockTime(clock);
+      const warehouse=facility?warehouseInputs(facility,now):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
       if(epochFor(now,config.epochDurationMs)!==epoch || now>=expiry) throw new CommandError("OFFER_EXPIRED");
       const currentMarketEpoch=market?marketEpoch(now,market.periodMs):undefined;
       if(currentMarketEpoch!==undefined){
@@ -91,7 +96,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
         if(pinnedEventState!==undefined&&(pinnedEventState!==eventState||now<pinnedEventTime!))invalid();
         pinnedEventState=eventState;pinnedEventTime??=now;
       }
-      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime));
+      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse));
       const refs=terms.map((_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot)));
       if((await tx.getAll(...refs)).some(doc=>doc.exists)) invalid();
       for(const term of terms) await requireContractEligibility(tx,db,state,term);
@@ -116,14 +121,15 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
       const pool=await readPool(tx,state,contract.epoch);if(!pool) invalid();
       if(contract.status!=="offered") throw new CommandError("CONTRACT_NOT_OFFERED");
       const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,contract.terms.configVersion);
-      if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt))!==digest(contract.terms)) invalid();
+      if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt,
+        contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined))!==digest(contract.terms)) invalid();
       await requireContractEligibility(tx,db,state,contract.terms);
       const now=clockTime(clock);
       if(now<contract.createdAt.toMillis() || expired(contract.status,contract.expiresAt.toMillis(),now)) throw new CommandError("OFFER_EXPIRED");
       if(pool.marker.acceptedCount>=pool.marker.maxAcceptedPerEpoch) throw new CommandError("CONTRACT_QUOTA_REACHED");
       tx.update(ref,{status:"accepted",acceptedAt:Timestamp.fromMillis(now)});
       tx.update(pool.ref,{acceptedCount:pool.marker.acceptedCount+1});
-      return {...settlementDto(contract.terms),contractId:payload.contractId,status:"accepted",acceptedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
+      return {...settlementDto(contract.terms),contractId:payload.contractId,coldChain:contract.terms.coldChain??false,status:"accepted",acceptedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
         scale:contract.terms.scale,equipmentReserved:false};
     }
   });
