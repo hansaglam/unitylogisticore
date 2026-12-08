@@ -12,8 +12,10 @@ namespace LogistiCore.Facility
     /// <see cref="IsTruckVisible"/>), or listen to the events on <see cref="Loop"/>. The loop exists from
     /// the first read of <see cref="Loop"/>, so a HUD can subscribe in its own Awake or Start.
     /// </para>
-    /// Until the backend supplies shipments it runs on the local <see cref="FakeFacilityContract"/> demo;
-    /// a backend adapter replaces it with <see cref="SetShipmentSource"/>.
+    /// Shipments come from the player's accepted contracts that wait to leave
+    /// (<see cref="FacilityContractShipmentSource"/>, read only from the Jobs read model); with no signed-in
+    /// data or no waiting contract it falls back to the local <see cref="FakeFacilityContract"/> demo.
+    /// <see cref="SetShipmentSource"/> can replace the source.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityTruckLoopDriver : MonoBehaviour
@@ -76,7 +78,7 @@ namespace LogistiCore.Facility
 
         public Vector3 DockedPosition => dockedPosition;
 
-        /// <summary>Replaces the demo contract; the next truck to arrive takes its shipment from <paramref name="source"/>.</summary>
+        /// <summary>Replaces the shipment source; the next truck to arrive takes its shipment from <paramref name="source"/>.</summary>
         public void SetShipmentSource(IFacilityShipmentSource source)
         {
             Loop.SetShipmentSource(source);
@@ -114,7 +116,7 @@ namespace LogistiCore.Facility
                 Seconds(pickSeconds),
                 Seconds(carrySeconds),
                 Seconds(dropSeconds));
-            _loop = new FacilityTruckLoop(timings, new FakeFacilityContract());
+            _loop = new FacilityTruckLoop(timings, new FacilityContractShipmentSource());
 
             var staging = Distance(stagingDistance);
             var radius = Distance(turnRadius);

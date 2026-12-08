@@ -1,4 +1,5 @@
 using LogistiCore.Facility;
+using LogistiCore.Map;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -15,6 +16,14 @@ namespace LogistiCore.Tests
         GameObject _truck;
         GameObject _forklift;
         GameObject _driver;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // The loop reads the shared Jobs read model; without trusted data it runs on the demo contract.
+            MapJobsStore.ClearOverride();
+            MapJobsStore.ClearTrusted();
+        }
 
         [TearDown]
         public void TearDown()
