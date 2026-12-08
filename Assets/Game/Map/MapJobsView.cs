@@ -52,6 +52,8 @@ namespace LogistiCore.Map
         Button _detailClose;
         Image _detailCloseIcon;
         Button _accept;
+        Button _result;
+        Text _resultLabel;
         Text _acceptLabel;
         Button _startHold;
         Text _startHoldLabel;
@@ -109,6 +111,31 @@ namespace LogistiCore.Map
         public bool DetailVisible => _detail != null && _detail.gameObject.activeInHierarchy;
         public bool DetailCloseVisible => _detailClose != null && _detailClose.gameObject.activeInHierarchy;
         public bool AcceptVisible => _accept != null && _accept.gameObject.activeInHierarchy;
+
+        /// <summary>The selected contract's delivery is completed and its result can be opened.</summary>
+        internal bool ResultVisible => _result != null && _result.gameObject.activeInHierarchy;
+
+        internal Rect ResultHitPixels()
+        {
+            return _result == null ? default : MapManagementLayout.HitRect((RectTransform)_result.transform, Scale());
+        }
+
+        /// <summary>Opens the delivery result card for the selected completed contract.</summary>
+        public bool TryShowResult()
+        {
+            var snapshot = MapJobsStore.Current;
+            if (!snapshot.TryGet(snapshot.SelectedId, out var selected) || !HasResult(selected))
+                return false;
+            var shell = GetComponentInParent<MapCommandShell>();
+            return shell != null && shell.ShowDeliveryResult(selected.DeliveryId);
+        }
+
+        static bool HasResult(MapJobsItem item)
+        {
+            return item.DeliveryStatus == MapJobDeliveryStatus.Completed
+                && !string.IsNullOrEmpty(item.DeliveryId)
+                && MapRoadDeliveryStore.Current.TryGetCompleted(item.DeliveryId, out _);
+        }
         public bool AcceptInteractable => _accept != null && _accept.gameObject.activeInHierarchy && _accept.interactable;
         public string AcceptText => _acceptLabel != null && AcceptVisible ? _acceptLabel.text : string.Empty;
         public bool EquipmentVisible => _equip != null && _equip.gameObject.activeInHierarchy;
@@ -190,7 +217,7 @@ namespace LogistiCore.Map
         /// <summary>True when two visible action buttons overlap on screen.</summary>
         internal bool ActionsOverlap()
         {
-            Button[] actions = { _origin, _destination, _accept };
+            Button[] actions = { _origin, _destination, _accept, _result };
             for (var i = 0; i < actions.Length; i++)
             {
                 if (actions[i] == null || !actions[i].gameObject.activeInHierarchy)
@@ -314,6 +341,8 @@ namespace LogistiCore.Map
             MapJobsAccept.Changed += OnJobsApplied;
             MapFleetStateRead.Applied -= OnJobsApplied;
             MapFleetStateRead.Applied += OnJobsApplied;
+            MapRoadDeliveriesRead.Applied -= OnJobsApplied;
+            MapRoadDeliveriesRead.Applied += OnJobsApplied;
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             WatchLocalization();
@@ -326,6 +355,7 @@ namespace LogistiCore.Map
             MapJobsContractsRead.Applied -= OnJobsApplied;
             MapJobsAccept.Changed -= OnJobsApplied;
             MapFleetStateRead.Applied -= OnJobsApplied;
+            MapRoadDeliveriesRead.Applied -= OnJobsApplied;
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             StopWatchingLocalization();
         }
@@ -663,11 +693,17 @@ namespace LogistiCore.Map
         {
             var originOn = _origin.gameObject.activeSelf;
             var destinationOn = _destination.gameObject.activeSelf;
-            var acceptOn = _accept.gameObject.activeSelf;
+            // The primary slot holds accept for an offer, or the result of a completed delivery.
+            var primary = _accept.gameObject.activeSelf
+                ? _accept
+                : (_result != null && _result.gameObject.activeSelf ? _result : null);
+            var acceptOn = primary != null;
             var count = (originOn ? 1 : 0) + (destinationOn ? 1 : 0) + (acceptOn ? 1 : 0);
             _originLabel.fontSize = type.Tab;
             _destinationLabel.fontSize = type.Tab;
             _acceptLabel.fontSize = type.Tab;
+            if (_resultLabel != null)
+                _resultLabel.fontSize = type.Tab;
             _actionsOneRow = false;
             if (count == 0)
                 return 0f;
@@ -694,7 +730,7 @@ namespace LogistiCore.Map
                 }
 
                 if (acceptOn)
-                    PlaceAction(_accept, x, 0f, slot);
+                    PlaceAction(primary, x, 0f, slot);
                 used = row;
             }
             else
@@ -716,13 +752,14 @@ namespace LogistiCore.Map
                 }
 
                 if (acceptOn)
-                    PlaceAction(_accept, 0f, routeOn ? row : 0f, width);
+                    PlaceAction(primary, 0f, routeOn ? row : 0f, width);
                 used = (routeOn ? row : 0f) + (acceptOn ? row : 0f);
             }
 
             ClipAction(_originLabel);
             ClipAction(_destinationLabel);
             ClipAction(_acceptLabel);
+            ClipAction(_resultLabel);
             return used;
         }
 
@@ -1021,6 +1058,9 @@ namespace LogistiCore.Map
             _accept = Action(_detail, "ManagementJobsAccept", font, out _acceptLabel);
             _accept.onClick.AddListener(() => TryAccept());
             _accept.gameObject.SetActive(false);
+            _result = Action(_detail, "ManagementJobsResult", font, out _resultLabel);
+            _result.onClick.AddListener(() => TryShowResult());
+            _result.gameObject.SetActive(false);
             _startHold = Action(_detail, "ManagementJobsStartHold", font, out _startHoldLabel);
             _startHold.interactable = false;
             _startHold.gameObject.SetActive(false);
@@ -1147,6 +1187,14 @@ namespace LogistiCore.Map
                 _accept.gameObject.SetActive(showAccept);
                 _accept.interactable = showAccept && MapJobsAccept.CanInteract(selected, snapshot);
                 _acceptLabel.text = Line(OpsContent.JobsAccept);
+            }
+
+            if (_result != null)
+            {
+                var showResult = !showAccept && HasResult(selected);
+                _result.gameObject.SetActive(showResult);
+                _result.interactable = showResult;
+                _resultLabel.text = Line(OpsContent.JobsResult);
             }
 
             if (_startHold != null)
@@ -1462,6 +1510,8 @@ namespace LogistiCore.Map
                 _destination.gameObject.SetActive(false);
             if (_accept != null)
                 _accept.gameObject.SetActive(false);
+            if (_result != null)
+                _result.gameObject.SetActive(false);
             if (_startHold != null)
                 _startHold.gameObject.SetActive(false);
             if (_equip != null)
@@ -1515,6 +1565,7 @@ namespace LogistiCore.Map
                 || !Alive(_origin) || !Alive(_originLabel) || !Alive(_destination) || !Alive(_destinationLabel)
                 || !Alive(_back) || !Alive(_backLabel) || !Alive(_detailClose) || !Alive(_detailCloseIcon)
                 || !Alive(_accept) || !Alive(_acceptLabel)
+                || !Alive(_result) || !Alive(_resultLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
                 || !Alive(_equip) || !Alive(_equipTitle)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent)
@@ -1570,6 +1621,8 @@ namespace LogistiCore.Map
                 _detailClose.onClick.RemoveAllListeners();
             if (_accept != null)
                 _accept.onClick.RemoveAllListeners();
+            if (_result != null)
+                _result.onClick.RemoveAllListeners();
             if (_startHold != null)
                 _startHold.onClick.RemoveAllListeners();
             for (var i = 0; i < _equipSelect.Length; i++)
@@ -1617,6 +1670,8 @@ namespace LogistiCore.Map
             _detailCloseIcon = null;
             _accept = null;
             _acceptLabel = null;
+            _result = null;
+            _resultLabel = null;
             _startHold = null;
             _startHoldLabel = null;
             _equip = null;

@@ -113,6 +113,7 @@ namespace LogistiCore.Map
         Rect _layoutSafe;
         float _rootLift;
         AppTabBar _tabBar;
+        MapContractResultView _result;
         System.Func<AppTab> _tabSource;
         MapCommandLayout.Metrics _metrics;
         string _mapTitle = string.Empty;
@@ -203,6 +204,19 @@ namespace LogistiCore.Map
         public AppTab CurrentTab => ManagementOpen ? AppNavigation.TabFor(_management.Module) : AppTab.WorldMap;
 
         internal AppTabBar TabBar => _tabBar;
+
+        /// <summary>The delivery result card over the map viewport.</summary>
+        internal MapContractResultView Result => _result;
+
+        /// <summary>Opens the result of a completed delivery (from the Contracts panel).</summary>
+        internal bool ShowDeliveryResult(string deliveryId)
+        {
+            EnsureResult();
+            if (_result == null || !_result.ShowDelivery(deliveryId))
+                return false;
+            PlaceResult();
+            return true;
+        }
 
         /// <summary>
         /// Screen y where the shell starts above the tab bar. Zero without a tab bar.
@@ -608,6 +622,7 @@ namespace LogistiCore.Map
                 Present();
                 PlaceManagement();
                 PlaceSoon();
+                PlaceResult();
                 PinRailScroll();
                 if (Application.isPlaying && _rig != null && !_suspendReframe)
                     _rig.ReframeForChrome();
@@ -1551,6 +1566,25 @@ namespace LogistiCore.Map
             _soon.Place(_metrics, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _layoutSafe);
             if (_soon.transform != null)
                 _soon.transform.SetAsLastSibling();
+        }
+
+        void EnsureResult()
+        {
+            if (_result == null)
+                _result = MapContractResultView.Attach(this);
+        }
+
+        /// <summary>The result card covers the map viewport, above the management panel.</summary>
+        void PlaceResult()
+        {
+            EnsureResult();
+            if (_result == null)
+                return;
+
+            _result.Place(_metrics.Viewport, _width > 0 ? _width : Screen.width, _height > 0 ? _height : Screen.height, _layoutSafe);
+            // Only an open card is raised; closed, it leaves the sibling order to the other overlays.
+            if (_result.IsOpen)
+                _result.transform.SetAsLastSibling();
         }
 
         void PlaceManagement()
