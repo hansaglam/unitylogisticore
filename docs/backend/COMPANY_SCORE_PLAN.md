@@ -1,5 +1,7 @@
 # COMPANY_SCORE_PLAN — Şirket Puanı ve haftalık lider tablosu (plan)
 
+> **10 Aralık 2026 güncellemesi:** v2.0 kısmı uygulandı; bağlayıcı kaynak artık [COMPANY_SCORE_CONTRACT](../api-contracts/COMPANY_SCORE_CONTRACT.md). Bu plandan farklar (8 Aralık owner kararları ve 10 Aralık kapsam kararı sonucu): seviye ve kasa (net değer = bakiye − banka borcu, tepe değer) bileşendir; teslimat puanı mesafe × yük zorluğu × teslim durumu formülüdür; tesis yapıları varlık sayılır; hafta sınırı Pazartesi 00:00 UTC+3; kurallar katalog belgesi değil kod sabiti + hash'tir; haftalık tablo, leaderboard entry'leri ve sezon kapanışı v2.1'e kaldı (v2.0 yalnız şirket başına hafta toplamını `scoreWeeks`'e yazar). Aşağıdaki metin tarihsel plandır.
+
 8 Aralık 2026. **PROPOSED. Uygulama yok**: kod, callable, Rules, index veya katalog yok. Hedef yalnız `demo-logisticore-local` emülatörü; **production/deploy/migration BLOCK devam eder**. Bütün sayılar **UNAPPROVED CANDIDATE**'tir. Uygulamaya geçmeden önce `docs/api-contracts/COMPANY_SCORE_CONTRACT.md` yazılmalı ve owner onayı alınmalıdır.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. Şirket Puanı tamamen backend'de, domain komutlarının kendi transaction'larında hesaplanır. İstemci puan, delta, hafta anahtarı veya sıralama göndermez; yalnız sonucu gösterir (sonuç kartında "+120 Şirket Puanı", yerelleştirilmiş anahtarla).

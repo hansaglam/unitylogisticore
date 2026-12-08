@@ -58,6 +58,9 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
    for(const id of ['vehicle','recruit','equipment'])assert.ok(assets.some(a=>a.assetId===issued.get(id).target.id&&a.available));
    assert.equal((await finance.get()).data().balance,940);assert.equal((await progression.get()).data().xp,xpBefore);
    for(const id of ['vehicle','recruit','equipment','depot','expand']){const o=(await issued.get(id).ref.get()).data(),l=(await own(`${root}/ledger/${o.operationId}`).get()).data();assert.equal(l.delta,-o.price);assert.equal(l.source,o.sourceId);assert.equal(o.status,'consumed');}
+   // COMPANY_SCORE_CONTRACT §1.3: only buyVehicle/acquireTrailer score (fleet); staff and legacy warehouses do not.
+   for(const id of ['vehicle','recruit','equipment','depot','expand']){const o=(await issued.get(id).ref.get()).data(),s=await own(`${root}/scoreLedger/${operationId(cid,o.sourceId)}`).get();
+    assert.equal(s.exists,['buyVehicle','acquireTrailer'].includes(o.kind));if(s.exists)assert.equal(s.data().reason,'fleet');}
    assert.deepEqual(await snapshot([truck,driver,marker]),starterBefore);
   });
   await t.test('same-key historical replay/conflict, single-use offer and distinct same-model assets',async()=>{

@@ -106,6 +106,8 @@ namespace LogistiCore.Facility
         long[] _remainingAtRead = NoTimes;
         long[] _durationMs = NoTimes;
         bool _finishRefreshDone;
+        int _readGeneration;
+        bool _rebindAfterCommand;
 
         bool _buildMode;
         string _selection = "";
@@ -225,12 +227,60 @@ namespace LogistiCore.Facility
             if (_readPhase != FacilityReadPhase.Ready)
                 _readPhase = FacilityReadPhase.Loading;
             StateChanged?.Invoke();
-            _backend.ReadState(OnRead);
+            var generation = _readGeneration;
+            _backend.ReadState(outcome => OnRead(generation, outcome));
             return true;
         }
 
-        void OnRead(ClientFacilityReadOutcome outcome)
+        /// <summary>
+        /// The player signed in or out while the facility is open. When the backend's choice no longer fits the session
+        /// (<see cref="FacilitySessionBuildBackend.Rebind"/>: the demo was chosen before sign-in, or the live sessions
+        /// before sign-out), everything read or sent through the old backend is dropped (snapshot, countdowns, ghost,
+        /// last result, an unconfirmed command's key) and the state is read again from the new one; a read still in
+        /// flight on the old backend is ignored when it answers. While a command is in flight this waits until it has
+        /// finished. Returns true when it rebound now. Never sends a command.
+        /// </summary>
+        public bool RebindBackend()
         {
+            if (!(_backend is FacilitySessionBuildBackend session))
+                return false;
+            if (_busy)
+            {
+                _rebindAfterCommand = true;
+                return false;
+            }
+
+            _rebindAfterCommand = false;
+            if (!session.Rebind())
+                return false;
+
+            _readGeneration++;
+            _reading = false;
+            _readAgain = false;
+            _state = ClientFacilityState.Empty;
+            _readPhase = FacilityReadPhase.NotLoaded;
+            _readFault = ClientCallableFault.None;
+            _remainingAtRead = NoTimes;
+            _durationMs = NoTimes;
+            _sinceReadMs = 0d;
+            _finishRefreshDone = false;
+            _pendingCallable = "";
+            _pendingSignature = "";
+            _pendingKey = "";
+            _last = default;
+            _hasLast = false;
+            ClearSelection();
+            StateChanged?.Invoke();
+            Refresh();
+            return true;
+        }
+
+        void OnRead(int generation, ClientFacilityReadOutcome outcome)
+        {
+            // An answer from a backend that was replaced while the read was in flight.
+            if (generation != _readGeneration)
+                return;
+
             _reading = false;
             if (outcome.Ok)
             {
@@ -380,6 +430,17 @@ namespace LogistiCore.Facility
         {
             var index = IndexOf(structureId);
             return index >= 0 && (_state.Structures[index].IsCompleted || RemainingAt(index) <= 0L);
+        }
+
+        /// <summary>
+        /// True when a placed structure is shown built (its model, and for an extra ramp its wing and a usable ramp): the
+        /// server reports it completed and its completion has been claimed. Until the claim succeeds it stays a
+        /// construction site, even after its countdown has ended. Does not allocate.
+        /// </summary>
+        public bool IsBuilt(string structureId)
+        {
+            var index = IndexOf(structureId);
+            return index >= 0 && _state.Structures[index].IsClaimed;
         }
 
         long RemainingAt(int index)
@@ -633,6 +694,8 @@ namespace LogistiCore.Facility
             StateChanged?.Invoke();
             completed?.Invoke(result);
             CommandFinished?.Invoke(result);
+            if (_rebindAfterCommand && RebindBackend())
+                return;
             Refresh();
         }
 

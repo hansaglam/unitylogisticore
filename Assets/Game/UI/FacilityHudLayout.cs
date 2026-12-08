@@ -13,8 +13,16 @@ namespace LogistiCore.UI
     public static class FacilityHudLayout
     {
         public const float MarginPoints = 10f;
-        public const float RampWidthPoints = 220f;
-        public const float RampHeightPoints = 48f;
+        /// <summary>
+        /// The ramp summary box: a caption ("Ramps · 2") over up to <see cref="SummaryLines"/> lines of
+        /// counts ("1 loading · 1 free"), wide enough that two lines hold every language's longest case.
+        /// </summary>
+        public const float RampWidthPoints = 320f;
+        public const float RampHeightPoints = 72f;
+        public const int SummaryLines = 2;
+
+        /// <summary>Insets of the summary text column inside the ramp box (icon on the left, pip on the right).</summary>
+        public const float RampTextInsetPoints = 72f;
         public const float RampMaxShare = 0.42f;
         public const float CardWidthPoints = 280f;
         public const float CardMinWidthPoints = 200f;
@@ -22,9 +30,18 @@ namespace LogistiCore.UI
         public const float CardRowPoints = 22f;
         public const float CardPadPoints = 10f;
         public const int CardRows = 4;
-        public const float GaugeWidthPoints = 150f;
-        public const float GaugeHeightPoints = 34f;
+        /// <summary>
+        /// A short ramp gauge ("R1 · 78%", "R2 · Free"): wide enough for the longest short line
+        /// ("R5 · Yanaşıyor") at <see cref="GaugePoints"/> without clipping, so five gauges still fit
+        /// side by side on a 932×430 phone.
+        /// </summary>
+        public const float GaugeWidthPoints = 154f;
+        public const float GaugeHeightPoints = 30f;
         public const float SiteWidthPoints = 132f;
+        public const float SiteHeightPoints = 34f;
+
+        /// <summary>Gauge text size: one step over body so the short line reads at a glance.</summary>
+        public const float GaugePoints = 14f;
 
         /// <summary>Gap between a world label and its anchor, and between a label and what it moves away from.</summary>
         public const float GaugeGapPoints = 6f;
@@ -32,7 +49,7 @@ namespace LogistiCore.UI
         public const float TitlePoints = 15f;
         public const float BodyPoints = 13f;
         public const float CaptionPoints = 12f;
-        public const float StatePoints = 16f;
+        public const float StatePoints = 14f;
         public const float PercentPoints = 15f;
 
         /// <summary>The smallest type the HUD draws, in points.</summary>
@@ -117,7 +134,7 @@ namespace LogistiCore.UI
             }
 
             var gauge = new Vector2(GaugeWidthPoints * point, GaugeHeightPoints * point);
-            var site = new Vector2(SiteWidthPoints * point, GaugeHeightPoints * point);
+            var site = new Vector2(SiteWidthPoints * point, SiteHeightPoints * point);
             return new Metrics(frame, ramp, card, empty, gauge, site, point, scale, margin);
         }
 
@@ -203,10 +220,180 @@ namespace LogistiCore.UI
             return true;
         }
 
+        /// <summary>
+        /// The most a gauge may shift sideways from its door, as a share of its width, to clear a panel, a
+        /// button or the screen edge; the door stays under the gauge's middle half. Never up or down.
+        /// </summary>
+        public const float GaugeNudgeShare = 0.25f;
+
+        /// <summary>Gauge priority: a free ramp's gauge gives way first.</summary>
+        public const int GaugePriorityFree = 0;
+
+        /// <summary>Gauge priority: a ramp with a truck (docking or loading) keeps its gauge.</summary>
+        public const int GaugePriorityBusy = 1;
+
+        /// <summary>
+        /// Same as the overload with priorities, every gauge at the same priority (lower ramp index wins).
+        /// </summary>
+        public static int LayoutGauges(
+            Metrics metrics,
+            Vector3[] points,
+            int count,
+            Vector2 size,
+            Rect[] avoid,
+            int avoidCount,
+            Rect[] blocked,
+            int[] order,
+            Rect[] rects,
+            bool[] shown)
+        {
+            return LayoutGauges(metrics, points, count, size, avoid, avoidCount, blocked, order, rects, shown, null);
+        }
+
+        /// <summary>
+        /// Lays out the ramp gauges, deterministically, for door points already projected to the screen
+        /// (viewport × screen size). Each gauge is anchored to its own door: centred on the door's x with
+        /// its bottom one gap above the door, so it follows the door as the camera pans and zooms. A gauge
+        /// is never stacked or moved up or down: when its spot would reach under the top bar or the tab bar,
+        /// or covers a gauge already placed, it is hidden. To clear a rect in <paramref name="avoid"/>
+        /// (panels, buttons) or the screen's side edge it may shift sideways by at most
+        /// <see cref="GaugeNudgeShare"/> of its width (it stays over its door); with no such spot it is hidden.
+        /// Gauges are placed by <paramref name="priority"/> (higher first; null means all equal, see
+        /// <see cref="GaugePriorityBusy"/>), ties by ramp index, so when doors crowd together at a far zoom
+        /// the docking or loading ramps keep their gauges and the free ones give way. A door behind the
+        /// camera or off the frame shows no gauge. <paramref name="blocked"/> is scratch of at least
+        /// avoidCount + count rects and <paramref name="order"/> of at least count ints; nothing is
+        /// allocated. Returns how many gauges are shown.
+        /// </summary>
+        public static int LayoutGauges(
+            Metrics metrics,
+            Vector3[] points,
+            int count,
+            Vector2 size,
+            Rect[] avoid,
+            int avoidCount,
+            Rect[] blocked,
+            int[] order,
+            Rect[] rects,
+            bool[] shown,
+            int[] priority)
+        {
+            if (points == null || rects == null || shown == null || blocked == null || order == null)
+                return 0;
+
+            count = Mathf.Clamp(count, 0, Mathf.Min(points.Length, Mathf.Min(rects.Length, Mathf.Min(shown.Length, order.Length))));
+            var frame = metrics.Frame;
+            var avoidN = avoid == null ? 0 : Mathf.Clamp(avoidCount, 0, avoid.Length);
+            var n = 0;
+            for (var i = 0; i < avoidN && n < blocked.Length; i++)
+                blocked[n++] = avoid[i];
+
+            var valid = 0;
+            for (var i = 0; i < count; i++)
+            {
+                shown[i] = false;
+                rects[i] = default;
+                var p = points[i];
+                if (!(p.z > 0f) || float.IsNaN(p.x) || float.IsNaN(p.y)
+                    || p.x < frame.xMin || p.x > frame.xMax || p.y < frame.yMin || p.y > frame.yMax)
+                    continue;
+
+                // Insertion by priority (higher first), ties by ramp index: the same input always gives the same layout.
+                var rank = Priority(priority, i);
+                var at = valid;
+                while (at > 0 && Priority(priority, order[at - 1]) < rank)
+                {
+                    order[at] = order[at - 1];
+                    at--;
+                }
+
+                order[at] = i;
+                valid++;
+            }
+
+            if (!(size.x > 0f) || !(size.y > 0f) || size.x > frame.width || size.y > frame.height)
+                return 0;
+
+            var gap = GaugeGapPoints * metrics.Point;
+            var placed = 0;
+            for (var k = 0; k < valid; k++)
+            {
+                var i = order[k];
+                var p = points[i];
+                var centred = p.x - size.x * 0.5f;
+                var y = p.y + gap;
+                // Never moved up or down: a gauge that would reach under the top bar or the tab bar hides.
+                if (y < frame.yMin - 0.01f || y + size.y > frame.yMax + 0.01f)
+                    continue;
+                // Another gauge on this spot wins (placed first by priority): this one hides, it is not stacked.
+                if (!IsClear(centred, y, size, blocked, n, avoidN))
+                    continue;
+
+                var reach = size.x * GaugeNudgeShare;
+                var best = float.MaxValue;
+                var x = 0f;
+                Nudge(centred, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                if (best > 0f)
+                {
+                    Nudge(frame.xMin, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                    Nudge(frame.xMax - size.x, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                    for (var b = 0; b < avoidN; b++)
+                    {
+                        var a = blocked[b];
+                        if (!(a.width > 0f) || !(a.height > 0f) || a.yMax <= y || a.yMin >= y + size.y)
+                            continue;
+
+                        Nudge(a.xMax + gap, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                        Nudge(a.xMin - gap - size.x, centred, y, reach, size, frame, blocked, n, ref best, ref x);
+                    }
+                }
+
+                if (best == float.MaxValue)
+                    continue;
+
+                rects[i] = new Rect(x, y, size.x, size.y);
+                shown[i] = true;
+                placed++;
+                if (n < blocked.Length)
+                    blocked[n++] = rects[i];
+            }
+
+            return placed;
+        }
+
+        /// <summary>
+        /// Takes <paramref name="x"/> when it is inside the frame, at most <paramref name="reach"/> from the
+        /// centred spot, clear of everything in <paramref name="blocked"/>, and nearer than the best so far.
+        /// </summary>
+        static void Nudge(float x, float centred, float y, float reach, Vector2 size, Rect frame, Rect[] blocked, int n, ref float best, ref float bestX)
+        {
+            var distance = Mathf.Abs(x - centred);
+            if (distance > reach + 0.01f || distance >= best)
+                return;
+            if (x < frame.xMin - 0.01f || x + size.x > frame.xMax + 0.01f)
+                return;
+            if (!IsClear(x, y, size, blocked, n))
+                return;
+
+            best = distance;
+            bestX = x;
+        }
+
+        static int Priority(int[] priority, int index)
+        {
+            return priority != null && index < priority.Length ? priority[index] : GaugePriorityFree;
+        }
+
         static bool IsClear(float x, float y, Vector2 size, Rect[] avoid, int count)
         {
+            return IsClear(x, y, size, avoid, count, 0);
+        }
+
+        /// <summary>Whether the rect at (x, y) overlaps none of avoid[from .. count).</summary>
+        static bool IsClear(float x, float y, Vector2 size, Rect[] avoid, int count, int from)
+        {
             var candidate = new Rect(x, y, size.x, size.y);
-            for (var i = 0; i < count; i++)
+            for (var i = from; i < count; i++)
             {
                 var a = avoid[i];
                 if (a.width > 0f && a.height > 0f && candidate.Overlaps(a))
@@ -214,6 +401,51 @@ namespace LogistiCore.UI
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Joins the summary parts with " · " into at most <paramref name="maxLines"/> lines, starting a
+        /// new line when the next part would not fit <paramref name="width"/> at <paramref name="fontSize"/>
+        /// (the same width estimate the clip uses). Parts after the last line are added to it (the clip
+        /// then shortens it). Called only when the counts change.
+        /// </summary>
+        public static string WrapParts(string[] parts, int count, float fontSize, float width, int maxLines)
+        {
+            if (parts == null)
+                return string.Empty;
+
+            var text = string.Empty;
+            var line = string.Empty;
+            var lines = 1;
+            count = Mathf.Clamp(count, 0, parts.Length);
+            for (var i = 0; i < count; i++)
+            {
+                var part = parts[i];
+                if (string.IsNullOrEmpty(part))
+                    continue;
+
+                if (line.Length == 0)
+                {
+                    line = part;
+                    continue;
+                }
+
+                var joined = line + " · " + part;
+                if (lines < maxLines && width > 8f && MapManagementLayout.ClipLine(joined, fontSize, width) != joined)
+                {
+                    text = text.Length == 0 ? line : text + "\n" + line;
+                    line = part;
+                    lines++;
+                }
+                else
+                {
+                    line = joined;
+                }
+            }
+
+            if (line.Length > 0)
+                text = text.Length == 0 ? line : text + "\n" + line;
+            return text;
         }
 
         /// <summary>

@@ -74,7 +74,8 @@ namespace LogistiCore.Tests
             OpsContent.BuildConfirmKeep,
             OpsContent.BuildConfirmCancel,
             OpsContent.ErrorAdRefundLimitReached,
-            OpsContent.ErrorFacilityQueueBusy
+            OpsContent.ErrorFacilityQueueBusy,
+            OpsContent.ErrorLiveHold
         };
 
         /// <summary>Keys whose copy fills in one value ({0}).</summary>
@@ -790,8 +791,8 @@ namespace LogistiCore.Tests
 
             // Unknown codes fall back to the general line.
             Assert.IsTrue(panel.ConfirmPlacement());
-            source.Complete(FacilityBuildResult.Failure("INSUFFICIENT_FUNDS"));
-            Assert.AreEqual("errors.insufficient_funds", panel.MessageKey);
+            source.Complete(FacilityBuildResult.Failure("UNKNOWN_TEST_CODE"));
+            Assert.AreEqual("errors.unknown_test_code", panel.MessageKey);
             Assert.AreEqual(Copy(OpsContent.BuildError, 0), panel.MessageText);
 
             // The player tries again by hand: a new intent, then success closes the panel.
@@ -833,7 +834,7 @@ namespace LogistiCore.Tests
         // ---- Construction, cancel and claim ----
 
         [UnityTest]
-        public IEnumerator Cancel_ConfirmsTheRefundGreysTheAdAndSendsOneIntent()
+        public IEnumerator Cancel_ConfirmsTheRefundHidesTheAdAndSendsOneIntent()
         {
             var shell = Shell();
             shell.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
@@ -872,10 +873,14 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildConfirmTitle, 0), panel.ConfirmTitleText);
             Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildConfirmRefund, 0), half), panel.ConfirmBodyText);
             Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildConfirmCancel, 0), half), panel.ConfirmCancelText);
-            Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildConfirmAd, 0), full), panel.ConfirmAdText);
-            Assert.AreEqual(Copy(OpsContent.BuildConfirmAdUnavailable, 0), panel.ConfirmNoteText);
-            Assert.IsFalse(panel.AdInteractable, "the ad option is greyed out while verification is unavailable");
+            // v2.0 hides every rewarded-ad option (UiFeatures.RewardedAds): no ad button, no ad note.
+            Assert.IsFalse(UiFeatures.RewardedAds);
+            Assert.IsFalse(panel.AdVisible, "the ad option is hidden in v2.0");
+            Assert.AreEqual(string.Empty, panel.ConfirmAdText);
+            Assert.AreEqual(string.Empty, panel.ConfirmNoteText);
+            Assert.IsFalse(panel.AdInteractable);
             Assert.IsFalse(panel.ConfirmCancelWithAd());
+            Assert.IsFalse(full.Length == 0);
             panel.ConfirmAdButton.onClick.Invoke();
             Assert.AreEqual(0, source.CancelCalls);
 
@@ -909,6 +914,54 @@ namespace LogistiCore.Tests
 
         [UnityTest]
         public IEnumerator Cancel_WithAnAdSendsOneAdIntentAndShowsTheLimitCopy()
+        {
+            // Only with the rewarded-ad switch on (v2.1); v2.0 keeps it off.
+            UiFeatures.RewardedAds = true;
+            try
+            {
+                var inner = CancelWithAd();
+                while (inner.MoveNext())
+                    yield return inner.Current;
+            }
+            finally
+            {
+                UiFeatures.RewardedAds = false;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Cancel_WithAdsOn_GreysTheAdWhileVerificationIsUnavailable()
+        {
+            UiFeatures.RewardedAds = true;
+            try
+            {
+                var shell = Shell();
+                shell.Apply(2868f, 1320f, new Rect(186f, 60f, 2496f, 1200f));
+                var panel = shell.BuildPanel;
+                var source = Source();
+                source.HasConstruction = true;
+                source.Construction = new FacilityBuildConstruction("S-1", FacilityBuildTypes.ExtraRamp, 125000, false, string.Empty, "LGC", 2);
+                source.Terms = new FacilityBuildCancelTerms(5000, 10000, false, 0);
+                panel.Bind(source);
+                yield return WaitForCopy(panel);
+
+                Assert.IsTrue(panel.OpenCancelConfirm());
+                var full = FacilityBuildPanel.Percent(10000, LocaleService.CurrentCulture);
+                Assert.IsTrue(panel.AdVisible);
+                Assert.AreEqual(FacilityBuildPanel.Format(Copy(OpsContent.BuildConfirmAd, 0), full), panel.ConfirmAdText);
+                Assert.AreEqual(Copy(OpsContent.BuildConfirmAdUnavailable, 0), panel.ConfirmNoteText);
+                Assert.IsFalse(panel.AdInteractable, "the ad option is greyed out while verification is unavailable");
+                Assert.IsFalse(panel.ConfirmCancelWithAd());
+                panel.ConfirmAdButton.onClick.Invoke();
+                Assert.AreEqual(0, source.CancelCalls);
+            }
+            finally
+            {
+                UiFeatures.RewardedAds = false;
+            }
+        }
+
+        IEnumerator CancelWithAd()
         {
             var shell = Shell();
             shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
@@ -975,6 +1028,28 @@ namespace LogistiCore.Tests
             source.HasConstruction = false;
             panel.Refresh();
             Assert.IsFalse(panel.ChipVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator Claim_UnderLiveHold_SaysCommandsAreOffNotGeneric()
+        {
+            var shell = Shell();
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var panel = shell.BuildPanel;
+            var source = Source();
+            source.HasConstruction = true;
+            source.Construction = new FacilityBuildConstruction("S-3", FacilityBuildTypes.ExtraRamp, 0, true, string.Empty, "LGC", 2);
+            panel.Bind(source);
+            yield return WaitForCopy(panel);
+
+            Assert.IsTrue(panel.Claim());
+            source.Complete(FacilityBuildResult.Failure("LIVE_HOLD"));
+            Assert.AreEqual(OpsContent.ErrorLiveHold, panel.MessageKey);
+            Assert.AreEqual(Copy(OpsContent.ErrorLiveHold, 0), panel.MessageText);
+            Assert.AreNotEqual(Copy(OpsContent.BuildError, 0), panel.MessageText);
+            Assert.AreEqual(1, source.ClaimCalls, "never retried");
+
+            // Place and cancel read the same result.MessageKey path (LiveHoldMessageTests covers the key).
         }
 
         // ---- Keys ----

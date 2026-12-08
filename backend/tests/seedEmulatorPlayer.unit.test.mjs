@@ -82,6 +82,9 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     const root = `v2Companies/${first.companyId}`;
     // 15000 start + (3100 net + 465 bonus) - 3000 worker - 15500 ramp = 65.00 LGC; XP 250 (entitlement) + 20 (R1).
     assert.equal(first.balance, 6500); assert.equal(first.xp, 270);
+    // Company Score: Ankara-Bursa 385 km general 196 + level 3 progression 882 + finance (peak net 18565 LGC) 96.
+    assert.equal(first.companyScore, 1174);
+    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('company score +1174')), lines.join('\n'));
     const delivery = db.get(`${root}/deliveries/${first.deliveryId}`);
     assert.equal(delivery.status, 'completed');
     const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
@@ -97,12 +100,13 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     lines.length = 0;
     const second = await runPlayerSeed(db, deps);
     assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));
-    assert.equal(second.balance, 6500); assert.equal(second.xp, 270);
+    assert.equal(second.balance, 6500); assert.equal(second.xp, 270); assert.equal(second.companyScore, 1174);
     assert.ok(!lines.some(l => l.startsWith('waiting')));
 
     clock.now += 4 * 60000; // past the 3 min build (extra ramp tier 1)
     const third = await runPlayerSeed(db, deps);
     assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 6500); assert.equal(third.xp, 300);
+    assert.equal(third.companyScore, 1174 + 995); // + extra ramp #1 (15500 LGC) asset points
     assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];

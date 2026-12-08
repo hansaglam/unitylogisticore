@@ -1,0 +1,86 @@
+using UnityEngine;
+
+namespace LogistiCore.EditorTools
+{
+    /// <summary>
+    /// The facility's procedural ground texture: a small seamless grass tile made from code (no external asset), written
+    /// once by <see cref="FacilitySceneSetup"/> as a PNG and tiled over the ground plane. Two octaves of periodic value
+    /// noise blend between greens, with a light speckle of blades and dry spots. Deterministic: the same pixels every run.
+    /// </summary>
+    public static class FacilityGroundTextures
+    {
+        /// <summary>The tile's side in pixels; small, so it costs little memory on a phone.</summary>
+        public const int GrassSize = 128;
+
+        static readonly Color Dark = new Color(0.27f, 0.44f, 0.20f);
+        static readonly Color Light = new Color(0.40f, 0.58f, 0.26f);
+        static readonly Color Dry = new Color(0.52f, 0.58f, 0.30f);
+        static readonly Color Blade = new Color(0.46f, 0.66f, 0.30f);
+
+        /// <summary>The grass tile's pixels, row by row from the bottom; seamless when tiled.</summary>
+        public static Color32[] GrassPixels(int size)
+        {
+            if (size < 8)
+                size = 8;
+
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var u = (float)x / size;
+                    var v = (float)y / size;
+                    var broad = PeriodicNoise(u, v, 4, 11);
+                    var fine = PeriodicNoise(u, v, 16, 29);
+                    var t = Mathf.Clamp01(broad * 0.7f + fine * 0.3f);
+                    var color = Color.Lerp(Dark, Light, t);
+                    var speck = Hash(x, y, 53);
+                    if (speck > 0.94f)
+                        color = Color.Lerp(color, Blade, 0.7f);
+                    else if (speck < 0.03f)
+                        color = Color.Lerp(color, Dry, 0.6f);
+                    pixels[y * size + x] = color;
+                }
+            }
+
+            return pixels;
+        }
+
+        /// <summary>Smooth value noise on a <paramref name="period"/> × <paramref name="period"/> lattice that wraps at 0..1.</summary>
+        static float PeriodicNoise(float u, float v, int period, int seed)
+        {
+            var fx = u * period;
+            var fy = v * period;
+            var x0 = Mathf.FloorToInt(fx);
+            var y0 = Mathf.FloorToInt(fy);
+            var tx = Smooth(fx - x0);
+            var ty = Smooth(fy - y0);
+            var a = Lattice(x0, y0, period, seed);
+            var b = Lattice(x0 + 1, y0, period, seed);
+            var c = Lattice(x0, y0 + 1, period, seed);
+            var d = Lattice(x0 + 1, y0 + 1, period, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), ty);
+        }
+
+        static float Lattice(int x, int y, int period, int seed)
+        {
+            return Hash(((x % period) + period) % period, ((y % period) + period) % period, seed);
+        }
+
+        static float Smooth(float t)
+        {
+            return t * t * (3f - 2f * t);
+        }
+
+        static float Hash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                var h = (uint)(x * 374761393 + y * 668265263 + seed * 2147483647);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                h ^= h >> 16;
+                return (h & 0xFFFFFF) / 16777215f;
+            }
+        }
+    }
+}

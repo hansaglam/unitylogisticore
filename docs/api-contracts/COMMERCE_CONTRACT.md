@@ -75,3 +75,7 @@ Fresh acquisition yaklaşık19 direct transaction read (receipt1, foundation8, s
 List foundation8 +starter4 +en çok21 query doc; satır başına4 point read (offer reread,target,claim,ledger) +distinct commerce/logistics/current-target catalog reads. Catalog cache yalnız transaction attempt içindedir. Query document reread bounded duplication'dır; future optimize edilebilir. Retry/empty query/index billing ek olabilir; bu gerçek billing benchmark değildir. Global counter/unbounded scan/worker/scheduler/dependency yok.
 
 IMPLEMENTED: synthetic vertical slice, atomic spending, strict pinned offers, compatible upgrades. PROPOSED: future authenticated publisher/admin recovery ayrı review. DEFERRED: satış/marketplace/trading/transfer/loan/payroll/fuel/repair/IAP/VIP/dynamic repricing/production catalog. UNKNOWN: gerçek LGC balance/prices/salary/cities/capacity/progression unlocks. 15000 LGC production onaylı değildir. Security ayrıntısı BACKEND-08B_SECURITY_REASSESSMENT.md; full audit HOLD, yalnız mevcut30 Ekim'e kadar local istisna. BACKEND-09 başlamaz.
+
+## Gün 6 eki — Şirket Puanı (10 Aralık)
+
+`buyVehicle` ve `acquireTrailer` aynı transaction'da Şirket Puanı filo değerine fiyatı ekler ve sonuca `companyScore` koyar. `hireDriver`, `openWarehouse`, `upgradeWarehouse` puan vermez. Ayrıntı: [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.3.

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { assertLocalEnvironment, LOCAL_PROJECT } from '../functions/lib/localEnvironment.js';
 assertLocalEnvironment(process.env);
 const { createLocalFirestore, initializeIdentity } = await import('../functions/lib/identity.js');
-const { companyIdForUid, createCompanyCommand } = await import('../functions/lib/company.js');
+const { companyIdForUid, createCompanyCommand, readFoundation } = await import('../functions/lib/company.js');
 const { runEconomyCommand, operationId } = await import('../functions/lib/economy.js');
 const { validateConfig } = await import('../functions/lib/economyModel.js');
 const { validateFacilityCatalog } = await import('../functions/lib/facilityModel.js');
@@ -59,6 +59,9 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
     const balance = async () => (await db.doc(`${root}/state/finance`).get()).data().balance;
     const facilityState = async () => (await db.doc(`${root}/facility/state`).get()).data();
     const staffSeq = async () => (await db.doc(`${root}/staff/state`).get()).data()?.staffSeq ?? 0;
+    const warehouse = () => db.runTransaction(async tx => F.warehouseInputs(await F.readFacility(tx, db, await readFoundation(tx, db, uid))), { readOnly: true });
+    const forkliftLimit = async () => (await S.readStaffHiringOptions(db, auth, { protocolVersion: 1 }, clock)).result.roles
+      .find(r => r.role === 'forklift_operator').limit;
     let hires = 0;
     const hire = async (role, level = 1) => S.hireStaffCommand(db, auth, req(`hire_${++hires}`, { role, level, staffSeq: await staffSeq() }), clock);
     const fire = async staffId => S.fireStaffCommand(db, auth, req(`fire_${++hires}`, { staffId, staffSeq: await staffSeq() }), clock);
@@ -118,14 +121,27 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       await assert.rejects(F.claimStructureCompletionCommand(db, auth, req('c0', { structureId: ramp.structureId }), clock), code('CONSTRUCTION_NOT_FINISHED'));
       now = ramp.finishAt.toMillis();
       const view = (await F.readMyFacilityState(db, auth, { protocolVersion: 1 }, clock)).result;
-      assert.deepEqual(view.capacity, { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+      // Finished but not claimed: still a construction site (FACILITY_CONTRACT §0.9), nothing counts yet.
+      assert.equal(view.structures[0].status, 'completed'); assert.equal(view.structures[0].xpClaimable, true);
+      assert.deepEqual(view.capacity, { loadingDocks: 2, queueSlots: 2, coldRoom: false });
+      assert.deepEqual(await warehouse(), { facilityCityId: 'ankara', loadingDocks: 2, coldRoom: false });
+      assert.equal(await forkliftLimit(), 2);
       assert.equal((await facilityState()).structures[0].status, 'under_construction'); // read never materializes
       const xpBefore = (await db.doc(`${root}/state/progression`).get()).data().xp;
       const claimed = await F.claimStructureCompletionCommand(db, auth, req('c1', { structureId: ramp.structureId }), clock);
       assert.equal(claimed.result.xp, 30);
+      // COMPANY_SCORE_CONTRACT §1.3: the claimed ramp's pinned price becomes facility value (the cancelled one never scored).
+      const score = (await db.doc(`${root}/state/companyScore`).get()).data();
+      assert.equal(score.inputs.facilityValue, ramp.price); assert.equal(claimed.result.companyScore.deliveryPoints, 0);
+      assert.equal(claimed.result.companyScore.total, score.total); assert.ok(score.components.assets >= 995);
       assert.equal((await db.doc(`${root}/state/progression`).get()).data().xp, Math.min(1000000, xpBefore + 30));
       const stored = (await facilityState()).structures[0];
       assert.equal(stored.status, 'completed'); assert.equal(stored.completedAt.toMillis(), ramp.finishAt.toMillis());
+      // After the claim the ramp counts everywhere; the offline window was frozen at the claim.
+      assert.deepEqual((await F.readMyFacilityState(db, auth, { protocolVersion: 1 }, clock)).result.capacity, { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+      assert.deepEqual(await warehouse(), { facilityCityId: 'ankara', loadingDocks: 3, coldRoom: false });
+      assert.equal(await forkliftLimit(), 3);
+      assert.equal((await db.doc(`${root}/state/offlineEarnings`).get()).data().anchorAt.toMillis(), now);
       await assert.rejects(F.claimStructureCompletionCommand(db, auth, req('c2', { structureId: ramp.structureId }), clock), code('FAILED_PRECONDITION'));
     });
 
@@ -176,6 +192,27 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       assert.equal(await balance(), walletBefore);
       const frozen = (await db.doc(`${root}/state/offlineEarnings`).get()).data();
       assert.equal(frozen.pendingMinor, 250000); assert.equal(frozen.pendingCreditedMs, 2 * H); assert.equal(frozen.anchorAt.toMillis(), now);
+    });
+
+    await t.test('a finished but unclaimed second ramp adds no offline capacity, staff limit or bonus share; the claim adds them from then on', async () => {
+      // Arrival is the bottleneck: prep 4 + 2 x 8 = 20/h, 2 operators x 10 = 20/h, arrival 3 per queue slot.
+      await hire('warehouse_worker', 3); await hire('warehouse_worker', 3);
+      await hire('forklift_operator', 3); await hire('forklift_operator', 3);
+      const placed = await F.placeStructureCommand(db, auth, req('p_ramp2', { structureType: 'extra_ramp', ordinal: 2 }), clock);
+      now = Date.parse(placed.result.finishAt) + H;
+      const rate = async () => (await O.readMyOfflineEarnings(db, auth, { protocolVersion: 1 }, clock)).result.rate.loadsPerHour;
+      assert.equal(await rate(), 9); // still 3 queue slots
+      assert.equal(await forkliftLimit(), 3);
+      assert.deepEqual(await warehouse(), { facilityCityId: 'ankara', loadingDocks: 3, coldRoom: false });
+      assert.deepEqual((await F.readMyFacilityState(db, auth, { protocolVersion: 1 }, clock)).result.capacity, { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+      const pendingBefore = (await O.readMyOfflineEarnings(db, auth, { protocolVersion: 1 }, clock)).result.estimate.claimableMinor;
+      await F.claimStructureCompletionCommand(db, auth, req('c_ramp2', { structureId: placed.result.structureId }), clock);
+      // The claim froze the window at the old rate: nothing retroactive.
+      const frozen = (await db.doc(`${root}/state/offlineEarnings`).get()).data();
+      assert.equal(frozen.anchorAt.toMillis(), now); assert.equal(String(frozen.pendingMinor), pendingBefore);
+      assert.equal(await rate(), 12); // 4 queue slots
+      assert.equal(await forkliftLimit(), 4);
+      assert.deepEqual(await warehouse(), { facilityCityId: 'ankara', loadingDocks: 4, coldRoom: false });
     });
 
     await t.test('callables over HTTP: authenticated read works; unauthenticated, extra fields and client cells are refused', async () => {

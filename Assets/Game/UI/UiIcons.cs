@@ -22,7 +22,8 @@ namespace LogistiCore.UI
         public const string Plane = "flight";
         public const string Lock = "lock";
         public const string Wallet = "account_balance_wallet";
-        public const string Gold = "toll";
+        /// <summary>The Altın (gold) slot: "paid", a one-piece coin. "toll" had a detached sliver that read as a stray "ı".</summary>
+        public const string Gold = "paid";
         public const string Notifications = "notifications";
         public const string Settings = "settings";
         public const string Add = "add";
@@ -41,6 +42,20 @@ namespace LogistiCore.UI
 
         /// <summary>Cold cargo (soğuk yük) and the cold room.</summary>
         public const string ColdChain = "ac_unit";
+
+        /// <summary>Facility staff (personel): the staff entry and an employee row.</summary>
+        public const string Staff = "badge";
+        public const string Hire = "person_add";
+        public const string Team = "groups";
+
+        /// <summary>Vehicle maintenance (bakım).</summary>
+        public const string Maintenance = "build";
+
+        /// <summary>Follow a vehicle on the map (Takip Et).</summary>
+        public const string Follow = "my_location";
+
+        /// <summary>A notice or announcement.</summary>
+        public const string Announcement = "campaign";
 
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;

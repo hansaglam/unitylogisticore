@@ -935,19 +935,219 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301475
-    m_Localized: "Rampa {0} \xB7 {1}"
+    m_Localized: "R{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301476
-    m_Localized: "Rampa {0} \xB7 Yana\u015F\u0131yor"
+    m_Localized: "R{0} \xB7 Yana\u015F\u0131yor"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301477
-    m_Localized: "Rampa {0} \xB7 Bo\u015F"
+    m_Localized: "R{0} \xB7 Bo\u015F"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301478
     m_Localized: "{0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301479
+    m_Localized: "Rampalar \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301480
+    m_Localized: "{0} y\xFCkleniyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301481
+    m_Localized: "{0} yana\u015F\u0131yor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301482
+    m_Localized: "{0} bo\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301483
+    m_Localized: "Aktif"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301484
+    m_Localized: "Sevkiyatta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301485
+    m_Localized: "Bak\u0131mda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301486
+    m_Localized: "Bo\u015Fta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301487
+    m_Localized: "S\xFCr\xFCc\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301488
+    m_Localized: "Atanm\u0131\u015F s\xFCr\xFCc\xFC yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301489
+    m_Localized: "Mevcut operasyon"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301490
+    m_Localized: "{0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301491
+    m_Localized: "Tesiste y\xFCkleniyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301492
+    m_Localized: "Serviste"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301493
+    m_Localized: "Operasyon yok"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301494
+    m_Localized: "Konum"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301495
+    m_Localized: "Takip Et"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301496
+    m_Localized: "S\xFCr\xFCc\xFC ata"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301497
+    m_Localized: "Bak\u0131m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301498
+    m_Localized: "S\xFCr\xFCc\xFC atama ve bak\u0131m canl\u0131 oyunla a\xE7\u0131l\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301499
+    m_Localized: "Demo filo: canl\u0131 ba\u011Flant\u0131 yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301500
+    m_Localized: "Personel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301501
+    m_Localized: "Personel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301502
+    m_Localized: "\xC7al\u0131\u015Fan {0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301503
+    m_Localized: "Maa\u015Flar saatte {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301504
+    m_Localized: "Personelin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301505
+    m_Localized: "Hen\xFCz personel yok. \u0130lk \xE7al\u0131\u015Fan\u0131n\u0131 i\u015Fe al."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301506
+    m_Localized: "\u0130\u015Fe al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301507
+    m_Localized: "Depo i\u015F\xE7isi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301508
+    m_Localized: "Forklift operat\xF6r\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301509
+    m_Localized: "Depo m\xFCd\xFCr\xFC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301510
+    m_Localized: "{0} / {1} \xE7al\u0131\u015Fan"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301511
+    m_Localized: "Seviye {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301512
+    m_Localized: "\u015Eirket seviyesi {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301513
+    m_Localized: "\u0130\u015Fe al\u0131m {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301514
+    m_Localized: "Saatte {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301515
+    m_Localized: "Haz\u0131rl\u0131k: saatte {0} y\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301516
+    m_Localized: "Y\xFCkleme: saatte {0} y\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301517
+    m_Localized: "\xC7evrimd\u0131\u015F\u0131 kazan\xE7 s\xFCresi uzar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301518
+    m_Localized: "\u0130\u015Fe al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301519
+    m_Localized: "\xC7\u0131kar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301520
+    m_Localized: "Kilitli"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301521
+    m_Localized: "S\u0131n\u0131r doldu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301522
+    m_Localized: "LGC yetersiz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301523
+    m_Localized: "Ek rampa ve so\u011Fuk oda s\u0131n\u0131rlar\u0131 art\u0131r\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301524
+    m_Localized: "\u0130\u015Fe al\u0131m ve \xE7\u0131karma canl\u0131 oyunla a\xE7\u0131l\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301525
+    m_Localized: "G\xF6nderiliyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301526
+    m_Localized: "Personel g\xFCncellendi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301527
+    m_Localized: "Haftal\u0131k s\u0131ralama yeni sezonla Ocak'ta d\xF6n\xFCyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301610
+    m_Localized: "Canl\u0131 komutlar kapal\u0131 (test modu)"
     m_Metadata:
       m_Items: []
   references:

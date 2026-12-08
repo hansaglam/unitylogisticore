@@ -12,6 +12,8 @@ namespace LogistiCore.UI
     /// The shared top bar carries the brand; there is no Home screen to return to (the tab bar navigates).
     /// There is no company read contract yet, so the frame stays the unconnected state.
     /// The Market action opens the existing market panel on the map until a company-side market exists.
+    /// Where the weekly leaderboard will be, a small notice says it returns with a new season in January
+    /// (v2.0, 10 December decision); its close button hides it for the rest of the session.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CompanyShell : MonoBehaviour
@@ -37,10 +39,33 @@ namespace LogistiCore.UI
         LocalizedString _statusSource;
         LocalizedString _bodySource;
         LocalizedString _marketSource;
+        RectTransform _announcement;
+        LayoutElement _announcementElement;
+        Text _announcementBody;
+        Button _announcementClose;
+        LocalizedString _announcementSource;
+        bool _announcementListening;
+
+        /// <summary>
+        /// True once the player closed the leaderboard notice; it stays closed until the app restarts.
+        /// </summary>
+        internal static bool LeaderboardNoticeDismissed { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSession()
+        {
+            LeaderboardNoticeDismissed = false;
+        }
 
         public Button MarketButton => _marketButton;
         public string Body => _body != null ? _body.text : string.Empty;
         public ShellTopBar TopBar => _topBar;
+
+        /// <summary>True while the weekly leaderboard notice is shown.</summary>
+        public bool AnnouncementVisible => _announcement != null && _announcement.gameObject.activeSelf;
+        public string AnnouncementText => AnnouncementVisible && _announcementBody != null ? _announcementBody.text : string.Empty;
+        public Button AnnouncementCloseButton => _announcementClose;
+        internal RectTransform AnnouncementRect => _announcement;
         public AppTabBar TabBar => _tabBar;
 
         void Awake()
@@ -61,6 +86,12 @@ namespace LogistiCore.UI
                 _marketListening = true;
             }
 
+            if (_announcementClose != null && !_announcementListening)
+            {
+                _announcementClose.onClick.AddListener(DismissAnnouncement);
+                _announcementListening = true;
+            }
+
             ApplyCurrentScreen();
         }
 
@@ -70,6 +101,12 @@ namespace LogistiCore.UI
             {
                 _marketButton.onClick.RemoveListener(OpenMarket);
                 _marketListening = false;
+            }
+
+            if (_announcementClose != null && _announcementListening)
+            {
+                _announcementClose.onClick.RemoveListener(DismissAnnouncement);
+                _announcementListening = false;
             }
 
             Unsubscribe();
@@ -83,6 +120,7 @@ namespace LogistiCore.UI
             DisposeSource(ref _statusSource);
             DisposeSource(ref _bodySource);
             DisposeSource(ref _marketSource);
+            DisposeSource(ref _announcementSource);
         }
 
         static void DisposeSource(ref LocalizedString source)
@@ -110,6 +148,16 @@ namespace LogistiCore.UI
             AppNavigation.ShowMapPanel(MapModule.Market);
         }
 
+        /// <summary>Hides the leaderboard notice for the rest of the session.</summary>
+        public void DismissAnnouncement()
+        {
+            LeaderboardNoticeDismissed = true;
+            if (_announcement != null)
+                _announcement.gameObject.SetActive(false);
+            if (_width >= 0)
+                Apply(_width, _height, _safe);
+        }
+
         public void BuildIfNeeded()
         {
             if (_built)
@@ -135,6 +183,23 @@ namespace LogistiCore.UI
             ShellWidgets.Stretch((RectTransform)safeObject.transform);
 
             _column = ShellWidgets.ScrollColumn(safeObject.transform);
+            _announcement = ShellWidgets.Notice(_column.Content, font, out _announcementBody);
+            _announcement.name = "LeaderboardNotice";
+            _announcementElement = _announcement.GetComponent<LayoutElement>();
+            var noticeIcon = _announcement.Find("Pip");
+            if (noticeIcon != null)
+            {
+                var image = noticeIcon.GetComponent<Image>();
+                image.sprite = UiIcons.Get(UiIcons.Announcement);
+                image.preserveAspect = true;
+                image.color = ShellPalette.Accent;
+                var iconElement = noticeIcon.GetComponent<LayoutElement>();
+                iconElement.minWidth = iconElement.preferredWidth = 48f;
+                iconElement.minHeight = iconElement.preferredHeight = 48f;
+            }
+
+            _announcementClose = NoticeClose(_announcement);
+            _announcement.gameObject.SetActive(!LeaderboardNoticeDismissed);
             var overview = ShellWidgets.Overview(_column.Content, font, out _status, out _body);
             var actions = ShellWidgets.HorizontalBand(_column.Content, "Actions", ShellTypography.BlockGap);
             _actionsElement = actions.GetComponent<LayoutElement>();
@@ -150,12 +215,49 @@ namespace LogistiCore.UI
             _statusSource = Bind(_status, ShellContent.CompanyStatus);
             _bodySource = Bind(_body, ShellContent.CompanyUnconnected);
             _marketSource = Bind(_marketLabel, ShellContent.CompanyMarket);
+            if (_announcementBody != null)
+                _announcementBody.text = string.Empty;
+            _announcementSource = new LocalizedString(LogistiCore.Localization.OpsContent.Table, LogistiCore.Localization.OpsContent.CompanyLeaderboardNotice);
+        }
+
+        /// <summary>The notice's close button: a 104 canvas-unit (at least 44 pt) touch target with the close icon at its right end.</summary>
+        static Button NoticeClose(RectTransform notice)
+        {
+            var item = new GameObject("Close", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
+            item.transform.SetParent(notice, false);
+            ShellWidgets.Mark(item);
+            var face = item.GetComponent<Image>();
+            face.color = new Color(1f, 1f, 1f, 0f);
+            face.raycastTarget = true;
+            var element = item.GetComponent<LayoutElement>();
+            element.minWidth = element.preferredWidth = 104f;
+            element.minHeight = element.preferredHeight = 104f;
+            element.flexibleWidth = 0f;
+            element.flexibleHeight = 0f;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = face;
+            var glyph = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            glyph.transform.SetParent(item.transform, false);
+            ShellWidgets.Mark(glyph);
+            var icon = glyph.GetComponent<Image>();
+            icon.sprite = UiIcons.Get(UiIcons.Close);
+            icon.preserveAspect = true;
+            icon.color = ShellPalette.TextSecondary;
+            icon.raycastTarget = false;
+            var rect = (RectTransform)glyph.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(48f, 48f);
+            rect.anchoredPosition = Vector2.zero;
+            return button;
         }
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             BuildIfNeeded();
-            var metrics = CompanyShellLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            var showNotice = !LeaderboardNoticeDismissed;
+            if (_announcement != null && _announcement.gameObject.activeSelf != showNotice)
+                _announcement.gameObject.SetActive(showNotice);
+            var metrics = CompanyShellLayout.Evaluate(screenWidth, screenHeight, safeArea, showNotice);
             var scale = metrics.CanvasScale;
             ShellWidgets.FitFrame(_column, safeArea, screenWidth, screenHeight, metrics.Frame, scale);
             if (_column.Layout != null)
@@ -171,6 +273,12 @@ namespace LogistiCore.UI
             ShellWidgets.SetLine(_body, metrics.BodySize, 2);
             ShellWidgets.SetLine(_marketLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetBox(_overviewElement, metrics.Notice.height / scale);
+            if (showNotice)
+            {
+                ShellWidgets.SetBox(_announcementElement, metrics.AnnouncementHeight / scale);
+                // Two lines at most, inside the band.
+                ShellWidgets.SetLine(_announcementBody, metrics.BodySize, 2);
+            }
             ShellWidgets.SetBox(_actionsElement, metrics.ButtonHeight / scale);
             ShellWidgets.SetBox(_marketElement, metrics.ButtonHeight / scale);
             ShellWidgets.SetWidth(_marketElement, metrics.MarketButton.width / scale);
@@ -212,6 +320,8 @@ namespace LogistiCore.UI
                 _bodySource.StringChanged += OnBody;
             if (_marketSource != null)
                 _marketSource.StringChanged += OnMarket;
+            if (_announcementSource != null)
+                _announcementSource.StringChanged += OnAnnouncement;
             if (_topBar != null)
                 _topBar.Subscribe();
             _subscribed = true;
@@ -228,6 +338,8 @@ namespace LogistiCore.UI
                 _bodySource.StringChanged -= OnBody;
             if (_marketSource != null)
                 _marketSource.StringChanged -= OnMarket;
+            if (_announcementSource != null)
+                _announcementSource.StringChanged -= OnAnnouncement;
             if (_topBar != null)
                 _topBar.Unsubscribe();
             _subscribed = false;
@@ -236,6 +348,7 @@ namespace LogistiCore.UI
         void OnStatus(string value) { Set(_status, value); }
         void OnBody(string value) { Set(_body, value); }
         void OnMarket(string value) { Set(_marketLabel, value); }
+        void OnAnnouncement(string value) { Set(_announcementBody, value); }
 
         static void Set(Text text, string value)
         {

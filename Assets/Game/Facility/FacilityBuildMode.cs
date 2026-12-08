@@ -9,7 +9,7 @@ namespace LogistiCore.Facility
     /// The facility scene's build mode: owns a <see cref="FacilityBuildController"/> (the API a UI panel drives),
     /// draws the plot grid, the zones closed to building (red: the entry and exit lanes, the dock apron, the waiting yard)
     /// and the selected build's assigned place while building, shows the ghost there, and shows placed structures (a
-    /// construction site while under construction, the placeholder model once complete: an extra ramp's dock with its
+    /// construction site until its completion is claimed, the placeholder model after that: an extra ramp's dock with its
     /// building wing, the cold room with its refrigeration unit). The base building and starter ramps are part of the
     /// generated scene.
     /// <list type="bullet">
@@ -75,6 +75,7 @@ namespace LogistiCore.Facility
         Transform _structuresRoot;
         readonly Dictionary<string, StructureEntry> _structures = new Dictionary<string, StructureEntry>();
         readonly List<string> _removals = new List<string>();
+        readonly FacilitySessionSignal _session = new FacilitySessionSignal();
         ClientFacilityState _structuresFor;
 
         sealed class StructureEntry
@@ -122,6 +123,7 @@ namespace LogistiCore.Facility
             controller.StateChanged += OnStateChanged;
             controller.GhostChanged += OnGhostChanged;
             controller.ModeChanged += OnModeChanged;
+            _session.Attach();
 
             EnsureObjects();
             OnModeChanged();
@@ -137,6 +139,7 @@ namespace LogistiCore.Facility
                 _controller.ModeChanged -= OnModeChanged;
             }
 
+            _session.Detach();
         }
 
         void Start()
@@ -149,6 +152,9 @@ namespace LogistiCore.Facility
         {
             if (_controller == null)
                 return;
+            // Signed in or out while the facility is open: switch between the demo and the server's facility.
+            if (_session.Consume())
+                _controller.RebindBackend();
             _controller.Tick(Time.unscaledDeltaTime);
             SyncCompletion();
         }
@@ -531,7 +537,8 @@ namespace LogistiCore.Facility
                 Model = model.gameObject,
                 Data = row
             };
-            Show(entry, row.IsCompleted);
+            // Built only once the completion is claimed; a finished, unclaimed structure stays a site.
+            Show(entry, row.IsClaimed);
             return entry;
         }
 
@@ -541,7 +548,7 @@ namespace LogistiCore.Facility
                 return;
             foreach (var pair in _structures)
             {
-                var completed = _controller.IsEffectivelyCompleted(pair.Key);
+                var completed = _controller.IsBuilt(pair.Key);
                 if (completed != pair.Value.ShowsCompleted)
                     Show(pair.Value, completed);
             }

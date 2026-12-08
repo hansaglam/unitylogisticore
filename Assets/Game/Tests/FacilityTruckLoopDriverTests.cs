@@ -221,12 +221,46 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Driver_ShowsAWaitingPlaceOnlyForEachActiveRamp()
+        {
+            var driver = CreateDriver();
+            var marks = new GameObject[FacilityV3Layout.MaxRamps];
+            var settings = new SerializedObject(driver);
+            var list = settings.FindProperty("slotMarkings");
+            list.arraySize = marks.Length;
+            for (var i = 0; i < marks.Length; i++)
+            {
+                marks[i] = new GameObject("Slot " + (i + 1));
+                marks[i].transform.SetParent(_root.transform, false);
+                list.GetArrayElementAtIndex(i).objectReferenceValue = marks[i];
+            }
+
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            driver.Tick(0.01f);
+            for (var i = 0; i < marks.Length; i++)
+                Assert.AreEqual(i < FacilityTruckLoopDriver.DemoRampCount, marks[i].activeSelf, "two starter ramps show two waiting places");
+            Assert.AreSame(marks[0], driver.SlotMarking(0));
+
+            driver.Yard.SetRampCount(3);
+            driver.Tick(0.01f);
+            for (var i = 0; i < marks.Length; i++)
+                Assert.AreEqual(i < 3, marks[i].activeSelf, "a built ramp reveals one more waiting place");
+
+            driver.Yard.SetRampCount(5);
+            driver.Tick(0.01f);
+            for (var i = 0; i < marks.Length; i++)
+                Assert.IsTrue(marks[i].activeSelf);
+        }
+
+        [Test]
         public void Driver_FollowsTheRampCountOfTheFacilityRead()
         {
             Assert.AreEqual(2, FacilityTruckLoopDriver.RampCountFor(null));
             Assert.AreEqual(2, FacilityTruckLoopDriver.RampCountFor(ClientFacilityState.Empty));
 
             var state = F.ReadyState();
+            state["dockSlots"] = F.Items(
+                F.DockSlot(1, "fixed"), F.DockSlot(2, "fixed"), F.DockSlot(3, "completed"), F.DockSlot(4, "completed"), F.DockSlot(5, "empty"));
             state["capacity"] = F.Map("loadingDocks", 4L, "queueSlots", 4L, "coldRoom", false);
             Assert.AreEqual(4, FacilityTruckLoopDriver.RampCountFor(F.Parse(state)));
             Assert.AreEqual(2, FacilityTruckLoopDriver.RampCountFor(F.Parse(F.ReadyState())), "the demo plot has two starter ramps");
@@ -249,7 +283,10 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(docked.z, routes.Waiting(r).z, 1e-4f, "waiting places line up with the bays");
                 Assert.Greater(routes.ForkliftPickup(r).z, bMin.y, "picks inside the building");
                 Assert.Less(routes.ForkliftDrop(r).z, bMin.y);
-                Assert.AreEqual(bMin.y, routes.Door(r).z, 1e-4f, "the door is on the dock face");
+                Assert.AreEqual(bMin.y - FacilityStructureModels.DoorInset, routes.Door(r).z, 1e-4f, "the gauge anchor is in the door's plane");
+                Assert.AreEqual(FacilityStructureModels.DoorHeight, routes.Door(r).y - layout.Origin.y, 1e-4f, "at the door's top edge");
+                Assert.Less(routes.Door(r).y, FacilityStructureModels.CanopyHeight, "under the canopy, not on the roof");
+                Assert.Less(routes.Door(r).y, FacilityStructureModels.WarehouseHeight * 0.6f);
 
                 Assert.AreEqual(FacilityYardRoutes.BayPlace(r), routes.GateToBay(r).ToPlace);
                 Assert.AreEqual(-1, routes.Departure(r).ToPlace);

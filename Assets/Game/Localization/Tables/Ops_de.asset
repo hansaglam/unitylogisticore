@@ -935,19 +935,219 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301475
-    m_Localized: "Rampe {0} \xB7 {1}"
+    m_Localized: "R{0} \xB7 {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301476
-    m_Localized: "Rampe {0} \xB7 Dockt an"
+    m_Localized: "R{0} \xB7 Andocken"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301477
-    m_Localized: "Rampe {0} \xB7 Frei"
+    m_Localized: "R{0} \xB7 Frei"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301478
     m_Localized: "{0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301479
+    m_Localized: "Rampen \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301480
+    m_Localized: "{0} in Beladung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301481
+    m_Localized: "{0} beim Andocken"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301482
+    m_Localized: "{0} frei"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301483
+    m_Localized: "Aktiv"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301484
+    m_Localized: "Unterwegs"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301485
+    m_Localized: "In Wartung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301486
+    m_Localized: "Frei"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301487
+    m_Localized: "Fahrer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301488
+    m_Localized: "Kein Fahrer zugewiesen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301489
+    m_Localized: "Aktueller Einsatz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301490
+    m_Localized: "{0} \u2192 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301491
+    m_Localized: "Wird in der Anlage beladen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301492
+    m_Localized: "In der Werkstatt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301493
+    m_Localized: "Kein Einsatz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301494
+    m_Localized: "Standort"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301495
+    m_Localized: "Folgen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301496
+    m_Localized: "Fahrer zuweisen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301497
+    m_Localized: "Wartung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301498
+    m_Localized: "Fahrerzuweisung und Wartung kommen mit dem Live-Spiel."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301499
+    m_Localized: "Demo-Flotte: keine Live-Verbindung."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301500
+    m_Localized: "Personal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301501
+    m_Localized: "Personal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301502
+    m_Localized: "Angestellt {0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301503
+    m_Localized: "Geh\xE4lter {0} pro Stunde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301504
+    m_Localized: "Dein Personal"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301505
+    m_Localized: "Noch kein Personal. Stelle die erste Kraft ein."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301506
+    m_Localized: "Einstellen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301507
+    m_Localized: "Lagerarbeiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301508
+    m_Localized: "Staplerfahrer"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301509
+    m_Localized: "Lagerleiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301510
+    m_Localized: "{0} / {1} besetzt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301511
+    m_Localized: "Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301512
+    m_Localized: "Firmenstufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301513
+    m_Localized: "Einstellung {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301514
+    m_Localized: "{0} pro Stunde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301515
+    m_Localized: "Vorbereitung: {0} Ladungen pro Stunde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301516
+    m_Localized: "Beladung: {0} Ladungen pro Stunde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301517
+    m_Localized: "L\xE4ngere Offline-Einnahmen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301518
+    m_Localized: "Einstellen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301519
+    m_Localized: "Entlassen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301520
+    m_Localized: "Gesperrt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301521
+    m_Localized: "Limit erreicht"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301522
+    m_Localized: "Zu wenig LGC"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301523
+    m_Localized: "Mehr Rampen und ein K\xFChlraum erh\xF6hen die Grenzen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301524
+    m_Localized: "Einstellen und Entlassen kommen mit dem Live-Spiel."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301525
+    m_Localized: "Wird gesendet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301526
+    m_Localized: "Personal aktualisiert."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301527
+    m_Localized: "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zur\xFCck."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301610
+    m_Localized: "Live-Befehle sind aus (Testmodus)"
     m_Metadata:
       m_Items: []
   references:

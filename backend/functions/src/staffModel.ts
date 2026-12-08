@@ -3,7 +3,7 @@ import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
-import { FacilityCatalog, facilityCatalogHash, isEffectivelyCompleted, Structure, STRUCTURE_TYPES, StructureType } from "./facilityModel";
+import { FacilityCatalog, facilityCatalogHash, isClaimed, Structure, STRUCTURE_TYPES, StructureType } from "./facilityModel";
 import { rampLoadsPerHour, StaffCapacity } from "./offlineEarningsModel";
 
 /** STAFF_CONTRACT v2.0 pure model: catalog, roster state, hire rules and aggregated capacity.
@@ -123,23 +123,23 @@ export function staffCapacity(catalog: StaffCatalog, employees: Pick<Employee, "
   return capacity;
 }
 
-/** Role headcount limit from effectively completed structures. Structures cannot be removed after completion, so it never shrinks. */
-export function roleLimit(catalog: StaffCatalog, role: StaffRole, structures: Pick<Structure, "type" | "status" | "finishAt">[], nowMs: number): number {
+/** Role headcount limit from claimed structures only (FACILITY_CONTRACT §0.9). A claimed structure cannot be removed, so it never shrinks. */
+export function roleLimit(catalog: StaffCatalog, role: StaffRole, structures: Pick<Structure, "type" | "xpClaimed">[]): number {
   const { base, perStructure } = roleDef(catalog, role).limit;
   let limit = base;
-  for (const s of structures) if (isEffectivelyCompleted(s, nowMs)) limit += perStructure[s.type];
+  for (const s of structures) if (isClaimed(s)) limit += perStructure[s.type];
   return safe(limit);
 }
 
 export type HireCode = "STAFF_LOCKED" | "STAFF_LIMIT_REACHED" | "INSUFFICIENT_FUNDS";
 /** Contract §6 step 6 and 8, in that order. Unknown role/level is INVALID_ARGUMENT. */
-export function checkHire(catalog: StaffCatalog, employees: Pick<Employee, "role">[], structures: Pick<Structure, "type" | "status" | "finishAt">[],
-  role: StaffRole, level: number, companyLevel: number, balance: number, nowMs: number): { code: HireCode | null; def: NonNullable<ReturnType<typeof levelDef>> } {
+export function checkHire(catalog: StaffCatalog, employees: Pick<Employee, "role">[], structures: Pick<Structure, "type" | "xpClaimed">[],
+  role: StaffRole, level: number, companyLevel: number, balance: number): { code: HireCode | null; def: NonNullable<ReturnType<typeof levelDef>> } {
   const def = levelDef(catalog, role, level);
   if (!def) throw new CommandError("INVALID_ARGUMENT");
   if (def.requiredLevel > companyLevel) return { code: "STAFF_LOCKED", def };
   const hired = employees.filter(e => e.role === role).length;
-  if (hired >= roleLimit(catalog, role, structures, nowMs) || employees.length >= catalog.maxStaffTotal) return { code: "STAFF_LIMIT_REACHED", def };
+  if (hired >= roleLimit(catalog, role, structures) || employees.length >= catalog.maxStaffTotal) return { code: "STAFF_LIMIT_REACHED", def };
   if (balance < def.hirePrice) return { code: "INSUFFICIENT_FUNDS", def };
   return { code: null, def };
 }

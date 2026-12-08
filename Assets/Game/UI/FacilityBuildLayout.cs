@@ -179,7 +179,11 @@ namespace LogistiCore.UI
             }
         }
 
-        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
+        /// <param name="adRow">
+        /// False when rewarded-ad options are hidden (<see cref="UiFeatures.RewardedAds"/>): the cancel
+        /// confirm then has no ad button and no ad note, and is that much shorter.
+        /// </param>
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool adRow = true)
         {
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -246,18 +250,27 @@ namespace LogistiCore.UI
 
             // Cancel confirm, centred in the frame.
             var confirmW = Mathf.Min(ConfirmWidthPoints * point, inner.width);
-            var confirmH = Mathf.Min(ConfirmHeightPoints * point, inner.height);
+            var confirmPoints = adRow
+                ? ConfirmHeightPoints
+                : ConfirmHeightPoints - ConfirmButtonPoints - ConfirmNotePoints - ConfirmGapPoints;
+            var confirmH = Mathf.Min(confirmPoints * point, inner.height);
             var confirm = new Rect(inner.center.x - confirmW * 0.5f, inner.center.y - confirmH * 0.5f, confirmW, confirmH);
-            var k2 = ConfirmHeightPoints > 0f ? confirmH / (ConfirmHeightPoints * point) : 1f;
+            var k2 = confirmPoints > 0f ? confirmH / (confirmPoints * point) : 1f;
             var cPad = ConfirmPadPoints * point * k2;
             var cGap = ConfirmGapPoints * point * k2;
             var y = confirm.yMax - cPad;
             var confirmTitle = Take(confirm, cPad, ref y, ConfirmTitlePoints * point * k2);
             var confirmBody = Take(confirm, cPad, ref y, ConfirmBodyPoints * point * k2);
             y -= cGap;
-            var confirmAd = Take(confirm, cPad, ref y, ConfirmButtonPoints * point * k2);
-            var confirmNote = Take(confirm, cPad, ref y, ConfirmNotePoints * point * k2);
-            y -= cGap;
+            var confirmAd = new Rect(confirm.x + cPad, y, 0f, 0f);
+            var confirmNote = confirmAd;
+            if (adRow)
+            {
+                confirmAd = Take(confirm, cPad, ref y, ConfirmButtonPoints * point * k2);
+                confirmNote = Take(confirm, cPad, ref y, ConfirmNotePoints * point * k2);
+                y -= cGap;
+            }
+
             var row = Take(confirm, cPad, ref y, ConfirmButtonPoints * point * k2);
             var half = Mathf.Max(0f, (row.width - cGap) * 0.5f);
             var confirmKeep = new Rect(row.x, row.y, half, row.height);

@@ -51,6 +51,55 @@ namespace LogistiCore.Localization
         public const string FacilityGaugeDocking = "ops.facility.gauge.docking";
         public const string FacilityGaugeFree = "ops.facility.gauge.free";
         public const string FacilityConstructionLabel = "ops.facility.construction.label";
+        public const string FacilityRampsTitle = "ops.facility.ramps.title";
+        public const string FacilityRampsLoading = "ops.facility.ramps.loading";
+        public const string FacilityRampsDocking = "ops.facility.ramps.docking";
+        public const string FacilityRampsFree = "ops.facility.ramps.free";
+        public const string FleetDutyActive = "ops.fleet.duty.active";
+        public const string FleetDutyOnDelivery = "ops.fleet.duty.on_delivery";
+        public const string FleetDutyMaintenance = "ops.fleet.duty.maintenance";
+        public const string FleetDutyIdle = "ops.fleet.duty.idle";
+        public const string FleetDriver = "ops.fleet.driver";
+        public const string FleetDriverNone = "ops.fleet.driver.none";
+        public const string FleetOperation = "ops.fleet.operation";
+        public const string FleetOperationRoute = "ops.fleet.operation.route";
+        public const string FleetOperationFacility = "ops.fleet.operation.facility";
+        public const string FleetOperationWorkshop = "ops.fleet.operation.workshop";
+        public const string FleetOperationNone = "ops.fleet.operation.none";
+        public const string FleetLocation = "ops.fleet.location";
+        public const string FleetFollow = "ops.fleet.follow";
+        public const string FleetAssignDriver = "ops.fleet.assign_driver";
+        public const string FleetMaintenance = "ops.fleet.maintenance";
+        public const string FleetActionsHold = "ops.fleet.actions.hold";
+        public const string FleetDemo = "ops.fleet.demo";
+        public const string StaffOpen = "ops.staff.open";
+        public const string StaffTitle = "ops.staff.title";
+        public const string StaffHeadcount = "ops.staff.headcount";
+        public const string StaffSalaries = "ops.staff.salaries";
+        public const string StaffHired = "ops.staff.hired";
+        public const string StaffNone = "ops.staff.none";
+        public const string StaffHireTitle = "ops.staff.hire_title";
+        public const string StaffRoleWorker = "ops.staff.role.warehouse_worker";
+        public const string StaffRoleOperator = "ops.staff.role.forklift_operator";
+        public const string StaffRoleManager = "ops.staff.role.warehouse_manager";
+        public const string StaffRoleCount = "ops.staff.role_count";
+        public const string StaffLevel = "ops.staff.level";
+        public const string StaffRequires = "ops.staff.requires";
+        public const string StaffHirePrice = "ops.staff.hire_price";
+        public const string StaffSalary = "ops.staff.salary";
+        public const string StaffEffectPrep = "ops.staff.effect.prep";
+        public const string StaffEffectRamp = "ops.staff.effect.ramp";
+        public const string StaffEffectManager = "ops.staff.effect.manager";
+        public const string StaffHire = "ops.staff.hire";
+        public const string StaffFire = "ops.staff.fire";
+        public const string StaffBlockedLocked = "ops.staff.blocked.locked";
+        public const string StaffBlockedLimit = "ops.staff.blocked.limit_reached";
+        public const string StaffBlockedFunds = "ops.staff.blocked.insufficient_funds";
+        public const string StaffLimitHint = "ops.staff.limit_hint";
+        public const string StaffHold = "ops.staff.hold";
+        public const string StaffBusy = "ops.staff.busy";
+        public const string StaffDone = "ops.staff.done";
+        public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
         public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
         public const string FacilityCargoFood = "ops.facility.cargo.food";
         public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
@@ -128,6 +177,11 @@ namespace LogistiCore.Localization
         public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
         public const string ErrorStaffNotFound = "errors.staff_not_found";
         public const string ErrorInsufficientFunds = "errors.insufficient_funds";
+        /// <summary>
+        /// A command refused on the client because live commands are on hold (LIVE_HOLD, test mode). The
+        /// details code is the client's own, so ClientCallableErrors.MessageKey("LIVE_HOLD") lands here.
+        /// </summary>
+        public const string ErrorLiveHold = "errors.live_hold";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -483,7 +537,57 @@ namespace LogistiCore.Localization
             ErrorStaffLocked,
             ErrorStaffLimitReached,
             ErrorStaffNotFound,
-            ErrorInsufficientFunds
+            ErrorInsufficientFunds,
+            ErrorLiveHold,
+            FacilityRampsTitle,
+            FacilityRampsLoading,
+            FacilityRampsDocking,
+            FacilityRampsFree,
+            FleetDutyActive,
+            FleetDutyOnDelivery,
+            FleetDutyMaintenance,
+            FleetDutyIdle,
+            FleetDriver,
+            FleetDriverNone,
+            FleetOperation,
+            FleetOperationRoute,
+            FleetOperationFacility,
+            FleetOperationWorkshop,
+            FleetOperationNone,
+            FleetLocation,
+            FleetFollow,
+            FleetAssignDriver,
+            FleetMaintenance,
+            FleetActionsHold,
+            FleetDemo,
+            StaffOpen,
+            StaffTitle,
+            StaffHeadcount,
+            StaffSalaries,
+            StaffHired,
+            StaffNone,
+            StaffHireTitle,
+            StaffRoleWorker,
+            StaffRoleOperator,
+            StaffRoleManager,
+            StaffRoleCount,
+            StaffLevel,
+            StaffRequires,
+            StaffHirePrice,
+            StaffSalary,
+            StaffEffectPrep,
+            StaffEffectRamp,
+            StaffEffectManager,
+            StaffHire,
+            StaffFire,
+            StaffBlockedLocked,
+            StaffBlockedLimit,
+            StaffBlockedFunds,
+            StaffLimitHint,
+            StaffHold,
+            StaffBusy,
+            StaffDone,
+            CompanyLeaderboardNotice
         };
 
         public readonly struct Line
@@ -656,10 +760,59 @@ namespace LogistiCore.Localization
             new Line(FacilityShipmentAmount, "Amount", "Miktar", "Menge"),
             new Line(FacilityShipmentUnits, "units", "birim", "Einheiten"),
             new Line(FacilityDemo, "Demo", "Demo", "Demo"),
-            new Line(FacilityGaugeLoading, "Ramp {0} · {1}", "Rampa {0} · {1}", "Rampe {0} · {1}"),
-            new Line(FacilityGaugeDocking, "Ramp {0} · Docking", "Rampa {0} · Yanaşıyor", "Rampe {0} · Dockt an"),
-            new Line(FacilityGaugeFree, "Ramp {0} · Free", "Rampa {0} · Boş", "Rampe {0} · Frei"),
+            new Line(FacilityGaugeLoading, "R{0} · {1}", "R{0} · {1}", "R{0} · {1}"),
+            new Line(FacilityGaugeDocking, "R{0} · Docking", "R{0} · Yanaşıyor", "R{0} · Andocken"),
+            new Line(FacilityGaugeFree, "R{0} · Free", "R{0} · Boş", "R{0} · Frei"),
             new Line(FacilityConstructionLabel, "{0} · {1}", "{0} · {1}", "{0} · {1}"),
+            new Line(FacilityRampsTitle, "Ramps · {0}", "Rampalar · {0}", "Rampen · {0}"),
+            new Line(FacilityRampsLoading, "{0} loading", "{0} yükleniyor", "{0} in Beladung"),
+            new Line(FacilityRampsDocking, "{0} docking", "{0} yanaşıyor", "{0} beim Andocken"),
+            new Line(FacilityRampsFree, "{0} free", "{0} boş", "{0} frei"),
+            new Line(FleetDutyActive, "Active", "Aktif", "Aktiv"),
+            new Line(FleetDutyOnDelivery, "On delivery", "Sevkiyatta", "Unterwegs"),
+            new Line(FleetDutyMaintenance, "In maintenance", "Bakımda", "In Wartung"),
+            new Line(FleetDutyIdle, "Idle", "Boşta", "Frei"),
+            new Line(FleetDriver, "Driver", "Sürücü", "Fahrer"),
+            new Line(FleetDriverNone, "No driver assigned", "Atanmış sürücü yok", "Kein Fahrer zugewiesen"),
+            new Line(FleetOperation, "Current operation", "Mevcut operasyon", "Aktueller Einsatz"),
+            new Line(FleetOperationRoute, "{0} \u2192 {1}", "{0} \u2192 {1}", "{0} \u2192 {1}"),
+            new Line(FleetOperationFacility, "Loading at the facility", "Tesiste yükleniyor", "Wird in der Anlage beladen"),
+            new Line(FleetOperationWorkshop, "In the workshop", "Serviste", "In der Werkstatt"),
+            new Line(FleetOperationNone, "No operation", "Operasyon yok", "Kein Einsatz"),
+            new Line(FleetLocation, "Location", "Konum", "Standort"),
+            new Line(FleetFollow, "Follow", "Takip Et", "Folgen"),
+            new Line(FleetAssignDriver, "Assign driver", "Sürücü ata", "Fahrer zuweisen"),
+            new Line(FleetMaintenance, "Maintenance", "Bakım", "Wartung"),
+            new Line(FleetActionsHold, "Driver assignment and maintenance open with live play.", "Sürücü atama ve bakım canlı oyunla açılır.", "Fahrerzuweisung und Wartung kommen mit dem Live-Spiel."),
+            new Line(FleetDemo, "Demo fleet: no live connection.", "Demo filo: canlı bağlantı yok.", "Demo-Flotte: keine Live-Verbindung."),
+            new Line(StaffOpen, "Staff", "Personel", "Personal"),
+            new Line(StaffTitle, "Staff", "Personel", "Personal"),
+            new Line(StaffHeadcount, "Hired {0} / {1}", "Çalışan {0} / {1}", "Angestellt {0} / {1}"),
+            new Line(StaffSalaries, "Salaries {0} per hour", "Maaşlar saatte {0}", "Gehälter {0} pro Stunde"),
+            new Line(StaffHired, "Your staff", "Personelin", "Dein Personal"),
+            new Line(StaffNone, "No staff yet. Hire your first worker.", "Henüz personel yok. İlk çalışanını işe al.", "Noch kein Personal. Stelle die erste Kraft ein."),
+            new Line(StaffHireTitle, "Hire", "İşe al", "Einstellen"),
+            new Line(StaffRoleWorker, "Warehouse worker", "Depo işçisi", "Lagerarbeiter"),
+            new Line(StaffRoleOperator, "Forklift operator", "Forklift operatörü", "Staplerfahrer"),
+            new Line(StaffRoleManager, "Warehouse manager", "Depo müdürü", "Lagerleiter"),
+            new Line(StaffRoleCount, "{0} / {1} hired", "{0} / {1} çalışan", "{0} / {1} besetzt"),
+            new Line(StaffLevel, "Level {0}", "Seviye {0}", "Stufe {0}"),
+            new Line(StaffRequires, "Company level {0}", "Şirket seviyesi {0}", "Firmenstufe {0}"),
+            new Line(StaffHirePrice, "Hire {0}", "İşe alım {0}", "Einstellung {0}"),
+            new Line(StaffSalary, "{0} per hour", "Saatte {0}", "{0} pro Stunde"),
+            new Line(StaffEffectPrep, "Preparation: {0} loads per hour", "Hazırlık: saatte {0} yük", "Vorbereitung: {0} Ladungen pro Stunde"),
+            new Line(StaffEffectRamp, "Loading: {0} loads per hour", "Yükleme: saatte {0} yük", "Beladung: {0} Ladungen pro Stunde"),
+            new Line(StaffEffectManager, "Longer offline earnings", "Çevrimdışı kazanç süresi uzar", "Längere Offline-Einnahmen"),
+            new Line(StaffHire, "Hire", "İşe al", "Einstellen"),
+            new Line(StaffFire, "Dismiss", "Çıkar", "Entlassen"),
+            new Line(StaffBlockedLocked, "Locked", "Kilitli", "Gesperrt"),
+            new Line(StaffBlockedLimit, "Limit reached", "Sınır doldu", "Limit erreicht"),
+            new Line(StaffBlockedFunds, "Not enough LGC", "LGC yetersiz", "Zu wenig LGC"),
+            new Line(StaffLimitHint, "More ramps and a cold room raise the limits.", "Ek rampa ve soğuk oda sınırları artırır.", "Mehr Rampen und ein Kühlraum erhöhen die Grenzen."),
+            new Line(StaffHold, "Hiring and dismissal open with live play.", "İşe alım ve çıkarma canlı oyunla açılır.", "Einstellen und Entlassen kommen mit dem Live-Spiel."),
+            new Line(StaffBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),
+            new Line(StaffDone, "Staff updated.", "Personel güncellendi.", "Personal aktualisiert."),
+            new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
             new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
             new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
             new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen"),
@@ -731,7 +884,8 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
             new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
             new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
-            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld.")
+            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld."),
+            new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)")
         };
 
         public static string CommandErrorKey(string detailsCode)
@@ -757,6 +911,8 @@ namespace LogistiCore.Localization
                     return JobsAcceptQuota;
                 case "RETRY_LATER":
                     return JobsAcceptUncertain;
+                case "LIVE_HOLD":
+                    return ErrorLiveHold;
                 default:
                     return JobsAcceptUnavailable;
             }

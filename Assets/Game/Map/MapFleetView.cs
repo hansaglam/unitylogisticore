@@ -1,11 +1,20 @@
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Fleet list/detail inside MapManagementPanel. No purchases, no fake runtime vehicles.
+    /// The Fleet (Filo) screen inside MapManagementPanel; the Fleet tab opens it expanded. The list
+    /// shows every asset with its duty (Active, On delivery, In maintenance, Idle; see
+    /// <see cref="MapFleetDuties"/>), the selected vehicle gets a big view with its assigned driver,
+    /// current operation and location, and "Follow" focuses it on the map. Driver assignment and
+    /// maintenance have no client command yet (assignment is server-internal, maintenance is not in the
+    /// contract): the buttons are shown disabled with a note, as live commands stay on hold. Data comes
+    /// from <see cref="MapFleetStore"/> and <see cref="MapRoadDeliveryStore"/>; only while there is no
+    /// session (Unconfigured) does it show <see cref="MapFleetDemo"/>, marked as demo, without putting
+    /// it in the stores. No purchases.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapFleetView : MonoBehaviour
@@ -13,6 +22,9 @@ namespace LogistiCore.Map
         public const int MaxRows = 20;
         static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.35f);
         static readonly Color RowSelected = new Color(0.070f, 0.155f, 0.190f, 0.45f);
+        static readonly Color Well = new Color(0.016f, 0.034f, 0.058f, 0.85f);
+        static readonly Color Held = new Color(0.060f, 0.090f, 0.120f, 0.6f);
+        static readonly Color MaintenanceInk = new Color(0.93f, 0.62f, 0.36f, 1f);
 
         RectTransform _status;
         Text _statusText;
@@ -29,6 +41,15 @@ namespace LogistiCore.Map
         Text _focusLabel;
         Button _back;
         Text _backLabel;
+        RectTransform _detailWell;
+        Image _detailIcon;
+        Button _assign;
+        Text _assignLabel;
+        Button _maintain;
+        Text _maintainLabel;
+        Text _hold;
+        string _demoSelected = "";
+        bool _demo;
         readonly Button[] _rows = new Button[MaxRows];
         readonly Text[] _rowTitle = new Text[MaxRows];
         readonly Text[] _rowMeta = new Text[MaxRows];
@@ -49,7 +70,36 @@ namespace LogistiCore.Map
         float _listFraction = MapJobsLayout.ListShare;
 
         public MapFleetStatus Status => MapFleetStore.Current.Status;
-        public string SelectedId => MapFleetStore.Current.SelectedId;
+        public string SelectedId => CurrentFleet(out _).SelectedId;
+
+        /// <summary>True while the screen shows the demo fleet (no session).</summary>
+        public bool IsDemo => _demo;
+
+        /// <summary>The selected vehicle's duty as shown; Unknown when nothing is selected.</summary>
+        public MapFleetDuty SelectedDuty
+        {
+            get
+            {
+                var fleet = CurrentFleet(out var demo);
+                return fleet.TryGet(fleet.SelectedId, out var asset) ? MapFleetDuties.Of(fleet, asset, CurrentRoad(demo)) : MapFleetDuty.Unknown;
+            }
+        }
+
+        public string FollowText => _focus != null && _focus.gameObject.activeInHierarchy ? _focusLabel.text : string.Empty;
+        public bool AssignVisible => _assign != null && _assign.gameObject.activeInHierarchy;
+        public bool AssignInteractable => AssignVisible && _assign.interactable;
+        public bool MaintenanceVisible => _maintain != null && _maintain.gameObject.activeInHierarchy;
+        public bool MaintenanceInteractable => MaintenanceVisible && _maintain.interactable;
+        public string AssignText => AssignVisible ? _assignLabel.text : string.Empty;
+        public string MaintenanceText => MaintenanceVisible ? _maintainLabel.text : string.Empty;
+        public string HoldText => _hold != null && _hold.gameObject.activeInHierarchy ? _hold.text : string.Empty;
+        public bool DetailIconVisible => _detailIcon != null && _detailIcon.gameObject.activeInHierarchy && _detailIcon.sprite != null;
+        internal RectTransform FollowRect => _focus != null ? (RectTransform)_focus.transform : null;
+        internal RectTransform AssignRect => _assign != null ? (RectTransform)_assign.transform : null;
+        internal RectTransform MaintenanceRect => _maintain != null ? (RectTransform)_maintain.transform : null;
+        internal RectTransform HoldRect => _hold != null ? _hold.rectTransform : null;
+        internal RectTransform DetailScrollRect => _detailScroll;
+        internal Text DetailBodyLabel => _detailBody;
         public string StatusText => _statusText != null ? _statusText.text : string.Empty;
         public string DetailName => _detailName != null && _detail.gameObject.activeSelf ? _detailName.text : string.Empty;
         public string DetailBody => _detailBody != null && _detail.gameObject.activeSelf ? _detailBody.text : string.Empty;
@@ -156,6 +206,8 @@ namespace LogistiCore.Map
         {
             MapFleetStateRead.Applied -= OnFleetApplied;
             MapFleetStateRead.Applied += OnFleetApplied;
+            MapRoadDeliveriesRead.Applied -= OnFleetApplied;
+            MapRoadDeliveriesRead.Applied += OnFleetApplied;
             MapFleetStateRead.TryRefresh();
             Refresh();
         }
@@ -163,6 +215,23 @@ namespace LogistiCore.Map
         void OnDisable()
         {
             MapFleetStateRead.Applied -= OnFleetApplied;
+            MapRoadDeliveriesRead.Applied -= OnFleetApplied;
+        }
+
+        /// <summary>
+        /// The fleet the screen shows: the store's, or the demo fleet while there is no session
+        /// (Unconfigured). The demo never enters the store.
+        /// </summary>
+        MapFleetSnapshot CurrentFleet(out bool demo)
+        {
+            var store = MapFleetStore.Current;
+            demo = store.Status == MapFleetStatus.Unconfigured;
+            return demo ? MapFleetDemo.Fleet(_demoSelected) : store;
+        }
+
+        static MapRoadDeliverySnapshot CurrentRoad(bool demo)
+        {
+            return demo ? MapFleetDemo.Road() : MapRoadDeliveryStore.Current;
         }
 
         void OnFleetApplied()
@@ -173,14 +242,17 @@ namespace LogistiCore.Map
         public void Refresh()
         {
             BuildIfNeeded();
-            Present(MapFleetStore.Current);
+            Present(CurrentFleet(out _));
             if (_placed)
                 Layout();
         }
 
         public void Select(string assetId)
         {
-            MapFleetStore.Select(assetId);
+            if (MapFleetStore.Current.Status == MapFleetStatus.Unconfigured)
+                _demoSelected = assetId ?? "";
+            else
+                MapFleetStore.Select(assetId);
             if (!string.IsNullOrEmpty(assetId))
                 _detailPage = true;
             Refresh();
@@ -192,9 +264,13 @@ namespace LogistiCore.Map
             Refresh();
         }
 
+        /// <summary>
+        /// "Follow": centres the map on the selected asset (its reported position, else its city). The
+        /// expanded Fleet screen first steps down to the compact panel so the map is in view.
+        /// </summary>
         public bool TryFocusSelected()
         {
-            var snapshot = MapFleetStore.Current;
+            var snapshot = CurrentFleet(out _);
             if (!snapshot.TryGet(snapshot.SelectedId, out var asset))
                 return false;
 
@@ -202,6 +278,11 @@ namespace LogistiCore.Map
             var rig = shell != null ? FindRig(shell) : null;
             if (rig == null)
                 return false;
+            if (!asset.HasGps && !asset.HasKnownCity)
+                return false;
+
+            if (_expanded && shell != null)
+                shell.SetManagementExpanded(false);
 
             if (asset.HasGps)
             {
@@ -252,7 +333,7 @@ namespace LogistiCore.Map
             _scale = scale < 0.0001f ? 1f : scale;
             _expanded = expanded;
             _placed = true;
-            Present(MapFleetStore.Current);
+            Present(CurrentFleet(out _));
             Layout();
         }
 
@@ -313,21 +394,10 @@ namespace LogistiCore.Map
                 _detail.offsetMin = new Vector2(split ? 10f : 0f, stackedDetail ? _touch + 8f : 0f);
                 _detail.offsetMax = new Vector2(0f, -top);
 
-                // The focus action sits along the bottom of the detail, one touch target high; the
-                // text above it scrolls when it does not fit, so nothing runs under the button.
-                var actions = 0f;
-                if (_focus.gameObject.activeSelf)
-                {
-                    var focus = (RectTransform)_focus.transform;
-                    focus.anchorMin = new Vector2(0f, 0f);
-                    focus.anchorMax = new Vector2(1f, 0f);
-                    focus.pivot = new Vector2(0.5f, 0f);
-                    focus.sizeDelta = new Vector2(0f, _touch);
-                    focus.anchoredPosition = Vector2.zero;
-                    if (_focusLabel.rectTransform.rect.width > 8f)
-                        MapManagementLayout.ClipLabel(_focusLabel);
-                    actions = _touch + 8f;
-                }
+                // Follow, Assign driver and Maintenance share one row along the bottom of the detail,
+                // one touch target high, with the hold note over them; the text above scrolls when it
+                // does not fit, so nothing runs under the buttons.
+                var actions = LayoutActions(type);
 
                 _detailScroll.anchorMin = Vector2.zero;
                 _detailScroll.anchorMax = Vector2.one;
@@ -404,10 +474,75 @@ namespace LogistiCore.Map
             _scroll.vertical = showList && _content.sizeDelta.y > _list.rect.height + 1f;
         }
 
-        /// <summary>Stacks the vehicle name and its facts in the scrolling detail; returns the height.</summary>
+        /// <summary>
+        /// Lays out the action row (Follow, then the held Assign driver and Maintenance) and the hold
+        /// note above it; returns the height they take from the bottom of the detail.
+        /// </summary>
+        float LayoutActions(FleetType type)
+        {
+            var buttons = 0;
+            if (_focus.gameObject.activeSelf)
+                buttons++;
+            if (_assign.gameObject.activeSelf)
+                buttons++;
+            if (_maintain.gameObject.activeSelf)
+                buttons++;
+            if (buttons == 0)
+                return 0f;
+
+            const float gap = 8f;
+            var width = Mathf.Max(0f, _detail.rect.width);
+            var each = Mathf.Max(1f, (width - gap * (buttons - 1)) / buttons);
+            var x = 0f;
+            PlaceAction(_focus, _focusLabel, ref x, each, gap, type);
+            PlaceAction(_assign, _assignLabel, ref x, each, gap, type);
+            PlaceAction(_maintain, _maintainLabel, ref x, each, gap, type);
+            var height = _touch + gap;
+            if (_hold.gameObject.activeSelf)
+            {
+                _hold.fontSize = type.Label;
+                var holdH = type.Label * 2.5f;
+                var hold = _hold.rectTransform;
+                hold.anchorMin = new Vector2(0f, 0f);
+                hold.anchorMax = new Vector2(1f, 0f);
+                hold.pivot = new Vector2(0f, 0f);
+                hold.sizeDelta = new Vector2(-20f, holdH);
+                hold.anchoredPosition = new Vector2(10f, _touch + 4f);
+                height += holdH + 4f;
+            }
+
+            return height;
+        }
+
+        void PlaceAction(Button button, Text label, ref float x, float each, float gap, FleetType type)
+        {
+            if (!button.gameObject.activeSelf)
+                return;
+
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(0f, 0f);
+            rect.pivot = new Vector2(0f, 0f);
+            rect.sizeDelta = new Vector2(each, _touch);
+            rect.anchoredPosition = new Vector2(x, 0f);
+            label.fontSize = type.Action;
+            if (label.rectTransform.rect.width > 8f)
+                MapManagementLayout.ClipLabel(label);
+            x += each + gap;
+        }
+
+        /// <summary>Stacks the big vehicle view, the name and its facts in the scrolling detail; returns the height.</summary>
         float LayoutDetail(FleetType type)
         {
             var y = 8f;
+            // The big view: the vehicle's icon in a well across the top of the detail.
+            var wellH = Mathf.Clamp(_detail.rect.height * 0.32f, _touch * 1.4f, _touch * 3f);
+            PlaceTop(_detailWell, 10f, y, wellH);
+            var icon = (RectTransform)_detailIcon.transform;
+            icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0.5f, 0.5f);
+            icon.sizeDelta = new Vector2(wellH * 0.8f, wellH * 0.8f);
+            icon.anchoredPosition = Vector2.zero;
+            y += wellH + 8f;
             var nameH = type.Title * 1.3f;
             _detailName.fontSize = type.Title;
             PlaceTop(_detailName.rectTransform, 10f, y, nameH);
@@ -566,8 +701,26 @@ namespace LogistiCore.Map
             _detailBody.alignment = TextAnchor.UpperLeft;
             PlaceTop(_detailName.rectTransform, 10f, 8f, 32f);
             PlaceTop(_detailBody.rectTransform, 10f, 48f, 32f);
+            _detailWell = Host("ManagementFleetDetailWell", _detailContent);
+            var wellImage = _detailWell.gameObject.AddComponent<Image>();
+            wellImage.color = Well;
+            wellImage.raycastTarget = false;
+            var iconObject = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            iconObject.hideFlags = HideFlags.DontSave;
+            iconObject.transform.SetParent(_detailWell, false);
+            _detailIcon = iconObject.GetComponent<Image>();
+            _detailIcon.preserveAspect = true;
+            _detailIcon.raycastTarget = false;
             _focus = Action(_detail, "ManagementFleetFocus", font, out _focusLabel);
             _focus.onClick.AddListener(() => TryFocusSelected());
+            _assign = Action(_detail, "ManagementFleetAssignDriver", font, out _assignLabel);
+            _maintain = Action(_detail, "ManagementFleetMaintenance", font, out _maintainLabel);
+            HoldButton(_assign, _assignLabel);
+            HoldButton(_maintain, _maintainLabel);
+            _hold = Label(_detail, "ManagementFleetHold", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _hold.alignment = TextAnchor.LowerLeft;
+            _hold.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _hold.verticalOverflow = VerticalWrapMode.Truncate;
             _back = Action(root, "ManagementFleetBack", font, out _backLabel);
             _back.onClick.AddListener(ShowList);
             _back.gameObject.SetActive(false);
@@ -576,9 +729,11 @@ namespace LogistiCore.Map
 
         void Present(MapFleetSnapshot snapshot)
         {
+            _demo = MapFleetStore.Current.Status == MapFleetStatus.Unconfigured;
+            var road = CurrentRoad(_demo);
             _shown = snapshot;
             if (_statusText != null)
-                _statusText.text = StatusCopy(snapshot);
+                _statusText.text = _demo ? Line(OpsContent.FleetDemo) : StatusCopy(snapshot);
 
             var assets = snapshot.Assets;
             var count = assets != null ? assets.Length : 0;
@@ -594,10 +749,12 @@ namespace LogistiCore.Map
                     continue;
                 }
 
+                var duty = MapFleetDuties.Of(snapshot, asset, road);
                 _rows[i].gameObject.SetActive(true);
                 _rowIds[i] = asset.AssetId;
-                _rowTitle[i].text = KindCopy(asset.Kind);
-                _rowMeta[i].text = RowMeta(asset);
+                _rowTitle[i].text = NameCopy(snapshot, asset);
+                _rowMeta[i].text = RowMeta(asset, duty);
+                _rowMeta[i].color = DutyColor(duty);
                 var image = _rows[i].GetComponent<Image>();
                 image.color = asset.AssetId == snapshot.SelectedId ? RowSelected : Row;
             }
@@ -626,13 +783,30 @@ namespace LogistiCore.Map
                 return;
             }
 
-            _detailName.text = KindCopy(selected.Kind);
-            _detailBody.text = DetailCopy(selected);
+            var selectedDuty = MapFleetDuties.Of(snapshot, selected, road, out var delivery);
+            _detailName.text = NameCopy(snapshot, selected);
+            _detailBody.text = DetailCopy(snapshot, selected, selectedDuty, delivery);
+            _detailIcon.sprite = UiIcons.Get(selected.Kind == MapFleetKind.Driver ? UiIcons.Staff : UiIcons.Truck);
+            _detailIcon.color = DutyColor(selectedDuty) == MapHudPalette.TextMuted ? MapHudPalette.Text : DutyColor(selectedDuty);
+            _detailIcon.enabled = _detailIcon.sprite != null;
+
+            // Follow: the map centres on the vehicle (reported position, else its city).
             var canFocus = selected.HasGps || selected.HasKnownCity;
             _focus.gameObject.SetActive(canFocus);
             _focus.interactable = canFocus;
             if (canFocus)
-                _focusLabel.text = selected.HasGps ? Line(OpsContent.FleetShowGps) : Line(OpsContent.FleetShowCity);
+                _focusLabel.text = Line(OpsContent.FleetFollow);
+
+            // Driver assignment (trucks) and maintenance (trucks and trailers): no client command yet.
+            var vehicle = selected.Kind == MapFleetKind.Truck || selected.Kind == MapFleetKind.Trailer;
+            _assign.gameObject.SetActive(selected.Kind == MapFleetKind.Truck);
+            _maintain.gameObject.SetActive(vehicle);
+            _assign.interactable = false;
+            _maintain.interactable = false;
+            _assignLabel.text = Line(OpsContent.FleetAssignDriver);
+            _maintainLabel.text = Line(OpsContent.FleetMaintenance);
+            _hold.gameObject.SetActive(vehicle);
+            _hold.text = vehicle ? Line(OpsContent.FleetActionsHold) : "";
             _backLabel.text = Line(OpsContent.FleetBack);
         }
 
@@ -672,27 +846,122 @@ namespace LogistiCore.Map
             }
         }
 
-        string RowMeta(MapFleetAsset asset)
+        /// <summary>The duty, then the city when one is on file: "Idle · Ankara".</summary>
+        string RowMeta(MapFleetAsset asset, MapFleetDuty duty)
         {
-            return StateCopy(asset);
+            var text = DutyCopy(asset, duty);
+            if (asset.HasKnownCity)
+            {
+                var city = CityCopy(asset.LocationCityId);
+                if (city.Length > 0)
+                    text += " · " + city;
+            }
+
+            return text;
         }
 
-        string DetailCopy(MapFleetAsset asset)
+        /// <summary>"Truck 2": the kind and the asset's number among its kind.</summary>
+        string NameCopy(MapFleetSnapshot snapshot, MapFleetAsset asset)
         {
-            var text = KindCopy(asset.Kind) + "\n" + StateCopy(asset);
-            if (asset.HasAssignment)
-                text += "\n" + Line(OpsContent.FleetAssigned);
-            else
-                text += "\n" + Line(OpsContent.FleetUnassigned);
+            var kind = KindCopy(asset.Kind);
+            var number = MapFleetDuties.Number(snapshot, asset);
+            return number > 0 ? kind + " " + number.ToString("N0", LocaleService.CurrentCulture) : kind;
+        }
+
+        string DetailCopy(MapFleetSnapshot snapshot, MapFleetAsset asset, MapFleetDuty duty, MapRoadDeliveryItem delivery)
+        {
+            var text = DutyCopy(asset, duty);
+            if (asset.Kind == MapFleetKind.Truck)
+            {
+                var driver = MapFleetDuties.TryPartner(snapshot, asset, MapFleetKind.Driver, out var partner)
+                    ? NameCopy(snapshot, partner)
+                    : Line(OpsContent.FleetDriverNone);
+                text += "\n" + Line(OpsContent.FleetDriver) + ": " + driver;
+            }
+
+            text += "\n" + Line(OpsContent.FleetOperation) + ": " + OperationCopy(duty, delivery);
             if (asset.HasCapacity)
-                text += "\n" + Line(OpsContent.FleetCapacity) + " " + asset.Capacity;
-            if (asset.HasGps)
-                text += "\n" + Line(OpsContent.FleetLocationGps);
-            else if (asset.HasKnownCity)
-                text += "\n" + Line(OpsContent.FleetLocationCity);
+                text += "\n" + Line(OpsContent.FleetCapacity) + ": " + asset.Capacity;
+            string location;
+            if (asset.HasKnownCity)
+                location = CityCopy(asset.LocationCityId);
+            else if (asset.HasGps)
+                location = Line(OpsContent.FleetLocationGps);
             else
-                text += "\n" + Line(OpsContent.FleetLocationUnknown);
+                location = Line(OpsContent.FleetLocationUnknown);
+            text += "\n" + Line(OpsContent.FleetLocation) + ": " + location;
             return text;
+        }
+
+        string OperationCopy(MapFleetDuty duty, MapRoadDeliveryItem delivery)
+        {
+            switch (duty)
+            {
+                case MapFleetDuty.OnDelivery:
+                    var template = Line(OpsContent.FleetOperationRoute);
+                    var from = CityOrUnknown(delivery.OriginCityId, OpsContent.JobsOriginUnknown);
+                    var to = CityOrUnknown(delivery.DestinationCityId, OpsContent.JobsDestinationUnknown);
+                    try
+                    {
+                        return string.Format(LocaleService.CurrentCulture, template, from, to);
+                    }
+                    catch (System.FormatException)
+                    {
+                        return from + " → " + to;
+                    }
+                case MapFleetDuty.Active:
+                    return Line(OpsContent.FleetOperationFacility);
+                case MapFleetDuty.Maintenance:
+                    return Line(OpsContent.FleetOperationWorkshop);
+                default:
+                    return Line(OpsContent.FleetOperationNone);
+            }
+        }
+
+        string CityOrUnknown(string cityId, string unknownKey)
+        {
+            var city = MapCities.TryGet(cityId, out _) ? CityCopy(cityId) : "";
+            return city.Length > 0 ? city : Line(unknownKey);
+        }
+
+        static string CityCopy(string cityId)
+        {
+            var key = MapContent.CityKey(cityId);
+            var text = LineIn(MapContent.Table, key);
+            return text == key ? "" : text;
+        }
+
+        string DutyCopy(MapFleetAsset asset, MapFleetDuty duty)
+        {
+            switch (duty)
+            {
+                case MapFleetDuty.OnDelivery:
+                    return Line(OpsContent.FleetDutyOnDelivery);
+                case MapFleetDuty.Active:
+                    return Line(OpsContent.FleetDutyActive);
+                case MapFleetDuty.Maintenance:
+                    // A driver is not "in maintenance": the backend's out-of-service.
+                    return asset.Kind == MapFleetKind.Driver ? Line(OpsContent.FleetOutOfService) : Line(OpsContent.FleetDutyMaintenance);
+                case MapFleetDuty.Idle:
+                    return Line(OpsContent.FleetDutyIdle);
+                default:
+                    return Line(OpsContent.FleetUnknown);
+            }
+        }
+
+        static Color DutyColor(MapFleetDuty duty)
+        {
+            switch (duty)
+            {
+                case MapFleetDuty.OnDelivery:
+                    return MapHudPalette.Accent;
+                case MapFleetDuty.Active:
+                    return MapHudPalette.AccentQuiet;
+                case MapFleetDuty.Maintenance:
+                    return MaintenanceInk;
+                default:
+                    return MapHudPalette.TextMuted;
+            }
         }
 
         string KindCopy(MapFleetKind kind)
@@ -710,18 +979,12 @@ namespace LogistiCore.Map
             }
         }
 
-        string StateCopy(MapFleetAsset asset)
+        static string Line(string key)
         {
-            if (asset.Status == MapFleetAssetStatus.OutOfService)
-                return Line(OpsContent.FleetOutOfService);
-            if (asset.Available)
-                return Line(OpsContent.FleetAvailable);
-            if (asset.HasAssignment)
-                return Line(OpsContent.FleetBusy);
-            return Line(OpsContent.FleetUnknown);
+            return LineIn(OpsContent.Table, key);
         }
 
-        static string Line(string key)
+        static string LineIn(string tableName, string key)
         {
             var database = LocalizationSettingsDatabase();
             if (database == null)
@@ -729,7 +992,7 @@ namespace LogistiCore.Map
 
             var locale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
             var table = locale != null
-                ? database.GetTable(OpsContent.Table, locale) as UnityEngine.Localization.Tables.StringTable
+                ? database.GetTable(tableName, locale) as UnityEngine.Localization.Tables.StringTable
                 : null;
             var entry = table != null ? table.GetEntry(key) : null;
             var text = entry != null ? entry.GetLocalizedString() : "";
@@ -780,6 +1043,17 @@ namespace LogistiCore.Map
             label.raycastTarget = false;
             Inset(label.rectTransform, 8f, 0f, 0f, 8f);
             return button;
+        }
+
+        /// <summary>A held action: drawn disabled, greyed, no handler (no client command exists yet).</summary>
+        static void HoldButton(Button button, Text label)
+        {
+            button.interactable = false;
+            var colors = button.colors;
+            colors.disabledColor = new Color(1f, 1f, 1f, 1f);
+            button.colors = colors;
+            button.GetComponent<Image>().color = Held;
+            label.color = MapHudPalette.TextMuted;
         }
 
         static Text Label(Transform parent, string name, Font font, FontStyle style, Color color)

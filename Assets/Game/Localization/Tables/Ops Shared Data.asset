@@ -947,6 +947,206 @@ MonoBehaviour:
     m_Key: ops.facility.construction.label
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301479
+    m_Key: ops.facility.ramps.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301480
+    m_Key: ops.facility.ramps.loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301481
+    m_Key: ops.facility.ramps.docking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301482
+    m_Key: ops.facility.ramps.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301483
+    m_Key: ops.fleet.duty.active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301484
+    m_Key: ops.fleet.duty.on_delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301485
+    m_Key: ops.fleet.duty.maintenance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301486
+    m_Key: ops.fleet.duty.idle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301487
+    m_Key: ops.fleet.driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301488
+    m_Key: ops.fleet.driver.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301489
+    m_Key: ops.fleet.operation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301490
+    m_Key: ops.fleet.operation.route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301491
+    m_Key: ops.fleet.operation.facility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301492
+    m_Key: ops.fleet.operation.workshop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301493
+    m_Key: ops.fleet.operation.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301494
+    m_Key: ops.fleet.location
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301495
+    m_Key: ops.fleet.follow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301496
+    m_Key: ops.fleet.assign_driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301497
+    m_Key: ops.fleet.maintenance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301498
+    m_Key: ops.fleet.actions.hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301499
+    m_Key: ops.fleet.demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301500
+    m_Key: ops.staff.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301501
+    m_Key: ops.staff.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301502
+    m_Key: ops.staff.headcount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301503
+    m_Key: ops.staff.salaries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301504
+    m_Key: ops.staff.hired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301505
+    m_Key: ops.staff.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301506
+    m_Key: ops.staff.hire_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301507
+    m_Key: ops.staff.role.warehouse_worker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301508
+    m_Key: ops.staff.role.forklift_operator
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301509
+    m_Key: ops.staff.role.warehouse_manager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301510
+    m_Key: ops.staff.role_count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301511
+    m_Key: ops.staff.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301512
+    m_Key: ops.staff.requires
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301513
+    m_Key: ops.staff.hire_price
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301514
+    m_Key: ops.staff.salary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301515
+    m_Key: ops.staff.effect.prep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301516
+    m_Key: ops.staff.effect.ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301517
+    m_Key: ops.staff.effect.manager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301518
+    m_Key: ops.staff.hire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301519
+    m_Key: ops.staff.fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301520
+    m_Key: ops.staff.blocked.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301521
+    m_Key: ops.staff.blocked.limit_reached
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301522
+    m_Key: ops.staff.blocked.insufficient_funds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301523
+    m_Key: ops.staff.limit_hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301524
+    m_Key: ops.staff.hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301525
+    m_Key: ops.staff.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301526
+    m_Key: ops.staff.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301527
+    m_Key: ops.company.leaderboard_notice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301610
+    m_Key: errors.live_hold
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

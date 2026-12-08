@@ -31,7 +31,7 @@ roles:[RoleDef]                                   tam 3 kayıt, sıra sabit:
 role          "warehouse_worker" | "forklift_operator" | "warehouse_manager"
 specialty     rolün sabit eşi: "preparation" | "loading" | "management"
 limit         {base, perStructure:{extra_ramp, cold_room}}   (Gün 5 §14; v1: extra_ramp, waiting_area, storage_section)
-              rol başına üst sınır = base + Σ (tamamlanmış yapı sayısı × perStructure[tür])
+              rol başına üst sınır = base + Σ (claim edilmiş yapı sayısı × perStructure[tür])   (§16)
 levels        1..5 kayıt, level 1..n ardışık:
               {level, requiredLevel, hirePrice, salaryPerHour, effects}
 effects       {prepLoadsPerHour, rampLoadsPerHour, offlineCapBonus}
@@ -102,7 +102,7 @@ Sonuç: maaş, LGC ekonomisinde düzenli bir gider kalemidir (net tesis gelirini
 Her segment için (OFFLINE_EARNINGS_CONTRACT §4 genelleştirmesi, sapma §13 orada):
 
 ```text
-ramps         = sabit rampa sayısı + Σ etkin extra_ramp.effects.loadingDocks
+ramps         = sabit rampa sayısı + Σ claim edilmiş extra_ramp.effects.loadingDocks   (§16)
 rampCap       = en yüksek rampLoadsPerHour'lu min(ramps, operatör sayısı) operatörün rampLoadsPerHour toplamı
 prepCap       = Σ işçi.prepLoadsPerHour
 arrivalCap    = baseArrivalPerHour + Σ etkin arrivalPerHour
@@ -111,7 +111,7 @@ capMs         = baseCapMs + (en az 1 çalışan offlineCapBonus=1 ise managerCap
 ```
 
 - Personel yoksa `loadsPerHour = 0` (üretim yok, maaş yok).
-- Tamamlanmış yapı kadro üst sınırını artırır (`limit.perStructure`); inşaattaki yapı saymaz. Yapılar tamamlandıktan sonra iptal edilemediğinden üst sınır hiç düşmez; mevcut kadro hiçbir zaman zorla çıkarılmaz.
+- Claim edilmiş yapı kadro üst sınırını artırır (`limit.perStructure`); inşaattaki veya süresi bitmiş ama claim edilmemiş yapı saymaz (§16). Claim edilmiş yapı iptal edilemediğinden üst sınır hiç düşmez; mevcut kadro hiçbir zaman zorla çıkarılmaz.
 - `getMyFacilityState` değişmez. Unity simülasyonu hazırlık/yükleme animasyon hızını yalnız görsel olarak `getMyStaff.totals` alanlarından türetebilir; hiçbir oyun kuralı istemcide hesaplanmaz.
 
 ## 6. hireStaff — PROPOSED
@@ -236,8 +236,16 @@ Sapmalar ve kararlar (owner onayı gerekir):
 | Forklift operatörü | 2 | 1 | 0 | Rampa başına 1 operatör; tesis 2 rampayla başlar (en fazla 5) |
 | Depo müdürü | 1 | 0 | 0 | Değişmedi |
 
-`maxStaffTotal = 16` (en fazla 7 + 5 + 1 = 13). Sınırlar yalnız tamamlanmış yapılarla büyür (inşaattaki yapı saymaz).
+`maxStaffTotal = 16` (en fazla 7 + 5 + 1 = 13). Sınırlar yalnız claim edilmiş yapılarla büyür (inşaattaki ve claim bekleyen yapı saymaz; §16).
 
 ## 15. Gün 6 — facility v3.1 repin (10 Aralık 2026)
 
 Katalog `lc_dev_staff_v3`: facility `lc_dev_facility_v4` (FACILITY_CONTRACT §0, v3.1 yerleşimi) hash'ini pinler. Roller, sınırlar, fiyat ve maaşlar `lc_dev_staff_v2` ile birebir aynıdır; yalnız `facilityCatalogVersion/Hash` değişti. `lc_dev_staff_v2` facility v3'ü pinlediği için yeni katalogla geçersizdir (yalnız yerel emülatör; yeniden başlat + seed).
+
+## 16. Claim edilmemiş yapı sayılmaz (10 Aralık 2026 owner kararı)
+
+[FACILITY_CONTRACT](FACILITY_CONTRACT.md) §0.9: süresi bitmiş ama `claimStructureCompletion` ile claim edilmemiş ek rampa/soğuk oda şantiyedir.
+
+- Kadro sınırı (`hireStaff` 6. adım `STAFF_LIMIT_REACHED`, `getMyStaff.roles[].limit`, `getStaffHiringOptions` `limit_reached`) yalnız claim edilmiş (`xpClaimed=true`) yapıları sayar.
+- `getMyStaff.totals.rampLoadsPerHour/activeForklifts` rampa sayısı olarak claim edilmiş rampaları kullanır.
+- Hesap trusted saate bağlı değildir (claim kalıcı bir state alanıdır). Katalog, şema ve payload değişmez.

@@ -52,10 +52,12 @@ namespace LogistiCore.Facility
     }
 
     /// <summary>
-    /// Picks the build backend once, on its first call: the live sessions when a session is ready
+    /// Picks the build backend on its first call: the live sessions when a session is ready
     /// (<see cref="ClientFacilityFunctionsInvoker.SessionReady"/>: approved emulator, SDK ready, signed in), else the
-    /// local <see cref="FacilityDemoBuildBackend"/>. The choice then stays for the scene, so a facility never mixes demo
-    /// and server state. Live commands stay on LIVE_HOLD as before.
+    /// local <see cref="FacilityDemoBuildBackend"/>. The choice then stays until <see cref="Rebind"/> finds that the
+    /// session changed (signed in after the demo was chosen, or signed out); the caller then drops everything it read
+    /// through the old backend (<see cref="FacilityBuildController.RebindBackend"/>), so a facility never mixes demo and
+    /// server state. Live commands stay on LIVE_HOLD as before.
     /// </summary>
     public sealed class FacilitySessionBuildBackend : IFacilityBuildBackend
     {
@@ -63,6 +65,7 @@ namespace LogistiCore.Facility
         readonly Func<IFacilityBuildBackend> _live;
         readonly Func<IFacilityBuildBackend> _demo;
         IFacilityBuildBackend _chosen;
+        bool _chosenWithSession;
 
         public FacilitySessionBuildBackend()
             : this(ClientFacilityFunctionsInvoker.SessionReady, () => new FacilityLiveBuildBackend(), () => new FacilityDemoBuildBackend())
@@ -92,10 +95,27 @@ namespace LogistiCore.Facility
             Choose().Execute(callable, request, completed);
         }
 
+        /// <summary>
+        /// Checks the session again: when its readiness differs from when the backend was chosen, forgets the choice so
+        /// the next call picks anew, and returns true. False before the first call or when nothing changed. It never
+        /// calls a backend.
+        /// </summary>
+        public bool Rebind()
+        {
+            if (_chosen == null || SafeSessionReady() == _chosenWithSession)
+                return false;
+            _chosen = null;
+            return true;
+        }
+
         IFacilityBuildBackend Choose()
         {
             if (_chosen == null)
-                _chosen = (SafeSessionReady() ? _live() : null) ?? _demo();
+            {
+                _chosenWithSession = SafeSessionReady();
+                _chosen = (_chosenWithSession ? _live() : null) ?? _demo();
+            }
+
             return _chosen;
         }
 

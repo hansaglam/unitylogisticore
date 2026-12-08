@@ -12,6 +12,8 @@ import { requireUid } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
+import { deliveryPoints } from "./companyScoreModel";
 import { arrivalTime, claimPayload, deliveryIdFor, startPayload, startSelection, validateDelivery, validateDeliveryRules } from "./deliveryModel";
 
 async function contractState(tx:Transaction,state:CompanyState,id:string) {
@@ -71,12 +73,18 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       if(!(await readStarter(tx,db,state)).ready)invalid();
       const release=await prepareAssignment(tx,db,state,delivery.assets,delivery.deliveryId,"release");
       const reward=await prepareDeliverySettlement(tx,state,delivery.deliveryId,contract.terms,rules.rule.xp);
+      // COMPANY_SCORE_CONTRACT §4: score reads (and the open loan when the settlement does not repay one) before any write.
+      const score=await prepareCompanyScore(tx,state,`delivery_${delivery.deliveryId}`);
+      const debtBefore=reward.bankRepayment?null:await outstandingDebt(tx,db,state);
       const now=clockTime(clock);if(now<delivery.expectedArrivalAt.toMillis())throw new CommandError("DELIVERY_NOT_ARRIVED");
       release.apply();const paid=reward.apply();
+      const debt=reward.bankRepayment?Number(reward.bankRepayment.debtAfter):debtBefore!;
+      const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(paid.balance)-debt,
+        deliveryPoints:deliveryPoints(contract.terms.route.distance,contract.terms.coldChain??false,contract.terms.cargo.capability)});
       tx.update(loaded.ref,{status:"completed",rewardState:"claimed",completedAt:Timestamp.fromMillis(now)});
       tx.update(loaded.contractRef,{status:"completed"});
       return {...settlementDto(contract.terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,coldChain:contract.terms.coldChain??false,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
-        scale:contract.terms.scale,operationId:paid.operationId,balance:paid.balance,xp:paid.xp,level:paid.level};
+        scale:contract.terms.scale,operationId:paid.operationId,balance:paid.balance,xp:paid.xp,level:paid.level,companyScore};
     }
   });
 }
@@ -92,14 +100,15 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
         const loaded=await deliveryState(tx,db,state,doc.id);const {delivery,contract}=loaded;
         // Read-only preparation verifies active reservations but never applies release.
         if(delivery.status==="active")await prepareAssignment(tx,db,state,delivery.assets,delivery.deliveryId,"release");
-        rows.push({delivery,contract});
+        const scoreDelta=delivery.status==="completed"?await deliveryScoreDelta(tx,state,delivery.deliveryId):null;
+        rows.push({delivery,contract,scoreDelta});
       }
       const now=clockTime(clock);
-      return {serverTime:new Date(now).toISOString(),items:rows.map(({delivery:d,contract:c})=>({...settlementDto(c.terms),deliveryId:d.deliveryId,contractId:d.contractId,status:d.status,
+      return {serverTime:new Date(now).toISOString(),items:rows.map(({delivery:d,contract:c,scoreDelta})=>({...settlementDto(c.terms),deliveryId:d.deliveryId,contractId:d.contractId,status:d.status,
         originCityId:c.terms.route.originCityId,destinationCityId:c.terms.route.destinationCityId,routeId:c.terms.route.id,cargoId:c.terms.cargo.id,coldChain:c.terms.coldChain??false,
         quantity:String(c.terms.quantity),unit:c.terms.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:d.expectedArrivalAt.toDate().toISOString(),
         arrivalReady:d.status==="active"&&now>=d.expectedArrivalAt.toMillis(),completedAt:d.completedAt?.toDate().toISOString()??null,
-        reward:String(c.terms.reward),currency:c.terms.currency,scale:c.terms.scale})),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
+        reward:String(c.terms.reward),currency:c.terms.currency,scale:c.terms.scale,companyScoreDelta:scoreDelta})),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw new CommandError("INTERNAL");}

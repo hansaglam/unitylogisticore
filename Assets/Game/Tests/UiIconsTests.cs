@@ -35,6 +35,17 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void GoldIcon_IsTheOnePieceCoin()
+        {
+            // "toll" is a coin with a detached sliver at its left that read as a stray "ı" next to "Altın".
+            Assert.AreEqual("paid", UiIcons.Gold);
+            var sprite = MapHudIcons.Get(MapHudIcons.Coin);
+            Assert.IsNotNull(sprite);
+            Assert.AreEqual("paid", sprite.name);
+            Assert.IsNull(UiIcons.Get("toll"), "the old icon is gone from the set");
+        }
+
+        [Test]
         public void MissingNames_ReturnNullSoCallersKeepTheirFallback()
         {
             Assert.IsNull(UiIcons.Get(null));

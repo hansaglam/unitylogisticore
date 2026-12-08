@@ -5,7 +5,7 @@ import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { invalid } from "./economyModel";
-import { materialize } from "./facilityModel";
+import { isClaimed, materialize } from "./facilityModel";
 import { assertSourceUnused, readFacility, ReadyFacility, writeStructures } from "./facility";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
@@ -13,7 +13,7 @@ import { digest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import {
   AccrualInput, claimNotReady, claimOfflinePayload, computeOfflineAccrual, OfflineRules, offlineRulesHash,
-  rateAt, validateOfflineRules, validateOfflineState,
+  rateAt, rebaseOffline, validateOfflineRules, validateOfflineState,
 } from "./offlineEarningsModel";
 import { readStaffRoster, StaffRead } from "./staffRoster";
 
@@ -27,10 +27,11 @@ export async function readOfflineStaff(tx: Transaction, db: Firestore, state: Co
 
 /** Offline state + rules + facility + staff, pinned. Missing pieces are NOT_READY; drift/corruption is FAILED_PRECONDITION. */
 export type StaffReader = typeof readOfflineStaff;
-export async function readOffline(tx: Transaction, db: Firestore, state: CompanyState, staffReader: StaffReader = readOfflineStaff) {
+export async function readOffline(tx: Transaction, db: Firestore, state: CompanyState, staffReader: StaffReader = readOfflineStaff,
+  preloaded?: Awaited<ReturnType<typeof readFacility>>) {
   assertLocalEnvironment(process.env, true);
   if (!state.economy) return { ready: false as const };
-  const facility = await readFacility(tx, db, state);
+  const facility = preloaded ?? await readFacility(tx, db, state);
   const ref = state.companyRef.collection("state").doc("offlineEarnings");
   const doc = await tx.get(ref);
   if (!facility.ready || !doc.exists) {
@@ -47,10 +48,22 @@ export async function readOffline(tx: Transaction, db: Firestore, state: Company
 }
 export type ReadyOffline = Extract<Awaited<ReturnType<typeof readOffline>>, { ready: true }>;
 
-export function accrualInput(loaded: ReadyOffline, nowMs: number): AccrualInput {
+/** OFFLINE_EARNINGS_CONTRACT §3: freezes [anchorAt, now] into pending with the current inputs and moves anchorAt to now.
+ * Write phase only; no wallet or ledger write.
+ */
+export function writeOfflineRebase(tx: Transaction, loaded: ReadyOffline, nowMs: number) {
+  const rebased = rebaseOffline(accrualInput(loaded, nowMs));
+  tx.update(loaded.ref, { anchorAt: Timestamp.fromMillis(rebased.anchorMs), pendingMinor: rebased.pendingMinor,
+    pendingCreditedMs: rebased.pendingCreditedMs, updatedAt: FieldValue.serverTimestamp() });
+}
+
+/** Only claimed structures feed the rate (FACILITY_CONTRACT §0.9). claimStructureCompletion rebases the window first, so a
+ * claimed structure's finishAt is never after the anchor and it never earns for time before its claim.
+ */
+export function accrualInput(loaded: Pick<ReadyOffline, "rules" | "facility" | "staff" | "offline">, nowMs: number): AccrualInput {
   const { rules, facility, staff, offline } = loaded;
   return { rules, facilityCatalog: facility.catalog, staff: staff.capacity,
-    structures: facility.facility.structures.map(s => ({ type: s.type, finishAtMs: s.finishAt.toMillis() })),
+    structures: facility.facility.structures.filter(isClaimed).map(s => ({ type: s.type, finishAtMs: s.finishAt.toMillis() })),
     anchorMs: offline.anchorMs, nowMs, pendingMinor: offline.pendingMinor, pendingCreditedMs: offline.pendingCreditedMs };
 }
 export function offlineSourceId(companyId: string, claimSeq: number): string {

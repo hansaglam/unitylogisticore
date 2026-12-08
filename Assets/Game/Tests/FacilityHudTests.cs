@@ -52,7 +52,11 @@ namespace LogistiCore.Tests
             OpsContent.FacilityGaugeLoading,
             OpsContent.FacilityGaugeDocking,
             OpsContent.FacilityGaugeFree,
-            OpsContent.FacilityConstructionLabel
+            OpsContent.FacilityConstructionLabel,
+            OpsContent.FacilityRampsTitle,
+            OpsContent.FacilityRampsLoading,
+            OpsContent.FacilityRampsDocking,
+            OpsContent.FacilityRampsFree
         };
 
         Scene _scene;
@@ -344,18 +348,21 @@ namespace LogistiCore.Tests
                 for (var s = 0; s < states.Length; s++)
                 {
                     demo.SetClock(clocks[s]);
-                    var expected = Copy(FacilityHud.StateKey(states[s]), l);
-                    for (var frame = 0; frame < 300 && shell.Hud.RampStateText != expected; frame++)
+                    // The demo has two ramps: the box summarises both ("Ramps · 2").
+                    var expected = string.Format(Copy(OpsContent.FacilityRampsTitle, l), "2");
+                    for (var frame = 0; frame < 300 && shell.Hud.RampTitleText != expected; frame++)
                     {
                         shell.Hud.Refresh();
-                        if (shell.Hud.RampStateText != expected)
+                        if (shell.Hud.RampTitleText != expected)
                             yield return null;
                     }
 
                     var label = Locales[l] + " " + states[s];
                     Assert.AreEqual(states[s], shell.Hud.ShownState, label);
-                    Assert.AreEqual(expected, shell.Hud.RampStateText, label);
-                    Assert.AreEqual(Copy(OpsContent.FacilityRampTitle, l), shell.Hud.RampTitleText, label);
+                    Assert.AreEqual(expected, shell.Hud.RampTitleText, label);
+                    Assert.AreEqual(2, shell.Hud.SummaryRamps, label);
+                    Assert.AreEqual(2, shell.Hud.SummaryLoading + shell.Hud.SummaryDocking + shell.Hud.SummaryFree, label);
+                    Assert.IsFalse(string.IsNullOrEmpty(shell.Hud.RampStateText), label);
                     Assert.AreEqual(Copy(OpsContent.FacilityShipmentTitle, l), shell.Hud.CardTitleText, label);
                     Assert.AreEqual(Copy(OpsContent.FacilityDemo, l), shell.Hud.DemoText, label);
                     if (states[s] == FacilityHudDockState.Free)
@@ -460,6 +467,57 @@ namespace LogistiCore.Tests
             source.Count = 0;
             shell.Hud.Refresh();
             Assert.IsFalse(shell.Hud.GaugeVisible(0));
+            AssertNoRawKeys(shell.Hud);
+        }
+
+        [UnityTest]
+        public IEnumerator RampSummary_CountsEveryRampAndFallsBackWithoutRampData()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var shell = Shell();
+            shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
+            var source = new RampSource(2);
+            source.Ramps[0] = new FacilityHudRamp(1, Vector3.zero, true, 0.78f, false);
+            source.Ramps[1] = new FacilityHudRamp(2, Vector3.zero, false, 0f, false);
+            shell.Hud.Bind(source, null);
+            var expected = string.Format(Copy(OpsContent.FacilityRampsTitle, 0), "2");
+            for (var frame = 0; frame < 300 && shell.Hud.RampTitleText != expected; frame++)
+            {
+                shell.Hud.Refresh();
+                if (shell.Hud.RampTitleText != expected)
+                    yield return null;
+            }
+
+            Assert.AreEqual(expected, shell.Hud.RampTitleText);
+            Assert.AreEqual("1 loading · 1 free", shell.Hud.RampStateText);
+            Assert.AreEqual(1, shell.Hud.SummaryLoading);
+            Assert.AreEqual(1, shell.Hud.SummaryFree);
+
+            // Five ramps, all three kinds: two lines at most, nothing clipped in English.
+            source.Count = 5;
+            source.Ramps[1] = new FacilityHudRamp(2, Vector3.zero, true, 0f, true);
+            for (var i = 2; i < 5; i++)
+                source.Ramps[i] = new FacilityHudRamp(i + 1, Vector3.zero, false, 0f, false);
+            shell.Hud.Refresh();
+            Assert.AreEqual(string.Format(Copy(OpsContent.FacilityRampsTitle, 0), "5"), shell.Hud.RampTitleText);
+            StringAssert.Contains("1 loading", shell.Hud.RampStateText);
+            StringAssert.Contains("1 docking", shell.Hud.RampStateText);
+            StringAssert.Contains("3 free", shell.Hud.RampStateText);
+            StringAssert.DoesNotContain("\u2026", shell.Hud.RampStateText);
+            Assert.LessOrEqual(shell.Hud.RampStateText.Split('\n').Length, FacilityHudLayout.SummaryLines);
+
+            // Text is rewritten only when a count changes, not when a percent moves.
+            var before = shell.Hud.RampStateText;
+            source.Ramps[0].LoadProgress = 0.9f;
+            shell.Hud.Refresh();
+            Assert.AreSame(before, shell.Hud.RampStateText);
+
+            // A source without per-ramp data keeps the single-ramp status.
+            var fixedSource = new FixedSource { State = FacilityHudDockState.Docked };
+            shell.Hud.Bind(fixedSource, null);
+            Assert.AreEqual(0, shell.Hud.SummaryRamps);
+            Assert.AreEqual(Copy(OpsContent.FacilityRampTitle, 0), shell.Hud.RampTitleText);
+            Assert.AreEqual(Copy(OpsContent.FacilityRampLoading, 0), shell.Hud.RampStateText);
             AssertNoRawKeys(shell.Hud);
         }
 

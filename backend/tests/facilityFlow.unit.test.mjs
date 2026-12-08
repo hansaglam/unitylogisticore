@@ -102,7 +102,8 @@ test('place → busy queue → lazy completion → claim XP; replay and conflict
   assert.equal(s.db.commits, commits);
   assert.equal(view.structures[0].status, 'completed'); assert.equal(view.structures[0].xpClaimable, true);
   assert.equal(view.construction, null);
-  assert.deepEqual(view.capacity, { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+  // Finished but not claimed: still a construction site, not counted (FACILITY_CONTRACT §0.9).
+  assert.deepEqual(view.capacity, { loadingDocks: 2, queueSlots: 2, coldRoom: false });
   assert.deepEqual(view.dockSlots.map(d => d.state), ['fixed', 'fixed', 'completed', 'empty', 'empty']);
   assert.equal(view.nextBuilds.find(b => b.structureType === 'extra_ramp').nextOrdinal, 2);
   assert.equal(view.nextBuilds.find(b => b.structureType === 'extra_ramp').slot, 4);
@@ -113,6 +114,9 @@ test('place → busy queue → lazy completion → claim XP; replay and conflict
   assert.equal(s.xp(), xp + 30);
   const stored = s.facility().structures[0];
   assert.equal(stored.status, 'completed'); assert.equal(stored.xpClaimed, true); assert.equal(stored.completedAt.toMillis(), T0 + 180000);
+  assert.deepEqual((await s.read(F.readMyFacilityState)).result.capacity, { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+  // The claim froze the offline window with the pre-claim ramps.
+  assert.equal(s.db.get(`v2Companies/${CO}/state/offlineEarnings`).anchorAt.toMillis(), T0 + 180000);
   await assert.rejects(s.cmd(F.claimStructureCompletionCommand, 'c2', { structureId: r.structureId }), code('FAILED_PRECONDITION'));
   // Queue is free again.
   assert.equal((await s.cmd(F.placeStructureCommand, 'p5', place('cold_room', 1))).result.status, 'under_construction');

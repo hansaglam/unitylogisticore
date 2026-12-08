@@ -33,12 +33,47 @@ namespace LogistiCore.EditorTools
 
         public const float CameraPitch = FacilityCameraRig.DefaultPitch;
         public const float CameraYaw = FacilityCameraRig.DefaultYaw;
-        public const float StartOrthographicSize = 24f;
-        public const float MinOrthographicSize = 9f;
-        public const float MaxOrthographicSize = 38f;
+        public const float MinOrthographicSize = 8f;
 
-        /// <summary>Where the camera looks first: in front of the dock face, between the waiting places and the bays.</summary>
-        public static readonly Vector2 StartFocus = new Vector2(-4f, -2f);
+        /// <summary>
+        /// Where the camera looks first and how close: framed on the dock face (the building's south wall with its doors,
+        /// the starter ramps, their bays and the two active waiting places) so they fill the screen band between the top
+        /// bar and the tab bar on a landscape phone (<see cref="FacilityCameraFraming.StartPoints"/>). The plot is fixed by
+        /// the backend; the camera does the work.
+        /// </summary>
+        public static readonly Vector2 StartFocus;
+        public static readonly float StartOrthographicSize;
+
+        /// <summary>The farthest zoom: the whole site with the gate and the main road (<see cref="FacilityCameraFraming.SitePoints"/>).</summary>
+        public static readonly float MaxOrthographicSize;
+
+        /// <summary>Where the whole site is centred at the farthest zoom.</summary>
+        public static readonly Vector2 SiteFocus;
+
+        static FacilitySceneSetup()
+        {
+            var layout = FacilityPlotLayout.Default;
+            FacilityCameraFraming.Fit(
+                FacilityCameraFraming.StartPoints(layout),
+                layout.Origin.y,
+                CameraPitch,
+                CameraYaw,
+                FacilityCameraFraming.DesignAspect,
+                FacilityCameraFraming.StartFill,
+                out StartFocus,
+                out StartOrthographicSize,
+                FacilityCameraFraming.StartBandLeft);
+            FacilityCameraFraming.Fit(
+                FacilityCameraFraming.SitePoints(layout),
+                layout.Origin.y,
+                CameraPitch,
+                CameraYaw,
+                FacilityCameraFraming.DesignAspect,
+                FacilityCameraFraming.SiteFill,
+                out SiteFocus,
+                out var siteSize);
+            MaxOrthographicSize = Mathf.Ceil(siteSize);
+        }
 
         /// <summary>How far the camera may pan west of the plot: far enough to see the gate and the main road.</summary>
         public const float CameraWestMargin = 18f;
@@ -52,7 +87,7 @@ namespace LogistiCore.EditorTools
         /// </summary>
         public static readonly ClientFacilityRect BuildingCells = FacilityV3Layout.Building;
 
-        public const float WarehouseHeight = 9f;
+        public const float WarehouseHeight = FacilityStructureModels.WarehouseHeight;
 
         /// <summary>Name of the root holding the starter ramps, one child per fixed dock slot ("Ramp 1", "Ramp 2").</summary>
         public const string StarterRampsName = "StarterRamps";
@@ -63,10 +98,26 @@ namespace LogistiCore.EditorTools
         /// <summary>The main road outside the plot, west of the gate, with the connector to the gate.</summary>
         public const string MainRoadName = "MainRoad";
 
-        /// <summary>The plot fence with its opening at the gate, the gate's barrier and booth.</summary>
+        /// <summary>The plot fence with its opening at the gate, the gate's barriers and the booth just inside it.</summary>
         public const string FenceName = "Fence";
 
+        /// <summary>Static decor: tree clusters, the parking lot with other companies' trucks, pallet stacks, the guard.</summary>
         public const string DecorName = "Decor";
+
+        /// <summary>The walking yard workers (<see cref="FacilityWorkers"/>).</summary>
+        public const string WorkersName = "Workers";
+
+        /// <summary>Under the yard: one child per dock slot ("Slot 1".."Slot 5") with its waiting place and bay markings.</summary>
+        public const string SlotMarkingsName = "SlotMarkings";
+
+        /// <summary>The generated tiling grass texture of the ground outside the plot.</summary>
+        public const string GrassTexturePath = GeneratedFolder + "/FacilityGrass.png";
+
+        /// <summary>Metres one grass texture tile covers.</summary>
+        public const float GrassTileMeters = 8f;
+
+        /// <summary>How far the grass reaches past the site on every side, so a zoomed-out view never shows the sky.</summary>
+        public const float GroundMargin = 70f;
 
         /// <summary>The scene truck's root before the yard takes it: docked at ramp 1.</summary>
         public static Vector3 TruckStartPosition => new FacilityYardRoutes(FacilityPlotLayout.Default).Docked(0);
@@ -105,6 +156,17 @@ namespace LogistiCore.EditorTools
             public Material Barrier;
             public Material Tape;
             public Material Foliage;
+            public Material FoliageDark;
+            public Material Paving;
+            public Material GrassVerge;
+            public Material RollDoor;
+            public Material DockLight;
+            public Material DecorBlue;
+            public Material DecorGreen;
+            public Material DecorGrey;
+            public Material Vest;
+            public Material Workwear;
+            public Material Skin;
         }
 
         [MenuItem(MenuPath)]
@@ -291,7 +353,7 @@ namespace LogistiCore.EditorTools
 
             return new Palette
             {
-                Ground = WriteMaterial("Ground", lit, new Color(0.35f, 0.37f, 0.39f)),
+                Ground = WriteGrassMaterial(lit),
                 GridLine = WriteMaterial("GridLine", unlit, new Color(0.55f, 0.58f, 0.61f)),
                 Wall = WriteMaterial("WarehouseWall", lit, new Color(0.82f, 0.80f, 0.74f)),
                 Roof = WriteMaterial("WarehouseRoof", lit, new Color(0.33f, 0.42f, 0.52f)),
@@ -319,8 +381,73 @@ namespace LogistiCore.EditorTools
                 Fence = WriteMaterial("Fence", lit, new Color(0.55f, 0.60f, 0.58f)),
                 Barrier = WriteMaterial("Barrier", lit, new Color(0.85f, 0.18f, 0.15f)),
                 Tape = WriteMaterial("ConstructionTape", unlit, new Color(0.98f, 0.80f, 0.10f)),
-                Foliage = WriteMaterial("Foliage", lit, new Color(0.33f, 0.52f, 0.30f))
+                Foliage = WriteMaterial("Foliage", lit, new Color(0.33f, 0.52f, 0.30f)),
+                FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.20f, 0.38f, 0.22f)),
+                Paving = WriteMaterial("Paving", lit, new Color(0.56f, 0.57f, 0.57f)),
+                GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.36f, 0.55f, 0.27f)),
+                RollDoor = WriteMaterial("RollDoor", lit, new Color(0.13f, 0.40f, 0.78f)),
+                DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.70f, 0.12f)),
+                DecorBlue = WriteMaterial("DecorBlue", lit, new Color(0.18f, 0.34f, 0.66f)),
+                DecorGreen = WriteMaterial("DecorGreen", lit, new Color(0.22f, 0.48f, 0.30f)),
+                DecorGrey = WriteMaterial("DecorGrey", lit, new Color(0.60f, 0.62f, 0.64f)),
+                Vest = WriteMaterial("WorkerVest", lit, new Color(1f, 0.45f, 0.08f)),
+                Workwear = WriteMaterial("WorkerWorkwear", lit, new Color(0.16f, 0.20f, 0.30f)),
+                Skin = WriteMaterial("WorkerSkin", lit, new Color(0.80f, 0.62f, 0.48f))
             };
+        }
+
+        /// <summary>
+        /// The ground outside the plot: URP Simple Lit with the generated tiling grass texture
+        /// (<see cref="FacilityGroundTextures"/>), written to <see cref="GrassTexturePath"/> when missing.
+        /// </summary>
+        static Material WriteGrassMaterial(Shader lit)
+        {
+            var texture = EnsureGrassTexture();
+            var material = WriteMaterial("Ground", lit, Color.white);
+            material.SetTexture("_BaseMap", texture);
+            material.mainTexture = texture;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static Texture2D EnsureGrassTexture()
+        {
+            if (!File.Exists(AbsoluteAsset(GrassTexturePath)))
+            {
+                var size = FacilityGroundTextures.GrassSize;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                texture.SetPixels32(FacilityGroundTextures.GrassPixels(size));
+                texture.Apply(false);
+                File.WriteAllBytes(AbsoluteAsset(GrassTexturePath), texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(GrassTexturePath, ImportAssetOptions.ForceSynchronousImport);
+            }
+
+            if (AssetImporter.GetAtPath(GrassTexturePath) is TextureImporter importer)
+            {
+                var changed = importer.textureType != TextureImporterType.Default
+                    || importer.wrapMode != TextureWrapMode.Repeat
+                    || importer.filterMode != FilterMode.Bilinear
+                    || !importer.mipmapEnabled
+                    || importer.maxTextureSize != FacilityGroundTextures.GrassSize
+                    || importer.isReadable;
+                if (changed)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    importer.filterMode = FilterMode.Bilinear;
+                    importer.mipmapEnabled = true;
+                    importer.isReadable = false;
+                    importer.maxTextureSize = FacilityGroundTextures.GrassSize;
+                    importer.textureCompression = TextureImporterCompression.Compressed;
+                    importer.SaveAndReimport();
+                }
+            }
+
+            var asset = AssetDatabase.LoadAssetAtPath<Texture2D>(GrassTexturePath);
+            if (asset == null)
+                throw new InvalidOperationException("The grass texture could not be written to " + GrassTexturePath + ".");
+            return asset;
         }
 
         /// <summary>
@@ -393,15 +520,16 @@ namespace LogistiCore.EditorTools
 
                 CreateWarehouse(palette);
                 CreateStarterRamps(palette);
-                CreateYard(palette);
+                var slotMarkings = CreateYard(palette);
                 CreateMainRoad(palette);
                 CreateFence(palette);
                 CreateDecor(palette);
+                CreateWorkers(palette);
                 var truck = CreateTruck(palette);
                 var forklift = CreateForklift(palette);
                 var camera = CreateCamera(rendererIndex, grid);
                 var buildMode = CreateBuildMode(camera, palette);
-                CreateTruckLoop(truck, forklift, buildMode);
+                CreateTruckLoop(truck, forklift, buildMode, slotMarkings);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");
@@ -442,24 +570,44 @@ namespace LogistiCore.EditorTools
             RenderSettings.ambientGroundColor = new Color(0.34f, 0.33f, 0.31f, 1f);
         }
 
+        /// <summary>
+        /// The ground: tiling grass outside the plot, reaching <see cref="GroundMargin"/> past the site and the main road on
+        /// every side; inside the fence a paving slab under the yard with a few grass verges where nothing drives or walks;
+        /// and the build grid lines over the plot.
+        /// </summary>
         static void CreateGround(Transform site, FacilityGrid grid, Palette palette)
         {
             var bounds = grid.WorldBounds;
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.SetParent(site, false);
-            // Unity's plane is 10 x 10 units. It reaches past the main road west of the plot and along it north and south,
-            // with a margin of 20 units on the other sides.
-            var west = bounds.min.x - FacilityYardRoutes.RoadOffset - FacilityYardRoutes.RoadHalfWidth - 20f;
-            var east = bounds.max.x + 20f;
-            var north = bounds.max.z + FacilityYardRoutes.SpawnNorth + 20f;
-            var south = bounds.min.z - FacilityYardRoutes.DespawnSouth - 20f;
+            // Unity's plane is 10 x 10 units with 0..1 UVs, so the material's tiling sets the grass tile size.
+            var west = bounds.min.x - FacilityYardRoutes.RoadOffset - FacilityYardRoutes.RoadHalfWidth - GroundMargin;
+            var east = bounds.max.x + GroundMargin;
+            var north = bounds.max.z + FacilityYardRoutes.SpawnNorth + GroundMargin;
+            var south = bounds.min.z - FacilityYardRoutes.DespawnSouth - GroundMargin;
             ground.transform.position = new Vector3((west + east) * 0.5f, grid.Origin.y, (north + south) * 0.5f);
             ground.transform.localScale = new Vector3((east - west) / 10f, 1f, (north - south) / 10f);
             var groundRenderer = ground.GetComponent<MeshRenderer>();
             groundRenderer.sharedMaterial = palette.Ground;
             groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            palette.Ground.SetTextureScale("_BaseMap", new Vector2((east - west) / GrassTileMeters, (north - south) / GrassTileMeters));
+            palette.Ground.mainTextureScale = new Vector2((east - west) / GrassTileMeters, (north - south) / GrassTileMeters);
+            EditorUtility.SetDirty(palette.Ground);
             MarkStatic(ground);
+
+            var routes = Routes;
+            var paving = Pad("PlotPaving", site, routes, 0f, 0f, routes.PlotWidth, routes.PlotHeight, 0.012f, palette.Paving);
+            MarkStatic(paving);
+            var verges = new GameObject("GrassVerges").transform;
+            verges.SetParent(site, false);
+            for (var i = 0; i < GrassVergeCount; i++)
+            {
+                GrassVerge(i, out var min, out var max);
+                MarkStatic(Pad("Verge", verges, routes, min.x, min.y, max.x, max.y, 0.016f, palette.GrassVerge));
+            }
+
+            MarkStatic(verges.gameObject);
 
             var lines = new GameObject("GridLines", typeof(MeshFilter), typeof(MeshRenderer));
             lines.transform.SetParent(site, false);
@@ -471,6 +619,39 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("site").objectReferenceValue = site.GetComponent<FacilitySite>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             view.Rebuild();
+        }
+
+        public const int GrassVergeCount = 4;
+
+        /// <summary>
+        /// Grass verge <paramref name="index"/> inside the fence, in yard metres: along the north fence west of the building
+        /// and north of the wings, in the north-east corner, and along the south fence east of the booth. Nothing drives or
+        /// walks on them.
+        /// </summary>
+        public static void GrassVerge(int index, out Vector2 min, out Vector2 max)
+        {
+            var c = FacilityPlotLayout.DefaultCellSize;
+            var w = FacilityV3Layout.GridWidth * c;
+            var h = FacilityV3Layout.GridHeight * c;
+            switch (index)
+            {
+                case 0:
+                    min = new Vector2(0.2f, 0.2f);
+                    max = new Vector2(FacilityV3Layout.Building.X * c - 0.4f, 0.9f);
+                    return;
+                case 1:
+                    min = new Vector2(FacilityV3Layout.Building.XMax * c + 0.4f, 0.2f);
+                    max = new Vector2(w - 0.2f, 2.4f);
+                    return;
+                case 2:
+                    min = new Vector2(w - 1.6f, 5.2f);
+                    max = new Vector2(w - 0.2f, 10.6f);
+                    return;
+                default:
+                    min = new Vector2(6f, h - 1.8f);
+                    max = new Vector2(w - 0.2f, h - 0.2f);
+                    return;
+            }
         }
 
         static void CreateWarehouse(Palette palette)
@@ -530,11 +711,14 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// The yard on its cells: the entry and exit lanes running from the gate to the east fence, the dock apron and
-        /// the waiting yard, a dashed line between the lanes, and white lines between the waiting places and between the
-        /// bays. Build mode draws the closed zones red over it when placing.
+        /// The yard on its cells: the entry and exit lanes running from the gate to the east fence with a dashed line
+        /// between them and direction arrows (east on the entry lane, west on the exit lane), the dock apron and the
+        /// waiting yard. Each dock slot gets a group under <see cref="SlotMarkingsName"/>: its waiting place's yellow lines
+        /// and its bay's white side lines, yellow stop line and chevrons pointing at the door. The truck loop shows a slot's
+        /// group only while its ramp is active (2 before any build). Build mode draws the closed zones red over it when
+        /// placing. Returns the groups, slot 1 first.
         /// </summary>
-        static void CreateYard(Palette palette)
+        static GameObject[] CreateYard(Palette palette)
         {
             var root = new GameObject(YardName).transform;
             var routes = Routes;
@@ -550,27 +734,102 @@ namespace LogistiCore.EditorTools
             for (var x = 2f; x < FacilityV3Layout.EntryLane.XMax * c - 2f; x += 6f)
                 Pad("Dash", dashes, routes, x, laneSplit - 0.1f, x + 3f, laneSplit + 0.1f, 0.045f, palette.Marking);
 
-            var lines = new GameObject("PlaceLines").transform;
-            lines.SetParent(root, false);
-            var top = FacilityV3Layout.WaitingYard.Y * c;
-            var bottom = FacilityV3Layout.WaitingYard.YMax * c - 1f;
-            for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+            var arrows = new GameObject("LaneArrows").transform;
+            arrows.SetParent(root, false);
+            for (var i = 0; i < LaneArrowCount; i++)
             {
-                var waiting = FacilityV3Layout.Waiting(slot);
-                var bay = FacilityV3Layout.Bay(slot);
-                PlaceLine(lines, routes, (waiting.X - 0.5f) * c, top, bottom, palette.Marking);
-                PlaceLine(lines, routes, (waiting.XMax + 0.5f) * c, top, bottom, palette.Marking);
-                PlaceLine(lines, routes, (bay.X - 0.5f) * c, top, bottom, palette.Safety);
-                PlaceLine(lines, routes, (bay.XMax + 0.5f) * c, top, bottom, palette.Safety);
+                Arrow("EntryArrow", arrows, routes, new Vector2(EntryArrowX(i), routes.EntryLaneY), 1f, palette.Marking);
+                Arrow("ExitArrow", arrows, routes, new Vector2(ExitArrowX(i), routes.ExitLaneY), -1f, palette.Marking);
             }
 
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+
+            var groups = new GameObject(SlotMarkingsName).transform;
+            groups.SetParent(root, false);
+            var slots = new GameObject[FacilityV3Layout.MaxRamps];
+            for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+            {
+                var group = new GameObject("Slot " + slot).transform;
+                group.SetParent(groups, false);
+                WaitingPlaceLines(group, routes, FacilityV3Layout.Waiting(slot), palette.Safety);
+                BayMarkings(group, routes, FacilityV3Layout.Bay(slot), palette);
+                foreach (var child in group.GetComponentsInChildren<Transform>(true))
+                    MarkStatic(child.gameObject);
+                slots[slot - 1] = group.gameObject;
+                group.gameObject.SetActive(FacilityTruckLoopDriver.SlotMarkingVisible(slot - 1, FacilityTruckLoopDriver.DemoRampCount));
+            }
+
+            MarkStatic(groups.gameObject);
+            return slots;
         }
 
-        static void PlaceLine(Transform parent, FacilityYardRoutes routes, float x, float top, float bottom, Material material)
+        public const int LaneArrowCount = 4;
+
+        /// <summary>Yard x of entry-lane arrow <paramref name="index"/> (pointing east).</summary>
+        public static float EntryArrowX(int index) => 10f + 24f * index;
+
+        /// <summary>Yard x of exit-lane arrow <paramref name="index"/> (pointing west).</summary>
+        public static float ExitArrowX(int index) => 16f + 24f * index;
+
+        /// <summary>A waiting place's yellow lines: both sides and the back, open towards the entry lane.</summary>
+        static void WaitingPlaceLines(Transform parent, FacilityYardRoutes routes, ClientFacilityRect place, Material material)
         {
-            Pad("Line", parent, routes, x - 0.08f, top + 0.5f, x + 0.08f, bottom, 0.045f, material);
+            var c = routes.Layout.CellSize;
+            var top = place.Y * c + 0.5f;
+            var bottom = place.YMax * c - 1f;
+            var west = (place.X - 0.5f) * c;
+            var east = (place.XMax + 0.5f) * c;
+            Pad("WaitLineWest", parent, routes, west - 0.08f, top, west + 0.08f, bottom, 0.045f, material);
+            Pad("WaitLineEast", parent, routes, east - 0.08f, top, east + 0.08f, bottom, 0.045f, material);
+            Pad("WaitLineBack", parent, routes, west - 0.08f, top - 0.16f, east + 0.08f, top, 0.045f, material);
+        }
+
+        /// <summary>A bay's markings: white side lines, a yellow stop line where the trailer's rear stops, and three yellow chevrons pointing at the door.</summary>
+        static void BayMarkings(Transform parent, FacilityYardRoutes routes, ClientFacilityRect bay, Palette palette)
+        {
+            var c = routes.Layout.CellSize;
+            var top = bay.Y * c;
+            var bottom = bay.YMax * c - 1f;
+            var west = (bay.X - 0.5f) * c;
+            var east = (bay.XMax + 0.5f) * c;
+            var middle = (bay.X + bay.W * 0.5f) * c;
+            Pad("BayLineWest", parent, routes, west - 0.08f, top + 0.5f, west + 0.08f, bottom, 0.045f, palette.Marking);
+            Pad("BayLineEast", parent, routes, east - 0.08f, top + 0.5f, east + 0.08f, bottom, 0.045f, palette.Marking);
+            Pad("StopLine", parent, routes, bay.X * c + 0.2f, top + FacilityYardRoutes.DockGap + 0.4f, bay.XMax * c - 0.2f, top + FacilityYardRoutes.DockGap + 0.75f, 0.05f, palette.Safety);
+            for (var i = 0; i < BayChevrons; i++)
+            {
+                var tip = top + 3.5f + i * 3f;
+                var half = bay.W * c * 0.5f - 0.5f;
+                Bar("ChevronWest", parent, routes, new Vector2(middle, tip), new Vector2(middle - half, tip + 1.2f), 0.3f, 0.05f, palette.Safety);
+                Bar("ChevronEast", parent, routes, new Vector2(middle, tip), new Vector2(middle + half, tip + 1.2f), 0.3f, 0.05f, palette.Safety);
+            }
+        }
+
+        public const int BayChevrons = 3;
+
+        /// <summary>A lane arrow at <paramref name="center"/> pointing east (<paramref name="direction"/> 1) or west (−1): a shaft and a two-bar head.</summary>
+        static void Arrow(string name, Transform parent, FacilityYardRoutes routes, Vector2 center, float direction, Material material)
+        {
+            var arrow = new GameObject(name).transform;
+            arrow.SetParent(parent, false);
+            var tip = center + new Vector2(1.8f * direction, 0f);
+            Bar("Shaft", arrow, routes, center - new Vector2(1.8f * direction, 0f), tip - new Vector2(0.3f * direction, 0f), 0.35f, 0.05f, material);
+            Bar("HeadNorth", arrow, routes, tip, tip + new Vector2(-1.1f * direction, -0.9f), 0.35f, 0.05f, material);
+            Bar("HeadSouth", arrow, routes, tip, tip + new Vector2(-1.1f * direction, 0.9f), 0.35f, 0.05f, material);
+        }
+
+        /// <summary>A flat painted bar on the ground from yard point <paramref name="from"/> to <paramref name="to"/>.</summary>
+        static GameObject Bar(string name, Transform parent, FacilityYardRoutes routes, Vector2 from, Vector2 to, float width, float lift, Material material)
+        {
+            var a = routes.ToWorld(from);
+            var b = routes.ToWorld(to);
+            var delta = b - a;
+            var length = new Vector2(delta.x, delta.z).magnitude;
+            var bar = Block(name, PrimitiveType.Cube, parent, new Vector3((a.x + b.x) * 0.5f, lift * 0.5f, (a.z + b.z) * 0.5f), new Vector3(length + width, lift, width), material, castShadows: false);
+            // Unity's yaw turns +X towards −Z, so a bar along world (dx, dz) needs yaw −atan2(dz, dx).
+            bar.transform.localRotation = Quaternion.Euler(0f, -Mathf.Atan2(delta.z, delta.x) * Mathf.Rad2Deg, 0f);
+            return bar;
         }
 
         /// <summary>
@@ -599,7 +858,11 @@ namespace LogistiCore.EditorTools
                 MarkStatic(child.gameObject);
         }
 
-        /// <summary>The fence on the plot edge with its opening at the gate, the raised barrier arm and the gate booth (<see cref="FacilityYardScenery"/>).</summary>
+        /// <summary>
+        /// The fence on the plot edge with its opening at the gate, the two barrier posts with their arms raised (so they
+        /// never cross the lanes) and the security booth just inside the gate beside the exit barrier
+        /// (<see cref="FacilityYardScenery"/>).
+        /// </summary>
         static void CreateFence(Palette palette)
         {
             var root = new GameObject(FenceName).transform;
@@ -608,25 +871,35 @@ namespace LogistiCore.EditorTools
             for (var i = 0; i < FacilityYardScenery.Count; i++)
             {
                 Bounds(FacilityYardScenery.Box(i, c), out var min, out var max);
-                var height = i == FacilityYardScenery.BoothIndex ? 2.8f : i == FacilityYardScenery.BoothIndex - 1 ? 1.2f : 1.8f;
-                var material = i == FacilityYardScenery.BoothIndex ? palette.Wall : i == FacilityYardScenery.BoothIndex - 1 ? palette.Safety : palette.Fence;
+                var post = i == FacilityYardScenery.EntryBarrierIndex || i == FacilityYardScenery.ExitBarrierIndex;
+                var height = i == FacilityYardScenery.BoothIndex ? 2.6f : post ? 1.2f : 1.8f;
+                var material = i == FacilityYardScenery.BoothIndex ? palette.Wall : post ? palette.Safety : palette.Fence;
                 var piece = Pad(PieceName(i), root, routes, min.x, min.y, max.x, max.y, height, material);
                 piece.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
+                if (post)
+                {
+                    var arm = routes.ToWorld(new Vector2((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f));
+                    Block(i == FacilityYardScenery.EntryBarrierIndex ? "BarrierArm" : "ExitBarrierArm", PrimitiveType.Cube, root, new Vector3(arm.x, 1.2f + 2f, arm.z), new Vector3(0.12f, 4f, 0.12f), palette.Barrier, castShadows: true);
+                }
             }
 
-            // The barrier arm stands raised beside its post, so it never crosses the lanes.
-            var post = FacilityYardScenery.Box(FacilityYardScenery.BoothIndex - 1, c);
-            Bounds(post, out var postMin, out var postMax);
-            var arm = routes.ToWorld(new Vector2((postMin.x + postMax.x) * 0.5f, (postMin.y + postMax.y) * 0.5f));
-            Block("BarrierArm", PrimitiveType.Cube, root, new Vector3(arm.x, 1.2f + 2f, arm.z), new Vector3(0.12f, 4f, 0.12f), palette.Barrier, castShadows: true);
-            var booth = FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, c);
-            Bounds(booth, out var boothMin, out var boothMax);
+            // The booth: a window band facing the lanes, a door on its east side and an overhanging roof.
+            Bounds(FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, c), out var boothMin, out var boothMax);
+            Pad("BoothWindow", root, routes, boothMin.x + 0.2f, boothMin.y - 0.03f, boothMax.x - 0.2f, boothMin.y + 0.03f, 0f, palette.Glass);
+            Lift(root.Find("BoothWindow"), 1.75f, 0.8f);
+            Pad("BoothDoor", root, routes, boothMax.x - 0.03f, boothMin.y + 0.4f, boothMax.x + 0.03f, boothMax.y - 0.4f, 0f, palette.DockDoor);
+            Lift(root.Find("BoothDoor"), 1.05f, 2.1f);
             Pad("BoothRoof", root, routes, boothMin.x - 0.3f, boothMin.y - 0.3f, boothMax.x + 0.3f, boothMax.y + 0.3f, 0f, palette.Roof);
-            var roof = root.Find("BoothRoof");
-            roof.position = new Vector3(roof.position.x, 2.95f, roof.position.z);
-            roof.localScale = new Vector3(roof.localScale.x, 0.3f, roof.localScale.z);
+            Lift(root.Find("BoothRoof"), 2.75f, 0.3f);
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+        }
+
+        /// <summary>Raises a flat pad to a block of <paramref name="height"/> centred at <paramref name="centerY"/>.</summary>
+        static void Lift(Transform piece, float centerY, float height)
+        {
+            piece.position = new Vector3(piece.position.x, centerY, piece.position.z);
+            piece.localScale = new Vector3(piece.localScale.x, height, piece.localScale.z);
         }
 
         static void Bounds(FacilityYardBox box, out Vector2 min, out Vector2 max)
@@ -650,35 +923,184 @@ namespace LogistiCore.EditorTools
                     return "FenceWestNorth";
                 case 4:
                     return "FenceWestSouth";
-                case 5:
+                case FacilityYardScenery.EntryBarrierIndex:
                     return "BarrierPost";
+                case FacilityYardScenery.ExitBarrierIndex:
+                    return "ExitBarrierPost";
                 default:
                     return "Booth";
             }
         }
 
-        /// <summary>A few low-poly trees outside the fence, north and south of the plot, well away from every truck path.</summary>
+        /// <summary>
+        /// The static decor (<see cref="FacilityYardDecor"/>), batched: tree clusters outside the fence, the white-lined
+        /// parking lot in the west yard with trucks and trailers of other companies, pallet stacks, and the guard by the
+        /// booth. Nothing here moves or has logic.
+        /// </summary>
         static void CreateDecor(Palette palette)
         {
             var root = new GameObject(DecorName).transform;
             var routes = Routes;
-            for (var x = 12f; x < routes.PlotWidth - 4f; x += 14f)
+
+            var trees = new GameObject("Trees").transform;
+            trees.SetParent(root, false);
+            for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
+                Tree(trees, routes, FacilityYardDecor.Tree(i), palette);
+
+            var lot = new GameObject("ParkingLot").transform;
+            lot.SetParent(root, false);
+            for (var i = 0; i <= FacilityYardDecor.LotPlaces; i++)
             {
-                Tree(root, routes.ToWorld(new Vector2(x, -5f)), palette);
-                Tree(root, routes.ToWorld(new Vector2(x + 6f, routes.PlotHeight + 5f)), palette);
+                var x = FacilityYardDecor.LotLineX(i);
+                Pad("LotLine", lot, routes, x - 0.08f, FacilityYardDecor.LotNorth, x + 0.08f, FacilityYardDecor.LotSouth, 0.045f, palette.Marking);
             }
+
+            Pad("LotBackLine", lot, routes, FacilityYardDecor.LotLineX(0) - 0.08f, FacilityYardDecor.LotNorth - 0.16f, FacilityYardDecor.LotLineX(FacilityYardDecor.LotPlaces) + 0.08f, FacilityYardDecor.LotNorth, 0.045f, palette.Marking);
+
+            var vehicles = new GameObject("ParkedVehicles").transform;
+            vehicles.SetParent(root, false);
+            for (var i = 0; i < FacilityYardDecor.VehicleCount; i++)
+                DecorVehicle(vehicles, routes, FacilityYardDecor.Vehicle(i), palette);
+
+            var pallets = new GameObject("PalletStacks").transform;
+            pallets.SetParent(root, false);
+            for (var i = 0; i < FacilityYardDecor.PalletStackCount; i++)
+                PalletStack(pallets, routes, FacilityYardDecor.PalletStack(i), palette);
+
+            var guard = Worker("Guard", root, palette, out _);
+            guard.position = routes.ToWorld(FacilityYardDecor.GuardSpot(routes.Layout.CellSize));
+            guard.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
 
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
         }
 
-        static void Tree(Transform parent, Vector3 position, Palette palette)
+        /// <summary>A low-poly tree: a trunk and either a two-tier conifer or a round crown, in one of two greens.</summary>
+        static void Tree(Transform parent, FacilityYardRoutes routes, FacilityDecorTree data, Palette palette)
         {
             var tree = new GameObject("Tree").transform;
             tree.SetParent(parent, false);
-            tree.position = position;
+            tree.position = routes.ToWorld(data.Position);
+            tree.localScale = Vector3.one * data.Scale;
+            tree.rotation = Quaternion.Euler(0f, data.Position.x * 37f % 90f, 0f);
+            var foliage = data.Dark ? palette.FoliageDark : palette.Foliage;
             Block("Trunk", PrimitiveType.Cube, tree, new Vector3(0f, 1f, 0f), new Vector3(0.4f, 2f, 0.4f), palette.Wood, castShadows: true);
-            Block("Crown", PrimitiveType.Cube, tree, new Vector3(0f, 3f, 0f), new Vector3(2.6f, 2.4f, 2.6f), palette.Foliage, castShadows: true);
+            if (data.Conifer)
+            {
+                Block("CrownLow", PrimitiveType.Cube, tree, new Vector3(0f, 2.6f, 0f), new Vector3(2.6f, 1.8f, 2.6f), foliage, castShadows: true);
+                Block("CrownHigh", PrimitiveType.Cube, tree, new Vector3(0f, 4.1f, 0f), new Vector3(1.6f, 1.6f, 1.6f), foliage, castShadows: true);
+            }
+            else
+            {
+                Block("Crown", PrimitiveType.Cube, tree, new Vector3(0f, 3.1f, 0f), new Vector3(3f, 2.6f, 3f), foliage, castShadows: true);
+            }
+        }
+
+        /// <summary>
+        /// A parked truck or lone trailer of another company, low poly (boxes only), cab south like the yard's trucks
+        /// (its front is local −Z): the root is the trailer's centre.
+        /// </summary>
+        static void DecorVehicle(Transform parent, FacilityYardRoutes routes, FacilityDecorVehicle data, Palette palette)
+        {
+            DecorLivery(data.Livery, palette, out var cabMaterial, out var trailerMaterial);
+            var vehicle = new GameObject(data.HasCab ? "ParkedTruck" : "ParkedTrailer").transform;
+            vehicle.SetParent(parent, false);
+            vehicle.position = routes.ToWorld(data.Root);
+            Block("TrailerBody", PrimitiveType.Cube, vehicle, new Vector3(0f, 2.6f, 0f), new Vector3(2.5f, 2.8f, 12f), trailerMaterial, castShadows: true);
+            Block("TrailerAxles", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.5f, 3.7f), new Vector3(2.4f, 1f, 2.6f), palette.Rubber, castShadows: false);
+            if (data.HasCab)
+            {
+                Block("CabBody", PrimitiveType.Cube, vehicle, new Vector3(0f, 1.9f, -7.6f), new Vector3(2.5f, 2.6f, 2.4f), cabMaterial, castShadows: true);
+                Block("CabWindshield", PrimitiveType.Cube, vehicle, new Vector3(0f, 2.6f, -8.82f), new Vector3(2.2f, 0.9f, 0.05f), palette.Glass, castShadows: false);
+                Block("CabChassis", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.7f, -6.4f), new Vector3(1.6f, 0.4f, 5.2f), palette.Rubber, castShadows: false);
+                Block("CabWheels", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.5f, -6.4f), new Vector3(2.4f, 1f, 4f), palette.Rubber, castShadows: false);
+            }
+            else
+            {
+                Block("LandingLegs", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.6f, -4.2f), new Vector3(2f, 1.2f, 0.2f), palette.Machine, castShadows: false);
+            }
+        }
+
+        /// <summary>The cab and trailer colours of decor livery <paramref name="livery"/>.</summary>
+        static void DecorLivery(int livery, Palette palette, out Material cab, out Material trailer)
+        {
+            switch (livery % FacilityYardDecor.LiveryCount)
+            {
+                case 0:
+                    cab = palette.DecorBlue;
+                    trailer = palette.Trailer;
+                    return;
+                case 1:
+                    cab = palette.DecorGrey;
+                    trailer = palette.DecorGreen;
+                    return;
+                case 2:
+                    cab = palette.Trailer;
+                    trailer = palette.DecorBlue;
+                    return;
+                default:
+                    cab = palette.DecorGreen;
+                    trailer = palette.DecorGrey;
+                    return;
+            }
+        }
+
+        static void PalletStack(Transform parent, FacilityYardRoutes routes, FacilityPalletStack data, Palette palette)
+        {
+            var stack = new GameObject("PalletStack").transform;
+            stack.SetParent(parent, false);
+            stack.position = routes.ToWorld(data.Center);
+            var size = FacilityYardDecor.PalletHalfSize * 2f;
+            for (var layer = 0; layer < data.Layers; layer++)
+            {
+                var y = layer * FacilityYardDecor.PalletLayerHeight;
+                Block("Pallet", PrimitiveType.Cube, stack, new Vector3(0f, y + 0.07f, 0f), new Vector3(size, 0.14f, size), palette.Wood, castShadows: false);
+                Block("Load", PrimitiveType.Cube, stack, new Vector3(0f, y + 0.56f, 0f), new Vector3(size - 0.1f, 0.84f, size - 0.1f), palette.Cargo, castShadows: true);
+            }
+        }
+
+        /// <summary>
+        /// The walking yard workers (<see cref="FacilityWorkers"/>), one per <see cref="FacilityYardDecor"/> worker, each
+        /// a few boxes: legs, hi-vis vest, head and hard hat. They move, so they are not static.
+        /// </summary>
+        static FacilityWorkers CreateWorkers(Palette palette)
+        {
+            var root = new GameObject(WorkersName);
+            var walkers = new Transform[FacilityYardDecor.WorkerCount];
+            var bodies = new Transform[walkers.Length];
+            for (var i = 0; i < walkers.Length; i++)
+                walkers[i] = Worker("Worker " + (i + 1), root.transform, palette, out bodies[i]);
+
+            var workers = root.AddComponent<FacilityWorkers>();
+            var serialized = new SerializedObject(workers);
+            var list = serialized.FindProperty("workers");
+            var bodyList = serialized.FindProperty("bodies");
+            list.arraySize = walkers.Length;
+            bodyList.arraySize = walkers.Length;
+            for (var i = 0; i < walkers.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = walkers[i];
+                bodyList.GetArrayElementAtIndex(i).objectReferenceValue = bodies[i];
+            }
+
+            serialized.FindProperty("plotOrigin").vector3Value = FacilityPlotLayout.DefaultOrigin;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            workers.Place(0f, false);
+            return workers;
+        }
+
+        /// <summary>A person of boxes, about 1.8 m tall, facing local +Z; <paramref name="body"/> is the part that bobs.</summary>
+        static Transform Worker(string name, Transform parent, Palette palette, out Transform body)
+        {
+            var worker = new GameObject(name).transform;
+            worker.SetParent(parent, false);
+            body = new GameObject("Body").transform;
+            body.SetParent(worker, false);
+            Block("Legs", PrimitiveType.Cube, body, new Vector3(0f, 0.45f, 0f), new Vector3(0.34f, 0.9f, 0.22f), palette.Workwear, isStatic: false, castShadows: false);
+            Block("Vest", PrimitiveType.Cube, body, new Vector3(0f, 1.2f, 0f), new Vector3(0.46f, 0.62f, 0.28f), palette.Vest, isStatic: false, castShadows: true);
+            Block("Head", PrimitiveType.Cube, body, new Vector3(0f, 1.63f, 0f), new Vector3(0.24f, 0.24f, 0.24f), palette.Skin, isStatic: false, castShadows: false);
+            Block("HardHat", PrimitiveType.Cube, body, new Vector3(0f, 1.79f, 0f), new Vector3(0.3f, 0.1f, 0.3f), palette.Safety, isStatic: false, castShadows: false);
+            return worker;
         }
 
         static FacilityBuildMaterials BuildMaterials(Palette palette)
@@ -702,7 +1124,9 @@ namespace LogistiCore.EditorTools
                 Machine = palette.Machine,
                 Rubber = palette.Rubber,
                 Barrier = palette.Barrier,
-                Tape = palette.Tape
+                Tape = palette.Tape,
+                RollDoor = palette.RollDoor,
+                DockLight = palette.DockLight
             };
         }
 
@@ -796,7 +1220,7 @@ namespace LogistiCore.EditorTools
         /// The component that plays the truck yard: it clones the truck and forklift into its pools in play and takes
         /// the ramp count from build mode's facility read (two starter ramps before it), on the demo contract.
         /// </summary>
-        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode)
+        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode, GameObject[] slotMarkings)
         {
             var loopObject = new GameObject("TruckLoop");
             var driver = loopObject.AddComponent<FacilityTruckLoopDriver>();
@@ -806,6 +1230,10 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("buildMode").objectReferenceValue = buildMode;
             serialized.FindProperty("plotOrigin").vector3Value = FacilityPlotLayout.DefaultOrigin;
             serialized.FindProperty("cellSize").floatValue = FacilityPlotLayout.DefaultCellSize;
+            var markings = serialized.FindProperty("slotMarkings");
+            markings.arraySize = slotMarkings.Length;
+            for (var i = 0; i < slotMarkings.Length; i++)
+                markings.GetArrayElementAtIndex(i).objectReferenceValue = slotMarkings[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return driver;
         }
@@ -842,6 +1270,8 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("Rubber").objectReferenceValue = palette.Rubber;
             materials.FindPropertyRelative("Barrier").objectReferenceValue = palette.Barrier;
             materials.FindPropertyRelative("Tape").objectReferenceValue = palette.Tape;
+            materials.FindPropertyRelative("RollDoor").objectReferenceValue = palette.RollDoor;
+            materials.FindPropertyRelative("DockLight").objectReferenceValue = palette.DockLight;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return buildMode;
         }

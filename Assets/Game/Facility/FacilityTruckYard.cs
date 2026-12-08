@@ -719,6 +719,59 @@ namespace LogistiCore.Facility
             return true;
         }
 
+        /// <summary>
+        /// Gives the trucks on site that still carry a demo shipment and have not finished loading the player's waiting
+        /// contracts instead: the focus truck first (the HUD's card), then the trucks at the ramps, then the waiting line.
+        /// So after sign-in the facility switches to the player's contracts without waiting for the demo trucks to leave.
+        /// Works only with a <see cref="FacilityContractShipmentSource"/>; a contract already on site is not handed out
+        /// twice, and departing or loaded trucks keep their load. Presentation only. Returns the trucks changed.
+        /// </summary>
+        public int AdoptBackendShipments()
+        {
+            if (!(_source is FacilityContractShipmentSource contracts))
+                return 0;
+
+            var changed = 0;
+            if (_focus >= 0 && TryAdopt(contracts, _focus))
+                changed++;
+            for (var r = 0; r < MaxRamps; r++)
+            {
+                var index = _ramps[r].Truck;
+                if (index >= 0 && TryAdopt(contracts, index))
+                    changed++;
+            }
+
+            for (var q = 0; q < _queueCount; q++)
+            {
+                if (TryAdopt(contracts, _queue[q]))
+                    changed++;
+            }
+
+            return changed;
+        }
+
+        bool TryAdopt(FacilityContractShipmentSource contracts, int index)
+        {
+            var truck = _trucks[index];
+            if (truck.Shipment == null || !truck.Shipment.IsDemo || truck.Loaded)
+                return false;
+            switch (truck.State)
+            {
+                case FacilityYardTruckState.ToQueue:
+                case FacilityYardTruckState.Queued:
+                case FacilityYardTruckState.ToDock:
+                case FacilityYardTruckState.Docked:
+                    break;
+                default:
+                    return false;
+            }
+
+            if (!contracts.TryNextBackendShipment(out var shipment) || shipment == null || IsOnSite(shipment))
+                return false;
+            truck.Shipment = shipment;
+            return true;
+        }
+
         /// <summary>Takes the next shipment for a truck at the gate; the gate waits a full gap after every try.</summary>
         bool TakeShipment(int truckIndex)
         {

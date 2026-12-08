@@ -102,7 +102,7 @@ netReward (ödenen) = netOperatingProfit + warehouseBonus
 
 **Soğuk yükte rampa payı (9 Aralık owner kararı):** soğuk yüklü sözleşmede de 2'nin üstündeki her rampa +200 bps ekler; taban %5 (soğuk oda yok) veya %15 (soğuk oda var) üstüne eklenir. Uygulama `warehouse_bonus_v1` ile aynıdır; politika id'si değişmez.
 
-**Ne zaman hesaplanır:** teklif üretiminde (`generateContractOffers`), şirketin tesis durumu (`facilityCityId`, etkili `loadingDocks`, `coldRoom`, trusted now) okunarak **terms'e pinlenir**. Kabul edilmiş/başlamış sözleşme yeniden fiyatlanmaz; teklif sonrası biten rampa yalnız sonraki tekliflere yansır. `acceptContract` terms'i pinlenmiş girdilerle yeniden üretir (canlı tesisle değil). Tesisi provision edilmemiş şirkette `facilityCityId:null`, bonus 0.
+**Ne zaman hesaplanır:** teklif üretiminde (`generateContractOffers`), şirketin tesis durumu (`facilityCityId`, `loadingDocks`, `coldRoom`) okunarak **terms'e pinlenir**. `loadingDocks = 2 + claim edilmiş extra_ramp` ve `coldRoom = claim edilmiş cold_room var`: süresi bitmiş ama `claimStructureCompletion` ile claim edilmemiş rampa/soğuk oda bonusa (soğuk yük dahil) katılmaz ([FACILITY_CONTRACT](FACILITY_CONTRACT.md) §0.9, 10 Aralık owner kararı). Kabul edilmiş/başlamış sözleşme yeniden fiyatlanmaz; teklif sonrası claim edilen rampa yalnız sonraki tekliflere yansır. `acceptContract` terms'i pinlenmiş girdilerle yeniden üretir (canlı tesisle değil). Tesisi provision edilmemiş şirkette `facilityCityId:null`, bonus 0.
 
 **Pinlenen terms bloğu** (yalnız katalogda `warehouseBonusPolicy` varsa; [CONTRACT_CONTRACT](CONTRACT_CONTRACT.md) Gün 5 eki):
 

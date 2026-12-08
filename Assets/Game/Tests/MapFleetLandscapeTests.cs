@@ -189,6 +189,70 @@ namespace LogistiCore.Tests
             Assert.IsFalse(view.DetailScrollEnabled, "no scrolling when everything fits");
         }
 
+        /// <summary>
+        /// No session: the screen shows the marked demo fleet with all four duties, the selected
+        /// vehicle's driver and operation, Follow, and driver assignment and maintenance shown but
+        /// disabled with the reason (no backend command yet). Nothing enters the store.
+        /// </summary>
+        [Test]
+        public void Demo_ShowsDutiesDetailFollowAndHeldActions()
+        {
+            MapSceneSetup.EnsureLocalization();
+            MapFleetStore.ClearOverride();
+            var view = Attach(1280f, 720f);
+            view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            view.Refresh();
+            Assert.AreEqual(MapFleetStatus.Unconfigured, view.Status);
+            Assert.IsFalse(MapFleetStore.HasOverride);
+            Assert.IsTrue(view.IsDemo);
+            Assert.AreEqual(MapFleetDemo.AssetCount, view.ActiveRowCount);
+            Assert.IsTrue(view.DetailVisible);
+
+            string[] ids = { MapFleetDemo.TruckOnDelivery, MapFleetDemo.TruckLoading, MapFleetDemo.TruckIdle, MapFleetDemo.TruckMaintenance };
+            MapFleetDuty[] duties = { MapFleetDuty.OnDelivery, MapFleetDuty.Active, MapFleetDuty.Idle, MapFleetDuty.Maintenance };
+            for (var i = 0; i < ids.Length; i++)
+            {
+                view.Select(ids[i]);
+                Assert.AreEqual(ids[i], view.SelectedId);
+                Assert.AreEqual(duties[i], view.SelectedDuty, ids[i]);
+                Assert.IsTrue(view.DetailIconVisible, ids[i]);
+                Assert.IsFalse(string.IsNullOrEmpty(view.DetailName), ids[i]);
+                Assert.IsFalse(string.IsNullOrEmpty(view.FollowText), ids[i]);
+                Assert.IsTrue(view.AssignVisible, ids[i] + " trucks show driver assignment");
+                Assert.IsFalse(view.AssignInteractable, ids[i] + " no backend command: disabled");
+                Assert.IsTrue(view.MaintenanceVisible, ids[i]);
+                Assert.IsFalse(view.MaintenanceInteractable, ids[i]);
+                Assert.IsFalse(string.IsNullOrEmpty(view.HoldText), ids[i] + " the reason is shown");
+                StringAssert.DoesNotContain("ops.", view.DetailBody);
+                StringAssert.DoesNotContain("ops.", view.HoldText);
+                StringAssert.DoesNotContain("cities.", view.DetailBody);
+            }
+
+            // Rows: duty first in the meta, coloured; never raw keys.
+            for (var i = 0; i < view.ActiveRowCount; i++)
+            {
+                Assert.IsFalse(string.IsNullOrEmpty(view.RowMetaText(i)), "row " + i);
+                StringAssert.DoesNotContain("ops.", view.RowTitle(i));
+                StringAssert.DoesNotContain("ops.", view.RowMetaText(i));
+            }
+
+            // Drivers have no assignment button; maintenance is for trucks and trailers.
+            view.Select(MapFleetDemo.DriverIdle);
+            Assert.IsFalse(view.AssignVisible);
+            Assert.IsFalse(view.MaintenanceVisible);
+            view.Select(MapFleetDemo.Trailer);
+            Assert.IsFalse(view.AssignVisible);
+            Assert.IsTrue(view.MaintenanceVisible);
+            Assert.IsFalse(view.MaintenanceInteractable);
+            Assert.IsFalse(MapFleetStore.HasOverride, "selecting in the demo never writes the store");
+
+            // A real fleet replaces the demo.
+            MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+            view.Refresh();
+            Assert.IsFalse(view.IsDemo);
+            Assert.AreEqual(3, view.ActiveRowCount);
+        }
+
         MapFleetView Attach(float width, float height)
         {
             _root = new GameObject("FleetLandscapeRoot", typeof(RectTransform), typeof(Canvas));

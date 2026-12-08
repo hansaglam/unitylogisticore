@@ -9,9 +9,12 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas: the ramp status
-    /// (Free / Arriving / Loading / Departing), one fixed gauge above each ramp door ("Ramp 1 · 78%",
-    /// muted "Ramp 2 · Free" when no truck is there), the label above the ramp slot under construction
+    /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas: the ramp summary over
+    /// all ramps at the top left ("Ramps · 2" / "1 loading · 1 free"; a source without per-ramp data
+    /// keeps the single-ramp status Free / Arriving / Loading / Departing), one short gauge above each
+    /// ramp door ("R1 · 78%", muted "R2 · Free" when no truck is there; each anchored to its own door,
+    /// never overlapping or clipped: a gauge with no room at its door hides, free ramps first, see
+    /// <see cref="FacilityHudLayout.LayoutGauges"/>), the label above the ramp slot under construction
     /// ("%42 · 1:45", refreshed every <see cref="ConstructionRefreshSeconds"/>), and the active shipment
     /// card. It only reads an <see cref="IFacilityHudSource"/> and, for the construction label, an
     /// <see cref="IFacilityBuildSource"/>; with no source bound it shows the ramp as free and no shipment.
@@ -101,6 +104,20 @@ namespace LogistiCore.UI
         readonly Rect[] _avoid = new Rect[MaxAvoidRects];
         int _avoidCount;
         readonly Rect[] _blocked = new Rect[MaxAvoidRects + MaxRamps + 3];
+        readonly Rect[] _fixed = new Rect[MaxAvoidRects + 2];
+        readonly Vector3[] _doorPoints = new Vector3[MaxRamps];
+        readonly FacilityHudRamp[] _ramps = new FacilityHudRamp[MaxRamps];
+        readonly bool[] _rampKnown = new bool[MaxRamps];
+        readonly Rect[] _gaugeRects = new Rect[MaxRamps];
+        readonly bool[] _gaugeShown = new bool[MaxRamps];
+        readonly int[] _gaugeOrder = new int[MaxRamps];
+        readonly int[] _gaugePriority = new int[MaxRamps];
+
+        // The ramp summary shown: ramps, loading, docking (-1 = the single-ramp status).
+        int _summaryRamps = -1;
+        int _summaryLoading;
+        int _summaryDocking;
+        readonly string[] _summaryParts = new string[3];
 
         FacilityHudLayout.Metrics _metrics;
         float _screenWidth;
@@ -144,6 +161,12 @@ namespace LogistiCore.UI
 
         /// <summary>The build source the construction label reads; null when none is bound.</summary>
         public IFacilityBuildSource BuildSource => _build;
+
+        /// <summary>Ramps the summary counts; 0 while the single-ramp status shows (no per-ramp data).</summary>
+        public int SummaryRamps => _summaryRamps < 0 ? 0 : _summaryRamps;
+        public int SummaryLoading => _summaryRamps < 0 ? 0 : _summaryLoading;
+        public int SummaryDocking => _summaryRamps < 0 ? 0 : _summaryDocking;
+        public int SummaryFree => _summaryRamps < 0 ? 0 : Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking);
 
         public bool GaugeVisible(int index)
         {
@@ -312,8 +335,8 @@ namespace LogistiCore.UI
             PlaceRamp();
             PlaceCard(_cardFull);
             for (var i = 0; i < _gauges.Length; i++)
-                PlaceLabelContent(_gauges[i], _metrics.GaugeSize);
-            PlaceLabelContent(_site, _metrics.SiteSize);
+                PlaceLabelContent(_gauges[i], _metrics.GaugeSize, FacilityHudLayout.GaugePoints);
+            PlaceLabelContent(_site, _metrics.SiteSize, FacilityHudLayout.BodyPoints);
             // Lines clipped for the old size are written again at full length, then clipped anew.
             _copyDirty = true;
             Refresh();
@@ -329,8 +352,10 @@ namespace LogistiCore.UI
             var shipment = default(FacilityHudShipment);
             var hasShipment = _source != null && _source.TryGetShipment(out shipment) && !shipment.IsEmpty;
             var demo = _source != null && _source.IsDemo;
+            var summaryChanged = ReadRamps();
 
             if (_copyDirty
+                || summaryChanged
                 || state != _shownState
                 || hasShipment != _shownShipment
                 || demo != _shownDemo
@@ -417,14 +442,59 @@ namespace LogistiCore.UI
                 Refresh();
         }
 
+        /// <summary>
+        /// Reads every ramp once into the HUD's own arrays (no allocation) and counts the summary.
+        /// True when the counts the summary shows changed, so its text is rewritten only then.
+        /// </summary>
+        bool ReadRamps()
+        {
+            var count = _source != null ? Mathf.Clamp(_source.RampCount, 0, MaxRamps) : 0;
+            var loading = 0;
+            var docking = 0;
+            for (var i = 0; i < MaxRamps; i++)
+            {
+                _rampKnown[i] = i < count && _source.TryGetRamp(i, out _ramps[i]);
+                if (!_rampKnown[i] || !_ramps[i].HasTruck)
+                    continue;
+                if (_ramps[i].Docking)
+                    docking++;
+                else
+                    loading++;
+            }
+
+            var ramps = count > 0 ? count : -1;
+            if (ramps == _summaryRamps && loading == _summaryLoading && docking == _summaryDocking)
+                return false;
+
+            _summaryRamps = ramps;
+            _summaryLoading = loading;
+            _summaryDocking = docking;
+            return true;
+        }
+
         /// <summary>Writes every localized line. False while the tables are not loaded yet.</summary>
         bool PresentCopy()
         {
-            var title = Lookup(OpsContent.Table, OpsContent.FacilityRampTitle);
-            var state = Lookup(OpsContent.Table, StateKey(_shownState));
+            string title;
+            string state;
+            if (_summaryRamps > 0)
+            {
+                // Counts after or before a label, never a plural noun: "Ramps · 2", "1 loading · 1 free".
+                var culture = LocaleService.CurrentCulture;
+                title = Format(Lookup(OpsContent.Table, OpsContent.FacilityRampsTitle), _summaryRamps.ToString("N0", culture), string.Empty);
+                state = SummaryState(culture);
+                _rampPip.color = _summaryLoading > 0 ? ShellPalette.Accent : _summaryDocking > 0 ? ShellPalette.AccentQuiet : ShellPalette.TextMuted;
+            }
+            else
+            {
+                title = Lookup(OpsContent.Table, OpsContent.FacilityRampTitle);
+                state = Lookup(OpsContent.Table, StateKey(_shownState));
+                _rampPip.color = StateColor(_shownState);
+            }
+
             _rampTitle.text = title;
             _rampState.text = state;
-            _rampPip.color = StateColor(_shownState);
+            ClipRamp();
 
             _cardTitle.text = Lookup(OpsContent.Table, OpsContent.FacilityShipmentTitle);
             _cardDemo.text = _shownDemo ? Lookup(OpsContent.Table, OpsContent.FacilityDemo) : string.Empty;
@@ -450,6 +520,32 @@ namespace LogistiCore.UI
 
             ClipCard();
             return title.Length > 0 && state.Length > 0;
+        }
+
+        /// <summary>"1 loading · 1 free": only the kinds there are, loading first; empty while the tables load.</summary>
+        string SummaryState(System.Globalization.CultureInfo culture)
+        {
+            var free = Mathf.Max(0, _summaryRamps - _summaryLoading - _summaryDocking);
+            var n = 0;
+            n = Part(n, _summaryLoading, OpsContent.FacilityRampsLoading, culture);
+            n = Part(n, _summaryDocking, OpsContent.FacilityRampsDocking, culture);
+            n = Part(n, free, OpsContent.FacilityRampsFree, culture);
+            var width = _rampState != null ? _rampState.rectTransform.rect.width : 0f;
+            var font = _rampState != null ? _rampState.fontSize : 0;
+            return FacilityHudLayout.WrapParts(_summaryParts, n, font, width, FacilityHudLayout.SummaryLines);
+        }
+
+        int Part(int n, int count, string key, System.Globalization.CultureInfo culture)
+        {
+            if (count <= 0 || n >= _summaryParts.Length)
+                return n;
+
+            var part = Format(Lookup(OpsContent.Table, key), count.ToString("N0", culture), string.Empty);
+            if (part.Length == 0)
+                return n;
+
+            _summaryParts[n] = part;
+            return n + 1;
         }
 
         string RowValue(int index)
@@ -504,7 +600,8 @@ namespace LogistiCore.UI
             var left = pad + icon + pad;
             var right = pad + pip + pad;
             var titleH = titleFont * 1.25f;
-            var stateH = stateFont * 1.25f;
+            // Up to two lines of counts; one line stays centred in the same block.
+            var stateH = stateFont * 1.25f * FacilityHudLayout.SummaryLines;
             var block = titleH + stateH;
             var top = Mathf.Max(0f, (size.y - block) * 0.5f);
             Row(_rampTitle.rectTransform, left, right, top, titleH);
@@ -576,7 +673,7 @@ namespace LogistiCore.UI
             ClipCard();
         }
 
-        void PlaceLabelContent(WorldLabel label, Vector2 screenSize)
+        void PlaceLabelContent(WorldLabel label, Vector2 screenSize, float fontPoints)
         {
             if (!_placed || label == null)
                 return;
@@ -586,11 +683,11 @@ namespace LogistiCore.UI
             label.Rect.anchorMax = Vector2.zero;
             label.Rect.pivot = Vector2.zero;
             label.Rect.sizeDelta = size;
-            var pad = _metrics.Canvas(8f);
-            var barH = _metrics.Canvas(4f);
-            var textH = Mathf.Max(0f, size.y - pad * 0.5f - barH - pad * 0.75f);
-            Row(label.Line.rectTransform, pad, pad, pad * 0.5f, textH);
-            label.Line.fontSize = _metrics.CanvasFont(FacilityHudLayout.BodyPoints);
+            var pad = _metrics.Canvas(6f);
+            var barH = _metrics.Canvas(3f);
+            var textH = Mathf.Max(0f, size.y - pad * 0.25f - barH - pad * 0.75f);
+            Row(label.Line.rectTransform, pad, pad, pad * 0.25f, textH);
+            label.Line.fontSize = _metrics.CanvasFont(fontPoints);
             label.Track.anchorMin = new Vector2(0f, 0f);
             label.Track.anchorMax = new Vector2(1f, 0f);
             label.Track.pivot = new Vector2(0.5f, 0f);
@@ -614,37 +711,53 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Places the ramp gauges, then the construction label, each clear of the outside rects, the
-        /// HUD's own panels and the labels placed before it. Positions follow the camera every frame;
-        /// texts change only when what they say changes.
+        /// Places the ramp gauges, each anchored above its own door (<see cref="FacilityHudLayout.LayoutGauges"/>:
+        /// a gauge with no room there hides, ramps with a truck first), then the construction label, all clear
+        /// of the outside rects and the HUD's own panels. Positions follow the camera every frame; texts
+        /// change only when what they say changes. Allocates nothing.
         /// </summary>
         void PlaceWorldLabels()
         {
-            var blocked = 0;
-            for (var i = 0; i < _avoidCount && blocked < _blocked.Length; i++)
-                _blocked[blocked++] = _avoid[i];
-            if (_placed && _ramp != null && _ramp.gameObject.activeSelf)
-                _blocked[blocked++] = ScreenRect(_ramp);
-            if (_placed && _card != null && _card.gameObject.activeSelf)
-                _blocked[blocked++] = ScreenRect(_card);
+            var fixedCount = 0;
+            for (var i = 0; i < _avoidCount && fixedCount < _fixed.Length; i++)
+                _fixed[fixedCount++] = _avoid[i];
+            if (_placed && _ramp != null && _ramp.gameObject.activeSelf && fixedCount < _fixed.Length)
+                _fixed[fixedCount++] = ScreenRect(_ramp);
+            if (_placed && _card != null && _card.gameObject.activeSelf && fixedCount < _fixed.Length)
+                _fixed[fixedCount++] = ScreenRect(_card);
 
             var canPlace = _placed && _camera != null;
-            var count = canPlace && _source != null ? Mathf.Clamp(_source.RampCount, 0, MaxRamps) : 0;
+            var count = 0;
+            if (canPlace)
+            {
+                for (var i = 0; i < MaxRamps; i++)
+                {
+                    if (!_rampKnown[i])
+                        break;
+                    _doorPoints[i] = Project(_camera, _ramps[i].DoorWorldPosition, _screenWidth, _screenHeight);
+                    _gaugePriority[i] = _ramps[i].HasTruck ? FacilityHudLayout.GaugePriorityBusy : FacilityHudLayout.GaugePriorityFree;
+                    count = i + 1;
+                }
+            }
+
+            var shownCount = FacilityHudLayout.LayoutGauges(
+                _metrics, _doorPoints, count, _metrics.GaugeSize, _fixed, fixedCount, _blocked, _gaugeOrder, _gaugeRects, _gaugeShown, _gaugePriority);
             for (var i = 0; i < _gauges.Length; i++)
             {
                 var gauge = _gauges[i];
-                var show = false;
-                if (i < count && _source.TryGetRamp(i, out var ramp)
-                    && PlaceAt(gauge, ramp.DoorWorldPosition, _metrics.GaugeSize, blocked))
+                var show = i < count && _gaugeShown[i];
+                if (show)
                 {
-                    show = true;
-                    PresentGauge(gauge, ramp);
-                    if (blocked < _blocked.Length)
-                        _blocked[blocked++] = gauge.Screen;
+                    gauge.Screen = _gaugeRects[i];
+                    gauge.Rect.anchoredPosition = new Vector2(_gaugeRects[i].x / _metrics.CanvasScale, _gaugeRects[i].y / _metrics.CanvasScale);
+                    PresentGauge(gauge, _ramps[i]);
                 }
 
                 SetShown(gauge, show);
             }
+
+            // LayoutGauges left the fixed rects and then the gauges it placed in _blocked.
+            var blocked = Mathf.Min(_blocked.Length, fixedCount + shownCount);
 
             var siteShown = false;
             if (canPlace && _build != null
@@ -779,7 +892,26 @@ namespace LogistiCore.UI
         void ClipRamp()
         {
             ClipLine(_rampTitle);
-            ClipLine(_rampState);
+            ClipLines(_rampState);
+        }
+
+        /// <summary>Clips each line of a multi-line text on its own (the summary's two lines).</summary>
+        static void ClipLines(Text text)
+        {
+            if (text == null || string.IsNullOrEmpty(text.text) || text.text.IndexOf('\n') < 0)
+            {
+                ClipLine(text);
+                return;
+            }
+
+            var width = text.rectTransform.rect.width;
+            if (width <= 8f)
+                return;
+
+            var lines = text.text.Split('\n');
+            for (var i = 0; i < lines.Length; i++)
+                lines[i] = MapManagementLayout.ClipLine(lines[i], text.fontSize, width);
+            text.text = string.Join("\n", lines);
         }
 
         void ClipCard()

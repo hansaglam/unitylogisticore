@@ -207,7 +207,10 @@ namespace LogistiCore.UI
         public string ConfirmNoteText => TextOf(_confirmNote);
         public string ConfirmCancelText => TextOf(_confirmCancelLabel);
         public string ConfirmKeepText => TextOf(_confirmKeepLabel);
-        public bool AdInteractable => _confirmAd != null && _confirmAd.interactable;
+        public bool AdInteractable => _confirmAd != null && _confirmAd.gameObject.activeSelf && _confirmAd.interactable;
+
+        /// <summary>True while the cancel confirm shows the rewarded-ad option (hidden in v2.0).</summary>
+        public bool AdVisible => _confirmAd != null && _confirmAd.gameObject.activeInHierarchy;
         public bool PlaceInteractable => _place != null && _place.interactable;
 
         internal Button EntryButton => _entry;
@@ -402,7 +405,7 @@ namespace LogistiCore.UI
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             Build(ShellWidgets.Builtin());
-            _metrics = FacilityBuildLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            _metrics = FacilityBuildLayout.Evaluate(screenWidth, screenHeight, safeArea, UiFeatures.RewardedAds);
             _placed = true;
             PlaceAll();
             _messageMode = (FacilityBuildPanelMode)(-1);
@@ -504,10 +507,13 @@ namespace LogistiCore.UI
             return true;
         }
 
-        /// <summary>Sends the cancel intent with a rewarded ad; only when the backend says ad refunds are usable.</summary>
+        /// <summary>
+        /// Sends the cancel intent with a rewarded ad; only while rewarded-ad options are shown
+        /// (<see cref="UiFeatures.RewardedAds"/>, hidden in v2.0) and the backend says ad refunds are usable.
+        /// </summary>
         public bool ConfirmCancelWithAd()
         {
-            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Confirm)
+            if (!UiFeatures.RewardedAds || _source == null || _pending || _mode != FacilityBuildPanelMode.Confirm)
                 return false;
             if (!_source.CancelTerms.AdUsable)
                 return false;
@@ -885,10 +891,16 @@ namespace LogistiCore.UI
 
             _confirmBody.text = body;
             _confirmCancelLabel.text = Format(Lookup(OpsContent.BuildConfirmCancel), share);
-            _confirmAdLabel.text = Format(Lookup(OpsContent.BuildConfirmAd), Percent(terms.AdRefundBps, culture));
-            _confirmNote.text = terms.AdAvailable
-                ? Format(Lookup(OpsContent.BuildConfirmAdRemaining), terms.AdRemainingToday.ToString("N0", culture))
-                : Lookup(OpsContent.BuildConfirmAdUnavailable);
+            // Rewarded ads are hidden in v2.0: no ad button, no ad note (UiFeatures.RewardedAds).
+            var ads = UiFeatures.RewardedAds;
+            _confirmAd.gameObject.SetActive(ads);
+            _confirmNote.gameObject.SetActive(ads);
+            _confirmAdLabel.text = ads ? Format(Lookup(OpsContent.BuildConfirmAd), Percent(terms.AdRefundBps, culture)) : string.Empty;
+            _confirmNote.text = !ads
+                ? string.Empty
+                : terms.AdAvailable
+                    ? Format(Lookup(OpsContent.BuildConfirmAdRemaining), terms.AdRemainingToday.ToString("N0", culture))
+                    : Lookup(OpsContent.BuildConfirmAdUnavailable);
             ClipLine(_confirmCancelLabel);
             ClipLine(_confirmAdLabel);
             ClipLine(_confirmNote);
@@ -911,7 +923,7 @@ namespace LogistiCore.UI
             var valid = _source != null && _source.PlacementValidity == FacilityPlacementValidity.Valid;
             SetInteractable(_cancel, _cancelLabel, _cancelIcon, idle);
             SetInteractable(_place, _placeLabel, _placeIcon, idle && valid);
-            var adUsable = _source != null && _source.CancelTerms.AdUsable;
+            var adUsable = UiFeatures.RewardedAds && _source != null && _source.CancelTerms.AdUsable;
             SetInteractable(_confirmAd, _confirmAdLabel, null, idle && adUsable);
             SetInteractable(_confirmKeep, _confirmKeepLabel, null, idle);
             SetInteractable(_confirmCancel, _confirmCancelLabel, null, idle);
@@ -1179,6 +1191,8 @@ namespace LogistiCore.UI
             _confirmAd = MakeButton(_confirm, "Ad", font, null, false, true, out _confirmAdLabel, out _);
             _confirmAd.onClick.AddListener(() => ConfirmCancelWithAd());
             _confirmNote = Line(_confirm, "Note", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _confirmAd.gameObject.SetActive(UiFeatures.RewardedAds);
+            _confirmNote.gameObject.SetActive(UiFeatures.RewardedAds);
             _confirmKeep = MakeButton(_confirm, "Keep", font, null, false, true, out _confirmKeepLabel, out _);
             _confirmKeep.onClick.AddListener(() => KeepBuilding());
             _confirmCancel = MakeButton(_confirm, "Cancel", font, null, true, true, out _confirmCancelLabel, out _);
