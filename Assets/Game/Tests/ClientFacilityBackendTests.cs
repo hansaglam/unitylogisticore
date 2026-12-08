@@ -38,51 +38,68 @@ namespace LogistiCore.Tests
         // ----- getMyFacilityState -----
 
         [Test]
-        public void ReadyState_ParsesGeometryHintsAndRefunds()
+        public void ReadyState_ParsesTheV3LayoutHintsAndRefunds()
         {
             Assert.IsTrue(ClientFacilityParser.TryParseState(F.BuildingState(), F.ServerTime, out var state));
             Assert.IsTrue(state.HasCompany && state.EconomyReady && state.FacilityReady);
             Assert.AreEqual(F.ServerTime, state.ServerTime);
-            Assert.AreEqual("starter_12x12", state.PlotId);
-            Assert.AreEqual(12, state.GridWidth);
-            Assert.AreEqual(12, state.GridHeight);
-            Assert.AreEqual(2, state.Fixed.Length);
-            Assert.AreEqual(new ClientFacilityRect(0, 4, 5, 4), state.Fixed[0].Rect);
-            Assert.AreEqual(ClientFacilityVocabulary.FixedRamp, state.Fixed[1].Type);
-            Assert.AreEqual(new ClientFacilityRect(5, 0, 3, 12), state.DockZones[0]);
-            Assert.AreEqual(2, state.StorageZones.Length);
-            Assert.AreSame(state.YardZones, state.ZonesFor("yard"));
+            Assert.AreEqual("starter_30x22", state.PlotId);
+            Assert.AreEqual(30, state.GridWidth);
+            Assert.AreEqual(22, state.GridHeight);
+            Assert.AreEqual(2, state.CellMeters);
+            Assert.AreEqual("izmir", state.FacilityCityId);
+            Assert.AreEqual(new ClientFacilityRect(5, 1, 12, 8), state.Building);
+            Assert.AreEqual(ClientFacilityVocabulary.DockFaceSouth, state.DockFace);
+
+            Assert.AreEqual(5, state.DockSlots.Length);
+            Assert.IsTrue(state.DockSlots[0].IsFixed && state.DockSlots[0].HasRamp);
+            Assert.IsTrue(state.DockSlots[1].IsFixed);
+            Assert.AreEqual(ClientFacilityVocabulary.SlotUnderConstruction, state.DockSlots[2].State);
+            Assert.IsFalse(state.DockSlots[2].HasRamp, "a ramp under construction takes no truck");
+            Assert.AreEqual(ClientFacilityVocabulary.SlotEmpty, state.DockSlots[4].State);
+            Assert.AreEqual(new ClientFacilityRect(10, 9, 2, 2), state.DockSlots[2].Ramp);
+            Assert.AreEqual(new ClientFacilityRect(10, 11, 2, 8), state.DockSlots[2].Bay);
+            Assert.AreEqual(new ClientFacilityRect(23, 11, 2, 8), state.DockSlots[2].Waiting);
+            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), state.ColdRoomSlot.Rect);
+            Assert.AreEqual(ClientFacilityVocabulary.SlotCompleted, state.ColdRoomSlot.State);
+            Assert.AreEqual(3, state.ClosedZones.Length);
+            Assert.AreEqual(ClientFacilityVocabulary.TruckLane, state.ClosedZones[0].ZoneId);
+            Assert.AreEqual(new ClientFacilityRect(0, 19, 30, 2), state.ClosedZones[0].Rect);
 
             Assert.AreEqual(2, state.Structures.Length);
             var ramp = state.Structures[0];
             Assert.AreEqual(F.RampId, ramp.StructureId);
+            Assert.AreEqual(3, ramp.Slot);
             Assert.AreEqual(ClientFacilityVocabulary.UnderConstruction, ramp.Status);
             Assert.IsFalse(ramp.IsCompleted);
             Assert.AreEqual("", ramp.CompletedAt);
-            var waiting = state.Structures[1];
-            Assert.IsTrue(waiting.IsCompleted);
-            Assert.IsTrue(waiting.XpClaimable);
-            Assert.AreEqual(new ClientFacilityRect(8, 0, 3, 4), waiting.Rect);
+            var cold = state.Structures[1];
+            Assert.AreEqual(ClientFacilityVocabulary.ColdRoom, cold.StructureType);
+            Assert.AreEqual(0, cold.Slot, "the cold room has no dock slot");
+            Assert.IsTrue(cold.IsCompleted);
+            Assert.IsTrue(cold.XpClaimable);
+            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), cold.Rect);
 
             Assert.IsTrue(state.Construction.Active);
             Assert.AreEqual(F.RampId, state.Construction.StructureId);
             Assert.AreEqual(555000L, state.Construction.RemainingMs);
-            Assert.AreEqual(1, state.Capacity.LoadingDocks);
+            Assert.AreEqual(2, state.Capacity.LoadingDocks);
+            Assert.AreEqual(2, state.Capacity.QueueSlots);
+            Assert.IsTrue(state.Capacity.ColdRoom);
 
-            Assert.IsTrue(state.TryGetNextBuild("storage_section", out var storage));
-            Assert.AreEqual("storage", storage.Zone);
-            Assert.AreEqual(1, storage.NextOrdinal);
-            Assert.AreEqual("2480000", storage.Price);
-            Assert.AreEqual(1800000L, storage.DurationMs);
-            Assert.AreEqual(4, storage.RequiredLevel);
-            Assert.AreEqual(50, storage.Effects.StorageUnits);
-            Assert.AreEqual("10000", storage.Effects.FeePerLoadBonus);
-            Assert.AreEqual(4, storage.AllowedRotationCount);
             Assert.IsTrue(state.TryGetNextBuild("extra_ramp", out var extra));
-            Assert.IsTrue(extra.AllowsRotation(180));
-            Assert.IsFalse(extra.AllowsRotation(90));
+            Assert.AreEqual(2, extra.NextOrdinal);
+            Assert.AreEqual(4, extra.Slot);
+            Assert.AreEqual("3100000", extra.Price);
+            Assert.AreEqual(1200000L, extra.DurationMs);
+            Assert.AreEqual(6, extra.RequiredLevel);
             Assert.AreEqual(1, extra.Effects.LoadingDocks);
-            Assert.AreEqual("0", extra.Effects.FeePerLoadBonus);
+            Assert.AreEqual(1, extra.Effects.QueueSlots);
+            Assert.AreEqual(0, extra.Effects.ColdRoom);
+            Assert.IsTrue(state.TryGetNextBuild("cold_room", out var coldRow));
+            Assert.IsTrue(coldRow.LimitReached);
+            Assert.AreEqual(0, coldRow.Slot);
+            Assert.AreEqual(1, coldRow.Effects.ColdRoom);
 
             Assert.AreEqual(5000, state.CancelRefund.RefundBps);
             Assert.AreEqual(10000, state.CancelRefund.Ad.RefundBps);
@@ -90,6 +107,21 @@ namespace LogistiCore.Tests
             Assert.IsFalse(state.CancelRefund.Ad.VerificationAvailable);
             Assert.AreEqual("LGC", state.Currency);
             Assert.AreEqual(2, state.Scale);
+        }
+
+        [Test]
+        public void ReadyState_NextColdRoomHasNoSlot()
+        {
+            Assert.IsTrue(ClientFacilityParser.TryParseState(F.ReadyState(), F.ServerTime, out var state));
+            Assert.IsTrue(state.TryGetNextBuild("cold_room", out var cold));
+            Assert.IsTrue(cold.HasNext);
+            Assert.AreEqual(0, cold.Slot);
+            var missing = F.ReadyState();
+            NextBuildAt(missing, 1).Remove("slot");
+            Assert.IsTrue(Parses(missing), "an absent slot reads as none");
+            var withSlot = F.ReadyState();
+            NextBuildAt(withSlot, 1)["slot"] = 3L;
+            Assert.IsFalse(Parses(withSlot), "the cold room never has a dock slot");
         }
 
         [Test]
@@ -146,23 +178,43 @@ namespace LogistiCore.Tests
         static IEnumerable<TestCaseData> MalformedStates()
         {
             yield return Case("missing grid", s => s.Remove("grid"));
-            yield return Case("grid too big", s => s["grid"] = F.Map("width", 33L, "height", 12L));
-            yield return Case("grid as strings", s => s["grid"] = F.Map("width", "12", "height", "12"));
-            yield return Case("grid as double", s => s["grid"] = F.Map("width", 12.0, "height", 12L));
-            yield return Case("no fixed", s => s["fixed"] = F.Items());
-            yield return Case("fixed outside plot", s => s["fixed"] = F.Items(
-                F.Map("fixedId", "starter_building", "type", "building", "x", 10L, "y", 4L, "w", 5L, "h", 4L)));
-            yield return Case("fixed overlap", s => s["fixed"] = F.Items(
-                F.Map("fixedId", "a", "type", "building", "x", 0L, "y", 4L, "w", 5L, "h", 4L),
-                F.Map("fixedId", "b", "type", "ramp", "x", 4L, "y", 5L, "w", 3L, "h", 2L)));
-            yield return Case("unknown fixed type", s => s["fixed"] = F.Items(
-                F.Map("fixedId", "a", "type", "silo", "x", 0L, "y", 4L, "w", 5L, "h", 4L)));
-            yield return Case("missing yard", s => ((Dictionary<string, object>)s["zones"]).Remove("yard"));
-            yield return Case("zone outside plot", s => ((Dictionary<string, object>)s["zones"])["dock"] = F.Items(F.Rect(5, 1, 3, 12)));
+            yield return Case("grid too big", s => s["grid"] = F.Map("width", 65L, "height", 22L));
+            yield return Case("grid as strings", s => s["grid"] = F.Map("width", "30", "height", "22"));
+            yield return Case("grid as double", s => s["grid"] = F.Map("width", 30.0, "height", 22L));
+            yield return Case("missing facilityCityId", s => s.Remove("facilityCityId"));
+            yield return Case("missing cellMeters", s => s.Remove("cellMeters"));
+            yield return Case("unknown dock face", s => s["dockFace"] = "north");
+            yield return Case("building outside plot", s => s["building"] = F.Rect(25, 1, 12, 8));
+            yield return Case("four dock slots", s => ((List<object>)s["dockSlots"]).RemoveAt(4));
+            yield return Case("slots out of order", s => ((List<object>)s["dockSlots"]).Reverse());
+            yield return Case("fixed slot after a free one", s => ((List<object>)s["dockSlots"])[2] = F.DockSlot(3, "fixed"));
+            yield return Case("fixed flag without fixed state", s =>
+                ((Dictionary<string, object>)((List<object>)s["dockSlots"])[0])["state"] = "completed");
+            yield return Case("unknown slot state", s =>
+                ((Dictionary<string, object>)((List<object>)s["dockSlots"])[4])["state"] = "demolished");
+            yield return Case("ramp on the lane", s =>
+                ((Dictionary<string, object>)((List<object>)s["dockSlots"])[4])["ramp"] = F.Rect(14, 19, 2, 2));
+            yield return Case("ramp inside the building", s =>
+                ((Dictionary<string, object>)((List<object>)s["dockSlots"])[4])["ramp"] = F.Rect(14, 7, 2, 2));
+            yield return Case("missing cold room slot", s => s.Remove("coldRoomSlot"));
+            yield return Case("cold room slot fixed state", s => ((Dictionary<string, object>)s["coldRoomSlot"])["state"] = "fixed");
+            yield return Case("no closed zones", s => s["closedZones"] = F.Items());
+            yield return Case("no truck lane", s => s["closedZones"] = F.Items(F.Map("zoneId", "dock_apron", "x", 5L, "y", 11L, "w", 12L, "h", 8L)));
+            yield return Case("duplicate zone id", s => ((List<object>)s["closedZones"]).Add(
+                F.Map("zoneId", "truck_lane", "x", 0L, "y", 19L, "w", 30L, "h", 2L)));
+            yield return Case("v2 fixed and zones only", s =>
+            {
+                s.Remove("dockSlots");
+                s["fixed"] = F.Items();
+                s["zones"] = F.Map();
+            });
             yield return Case("bad structure id", s => Structure(s)["structureId"] = "NOT-A-HASH");
             yield return Case("unknown structure type", s => Structure(s)["structureType"] = "silo");
-            yield return Case("bad rotation", s => Structure(s)["rotation"] = 45L);
-            yield return Case("structure outside plot", s => Structure(s)["x"] = 11L);
+            yield return Case("removed type waiting_area", s => Structure(s)["structureType"] = "waiting_area");
+            yield return Case("removed type storage_section", s => Structure(s)["structureType"] = "storage_section");
+            yield return Case("ramp without slot", s => Structure(s)["slot"] = null);
+            yield return Case("ramp slot 6", s => Structure(s)["slot"] = 6L);
+            yield return Case("structure outside plot", s => Structure(s)["x"] = 29L);
             yield return Case("unknown status", s => Structure(s)["status"] = "demolished");
             yield return Case("bad finishAt", s => Structure(s)["finishAt"] = "tomorrow");
             yield return Case("missing completedAt", s => Structure(s).Remove("completedAt"));
@@ -173,21 +225,23 @@ namespace LogistiCore.Tests
             yield return Case("construction of unknown structure", s =>
                 ((Dictionary<string, object>)s["construction"])["structureId"] = new string('d', 64));
             yield return Case("construction of completed structure", s =>
-                ((Dictionary<string, object>)s["construction"])["structureId"] = F.WaitingId);
+                ((Dictionary<string, object>)s["construction"])["structureId"] = F.ColdRoomId);
             yield return Case("negative remaining", s => ((Dictionary<string, object>)s["construction"])["remainingMs"] = -1L);
             yield return Case("missing capacity", s => s.Remove("capacity"));
+            yield return Case("queue slots differ from ramps", s => s["capacity"] = F.Map("loadingDocks", 3L, "queueSlots", 2L, "coldRoom", true));
+            yield return Case("six ramps", s => s["capacity"] = F.Map("loadingDocks", 6L, "queueSlots", 6L, "coldRoom", true));
+            yield return Case("cold room as number", s => s["capacity"] = F.Map("loadingDocks", 2L, "queueSlots", 2L, "coldRoom", 1L));
+            yield return Case("v2 capacity", s => s["capacity"] = F.Map("loadingDocks", 2L, "queueSlots", 2L, "storageUnits", 0L));
             yield return Case("unknown next type", s => NextBuild(s)["structureType"] = "silo");
-            yield return Case("unknown zone", s => NextBuild(s)["zone"] = "roof");
+            yield return Case("removed next type", s => NextBuild(s)["structureType"] = "waiting_area");
+            yield return Case("next ramp without slot", s => NextBuild(s)["slot"] = null);
             yield return Case("number price", s => NextBuild(s)["price"] = 1550000L);
             yield return Case("zero price", s => NextBuild(s)["price"] = "0");
-            yield return Case("bad rotations", s => NextBuild(s)["allowedRotations"] = F.Items(0L, 45L));
-            yield return Case("duplicate rotations", s => NextBuild(s)["allowedRotations"] = F.Items(0L, 0L));
-            yield return Case("no rotations", s => NextBuild(s)["allowedRotations"] = F.Items());
             yield return Case("limit with price", s => NextBuild(s)["limitReached"] = true);
             yield return Case("duplicate next type", s => ((List<object>)s["nextBuilds"]).Add(
-                F.NextBuild("extra_ramp", "dock", 1, "1", 1000, 1, 3, 2, F.Items(0L), F.Map())));
+                F.NextBuild("extra_ramp", 1, 3, "1", 1000, 1, F.Map())));
             yield return Case("negative effect", s => ((Dictionary<string, object>)NextBuild(s)["effects"])["loadingDocks"] = -1L);
-            yield return Case("fee as number", s => ((Dictionary<string, object>)NextBuild(s)["effects"])["feePerLoadBonus"] = 10000L);
+            yield return Case("effect as string", s => ((Dictionary<string, object>)NextBuild(s)["effects"])["coldRoom"] = "1");
             yield return Case("ad refund below base", s =>
                 ((Dictionary<string, object>)((Dictionary<string, object>)s["cancelRefund"])["ad"])["refundBps"] = 100L);
             yield return Case("unknown verification", s =>
@@ -210,19 +264,19 @@ namespace LogistiCore.Tests
         public void LimitReachedRow_HasNoTier()
         {
             var result = F.ReadyState();
-            var row = (Dictionary<string, object>)((List<object>)result["nextBuilds"])[2];
-            row["nextOrdinal"] = null;
-            row["price"] = null;
-            row["durationMs"] = null;
-            row["requiredLevel"] = null;
-            row["limitReached"] = true;
+            ((List<object>)result["nextBuilds"])[0] = F.LimitReached("extra_ramp", F.Map("loadingDocks", 1L, "queueSlots", 1L));
             Assert.IsTrue(ClientFacilityParser.TryParseState(result, F.ServerTime, out var state));
-            Assert.IsTrue(state.TryGetNextBuild("storage_section", out var storage));
-            Assert.IsTrue(storage.LimitReached);
-            Assert.IsFalse(storage.HasNext);
-            Assert.AreEqual("", storage.Price);
+            Assert.IsTrue(state.TryGetNextBuild("extra_ramp", out var ramp));
+            Assert.IsTrue(ramp.LimitReached);
+            Assert.IsFalse(ramp.HasNext);
+            Assert.AreEqual("", ramp.Price);
+            Assert.AreEqual(0, ramp.Slot);
+            Assert.IsFalse(state.TryGetTarget(ramp, out _), "no place when every slot is taken");
 
-            row["locked"] = true;
+            NextBuildAt(result, 0)["slot"] = 5L;
+            Assert.IsFalse(Parses(result), "a row without a tier has no slot");
+            NextBuildAt(result, 0)["slot"] = null;
+            NextBuildAt(result, 0)["locked"] = true;
             Assert.IsFalse(Parses(result), "a row without a tier cannot be level-locked");
         }
 
@@ -236,20 +290,25 @@ namespace LogistiCore.Tests
             Assert.AreEqual("1550000", place.Price);
             Assert.AreEqual("2810000", place.Balance);
             Assert.AreEqual(2, place.Scale);
+            Assert.AreEqual(3, place.Slot);
+            Assert.AreEqual(new ClientFacilityRect(10, 9, 2, 2), place.Rect);
+            Assert.IsTrue(ClientFacilityParser.TryParsePlace(F.PlaceResult("cold_room"), out var coldPlace));
+            Assert.AreEqual(0, coldPlace.Slot);
+            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), coldPlace.Rect);
 
             Assert.IsTrue(ClientFacilityParser.TryParseCancel(F.CancelResult(F.RampId), out var cancel));
             Assert.AreEqual("775000", cancel.Refund);
             Assert.IsFalse(cancel.AdRefund);
             Assert.AreEqual(-1, cancel.AdRefundsRemainingToday);
 
-            Assert.IsTrue(ClientFacilityParser.TryParseClaim(F.ClaimResult(F.WaitingId), out var claim));
+            Assert.IsTrue(ClientFacilityParser.TryParseClaim(F.ClaimResult(F.ColdRoomId), out var claim));
             Assert.AreEqual(30, claim.Xp);
             Assert.AreEqual(3, claim.Level);
 
             Assert.IsTrue(ClientFacilityParser.TryParseProvision(
-                F.Map("facilityReady", true, "offlineReady", true, "catalogVersion", "lc_dev_facility_v2", "rulesVersion", "lc_dev_offline_v2", "extra", 1L),
+                F.Map("facilityReady", true, "offlineReady", true, "catalogVersion", "lc_dev_facility_v3", "rulesVersion", "lc_dev_offline_v4", "extra", 1L),
                 out var provision));
-            Assert.AreEqual("lc_dev_facility_v2", provision.CatalogVersion);
+            Assert.AreEqual("lc_dev_facility_v3", provision.CatalogVersion);
         }
 
         [Test]
@@ -264,6 +323,17 @@ namespace LogistiCore.Tests
             place = F.PlaceResult();
             place.Remove("operationId");
             Assert.IsFalse(ClientFacilityParser.TryParsePlace(place, out _));
+            place = F.PlaceResult();
+            place.Remove("rect");
+            Assert.IsFalse(ClientFacilityParser.TryParsePlace(place, out _), "the rect is nested and required");
+            place = F.PlaceResult();
+            place["slot"] = null;
+            Assert.IsFalse(ClientFacilityParser.TryParsePlace(place, out _), "a ramp names its slot");
+            place = F.PlaceResult("cold_room");
+            place["slot"] = 3L;
+            Assert.IsFalse(ClientFacilityParser.TryParsePlace(place, out _), "the cold room has none");
+            place = F.PlaceResult("waiting_area");
+            Assert.IsFalse(ClientFacilityParser.TryParsePlace(place, out _), "removed type");
 
             var cancel = F.CancelResult(F.RampId);
             cancel["adRefundsRemainingToday"] = 2L;
@@ -272,7 +342,7 @@ namespace LogistiCore.Tests
             cancel.Remove("adRefundsRemainingToday");
             Assert.IsFalse(ClientFacilityParser.TryParseCancel(cancel, out _));
 
-            var claim = F.ClaimResult(F.WaitingId);
+            var claim = F.ClaimResult(F.ColdRoomId);
             claim["xp"] = "30";
             Assert.IsFalse(ClientFacilityParser.TryParseClaim(claim, out _));
             Assert.IsFalse(ClientFacilityParser.TryParseProvision(
@@ -284,20 +354,30 @@ namespace LogistiCore.Tests
         [Test]
         public void Requests_FollowTheAllowlists()
         {
-            var place = ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0));
+            var place = ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1));
             Assert.IsTrue(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure, place));
             Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.CancelConstruction, place));
 
-            var withPrice = ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0);
+            var withPrice = ClientFacilityRequests.PlacePayload("extra_ramp", 1);
             withPrice["price"] = "1550000";
             Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(
                 ClientFacilityCallables.PlaceStructure, ClientValue.CommandRequest("key_1", withPrice)));
+            var withCells = ClientFacilityRequests.PlacePayload("extra_ramp", 1);
+            withCells["x"] = 10;
+            withCells["y"] = 9;
+            withCells["rotation"] = 0;
+            Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(
+                ClientFacilityCallables.PlaceStructure, ClientValue.CommandRequest("key_1", withCells)), "v3 sends no cells");
+            Assert.IsTrue(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure,
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("cold_room", 1))));
             Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 45))));
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("silo", 1))));
             Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("silo", 1, 5, 0, 0))));
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("waiting_area", 1))));
             Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure,
-                ClientValue.CommandRequest("bad key!", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0))));
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 0))));
+            Assert.IsFalse(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.PlaceStructure,
+                ClientValue.CommandRequest("bad key!", ClientFacilityRequests.PlacePayload("extra_ramp", 1))));
 
             var cancel = ClientValue.CommandRequest("key_2", ClientFacilityRequests.StructurePayload(F.RampId));
             Assert.IsTrue(ClientFacilityRequests.TryValidateCommandRequest(ClientFacilityCallables.CancelConstruction, cancel));
@@ -345,7 +425,7 @@ namespace LogistiCore.Tests
             session.ReadAsync(ReadyStatus(), true, o => outcome = o);
             Assert.IsTrue(outcome.Ok);
             Assert.AreEqual(1, calls);
-            Assert.AreEqual(12, outcome.State.GridWidth);
+            Assert.AreEqual(30, outcome.State.GridWidth);
         }
 
         [Test]
@@ -378,7 +458,7 @@ namespace LogistiCore.Tests
             BindLocal();
             var calls = 0;
             var session = CommandSession(() => calls++, null);
-            var payload = ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0);
+            var payload = ClientFacilityRequests.PlacePayload("extra_ramp", 1);
             payload["companyId"] = "someone";
             ClientCommandOutcome outcome = default;
             session.ExecuteAsync(ClientFacilityCallables.PlaceStructure, ReadyStatus(), true,
@@ -400,7 +480,7 @@ namespace LogistiCore.Tests
             var session = CommandSession(() => calls++, new ClientCommandException("FACILITY_CELL_OCCUPIED"));
             var outcomes = new List<ClientCommandOutcome>();
             session.ExecuteAsync(ClientFacilityCallables.PlaceStructure, ReadyStatus(), true,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0)), outcomes.Add);
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1)), outcomes.Add);
             Assert.AreEqual(1, calls);
             Assert.AreEqual(1, outcomes.Count);
             Assert.AreEqual("FACILITY_CELL_OCCUPIED", outcomes[0].DetailsCode);
@@ -416,7 +496,7 @@ namespace LogistiCore.Tests
             var session = CommandSession(() => calls++, new TimeoutException());
             ClientCommandOutcome outcome = default;
             session.ExecuteAsync(ClientFacilityCallables.ClaimStructureCompletion, ReadyStatus(), true,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.StructurePayload(F.WaitingId)), o => outcome = o);
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.StructurePayload(F.ColdRoomId)), o => outcome = o);
             Assert.AreEqual(1, calls);
             Assert.AreEqual(ClientCallableFault.Timeout, outcome.Fault);
             Assert.IsTrue(ClientFacilityCommandFaults.IsUncertain(outcome.Fault));
@@ -454,7 +534,7 @@ namespace LogistiCore.Tests
             var session = CommandSession(() => calls++, null);
             ClientCommandOutcome outcome = default;
             session.ExecuteAsync(ClientFacilityCallables.PlaceStructure, ReadyStatus(), true,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0)), o => outcome = o);
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1)), o => outcome = o);
             Assert.AreEqual(ClientCallableFault.ConnectionHold, outcome.Fault);
             Assert.AreEqual(0, calls);
         }
@@ -465,7 +545,7 @@ namespace LogistiCore.Tests
             BindLocal();
             Exception failure = null;
             ClientFacilityFunctionsInvoker.Command(ClientFacilityCallables.PlaceStructure,
-                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1, 5, 0, 0)),
+                ClientValue.CommandRequest("key_1", ClientFacilityRequests.PlacePayload("extra_ramp", 1)),
                 _ => Assert.Fail("no live call"), e => failure = e);
             Assert.IsInstanceOf<ClientCommandException>(failure);
             Assert.AreEqual("LIVE_HOLD", ((ClientCommandException)failure).DetailsCode);
@@ -492,7 +572,12 @@ namespace LogistiCore.Tests
 
         static Dictionary<string, object> NextBuild(Dictionary<string, object> state)
         {
-            return (Dictionary<string, object>)((List<object>)state["nextBuilds"])[0];
+            return NextBuildAt(state, 0);
+        }
+
+        static Dictionary<string, object> NextBuildAt(Dictionary<string, object> state, int index)
+        {
+            return (Dictionary<string, object>)((List<object>)state["nextBuilds"])[index];
         }
 
         static bool Parses(object result)
