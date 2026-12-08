@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Timestamp } from 'firebase-admin/firestore';
 import { validateConfig } from '../functions/lib/economyModel.js';
 import {
-  validateFacilityCatalog, facilityCatalogHash, checkPlacement, facilityCapacity, materialize, validateFacilityState, structureSlot,
+  validateFacilityCatalog, facilityCatalogHash, checkPlacement, facilityCapacity, isClaimed, materialize, validateFacilityState, structureSlot,
   structureIdFor, placePayload, structureIdPayload, cancelRefund, nextBuilds, structureRecord, isEffectivelyCompleted, activeConstruction,
   overlaps, contains, STRUCTURE_TYPES, EFFECT_KEYS,
 } from '../functions/lib/facilityModel.js';
@@ -174,9 +174,10 @@ test('all three ramps and the cold room fit at once; 5 ramps == 5 queue slots', 
     assert.equal(checkPlacement(catalog, state, intent(def.type, i + 1), 10, 1e12, NOW + 1e9).code, null, `${def.type} #${i + 1}`);
     placed = [...placed, structure(def.type, i + 1, ++seq, NOW - 1e8)];
   });
-  const state = validateFacilityState(stateDoc(placed, seq), CO, catalog);
+  const claimedAll = materialize(validateFacilityState(stateDoc(placed, seq), CO, catalog).structures, NOW).map(x => ({ ...x, xpClaimed: true }));
+  const state = validateFacilityState(stateDoc(claimedAll, seq), CO, catalog);
   assert.equal(placed.length, 4);
-  assert.deepEqual(facilityCapacity(catalog, state.structures, NOW), { loadingDocks: 5, queueSlots: 5, coldRoom: true });
+  assert.deepEqual(facilityCapacity(catalog, state.structures), { loadingDocks: 5, queueSlots: 5, coldRoom: true });
   assert.equal(checkPlacement(catalog, state, intent('extra_ramp', 4), 10, 1e12, NOW).code, 'FACILITY_LIMIT_REACHED');
   assert.equal(checkPlacement(catalog, state, intent('cold_room', 2), 10, 1e12, NOW).code, 'FACILITY_LIMIT_REACHED');
   assert.ok(nextBuilds(catalog, state.structures, 10).every(r => r.limitReached && r.slot === null));
@@ -215,14 +216,22 @@ test('a structure under construction blocks the single queue until finishAt (laz
   assert.equal(activeConstruction(state.structures, NOW + 170000), undefined);
 });
 
-test('capacity counts only effectively completed structures; two fixed ramps and two queue slots at start', () => {
+test('capacity counts only claimed structures; a finished but unclaimed ramp or cold room is still a construction site', () => {
   const ramp = structure('extra_ramp', 1, 1, NOW - 180000);  // finishes NOW
   const cold = structure('cold_room', 1, 2, NOW - 1180000);  // finishes NOW + 20000
-  const state = validateFacilityState(stateDoc([ramp, cold]), CO, catalog);
-  assert.deepEqual(facilityCapacity(catalog, [], NOW), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
-  assert.deepEqual(facilityCapacity(catalog, state.structures, NOW - 1), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
-  assert.deepEqual(facilityCapacity(catalog, state.structures, NOW), { loadingDocks: 3, queueSlots: 3, coldRoom: false });
-  assert.deepEqual(facilityCapacity(catalog, state.structures, NOW + 20000), { loadingDocks: 3, queueSlots: 3, coldRoom: true });
+  const building = validateFacilityState(stateDoc([ramp, cold]), CO, catalog);
+  assert.deepEqual(facilityCapacity(catalog, []), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
+  assert.deepEqual(facilityCapacity(catalog, building.structures), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
+  // Both finished (and even materialized) but not claimed: still nothing counts.
+  const finished = materialize(building.structures, NOW + 20000);
+  assert.ok(finished.every(x => x.status === 'completed' && !x.xpClaimed));
+  assert.deepEqual(facilityCapacity(catalog, finished), { loadingDocks: 2, queueSlots: 2, coldRoom: false });
+  // Claimed one by one: each starts counting at its own claim.
+  const rampClaimed = finished.map(x => x.type === 'extra_ramp' ? { ...x, xpClaimed: true } : x);
+  assert.deepEqual(facilityCapacity(catalog, rampClaimed), { loadingDocks: 3, queueSlots: 3, coldRoom: false });
+  const bothClaimed = rampClaimed.map(x => ({ ...x, xpClaimed: true }));
+  assert.deepEqual(facilityCapacity(catalog, bothClaimed), { loadingDocks: 3, queueSlots: 3, coldRoom: true });
+  assert.equal(isClaimed(finished[0]), false); assert.equal(isClaimed(bothClaimed[0]), true);
 });
 
 test('materialize sets completedAt to finishAt, never the materialize time', () => {

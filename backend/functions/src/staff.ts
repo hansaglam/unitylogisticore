@@ -9,8 +9,7 @@ import { assertSourceUnused } from "./facility";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
-import { accrualInput, readOffline, ReadyOffline } from "./offlineEarnings";
-import { rebaseOffline } from "./offlineEarningsModel";
+import { readOffline, ReadyOffline, writeOfflineRebase } from "./offlineEarnings";
 import {
   checkHire, effectsDto, Employee, employeeRecord, firePayload, hirePayload, roleLimit, staffCatalogHash, staffIdFor, staffSourceId, staffTotals,
 } from "./staffModel";
@@ -25,9 +24,8 @@ function iso(ms: number): string { return new Date(ms).toISOString(); }
 
 /** Freezes the old window into pending (STAFF_CONTRACT §4) and writes the new roster. Write phase only. */
 function writeRebasedRoster(tx: Transaction, state: CompanyState, loaded: ReadyStaff, nowMs: number, employees: Employee[], staffSeq: number) {
-  const rebased = rebaseOffline(accrualInput(loaded, nowMs)), timestamp = FieldValue.serverTimestamp();
-  tx.update(loaded.ref, { anchorAt: Timestamp.fromMillis(rebased.anchorMs), pendingMinor: rebased.pendingMinor,
-    pendingCreditedMs: rebased.pendingCreditedMs, updatedAt: timestamp });
+  writeOfflineRebase(tx, loaded, nowMs);
+  const timestamp = FieldValue.serverTimestamp();
   const { staff } = loaded;
   if (staff.exists) tx.update(staff.ref, { staffSeq, employees: employees.map(employeeRecord), updatedAt: timestamp });
   else {
@@ -66,7 +64,7 @@ export function hireStaffCommand(db: Firestore, auth: { uid: string } | undefine
     await assertSourceUnused(tx, state, sourceId);
     const now = clockTime(clock);
     const check = checkHire(loaded.staff.catalog, loaded.staff.employees, loaded.facility.facility.structures, role, level,
-      economy.level, economy.balance, now);
+      economy.level, economy.balance);
     if (check.code !== null) throw new CommandError(check.code);
     const spending = planEconomyMutation(tx, state, economy.config, sourceId, -check.def.hirePrice, 0, "staff_hire");
     const employee: Employee = { staffId, hireSeq, role, specialty: loaded.staff.catalog.roles.find(r => r.role === role)!.specialty,
@@ -93,7 +91,7 @@ export function fireStaffCommand(db: Firestore, auth: { uid: string } | undefine
 
 /** Shared read-only loader for both staff reads. Never rebases, materializes or writes a receipt. */
 async function readStaffView<T>(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock,
-  build: (state: CompanyState, loaded: ReadyStaff, nowMs: number) => T) {
+  build: (state: CompanyState, loaded: ReadyStaff) => T) {
   assertLocalEnvironment(process.env, true);
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
@@ -106,23 +104,23 @@ async function readStaffView<T>(db: Firestore, auth: { uid: string } | undefined
       const { currency, scale } = state.economy!.config;
       return { protocolVersion: 1, serverTime: iso(now), result: {
         hasCompany: true, economyReady: true, staffReady: true, catalogVersion: loaded.staff.catalog.version, staffSeq: loaded.staff.staffSeq,
-        ...build(state, loaded, now), currency, scale } };
+        ...build(state, loaded), currency, scale } };
     }, { readOnly: true });
   } catch (error) {
     if (error instanceof CommandError) throw error;
     throw new CommandError("INTERNAL");
   }
 }
-function rolesSummary(loaded: ReadyStaff, nowMs: number) {
+function rolesSummary(loaded: ReadyStaff) {
   const { catalog, employees } = loaded.staff, structures = loaded.facility.facility.structures;
   return catalog.roles.map(r => ({ role: r.role, specialty: r.specialty, hired: employees.filter(e => e.role === r.role).length,
-    limit: roleLimit(catalog, r.role, structures, nowMs) }));
+    limit: roleLimit(catalog, r.role, structures) }));
 }
 
 export function readMyStaff(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  return readStaffView(db, auth, data, clock, (_state, loaded, now) => {
+  return readStaffView(db, auth, data, clock, (_state, loaded) => {
     const { catalog, employees, capacity } = loaded.staff;
-    const ramps = facilityCapacity(loaded.facility.catalog, loaded.facility.facility.structures, now).loadingDocks;
+    const ramps = facilityCapacity(loaded.facility.catalog, loaded.facility.facility.structures).loadingDocks;
     return {
       employees: employees.map(e => {
         const def = catalog.roles.find(r => r.role === e.role)!.levels.find(l => l.level === e.level);
@@ -130,20 +128,20 @@ export function readMyStaff(db: Firestore, auth: { uid: string } | undefined, da
         return { staffId: e.staffId, role: e.role, specialty: e.specialty, level: e.level, salaryPerHour: String(e.salaryPerHour),
           effects: effectsDto(def.effects), hiredAt: e.hiredAt.toDate().toISOString() };
       }),
-      roles: rolesSummary(loaded, now), totalHired: employees.length, maxStaffTotal: catalog.maxStaffTotal,
+      roles: rolesSummary(loaded), totalHired: employees.length, maxStaffTotal: catalog.maxStaffTotal,
       totals: staffTotals(capacity, ramps),
     };
   });
 }
 
 export function readStaffHiringOptions(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  return readStaffView(db, auth, data, clock, (state, loaded, now) => {
+  return readStaffView(db, auth, data, clock, (state, loaded) => {
     const economy = state.economy!, { catalog, employees } = loaded.staff, structures = loaded.facility.facility.structures;
-    const summary = rolesSummary(loaded, now);
+    const summary = rolesSummary(loaded);
     return {
       companyLevel: economy.level, balance: String(economy.balance), totalHired: employees.length, maxStaffTotal: catalog.maxStaffTotal,
       roles: catalog.roles.map((r, i) => ({ ...summary[i]!, options: r.levels.map(l => {
-        const { code } = checkHire(catalog, employees, structures, r.role, l.level, economy.level, economy.balance, now);
+        const { code } = checkHire(catalog, employees, structures, r.role, l.level, economy.level, economy.balance);
         const blockedReason = code === "STAFF_LOCKED" ? "locked" : code === "STAFF_LIMIT_REACHED" ? "limit_reached" :
           code === "INSUFFICIENT_FUNDS" ? "insufficient_funds" : null;
         return { level: l.level, requiredLevel: l.requiredLevel, hirePrice: String(l.hirePrice), salaryPerHour: String(l.salaryPerHour),

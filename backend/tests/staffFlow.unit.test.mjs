@@ -98,7 +98,7 @@ test('hire debits the catalog price once, pins the catalog, replays and conflict
   assert.equal(s.balance(), 100000000 - 300000);
 });
 
-test('lock, limit and funds write nothing; limits grow with a completed extra ramp', async () => {
+test('lock, limit and funds write nothing; limits grow only with a claimed extra ramp', async () => {
   const low = await setup({ xp: 100, balance: 350000 }); // level 2
   const before = low.db.commits;
   await assert.rejects(low.hire('forklift_operator'), code('STAFF_LOCKED'));
@@ -116,6 +116,9 @@ test('lock, limit and funds write nothing; limits grow with a completed extra ra
   const { result } = await s.cmd(F.placeStructureCommand, 'p1', { structureType: 'extra_ramp', ordinal: 1 });
   await assert.rejects(s.hire('forklift_operator'), code('STAFF_LIMIT_REACHED')); // under construction
   s.clock.now = Date.parse(result.finishAt);
+  await assert.rejects(s.hire('forklift_operator'), code('STAFF_LIMIT_REACHED')); // finished but not claimed: still a site
+  assert.equal((await s.read(S.readStaffHiringOptions)).result.roles.find(r => r.role === 'forklift_operator').limit, 2);
+  await s.cmd(F.claimStructureCompletionCommand, 'c1', { structureId: result.structureId });
   assert.equal((await s.hire('forklift_operator', 3)).result.level, 3);
   const opts = (await s.read(S.readStaffHiringOptions)).result;
   const forklift = opts.roles.find(r => r.role === 'forklift_operator');
@@ -124,6 +127,28 @@ test('lock, limit and funds write nothing; limits grow with a completed extra ra
   const manager = opts.roles.find(r => r.role === 'warehouse_manager');
   assert.deepEqual(manager.options[0], { level: 1, requiredLevel: 6, hirePrice: '1500000', salaryPerHour: '90000',
     effects: { offlineCapBonus: 1 }, canHire: true, blockedReason: null });
+});
+
+test('a finished but unclaimed ramp adds no offline capacity; after the claim it counts from the claim onwards only', async () => {
+  const s = await setup();
+  // Arrival is the bottleneck: 3 per queue slot (2 slots = 6/h, 3 slots = 9/h); prep 16/h and ramps 20/h are not.
+  await s.hire('warehouse_worker', 3); await s.hire('warehouse_worker', 3);
+  await s.hire('forklift_operator', 3); await s.hire('forklift_operator', 3);
+  const { result } = await s.cmd(F.placeStructureCommand, 'p1', { structureType: 'extra_ramp', ordinal: 1 });
+  s.clock.now = T0 + 2 * H; // finished at T0 + 3 min, never claimed
+  let view = (await s.read(O.readMyOfflineEarnings)).result;
+  assert.equal(view.rate.loadsPerHour, 6);
+  // 2 h at 6 loads/h: gross 600000, salary 2×60000 + 2×85000 = 290000/h → 580000, net 20000.
+  assert.deepEqual(view.estimate, { grossMinor: '600000', salaryMinor: '580000', pendingMinor: '0', claimableMinor: '20000' });
+  const claimed = await s.cmd(F.claimStructureCompletionCommand, 'c1', { structureId: result.structureId });
+  assert.equal(claimed.result.status, 'completed');
+  // The claim froze the pre-claim window: no retroactive third queue slot for the 2 h before it.
+  const offline = s.offline();
+  assert.equal(offline.anchorAt.toMillis(), T0 + 2 * H); assert.equal(offline.pendingMinor, 20000); assert.equal(offline.pendingCreditedMs, 2 * H);
+  s.clock.now = T0 + 3 * H;
+  view = (await s.read(O.readMyOfflineEarnings)).result;
+  assert.equal(view.rate.loadsPerHour, 9);
+  assert.deepEqual(view.estimate, { grossMinor: '450000', salaryMinor: '290000', pendingMinor: '20000', claimableMinor: '180000' });
 });
 
 test('"While you were away" is non-zero with staff: contract example 500000 minor, salary netted, journal', async () => {
