@@ -1,20 +1,14 @@
-// Seeds the v2.0 facility catalog, offline earnings rules and staff catalog into the LOCAL Firestore emulator only.
+// Seeds the full v2.0 dev world into the LOCAL Firestore emulator only, so a fresh emulator is playable from Unity:
+// economy, logistics catalogs (fleet v1 + v2), route network v2, operating cost catalog, contract catalog (warehouse bonus,
+// cold chain), delivery rules, facility v3 catalog, staff catalog and offline earnings rules.
 // Usage (emulator already running): FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 // Refuses any project other than demo-logisticore-local, any credential variable and a missing/non-local emulator host.
-// Versions are immutable: an existing document with different content is never overwritten.
+// Versions are immutable: an existing document with different content is never overwritten (conflict, nothing written).
 import { pathToFileURL } from 'node:url';
 import { assertSafeOverrides, LOCAL_ENDPOINTS, LOCAL_PROJECT } from '../functions/lib/localEnvironment.js';
 import { canonicalJson } from '../functions/lib/commands.js';
-import { validateConfig } from '../functions/lib/economyModel.js';
 import { LOCAL_DEV_ECONOMY_VERSION } from '../functions/lib/economy.js';
-import { validateFacilityCatalog } from '../functions/lib/facilityModel.js';
-import { validateOfflineRules } from '../functions/lib/offlineEarningsModel.js';
-import { validateStaffCatalog } from '../functions/lib/staffModel.js';
-import { devFacilityCatalogDocument, devOfflineRulesDocument } from '../functions/lib/devFacilityCatalog.js';
-import { devStaffCatalogDocument } from '../functions/lib/devStaffCatalog.js';
-import {
-  LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION,
-} from '../functions/lib/facility.js';
+import { devWorldDocuments } from '../functions/lib/devWorld.js';
 
 export const ECONOMY_PATH = `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`;
 
@@ -30,20 +24,9 @@ export function assertSeedEnvironment(env, argv = []) {
   }
 }
 
-/** Pure: builds and self-validates every document from the seeded economy config. Order = write order. */
-export function buildSeedDocuments(economyData) {
-  const economy = validateConfig(economyData, LOCAL_DEV_ECONOMY_VERSION);
-  const facilityDoc = devFacilityCatalogDocument(economy);
-  const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
-  const staffDoc = devStaffCatalogDocument(economy, facility);
-  const staff = validateStaffCatalog(staffDoc, LOCAL_DEV_STAFF_VERSION, economy, facility);
-  const rules = devOfflineRulesDocument(economy, facility, staff);
-  validateOfflineRules(rules, LOCAL_DEV_OFFLINE_RULES_VERSION, economy, facility);
-  return [
-    { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
-    { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
-    { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: rules },
-  ];
+/** Pure: builds and self-validates every dev-world document. Order = write order (dependencies first). */
+export function buildSeedDocuments() {
+  return devWorldDocuments();
 }
 
 /** Pure: create missing documents, keep identical ones, refuse to touch a version whose content differs. */
@@ -66,14 +49,13 @@ async function main() {
   process.env.FIRESTORE_ENABLE_TRACING = 'off';
   const { Firestore } = await import('@google-cloud/firestore');
   const db = new Firestore({ projectId: LOCAL_PROJECT, host: LOCAL_ENDPOINTS.FIRESTORE_EMULATOR_HOST, ssl: false });
-  const economy = await db.doc(ECONOMY_PATH).get();
-  if (!economy.exists) throw new Error(`${ECONOMY_PATH} is missing in the emulator; seed the economy config first.`);
-  const documents = buildSeedDocuments(economy.data());
+  const documents = buildSeedDocuments();
   const existing = new Map();
   for (const { path } of documents) {
     const snapshot = await db.doc(path).get();
     if (snapshot.exists) existing.set(path, snapshot.data());
   }
+  // planSeed throws on any conflict before the first write, so a conflict writes nothing.
   for (const step of planSeed(documents, existing)) {
     if (step.action === 'create') await db.doc(step.path).create(step.data);
     console.log(`${step.action.padEnd(9)} ${step.path}`);

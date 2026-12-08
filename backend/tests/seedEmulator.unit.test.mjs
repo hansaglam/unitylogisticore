@@ -3,45 +3,63 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { assertSeedEnvironment, buildSeedDocuments, planSeed, ECONOMY_PATH } from '../scripts/seed-emulator.mjs';
 import { validateConfig } from '../functions/lib/economyModel.js';
+import { validateCatalog, digest } from '../functions/lib/logisticsModel.js';
+import { validateRouteNetwork, assertContractRoutesOnNetwork } from '../functions/lib/routeNetworkModel.js';
+import { validateCostCatalog } from '../functions/lib/operatingCosts.js';
+import { validateContractConfig } from '../functions/lib/contractModel.js';
 import { validateFacilityCatalog } from '../functions/lib/facilityModel.js';
 import { validateStaffCatalog, staffCatalogHash } from '../functions/lib/staffModel.js';
 import { validateOfflineRules } from '../functions/lib/offlineEarningsModel.js';
+import { canonicalJson } from '../functions/lib/commands.js';
 
-const economyDoc = {
-  schemaVersion: 1, version: 'lc_dev_economy_v1', approval: 'synthetic_emulator_only', currency: 'LGC', scale: 2,
-  maxBalance: 100000000000, startingBalance: 1500000, maxXp: 1000000, initialXp: 0,
-  thresholds: [0, 100, 250, 500, 850, 1300, 1900, 2600, 3500, 4600], rulesVersion: 'synthetic_v1',
-};
+const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fleet_v1', 'v2LogisticsCatalog/lc_dev_fleet_v2',
+  'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
+  'v2DeliveryRules/lc_dev_contract_v1', 'v2FacilityCatalog/lc_dev_facility_v3', 'v2StaffCatalog/lc_dev_staff_v2',
+  'v2OfflineEarningsRules/lc_dev_offline_v4'];
 
-test('builds the three pinned facility documents from the seeded economy config', () => {
+test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
-  const docs = buildSeedDocuments(economyDoc);
-  assert.deepEqual(docs.map(d => d.path), ['v2FacilityCatalog/lc_dev_facility_v3', 'v2StaffCatalog/lc_dev_staff_v2',
-    'v2OfflineEarningsRules/lc_dev_offline_v4']);
-  const economy = validateConfig(economyDoc, 'lc_dev_economy_v1');
-  const facility = validateFacilityCatalog(docs[0].data, 'lc_dev_facility_v3', economy);
-  const staff = validateStaffCatalog(docs[1].data, 'lc_dev_staff_v2', economy, facility);
-  const v4 = validateOfflineRules(docs[2].data, 'lc_dev_offline_v4', economy, facility);
+  const docs = buildSeedDocuments();
+  assert.deepEqual(docs.map(d => d.path), PATHS);
+  const byId = Object.fromEntries(docs.map(d => [d.path.split('/')[0] + '/' + d.path.split('/')[1], d.data]));
+  const economy = validateConfig(byId[PATHS[0]], 'lc_dev_economy_v1');
+  assert.equal(economy.startingBalance, 1500000); assert.equal(economy.rulesVersion, 'synthetic_v1');
+  const logistics = validateCatalog(byId[PATHS[2]], 'lc_dev_fleet_v2');
+  assert.equal(validateCatalog(byId[PATHS[1]], 'lc_dev_fleet_v1').starter.packageVersion, 'lc_starter_pkg_v1');
+  const network = validateRouteNetwork(byId[PATHS[3]], 'lc_dev_route_network_v2');
+  const costs = validateCostCatalog(byId[PATHS[4]], 'lc_dev_operating_cost_v1', logistics, economy);
+  const config = validateContractConfig(byId[PATHS[5]], 'lc_dev_contract_v1', logistics, economy);
+  assertContractRoutesOnNetwork(config, network);
+  assert.equal(config.warehouseBonusPolicy, 'warehouse_bonus_v1'); assert.equal(config.costCatalogHash, digest(costs));
+  assert.equal(config.epochDurationMs, 3600000);
+  assert.ok(config.templates.some(t => t.coldChain) && config.templates.some(t => !t.coldChain));
+  assert.ok(config.templates.filter(t => config.routes.find(r => r.id === t.routeId).originCityId === 'izmir').length >= 2);
+  assert.ok(config.templates.every(t => t.minLevel === 1));
+  assert.equal(byId[PATHS[6]].contractConfigHash, digest(config));
+  // Every job pays the R1/R2 nets of the economy table (3100 / 8200 LGC).
+  for (const t of config.templates) {
+    const e = costs.entries.find(x => x.templateId === t.id);
+    const net = t.quantity * t.rewardPerUnit - Object.values(e.costs).reduce((a, b) => a + b, 0);
+    assert.ok([310000, 820000].includes(net), `${t.id} ${net}`);
+  }
+  const facility = validateFacilityCatalog(byId[PATHS[7]], 'lc_dev_facility_v3', economy);
+  assert.equal(facility.starterCityId, 'izmir');
+  const staff = validateStaffCatalog(byId[PATHS[8]], 'lc_dev_staff_v2', economy, facility);
+  const v4 = validateOfflineRules(byId[PATHS[9]], 'lc_dev_offline_v4', economy, facility);
   assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v2'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
-  assert.deepEqual(buildSeedDocuments(economyDoc), docs); // deterministic
-  // Firestore-safe: plain JSON only (no undefined, Date or class instances).
-  for (const d of docs) assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data);
+  assert.deepEqual(buildSeedDocuments(), docs); // deterministic
+  // Firestore-safe: plain JSON only (no undefined, Date or class instances), within the immutability comparison bounds.
+  for (const d of docs) { assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data); canonicalJson(d.data, 65536); }
 });
 
-test('refuses an invalid or too-short economy config instead of inventing one', () => {
-  assert.throws(() => buildSeedDocuments({ ...economyDoc, extra: 1 }));
-  assert.throws(() => buildSeedDocuments({ ...economyDoc, version: 'other' }));
-  // Facility tiers unlock at level 9: fewer thresholds cannot hold the catalog.
-  assert.throws(() => buildSeedDocuments({ ...economyDoc, thresholds: [0, 100, 250] }));
-});
-
-test('plan creates missing, keeps identical, refuses changed versions', () => {
-  const docs = buildSeedDocuments(economyDoc);
-  assert.deepEqual(planSeed(docs, new Map()).map(p => p.action), ['create', 'create', 'create']);
-  const existing = new Map([[docs[0].path, structuredClone(docs[0].data)], [docs[1].path, structuredClone(docs[1].data)]]);
-  assert.deepEqual(planSeed(docs, existing).map(p => p.action), ['unchanged', 'unchanged', 'create']);
-  const changed = structuredClone(docs[1].data); changed.maxStaffTotal = 1;
-  assert.throws(() => planSeed(docs, new Map([[docs[1].path, changed]])), /Immutable version/);
+test('plan creates missing, keeps identical, refuses changed versions before any write', () => {
+  const docs = buildSeedDocuments();
+  assert.deepEqual(planSeed(docs, new Map()).map(p => p.action), Array(PATHS.length).fill('create'));
+  const existing = new Map([[docs[0].path, structuredClone(docs[0].data)], [docs[5].path, structuredClone(docs[5].data)]]);
+  const plan = planSeed(docs, existing).map(p => p.action);
+  assert.equal(plan[0], 'unchanged'); assert.equal(plan[5], 'unchanged'); assert.equal(plan.filter(a => a === 'create').length, PATHS.length - 2);
+  const changed = structuredClone(docs[0].data); changed.startingBalance = 1;
+  assert.throws(() => planSeed(docs, new Map([[docs[0].path, changed]])), /Immutable version.*v2WorldConfig/);
 });
 
 test('environment guard: demo project and local Firestore emulator only', () => {

@@ -142,11 +142,12 @@ LOCAL callable'lar: `hireStaff {role, level, staffSeq}`, `fireStaff {staffId, st
 
 ### Emülatöre katalog seed'i
 
-`scripts/seed-emulator.mjs` yalnız çalışan yerel Firestore emülatörüne şu belgeleri yazar: `v2FacilityCatalog/lc_dev_facility_v2`, `v2StaffCatalog/lc_dev_staff_v1`, `v2OfflineEarningsRules/lc_dev_offline_v2` ve `lc_dev_offline_v3`. Belgeler emülatördeki `v2WorldConfig/lc_dev_economy_v1`'den türetilir (hash pin'leri); o belge yoksa script durur, ekonomi config'i uydurmaz.
+`scripts/seed-emulator.mjs` taze bir emülatörü Unity'den oynanabilir yapan **tam dev dünyasını** yalnız çalışan yerel Firestore emülatörüne yazar (sırayla): `v2WorldConfig/lc_dev_economy_v1`, `v2LogisticsCatalog/lc_dev_fleet_v1` ve `lc_dev_fleet_v2`, `v2RouteNetworkCatalog/lc_dev_route_network_v2`, `v2OperatingCostCatalog/lc_dev_operating_cost_v1`, `v2ContractCatalog/lc_dev_contract_v1` (5 yurt içi ROAD işi, `warehouseBonusPolicy`, 2'si soğuk yük, 4'ü izmir çıkışlı), `v2DeliveryRules/lc_dev_contract_v1`, `v2FacilityCatalog/lc_dev_facility_v3`, `v2StaffCatalog/lc_dev_staff_v2`, `v2OfflineEarningsRules/lc_dev_offline_v4`. Belgeler `functions/src/devWorld.ts` içinde üretilir ve callable'ların kullandığı modelle doğrulanır (UNAPPROVED CANDIDATE sayılar, ekonomi tablosu §2/§7). Firestore istemcisi emülatör testleriyle aynı desendir (credential nesnesi yok).
 
-```text
-npm run emulators                                         # ayrı terminalde
+Not: `generateCompanyContractOffers` dev kataloğu için şirketin `lc_dev_fleet_v1 → v2` repin'ini (`repinCompanyLogisticsCatalogCommand`, index'ten dışa açık değil) şart koşar; bu adım istemciden çağrılamaz (açık konu, Gün 5 raporu).
+
+```bash
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 ```
 
-Güvenlik: `FIRESTORE_EMULATOR_HOST` tam olarak `127.0.0.1:8080` olmalı; `demo-logisticore-local` dışındaki her proje değişkeni, credential değişkeni (`GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_TOKEN`…) veya argüman reddedilir. Version'lar immutable'dır: aynı içerik "unchanged" geçer, farklı içerik yazılmaz (emülatörü yeniden başlat). Belge üretimi ve guard `tests/seedEmulator.unit.test.mjs` ile emülatörsüz sınanır; Java bu makinede yok, script burada çalıştırılmadı.
+Güvenlik: `FIRESTORE_EMULATOR_HOST` tam olarak `127.0.0.1:8080` olmalı; `demo-logisticore-local` dışındaki her proje değişkeni, credential değişkeni (`GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_TOKEN`…) veya argüman reddedilir. Version'lar immutable'dır: aynı içerik "unchanged" geçer, farklı içerik yazılmaz (emülatörü yeniden başlat). Belge üretimi ve guard `tests/seedEmulator.unit.test.mjs` ile emülatörsüz sınanır; script 9 Aralık'ta çalışan emülatöre karşı koşuldu (ilk koşu 10 create, ikinci koşu 10 unchanged).
