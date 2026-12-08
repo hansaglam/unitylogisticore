@@ -50,8 +50,11 @@ namespace LogistiCore.Tests
             Assert.AreSame(UiIcons.Get(UiIcons.Notifications), MapHudIcons.Get(MapHudIcons.Bell));
             Assert.AreSame(UiIcons.Get(UiIcons.Settings), MapHudIcons.Get(MapHudIcons.Gear));
             Assert.AreSame(UiIcons.Get(UiIcons.Add), MapHudIcons.Get(MapHudIcons.Plus));
-            // The level badge is a plain disc, so its drawn fallback stays.
-            Assert.IsNotNull(MapHudIcons.Get(MapHudIcons.Badge));
+            // The level badge is a plain disc behind the number: its kind has no icon.
+            Assert.IsNull(MapHudIcons.Get(MapHudIcons.Badge));
+            Assert.AreEqual(6, MapHudIcons.Count);
+            Assert.IsNull(MapHudIcons.Get(-1));
+            Assert.IsNull(MapHudIcons.Get(MapHudIcons.Count));
 
             Assert.AreSame(UiIcons.Get(UiIcons.Map), MapRailIcons.Get(MapRailIcons.Map));
             Assert.AreSame(UiIcons.Get(UiIcons.Truck), MapRailIcons.Get(MapRailIcons.Truck));
@@ -71,15 +74,83 @@ namespace LogistiCore.Tests
             Assert.AreSame(UiIcons.Get(UiIcons.Close), MapPanelIcons.Get(MapPanelIcons.Close));
             Assert.AreSame(UiIcons.Get(UiIcons.Collapse), MapPanelIcons.Get(MapPanelIcons.Collapse));
             Assert.AreSame(UiIcons.Get(UiIcons.Expand), MapPanelIcons.Get(MapPanelIcons.Expand));
+            Assert.AreEqual(3, MapPanelIcons.Count);
+            Assert.IsNull(MapPanelIcons.Get(-1));
+            Assert.IsNull(MapPanelIcons.Get(MapPanelIcons.Count));
 
             Assert.AreSame(UiIcons.Get(UiIcons.Globe), MapHudGlyphs.Get(MapHudGlyphs.World));
             Assert.AreSame(UiIcons.Get(UiIcons.Pin), MapHudGlyphs.Get(MapHudGlyphs.Turkey));
             Assert.AreSame(UiIcons.Get(UiIcons.ZoomIn), MapHudGlyphs.Get(MapHudGlyphs.ZoomIn));
             Assert.AreSame(UiIcons.Get(UiIcons.ZoomOut), MapHudGlyphs.Get(MapHudGlyphs.ZoomOut));
             Assert.AreSame(UiIcons.Get(UiIcons.Restore), MapHudGlyphs.Get(MapHudGlyphs.Restore));
+            Assert.IsNull(MapHudGlyphs.Get(-1));
+            Assert.IsNull(MapHudGlyphs.Get(MapHudGlyphs.Restore + 1));
 
             Assert.AreSame(UiIcons.Get(UiIcons.Globe), MapRegionGlyphs.Globe);
             Assert.AreSame(UiIcons.Get(UiIcons.ChevronDown), MapRegionGlyphs.Chevron);
+        }
+
+        [Test]
+        public void MapIconClasses_ServeOnlyMaterialSpritesWithoutDrawnFallbacks()
+        {
+            var names = IconNames();
+            for (var kind = 0; kind < MapHudIcons.Count; kind++)
+                AssertMaterialOrNull(MapHudIcons.Get(kind), names, "hud " + kind, kind != MapHudIcons.Badge);
+            for (var kind = 0; kind < MapRailIcons.Count; kind++)
+                AssertMaterialOrNull(MapRailIcons.Get(kind), names, "rail " + kind, true);
+            for (var kind = 0; kind < MapPanelIcons.Count; kind++)
+                AssertMaterialOrNull(MapPanelIcons.Get(kind), names, "panel " + kind, true);
+            for (var kind = MapHudGlyphs.World; kind <= MapHudGlyphs.Restore; kind++)
+                AssertMaterialOrNull(MapHudGlyphs.Get(kind), names, "glyph " + kind, true);
+            AssertMaterialOrNull(MapRegionGlyphs.Globe, names, "globe", true);
+            AssertMaterialOrNull(MapRegionGlyphs.Chevron, names, "chevron", true);
+
+            // The rounded plates behind controls are shapes, not icons, and stay.
+            Assert.IsNotNull(MapHudGlyphs.Rounded());
+            Assert.AreSame(MapHudGlyphs.Rounded(), MapHudGlyphs.Rounded());
+            Assert.IsFalse(names.Contains(MapHudGlyphs.Rounded().name));
+            Assert.IsNotNull(MapRegionGlyphs.Plate);
+            Assert.AreSame(MapRegionGlyphs.Plate, MapRegionGlyphs.Plate);
+            Assert.IsFalse(names.Contains(MapRegionGlyphs.Plate.name));
+        }
+
+        [Test]
+        public void MapContextClose_DrawsTheMaterialCloseIcon()
+        {
+            var root = new GameObject("CloseIconRoot", typeof(RectTransform), typeof(Canvas), typeof(MapCommandShell));
+            try
+            {
+                var shell = root.GetComponent<MapCommandShell>();
+                shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+                Assert.IsNotNull(shell.CloseButton);
+                var mark = shell.CloseButton.transform.Find("Mark");
+                Assert.IsNotNull(mark);
+                Assert.IsNull(mark.GetComponent<Text>());
+                var image = mark.GetComponent<Image>();
+                Assert.IsNotNull(image);
+                Assert.AreSame(UiIcons.Get(UiIcons.Close), image.sprite);
+                Assert.IsFalse(image.raycastTarget);
+                var texts = shell.CloseButton.GetComponentsInChildren<Text>(true);
+                for (var i = 0; i < texts.Length; i++)
+                    StringAssert.DoesNotContain("\u00d7", texts[i].text, texts[i].name);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        static void AssertMaterialOrNull(Sprite sprite, List<string> names, string label, bool expected)
+        {
+            if (!expected)
+            {
+                Assert.IsNull(sprite, label);
+                return;
+            }
+
+            Assert.IsNotNull(sprite, label);
+            Assert.IsTrue(names.Contains(sprite.name), label + " " + sprite.name);
+            Assert.AreSame(UiIcons.Get(sprite.name), sprite, label);
         }
 
         [Test]
