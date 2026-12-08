@@ -103,7 +103,16 @@ Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ek
 
 **Personel.** 2–3. seviye maaşları onaylandı (denge sırasında değişebilir). İşten çıkarmada tazminat yok. Maaş bir dönemin kazancını aşarsa o dönemin kazancı sıfır olur, kasadan düşülmez.
 
-**Ekonomi.** Başlangıç parası 15.000 LGC kalır. 1. gün kasası yeni depo bonusuyla yeniden hesaplanır; 5.000 LGC'nin altında kalırsa ilk inşaya bir kerelik 3.000 LGC görev ödülü verilir.
+**Ekonomi.** Başlangıç parası 15.000 LGC kalır. İlk inşa görev ödülü yok; 1. gün sonu kasası 4.845 LGC kabul edildi (9 Aralık kararı).
+
+### 9 Aralık kararları
+
+- **Başlangıç şehri:** v2.0'da herkes Ankara'dan başlar (tesis Ankara'da). Şehir seçimi v2.2'ye kalır.
+- **İnşaat süreleri (gerçek zaman, sunucu saatiyle):** ek rampa 1. kademe 3 dk, 2. kademe 15 dk, 3. kademe 45 dk; soğuk oda 24.800 LGC ve 20 dk. Fiyatlar değişmez.
+- **Günlük giriş ödülü:** 1.000 / 1.500 / 2.000 / 2.500 / 3.000 / 4.000 / 10.000 LGC (1–7. gün). Seri kırılırsa 1. güne döner, 7. günden sonra döngü baştan başlar. Ödüllü reklamla o günün ödülü 2 katına çıkar. Altın gelince 7. gün ödülü Altın'a geçer.
+- **Soğuk yükte rampa payı:** Soğuk yüklü sözleşmelerde de 2'nin üstündeki her rampa +%2 ekler.
+- **Tesis görseli düzeltmeleri:** Rampa yerleri arasında en az bir tır genişliği boşluk; yükleme yüzdesi her rampa kapısının üstünde sabit gösterge ("Rampa 1 · %78"); giriş ve çıkış için ayrı şerit, kuyrukta sabit güvenli mesafe, rampaya yanaşmayı aynı anda tek tır yapar, hiçbir tır başka tırın ya da yapının içinden geçmez; şerit arsa girişinde biter, dışarıda ana yol görünür.
+- **İnşa modu düzeltmeleri:** Hayalet yapı atanan yerde yarı saydam görünür; döndürme yok; süren inşaat sahnede şantiye görseli, ilerleme yüzdesi ve kalan süreyle görünür; "inşaat kuyruğu dolu" yerine kalan süreyi söyleyen açıklayıcı mesaj; demo modunda inşaat yerel olarak simüle edilir.
 
 **Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür.
 
@@ -197,6 +206,24 @@ Bilerek ertelenenler:
 | 8–9 (12–15 Ara) | Ücretsiz modellerin yerleştirilmesi, animasyonlar | İlk oyun rehberi, ödül ve seviye atlama ekranları | Bildirimler, Firebase Analytics olayları, ödüllü reklam doğrulaması | 2 gün |
 | 10 (16–18 Ara) | Birleştirme, performans (eski cihazlar) | Birleştirme, yazı boyutlarının cihazda kontrolü | Denge ayarı, hata düzeltme | 1–2 gün |
 
+### Canlı ortama geçiş (9 Aralık planı, henüz uygulanmadı)
+
+Takvimde canlı geçiş için ayrılmış gün yoktu. Gerekli işler ve tahmini süreleri (ajan günü; kullanıcı onayı ve mağaza/Firebase konsolu işleri dahil değil):
+
+| İş | Ne gerekir | Tahmin | Bağımlılık / risk |
+| --- | --- | --- | --- |
+| Apple ve Google ile giriş | Firebase Auth sağlayıcıları, iOS Sign in with Apple yeteneği, Android SHA-1/SHA-256 parmak izleri, istemci giriş akışı, anonim hesaptan bağlama | 1,5–2 | Konsol ayarları kullanıcıda; Apple için App Store Connect yetkisi |
+| Eski oyunun canlı Firebase projesine bağlanma | `GoogleService-Info.plist` / `google-services.json` (repoya girmez), istemcinin production reddini kontrollü açma, Functions'ın canlı projeye deploy'u, Firestore kuralları ve indeksler, eski kayıtların arşivlenmesi ve Kurucu ödülü | 2–3 | CLAUDE.md BLOCK/HOLD'ları kullanıcı onayıyla kalkar; genel backend güvenlik denetimi önce yapılmalı |
+| LIVE_HOLD'un açılması | `ClientCommandAuthorization.AllowsLiveFunctions` için ortam bazlı açma, komut hatalarında `details.code` eşlemesi, cihazda uçtan uca test | 1 | Canlı bağlantıdan sonra |
+| Haftalık sıralamanın taşınması | `logisticoreyeni` sıralama/sezon mantığının v2 Şirket Puanı'na uyarlanması, sezon başlangıcı, istemci ekranı | 1,5–2 | Şirket Puanı (6–7. gün) bitmiş olmalı |
+| Android build | Android Build Support modülü, mevcut imza anahtarıyla imzalama (anahtar repoya girmez), EDM4U Gradle çözümü, cihaz testi | 1 | Modül kurulumu ve anahtar kullanıcıda |
+| iOS build | Xcode imzalama, CocoaPods, cihaz testi, TestFlight | 1 | Apple hesabı kullanıcıda |
+
+Toplam yaklaşık 8–10 ajan günü; 22 Aralık gönderimine kadar paralel çalışmayla bile mevcut takvime sığmaz. **Öneri:**
+- v2.0'da kalsın: canlı Firebase bağlantısı, LIVE_HOLD'un açılması, Apple/Google ile giriş, Android ve iOS build (bunlar olmadan mağazaya gönderilemez). 15–18 Aralık'a yerleşir; 8–9. günlerin işleri buna göre daralır.
+- v2.1'e kaysın: haftalık sıralamanın taşınması (v2.0'da Şirket Puanı biriktirilir, tablo v2.1'de açılır), bildirimler, ilk oyun rehberinin ayrıntılı adımları (v2.0'da kısa sürüm), ödüllü reklam doğrulaması (v2.0'da reklamlı seçenekler gizli), Firebase Analytics olaylarının ayrıntısı (v2.0'da yalnız temel oturum ve geri dönüş olayları).
+- Bu öneri kabul edilmezse 22 Aralık gönderimi risk altındadır.
+
 Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
 
 ## Konsept görsellere göre değişiklikler
@@ -277,8 +304,8 @@ Kararlı çalışma için:
 - [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
-- [ ] Başlangıç ülkesi: oyuncu konumuna göre mi seçilecek, yoksa herkes Türkiye'den mi başlayacak? (karar bekliyor)
+- [x] Başlangıç: v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2 (9 Aralık)
 - [x] Personel 2–3. seviye maaşları, tazminat, negatif dönem (8 Aralık: onaylandı)
-- [x] 1. gün kasası: başlangıç 15.000 LGC kalır, gerekirse ilk inşaya 3.000 LGC görev ödülü (8 Aralık)
+- [x] 1. gün kasası: başlangıç 15.000 LGC, ilk inşa ödülü yok, gün sonu 4.845 LGC (9 Aralık)
 - [x] Günlük görevler: UTC+3, seri kırılınca 1. gün, 7. gün büyük LGC ödülü (8 Aralık)
 - [x] Canlı komutlar (LIVE_HOLD): canlı ortama geçişte birlikte açılacak (8 Aralık)
