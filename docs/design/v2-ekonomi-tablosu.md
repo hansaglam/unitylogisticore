@@ -65,7 +65,9 @@ Katalog ve doğrulama ayrıntısı: [FACILITY_CONTRACT](../api-contracts/FACILIT
 | Ek rampa | #3 | 9 | 46500 (4650000) | 15 | 30 dk | aynı (5 rampa) |
 | Soğuk oda | #1 | 4 | 24800 (2480000) | 8 | 30 dk | Soğuk yüklü sözleşmede depo bonusu %5 → %15 (**aday**; eski depo bölümü #1 fiyat/süresi) |
 
-Tesis 2 sabit rampayla başlar (2 bekleme yeri). **Depo bonusu** (backend, [SETTLEMENT_CONTRACT](../api-contracts/SETTLEMENT_CONTRACT.md) Gün 5): çıkış şehri tesis şehriyse net kâra +%15, 2'nin üstündeki her rampa +%2 (5 rampa %21); soğuk yükte soğuk oda yoksa %5. R1 net 3100 → bonus 465 (2 rampa) … 651 (5 rampa).
+Tesis 2 sabit rampayla başlar (2 bekleme yeri). **Depo bonusu** (backend, [SETTLEMENT_CONTRACT](../api-contracts/SETTLEMENT_CONTRACT.md) Gün 5): çıkış şehri tesis şehriyse net kâra +%15, 2'nin üstündeki her rampa +%2 (5 rampa %21); soğuk yükte soğuk oda yoksa %5, varsa %15, rampa payı soğuk yükte de eklenir (9 Aralık kararı). R1 net 3100 → bonus 465 (2 rampa) … 651 (5 rampa).
+
+**Gün 6 güncellemesi (9 Aralık kararları, `lc_dev_facility_v4`):** süreler gerçek zaman, sunucu saatiyle: ek rampa #1 **3 dk**, #2 **15 dk**, #3 **45 dk**; soğuk oda **24.800 LGC, 20 dk** (fiyat artık aday değil, owner kararı). Rampa fiyatları değişmedi. Tesis şehri herkes için **Ankara**.
 
 ## 4. Personel — PROPOSED yer tutucular
 
@@ -114,8 +116,7 @@ netPerHour = max(0, grossPerHour - salaryPerHour)       pencere bazında, BigInt
 | Orta görev (örn. 1 inşa bitir) | 1500 LGC | 40 |
 | Zor görev (örn. 2 R2 sevkiyat) | 3000 LGC | 80 |
 | Günlük 3 görev toplamı | 5000 LGC | 140 |
-| Giriş ödülü gün 1–6 | 1000 / 1500 / 2000 / 3000 / 4000 / 5000 LGC | 0 |
-| Giriş ödülü gün 7 | 20 Altın (yer tutucu; Altın cüzdanı olmadan verilemez → DEFERRED) | 0 |
+| Giriş ödülü gün 1–7 (9 Aralık kararı) | 1000 / 1500 / 2000 / 2500 / 3000 / 4000 / 10000 LGC; seri kırılırsa gün 1, 7. günden sonra döngü baştan; doğrulanmış ödüllü reklamla o günün ödülü 2 kat; Altın gelince 7. gün Altın'a geçer ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §12) | 0 |
 | Haftalık zincir, hızlandırma ve kozmetik ödüller | DEFERRED | — |
 
 Her ödül server-side kaynak ID'si (`daily_quest_{companyId}_{yyyymmdd}_{slot}` gibi) ile tek seferlik claim + ledger + receipt olmalıdır; reason adayları `daily_quest_reward`, `login_reward`. Gün sınırı sunucu UTC saatinden türetilir; istemci saat dilimi kabul edilmez (gün sınırı UTC mi Türkiye saati mi: açık soru).
@@ -160,7 +161,26 @@ Varsayımlar §8 ile aynı (Gün 1: ~13 R1 teslimat = 40300 net aktif gelir, 3 g
 | 2. tır + şoför | −50000 | −50000 | −50000 |
 | **Gün sonu kasa** | **−4200** | **1845** | **−1410** |
 
-Sonuç: depo bonusuyla da Gün 1 kasası **5000 LGC'nin altında** kalır. Owner kararı (8 Aralık) uygulanır: **ilk inşaya bir kerelik 3000 LGC görev ödülü** ([DAILY_QUESTS_CONTRACT](../api-contracts/DAILY_QUESTS_CONTRACT.md) §11, kaynak `onboarding_first_build`). Bununla kasa en iyi durumda 4845 LGC; 5000 hedefine hâlâ ~155 LGC eksik, bonussuz/yarım durumda 2. tır gün sonuna yetişmez (Gün 2 sabahı, ilk çevrimdışı/giriş ödülüyle). Yapı fiyatlarına dokunulmadı. Denge sırasında bakılacak seçenekler (karar değil): ilk görev ödülünü 3500 yapmak veya 2. tır hedefini Gün 2'ye almak. Kod: Gün 7 (günlük görevler) işinde.
+Sonuç: depo bonusuyla da Gün 1 kasası **5000 LGC'nin altında** kalır. 8 Aralık'ta önerilen ilk inşa görev ödülü (3000 LGC) **9 Aralık owner kararıyla kaldırıldı**; 4845 LGC'lik "kabul edilen" kasa bu ödülle hesaplanmıştı (1845 + 3000). Ödülsüz güncel hesap aşağıdaki "Gün 1 varsayımları" bölümündedir.
+
+### Gün 1 varsayımları (10 Aralık 2026, ilk inşa ödülü yok)
+
+Ortak: başlangıç 15000; yalnız R1 (gross 4500 − yakıt 700 − şoför 400 − bakım 200 − otoyol 100 = **net 3100**); Ankara çıkışlı R1'de depo bonusu %15 = **465** (rampa #1 gün sonunda biter, +%2 hesaba katılmadı); giriş ödülü gün 1 = 1000; görev ödülleri kolay/orta/zor 500/1500/3000; ödüllü reklam yok (doğrulama kapalı); çevrimdışı kazanç yok (personel yok).
+
+| | Hafif | **Ortalama** | Yoğun |
+|---|---|---|---|
+| Oturum | 1 (~15 dk) | 2 (~20 dk) | 3 (~25 dk) |
+| R1 teslimat | 6 | 13 | 20 |
+| Ankara çıkışlı (bonus payı) | 4 (%67) | 10 (%77) | 20 (%100) |
+| Teslimat neti | 18600 | 40300 | 62000 |
+| Depo bonusu | 1860 | 4650 | 9300 |
+| Görevler + giriş | 500 + 1000 | 5000 + 1000 | 5000 + 1000 |
+| Gün sonu seviye (XP) | 2 (140) | 3 (430) | 4 (570) |
+| Alımlar | yok (rampa L3 kilitli; 2. tır yetmez) | ek rampa #1 15500, 2. tır + şoför 50000 | ek rampa #1 15500, 2. tır + şoför 50000, depo işçisi 3000 |
+| **Gün sonu kasa** | **36960** | **450** | **23800** |
+
+- Referans (§8a en iyi durum: 13 R1'in hepsi Ankara'dan, aynı alımlar): **1845 LGC**. Kaldırılan 3000'lik ödülle 4845 olurdu.
+- Ortalama oyuncu 2. tırı Gün 1 sonunda ancak alır, kasada ~450 kalır; 5000 rezerv hedefi tutmaz. Hafif oyuncu 2. tırı alamaz (Gün 2'ye kalır). Yoğun oyuncu soğuk odaya (seviye 4, 24800) Gün 2 sabahı yaklaşır.
 
 ## 9. economy-sim ile sağlama — RUN
 
@@ -184,7 +204,7 @@ node backend/tools/economy-sim/run.mjs --input <scratch>/v2-input.json
 5. ~~Günlük görev/giriş gün sınırı~~ — karar (8 Aralık): UTC+3.
 6. Kurucu ödülü 2× başlangıç (30000 LGC) — sim'e göre ikinci tır 13 yerine 9. teslimata iner; kabul edilebilir mi?
 7. ~~Gün 7 Altın ödülü~~ — karar: Altın gelene kadar büyük LGC ödülü (DAILY_QUESTS_CONTRACT §11).
-8. ~~Gün 1 rezervi~~ — karar: başlangıç 15000 kalır; 5000 altındaysa ilk inşaya 3000 LGC görev ödülü (§8a: uygulanır).
+8. ~~Gün 1 rezervi~~ — karar: başlangıç 15000 kalır; ilk inşa görev ödülü yok (9 Aralık). 1. gün sonu kasası 4845 LGC kabul edildi, ama bu sayı kaldırılan 3000'lik ödülü içeriyordu; ödülsüz hesap "Gün 1 varsayımları"nda (owner'a soru).
 9. Personel seviye 2–3 fiyat/maaş/verim adayları ve işten çıkarmada iade/tazminat olmaması (STAFF_CONTRACT §2/§7).
 
 **Production/deploy BLOCK devam eder.** Bu tablo onaylanmadan hiçbir sayı `v2WorldConfig`, katalog veya istemciye konmaz.

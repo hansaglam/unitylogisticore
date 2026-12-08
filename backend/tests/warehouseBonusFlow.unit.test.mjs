@@ -52,7 +52,7 @@ async function setup({ cold = [false, true, false], facility = true, xp = 4500 }
   db.seed(`v2Companies/${CO}/state/progression`, { ...common, xp, level: levelFor(xp, economy), rulesVersion: economy.rulesVersion });
   for (const [path, data] of [[`v2LogisticsCatalog/${V}`, f.logistics], [`v2ContractCatalog/${V}`, f.config],
     [`v2OperatingCostCatalog/${V}`, f.costCatalog], [`v2DeliveryRules/${V}`, f.rules]]) db.seed(path, data);
-  // Facility in the contracts' origin city (the dev catalog says izmir; this synthetic world starts in synthetic_city).
+  // Facility in the contracts' origin city (the dev catalog says ankara; this synthetic world starts in synthetic_city).
   const facilityDoc = { ...devFacilityCatalogDocument(economy), starterCityId: 'synthetic_city' };
   db.seed(`v2FacilityCatalog/${F.LOCAL_DEV_FACILITY_VERSION}`, facilityDoc);
   const catalog = validateFacilityCatalog(facilityDoc, F.LOCAL_DEV_FACILITY_VERSION, economy);

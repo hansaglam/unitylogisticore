@@ -224,3 +224,7 @@ feePerLoad = baseFeePerLoad                                             // feePe
 ```
 
 Sentetik değerler: `baseArrivalPerHour 0`, `arrivalPerQueueSlot 3` (2 yer = 6/sa, v2 tabanıyla aynı; 5 yer = 15/sa), diğerleri v3 ile aynı. Soğuk odanın çevrimdışı etkisi yoktur (değeri depo bonusudur, [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki). `lc_dev_offline_v1..v3` facility v1/v2'ye pinlidir ve yeni strict facility şemasında geçersizdir: yerel emülatörde yeniden seed + provision gerekir (migration yok). Null staff pin'i desteği kalır ama seed edilmez (yalnız testler).
+
+## 16. Gün 6 — facility v3.1 repin (10 Aralık 2026)
+
+Kurallar `lc_dev_offline_v5`: facility `lc_dev_facility_v4` + staff `lc_dev_staff_v3` pin'li. Formül ve değerler `lc_dev_offline_v4` ile birebir aynıdır (rampalar, bekleme yerleri, `arrivalPerQueueSlot 3`); yalnız pin'ler değişti. `lc_dev_offline_v4` facility v3'ü pinlediği için geçersizdir (yalnız yerel emülatör; yeniden başlat + seed + provision).

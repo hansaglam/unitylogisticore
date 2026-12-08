@@ -237,3 +237,7 @@ Sapmalar ve kararlar (owner onayı gerekir):
 | Depo müdürü | 1 | 0 | 0 | Değişmedi |
 
 `maxStaffTotal = 16` (en fazla 7 + 5 + 1 = 13). Sınırlar yalnız tamamlanmış yapılarla büyür (inşaattaki yapı saymaz).
+
+## 15. Gün 6 — facility v3.1 repin (10 Aralık 2026)
+
+Katalog `lc_dev_staff_v3`: facility `lc_dev_facility_v4` (FACILITY_CONTRACT §0, v3.1 yerleşimi) hash'ini pinler. Roller, sınırlar, fiyat ve maaşlar `lc_dev_staff_v2` ile birebir aynıdır; yalnız `facilityCatalogVersion/Hash` değişti. `lc_dev_staff_v2` facility v3'ü pinlediği için yeni katalogla geçersizdir (yalnız yerel emülatör; yeniden başlat + seed).
