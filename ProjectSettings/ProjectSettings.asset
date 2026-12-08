@@ -172,7 +172,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.ethemsincar.logisticore
     Standalone: com.DefaultCompany.2D-URP
-    iPhone: com.ethemsincar.logisticore--
+    iPhone: com.ethemsincar.logisticore
   buildNumber:
     Standalone: 0
     VisionOS: 0

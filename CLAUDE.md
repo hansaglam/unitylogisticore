@@ -129,7 +129,7 @@ Kurallar:
 Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
 
 ### iOS
-- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore--` (sonda `--` var; Android application id `com.ethemsincar.logisticore` ile aynı değil), minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
+- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore` (Android application id ile aynı; App Store Connect kaydıyla uyuşmalı, onaysız değiştirme), minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
 - Cihaz test build'i: `LogistiCore.EditorTools.MapDeviceBuild` (`Assets/Game/Editor/MapDeviceBuild.cs`). Yalnız `WorldMapVerticalSlice.unity` sahnesini Development build olarak `Builds/iOS/MapDeviceTest*` altına üretir.
   - Sahnenin SHA-256'sı koddaki `SceneSha` ile eşleşmezse build reddedilir (exit 2). Sahneyi bilerek değiştirdiysen hash'i de güncelle.
   - Çıktı klasörü doluysa build reddedilir (exit 3); yeni bir hedef klasör/metod kullan, eskisini silme.
