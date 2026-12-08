@@ -212,6 +212,16 @@ Query, liste taraması, scheduler, global sayaç yoktur. SDK logical sayılarıd
 
 PROPOSED, yalnız yerel emülatör. DEFERRED: §1 listesi. UNKNOWN: nihai maaş/ücret/verim değerleri, seviye 2–3 açılışları, negatif pencere politikası, şoför maaş modeli. **Production/deploy BLOCK devam eder.**
 
-## 13. Uygulama notu ve sapmalar
+## 13. Uygulama notu ve sapmalar — Gün 4 (8 Aralık 2026)
 
-(Uygulama ile birlikte doldurulur.)
+Kod: `staffModel.ts` (saf katalog/roster/kapasite/sınır/hire kontrolü, payload'lar), `staffRoster.ts` (pin'li katalog + roster okuyucusu), `staff.ts` (callable'lar), `devStaffCatalog.ts` (emülatör fixture'ı), `offlineEarnings.ts` (`readOfflineStaff` artık `readStaffRoster`'ı çağırır). Callable'lar (LOCAL, `us-central1`, maxInstances 1): `hireStaff`, `fireStaff`, `getMyStaff`, `getStaffHiringOptions`. Rules/index değişmedi (default-deny, query yok). Emülatör seed'i: `backend/scripts/seed-emulator.mjs` ([backend/README.md](../../backend/README.md)).
+
+Sapmalar ve kararlar (owner onayı gerekir):
+
+1. **Yeni offline rules version'ı**: staff pin'i için `lc_dev_offline_v3` eklendi; `provisionCompanyStarterFacility` artık v3 ile provision eder. `lc_dev_offline_v2` (null pin) geçerli kalır; onunla provision edilmiş şirket `STAFF_NOT_READY` alır (yalnız yerel; migration yok — emülatör kalıcı değildir, yeniden provision yeterli). Gün 3'teki `lc_dev_facility_v1 → v2` emsaliyle aynı.
+2. **Çevrimdışı model genelleştirildi**: seviyeler farklı verim taşıdığı için `StaffHeadcount/StaffRates` yerine çalışan bazlı `StaffCapacity {prepLoadsPerHour, forkliftLoadsPerHour[], salaryPerHour, capBonus}` kullanılır; rampa kapasitesi en iyi `min(rampa, operatör)` operatörün toplamıdır (§5). Seviye 1 kadroda sonuç Gün 3 formülüyle birebir aynıdır (sözleşme örneği 500000 minor korunur).
+3. **Katalog seçimi**: staff kataloğu şirketin pin'li offline rules'undan gelir; callable'da seçici yoktur.
+4. **Hata sırası**: hire'da `STAFF_STALE` → bilinmeyen seviye `INVALID_ARGUMENT` → `STAFF_LOCKED` → `STAFF_LIMIT_REACHED` → `INSUFFICIENT_FUNDS`. Payload'da `level` 1..5 dışı ve katalog dışı rol `INVALID_ARGUMENT`; fire'da `staffId` biçimi `^st_[a-f0-9]{24}$`.
+5. **Okuma**: `getMyStaff` ve `getStaffHiringOptions` ortak alanları `catalogVersion`, `staffSeq`; tesis/offline/staff hazır değilse `{hasCompany, economyReady, staffReady:false}`. Bozuk roster/katalog okumada da `FAILED_PRECONDITION` (fail-closed).
+6. **Yapı materialize edilmez**: hire/fire tesis belgesine yazmaz; sınır hesabı `finishAt` ile türetilir.
+7. Testler: `tests/staff.unit.test.mjs` (saf model), `tests/staffFlow.unit.test.mjs` (bellek içi Firestore: not-ready/v2 rules, hire debit/ledger/replay/conflict/stale, lock/limit/fon, tamamlanan ek rampa ile sınır artışı, "Yokken" 500000, fire/hire rebase, müdür tavanı, bozuk roster), `tests/offlineEarnings.unit.test.mjs` (karışık seviye operatörler), `tests/seedEmulator.unit.test.mjs`. Java yok; emülatör integration testi yazılmadı/koşulmadı.
