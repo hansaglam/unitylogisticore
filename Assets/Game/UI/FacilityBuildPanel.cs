@@ -1,0 +1,1523 @@
+using System;
+using System.Globalization;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
+
+namespace LogistiCore.UI
+{
+    /// <summary>What the build panel shows: only the Build button (and the construction chip), the structure tray, the placement bar, or the cancel confirm.</summary>
+    public enum FacilityBuildPanelMode
+    {
+        Closed = 0,
+        List = 1,
+        Placing = 2,
+        Confirm = 3
+    }
+
+    /// <summary>
+    /// Facility build panel (İnşa paneli) in the facility shell's overlay canvas, in the band between
+    /// the top bar and the tab bar: a Build button, a tray with one card per structure (icon, name,
+    /// footprint, price, build time, effects, lock or limit state), a placement bar (status, Rotate,
+    /// Cancel, Place), the active construction with its remaining time and a Claim button, and a
+    /// cancel confirm with the refund share and the rewarded-ad option, greyed out while ad
+    /// verification is unavailable. It reads an <see cref="IFacilityBuildSource"/> and sends intents
+    /// through it, one per tap; while one is pending every intent button is disabled, and nothing is
+    /// retried. Backend error codes are shown through their errors.* keys in the Ops table. Prices,
+    /// times, levels, effects and refund shares are the source's numbers, only formatted here.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class FacilityBuildPanel : MonoBehaviour
+    {
+        public const string ObjectName = "FacilityBuildPanel";
+        public const string EntryName = "FacilityBuildEntry";
+        public const string ChipName = "FacilityBuildConstruction";
+        public const string TrayName = "FacilityBuildTray";
+        public const string BarName = "FacilityBuildPlacement";
+        public const string ConfirmName = "FacilityBuildConfirm";
+        public const string MessageName = "FacilityBuildMessage";
+
+        /// <summary>How long an error line stays, in seconds.</summary>
+        public const float MessageSeconds = 4f;
+
+        const int IntentPlace = 1;
+        const int IntentCancel = 2;
+        const int IntentClaim = 3;
+
+        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.94f);
+        static readonly Color CardFace = new Color(0.048f, 0.086f, 0.132f, 1f);
+        static readonly Color PrimaryFace = new Color(0.14f, 0.33f, 0.40f, 1f);
+        static readonly Color Dim = new Color(0f, 0f, 0f, 0.45f);
+
+        sealed class Card
+        {
+            public RectTransform Rect;
+            public Button Button;
+            public Image Icon;
+            public Text Name;
+            public Text Footprint;
+            public Text Price;
+            public Text Time;
+            public Text Effect0;
+            public Text Effect1;
+            public Image LockIcon;
+            public Text Status;
+            public bool Has;
+            public FacilityBuildOption Shown;
+        }
+
+        IFacilityBuildSource _source;
+        FacilityDemoBuildSource _demo;
+        FacilityBuildLayout.Metrics _metrics;
+        bool _built;
+        bool _placed;
+        bool _listening;
+        bool _copyDirty = true;
+        bool _dirty = true;
+
+        FacilityBuildPanelMode _mode;
+        FacilityBuildPanelMode _messageMode = (FacilityBuildPanelMode)(-1);
+        bool _pending;
+        int _request;
+        string _selectedType = string.Empty;
+        string _errorKey = string.Empty;
+        float _errorSeconds;
+        string _messageKey = string.Empty;
+        string _writtenKey = string.Empty;
+        FacilityBuildResult _lastResult;
+
+        bool _shownConstruction;
+        FacilityBuildConstruction _construction;
+        long _shownSeconds = -1;
+        bool _shownFinished;
+        FacilityPlacementValidity _shownValidity = (FacilityPlacementValidity)(-1);
+        FacilityBuildCancelTerms _shownTerms;
+
+        Button _entry;
+        Text _entryLabel;
+        Image _entryIcon;
+
+        RectTransform _chip;
+        Image _chipIcon;
+        Text _chipTitle;
+        Text _chipValue;
+        Button _chipCancel;
+        Text _chipCancelLabel;
+        Image _chipCancelIcon;
+        Button _chipClaim;
+        Text _chipClaimLabel;
+        Image _chipClaimIcon;
+
+        RectTransform _tray;
+        Text _trayTitle;
+        Text _trayDemo;
+        Text _trayEmpty;
+        Button _trayClose;
+        Image _trayCloseIcon;
+        readonly Card[] _cards = new Card[FacilityBuildLayout.Columns];
+
+        RectTransform _bar;
+        Image _barPip;
+        Text _barName;
+        Text _barValidity;
+        Button _rotate;
+        Text _rotateLabel;
+        Image _rotateIcon;
+        Button _cancel;
+        Text _cancelLabel;
+        Image _cancelIcon;
+        Button _place;
+        Text _placeLabel;
+        Image _placeIcon;
+
+        RectTransform _blocker;
+        RectTransform _confirm;
+        Text _confirmTitle;
+        Text _confirmBody;
+        Button _confirmAd;
+        Text _confirmAdLabel;
+        Text _confirmNote;
+        Button _confirmKeep;
+        Text _confirmKeepLabel;
+        Button _confirmCancel;
+        Text _confirmCancelLabel;
+
+        RectTransform _message;
+        Text _messageLine;
+
+        public IFacilityBuildSource Source => _source;
+        public FacilityDemoBuildSource Demo => _demo;
+        public FacilityBuildLayout.Metrics Metrics => _metrics;
+        public FacilityBuildPanelMode Mode => _mode;
+        public bool Pending => _pending;
+        public string SelectedType => _selectedType;
+        public FacilityBuildResult LastResult => _lastResult;
+
+        /// <summary>True while the tray, the bar or the confirm covers the frame (the HUD hides its shipment card).</summary>
+        public bool CoversHud => _mode != FacilityBuildPanelMode.Closed;
+
+        /// <summary>The key of the line shown in the message strip (an errors.* key, or the busy line); empty when none.</summary>
+        public string MessageKey => _messageKey;
+        public string MessageText => _message != null && _message.gameObject.activeSelf ? _messageLine.text : string.Empty;
+        public bool MessageVisible => _message != null && _message.gameObject.activeSelf;
+
+        public bool EntryVisible => Active(_entry);
+        public bool ChipVisible => _chip != null && _chip.gameObject.activeSelf;
+        public bool TrayVisible => _tray != null && _tray.gameObject.activeSelf;
+        public bool BarVisible => _bar != null && _bar.gameObject.activeSelf;
+        public bool ConfirmVisible => _confirm != null && _confirm.gameObject.activeSelf;
+        public bool ClaimVisible => Active(_chipClaim);
+        public bool ChipCancelVisible => Active(_chipCancel);
+        public bool TrayEmptyVisible => _trayEmpty != null && _trayEmpty.gameObject.activeSelf;
+
+        public string EntryText => TextOf(_entryLabel);
+        public string TrayTitleText => TextOf(_trayTitle);
+        public string DemoText => _trayDemo != null && _trayDemo.gameObject.activeSelf ? _trayDemo.text : string.Empty;
+        public string ChipTitleText => TextOf(_chipTitle);
+        public string ChipValueText => TextOf(_chipValue);
+        public string ValidityText => TextOf(_barValidity);
+        public Color ValidityColor => _barValidity != null ? _barValidity.color : Color.clear;
+        public FacilityPlacementValidity ShownValidity => _shownValidity;
+        public string BarNameText => TextOf(_barName);
+        public string ConfirmTitleText => TextOf(_confirmTitle);
+        public string ConfirmBodyText => TextOf(_confirmBody);
+        public string ConfirmAdText => TextOf(_confirmAdLabel);
+        public string ConfirmNoteText => TextOf(_confirmNote);
+        public string ConfirmCancelText => TextOf(_confirmCancelLabel);
+        public string ConfirmKeepText => TextOf(_confirmKeepLabel);
+        public bool AdInteractable => _confirmAd != null && _confirmAd.interactable;
+        public bool PlaceInteractable => _place != null && _place.interactable;
+
+        internal Button EntryButton => _entry;
+        internal Button ChipCancelButton => _chipCancel;
+        internal Button ClaimButton => _chipClaim;
+        internal Button TrayCloseButton => _trayClose;
+        internal Button RotateButton => _rotate;
+        internal Button CancelButton => _cancel;
+        internal Button PlaceButton => _place;
+        internal Button ConfirmAdButton => _confirmAd;
+        internal Button ConfirmKeepButton => _confirmKeep;
+        internal Button ConfirmCancelButton => _confirmCancel;
+
+        internal Button CardButton(int index)
+        {
+            return index >= 0 && index < _cards.Length && _cards[index] != null ? _cards[index].Button : null;
+        }
+
+        /// <summary>Every text the panel draws, for the minimum-size and no-key checks.</summary>
+        public Text[] Texts => GetComponentsInChildren<Text>(true);
+
+        /// <summary>Cards shown in the tray.</summary>
+        public int CardCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < _cards.Length; i++)
+                {
+                    if (_cards[i] != null && _cards[i].Rect.gameObject.activeSelf)
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        public bool CardInteractable(int index)
+        {
+            var button = CardButton(index);
+            return button != null && button.interactable;
+        }
+
+        public string CardName(int index) => CardText(index, c => c.Name);
+        public string CardFootprint(int index) => CardText(index, c => c.Footprint);
+        public string CardPrice(int index) => CardText(index, c => c.Price);
+        public string CardTime(int index) => CardText(index, c => c.Time);
+        public string CardEffect(int index, int line) => CardText(index, c => line == 0 ? c.Effect0 : c.Effect1);
+        public string CardStatus(int index) => CardText(index, c => c.Status);
+
+        public bool CardLockShown(int index)
+        {
+            return index >= 0 && index < _cards.Length && _cards[index] != null && _cards[index].LockIcon.gameObject.activeSelf;
+        }
+
+        public static FacilityBuildPanel Attach(RectTransform root, Font font)
+        {
+            if (root == null)
+                return null;
+
+            var existing = root.GetComponentInChildren<FacilityBuildPanel>(true);
+            if (existing != null)
+                return existing;
+
+            var item = new GameObject(ObjectName, typeof(RectTransform));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(root, false);
+            var rect = (RectTransform)item.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var panel = item.AddComponent<FacilityBuildPanel>();
+            panel.Build(font);
+            return panel;
+        }
+
+        /// <summary>
+        /// Points the panel at a source. A later call replaces it (how the build controller's adapter
+        /// takes over from the demo): the panel closes, and a reply still on its way from the old
+        /// source is ignored.
+        /// </summary>
+        public void Bind(IFacilityBuildSource source)
+        {
+            if (ReferenceEquals(source, _source))
+                return;
+
+            if (_source != null && _mode == FacilityBuildPanelMode.Placing)
+                _source.EndPlacement();
+            _source = source;
+            _demo = source as FacilityDemoBuildSource;
+            _request++;
+            _pending = false;
+            _mode = FacilityBuildPanelMode.Closed;
+            _selectedType = string.Empty;
+            _errorKey = string.Empty;
+            _errorSeconds = 0f;
+            _copyDirty = true;
+            _dirty = true;
+            Refresh();
+        }
+
+        public FacilityDemoBuildSource BindDemo()
+        {
+            var demo = new FacilityDemoBuildSource();
+            Bind(demo);
+            return demo;
+        }
+
+        void Awake()
+        {
+            Build(ShellWidgets.Builtin());
+        }
+
+        void OnEnable()
+        {
+            Listen();
+            _copyDirty = true;
+            _dirty = true;
+        }
+
+        void OnDisable()
+        {
+            Unlisten();
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.isPlaying)
+                return;
+
+            Tick(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>One frame: advances the demo if it is bound, ages the error line, then refreshes.</summary>
+        public void Tick(float deltaTime)
+        {
+            if (_demo != null && ReferenceEquals(_source, _demo))
+                _demo.Advance(deltaTime);
+            if (_errorKey.Length > 0 && !_pending && deltaTime > 0f && !float.IsInfinity(deltaTime))
+            {
+                _errorSeconds -= deltaTime;
+                if (_errorSeconds <= 0f)
+                    _errorKey = string.Empty;
+            }
+
+            Refresh();
+        }
+
+        public void Apply(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            Build(ShellWidgets.Builtin());
+            _metrics = FacilityBuildLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            _placed = true;
+            PlaceAll();
+            _messageMode = (FacilityBuildPanelMode)(-1);
+            // Lines clipped for the old size are written again at full length, then clipped anew.
+            _copyDirty = true;
+            _dirty = true;
+            Refresh();
+        }
+
+        // ---- Player actions. Each returns false when it does nothing in the current state. ----
+
+        public bool OpenList()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Closed)
+                return false;
+
+            SetMode(FacilityBuildPanelMode.List);
+            return true;
+        }
+
+        public bool CloseList()
+        {
+            if (_mode != FacilityBuildPanelMode.List)
+                return false;
+
+            SetMode(FacilityBuildPanelMode.Closed);
+            return true;
+        }
+
+        /// <summary>Picks the structure on card <paramref name="index"/> and starts placing it (locked or full ones cannot be picked).</summary>
+        public bool Select(int index)
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.List || !_source.IsReady)
+                return false;
+            if (index < 0 || index >= Mathf.Min(_source.OptionCount, _cards.Length))
+                return false;
+
+            var option = _source.GetOption(index);
+            if (!option.CanSelect)
+                return false;
+
+            _selectedType = option.StructureType;
+            _source.BeginPlacement(option.StructureType);
+            SetMode(FacilityBuildPanelMode.Placing);
+            return true;
+        }
+
+        public bool Rotate()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Placing)
+                return false;
+
+            _source.RotatePlacement();
+            return true;
+        }
+
+        /// <summary>Leaves placement (İptal) and goes back to the tray. Sends nothing.</summary>
+        public bool CancelPlacement()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Placing)
+                return false;
+
+            _source.EndPlacement();
+            _selectedType = string.Empty;
+            SetMode(FacilityBuildPanelMode.List);
+            return true;
+        }
+
+        /// <summary>Sends the placement intent (Yerleştir) once, only while the ghost stands on a valid spot.</summary>
+        public bool ConfirmPlacement()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Placing)
+                return false;
+            if (_source.PlacementValidity != FacilityPlacementValidity.Valid)
+                return false;
+
+            Send(IntentPlace, false);
+            return true;
+        }
+
+        public bool OpenCancelConfirm()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Closed)
+                return false;
+            if (!_source.TryGetConstruction(out var construction) || construction.IsEmpty || construction.IsFinished)
+                return false;
+
+            SetMode(FacilityBuildPanelMode.Confirm);
+            return true;
+        }
+
+        public bool KeepBuilding()
+        {
+            if (_pending || _mode != FacilityBuildPanelMode.Confirm)
+                return false;
+
+            SetMode(FacilityBuildPanelMode.Closed);
+            return true;
+        }
+
+        /// <summary>Sends the cancel intent without an ad (the refund share the backend states).</summary>
+        public bool ConfirmCancel()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Confirm)
+                return false;
+
+            Send(IntentCancel, false);
+            return true;
+        }
+
+        /// <summary>Sends the cancel intent with a rewarded ad; only when the backend says ad refunds are usable.</summary>
+        public bool ConfirmCancelWithAd()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Confirm)
+                return false;
+            if (!_source.CancelTerms.AdUsable)
+                return false;
+
+            Send(IntentCancel, true);
+            return true;
+        }
+
+        public bool Claim()
+        {
+            if (_source == null || _pending || _mode != FacilityBuildPanelMode.Closed)
+                return false;
+            if (!_source.TryGetConstruction(out var construction) || construction.IsEmpty || !construction.Claimable)
+                return false;
+
+            Send(IntentClaim, false);
+            return true;
+        }
+
+        void Send(int intent, bool withAd)
+        {
+            var source = _source;
+            var id = ++_request;
+            _pending = true;
+            _errorKey = string.Empty;
+            _dirty = true;
+            Action<FacilityBuildResult> done = result => OnResult(id, intent, result);
+            switch (intent)
+            {
+                case IntentPlace:
+                    source.Place(done);
+                    break;
+                case IntentCancel:
+                    source.CancelConstruction(withAd, done);
+                    break;
+                default:
+                    source.ClaimCompletion(done);
+                    break;
+            }
+
+            if (this != null)
+                Refresh();
+        }
+
+        void OnResult(int id, int intent, FacilityBuildResult result)
+        {
+            // A reply for an older request, a second reply, or a reply after the panel is gone.
+            if (this == null || id != _request || !_pending)
+                return;
+
+            _pending = false;
+            _lastResult = result;
+            _dirty = true;
+            if (result.Ok)
+            {
+                _errorKey = string.Empty;
+                if (intent == IntentPlace)
+                {
+                    if (_source != null)
+                        _source.EndPlacement();
+                    _selectedType = string.Empty;
+                    SetMode(FacilityBuildPanelMode.Closed);
+                }
+                else if (intent == IntentCancel)
+                {
+                    SetMode(FacilityBuildPanelMode.Closed);
+                }
+            }
+            else
+            {
+                // A failed placement keeps the ghost so the player can move it and try again by hand.
+                if (intent == IntentCancel)
+                    SetMode(FacilityBuildPanelMode.Closed);
+                _errorKey = result.MessageKey;
+                _errorSeconds = MessageSeconds;
+            }
+
+            Refresh();
+        }
+
+        void SetMode(FacilityBuildPanelMode mode)
+        {
+            if (_mode == mode)
+                return;
+
+            _mode = mode;
+            _dirty = true;
+            Refresh();
+        }
+
+        // ---- Presentation ----
+
+        public void Refresh()
+        {
+            if (!_built)
+                return;
+
+            var construction = default(FacilityBuildConstruction);
+            var hasConstruction = _source != null && _source.TryGetConstruction(out construction) && !construction.IsEmpty;
+            if (_mode == FacilityBuildPanelMode.Confirm && !_pending && (!hasConstruction || construction.IsFinished))
+            {
+                _mode = FacilityBuildPanelMode.Closed;
+                _dirty = true;
+            }
+
+            if (_source == null && _mode != FacilityBuildPanelMode.Closed)
+            {
+                _mode = FacilityBuildPanelMode.Closed;
+                _dirty = true;
+            }
+
+            if (_copyDirty)
+            {
+                _copyDirty = !PresentCopy();
+                _dirty = true;
+            }
+
+            var dirty = _dirty;
+            _dirty = false;
+
+            Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed);
+            Show(_chip != null ? _chip.gameObject : null, hasConstruction && _mode == FacilityBuildPanelMode.Closed);
+            Show(_tray != null ? _tray.gameObject : null, _mode == FacilityBuildPanelMode.List);
+            Show(_bar != null ? _bar.gameObject : null, _mode == FacilityBuildPanelMode.Placing);
+            Show(_confirm != null ? _confirm.gameObject : null, _mode == FacilityBuildPanelMode.Confirm);
+            Show(_blocker != null ? _blocker.gameObject : null, _mode == FacilityBuildPanelMode.Confirm);
+
+            var chipChanged = hasConstruction && PresentConstruction(construction, dirty || !_shownConstruction);
+            _shownConstruction = hasConstruction;
+            if (!hasConstruction)
+                _construction = default;
+
+            if (_mode == FacilityBuildPanelMode.List)
+                PresentCards(dirty);
+            if (_mode == FacilityBuildPanelMode.Placing)
+                PresentBar(dirty);
+            if (_mode == FacilityBuildPanelMode.Confirm)
+                PresentConfirm(dirty);
+            if (dirty || chipChanged)
+                PresentInteractable(hasConstruction ? construction : default);
+            PresentMessage(dirty);
+        }
+
+        /// <summary>Writes every fixed label. False while the tables are not loaded yet.</summary>
+        bool PresentCopy()
+        {
+            var open = Lookup(OpsContent.BuildOpen);
+            _entryLabel.text = open;
+            _trayTitle.text = Lookup(OpsContent.BuildTitle);
+            _trayEmpty.text = Lookup(OpsContent.BuildEmpty);
+            _rotateLabel.text = Lookup(OpsContent.BuildRotate);
+            _cancelLabel.text = Lookup(OpsContent.BuildCancel);
+            _placeLabel.text = Lookup(OpsContent.BuildPlace);
+            _chipCancelLabel.text = Lookup(OpsContent.BuildCancel);
+            _chipClaimLabel.text = Lookup(OpsContent.BuildClaim);
+            _confirmTitle.text = Lookup(OpsContent.BuildConfirmTitle);
+            _confirmKeepLabel.text = Lookup(OpsContent.BuildConfirmKeep);
+            var demo = _source != null && _source.IsDemo;
+            _trayDemo.text = demo ? Lookup(OpsContent.FacilityDemo) : string.Empty;
+            Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
+            ClipLine(_entryLabel);
+            ClipLine(_trayTitle);
+            ClipLine(_rotateLabel);
+            ClipLine(_cancelLabel);
+            ClipLine(_placeLabel);
+            ClipLine(_chipCancelLabel);
+            ClipLine(_chipClaimLabel);
+            ClipLine(_confirmTitle);
+            ClipLine(_confirmKeepLabel);
+            return open.Length > 0;
+        }
+
+        /// <summary>True when the chip's buttons changed (finished, claimable or a new construction).</summary>
+        bool PresentConstruction(FacilityBuildConstruction construction, bool force)
+        {
+            var seconds = construction.RemainingMs <= 0 ? 0 : (construction.RemainingMs + 999) / 1000;
+            var finished = construction.IsFinished;
+            var same = !force
+                && seconds == _shownSeconds
+                && finished == _shownFinished
+                && construction.Claimable == _construction.Claimable
+                && string.Equals(construction.StructureId, _construction.StructureId, StringComparison.Ordinal)
+                && string.Equals(construction.StructureType, _construction.StructureType, StringComparison.Ordinal);
+            var previous = _construction;
+            // Kept even when nothing shown changes: the confirm reads the refund amount from it.
+            _construction = construction;
+            if (same)
+                return false;
+
+            var typeChanged = force || !string.Equals(construction.StructureType, previous.StructureType, StringComparison.Ordinal);
+            var stateChanged = force || finished != _shownFinished || construction.Claimable != previous.Claimable;
+            _shownSeconds = seconds;
+            _shownFinished = finished;
+
+            if (typeChanged)
+            {
+                _chipIcon.sprite = UiIcons.Get(FacilityBuildTypes.Icon(construction.StructureType));
+                _chipIcon.enabled = _chipIcon.sprite != null;
+                _chipTitle.text = StructureName(construction.StructureType);
+                ClipLine(_chipTitle);
+            }
+
+            if (finished)
+            {
+                _chipValue.text = Lookup(OpsContent.BuildFinished);
+                _chipValue.color = ShellPalette.Positive;
+            }
+            else
+            {
+                var culture = LocaleService.CurrentCulture;
+                _chipValue.text = Format(Lookup(OpsContent.BuildRemaining), LocalizedFormatting.Duration(TimeSpan.FromSeconds(seconds), culture));
+                _chipValue.color = ShellPalette.Text;
+            }
+
+            ClipLine(_chipValue);
+            if (stateChanged)
+            {
+                Show(_chipClaim.gameObject, finished && construction.Claimable);
+                Show(_chipCancel.gameObject, !finished);
+            }
+
+            return stateChanged;
+        }
+
+        void PresentCards(bool force)
+        {
+            var ready = _source != null && _source.IsReady;
+            var count = ready ? Mathf.Min(_source.OptionCount, _cards.Length) : 0;
+            Show(_trayEmpty.gameObject, count == 0);
+            var changed = false;
+            for (var i = 0; i < _cards.Length; i++)
+            {
+                var card = _cards[i];
+                var on = i < count;
+                Show(card.Rect.gameObject, on);
+                if (!on)
+                {
+                    card.Has = false;
+                    continue;
+                }
+
+                var option = _source.GetOption(i);
+                if (!force && card.Has && Same(option, card.Shown))
+                    continue;
+
+                card.Has = true;
+                card.Shown = option;
+                PresentCard(card, option);
+                changed = true;
+            }
+
+            if (changed)
+                PresentInteractable(_construction);
+        }
+
+        void PresentCard(Card card, FacilityBuildOption option)
+        {
+            var culture = LocaleService.CurrentCulture;
+            card.Icon.sprite = UiIcons.Get(FacilityBuildTypes.Icon(option.StructureType));
+            card.Icon.enabled = card.Icon.sprite != null;
+            card.Icon.color = option.CanSelect ? ShellPalette.Accent : ShellPalette.TextMuted;
+            card.Name.text = StructureName(option.StructureType);
+            card.Footprint.text = option.Width > 0 && option.Height > 0
+                ? option.Width.ToString(CultureInfo.InvariantCulture) + "×" + option.Height.ToString(CultureInfo.InvariantCulture)
+                : string.Empty;
+
+            if (option.LimitReached)
+            {
+                card.Price.text = LocalizedFormatting.Missing;
+                card.Time.text = string.Empty;
+            }
+            else
+            {
+                card.Price.text = MapDeliveryResult.MoneyText(option.PriceMinor, option.Currency, option.Scale, culture);
+                card.Time.text = option.DurationMs > 0
+                    ? Format(Lookup(OpsContent.BuildTime), LocalizedFormatting.Duration(TimeSpan.FromMilliseconds(option.DurationMs), culture))
+                    : string.Empty;
+            }
+
+            var effects = option.Effects;
+            card.Effect0.text = effects != null && effects.Length > 0 ? EffectText(effects[0], option, culture) : string.Empty;
+            card.Effect1.text = effects != null && effects.Length > 1 ? EffectText(effects[1], option, culture) : string.Empty;
+
+            if (option.LimitReached)
+            {
+                card.Status.text = Lookup(OpsContent.BuildLimitReached);
+                card.Status.color = ShellPalette.AccentQuiet;
+                Show(card.LockIcon.gameObject, false);
+            }
+            else if (option.Locked)
+            {
+                card.Status.text = Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
+                card.Status.color = ShellPalette.TextMuted;
+                Show(card.LockIcon.gameObject, card.LockIcon.sprite != null);
+            }
+            else
+            {
+                card.Status.text = string.Empty;
+                Show(card.LockIcon.gameObject, false);
+            }
+
+            LayoutCardStatus(card);
+            ClipLine(card.Name);
+            ClipLine(card.Price);
+            ClipLine(card.Time);
+            ClipLine(card.Effect0);
+            ClipLine(card.Effect1);
+            ClipLine(card.Status);
+        }
+
+        void PresentBar(bool force)
+        {
+            var validity = _source != null ? _source.PlacementValidity : FacilityPlacementValidity.Unknown;
+            if (!force && validity == _shownValidity)
+                return;
+
+            _shownValidity = validity;
+            _barName.text = StructureName(_selectedType);
+            ClipLine(_barName);
+            Color color;
+            switch (validity)
+            {
+                case FacilityPlacementValidity.Valid:
+                    _barValidity.text = Lookup(OpsContent.BuildValid);
+                    color = ShellPalette.Positive;
+                    break;
+                case FacilityPlacementValidity.Invalid:
+                    _barValidity.text = Lookup(OpsContent.BuildInvalid);
+                    color = ShellPalette.Negative;
+                    break;
+                default:
+                    _barValidity.text = Lookup(OpsContent.BuildChooseSpot);
+                    color = ShellPalette.TextMuted;
+                    break;
+            }
+
+            _barValidity.color = color;
+            _barPip.color = color;
+            ClipLine(_barValidity);
+            PresentInteractable(_construction);
+        }
+
+        void PresentConfirm(bool force)
+        {
+            var terms = _source != null ? _source.CancelTerms : default;
+            if (!force
+                && terms.RefundBps == _shownTerms.RefundBps
+                && terms.AdRefundBps == _shownTerms.AdRefundBps
+                && terms.AdAvailable == _shownTerms.AdAvailable
+                && terms.AdRemainingToday == _shownTerms.AdRemainingToday)
+                return;
+
+            _shownTerms = terms;
+            var culture = LocaleService.CurrentCulture;
+            var share = Percent(terms.RefundBps, culture);
+            var construction = _construction;
+            var amount = !string.IsNullOrEmpty(construction.RefundMinor)
+                ? MapDeliveryResult.MoneyText(construction.RefundMinor, construction.Currency, construction.Scale, culture)
+                : string.Empty;
+            var body = Format(Lookup(OpsContent.BuildConfirmRefund), share);
+            if (amount.Length > 0 && amount != LocalizedFormatting.Missing)
+            {
+                var line = Format(Lookup(OpsContent.BuildConfirmRefundAmount), amount);
+                if (line.Length > 0)
+                    body = body.Length > 0 ? body + "\n" + line : line;
+            }
+
+            _confirmBody.text = body;
+            _confirmCancelLabel.text = Format(Lookup(OpsContent.BuildConfirmCancel), share);
+            _confirmAdLabel.text = Format(Lookup(OpsContent.BuildConfirmAd), Percent(terms.AdRefundBps, culture));
+            _confirmNote.text = terms.AdAvailable
+                ? Format(Lookup(OpsContent.BuildConfirmAdRemaining), terms.AdRemainingToday.ToString("N0", culture))
+                : Lookup(OpsContent.BuildConfirmAdUnavailable);
+            ClipLine(_confirmCancelLabel);
+            ClipLine(_confirmAdLabel);
+            ClipLine(_confirmNote);
+            PresentInteractable(_construction);
+        }
+
+        void PresentInteractable(FacilityBuildConstruction construction)
+        {
+            var idle = !_pending && _source != null;
+            SetInteractable(_entry, _entryLabel, _entryIcon, idle);
+            SetInteractable(_chipCancel, _chipCancelLabel, _chipCancelIcon, idle && !construction.IsEmpty && !construction.IsFinished);
+            SetInteractable(_chipClaim, _chipClaimLabel, _chipClaimIcon, idle && construction.Claimable);
+            SetInteractable(_trayClose, null, _trayCloseIcon, idle);
+            for (var i = 0; i < _cards.Length; i++)
+            {
+                var card = _cards[i];
+                SetInteractable(card.Button, null, null, idle && card.Has && card.Shown.CanSelect);
+            }
+
+            var valid = _source != null && _source.PlacementValidity == FacilityPlacementValidity.Valid;
+            SetInteractable(_rotate, _rotateLabel, _rotateIcon, idle);
+            SetInteractable(_cancel, _cancelLabel, _cancelIcon, idle);
+            SetInteractable(_place, _placeLabel, _placeIcon, idle && valid);
+            var adUsable = _source != null && _source.CancelTerms.AdUsable;
+            SetInteractable(_confirmAd, _confirmAdLabel, null, idle && adUsable);
+            SetInteractable(_confirmKeep, _confirmKeepLabel, null, idle);
+            SetInteractable(_confirmCancel, _confirmCancelLabel, null, idle);
+        }
+
+        void PresentMessage(bool force)
+        {
+            var key = _pending ? OpsContent.BuildBusy : _errorKey;
+            _messageKey = key;
+            var show = key.Length > 0 && _mode != FacilityBuildPanelMode.Confirm;
+            if (!show)
+            {
+                _writtenKey = string.Empty;
+                Show(_message.gameObject, false);
+                return;
+            }
+
+            if (_mode != _messageMode && _placed)
+            {
+                _messageMode = _mode;
+                Rect rect;
+                switch (_mode)
+                {
+                    case FacilityBuildPanelMode.List:
+                        rect = _metrics.TrayMessage;
+                        break;
+                    case FacilityBuildPanelMode.Placing:
+                        rect = _metrics.MessageOverBar;
+                        break;
+                    default:
+                        rect = _metrics.MessageOverBottom;
+                        break;
+                }
+
+                Place(_message, rect);
+                force = true;
+            }
+
+            if (force || !string.Equals(key, _writtenKey, StringComparison.Ordinal))
+            {
+                _writtenKey = key;
+                var text = Lookup(key);
+                if (text.Length == 0 && !_pending)
+                    text = Lookup(OpsContent.BuildError);
+                _messageLine.text = text;
+                _messageLine.color = _pending ? ShellPalette.TextSecondary : ShellPalette.Negative;
+                ClipLine(_messageLine);
+            }
+
+            Show(_message.gameObject, true);
+        }
+
+        string EffectText(FacilityBuildEffect effect, FacilityBuildOption option, CultureInfo culture)
+        {
+            var template = Lookup(FacilityBuildTypes.EffectKey(effect.Id));
+            if (template.Length == 0)
+                return string.Empty;
+
+            string value;
+            if (effect.Id == FacilityBuildTypes.EffectFeePerLoadBonus)
+                value = MapDeliveryResult.MoneyText(effect.Value, option.Currency, option.Scale, culture);
+            else
+                value = long.TryParse(effect.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+                    ? count.ToString("N0", culture)
+                    : LocalizedFormatting.Missing;
+            return Format(template, value);
+        }
+
+        static string StructureName(string structureType)
+        {
+            var key = FacilityBuildTypes.NameKey(structureType);
+            var text = key.Length > 0 ? Lookup(key) : string.Empty;
+            return text.Length > 0 ? text : LocalizedFormatting.Missing;
+        }
+
+        /// <summary>A share in basis points as a whole percent ("50%", "%50", "50 %"); display only.</summary>
+        internal static string Percent(int basisPoints, CultureInfo culture)
+        {
+            var bps = Mathf.Clamp(basisPoints, 0, 10000);
+            return (bps / 10000.0).ToString("P0", culture);
+        }
+
+        /// <summary>The template with its one {0} filled in; the template unchanged if it is malformed.</summary>
+        internal static string Format(string template, string value)
+        {
+            if (string.IsNullOrEmpty(template))
+                return string.Empty;
+
+            try
+            {
+                return string.Format(LocaleService.CurrentCulture, template, value ?? string.Empty);
+            }
+            catch (FormatException)
+            {
+                return template;
+            }
+        }
+
+        static string Lookup(string key)
+        {
+            return FacilityHud.Lookup(OpsContent.Table, key);
+        }
+
+        static bool Same(FacilityBuildOption a, FacilityBuildOption b)
+        {
+            if (a.NextOrdinal != b.NextOrdinal
+                || a.Scale != b.Scale
+                || a.DurationMs != b.DurationMs
+                || a.RequiredLevel != b.RequiredLevel
+                || a.Width != b.Width
+                || a.Height != b.Height
+                || a.Locked != b.Locked
+                || a.LimitReached != b.LimitReached
+                || !string.Equals(a.StructureType, b.StructureType, StringComparison.Ordinal)
+                || !string.Equals(a.PriceMinor, b.PriceMinor, StringComparison.Ordinal)
+                || !string.Equals(a.Currency, b.Currency, StringComparison.Ordinal))
+                return false;
+
+            var ea = a.Effects;
+            var eb = b.Effects;
+            var na = ea != null ? ea.Length : 0;
+            var nb = eb != null ? eb.Length : 0;
+            if (na != nb)
+                return false;
+            for (var i = 0; i < na; i++)
+            {
+                if (!string.Equals(ea[i].Id, eb[i].Id, StringComparison.Ordinal)
+                    || !string.Equals(ea[i].Value, eb[i].Value, StringComparison.Ordinal))
+                    return false;
+            }
+
+            return true;
+        }
+
+        // ---- Building ----
+
+        void Build(Font font)
+        {
+            if (_built)
+                return;
+
+            _built = true;
+            var root = (RectTransform)transform;
+            if (font == null)
+                font = ShellWidgets.Builtin();
+
+            _entry = MakeButton(root, EntryName, font, UiIcons.Add, true, true, out _entryLabel, out _entryIcon);
+            _entry.onClick.AddListener(() => OpenList());
+
+            _chip = Panel(root, ChipName);
+            _chipIcon = Icon(_chip, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
+            _chipTitle = Line(_chip, "Title", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _chipValue = Line(_chip, "Value", font, FontStyle.Bold, ShellPalette.Text);
+            _chipCancel = MakeButton(_chip, "Cancel", font, UiIcons.Close, false, true, out _chipCancelLabel, out _chipCancelIcon);
+            _chipCancel.onClick.AddListener(() => OpenCancelConfirm());
+            _chipClaim = MakeButton(_chip, "Claim", font, UiIcons.Check, true, true, out _chipClaimLabel, out _chipClaimIcon);
+            _chipClaim.onClick.AddListener(() => Claim());
+            _chipClaim.gameObject.SetActive(false);
+
+            _tray = Panel(root, TrayName);
+            _trayTitle = Line(_tray, "Title", font, FontStyle.Bold, ShellPalette.Text);
+            _trayDemo = Line(_tray, "Demo", font, FontStyle.Bold, ShellPalette.AccentQuiet);
+            _trayEmpty = Line(_tray, "Empty", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _trayEmpty.alignment = TextAnchor.MiddleCenter;
+            _trayClose = MakeButton(_tray, "Close", font, UiIcons.Close, false, false, out _, out _trayCloseIcon);
+            _trayClose.onClick.AddListener(() => CloseList());
+            for (var i = 0; i < _cards.Length; i++)
+            {
+                var index = i;
+                _cards[i] = MakeCard(_tray, "Card" + i, font);
+                _cards[i].Button.onClick.AddListener(() => Select(index));
+            }
+
+            _bar = Panel(root, BarName);
+            _barPip = Fill(_bar, "Pip", ShellPalette.TextMuted);
+            _barName = Line(_bar, "Name", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _barValidity = Line(_bar, "Validity", font, FontStyle.Bold, ShellPalette.TextMuted);
+            _rotate = MakeButton(_bar, "Rotate", font, UiIcons.Restore, false, true, out _rotateLabel, out _rotateIcon);
+            _rotate.onClick.AddListener(() => Rotate());
+            _cancel = MakeButton(_bar, "Cancel", font, UiIcons.Close, false, true, out _cancelLabel, out _cancelIcon);
+            _cancel.onClick.AddListener(() => CancelPlacement());
+            _place = MakeButton(_bar, "Place", font, UiIcons.Check, true, true, out _placeLabel, out _placeIcon);
+            _place.onClick.AddListener(() => ConfirmPlacement());
+
+            var blocker = Fill(root, "ConfirmBlocker", Dim);
+            blocker.raycastTarget = true;
+            _blocker = blocker.rectTransform;
+            _confirm = Panel(root, ConfirmName);
+            _confirmTitle = Line(_confirm, "Title", font, FontStyle.Bold, ShellPalette.Text);
+            _confirmBody = Line(_confirm, "Body", font, FontStyle.Normal, ShellPalette.TextSecondary);
+            _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _confirmBody.verticalOverflow = VerticalWrapMode.Truncate;
+            _confirmBody.alignment = TextAnchor.UpperLeft;
+            _confirmAd = MakeButton(_confirm, "Ad", font, null, false, true, out _confirmAdLabel, out _);
+            _confirmAd.onClick.AddListener(() => ConfirmCancelWithAd());
+            _confirmNote = Line(_confirm, "Note", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _confirmKeep = MakeButton(_confirm, "Keep", font, null, false, true, out _confirmKeepLabel, out _);
+            _confirmKeep.onClick.AddListener(() => KeepBuilding());
+            _confirmCancel = MakeButton(_confirm, "Cancel", font, null, true, true, out _confirmCancelLabel, out _);
+            _confirmCancel.onClick.AddListener(() => ConfirmCancel());
+
+            _message = Panel(root, MessageName);
+            _message.GetComponent<Image>().raycastTarget = false;
+            _messageLine = Line(_message, "Line", font, FontStyle.Bold, ShellPalette.Negative);
+            _messageLine.alignment = TextAnchor.MiddleCenter;
+
+            _entry.gameObject.SetActive(false);
+            _chip.gameObject.SetActive(false);
+            _tray.gameObject.SetActive(false);
+            _bar.gameObject.SetActive(false);
+            _blocker.gameObject.SetActive(false);
+            _confirm.gameObject.SetActive(false);
+            _message.gameObject.SetActive(false);
+        }
+
+        Card MakeCard(Transform parent, string name, Font font)
+        {
+            var card = new Card();
+            card.Button = MakeButton(parent, name, font, null, false, false, out _, out _);
+            card.Rect = (RectTransform)card.Button.transform;
+            var colors = card.Button.colors;
+            colors.normalColor = CardFace;
+            card.Button.colors = colors;
+            card.Icon = Icon(card.Rect, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
+            card.Name = Line(card.Rect, "Name", font, FontStyle.Bold, ShellPalette.Text);
+            card.Footprint = Line(card.Rect, "Footprint", font, FontStyle.Normal, ShellPalette.TextMuted);
+            card.Footprint.alignment = TextAnchor.MiddleRight;
+            card.Price = Line(card.Rect, "Price", font, FontStyle.Bold, ShellPalette.Accent);
+            card.Time = Line(card.Rect, "Time", font, FontStyle.Normal, ShellPalette.TextSecondary);
+            card.Effect0 = Line(card.Rect, "Effect0", font, FontStyle.Normal, ShellPalette.TextSecondary);
+            card.Effect1 = Line(card.Rect, "Effect1", font, FontStyle.Normal, ShellPalette.TextSecondary);
+            card.LockIcon = Icon(card.Rect, "Lock", UiIcons.Lock, ShellPalette.TextMuted);
+            card.Status = Line(card.Rect, "Status", font, FontStyle.Bold, ShellPalette.TextMuted);
+            card.LockIcon.gameObject.SetActive(false);
+            card.Rect.gameObject.SetActive(false);
+            return card;
+        }
+
+        // ---- Placement ----
+
+        void PlaceAll()
+        {
+            if (!_placed)
+                return;
+
+            var m = _metrics;
+            var buttonFont = m.CanvasFont(FacilityBuildLayout.ButtonPoints);
+            var titleFont = m.CanvasFont(FacilityBuildLayout.TitlePoints);
+            var bodyFont = m.CanvasFont(FacilityBuildLayout.BodyPoints);
+            var captionFont = m.CanvasFont(FacilityBuildLayout.CaptionPoints);
+            var timeFont = m.CanvasFont(FacilityBuildLayout.TimePoints);
+            var pad = m.Canvas(8f);
+
+            Place((RectTransform)_entry.transform, m.Entry);
+            LayoutButton(_entry, _entryLabel, _entryIcon, buttonFont);
+
+            // Construction chip.
+            Place(_chip, m.Chip);
+            PlaceIn((RectTransform)_chipCancel.transform, m.ChipButton, m.Chip);
+            PlaceIn((RectTransform)_chipClaim.transform, m.ChipButton, m.Chip);
+            LayoutButton(_chipCancel, _chipCancelLabel, _chipCancelIcon, buttonFont);
+            LayoutButton(_chipClaim, _chipClaimLabel, _chipClaimIcon, buttonFont);
+            var chipH = m.Chip.height / m.CanvasScale;
+            var chipIcon = Mathf.Min(m.Canvas(24f), chipH * 0.6f);
+            Anchor((RectTransform)_chipIcon.transform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(chipIcon, chipIcon));
+            var chipLeft = pad + chipIcon + pad;
+            var chipRight = (m.Chip.xMax - m.ChipButton.xMin) / m.CanvasScale + pad;
+            var titleH = captionFont * 1.3f;
+            var valueH = timeFont * 1.3f;
+            var chipTop = Mathf.Max(0f, (chipH - titleH - valueH) * 0.5f);
+            Row(_chipTitle.rectTransform, chipLeft, chipRight, chipTop, titleH);
+            Row(_chipValue.rectTransform, chipLeft, chipRight, chipTop + titleH, valueH);
+            _chipTitle.fontSize = captionFont;
+            _chipValue.fontSize = timeFont;
+
+            // Tray.
+            Place(_tray, m.Tray);
+            var header = m.TrayHeader;
+            PlaceIn(_trayTitle.rectTransform, new Rect(header.x, header.y, header.width * 0.22f, header.height), m.Tray);
+            PlaceIn(_trayDemo.rectTransform, new Rect(header.x + header.width * 0.22f, header.y, header.width * 0.12f, header.height), m.Tray);
+            _trayTitle.fontSize = titleFont;
+            _trayDemo.fontSize = captionFont;
+            PlaceIn((RectTransform)_trayClose.transform, m.TrayClose, m.Tray);
+            LayoutButton(_trayClose, null, _trayCloseIcon, buttonFont);
+            PlaceIn(_trayEmpty.rectTransform, m.CardArea, m.Tray);
+            _trayEmpty.fontSize = bodyFont;
+            for (var i = 0; i < _cards.Length; i++)
+                LayoutCard(_cards[i], m.Card(i), titleFont, bodyFont, captionFont);
+
+            // Placement bar.
+            Place(_bar, m.Bar);
+            var status = m.BarStatus;
+            var pip = m.Canvas(10f) * m.CanvasScale;
+            PlaceIn(_barPip.rectTransform, new Rect(status.x, status.center.y - pip * 0.5f, pip, pip), m.Bar);
+            var textX = status.x + pip + m.Canvas(8f) * m.CanvasScale;
+            var textW = Mathf.Max(0f, status.xMax - textX);
+            PlaceIn(_barName.rectTransform, new Rect(textX, status.center.y, textW, status.height * 0.5f), m.Bar);
+            PlaceIn(_barValidity.rectTransform, new Rect(textX, status.y, textW, status.height * 0.5f), m.Bar);
+            _barName.fontSize = bodyFont;
+            _barValidity.fontSize = titleFont;
+            PlaceIn((RectTransform)_rotate.transform, m.BarRotate, m.Bar);
+            PlaceIn((RectTransform)_cancel.transform, m.BarCancel, m.Bar);
+            PlaceIn((RectTransform)_place.transform, m.BarPlace, m.Bar);
+            LayoutButton(_rotate, _rotateLabel, _rotateIcon, buttonFont);
+            LayoutButton(_cancel, _cancelLabel, _cancelIcon, buttonFont);
+            LayoutButton(_place, _placeLabel, _placeIcon, buttonFont);
+
+            // Confirm.
+            Place(_blocker, m.Frame);
+            Place(_confirm, m.Confirm);
+            PlaceIn(_confirmTitle.rectTransform, m.ConfirmTitle, m.Confirm);
+            PlaceIn(_confirmBody.rectTransform, m.ConfirmBody, m.Confirm);
+            PlaceIn((RectTransform)_confirmAd.transform, m.ConfirmAd, m.Confirm);
+            PlaceIn(_confirmNote.rectTransform, m.ConfirmNote, m.Confirm);
+            PlaceIn((RectTransform)_confirmKeep.transform, m.ConfirmKeep, m.Confirm);
+            PlaceIn((RectTransform)_confirmCancel.transform, m.ConfirmCancel, m.Confirm);
+            _confirmTitle.fontSize = titleFont;
+            _confirmBody.fontSize = bodyFont;
+            _confirmNote.fontSize = captionFont;
+            LayoutButton(_confirmAd, _confirmAdLabel, null, buttonFont);
+            LayoutButton(_confirmKeep, _confirmKeepLabel, null, buttonFont);
+            LayoutButton(_confirmCancel, _confirmCancelLabel, null, buttonFont);
+
+            // Message strip (moved per mode in PresentMessage).
+            Place(_message, m.MessageOverBottom);
+            var inset = m.Canvas(8f);
+            var line = _messageLine.rectTransform;
+            line.anchorMin = Vector2.zero;
+            line.anchorMax = Vector2.one;
+            line.pivot = new Vector2(0.5f, 0.5f);
+            line.offsetMin = new Vector2(inset, 0f);
+            line.offsetMax = new Vector2(-inset, 0f);
+            _messageLine.fontSize = bodyFont;
+
+            for (var i = 0; i < _cards.Length; i++)
+            {
+                if (_cards[i].Has)
+                    LayoutCardStatus(_cards[i]);
+            }
+        }
+
+        void LayoutCard(Card card, Rect screen, int titleFont, int bodyFont, int captionFont)
+        {
+            var m = _metrics;
+            PlaceIn(card.Rect, screen, m.Tray);
+            var width = screen.width / m.CanvasScale;
+            var pad = m.Canvas(8f);
+            var icon = m.Canvas(24f);
+            var line = m.Canvas(20f);
+            var foot = Mathf.Min(m.Canvas(44f), width * 0.25f);
+
+            var iconRect = (RectTransform)card.Icon.transform;
+            iconRect.anchorMin = new Vector2(0f, 1f);
+            iconRect.anchorMax = new Vector2(0f, 1f);
+            iconRect.pivot = new Vector2(0f, 1f);
+            iconRect.sizeDelta = new Vector2(icon, icon);
+            iconRect.anchoredPosition = new Vector2(pad, -pad);
+
+            // Name on its own row; price with the footprint; time; two effects; lock or limit state.
+            Row(card.Name.rectTransform, pad + icon + pad * 0.75f, pad, pad, icon);
+            var top = pad + icon + m.Canvas(2f);
+            Row(card.Price.rectTransform, pad, pad + foot, top, line);
+            Row(card.Footprint.rectTransform, Mathf.Max(pad, width - pad - foot), pad, top, line);
+            Row(card.Time.rectTransform, pad, pad, top + line, line);
+            Row(card.Effect0.rectTransform, pad, pad, top + line * 2f, line);
+            Row(card.Effect1.rectTransform, pad, pad, top + line * 3f, line);
+            Row(card.Status.rectTransform, pad, pad, top + line * 4f, line);
+
+            var lockRect = (RectTransform)card.LockIcon.transform;
+            var lockSize = m.Canvas(14f);
+            lockRect.anchorMin = new Vector2(0f, 1f);
+            lockRect.anchorMax = new Vector2(0f, 1f);
+            lockRect.pivot = new Vector2(0f, 0.5f);
+            lockRect.sizeDelta = new Vector2(lockSize, lockSize);
+            lockRect.anchoredPosition = new Vector2(pad, -(top + line * 4f + line * 0.5f));
+
+            card.Name.fontSize = titleFont;
+            card.Footprint.fontSize = captionFont;
+            card.Price.fontSize = bodyFont;
+            card.Time.fontSize = bodyFont;
+            card.Effect0.fontSize = captionFont;
+            card.Effect1.fontSize = captionFont;
+            card.Status.fontSize = captionFont;
+        }
+
+        /// <summary>The status line starts after the lock icon when the icon shows.</summary>
+        void LayoutCardStatus(Card card)
+        {
+            if (!_placed)
+                return;
+
+            var m = _metrics;
+            var pad = m.Canvas(8f);
+            var line = m.Canvas(20f);
+            var top = pad + m.Canvas(24f) + m.Canvas(2f) + line * 4f;
+            var left = card.LockIcon.gameObject.activeSelf ? pad + m.Canvas(14f) + m.Canvas(4f) : pad;
+            Row(card.Status.rectTransform, left, pad, top, line);
+        }
+
+        /// <summary>Icon at the left, label after it; a label alone is centred, an icon alone is centred.</summary>
+        void LayoutButton(Button button, Text label, Image icon, int font)
+        {
+            var rect = (RectTransform)button.transform;
+            var size = rect.sizeDelta;
+            var pad = _metrics.Canvas(8f);
+            var iconSize = Mathf.Min(_metrics.Canvas(20f), size.y * 0.6f);
+            var hasLabel = label != null && label.gameObject.activeSelf;
+            var hasIcon = icon != null && icon.gameObject.activeSelf;
+            if (hasIcon)
+            {
+                if (hasLabel)
+                    Anchor((RectTransform)icon.transform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(iconSize, iconSize));
+                else
+                    Anchor((RectTransform)icon.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconSize, iconSize));
+            }
+
+            if (label != null)
+            {
+                var left = hasIcon ? pad + iconSize + pad * 0.5f : pad;
+                var r = label.rectTransform;
+                r.anchorMin = Vector2.zero;
+                r.anchorMax = Vector2.one;
+                r.pivot = new Vector2(0.5f, 0.5f);
+                r.offsetMin = new Vector2(left, 0f);
+                r.offsetMax = new Vector2(-pad, 0f);
+                label.alignment = hasIcon ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
+                label.fontSize = font;
+            }
+        }
+
+        void Place(RectTransform rect, Rect screen)
+        {
+            var scale = _metrics.CanvasScale;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(screen.x / scale, screen.y / scale);
+            rect.sizeDelta = new Vector2(screen.width / scale, screen.height / scale);
+        }
+
+        /// <summary>Places a child by its screen rect, relative to its parent's screen rect.</summary>
+        void PlaceIn(RectTransform rect, Rect screen, Rect parent)
+        {
+            var scale = _metrics.CanvasScale;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2((screen.x - parent.x) / scale, (screen.y - parent.y) / scale);
+            rect.sizeDelta = new Vector2(screen.width / scale, screen.height / scale);
+        }
+
+        /// <summary>
+        /// The screen rect of one of the panel's placed rects (each is anchored at its parent's
+        /// bottom left), for the layout and touch-target checks.
+        /// </summary>
+        internal Rect ScreenRect(RectTransform rect)
+        {
+            if (rect == null || !_placed)
+                return default;
+
+            var scale = _metrics.CanvasScale;
+            var position = Vector2.zero;
+            var item = rect;
+            while (item != null && item != transform)
+            {
+                position += item.anchoredPosition;
+                item = item.parent as RectTransform;
+            }
+
+            return new Rect(position.x * scale, position.y * scale, rect.sizeDelta.x * scale, rect.sizeDelta.y * scale);
+        }
+
+        // ---- Small helpers ----
+
+        static void Show(GameObject item, bool on)
+        {
+            if (item != null && item.activeSelf != on)
+                item.SetActive(on);
+        }
+
+        static bool Active(Component item)
+        {
+            return item != null && item.gameObject.activeSelf;
+        }
+
+        static string TextOf(Text text)
+        {
+            return text != null && text.gameObject.activeInHierarchy ? text.text : string.Empty;
+        }
+
+        string CardText(int index, Func<Card, Text> pick)
+        {
+            if (index < 0 || index >= _cards.Length || _cards[index] == null || !_cards[index].Rect.gameObject.activeSelf)
+                return string.Empty;
+
+            var text = pick(_cards[index]);
+            return text != null ? text.text : string.Empty;
+        }
+
+        static void SetInteractable(Button button, Text label, Image icon, bool on)
+        {
+            if (button == null)
+                return;
+
+            if (button.interactable != on)
+                button.interactable = on;
+            if (label != null)
+                label.color = on ? ShellPalette.Text : ShellPalette.TextMuted;
+            if (icon != null)
+                icon.color = on ? ShellPalette.Accent : ShellPalette.TextMuted;
+        }
+
+        static void ClipLine(Text text)
+        {
+            if (text == null || string.IsNullOrEmpty(text.text))
+                return;
+
+            var width = text.rectTransform.rect.width;
+            if (width > 8f)
+                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+        }
+
+        void Listen()
+        {
+            if (_listening)
+                return;
+
+            LocalizationSettings.SelectedLocaleChanged += OnLocale;
+            _listening = true;
+        }
+
+        void Unlisten()
+        {
+            if (!_listening)
+                return;
+
+            LocalizationSettings.SelectedLocaleChanged -= OnLocale;
+            _listening = false;
+        }
+
+        void OnLocale(Locale locale)
+        {
+            _copyDirty = true;
+            _dirty = true;
+            _writtenKey = string.Empty;
+            if (this != null && isActiveAndEnabled)
+                Refresh();
+        }
+
+        static void Anchor(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = anchor;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+
+        /// <summary>A full-width row placed from the top of its parent, with left and right insets.</summary>
+        static void Row(RectTransform rect, float left, float right, float top, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.offsetMin = new Vector2(left, -(top + height));
+            rect.offsetMax = new Vector2(-right, -top);
+        }
+
+        /// <summary>A panel surface that takes touches, so taps on it never reach the facility gestures.</summary>
+        static RectTransform Panel(Transform parent, string name)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = Surface;
+            image.raycastTarget = true;
+            var outline = item.GetComponent<Outline>();
+            outline.effectColor = ShellPalette.Border;
+            outline.effectDistance = new Vector2(1f, -1f);
+            outline.useGraphicAlpha = true;
+            var rect = (RectTransform)item.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            return rect;
+        }
+
+        static Button MakeButton(Transform parent, string name, Font font, string icon, bool primary, bool withLabel, out Text label, out Image glyph)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = true;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = image;
+            var face = primary ? PrimaryFace : ShellPalette.Action;
+            var colors = button.colors;
+            colors.normalColor = face;
+            colors.highlightedColor = ShellPalette.Highlighted;
+            colors.pressedColor = ShellPalette.Pressed;
+            colors.selectedColor = face;
+            colors.disabledColor = ShellPalette.Disabled;
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            var navigation = button.navigation;
+            navigation.mode = Navigation.Mode.None;
+            button.navigation = navigation;
+            var rect = (RectTransform)item.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+
+            glyph = null;
+            if (!string.IsNullOrEmpty(icon))
+                glyph = Icon(rect, "Icon", icon, ShellPalette.Accent);
+            label = withLabel ? Line(rect, "Label", font, FontStyle.Bold, ShellPalette.Text) : null;
+            return button;
+        }
+
+        static Image Icon(Transform parent, string name, string icon, Color color)
+        {
+            var image = Fill(parent, name, color);
+            image.sprite = UiIcons.Get(icon);
+            image.preserveAspect = true;
+            image.enabled = image.sprite != null;
+            return image;
+        }
+
+        static Image Fill(Transform parent, string name, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            var rect = (RectTransform)item.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            return image;
+        }
+
+        static Text Line(Transform parent, string name, Font font, FontStyle style, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var text = item.GetComponent<Text>();
+            text.font = font;
+            text.fontStyle = style;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.resizeTextForBestFit = false;
+            text.raycastTarget = false;
+            text.text = string.Empty;
+            return text;
+        }
+    }
+}

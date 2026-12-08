@@ -86,6 +86,9 @@ namespace LogistiCore.UI
         Renderer[] _truckRenderers;
 
         public IFacilityHudSource Source => _source;
+
+        /// <summary>True while the build panel covers the frame and the shipment card is hidden.</summary>
+        public bool ShipmentHidden => _card != null && !_card.gameObject.activeSelf;
         public FacilityDemoHudSource Demo => _demo;
         public Camera BoundCamera => _camera;
         public FacilityHudLayout.Metrics Metrics => _metrics;
@@ -154,6 +157,16 @@ namespace LogistiCore.UI
             _camera = camera;
             _copyDirty = true;
             Refresh();
+        }
+
+        /// <summary>
+        /// Hides the shipment card while the build panel's tray, placement bar or confirm covers the
+        /// frame; the ramp status and the truck label stay.
+        /// </summary>
+        public void SetShipmentHidden(bool hidden)
+        {
+            if (_card != null && _card.gameObject.activeSelf == hidden)
+                _card.gameObject.SetActive(!hidden);
         }
 
         public FacilityDemoHudSource BindDemo(Transform truck, Camera camera)

@@ -1,0 +1,323 @@
+using LogistiCore.Map;
+using UnityEngine;
+
+namespace LogistiCore.UI
+{
+    /// <summary>
+    /// Screen-pixel geometry for the facility build panel. Everything sits inside the band between
+    /// the shared top bar and the tab bar (<see cref="ShellFrameLayout.Frame"/>), which already
+    /// respects the safe area. Sizes are points, as in <see cref="FacilityHudLayout"/>: 1920×1080 and
+    /// 932×430 are point-sized, 2868×1320 is the 3x phone class. Every control is at least
+    /// <see cref="TouchPoints"/> high and wide. The pieces stay at the bottom of the frame so the
+    /// ramp status at the top left stays visible:
+    /// the Build button (bottom right), the construction chip (bottom left), the structure tray and
+    /// the placement bar (bottom centre), and the cancel confirm (centred).
+    /// </summary>
+    public static class FacilityBuildLayout
+    {
+        public const float MarginPoints = 10f;
+        public const float TouchPoints = 44f;
+
+        public const float EntryWidthPoints = 132f;
+        public const float EntryHeightPoints = 48f;
+
+        public const float ChipWidthPoints = 360f;
+        public const float ChipHeightPoints = 56f;
+        public const float ChipButtonWidthPoints = 140f;
+
+        public const int Columns = 3;
+        public const float TrayPadPoints = 8f;
+        public const float TrayHeaderPoints = 44f;
+        public const float TrayCardHeightPoints = 140f;
+        public const float TrayGapPoints = 8f;
+        public const float TrayCardMaxWidthPoints = 300f;
+
+        public const float BarHeightPoints = 60f;
+        public const float BarMaxWidthPoints = 780f;
+        public const float BarPadPoints = 8f;
+        public const float BarGapPoints = 8f;
+        public const float BarButtonWidthPoints = 140f;
+        public const float BarPlaceWidthPoints = 150f;
+        public const float BarStatusMinPoints = 150f;
+
+        public const float ConfirmWidthPoints = 480f;
+        public const float ConfirmPadPoints = 12f;
+        public const float ConfirmTitlePoints = 24f;
+        public const float ConfirmBodyPoints = 40f;
+        public const float ConfirmGapPoints = 8f;
+        public const float ConfirmButtonPoints = 48f;
+        public const float ConfirmNotePoints = 20f;
+
+        public const float MessageHeightPoints = 32f;
+        public const float MessageMaxWidthPoints = 480f;
+        public const float MessageGapPoints = 6f;
+
+        public const float TitlePoints = 15f;
+        public const float BodyPoints = 13f;
+        public const float CaptionPoints = 12f;
+        public const float ButtonPoints = 14f;
+        public const float TimePoints = 14f;
+
+        /// <summary>The smallest type the panel draws, in points.</summary>
+        public const float MinReadablePoints = 12f;
+
+        public static float ConfirmHeightPoints =>
+            ConfirmPadPoints * 2f + ConfirmTitlePoints + ConfirmBodyPoints + ConfirmGapPoints * 2f
+            + ConfirmButtonPoints * 2f + ConfirmNotePoints;
+
+        public readonly struct Metrics
+        {
+            public readonly Rect Frame;
+            public readonly Rect Inner;
+            public readonly Rect Entry;
+            public readonly Rect Chip;
+            public readonly Rect ChipButton;
+            public readonly Rect Tray;
+            public readonly Rect TrayHeader;
+            public readonly Rect TrayClose;
+            public readonly Rect TrayMessage;
+            public readonly Rect CardArea;
+            public readonly float CardWidth;
+            public readonly float CardGap;
+            public readonly Rect Bar;
+            public readonly Rect BarStatus;
+            public readonly Rect BarRotate;
+            public readonly Rect BarCancel;
+            public readonly Rect BarPlace;
+            public readonly Rect Confirm;
+            public readonly Rect ConfirmTitle;
+            public readonly Rect ConfirmBody;
+            public readonly Rect ConfirmAd;
+            public readonly Rect ConfirmNote;
+            public readonly Rect ConfirmKeep;
+            public readonly Rect ConfirmCancel;
+            public readonly Rect MessageOverBottom;
+            public readonly Rect MessageOverBar;
+            public readonly float Point;
+            public readonly float CanvasScale;
+            public readonly float Margin;
+            public readonly float Touch;
+
+            public Metrics(
+                Rect frame,
+                Rect inner,
+                Rect entry,
+                Rect chip,
+                Rect chipButton,
+                Rect tray,
+                Rect trayHeader,
+                Rect trayClose,
+                Rect trayMessage,
+                Rect cardArea,
+                float cardWidth,
+                float cardGap,
+                Rect bar,
+                Rect barStatus,
+                Rect barRotate,
+                Rect barCancel,
+                Rect barPlace,
+                Rect confirm,
+                Rect confirmTitle,
+                Rect confirmBody,
+                Rect confirmAd,
+                Rect confirmNote,
+                Rect confirmKeep,
+                Rect confirmCancel,
+                Rect messageOverBottom,
+                Rect messageOverBar,
+                float point,
+                float canvasScale,
+                float margin,
+                float touch)
+            {
+                Frame = frame;
+                Inner = inner;
+                Entry = entry;
+                Chip = chip;
+                ChipButton = chipButton;
+                Tray = tray;
+                TrayHeader = trayHeader;
+                TrayClose = trayClose;
+                TrayMessage = trayMessage;
+                CardArea = cardArea;
+                CardWidth = cardWidth;
+                CardGap = cardGap;
+                Bar = bar;
+                BarStatus = barStatus;
+                BarRotate = barRotate;
+                BarCancel = barCancel;
+                BarPlace = barPlace;
+                Confirm = confirm;
+                ConfirmTitle = confirmTitle;
+                ConfirmBody = confirmBody;
+                ConfirmAd = confirmAd;
+                ConfirmNote = confirmNote;
+                ConfirmKeep = confirmKeep;
+                ConfirmCancel = confirmCancel;
+                MessageOverBottom = messageOverBottom;
+                MessageOverBar = messageOverBar;
+                Point = point;
+                CanvasScale = canvasScale;
+                Margin = margin;
+                Touch = touch;
+            }
+
+            /// <summary>The screen rect of structure card <paramref name="index"/> (0..Columns-1) in the tray.</summary>
+            public Rect Card(int index)
+            {
+                var i = Mathf.Clamp(index, 0, Columns - 1);
+                return new Rect(CardArea.x + i * (CardWidth + CardGap), CardArea.y, CardWidth, CardArea.height);
+            }
+
+            /// <summary>Canvas units for a size given in points.</summary>
+            public float Canvas(float points)
+            {
+                return points * Point / CanvasScale;
+            }
+
+            public int CanvasFont(float points)
+            {
+                return Mathf.Max(1, Mathf.RoundToInt(Canvas(points)));
+            }
+        }
+
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
+            var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
+            var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
+            if (scale < 0.0001f)
+                scale = 1f;
+
+            var margin = MarginPoints * point;
+            if (margin * 2f > frame.width || margin * 2f > frame.height)
+                margin = 0f;
+            var inner = Rect.MinMaxRect(frame.xMin + margin, frame.yMin + margin, frame.xMax - margin, frame.yMax - margin);
+            var touch = TouchPoints * point;
+
+            // Build button, bottom right.
+            var entryW = Mathf.Min(EntryWidthPoints * point, inner.width);
+            var entryH = Mathf.Min(Mathf.Max(EntryHeightPoints * point, touch), inner.height);
+            var entry = new Rect(inner.xMax - entryW, inner.yMin, entryW, entryH);
+
+            // Construction chip, bottom left, beside the Build button.
+            var chipW = Mathf.Min(ChipWidthPoints * point, Mathf.Max(0f, inner.width - entryW - margin));
+            var chipH = Mathf.Min(ChipHeightPoints * point, inner.height);
+            var chip = new Rect(inner.xMin, inner.yMin, chipW, chipH);
+            var chipPad = Mathf.Min(6f * point, chipH * 0.1f);
+            var chipButtonW = Mathf.Min(ChipButtonWidthPoints * point, chipW * 0.4f);
+            var chipButton = new Rect(chip.xMax - chipPad - chipButtonW, chip.y + chipPad, chipButtonW, chipH - chipPad * 2f);
+
+            // Structure tray, bottom centre: a header row and one card per structure.
+            var pad = TrayPadPoints * point;
+            var gap = TrayGapPoints * point;
+            var trayH = Mathf.Min((TrayPadPoints * 2f + TrayHeaderPoints + TrayCardHeightPoints) * point, inner.height);
+            var trayW = Mathf.Min(
+                inner.width,
+                (TrayPadPoints * 2f + Columns * TrayCardMaxWidthPoints + (Columns - 1) * TrayGapPoints) * point);
+            var tray = new Rect(inner.center.x - trayW * 0.5f, inner.yMin, trayW, trayH);
+            var headerH = Mathf.Min(TrayHeaderPoints * point, Mathf.Max(0f, trayH - pad * 2f));
+            var header = new Rect(tray.x + pad, tray.yMax - pad - headerH, Mathf.Max(0f, trayW - pad * 2f), headerH);
+            var close = new Rect(header.xMax - headerH, header.y, headerH, headerH);
+            var messageX = header.x + header.width * 0.34f;
+            var trayMessage = Rect.MinMaxRect(messageX, header.yMin, Mathf.Max(messageX, close.xMin - pad), header.yMax);
+            var cardArea = Rect.MinMaxRect(tray.xMin + pad, tray.yMin + pad, tray.xMax - pad, Mathf.Max(tray.yMin + pad, header.yMin));
+            var cardW = Mathf.Max(0f, (cardArea.width - (Columns - 1) * gap) / Columns);
+
+            // Placement bar, bottom centre: status, Rotate, Cancel, Place.
+            var barPad = BarPadPoints * point;
+            var barGap = BarGapPoints * point;
+            var barH = Mathf.Min(Mathf.Max(BarHeightPoints * point, touch + barPad * 2f), inner.height);
+            var barW = Mathf.Min(inner.width, BarMaxWidthPoints * point);
+            var bar = new Rect(inner.center.x - barW * 0.5f, inner.yMin, barW, barH);
+            var buttonW = BarButtonWidthPoints * point;
+            var placeW = BarPlaceWidthPoints * point;
+            var room = barW - barPad * 2f - barGap * 3f - BarStatusMinPoints * point;
+            var want = buttonW * 2f + placeW;
+            if (room < want && want > 0f)
+            {
+                var k = Mathf.Max(0f, room) / want;
+                buttonW = Mathf.Max(touch, buttonW * k);
+                placeW = Mathf.Max(touch, placeW * k);
+            }
+
+            var buttonH = Mathf.Max(0f, barH - barPad * 2f);
+            var place = new Rect(bar.xMax - barPad - placeW, bar.y + barPad, placeW, buttonH);
+            var cancel = new Rect(place.xMin - barGap - buttonW, bar.y + barPad, buttonW, buttonH);
+            var rotate = new Rect(cancel.xMin - barGap - buttonW, bar.y + barPad, buttonW, buttonH);
+            var status = Rect.MinMaxRect(bar.xMin + barPad, bar.yMin + barPad, Mathf.Max(bar.xMin + barPad, rotate.xMin - barGap), bar.yMax - barPad);
+
+            // Cancel confirm, centred in the frame.
+            var confirmW = Mathf.Min(ConfirmWidthPoints * point, inner.width);
+            var confirmH = Mathf.Min(ConfirmHeightPoints * point, inner.height);
+            var confirm = new Rect(inner.center.x - confirmW * 0.5f, inner.center.y - confirmH * 0.5f, confirmW, confirmH);
+            var k2 = ConfirmHeightPoints > 0f ? confirmH / (ConfirmHeightPoints * point) : 1f;
+            var cPad = ConfirmPadPoints * point * k2;
+            var cGap = ConfirmGapPoints * point * k2;
+            var y = confirm.yMax - cPad;
+            var confirmTitle = Take(confirm, cPad, ref y, ConfirmTitlePoints * point * k2);
+            var confirmBody = Take(confirm, cPad, ref y, ConfirmBodyPoints * point * k2);
+            y -= cGap;
+            var confirmAd = Take(confirm, cPad, ref y, ConfirmButtonPoints * point * k2);
+            var confirmNote = Take(confirm, cPad, ref y, ConfirmNotePoints * point * k2);
+            y -= cGap;
+            var row = Take(confirm, cPad, ref y, ConfirmButtonPoints * point * k2);
+            var half = Mathf.Max(0f, (row.width - cGap) * 0.5f);
+            var confirmKeep = new Rect(row.x, row.y, half, row.height);
+            var confirmCancel = new Rect(row.xMax - half, row.y, half, row.height);
+
+            // One message line above whatever sits at the bottom.
+            var messageOverBottom = MessageAbove(inner, Mathf.Max(chip.yMax, entry.yMax), point);
+            var messageOverBar = MessageAbove(inner, bar.yMax, point);
+
+            return new Metrics(
+                frame,
+                inner,
+                entry,
+                chip,
+                chipButton,
+                tray,
+                header,
+                close,
+                trayMessage,
+                cardArea,
+                cardW,
+                gap,
+                bar,
+                status,
+                rotate,
+                cancel,
+                place,
+                confirm,
+                confirmTitle,
+                confirmBody,
+                confirmAd,
+                confirmNote,
+                confirmKeep,
+                confirmCancel,
+                messageOverBottom,
+                messageOverBar,
+                point,
+                scale,
+                margin,
+                touch);
+        }
+
+        /// <summary>A full-width row of the confirm box, taken from the top down.</summary>
+        static Rect Take(Rect box, float pad, ref float top, float height)
+        {
+            var h = Mathf.Max(0f, Mathf.Min(height, top - box.yMin));
+            var rect = new Rect(box.xMin + pad, top - h, Mathf.Max(0f, box.width - pad * 2f), h);
+            top -= h;
+            return rect;
+        }
+
+        static Rect MessageAbove(Rect inner, float bottomTop, float point)
+        {
+            var w = Mathf.Min(MessageMaxWidthPoints * point, inner.width);
+            var h = Mathf.Min(MessageHeightPoints * point, inner.height);
+            var y = Mathf.Min(bottomTop + MessageGapPoints * point, inner.yMax - h);
+            return new Rect(inner.center.x - w * 0.5f, Mathf.Max(inner.yMin, y), w, h);
+        }
+    }
+}
