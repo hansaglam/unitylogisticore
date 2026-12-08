@@ -75,6 +75,8 @@ namespace LogistiCore.Tests
             var economy = Find(_shell.transform, "Economy").GetComponent<Text>().text;
             StringAssert.DoesNotContain("15010", economy);
             StringAssert.DoesNotContain("LGC", economy);
+            // Signed out: the wallet icon with a dash, never a word such as "Unavailable".
+            Assert.AreEqual(MapTopHud.NoValue, economy);
             Assert.IsFalse(Find(_shell.transform, "HudReputation").gameObject.activeSelf);
             // The bar keeps its shape but is never filled from an invented threshold.
             Assert.AreEqual(0f, Find(_shell.transform, "XpFill").GetComponent<Image>().fillAmount, 0.0001f);
@@ -317,7 +319,9 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(value);
             var image = badge.GetComponent<Image>();
             Assert.AreEqual(MapHudGlyphs.Rounded(), image.sprite);
-            Assert.AreNotEqual(MapHudIcons.Get(MapHudIcons.Badge), image.sprite);
+            Assert.IsNotNull(image.sprite);
+            // The badge kind has no icon; the disc is a shape.
+            Assert.IsNull(MapHudIcons.Get(MapHudIcons.Badge));
             Assert.AreEqual(Image.Type.Sliced, image.type);
             Assert.AreEqual(MapHudPalette.Accent, image.color);
             Assert.IsFalse(image.raycastTarget);
@@ -332,6 +336,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapCompanyStore.HasTrusted);
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
             Assert.AreEqual("–", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
+            Assert.AreEqual(MapTopHud.NoValue, Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            var levelLabel = Find(_shell.transform, "LevelLabel").GetComponent<Text>().text;
+            StringAssert.DoesNotContain("Unavailable", levelLabel);
+            StringAssert.DoesNotContain("Loading", levelLabel);
             var progress = Find(_shell.transform, "Progress").GetComponent<Text>().text;
             StringAssert.Contains("—", progress);
             for (var i = 0; i < progress.Length; i++)

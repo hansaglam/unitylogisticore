@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Shared top bar clusters, used by the map header and by the Home and Company top bars.
+    /// Shared top bar clusters, used by the map header and by the shared top bar off the map (Company, Facility).
     /// Left to right: company level and XP, the LGC balance, the Altın (gold) slot with the only
     /// "+" button, then notification and settings buttons. Uses trusted economy only. Gold has no
     /// backend read yet, so its value stays a placeholder. There is no fuel or energy slot (fuel is
@@ -164,10 +164,9 @@ namespace LogistiCore.Map
 
             if (!MapCompanyStore.HasTrusted)
             {
-                var hold = MapCompanyEconomyRead.InFlight
-                    ? FirstNonEmpty(_loadingCopy, "—")
-                    : FirstNonEmpty(_unavailableCopy, "—");
-                _balanceText.text = hold;
+                // No trusted read (loading, signed out or failed): the LGC icon with a dash, never a
+                // word such as "Unavailable" and never an invented amount.
+                _balanceText.text = NoValue;
                 // No trusted read: the badge and bar keep their shape with a dash, never an invented level.
                 _levelValue.text = "–";
                 _levelLabel.text = FirstNonEmpty(_levelCopy, "");
@@ -190,7 +189,7 @@ namespace LogistiCore.Map
             else
             {
                 _levelValue.text = "–";
-                _levelLabel.text = FirstNonEmpty(_unavailableCopy, _levelCopy);
+                _levelLabel.text = FirstNonEmpty(_levelCopy, "");
             }
 
             _xpLabel.text = Join(_xpCopy, economy.Xp.ToString());
@@ -202,7 +201,7 @@ namespace LogistiCore.Map
             if (_reputationLabel != null)
                 _reputationLabel.text = _reputationCopy;
             if (_reputationValue != null)
-                _reputationValue.text = FirstNonEmpty(_unavailableCopy, "—");
+                _reputationValue.text = NoValue;
         }
 
         /// <summary>
@@ -227,6 +226,11 @@ namespace LogistiCore.Map
             if (_xpFill.gameObject.activeSelf != show)
                 _xpFill.gameObject.SetActive(show);
         }
+
+        /// <summary>
+        /// What a value slot shows when there is no trusted value for it.
+        /// </summary>
+        public const string NoValue = "—";
 
         public const int MinReadableFont = 12;
 
