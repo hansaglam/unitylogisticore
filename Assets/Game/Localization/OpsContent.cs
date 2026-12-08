@@ -50,6 +50,12 @@ namespace LogistiCore.Localization
         public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
         public const string FacilityCargoFood = "ops.facility.cargo.food";
         public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
+        public const string ResultTitle = "ops.result.title";
+        public const string ResultReward = "ops.result.reward";
+        public const string ResultDuration = "ops.result.duration";
+        public const string ResultScore = "ops.result.score";
+        public const string ResultContinue = "ops.result.continue";
+        public const string JobsResult = "ops.jobs.result";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -332,7 +338,13 @@ namespace LogistiCore.Localization
             FacilityDemo,
             FacilityCargoElectronics,
             FacilityCargoFood,
-            FacilityCargoMachinery
+            FacilityCargoMachinery,
+            ResultTitle,
+            ResultReward,
+            ResultDuration,
+            ResultScore,
+            ResultContinue,
+            JobsResult
         };
 
         public readonly struct Line
@@ -507,7 +519,13 @@ namespace LogistiCore.Localization
             new Line(FacilityDemo, "Demo", "Demo", "Demo"),
             new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
             new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
-            new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen")
+            new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen"),
+            new Line(ResultTitle, "Delivery complete", "Teslimat tamamlandı", "Lieferung abgeschlossen"),
+            new Line(ResultReward, "Reward", "Ödül", "Vergütung"),
+            new Line(ResultDuration, "Trip time", "Yolculuk süresi", "Fahrtzeit"),
+            new Line(ResultScore, "Score", "Puan", "Bewertung"),
+            new Line(ResultContinue, "Continue", "Devam", "Weiter"),
+            new Line(JobsResult, "View result", "Sonucu gör", "Ergebnis ansehen")
         };
 
         public static string CommandErrorKey(string detailsCode)

@@ -655,6 +655,30 @@ MonoBehaviour:
     m_Key: ops.facility.cargo.machinery
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Key: ops.result.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Key: ops.result.reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Key: ops.result.duration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Key: ops.result.score
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Key: ops.result.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Key: ops.jobs.result
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

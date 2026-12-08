@@ -658,6 +658,30 @@ MonoBehaviour:
     m_Localized: Makine
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301403
+    m_Localized: "Teslimat tamamland\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301404
+    m_Localized: "\xD6d\xFCl"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301405
+    m_Localized: "Yolculuk s\xFCresi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301406
+    m_Localized: Puan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301407
+    m_Localized: Devam
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301408
+    m_Localized: "Sonucu g\xF6r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
