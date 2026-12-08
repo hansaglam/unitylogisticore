@@ -586,6 +586,10 @@ MonoBehaviour:
     m_Localized: Hava
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301385
+    m_Localized: "Alt\u0131n"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

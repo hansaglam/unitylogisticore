@@ -138,6 +138,30 @@ MonoBehaviour:
     m_Localized: Not connected yet
     m_Metadata:
       m_Items: []
+  - m_Id: 372236314
+    m_Localized: Market
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236315
+    m_Localized: World Map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236316
+    m_Localized: Facility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236317
+    m_Localized: Contracts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236318
+    m_Localized: Fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236319
+    m_Localized: Company
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

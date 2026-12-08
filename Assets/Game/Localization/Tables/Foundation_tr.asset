@@ -138,6 +138,30 @@ MonoBehaviour:
     m_Localized: "Hen\xFCz ba\u011Fl\u0131 de\u011Fil"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236314
+    m_Localized: Pazar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236315
+    m_Localized: "D\xFCnya Haritas\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236316
+    m_Localized: Tesis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236317
+    m_Localized: "S\xF6zle\u015Fmeler"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236318
+    m_Localized: Filo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236319
+    m_Localized: "\u015Eirket"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
