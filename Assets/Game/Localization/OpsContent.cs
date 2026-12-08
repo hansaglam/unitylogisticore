@@ -47,6 +47,9 @@ namespace LogistiCore.Localization
         public const string FacilityShipmentAmount = "ops.facility.shipment.amount";
         public const string FacilityShipmentUnits = "ops.facility.shipment.units";
         public const string FacilityDemo = "ops.facility.demo";
+        public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
+        public const string FacilityCargoFood = "ops.facility.cargo.food";
+        public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -326,7 +329,10 @@ namespace LogistiCore.Localization
             FacilityShipmentDestination,
             FacilityShipmentAmount,
             FacilityShipmentUnits,
-            FacilityDemo
+            FacilityDemo,
+            FacilityCargoElectronics,
+            FacilityCargoFood,
+            FacilityCargoMachinery
         };
 
         public readonly struct Line
@@ -498,7 +504,10 @@ namespace LogistiCore.Localization
             new Line(FacilityShipmentDestination, "Destination", "Varış", "Ziel"),
             new Line(FacilityShipmentAmount, "Amount", "Miktar", "Menge"),
             new Line(FacilityShipmentUnits, "units", "birim", "Einheiten"),
-            new Line(FacilityDemo, "Demo", "Demo", "Demo")
+            new Line(FacilityDemo, "Demo", "Demo", "Demo"),
+            new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
+            new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
+            new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen")
         };
 
         public static string CommandErrorKey(string detailsCode)

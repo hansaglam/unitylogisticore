@@ -646,6 +646,18 @@ MonoBehaviour:
     m_Localized: Demo
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301400
+    m_Localized: Electronics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301401
+    m_Localized: Food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301402
+    m_Localized: Machinery
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

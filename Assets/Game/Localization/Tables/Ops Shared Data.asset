@@ -643,6 +643,18 @@ MonoBehaviour:
     m_Key: ops.facility.demo
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301400
+    m_Key: ops.facility.cargo.electronics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301401
+    m_Key: ops.facility.cargo.food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301402
+    m_Key: ops.facility.cargo.machinery
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
