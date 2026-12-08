@@ -64,9 +64,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual("starter_truck", _view.RowId(0));
             Assert.AreEqual("starter_driver", _view.RowId(1));
             Assert.AreNotEqual("lc_starter_truck", _view.RowId(0));
-            Assert.IsTrue(IsKind(_view.RowTitle(0), "Truck", "Kamyon", "Lkw"));
-            Assert.IsTrue(IsKind(_view.RowTitle(1), "Driver", "Sürücü", "Fahrer"));
-            Assert.IsTrue(IsKind(_view.RowMetaText(0), "Available", "Müsait", "Verfügbar"));
+            // Rows read "Truck 1" / "Driver 1" with the duty first in the meta ("Idle · city").
+            Assert.IsTrue(IsKind(_view.RowTitle(0), "Truck 1", "Kamyon 1", "Lkw 1"), _view.RowTitle(0));
+            Assert.IsTrue(IsKind(_view.RowTitle(1), "Driver 1", "Sürücü 1", "Fahrer 1"), _view.RowTitle(1));
+            Assert.IsTrue(StartsWithKind(_view.RowMetaText(0), "Idle", "Boşta", "Frei"), _view.RowMetaText(0));
+            Assert.IsFalse(_view.IsDemo, "a trusted fleet replaces the demo");
             Assert.IsFalse(_view.StatusText.Contains("Filo özeti yüklendi"));
             Assert.IsFalse(_view.StatusText.Contains("Fleet snapshot loaded"));
             Assert.IsFalse(_view.RowTitle(0).Contains("lc_starter_truck"));
@@ -207,6 +209,11 @@ namespace LogistiCore.Tests
         static bool IsKind(string value, string en, string tr, string de)
         {
             return value == en || value == tr || value == de;
+        }
+
+        static bool StartsWithKind(string value, string en, string tr, string de)
+        {
+            return value.StartsWith(en) || value.StartsWith(tr) || value.StartsWith(de);
         }
 
         static Dictionary<string, object> Truck()

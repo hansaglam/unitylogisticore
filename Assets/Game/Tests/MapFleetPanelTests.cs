@@ -129,13 +129,17 @@ namespace LogistiCore.Tests
 
                 shell.OpenManagement(MapModule.Fleet);
                 Assert.IsTrue(shell.ManagementOpen);
+                // No session: the store stays Unconfigured and the screen shows the marked demo fleet.
                 Assert.AreEqual(MapFleetStatus.Unconfigured, shell.Management.Fleet.Status);
-                Assert.AreEqual(0, shell.Management.Fleet.ActiveRowCount);
-                Assert.IsFalse(shell.Management.Fleet.FocusActive);
+                Assert.IsFalse(MapFleetStore.HasOverride, "the demo never enters the store");
+                Assert.IsTrue(shell.Management.Fleet.IsDemo);
+                Assert.AreEqual(MapFleetDemo.AssetCount, shell.Management.Fleet.ActiveRowCount);
+                Assert.IsFalse(string.IsNullOrEmpty(shell.Management.Fleet.StatusText));
                 StringAssert.DoesNotContain("starter_truck", shell.Management.Fleet.StatusText);
 
                 Pose(shell, MapFleetFixtures.Loading());
                 Assert.AreEqual(MapFleetStatus.Loading, shell.Management.Fleet.Status);
+                Assert.IsFalse(shell.Management.Fleet.IsDemo, "real states replace the demo");
                 Assert.AreEqual(0, shell.Management.Fleet.ActiveRowCount);
 
                 Pose(shell, MapFleetFixtures.Error());
@@ -316,10 +320,19 @@ namespace LogistiCore.Tests
             return new ClientBackendStatus(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, phase, "");
         }
 
+        /// <summary>No invented counts: digits are allowed only inside "{n}" format placeholders.</summary>
         static void AssertNoDigits(string value)
         {
+            var inPlaceholder = false;
             for (var i = 0; i < value.Length; i++)
-                Assert.IsFalse(char.IsDigit(value[i]), value);
+            {
+                if (value[i] == '{')
+                    inPlaceholder = true;
+                else if (value[i] == '}')
+                    inPlaceholder = false;
+                else if (!inPlaceholder)
+                    Assert.IsFalse(char.IsDigit(value[i]), value);
+            }
         }
 
         static Rect Phone()
