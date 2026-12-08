@@ -5,6 +5,7 @@ using BuildModeComponent = LogistiCore.Facility.FacilityBuildMode;
 using BuildPanelAdapter = LogistiCore.Facility.FacilityBuildPanelAdapter;
 using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
 using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
+using WorkersComponent = LogistiCore.Facility.FacilityWorkers;
 
 namespace LogistiCore.UI
 {
@@ -204,6 +205,7 @@ namespace LogistiCore.UI
             // hire and dismiss disabled (live commands stay on hold).
             if (_staffPanel != null && _staffPanel.Source == null)
                 _staffPanel.BindDemo();
+            BindWorkers(scene);
 
             if (_hud == null || _hud.Source != null)
                 return;
@@ -220,6 +222,45 @@ namespace LogistiCore.UI
             }
 
             SyncHud();
+        }
+
+        /// <summary>
+        /// The yard's walking workers follow the hired staff count of whatever source the staff screen reads (the demo
+        /// roster without a session), at most <see cref="WorkersComponent.MaxVisible"/>. Bound once; the count is read
+        /// again by the workers every half second, so a later source or a hire shows without rebinding.
+        /// </summary>
+        void BindWorkers(Scene scene)
+        {
+            if (_staffPanel == null)
+                return;
+            var workers = FindWorkers(scene);
+            if (workers == null || workers.IsBound)
+                return;
+            var panel = _staffPanel;
+            workers.BindHiredCount(() => HiredCount(panel.Source));
+        }
+
+        /// <summary>Total hired staff of a staff source's last roster; 0 without a source or a roster. Does not allocate.</summary>
+        internal static int HiredCount(IFacilityStaffSource source)
+        {
+            return source != null && source.TryGetRoster(out var roster) && roster != null ? roster.TotalHired : 0;
+        }
+
+        /// <summary>The scene's walking workers, or null.</summary>
+        internal static WorkersComponent FindWorkers(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var workers = roots[i].GetComponentInChildren<WorkersComponent>(true);
+                if (workers != null)
+                    return workers;
+            }
+
+            return null;
         }
 
         /// <summary>

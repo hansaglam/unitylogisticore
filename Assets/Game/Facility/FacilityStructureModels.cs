@@ -171,12 +171,19 @@ namespace LogistiCore.Facility
             var doorHeight = DoorHeight - DockHeight;
             var doorZ = north - DoorInset;
             Block("DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
-            Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ), new Vector3(doorWidth, doorHeight, 0.08f), rollDoor, false);
+            var door = Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ), new Vector3(doorWidth, doorHeight, 0.08f), rollDoor, false);
+            var slats = new Transform[DoorSlats];
             for (var i = 1; i <= DoorSlats; i++)
             {
                 var y = DockHeight + doorHeight * i / (DoorSlats + 1f);
-                Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false);
+                slats[i - 1] = Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false).transform;
             }
+
+            // The door rolls up while a truck docks (FacilityDockDoor); its block and slats are never batched static.
+            var dockDoor = parent.GetComponent<FacilityDockDoor>();
+            if (dockDoor == null)
+                dockDoor = parent.gameObject.AddComponent<FacilityDockDoor>();
+            dockDoor.Configure(door.transform, slats);
 
             Block("DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.1f), new Vector3(doorWidth + 0.5f, 0.3f, 0.14f), m.Safety, false);
             Block("Drum", parent, new Vector3(0f, DoorHeight + 0.55f, north - 0.25f), new Vector3(doorWidth + 0.2f, 0.4f, 0.4f), m.Machine != null ? m.Machine : m.Door, false);
@@ -197,6 +204,12 @@ namespace LogistiCore.Facility
 
         /// <summary>Horizontal slats on a roll-up door.</summary>
         public const int DoorSlats = 4;
+
+        /// <summary>True for the moving parts of a ramp's roll-up door ("Door", "Slat1".."Slat4"): never static.</summary>
+        public static bool IsDoorPart(string name)
+        {
+            return name == "Door" || (name != null && name.StartsWith("Slat", StringComparison.Ordinal));
+        }
 
         /// <summary>Height of the dock light beside the door.</summary>
         public const float DockLightHeight = 3.6f;
