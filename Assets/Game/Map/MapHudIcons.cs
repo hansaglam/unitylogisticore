@@ -9,7 +9,11 @@ namespace LogistiCore.Map
     {
         public const int Wallet = 0;
         public const int Badge = 1;
-        public const int Count = 2;
+        public const int Coin = 2;
+        public const int Bell = 3;
+        public const int Gear = 4;
+        public const int Plus = 5;
+        public const int Count = 6;
         const int Size = 64;
 
         static Sprite[] _icons;
@@ -27,6 +31,10 @@ namespace LogistiCore.Map
                 _icons = new Sprite[Count];
                 _icons[Wallet] = Make(DrawWallet);
                 _icons[Badge] = Make(DrawBadge);
+                _icons[Coin] = Make(DrawCoin);
+                _icons[Bell] = Make(DrawBell);
+                _icons[Gear] = Make(DrawGear);
+                _icons[Plus] = Make(DrawPlus);
             }
 
             if (kind < 0 || kind >= _icons.Length)
@@ -72,6 +80,60 @@ namespace LogistiCore.Map
                     var dy = y + 0.5f - cy;
                     if (dx * dx + dy * dy <= r * r)
                         pixels[y * n + x] = new Color32(255, 255, 255, 255);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Premium currency (Altın): a ring with a raised centre, read as a coin.
+        /// </summary>
+        static void DrawCoin(Color32[] pixels, int n)
+        {
+            Disc(pixels, n, n * 0.5f, n * 0.5f, n * 0.42f, true);
+            Disc(pixels, n, n * 0.5f, n * 0.5f, n * 0.32f, false);
+            Disc(pixels, n, n * 0.5f, n * 0.5f, n * 0.2f, true);
+        }
+
+        static void DrawBell(Color32[] pixels, int n)
+        {
+            Disc(pixels, n, n * 0.5f, n * 0.58f, n * 0.24f, true);
+            Fill(pixels, n, 20, 18, 24, 20);
+            Fill(pixels, n, 12, 14, 40, 6);
+            Fill(pixels, n, 28, 6, 8, 6);
+            Fill(pixels, n, 30, 50, 4, 6);
+        }
+
+        static void DrawGear(Color32[] pixels, int n)
+        {
+            Disc(pixels, n, n * 0.5f, n * 0.5f, n * 0.3f, true);
+            Fill(pixels, n, 28, 4, 8, 56);
+            Fill(pixels, n, 4, 28, 56, 8);
+            for (var d = 0; d < 10; d++)
+            {
+                Fill(pixels, n, 12 + d * 3, 12 + d * 3, 6, 6);
+                Fill(pixels, n, 46 - d * 3, 12 + d * 3, 6, 6);
+            }
+
+            Disc(pixels, n, n * 0.5f, n * 0.5f, n * 0.12f, false);
+        }
+
+        static void DrawPlus(Color32[] pixels, int n)
+        {
+            Fill(pixels, n, 28, 12, 8, 40);
+            Fill(pixels, n, 12, 28, 40, 8);
+        }
+
+        static void Disc(Color32[] pixels, int n, float cx, float cy, float r, bool on)
+        {
+            var color = on ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+            for (var y = 0; y < n; y++)
+            {
+                for (var x = 0; x < n; x++)
+                {
+                    var dx = x + 0.5f - cx;
+                    var dy = y + 0.5f - cy;
+                    if (dx * dx + dy * dy <= r * r)
+                        pixels[y * n + x] = color;
                 }
             }
         }

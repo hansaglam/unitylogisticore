@@ -266,6 +266,12 @@ namespace LogistiCore.Tests
             Assert.IsNull(Find(_shell.transform, "BrandMark"));
             Assert.IsNull(Find(_shell.transform, "HudNotify"));
             Assert.IsNull(Find(_shell.transform, "HudClock"));
+
+            // The notification button is a placeholder: one glyph, no badge or count.
+            var notifications = Find(_shell.transform, MapTopHud.NotificationsName);
+            Assert.IsNotNull(notifications);
+            Assert.AreEqual(1, notifications.childCount);
+            Assert.AreEqual(0, notifications.GetComponentsInChildren<Text>(true).Length);
             Assert.IsFalse(ClientCommandAuthorization.AllowsLiveFunctions(null, default));
         }
 

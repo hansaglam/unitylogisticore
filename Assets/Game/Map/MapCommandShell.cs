@@ -1069,6 +1069,7 @@ namespace LogistiCore.Map
             TrackQuiet(OpsContent.Table, OpsContent.HudLoading, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudUnavailable, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudReputation, _ => PresentEconomy());
+            TrackQuiet(OpsContent.Table, OpsContent.HudGold, _ => PresentEconomy());
             for (var i = 0; i < MapContent.FutureModes.Length; i++)
             {
                 var slot = i;
@@ -1159,6 +1160,7 @@ namespace LogistiCore.Map
                 LoadedLine(OpsContent.Table, OpsContent.HudLoading),
                 LoadedLine(OpsContent.Table, OpsContent.HudUnavailable),
                 LoadedLine(OpsContent.Table, OpsContent.HudReputation));
+            _hud.BindGoldCopy(LoadedLine(OpsContent.Table, OpsContent.HudGold));
             _hud.Present();
             PresentStrip(MapOperationStrip.Current);
         }

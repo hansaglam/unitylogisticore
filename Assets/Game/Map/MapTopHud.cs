@@ -6,15 +6,26 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Premium command-header clusters. Uses trusted economy only. No invented
-    /// reputation, XP requirement, clock, weather, or notification badges.
+    /// Shared top bar clusters, used by the map header and by the Home and Company top bars.
+    /// Left to right: company level and XP, the LGC balance, the Altın (gold) slot with the only
+    /// "+" button, then notification and settings buttons. Uses trusted economy only. Gold has no
+    /// backend read yet, so its value stays a placeholder. There is no fuel or energy slot (fuel is
+    /// a per-delivery cost), and reputation stays out of the bar so it is not read as a currency.
+    /// No invented XP requirement, clock, weather, or notification badges.
     /// </summary>
     public sealed class MapTopHud
     {
         public const string LevelRootName = "HudLevel";
         public const string BalanceRootName = "HudBalance";
         public const string ReputationRootName = "HudReputation";
+        public const string GoldRootName = "HudGold";
+        public const string GoldAddName = "HudGoldAdd";
+        public const string NotificationsName = "HudNotifications";
+        public const string SettingsName = "HudSettings";
         public const string RuleName = "HudRule";
+        public const string GoldPlaceholder = "—";
+
+        static readonly Color GoldInk = new Color(0.96f, 0.78f, 0.34f, 1f);
 
         RectTransform _levelRoot;
         RectTransform _balanceRoot;
@@ -29,6 +40,13 @@ namespace LogistiCore.Map
         Text _balanceText;
         Text _reputationLabel;
         Text _reputationValue;
+        RectTransform _goldRoot;
+        Text _goldLabel;
+        Text _goldValue;
+        Button _goldAdd;
+        Button _notifications;
+        Button _settings;
+        string _goldCopy = "";
         string _levelCopy = "";
         string _xpCopy = "";
         string _loadingCopy = "";
@@ -37,9 +55,29 @@ namespace LogistiCore.Map
 
         public Text BalanceText => _balanceText;
         public Text ProgressText => _xpLabel;
+        public Text GoldText => _goldValue;
+        public Text GoldLabel => _goldLabel;
+
+        /// <summary>
+        /// The only "+" in the bar. It is a placeholder until a store exists and does nothing when tapped.
+        /// </summary>
+        public Button GoldAddButton => _goldAdd;
+
+        /// <summary>
+        /// Placeholder; tapping it does nothing yet.
+        /// </summary>
+        public Button NotificationsButton => _notifications;
+
+        /// <summary>
+        /// Placeholder; tapping it does nothing yet.
+        /// </summary>
+        public Button SettingsButton => _settings;
+
         public bool Intact =>
             _levelRoot != null && _balanceRoot != null && _reputationRoot != null
-            && _balanceText != null && _xpLabel != null && _levelValue != null;
+            && _balanceText != null && _xpLabel != null && _levelValue != null
+            && _goldRoot != null && _goldValue != null && _goldLabel != null && _goldAdd != null
+            && _notifications != null && _settings != null;
 
         public static MapTopHud Build(RectTransform header, Font font)
         {
@@ -70,6 +108,15 @@ namespace LogistiCore.Map
             hud._reputationLabel = Label(hud._reputationRoot, "ReputationLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
             hud._reputationValue = Label(hud._reputationRoot, "ReputationValue", font, FontStyle.Bold, MapHudPalette.Text);
             hud._reputationRoot.gameObject.SetActive(false);
+
+            hud._goldRoot = Cluster(header, GoldRootName);
+            Icon(hud._goldRoot, "GoldIcon", MapHudIcons.Get(MapHudIcons.Coin), GoldInk);
+            hud._goldLabel = Label(hud._goldRoot, "GoldLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            hud._goldValue = Label(hud._goldRoot, "GoldValue", font, FontStyle.Bold, MapHudPalette.Text);
+            hud._goldValue.text = GoldPlaceholder;
+            hud._goldAdd = IconButton(hud._goldRoot, GoldAddName, MapHudIcons.Get(MapHudIcons.Plus), GoldInk);
+            hud._notifications = IconButton(header, NotificationsName, MapHudIcons.Get(MapHudIcons.Bell), MapHudPalette.TextMuted);
+            hud._settings = IconButton(header, SettingsName, MapHudIcons.Get(MapHudIcons.Gear), MapHudPalette.TextMuted);
             return hud;
         }
 
@@ -78,7 +125,13 @@ namespace LogistiCore.Map
             if (text == null)
                 return false;
             return text == _balanceText || text == _xpLabel || text == _levelLabel
-                || text == _levelValue || text == _reputationLabel || text == _reputationValue;
+                || text == _levelValue || text == _reputationLabel || text == _reputationValue
+                || text == _goldLabel || text == _goldValue;
+        }
+
+        public void BindGoldCopy(string gold)
+        {
+            _goldCopy = gold ?? "";
         }
 
         public void BindCopy(string level, string xp, string loading, string unavailable, string reputation)
@@ -94,6 +147,10 @@ namespace LogistiCore.Map
         {
             if (!Intact)
                 return;
+
+            // No gold read exists yet. The slot shows its name and a placeholder, never an invented amount.
+            _goldLabel.text = _goldCopy;
+            _goldValue.text = GoldPlaceholder;
 
             if (!MapCompanyStore.HasTrusted)
             {
@@ -179,6 +236,8 @@ namespace LogistiCore.Map
             _xpLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
 
+            safeRight = LayoutTrailing(header, metrics, scale, start, safeRight, inner, topPad, icon, title, body);
+
             var room = Mathf.Max(0f, safeRight - start);
             var stacked = inner >= 30f && room >= 420f;
             _reputationRoot.gameObject.SetActive(false);
@@ -245,6 +304,102 @@ namespace LogistiCore.Map
             }
             else
                 HideRule();
+        }
+
+        /// <summary>
+        /// Places settings, notifications, and the gold slot from the right edge inward and returns
+        /// the right edge left for the balance and level clusters. Buttons span the header band so
+        /// each hit area is at least one touch target.
+        /// </summary>
+        float LayoutTrailing(
+            RectTransform header,
+            MapCommandLayout.Metrics metrics,
+            float scale,
+            float start,
+            float right,
+            float inner,
+            float topPad,
+            float icon,
+            int title,
+            int body)
+        {
+            var canvasScale = Mathf.Max(0.01f, scale);
+            var touch = MapCommandLayout.TouchPixels(metrics.Header.xMax, metrics.Header.yMax) / canvasScale;
+            var band = Mathf.Max(inner, header.rect.height - topPad);
+            var side = Mathf.Max(touch, Mathf.Min(band, touch * 1.2f));
+            var pad = 8f;
+            var gap = 6f;
+            SetFont(_goldLabel, body);
+            SetFont(_goldValue, title);
+            _goldLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _goldValue.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var valueW = Mathf.Max(24f, _goldValue.preferredWidth + 4f);
+            var labelW = string.IsNullOrEmpty(_goldLabel.text) ? 0f : _goldLabel.preferredWidth + 6f;
+            var balanceW = MeasureBalance(icon, pad);
+            var withLabel = pad + icon + 6f + labelW + valueW + 4f + side;
+            var withoutLabel = pad + icon + 6f + valueW + 4f + side;
+            var buttons = side * 2f + gap;
+            var showLabel = labelW > 0f && right - start - (withLabel + buttons + gap * 2f) >= balanceW + 120f;
+            _goldLabel.gameObject.SetActive(showLabel);
+            var goldW = showLabel ? withLabel : withoutLabel;
+
+            var settingsX = right - side;
+            var notifyX = settingsX - side;
+            var goldX = notifyX - gap - goldW;
+            PlaceButton((RectTransform)_settings.transform, settingsX, side, band, icon);
+            PlaceButton((RectTransform)_notifications.transform, notifyX, side, band, icon);
+            Place(_goldRoot, goldX, goldW, inner, topPad);
+
+            var iconRect = _goldRoot.Find("GoldIcon") as RectTransform;
+            if (iconRect != null)
+            {
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.sizeDelta = new Vector2(icon, icon);
+                iconRect.anchoredPosition = new Vector2(pad, 0f);
+            }
+
+            var x = pad + icon + 6f;
+            if (showLabel)
+            {
+                Band(_goldLabel, x, labelW, inner, 0f);
+                x += labelW;
+            }
+
+            Band(_goldValue, x, valueW, inner, 0f);
+            var plus = (RectTransform)_goldAdd.transform;
+            plus.anchorMin = new Vector2(1f, 0.5f);
+            plus.anchorMax = new Vector2(1f, 0.5f);
+            plus.pivot = new Vector2(1f, 0.5f);
+            plus.sizeDelta = new Vector2(side, band);
+            plus.anchoredPosition = Vector2.zero;
+            SizeGlyph(plus, icon);
+            return goldX - gap;
+        }
+
+        static void PlaceButton(RectTransform rect, float x, float width, float height, float icon)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(x, 0f);
+            SizeGlyph(rect, icon);
+        }
+
+        static void SizeGlyph(RectTransform button, float icon)
+        {
+            var glyph = button.Find("Glyph") as RectTransform;
+            if (glyph == null)
+                return;
+
+            glyph.anchorMin = new Vector2(0.5f, 0.5f);
+            glyph.anchorMax = new Vector2(0.5f, 0.5f);
+            glyph.pivot = new Vector2(0.5f, 0.5f);
+            glyph.sizeDelta = new Vector2(icon, icon);
+            glyph.anchoredPosition = Vector2.zero;
         }
 
         public static float MeasureTrailing(
@@ -524,6 +679,27 @@ namespace LogistiCore.Map
             image.color = color;
             image.raycastTarget = false;
             return (RectTransform)item.transform;
+        }
+
+        static Button IconButton(RectTransform parent, string name, Sprite sprite, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var face = item.GetComponent<Image>();
+            face.color = new Color(1f, 1f, 1f, 0f);
+            face.raycastTarget = true;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = face;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = MapHudPalette.Highlighted;
+            colors.pressedColor = MapHudPalette.Pressed;
+            colors.selectedColor = Color.white;
+            colors.fadeDuration = 0.08f;
+            button.colors = colors;
+            Icon((RectTransform)item.transform, "Glyph", sprite, color);
+            return button;
         }
 
         static void Icon(RectTransform parent, string name, Sprite sprite, Color color)
