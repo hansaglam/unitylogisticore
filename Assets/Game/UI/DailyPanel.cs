@@ -1,0 +1,908 @@
+using System;
+using System.Globalization;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
+
+namespace LogistiCore.UI
+{
+    /// <summary>
+    /// The Daily screen (günlük ödüller), opened from the Company screen's Daily rewards button over the frame
+    /// between the shared top bar and the tab bar. Left: the 7-day login reward strip (today highlighted,
+    /// collected days checked, the streak line and the claim button). Right: today's three quests with
+    /// progress, reward and a claim button, and the time to the next UTC+3 day. It reads an
+    /// <see cref="IDailySource"/>; every number is the source's. A claim sends one intent and is never retried;
+    /// while live commands are off it answers LIVE_HOLD and the note says so. There is no ad button (rewarded
+    /// ads are hidden in v2.0). Texts are rewritten only when the state, the locale, the layout or the
+    /// countdown's second changes.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class DailyPanel : MonoBehaviour
+    {
+        public const string ObjectName = "DailyPanel";
+
+        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.97f);
+        static readonly Color RowFill = new Color(0.048f, 0.086f, 0.132f, 1f);
+        static readonly Color TileFill = new Color(0.048f, 0.086f, 0.132f, 1f);
+        static readonly Color TileClaimed = new Color(0.040f, 0.070f, 0.100f, 1f);
+        static readonly Color Scrim = new Color(0f, 0f, 0f, 0.35f);
+        static readonly Color BarBack = new Color(0.016f, 0.034f, 0.058f, 1f);
+
+        sealed class Tile
+        {
+            public RectTransform Rect;
+            public Image Face;
+            public Outline Edge;
+            public Text Day;
+            public Text Amount;
+            public Image Check;
+            public bool Today;
+            public bool Claimed;
+        }
+
+        sealed class Row
+        {
+            public RectTransform Rect;
+            public Text Title;
+            public Text Reward;
+            public Text Progress;
+            public RectTransform Bar;
+            public RectTransform Fill;
+            public Button Action;
+            public Image ActionFace;
+            public Text ActionLabel;
+            public bool CanClaim;
+            public string Slot = string.Empty;
+        }
+
+        IDailySource _source;
+        Font _font;
+        RectTransform _blocker;
+        RectTransform _panel;
+        Image _headerIcon;
+        Text _title;
+        Text _demo;
+        Button _close;
+        Text _loginTitle;
+        Text _streak;
+        Button _claim;
+        Image _claimFace;
+        Text _claimLabel;
+        Text _questTitle;
+        Text _reset;
+        Text _note;
+        readonly Tile[] _tiles = new Tile[DailyLayout.Days];
+        readonly Row[] _rows = new Row[DailyLayout.Quests];
+
+        DailyLayout.Metrics _metrics;
+        bool _built;
+        bool _placed;
+        bool _open;
+        bool _pending;
+        bool _dirty = true;
+        bool _listening;
+        bool _canClaimLogin;
+        bool _copyMissing;
+        long _shownSecond = long.MinValue;
+        string _messageKey = string.Empty;
+        bool _messageIsError;
+        ClientDailyState _shown;
+        int _shownPhase = -1;
+
+        public IDailySource Source => _source;
+        public bool IsOpen => _open;
+        public bool Pending => _pending;
+        public Button CloseButton => _close;
+        public Button ClaimButton => _claim;
+        public DailyLayout.Metrics Metrics => _metrics;
+
+        /// <summary>The key of the note line: a claim result, an error messageKey, or empty (the idle note).</summary>
+        public string MessageKey => _messageKey;
+
+        public string TitleText => Shown(_title);
+        public string DemoText => Shown(_demo);
+        public string LoginTitleText => Shown(_loginTitle);
+        public string StreakText => Shown(_streak);
+        public string ClaimText => Shown(_claimLabel);
+        public bool ClaimInteractable => _claim != null && _claim.gameObject.activeInHierarchy && _claim.interactable;
+        public string QuestTitleText => Shown(_questTitle);
+        public string ResetText => Shown(_reset);
+        public string NoteText => Shown(_note);
+
+        public int TilesShown => CountTiles();
+        public string TileDayText(int i) => i >= 0 && i < _tiles.Length ? Shown(_tiles[i].Day) : string.Empty;
+        public string TileAmountText(int i) => i >= 0 && i < _tiles.Length ? Shown(_tiles[i].Amount) : string.Empty;
+        public bool TileToday(int i) => i >= 0 && i < _tiles.Length && Visible(_tiles[i].Rect) && _tiles[i].Today;
+        public bool TileClaimedMark(int i) => i >= 0 && i < _tiles.Length && Visible(_tiles[i].Rect) && _tiles[i].Check.gameObject.activeSelf;
+
+        public int RowsShown => CountRows();
+        public string RowTitleText(int i) => i >= 0 && i < _rows.Length ? Shown(_rows[i].Title) : string.Empty;
+        public string RowRewardText(int i) => i >= 0 && i < _rows.Length ? Shown(_rows[i].Reward) : string.Empty;
+        public string RowProgressText(int i) => i >= 0 && i < _rows.Length ? Shown(_rows[i].Progress) : string.Empty;
+        public string RowActionText(int i) => i >= 0 && i < _rows.Length ? Shown(_rows[i].ActionLabel) : string.Empty;
+        public bool RowInteractable(int i) => i >= 0 && i < _rows.Length && Visible(_rows[i].Rect) && _rows[i].Action.interactable;
+        public Button RowButton(int i) => i >= 0 && i < _rows.Length ? _rows[i].Action : null;
+        public float RowFillAmount(int i) => i >= 0 && i < _rows.Length ? _rows[i].Fill.anchorMax.x : 0f;
+
+        /// <summary>Every text the screen draws, for the minimum-size and no-key checks.</summary>
+        public Text[] Texts => GetComponentsInChildren<Text>(true);
+
+        internal RectTransform PanelRect => _panel;
+
+        /// <summary>True while some line still waits for its table (written again on the next refresh).</summary>
+        internal bool CopyPending => _dirty;
+        internal RectTransform TileRect(int i) => i >= 0 && i < _tiles.Length ? _tiles[i].Rect : null;
+        internal RectTransform RowRect(int i) => i >= 0 && i < _rows.Length ? _rows[i].Rect : null;
+        internal RectTransform RowButtonRect(int i) => i >= 0 && i < _rows.Length ? (RectTransform)_rows[i].Action.transform : null;
+        internal RectTransform ClaimRect => _claim != null ? (RectTransform)_claim.transform : null;
+
+        public static DailyPanel Attach(RectTransform root, Font font)
+        {
+            if (root == null)
+                return null;
+
+            var existing = root.GetComponentInChildren<DailyPanel>(true);
+            if (existing != null)
+                return existing;
+
+            var item = new GameObject(ObjectName, typeof(RectTransform));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(root, false);
+            var rect = (RectTransform)item.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            var panel = item.AddComponent<DailyPanel>();
+            panel.Build(font);
+            return panel;
+        }
+
+        public void Bind(IDailySource source)
+        {
+            _source = source;
+            _pending = false;
+            _messageKey = string.Empty;
+            _shown = null;
+            _dirty = true;
+            Refresh();
+        }
+
+        public DailyDemoSource BindDemo()
+        {
+            var demo = new DailyDemoSource(Time.realtimeSinceStartup);
+            Bind(demo);
+            return demo;
+        }
+
+        public bool Open()
+        {
+            if (_open || _source == null)
+                return false;
+
+            _open = true;
+            _dirty = true;
+            transform.SetAsLastSibling();
+            _source.Refresh();
+            ApplyVisibility();
+            Refresh();
+            return true;
+        }
+
+        public bool Close()
+        {
+            if (!_open)
+                return false;
+
+            _open = false;
+            if (!_pending)
+                _messageKey = string.Empty;
+            ApplyVisibility();
+            return true;
+        }
+
+        /// <summary>Sends one claim for today's login reward; false when it cannot be sent. Never retried.</summary>
+        public bool ClaimLogin()
+        {
+            if (!CanSend() || !_canClaimLogin)
+                return false;
+
+            Sending();
+            _source.ClaimLogin(OnResult);
+            return true;
+        }
+
+        /// <summary>Sends one claim for a completed quest row; false when it cannot be sent. Never retried.</summary>
+        public bool ClaimQuest(int index)
+        {
+            if (!CanSend() || index < 0 || index >= _rows.Length)
+                return false;
+
+            var row = _rows[index];
+            if (!Visible(row.Rect) || !row.CanClaim || row.Slot.Length == 0)
+                return false;
+
+            Sending();
+            _source.ClaimQuest(row.Slot, OnResult);
+            return true;
+        }
+
+        bool CanSend()
+        {
+            return _open && !_pending && _source != null && _shown != null && _shown.DailyReady;
+        }
+
+        void Sending()
+        {
+            _pending = true;
+            _messageKey = OpsContent.DailyBusy;
+            _messageIsError = false;
+            _dirty = true;
+            Refresh();
+        }
+
+        void OnResult(DailyClaimResult result)
+        {
+            _pending = false;
+            _messageKey = result.MessageKey;
+            _messageIsError = !result.Ok && result.ErrorCode != "LIVE_HOLD";
+            _shown = null;
+            _dirty = true;
+            if (this != null)
+                Refresh();
+        }
+
+        void Awake()
+        {
+            Build(ShellWidgets.Builtin());
+        }
+
+        void OnEnable()
+        {
+            if (!_listening)
+            {
+                LocalizationSettings.SelectedLocaleChanged += OnLocale;
+                _listening = true;
+            }
+
+            _dirty = true;
+        }
+
+        void OnDisable()
+        {
+            if (_listening)
+            {
+                LocalizationSettings.SelectedLocaleChanged -= OnLocale;
+                _listening = false;
+            }
+        }
+
+        void OnLocale(Locale locale)
+        {
+            _dirty = true;
+            if (this != null && isActiveAndEnabled)
+                Refresh();
+        }
+
+        void LateUpdate()
+        {
+            if (!Application.isPlaying)
+                return;
+
+            Refresh();
+        }
+
+        public void Apply(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            Build(ShellWidgets.Builtin());
+            _metrics = DailyLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            _placed = true;
+            _dirty = true;
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            if (!_built)
+                return;
+
+            ApplyVisibility();
+            if (!_open)
+                return;
+
+            var state = default(ClientDailyState);
+            var has = _source != null && _source.TryGetState(out state) && state != null;
+            if (!has)
+                state = null;
+            var second = Second();
+            // Without a state the screen says loading or failed: a change between the two is a change too.
+            var phase = state != null ? 0 : _source != null && _source.Failed ? 2 : 1;
+            if (!_dirty && ReferenceEquals(state, _shown) && phase == _shownPhase)
+            {
+                if (second != _shownSecond)
+                    PresentReset(second);
+                return;
+            }
+
+            if (Present(state))
+            {
+                _dirty = false;
+                _shown = state;
+                _shownPhase = phase;
+            }
+
+            PresentReset(second);
+        }
+
+        long Second()
+        {
+            if (_source == null)
+                return -1;
+            var seconds = _source.ResetSeconds(Application.isPlaying ? Time.realtimeSinceStartup : 0f);
+            return seconds < 0d ? -1 : (long)Math.Ceiling(seconds);
+        }
+
+        void ApplyVisibility()
+        {
+            if (!_built)
+                return;
+
+            if (_panel.gameObject.activeSelf != _open)
+                _panel.gameObject.SetActive(_open);
+            if (_blocker.gameObject.activeSelf != _open)
+                _blocker.gameObject.SetActive(_open);
+        }
+
+        /// <summary>Writes every line. False while the tables are not loaded yet (tried again next frame).</summary>
+        bool Present(ClientDailyState state)
+        {
+            var culture = LocaleService.CurrentCulture;
+            var title = Lookup(OpsContent.DailyTitle);
+            _title.text = title;
+            var demo = _source != null && _source.IsDemo;
+            _demo.text = demo ? Lookup(OpsContent.FacilityDemo) : string.Empty;
+            _demo.gameObject.SetActive(demo && _demo.text.Length > 0);
+            _loginTitle.text = Lookup(OpsContent.DailyLoginTitle);
+            _questTitle.text = Lookup(OpsContent.DailyQuestsTitle);
+
+            var ready = state != null && state.DailyReady;
+            SetActive(_streak.gameObject, ready);
+            SetActive(_claim.gameObject, ready);
+            for (var i = 0; i < _tiles.Length; i++)
+                SetActive(_tiles[i].Rect.gameObject, ready);
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                if (!ready)
+                    HideRow(_rows[i]);
+            }
+
+            if (!ready)
+            {
+                _canClaimLogin = false;
+                _note.text = Lookup(state != null
+                    ? OpsContent.DailyUnavailable
+                    : _source != null && _source.Failed ? OpsContent.DailyLoadError : OpsContent.DailyLoading);
+                _note.color = ShellPalette.TextMuted;
+                Layout();
+                return title.Length > 0;
+            }
+
+            _copyMissing = false;
+            var login = state.Login;
+            _streak.text = login.StreakDay > 0
+                ? Format(Lookup(OpsContent.DailyLoginStreak), login.StreakDay.ToString("N0", culture))
+                : Lookup(OpsContent.DailyLoginStreakNone);
+
+            var dayTemplate = Lookup(OpsContent.DailyLoginDay);
+            var today = Lookup(OpsContent.DailyLoginToday);
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                var tile = _tiles[i];
+                var day = i + 1;
+                var reward = i < login.Rewards.Length ? login.Rewards[i].RewardMinor : string.Empty;
+                tile.Today = day == login.TodayDay;
+                tile.Claimed = login.DayClaimed(day);
+                tile.Day.text = tile.Today && today.Length > 0 ? today : Format(dayTemplate, day.ToString("N0", culture));
+                tile.Amount.text = DailyCopy.WholeAmount(reward, state.Scale, culture);
+                SetActive(tile.Check.gameObject, tile.Claimed);
+                tile.Face.color = tile.Today ? ShellPalette.Pressed : tile.Claimed ? TileClaimed : TileFill;
+                tile.Edge.effectColor = tile.Today ? ShellPalette.BorderStrong : ShellPalette.Border;
+                tile.Day.color = tile.Today ? ShellPalette.Text : ShellPalette.TextMuted;
+                tile.Amount.color = tile.Claimed && !tile.Today ? ShellPalette.TextMuted : ShellPalette.Text;
+            }
+
+            _canClaimLogin = login.ClaimableToday;
+            _claimLabel.text = _canClaimLogin
+                ? Format(Lookup(OpsContent.DailyLoginClaim), Money(login.TodayRewardMinor, state, culture))
+                : Lookup(OpsContent.DailyLoginClaimed);
+            SetButton(_claim, _claimFace, _claimLabel, _canClaimLogin && !_pending);
+
+            var claim = Lookup(OpsContent.DailyClaim);
+            var claimed = Lookup(OpsContent.DailyClaimed);
+            var running = Lookup(OpsContent.DailyInProgress);
+            var progressTemplate = Lookup(OpsContent.DailyProgress);
+            var xpTemplate = Lookup(OpsContent.DailyRewardXp);
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                var row = _rows[i];
+                if (i >= state.Quests.Length)
+                {
+                    HideRow(row);
+                    continue;
+                }
+
+                var quest = state.Quests[i];
+                SetActive(row.Rect.gameObject, true);
+                row.Slot = quest.Slot;
+                row.Title.text = Join(Lookup(DailyCopy.DifficultyKey(quest.Slot)), QuestTitle(quest, culture));
+                row.Progress.text = Format(progressTemplate, quest.Progress.ToString("N0", culture), quest.Target.ToString("N0", culture));
+                var xp = quest.RewardXp > 0 ? Format(xpTemplate, quest.RewardXp.ToString("N0", culture)) : string.Empty;
+                row.Reward.text = Join(Money(quest.RewardMinor, state, culture), xp);
+                row.Fill.anchorMax = new Vector2(DailyCopy.Fill(quest), 1f);
+                row.Fill.GetComponent<Image>().color = quest.Completed || quest.Claimed ? ShellPalette.Positive : ShellPalette.Accent;
+                row.CanClaim = quest.Claimable;
+                row.ActionLabel.text = quest.Claimed ? claimed : quest.Claimable ? claim : running;
+                SetButton(row.Action, row.ActionFace, row.ActionLabel, quest.Claimable && !_pending);
+            }
+
+            if (_messageKey.Length > 0)
+            {
+                _note.text = Lookup(_messageKey);
+                if (_note.text.Length == 0)
+                    _note.text = Lookup(OpsContent.BuildError);
+            }
+            else
+            {
+                // Live commands stay off in v2.0 until the owner opens them: say so up front.
+                _note.text = ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
+                    ? string.Empty
+                    : Lookup(OpsContent.ErrorLiveHold);
+            }
+
+            _note.color = _messageIsError && _messageKey.Length > 0 ? ShellPalette.Negative : ShellPalette.TextMuted;
+            Layout();
+            return title.Length > 0 && _streak.text.Length > 0 && claim.Length > 0 && !_copyMissing;
+        }
+
+        void PresentReset(long second)
+        {
+            _shownSecond = second;
+            if (_reset == null)
+                return;
+            if (second < 0 || _shown == null || !_shown.DailyReady)
+            {
+                _reset.text = string.Empty;
+                return;
+            }
+
+            var culture = LocaleService.CurrentCulture;
+            var left = TimeSpan.FromSeconds(second);
+            // Whole minutes are enough here; the last minute shows seconds.
+            if (left.TotalMinutes >= 1d)
+                left = TimeSpan.FromMinutes(Math.Ceiling(left.TotalMinutes));
+            _reset.text = Format(Lookup(OpsContent.DailyReset), LocalizedFormatting.Duration(left, culture));
+        }
+
+        string QuestTitle(ClientDailyQuest quest, CultureInfo culture)
+        {
+            var key = DailyCopy.QuestTitleKey(quest);
+            var template = Lookup(key);
+            if (key == OpsContent.DailyQuestDeliveryLong)
+                return Format(template, quest.MinDistanceKm.ToString("N0", culture));
+            if (key == OpsContent.DailyQuestCity)
+            {
+                var cityKey = Facility.FacilityHudAdapter.CityKey(quest.CityId);
+                var city = cityKey.Length > 0 ? FacilityHud.Lookup(MapContent.Table, cityKey) : string.Empty;
+                // The Map table may still be loading: show the dash now and write the line again next frame.
+                if (cityKey.Length > 0 && city.Length == 0)
+                    _copyMissing = true;
+                return Format(template, city.Length > 0 ? city : LocalizedFormatting.Missing);
+            }
+
+            return template;
+        }
+
+        static string Money(string minor, ClientDailyState state, CultureInfo culture)
+        {
+            return MapDeliveryResult.MoneyText(minor, state.Currency, state.Scale, culture);
+        }
+
+        static string Join(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a))
+                return b ?? string.Empty;
+            if (string.IsNullOrEmpty(b))
+                return a;
+            return a + " · " + b;
+        }
+
+        static string Format(string template, string first, string second = "")
+        {
+            return FacilityHud.Format(template, first, second);
+        }
+
+        static string Lookup(string key)
+        {
+            return FacilityHud.Lookup(OpsContent.Table, key);
+        }
+
+        // ---- Layout ----
+
+        void Layout()
+        {
+            if (!_placed || !_built)
+                return;
+
+            var m = _metrics;
+            Place(_blocker, m.Frame);
+            Place(_panel, m.Panel);
+            var titleFont = m.CanvasFont(DailyLayout.TitlePoints);
+            var sectionFont = m.CanvasFont(DailyLayout.SectionTextPoints);
+            var bodyFont = m.CanvasFont(DailyLayout.BodyPoints);
+            var captionFont = m.CanvasFont(DailyLayout.CaptionPoints);
+            var buttonFont = m.CanvasFont(DailyLayout.ButtonPoints);
+            var pad = m.Canvas(DailyLayout.PadPoints);
+
+            // Header.
+            var header = Local(m.Header);
+            var headerIcon = m.Canvas(24f);
+            PlaceLocal((RectTransform)_headerIcon.transform, new Rect(header.x + pad, header.y + (header.height - headerIcon) * 0.5f, headerIcon, headerIcon));
+            var close = Local(m.Close);
+            PlaceLocal((RectTransform)_close.transform, close);
+            var closeIcon = ((RectTransform)_close.transform).Find("Icon") as RectTransform;
+            if (closeIcon != null)
+            {
+                closeIcon.anchorMin = closeIcon.anchorMax = closeIcon.pivot = new Vector2(0.5f, 0.5f);
+                closeIcon.sizeDelta = new Vector2(m.Canvas(24f), m.Canvas(24f));
+                closeIcon.anchoredPosition = Vector2.zero;
+            }
+
+            var demoW = m.Canvas(64f);
+            var titleX = header.x + pad + headerIcon + pad * 0.6f;
+            PlaceLocal(_title.rectTransform, new Rect(titleX, header.y, Mathf.Max(1f, close.x - demoW - pad - titleX), header.height));
+            PlaceLocal(_demo.rectTransform, new Rect(close.x - demoW - pad * 0.5f, header.y, demoW, header.height));
+            _title.fontSize = titleFont;
+            _demo.fontSize = captionFont;
+            Clip(_title);
+
+            // Login strip.
+            PlaceLocal(_loginTitle.rectTransform, Local(m.LoginTitle));
+            _loginTitle.fontSize = sectionFont;
+            Clip(_loginTitle);
+            PlaceLocal(_streak.rectTransform, Local(m.Streak));
+            _streak.fontSize = captionFont;
+            Clip(_streak);
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                var tile = _tiles[i];
+                var local = Local(m.Tile(i));
+                PlaceLocal(tile.Rect, local);
+                var line = Mathf.Min(local.height / 3f, m.Canvas(DailyLayout.CaptionPoints * 1.6f));
+                PlaceTop(tile.Day.rectTransform, 2f, local.height * 0.08f, line);
+                PlaceTop(tile.Amount.rectTransform, 2f, local.height * 0.08f + line, line);
+                tile.Day.fontSize = captionFont;
+                tile.Amount.fontSize = captionFont;
+                Clip(tile.Day);
+                Clip(tile.Amount);
+                var check = Mathf.Min(local.width * 0.5f, local.height - local.height * 0.08f - line * 2f, m.Canvas(18f));
+                var checkRect = (RectTransform)tile.Check.transform;
+                checkRect.anchorMin = checkRect.anchorMax = checkRect.pivot = new Vector2(0.5f, 0f);
+                checkRect.sizeDelta = new Vector2(Mathf.Max(1f, check), Mathf.Max(1f, check));
+                checkRect.anchoredPosition = new Vector2(0f, local.height * 0.08f);
+            }
+
+            PlaceLocal((RectTransform)_claim.transform, Local(m.Claim));
+            Inset(_claimLabel.rectTransform, pad * 0.5f, pad * 0.5f);
+            _claimLabel.fontSize = buttonFont;
+            Clip(_claimLabel);
+
+            // Quests.
+            var questTitle = Local(m.QuestTitle);
+            PlaceLocal(_questTitle.rectTransform, new Rect(questTitle.x, questTitle.y, questTitle.width * 0.5f, questTitle.height));
+            PlaceLocal(_reset.rectTransform, new Rect(questTitle.x + questTitle.width * 0.5f, questTitle.y, questTitle.width * 0.5f, questTitle.height));
+            _questTitle.fontSize = sectionFont;
+            _reset.fontSize = captionFont;
+            Clip(_questTitle);
+            Clip(_reset);
+            for (var i = 0; i < _rows.Length; i++)
+                LayoutRow(_rows[i], Local(m.Row(i)), Local(m.RowButton(i)), pad, bodyFont, captionFont);
+
+            PlaceLocal(_note.rectTransform, Local(m.Note));
+            _note.fontSize = captionFont;
+            Clip(_note);
+        }
+
+        void LayoutRow(Row row, Rect local, Rect button, float pad, int bodyFont, int captionFont)
+        {
+            PlaceLocal(row.Rect, local);
+            var buttonRect = (RectTransform)row.Action.transform;
+            PlaceLocal(buttonRect, new Rect(button.x - local.x, button.y - local.y, button.width, button.height));
+            Inset(row.ActionLabel.rectTransform, pad * 0.3f, pad * 0.3f);
+            row.ActionLabel.fontSize = captionFont;
+            Clip(row.ActionLabel);
+
+            var right = local.width - (button.x - local.x) + pad * 0.5f;
+            var line = (local.height - pad * 0.5f) / 3f;
+            PlaceLine(row.Title.rectTransform, pad, right, pad * 0.25f, line);
+            row.Title.fontSize = bodyFont;
+            Clip(row.Title);
+
+            // Progress bar with the count at its right, in the middle line.
+            var countW = _metrics.Canvas(44f);
+            var barH = Mathf.Max(2f, _metrics.Canvas(6f));
+            var barTop = pad * 0.25f + line + (line - barH) * 0.5f;
+            PlaceLine(row.Bar, pad, right + countW + pad * 0.5f, barTop, barH);
+            PlaceLine(row.Progress.rectTransform, Mathf.Max(pad, local.width - right - countW), right, pad * 0.25f + line, line);
+            row.Progress.fontSize = captionFont;
+            PlaceLine(row.Reward.rectTransform, pad, right, pad * 0.25f + line * 2f, line);
+            row.Reward.fontSize = captionFont;
+            Clip(row.Reward);
+        }
+
+        // ---- Build ----
+
+        void Build(Font font)
+        {
+            if (_built)
+                return;
+
+            _built = true;
+            _font = font != null ? font : ShellWidgets.Builtin();
+            var root = (RectTransform)transform;
+
+            // Under the screen: the frame takes touches so nothing behind reacts.
+            _blocker = Fill(root, "DailyBlocker", Scrim, true).rectTransform;
+            _panel = Fill(root, "DailyScreen", Surface, true).rectTransform;
+            var outline = _panel.gameObject.AddComponent<Outline>();
+            outline.effectColor = ShellPalette.Border;
+            outline.effectDistance = new Vector2(1f, -1f);
+            _headerIcon = Icon(_panel, "HeaderIcon", UiIcons.Daily, ShellPalette.Accent);
+            _title = Line(_panel, "Title", FontStyle.Bold, ShellPalette.Text);
+            _demo = Line(_panel, "Demo", FontStyle.Bold, ShellPalette.AccentQuiet);
+            _demo.alignment = TextAnchor.MiddleRight;
+            _close = MakeButton(_panel, "Close", new Color(1f, 1f, 1f, 0f), out var closeLabel);
+            closeLabel.gameObject.SetActive(false);
+            Icon(_close.transform, "Icon", UiIcons.Close, ShellPalette.TextSecondary);
+            _close.onClick.AddListener(() => Close());
+
+            _loginTitle = Line(_panel, "LoginTitle", FontStyle.Bold, ShellPalette.TextSecondary);
+            _streak = Line(_panel, "Streak", FontStyle.Normal, ShellPalette.TextSecondary);
+            for (var i = 0; i < _tiles.Length; i++)
+                _tiles[i] = MakeTile(_panel, "Day" + (i + 1));
+            _claim = MakeButton(_panel, "ClaimLogin", ShellPalette.Action, out _claimLabel);
+            _claimFace = _claim.GetComponent<Image>();
+            _claim.onClick.AddListener(() => ClaimLogin());
+
+            _questTitle = Line(_panel, "QuestTitle", FontStyle.Bold, ShellPalette.TextSecondary);
+            _reset = Line(_panel, "Reset", FontStyle.Normal, ShellPalette.TextMuted);
+            _reset.alignment = TextAnchor.MiddleRight;
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                var slot = i;
+                _rows[i] = MakeRow(_panel, "Quest" + i);
+                _rows[i].Action.onClick.AddListener(() => ClaimQuest(slot));
+            }
+
+            _note = Line(_panel, "Note", FontStyle.Normal, ShellPalette.TextMuted);
+            _panel.gameObject.SetActive(false);
+            _blocker.gameObject.SetActive(false);
+        }
+
+        Tile MakeTile(Transform parent, string name)
+        {
+            var tile = new Tile();
+            tile.Face = Fill(parent, name, TileFill, false);
+            tile.Rect = tile.Face.rectTransform;
+            tile.Edge = tile.Rect.gameObject.AddComponent<Outline>();
+            tile.Edge.effectColor = ShellPalette.Border;
+            tile.Edge.effectDistance = new Vector2(1f, -1f);
+            tile.Day = Line(tile.Rect, "Day", FontStyle.Normal, ShellPalette.TextMuted);
+            tile.Day.alignment = TextAnchor.MiddleCenter;
+            tile.Amount = Line(tile.Rect, "Amount", FontStyle.Bold, ShellPalette.Text);
+            tile.Amount.alignment = TextAnchor.MiddleCenter;
+            tile.Check = Icon(tile.Rect, "Claimed", UiIcons.Check, ShellPalette.Positive);
+            tile.Check.gameObject.SetActive(false);
+            tile.Rect.gameObject.SetActive(false);
+            return tile;
+        }
+
+        Row MakeRow(Transform parent, string name)
+        {
+            var row = new Row();
+            row.Rect = Fill(parent, name, RowFill, false).rectTransform;
+            row.Title = Line(row.Rect, "Title", FontStyle.Bold, ShellPalette.Text);
+            row.Bar = Fill(row.Rect, "Bar", BarBack, false).rectTransform;
+            var fill = Fill(row.Bar, "Fill", ShellPalette.Accent, false);
+            row.Fill = fill.rectTransform;
+            row.Fill.anchorMin = Vector2.zero;
+            row.Fill.anchorMax = new Vector2(0f, 1f);
+            row.Fill.offsetMin = Vector2.zero;
+            row.Fill.offsetMax = Vector2.zero;
+            row.Progress = Line(row.Rect, "Progress", FontStyle.Bold, ShellPalette.TextSecondary);
+            row.Progress.alignment = TextAnchor.MiddleRight;
+            row.Reward = Line(row.Rect, "Reward", FontStyle.Normal, ShellPalette.TextSecondary);
+            row.Action = MakeButton(row.Rect, "Action", ShellPalette.Action, out row.ActionLabel);
+            row.ActionFace = row.Action.GetComponent<Image>();
+            row.Rect.gameObject.SetActive(false);
+            return row;
+        }
+
+        Button MakeButton(Transform parent, string name, Color face, out Text label)
+        {
+            var image = Fill(parent, name, face, true);
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.7f);
+            button.colors = colors;
+            label = Line(image.transform, "Label", FontStyle.Bold, ShellPalette.Text);
+            label.alignment = TextAnchor.MiddleCenter;
+            return button;
+        }
+
+        static void SetButton(Button button, Image face, Text label, bool interactable)
+        {
+            button.interactable = interactable;
+            label.color = interactable ? ShellPalette.Text : ShellPalette.TextMuted;
+            face.color = interactable ? ShellPalette.Accent * new Color(0.55f, 0.55f, 0.55f, 1f) : ShellPalette.Disabled;
+        }
+
+        static void HideRow(Row row)
+        {
+            SetActive(row.Rect.gameObject, false);
+            row.CanClaim = false;
+            row.Slot = string.Empty;
+        }
+
+        static void SetActive(GameObject item, bool active)
+        {
+            if (item.activeSelf != active)
+                item.SetActive(active);
+        }
+
+        int CountTiles()
+        {
+            var n = 0;
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                if (_tiles[i] != null && Visible(_tiles[i].Rect))
+                    n++;
+            }
+
+            return n;
+        }
+
+        int CountRows()
+        {
+            var n = 0;
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                if (_rows[i] != null && Visible(_rows[i].Rect))
+                    n++;
+            }
+
+            return n;
+        }
+
+        static bool Visible(RectTransform rect)
+        {
+            return rect != null && rect.gameObject.activeInHierarchy;
+        }
+
+        static string Shown(Text text)
+        {
+            return text != null && text.gameObject.activeInHierarchy ? text.text : string.Empty;
+        }
+
+        // ---- Widgets and placement helpers ----
+
+        Text Line(Transform parent, string name, FontStyle style, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var text = item.GetComponent<Text>();
+            text.font = _font;
+            text.fontStyle = style;
+            text.color = color;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            text.raycastTarget = false;
+            text.text = string.Empty;
+            return text;
+        }
+
+        static Image Icon(Transform parent, string name, string icon, Color color)
+        {
+            var image = Fill(parent, name, color, false);
+            image.sprite = UiIcons.Get(icon);
+            image.preserveAspect = true;
+            image.enabled = image.sprite != null;
+            return image;
+        }
+
+        static Image Fill(Transform parent, string name, Color color, bool raycast)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = raycast;
+            return image;
+        }
+
+        static void Clip(Text text)
+        {
+            if (text == null || string.IsNullOrEmpty(text.text))
+                return;
+
+            var width = text.rectTransform.rect.width;
+            if (width > 8f)
+                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+        }
+
+        void Place(RectTransform rect, Rect screen)
+        {
+            var scale = _metrics.CanvasScale;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(screen.x / scale, screen.y / scale);
+            rect.sizeDelta = new Vector2(screen.width / scale, screen.height / scale);
+        }
+
+        /// <summary>A screen rect relative to the panel's bottom-left, in canvas units.</summary>
+        Rect Local(Rect screen)
+        {
+            var scale = _metrics.CanvasScale;
+            var panel = _metrics.Panel;
+            return new Rect((screen.x - panel.x) / scale, (screen.y - panel.y) / scale, screen.width / scale, screen.height / scale);
+        }
+
+        static void PlaceLocal(RectTransform rect, Rect local)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(local.x, local.y);
+            rect.sizeDelta = new Vector2(local.width, local.height);
+        }
+
+        static void Inset(RectTransform rect, float left, float right)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, 0f);
+            rect.offsetMax = new Vector2(-right, 0f);
+        }
+
+        /// <summary>A full-width child placed from the top of its parent.</summary>
+        static void PlaceTop(RectTransform rect, float pad, float y, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.offsetMin = new Vector2(pad, -(y + height));
+            rect.offsetMax = new Vector2(-pad, -y);
+        }
+
+        static void PlaceLine(RectTransform rect, float left, float right, float top, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.offsetMin = new Vector2(left, -(top + height));
+            rect.offsetMax = new Vector2(-right, -top);
+        }
+    }
+}

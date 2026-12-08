@@ -100,6 +100,45 @@ namespace LogistiCore.Localization
         public const string StaffBusy = "ops.staff.busy";
         public const string StaffDone = "ops.staff.done";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
+        public const string CompanyScoreTotal = "ops.company.score.total";
+        public const string CompanyScoreWeekly = "ops.company.score.weekly";
+        public const string CompanyDaily = "ops.company.daily";
+        public const string DailyTitle = "ops.daily.title";
+        public const string DailyLoginTitle = "ops.daily.login.title";
+        public const string DailyLoginDay = "ops.daily.login.day";
+        public const string DailyLoginToday = "ops.daily.login.today";
+        public const string DailyLoginStreak = "ops.daily.login.streak";
+        public const string DailyLoginStreakNone = "ops.daily.login.streak_none";
+        public const string DailyLoginClaim = "ops.daily.login.claim";
+        public const string DailyLoginClaimed = "ops.daily.login.claimed";
+        public const string DailyQuestsTitle = "ops.daily.quests.title";
+        public const string DailyReset = "ops.daily.reset";
+        public const string DailyProgress = "ops.daily.progress";
+        public const string DailyRewardXp = "ops.daily.reward_xp";
+        public const string DailyClaim = "ops.daily.claim";
+        public const string DailyClaimed = "ops.daily.claimed";
+        public const string DailyInProgress = "ops.daily.in_progress";
+        public const string DailyEasy = "ops.daily.difficulty.easy";
+        public const string DailyMedium = "ops.daily.difficulty.medium";
+        public const string DailyHard = "ops.daily.difficulty.hard";
+        public const string DailyQuestDelivery = "ops.daily.quest.delivery";
+        public const string DailyQuestDeliveryLong = "ops.daily.quest.delivery_long";
+        public const string DailyQuestCity = "ops.daily.quest.city";
+        public const string DailyQuestBuild = "ops.daily.quest.build";
+        public const string DailyQuestStaff = "ops.daily.quest.staff";
+        public const string DailyQuestFleet = "ops.daily.quest.fleet";
+        public const string DailyQuestOther = "ops.daily.quest.other";
+        public const string DailyLoading = "ops.daily.loading";
+        public const string DailyUnavailable = "ops.daily.unavailable";
+        public const string DailyLoadError = "ops.daily.load_error";
+        public const string DailyBusy = "ops.daily.busy";
+        public const string DailyDone = "ops.daily.done";
+        public const string ErrorDailyQuestsNotReady = "errors.daily_quests_not_ready";
+        public const string ErrorQuestNotComplete = "errors.quest_not_complete";
+        public const string ErrorQuestAlreadyClaimed = "errors.quest_already_claimed";
+        public const string ErrorQuestExpired = "errors.quest_expired";
+        public const string ErrorLoginRewardClaimed = "errors.login_reward_claimed";
+        public const string DailyUncertain = "ops.daily.uncertain";
         public const string FacilityCargoElectronics = "ops.facility.cargo.electronics";
         public const string FacilityCargoFood = "ops.facility.cargo.food";
         public const string FacilityCargoMachinery = "ops.facility.cargo.machinery";
@@ -587,7 +626,46 @@ namespace LogistiCore.Localization
             StaffHold,
             StaffBusy,
             StaffDone,
-            CompanyLeaderboardNotice
+            CompanyLeaderboardNotice,
+            CompanyScoreTotal,
+            CompanyScoreWeekly,
+            CompanyDaily,
+            DailyTitle,
+            DailyLoginTitle,
+            DailyLoginDay,
+            DailyLoginToday,
+            DailyLoginStreak,
+            DailyLoginStreakNone,
+            DailyLoginClaim,
+            DailyLoginClaimed,
+            DailyQuestsTitle,
+            DailyReset,
+            DailyProgress,
+            DailyRewardXp,
+            DailyClaim,
+            DailyClaimed,
+            DailyInProgress,
+            DailyEasy,
+            DailyMedium,
+            DailyHard,
+            DailyQuestDelivery,
+            DailyQuestDeliveryLong,
+            DailyQuestCity,
+            DailyQuestBuild,
+            DailyQuestStaff,
+            DailyQuestFleet,
+            DailyQuestOther,
+            DailyLoading,
+            DailyUnavailable,
+            DailyLoadError,
+            DailyBusy,
+            DailyDone,
+            ErrorDailyQuestsNotReady,
+            ErrorQuestNotComplete,
+            ErrorQuestAlreadyClaimed,
+            ErrorQuestExpired,
+            ErrorLoginRewardClaimed,
+            DailyUncertain
         };
 
         public readonly struct Line
@@ -813,6 +891,45 @@ namespace LogistiCore.Localization
             new Line(StaffBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),
             new Line(StaffDone, "Staff updated.", "Personel güncellendi.", "Personal aktualisiert."),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
+            new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
+            new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),
+            new Line(CompanyDaily, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
+            new Line(DailyTitle, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
+            new Line(DailyLoginTitle, "Login reward", "Giriş ödülü", "Login-Belohnung"),
+            new Line(DailyLoginDay, "Day {0}", "{0}. gün", "Tag {0}"),
+            new Line(DailyLoginToday, "Today", "Bugün", "Heute"),
+            new Line(DailyLoginStreak, "Streak: day {0} of 7", "Seri: 7 günün {0}. günü", "Serie: Tag {0} von 7"),
+            new Line(DailyLoginStreakNone, "Claim today to start a streak", "Seriyi başlatmak için bugün al", "Hol sie heute ab, um eine Serie zu starten"),
+            new Line(DailyLoginClaim, "Claim {0}", "{0} al", "{0} abholen"),
+            new Line(DailyLoginClaimed, "Claimed today. Come back tomorrow.", "Bugün alındı. Yarın tekrar gel.", "Heute abgeholt. Komm morgen wieder."),
+            new Line(DailyQuestsTitle, "Daily quests", "Günlük görevler", "Tägliche Aufgaben"),
+            new Line(DailyReset, "New day in {0}", "Yeni gün {0} sonra", "Neuer Tag in {0}"),
+            new Line(DailyProgress, "{0}/{1}", "{0}/{1}", "{0}/{1}"),
+            new Line(DailyRewardXp, "+{0} XP", "+{0} XP", "+{0} EP"),
+            new Line(DailyClaim, "Claim", "Al", "Abholen"),
+            new Line(DailyClaimed, "Claimed", "Alındı", "Abgeholt"),
+            new Line(DailyInProgress, "In progress", "Sürüyor", "Läuft"),
+            new Line(DailyEasy, "Easy", "Kolay", "Leicht"),
+            new Line(DailyMedium, "Medium", "Orta", "Mittel"),
+            new Line(DailyHard, "Hard", "Zor", "Schwer"),
+            new Line(DailyQuestDelivery, "Complete deliveries", "Teslimat yap", "Lieferungen abschließen"),
+            new Line(DailyQuestDeliveryLong, "Complete deliveries of {0} km or more", "{0} km ve üzeri teslimat yap", "Lieferungen ab {0} km abschließen"),
+            new Line(DailyQuestCity, "Deliver to or from {0}", "{0} çıkışlı ya da varışlı teslimat yap", "Liefere von oder nach {0}"),
+            new Line(DailyQuestBuild, "Finish a construction", "Bir inşaatı tamamla", "Schließe einen Bau ab"),
+            new Line(DailyQuestStaff, "Hire staff", "Personel işe al", "Stelle Personal ein"),
+            new Line(DailyQuestFleet, "Grow your fleet", "Filonu büyüt", "Vergrößere deine Flotte"),
+            new Line(DailyQuestOther, "Daily quest", "Günlük görev", "Tagesaufgabe"),
+            new Line(DailyLoading, "Loading daily rewards\u2026", "Günlük ödüller yükleniyor\u2026", "Tägliche Belohnungen werden geladen\u2026"),
+            new Line(DailyUnavailable, "Daily rewards are not available yet.", "Günlük ödüller henüz hazır değil.", "Tägliche Belohnungen sind noch nicht verfügbar."),
+            new Line(DailyLoadError, "Daily rewards could not be loaded.", "Günlük ödüller yüklenemedi.", "Tägliche Belohnungen konnten nicht geladen werden."),
+            new Line(DailyBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),
+            new Line(DailyDone, "Reward claimed.", "Ödül alındı.", "Belohnung abgeholt."),
+            new Line(ErrorDailyQuestsNotReady, "Daily quests aren't ready yet.", "Günlük görevler henüz hazır değil.", "Tägliche Aufgaben sind noch nicht bereit."),
+            new Line(ErrorQuestNotComplete, "This quest isn't complete yet.", "Bu görev henüz tamamlanmadı.", "Diese Aufgabe ist noch nicht erledigt."),
+            new Line(ErrorQuestAlreadyClaimed, "You've already claimed this reward.", "Bu ödülü zaten aldın.", "Du hast diese Belohnung schon abgeholt."),
+            new Line(ErrorQuestExpired, "A new day started. Refresh and try again.", "Yeni gün başladı. Yenileyip tekrar dene.", "Ein neuer Tag hat begonnen. Aktualisiere und versuche es erneut."),
+            new Line(ErrorLoginRewardClaimed, "You've already claimed today's login reward.", "Bugünün giriş ödülünü zaten aldın.", "Du hast die heutige Login-Belohnung schon abgeholt."),
+            new Line(DailyUncertain, "The claim wasn't confirmed. Check again before retrying.", "Ödül alma doğrulanmadı. Tekrar denemeden önce kontrol et.", "Die Abholung ist unbestätigt. Prüfe es, bevor du es erneut versuchst."),
             new Line(FacilityCargoElectronics, "Electronics", "Elektronik", "Elektronik"),
             new Line(FacilityCargoFood, "Food", "Gıda", "Lebensmittel"),
             new Line(FacilityCargoMachinery, "Machinery", "Makine", "Maschinen"),

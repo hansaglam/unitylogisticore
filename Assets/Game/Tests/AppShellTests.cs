@@ -305,9 +305,16 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(shell.TopBar.RegionChip);
 
                 var safe = FindNamed(shell.transform, "Safe");
-                Assert.AreEqual(1, safe.GetComponentsInChildren<Button>(true).Length);
+                // In the column: Daily rewards, Market and the leaderboard notice's close button.
+                Assert.AreEqual(3, safe.GetComponentsInChildren<Button>(true).Length);
+                Assert.IsNotNull(shell.DailyButton);
+                Assert.IsTrue(shell.DailyButton.transform.IsChildOf(safe));
+                // The Daily screen (closed): close, the login claim and one claim per quest.
+                Assert.IsNotNull(shell.Daily);
+                Assert.IsFalse(shell.Daily.IsOpen);
+                Assert.AreEqual(2 + DailyLayout.Quests, shell.Daily.GetComponentsInChildren<Button>(true).Length);
                 Assert.AreEqual(
-                    1 + AppNavigation.TabCount + ShellTopBarButtons,
+                    3 + AppNavigation.TabCount + ShellTopBarButtons + 2 + DailyLayout.Quests,
                     shell.GetComponentsInChildren<Button>(true).Length);
                 Assert.IsNotNull(shell.TabBar);
                 Assert.AreEqual(AppTab.Company, shell.TabBar.Active);
@@ -368,12 +375,22 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.Notice), label);
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.MarketButton), label);
 
-            // No title block: the overview starts at the top of the content and Market sits under it, full width.
-            Assert.AreEqual(metrics.Content.yMax, metrics.Notice.yMax, 0.5f, label);
+            // No title block: the score band starts at the top of the content (the score tile at its left),
+            // the overview sits under it, and Daily rewards and Market share the row under the overview.
+            Assert.AreEqual(metrics.Content.yMax, metrics.Band.yMax, 0.5f, label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Band, metrics.Score), label);
+            Assert.AreEqual(metrics.Content.xMin, metrics.Score.xMin, 0.5f, label);
+            Assert.GreaterOrEqual(metrics.Band.yMin, metrics.Notice.yMax - 0.01f, label);
             Assert.GreaterOrEqual(metrics.Notice.yMin, metrics.MarketButton.yMax - 0.01f, label);
-            Assert.AreEqual(metrics.Content.xMin, metrics.MarketButton.xMin, 0.5f, label);
-            Assert.AreEqual(metrics.Content.width, metrics.MarketButton.width, 0.5f, label);
+            Assert.GreaterOrEqual(metrics.Notice.yMin, metrics.DailyButton.yMax - 0.01f, label);
+            Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.DailyButton), label);
+            Assert.AreEqual(metrics.Content.xMin, metrics.DailyButton.xMin, 0.5f, label);
+            Assert.AreEqual(metrics.Content.xMax, metrics.MarketButton.xMax, 0.5f, label);
+            Assert.IsFalse(metrics.DailyButton.Overlaps(metrics.MarketButton), label);
+            Assert.AreEqual(metrics.DailyButton.width, metrics.MarketButton.width, 0.5f, label);
             Assert.AreEqual(metrics.ButtonHeight, metrics.MarketButton.height, 0.01f, label);
+            Assert.AreEqual(metrics.ButtonHeight, metrics.DailyButton.height, 0.01f, label);
+            Assert.GreaterOrEqual(metrics.DailyButton.height, ShellFrameLayout.MinButtonPixels, label);
             Assert.GreaterOrEqual(metrics.MarketButton.height, ShellFrameLayout.MinButtonPixels, label);
             Assert.Greater(metrics.Notice.height, metrics.BodySize * metrics.CanvasScale * 2f, label);
             Assert.IsFalse(metrics.Overflow, label);
@@ -389,6 +406,11 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.LabelFits(market.English, metrics.ButtonLabelSize, labelWidth), label);
             Assert.IsTrue(ShellFrameLayout.LabelFits(market.Turkish, metrics.ButtonLabelSize, labelWidth), label);
             Assert.IsTrue(ShellFrameLayout.LabelFits(market.German, metrics.ButtonLabelSize, labelWidth), label);
+            var daily = OpsLine(OpsContent.CompanyDaily);
+            var dailyWidth = metrics.DailyButton.width / metrics.CanvasScale - 62f;
+            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.English, metrics.ButtonLabelSize, dailyWidth), label);
+            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.Turkish, metrics.ButtonLabelSize, dailyWidth), label);
+            Assert.IsTrue(ShellFrameLayout.LabelFits(daily.German, metrics.ButtonLabelSize, dailyWidth), label);
             Assert.GreaterOrEqual(metrics.ButtonLabelSize * metrics.CanvasScale, 16f, label);
         }
 
@@ -641,6 +663,18 @@ namespace LogistiCore.Tests
             {
                 if (ShellContent.Lines[i].Key == key)
                     return ShellContent.Lines[i];
+            }
+
+            Assert.Fail("Missing " + key);
+            return default;
+        }
+
+        static OpsContent.Line OpsLine(string key)
+        {
+            for (var i = 0; i < OpsContent.Lines.Length; i++)
+            {
+                if (OpsContent.Lines[i].Key == key)
+                    return OpsContent.Lines[i];
             }
 
             Assert.Fail("Missing " + key);
