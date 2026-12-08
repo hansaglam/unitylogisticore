@@ -29,49 +29,48 @@ namespace LogistiCore.Backend
         }
     }
 
-    /// <summary>Closed vocabularies of the facility contract. Values outside them are malformed.</summary>
+    /// <summary>Closed vocabularies of the facility contract (v3 layout, FACILITY_CONTRACT §0). Values outside them are malformed.</summary>
     public static class ClientFacilityVocabulary
     {
         public const string ExtraRamp = "extra_ramp";
-        public const string WaitingArea = "waiting_area";
-        public const string StorageSection = "storage_section";
-
-        public const string ZoneDock = "dock";
-        public const string ZoneYard = "yard";
-        public const string ZoneStorage = "storage";
-
-        public const string FixedBuilding = "building";
-        public const string FixedRamp = "ramp";
+        public const string ColdRoom = "cold_room";
 
         public const string UnderConstruction = "under_construction";
         public const string Completed = "completed";
         public const string Cancelled = "cancelled";
 
+        /// <summary>Slot states (derived by the server): a starter ramp, a built one, one being built, or none yet.</summary>
+        public const string SlotFixed = "fixed";
+        public const string SlotCompleted = "completed";
+        public const string SlotUnderConstruction = "under_construction";
+        public const string SlotEmpty = "empty";
+
+        public const string DockFaceSouth = "south";
+
+        /// <summary>The closed zone every catalog has: the truck lane, where nothing may be placed.</summary>
+        public const string TruckLane = "truck_lane";
+
+        public const string EffectLoadingDocks = "loadingDocks";
+        public const string EffectQueueSlots = "queueSlots";
+        public const string EffectColdRoom = "coldRoom";
+
         public const string VerificationAvailable = "available";
         public const string VerificationUnavailable = "unavailable";
 
         /// <summary>Largest plot side the catalog allows.</summary>
-        public const int MaxGridSide = 32;
+        public const int MaxGridSide = 64;
+
+        /// <summary>Dock slots in every v3 catalog; slot numbers are 1..this, in fill order.</summary>
+        public const int DockSlotCount = 5;
 
         public static bool IsStructureType(string value)
         {
-            return value == ExtraRamp || value == WaitingArea || value == StorageSection;
+            return value == ExtraRamp || value == ColdRoom;
         }
 
-        public static bool IsZone(string value)
+        public static bool IsSlotState(string value)
         {
-            return value == ZoneDock || value == ZoneYard || value == ZoneStorage;
-        }
-
-        public static bool IsRotation(int value)
-        {
-            return value == 0 || value == 90 || value == 180 || value == 270;
-        }
-
-        /// <summary>A footprint turned by 90 or 270 degrees swaps width and height (contract §3).</summary>
-        public static bool SwapsAxes(int rotation)
-        {
-            return rotation == 90 || rotation == 270;
+            return value == SlotFixed || value == SlotCompleted || value == SlotUnderConstruction || value == SlotEmpty;
         }
 
         /// <summary>structureId is a lowercase SHA-256 hex digest.</summary>
@@ -148,33 +147,71 @@ namespace LogistiCore.Backend
         }
     }
 
-    public readonly struct ClientFacilityFixed
+    /// <summary>
+    /// One of the five dock slots (FACILITY_CONTRACT §0.3): the ramp module on the building's dock face, the bay the
+    /// docked truck stands in and the waiting place that belongs to it. Slots fill in order 1..5.
+    /// </summary>
+    public readonly struct ClientFacilityDockSlot
     {
-        public ClientFacilityFixed(string fixedId, string type, ClientFacilityRect rect)
+        public ClientFacilityDockSlot(int slot, ClientFacilityRect ramp, ClientFacilityRect bay, ClientFacilityRect waiting, bool isFixed, string state)
         {
-            FixedId = fixedId ?? "";
-            Type = type ?? "";
+            Slot = slot;
+            Ramp = ramp;
+            Bay = bay;
+            Waiting = waiting;
+            IsFixed = isFixed;
+            State = state ?? "";
+        }
+
+        /// <summary>1..5.</summary>
+        public int Slot { get; }
+        public ClientFacilityRect Ramp { get; }
+        public ClientFacilityRect Bay { get; }
+        public ClientFacilityRect Waiting { get; }
+        /// <summary>A starter ramp: never built, never removed.</summary>
+        public bool IsFixed { get; }
+        /// <summary>One of the <c>Slot*</c> values of <see cref="ClientFacilityVocabulary"/>.</summary>
+        public string State { get; }
+        /// <summary>A ramp stands here (fixed or built), so trucks can dock at it.</summary>
+        public bool HasRamp => State == ClientFacilityVocabulary.SlotFixed || State == ClientFacilityVocabulary.SlotCompleted;
+    }
+
+    /// <summary>The cold room's place beside the building and whether it is built.</summary>
+    public readonly struct ClientFacilityColdRoomSlot
+    {
+        public ClientFacilityColdRoomSlot(ClientFacilityRect rect, string state)
+        {
+            Rect = rect;
+            State = state ?? "";
+        }
+
+        public ClientFacilityRect Rect { get; }
+        /// <summary><see cref="ClientFacilityVocabulary.SlotCompleted"/>, <see cref="ClientFacilityVocabulary.SlotUnderConstruction"/> or <see cref="ClientFacilityVocabulary.SlotEmpty"/>.</summary>
+        public string State { get; }
+    }
+
+    /// <summary>A zone closed to building, such as the truck lane.</summary>
+    public readonly struct ClientFacilityClosedZone
+    {
+        public ClientFacilityClosedZone(string zoneId, ClientFacilityRect rect)
+        {
+            ZoneId = zoneId ?? "";
             Rect = rect;
         }
 
-        public string FixedId { get; }
-        /// <summary><see cref="ClientFacilityVocabulary.FixedBuilding"/> or <see cref="ClientFacilityVocabulary.FixedRamp"/>.</summary>
-        public string Type { get; }
+        public string ZoneId { get; }
         public ClientFacilityRect Rect { get; }
     }
 
-    /// <summary>A placed structure with its effective (server-derived) status.</summary>
+    /// <summary>A placed structure with its effective (server-derived) status. Its place is the server's (§0.5).</summary>
     public readonly struct ClientFacilityStructure
     {
         public ClientFacilityStructure(
             string structureId,
             string structureType,
             int ordinal,
-            int x,
-            int y,
-            int rotation,
-            int w,
-            int h,
+            int slot,
+            ClientFacilityRect rect,
             string status,
             string placedAt,
             string finishAt,
@@ -184,11 +221,8 @@ namespace LogistiCore.Backend
             StructureId = structureId ?? "";
             StructureType = structureType ?? "";
             Ordinal = ordinal;
-            X = x;
-            Y = y;
-            Rotation = rotation;
-            W = w;
-            H = h;
+            Slot = slot;
+            Rect = rect;
             Status = status ?? "";
             PlacedAt = placedAt ?? "";
             FinishAt = finishAt ?? "";
@@ -199,13 +233,13 @@ namespace LogistiCore.Backend
         public string StructureId { get; }
         public string StructureType { get; }
         public int Ordinal { get; }
-        public int X { get; }
-        public int Y { get; }
-        public int Rotation { get; }
-        /// <summary>Width of the rotated footprint, as the server reports it.</summary>
-        public int W { get; }
-        /// <summary>Height of the rotated footprint, as the server reports it.</summary>
-        public int H { get; }
+        /// <summary>The dock slot (1..5) of an extra ramp; 0 for the cold room.</summary>
+        public int Slot { get; }
+        public ClientFacilityRect Rect { get; }
+        public int X => Rect.X;
+        public int Y => Rect.Y;
+        public int W => Rect.W;
+        public int H => Rect.H;
         public string Status { get; }
         public string PlacedAt { get; }
         public string FinishAt { get; }
@@ -213,7 +247,6 @@ namespace LogistiCore.Backend
         public string CompletedAt { get; }
         public bool XpClaimable { get; }
         public bool IsCompleted => Status == ClientFacilityVocabulary.Completed;
-        public ClientFacilityRect Rect => new ClientFacilityRect(X, Y, W, H);
     }
 
     /// <summary>The single active construction, or none (<see cref="Active"/> false).</summary>
@@ -234,127 +267,79 @@ namespace LogistiCore.Backend
         public long RemainingMs { get; }
     }
 
+    /// <summary>Effective capacity: completed structures only (under construction ones do not count).</summary>
     public readonly struct ClientFacilityCapacity
     {
-        public ClientFacilityCapacity(int loadingDocks, int queueSlots, int storageUnits)
+        public ClientFacilityCapacity(int loadingDocks, int queueSlots, bool coldRoom)
         {
             LoadingDocks = loadingDocks;
             QueueSlots = queueSlots;
-            StorageUnits = storageUnits;
+            ColdRoom = coldRoom;
         }
 
+        /// <summary>Ramps trucks can dock at: 2..5.</summary>
         public int LoadingDocks { get; }
+        /// <summary>Waiting places; always equal to <see cref="LoadingDocks"/>.</summary>
         public int QueueSlots { get; }
-        public int StorageUnits { get; }
+        public bool ColdRoom { get; }
     }
 
-    /// <summary>A structure type's effects as the server lists them. Missing keys are zero.</summary>
+    /// <summary>A structure type's effects as the server lists them (ids loadingDocks, queueSlots, coldRoom). Missing keys are zero.</summary>
     public readonly struct ClientFacilityEffects
     {
-        public ClientFacilityEffects(
-            int loadingDocks,
-            int rampLoadsPerHour,
-            int queueSlots,
-            int arrivalPerHour,
-            int storageUnits,
-            string feePerLoadBonus)
+        public ClientFacilityEffects(int loadingDocks, int queueSlots, int coldRoom)
         {
             LoadingDocks = loadingDocks;
-            RampLoadsPerHour = rampLoadsPerHour;
             QueueSlots = queueSlots;
-            ArrivalPerHour = arrivalPerHour;
-            StorageUnits = storageUnits;
-            FeePerLoadBonus = string.IsNullOrEmpty(feePerLoadBonus) ? "0" : feePerLoadBonus;
+            ColdRoom = coldRoom;
         }
 
         public int LoadingDocks { get; }
-        public int RampLoadsPerHour { get; }
         public int QueueSlots { get; }
-        public int ArrivalPerHour { get; }
-        public int StorageUnits { get; }
-        /// <summary>Decimal minor-unit string in the state's currency and scale.</summary>
-        public string FeePerLoadBonus { get; }
+        public int ColdRoom { get; }
     }
 
     /// <summary>
-    /// The next tier of one structure type. Prices, durations and level locks are the server's; the client only
-    /// shows them. When <see cref="LimitReached"/> is true there is no next tier and the tier fields are empty.
+    /// The next tier of one structure type. Prices, durations, level locks and the slot are the server's; the client
+    /// only shows them. When <see cref="LimitReached"/> is true there is no next tier and the tier fields are empty.
     /// </summary>
     public readonly struct ClientFacilityNextBuild
     {
-        readonly int[] _allowedRotations;
-
         public ClientFacilityNextBuild(
             string structureType,
-            string zone,
             int nextOrdinal,
+            int slot,
             string price,
             long durationMs,
             int requiredLevel,
-            int w,
-            int h,
-            int[] allowedRotations,
             bool locked,
             bool limitReached,
             ClientFacilityEffects effects)
         {
             StructureType = structureType ?? "";
-            Zone = zone ?? "";
             NextOrdinal = nextOrdinal;
+            Slot = slot;
             Price = price ?? "";
             DurationMs = durationMs;
             RequiredLevel = requiredLevel;
-            W = w;
-            H = h;
-            _allowedRotations = allowedRotations ?? new int[0];
             Locked = locked;
             LimitReached = limitReached;
             Effects = effects;
         }
 
         public string StructureType { get; }
-        public string Zone { get; }
         /// <summary>0 when the limit is reached.</summary>
         public int NextOrdinal { get; }
+        /// <summary>The dock slot (3..5) the next extra ramp goes into; 0 for the cold room or when the limit is reached.</summary>
+        public int Slot { get; }
         /// <summary>Decimal minor-unit string; empty when the limit is reached.</summary>
         public string Price { get; }
         public long DurationMs { get; }
         public int RequiredLevel { get; }
-        /// <summary>Footprint width at rotation 0.</summary>
-        public int W { get; }
-        /// <summary>Footprint height at rotation 0.</summary>
-        public int H { get; }
-        public int AllowedRotationCount => _allowedRotations != null ? _allowedRotations.Length : 0;
         public bool Locked { get; }
         public bool LimitReached { get; }
         public ClientFacilityEffects Effects { get; }
         public bool HasNext => !LimitReached && NextOrdinal > 0;
-
-        public int AllowedRotation(int index)
-        {
-            return _allowedRotations[index];
-        }
-
-        public bool AllowsRotation(int rotation)
-        {
-            if (_allowedRotations == null)
-                return false;
-            for (var i = 0; i < _allowedRotations.Length; i++)
-            {
-                if (_allowedRotations[i] == rotation)
-                    return true;
-            }
-
-            return false;
-        }
-
-        /// <summary>The rotated footprint anchored at its top-left cell.</summary>
-        public ClientFacilityRect Footprint(int x, int y, int rotation)
-        {
-            return ClientFacilityVocabulary.SwapsAxes(rotation)
-                ? new ClientFacilityRect(x, y, H, W)
-                : new ClientFacilityRect(x, y, W, H);
-        }
     }
 
     public readonly struct ClientFacilityAdRefund
@@ -391,13 +376,13 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// getMyFacilityState result. When <see cref="FacilityReady"/> is false only the readiness flags (and,
-    /// once the economy is ready, currency and scale) are meaningful; the arrays are empty.
+    /// getMyFacilityState result (v3 layout, FACILITY_CONTRACT §0.7). When <see cref="FacilityReady"/> is false only the
+    /// readiness flags (and, once the economy is ready, currency and scale) are meaningful; the arrays are empty.
     /// </summary>
     public sealed class ClientFacilityState
     {
-        static readonly ClientFacilityFixed[] NoFixed = new ClientFacilityFixed[0];
-        static readonly ClientFacilityRect[] NoRects = new ClientFacilityRect[0];
+        static readonly ClientFacilityDockSlot[] NoSlots = new ClientFacilityDockSlot[0];
+        static readonly ClientFacilityClosedZone[] NoZones = new ClientFacilityClosedZone[0];
         static readonly ClientFacilityStructure[] NoStructures = new ClientFacilityStructure[0];
         static readonly ClientFacilityNextBuild[] NoBuilds = new ClientFacilityNextBuild[0];
 
@@ -410,10 +395,13 @@ namespace LogistiCore.Backend
             string plotId,
             int gridWidth,
             int gridHeight,
-            ClientFacilityFixed[] fixedStructures,
-            ClientFacilityRect[] dockZones,
-            ClientFacilityRect[] yardZones,
-            ClientFacilityRect[] storageZones,
+            int cellMeters,
+            string facilityCityId,
+            ClientFacilityRect building,
+            string dockFace,
+            ClientFacilityDockSlot[] dockSlots,
+            ClientFacilityColdRoomSlot coldRoomSlot,
+            ClientFacilityClosedZone[] closedZones,
             ClientFacilityStructure[] structures,
             ClientFacilityConstruction construction,
             ClientFacilityCapacity capacity,
@@ -430,10 +418,13 @@ namespace LogistiCore.Backend
             PlotId = plotId ?? "";
             GridWidth = gridWidth;
             GridHeight = gridHeight;
-            Fixed = fixedStructures ?? NoFixed;
-            DockZones = dockZones ?? NoRects;
-            YardZones = yardZones ?? NoRects;
-            StorageZones = storageZones ?? NoRects;
+            CellMeters = cellMeters;
+            FacilityCityId = facilityCityId ?? "";
+            Building = building;
+            DockFace = dockFace ?? "";
+            DockSlots = dockSlots ?? NoSlots;
+            ColdRoomSlot = coldRoomSlot;
+            ClosedZones = closedZones ?? NoZones;
             Structures = structures ?? NoStructures;
             Construction = construction;
             Capacity = capacity;
@@ -444,8 +435,15 @@ namespace LogistiCore.Backend
         }
 
         /// <summary>A state for "not read yet / no facility": every flag false, nothing to place.</summary>
-        public static ClientFacilityState Empty { get; } = new ClientFacilityState(
-            "", false, false, false, "", "", 0, 0, null, null, null, null, null, default, default, null, default, "", 0);
+        public static ClientFacilityState Empty { get; } = NotReady("", false, false, "", 0);
+
+        /// <summary>A state without a facility: only the readiness flags, currency and scale.</summary>
+        public static ClientFacilityState NotReady(string serverTime, bool hasCompany, bool economyReady, string currency, int scale)
+        {
+            return new ClientFacilityState(
+                serverTime, hasCompany, economyReady, false, "", "", 0, 0, 0, "", default, "", null, default, null,
+                null, default, default, null, default, currency, scale);
+        }
 
         public string ServerTime { get; }
         public bool HasCompany { get; }
@@ -455,10 +453,15 @@ namespace LogistiCore.Backend
         public string PlotId { get; }
         public int GridWidth { get; }
         public int GridHeight { get; }
-        public ClientFacilityFixed[] Fixed { get; }
-        public ClientFacilityRect[] DockZones { get; }
-        public ClientFacilityRect[] YardZones { get; }
-        public ClientFacilityRect[] StorageZones { get; }
+        public int CellMeters { get; }
+        /// <summary>The facility's city: deliveries whose contract starts here earn the warehouse bonus (computed by the server).</summary>
+        public string FacilityCityId { get; }
+        public ClientFacilityRect Building { get; }
+        public string DockFace { get; }
+        /// <summary>The five dock slots in slot order (1..5).</summary>
+        public ClientFacilityDockSlot[] DockSlots { get; }
+        public ClientFacilityColdRoomSlot ColdRoomSlot { get; }
+        public ClientFacilityClosedZone[] ClosedZones { get; }
         public ClientFacilityStructure[] Structures { get; }
         public ClientFacilityConstruction Construction { get; }
         public ClientFacilityCapacity Capacity { get; }
@@ -468,22 +471,6 @@ namespace LogistiCore.Backend
         public int Scale { get; }
 
         public ClientFacilityRect Plot => new ClientFacilityRect(0, 0, GridWidth, GridHeight);
-
-        /// <summary>The zone rectangles of <paramref name="zone"/>, or an empty array for an unknown zone.</summary>
-        public ClientFacilityRect[] ZonesFor(string zone)
-        {
-            switch (zone)
-            {
-                case ClientFacilityVocabulary.ZoneDock:
-                    return DockZones;
-                case ClientFacilityVocabulary.ZoneYard:
-                    return YardZones;
-                case ClientFacilityVocabulary.ZoneStorage:
-                    return StorageZones;
-                default:
-                    return NoRects;
-            }
-        }
 
         public bool TryGetNextBuild(string structureType, out ClientFacilityNextBuild build)
         {
@@ -514,6 +501,46 @@ namespace LogistiCore.Backend
             structure = default;
             return false;
         }
+
+        /// <summary>The dock slot with number <paramref name="slot"/> (1..5).</summary>
+        public bool TryGetDockSlot(int slot, out ClientFacilityDockSlot dockSlot)
+        {
+            for (var i = 0; i < DockSlots.Length; i++)
+            {
+                if (DockSlots[i].Slot == slot)
+                {
+                    dockSlot = DockSlots[i];
+                    return true;
+                }
+            }
+
+            dockSlot = default;
+            return false;
+        }
+
+        /// <summary>
+        /// Where the next build of a type goes, as the server assigned it: the ramp rect of the next extra ramp's slot or
+        /// the cold room slot. False when the type has no next tier or no place.
+        /// </summary>
+        public bool TryGetTarget(in ClientFacilityNextBuild build, out ClientFacilityRect rect)
+        {
+            rect = default;
+            if (!FacilityReady || !build.HasNext)
+                return false;
+            switch (build.StructureType)
+            {
+                case ClientFacilityVocabulary.ExtraRamp:
+                    if (!TryGetDockSlot(build.Slot, out var slot))
+                        return false;
+                    rect = slot.Ramp;
+                    return true;
+                case ClientFacilityVocabulary.ColdRoom:
+                    rect = ColdRoomSlot.Rect;
+                    return rect.W > 0 && rect.H > 0;
+                default:
+                    return false;
+            }
+        }
     }
 
     public readonly struct ClientFacilityPlaceResult
@@ -529,11 +556,15 @@ namespace LogistiCore.Backend
             string currency,
             int scale,
             string balance,
-            string operationId)
+            string operationId,
+            int slot,
+            ClientFacilityRect rect)
         {
             StructureId = structureId ?? "";
             StructureType = structureType ?? "";
             Ordinal = ordinal;
+            Slot = slot;
+            Rect = rect;
             Status = status ?? "";
             PlacedAt = placedAt ?? "";
             FinishAt = finishAt ?? "";
@@ -547,6 +578,10 @@ namespace LogistiCore.Backend
         public string StructureId { get; }
         public string StructureType { get; }
         public int Ordinal { get; }
+        /// <summary>The dock slot (3..5) of an extra ramp; 0 for the cold room.</summary>
+        public int Slot { get; }
+        /// <summary>The cells the server placed the structure on.</summary>
+        public ClientFacilityRect Rect { get; }
         public string Status { get; }
         public string PlacedAt { get; }
         public string FinishAt { get; }

@@ -10,7 +10,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bu görevi
 - 7 günlük giriş ödülü serisi; 7. gün Altın (Altın cüzdanı yoksa DEFERRED, §6).
 - DEFERRED: haftalık görev zinciri, hızlandırma/kozmetik ödüller, görev yenileme (reroll), reklamla 2× ödül, bildirim.
 
-## 2. Gün sınırı — açık soru
+## 2. Gün sınırı — karar: UTC+3 (§11)
 
 `dayKey = YYYY-MM-DD` server saatinden ve rules'taki sabit `dayOffsetMs`'ten türetilir: `dayKey = utcDate(nowMs + dayOffsetMs)`. İstemci saat dilimi/tarih kabul edilmez. **Öneri: `dayOffsetMs = 10800000` (UTC+3, Europe/Istanbul; Türkiye 2016'dan beri yaz saati uygulamıyor)** — ilk aşama yalnız Türkiye'dir ve gece yarısı oyuncunun yerel gece yarısıdır. Alternatif UTC (0). Owner kararı (ekonomi tablosu §10.5).
 
@@ -69,3 +69,11 @@ claim: ~13 read / 6 write. İlerleme hook'u: ilgili komuta +1–2 read (quest be
 2. Seri kaçırınca sıfırlansın mı (öneri evet, grace 0)?
 3. 7. gün Altın yerine geçici LGC (öneri 6000 LGC)?
 4. Görev türü `city`: hangi şehir listesi (yalnız `MapContent` yurt içi şehirleri)?
+
+## 11. Owner kararları — 8 Aralık 2026 (Gün 5'te uygulandı)
+
+- **Gün sınırı UTC+3:** `dayOffsetMs = 10800000` sabittir (§2 açık sorusu kapandı). `dayKey = utcDate(nowMs + 10800000)`; `nextResetAt` her gün 21:00:00.000Z.
+- **Seri kırılırsa 1. güne döner:** `streakGraceDays = 0`. Dün (dayKey − 1) claim edilmediyse bugünkü claim `streakDay = 1`; 7. günden sonra seri yine 1'e döner (`streakDay % 7 + 1`).
+- **7. gün ödülü:** Altın gelene kadar büyük LGC ödülü. Aday **10000 LGC** (1000000 minor), XP 0, `altin: 0`. 6000 LGC önerisinin yerine (gün 6'nın 5000'inin iki katı; seri tamamlamanın fark edilir ödülü). Altın cüzdanı geldiğinde yeni rules version'ı.
+- **İlk inşa ödülü (tek seferlik):** ekonomi tablosu §8a'ya göre Gün 1 kasası 5000 LGC altında kaldığı için, şirketin ilk tamamlanan yapısı için bir kerelik **3000 LGC** (300000 minor), XP 0. Kurallar kataloğu alanı `firstBuildRewardMinor`. Claim komutu `claimFirstBuildReward` payload `{}`: koşul şirketin en az bir effectively completed yapısı olması (`FIRST_BUILD_NOT_COMPLETE`), kaynak `onboarding_first_build` (şirket başına tek; ikinci claim `FIRST_BUILD_REWARD_CLAIMED`), reason **`onboarding_reward`**. `getMyDailyQuests` yanıtı `firstBuild:{rewardMinor, claimable, claimed}` taşır. Günlük görevlerden bağımsızdır (gün sınırı yok). Uygulama Gün 7 (plan satırı "ilk inşa görev ödülü").
+- §3 aday değerleri güncellenir: `loginRewards` gün 1–6 aynı, gün 7 `10000 LGC`.

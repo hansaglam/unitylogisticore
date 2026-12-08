@@ -53,8 +53,7 @@ namespace LogistiCore.Localization
         public const string BuildOpen = "ops.build.open";
         public const string BuildTitle = "ops.build.title";
         public const string BuildStructureExtraRamp = "ops.build.structure.extra_ramp";
-        public const string BuildStructureWaitingArea = "ops.build.structure.waiting_area";
-        public const string BuildStructureStorageSection = "ops.build.structure.storage_section";
+        public const string BuildStructureColdRoom = "ops.build.structure.cold_room";
         public const string BuildTime = "ops.build.time";
         public const string BuildEffectLoadingDocks = "ops.build.effect.loading_docks";
         public const string BuildEffectRampLoadsPerHour = "ops.build.effect.ramp_loads_per_hour";
@@ -62,6 +61,9 @@ namespace LogistiCore.Localization
         public const string BuildEffectArrivalPerHour = "ops.build.effect.arrival_per_hour";
         public const string BuildEffectStorageUnits = "ops.build.effect.storage_units";
         public const string BuildEffectFeePerLoadBonus = "ops.build.effect.fee_per_load_bonus";
+        public const string BuildEffectColdRoom = "ops.build.effect.cold_room";
+        public const string BuildDemo = "ops.build.demo";
+        public const string BuildDemoValue = "ops.build.demo_value";
         public const string BuildLocked = "ops.build.locked";
         public const string BuildLimitReached = "ops.build.limit_reached";
         public const string BuildEmpty = "ops.build.empty";
@@ -96,6 +98,11 @@ namespace LogistiCore.Localization
         public const string ResultDriver = "ops.result.driver";
         public const string ResultMaintenance = "ops.result.maintenance";
         public const string ResultToll = "ops.result.toll";
+        public const string ResultWarehouseBonus = "ops.result.warehouse_bonus";
+        public const string ResultWarehouseBonusShare = "ops.result.warehouse_bonus_share";
+
+        /// <summary>Cold cargo (soğuk yük): on contract rows, the contract detail and the facility shipment card.</summary>
+        public const string ColdChain = "ops.cargo.cold_chain";
 
         // Backend error messageKeys (errors.<code>, ClientCallableErrors.MessageKey). They live in
         // the Ops table; the key is the backend's messageKey verbatim.
@@ -117,6 +124,7 @@ namespace LogistiCore.Localization
         public const string ErrorStaffLocked = "errors.staff_locked";
         public const string ErrorStaffLimitReached = "errors.staff_limit_reached";
         public const string ErrorStaffNotFound = "errors.staff_not_found";
+        public const string ErrorInsufficientFunds = "errors.insufficient_funds";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -403,8 +411,7 @@ namespace LogistiCore.Localization
             BuildOpen,
             BuildTitle,
             BuildStructureExtraRamp,
-            BuildStructureWaitingArea,
-            BuildStructureStorageSection,
+            BuildStructureColdRoom,
             BuildTime,
             BuildEffectLoadingDocks,
             BuildEffectRampLoadsPerHour,
@@ -412,6 +419,9 @@ namespace LogistiCore.Localization
             BuildEffectArrivalPerHour,
             BuildEffectStorageUnits,
             BuildEffectFeePerLoadBonus,
+            BuildEffectColdRoom,
+            BuildDemo,
+            BuildDemoValue,
             BuildLocked,
             BuildLimitReached,
             BuildEmpty,
@@ -446,6 +456,9 @@ namespace LogistiCore.Localization
             ResultDriver,
             ResultMaintenance,
             ResultToll,
+            ResultWarehouseBonus,
+            ResultWarehouseBonusShare,
+            ColdChain,
             ErrorFacilityNotReady,
             ErrorFacilityLocked,
             ErrorFacilityLimitReached,
@@ -463,7 +476,8 @@ namespace LogistiCore.Localization
             ErrorStaffStale,
             ErrorStaffLocked,
             ErrorStaffLimitReached,
-            ErrorStaffNotFound
+            ErrorStaffNotFound,
+            ErrorInsufficientFunds
         };
 
         public readonly struct Line
@@ -642,15 +656,17 @@ namespace LogistiCore.Localization
             new Line(BuildOpen, "Build", "İnşa", "Bauen"),
             new Line(BuildTitle, "Build", "İnşa et", "Bauen"),
             new Line(BuildStructureExtraRamp, "Extra ramp", "Ek rampa", "Zusätzliche Rampe"),
-            new Line(BuildStructureWaitingArea, "Waiting area", "Bekleme alanı", "Wartebereich"),
-            new Line(BuildStructureStorageSection, "Warehouse section", "Depo bölümü", "Lagerabschnitt"),
+            new Line(BuildStructureColdRoom, "Cold room", "Soğuk oda", "Kühlraum"),
             new Line(BuildTime, "Time {0}", "Süre {0}", "Dauer {0}"),
-            new Line(BuildEffectLoadingDocks, "Loading docks +{0}", "Yükleme rampası +{0}", "Laderampen +{0}"),
+            new Line(BuildEffectLoadingDocks, "+{0} ramp", "+{0} rampa", "+{0} Rampe"),
             new Line(BuildEffectRampLoadsPerHour, "Loads per hour +{0}", "Saatlik yükleme +{0}", "Ladungen pro Stunde +{0}"),
-            new Line(BuildEffectQueueSlots, "Waiting slots +{0}", "Bekleme yeri +{0}", "Warteplätze +{0}"),
+            new Line(BuildEffectQueueSlots, "+{0} waiting spot", "+{0} bekleme yeri", "+{0} Warteplatz"),
             new Line(BuildEffectArrivalPerHour, "Arrivals per hour +{0}", "Saatlik varış +{0}", "Ankünfte pro Stunde +{0}"),
             new Line(BuildEffectStorageUnits, "Storage +{0} units", "Depolama +{0} birim", "Lager +{0} Einheiten"),
             new Line(BuildEffectFeePerLoadBonus, "Fee per load +{0}", "Yükleme ücreti +{0}", "Ladegebühr +{0}"),
+            new Line(BuildEffectColdRoom, "Cold room", "Soğuk oda", "Kühlraum"),
+            new Line(BuildDemo, "Demo · sample values", "Demo · örnek değerler", "Demo · Beispielwerte"),
+            new Line(BuildDemoValue, "Demo value", "Demo değer", "Demowert"),
             new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),
             new Line(BuildLimitReached, "Limit reached", "Sınıra ulaşıldı", "Limit erreicht"),
             new Line(BuildEmpty, "No build data yet", "Henüz inşa verisi yok", "Noch keine Baudaten"),
@@ -685,6 +701,9 @@ namespace LogistiCore.Localization
             new Line(ResultDriver, "Driver", "Sürücü", "Fahrer"),
             new Line(ResultMaintenance, "Maintenance", "Bakım", "Wartung"),
             new Line(ResultToll, "Tolls", "Otoyol", "Maut"),
+            new Line(ResultWarehouseBonus, "Warehouse bonus", "Depo bonusu", "Lagerbonus"),
+            new Line(ResultWarehouseBonusShare, "Warehouse bonus {0}", "Depo bonusu {0}", "Lagerbonus {0}"),
+            new Line(ColdChain, "Cold cargo", "Soğuk yük", "Kühlfracht"),
             new Line(ErrorFacilityNotReady, "This facility isn't ready yet.", "Bu tesis henüz hazır değil.", "Diese Anlage ist noch nicht bereit."),
             new Line(ErrorFacilityLocked, "This facility is still locked.", "Bu tesis henüz kilitli.", "Diese Anlage ist noch gesperrt."),
             new Line(ErrorFacilityLimitReached, "You've reached the facility limit.", "Tesis sınırına ulaştın.", "Du hast das Anlagenlimit erreicht."),
@@ -702,7 +721,8 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffStale, "Staff changed. Refresh and try again.", "Personel değişti. Yenileyip tekrar dene.", "Das Personal hat sich geändert. Aktualisiere und versuche es erneut."),
             new Line(ErrorStaffLocked, "This role is still locked.", "Bu görev henüz kilitli.", "Diese Rolle ist noch gesperrt."),
             new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
-            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden.")
+            new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
+            new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld.")
         };
 
         public static string CommandErrorKey(string detailsCode)

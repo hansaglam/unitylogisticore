@@ -85,7 +85,8 @@ namespace LogistiCore.Map
                     "",
                     "",
                     MapCandidates(row.CandidateAssets),
-                    row.CandidateAssetsPresent);
+                    row.CandidateAssetsPresent,
+                    row.ColdChain);
             }
 
             var status = items.Length == 0 ? MapJobsStatus.Empty : MapJobsStatus.Ready;
@@ -148,7 +149,8 @@ namespace LogistiCore.Map
                     row.StartedAt,
                     row.ExpectedArrivalAt,
                     row.CompletedAt,
-                    Settlement(row.Settlement));
+                    Settlement(row.Settlement),
+                    row.ColdChain);
                 n++;
             }
 
@@ -168,7 +170,9 @@ namespace LogistiCore.Map
                 settlement.TotalOperatingCosts,
                 settlement.NetReward,
                 settlement.Currency,
-                settlement.Scale);
+                settlement.Scale,
+                settlement.WarehouseBonusBps,
+                settlement.WarehouseBonus);
         }
 
         static bool IsCompleted(ClientDeliveryRow row)

@@ -30,6 +30,9 @@ namespace LogistiCore.UI
 
         public Transform Truck { get; set; }
         public bool IsDemo => true;
+
+        /// <summary>Marks the demo shipment as cold cargo (off by default; the real flag comes from the backend).</summary>
+        public bool ColdChain { get; set; }
         public float Clock => _clock;
 
         public FacilityHudDockState DockState => StateAt(_clock);
@@ -63,7 +66,8 @@ namespace LogistiCore.UI
                 string.Empty,
                 MapContent.CityKey(DemoDestinationCity),
                 string.Empty,
-                DemoAmount);
+                DemoAmount,
+                ColdChain);
             return true;
         }
 

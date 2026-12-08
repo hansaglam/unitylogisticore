@@ -36,7 +36,7 @@ namespace LogistiCore.Tests
             var adapter = Adapter(F.ReadyState(), out _, out _);
             Assert.IsFalse(adapter.IsDemo);
             Assert.IsTrue(adapter.IsReady);
-            Assert.AreEqual(3, adapter.OptionCount);
+            Assert.AreEqual(2, adapter.OptionCount, "v3 builds only extra ramps and the cold room");
 
             var ramp = adapter.GetOption(0);
             Assert.AreEqual("extra_ramp", ramp.StructureType);
@@ -46,25 +46,25 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, ramp.Scale);
             Assert.AreEqual(600000L, ramp.DurationMs);
             Assert.AreEqual(3, ramp.RequiredLevel);
-            Assert.AreEqual(3, ramp.Width);
+            Assert.AreEqual(2, ramp.Width, "the assigned slot's ramp: 2 x 2 cells");
             Assert.AreEqual(2, ramp.Height);
             Assert.IsFalse(ramp.Locked);
             Assert.IsFalse(ramp.LimitReached);
             Assert.AreEqual(2, ramp.Effects.Length);
+            Assert.AreEqual(ClientFacilityVocabulary.EffectLoadingDocks, ramp.Effects[0].Id);
             Assert.AreEqual(FacilityBuildTypes.EffectLoadingDocks, ramp.Effects[0].Id);
             Assert.AreEqual("1", ramp.Effects[0].Value);
-            Assert.AreEqual(FacilityBuildTypes.EffectRampLoadsPerHour, ramp.Effects[1].Id);
-            Assert.AreEqual("6", ramp.Effects[1].Value);
+            Assert.AreEqual(ClientFacilityVocabulary.EffectQueueSlots, ramp.Effects[1].Id);
+            Assert.AreEqual("1", ramp.Effects[1].Value);
 
-            var storage = adapter.GetOption(2);
-            Assert.AreEqual("2480000", storage.PriceMinor);
-            Assert.AreEqual(4, storage.Width);
-            Assert.AreEqual(4, storage.Height);
-            Assert.AreEqual(2, storage.Effects.Length);
-            Assert.AreEqual(FacilityBuildTypes.EffectStorageUnits, storage.Effects[0].Id);
-            Assert.AreEqual("50", storage.Effects[0].Value);
-            Assert.AreEqual(FacilityBuildTypes.EffectFeePerLoadBonus, storage.Effects[1].Id);
-            Assert.AreEqual("10000", storage.Effects[1].Value);
+            var cold = adapter.GetOption(1);
+            Assert.AreEqual("cold_room", cold.StructureType);
+            Assert.AreEqual("2480000", cold.PriceMinor);
+            Assert.AreEqual(4, cold.Width);
+            Assert.AreEqual(6, cold.Height);
+            Assert.AreEqual(1, cold.Effects.Length);
+            Assert.AreEqual(ClientFacilityVocabulary.EffectColdRoom, cold.Effects[0].Id);
+            Assert.AreEqual("1", cold.Effects[0].Value);
 
             Assert.AreEqual(default(FacilityBuildOption).StructureType, adapter.GetOption(7).StructureType);
         }
@@ -74,18 +74,13 @@ namespace LogistiCore.Tests
         {
             var state = F.ReadyState();
             Row(state, 0)["locked"] = true;
-            var full = Row(state, 2);
-            full["nextOrdinal"] = null;
-            full["price"] = null;
-            full["durationMs"] = null;
-            full["requiredLevel"] = null;
-            full["limitReached"] = true;
+            ((List<object>)state["nextBuilds"])[1] = F.LimitReached("cold_room", F.Map("coldRoom", 1L));
             var adapter = Adapter(state, out _, out _);
             Assert.IsTrue(adapter.GetOption(0).Locked);
             Assert.IsFalse(adapter.GetOption(0).CanSelect);
-            Assert.IsTrue(adapter.GetOption(2).LimitReached);
-            Assert.AreEqual("", adapter.GetOption(2).PriceMinor);
-            Assert.AreEqual(0, adapter.GetOption(2).NextOrdinal);
+            Assert.IsTrue(adapter.GetOption(1).LimitReached);
+            Assert.AreEqual("", adapter.GetOption(1).PriceMinor);
+            Assert.AreEqual(0, adapter.GetOption(1).NextOrdinal);
         }
 
         [Test]
@@ -134,10 +129,10 @@ namespace LogistiCore.Tests
             Assert.IsTrue(building.Claimable);
 
             var claimableOnly = F.ReadyState();
-            claimableOnly["structures"] = F.Items(F.WaitingCompleted());
+            claimableOnly["structures"] = F.Items(F.ColdRoomCompleted());
             adapter = Adapter(claimableOnly, out _, out _);
             Assert.IsTrue(adapter.TryGetConstruction(out var done));
-            Assert.AreEqual(F.WaitingId, done.StructureId);
+            Assert.AreEqual(F.ColdRoomId, done.StructureId);
             Assert.AreEqual(0L, done.RemainingMs);
             Assert.IsTrue(done.Claimable);
 
@@ -178,10 +173,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityPlacementValidity.Valid, adapter.PlacementValidity);
 
             adapter.RotatePlacement();
-            Assert.AreEqual(180, controller.Rotation);
+            Assert.AreEqual(FacilityPlacementValidity.Valid, adapter.PlacementValidity, "rotating is harmless: nothing turns");
 
-            controller.MoveGhostTo(8, 0);
-            Assert.AreEqual(FacilityPlacementValidity.Invalid, adapter.PlacementValidity);
+            controller.MoveGhostTo(10, 19);
+            Assert.AreEqual(FacilityPlacementValidity.Invalid, adapter.PlacementValidity, "the truck lane");
 
             adapter.EndPlacement();
             Assert.IsFalse(controller.IsBuildMode);
@@ -199,9 +194,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FacilityPlacementValidity.Unknown, FacilityBuildPanelAdapter.ToValidity(true, FacilityPlacementVerdict.UnknownType));
             var invalid = new[]
             {
-                FacilityPlacementVerdict.LimitReached, FacilityPlacementVerdict.Locked, FacilityPlacementVerdict.RotationNotAllowed,
-                FacilityPlacementVerdict.OutOfBounds, FacilityPlacementVerdict.OutsideZone, FacilityPlacementVerdict.Occupied,
-                FacilityPlacementVerdict.QueueBusy
+                FacilityPlacementVerdict.LimitReached, FacilityPlacementVerdict.Locked, FacilityPlacementVerdict.NoSlot,
+                FacilityPlacementVerdict.OutOfBounds, FacilityPlacementVerdict.ClosedZone, FacilityPlacementVerdict.Occupied,
+                FacilityPlacementVerdict.QueueBusy, FacilityPlacementVerdict.OutsideSlot
             };
             for (var i = 0; i < invalid.Length; i++)
                 Assert.AreEqual(FacilityPlacementValidity.Invalid, FacilityBuildPanelAdapter.ToValidity(true, invalid[i]), invalid[i].ToString());
@@ -229,7 +224,7 @@ namespace LogistiCore.Tests
             var adapter = Adapter(F.ReadyState(), out _, out var backend);
             backend.CommandReply = (callable, request) =>
                 F.CommandFailed(ClientCallableFault.NonRetryableCommand, "FACILITY_CELL_OCCUPIED");
-            adapter.BeginPlacement("waiting_area");
+            adapter.BeginPlacement("cold_room");
             var results = new List<FacilityBuildResult>();
             adapter.Place(results.Add);
             Assert.AreEqual(1, backend.Commands, "no retry");
@@ -259,14 +254,14 @@ namespace LogistiCore.Tests
             Assert.AreEqual("FACILITY_PLACEMENT_INVALID", results[0].ErrorCode, "no ghost");
 
             adapter.BeginPlacement("extra_ramp");
-            controller.MoveGhostTo(5, 4);
+            controller.MoveGhostTo(6, 9);
             results.Clear();
             adapter.Place(results.Add);
             Assert.AreEqual("FACILITY_CELL_OCCUPIED", results[0].ErrorCode);
             Assert.AreEqual(0, backend.Commands);
 
             var building = Adapter(F.BuildingState(), out var busyController, out var busyBackend);
-            building.BeginPlacement("waiting_area");
+            building.BeginPlacement("extra_ramp");
             results.Clear();
             building.Place(results.Add);
             Assert.AreEqual("FACILITY_QUEUE_BUSY", results[0].ErrorCode);
@@ -338,14 +333,14 @@ namespace LogistiCore.Tests
             Assert.AreEqual("CONSTRUCTION_NOT_FINISHED", results[0].ErrorCode);
 
             var state = F.ReadyState();
-            state["structures"] = F.Items(F.WaitingCompleted());
+            state["structures"] = F.Items(F.ColdRoomCompleted());
             var adapter = Adapter(state, out _, out var backend);
-            backend.CommandReply = (callable, request) => F.CommandOk(F.ClaimResult(F.WaitingId));
+            backend.CommandReply = (callable, request) => F.CommandOk(F.ClaimResult(F.ColdRoomId));
             results.Clear();
             adapter.ClaimCompletion(results.Add);
             Assert.AreEqual(1, backend.Commands);
             Assert.AreEqual(ClientFacilityCallables.ClaimStructureCompletion, backend.Callables[0]);
-            Assert.AreEqual(F.WaitingId, ((Dictionary<string, object>)backend.Requests[0]["payload"])["structureId"]);
+            Assert.AreEqual(F.ColdRoomId, ((Dictionary<string, object>)backend.Requests[0]["payload"])["structureId"]);
             Assert.AreEqual(1, results.Count);
             Assert.IsTrue(results[0].Ok);
         }
@@ -354,7 +349,7 @@ namespace LogistiCore.Tests
         public void PolledGetters_DoNotAllocate()
         {
             var adapter = Adapter(F.BuildingState(), out var controller, out _);
-            adapter.BeginPlacement("waiting_area");
+            adapter.BeginPlacement("extra_ramp");
             adapter.GetOption(0);
 
             Assert.That(() =>

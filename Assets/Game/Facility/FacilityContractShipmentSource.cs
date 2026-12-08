@@ -81,7 +81,7 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// Remembers that <paramref name="shipment"/>'s truck has loaded and left, so its contract does not dock
-        /// again. Demo shipments are ignored. Call it from <see cref="FacilityTruckLoop.TruckDeparted"/>.
+        /// again. Demo shipments are ignored. Call it from <see cref="FacilityTruckYard.TruckDeparted"/>.
         /// </summary>
         public void MarkServed(FacilityShipment shipment)
         {
@@ -237,7 +237,8 @@ namespace LogistiCore.Facility
             if (_shipments.TryGetValue(item.ContractId, out var cached)
                 && string.Equals(cached.CargoKey, item.CargoId, StringComparison.Ordinal)
                 && string.Equals(cached.DestinationCityId, item.DestinationCityId, StringComparison.Ordinal)
-                && cached.CargoUnits == units)
+                && cached.CargoUnits == units
+                && cached.ColdChain == item.ColdChain)
                 return cached;
 
             if (_shipments.Count >= MaxCachedShipments)
@@ -250,7 +251,8 @@ namespace LogistiCore.Facility
                 item.DestinationCityId,
                 item.DestinationCityId,
                 units,
-                isDemo: false);
+                isDemo: false,
+                coldChain: item.ColdChain);
             _shipments[item.ContractId] = shipment;
             return shipment;
         }

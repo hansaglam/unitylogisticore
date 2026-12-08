@@ -43,7 +43,7 @@ async function setup({ xp = 4500, balance = 100000000, provision = true } = {}) 
   const staffDoc = devStaffCatalogDocument(economy, catalog);
   db.seed(`v2StaffCatalog/${F.LOCAL_DEV_STAFF_VERSION}`, staffDoc);
   const staffCatalog = validateStaffCatalog(staffDoc, F.LOCAL_DEV_STAFF_VERSION, economy, catalog);
-  db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_V2}`, devOfflineRulesDocument(economy, catalog));
+  db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_NO_STAFF}`, devOfflineRulesDocument(economy, catalog));
   db.seed(`v2OfflineEarningsRules/${F.LOCAL_DEV_OFFLINE_RULES_VERSION}`, devOfflineRulesDocument(economy, catalog, staffCatalog));
   const auth = { uid: UID };
   const cmd = (fn, key, payload, ...rest) => fn(db, auth, { protocolVersion: 1, idempotencyKey: key, payload }, () => clock.now, ...rest);
@@ -67,7 +67,7 @@ test('not ready before provisioning and for a company provisioned with the pre-S
   assert.deepEqual((await s.read(S.readMyStaff)).result, { hasCompany: true, economyReady: true, staffReady: false });
   assert.deepEqual((await s.read(S.readStaffHiringOptions)).result, { hasCompany: true, economyReady: true, staffReady: false });
   await F.provisionStarterFacility(s.db, { uid: UID }, { protocolVersion: 1, idempotencyKey: 'prov_v2', payload: {} },
-    F.LOCAL_DEV_FACILITY_VERSION, F.LOCAL_DEV_OFFLINE_RULES_V2, () => s.clock.now);
+    F.LOCAL_DEV_FACILITY_VERSION, F.LOCAL_DEV_OFFLINE_RULES_NO_STAFF, () => s.clock.now);
   await assert.rejects(s.cmd(S.hireStaffCommand, 'h1', { role: 'warehouse_worker', level: 1, staffSeq: 0 }), code('STAFF_NOT_READY'));
   assert.equal((await s.read(S.readMyStaff)).result.staffReady, false);
   assert.equal((await s.read(O.readMyOfflineEarnings)).result.staffReady, false);
@@ -84,7 +84,7 @@ test('hire debits the catalog price once, pins the catalog, replays and conflict
   const ledger = s.db.get(`v2Companies/${CO}/ledger/${operationId(CO, `staff_hire_${r.staffId}`)}`);
   assert.equal(ledger.reason, 'staff_hire'); assert.equal(ledger.delta, -300000);
   const roster = s.roster();
-  assert.equal(roster.catalogVersion, 'lc_dev_staff_v1'); assert.equal(roster.staffSeq, 1); assert.equal(roster.employees.length, 1);
+  assert.equal(roster.catalogVersion, 'lc_dev_staff_v2'); assert.equal(roster.staffSeq, 1); assert.equal(roster.employees.length, 1);
   // Replay is historical; a different intent under the same key conflicts; a second tap with a new key is stale.
   s.clock.now += 1000;
   assert.deepEqual(await s.cmd(S.hireStaffCommand, 'h1', { role: 'warehouse_worker', level: 1, staffSeq: 0 }), hired);
@@ -110,16 +110,16 @@ test('lock, limit and funds write nothing; limits grow with a completed extra ra
   const s = await setup();
   await s.hire('warehouse_worker'); await s.hire('warehouse_worker');
   await assert.rejects(s.hire('warehouse_worker'), code('STAFF_LIMIT_REACHED'));
-  await s.hire('forklift_operator');
+  await s.hire('forklift_operator'); await s.hire('forklift_operator'); // two fixed ramps
   await assert.rejects(s.hire('forklift_operator'), code('STAFF_LIMIT_REACHED'));
   await assert.rejects(s.hire('warehouse_manager', 2), code('INVALID_ARGUMENT'));
-  const { result } = await s.cmd(F.placeStructureCommand, 'p1', { structureType: 'extra_ramp', ordinal: 1, x: 5, y: 0, rotation: 0 });
+  const { result } = await s.cmd(F.placeStructureCommand, 'p1', { structureType: 'extra_ramp', ordinal: 1 });
   await assert.rejects(s.hire('forklift_operator'), code('STAFF_LIMIT_REACHED')); // under construction
   s.clock.now = Date.parse(result.finishAt);
   assert.equal((await s.hire('forklift_operator', 3)).result.level, 3);
   const opts = (await s.read(S.readStaffHiringOptions)).result;
   const forklift = opts.roles.find(r => r.role === 'forklift_operator');
-  assert.equal(forklift.hired, 2); assert.equal(forklift.limit, 2);
+  assert.equal(forklift.hired, 3); assert.equal(forklift.limit, 3);
   assert.deepEqual(forklift.options.map(o => o.blockedReason), ['limit_reached', 'limit_reached', 'limit_reached']);
   const manager = opts.roles.find(r => r.role === 'warehouse_manager');
   assert.deepEqual(manager.options[0], { level: 1, requiredLevel: 6, hirePrice: '1500000', salaryPerHour: '90000',
@@ -144,7 +144,7 @@ test('"While you were away" is non-zero with staff: contract example 500000 mino
   assert.deepEqual(mine.totals, { salaryPerHour: '75000', prepLoadsPerHour: 4, rampLoadsPerHour: 6, activeForklifts: 1, offlineCapBonus: false });
   assert.deepEqual(mine.employees[1], { staffId: staffIdFor(CO, 2), role: 'forklift_operator', specialty: 'loading', level: 1,
     salaryPerHour: '45000', effects: { rampLoadsPerHour: 6 }, hiredAt: new Date(T0).toISOString() });
-  assert.deepEqual(mine.roles.map(r => [r.role, r.hired, r.limit]), [['warehouse_worker', 1, 2], ['forklift_operator', 1, 1], ['warehouse_manager', 0, 1]]);
+  assert.deepEqual(mine.roles.map(r => [r.role, r.hired, r.limit]), [['warehouse_worker', 1, 2], ['forklift_operator', 1, 2], ['warehouse_manager', 0, 1]]);
 });
 
 test('fire rebases: the old window is frozen into pending, later windows use the new roster', async () => {

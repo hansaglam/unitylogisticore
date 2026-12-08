@@ -80,3 +80,10 @@ V2 accept ve getMyContracts DTO'larına settlement breakdown eklenir; mevcut rew
 ## BACKEND-09B — V4 pricing eki
 
 26 Ekim 2026. V1/V2 ve BANK-01 V3 sözleşmeleri korunur. V4 catalog/pool/contract, marketVersion/hash ve terms.market snapshot'ı ekler; gross bir kez destination/cargo market epoch'unda hesaplanır. Company/contract-epoch/slot kimliği ve acceptedCount değişmez. Acceptance/start/claim current market ile fiyat yenilemez. V4 pricing mevcut V3 bank-aware settlement kullanır; settlement V4 yoktur. Public DTO isteğe bağlı market açıklamasını içerir. Ayrıntılar [DYNAMIC_PRICING_CONTRACT](DYNAMIC_PRICING_CONTRACT.md) ve [MARKET_CONTRACT](MARKET_CONTRACT.md). Önceki ertelenmiş dynamic-economy ifadeleri tarihsel kapsamdır; gerçek oyuncu talebi ve production activation hâlâ ertelenmiştir.
+
+## Gün 5 — Soğuk yük ve depo bonusu eki (9 Aralık 2026)
+
+- Katalog (`v2ContractCatalog/{version}`) isteğe bağlı üst alan **`warehouseBonusPolicy:"warehouse_bonus_v1"`** alır; yalnız `schemaVersion >= 2` (settlement'lı) kataloglarda geçerlidir. Alan varsa **her template `coldChain:boolean` taşımak zorundadır**; yoksa hiçbir template `coldChain` taşıyamaz (eski kataloglar ve hash'leri değişmez).
+- Politikalı katalogdan üretilen teklifin terms'i `coldChain` ve `warehouse` bloğunu taşır ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki). Teklif üretimi şirket tesisini read-only okur (`facility/state` + `provisioning/starterFacility` + katalog; ~3 ek point read). Bozuk tesis belgesi teklif üretimini `FAILED_PRECONDITION` ile reddeder; tesis yoksa bonus 0.
+- `getMyContracts` ve `acceptContract` yanıtı: her item'da **`coldChain`** (bool; politikasız sözleşmede `false`) ve `settlement.warehouseBonusBps` / `settlement.warehouseBonus`; `settlement.netReward` bonus dahildir.
+- Dev katalog `lc_dev_contract_v1` (emülatör seed'i, [backend/README.md](../../backend/README.md)) politikalıdır; bazı template'ler soğuk yüktür (`coldChain:true`).

@@ -17,21 +17,28 @@ namespace LogistiCore.UI
 
     /// <summary>
     /// Structure type ids, effect ids and their display keys and icons. The ids are the backend's
-    /// (FACILITY_CONTRACT §2); the panel never derives a rule from them.
+    /// (FACILITY_CONTRACT v3: only <see cref="ExtraRamp"/> and <see cref="ColdRoom"/> can be built;
+    /// effects <see cref="EffectLoadingDocks"/>, <see cref="EffectQueueSlots"/>, <see cref="EffectColdRoom"/>).
+    /// The panel never derives a rule from them.
     /// </summary>
     public static class FacilityBuildTypes
     {
         public const string ExtraRamp = "extra_ramp";
-        public const string WaitingArea = "waiting_area";
-        public const string StorageSection = "storage_section";
+        public const string ColdRoom = "cold_room";
 
         public const string EffectLoadingDocks = "loadingDocks";
-        public const string EffectRampLoadsPerHour = "rampLoadsPerHour";
         public const string EffectQueueSlots = "queueSlots";
+
+        /// <summary>A yes/no effect: the facility gains its cold room. Its line has no number.</summary>
+        public const string EffectColdRoom = "coldRoom";
+
+        // v2 effect ids. FACILITY_CONTRACT v3 no longer sends them; they stay only so an older state
+        // still reads, and are shown with their old lines if they ever come.
+        public const string EffectRampLoadsPerHour = "rampLoadsPerHour";
         public const string EffectArrivalPerHour = "arrivalPerHour";
         public const string EffectStorageUnits = "storageUnits";
 
-        /// <summary>A money effect: its value is minor units in the option's currency and scale.</summary>
+        /// <summary>A money effect (v2): its value is minor units in the option's currency and scale.</summary>
         public const string EffectFeePerLoadBonus = "feePerLoadBonus";
 
         /// <summary>The Ops key of a structure's name; empty for an unknown type.</summary>
@@ -41,10 +48,8 @@ namespace LogistiCore.UI
             {
                 case ExtraRamp:
                     return OpsContent.BuildStructureExtraRamp;
-                case WaitingArea:
-                    return OpsContent.BuildStructureWaitingArea;
-                case StorageSection:
-                    return OpsContent.BuildStructureStorageSection;
+                case ColdRoom:
+                    return OpsContent.BuildStructureColdRoom;
                 default:
                     return string.Empty;
             }
@@ -56,24 +61,26 @@ namespace LogistiCore.UI
             {
                 case ExtraRamp:
                     return UiIcons.Truck;
-                case WaitingArea:
-                    return UiIcons.Road;
+                case ColdRoom:
+                    return UiIcons.ColdChain;
                 default:
                     return UiIcons.Warehouse;
             }
         }
 
-        /// <summary>The Ops key of an effect line ("Loading docks +{0}"); empty for an unknown effect.</summary>
+        /// <summary>The Ops key of an effect line ("+{0} ramp"); empty for an unknown effect.</summary>
         public static string EffectKey(string effectId)
         {
             switch (effectId)
             {
                 case EffectLoadingDocks:
                     return OpsContent.BuildEffectLoadingDocks;
-                case EffectRampLoadsPerHour:
-                    return OpsContent.BuildEffectRampLoadsPerHour;
                 case EffectQueueSlots:
                     return OpsContent.BuildEffectQueueSlots;
+                case EffectColdRoom:
+                    return OpsContent.BuildEffectColdRoom;
+                case EffectRampLoadsPerHour:
+                    return OpsContent.BuildEffectRampLoadsPerHour;
                 case EffectArrivalPerHour:
                     return OpsContent.BuildEffectArrivalPerHour;
                 case EffectStorageUnits:

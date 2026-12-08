@@ -3,18 +3,19 @@ using System.Collections;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// Strict parsers for the facility read and command results (FACILITY_CONTRACT §5, §7, §12.6).
+    /// Strict parsers for the facility read and command results (FACILITY_CONTRACT §0 v3 layout, §5, §12.6).
     /// Every field the contract requires must be present with the right type and range; unknown extra fields
     /// are ignored. Anything malformed rejects the whole result: a broken row is never hidden or repaired.
-    /// The client never computes prices, durations or rules from these values; it only shows them.
+    /// Removed v2 types (waiting_area, storage_section) are unknown types and reject the result.
+    /// The client never computes prices, durations, places or rules from these values; it only shows them.
     /// </summary>
     public static class ClientFacilityParser
     {
-        const int MaxFixed = 8;
-        const int MaxZonesPerKind = 8;
+        const int MaxClosedZones = 8;
         const int MaxStructures = 16;
         const int MaxNextBuilds = 8;
         const int MaxIdLength = 128;
+        const int MaxCellMeters = 16;
         const long MaxDurationMs = 604800000L;
 
         public static bool TryParseState(ClientEnvelope envelope, out ClientFacilityState state)
@@ -46,13 +47,14 @@ namespace LogistiCore.Backend
 
             if (!facilityReady)
             {
-                state = new ClientFacilityState(
-                    serverTime, hasCompany, economyReady, false, "", "", 0, 0,
-                    null, null, null, null, null, default, default, null, default, currency, scale);
+                state = ClientFacilityState.NotReady(serverTime, hasCompany, economyReady, currency, scale);
                 return true;
             }
 
-            if (!TryId(map, "catalogVersion", out var catalogVersion) || !TryId(map, "plotId", out var plotId))
+            if (!TryId(map, "catalogVersion", out var catalogVersion)
+                || !TryId(map, "plotId", out var plotId)
+                || !TryId(map, "facilityCityId", out var facilityCityId)
+                || !TryInt(map, "cellMeters", 1, MaxCellMeters, out var cellMeters))
                 return false;
             if (!ClientValue.TryMap(ClientValue.Get(map, "grid"), out var grid)
                 || !TryInt(grid, "width", 1, ClientFacilityVocabulary.MaxGridSide, out var width)
@@ -60,12 +62,15 @@ namespace LogistiCore.Backend
                 return false;
             var plot = new ClientFacilityRect(0, 0, width, height);
 
-            if (!TryFixed(map, plot, out var fixedRows))
+            if (!ClientValue.TryMap(ClientValue.Get(map, "building"), out var buildingRow)
+                || !TryRect(buildingRow, plot, out var building)
+                || !TryExact(map, "dockFace", ClientFacilityVocabulary.DockFaceSouth))
                 return false;
-            if (!ClientValue.TryMap(ClientValue.Get(map, "zones"), out var zones)
-                || !TryZones(zones, ClientFacilityVocabulary.ZoneDock, plot, out var dock)
-                || !TryZones(zones, ClientFacilityVocabulary.ZoneYard, plot, out var yard)
-                || !TryZones(zones, ClientFacilityVocabulary.ZoneStorage, plot, out var storage))
+            if (!TryClosedZones(map, plot, out var closedZones))
+                return false;
+            if (!TryDockSlots(map, plot, building, closedZones, out var dockSlots))
+                return false;
+            if (!TryColdRoomSlot(map, plot, building, closedZones, dockSlots, out var coldRoomSlot))
                 return false;
             if (!TryStructures(map, plot, out var structures))
                 return false;
@@ -73,15 +78,15 @@ namespace LogistiCore.Backend
                 return false;
             if (!TryCapacity(map, out var capacity))
                 return false;
-            if (!TryNextBuilds(map, plot, out var nextBuilds))
+            if (!TryNextBuilds(map, out var nextBuilds))
                 return false;
             if (!TryCancelRefund(map, out var cancelRefund))
                 return false;
 
             state = new ClientFacilityState(
-                serverTime, true, true, true, catalogVersion, plotId, width, height,
-                fixedRows, dock, yard, storage, structures, construction, capacity, nextBuilds, cancelRefund,
-                currency, scale);
+                serverTime, true, true, true, catalogVersion, plotId, width, height, cellMeters, facilityCityId,
+                building, ClientFacilityVocabulary.DockFaceSouth, dockSlots, coldRoomSlot, closedZones, structures,
+                construction, capacity, nextBuilds, cancelRefund, currency, scale);
             return true;
         }
 
@@ -99,11 +104,14 @@ namespace LogistiCore.Backend
                 || !TryCurrency(map, out var currency, out var scale)
                 || !TryMinor(map, "price", currency, scale, out var price)
                 || !TryMinor(map, "balance", currency, scale, out var balance)
-                || !TryId(map, "operationId", out var operationId))
+                || !TryId(map, "operationId", out var operationId)
+                || !TrySlotFor(map, structureType, true, out var slot)
+                || !ClientValue.TryMap(ClientValue.Get(map, "rect"), out var rectRow)
+                || !TryRect(rectRow, new ClientFacilityRect(0, 0, ClientFacilityVocabulary.MaxGridSide, ClientFacilityVocabulary.MaxGridSide), out var rect))
                 return false;
             result = new ClientFacilityPlaceResult(
                 structureId, structureType, ordinal, ClientFacilityVocabulary.UnderConstruction,
-                placedAt, finishAt, price, currency, scale, balance, operationId);
+                placedAt, finishAt, price, currency, scale, balance, operationId, slot, rect);
             return true;
         }
 
@@ -172,47 +180,119 @@ namespace LogistiCore.Backend
             return true;
         }
 
-        static bool TryFixed(IDictionary map, ClientFacilityRect plot, out ClientFacilityFixed[] rows)
+        static bool TryClosedZones(IDictionary map, ClientFacilityRect plot, out ClientFacilityClosedZone[] zones)
         {
-            rows = null;
-            if (!ClientValue.TryList(ClientValue.Get(map, "fixed"), out var list) || list.Count < 1 || list.Count > MaxFixed)
+            zones = null;
+            if (!ClientValue.TryList(ClientValue.Get(map, "closedZones"), out var list) || list.Count < 1 || list.Count > MaxClosedZones)
                 return false;
-            var parsed = new ClientFacilityFixed[list.Count];
+            var parsed = new ClientFacilityClosedZone[list.Count];
+            var hasLane = false;
             for (var i = 0; i < list.Count; i++)
             {
                 if (!ClientValue.TryMap(list[i], out var row)
-                    || !TryId(row, "fixedId", out var fixedId)
-                    || !ClientValue.TryString(ClientValue.Get(row, "type"), out var type)
-                    || (type != ClientFacilityVocabulary.FixedBuilding && type != ClientFacilityVocabulary.FixedRamp)
+                    || !TryId(row, "zoneId", out var zoneId)
                     || !TryRect(row, plot, out var rect))
                     return false;
                 for (var j = 0; j < i; j++)
                 {
-                    if (parsed[j].FixedId == fixedId || parsed[j].Rect.Overlaps(rect))
+                    if (parsed[j].ZoneId == zoneId)
                         return false;
                 }
 
-                parsed[i] = new ClientFacilityFixed(fixedId, type, rect);
+                hasLane |= zoneId == ClientFacilityVocabulary.TruckLane;
+                parsed[i] = new ClientFacilityClosedZone(zoneId, rect);
             }
 
-            rows = parsed;
+            if (!hasLane)
+                return false;
+            zones = parsed;
             return true;
         }
 
-        static bool TryZones(IDictionary zones, string kind, ClientFacilityRect plot, out ClientFacilityRect[] rects)
+        /// <summary>
+        /// Exactly five slots numbered 1..5 in order; fixed slots come first and say "fixed"; a ramp rect never
+        /// touches the building, a closed zone or another ramp.
+        /// </summary>
+        static bool TryDockSlots(
+            IDictionary map,
+            ClientFacilityRect plot,
+            ClientFacilityRect building,
+            ClientFacilityClosedZone[] closedZones,
+            out ClientFacilityDockSlot[] slots)
         {
-            rects = null;
-            if (!ClientValue.TryList(ClientValue.Get(zones, kind), out var list) || list.Count < 1 || list.Count > MaxZonesPerKind)
+            slots = null;
+            if (!ClientValue.TryList(ClientValue.Get(map, "dockSlots"), out var list) || list.Count != ClientFacilityVocabulary.DockSlotCount)
                 return false;
-            var parsed = new ClientFacilityRect[list.Count];
+            var parsed = new ClientFacilityDockSlot[list.Count];
+            var fixedEnded = false;
             for (var i = 0; i < list.Count; i++)
             {
-                if (!ClientValue.TryMap(list[i], out var row) || !TryRect(row, plot, out parsed[i]))
+                if (!ClientValue.TryMap(list[i], out var row)
+                    || !TryInt(row, "slot", i + 1, i + 1, out var slot)
+                    || !TryNestedRect(row, "ramp", plot, out var ramp)
+                    || !TryNestedRect(row, "bay", plot, out var bay)
+                    || !TryNestedRect(row, "waiting", plot, out var waiting)
+                    || !TryBool(row, "fixed", out var isFixed)
+                    || !ClientValue.TryString(ClientValue.Get(row, "state"), out var slotState)
+                    || !ClientFacilityVocabulary.IsSlotState(slotState))
+                    return false;
+                if (isFixed != (slotState == ClientFacilityVocabulary.SlotFixed))
+                    return false;
+                if (isFixed && fixedEnded)
+                    return false;
+                fixedEnded |= !isFixed;
+                if (ramp.Overlaps(building) || OverlapsAny(closedZones, ramp))
+                    return false;
+                for (var j = 0; j < i; j++)
+                {
+                    if (parsed[j].Ramp.Overlaps(ramp))
+                        return false;
+                }
+
+                parsed[i] = new ClientFacilityDockSlot(slot, ramp, bay, waiting, isFixed, slotState);
+            }
+
+            slots = parsed;
+            return true;
+        }
+
+        static bool TryColdRoomSlot(
+            IDictionary map,
+            ClientFacilityRect plot,
+            ClientFacilityRect building,
+            ClientFacilityClosedZone[] closedZones,
+            ClientFacilityDockSlot[] dockSlots,
+            out ClientFacilityColdRoomSlot slot)
+        {
+            slot = default;
+            if (!ClientValue.TryMap(ClientValue.Get(map, "coldRoomSlot"), out var row)
+                || !TryRect(row, plot, out var rect)
+                || !ClientValue.TryString(ClientValue.Get(row, "state"), out var slotState)
+                || (slotState != ClientFacilityVocabulary.SlotCompleted
+                    && slotState != ClientFacilityVocabulary.SlotUnderConstruction
+                    && slotState != ClientFacilityVocabulary.SlotEmpty))
+                return false;
+            if (rect.Overlaps(building) || OverlapsAny(closedZones, rect))
+                return false;
+            for (var i = 0; i < dockSlots.Length; i++)
+            {
+                if (dockSlots[i].Ramp.Overlaps(rect))
                     return false;
             }
 
-            rects = parsed;
+            slot = new ClientFacilityColdRoomSlot(rect, slotState);
             return true;
+        }
+
+        static bool OverlapsAny(ClientFacilityClosedZone[] zones, ClientFacilityRect rect)
+        {
+            for (var i = 0; i < zones.Length; i++)
+            {
+                if (zones[i].Rect.Overlaps(rect))
+                    return true;
+            }
+
+            return false;
         }
 
         static bool TryStructures(IDictionary map, ClientFacilityRect plot, out ClientFacilityStructure[] rows)
@@ -227,9 +307,8 @@ namespace LogistiCore.Backend
                     || !TryStructureId(row, "structureId", out var structureId)
                     || !TryStructureType(row, "structureType", out var structureType)
                     || !TryInt(row, "ordinal", 1, MaxStructures, out var ordinal)
+                    || !TrySlotFor(row, structureType, true, out var slot)
                     || !TryRect(row, plot, out var rect)
-                    || !TryInt(row, "rotation", 0, 270, out var rotation)
-                    || !ClientFacilityVocabulary.IsRotation(rotation)
                     || !ClientValue.TryString(ClientValue.Get(row, "status"), out var status)
                     || !TryTime(row, "placedAt", out var placedAt)
                     || !TryTime(row, "finishAt", out var finishAt)
@@ -261,12 +340,23 @@ namespace LogistiCore.Backend
                 }
 
                 parsed[i] = new ClientFacilityStructure(
-                    structureId, structureType, ordinal, rect.X, rect.Y, rotation, rect.W, rect.H,
-                    status, placedAt, finishAt, completedAt, xpClaimable);
+                    structureId, structureType, ordinal, slot, rect, status, placedAt, finishAt, completedAt, xpClaimable);
             }
 
             rows = parsed;
             return true;
+        }
+
+        /// <summary>
+        /// The slot field: an extra ramp's dock slot 1..5 (required when <paramref name="required"/>); the cold room has
+        /// none (null or absent). Returns 0 for "no slot".
+        /// </summary>
+        static bool TrySlotFor(IDictionary row, string structureType, bool required, out int slot)
+        {
+            slot = 0;
+            if (structureType == ClientFacilityVocabulary.ExtraRamp && required)
+                return TryInt(row, "slot", 1, ClientFacilityVocabulary.DockSlotCount, out slot);
+            return !row.Contains("slot") || row["slot"] == null;
         }
 
         static bool TryConstruction(IDictionary map, ClientFacilityStructure[] structures, out ClientFacilityConstruction construction)
@@ -305,15 +395,15 @@ namespace LogistiCore.Backend
         {
             capacity = default;
             if (!ClientValue.TryMap(ClientValue.Get(map, "capacity"), out var row)
-                || !TryInt(row, "loadingDocks", 0, int.MaxValue, out var docks)
-                || !TryInt(row, "queueSlots", 0, int.MaxValue, out var queue)
-                || !TryInt(row, "storageUnits", 0, int.MaxValue, out var storage))
+                || !TryInt(row, "loadingDocks", 1, ClientFacilityVocabulary.DockSlotCount, out var docks)
+                || !TryInt(row, "queueSlots", docks, docks, out var queue)
+                || !TryBool(row, "coldRoom", out var coldRoom))
                 return false;
-            capacity = new ClientFacilityCapacity(docks, queue, storage);
+            capacity = new ClientFacilityCapacity(docks, queue, coldRoom);
             return true;
         }
 
-        static bool TryNextBuilds(IDictionary map, ClientFacilityRect plot, out ClientFacilityNextBuild[] rows)
+        static bool TryNextBuilds(IDictionary map, out ClientFacilityNextBuild[] rows)
         {
             rows = null;
             if (!ClientValue.TryList(ClientValue.Get(map, "nextBuilds"), out var list) || list.Count > MaxNextBuilds)
@@ -323,11 +413,6 @@ namespace LogistiCore.Backend
             {
                 if (!ClientValue.TryMap(list[i], out var row)
                     || !TryStructureType(row, "structureType", out var type)
-                    || !ClientValue.TryString(ClientValue.Get(row, "zone"), out var zone)
-                    || !ClientFacilityVocabulary.IsZone(zone)
-                    || !TryInt(row, "w", 1, plot.W > plot.H ? plot.W : plot.H, out var w)
-                    || !TryInt(row, "h", 1, plot.W > plot.H ? plot.W : plot.H, out var h)
-                    || !TryRotations(row, out var rotations)
                     || !TryBool(row, "locked", out var locked)
                     || !TryBool(row, "limitReached", out var limitReached)
                     || !TryEffects(row, out var effects))
@@ -340,16 +425,18 @@ namespace LogistiCore.Backend
                 }
 
                 var nextOrdinal = 0;
+                var slot = 0;
                 var price = "";
                 long durationMs = 0;
                 var requiredLevel = 0;
                 if (limitReached)
                 {
                     if (!IsNull(row, "nextOrdinal") || !IsNull(row, "price") || !IsNull(row, "durationMs")
-                        || !IsNull(row, "requiredLevel") || locked)
+                        || !IsNull(row, "requiredLevel") || locked || !TrySlotFor(row, type, false, out slot))
                         return false;
                 }
                 else if (!TryInt(row, "nextOrdinal", 1, MaxStructures, out nextOrdinal)
+                    || !TrySlotFor(row, type, true, out slot)
                     || !ClientValue.TryString(ClientValue.Get(row, "price"), out price)
                     || !IsPositiveDigits(price)
                     || !TryLong(ClientValue.Get(row, "durationMs"), out durationMs)
@@ -361,32 +448,10 @@ namespace LogistiCore.Backend
                 }
 
                 parsed[i] = new ClientFacilityNextBuild(
-                    type, zone, nextOrdinal, price, durationMs, requiredLevel, w, h, rotations,
-                    locked, limitReached, effects);
+                    type, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects);
             }
 
             rows = parsed;
-            return true;
-        }
-
-        static bool TryRotations(IDictionary row, out int[] rotations)
-        {
-            rotations = null;
-            if (!ClientValue.TryList(ClientValue.Get(row, "allowedRotations"), out var list) || list.Count < 1 || list.Count > 4)
-                return false;
-            var parsed = new int[list.Count];
-            for (var i = 0; i < list.Count; i++)
-            {
-                if (!ClientValue.TryInt(list[i], out parsed[i]) || !ClientFacilityVocabulary.IsRotation(parsed[i]))
-                    return false;
-                for (var j = 0; j < i; j++)
-                {
-                    if (parsed[j] == parsed[i])
-                        return false;
-                }
-            }
-
-            rotations = parsed;
             return true;
         }
 
@@ -395,17 +460,11 @@ namespace LogistiCore.Backend
             effects = default;
             if (!ClientValue.TryMap(ClientValue.Get(row, "effects"), out var map))
                 return false;
-            if (!TryOptionalCount(map, "loadingDocks", out var docks)
-                || !TryOptionalCount(map, "rampLoadsPerHour", out var rampLoads)
-                || !TryOptionalCount(map, "queueSlots", out var queue)
-                || !TryOptionalCount(map, "arrivalPerHour", out var arrivals)
-                || !TryOptionalCount(map, "storageUnits", out var storage))
+            if (!TryOptionalCount(map, ClientFacilityVocabulary.EffectLoadingDocks, out var docks)
+                || !TryOptionalCount(map, ClientFacilityVocabulary.EffectQueueSlots, out var queue)
+                || !TryOptionalCount(map, ClientFacilityVocabulary.EffectColdRoom, out var coldRoom))
                 return false;
-            var fee = "0";
-            if (map.Contains("feePerLoadBonus")
-                && (!ClientValue.TryString(map["feePerLoadBonus"], out fee) || !IsDigits(fee)))
-                return false;
-            effects = new ClientFacilityEffects(docks, rampLoads, queue, arrivals, storage, fee);
+            effects = new ClientFacilityEffects(docks, queue, coldRoom);
             return true;
         }
 
@@ -438,6 +497,12 @@ namespace LogistiCore.Backend
                 return false;
             rect = new ClientFacilityRect(x, y, w, h);
             return plot.Contains(rect);
+        }
+
+        static bool TryNestedRect(IDictionary row, string key, ClientFacilityRect plot, out ClientFacilityRect rect)
+        {
+            rect = default;
+            return ClientValue.TryMap(ClientValue.Get(row, key), out var nested) && TryRect(nested, plot, out rect);
         }
 
         static bool TryCurrency(IDictionary map, out string currency, out int scale)

@@ -87,3 +87,7 @@ IMPLEMENTED: atomic lazy completion, server duration, permanent reward uniquenes
 23 Ekim 2026. V1 delivery kayıtları/receipt'leri gross-only kalır. Yeni schema2 delivery, canonical v2 contract'ın aynı settlement snapshot'ını taşır; termsHash ve exact snapshot eşitliği doğrulanır. startDelivery intent/result değişmedi; upfront cost, escrow, wallet/XP değişimi yoktur. Maliyet yalnız başarılı claim'de reward'dan netlenir.
 
 V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger delta'sı yazar; reason delivery_net_reward. Aynı transaction ayrı create-only settlementJournals kaydı ekler. V2 claim result ve getMyDeliveries DTO'sunda settlement breakdown vardır; reward gross olarak kalır. Completed v2 read journal/ledger/claim eşleşmesini doğrular. V1 response ve journal yokluğu normaldir; getMyEconomyState değişmedi. Net/bounds/arrival/claim/source/assignment hatası bütün işlemi geri alır. [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) yeni davranış için otoriter ektir; önceki gross settlement tanımı v1'e uygulanır.
+
+## Gün 5 — Soğuk yük ve depo bonusu eki (9 Aralık 2026)
+
+`getMyDeliveries` item'ları ve `claimDeliveryReward` sonucu **`coldChain`** (bool) taşır; `settlement` bloğu `warehouseBonusBps` (int) ve `warehouseBonus` (decimal minor string) alır ve `netReward` bonus dahildir. Ödenen tutar teklifte pinlenmiş bonusla aynıdır ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki); teslimat anındaki tesis durumu bonusu değiştirmez.

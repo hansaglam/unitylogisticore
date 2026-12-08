@@ -20,22 +20,22 @@ export function devStaffCatalogDocument(economy: EconomyConfig, facility: Facili
     maxStaffTotal: 16,
     roles: [
       { role: "warehouse_worker", specialty: "preparation",
-        limit: { base: 2, perStructure: { extra_ramp: 0, waiting_area: 0, storage_section: 2 } },
+        limit: { base: 2, perStructure: { extra_ramp: 1, cold_room: 2 } },
         levels: [
           level(1, 2, 300000, 30000, { prepLoadsPerHour: 4 }),
           level(2, 5, 600000, 45000, { prepLoadsPerHour: 6 }),
           level(3, 8, 1000000, 60000, { prepLoadsPerHour: 8 }),
         ] },
-      // One operator per forklift/ramp: base 1 = the fixed starter ramp, +1 per completed extra ramp.
+      // One operator per forklift/ramp: base 2 = the two fixed starter ramps, +1 per completed extra ramp.
       { role: "forklift_operator", specialty: "loading",
-        limit: { base: 1, perStructure: { extra_ramp: 1, waiting_area: 0, storage_section: 0 } },
+        limit: { base: 2, perStructure: { extra_ramp: 1, cold_room: 0 } },
         levels: [
           level(1, 3, 400000, 45000, { rampLoadsPerHour: 6 }),
           level(2, 6, 800000, 65000, { rampLoadsPerHour: 8 }),
           level(3, 9, 1300000, 85000, { rampLoadsPerHour: 10 }),
         ] },
       { role: "warehouse_manager", specialty: "management",
-        limit: { base: 1, perStructure: { extra_ramp: 0, waiting_area: 0, storage_section: 0 } },
+        limit: { base: 1, perStructure: { extra_ramp: 0, cold_room: 0 } },
         levels: [level(1, 6, 1500000, 90000, { offlineCapBonus: 1 })] },
     ],
   };

@@ -204,7 +204,8 @@ namespace LogistiCore.Backend
             string expiresAt,
             string acceptedAt,
             ClientDeliveryAsset[] candidateAssets = null,
-            bool candidateAssetsPresent = false)
+            bool candidateAssetsPresent = false,
+            bool coldChain = false)
         {
             ContractId = contractId ?? "";
             Status = status ?? "";
@@ -222,6 +223,7 @@ namespace LogistiCore.Backend
             AcceptedAt = acceptedAt ?? "";
             CandidateAssets = candidateAssets ?? new ClientDeliveryAsset[0];
             CandidateAssetsPresent = candidateAssetsPresent;
+            ColdChain = coldChain;
         }
 
         public string ContractId { get; }
@@ -240,6 +242,9 @@ namespace LogistiCore.Backend
         public string AcceptedAt { get; }
         public ClientDeliveryAsset[] CandidateAssets { get; }
         public bool CandidateAssetsPresent { get; }
+
+        /// <summary>Cold cargo (soğuk yük), as the backend flags it; false when the field is absent.</summary>
+        public bool ColdChain { get; }
     }
 
     public readonly struct ClientContractPage
@@ -285,7 +290,9 @@ namespace LogistiCore.Backend
             string totalOperatingCosts,
             string netReward,
             string currency,
-            int scale)
+            int scale,
+            int warehouseBonusBps = 0,
+            string warehouseBonus = "")
         {
             Present = true;
             SettlementVersion = settlementVersion;
@@ -299,6 +306,8 @@ namespace LogistiCore.Backend
             NetReward = netReward ?? "";
             Currency = currency ?? "";
             Scale = scale;
+            WarehouseBonusBps = warehouseBonusBps < 0 ? 0 : warehouseBonusBps;
+            WarehouseBonus = warehouseBonus ?? "";
         }
 
         public bool Present { get; }
@@ -313,6 +322,18 @@ namespace LogistiCore.Backend
         public string NetReward { get; }
         public string Currency { get; }
         public int Scale { get; }
+
+        /// <summary>
+        /// The warehouse bonus share in basis points (1500 = 15%), as the backend computed it; 0 when
+        /// absent. Display only.
+        /// </summary>
+        public int WarehouseBonusBps { get; }
+
+        /// <summary>
+        /// The warehouse bonus in minor units (decimal string, same currency and scale), already part of
+        /// <see cref="NetReward"/>; empty when absent or not valid minor units.
+        /// </summary>
+        public string WarehouseBonus { get; }
     }
 
     public readonly struct ClientDeliveryRow
@@ -333,7 +354,8 @@ namespace LogistiCore.Backend
             string reward,
             string currency,
             int scale,
-            ClientSettlement settlement = default)
+            ClientSettlement settlement = default,
+            bool coldChain = false)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -351,6 +373,7 @@ namespace LogistiCore.Backend
             Currency = currency ?? "";
             Scale = scale;
             Settlement = settlement;
+            ColdChain = coldChain;
         }
 
         public string DeliveryId { get; }
@@ -371,6 +394,9 @@ namespace LogistiCore.Backend
 
         /// <summary>The v2 settlement snapshot; <c>Settlement.Present</c> is false for a v1 row.</summary>
         public ClientSettlement Settlement { get; }
+
+        /// <summary>Cold cargo (soğuk yük), as the backend flags it; false when the field is absent.</summary>
+        public bool ColdChain { get; }
         public bool HasTransportMode => false;
     }
 
@@ -655,9 +681,10 @@ namespace LogistiCore.Backend
                 var accepted = ClientValue.Get(row, "acceptedAt") as string ?? "";
                 if (!TryCandidateAssets(row, out var candidates, out var candidatesPresent))
                     return false;
+                var cold = ColdChain(row);
                 items[i] = new ClientContractRow(
                     id, status, expired, origin, dest, route, cargo, quantity, unit, reward, currency, scale, expires, accepted,
-                    candidates, candidatesPresent);
+                    candidates, candidatesPresent, cold);
             }
 
             parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -693,9 +720,10 @@ namespace LogistiCore.Backend
                 if (row.Contains("transportMode"))
                     return false;
                 TrySettlement(ClientValue.Get(row, "settlement"), out var settlement);
+                var cold = ColdChain(row);
                 items[i] = new ClientDeliveryRow(
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
-                    reward, currency, scale, settlement);
+                    reward, currency, scale, settlement, cold);
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -733,6 +761,15 @@ namespace LogistiCore.Backend
 
             parsed = new ClientMarketState(synthetic, version, policy, policyVersion, epoch, period, items);
             return true;
+        }
+
+        /// <summary>
+        /// A contract or delivery row's "coldChain" flag. Absent, null or not a bool reads as false:
+        /// an older backend sends no flag, and a bad one must not fail the page.
+        /// </summary>
+        internal static bool ColdChain(IDictionary row)
+        {
+            return row != null && ClientValue.TryBool(ClientValue.Get(row, "coldChain"), out var cold) && cold;
         }
 
         static bool TryItems(IDictionary map, out IList rows)
@@ -855,7 +892,14 @@ namespace LogistiCore.Backend
                 || !ClientMoney.TryValidate(net, currency, scale))
                 return false;
 
-            settlement = new ClientSettlement(version, policy, gross, fuel, driver, maintenance, toll, total, net, currency, scale);
+            // The warehouse bonus (SETTLEMENT_CONTRACT "Depo bonusu") is optional and already in the net
+            // reward. Absent is no bonus; a bad value hides only the bonus row, not the settlement.
+            ClientValue.TryInt(ClientValue.Get(map, "warehouseBonusBps"), out var bonusBps);
+            var bonus = StringOrNumber(ClientValue.Get(map, "warehouseBonus"));
+            if (bonus.Length > 0 && !ClientMoney.TryValidate(bonus, currency, scale))
+                bonus = "";
+            settlement = new ClientSettlement(
+                version, policy, gross, fuel, driver, maintenance, toll, total, net, currency, scale, bonusBps, bonus);
             return true;
         }
 

@@ -6,13 +6,14 @@ Bu dosya bu repoda çalışan Claude Code oturumları içindir. Ayrıntılı kay
 
 LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur. Oyuncu bir şirket kurar, bir başlangıç tırı ve sürücüyle başlar; dünya haritasında kontrat alır, teslimat yapar, filo (araç, sürücü, römork), tesis (rampa, soğuk oda) ve personel büyütür, banka kredisi kullanır. Alım-satım piyasası rafa kalktı. Para birimi LGC'dir (LogistiCore Credits): kurgusal, gerçek paraya çevrilemez, scale 2 (15000.00 LGC = 1500000 minor unit). Ulaşım modları ROAD/RAIL/SEA/AIR olarak planlanmıştır; şu an istemcide ROAD akışı vardır.
 
-İlk aşama kuralı: yalnız karayolu (ROAD) açıktır ve oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapar. Demo ve yer tutucu veriler de yurt içi şehirleri (haritadaki `MapContent` şehirleri) kullanır. Yurt dışı sözleşmeler demiryolu/denizyolu açıldığında gelecek. Başlangıç ülkesinin nasıl seçileceği (konuma göre mi, herkes Türkiye'den mi) henüz kararlaştırılmadı; bkz. `docs/design/yil-sonu-plani.md` Açık sorular.
+İlk aşama kuralı: yalnız karayolu (ROAD) açıktır ve oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapar. Demo ve yer tutucu veriler de yurt içi şehirleri (haritadaki `MapContent` şehirleri) kullanır. Yurt dışı sözleşmeler demiryolu/denizyolu açıldığında gelecek. v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2'de gelecek.
 
 Ürün kuralları (8 Aralık; ayrıntı ve gerekçe `docs/design/yil-sonu-plani.md` "8 Aralık kararları"):
 - Sözleşmeler her şehirden depo şartı olmadan alınır. Yükün çıktığı şehirde oyuncunun deposu varsa +%15 net kâr, 2'nin üstündeki her rampa +%2 (en fazla 5 rampa, %21). Soğuk yüklü sözleşmede soğuk oda yoksa depo bonusu %5, varsa %15. Bonusu backend hesaplar.
 - İnşa edilebilenler yalnız ek rampa ve soğuk oda. Tesis 2 rampayla başlar, en fazla 5; rampa sayısı = bekleme yeri sayısı; her ek rampa binayı dıştan büyütür. Kamyon şeridi inşaata kapalıdır.
 - Şirket Puanı kalıcıdır ve backend'de hesaplanır (eski repo `leaderboardScore.ts` temel alınır); liderlik tablosu haftalık puanı sıralar, toplam yanında görünür. Altınla alınan hiçbir şey doğrudan puan vermez.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
+- v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**

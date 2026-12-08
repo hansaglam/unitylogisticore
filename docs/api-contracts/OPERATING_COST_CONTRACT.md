@@ -52,3 +52,7 @@ Generation/accept için v2 ek1 cost catalog point read; start ve active claim/re
 ## Ertelenenler
 
 Gerçek prices, XP/route cost, dinamik yakıt, driver salary, failed/cancelled delivery cost/refund, recovery, upfront/escrow, real DEV/production config ve migration yok. Positive-net ve net-at-claim başlangıç likidite engelini azaltır; wallet/XP üst sınırı doluysa atomik claim yine reddedilir. BANK-01 repayment bu fazda yok; [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md).
+
+## Gün 5 — Depo bonusu (9 Aralık 2026)
+
+Operasyon gider kataloğu değişmez. Cost quote (`terms.settlement`) bonus içermez; `netReward` quote'ta hâlâ `grossReward − totalOperatingCosts`'tur. Bonus ayrı `terms.warehouse` bloğundadır ve yalnız DTO'da/ödemede eklenir ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki).

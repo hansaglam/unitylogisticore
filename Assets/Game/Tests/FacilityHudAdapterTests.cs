@@ -70,10 +70,11 @@ namespace LogistiCore.Tests
                 var truck = InScene("Truck").AddComponent<FacilityTruckView>();
                 var settings = new SerializedObject(driver);
                 settings.FindProperty("truck").objectReferenceValue = truck;
-                settings.FindProperty("dockedPosition").vector3Value = new Vector3(-4f, 0f, -7.2f);
                 settings.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            // One ramp: the HUD follows one truck after another, as in the single-ramp loop.
+            driver.Yard.SetRampCount(1);
             return driver;
         }
 
@@ -100,7 +101,7 @@ namespace LogistiCore.Tests
         {
             var driver = Driver(withTruck: true);
             var adapter = new FacilityHudAdapter(driver);
-            var timings = driver.Loop.Timings;
+            var timings = driver.Yard.Timings;
 
             Assert.AreEqual(FacilityHudDockState.Free, adapter.DockState);
             Assert.AreEqual(0f, adapter.LoadProgress);
@@ -141,7 +142,7 @@ namespace LogistiCore.Tests
             var driver = Driver(withTruck: false);
             var adapter = new FacilityHudAdapter(driver);
 
-            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            driver.Tick(driver.Yard.Timings.FreeSeconds + 0.5f);
             Assert.AreEqual(FacilityHudDockState.Arriving, adapter.DockState);
             Assert.IsNull(adapter.Truck);
         }
@@ -151,7 +152,7 @@ namespace LogistiCore.Tests
         {
             var driver = Driver(withTruck: true);
             var adapter = new FacilityHudAdapter(driver);
-            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            driver.Tick(driver.Yard.Timings.FreeSeconds + 0.5f);
 
             Assert.IsTrue(adapter.TryGetShipment(out var shipment));
             Assert.AreEqual("DEMO-0001", shipment.ContractId);
@@ -194,7 +195,7 @@ namespace LogistiCore.Tests
             driver.SetShipmentSource(source);
             Assert.IsFalse(adapter.IsDemo, "a real source carries no demo mark");
 
-            driver.Tick(driver.Loop.Timings.FreeSeconds + 0.5f);
+            driver.Tick(driver.Yard.Timings.FreeSeconds + 0.5f);
             Assert.IsTrue(adapter.TryGetShipment(out var shipment));
             Assert.IsFalse(adapter.IsDemo);
             Assert.AreEqual("C-9", shipment.ContractId);
@@ -288,7 +289,7 @@ namespace LogistiCore.Tests
             Assert.IsInstanceOf<FacilityHudAdapter>(shell.Hud.Source);
 
             var contract = new FakeFacilityContract();
-            var timings = driver.Loop.Timings;
+            var timings = driver.Yard.Timings;
             // Half a second into the first arrival, then one full cycle per demo shipment.
             driver.Tick(timings.FreeSeconds + 0.5f);
             for (var s = 0; s < contract.Count; s++)
@@ -304,6 +305,9 @@ namespace LogistiCore.Tests
                     if (LocaleService.IsReady)
                         LocaleService.TrySelect(Locales[l]);
                     var cargo = Copy(cargoKey, l);
+                    // The cold demo truck (food) shows "Food · Cold cargo" on the cargo row.
+                    if (expected.ColdChain)
+                        cargo += " · " + Copy(OpsContent.ColdChain, l);
                     var city = Value(cities, Locales[l], cityKey);
                     Assert.IsFalse(string.IsNullOrWhiteSpace(city), cityKey + " " + Locales[l]);
                     for (var frame = 0; frame < 300 && (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city); frame++)
@@ -317,6 +321,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(FacilityHudDockState.Arriving, shell.Hud.ShownState, label);
                     Assert.AreEqual(expected.ContractId, shell.Hud.RowValueText(0), label);
                     Assert.AreEqual(cargo, shell.Hud.RowValueText(1), label);
+                    Assert.AreEqual(expected.ColdChain, shell.Hud.ColdIconVisible, label + " cold mark");
                     Assert.AreEqual(city, shell.Hud.RowValueText(2), label + " city from the Map table");
                     StringAssert.DoesNotContain("cities.", shell.Hud.RowValueText(2), label);
                     StringAssert.Contains(expected.CargoUnits.ToString(), shell.Hud.RowValueText(3), label);

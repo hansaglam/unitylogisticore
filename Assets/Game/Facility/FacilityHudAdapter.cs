@@ -9,7 +9,7 @@ using HudSource = LogistiCore.UI.IFacilityHudSource;
 namespace LogistiCore.Facility
 {
     /// <summary>
-    /// Lets the facility HUD read the real truck loop: maps <see cref="FacilityTruckLoopDriver"/> onto
+    /// Lets the facility HUD read the real truck yard (its focus truck): maps <see cref="FacilityTruckLoopDriver"/> onto
     /// the HUD's source interface. Read only; it never steps the loop or moves the truck.
     /// <list type="bullet">
     /// <item>The truck is reported only while it is visible, so the HUD never labels a parked, hidden truck.</item>
@@ -53,7 +53,7 @@ namespace LogistiCore.Facility
                     return false;
 
                 var shipment = _driver.ActiveShipment;
-                return shipment != null ? shipment.IsDemo : SourceIsDemo(_driver.Loop.ShipmentSource);
+                return shipment != null ? shipment.IsDemo : SourceIsDemo(_driver.Yard.ShipmentSource);
             }
         }
 
@@ -112,7 +112,8 @@ namespace LogistiCore.Facility
                 string.Empty,
                 CityKey(shipment.DestinationCityId),
                 shipment.DestinationLabel,
-                shipment.CargoUnits);
+                shipment.CargoUnits,
+                shipment.ColdChain);
         }
 
         /// <summary>

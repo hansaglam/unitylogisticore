@@ -140,19 +140,22 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(truck.Cab);
                 Assert.IsNotNull(truck.Trailer);
                 Assert.AreEqual(2, truck.LiverySlotCount);
-                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckDockedPosition, truck.transform.position), 0.001f);
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckStartPosition, truck.transform.position), 0.001f, "docked at ramp 1");
 
                 Assert.IsNotNull(forklift, "Forklift");
                 Assert.IsNotNull(forklift.Forks);
                 Assert.IsNotNull(forklift.Pallet);
                 Assert.IsTrue(forklift.Pallet.transform.IsChildOf(forklift.Forks), "the pallet rides on the forks");
                 Assert.IsFalse(forklift.Pallet.activeSelf, "no pallet before loading starts");
-                Assert.Less(Vector3.Distance(FacilitySceneSetup.ForkliftPickup, forklift.transform.position), 0.001f);
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.ForkliftStartPosition, forklift.transform.position), 0.001f);
 
                 Assert.IsNotNull(loop, "TruckLoop");
                 Assert.AreSame(truck, loop.Truck);
                 Assert.AreSame(forklift, loop.Forklift);
-                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckDockedPosition, loop.DockedPosition), 0.001f);
+                var loopSettings = new SerializedObject(loop);
+                Assert.IsNotNull(loopSettings.FindProperty("buildMode").objectReferenceValue, "the ramp count follows the facility read");
+                Assert.Less(Vector3.Distance(FacilityPlotLayout.DefaultOrigin, loopSettings.FindProperty("plotOrigin").vector3Value), 0.001f);
+                Assert.Less(Vector3.Distance(FacilitySceneSetup.TruckStartPosition, loop.Routes.Docked(0)), 0.001f);
 
                 Assert.IsNotNull(sun);
                 Assert.AreEqual(LightType.Directional, sun.type);
@@ -162,17 +165,41 @@ namespace LogistiCore.Tests
                 var walls = warehouse.transform.Find("Walls");
                 Assert.IsNotNull(walls, "Warehouse walls");
                 var layout = FacilityPlotLayout.Default;
-                var buildingCenter = layout.RectCenter(FacilitySceneSetup.StarterBuildingCells);
-                var buildingSize = layout.RectWorldSize(FacilitySceneSetup.StarterBuildingCells);
-                Assert.AreEqual(buildingCenter.x, walls.position.x, 0.001f, "the warehouse sits on the starter building cells");
+                var buildingCenter = layout.RectCenter(FacilitySceneSetup.BuildingCells);
+                var buildingSize = layout.RectWorldSize(FacilitySceneSetup.BuildingCells);
+                Assert.AreEqual(buildingCenter.x, walls.position.x, 0.001f, "the warehouse sits on the building cells");
                 Assert.AreEqual(buildingCenter.z, walls.position.z, 0.001f);
-                Assert.AreEqual(buildingSize.x, walls.localScale.x, 0.001f);
-                Assert.AreEqual(buildingSize.z, walls.localScale.z, 0.001f);
-                Assert.AreEqual(FacilitySceneSetup.StarterBuildingCells,
-                    new Backend.ClientFacilityRect(0, 4, 5, 4), "FACILITY_CONTRACT §3 starter_building");
-                var pickupCell = layout.WorldToCell(FacilitySceneSetup.ForkliftPickup);
-                Assert.IsTrue(FacilitySceneSetup.StarterBuildingCells.ContainsCell(pickupCell.x, pickupCell.y),
-                    "the forklift picks up inside the starter building");
+                Assert.AreEqual(24f, walls.localScale.x, 0.001f, "24 x 16 m");
+                Assert.AreEqual(16f, walls.localScale.z, 0.001f);
+                Assert.AreEqual(new Backend.ClientFacilityRect(5, 1, 12, 8), FacilitySceneSetup.BuildingCells, "FACILITY_CONTRACT §0 building");
+                var pickupCell = layout.WorldToCell(FacilitySceneSetup.ForkliftStartPosition);
+                Assert.IsTrue(FacilitySceneSetup.BuildingCells.ContainsCell(pickupCell.x, pickupCell.y),
+                    "the forklift picks up inside the building");
+
+                Assert.AreEqual(FacilityV3Layout.GridWidth, site.Width);
+                Assert.AreEqual(FacilityV3Layout.GridHeight, site.Depth);
+                Assert.AreEqual(new Vector2(-30f, -22f), grid.MinXZ, "the site grid covers the v3 plot");
+                Assert.AreEqual(new Vector2(30f, 22f), grid.MaxXZ);
+
+                var ramps = FindRoot(scene, FacilitySceneSetup.StarterRampsName);
+                Assert.IsNotNull(ramps, "StarterRamps");
+                Assert.AreEqual(FacilityV3Layout.FixedRamps, ramps.transform.childCount, "two starter ramps");
+                for (var slot = 1; slot <= FacilityV3Layout.FixedRamps; slot++)
+                {
+                    var ramp = ramps.transform.Find("Ramp " + slot);
+                    Assert.IsNotNull(ramp, "Ramp " + slot);
+                    var center = layout.RectCenter(FacilityV3Layout.Ramp(slot));
+                    Assert.Less(Vector3.Distance(center, ramp.position), 0.001f, "ramp " + slot + " on its dock slot");
+                    Assert.IsNotNull(ramp.Find("Platform"));
+                }
+
+                var lane = FindRoot(scene, FacilitySceneSetup.TruckLaneName);
+                Assert.IsNotNull(lane, "TruckLane");
+                var pad = lane.transform.Find("Pad");
+                Assert.AreEqual(layout.RectCenter(FacilityV3Layout.TruckLane).z, pad.position.z, 0.001f);
+                Assert.AreEqual(4f, pad.localScale.z, 0.001f);
+                Assert.IsNull(FindRoot(scene, "LoadingDock"), "the v2 loading dock is gone");
+                Assert.IsNull(FindRoot(scene, "WaitingArea"), "the v2 waiting area is gone");
 
                 var buildObject = FindRoot(scene, FacilityBuildMode.ObjectName);
                 Assert.IsNotNull(buildObject, "BuildMode");
@@ -184,8 +211,11 @@ namespace LogistiCore.Tests
                 var materials = new SerializedObject(buildMode).FindProperty("materials");
                 Assert.IsNotNull(materials.FindPropertyRelative("Ghost").objectReferenceValue, "ghost material");
                 Assert.IsNotNull(materials.FindPropertyRelative("PlotLine").objectReferenceValue, "plot line material");
-                Assert.IsNotNull(FindRoot(scene, "LoadingDock"), "LoadingDock");
-                Assert.IsNotNull(FindRoot(scene, "WaitingArea"), "WaitingArea");
+                Assert.IsNotNull(materials.FindPropertyRelative("Closed").objectReferenceValue, "closed zone material");
+                Assert.IsNotNull(materials.FindPropertyRelative("ColdPanel").objectReferenceValue, "cold room material");
+                Assert.IsNotNull(materials.FindPropertyRelative("Machine").objectReferenceValue, "refrigeration unit material");
+                Assert.IsNotNull(materials.FindPropertyRelative("Rubber").objectReferenceValue, "bumper material");
+                Assert.AreSame(buildMode, loopSettings.FindProperty("buildMode").objectReferenceValue);
             }
             finally
             {

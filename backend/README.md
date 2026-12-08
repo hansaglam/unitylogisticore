@@ -142,11 +142,27 @@ LOCAL callable'lar: `hireStaff {role, level, staffSeq}`, `fireStaff {staffId, st
 
 ### Emülatöre katalog seed'i
 
-`scripts/seed-emulator.mjs` yalnız çalışan yerel Firestore emülatörüne şu belgeleri yazar: `v2FacilityCatalog/lc_dev_facility_v2`, `v2StaffCatalog/lc_dev_staff_v1`, `v2OfflineEarningsRules/lc_dev_offline_v2` ve `lc_dev_offline_v3`. Belgeler emülatördeki `v2WorldConfig/lc_dev_economy_v1`'den türetilir (hash pin'leri); o belge yoksa script durur, ekonomi config'i uydurmaz.
+`scripts/seed-emulator.mjs` taze bir emülatörü Unity'den oynanabilir yapan **tam dev dünyasını** yalnız çalışan yerel Firestore emülatörüne yazar (sırayla): `v2WorldConfig/lc_dev_economy_v1`, `v2LogisticsCatalog/lc_dev_fleet_v1` ve `lc_dev_fleet_v2`, `v2RouteNetworkCatalog/lc_dev_route_network_v2`, `v2OperatingCostCatalog/lc_dev_operating_cost_v1`, `v2ContractCatalog/lc_dev_contract_v1` (5 yurt içi ROAD işi, `warehouseBonusPolicy`, 2'si soğuk yük, 4'ü izmir çıkışlı), `v2DeliveryRules/lc_dev_contract_v1`, `v2FacilityCatalog/lc_dev_facility_v3`, `v2StaffCatalog/lc_dev_staff_v2`, `v2OfflineEarningsRules/lc_dev_offline_v4`. Belgeler `functions/src/devWorld.ts` içinde üretilir ve callable'ların kullandığı modelle doğrulanır (UNAPPROVED CANDIDATE sayılar, ekonomi tablosu §2/§7). Firestore istemcisi emülatör testleriyle aynı desendir (credential nesnesi yok).
 
-```text
-npm run emulators                                         # ayrı terminalde
+Not: `generateCompanyContractOffers` dev kataloğu için şirketin `lc_dev_fleet_v1 → v2` repin'ini (`repinCompanyLogisticsCatalogCommand`, index'ten dışa açık değil) şart koşar; bu adım istemciden çağrılamaz (açık konu, Gün 5 raporu).
+
+```bash
 FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 ```
 
-Güvenlik: `FIRESTORE_EMULATOR_HOST` tam olarak `127.0.0.1:8080` olmalı; `demo-logisticore-local` dışındaki her proje değişkeni, credential değişkeni (`GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_TOKEN`…) veya argüman reddedilir. Version'lar immutable'dır: aynı içerik "unchanged" geçer, farklı içerik yazılmaz (emülatörü yeniden başlat). Belge üretimi ve guard `tests/seedEmulator.unit.test.mjs` ile emülatörsüz sınanır; Java bu makinede yok, script burada çalıştırılmadı.
+Güvenlik: `FIRESTORE_EMULATOR_HOST` tam olarak `127.0.0.1:8080` olmalı; `demo-logisticore-local` dışındaki her proje değişkeni, credential değişkeni (`GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_TOKEN`…) veya argüman reddedilir. Version'lar immutable'dır: aynı içerik "unchanged" geçer, farklı içerik yazılmaz (emülatörü yeniden başlat). Belge üretimi ve guard `tests/seedEmulator.unit.test.mjs` ile emülatörsüz sınanır; script 9 Aralık'ta çalışan emülatöre karşı koşuldu (ilk koşu 10 create, ikinci koşu 10 unchanged).
+
+### Emülatörde oynanmış dev hesabı (Unity'de gerçek veri)
+
+`scripts/seed-emulator-player.mjs`, onaylı emülatör test hesabını (`EmulatorAuthTestGate.ExpectedUid`, e-posta `ClientEmulatorAuthCredentials.Email`) **gerçek komut koduyla**, sunucu tarafında ilerletir. İstemci komutları LIVE_HOLD kalır; Unity yalnız okur. `seed:emulator`'dan sonra çalıştırılır:
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
+```
+
+- Auth hesabı yoksa sabit UID ile Auth emülatöründe oluşturulur. Parola uydurulmaz: Unity'nin kullandığı `LOGISTICORE_EMU_AUTH_PASSWORD` ya da `LOGISTICORE_EMU_AUTH_FILE` (repo dışında mutlak yol, en az 12 karakter) okunur, loglanmaz. Hesap varsa parola gerekmez; e-postası farklıysa script durur.
+- Sıra: kimlik → şirket ("LogistiCore Dev") → ekonomi (15000 LGC) → başlangıç filosu (`lc_dev_fleet_v1`) → `lc_dev_fleet_v2` repin'i (iç `repinCompanyLogisticsCatalogCommand`, callable değil) → facility v3 (izmir) → seviye 3 entitlement'ı (yalnız XP, ECONOMY_CONTRACT "Gün 5") → teklifler → izmir-bursa ve soğuk zincirli izmir-antalya kabulü → izmir-bursa teslimatı (varışa kadar ~2 dk bekler) ve ödülü → depo işçisi → ek rampa #1 inşaatı. Rampa 10 dakikada biter; o zamandan sonra yeniden çalıştırmak tamamlanma XP'sini claim eder.
+- Idempotent: her komut sabit idempotency key ve sabit payload kullanır; ikinci çalıştırma receipt'leri replay eder (çift ödeme yok), başka yolla oluşmuş durumu "exists" diye raporlar. Tek doğrudan yazım entitlement belgesidir (immutable).
+- Guard: `FIRESTORE_EMULATOR_HOST` ve `FIREBASE_AUTH_EMULATOR_HOST` tam yerel değerler, yalnız demo proje, credential değişkeni ve argüman yok.
+- Unity'nin bu veriyi görmesi için Functions emülatörünün bu daldan derlenmiş `lib` ile çalışması gerekir (facility v3, depo bonusu).
+- Akış emülatörsüz `tests/seedEmulatorPlayer.unit.test.mjs` içinde gerçek komutlarla ve gerçek dev dünyasıyla sınanır.

@@ -52,6 +52,8 @@ namespace LogistiCore.Map
         RectTransform _breakdown;
         readonly Text[] _costLabels = new Text[MapContractResultLayout.CostRows];
         readonly Text[] _costValues = new Text[MapContractResultLayout.CostRows];
+        Text _bonusLabel;
+        Text _bonusValue;
         RectTransform _duration;
         Text _durationLabel;
         Text _durationValue;
@@ -99,6 +101,11 @@ namespace LogistiCore.Map
         internal float RewardAlpha => _headline != null ? _headline.color.a : 1f;
         internal Text[] Texts => GetComponentsInChildren<Text>(false);
         internal Button ContinueButton => _continue;
+
+        /// <summary>True while the breakdown shows the warehouse bonus row.</summary>
+        internal bool BonusVisible => _bonusValue != null && _bonusValue.gameObject.activeInHierarchy;
+        internal string BonusLabelText => BonusVisible ? TextOf(_bonusLabel) : "";
+        internal string BonusText => BonusVisible ? TextOf(_bonusValue) : "";
 
         internal string CostLabelText(int index)
         {
@@ -336,6 +343,16 @@ namespace LogistiCore.Map
                 _costValues[i].text = net ? _shown.CostText((MapDeliveryCost)i, culture) : "";
             }
 
+            // The warehouse bonus is the backend's and already inside the net headline: shown, not added.
+            var bonus = _shown.HasWarehouseBonus;
+            var share = bonus ? _shown.WarehouseBonusShareText(culture) : "";
+            _bonusLabel.text = !bonus
+                ? ""
+                : share.Length > 0
+                    ? Format(Line(OpsContent.Table, OpsContent.ResultWarehouseBonusShare), share)
+                    : Line(OpsContent.Table, OpsContent.ResultWarehouseBonus);
+            _bonusValue.text = bonus ? _shown.WarehouseBonusText(culture) : "";
+
             _durationLabel.text = Line(OpsContent.Table, OpsContent.ResultDuration);
             _durationValue.text = _shown.TripTimeText(culture);
             _scoreLabel.text = Line(OpsContent.Table, OpsContent.ResultCompanyScore);
@@ -358,7 +375,8 @@ namespace LogistiCore.Map
 
             var net = _shown.HasSettlement;
             var score = _shown.HasCompanyScore;
-            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height, net, score);
+            var bonus = net && _shown.HasWarehouseBonus;
+            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height, net, score, bonus);
             var m = _metrics;
             MapManagementLayout.Place(_blocker, _viewport, _origin, _scale);
             MapManagementLayout.Place(_card, m.Card, _origin, _scale);
@@ -412,6 +430,24 @@ namespace LogistiCore.Map
                     Clip(_costLabels[i]);
                     Clip(_costValues[i]);
                 }
+            }
+
+            _bonusLabel.gameObject.SetActive(m.HasBonus);
+            _bonusValue.gameObject.SetActive(m.HasBonus);
+            if (m.HasBonus)
+            {
+                var row = m.BonusRow;
+                var rowY = (m.Breakdown.yMax - row.yMax) / _scale;
+                var rowH = row.height / _scale;
+                var rowW = m.Breakdown.width / _scale;
+                // The bonus label carries the share ("Warehouse bonus +15%"): it gets the wider half.
+                var labelW = rowW * 0.55f;
+                Cell(_bonusLabel.rectTransform, pad, rowY, labelW - pad, rowH);
+                Cell(_bonusValue.rectTransform, labelW, rowY, rowW - labelW - pad, rowH);
+                _bonusLabel.fontSize = Font(MapContractResultLayout.RowType);
+                _bonusValue.fontSize = Font(MapContractResultLayout.RowType);
+                Clip(_bonusLabel);
+                Clip(_bonusValue);
             }
 
             PlaceTile(_duration, _durationLabel, _durationValue, m.Duration, pad, labelH);
@@ -538,6 +574,10 @@ namespace LogistiCore.Map
                 _costValues[i].alignment = TextAnchor.MiddleRight;
             }
 
+            _bonusLabel = Label(_breakdown, "BonusLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _bonusValue = Label(_breakdown, "BonusValue", font, FontStyle.Bold, ShellPalette.Positive);
+            _bonusValue.alignment = TextAnchor.MiddleRight;
+
             _duration = Graphic("DeliveryResultDuration", _card, MapHudPalette.Card, false);
             _durationLabel = Label(_duration, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
             _durationValue = Label(_duration, "Value", font, FontStyle.Bold, MapHudPalette.Text);
@@ -586,6 +626,21 @@ namespace LogistiCore.Map
             if (!string.IsNullOrEmpty(cityId) && MapCities.TryGet(cityId, out _))
                 return Line(MapContent.Table, MapContent.CityKey(cityId));
             return Line(OpsContent.Table, unknownKey);
+        }
+
+        /// <summary>The template with its one {0} filled in; the template unchanged if it is malformed.</summary>
+        static string Format(string template, string value)
+        {
+            if (string.IsNullOrEmpty(template))
+                return "";
+            try
+            {
+                return string.Format(LocaleService.CurrentCulture, template, value ?? "");
+            }
+            catch (System.FormatException)
+            {
+                return template;
+            }
         }
 
         static string Line(string tableName, string key)

@@ -10,7 +10,7 @@ export const OFFLINE_POLICY = "offline_facility_v1";
 
 export function validateOfflineRules(data: DocumentData | undefined, version: string, economy: EconomyConfig, facility: FacilityCatalog) {
   exact(data, "schemaVersion,version,approval,economyVersion,economyHash,facilityCatalogVersion,facilityCatalogHash," +
-    "staffCatalogVersion,staffCatalogHash,policy,baseArrivalPerHour,baseFeePerLoad,baseCapMs,managerCapBonusMs,premiumCapBonusMs,minClaimWindowMs,maxClaimMinor");
+    "staffCatalogVersion,staffCatalogHash,policy,baseArrivalPerHour,arrivalPerQueueSlot,baseFeePerLoad,baseCapMs,managerCapBonusMs,premiumCapBonusMs,minClaimWindowMs,maxClaimMinor");
   if (data.schemaVersion !== 1 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) ||
       data.facilityCatalogVersion !== facility.version || data.facilityCatalogHash !== facilityCatalogHash(facility) ||
@@ -23,7 +23,7 @@ export function validateOfflineRules(data: DocumentData | undefined, version: st
   return { schemaVersion: 1, version, approval: "synthetic_emulator_only", economyVersion: economy.version, economyHash: configHash(economy),
     facilityCatalogVersion: facility.version, facilityCatalogHash: facilityCatalogHash(facility),
     staffCatalogVersion: data.staffCatalogVersion as string | null, staffCatalogHash: data.staffCatalogHash as string | null, policy: OFFLINE_POLICY,
-    baseArrivalPerHour: safe(data.baseArrivalPerHour, 1000000), baseFeePerLoad: safe(data.baseFeePerLoad, economy.maxBalance), baseCapMs,
+    baseArrivalPerHour: safe(data.baseArrivalPerHour, 1000000), arrivalPerQueueSlot: safe(data.arrivalPerQueueSlot, 1000000), baseFeePerLoad: safe(data.baseFeePerLoad, economy.maxBalance), baseCapMs,
     managerCapBonusMs: safe(data.managerCapBonusMs, MAX_DURATION_MS), premiumCapBonusMs: 0,
     minClaimWindowMs: safe(data.minClaimWindowMs, baseCapMs), maxClaimMinor: positive(data.maxClaimMinor, economy.maxBalance) };
 }
@@ -55,17 +55,20 @@ export type AccrualInput = {
 };
 export type Rate = { loadsPerHour: number; feePerLoad: number; salaryPerHour: number };
 
-/** Hourly rate with the structures effective at atMs (finishAtMs <= atMs). */
+/** Hourly rate with the structures effective at atMs (finishAtMs <= atMs). Facility v3: ramps and queue slots
+ * start at the fixed ramp count and grow by the extra ramp effects; arrivals scale with queue slots.
+ */
 export function rateAt(input: Pick<AccrualInput, "rules" | "facilityCatalog" | "staff" | "structures">, atMs: number): Rate {
   const { rules, facilityCatalog: catalog, staff } = input;
-  let ramps = fixedRampCount(catalog), arrival = rules.baseArrivalPerHour, fee = rules.baseFeePerLoad;
+  let ramps = fixedRampCount(catalog), queueSlots = fixedRampCount(catalog);
   for (const s of input.structures) {
     if (s.finishAtMs > atMs) continue;
     const e = structureDef(catalog, s.type).effects;
-    ramps += e.loadingDocks; arrival += e.arrivalPerHour; fee += e.feePerLoadBonus;
+    ramps += e.loadingDocks; queueSlots += e.queueSlots;
   }
+  const arrival = safe(rules.baseArrivalPerHour + rules.arrivalPerQueueSlot * queueSlots);
   const rampCap = rampLoadsPerHour(staff.forkliftLoadsPerHour, ramps).loadsPerHour;
-  return { loadsPerHour: safe(Math.min(rampCap, staff.prepLoadsPerHour, arrival)), feePerLoad: safe(fee), salaryPerHour: safe(staff.salaryPerHour) };
+  return { loadsPerHour: safe(Math.min(rampCap, staff.prepLoadsPerHour, arrival)), feePerLoad: safe(rules.baseFeePerLoad), salaryPerHour: safe(staff.salaryPerHour) };
 }
 
 export function computeOfflineAccrual(input: AccrualInput) {

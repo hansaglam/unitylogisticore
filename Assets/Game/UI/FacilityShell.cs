@@ -143,8 +143,8 @@ namespace LogistiCore.UI
         /// <summary>
         /// Gives the build panel and the HUD their data when nothing is bound yet. With an enabled
         /// <see cref="LogistiCore.Facility.FacilityBuildMode"/> in the scene the panel drives its build controller
-        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/>; only without one does it run on the
-        /// local demo. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// through <see cref="LogistiCore.Facility.FacilityBuildPanelAdapter"/>, showing the local demo cards until
+        /// the adapter is first ready (no emulator: the demo stays); without one it runs on the local demo. The HUD: when nothing is bound yet (play calls it from OnEnable; a source bound
         /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
         /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
         /// scene's truck. Either way it uses the scene camera.
@@ -155,8 +155,10 @@ namespace LogistiCore.UI
             if (_buildPanel != null && _buildPanel.Source == null)
             {
                 var buildMode = FindBuildMode(scene);
+                // Until the adapter's first facility read is ready (never, without the emulator) the
+                // panel shows its local demo cards, marked Demo, then switches to the real data.
                 if (buildMode != null)
-                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller));
+                    _buildPanel.Bind(new BuildPanelAdapter(buildMode.Controller), true);
                 else
                     _buildPanel.BindDemo();
             }

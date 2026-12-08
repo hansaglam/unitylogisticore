@@ -5,13 +5,14 @@ import { checkedAdd, exact, invalid, safe } from "./economyModel";
 import { CompanyState } from "./logisticsContext";
 import { digest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { paidNetReward } from "./operatingCosts";
 import { prepareBankSettlement, validateBankSettlement } from "./bankSettlement";
 
 /** BANK-01 may extend this plan inside the same transaction. No debt/payment side effect exists here. */
 export function settlementAccounting(terms:ContractTerms,eligibleXp:number,deliveryId:string) {
   const grossRevenue=terms.reward,totalOperatingExpenses=terms.settlement?.totalOperatingCosts??0;
   return {grossRevenue,totalOperatingExpenses,netOperatingProfit:grossRevenue-totalOperatingExpenses,
-    finalWalletDelta:terms.settlement?.netReward??grossRevenue,eligibleXp,source:`delivery_${deliveryId}`};
+    finalWalletDelta:terms.settlement?paidNetReward(terms):grossRevenue,eligibleXp,source:`delivery_${deliveryId}`};
 }
 export async function prepareDeliverySettlement(tx:Transaction,state:CompanyState,deliveryId:string,terms:ContractTerms,xp:number) {
   assertLocalEnvironment(process.env,true);
@@ -46,8 +47,8 @@ export async function validateSettlementJournal(tx:Transaction,state:CompanyStat
     j.termsHash!==digest(terms)||digest(j.quote)!==digest(terms.settlement)||j.currency!==terms.currency||j.scale!==terms.scale||
     j.economyVersion!==terms.economyVersion||j.economyHash!==terms.economyHash||j.logisticsVersion!==terms.logisticsVersion||j.logisticsHash!==terms.logisticsHash||
     j.eligibleXp!==xp||!(j.committedAt instanceof Timestamp)||
-    checkedAdd(safe(j.previousBalance,config.maxBalance),terms.settlement.netReward,config.maxBalance)!==j.balanceAfter||
-    l.schemaVersion!==1||l.operationId!==opId||l.reason!=="delivery_net_reward"||l.delta!==terms.settlement.netReward||l.balanceAfter!==j.balanceAfter||
+    checkedAdd(safe(j.previousBalance,config.maxBalance),paidNetReward(terms),config.maxBalance)!==j.balanceAfter||
+    l.schemaVersion!==1||l.operationId!==opId||l.reason!=="delivery_net_reward"||l.delta!==paidNetReward(terms)||l.balanceAfter!==j.balanceAfter||
     l.currency!==terms.currency||l.scale!==terms.scale||l.source!==source||l.configVersion!==terms.economyVersion||l.rulesVersion!==config.rulesVersion||
     !(l.committedAt instanceof Timestamp)||!l.committedAt.isEqual(j.committedAt)||c.schemaVersion!==1||c.source!==source||c.operationId!==opId||
     c.configVersion!==terms.economyVersion||!(c.committedAt instanceof Timestamp)||!c.committedAt.isEqual(j.committedAt))invalid();

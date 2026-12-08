@@ -3,20 +3,30 @@ using System;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Local demo data for the build panel while the facility build controller is developed
-    /// separately. Every number here is a DEMO placeholder, not the server catalog: real prices,
-    /// times, levels, effects and refund terms come from getMyFacilityState through the adapter. The
-    /// panel marks it "Demo". It shows one structure of each state: selectable (waiting area), locked
-    /// (extra ramp) and limit reached (warehouse section). Only the footprints follow the build table.
-    /// Its placement check is fake on purpose: even rotation steps are fine, odd ones are not. It talks
-    /// to no backend and moves no money.
+    /// Local demo data for the build panel when no backend facility state is ready (no emulator, or
+    /// before the first read). Every number here is a DEMO placeholder, not the server catalog: it
+    /// copies the UNAPPROVED CANDIDATE rows of FACILITY_CONTRACT v3 (extra ramp tier 1, cold room) so
+    /// the cards look plausible, and the panel marks the tray "Demo · sample values" and every card
+    /// "Demo value". Real prices, times, levels, effects and refund terms come from getMyFacilityState
+    /// through the adapter, which replaces this as soon as it is ready. Both cards can be picked. There
+    /// are no footprints (v3 places structures in fixed slots). Its placement check is fake on purpose:
+    /// even rotation steps are fine, odd ones are not. It talks to no backend and moves no money.
     /// </summary>
     public sealed class FacilityDemoBuildSource : IFacilityBuildSource
     {
         public const string DemoCurrency = "LGC";
         public const int DemoScale = 2;
-        public const int DemoLockedLevel = 99;
         public const string DemoStructureIdPrefix = "DEMO-BUILD-";
+
+        /// <summary>Demo placeholder: extra ramp tier 1 (candidate 15,500.00 LGC, 10 min, level 3).</summary>
+        public const string DemoRampPrice = "1550000";
+        public const long DemoRampDurationMs = 600000;
+        public const int DemoRampLevel = 3;
+
+        /// <summary>Demo placeholder: cold room (candidate 24,800.00 LGC, 30 min, level 4).</summary>
+        public const string DemoColdRoomPrice = "2480000";
+        public const long DemoColdRoomDurationMs = 1800000;
+        public const int DemoColdRoomLevel = 4;
 
         readonly FacilityBuildOption[] _options;
         string _placing = string.Empty;
@@ -32,46 +42,33 @@ namespace LogistiCore.UI
                 new FacilityBuildOption(
                     FacilityBuildTypes.ExtraRamp,
                     1,
-                    "100000",
+                    DemoRampPrice,
                     DemoCurrency,
                     DemoScale,
-                    30000,
-                    DemoLockedLevel,
-                    3,
-                    2,
-                    true,
-                    false,
-                    new[] { new FacilityBuildEffect(FacilityBuildTypes.EffectLoadingDocks, "1") }),
-                new FacilityBuildOption(
-                    FacilityBuildTypes.WaitingArea,
-                    1,
-                    "100000",
-                    DemoCurrency,
-                    DemoScale,
-                    20000,
-                    1,
-                    4,
-                    3,
+                    DemoRampDurationMs,
+                    DemoRampLevel,
+                    0,
+                    0,
                     false,
                     false,
                     new[]
                     {
-                        new FacilityBuildEffect(FacilityBuildTypes.EffectQueueSlots, "1"),
-                        new FacilityBuildEffect(FacilityBuildTypes.EffectArrivalPerHour, "1")
+                        new FacilityBuildEffect(FacilityBuildTypes.EffectLoadingDocks, "1"),
+                        new FacilityBuildEffect(FacilityBuildTypes.EffectQueueSlots, "1")
                     }),
                 new FacilityBuildOption(
-                    FacilityBuildTypes.StorageSection,
-                    0,
-                    string.Empty,
+                    FacilityBuildTypes.ColdRoom,
+                    1,
+                    DemoColdRoomPrice,
                     DemoCurrency,
                     DemoScale,
+                    DemoColdRoomDurationMs,
+                    DemoColdRoomLevel,
                     0,
                     0,
-                    4,
-                    4,
                     false,
-                    true,
-                    new[] { new FacilityBuildEffect(FacilityBuildTypes.EffectStorageUnits, "1") })
+                    false,
+                    new[] { new FacilityBuildEffect(FacilityBuildTypes.EffectColdRoom, "1") })
             };
         }
 

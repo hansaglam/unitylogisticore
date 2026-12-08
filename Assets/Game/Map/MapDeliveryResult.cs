@@ -32,7 +32,9 @@ namespace LogistiCore.Map
             string totalOperatingCosts,
             string netReward,
             string currency,
-            int scale)
+            int scale,
+            int warehouseBonusBps = 0,
+            string warehouseBonus = "")
         {
             Present = true;
             GrossReward = grossReward ?? "";
@@ -44,6 +46,8 @@ namespace LogistiCore.Map
             NetReward = netReward ?? "";
             Currency = currency ?? "";
             Scale = scale;
+            WarehouseBonusBps = warehouseBonusBps < 0 ? 0 : warehouseBonusBps;
+            WarehouseBonus = warehouseBonus ?? "";
         }
 
         public bool Present { get; }
@@ -56,6 +60,12 @@ namespace LogistiCore.Map
         public string NetReward { get; }
         public string Currency { get; }
         public int Scale { get; }
+
+        /// <summary>The backend's warehouse bonus share in basis points; 0 when absent.</summary>
+        public int WarehouseBonusBps { get; }
+
+        /// <summary>The backend's warehouse bonus, minor units, already inside <see cref="NetReward"/>; empty when absent.</summary>
+        public string WarehouseBonus { get; }
 
         public string Cost(MapDeliveryCost kind)
         {
@@ -90,6 +100,9 @@ namespace LogistiCore.Map
         /// <summary>Minus sign shown in front of a cost (display only).</summary>
         public const string CostSign = "−";
 
+        /// <summary>Plus sign shown in front of the warehouse bonus (display only).</summary>
+        public const string BonusSign = "+";
+
         public MapDeliveryResult(
             string deliveryId,
             string contractId,
@@ -102,7 +115,8 @@ namespace LogistiCore.Map
             string startedAt,
             string expectedArrivalAt,
             string completedAt,
-            MapDeliverySettlement settlement = default)
+            MapDeliverySettlement settlement = default,
+            bool coldChain = false)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -116,6 +130,7 @@ namespace LogistiCore.Map
             ExpectedArrivalAt = expectedArrivalAt ?? "";
             CompletedAt = completedAt ?? "";
             Settlement = settlement;
+            ColdChain = coldChain;
         }
 
         public string DeliveryId { get; }
@@ -132,6 +147,9 @@ namespace LogistiCore.Map
         public string ExpectedArrivalAt { get; }
         public string CompletedAt { get; }
         public MapDeliverySettlement Settlement { get; }
+
+        /// <summary>Cold cargo (soğuk yük), the backend's delivery flag.</summary>
+        public bool ColdChain { get; }
 
         public bool IsValid => !string.IsNullOrEmpty(DeliveryId);
 
@@ -198,6 +216,37 @@ namespace LogistiCore.Map
             if (text == LocalizedFormatting.Missing || !TryAmount(minor, Settlement.Scale, out var amount) || amount <= 0m)
                 return text;
             return CostSign + text;
+        }
+
+        /// <summary>
+        /// True when the v2 settlement carries a warehouse bonus above zero (the backend's amount; the
+        /// net reward already includes it). Absent or zero: the bonus row is hidden.
+        /// </summary>
+        public bool HasWarehouseBonus =>
+            HasSettlement
+            && TryAmount(Settlement.WarehouseBonus, Settlement.Scale, out var amount)
+            && amount > 0m;
+
+        /// <summary>The bonus with a plus sign ("+1,234.50 LGC"); "—" without one.</summary>
+        public string WarehouseBonusText(CultureInfo culture)
+        {
+            if (!HasWarehouseBonus)
+                return LocalizedFormatting.Missing;
+            var text = MoneyText(Settlement.WarehouseBonus, Settlement.Currency, Settlement.Scale, culture);
+            return text == LocalizedFormatting.Missing ? text : BonusSign + text;
+        }
+
+        /// <summary>
+        /// The bonus share as a whole percent with a plus sign ("+15%", "+%15"); empty when the backend
+        /// sent no share. Display only: the share is the backend's, nothing is computed from it.
+        /// </summary>
+        public string WarehouseBonusShareText(CultureInfo culture)
+        {
+            if (!HasWarehouseBonus || Settlement.WarehouseBonusBps <= 0 || culture == null)
+                return "";
+            var bps = Math.Min(Settlement.WarehouseBonusBps, 100000);
+            var format = bps % 100 == 0 ? "P0" : "P1";
+            return BonusSign + (bps / 10000.0).ToString(format, culture);
         }
 
         public string TripTimeText(CultureInfo culture)

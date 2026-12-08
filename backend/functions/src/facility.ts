@@ -1,25 +1,29 @@
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, Json } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import {
-  activeConstruction, cancelPayload, cancelRefund, checkPlacement, facilityCapacity, FacilityCatalog, facilityCatalogHash, footprintRect, FacilityState,
+  activeConstruction, cancelPayload, cancelRefund, checkPlacement, facilityCapacity, FacilityCatalog, facilityCatalogHash, FacilityState,
   isEffectivelyCompleted, materialize, MAX_TIME_MS, nextBuilds, placePayload, Structure, structureDef, structureIdFor, structureIdPayload,
-  structureRecord, utcDay, validateFacilityCatalog, validateFacilityState,
+  structureRecord, structureSlot, utcDay, validateFacilityCatalog, validateFacilityState,
 } from "./facilityModel";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
+import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
-export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v2";
-/** Staff-pinned offline rules (STAFF_CONTRACT). lc_dev_offline_v2 (null staff pin) stays valid for companies provisioned before STAFF. */
-export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v3";
-export const LOCAL_DEV_OFFLINE_RULES_V2 = "lc_dev_offline_v2";
-export const LOCAL_DEV_STAFF_VERSION = "lc_dev_staff_v1";
+export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v3";
+/** Staff-pinned offline rules for facility v3 (FACILITY_CONTRACT §0, STAFF_CONTRACT). Earlier v1–v3 rules pin
+ * facility v1/v2 catalogs, which no longer validate; those companies must be re-provisioned (local emulator only).
+ */
+export const LOCAL_DEV_OFFLINE_RULES_VERSION = "lc_dev_offline_v4";
+/** Test-only null-staff-pin rules id (zero staff, zero production). Never seeded. */
+export const LOCAL_DEV_OFFLINE_RULES_NO_STAFF = "synthetic_offline_no_staff";
+export const LOCAL_DEV_STAFF_VERSION = "lc_dev_staff_v2";
 export const STARTER_FACILITY_MARKER = "starterFacility";
 
 export function facilityCatalogReader(tx: Transaction, db: Firestore, state: CompanyState) {
@@ -54,6 +58,15 @@ export async function readFacility(tx: Transaction, db: Firestore, state: Compan
   return { ready: true as const, ref, markerRef, catalog, facility };
 }
 export type ReadyFacility = Extract<Awaited<ReturnType<typeof readFacility>>, { ready: true }>;
+
+/** Warehouse bonus facts (SETTLEMENT_CONTRACT Gün 5): read-only, no materialize. Not provisioned = no facility, no bonus.
+ * Call readFacility in the read phase, then this with the trusted clock.
+ */
+export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>, nowMs: number): WarehouseInputs {
+  if (!facility.ready) return NO_WAREHOUSE;
+  const capacity = facilityCapacity(facility.catalog, facility.facility.structures, nowMs);
+  return { facilityCityId: facility.facility.facilityCityId, loadingDocks: capacity.loadingDocks, coldRoom: capacity.coldRoom };
+}
 
 /** Reads claim+ledger uniqueness for a trusted source, then returns the write-only economy plan. */
 export async function assertSourceUnused(tx: Transaction, state: CompanyState, source: string) {
@@ -100,20 +113,20 @@ export function provisionStarterFacility(db: Firestore, auth: { uid: string } | 
       if ((await tx.get(offlineRef)).exists) invalid();
       const now = Timestamp.fromMillis(clockTime(clock)), timestamp = FieldValue.serverTimestamp();
       const catalogHash = facilityCatalogHash(catalog), rulesHash = offlineRulesHash(rules);
-      tx.create(facility.ref, { schemaVersion: 1, companyId: state.companyId, catalogVersion: catalog.version, catalogHash,
-        layoutVersion: catalog.version, placementSeq: 0, structures: [], createdAt: timestamp, updatedAt: timestamp });
+      tx.create(facility.ref, { schemaVersion: 2, companyId: state.companyId, catalogVersion: catalog.version, catalogHash,
+        layoutVersion: catalog.version, facilityCityId: catalog.starterCityId, placementSeq: 0, structures: [], createdAt: timestamp, updatedAt: timestamp });
       tx.create(offlineRef, { schemaVersion: 1, companyId: state.companyId, rulesVersion: rules.version, rulesHash,
         anchorAt: now, lastSeenAt: now, pendingMinor: 0, pendingCreditedMs: 0, claimSeq: 0, createdAt: timestamp, updatedAt: timestamp });
       tx.create(facility.markerRef, { schemaVersion: 1, companyId: state.companyId, catalogVersion: catalog.version, catalogHash,
         rulesVersion: rules.version, rulesHash, committedAt: timestamp });
-      return { facilityReady: true, offlineReady: true, catalogVersion: catalog.version, rulesVersion: rules.version };
+      return { facilityReady: true, offlineReady: true, catalogVersion: catalog.version, rulesVersion: rules.version, facilityCityId: catalog.starterCityId };
     },
   });
 }
 
 function facilityCommand<P extends { [key: string]: string | number }>(db: Firestore, auth: { uid: string } | undefined, data: unknown,
   name: string, validate: (payload: unknown) => P,
-  apply: (tx: Transaction, state: CompanyState, facility: ReadyFacility, payload: P) => Promise<{ [key: string]: string | number | boolean | null }>) {
+  apply: (tx: Transaction, state: CompanyState, facility: ReadyFacility, payload: P) => Promise<Json>) {
   const attempts = new WeakMap<Transaction, { state: CompanyState; facility: ReadyFacility }>();
   return executeCommand(db, auth, data, {
     name, validate,
@@ -145,12 +158,11 @@ export function placeStructureCommand(db: Firestore, auth: { uid: string } | und
     const finishMs = now + check.tier.durationMs;
     if (finishMs > MAX_TIME_MS) invalid();
     const spending = planEconomyMutation(tx, state, economy.config, sourceId, -check.tier.price, 0, "facility_construction");
-    const structure: Structure = { structureId, placementSeq: seq, type: intent.structureType, ordinal: intent.ordinal, x: intent.x, y: intent.y,
-      rotation: intent.rotation, status: "under_construction", price: check.tier.price, durationMs: check.tier.durationMs,
+    const structure: Structure = { structureId, placementSeq: seq, type: intent.structureType, ordinal: intent.ordinal, status: "under_construction", price: check.tier.price, durationMs: check.tier.durationMs,
       placedAt: Timestamp.fromMillis(now), finishAt: Timestamp.fromMillis(finishMs), completedAt: null, xpClaimed: false, sourceId };
     writeStructures(tx, facility, [...materialize(facility.facility.structures, now), structure], seq);
     const paid = spending.apply();
-    return { structureId, structureType: intent.structureType, ordinal: intent.ordinal, status: "under_construction",
+    return { structureId, structureType: intent.structureType, ordinal: intent.ordinal, slot: check.slot, rect: check.rect, status: "under_construction",
       placedAt: iso(now), finishAt: iso(finishMs), price: String(check.tier.price), currency: paid.currency, scale: paid.scale,
       balance: paid.balance, operationId: paid.operationId };
   });
@@ -237,14 +249,20 @@ export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, l
   adVerification: "available" | "unavailable" = "unavailable") {
   const active = activeConstruction(facility.structures, nowMs);
   const { refundBps, dailyLimit } = catalog.adCancelRefund;
+  const structures = facility.structures.map(s => {
+    const done = isEffectivelyCompleted(s, nowMs), { slot, rect } = structureSlot(catalog, s.type, s.ordinal);
+    return { structureId: s.structureId, structureType: s.type, ordinal: s.ordinal, slot, ...rect,
+      status: done ? "completed" : "under_construction", placedAt: s.placedAt.toDate().toISOString(), finishAt: s.finishAt.toDate().toISOString(),
+      completedAt: done ? s.finishAt.toDate().toISOString() : null, xpClaimable: done && !s.xpClaimed };
+  });
+  const slotState = (slot: number | null) => structures.find(s => s.slot === slot)?.status ?? "empty";
   return {
-    catalogVersion: catalog.version, plotId: catalog.plotId, grid: catalog.grid, fixed: catalog.fixed, zones: catalog.zones,
-    structures: facility.structures.map(s => {
-      const done = isEffectivelyCompleted(s, nowMs), r = footprintRect(catalog, s.type, s.x, s.y, s.rotation);
-      return { structureId: s.structureId, structureType: s.type, ordinal: s.ordinal, x: s.x, y: s.y, rotation: s.rotation, w: r.w, h: r.h,
-        status: done ? "completed" : "under_construction", placedAt: s.placedAt.toDate().toISOString(), finishAt: s.finishAt.toDate().toISOString(),
-        completedAt: done ? s.finishAt.toDate().toISOString() : null, xpClaimable: done && !s.xpClaimed };
-    }),
+    catalogVersion: catalog.version, plotId: catalog.plotId, grid: catalog.grid, cellMeters: catalog.cellMeters, facilityCityId: facility.facilityCityId,
+    building: catalog.building, dockFace: catalog.dockFace,
+    dockSlots: catalog.dockSlots.map(d => ({ ...d, state: d.fixed ? "fixed" : slotState(d.slot) })),
+    coldRoomSlot: { ...catalog.coldRoomSlot, state: structures.find(s => s.structureType === "cold_room")?.status ?? "empty" },
+    closedZones: catalog.closedZones,
+    structures,
     construction: active ? { structureId: active.structureId, finishAt: active.finishAt.toDate().toISOString(),
       remainingMs: active.finishAt.toMillis() - nowMs } : null,
     capacity: facilityCapacity(catalog, facility.structures, nowMs),

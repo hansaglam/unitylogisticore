@@ -7,6 +7,7 @@ import { EconomyConfig, configHash, exact, invalid, safe, versionId } from "./ec
 import { Selection, validateSelection } from "./fleet";
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import { CostCatalog, CostQuote, makeCostQuote, settlementDto, validateCostQuote } from "./operatingCosts";
+import { validateWarehouseQuote, WAREHOUSE_BONUS_POLICY, WarehouseInputs, WarehouseQuote, warehouseQuote } from "./warehouseBonus";
 
 export const CONTRACT_STATUSES = ["offered", "accepted", "in_progress", "completed", "failed"] as const;
 export type ContractStatus = typeof CONTRACT_STATUSES[number];
@@ -17,7 +18,9 @@ export function rewardAmount(quantity: number, perUnit: number, maximum: number)
   safe(quantity); safe(perUnit); return safe(quantity * perUnit, maximum);
 }
 export function validateContractConfig(data: DocumentData | undefined, version: string, logistics: LogisticsCatalog, economy: EconomyConfig) {
-  exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,routes,cargo,templates"+(data?.schemaVersion>=2?",costCatalogVersion,costCatalogHash":"")+(data?.schemaVersion>=3?",bankPolicy":"")+(data?.schemaVersion>=4?",marketVersion,marketHash":"")+(data?.schemaVersion===5?",liveOpsVersion,liveOpsHash":""));
+  exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,routes,cargo,templates"+(data?.schemaVersion>=2?",costCatalogVersion,costCatalogHash":"")+(data?.schemaVersion>=3?",bankPolicy":"")+(data?.schemaVersion>=4?",marketVersion,marketHash":"")+(data?.schemaVersion===5?",liveOpsVersion,liveOpsHash":"")+(data&&Object.hasOwn(data,"warehouseBonusPolicy")?",warehouseBonusPolicy":""));
+  const warehousePolicy=data.warehouseBonusPolicy===undefined?undefined:data.warehouseBonusPolicy;
+  if(warehousePolicy!==undefined&&(warehousePolicy!==WAREHOUSE_BONUS_POLICY||data.schemaVersion<2))invalid();
   if (![1,2,3,4,5].includes(data.schemaVersion) || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       logistics.schemaVersion !== 2 || data.logisticsVersion !== logistics.version || data.logisticsHash !== digest(logistics) ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy)) invalid();
@@ -36,14 +39,16 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
     exact(c, "id,unit,capability");return { id: versionId(c.id), unit: versionId(c.unit), capability: versionId(c.capability) };
   });
   const templates = (data.templates as DocumentData[]).map(t => {
-    exact(t, "id,routeId,cargoId,quantity,rewardPerUnit,minLevel,truckCapability,driverCapability,trailerCapability");
+    exact(t, "id,routeId,cargoId,quantity,rewardPerUnit,minLevel,truckCapability,driverCapability,trailerCapability"+(warehousePolicy?",coldChain":""));
+    if (warehousePolicy && typeof t.coldChain !== "boolean") invalid();
     if (!routes.some(r => r.id === t.routeId) || !cargo.some(c => c.id === t.cargoId) || safe(t.quantity) < 1 ||
         safe(t.minLevel, economy.thresholds.length) < 1) invalid();
     rewardAmount(t.quantity, t.rewardPerUnit, economy.maxBalance);
     return { id: versionId(t.id), routeId: t.routeId as string, cargoId: t.cargoId as string,
       quantity: t.quantity as number, rewardPerUnit: t.rewardPerUnit as number, minLevel: t.minLevel as number,
       truckCapability: versionId(t.truckCapability), driverCapability: versionId(t.driverCapability),
-      trailerCapability: t.trailerCapability === null ? null : versionId(t.trailerCapability) };
+      trailerCapability: t.trailerCapability === null ? null : versionId(t.trailerCapability),
+      ...(warehousePolicy ? { coldChain: t.coldChain as boolean } : {}) };
   });
   if (templates.length > data.maxOffers) invalid();
   for (const list of [routes, cargo, templates]) if (new Set(list.map(e => e.id)).size !== list.length) invalid();
@@ -52,7 +57,7 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
   if(data.schemaVersion>=4){costPin.marketVersion=versionId(data.marketVersion);if(typeof data.marketHash!=="string"||!/^[a-f0-9]{64}$/.test(data.marketHash))invalid();costPin.marketHash=data.marketHash;}
   if(data.schemaVersion>=2){costPin.costCatalogVersion=versionId(data.costCatalogVersion);
     if(typeof data.costCatalogHash!=="string"||!/^[a-f0-9]{64}$/.test(data.costCatalogHash))invalid();costPin.costCatalogHash=data.costCatalogHash;}
-  return { schemaVersion: data.schemaVersion as 1|2|3|4|5, ...costPin, ...(data.schemaVersion>=3?{bankPolicy:validateBankPolicy(data.bankPolicy)}:{}), version, approval: "synthetic_emulator_only", logisticsVersion: logistics.version, logisticsHash: digest(logistics),
+  return { schemaVersion: data.schemaVersion as 1|2|3|4|5, ...costPin, ...(warehousePolicy?{warehouseBonusPolicy:WAREHOUSE_BONUS_POLICY}:{}), ...(data.schemaVersion>=3?{bankPolicy:validateBankPolicy(data.bankPolicy)}:{}), version, approval: "synthetic_emulator_only", logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     economyVersion: economy.version, economyHash: configHash(economy), epochDurationMs: data.epochDurationMs as number,
     offerTtlMs: data.offerTtlMs as number, maxOffers: data.maxOffers as number, maxAcceptedPerEpoch: data.maxAcceptedPerEpoch as number,
     routes, cargo, templates };
@@ -60,7 +65,8 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
 export type ContractConfig = ReturnType<typeof validateContractConfig>;
 export function epochFor(now: number, duration: number) { safe(now); if (safe(duration,604800000) < 1) invalid();return Math.floor(now / duration); }
 export function contractIdFor(companyId: string, epoch: number, slot: number) { safe(epoch);safe(slot,4);return digest({companyId,epoch,slot}); }
-export function makeTerms(config: ContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number) {
+/** warehouse: facility facts read at offer time (or the pinned ones on accept); required iff the catalog has a warehouse bonus policy. */
+export function makeTerms(config: ContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs) {
   const template = config.templates[slot];if (!template) invalid();
   const extension:{settlement?:CostQuote;bankPolicy?:ReturnType<typeof bankPolicy>;market?:MarketQuote;liveOps?:LiveOpsQuote}={};
   let reward=rewardAmount(template.quantity,template.rewardPerUnit,economy.maxBalance);
@@ -77,7 +83,13 @@ export function makeTerms(config: ContractConfig, slot: number, assets: Selectio
     if(!costs || costs.version!==config.costCatalogVersion || digest(costs)!==config.costCatalogHash)invalid();
     extension.settlement=makeCostQuote(costs,template.id,template.routeId,template.cargoId,reward);
   }
-  return { ...extension, templateId: template.id, route: config.routes.find(r => r.id === template.routeId)!, cargo: config.cargo.find(c => c.id === template.cargoId)!,
+  const cold:{coldChain?:boolean;warehouse?:WarehouseQuote}={};
+  if(config.warehouseBonusPolicy){
+    if(!warehouse||!extension.settlement||template.coldChain===undefined)invalid();
+    cold.coldChain=template.coldChain;
+    cold.warehouse=warehouseQuote(warehouse,config.routes.find(r=>r.id===template.routeId)!.originCityId,template.coldChain,extension.settlement.netReward);
+  }
+  return { ...extension, ...cold, templateId: template.id, route: config.routes.find(r => r.id === template.routeId)!, cargo: config.cargo.find(c => c.id === template.cargoId)!,
     quantity: template.quantity, reward,
     currency: economy.currency, scale: economy.scale, minLevel: template.minLevel,
     requirements: { truck: template.truckCapability, driver: template.driverCapability, trailer: template.trailerCapability },
@@ -95,12 +107,13 @@ export function validateContract(data: DocumentData | undefined, id: string, com
       !(data.createdAt instanceof Timestamp) || !(data.expiresAt instanceof Timestamp) || data.createdAt.toMillis() >= data.expiresAt.toMillis() ||
       (accepted && (!(data.acceptedAt instanceof Timestamp) || data.acceptedAt.toMillis() < data.createdAt.toMillis() || data.acceptedAt.toMillis() >= data.expiresAt.toMillis()))) invalid();
   const t = data.terms;
-  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":""));
+  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":"")+(t&&Object.hasOwn(t,"warehouse")?",coldChain,warehouse":""));
   if(data.schemaVersion>=3)validateBankPolicy(t.bankPolicy);
   if(data.schemaVersion>=4){validateMarketQuote(t.market,data.schemaVersion===5?t.market?.adjustedGrossReward:t.reward,t.route?.destinationCityId,t.cargo?.id);
     if(data.createdAt.toMillis()<t.market.snapshot.startsAt||data.createdAt.toMillis()>=t.market.snapshot.endsAt)invalid();}
   if(data.schemaVersion===5)validateLiveOpsQuote(t.liveOps,t.market,t.reward,data.createdAt.toMillis());
   if(data.schemaVersion>=2)validateCostQuote(t.settlement,t.reward);
+  if(Object.hasOwn(t,"warehouse")){if(data.schemaVersion<2)invalid();validateWarehouseQuote(t.warehouse,versionId(t.route?.originCityId),t.coldChain,t.settlement.netReward);}
   exact(t.route,"id,originCityId,destinationCityId,distance,unit,verification");exact(t.cargo,"id,unit,capability");exact(t.requirements,"truck,driver,trailer");
   for (const value of [t.templateId,t.route.id,t.route.originCityId,t.route.destinationCityId,t.route.unit,t.cargo.id,t.cargo.unit,t.cargo.capability,
     t.requirements.truck,t.requirements.driver,t.configVersion,t.logisticsVersion,t.economyVersion]) versionId(value);
@@ -128,7 +141,7 @@ export function acceptPayload(data: unknown): { contractId: string } {
 export function contractDto(data: ReturnType<typeof validateContract>, now: number) {
   const t = data.terms;
   return { ...settlementDto(t), ...(t.market?{market:marketDto(t.market)}:{}), contractId: data.contractId as string, status: data.status, expired: expired(data.status,data.expiresAt.toMillis(),now),
-    originCityId:t.route.originCityId,destinationCityId:t.route.destinationCityId,routeId:t.route.id,cargoId:t.cargo.id,
+    originCityId:t.route.originCityId,destinationCityId:t.route.destinationCityId,routeId:t.route.id,cargoId:t.cargo.id,coldChain:t.coldChain??false,
     quantity:String(t.quantity),unit:t.cargo.unit,reward:String(t.reward),currency:t.currency,scale:t.scale,requirements:t.requirements,
     candidateAssets:candidateAssetsDto(t.candidateAssets),
     minLevel:t.minLevel,configVersion:t.configVersion,logisticsVersion:t.logisticsVersion,economyVersion:t.economyVersion,

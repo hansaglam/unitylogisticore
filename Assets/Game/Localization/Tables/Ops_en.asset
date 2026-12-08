@@ -766,20 +766,12 @@ MonoBehaviour:
     m_Localized: "Extra ramp"
     m_Metadata:
       m_Items: []
-  - m_Id: 1855768067301430
-    m_Localized: "Waiting area"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1855768067301431
-    m_Localized: "Warehouse section"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1855768067301432
     m_Localized: "Time {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301433
-    m_Localized: "Loading docks +{0}"
+    m_Localized: "+{0} ramp"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301434
@@ -787,7 +779,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301435
-    m_Localized: "Waiting slots +{0}"
+    m_Localized: "+{0} waiting spot"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301436
@@ -912,6 +904,38 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301466
     m_Localized: "This staff member wasn't found."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301467
+    m_Localized: "Cold room"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301468
+    m_Localized: "Cold room"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301469
+    m_Localized: "Demo \xB7 sample values"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301470
+    m_Localized: "Demo value"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301471
+    m_Localized: "Warehouse bonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301472
+    m_Localized: "Warehouse bonus {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301473
+    m_Localized: "Cold cargo"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301474
+    m_Localized: "You don't have enough money for this."
     m_Metadata:
       m_Items: []
   references:

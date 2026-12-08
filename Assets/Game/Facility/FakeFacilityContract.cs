@@ -7,7 +7,7 @@ namespace LogistiCore.Facility
     /// facility is wired to the backend. It cycles through a fixed list of shipments, each marked
     /// <see cref="FacilityShipment.IsDemo"/> with a <see cref="ContractIdPrefix"/> id. It holds no
     /// money, XP or rewards and decides nothing about the economy. Replace it with a backend-fed
-    /// <see cref="IFacilityShipmentSource"/> through <see cref="FacilityTruckLoop.SetShipmentSource"/>.
+    /// <see cref="IFacilityShipmentSource"/> through <see cref="FacilityTruckYard.SetShipmentSource"/>.
     /// </summary>
     public sealed class FakeFacilityContract : IFacilityShipmentSource
     {
@@ -62,7 +62,7 @@ namespace LogistiCore.Facility
             {
                 new FacilityShipment(ContractIdPrefix + "0001", CargoGeneral, "Ankara", CityAnkara, 24, isDemo: true),
                 new FacilityShipment(ContractIdPrefix + "0002", CargoElectronics, "İzmir", CityIzmir, 18, isDemo: true),
-                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Bursa", CityBursa, 30, isDemo: true),
+                new FacilityShipment(ContractIdPrefix + "0003", CargoFood, "Bursa", CityBursa, 30, isDemo: true, coldChain: true),
                 new FacilityShipment(ContractIdPrefix + "0004", CargoMachinery, "Antalya", CityAntalya, 12, isDemo: true)
             };
         }

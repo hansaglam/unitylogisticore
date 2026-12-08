@@ -22,6 +22,19 @@ namespace LogistiCore.Facility
             string destinationCityId,
             int cargoUnits,
             bool isDemo)
+            : this(contractId, cargoKey, destinationLabel, destinationCityId, cargoUnits, isDemo, false)
+        {
+        }
+
+        /// <param name="coldChain">The contract's cold cargo flag (soğuk yük) as the backend sent it; demo shipments set it themselves.</param>
+        public FacilityShipment(
+            string contractId,
+            string cargoKey,
+            string destinationLabel,
+            string destinationCityId,
+            int cargoUnits,
+            bool isDemo,
+            bool coldChain)
         {
             if (string.IsNullOrEmpty(contractId))
                 throw new ArgumentException("A shipment needs a contract id.", nameof(contractId));
@@ -38,6 +51,7 @@ namespace LogistiCore.Facility
             DestinationCityId = destinationCityId ?? string.Empty;
             CargoUnits = cargoUnits;
             IsDemo = isDemo;
+            ColdChain = coldChain;
         }
 
         public string ContractId { get; }
@@ -59,6 +73,9 @@ namespace LogistiCore.Facility
 
         /// <summary>True for the local demo data of <see cref="FakeFacilityContract"/>, never for a backend contract.</summary>
         public bool IsDemo { get; }
+
+        /// <summary>Cold cargo: the backend contract row's coldChain flag, passed on as is (absent reads as false).</summary>
+        public bool ColdChain { get; }
     }
 
     /// <summary>Supplies the shipment for each truck that comes to the ramp.</summary>
