@@ -147,11 +147,28 @@ namespace LogistiCore.Map
                     row.Scale,
                     row.StartedAt,
                     row.ExpectedArrivalAt,
-                    row.CompletedAt);
+                    row.CompletedAt,
+                    Settlement(row.Settlement));
                 n++;
             }
 
             return results;
+        }
+
+        static MapDeliverySettlement Settlement(ClientSettlement settlement)
+        {
+            if (!settlement.Present)
+                return default;
+            return new MapDeliverySettlement(
+                settlement.GrossReward,
+                settlement.FuelCost,
+                settlement.DriverCost,
+                settlement.MaintenanceCost,
+                settlement.TollCost,
+                settlement.TotalOperatingCosts,
+                settlement.NetReward,
+                settlement.Currency,
+                settlement.Scale);
         }
 
         static bool IsCompleted(ClientDeliveryRow row)

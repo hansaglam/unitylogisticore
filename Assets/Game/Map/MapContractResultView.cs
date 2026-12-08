@@ -8,9 +8,14 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The delivery result card over the map viewport: reward, trip time and score of a completed
-    /// delivery, then continue. Every value comes from the backend's getMyDeliveries row
-    /// (<see cref="MapDeliveryResult"/>); a value the backend does not send shows "—".
+    /// The delivery result card over the map viewport. Every value comes from the backend's
+    /// getMyDeliveries row (<see cref="MapDeliveryResult"/>):
+    /// - a v2 delivery shows its net earnings as the headline, the gross reward as a small line and
+    ///   the fuel, driver, maintenance and toll costs beside it;
+    /// - a v1 delivery (no settlement) shows the gross reward labelled as reward, without breakdown;
+    /// - the planned trip time;
+    /// - the Company Score tile stays hidden until the backend sends that value.
+    /// A value the backend sends in a form that cannot be shown appears as "—".
     ///
     /// It opens by itself when a delivery appears as completed in <see cref="MapRoadDeliveryStore"/>
     /// during the session (the first snapshot after sign-in is only a baseline, so history does not
@@ -27,14 +32,32 @@ namespace LogistiCore.Map
         static readonly Color Blocker = new Color(0.01f, 0.03f, 0.05f, 0.55f);
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.97f);
 
+        static readonly string[] CostKeys =
+        {
+            OpsContent.ResultFuel,
+            OpsContent.ResultDriver,
+            OpsContent.ResultMaintenance,
+            OpsContent.ResultToll
+        };
+
         RectTransform _blocker;
         RectTransform _card;
         Image _icon;
         Text _title;
         Text _route;
-        readonly RectTransform[] _tiles = new RectTransform[MapContractResultLayout.TileCount];
-        readonly Text[] _tileLabels = new Text[MapContractResultLayout.TileCount];
-        readonly Text[] _tileValues = new Text[MapContractResultLayout.TileCount];
+        RectTransform _earnings;
+        Text _earningsLabel;
+        Text _headline;
+        Text _gross;
+        RectTransform _breakdown;
+        readonly Text[] _costLabels = new Text[MapContractResultLayout.CostRows];
+        readonly Text[] _costValues = new Text[MapContractResultLayout.CostRows];
+        RectTransform _duration;
+        Text _durationLabel;
+        Text _durationValue;
+        RectTransform _score;
+        Text _scoreLabel;
+        Text _scoreValue;
         Button _continue;
         Text _continueLabel;
         bool _built;
@@ -61,23 +84,31 @@ namespace LogistiCore.Map
         internal string TitleText => TextOf(_title);
         internal string RouteText => TextOf(_route);
         internal string ContinueText => TextOf(_continueLabel);
-        internal string RewardLabelText => TextOf(_tileLabels[MapContractResultLayout.RewardTile]);
-        internal string RewardText => TextOf(_tileValues[MapContractResultLayout.RewardTile]);
-        internal string DurationLabelText => TextOf(_tileLabels[MapContractResultLayout.DurationTile]);
-        internal string DurationText => TextOf(_tileValues[MapContractResultLayout.DurationTile]);
-        internal string ScoreLabelText => TextOf(_tileLabels[MapContractResultLayout.ScoreTile]);
-        internal string ScoreText => TextOf(_tileValues[MapContractResultLayout.ScoreTile]);
+        internal string HeadlineLabelText => TextOf(_earningsLabel);
+        internal string HeadlineText => TextOf(_headline);
+        internal string GrossText => TextOf(_gross);
+        internal bool GrossVisible => _gross != null && _gross.gameObject.activeInHierarchy;
+        internal bool BreakdownVisible => _breakdown != null && _breakdown.gameObject.activeInHierarchy;
+        internal string DurationLabelText => TextOf(_durationLabel);
+        internal string DurationText => TextOf(_durationValue);
+        internal bool ScoreVisible => _score != null && _score.gameObject.activeInHierarchy;
         internal MapContractResultLayout.Metrics PlacedMetrics => _metrics;
         internal Rect BlockerScreenRect => _open ? _viewport : default;
         internal bool RewardMomentRunning => _moment < RewardMomentSeconds;
-        internal float RewardScale => _tileValues[MapContractResultLayout.RewardTile] != null
-            ? _tileValues[MapContractResultLayout.RewardTile].rectTransform.localScale.x
-            : 1f;
-        internal float RewardAlpha => _tileValues[MapContractResultLayout.RewardTile] != null
-            ? _tileValues[MapContractResultLayout.RewardTile].color.a
-            : 1f;
+        internal float RewardScale => _headline != null ? _headline.rectTransform.localScale.x : 1f;
+        internal float RewardAlpha => _headline != null ? _headline.color.a : 1f;
         internal Text[] Texts => GetComponentsInChildren<Text>(false);
         internal Button ContinueButton => _continue;
+
+        internal string CostLabelText(int index)
+        {
+            return index >= 0 && index < _costLabels.Length ? TextOf(_costLabels[index]) : "";
+        }
+
+        internal string CostText(int index)
+        {
+            return index >= 0 && index < _costValues.Length ? TextOf(_costValues[index]) : "";
+        }
 
         public static MapContractResultView Attach(MapCommandShell shell)
         {
@@ -124,8 +155,10 @@ namespace LogistiCore.Map
 
         void OnLocaleChanged(UnityEngine.Localization.Locale locale)
         {
-            if (_open)
-                Present();
+            if (!_open)
+                return;
+            Present();
+            Layout();
         }
 
         void Update()
@@ -287,16 +320,26 @@ namespace LogistiCore.Map
                 return;
 
             var culture = LocaleService.CurrentCulture;
+            var net = _shown.HasSettlement;
             _title.text = Line(OpsContent.Table, OpsContent.ResultTitle);
             _route.text = City(_shown.OriginCityId, OpsContent.JobsOriginUnknown)
                 + " → "
                 + City(_shown.DestinationCityId, OpsContent.JobsDestinationUnknown);
-            _tileLabels[MapContractResultLayout.RewardTile].text = Line(OpsContent.Table, OpsContent.ResultReward);
-            _tileLabels[MapContractResultLayout.DurationTile].text = Line(OpsContent.Table, OpsContent.ResultDuration);
-            _tileLabels[MapContractResultLayout.ScoreTile].text = Line(OpsContent.Table, OpsContent.ResultScore);
-            _tileValues[MapContractResultLayout.RewardTile].text = _shown.RewardText(culture);
-            _tileValues[MapContractResultLayout.DurationTile].text = _shown.TripTimeText(culture);
-            _tileValues[MapContractResultLayout.ScoreTile].text = _shown.ScoreText();
+            _earningsLabel.text = Line(OpsContent.Table, net ? OpsContent.ResultNet : OpsContent.ResultReward);
+            _headline.text = _shown.HeadlineText(culture);
+            _gross.text = net
+                ? Line(OpsContent.Table, OpsContent.ResultGross) + " " + _shown.GrossText(culture)
+                : "";
+            for (var i = 0; i < MapContractResultLayout.CostRows; i++)
+            {
+                _costLabels[i].text = Line(OpsContent.Table, CostKeys[i]);
+                _costValues[i].text = net ? _shown.CostText((MapDeliveryCost)i, culture) : "";
+            }
+
+            _durationLabel.text = Line(OpsContent.Table, OpsContent.ResultDuration);
+            _durationValue.text = _shown.TripTimeText(culture);
+            _scoreLabel.text = Line(OpsContent.Table, OpsContent.ResultCompanyScore);
+            _scoreValue.text = _shown.HasCompanyScore ? _shown.CompanyScoreText() : "";
             _continueLabel.text = Line(OpsContent.Table, OpsContent.ResultContinue);
         }
 
@@ -313,7 +356,9 @@ namespace LogistiCore.Map
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
 
-            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height);
+            var net = _shown.HasSettlement;
+            var score = _shown.HasCompanyScore;
+            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height, net, score);
             var m = _metrics;
             MapManagementLayout.Place(_blocker, _viewport, _origin, _scale);
             MapManagementLayout.Place(_card, m.Card, _origin, _scale);
@@ -321,7 +366,6 @@ namespace LogistiCore.Map
             PlaceIn(_title.rectTransform, m.Title);
             PlaceIn(_route.rectTransform, m.Route);
             PlaceIn((RectTransform)_continue.transform, m.Button);
-
             _title.fontSize = Font(MapContractResultLayout.TitleType);
             _route.fontSize = Font(MapContractResultLayout.RouteType);
             _continueLabel.fontSize = Font(MapContractResultLayout.ButtonType);
@@ -330,46 +374,76 @@ namespace LogistiCore.Map
             Clip(_continueLabel);
 
             var pad = 10f * m.Point / _scale;
-            for (var i = 0; i < MapContractResultLayout.TileCount; i++)
+            var labelH = Font(MapContractResultLayout.LabelType) * 1.35f;
+
+            // Earnings: label at the top, the headline in the middle, the gross line at the bottom.
+            PlaceIn(_earnings, m.Earnings);
+            var earningsH = m.Earnings.height / _scale;
+            var grossH = net ? Font(MapContractResultLayout.LabelType) * 1.35f : 0f;
+            Stack(_earningsLabel.rectTransform, pad, pad * 0.6f, labelH);
+            Stack(_headline.rectTransform, pad, pad * 0.6f + labelH, Mathf.Max(1f, earningsH - pad * 1.2f - labelH - grossH));
+            _gross.gameObject.SetActive(net);
+            if (net)
+                Stack(_gross.rectTransform, pad, earningsH - pad * 0.6f - grossH, grossH);
+            _earningsLabel.fontSize = Font(MapContractResultLayout.LabelType);
+            _headline.fontSize = Font(MapContractResultLayout.HeadlineType);
+            _gross.fontSize = Font(MapContractResultLayout.LabelType);
+            Clip(_earningsLabel);
+            Clip(_headline);
+            if (net)
+                Clip(_gross);
+
+            // Breakdown: one row per cost, label on the left, amount on the right.
+            _breakdown.gameObject.SetActive(net);
+            if (net)
             {
-                var tile = m.Tile(i);
-                PlaceIn(_tiles[i], tile);
-                var tileH = tile.height / _scale;
-                var labelH = tileH * 0.36f;
-                var label = _tileLabels[i].rectTransform;
-                label.anchorMin = new Vector2(0f, 1f);
-                label.anchorMax = new Vector2(1f, 1f);
-                label.pivot = new Vector2(0f, 1f);
-                label.anchoredPosition = new Vector2(pad, -pad * 0.6f);
-                label.sizeDelta = new Vector2(-pad * 2f, labelH);
-                var value = _tileValues[i].rectTransform;
-                value.anchorMin = new Vector2(0f, 0f);
-                value.anchorMax = new Vector2(1f, 0f);
-                value.pivot = new Vector2(0f, 0.5f);
-                value.sizeDelta = new Vector2(-pad * 2f, tileH - labelH - pad * 0.6f);
-                value.anchoredPosition = new Vector2(pad, (tileH - labelH - pad * 0.6f) * 0.5f);
-                _tileLabels[i].fontSize = Font(MapContractResultLayout.LabelType);
-                _tileValues[i].fontSize = Font(i == MapContractResultLayout.RewardTile
-                    ? MapContractResultLayout.RewardType
-                    : MapContractResultLayout.ValueType);
-                Clip(_tileLabels[i]);
-                Clip(_tileValues[i]);
+                PlaceIn(_breakdown, m.Breakdown);
+                for (var i = 0; i < MapContractResultLayout.CostRows; i++)
+                {
+                    var row = m.CostRow(i);
+                    var rowY = (m.Breakdown.yMax - row.yMax) / _scale;
+                    var rowH = row.height / _scale;
+                    var rowW = m.Breakdown.width / _scale;
+                    var labelW = rowW * 0.42f;
+                    Cell(_costLabels[i].rectTransform, pad, rowY, labelW - pad, rowH);
+                    Cell(_costValues[i].rectTransform, labelW, rowY, rowW - labelW - pad, rowH);
+                    _costLabels[i].fontSize = Font(MapContractResultLayout.RowType);
+                    _costValues[i].fontSize = Font(MapContractResultLayout.RowType);
+                    Clip(_costLabels[i]);
+                    Clip(_costValues[i]);
+                }
             }
+
+            PlaceTile(_duration, _durationLabel, _durationValue, m.Duration, pad, labelH);
+            _score.gameObject.SetActive(score);
+            if (score)
+                PlaceTile(_score, _scoreLabel, _scoreValue, m.Score, pad, labelH);
+        }
+
+        void PlaceTile(RectTransform tile, Text label, Text value, Rect screen, float pad, float labelH)
+        {
+            PlaceIn(tile, screen);
+            var tileH = screen.height / _scale;
+            Stack(label.rectTransform, pad, pad * 0.6f, labelH);
+            Stack(value.rectTransform, pad, pad * 0.6f + labelH, Mathf.Max(1f, tileH - pad * 1.2f - labelH));
+            label.fontSize = Font(MapContractResultLayout.LabelType);
+            value.fontSize = Font(MapContractResultLayout.ValueType);
+            Clip(label);
+            Clip(value);
         }
 
         void ApplyMoment()
         {
-            var value = _tileValues[MapContractResultLayout.RewardTile];
-            if (value == null)
+            if (_headline == null)
                 return;
 
             var t = Mathf.Clamp01(_moment / RewardMomentSeconds);
             var eased = 1f - (1f - t) * (1f - t) * (1f - t);
             var scale = Mathf.Lerp(RewardStartScale, 1f, eased);
-            value.rectTransform.localScale = new Vector3(scale, scale, 1f);
-            var color = value.color;
+            _headline.rectTransform.localScale = new Vector3(scale, scale, 1f);
+            var color = _headline.color;
             color.a = eased;
-            value.color = color;
+            _headline.color = color;
         }
 
         int Font(float points)
@@ -386,6 +460,26 @@ namespace LogistiCore.Map
             rect.pivot = Vector2.zero;
             rect.anchoredPosition = new Vector2((screen.xMin - card.xMin) / _scale, (screen.yMin - card.yMin) / _scale);
             rect.sizeDelta = new Vector2(screen.width / _scale, screen.height / _scale);
+        }
+
+        /// <summary>A full-width line inside its parent, <paramref name="y"/> canvas units from the top.</summary>
+        static void Stack(RectTransform rect, float pad, float y, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(pad, -y);
+            rect.sizeDelta = new Vector2(-pad * 2f, height);
+        }
+
+        /// <summary>A cell inside its parent at <paramref name="x"/>, <paramref name="y"/> canvas units from the top-left.</summary>
+        static void Cell(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(Mathf.Max(1f, width), height);
         }
 
         void SetVisible(bool visible)
@@ -430,18 +524,27 @@ namespace LogistiCore.Map
 
             _title = Label(_card, "DeliveryResultTitle", font, FontStyle.Bold, MapHudPalette.Text);
             _route = Label(_card, "DeliveryResultRoute", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            string[] names = { "Reward", "Duration", "Score" };
-            for (var i = 0; i < MapContractResultLayout.TileCount; i++)
+
+            _earnings = Graphic("DeliveryResultEarnings", _card, MapHudPalette.Card, false);
+            _earningsLabel = Label(_earnings, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _headline = Label(_earnings, "Value", font, FontStyle.Bold, MapHudPalette.Accent);
+            _gross = Label(_earnings, "Gross", font, FontStyle.Normal, MapHudPalette.TextMuted);
+
+            _breakdown = Graphic("DeliveryResultBreakdown", _card, MapHudPalette.Card, false);
+            for (var i = 0; i < MapContractResultLayout.CostRows; i++)
             {
-                _tiles[i] = Graphic("DeliveryResult" + names[i], _card, MapHudPalette.Card, false);
-                _tileLabels[i] = Label(_tiles[i], "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
-                _tileValues[i] = Label(
-                    _tiles[i],
-                    "Value",
-                    font,
-                    FontStyle.Bold,
-                    i == MapContractResultLayout.RewardTile ? MapHudPalette.Accent : MapHudPalette.Text);
+                _costLabels[i] = Label(_breakdown, "CostLabel" + (MapDeliveryCost)i, font, FontStyle.Normal, MapHudPalette.TextMuted);
+                _costValues[i] = Label(_breakdown, "CostValue" + (MapDeliveryCost)i, font, FontStyle.Normal, MapHudPalette.Text);
+                _costValues[i].alignment = TextAnchor.MiddleRight;
             }
+
+            _duration = Graphic("DeliveryResultDuration", _card, MapHudPalette.Card, false);
+            _durationLabel = Label(_duration, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _durationValue = Label(_duration, "Value", font, FontStyle.Bold, MapHudPalette.Text);
+            _score = Graphic("DeliveryResultCompanyScore", _card, MapHudPalette.Card, false);
+            _scoreLabel = Label(_score, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _scoreValue = Label(_score, "Value", font, FontStyle.Bold, MapHudPalette.Text);
+            _score.gameObject.SetActive(false);
 
             var continueItem = new GameObject(
                 "DeliveryResultContinue",
