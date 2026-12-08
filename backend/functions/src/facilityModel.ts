@@ -267,11 +267,17 @@ export function checkPlacement(catalog: FacilityCatalog, state: FacilityState, i
   return { code: null, tier, ...structureSlot(catalog, intent.structureType, intent.ordinal) };
 }
 
-/** Effective completed structures at nowMs. Fixed ramps count; queue slots always equal ramps. */
-export function facilityCapacity(catalog: FacilityCatalog, structures: Pick<Structure, "type" | "status" | "finishAt">[], nowMs: number) {
+/** Owner rule (10 Dec): a structure counts only once claimStructureCompletion succeeded (xpClaimed). A finished but
+ * unclaimed ramp or cold room is still a construction site: no ramp, queue slot, cold room, bonus, staff limit or offline rate.
+ * Strict state validation guarantees xpClaimed implies completed.
+ */
+export function isClaimed(s: Pick<Structure, "xpClaimed">): boolean { return s.xpClaimed === true; }
+
+/** Claimed structures only (FACILITY_CONTRACT §0.9). Fixed ramps count; queue slots always equal ramps. */
+export function facilityCapacity(catalog: FacilityCatalog, structures: Pick<Structure, "type" | "xpClaimed">[]) {
   const capacity = { loadingDocks: fixedRampCount(catalog), queueSlots: fixedRampCount(catalog), coldRoom: false };
   for (const s of structures) {
-    if (!isEffectivelyCompleted(s, nowMs)) continue;
+    if (!isClaimed(s)) continue;
     const e = structureDef(catalog, s.type).effects;
     capacity.loadingDocks += e.loadingDocks; capacity.queueSlots += e.queueSlots;
     if (e.coldRoom === 1) capacity.coldRoom = true;

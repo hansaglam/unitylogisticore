@@ -83,7 +83,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       // Warehouse bonus facts are read before the trusted clock; a corrupt facility rejects the whole pool.
       const facility=config.warehouseBonusPolicy?await readFacility(tx,db,state):undefined;
       const now=clockTime(clock);
-      const warehouse=facility?warehouseInputs(facility,now):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
+      const warehouse=facility?warehouseInputs(facility):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
       if(epochFor(now,config.epochDurationMs)!==epoch || now>=expiry) throw new CommandError("OFFER_EXPIRED");
       const currentMarketEpoch=market?marketEpoch(now,market.periodMs):undefined;
       if(currentMarketEpoch!==undefined){

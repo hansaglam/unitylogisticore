@@ -73,6 +73,7 @@ async function setup({ cold = [false, true, false], facility = true, xp = 4500 }
     start: (key, contractId) => startDeliveryCommand(db, auth, req(key, { contractId, truckId: 'starter_truck', driverId: 'starter_driver' }), time),
     claim: (key, deliveryId) => claimDeliveryRewardCommand(db, auth, req(key, { deliveryId }), time),
     place: (key, structureType, ordinal) => F.placeStructureCommand(db, auth, req(key, { structureType, ordinal }), time),
+    claimStructure: (key, structureId) => F.claimStructureCompletionCommand(db, auth, req(key, { structureId }), time),
   };
   return s;
 }
@@ -97,13 +98,20 @@ test('offers pin the bonus from the facility; claim pays net + bonus', async () 
   assert.equal(ledger.delta, 6300); assert.equal(ledger.reason, 'delivery_net_reward');
 });
 
-test('next epoch offers see the completed ramp and the cold room', async () => {
+test('a finished but unclaimed ramp or cold room gives no bonus share; next epoch after the claims it does', async () => {
   const s = await setup();
   const { result: ramp } = await s.place('p1', 'extra_ramp', 1);
   s.clock.now = Date.parse(ramp.finishAt);
   const { result: room } = await s.place('p2', 'cold_room', 1);
   s.clock.now = Date.parse(room.finishAt);
-  const terms = (await s.generate('g1')).map(id => s.contract(id).terms);
+  // Both finished, neither claimed: still construction sites (FACILITY_CONTRACT §0.9) -> 2 ramps, no cold room.
+  let terms = (await s.generate('g1')).map(id => s.contract(id).terms);
+  assert.deepEqual(terms.map(t => [t.warehouse.loadingDocks, t.warehouse.coldRoom, t.warehouse.bonusBps, t.warehouse.bonus]),
+    [[2, false, 1500, 900], [2, false, 500, 300], [2, false, 1500, 900]]);
+  await s.claimStructure('k1', ramp.structureId);
+  await s.claimStructure('k2', room.structureId);
+  s.clock.now += 600000;
+  terms = (await s.generate('g2')).map(id => s.contract(id).terms);
   // 3 ramps: dry 1500+200 = 1700 (1020); cold with a cold room 1500+200 = 1700.
   assert.deepEqual(terms.map(t => [t.warehouse.loadingDocks, t.warehouse.coldRoom, t.warehouse.bonusBps, t.warehouse.bonus]),
     [[3, true, 1700, 1020], [3, true, 1700, 1020], [3, true, 1700, 1020]]);

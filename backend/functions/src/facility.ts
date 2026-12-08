@@ -13,6 +13,7 @@ import {
 import { requireUid, validateIdentityRequest } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { readOffline, readOfflineStaff, writeOfflineRebase } from "./offlineEarnings";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
 
@@ -61,11 +62,11 @@ export async function readFacility(tx: Transaction, db: Firestore, state: Compan
 export type ReadyFacility = Extract<Awaited<ReturnType<typeof readFacility>>, { ready: true }>;
 
 /** Warehouse bonus facts (SETTLEMENT_CONTRACT Gün 5): read-only, no materialize. Not provisioned = no facility, no bonus.
- * Call readFacility in the read phase, then this with the trusted clock.
+ * Ramps and the cold room count only once claimed (FACILITY_CONTRACT §0.9), so the result does not depend on the clock.
  */
-export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>, nowMs: number): WarehouseInputs {
+export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>): WarehouseInputs {
   if (!facility.ready) return NO_WAREHOUSE;
-  const capacity = facilityCapacity(facility.catalog, facility.facility.structures, nowMs);
+  const capacity = facilityCapacity(facility.catalog, facility.facility.structures);
   return { facilityCityId: facility.facility.facilityCityId, loadingDocks: capacity.loadingDocks, coldRoom: capacity.coldRoom };
 }
 
@@ -237,9 +238,14 @@ export function claimStructureCompletionCommand(db: Firestore, auth: { uid: stri
     const source = `facility_complete_${structureId}`;
     const plan = await prepareSourceMutation(tx, state, source, 0, xp, "facility_completion");
     const score = await prepareCompanyScore(tx, state, source);
+    // The claim starts the structure's effect (§0.9), so the offline window is frozen with the pre-claim structures first.
+    const offline = await readOffline(tx, db, state, readOfflineStaff, facility);
+    if (!offline.ready) invalid();
     const now = clockTime(clock);
     if (!isEffectivelyCompleted(target, now)) throw new CommandError("CONSTRUCTION_NOT_FINISHED");
     if (target.xpClaimed) invalid();
+    // Write phase: no further reads.
+    writeOfflineRebase(tx, offline, now);
     const structures = materialize(facility.facility.structures, now).map(s => s.structureId === structureId ? { ...s, xpClaimed: true } : s);
     writeStructures(tx, facility, structures, facility.facility.placementSeq);
     const paid = plan.apply();
@@ -271,7 +277,7 @@ export function facilityDto(catalog: FacilityCatalog, facility: FacilityState, l
     structures,
     construction: active ? { structureId: active.structureId, finishAt: active.finishAt.toDate().toISOString(),
       remainingMs: active.finishAt.toMillis() - nowMs } : null,
-    capacity: facilityCapacity(catalog, facility.structures, nowMs),
+    capacity: facilityCapacity(catalog, facility.structures),
     nextBuilds: nextBuilds(catalog, facility.structures, level),
     cancelRefundBps: catalog.cancelRefundBps,
     cancelRefund: { refundBps: catalog.cancelRefundBps, ad: { refundBps, dailyLimit, usedToday: adCancelUsed,

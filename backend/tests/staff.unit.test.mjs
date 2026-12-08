@@ -115,29 +115,35 @@ test('capacity aggregates per employee level; totals use only operators that hav
   assert.deepEqual(effectsDto(catalog.roles[1].levels[0].effects), { rampLoadsPerHour: 6 });
 });
 
-test('role limits grow only with completed structures (facility v3: 2 fixed ramps, extra ramp, cold room)', () => {
-  const s = (type, finishAtMs, status = 'under_construction') => ({ type, status, finishAt: Timestamp.fromMillis(finishAtMs) });
+test('role limits grow only with claimed structures (2 fixed ramps, extra ramp, cold room)', () => {
+  const s = (type, xpClaimed) => ({ type, xpClaimed });
   assert.deepEqual(catalog.roles.map(r => [r.limit.base, r.limit.perStructure]), [
     [2, { extra_ramp: 1, cold_room: 2 }], [2, { extra_ramp: 1, cold_room: 0 }], [1, { extra_ramp: 0, cold_room: 0 }]]);
-  assert.equal(roleLimit(catalog, 'warehouse_worker', [], T0), 2);
-  assert.equal(roleLimit(catalog, 'forklift_operator', [], T0), 2);  // one operator per fixed ramp
-  const structures = [s('cold_room', T0 + 1000), s('extra_ramp', T0 - 1), s('extra_ramp', T0 - 1, 'completed')];
-  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0), 4);      // cold room still under construction
-  assert.equal(roleLimit(catalog, 'warehouse_worker', structures, T0 + 1000), 6);
-  assert.equal(roleLimit(catalog, 'forklift_operator', structures, T0), 4);     // == ramps
-  assert.equal(roleLimit(catalog, 'warehouse_manager', structures, T0 + 1000), 1);
+  assert.equal(roleLimit(catalog, 'warehouse_worker', []), 2);
+  assert.equal(roleLimit(catalog, 'forklift_operator', []), 2);  // one operator per fixed ramp
+  // Finished but unclaimed structures are still construction sites: no limit.
+  const unclaimed = [s('cold_room', false), s('extra_ramp', false), s('extra_ramp', false)];
+  assert.equal(roleLimit(catalog, 'warehouse_worker', unclaimed), 2);
+  assert.equal(roleLimit(catalog, 'forklift_operator', unclaimed), 2);
+  const structures = [s('cold_room', false), s('extra_ramp', true), s('extra_ramp', true)];
+  assert.equal(roleLimit(catalog, 'warehouse_worker', structures), 4);      // cold room not claimed yet
+  assert.equal(roleLimit(catalog, 'warehouse_worker', structures.map(x => ({ ...x, xpClaimed: true }))), 6);
+  assert.equal(roleLimit(catalog, 'forklift_operator', structures), 4);     // == claimed ramps
+  assert.equal(roleLimit(catalog, 'warehouse_manager', structures), 1);
+  assert.equal(checkHire(catalog, [{ role: 'forklift_operator' }, { role: 'forklift_operator' }], unclaimed, 'forklift_operator', 1, 10, 1e9).code,
+    'STAFF_LIMIT_REACHED');
 });
 
 test('hire check order: unknown level, lock, limit, funds', () => {
   const two = [{ role: 'warehouse_worker' }, { role: 'warehouse_worker' }];
-  assert.throws(() => checkHire(catalog, [], [], 'warehouse_manager', 2, 10, 1e9, T0), code('INVALID_ARGUMENT'));
-  assert.equal(checkHire(catalog, two, [], 'warehouse_worker', 3, 1, 0, T0).code, 'STAFF_LOCKED');
-  assert.equal(checkHire(catalog, two, [], 'warehouse_worker', 1, 10, 0, T0).code, 'STAFF_LIMIT_REACHED');
-  assert.equal(checkHire(catalog, [], [], 'warehouse_worker', 1, 10, 299999, T0).code, 'INSUFFICIENT_FUNDS');
-  const ok = checkHire(catalog, [], [], 'warehouse_worker', 1, 2, 300000, T0);
+  assert.throws(() => checkHire(catalog, [], [], 'warehouse_manager', 2, 10, 1e9), code('INVALID_ARGUMENT'));
+  assert.equal(checkHire(catalog, two, [], 'warehouse_worker', 3, 1, 0).code, 'STAFF_LOCKED');
+  assert.equal(checkHire(catalog, two, [], 'warehouse_worker', 1, 10, 0).code, 'STAFF_LIMIT_REACHED');
+  assert.equal(checkHire(catalog, [], [], 'warehouse_worker', 1, 10, 299999).code, 'INSUFFICIENT_FUNDS');
+  const ok = checkHire(catalog, [], [], 'warehouse_worker', 1, 2, 300000);
   assert.equal(ok.code, null); assert.equal(ok.def.hirePrice, 300000);
   const full = Array(16).fill({ role: 'forklift_operator' });
-  assert.equal(checkHire(catalog, full, [], 'warehouse_manager', 1, 10, 1e9, T0).code, 'STAFF_LIMIT_REACHED');
+  assert.equal(checkHire(catalog, full, [], 'warehouse_manager', 1, 10, 1e9).code, 'STAFF_LIMIT_REACHED');
 });
 
 test('payload allowlists are exact', () => {
