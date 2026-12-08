@@ -98,8 +98,11 @@ namespace LogistiCore.Facility
         /// <summary>Height of the loading dock floor: the forklift drives on it and the trailer floor meets it.</summary>
         public const float DockHeight = 1.2f;
 
-        /// <summary>Height of a building wing an extra ramp adds, under the base warehouse's roof.</summary>
-        public const float WingHeight = 7f;
+        /// <summary>
+        /// Height of a building wing an extra ramp adds: the base warehouse's eaves (<see cref="WarehouseHeight"/>), so a
+        /// ramp gauge above a wing's door has the same wall behind it as the starter ramps and never sits on a roof.
+        /// </summary>
+        public const float WingHeight = WarehouseHeight;
 
         /// <summary>Top of a dock door in the dock face; the ramp gauge sits above it.</summary>
         public const float DoorHeight = 4.4f;

@@ -61,7 +61,8 @@ namespace LogistiCore.EditorTools
                 FacilityCameraFraming.DesignAspect,
                 FacilityCameraFraming.StartFill,
                 out StartFocus,
-                out StartOrthographicSize);
+                out StartOrthographicSize,
+                FacilityCameraFraming.StartBandLeft);
             FacilityCameraFraming.Fit(
                 FacilityCameraFraming.SitePoints(layout),
                 layout.Origin.y,

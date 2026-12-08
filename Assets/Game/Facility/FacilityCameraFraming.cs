@@ -24,6 +24,12 @@ namespace LogistiCore.Facility
         public const float BandBottom = 0.16f;
         public const float BandTop = 0.9f;
         public const float BandLeft = 0.07f;
+
+        /// <summary>
+        /// The start view's band begins further right, so the starter ramps' doors stand clear of the all-ramps summary
+        /// in the top left corner and their gauges sit right above the doors instead of being pushed aside.
+        /// </summary>
+        public const float StartBandLeft = 0.2f;
         public const float BandRight = 0.93f;
 
         /// <summary>Landscape phones the start view is framed for (19.5:9).</summary>
@@ -84,7 +90,7 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// The focus and orthographic size that fit <paramref name="points"/> into the band
-        /// (<see cref="BandLeft"/>..<see cref="BandRight"/>, <see cref="BandBottom"/>..<see cref="BandTop"/>) of a screen of
+        /// (<paramref name="bandLeft"/>..<see cref="BandRight"/>, <see cref="BandBottom"/>..<see cref="BandTop"/>) of a screen of
         /// <paramref name="aspect"/>, filling <paramref name="fill"/> of it along the tighter axis.
         /// </summary>
         public static void Fit(
@@ -95,7 +101,8 @@ namespace LogistiCore.Facility
             float aspect,
             float fill,
             out Vector2 focus,
-            out float size)
+            out float size,
+            float bandLeft = BandLeft)
         {
             var min = new Vector2(float.MaxValue, float.MaxValue);
             var max = new Vector2(float.MinValue, float.MinValue);
@@ -109,12 +116,13 @@ namespace LogistiCore.Facility
             var a = aspect > 0.1f ? aspect : DesignAspect;
             var f = fill > 0.05f ? fill : 1f;
             var byHeight = (max.y - min.y) / (2f * (BandTop - BandBottom) * f);
-            var byWidth = (max.x - min.x) / (2f * a * (BandRight - BandLeft) * f);
+            var left = Mathf.Clamp(bandLeft, 0f, BandRight - 0.1f);
+            var byWidth = (max.x - min.x) / (2f * a * (BandRight - left) * f);
             size = Mathf.Max(byHeight, byWidth, 0.5f);
 
             // The focus is the ground point under the screen centre: put the points' centre on the band's centre.
             var centre = (min + max) * 0.5f;
-            var sx = centre.x - size * a * (BandLeft + BandRight - 1f);
+            var sx = centre.x - size * a * (left + BandRight - 1f);
             var sy = centre.y - size * (BandBottom + BandTop - 1f);
             focus = GroundUnder(new Vector2(sx, sy), pitchDegrees, yawDegrees);
         }

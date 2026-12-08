@@ -141,6 +141,73 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// The UI's ramp gauges (<see cref="FacilityHudLayout.LayoutGauges"/>) on the real door anchors
+        /// (<see cref="FacilityYardRoutes.Door"/>) as the start camera shows them: with the starter ramps (and a third
+        /// once built) every gauge shows, sits right above its own door on the wall below the eaves (never on the roof),
+        /// overlaps no other gauge, the all-ramps summary or the truck card, and stays inside the band. With four or
+        /// five ramps the farther doors climb towards the top bar; a gauge without room hides (the summary still counts
+        /// it) and none overlaps anything.
+        /// </summary>
+        [Test]
+        public void StartView_RampGaugesSitOnTheWallAboveTheirDoors()
+        {
+            var routes = new FacilityYardRoutes(FacilityPlotLayout.Default);
+            foreach (var screen in Screens)
+            {
+                var safe = new Rect(screen.z, screen.w, screen.x - 2f * screen.z, screen.y - screen.w);
+                var m = FacilityHudLayout.Evaluate(screen.x, screen.y, safe);
+                var panels = new[] { m.Ramp, m.Card };
+                for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps++)
+                {
+                    var doors = new Vector3[FacilityV3Layout.MaxRamps];
+                    var eaves = new Vector2[FacilityV3Layout.MaxRamps];
+                    for (var r = 0; r < ramps; r++)
+                    {
+                        var door = routes.Door(r);
+                        var p = FacilityCameraFraming.ScreenPoint(door, FacilitySceneSetup.StartFocus, FacilitySceneSetup.StartOrthographicSize, 0f, Pitch, Yaw, screen.x, screen.y);
+                        doors[r] = new Vector3(p.x, p.y, 1f);
+                        var eave = new Vector3(door.x, FacilityStructureModels.WingHeight, door.z + FacilityStructureModels.GaugeAnchorOut);
+                        eaves[r] = FacilityCameraFraming.ScreenPoint(eave, FacilitySceneSetup.StartFocus, FacilitySceneSetup.StartOrthographicSize, 0f, Pitch, Yaw, screen.x, screen.y);
+                    }
+
+                    var rects = new Rect[FacilityV3Layout.MaxRamps];
+                    var shown = new bool[FacilityV3Layout.MaxRamps];
+                    var placed = FacilityHudLayout.LayoutGauges(m, doors, ramps, m.GaugeSize, panels, panels.Length, new Rect[panels.Length + FacilityV3Layout.MaxRamps], new int[FacilityV3Layout.MaxRamps], rects, shown);
+                    var what = ramps + " ramps at " + screen;
+                    for (var r = 0; r < ramps; r++)
+                    {
+                        if (!shown[r])
+                        {
+                            Assert.GreaterOrEqual(r, 3, what + ": the gauge of ramp " + (r + 1) + " shows");
+                            continue;
+                        }
+
+                        Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, rects[r]), what + ": gauge " + (r + 1) + " inside the band");
+                        foreach (var panel in panels)
+                            Assert.IsFalse(rects[r].Overlaps(panel), what + ": gauge " + (r + 1) + " over a HUD panel");
+                        for (var o = 0; o < r; o++)
+                        {
+                            if (shown[o])
+                                Assert.IsFalse(rects[r].Overlaps(rects[o]), what + ": gauges " + (o + 1) + " and " + (r + 1) + " overlap");
+                        }
+
+                        if (r < 3)
+                        {
+                            Assert.GreaterOrEqual(rects[r].yMin, doors[r].y, what + ": gauge " + (r + 1) + " above its door");
+                            Assert.LessOrEqual(rects[r].yMax, eaves[r].y, what + ": gauge " + (r + 1) + " on the wall, under the eaves, not on the roof");
+                            if (r < FacilityV3Layout.FixedRamps)
+                                Assert.That(doors[r].x, Is.InRange(rects[r].xMin, rects[r].xMax), what + ": gauge " + (r + 1) + " over its own door");
+                            else
+                                Assert.Less(Mathf.Abs(rects[r].center.x - doors[r].x), rects[r].width, what + ": gauge " + (r + 1) + " beside its door (it may slide off the truck card)");
+                        }
+                    }
+
+                    Assert.GreaterOrEqual(placed, Mathf.Min(ramps, 3), what);
+                }
+            }
+        }
+
         [Test]
         public void Fit_CentresThePointsInTheBand()
         {
