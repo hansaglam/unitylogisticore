@@ -305,6 +305,9 @@ namespace LogistiCore.Tests
                     if (LocaleService.IsReady)
                         LocaleService.TrySelect(Locales[l]);
                     var cargo = Copy(cargoKey, l);
+                    // The cold demo truck (food) shows "Food · Cold cargo" on the cargo row.
+                    if (expected.ColdChain)
+                        cargo += " · " + Copy(OpsContent.ColdChain, l);
                     var city = Value(cities, Locales[l], cityKey);
                     Assert.IsFalse(string.IsNullOrWhiteSpace(city), cityKey + " " + Locales[l]);
                     for (var frame = 0; frame < 300 && (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city); frame++)
@@ -318,6 +321,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(FacilityHudDockState.Arriving, shell.Hud.ShownState, label);
                     Assert.AreEqual(expected.ContractId, shell.Hud.RowValueText(0), label);
                     Assert.AreEqual(cargo, shell.Hud.RowValueText(1), label);
+                    Assert.AreEqual(expected.ColdChain, shell.Hud.ColdIconVisible, label + " cold mark");
                     Assert.AreEqual(city, shell.Hud.RowValueText(2), label + " city from the Map table");
                     StringAssert.DoesNotContain("cities.", shell.Hud.RowValueText(2), label);
                     StringAssert.Contains(expected.CargoUnits.ToString(), shell.Hud.RowValueText(3), label);
