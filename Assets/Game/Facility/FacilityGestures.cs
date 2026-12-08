@@ -37,8 +37,18 @@ namespace LogistiCore.Facility
         Vector2 _lastMouse;
         float _mouseTravel;
 
+        bool _touchDragging;
+        bool _mouseDragging;
+
         /// <summary>Screen position of a tap that did not start over UI.</summary>
         public event Action<Vector2> Tapped;
+
+        /// <summary>
+        /// Optional one-finger drag owner (build mode's ghost). When a press starts where it says yes, that finger's
+        /// moves go to it instead of panning the camera until the finger lifts or a second finger lands. Pinch zoom is
+        /// unaffected. Taps still raise <see cref="Tapped"/>.
+        /// </summary>
+        public IFacilityDragTarget DragTarget { get; set; }
 
         void Awake()
         {
@@ -63,6 +73,8 @@ namespace LogistiCore.Facility
             if (EnhancedTouchSupport.enabled)
                 EnhancedTouchSupport.Disable();
 
+            EndDrag(ref _touchDragging, _lastTouch);
+            EndDrag(ref _mouseDragging, _lastMouse);
             _lastTouchCount = 0;
             _mouseDown = false;
         }
@@ -77,12 +89,14 @@ namespace LogistiCore.Facility
             if (count > 0)
             {
                 HandleTouches(touches, count);
+                EndDrag(ref _mouseDragging, _lastMouse);
                 _mouseDown = false;
                 return;
             }
 
             if (_lastTouchCount > 0)
             {
+                EndDrag(ref _touchDragging, _lastTouch);
                 if (_lastTouchCount == 1 && !_touchBlocked && MapGestures.IsTap(_touchTravel))
                     Tapped?.Invoke(_lastTouch);
 
@@ -97,6 +111,7 @@ namespace LogistiCore.Facility
         {
             if (count != _lastTouchCount)
             {
+                EndDrag(ref _touchDragging, _lastTouch);
                 _touchBlocked = false;
                 _touchTravel = 0f;
                 if (count == 1)
@@ -104,6 +119,7 @@ namespace LogistiCore.Facility
                     var touch = touches[0];
                     _lastTouch = touch.screenPosition;
                     _touchBlocked = OverUi(_lastTouch, touch.touchId);
+                    _touchDragging = !_touchBlocked && BeginDrag(_lastTouch);
                 }
                 else
                 {
@@ -128,7 +144,13 @@ namespace LogistiCore.Facility
                 _lastTouch = position;
                 _touchTravel += delta.magnitude;
                 if (delta.sqrMagnitude > 0f)
-                    _rig.PanScreenDelta(delta);
+                {
+                    if (_touchDragging && DragTarget != null)
+                        DragTarget.Drag(position);
+                    else
+                        _rig.PanScreenDelta(delta);
+                }
+
                 return;
             }
 
@@ -161,6 +183,7 @@ namespace LogistiCore.Facility
                 _mouseStart = position;
                 _lastMouse = position;
                 _mouseTravel = 0f;
+                _mouseDragging = !_mouseBlocked && BeginDrag(position);
             }
 
             if (_mouseDown && mouse.leftButton.isPressed && !_mouseBlocked)
@@ -169,11 +192,17 @@ namespace LogistiCore.Facility
                 _lastMouse = position;
                 _mouseTravel += delta.magnitude;
                 if (delta.sqrMagnitude > 0f)
-                    _rig.PanScreenDelta(delta);
+                {
+                    if (_mouseDragging && DragTarget != null)
+                        DragTarget.Drag(position);
+                    else
+                        _rig.PanScreenDelta(delta);
+                }
             }
 
             if (mouse.leftButton.wasReleasedThisFrame)
             {
+                EndDrag(ref _mouseDragging, position);
                 if (_mouseDown && !_mouseBlocked && MapGestures.IsTap(_mouseTravel))
                     Tapped?.Invoke(_mouseStart);
 
@@ -186,6 +215,20 @@ namespace LogistiCore.Facility
                 var factor = scroll > 0f ? FacilityCameraRig.WheelZoomStep : 1f / FacilityCameraRig.WheelZoomStep;
                 _rig.ZoomAtScreen(position, factor);
             }
+        }
+
+        bool BeginDrag(Vector2 screen)
+        {
+            var target = DragTarget;
+            return target != null && target.BeginDrag(screen);
+        }
+
+        void EndDrag(ref bool dragging, Vector2 screen)
+        {
+            if (!dragging)
+                return;
+            dragging = false;
+            DragTarget?.EndDrag(screen);
         }
 
         bool OverUi(Vector2 screen, int pointerId)
@@ -204,5 +247,18 @@ namespace LogistiCore.Facility
             system.RaycastAll(_pointer, _hits);
             return _hits.Count > 0;
         }
+    }
+
+    /// <summary>
+    /// Receives one-finger drags from <see cref="FacilityGestures"/> instead of the camera. Screen positions are in
+    /// pixels. <see cref="BeginDrag"/> decides whether the press is taken; after a yes, Drag and then EndDrag follow.
+    /// </summary>
+    public interface IFacilityDragTarget
+    {
+        bool BeginDrag(Vector2 screen);
+
+        void Drag(Vector2 screen);
+
+        void EndDrag(Vector2 screen);
     }
 }
