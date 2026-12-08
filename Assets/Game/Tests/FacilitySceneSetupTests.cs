@@ -206,6 +206,12 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(lamp, "ramp " + slot + " dock light");
                     Assert.AreEqual("Universal Render Pipeline/Unlit", lamp.GetComponent<Renderer>().sharedMaterial.shader.name, "an unlit lens, no real light");
                     Assert.IsNotNull(ramp.Find("Slat1"));
+                    var dockDoor = ramp.GetComponent<FacilityDockDoor>();
+                    Assert.IsNotNull(dockDoor, "ramp " + slot + " door rolls up for a docking truck");
+                    Assert.AreSame(door, dockDoor.Door);
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(door.gameObject, StaticEditorFlags.BatchingStatic), "the moving door is not batched");
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(ramp.Find("Slat1").gameObject, StaticEditorFlags.BatchingStatic));
+                    Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(ramp.Find("Platform").gameObject, StaticEditorFlags.BatchingStatic), "the rest of the ramp is");
                 }
 
                 Assert.AreEqual(8f, ramps.transform.Find("Ramp 2").position.x - ramps.transform.Find("Ramp 1").position.x, 0.001f, "doors 4 cells apart");
@@ -274,6 +280,21 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(exitBarrier, "the exit barrier beside the booth");
                 Assert.Less(Vector3.Distance(booth.position, exitBarrier.position), 3f);
                 Assert.IsNotNull(fence.transform.Find("BarrierPost"));
+                var barriers = fence.GetComponent<FacilityGateBarriers>();
+                Assert.IsNotNull(barriers, "the gate barriers raise their arms for the trucks");
+                Assert.AreSame(fence.transform.Find(FacilitySceneSetup.EntryBarrierArmName), barriers.EntryArm);
+                Assert.AreSame(fence.transform.Find(FacilitySceneSetup.ExitBarrierArmName), barriers.ExitArm);
+                Assert.AreSame(loop, new SerializedObject(barriers).FindProperty("driver").objectReferenceValue);
+                foreach (var arm in new[] { barriers.EntryArm, barriers.ExitArm })
+                {
+                    Assert.IsNotNull(arm);
+                    Assert.AreEqual(FacilitySceneSetup.BarrierStripes, arm.childCount - 1, "striped boom and a counterweight");
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(arm.GetChild(0).gameObject, StaticEditorFlags.BatchingStatic), "the arm moves");
+                    Assert.AreEqual(FacilityGateBarriers.PivotHeight, arm.position.y, 0.001f, "it turns on the post's top");
+                }
+
+                Assert.Less(Quaternion.Angle(FacilityGateBarriers.ArmRotation(true, 0f), barriers.EntryArm.rotation), 0.01f, "down across the entry lane at start");
+                Assert.Less(Quaternion.Angle(FacilityGateBarriers.ArmRotation(false, 0f), barriers.ExitArm.rotation), 0.01f);
 
                 var decor = FindRoot(scene, FacilitySceneSetup.DecorName);
                 Assert.IsNotNull(decor, "Decor");
@@ -289,6 +310,7 @@ namespace LogistiCore.Tests
                 var workers = workersRoot.GetComponent<FacilityWorkers>();
                 Assert.IsNotNull(workers);
                 Assert.AreEqual(FacilityYardDecor.WorkerCount, workers.WorkerCount);
+                Assert.AreEqual(FacilityWorkers.MaxVisible, workers.WorkerCount, "a pool of the visible maximum; the hired count picks how many walk");
                 Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(workersRoot.transform.GetChild(0).gameObject, StaticEditorFlags.BatchingStatic), "walking workers are not static");
                 Assert.IsNull(FindRoot(scene, "LoadingDock"), "the v2 loading dock is gone");
                 Assert.IsNull(FindRoot(scene, "WaitingArea"), "the v2 waiting area is gone");
