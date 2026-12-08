@@ -1,14 +1,17 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
+using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Screen chrome over the 3D facility scene: the shared top bar and the bottom tab bar with
-    /// Facility selected. It is an overlay canvas made at play by <see cref="Ensure"/> (the facility
-    /// scene is generated, so nothing here is written into it). The facility gestures ignore touches
-    /// that start over this UI.
+    /// Screen chrome over the 3D facility scene: the shared top bar, the bottom tab bar with
+    /// Facility selected, and the facility HUD (<see cref="FacilityHud"/>) in the band between them.
+    /// It is an overlay canvas made at play by <see cref="Ensure"/> (the facility scene is generated,
+    /// so nothing here is written into it). The facility gestures ignore touches that start over the
+    /// bars; the HUD takes no touches.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityShell : MonoBehaviour
@@ -16,8 +19,15 @@ namespace LogistiCore.UI
         public const string ObjectName = "FacilityShell";
         public const int SortingOrder = 10;
 
+        /// <summary>
+        /// The root object FacilitySceneSetup names the truck. Used only to give the demo HUD source
+        /// a truck to label when the scene has no truck loop to read.
+        /// </summary>
+        public const string DemoTruckObjectName = "Truck";
+
         ShellTopBar _topBar;
         AppTabBar _tabBar;
+        FacilityHud _hud;
         bool _built;
         bool _subscribed;
         int _width = -1;
@@ -27,6 +37,7 @@ namespace LogistiCore.UI
 
         public ShellTopBar TopBar => _topBar;
         public AppTabBar TabBar => _tabBar;
+        public FacilityHud Hud => _hud;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -71,6 +82,7 @@ namespace LogistiCore.UI
 
             ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             Subscribe();
+            BindSourceIfUnbound();
             ApplyCurrentScreen();
         }
 
@@ -111,6 +123,86 @@ namespace LogistiCore.UI
             _tabBar = AppTabBar.Attach(root);
             if (_tabBar != null)
                 _tabBar.SetActive(AppTab.Facility);
+            _hud = FacilityHud.Attach(root, font);
+            // Drawn first, so the bars stay on top if a label ever reaches their edge.
+            if (_hud != null)
+                _hud.transform.SetAsFirstSibling();
+        }
+
+        /// <summary>
+        /// Gives the HUD its data when nothing is bound yet (play calls it from OnEnable; a source bound
+        /// earlier is kept). With an active truck loop in the scene the HUD reads the real loop through
+        /// <see cref="LogistiCore.Facility.FacilityHudAdapter"/>; only without one does it fall back to the local demo source with the
+        /// scene's truck. Either way it uses the scene camera.
+        /// </summary>
+        internal void BindSourceIfUnbound()
+        {
+            if (_hud == null || _hud.Source != null)
+                return;
+
+            var scene = gameObject.scene;
+            var camera = FindCamera(scene);
+            var driver = FindTruckLoop(scene);
+            if (driver != null)
+            {
+                _hud.Bind(new HudAdapter(driver), camera);
+                return;
+            }
+
+            _hud.BindDemo(FindRoot(scene, DemoTruckObjectName), camera);
+        }
+
+        /// <summary>The scene's active and enabled truck loop driver, or null.</summary>
+        internal static TruckLoopDriver FindTruckLoop(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var driver = roots[i].GetComponentInChildren<TruckLoopDriver>(false);
+                if (driver != null && driver.isActiveAndEnabled)
+                    return driver;
+            }
+
+            return null;
+        }
+
+        static Transform FindRoot(Scene scene, string name)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].name == name)
+                    return roots[i].transform;
+            }
+
+            return null;
+        }
+
+        static Camera FindCamera(Scene scene)
+        {
+            Camera any = null;
+            if (scene.IsValid() && scene.isLoaded)
+            {
+                var roots = scene.GetRootGameObjects();
+                for (var i = 0; i < roots.Length; i++)
+                {
+                    var camera = roots[i].GetComponentInChildren<Camera>(false);
+                    if (camera == null)
+                        continue;
+                    if (camera.CompareTag("MainCamera"))
+                        return camera;
+                    if (any == null)
+                        any = camera;
+                }
+            }
+
+            return any != null ? any : Camera.main;
         }
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
@@ -120,6 +212,8 @@ namespace LogistiCore.UI
                 _topBar.Apply(screenWidth, screenHeight, safeArea);
             if (_tabBar != null)
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
+            if (_hud != null)
+                _hud.Apply(screenWidth, screenHeight, safeArea);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);

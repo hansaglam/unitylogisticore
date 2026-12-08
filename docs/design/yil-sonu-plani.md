@@ -52,6 +52,8 @@ Kurallar:
 
 v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriyor: Sözleşme al → tesiste hazırla → sevk et → kazan → geliştir. Listede olmayan her şey sonraki güncellemelere kalıyor.
 
+İlk aşamada sadece karayolu açık: oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapabilir. Tesis sahnesindeki demo sevkiyatlar da haritadaki Türkiye şehirlerine gider. Yurt dışı sözleşmeler, demiryolu ve denizyolu açıldığında sonraki güncellemelerle gelir.
+
 | # | Özellik | v2.0'daki kapsamı |
 | --- | --- | --- |
 | 1 | Canlı Tesis Sahası (2.5D) | Kamyon gelir, rampaya yanaşır, forklift yükler, yükleme yüzdesi görünür, kamyon çıkar. Akış sözleşme sistemine bağlı |
@@ -111,6 +113,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 | v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
+| Demiryolu/denizyolu ile | Yurt dışı sözleşmeler ve teslimatlar (ilk aşamada yalnız yurt içi karayolu) |
 | Uzun vade | Üretim, liman ve perakende işletmeleri; oyuncular arası ekonomi |
 
 ### Reklam ihaleleri (v2.1)
@@ -239,3 +242,4 @@ Kararlı çalışma için:
 - [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
+- [ ] Başlangıç ülkesi: oyuncu konumuna göre mi seçilecek, yoksa herkes Türkiye'den mi başlayacak? (karar bekliyor)

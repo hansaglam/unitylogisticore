@@ -29,6 +29,13 @@ namespace LogistiCore.Map
         ScrollRect _scroll;
         RectTransform _content;
         RectTransform _detail;
+        RectTransform _detailScroll;
+        ScrollRect _detailScrollRect;
+        RectTransform _detailContent;
+        string _detailLaidOutId = "";
+        bool _split;
+        float _listFraction = MapJobsLayout.ListShare;
+        bool _actionsOneRow;
         Text _detailName;
         Text _detailStatus;
         Text _detailCargoLabel;
@@ -65,6 +72,7 @@ namespace LogistiCore.Map
         bool _watchingLocalization;
         AsyncOperationHandle _localizationInit;
         bool _detailOpen;
+        bool _detailDismissed;
         bool _placed;
         bool _expanded;
         float _scale = 1f;
@@ -145,6 +153,63 @@ namespace LogistiCore.Map
         public bool ListVisible => _list != null && _list.gameObject.activeInHierarchy;
         public bool FixtureVisible => StatusText.IndexOf("FIXTURE", System.StringComparison.Ordinal) >= 0;
         public bool ScrollEnabled => _scroll != null && _scroll.vertical;
+
+        /// <summary>The expanded panel is wide enough for the list and the detail side by side.</summary>
+        internal bool SplitActive => _split;
+
+        /// <summary>The list and the detail are both shown, the list on the left of the detail.</summary>
+        internal bool ListBesideDetail =>
+            ListVisible && DetailVisible && _list.anchorMax.x < 1f && _list.anchorMax.x <= _detail.anchorMin.x + 0.0001f;
+
+        internal float ListFractionShown => _listFraction;
+        internal bool ActionsOneRow => _actionsOneRow;
+        internal bool DetailScrollEnabled => _detailScrollRect != null && _detailScrollRect.vertical;
+
+        internal Rect DetailCloseHitPixels()
+        {
+            return _detailClose == null ? default : MapManagementLayout.HitRect((RectTransform)_detailClose.transform, Scale());
+        }
+
+        internal Rect AcceptHitPixels()
+        {
+            return _accept == null ? default : MapManagementLayout.HitRect((RectTransform)_accept.transform, Scale());
+        }
+
+        internal Rect DestinationHitPixels()
+        {
+            return _destination == null ? default : MapManagementLayout.HitRect((RectTransform)_destination.transform, Scale());
+        }
+
+        internal Rect EquipmentSelectHitPixels(int index)
+        {
+            if (index < 0 || index >= _equipSelect.Length || _equipSelect[index] == null)
+                return default;
+            return MapManagementLayout.HitRect((RectTransform)_equipSelect[index].transform, Scale());
+        }
+
+        /// <summary>True when two visible action buttons overlap on screen.</summary>
+        internal bool ActionsOverlap()
+        {
+            Button[] actions = { _origin, _destination, _accept };
+            for (var i = 0; i < actions.Length; i++)
+            {
+                if (actions[i] == null || !actions[i].gameObject.activeInHierarchy)
+                    continue;
+                for (var j = i + 1; j < actions.Length; j++)
+                {
+                    if (actions[j] == null || !actions[j].gameObject.activeInHierarchy)
+                        continue;
+                    var a = WorldRect((RectTransform)actions[i].transform);
+                    var b = WorldRect((RectTransform)actions[j].transform);
+                    var x = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                    var y = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                    if (x > 0.5f && y > 0.5f)
+                        return true;
+                }
+            }
+
+            return false;
+        }
         public int RouteGraphicCount => GetComponentsInChildren<LineRenderer>(true).Length;
         public int ActiveRowCount
         {
@@ -284,7 +349,10 @@ namespace LogistiCore.Map
         {
             MapJobsStore.Select(contractId);
             if (!string.IsNullOrEmpty(contractId))
+            {
                 _detailOpen = true;
+                _detailDismissed = false;
+            }
             Refresh();
         }
 
@@ -292,6 +360,7 @@ namespace LogistiCore.Map
         {
             MapJobsStore.SetCategory(category);
             _detailOpen = false;
+            _detailDismissed = false;
             Refresh();
         }
 
@@ -304,6 +373,9 @@ namespace LogistiCore.Map
         public void CloseDetail()
         {
             _detailOpen = false;
+            // Side by side, the selected contract opens by itself; a closed one stays closed until
+            // the player picks a row or another category.
+            _detailDismissed = true;
             ClearDetail();
             Refresh();
         }
@@ -311,7 +383,7 @@ namespace LogistiCore.Map
         public bool TryAccept()
         {
             var snapshot = MapJobsStore.Current;
-            if (!_detailOpen || string.IsNullOrEmpty(snapshot.SelectedId))
+            if (!DetailWanted() || string.IsNullOrEmpty(snapshot.SelectedId))
                 return false;
             return MapJobsAccept.TryBegin(snapshot.SelectedId);
         }
@@ -324,6 +396,19 @@ namespace LogistiCore.Map
         public bool TryFocusDestination()
         {
             return FocusCity(false);
+        }
+
+        /// <summary>
+        /// The detail is open when the player picked a row, or, side by side, for the selected
+        /// contract unless the player closed it.
+        /// </summary>
+        bool DetailWanted()
+        {
+            if (_detailOpen)
+                return true;
+            if (_detailDismissed || !_placed || !_expanded)
+                return false;
+            return MapJobsLayout.Split(((RectTransform)transform).rect.width, MapJobsLayout.CanvasPerPoint(_touch));
         }
 
         public Rect RowHitPixels(int index)
@@ -445,13 +530,19 @@ namespace LogistiCore.Map
                 }
             }
 
-            var split = _expanded && root.rect.width * _scale >= 1200f;
+            // Decided in points, so a 932×430 phone and a 3x 2868×1320 phone get the same layout.
+            var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
+            var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
+            var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
+            _split = split;
+            _listFraction = listFraction;
             var stacked = _expanded && _detailOpen && !split;
             var ready = _shown.Status == MapJobsStatus.Ready;
             var inCategory = ready ? _shown.CountIn(_shown.Category) : 0;
             var hasSelection = ready && !string.IsNullOrEmpty(_shown.SelectedId);
             var showList = ready && !stacked && inCategory > 0;
-            var showDetail = hasSelection && _detailOpen && _expanded && (split || stacked) && inCategory > 0;
+            var detailWanted = _detailOpen || (split && !_detailDismissed);
+            var showDetail = hasSelection && detailWanted && _expanded && (split || stacked) && inCategory > 0;
             _list.gameObject.SetActive(showList);
             _detail.gameObject.SetActive(showDetail);
             if (_detailClose != null)
@@ -461,18 +552,19 @@ namespace LogistiCore.Map
             if (showList)
             {
                 _list.anchorMin = new Vector2(0f, 0f);
-                _list.anchorMax = showDetail && split ? new Vector2(0.40f, 1f) : new Vector2(1f, 1f);
+                _list.anchorMax = showDetail && split ? new Vector2(listFraction, 1f) : new Vector2(1f, 1f);
                 _list.offsetMin = Vector2.zero;
                 _list.offsetMax = new Vector2(showDetail && split ? -8f : 0f, -topBlock);
             }
 
             if (showDetail)
             {
-                _detail.anchorMin = split ? new Vector2(0.40f, 0f) : new Vector2(0f, 0f);
+                _detail.anchorMin = split ? new Vector2(listFraction, 0f) : new Vector2(0f, 0f);
                 _detail.anchorMax = Vector2.one;
                 _detail.offsetMin = new Vector2(split ? 10f : 0f, stacked ? _touch + 8f : 0f);
                 _detail.offsetMax = new Vector2(0f, -topBlock);
-                var close = Mathf.Max(28f, _touch * 0.62f);
+                // A full touch target (it was 62% of one).
+                var close = _touch;
                 if (_detailClose != null)
                 {
                     var closeRect = (RectTransform)_detailClose.transform;
@@ -480,7 +572,7 @@ namespace LogistiCore.Map
                     closeRect.anchorMax = new Vector2(1f, 1f);
                     closeRect.pivot = new Vector2(1f, 1f);
                     closeRect.sizeDelta = new Vector2(close, close);
-                    closeRect.anchoredPosition = new Vector2(-4f, -4f);
+                    closeRect.anchoredPosition = Vector2.zero;
                     if (_detailCloseIcon != null)
                     {
                         var icon = (RectTransform)_detailCloseIcon.transform;
@@ -492,28 +584,36 @@ namespace LogistiCore.Map
                     }
                 }
 
-                var routeOn = _origin.gameObject.activeSelf || _destination.gameObject.activeSelf;
-                var acceptOn = _accept != null && _accept.gameObject.activeSelf;
-                var extraBottom = 0f;
-                if (routeOn)
-                    extraBottom += _touch + 8f;
-                if (acceptOn)
-                    extraBottom += _touch + 8f;
-                _detail.offsetMin = new Vector2(split ? 10f : 0f, (stacked ? _touch + 8f : 0f) + extraBottom);
-                if (acceptOn)
+                // The actions sit at the bottom of the detail; the text above them scrolls when it
+                // does not fit, so nothing is drawn under the buttons on a short landscape screen.
+                var actions = LayoutActions(type, canvasPerPoint);
+                _detailScroll.anchorMin = Vector2.zero;
+                _detailScroll.anchorMax = Vector2.one;
+                _detailScroll.offsetMin = new Vector2(0f, actions);
+                _detailScroll.offsetMax = Vector2.zero;
+                var contentHeight = LayoutDetail(type, close + 8f) + 8f;
+                _detailContent.anchorMin = new Vector2(0f, 1f);
+                _detailContent.anchorMax = new Vector2(1f, 1f);
+                _detailContent.pivot = new Vector2(0.5f, 1f);
+                _detailContent.sizeDelta = new Vector2(0f, contentHeight);
+                var selectedId = _shown.SelectedId ?? "";
+                if (selectedId != _detailLaidOutId)
                 {
-                    var accept = (RectTransform)_accept.transform;
-                    accept.anchorMin = new Vector2(0f, 0f);
-                    accept.anchorMax = new Vector2(1f, 0f);
-                    accept.pivot = new Vector2(0.5f, 0f);
-                    accept.sizeDelta = new Vector2(0f, _touch);
-                    accept.anchoredPosition = new Vector2(0f, routeOn ? _touch + 8f : 0f);
-                    _acceptLabel.fontSize = type.Tab;
-                    if (_acceptLabel.rectTransform.rect.width > 8f)
-                        MapManagementLayout.ClipLabel(_acceptLabel);
+                    _detailLaidOutId = selectedId;
+                    _detailContent.anchoredPosition = Vector2.zero;
                 }
 
-                LayoutDetail(type, close + 8f);
+                var scrolls = contentHeight > _detailScroll.rect.height + 1f;
+                _detailScrollRect.horizontal = false;
+                _detailScrollRect.vertical = scrolls;
+                if (!scrolls)
+                    _detailContent.anchoredPosition = Vector2.zero;
+            }
+            else
+            {
+                _actionsOneRow = false;
+                _detailScrollRect.vertical = false;
+                _detailLaidOutId = "";
             }
 
             if (stacked)
@@ -530,24 +630,8 @@ namespace LogistiCore.Map
                 back.anchoredPosition = Vector2.zero;
             }
 
-            var origin = (RectTransform)_origin.transform;
-            var dest = (RectTransform)_destination.transform;
-            origin.anchorMin = new Vector2(0f, 0f);
-            origin.anchorMax = new Vector2(0.5f, 0f);
-            origin.pivot = new Vector2(0f, 0f);
-            origin.sizeDelta = new Vector2(-6f, _touch);
-            origin.anchoredPosition = Vector2.zero;
-            dest.anchorMin = new Vector2(0.5f, 0f);
-            dest.anchorMax = new Vector2(1f, 0f);
-            dest.pivot = new Vector2(1f, 0f);
-            dest.sizeDelta = new Vector2(-6f, _touch);
-            dest.anchoredPosition = Vector2.zero;
             _originLabel.fontSize = type.Tab;
             _destinationLabel.fontSize = type.Tab;
-            if (_originLabel.rectTransform.rect.width > 8f)
-                MapManagementLayout.ClipLabel(_originLabel);
-            if (_destinationLabel.rectTransform.rect.width > 8f)
-                MapManagementLayout.ClipLabel(_destinationLabel);
             _backLabel.fontSize = type.Tab;
 
             var cursor = 0f;
@@ -570,6 +654,94 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
         }
 
+        /// <summary>
+        /// Places the visible actions (show origin, show destination, accept) along the bottom of the
+        /// detail: in one row when they fit side by side, otherwise accept above the two route
+        /// buttons. Every button is one touch target high. Returns the height they take.
+        /// </summary>
+        float LayoutActions(JobsType type, float canvasPerPoint)
+        {
+            var originOn = _origin.gameObject.activeSelf;
+            var destinationOn = _destination.gameObject.activeSelf;
+            var acceptOn = _accept.gameObject.activeSelf;
+            var count = (originOn ? 1 : 0) + (destinationOn ? 1 : 0) + (acceptOn ? 1 : 0);
+            _originLabel.fontSize = type.Tab;
+            _destinationLabel.fontSize = type.Tab;
+            _acceptLabel.fontSize = type.Tab;
+            _actionsOneRow = false;
+            if (count == 0)
+                return 0f;
+
+            var width = Mathf.Max(1f, _detail.rect.width);
+            var gap = MapJobsLayout.ActionGap * canvasPerPoint;
+            var row = _touch + 8f;
+            float used;
+            if (MapJobsLayout.ActionsInOneRow(width, canvasPerPoint, count))
+            {
+                _actionsOneRow = count > 1;
+                var slot = (width - gap * (count - 1)) / count;
+                var x = 0f;
+                if (originOn)
+                {
+                    PlaceAction(_origin, x, 0f, slot);
+                    x += slot + gap;
+                }
+
+                if (destinationOn)
+                {
+                    PlaceAction(_destination, x, 0f, slot);
+                    x += slot + gap;
+                }
+
+                if (acceptOn)
+                    PlaceAction(_accept, x, 0f, slot);
+                used = row;
+            }
+            else
+            {
+                var routeOn = originOn || destinationOn;
+                if (originOn && destinationOn)
+                {
+                    var half = (width - gap) * 0.5f;
+                    PlaceAction(_origin, 0f, 0f, half);
+                    PlaceAction(_destination, half + gap, 0f, half);
+                }
+                else if (originOn)
+                {
+                    PlaceAction(_origin, 0f, 0f, width);
+                }
+                else if (destinationOn)
+                {
+                    PlaceAction(_destination, 0f, 0f, width);
+                }
+
+                if (acceptOn)
+                    PlaceAction(_accept, 0f, routeOn ? row : 0f, width);
+                used = (routeOn ? row : 0f) + (acceptOn ? row : 0f);
+            }
+
+            ClipAction(_originLabel);
+            ClipAction(_destinationLabel);
+            ClipAction(_acceptLabel);
+            return used;
+        }
+
+        void PlaceAction(Button button, float x, float y, float width)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.sizeDelta = new Vector2(Mathf.Max(_touch, width), _touch);
+            rect.anchoredPosition = new Vector2(x, y);
+        }
+
+        static void ClipAction(Text label)
+        {
+            if (label != null && label.gameObject.activeInHierarchy && label.rectTransform.rect.width > 8f)
+                MapManagementLayout.ClipLabel(label);
+        }
+
         readonly struct JobsType
         {
             public readonly int Route;
@@ -590,13 +762,18 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>
+        /// Type sizes in canvas units. The old canvas clamps stay as a floor; on a phone, where the
+        /// canvas scale is small, the point sizes win so text stays readable (body 15 pt, labels 13 pt).
+        /// </summary>
         JobsType ReadType()
         {
-            var body = Mathf.Clamp(Mathf.RoundToInt(_font), 14, 19);
-            var route = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(_title, _font * 1.35f)), 18, 24);
-            var tab = Mathf.Clamp(Mathf.RoundToInt(_font * 1.12f), 15, 19);
-            var label = Mathf.Clamp(Mathf.RoundToInt(_font * 0.92f), 13, 16);
-            var reward = Mathf.Clamp(Mathf.RoundToInt(_font * 1.2f), 16, 20);
+            var cpp = MapJobsLayout.CanvasPerPoint(_touch);
+            var body = MapJobsLayout.Font(MapJobsLayout.ValuePoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font), 14, 19));
+            var route = MapJobsLayout.Font(MapJobsLayout.RoutePoints, cpp, Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(_title, _font * 1.35f)), 18, 24));
+            var tab = MapJobsLayout.Font(MapJobsLayout.TabPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 1.12f), 15, 19));
+            var label = MapJobsLayout.Font(MapJobsLayout.LabelPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 0.92f), 13, 16));
+            var reward = MapJobsLayout.Font(MapJobsLayout.RewardPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 1.2f), 16, 20));
             return new JobsType(route, tab, body, label, label, reward);
         }
 
@@ -621,7 +798,7 @@ namespace LogistiCore.Map
             return Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
         }
 
-        void LayoutDetail(JobsType type, float closeReserve)
+        float LayoutDetail(JobsType type, float closeReserve)
         {
             var y = 8f;
             y = StackDetail(_detailName, type.Route, FontStyle.Bold, Ink, y, 2.6f, closeReserve);
@@ -645,13 +822,13 @@ namespace LogistiCore.Map
                     y += 8f + extra;
             }
 
-            LayoutEquipment(type, y + 8f);
+            return LayoutEquipment(type, y + 8f);
         }
 
-        void LayoutEquipment(JobsType type, float y)
+        float LayoutEquipment(JobsType type, float y)
         {
             if (_equip == null || !_equip.gameObject.activeSelf)
-                return;
+                return y;
             var host = _equip;
             host.anchorMin = new Vector2(0f, 1f);
             host.anchorMax = new Vector2(1f, 1f);
@@ -664,15 +841,24 @@ namespace LogistiCore.Map
                 if (_equipKind[i] == null || !_equipKind[i].transform.parent.gameObject.activeSelf)
                     continue;
                 var row = (RectTransform)_equipKind[i].transform.parent;
-                var rowH = Mathf.Max(28f, type.Value * 2.1f);
+                // A full touch row with a full touch select button (it was 55% of one high).
+                var rowH = Mathf.Max(_touch, type.Value * 1.2f + type.Support * 1.2f + 4f);
                 row.anchorMin = new Vector2(0f, 1f);
                 row.anchorMax = new Vector2(1f, 1f);
                 row.pivot = new Vector2(0.5f, 1f);
                 row.sizeDelta = new Vector2(0f, rowH);
                 row.anchoredPosition = new Vector2(0f, -(cursor + 4f));
-                PlaceTop(_equipKind[i].rectTransform, 0f, 0f, type.Value * 1.2f, 80f);
+                var selectFont = Mathf.Max(type.Label, type.Tab - 2);
+                var selectW = 0f;
+                if (_equipSelect[i] != null)
+                {
+                    selectW = MapManagementLayout.ControlWidth(_equipSelectLabel[i].text, selectFont, _touch * 1.6f, 12f);
+                    selectW = Mathf.Min(selectW, Mathf.Max(_touch, host.rect.width * 0.45f));
+                }
+
+                PlaceTop(_equipKind[i].rectTransform, 0f, 0f, type.Value * 1.2f, selectW + 8f);
                 _equipKind[i].fontSize = type.Value;
-                PlaceTop(_equipMeta[i].rectTransform, 0f, type.Value * 1.2f, type.Support * 1.2f, 80f);
+                PlaceTop(_equipMeta[i].rectTransform, 0f, type.Value * 1.2f, type.Support * 1.2f, selectW + 8f);
                 _equipMeta[i].fontSize = type.Support;
                 if (_equipSelect[i] != null)
                 {
@@ -680,9 +866,9 @@ namespace LogistiCore.Map
                     select.anchorMin = new Vector2(1f, 0.5f);
                     select.anchorMax = new Vector2(1f, 0.5f);
                     select.pivot = new Vector2(1f, 0.5f);
-                    select.sizeDelta = new Vector2(72f, Mathf.Max(24f, _touch * 0.55f));
+                    select.sizeDelta = new Vector2(selectW, _touch);
                     select.anchoredPosition = new Vector2(0f, 0f);
-                    _equipSelectLabel[i].fontSize = type.Tab - 2;
+                    _equipSelectLabel[i].fontSize = selectFont;
                     if (_equipSelectLabel[i].rectTransform.rect.width > 8f)
                         MapManagementLayout.ClipLabel(_equipSelectLabel[i]);
                 }
@@ -691,6 +877,7 @@ namespace LogistiCore.Map
             }
 
             host.sizeDelta = new Vector2(0f, cursor);
+            return y + cursor;
         }
 
         float StackDetail(Text label, int size, FontStyle style, Color color, float y, float lines, float rightReserve)
@@ -712,12 +899,17 @@ namespace LogistiCore.Map
             return y + height;
         }
 
+        /// <summary>
+        /// A row from the top of its parent, <paramref name="pad"/> in from the left, ending
+        /// <paramref name="pad"/> plus <paramref name="rightReserve"/> before the right edge (the room
+        /// for a close or select button). With no reserve it is the same centred row as before.
+        /// </summary>
         static void PlaceTop(RectTransform rect, float pad, float y, float height, float rightReserve = 0f)
         {
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -y);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(pad, -y);
             rect.sizeDelta = new Vector2(-(pad * 2f + rightReserve), height);
         }
 
@@ -787,13 +979,34 @@ namespace LogistiCore.Map
             var detailImage = _detail.gameObject.AddComponent<Image>();
             detailImage.color = new Color(0.035f, 0.067f, 0.110f, 0.04f);
             detailImage.raycastTarget = true;
-            _detailName = Label(_detail, "ManagementJobsDetailName", font, FontStyle.Bold, Ink);
-            _detailStatus = Label(_detail, "ManagementJobsDetailStatus", font, FontStyle.Bold, Ink);
-            _detailCargoLabel = Label(_detail, "ManagementJobsDetailCargoLabel", font, FontStyle.Normal, InkMuted);
-            _detailCargoValue = Label(_detail, "ManagementJobsDetailCargoValue", font, FontStyle.Normal, Ink);
-            _detailRewardLabel = Label(_detail, "ManagementJobsDetailRewardLabel", font, FontStyle.Normal, InkMuted);
-            _detailRewardValue = Label(_detail, "ManagementJobsDetailRewardValue", font, FontStyle.Bold, MapHudPalette.Accent);
-            _detailBody = Label(_detail, "ManagementJobsDetailBody", font, FontStyle.Normal, InkMuted);
+            // The detail text scrolls above the action buttons on short landscape screens.
+            _detailScroll = Host("ManagementJobsDetailScroll", _detail);
+            Inset(_detailScroll, 0f, 0f, 0f, 0f);
+            var detailViewport = Host("ManagementJobsDetailViewport", _detailScroll);
+            var detailViewportImage = detailViewport.gameObject.AddComponent<Image>();
+            detailViewportImage.color = new Color(1f, 1f, 1f, 0f);
+            detailViewportImage.raycastTarget = true;
+            detailViewport.gameObject.AddComponent<RectMask2D>();
+            Inset(detailViewport, 0f, 0f, 0f, 0f);
+            _detailContent = Host("ManagementJobsDetailContent", detailViewport);
+            _detailContent.anchorMin = new Vector2(0f, 1f);
+            _detailContent.anchorMax = new Vector2(1f, 1f);
+            _detailContent.pivot = new Vector2(0.5f, 1f);
+            _detailContent.sizeDelta = Vector2.zero;
+            _detailContent.anchoredPosition = Vector2.zero;
+            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
+            _detailScrollRect.viewport = detailViewport;
+            _detailScrollRect.content = _detailContent;
+            _detailScrollRect.horizontal = false;
+            _detailScrollRect.vertical = false;
+            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            _detailName = Label(_detailContent, "ManagementJobsDetailName", font, FontStyle.Bold, Ink);
+            _detailStatus = Label(_detailContent, "ManagementJobsDetailStatus", font, FontStyle.Bold, Ink);
+            _detailCargoLabel = Label(_detailContent, "ManagementJobsDetailCargoLabel", font, FontStyle.Normal, InkMuted);
+            _detailCargoValue = Label(_detailContent, "ManagementJobsDetailCargoValue", font, FontStyle.Normal, Ink);
+            _detailRewardLabel = Label(_detailContent, "ManagementJobsDetailRewardLabel", font, FontStyle.Normal, InkMuted);
+            _detailRewardValue = Label(_detailContent, "ManagementJobsDetailRewardValue", font, FontStyle.Bold, MapHudPalette.Accent);
+            _detailBody = Label(_detailContent, "ManagementJobsDetailBody", font, FontStyle.Normal, InkMuted);
             _detailName.alignment = TextAnchor.UpperLeft;
             _detailStatus.alignment = TextAnchor.UpperLeft;
             _detailCargoLabel.alignment = TextAnchor.UpperLeft;
@@ -811,7 +1024,7 @@ namespace LogistiCore.Map
             _startHold = Action(_detail, "ManagementJobsStartHold", font, out _startHoldLabel);
             _startHold.interactable = false;
             _startHold.gameObject.SetActive(false);
-            _equip = Host("ManagementJobsEquipment", _detail);
+            _equip = Host("ManagementJobsEquipment", _detailContent);
             _equipTitle = Label(_equip, "Title", font, FontStyle.Bold, Ink);
             _equipTitle.alignment = TextAnchor.UpperLeft;
             for (var i = 0; i < 3; i++)
@@ -886,7 +1099,7 @@ namespace LogistiCore.Map
             }
 
             MapJobsItem selected;
-            if (!_detailOpen
+            if (!DetailWanted()
                 || snapshot.Status != MapJobsStatus.Ready
                 || string.IsNullOrEmpty(snapshot.SelectedId)
                 || !snapshot.TryGet(snapshot.SelectedId, out selected)
@@ -1304,6 +1517,7 @@ namespace LogistiCore.Map
                 || !Alive(_accept) || !Alive(_acceptLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
                 || !Alive(_equip) || !Alive(_equipTitle)
+                || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent)
                 || !Alive(_scroll))
                 return false;
             for (var i = 0; i < _equipKind.Length; i++)
@@ -1382,6 +1596,10 @@ namespace LogistiCore.Map
             _scroll = null;
             _content = null;
             _detail = null;
+            _detailScroll = null;
+            _detailScrollRect = null;
+            _detailContent = null;
+            _detailLaidOutId = "";
             _detailName = null;
             _detailStatus = null;
             _detailCargoLabel = null;

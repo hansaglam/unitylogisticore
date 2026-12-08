@@ -361,7 +361,9 @@ namespace LogistiCore.Tests
                 shell.SetManagementExpanded(true);
                 shell.Management.Jobs.Select("long_de_cargo");
                 Assert.IsTrue(shell.Management.Jobs.DetailVisible);
-                Assert.IsFalse(shell.Management.Jobs.ListVisible);
+                // A landscape phone is wide enough (in points) for the list beside the detail.
+                Assert.IsTrue(shell.Management.Jobs.ListVisible);
+                Assert.IsTrue(shell.Management.Jobs.ListBesideDetail);
                 shell.Management.Jobs.ShowList();
                 Assert.IsTrue(shell.Management.Jobs.ListVisible);
                 var list = shell.Management.Jobs.GetComponentInChildren<ScrollRect>(true);

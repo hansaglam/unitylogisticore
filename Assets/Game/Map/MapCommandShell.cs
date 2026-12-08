@@ -345,6 +345,11 @@ namespace LogistiCore.Map
 
             // Same path as a rail tap, so a coming-soon panel closes before the management panel opens.
             ShowModule(MapModuleIds.RailIndex(module));
+
+            // The Contracts and Fleet tabs are full screens on a landscape phone: the expanded panel
+            // shows the list and the selected item side by side. The other tabs keep the compact panel.
+            if (ManagementOpen)
+                SetManagementExpanded(module == MapModule.Jobs || module == MapModule.Fleet);
         }
 
         void Awake()

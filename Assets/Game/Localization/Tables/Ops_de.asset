@@ -594,6 +594,70 @@ MonoBehaviour:
     m_Localized: St.
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301387
+    m_Localized: Rampe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301388
+    m_Localized: Frei
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301389
+    m_Localized: "F\xE4hrt an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301390
+    m_Localized: Wird beladen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301391
+    m_Localized: "F\xE4hrt ab"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301392
+    m_Localized: Aktive Sendung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301393
+    m_Localized: Keine aktive Sendung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301394
+    m_Localized: Auftrag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301395
+    m_Localized: Fracht
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301396
+    m_Localized: Ziel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301397
+    m_Localized: Menge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301398
+    m_Localized: Einheiten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301399
+    m_Localized: Demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301400
+    m_Localized: Elektronik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301401
+    m_Localized: Lebensmittel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301402
+    m_Localized: Maschinen
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

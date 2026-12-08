@@ -591,6 +591,70 @@ MonoBehaviour:
     m_Key: ops.hud.level.short
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067301387
+    m_Key: ops.facility.ramp.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301388
+    m_Key: ops.facility.ramp.free
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301389
+    m_Key: ops.facility.ramp.arriving
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301390
+    m_Key: ops.facility.ramp.loading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301391
+    m_Key: ops.facility.ramp.departing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301392
+    m_Key: ops.facility.shipment.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301393
+    m_Key: ops.facility.shipment.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301394
+    m_Key: ops.facility.shipment.contract
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301395
+    m_Key: ops.facility.shipment.cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301396
+    m_Key: ops.facility.shipment.destination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301397
+    m_Key: ops.facility.shipment.amount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301398
+    m_Key: ops.facility.shipment.units
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301399
+    m_Key: ops.facility.demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301400
+    m_Key: ops.facility.cargo.electronics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301401
+    m_Key: ops.facility.cargo.food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301402
+    m_Key: ops.facility.cargo.machinery
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
