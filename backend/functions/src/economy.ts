@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { DocumentData, FieldValue, Firestore, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { EconomyConfig } from "./economyModel";
 import { readFoundation } from "./company";
 import { requireUid, validateIdentityRequest } from "./identity";
@@ -88,7 +88,7 @@ export async function readMyEconomyState(db: Firestore, auth: { uid: string } | 
     } : { hasCompany: !!state.companyData, economyReady: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    throw new CommandError("INTERNAL");
+    throw unexpectedReadError(error, "getMyEconomyState");
   }
 }
 

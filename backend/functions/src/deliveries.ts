@@ -1,5 +1,5 @@
 import { FieldPath, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock, validateContract } from "./contractModel";
 import { requireContractEligibility } from "./contractEligibility";
@@ -115,5 +115,5 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
         reward:String(c.terms.reward),currency:c.terms.currency,scale:c.terms.scale,companyScoreDelta:scoreDelta})),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
-  }catch(error){if(error instanceof CommandError)throw error;throw new CommandError("INTERNAL");}
+  }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyDeliveries");}
 }

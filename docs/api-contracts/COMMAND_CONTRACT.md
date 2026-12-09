@@ -29,8 +29,9 @@ SHA-256 fingerprint: canonical `{command, protocolVersion:1, companyId, payload}
 | companyId | resolved canonical scope veya null |
 | result | En fazla 8192 byte public JSON |
 | committedAt | Firestore serverTimestamp |
+| expiresAt | Commit anı (sunucu saati) + 30 gün; Firestore TTL politikası için (9 Aralık 2026, D-4). Eski receipt'lerde yoktur. |
 
-Receipt toplamı metadata dahil yaklaşık 10 KiB altında tutulur. Key belge yolundadır; tokens, credentials, email veya raw request saklanmaz. Result whitelist'inin sensitive veri taşımamasından command yazarı sorumludur. Başarılı receipt kalıcıdır: TTL, delete job veya otomatik pruning yok. Bozuk receipt overwrite/repair edilmez; FAILED_PRECONDITION. Semantik/protocol/normalizasyon değişiklikleri eski receipt'lerle uyum gerektirir; aynı komut adı altında sessiz semantik değişimi yapılmamalıdır.
+Receipt toplamı metadata dahil yaklaşık 10 KiB altında tutulur. Key belge yolundadır; tokens, credentials, email veya raw request saklanmaz. Result whitelist'inin sensitive veri taşımamasından command yazarı sorumludur. Receipt saklama süresi (9 Aralık 2026, D-4): yeni receipt'ler `expiresAt = commit + 30 gün` taşır. Canlı projede `commands` koleksiyon grubu için `expiresAt` üzerinde Firestore TTL politikası **kullanıcıyla** açılır (`docs/backend/PRODUCTION_ENTRYPOINT_PLAN.md`); kod hiçbir receipt silmez, delete job yoktur. TTL açılana kadar ve `expiresAt` taşımayan eski receipt'ler kalıcıdır. Idempotent replay en az 30 gün garantilidir; 30 günden eski bir key'in yeniden gönderilmesi yeni komut sayılabilir. İstemci her niyet için yeni key üretir ve finansal komutu otomatik tekrarlamaz, bu yüzden pratik replay penceresi dakikalardır. Ödül tekilliği receipt'e değil kalıcı `claims/{source}` + `ledger/{opId}` belgelerine dayanır; bunlara TTL uygulanmaz. Bozuk receipt overwrite/repair edilmez; FAILED_PRECONDITION. Semantik/protocol/normalizasyon değişiklikleri eski receipt'lerle uyum gerektirir; aynı komut adı altında sessiz semantik değişimi yapılmamalıdır.
 
 ## Transaction garantisi ve replay
 
@@ -61,6 +62,7 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 | RETRY_LATER | unavailable | errors.retry_later |
 | INTERNAL | internal | errors.internal |
 | COMMAND_RATE_LIMITED | resource-exhausted | errors.command_rate_limited |
+| READ_RATE_LIMITED | resource-exhausted | errors.read_rate_limited (yalnız okuma callable'ları) |
 
 ```json
 {"code":"IDEMPOTENCY_CONFLICT","messageKey":"errors.idempotency_conflict"}
@@ -72,21 +74,32 @@ Timeout/kayıp cevap/RETRY_LATER için bounded exponential backoff+jitter ve ayn
 
 ## UID başına komut hızı (v2.0, 9 Aralık 2026 güvenlik denetimi) — IMPLEMENTED
 
-Her **komut** callable'ı (idempotencyKey taşıyan, durum değiştiren uç) callable adaptöründe, komut işlenmeden önce doğrulanmış UID başına sabit pencereli bir sayaçtan geçer: **60 saniyede en fazla 60 komut**. Okuma callable'ları (`getMy*`, `getStaffHiringOptions`, `localHealth`, `ensurePlayerIdentity`) sayılmaz. Kimliksiz istek sayılmaz; komutun kendisi UNAUTHENTICATED döner. Geçersiz payload, replay ve reddedilen komutlar da sayılır (sayaç kötüye kullanım sınırıdır, iş kuralı değildir).
+Her **komut** callable'ı (idempotencyKey taşıyan, durum değiştiren uç) callable adaptöründe, komut işlenmeden önce doğrulanmış UID başına sabit pencereli bir sayaçtan geçer: **60 saniyede en fazla 60 komut**. Okuma callable'ları (`getMy*`, `getStaffHiringOptions`, `localHealth`, `ensurePlayerIdentity`) sayılmaz. Kimliksiz istek sayılmaz; komutun kendisi UNAUTHENTICATED döner. Geçersiz payload, replay ve reddedilen komutlar da sayılır (sayaç kötüye kullanım sınırıdır, iş kuralı değildir). İstek gövdesi boyut sınırını aşan istek sayaca ulaşmadan reddedilir (aşağıda).
 
 - Sınır aşılınca `COMMAND_RATE_LIMITED` (`resource-exhausted`, `errors.command_rate_limited`) döner. Komut **çalıştırılmamıştır**: domain yazısı ve receipt yoktur. İstemci otomatik yeniden denemez (finansal komut kuralı); kullanıcıya kısa bir "çok hızlı" mesajı gösterilir, sonraki elle deneme aynı key/intent ile yapılabilir.
 - Sayaç `v2Players/{trustedUid}/rateLimits/commands_{pencere}` belgesidir (`schemaVersion`, `count`, `windowStartsAt`, `expiresAt`). Transaction dışında atomik artırma ile yazılır; komut transaction'ına contention eklemez. İstemci bu belgeyi okuyamaz/yazamaz (default-deny). `expiresAt` canlı ortamda Firestore TTL politikası için ayrılmıştır.
 - Sayaç deposu geçici hata verirse `RETRY_LATER`, beklenmeyen hata verirse `INTERNAL` döner; ikisinde de komut çalışmamıştır.
 - Bankanın kendi teklif bütçesi (`BANK_RATE_LIMITED`) ayrıca geçerlidir.
 
-Gözlemlenebilirlik: beklenmeyen hata (`INTERNAL`) sunucu loguna yalnız `{event, command, errorName, grpcCode}` alanlarıyla yazılır; UID, token, payload, belge yolu veya ham hata mesajı loglanmaz.
+Gözlemlenebilirlik: beklenmeyen hata (`INTERNAL`) sunucu loguna yalnız `{event, command, errorName, grpcCode}` alanlarıyla yazılır; UID, token, payload, belge yolu veya ham hata mesajı loglanmaz. Okuma callable'larında aynı kural geçerlidir (9 Aralık 2026, D-6): `{event: "read_internal_failure", read, errorName, grpcCode}`, `read` callable'ın export adıdır. Okumaların davranışı değişmedi: beklenmeyen hata yine `INTERNAL` (okumalarda `RETRY_LATER` eşlemesi yok).
+
+## UID başına okuma hızı (v2.0, 9 Aralık 2026, D-3) — IMPLEMENTED
+
+Okuma callable'ları (`getMy*`, `getStaffHiringOptions`, `ensurePlayerIdentity`) doğrulanmış UID başına cömert bir sabit pencereden geçer: **her okuma callable'ı için 60 saniyede en fazla 120 çağrı**. `localHealth` sayılmaz. Sayaç sunucu örneğinin belleğindedir: Firestore okuma/yazma eklemez, okuma maliyeti değişmez. Bu yüzden sınır callable ve sunucu örneği başınadır (canlıda birden çok örnek açılırsa toplam üst sınır örnek sayısıyla çarpılır); küresel kota değildir, tek istemcinin ani yükünü keser. Asıl bot koruması canlıda App Check'tir.
+
+- Sınır aşılınca `READ_RATE_LIMITED` (`resource-exhausted`, `errors.read_rate_limited`) döner; okuma çalışmamıştır. Normal istemci bu sınıra yaklaşmaz (ekran başına birkaç okuma, yoklama aralıkları ≥ 1 sn). İstemci sıkı döngüde tekrar denememeli; bir sonraki yenilemede okuma yeniden yapılır.
+- Kimliksiz istek sayılmaz; okumanın kendisi UNAUTHENTICATED döner. Bellek sınırlıdır (örnek başına en fazla 10.000 UID izlenir; fazlası izlenmez ve geçer), saat hatasında sınır uygulanmaz (fail open).
+
+## İstek gövdesi boyutu (v2.0, 9 Aralık 2026, D-7) — IMPLEMENTED
+
+Her callable (komut, okuma, `localHealth`) adaptörde, kimlik/sayaç/Firestore/doğrulamadan **önce** ham HTTP gövdesini ölçer (`rawBody`, yoksa `Content-Length`): **16.384 byte** üstü `INVALID_ARGUMENT` (`errors.invalid_argument`) döner; komut çalışmaz, komut hız sayacı artmaz, receipt yazılmaz. Kanonik komut verisi zaten ≤ 8192 byte'tır; 16 KiB `{"data": ...}` sarmalayıcısına ve boşluklara pay bırakır. Boyut bilinmiyorsa geçer (doğrulayıcılar sınırlamaya devam eder). Not: gövde bu noktada çerçeve tarafından zaten ayrıştırılmıştır (emulator ve Cloud Run sınırı 32 MiB); daha erken bir sınır yalnız `onRequest` ile mümkündür ve gerekmiyor.
 
 ## Kapsam, maliyet ve ertelenen işler
 
 IMPLEMENTED: internal executor, canonical fingerprint, durable receipt, bounded result, structured errors, gerçek emülatör transaction kanıtı. Test operasyonu sadece tests dosyasında; runtime export veya admin/grant callable yok.
 
-Receipt overhead: ilk başarıda transaction içinde 1 receipt read + 1 receipt write ve commit sonrası 1 receipt read; replay 1 receipt read/0 write. Scope resolver ve domain okumaları eklenir; contention callback retry'ları ek read maliyeti getirir. UID+key başına contention var, global sayaç/hotspot yok. Index fan-out maliyeti bu sayıların dışındadır; receipt alanlarının index exemption/retention ölçeği production öncesi ayrıca tasarlanmalı.
+Receipt overhead: ilk başarıda transaction içinde 1 receipt read + 1 receipt write ve commit sonrası 1 receipt read; replay 1 receipt read/0 write. Scope resolver ve domain okumaları eklenir; contention callback retry'ları ek read maliyeti getirir. UID+key başına contention var, global sayaç/hotspot yok. Index fan-out maliyeti bu sayıların dışındadır; retention 30 gün TTL (yukarıda); receipt `result` alanı için index exemption canlı plana yazıldı (`PRODUCTION_ENTRYPOINT_PLAN.md`).
 
 PROPOSED: gelecek komuta özgü callable adapter'ları; immutable scope policy ve Unity retry UX.
-DEFERRED: BACKEND-04 company/player bootstrap; BACKEND-05 finans/progression; okuma hız sınırı, App Check/IAM, domain uniqueness/ledger, migration eligibility, production observability ve release review.
+DEFERRED: BACKEND-04 company/player bootstrap; BACKEND-05 finans/progression; App Check/IAM, domain uniqueness/ledger, migration eligibility, production observability ve release review.
 UNKNOWN: legacy UID/company canonical mapping, money/cash ve level/companyLevel anlamları. Gerçek Firebase DEV/PROD veya gerçek player data kullanılmadı. Yalnız demo-logisticore-local ve mevcut loopback guard. Yerel risk istisnası 16–30 Ekim 2026, ilk kontrol 23 Ekim; CI/untrusted/production'a taşınmaz.

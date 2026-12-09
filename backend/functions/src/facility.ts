@@ -1,5 +1,5 @@
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand, Json } from "./commands";
+import { CommandError, executeCommand, Json, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { prepareCompanyScore } from "./companyScore";
 import { prepareDailyQuestProgress } from "./dailyQuests";
@@ -309,6 +309,6 @@ export async function readMyFacilityState(db: Firestore, auth: { uid: string } |
     }, { readOnly: true });
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    throw new CommandError("INTERNAL");
+    throw unexpectedReadError(error, "getMyFacilityState");
   }
 }

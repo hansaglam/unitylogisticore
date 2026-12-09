@@ -1,5 +1,5 @@
 import { Firestore, Transaction } from "firebase-admin/firestore";
-import { CommandError } from "./commands";
+import { CommandError, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { readContractConfig } from "./contractEligibility";
 import { clockTime, ContractTerms, makeTerms, ServerClock, serverClock } from "./contractModel";
@@ -39,5 +39,5 @@ export async function readMyMarketState(db:Firestore,auth:{uid:string}|undefined
     }));
     return {protocolVersion:1,serverTime:new Date(now).toISOString(),result:{synthetic:true,marketVersion:market.version,policy:market.policy.policy,policyVersion:market.policy.version,
       epoch,periodEndsAt:new Date((epoch+1)*market.periodMs).toISOString(),conditions}};
-  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw new CommandError("INTERNAL");}
+  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw unexpectedReadError(e, "getMyMarketState");}
 }

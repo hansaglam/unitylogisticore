@@ -28,7 +28,7 @@ const errors = {
   STAFF_LIMIT_REACHED: "resource-exhausted", STAFF_NOT_FOUND: "failed-precondition",
   DAILY_QUESTS_NOT_READY: "failed-precondition", QUEST_NOT_COMPLETE: "failed-precondition", QUEST_ALREADY_CLAIMED: "failed-precondition",
   QUEST_EXPIRED: "failed-precondition", LOGIN_REWARD_CLAIMED: "failed-precondition",
-  COMMAND_RATE_LIMITED: "resource-exhausted",
+  COMMAND_RATE_LIMITED: "resource-exhausted", READ_RATE_LIMITED: "resource-exhausted",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;
 
@@ -42,6 +42,10 @@ export class CommandError extends HttpsError {
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export const MAX_COMMAND_BYTES = 8192;
 export const MAX_RESULT_BYTES = 8192;
+/** COMMAND_CONTRACT "Receipt saklama süresi": receipts carry expiresAt = commit time + 30 days for a Firestore TTL policy
+ * on the collection group `commands` (set up at the live launch, never by code). Idempotent replay is guaranteed for this period.
+ */
+export const RECEIPT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Canonical JSON: sorted object keys, ordered arrays, finite numbers, bounded depth/size.
  * No Dates, undefined, class instances, prototype keys, getters or cyclic structures.
@@ -154,6 +158,7 @@ export async function executeCommand<P extends Json>(
       transaction.create(ref, {
         receiptSchemaVersion: 1, command: definition.name, protocolVersion: 1,
         requestFingerprint: hash, companyId: scope, result: bounded, committedAt: FieldValue.serverTimestamp(),
+        expiresAt: Timestamp.fromMillis(Date.now() + RECEIPT_RETENTION_MS),
       });
       return { response: null, hash, scope };
     });
@@ -179,11 +184,27 @@ export function unexpectedCommandError(error: unknown, command: string): Command
   if ([4, 10, 14, "deadline-exceeded", "aborted", "unavailable"].includes(code as number | string)) {
     return new CommandError("RETRY_LATER");
   }
-  logger.error("command_internal_failure", {
-    event: "command_internal_failure",
-    command: /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(command) ? command : "invalid",
-    errorName: error instanceof Error && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(error.name) ? error.name : typeof error,
+  logInternalFailure("command_internal_failure", "command", command, error);
+  return new CommandError("INTERNAL");
+}
+
+/** D-6: a read handler's unexpected failure. Behavior is unchanged (always INTERNAL, no RETRY_LATER mapping);
+ * it is only logged, with the same fixed redacted fields as commands.
+ */
+export function unexpectedReadError(error: unknown, read: string): CommandError {
+  logInternalFailure("read_internal_failure", "read", read, error);
+  return new CommandError("INTERNAL");
+}
+
+const SAFE_NAME = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
+/** Fixed fields only: event, the server-chosen operation name, the error class name and a numeric gRPC code. */
+function logInternalFailure(event: "command_internal_failure" | "read_internal_failure", field: "command" | "read",
+  name: string, error: unknown): void {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  logger.error(event, {
+    event,
+    [field]: SAFE_NAME.test(name) ? name : "invalid",
+    errorName: error instanceof Error && SAFE_NAME.test(error.name) ? error.name : typeof error,
     grpcCode: typeof code === "number" && Number.isSafeInteger(code) ? code : null,
   });
-  return new CommandError("INTERNAL");
 }
