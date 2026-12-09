@@ -366,7 +366,10 @@ namespace LogistiCore.Tests
             var label = width + "x" + height + " " + safe;
             var metrics = CompanyShellLayout.Evaluate(width, height, safe);
             var frame = ShellFrameLayout.Frame(width, height, safe);
-            var top = MapCommandLayout.Evaluate(width, height, safe, false).Header;
+            // The map's header once its tab bar is attached (laid out in the safe band above the tab bar), which
+            // the shared top bar off the map draws too (dd707c5); not the header over the whole safe area.
+            var top = ShellTopBar.HeaderMetrics(width, height, safe).Header;
+            Assert.AreEqual(MapCommandLayout.Evaluate(width, height, AppTabBarLayout.Above(width, height, safe), false).Header.yMin, top.yMin, 0.01f, label);
             var tabs = AppTabBarLayout.Evaluate(width, height, safe);
             Assert.AreEqual(top.yMin, frame.yMax, 0.5f, label);
             Assert.AreEqual(tabs.Top, frame.yMin, 0.5f, label);
