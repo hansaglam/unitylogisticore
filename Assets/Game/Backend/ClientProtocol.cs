@@ -26,7 +26,13 @@ namespace LogistiCore.Backend
         NonRetryableCommand = 12,
         DuplicateInFlight = 13,
         TransportDisabled = 14,
-        Refused = 15
+        Refused = 15,
+
+        /// <summary>
+        /// The backend's per-UID rate limit refused the call (READ_RATE_LIMITED, resource-exhausted). The
+        /// call did not run. Never retried automatically: the next normal refresh reads again.
+        /// </summary>
+        RateLimited = 16
     }
 
     /// <summary>
@@ -448,6 +454,8 @@ namespace LogistiCore.Backend
                     return ClientCallableFault.ProtocolMismatch;
                 case "RETRY_LATER":
                     return ClientCallableFault.RetryableRead;
+                case "READ_RATE_LIMITED":
+                    return ClientCallableFault.RateLimited;
                 case "INTERNAL":
                     return ClientCallableFault.ServerUnavailable;
                 default:
@@ -461,6 +469,19 @@ namespace LogistiCore.Backend
                 || fault == ClientCallableFault.NetworkUnavailable
                 || fault == ClientCallableFault.Timeout
                 || fault == ClientCallableFault.ServerUnavailable;
+        }
+
+        /// <summary>
+        /// True when a failed read was refused by the backend's rate limit: a Functions
+        /// resource-exhausted error (READ_RATE_LIMITED) or a client error carrying that code.
+        /// </summary>
+        public static bool IsReadRateLimited(Exception exception)
+        {
+            if (exception is AggregateException aggregate)
+                exception = aggregate.GetBaseException();
+            if (exception is Firebase.Functions.FunctionsException functions)
+                return functions.ErrorCode == Firebase.Functions.FunctionsErrorCode.ResourceExhausted;
+            return exception is ClientCommandException command && command.DetailsCode == "READ_RATE_LIMITED";
         }
 
         public static bool MayRetryCommand(ClientCallableFault fault)

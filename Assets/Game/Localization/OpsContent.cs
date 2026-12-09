@@ -219,6 +219,16 @@ namespace LogistiCore.Localization
         /// details code is the client's own, so ClientCallableErrors.MessageKey("LIVE_HOLD") lands here.
         /// </summary>
         public const string ErrorLiveHold = "errors.live_hold";
+        /// <summary>
+        /// COMMAND_RATE_LIMITED (security audit F-1/D-10): the backend refused a command because this
+        /// player sent too many in a minute. The command did not run; the player may try again by hand.
+        /// </summary>
+        public const string ErrorCommandRateLimited = "errors.command_rate_limited";
+        /// <summary>
+        /// READ_RATE_LIMITED: a read refused by the backend's per-UID read limit. Shown in place of a
+        /// screen's generic "could not load" line; the read is not retried in a loop.
+        /// </summary>
+        public const string ErrorReadRateLimited = "errors.read_rate_limited";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -569,6 +579,8 @@ namespace LogistiCore.Localization
             ErrorStaffNotFound,
             ErrorInsufficientFunds,
             ErrorLiveHold,
+            ErrorCommandRateLimited,
+            ErrorReadRateLimited,
             FacilityRampsTitle,
             FacilityRampsLoading,
             FacilityRampsDocking,
@@ -1002,6 +1014,8 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
             new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld."),
             new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)"),
+            new Line(ErrorCommandRateLimited, "You're going too fast. Wait a moment and try again.", "Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.", "Du bist zu schnell. Warte einen Moment und versuche es erneut."),
+            new Line(ErrorReadRateLimited, "Too many requests. Try again in a moment.", "Çok fazla istek var. Biraz sonra tekrar dene.", "Zu viele Anfragen. Versuche es gleich noch einmal."),
             new Line(RewardTitle, "Reward", "Ödül", "Belohnung"),
             new Line(RewardTitleLogin, "Daily reward", "Günlük ödül", "Tagesbelohnung"),
             new Line(RewardTitleQuest, "Quest complete", "Görev tamamlandı", "Aufgabe erledigt"),
@@ -1054,9 +1068,17 @@ namespace LogistiCore.Localization
                     return JobsAcceptUncertain;
                 case "LIVE_HOLD":
                     return ErrorLiveHold;
+                case "COMMAND_RATE_LIMITED":
+                    return ErrorCommandRateLimited;
                 default:
                     return JobsAcceptUnavailable;
             }
+        }
+
+        /// <summary>A screen's read-error line: the rate-limit copy when the read was rate limited, else its own.</summary>
+        public static string ReadErrorKey(bool rateLimited, string fallbackKey)
+        {
+            return rateLimited ? ErrorReadRateLimited : fallbackKey;
         }
 
         public static string CargoKey(string cargoId)

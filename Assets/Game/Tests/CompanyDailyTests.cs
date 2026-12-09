@@ -314,6 +314,31 @@ namespace LogistiCore.Tests
             AssertNoRawKeys(panel);
         }
 
+        /// <summary>Day 9 analytics: opening the Daily screen reports daily_open once, with the streak day it read.</summary>
+        [Test]
+        public void Daily_OpenReportsDailyOpen()
+        {
+            var sink = AppAnalytics.InstallDebugForTests();
+            try
+            {
+                var shell = OpenCompany();
+                shell.Apply(932f, 430f, Safes[2]);
+                var panel = shell.Daily;
+                var source = new HoldSource();
+                panel.Bind(source);
+                Assert.IsTrue(panel.Open());
+                Assert.IsFalse(panel.Open(), "already open");
+                Assert.AreEqual(1, sink.CountOf(AnalyticsNames.DailyOpen));
+                Assert.IsTrue(source.TryGetState(out var state));
+                Assert.AreEqual(state.Login.StreakDay, sink.Last.Number(AnalyticsKeys.StreakDay));
+                Assert.AreEqual(source.IsDemo ? 1 : 0, sink.Last.Number(AnalyticsKeys.Demo));
+            }
+            finally
+            {
+                AppAnalytics.Restore();
+            }
+        }
+
         [UnityTest]
         public IEnumerator Daily_FitsTheFrameAtEveryScreen()
         {

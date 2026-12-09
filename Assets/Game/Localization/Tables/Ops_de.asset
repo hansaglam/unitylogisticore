@@ -1338,6 +1338,14 @@ MonoBehaviour:
     m_Localized: "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309001
+    m_Localized: "Du bist zu schnell. Warte einen Moment und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309002
+    m_Localized: "Zu viele Anfragen. Versuche es gleich noch einmal."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

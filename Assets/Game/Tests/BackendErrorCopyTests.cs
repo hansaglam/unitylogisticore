@@ -33,7 +33,9 @@ namespace LogistiCore.Tests
             "STAFF_LOCKED",
             "STAFF_LIMIT_REACHED",
             "STAFF_NOT_FOUND",
-            "INSUFFICIENT_FUNDS"
+            "INSUFFICIENT_FUNDS",
+            "COMMAND_RATE_LIMITED",
+            "READ_RATE_LIMITED"
         };
 
         static readonly string[] Keys =
@@ -56,7 +58,9 @@ namespace LogistiCore.Tests
             OpsContent.ErrorStaffLocked,
             OpsContent.ErrorStaffLimitReached,
             OpsContent.ErrorStaffNotFound,
-            OpsContent.ErrorInsufficientFunds
+            OpsContent.ErrorInsufficientFunds,
+            OpsContent.ErrorCommandRateLimited,
+            OpsContent.ErrorReadRateLimited
         };
 
         static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
@@ -101,6 +105,30 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Bu çalışan bulunamadı.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorStaffNotFound));
             Assert.AreEqual("Bunun için yeterli paran yok.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorInsufficientFunds));
             Assert.AreEqual(OpsContent.ErrorInsufficientFunds, FacilityBuildResult.Failure("INSUFFICIENT_FUNDS").MessageKey);
+            Assert.AreEqual("You're going too fast. Wait a moment and try again.", Value(collection, LocaleCodes.English, OpsContent.ErrorCommandRateLimited));
+            Assert.AreEqual("Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorCommandRateLimited));
+            Assert.AreEqual("Du bist zu schnell. Warte einen Moment und versuche es erneut.", Value(collection, LocaleCodes.German, OpsContent.ErrorCommandRateLimited));
+            Assert.AreEqual("Too many requests. Try again in a moment.", Value(collection, LocaleCodes.English, OpsContent.ErrorReadRateLimited));
+            Assert.AreEqual("Çok fazla istek var. Biraz sonra tekrar dene.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorReadRateLimited));
+            Assert.AreEqual("Zu viele Anfragen. Versuche es gleich noch einmal.", Value(collection, LocaleCodes.German, OpsContent.ErrorReadRateLimited));
+        }
+
+        /// <summary>
+        /// D-10 (security audit): COMMAND_RATE_LIMITED reaches every command surface as its own short
+        /// "going too fast" copy instead of the generic error: build (result messageKey), contract accept
+        /// (CommandErrorKey), daily claims and staff (errors.&lt;code&gt;).
+        /// </summary>
+        [Test]
+        public void CommandRateLimited_MapsToItsOwnCopyOnEveryCommandSurface()
+        {
+            const string code = "COMMAND_RATE_LIMITED";
+            Assert.AreEqual("errors.command_rate_limited", OpsContent.ErrorCommandRateLimited);
+            Assert.AreEqual(OpsContent.ErrorCommandRateLimited, ClientCallableErrors.MessageKey(code));
+            Assert.AreEqual(OpsContent.ErrorCommandRateLimited, FacilityBuildResult.Failure(code).MessageKey);
+            Assert.AreEqual(OpsContent.ErrorCommandRateLimited, OpsContent.CommandErrorKey(code));
+            Assert.AreEqual(OpsContent.ErrorCommandRateLimited, DailyClaimResult.Failure(code).MessageKey);
+            Assert.AreEqual(OpsContent.ErrorCommandRateLimited, FacilityStaffResult.Failure(code).MessageKey);
+            Assert.AreNotEqual(OpsContent.JobsAcceptUnavailable, OpsContent.CommandErrorKey(code), "not the generic error");
         }
 
         static string Value(StringTableCollection collection, string code, string key)

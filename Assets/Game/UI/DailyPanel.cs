@@ -190,6 +190,9 @@ namespace LogistiCore.UI
             _open = true;
             _dirty = true;
             transform.SetAsLastSibling();
+            AppAnalytics.Events.DailyOpen(
+                _source.IsDemo,
+                _source.TryGetState(out var state) && state != null && state.Login.Rewards != null ? state.Login.StreakDay : -1);
             _source.Refresh();
             ApplyVisibility();
             Refresh();
@@ -408,7 +411,9 @@ namespace LogistiCore.UI
                 _canClaimLogin = false;
                 _note.text = Lookup(state != null
                     ? OpsContent.DailyUnavailable
-                    : _source != null && _source.Failed ? OpsContent.DailyLoadError : OpsContent.DailyLoading);
+                    : _source != null && _source.Failed
+                        ? OpsContent.ReadErrorKey(_source is DailyLiveSource live && live.RateLimited, OpsContent.DailyLoadError)
+                        : OpsContent.DailyLoading);
                 _note.color = ShellPalette.TextMuted;
                 Layout();
                 return title.Length > 0;

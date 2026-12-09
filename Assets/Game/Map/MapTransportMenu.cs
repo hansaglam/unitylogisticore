@@ -245,7 +245,9 @@ namespace LogistiCore.Map
         {
             if (_root != null && _root.gameObject.activeSelf != visible)
                 _root.gameObject.SetActive(visible);
-            if (!visible)
+            // The map shell calls this every frame: close only an open list, so a hidden menu does not
+            // re-sort the canvas (SetAsLastSibling) or look its chevron up again each frame.
+            if (!visible && _open)
                 SetOpen(false);
         }
 

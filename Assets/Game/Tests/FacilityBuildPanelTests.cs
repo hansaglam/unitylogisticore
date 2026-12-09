@@ -672,6 +672,35 @@ namespace LogistiCore.Tests
             AssertNoRawKeys(panel);
         }
 
+        /// <summary>Day 9 analytics: Place on a valid spot reports build_place_intent with the structure type.</summary>
+        [UnityTest]
+        public IEnumerator Place_ReportsBuildPlaceIntent()
+        {
+            var sink = AppAnalytics.InstallDebugForTests();
+            try
+            {
+                var shell = Shell();
+                shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+                var panel = shell.BuildPanel;
+                var source = Source();
+                source.Ready = false;
+                panel.Bind(source, true);
+                yield return WaitForCopy(panel);
+
+                Assert.IsTrue(panel.OpenList());
+                panel.CardButton(0).onClick.Invoke();
+                Assert.AreEqual(0, sink.CountOf(AnalyticsNames.BuildPlaceIntent), "choosing a card is not the intent");
+                Assert.IsTrue(panel.ConfirmPlacement());
+                Assert.AreEqual(1, sink.CountOf(AnalyticsNames.BuildPlaceIntent));
+                Assert.IsFalse(string.IsNullOrEmpty(sink.Last.Text(AnalyticsKeys.StructureType)), "read before the demo cleared it");
+                Assert.AreEqual(1, sink.Last.Number(AnalyticsKeys.Demo));
+            }
+            finally
+            {
+                AppAnalytics.Restore();
+            }
+        }
+
         [UnityTest]
         public IEnumerator Demo_ConstructionDoesNotFollowIntoTheRealData()
         {

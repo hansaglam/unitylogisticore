@@ -293,6 +293,15 @@ namespace LogistiCore.UI
             if (_icon != null)
                 _icon.sprite = UiIcons.Get(moment.Icon);
             PresentCopy();
+            ReportView(moment);
+        }
+
+        static void ReportView(RewardMoment moment)
+        {
+            if (moment.Kind == RewardMomentKind.LevelUp)
+                AppAnalytics.Events.LevelUpView(moment.Level, moment.Unlocks != null ? moment.Unlocks.Length : 0, moment.IsDemo);
+            else
+                AppAnalytics.Events.RewardView(moment.Source, moment.RewardMinor, moment.Currency, moment.Xp, moment.IsDemo);
         }
 
         void Finish()

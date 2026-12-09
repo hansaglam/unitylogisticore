@@ -1338,6 +1338,14 @@ MonoBehaviour:
     m_Localized: "G\xFCnl\xFCk \xF6d\xFCl\xFCn\xFC al, g\xFCnl\xFCk g\xF6revleri bitir ve \u015Eirket Puan\u0131n\u0131 b\xFCy\xFCt."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309001
+    m_Localized: "\xC7ok h\u0131zl\u0131 gidiyorsun. Biraz bekleyip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309002
+    m_Localized: "\xC7ok fazla istek var. Biraz sonra tekrar dene."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

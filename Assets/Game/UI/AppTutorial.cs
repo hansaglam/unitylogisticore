@@ -56,6 +56,7 @@ namespace LogistiCore.UI
 
         int _index;
         bool _open;
+        bool _replay;
         bool _built;
         bool _copyPending;
         string _culture = string.Empty;
@@ -154,6 +155,7 @@ namespace LogistiCore.UI
         public void Open()
         {
             Build();
+            _replay = HasSeen();
             _open = true;
             _index = 0;
             gameObject.SetActive(true);
@@ -163,6 +165,7 @@ namespace LogistiCore.UI
             else
                 Apply(_screen.x, _screen.y, _safe);
             PresentCopy();
+            AppAnalytics.Events.TutorialStep(_index, Steps.Length, Steps[_index].Tab, _replay);
         }
 
         /// <summary>Next step; after the last one the guide closes and is marked seen.</summary>
@@ -173,6 +176,7 @@ namespace LogistiCore.UI
 
             if (_index >= Steps.Length - 1)
             {
+                AppAnalytics.Events.TutorialComplete(Steps.Length, _replay);
                 Finish();
                 return;
             }
@@ -180,13 +184,17 @@ namespace LogistiCore.UI
             _index++;
             Apply(_screen.x, _screen.y, _safe);
             PresentCopy();
+            AppAnalytics.Events.TutorialStep(_index, Steps.Length, Steps[_index].Tab, _replay);
         }
 
         /// <summary>Closes the guide and marks it seen.</summary>
         public void Skip()
         {
-            if (_open)
-                Finish();
+            if (!_open)
+                return;
+
+            AppAnalytics.Events.TutorialSkip(_index, Steps.Length, _replay);
+            Finish();
         }
 
         void Finish()

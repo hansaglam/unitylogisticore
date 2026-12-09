@@ -171,6 +171,7 @@ namespace LogistiCore.UI
 
         public static void ShowTab(AppTab tab)
         {
+            AppAnalytics.Events.ScreenView(tab);
             switch (tab)
             {
                 case AppTab.WorldMap:

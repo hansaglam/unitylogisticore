@@ -836,7 +836,7 @@ namespace LogistiCore.Map
                 case MapFleetStatus.Loading:
                     return Line(OpsContent.FleetLoading);
                 case MapFleetStatus.Error:
-                    return Line(OpsContent.FleetError);
+                    return Line(OpsContent.ReadErrorKey(MapFleetStateRead.RateLimited, OpsContent.FleetError));
                 case MapFleetStatus.Empty:
                     return Line(OpsContent.FleetEmpty);
                 case MapFleetStatus.Ready:

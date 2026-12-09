@@ -183,6 +183,7 @@ namespace LogistiCore.UI
         ClientDailyState _state;
         bool _loading;
         bool _failed;
+        bool _rateLimited;
         double _resetAtRead = -1d;
         float _readAt;
 
@@ -196,6 +197,9 @@ namespace LogistiCore.UI
         public bool IsDemo => false;
         public bool Loading => _loading;
         public bool Failed => _failed;
+
+        /// <summary>True while the last read failed on the backend's read rate limit (READ_RATE_LIMITED).</summary>
+        public bool RateLimited => _rateLimited;
         internal ClientDailySession Session => _session;
 
         public bool TryGetState(out ClientDailyState state)
@@ -222,6 +226,8 @@ namespace LogistiCore.UI
         void OnRead(ClientDailyReadOutcome outcome)
         {
             _loading = false;
+            // Read once per Refresh (screen open, after a claim); a failure is never retried here.
+            _rateLimited = !outcome.Ok && outcome.Fault == ClientCallableFault.RateLimited;
             if (!outcome.Ok)
             {
                 _failed = _state == null;

@@ -1338,6 +1338,14 @@ MonoBehaviour:
     m_Localized: "Claim your daily reward, finish daily quests and grow your Company Score."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309001
+    m_Localized: "You're going too fast. Wait a moment and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309002
+    m_Localized: "Too many requests. Try again in a moment."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
