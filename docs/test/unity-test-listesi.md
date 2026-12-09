@@ -18,6 +18,11 @@ Dallar üst üste kurulur: `integration/v2-day7` → `integration/v2-day8` → `
 7. Görünüm kontrolleri için Game görünümünde sırayla 2868×1320, 1920×1080 ve 932×430 çözünürlüklerini seç.
 8. Kurulum menüsünün değiştirdiği `Facility.unity` ve `Assets/Game/Facility/Generated/*` dosyalarını yönetici commit eder; `ProjectSettings.asset` içindeki cloud/org satırları commit edilmez.
 
+## Emulator durumu (yönetici her yeniden kurulumda günceller)
+
+Son kurulum: 10 Aralık 2026, `integration/v2-day9` koduyla. Test hesabı: Ankara, kasa **65 LGC**, seviye 3, Şirket Puanı **856** (bu hafta 856), 1 depo işçisi, R3 şantiyesi teslim almaya hazır (00:16'da bitti, teslim alınmadı).
+Günlük (10 Aralık): 1. gün giriş ödülü **1.000 LGC** alınabilir; görevler kolay "3 teslimat" **1/3**, orta "İstanbul" **0/1**, zor "5 teslimat" **1/5**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
+
 ## Gün 7 — dal: `integration/v2-day7`
 
 Sıra: önce yukarıdaki 1–4 (kurulum menüsü zorunlu: kapı/bariyer animasyonları, 8 kişilik çalışan havuzu ve yeni model ayrıntıları ancak böyle sahneye girer), sonra aşağıdakiler.
@@ -43,7 +48,7 @@ Sıra: önce yukarıdaki 1–4 (kurulum menüsü zorunlu: kapı/bariyer animasyo
 |---|---|---|---|
 | 7c.1 | Şirket sekmesi | Şirket Puanı toplam **856**, bu hafta **856** | `integration/v2-day7` |
 | 7c.2 | Şirket → Günlük | 1. gün **1.000 LGC** teslim alınabilir | `integration/v2-day7` |
-| 7c.3 | Günlük → görevler | Kolay **1/3**, orta **1/1 hazır**, zor **0/1** | `integration/v2-day7` |
+| 7c.3 | Günlük → görevler | Görevler güne göre değişir; bu günün değerleri aşağıdaki "Emulator durumu" bölümünde (9 Aralık'ta: kolay **1/3**, orta **1/1 hazır**, zor **0/1**) | `integration/v2-day7` |
 | 7c.4 | Giriş ödülü veya görev için Teslim al | "Canlı komutlar kapalı (test modu)" mesajı (LIVE_HOLD) | `integration/v2-day7` |
 | 7c.5 | Sözleşmeler → Geçmiş → Ankara→Bursa → Sonucu gör | Sonuç kartında **Puan +490** | `integration/v2-day7` |
 | 7c.6 | Tesis sekmesi | **1** yürüyen çalışan (1 depo işçisi işe alınmış) | `integration/v2-day7` |
@@ -89,3 +94,38 @@ Sıra: Genel sıra 1–4 (üç kurulum menüsü dahil), sonra aşağıdakiler. E
 | 8d.1 | Şirket → Günlük → Teslim al | "Canlı komutlar kapalı (test modu)"; ödül ekranı açılmaz (LIVE_HOLD) | `integration/v2-day8` |
 | 8d.2 | Tesis sekmesi | Görseller 8b ile aynı; rampalar kitten gelen kapı ve konveyörle | `integration/v2-day8` |
 | 8d.3 | Backend değişikliği (komut hız sınırı) Unity'de görünmez; komutlar yine "Canlı komutlar kapalı (test modu)" | Değişiklik yok | `integration/v2-day8` |
+
+## Gün 9 — dal: `integration/v2-day9` (Gün 7 ve 8'i de içerir)
+
+Sıra: Genel sıra 1–4 (üç kurulum menüsü dahil), sonra aşağıdakiler.
+
+### 9a. Kurulum ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 9a.1 | Kurulum menülerinden sonra Ops tablosu | `errors.command_rate_limited` ve `errors.read_rate_limited` en/tr/de mevcut | `integration/v2-day9` |
+| 9a.2 | **LogistiCore → Facility → Setup and Recreate Facility Scene** | Hata yok; `Facility.unity` içinde `Site/Ground` nesnesinde MeshCollider yok | `integration/v2-day9` |
+| 9a.3 | EditMode: `FacilityPerformanceTests` (4), `AnalyticsEventsTests`, `ReadRateLimitTests`, `BackendErrorCopyTests`, `FacilityMotionPolishTests`, `FacilityAnimatedPartsTests`, `FacilityBuildTests`, `FacilitySceneSetupTests`, `FacilityTruckYardTests`, `FacilityHudTests`, `FacilityBuildPanelTests`, `CompanyDailyTests`, `AppTutorialTests`, `RewardMomentTests`, `MapTransportMenuTests`, `MapOperationHudTests`, `ClientProtocol*` | Hepsi geçer | `integration/v2-day9` |
+| 9a.4 | EditMode: `MapJobsPanelTests`, `MapRegionFrameTests` | Geçmeli. Ajanların test çalıştırıcısında `TryApplyTrusted_DropsMissingSelectionAndKeepsCategory` ve `FocusFrames_KeepMainlandCoastlinesInTheMapHole` kalıyordu (eski, muhtemelen ortam kaynaklı); kırmızıysa bildir | `integration/v2-day9` |
+
+### 9b. Analytics (paketsiz, yalnız Console'a debug satırı; emulatorsüz `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 9b.1 | Play | Console'da `[LogistiCore] [Analytics] session_start {first_session=…}`; ikinci Play'den itibaren `session_return {days_since_last=…}` | `integration/v2-day9` |
+| 9b.2 | Alt sekmeler: Sözleşmeler → Filo → Şirket | Her dokunuşta bir `screen_view {screen_name=…}` satırı; hata yok | `integration/v2-day9` |
+| 9b.3 | Ayarlar → Oyun rehberi, İleri ×2, Atla | 1–3 için `tutorial_step` satırları (`replay=1`), sonra `tutorial_skip {step=3…}` | `integration/v2-day9` |
+| 9b.4 | Şirket → Günlük (demo) | `daily_open {demo=1, streak_day=…}`; teslim al "Canlı komutlar kapalı (test modu)" | `integration/v2-day9` |
+| 9b.5 | Tesis → İnşa → bir kart → geçerli yere Yerleştir (demo) | Tek bir `build_place_intent {structure_type=…, demo=1}` satırı (her karede değil); göstergeler kapıların üstünde | `integration/v2-day9` |
+
+### 9c. Performans (emulatorsüz)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 9c.1 | Tesis sekmesi; kapılar, bariyerler, inşa ve teslim alma (demo) | Davranış 8. gündeki gibi; zemine dokunma/sürükleme çalışır | `integration/v2-day9` |
+| 9c.2 | Tesis 10 sn boşta, Profiler açık (Window → Analysis → Profiler) | PlayerLoop'ta GC Alloc karede 0 B | `integration/v2-day9` |
+| 9c.3 | Bir harita paneli (ör. Sözleşmeler) açık bırak, Profiler'da UI/Canvas | Karede Canvas yeniden sıralama veya GC alloc yok; HUD boyutları aynı | `integration/v2-day9` |
+| 9c.4 | (İsteğe bağlı, cihazda) `docs/design/performans-butcesi.md` kontrol listesi | CPU/GPU ms, GC, batch ve SetPass değerlerini belgenin sonuna yaz | `integration/v2-day9` |
+
+### 9d. Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 9d.1 | Harita, Şirket, Günlük ekranları | Okumalar eskisi gibi çalışır (Emulator durumu bölümündeki değerler); komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day9` |
+| 9d.2 | Bir ekranda yenilemeye normal hızda birkaç kez bas | Yeni hata yok (okuma sınırı dakikada 120, normal kullanımın çok üstünde) | `integration/v2-day9` |
