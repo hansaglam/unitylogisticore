@@ -354,7 +354,26 @@ namespace LogistiCore.UI
             _safe = safeArea;
             _applied = true;
             transform.SetAsLastSibling();
+            RaiseOpenOverlays(transform.parent);
             Paint();
+        }
+
+        /// <summary>
+        /// Keeps an open reward popup and first-run guide above the bar after it moves itself last (a resize or a
+        /// safe-area change while one is open would otherwise put the tabs over the dim and make them tappable).
+        /// Runs only on a re-layout.
+        /// </summary>
+        internal static void RaiseOpenOverlays(Transform parent)
+        {
+            if (parent == null)
+                return;
+
+            var reward = parent.Find(RewardOverlay.ObjectName);
+            if (reward != null && reward.gameObject.activeSelf)
+                reward.SetAsLastSibling();
+            var guide = parent.Find(AppTutorial.ObjectName);
+            if (guide != null && guide.gameObject.activeSelf)
+                guide.SetAsLastSibling();
         }
 
         void Paint()
