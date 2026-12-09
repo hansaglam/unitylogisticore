@@ -12,7 +12,9 @@ namespace LogistiCore.UI
     /// Landscape company overview, the Company tab. Widgets are created at play and are not written into the scene.
     /// The shared top bar carries the brand; there is no Home screen to return to (the tab bar navigates).
     /// There is no company read contract yet, so the frame stays the unconnected state.
-    /// The Market action opens the existing market panel on the map until a company-side market exists.
+    /// The Marketplace (Pazar) action is visible but locked with a "Coming soon" badge: player-to-player
+    /// vehicle trading arrives in v2.3 (March). Tapping it only shows a short note; the old commodity market
+    /// screen was removed (9 December decision).
     /// Where the weekly leaderboard will be, a small notice says it returns with a new season in January
     /// (v2.0, 10 December decision); its close button hides it for the rest of the session.
     /// Next to the notice, the Company Score tile shows the total and this week's score from
@@ -43,6 +45,13 @@ namespace LogistiCore.UI
         LocalizedString _statusSource;
         LocalizedString _bodySource;
         LocalizedString _marketSource;
+        LocalizedString _soonSource;
+        RectTransform _soonBadge;
+        Text _soonLabel;
+        RectTransform _note;
+        Text _noteText;
+        CanvasGroup _noteGroup;
+        float _noteLeft;
         RectTransform _announcement;
         LayoutElement _announcementElement;
         Text _announcementBody;
@@ -85,6 +94,17 @@ namespace LogistiCore.UI
         }
 
         public Button MarketButton => _marketButton;
+
+        /// <summary>How long the Marketplace note stays up after a tap, in seconds (the last part fades).</summary>
+        public const float NoteSeconds = 3f;
+        const float NoteFadeSeconds = 0.4f;
+
+        /// <summary>True while the Marketplace "arrives in March" note is shown.</summary>
+        public bool MarketNoteVisible => _note != null && _note.gameObject.activeSelf;
+        public string MarketNoteText => MarketNoteVisible && _noteText != null ? _noteText.text : string.Empty;
+        public string MarketBadgeText => _soonLabel != null && _soonBadge.gameObject.activeInHierarchy ? _soonLabel.text : string.Empty;
+        internal RectTransform MarketNoteRect => _note;
+        internal RectTransform MarketBadgeRect => _soonBadge;
         public string Body => _body != null ? _body.text : string.Empty;
         public ShellTopBar TopBar => _topBar;
 
@@ -121,7 +141,7 @@ namespace LogistiCore.UI
             Subscribe();
             if (_marketButton != null && !_marketListening)
             {
-                _marketButton.onClick.AddListener(OpenMarket);
+                _marketButton.onClick.AddListener(ShowMarketNote);
                 _marketListening = true;
             }
 
@@ -145,7 +165,7 @@ namespace LogistiCore.UI
         {
             if (_marketButton != null && _marketListening)
             {
-                _marketButton.onClick.RemoveListener(OpenMarket);
+                _marketButton.onClick.RemoveListener(ShowMarketNote);
                 _marketListening = false;
             }
 
@@ -172,6 +192,7 @@ namespace LogistiCore.UI
             DisposeSource(ref _statusSource);
             DisposeSource(ref _bodySource);
             DisposeSource(ref _marketSource);
+            DisposeSource(ref _soonSource);
             DisposeSource(ref _announcementSource);
         }
 
@@ -190,6 +211,7 @@ namespace LogistiCore.UI
                 return;
 
             ApplyCurrentScreen();
+            TickNote(Time.unscaledDeltaTime);
             if (_scoreSource != null && _scoreSource.IsDemo)
             {
                 _sessionClock += Time.unscaledDeltaTime;
@@ -287,11 +309,37 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Market belongs to the Company tab. Until it has its own screen, it opens the map's market panel.
+        /// The locked Marketplace: no screen opens and nothing is sent; a short note says player-to-player
+        /// vehicle trading arrives in March. A second tap restarts the note's timer.
         /// </summary>
-        public void OpenMarket()
+        public void ShowMarketNote()
         {
-            AppNavigation.ShowMapPanel(MapModule.Market);
+            if (_note == null)
+                return;
+
+            _noteText.text = FacilityHud.Lookup(ShellContent.Table, ShellContent.CompanyMarketNote);
+            _noteLeft = NoteSeconds;
+            _noteGroup.alpha = 1f;
+            _note.gameObject.SetActive(true);
+            _note.SetAsLastSibling();
+        }
+
+        /// <summary>Counts the note down; it fades over its last moments and then hides (tests drive it).</summary>
+        internal void TickNote(float seconds)
+        {
+            if (_note == null || !_note.gameObject.activeSelf)
+                return;
+
+            if (_noteText.text.Length == 0)
+                _noteText.text = FacilityHud.Lookup(ShellContent.Table, ShellContent.CompanyMarketNote);
+            _noteLeft -= Mathf.Max(0f, seconds);
+            if (_noteLeft <= 0f)
+            {
+                _note.gameObject.SetActive(false);
+                return;
+            }
+
+            _noteGroup.alpha = Mathf.Clamp01(_noteLeft / NoteFadeSeconds);
         }
 
         /// <summary>Hides the leaderboard notice for the rest of the session.</summary>
@@ -356,7 +404,8 @@ namespace LogistiCore.UI
             _actionsElement = actions.GetComponent<LayoutElement>();
             _dailyButton = ShellWidgets.ActionBar(actions, "Daily", font, UiIcons.Daily, out _dailyLabel);
             _dailyElement = _dailyButton.GetComponent<LayoutElement>();
-            _marketButton = ShellWidgets.ActionBar(actions, "Market", font, UiIcons.Market, out _marketLabel);
+            _marketButton = ShellWidgets.ActionBar(actions, "Market", font, UiIcons.Lock, out _marketLabel);
+            BuildMarketLock(font);
             _overviewElement = overview.GetComponent<LayoutElement>();
             _marketElement = _marketButton.GetComponent<LayoutElement>();
 
@@ -365,14 +414,68 @@ namespace LogistiCore.UI
             if (_tabBar != null)
                 _tabBar.SetActive(AppTab.Company);
             _daily = DailyPanel.Attach(root, font);
+            BuildMarketNote(root, font);
 
             _statusSource = Bind(_status, ShellContent.CompanyStatus);
             _bodySource = Bind(_body, ShellContent.CompanyUnconnected);
             _marketSource = Bind(_marketLabel, ShellContent.CompanyMarket);
+            _soonSource = Bind(_soonLabel, ShellContent.CompanySoon);
             if (_announcementBody != null)
                 _announcementBody.text = string.Empty;
             _announcementSource = new LocalizedString(LogistiCore.Localization.OpsContent.Table, LogistiCore.Localization.OpsContent.CompanyLeaderboardNotice);
             PresentScore();
+        }
+
+        /// <summary>
+        /// The Marketplace button reads as locked: muted icon and label, and a "Coming soon" badge pinned to
+        /// its top-right corner (outside the layout, so the label keeps its room).
+        /// </summary>
+        void BuildMarketLock(Font font)
+        {
+            _marketLabel.color = ShellPalette.TextSecondary;
+            var icon = _marketButton.transform.Find("Icon");
+            if (icon != null)
+                icon.GetComponent<Image>().color = ShellPalette.TextMuted;
+
+            var badge = new GameObject("SoonBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
+            badge.transform.SetParent(_marketButton.transform, false);
+            ShellWidgets.Mark(badge);
+            badge.GetComponent<LayoutElement>().ignoreLayout = true;
+            var face = badge.GetComponent<Image>();
+            face.sprite = MapHudGlyphs.Rounded();
+            face.type = Image.Type.Sliced;
+            face.color = ShellPalette.Accent;
+            face.raycastTarget = false;
+            _soonBadge = (RectTransform)badge.transform;
+            _soonBadge.anchorMin = _soonBadge.anchorMax = new Vector2(1f, 1f);
+            _soonBadge.pivot = new Vector2(1f, 1f);
+            _soonLabel = ShellWidgets.Text(badge.transform, "Text", font, FontStyle.Bold, ShellPalette.Background, TextAnchor.MiddleCenter);
+            _soonLabel.GetComponent<LayoutElement>().ignoreLayout = true;
+            _soonLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            OverlayWidgets.Stretch(_soonLabel.rectTransform);
+        }
+
+        /// <summary>The Marketplace note: a pill above the tab bar, hidden until the button is tapped. No button of its own.</summary>
+        void BuildMarketNote(RectTransform root, Font font)
+        {
+            var item = new GameObject("MarketNote", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
+            item.transform.SetParent(root, false);
+            ShellWidgets.Mark(item);
+            var face = item.GetComponent<Image>();
+            face.sprite = MapHudGlyphs.Rounded();
+            face.type = Image.Type.Sliced;
+            face.color = ShellPalette.CardRaised;
+            face.raycastTarget = false;
+            var outline = item.AddComponent<Outline>();
+            outline.effectColor = ShellPalette.BorderStrong;
+            outline.effectDistance = new Vector2(2f, -2f);
+            _note = (RectTransform)item.transform;
+            _noteGroup = item.GetComponent<CanvasGroup>();
+            _noteGroup.blocksRaycasts = false;
+            _noteGroup.interactable = false;
+            _noteText = OverlayWidgets.Label(item.transform, "Text", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleCenter);
+            OverlayWidgets.Stretch(_noteText.rectTransform);
+            item.SetActive(false);
         }
 
         /// <summary>
@@ -513,6 +616,7 @@ namespace LogistiCore.UI
             ShellWidgets.SetLine(_dailyLabel, metrics.ButtonLabelSize, 1);
             ShellWidgets.SetBox(_marketElement, metrics.ButtonHeight / scale);
             ShellWidgets.SetWidth(_marketElement, metrics.MarketButton.width / scale);
+            PlaceMarketLock(screenWidth, screenHeight, safeArea, metrics);
             if (_topBar != null)
                 _topBar.Apply(screenWidth, screenHeight, safeArea);
             if (_tabBar != null)
@@ -524,6 +628,65 @@ namespace LogistiCore.UI
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
             _safe = safeArea;
             _layoutApplied = true;
+        }
+
+        /// <summary>The "Coming soon" badge's smallest type, in canvas units.</summary>
+        internal const int BadgeFontCanvas = 28;
+
+        /// <summary>The badge's and the note's sizes; pure geometry so tests can check them at each resolution.</summary>
+        internal static void MarketLockGeometry(
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            CompanyShellLayout.Metrics metrics,
+            out Vector2 badgeCanvas,
+            out int badgeFont,
+            out Rect noteScreen,
+            out int noteFont)
+        {
+            var scale = metrics.CanvasScale;
+            var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
+            // A small tag in the button's top-right corner: 12 pt type at least, short enough to stay above the
+            // label's letters (which sit around the button's middle).
+            badgeFont = Mathf.Max(BadgeFontCanvas, Mathf.CeilToInt(12f * point / scale));
+            var badgeHeight = Mathf.Min(metrics.ButtonHeight * 0.34f, badgeFont * 1.6f * scale);
+            var badgeWidth = Mathf.Min(metrics.MarketButton.width * 0.45f, badgeFont * 7.5f * scale);
+            badgeCanvas = new Vector2(badgeWidth / scale, badgeHeight / scale);
+
+            // Caption type on up to two lines, in a pill above the tab bar.
+            var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
+            noteFont = Mathf.Max(ShellTypography.Caption, Mathf.RoundToInt(13f * point / scale));
+            var noteHeight = Mathf.Max(44f * point, noteFont * scale * 2.8f);
+            var noteWidth = Mathf.Min(frame.width - 24f * point, 640f * point);
+            noteScreen = new Rect(frame.center.x - noteWidth * 0.5f, frame.yMin + 10f * point, noteWidth, noteHeight);
+        }
+
+        /// <summary>The badge's gap to the button's top and right edges, in canvas units.</summary>
+        internal static float BadgeInset(Vector2 badgeCanvas)
+        {
+            return Mathf.Max(4f, badgeCanvas.y * 0.12f);
+        }
+
+        void PlaceMarketLock(float screenWidth, float screenHeight, Rect safeArea, CompanyShellLayout.Metrics metrics)
+        {
+            MarketLockGeometry(screenWidth, screenHeight, safeArea, metrics, out var badge, out var badgeFont, out var note, out var noteFont);
+            var scale = metrics.CanvasScale;
+            if (_soonBadge != null)
+            {
+                var inset = BadgeInset(badge);
+                _soonBadge.sizeDelta = badge;
+                _soonBadge.anchoredPosition = new Vector2(-inset, -inset);
+                _soonLabel.fontSize = badgeFont;
+            }
+
+            if (_note != null)
+            {
+                OverlayWidgets.Place(_note, note, scale);
+                _noteText.fontSize = noteFont;
+                var inset = 8f * MapCommandLayout.PointScale(screenWidth, screenHeight) / scale;
+                _noteText.rectTransform.offsetMin = new Vector2(inset, 0f);
+                _noteText.rectTransform.offsetMax = new Vector2(-inset, 0f);
+            }
         }
 
         void ApplyCurrentScreen()
@@ -553,6 +716,8 @@ namespace LogistiCore.UI
                 _bodySource.StringChanged += OnBody;
             if (_marketSource != null)
                 _marketSource.StringChanged += OnMarket;
+            if (_soonSource != null)
+                _soonSource.StringChanged += OnSoon;
             if (_announcementSource != null)
                 _announcementSource.StringChanged += OnAnnouncement;
 
@@ -572,6 +737,8 @@ namespace LogistiCore.UI
                 _bodySource.StringChanged -= OnBody;
             if (_marketSource != null)
                 _marketSource.StringChanged -= OnMarket;
+            if (_soonSource != null)
+                _soonSource.StringChanged -= OnSoon;
             if (_announcementSource != null)
                 _announcementSource.StringChanged -= OnAnnouncement;
 
@@ -583,6 +750,7 @@ namespace LogistiCore.UI
         void OnStatus(string value) { Set(_status, value); }
         void OnBody(string value) { Set(_body, value); }
         void OnMarket(string value) { Set(_marketLabel, value); }
+        void OnSoon(string value) { Set(_soonLabel, value); }
         void OnAnnouncement(string value) { Set(_announcementBody, value); }
 
 

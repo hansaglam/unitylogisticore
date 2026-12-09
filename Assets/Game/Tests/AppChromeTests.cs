@@ -420,12 +420,15 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
                 Assert.IsTrue(AppNavigation.TryTakeMapRequest(out var module));
                 Assert.AreEqual(MapModule.None, module);
-                // Button listeners are added in play; Edit Mode calls the handler they run.
-                shell.OpenMarket();
-                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
-                Assert.AreEqual(AppTab.Company, AppNavigation.LastTab);
-                Assert.IsTrue(AppNavigation.TryTakeMapRequest(out module));
-                Assert.AreEqual(MapModule.Market, module);
+                // Button listeners are added in play; Edit Mode calls the handler they run. The Marketplace is
+                // locked: it navigates nowhere and only shows its note.
+                var before = AppNavigation.LastDestination.SceneName;
+                var tab = AppNavigation.LastTab;
+                shell.ShowMarketNote();
+                Assert.AreEqual(before, AppNavigation.LastDestination.SceneName);
+                Assert.AreEqual(tab, AppNavigation.LastTab);
+                Assert.IsFalse(AppNavigation.TryTakeMapRequest(out module));
+                Assert.IsTrue(shell.MarketNoteVisible);
             }
             finally
             {

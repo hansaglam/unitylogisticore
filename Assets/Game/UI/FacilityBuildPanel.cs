@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
 using LogistiCore.Localization;
@@ -581,6 +582,10 @@ namespace LogistiCore.UI
                 {
                     SetMode(FacilityBuildPanelMode.Closed);
                 }
+                else if (result.HasClaimReward)
+                {
+                    ShowClaimReward(result);
+                }
             }
             else
             {
@@ -592,6 +597,23 @@ namespace LogistiCore.UI
             }
 
             Refresh();
+        }
+
+        /// <summary>
+        /// "Construction complete" with the claim's XP, then a level-up listing the build options whose backend
+        /// requiredLevel the new level reached.
+        /// </summary>
+        void ShowClaimReward(FacilityBuildResult result)
+        {
+            var options = new List<FacilityBuildOption>(_source != null ? _source.OptionCount : 0);
+            for (var i = 0; _source != null && i < _source.OptionCount; i++)
+                options.Add(_source.GetOption(i));
+            var moments = new List<RewardMoment>(2);
+            RewardMoments.FromConstruction(result.XpGained, result.LevelBefore, result.LevelAfter, options, moments);
+            // The screen root the panel and the tab bar share (the Facility shell).
+            var overlay = RewardOverlay.Attach(transform.parent as RectTransform);
+            if (overlay != null)
+                overlay.ShowAll(moments);
         }
 
         void SetMode(FacilityBuildPanelMode mode)

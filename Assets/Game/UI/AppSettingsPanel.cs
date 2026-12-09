@@ -7,8 +7,9 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Settings overlay opened from the top bar's gear. Today it holds the language choice
-    /// (English, Türkçe, Deutsch), which used to be the editor's game-view locale menu.
+    /// Settings overlay opened from the top bar's gear. It holds the language choice
+    /// (English, Türkçe, Deutsch), which used to be the editor's game-view locale menu, and the
+    /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again.
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
     /// </summary>
     [DisallowMultipleComponent]
@@ -17,6 +18,7 @@ namespace LogistiCore.UI
         public const string ObjectName = "SettingsPanel";
         public const string CardName = "SettingsCard";
         public const string CloseName = "SettingsClose";
+        public const string GuideName = "SettingsGuide";
 
         static readonly string[] Codes = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
 
@@ -37,6 +39,10 @@ namespace LogistiCore.UI
         readonly Text[] _languageLabels = new Text[3];
         readonly Image[] _checks = new Image[3];
         Button _close;
+        Button _guide;
+        Text _guideLabel;
+        Image _guideIcon;
+        LocalizedString _guideSource;
         LocalizedString _titleSource;
         LocalizedString _sectionSource;
         readonly LocalizedString[] _languageSources = new LocalizedString[3];
@@ -50,6 +56,15 @@ namespace LogistiCore.UI
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
+        public Button GuideButton => _guide;
+        public string GuideText => _guideLabel != null ? _guideLabel.text : string.Empty;
+
+        /// <summary>Closes Settings and opens the first-run guide on the same screen.</summary>
+        public AppTutorial OpenGuide()
+        {
+            SetOpen(false);
+            return AppTutorial.OpenOn(transform);
+        }
 
         public Button Language(int index)
         {
@@ -155,8 +170,8 @@ namespace LogistiCore.UI
             var canvasH = Mathf.Max(1f, screenHeight / scale);
             var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
             var row = Mathf.Max(touch, 48f);
-            // title row + section line + three language rows + gaps and padding, in row units
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f;
+            // title row + section line + three language rows + the guide row + gaps and padding, in row units
+            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f;
             if (row * units > canvasH * 0.94f)
                 row = canvasH * 0.94f / units;
             var pad = row * 0.45f;
@@ -198,6 +213,18 @@ namespace LogistiCore.UI
                 check.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
                 check.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
             }
+
+            // The guide row under the languages, a row and a gap further down.
+            var guide = (RectTransform)_guide.transform;
+            guide.offsetMin = new Vector2(pad, 0f);
+            guide.offsetMax = new Vector2(-pad, 0f);
+            guide.sizeDelta = new Vector2(guide.sizeDelta.x, row);
+            guide.anchoredPosition = new Vector2(0f, -(rowsTop + _rows.Length * (row + gap) + gap));
+            _guideLabel.fontSize = label;
+            Pin(_guideLabel.rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
+            var guideIcon = _guideIcon.rectTransform;
+            guideIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            guideIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
         }
 
         void BuildIfNeeded()
@@ -283,7 +310,29 @@ namespace LogistiCore.UI
                 checkRect.anchoredPosition = new Vector2(-20f, 0f);
             }
 
+            var guideRow = Box(card, GuideName, Row);
+            guideRow.anchorMin = new Vector2(0f, 1f);
+            guideRow.anchorMax = new Vector2(1f, 1f);
+            guideRow.pivot = new Vector2(0.5f, 1f);
+            guideRow.offsetMin = new Vector2(24f, 0f);
+            guideRow.offsetMax = new Vector2(-24f, 0f);
+            guideRow.sizeDelta = new Vector2(guideRow.sizeDelta.x, 64f);
+            guideRow.anchoredPosition = new Vector2(0f, -136f - Codes.Length * 76f - 12f);
+            _guide = guideRow.gameObject.AddComponent<Button>();
+            _guide.targetGraphic = guideRow.GetComponent<Image>();
+            _guide.onClick.AddListener(() => OpenGuide());
+            _guideIcon = Glyph(guideRow, "Icon", UiIcons.Get(UiIcons.Restore), MapHudPalette.Accent);
+            var guideIconRect = _guideIcon.rectTransform;
+            guideIconRect.anchorMin = new Vector2(0f, 0.5f);
+            guideIconRect.anchorMax = new Vector2(0f, 0.5f);
+            guideIconRect.pivot = new Vector2(0f, 0.5f);
+            guideIconRect.sizeDelta = new Vector2(32f, 32f);
+            guideIconRect.anchoredPosition = new Vector2(20f, 0f);
+            _guideLabel = Label(guideRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_guideLabel.rectTransform, 64f, 0f, -20f, 64f, true);
+
             _titleSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsTitle);
+            _guideSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsGuide);
             _sectionSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsLanguage);
             for (var i = 0; i < CodeKeys.Length; i++)
                 _languageSources[i] = new LocalizedString(ShellContent.Table, CodeKeys[i]);
@@ -301,6 +350,7 @@ namespace LogistiCore.UI
                 _languageSources[0].StringChanged += OnEnglish;
                 _languageSources[1].StringChanged += OnTurkish;
                 _languageSources[2].StringChanged += OnGerman;
+                _guideSource.StringChanged += OnGuide;
             }
             else
             {
@@ -309,6 +359,7 @@ namespace LogistiCore.UI
                 _languageSources[0].StringChanged -= OnEnglish;
                 _languageSources[1].StringChanged -= OnTurkish;
                 _languageSources[2].StringChanged -= OnGerman;
+                _guideSource.StringChanged -= OnGuide;
             }
         }
 
@@ -317,6 +368,7 @@ namespace LogistiCore.UI
         void OnEnglish(string value) => _languageLabels[0].text = value ?? string.Empty;
         void OnTurkish(string value) => _languageLabels[1].text = value ?? string.Empty;
         void OnGerman(string value) => _languageLabels[2].text = value ?? string.Empty;
+        void OnGuide(string value) => _guideLabel.text = value ?? string.Empty;
 
         void Paint()
         {

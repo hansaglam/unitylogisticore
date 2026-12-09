@@ -22,7 +22,7 @@ namespace LogistiCore.Tests
         const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
 
         [Test]
-        public void OpsTable_HasFleetJobsWarehouseMarketCopy()
+        public void OpsTable_HasFleetJobsWarehouseCopy_AndNoMarketKeys()
         {
             MapSceneSetup.EnsureLocalization();
             var collection = LocalizationEditorSettings.GetStringTableCollection(OpsContent.Table);
@@ -30,7 +30,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual("Filo", Value(collection, "tr", OpsContent.TitleFleet));
             Assert.AreEqual("İşler", Value(collection, "tr", OpsContent.TitleJobs));
             Assert.AreEqual("Tesis", Value(collection, "tr", OpsContent.TitleWarehouses));
-            Assert.AreEqual("Pazar", Value(collection, "tr", OpsContent.TitleMarket));
+            // The old commodity market screen was removed (9 December): its Ops keys are gone too.
+            Assert.IsNull(collection.SharedData.GetEntry("ops.market.title"));
+            Assert.IsNull(collection.SharedData.GetEntry("ops.market.loading"));
             Assert.AreEqual("Keine Live-Fuhrparkverbindung.", Value(collection, "de", OpsContent.BodyFleet));
             Assert.AreEqual("Keine Live-Auftragsverbindung.", Value(collection, "de", OpsContent.BodyJobs));
             Assert.AreEqual("Anlage", Value(collection, "de", OpsContent.TitleWarehouses));
@@ -75,7 +77,9 @@ namespace LogistiCore.Tests
                 OpenAndAssert(shell, 0, MapModule.Fleet, "izmir", pos, size, camera);
                 OpenAndAssert(shell, 1, MapModule.Jobs, "izmir", pos, size, camera);
                 OpenAndAssert(shell, 2, MapModule.Warehouses, "izmir", pos, size, camera);
-                OpenAndAssert(shell, 3, MapModule.Market, "izmir", pos, size, camera);
+                // The retired market slot opens nothing and leaves the open panel as it was.
+                shell.ShowModule(3);
+                Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule);
                 OpenAndAssert(shell, 4, MapModule.Road, "izmir", pos, size, camera);
                 Assert.AreEqual(1, Count<MapManagementPanel>(scene));
 
@@ -144,7 +148,8 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule);
                 panel.Choose(3);
                 shell.OpenManagement(MapModule.Market);
-                Assert.AreEqual(MapModule.Market, shell.ActiveModule);
+                Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule, "the retired market slot opens nothing");
+                Assert.IsFalse(panel.ModuleChoices[3].gameObject.activeSelf, "no market row in the switcher");
                 panel.Choose(4);
                 shell.OpenManagement(MapModule.Road);
                 Assert.AreEqual(MapModule.Road, shell.ActiveModule);

@@ -163,6 +163,18 @@ MonoBehaviour:
     m_Key: shell.settings.language
     m_Metadata:
       m_Items: []
+  - m_Id: 372236322
+    m_Key: shell.company.soon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236323
+    m_Key: shell.company.market_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236324
+    m_Key: shell.settings.guide
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

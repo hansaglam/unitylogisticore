@@ -41,7 +41,6 @@ namespace LogistiCore.Map
         MapFleetView _fleet;
         MapJobsView _jobs;
         MapWarehouseView _warehouses;
-        MapMarketView _market;
         MapRoadDeliveryView _road;
         readonly List<CopyBind> _binds = new List<CopyBind>(16);
         readonly string[] _titles = new string[5];
@@ -64,12 +63,14 @@ namespace LogistiCore.Map
         public Sprite CloseSprite => _closeIcon != null ? _closeIcon.sprite : null;
         public float CloseIconAlpha => _closeIcon != null ? _closeIcon.color.a : 0f;
         public Button[] ModuleChoices => _choices;
+
+        /// <summary>Rows in the module menu: every rail slot except the retired market slot.</summary>
+        public static int VisibleChoiceCount => 4;
         public RectTransform PanelRect => _panel;
         public RectTransform BlockerRect => _blocker;
         public MapFleetView Fleet => _fleet;
         public MapJobsView Jobs => _jobs;
         public MapWarehouseView Warehouses => _warehouses;
-        public MapMarketView Market => _market;
         public MapRoadDeliveryView Road => _road;
 
         public static MapManagementPanel Attach(MapCommandShell shell)
@@ -116,7 +117,7 @@ namespace LogistiCore.Map
 
         public void Show(MapModule module)
         {
-            if (module == MapModule.None)
+            if (module == MapModule.None || MapModuleIds.IsRetired(module))
             {
                 Hide();
                 return;
@@ -170,7 +171,7 @@ namespace LogistiCore.Map
 
         public void Choose(int index)
         {
-            if (!MapModuleIds.TryFromRail(index, out var module))
+            if (!MapModuleIds.TryFromRail(index, out var module) || MapModuleIds.IsRetired(module))
                 return;
 
             var shell = GetComponentInParent<MapCommandShell>();
@@ -223,7 +224,6 @@ namespace LogistiCore.Map
             PlaceFleet(metrics, scale, touch);
             PlaceJobs(metrics, scale, touch);
             PlaceWarehouses(metrics, scale, touch);
-            PlaceMarket(metrics, scale, touch);
             PlaceRoad(metrics, scale, touch);
             RaiseChrome();
         }
@@ -305,19 +305,16 @@ namespace LogistiCore.Map
             Track(OpsContent.TitleFleet, value => _titles[0] = value);
             Track(OpsContent.TitleJobs, value => _titles[1] = value);
             Track(OpsContent.TitleWarehouses, value => _titles[2] = value);
-            Track(OpsContent.TitleMarket, value => _titles[3] = value);
             Track(OpsContent.TitleRoad, value => _titles[4] = value);
             Track(OpsContent.BodyFleet, value => _bodies[0] = value);
             Track(OpsContent.BodyJobs, value => _bodies[1] = value);
             Track(OpsContent.BodyWarehouses, value => _bodies[2] = value);
-            Track(OpsContent.BodyMarket, value => _bodies[3] = value);
             Track(OpsContent.BodyRoad, value => _bodies[4] = value);
             Track(OpsContent.Expand, value => _expandCopy = value);
             Track(OpsContent.Collapse, value => _collapseCopy = value);
             _fleet = MapFleetView.Attach(_panel);
             _jobs = MapJobsView.Attach(_panel);
             _warehouses = MapWarehouseView.Attach(_panel);
-            _market = MapMarketView.Attach(_panel);
             _road = MapRoadDeliveryView.Attach(_panel);
             Hide();
         }
@@ -451,14 +448,6 @@ namespace LogistiCore.Map
                     _warehouses.Refresh();
             }
 
-            if (_market != null)
-            {
-                var market = _module == MapModule.Market && IsOpen;
-                _market.gameObject.SetActive(market);
-                if (market)
-                    _market.Refresh();
-            }
-
             if (_road != null)
             {
                 var road = _module == MapModule.Road && IsOpen;
@@ -471,7 +460,6 @@ namespace LogistiCore.Map
                 _body.enabled = _module != MapModule.Fleet
                     && _module != MapModule.Jobs
                     && _module != MapModule.Warehouses
-                    && _module != MapModule.Market
                     && _module != MapModule.Road;
             if (_blocker != null)
                 _blocker.gameObject.SetActive(IsOpen && _expanded);
@@ -547,16 +535,23 @@ namespace LogistiCore.Map
                 _menu.anchorMin = new Vector2(0f, 1f);
                 _menu.anchorMax = new Vector2(0f, 1f);
                 _menu.pivot = new Vector2(0f, 1f);
-                _menu.sizeDelta = new Vector2(chipWidth, row * _choices.Length);
+                _menu.sizeDelta = new Vector2(chipWidth, row * VisibleChoiceCount);
                 _menu.anchoredPosition = new Vector2(pad, -pad - canvasTouch);
+                var shown = 0;
                 for (var i = 0; i < _choices.Length; i++)
                 {
                     var choice = (RectTransform)_choices[i].transform;
+                    var retired = MapModuleIds.TryFromRail(i, out var slotModule) && MapModuleIds.IsRetired(slotModule);
+                    choice.gameObject.SetActive(!retired);
+                    if (retired)
+                        continue;
+
                     choice.anchorMin = new Vector2(0f, 1f);
                     choice.anchorMax = new Vector2(1f, 1f);
                     choice.pivot = new Vector2(0.5f, 1f);
                     choice.sizeDelta = new Vector2(0f, row);
-                    choice.anchoredPosition = new Vector2(0f, -row * i);
+                    choice.anchoredPosition = new Vector2(0f, -row * shown);
+                    shown++;
                     var label = _choices[i].GetComponentInChildren<Text>(true);
                     if (label != null)
                     {
@@ -605,17 +600,6 @@ namespace LogistiCore.Map
             var pad = Mathf.Max(8f, metrics.Gap / scale);
             var top = pad + canvasTouch + 8f;
             _warehouses.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
-        }
-
-        void PlaceMarket(MapCommandLayout.Metrics metrics, float scale, float touchPixels)
-        {
-            if (_market == null || _panel == null || _module != MapModule.Market || !IsOpen)
-                return;
-
-            var canvasTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
-            var pad = Mathf.Max(8f, metrics.Gap / scale);
-            var top = pad + canvasTouch + 8f;
-            _market.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
         void PlaceRoad(MapCommandLayout.Metrics metrics, float scale, float touchPixels)

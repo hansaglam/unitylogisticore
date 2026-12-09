@@ -6,6 +6,12 @@ namespace LogistiCore.Map
         Fleet = 1,
         Jobs = 2,
         Warehouses = 3,
+
+        /// <summary>
+        /// Retired: the old commodity market screen was removed (9 December). The value and its hidden
+        /// rail slot stay so rail indices do not shift; nothing opens for it. The Company tab's
+        /// "Marketplace" button is a locked coming-soon action (player-to-player vehicle trading, March).
+        /// </summary>
         Market = 4,
         Road = 5
     }
@@ -18,8 +24,8 @@ namespace LogistiCore.Map
         public const int LastTransport = 7;
 
         /// <summary>
-        /// Fleet, Jobs, Warehouses, and Market moved from the map rail into the bottom tabs
-        /// (Fleet, Contracts, Facility, Company). Their rail rows stay built but hidden, so rail
+        /// Fleet, Jobs and Warehouses moved from the map rail into the bottom tabs (Fleet, Contracts,
+        /// Facility); the market slot is retired. Their rail rows stay built but hidden, so rail
         /// indices, <c>ShowModule</c>, and <c>OpenManagement</c> keep working for the tabs.
         /// </summary>
         public const int FirstTabbed = 0;
@@ -34,6 +40,12 @@ namespace LogistiCore.Map
         /// Rows still shown on the rail: Road and the three coming-soon transport modes.
         /// </summary>
         public const int VisibleRailCount = LastTransport - FirstVisibleRail + 1;
+
+        /// <summary>True for a module whose screen was removed; opening it does nothing.</summary>
+        public static bool IsRetired(MapModule module)
+        {
+            return module == MapModule.Market;
+        }
 
         public static bool IsTabbed(int railIndex)
         {

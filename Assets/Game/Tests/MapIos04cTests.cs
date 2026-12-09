@@ -190,7 +190,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapModule.Warehouses, shell.ActiveModule);
                 shell.ShowModule(4);
                 shell.ShowModule(3);
-                Assert.AreEqual(MapModule.Market, shell.ActiveModule);
+                Assert.AreEqual(MapModule.Road, shell.ActiveModule, "the retired market slot opens nothing");
                 shell.SetManagementExpanded(true);
                 shell.Management.CloseButton.onClick.Invoke();
                 Assert.IsFalse(shell.ManagementOpen);

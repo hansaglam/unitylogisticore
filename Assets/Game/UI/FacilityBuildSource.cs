@@ -234,13 +234,38 @@ namespace LogistiCore.UI
         public readonly bool Ok;
         public readonly string ErrorCode;
 
-        FacilityBuildResult(bool ok, string errorCode)
+        /// <summary>True for a confirmed claimStructureCompletion that carried its progression (reward popup).</summary>
+        public readonly bool HasClaimReward;
+
+        /// <summary>XP the claim credited (the backend catalog tier's xp); -1 when the source does not know it.</summary>
+        public readonly int XpGained;
+
+        /// <summary>The company level the source last read before the claim; -1 when unknown.</summary>
+        public readonly int LevelBefore;
+
+        /// <summary>The claim result's level; -1 when absent.</summary>
+        public readonly int LevelAfter;
+
+        FacilityBuildResult(bool ok, string errorCode, bool hasClaimReward = false, int xpGained = -1, int levelBefore = -1, int levelAfter = -1)
         {
             Ok = ok;
             ErrorCode = errorCode ?? string.Empty;
+            HasClaimReward = hasClaimReward;
+            XpGained = xpGained;
+            LevelBefore = levelBefore;
+            LevelAfter = levelAfter;
         }
 
         public static FacilityBuildResult Success => new FacilityBuildResult(true, string.Empty);
+
+        /// <summary>
+        /// A confirmed construction claim with backend values for the reward popup: the tier's XP from the
+        /// facility catalog, the level read before the claim and the claim result's level.
+        /// </summary>
+        public static FacilityBuildResult Claimed(int xpGained, int levelBefore, int levelAfter)
+        {
+            return new FacilityBuildResult(true, string.Empty, true, xpGained, levelBefore, levelAfter);
+        }
 
         public static FacilityBuildResult Failure(string errorCode)
         {

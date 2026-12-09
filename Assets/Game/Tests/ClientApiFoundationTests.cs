@@ -29,8 +29,6 @@ namespace LogistiCore.Tests
             MapJobsStore.ClearTrusted();
             MapWarehouseStore.ClearOverride();
             MapWarehouseStore.ClearTrusted();
-            MapMarketStore.ClearOverride();
-            MapMarketStore.ClearTrusted();
             MapRoadDeliveryStore.ClearOverride();
         }
 

@@ -93,28 +93,6 @@ namespace LogistiCore.Map
             return new MapJobsSnapshot(status, items, "", MapJobCategory.Available, false);
         }
 
-        public static MapMarketSnapshot Market(ClientMarketState state)
-        {
-            var items = new MapMarketItem[state.Conditions.Length];
-            for (var i = 0; i < state.Conditions.Length; i++)
-            {
-                var row = state.Conditions[i];
-                items[i] = new MapMarketItem(
-                    row.CityId,
-                    row.CargoId,
-                    true,
-                    row.DemandIndex,
-                    true,
-                    row.SupplyIndex,
-                    true,
-                    row.AdjustmentBps,
-                    row.TrendBps);
-            }
-
-            var status = items.Length == 0 ? MapMarketStatus.Empty : MapMarketStatus.Ready;
-            return new MapMarketSnapshot(status, items, "", "", state.MarketVersion, state.PeriodEndsAt, false);
-        }
-
         /// <summary>
         /// Completed rows of the page as delivery results, values exactly as the backend sent them.
         /// </summary>

@@ -51,9 +51,6 @@ namespace LogistiCore.EditorTools
         const string Ui04bKey = "LogistiCore.MapRuntimeCapture.Ui04b";
         const string Ui04cKey = "LogistiCore.MapRuntimeCapture.Ui04c";
         const string Ui04dKey = "LogistiCore.MapRuntimeCapture.Ui04d";
-        const string Ui04eKey = "LogistiCore.MapRuntimeCapture.Ui04e";
-        const string Ui06aKey = "LogistiCore.MapRuntimeCapture.Ui06a";
-        const string Ui06aR1Key = "LogistiCore.MapRuntimeCapture.Ui06aR1";
         const string Ios04aKey = "LogistiCore.MapRuntimeCapture.Ios04a";
         const string Ios04aR1Key = "LogistiCore.MapRuntimeCapture.Ios04aR1";
         const string DeviceIos04cKey = "LogistiCore.MapRuntimeCapture.DeviceIos04c";
@@ -281,21 +278,6 @@ namespace LogistiCore.EditorTools
             BeginUi04d("/tmp/logisticore-ui-04d");
         }
 
-        public static void CaptureUi04e()
-        {
-            BeginUi04e("/tmp/logisticore-ui-04e");
-        }
-
-        public static void CaptureUi06a()
-        {
-            BeginUi06a("/tmp/logisticore-ui-06a");
-        }
-
-        public static void CaptureUi06aR1()
-        {
-            BeginUi06aR1("/tmp/logisticore-ui-06a-r1");
-        }
-
         public static void CaptureIos04a()
         {
             BeginIos04a("/tmp/logisticore-unity-ios-04a");
@@ -488,111 +470,6 @@ namespace LogistiCore.EditorTools
             SessionState.SetBool(Ui04bKey, false);
             SessionState.SetBool(Ui04cKey, false);
             SessionState.SetBool(Ui04dKey, true);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(CaptureFlag, true);
-            EditorApplication.playModeStateChanged += OnPlayMode;
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            EditorApplication.EnterPlaymode();
-        }
-
-        static void BeginUi04e(string root)
-        {
-            Directory.CreateDirectory(root + "/captures");
-            Directory.CreateDirectory(root + "/measurements");
-            Directory.CreateDirectory(root + "/reports");
-            Directory.CreateDirectory(root + "/tests");
-            SessionState.SetString(RootKey, root);
-            SessionState.SetBool(DensityKey, false);
-            SessionState.SetBool(PlacementKey, false);
-            SessionState.SetBool(CityKey, false);
-            SessionState.SetBool(DropdownKey, false);
-            SessionState.SetBool(HitKey, false);
-            SessionState.SetBool(Ui01Key, false);
-            SessionState.SetBool(Ui02Key, false);
-            SessionState.SetBool(CopernicusKey, false);
-            SessionState.SetBool(R1Key, false);
-            SessionState.SetBool(WaterKey, false);
-            SessionState.SetBool(Ui04aKey, false);
-            SessionState.SetBool(Ui04aR1Key, false);
-            SessionState.SetBool(Ui03bKey, false);
-            SessionState.SetBool(Ui04bKey, false);
-            SessionState.SetBool(Ui04cKey, false);
-            SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, true);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, false);
-            SessionState.SetBool(CaptureFlag, true);
-            EditorApplication.playModeStateChanged += OnPlayMode;
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            EditorApplication.EnterPlaymode();
-        }
-
-        static void BeginUi06a(string root)
-        {
-            Directory.CreateDirectory(root + "/after");
-            Directory.CreateDirectory(root + "/before");
-            Directory.CreateDirectory(root + "/measurements");
-            Directory.CreateDirectory(root + "/reports");
-            Directory.CreateDirectory(root + "/tests");
-            var prior = "/tmp/logisticore-ui-04e/measurements/market-expanded-fixture-932-rejected.png";
-            if (File.Exists(prior))
-                File.Copy(prior, root + "/before/market-expanded-932-alpha.png", true);
-            SessionState.SetString(RootKey, root);
-            SessionState.SetBool(DensityKey, false);
-            SessionState.SetBool(PlacementKey, false);
-            SessionState.SetBool(CityKey, false);
-            SessionState.SetBool(DropdownKey, false);
-            SessionState.SetBool(HitKey, false);
-            SessionState.SetBool(Ui01Key, false);
-            SessionState.SetBool(Ui02Key, false);
-            SessionState.SetBool(CopernicusKey, false);
-            SessionState.SetBool(R1Key, false);
-            SessionState.SetBool(WaterKey, false);
-            SessionState.SetBool(Ui04aKey, false);
-            SessionState.SetBool(Ui04aR1Key, false);
-            SessionState.SetBool(Ui03bKey, false);
-            SessionState.SetBool(Ui04bKey, false);
-            SessionState.SetBool(Ui04cKey, false);
-            SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, true);
-            SessionState.SetBool(Ui06aR1Key, false);
-            SessionState.SetBool(CaptureFlag, true);
-            EditorApplication.playModeStateChanged += OnPlayMode;
-            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-            EditorApplication.EnterPlaymode();
-        }
-
-        static void BeginUi06aR1(string root)
-        {
-            Directory.CreateDirectory(root + "/after");
-            Directory.CreateDirectory(root + "/before");
-            Directory.CreateDirectory(root + "/diagnostics");
-            Directory.CreateDirectory(root + "/measurements");
-            Directory.CreateDirectory(root + "/reports");
-            Directory.CreateDirectory(root + "/tests");
-            CopyPriorMarketExpanded(root + "/before/market-expanded-932.png");
-            SessionState.SetString(RootKey, root);
-            SessionState.SetBool(DensityKey, false);
-            SessionState.SetBool(PlacementKey, false);
-            SessionState.SetBool(CityKey, false);
-            SessionState.SetBool(DropdownKey, false);
-            SessionState.SetBool(HitKey, false);
-            SessionState.SetBool(Ui01Key, false);
-            SessionState.SetBool(Ui02Key, false);
-            SessionState.SetBool(CopernicusKey, false);
-            SessionState.SetBool(R1Key, false);
-            SessionState.SetBool(WaterKey, false);
-            SessionState.SetBool(Ui04aKey, false);
-            SessionState.SetBool(Ui04aR1Key, false);
-            SessionState.SetBool(Ui03bKey, false);
-            SessionState.SetBool(Ui04bKey, false);
-            SessionState.SetBool(Ui04cKey, false);
-            SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, true);
-            SessionState.SetBool(Ios04aKey, false);
             SessionState.SetBool(CaptureFlag, true);
             EditorApplication.playModeStateChanged += OnPlayMode;
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
@@ -623,9 +500,6 @@ namespace LogistiCore.EditorTools
             SessionState.SetBool(Ui04bKey, false);
             SessionState.SetBool(Ui04cKey, false);
             SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, false);
             SessionState.SetBool(Ios04aKey, true);
             SessionState.SetBool(Ios04aR1Key, false);
             SessionState.SetBool(CaptureFlag, true);
@@ -661,9 +535,6 @@ namespace LogistiCore.EditorTools
             SessionState.SetBool(Ui04bKey, false);
             SessionState.SetBool(Ui04cKey, false);
             SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, false);
             SessionState.SetBool(Ios04aKey, false);
             SessionState.SetBool(Ios04aR1Key, true);
             SessionState.SetBool(DeviceIos04cKey, false);
@@ -697,9 +568,6 @@ namespace LogistiCore.EditorTools
             SessionState.SetBool(Ui04bKey, false);
             SessionState.SetBool(Ui04cKey, false);
             SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, false);
             SessionState.SetBool(Ios04aKey, false);
             SessionState.SetBool(Ios04aR1Key, false);
             SessionState.SetBool(DeviceIos04cKey, true);
@@ -734,9 +602,6 @@ namespace LogistiCore.EditorTools
             SessionState.SetBool(Ui04bKey, false);
             SessionState.SetBool(Ui04cKey, false);
             SessionState.SetBool(Ui04dKey, false);
-            SessionState.SetBool(Ui04eKey, false);
-            SessionState.SetBool(Ui06aKey, false);
-            SessionState.SetBool(Ui06aR1Key, false);
             SessionState.SetBool(Ios04aKey, false);
             SessionState.SetBool(Ios04aR1Key, false);
             SessionState.SetBool(DeviceIos04cKey, false);
@@ -745,23 +610,6 @@ namespace LogistiCore.EditorTools
             EditorApplication.playModeStateChanged += OnPlayMode;
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             EditorApplication.EnterPlaymode();
-        }
-
-        static void CopyPriorMarketExpanded(string dest)
-        {
-            var priors = new[]
-            {
-                "/tmp/logisticore-ui-06a/after/market-expanded-932-alpha.png",
-                "/tmp/logisticore-ui-06a/measurements/market-expanded-932-alpha-rejected.png",
-                "/tmp/logisticore-ui-04e/measurements/market-expanded-fixture-932-rejected.png"
-            };
-            for (var i = 0; i < priors.Length; i++)
-            {
-                if (!File.Exists(priors[i]))
-                    continue;
-                File.Copy(priors[i], dest, true);
-                return;
-            }
         }
 
         static void BeginWater(string root)
@@ -1120,12 +968,6 @@ namespace LogistiCore.EditorTools
                 ? Ios04aR1Shots()
                 : SessionState.GetBool(Ios04aKey, false)
                 ? Ios04aShots()
-                : SessionState.GetBool(Ui06aR1Key, false)
-                ? Ui06aR1Shots()
-                : SessionState.GetBool(Ui06aKey, false)
-                ? Ui06aShots()
-                : SessionState.GetBool(Ui04eKey, false)
-                ? Ui04eShots()
                 : SessionState.GetBool(Ui04dKey, false)
                 ? Ui04dShots()
                 : SessionState.GetBool(Ui04cKey, false)
@@ -1169,7 +1011,6 @@ namespace LogistiCore.EditorTools
             MapFleetStore.ClearOverride();
             MapJobsStore.ClearOverride();
             MapWarehouseStore.ClearOverride();
-            MapMarketStore.ClearOverride();
             MapRoadDeliveryStore.ClearOverride();
             if (_canvas != null)
             {
@@ -1241,12 +1082,6 @@ namespace LogistiCore.EditorTools
                     PoseIos04aR1(shell, shot);
                 else if (SessionState.GetBool(Ios04aKey, false))
                     PoseIos04a(shell, shot);
-                else if (SessionState.GetBool(Ui06aR1Key, false))
-                    PoseUi06aR1(shell, shot);
-                else if (SessionState.GetBool(Ui06aKey, false))
-                    PoseUi06a(shell, shot);
-                else if (SessionState.GetBool(Ui04eKey, false))
-                    PoseUi04e(shell, shot);
                 else if (SessionState.GetBool(Ui04dKey, false))
                     PoseUi04d(shell, shot);
                 else if (SessionState.GetBool(Ui04cKey, false))
@@ -1329,8 +1164,6 @@ namespace LogistiCore.EditorTools
                 var uiPixels = uiTex.GetPixels32();
                 var valid = HudSitsAboveMap(mapPixels, uiPixels, shot.Width, shot.Height, shell, shot, out var detail);
                 output = Composite(mapPixels, uiPixels, shot.Width, shot.Height);
-                if (SessionState.GetBool(Ui06aR1Key, false))
-                    AnnotateUi06aR1(output, uiPixels, mapPixels, shell, shot, detail);
                 var expected = ExpectedChip(shot.Region, shot.Locale);
                 if (valid && chip == expected)
                 {
@@ -2002,7 +1835,6 @@ namespace LogistiCore.EditorTools
                 Shot("fleet-expanded-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
                 Shot("jobs-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
                 Shot("warehouses-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
                 Shot("map-after-close-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
                 Shot("fleet-compact-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
                 Shot("jobs-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
@@ -2291,386 +2123,9 @@ namespace LogistiCore.EditorTools
             shell.Management.Warehouses.Refresh();
         }
 
-        static CaptureShot[] Ui04eShots()
-        {
-            var phone = Phone();
-            var full1920 = Full(1920, 1080);
-            var compact = new Rect(32f, 16f, 868f, 398f);
-            return new[]
-            {
-                Shot("market-unconfigured-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-compact-fixture-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-expanded-fixture-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-selected-fixture-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-empty-fixture-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-error-fixture-tr-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-missing-data-fixture-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-expanded-fixture-de-2868", 1, 2868, 1320, phone, false, false, false, "de"),
-                Shot("map-after-market-close-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-compact-fixture-1920", 1, 1920, 1080, full1920, false, false, false, "tr"),
-                Shot("market-expanded-fixture-1920", 1, 1920, 1080, full1920, false, false, false, "tr"),
-                Shot("market-unconfigured-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("market-compact-fixture-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("market-expanded-fixture-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("market-detail-fixture-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("market-expanded-fixture-de-932", 1, 932, 430, compact, false, false, false, "de"),
-                Shot("market-fleet-to-market-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-jobs-to-market-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-warehouses-to-market-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-to-jobs-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("map-only-after-market-2868", 1, 2868, 1320, phone, false, false, false, "tr")
-            };
-        }
-
-        static void PoseUi04e(MapCommandShell shell, CaptureShot shot)
-        {
-            MapMarketStore.ClearOverride();
-            MapWarehouseStore.ClearOverride();
-            MapFleetStore.ClearOverride();
-            MapJobsStore.ClearOverride();
-            MapOperationStrip.ClearOverride();
-            var file = shot.File ?? string.Empty;
-            if (file.Contains("market-empty-fixture"))
-                MapMarketStore.Override(MapMarketFixtures.Empty());
-            else if (file.Contains("market-error-fixture"))
-                MapMarketStore.Override(MapMarketFixtures.Error());
-            else if (file.Contains("market-missing-data"))
-                MapMarketStore.Override(MapMarketFixtures.MissingData());
-            else if (file.Contains("market-compact-fixture")
-                || file.Contains("market-expanded-fixture")
-                || file.Contains("market-selected-fixture")
-                || file.Contains("market-detail-fixture")
-                || file.Contains("market-fleet-to-market")
-                || file.Contains("market-jobs-to-market")
-                || file.Contains("market-warehouses-to-market")
-                || file.Contains("market-to-jobs"))
-                MapMarketStore.Override(MapMarketFixtures.Mixed());
-
-            if (file.Contains("after-market") || file.Contains("map-only"))
-            {
-                shell.CloseContext();
-                return;
-            }
-
-            if (file.Contains("market-fleet-to-market"))
-            {
-                MapFleetStore.Override(MapFleetFixtures.ReadyThree());
-                shell.OpenManagement(MapModule.Fleet);
-                shell.SetManagementExpanded(true);
-                shell.OpenManagement(MapModule.Market);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("market-jobs-to-market"))
-            {
-                MapJobsStore.Override(MapJobsFixtures.Mixed());
-                shell.OpenManagement(MapModule.Jobs);
-                shell.SetManagementExpanded(true);
-                shell.OpenManagement(MapModule.Market);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("market-warehouses-to-market"))
-            {
-                MapWarehouseStore.Override(MapWarehouseFixtures.Mixed());
-                shell.OpenManagement(MapModule.Warehouses);
-                shell.SetManagementExpanded(true);
-                shell.OpenManagement(MapModule.Market);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("market-to-jobs"))
-            {
-                MapJobsStore.Override(MapJobsFixtures.Mixed());
-                shell.OpenManagement(MapModule.Market);
-                shell.SetManagementExpanded(true);
-                shell.OpenManagement(MapModule.Jobs);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("market-unconfigured"))
-            {
-                shell.OpenManagement(MapModule.Market);
-                shell.SetManagementExpanded(false);
-                if (shell.Management.Market != null)
-                    shell.Management.Market.ShowList();
-                return;
-            }
-
-            shell.OpenManagement(MapModule.Market);
-            var expand = file.Contains("expanded")
-                || file.Contains("selected")
-                || file.Contains("detail")
-                || file.Contains("empty")
-                || file.Contains("error")
-                || file.Contains("missing-data");
-            shell.SetManagementExpanded(expand);
-            if (shell.Management.Market == null)
-                return;
-            if (file.Contains("market-missing-data"))
-                shell.Management.Market.Select("synthetic_city/ore");
-            else if (file.Contains("market-selected") || file.Contains("market-detail"))
-                shell.Management.Market.Select("izmir/steel");
-            else
-                shell.Management.Market.ShowList();
-            shell.Management.Market.Refresh();
-        }
-
-        static CaptureShot[] Ui06aShots()
-        {
-            var phone = Phone();
-            var compact = new Rect(32f, 16f, 868f, 398f);
-            return new[]
-            {
-                Shot("fleet-compact-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("fleet-expanded-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
-                Shot("fleet-compact-932-de", 1, 932, 430, compact, false, false, false, "de"),
-                Shot("jobs-compact-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("jobs-expanded-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
-                Shot("jobs-detail-932-tr", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("warehouses-compact-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("warehouses-expanded-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
-                Shot("warehouses-compact-932-de", 1, 932, 430, compact, false, false, false, "de"),
-                Shot("market-compact-2868-tr", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("market-expanded-2868-de", 1, 2868, 1320, phone, false, false, false, "de"),
-                Shot("market-detail-932-de", 1, 932, 430, compact, false, false, false, "de"),
-                Shot("market-expanded-932-alpha", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("map-only-2868", 1, 2868, 1320, phone, false, false, false, "tr"),
-                Shot("map-after-panels-close", 1, 2868, 1320, phone, false, false, false, "tr")
-            };
-        }
-
-        static void PoseUi06a(MapCommandShell shell, CaptureShot shot)
-        {
-            MapMarketStore.ClearOverride();
-            MapWarehouseStore.ClearOverride();
-            MapFleetStore.ClearOverride();
-            MapJobsStore.ClearOverride();
-            MapOperationStrip.ClearOverride();
-            var file = shot.File ?? string.Empty;
-            if (file.StartsWith("map-"))
-            {
-                if (file.Contains("after-panels"))
-                {
-                    MapMarketStore.Override(MapMarketFixtures.Mixed());
-                    shell.OpenManagement(MapModule.Market);
-                    shell.CloseContext();
-                }
-                else
-                    shell.CloseContext();
-                return;
-            }
-
-            if (file.StartsWith("fleet-"))
-            {
-                MapFleetStore.Override(MapFleetFixtures.ReadyThree());
-                shell.OpenManagement(MapModule.Fleet);
-                shell.SetManagementExpanded(file.Contains("expanded"));
-                if (file.Contains("expanded"))
-                    shell.Management.Fleet.Select("long_truck");
-                return;
-            }
-
-            if (file.StartsWith("jobs-"))
-            {
-                MapJobsStore.Override(MapJobsFixtures.Mixed());
-                shell.OpenManagement(MapModule.Jobs);
-                shell.SetManagementExpanded(file.Contains("expanded") || file.Contains("detail"));
-                if (file.Contains("detail") || file.Contains("expanded"))
-                    shell.Management.Jobs.Select("offer_izmir_istanbul");
-                return;
-            }
-
-            if (file.StartsWith("warehouses-"))
-            {
-                MapWarehouseStore.Override(MapWarehouseFixtures.Mixed());
-                shell.OpenManagement(MapModule.Warehouses);
-                shell.SetManagementExpanded(file.Contains("expanded"));
-                if (file.Contains("expanded"))
-                    shell.Management.Warehouses.Select("wh_long_de");
-                return;
-            }
-
-            MapMarketStore.Override(MapMarketFixtures.Mixed());
-            shell.OpenManagement(MapModule.Market);
-            var expand = file.Contains("expanded") || file.Contains("detail");
-            shell.SetManagementExpanded(expand);
-            if (file.Contains("detail"))
-                shell.Management.Market.Select("izmir/steel");
-            else if (expand)
-                shell.Management.Market.ShowList();
-            shell.Management.Market.Refresh();
-        }
-
-        static CaptureShot[] Ui06aR1Shots()
-        {
-            var compact = new Rect(32f, 16f, 868f, 398f);
-            return new[]
-            {
-                Shot("before/market-expanded-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("diagnostics/market-932-map-only", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("diagnostics/market-932-compact", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("diagnostics/market-932-layer-bounds", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("diagnostics/market-932-sample-points", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/market-expanded-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/market-expanded-2868", 1, 2868, 1320, Phone(), false, false, false, "de"),
-                Shot("after/market-compact-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/fleet-expanded-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/jobs-expanded-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/warehouses-expanded-932", 1, 932, 430, compact, false, false, false, "tr"),
-                Shot("after/map-after-panel-close", 1, 932, 430, compact, false, false, false, "tr")
-            };
-        }
-
-        static void PoseUi06aR1(MapCommandShell shell, CaptureShot shot)
-        {
-            MapMarketStore.ClearOverride();
-            MapWarehouseStore.ClearOverride();
-            MapFleetStore.ClearOverride();
-            MapJobsStore.ClearOverride();
-            MapOperationStrip.ClearOverride();
-            var file = shot.File ?? string.Empty;
-            if (file.Contains("map-only") || file.Contains("map-after-panel-close"))
-            {
-                if (file.Contains("map-after-panel-close"))
-                {
-                    MapMarketStore.Override(MapMarketFixtures.Mixed());
-                    shell.OpenManagement(MapModule.Market);
-                    shell.SetManagementExpanded(true);
-                    shell.CloseContext();
-                }
-                else
-                    shell.CloseContext();
-                return;
-            }
-
-            if (file.Contains("fleet-"))
-            {
-                MapFleetStore.Override(MapFleetFixtures.ReadyThree());
-                shell.OpenManagement(MapModule.Fleet);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("jobs-"))
-            {
-                MapJobsStore.Override(MapJobsFixtures.Mixed());
-                shell.OpenManagement(MapModule.Jobs);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            if (file.Contains("warehouses-"))
-            {
-                MapWarehouseStore.Override(MapWarehouseFixtures.Mixed());
-                shell.OpenManagement(MapModule.Warehouses);
-                shell.SetManagementExpanded(true);
-                return;
-            }
-
-            MapMarketStore.Override(MapMarketFixtures.Mixed());
-            shell.OpenManagement(MapModule.Market);
-            var expand = file.Contains("expanded") || file.Contains("layer-bounds") || file.Contains("sample-points");
-            shell.SetManagementExpanded(expand);
-            if (shell.Management.Market != null)
-            {
-                shell.Management.Market.ShowList();
-                shell.Management.Market.Refresh();
-            }
-        }
-
-        static void AnnotateUi06aR1(Texture2D output, Color32[] ui, Color32[] map, MapCommandShell shell, CaptureShot shot, string detail)
-        {
-            var notes = ActiveRoot() + "/diagnostics/market-932-sample.txt";
-            if (shot.Width == 932 && shot.File.Contains("932"))
-            {
-                var extra = detail;
-                if (shot.File.Contains("layer-bounds") || shot.File.Contains("sample-points") || shot.File.Contains("before/") || shot.File.Contains("after/market-expanded-932"))
-                    File.WriteAllText(notes, extra + Environment.NewLine);
-            }
-
-            if (!shot.File.Contains("layer-bounds") && !shot.File.Contains("sample-points"))
-                return;
-
-            var metrics = MapCommandLayout.Evaluate(shot.Width, shot.Height, shot.Safe, shell.ContextOpen);
-            var touch = MapCommandLayout.TouchPixels(shot.Width, shot.Height);
-            MapHudCoverage.OverlayRects(shell.Viewport, metrics.FontPixels, touch, shell.ManagementOpen, shell.ManagementExpanded, out var panel, out var blocker);
-            if (shot.File.Contains("layer-bounds"))
-            {
-                StrokeRect(output, shell.HeaderRect, new Color32(0, 200, 255, 255));
-                StrokeRect(output, shell.SummaryRect, new Color32(255, 0, 180, 255));
-                StrokeRect(output, shell.RailRect, new Color32(255, 210, 0, 255));
-                StrokeRect(output, shell.Viewport, new Color32(120, 120, 120, 255));
-                if (blocker.width > 1f)
-                    StrokeRect(output, blocker, new Color32(255, 140, 0, 255));
-                if (panel.width > 1f)
-                    StrokeRect(output, panel, new Color32(40, 255, 80, 255));
-            }
-
-            var hole = MapHudCoverage.HolePixel(shot.Width, shot.Height);
-            Mark(output, hole, new Color32(255, 40, 40, 255));
-            if (shot.File.Contains("sample-points"))
-            {
-                Mark(output, new Vector2(shell.HeaderRect.center.x, shell.HeaderRect.center.y), new Color32(0, 200, 255, 255));
-                Mark(output, new Vector2(shell.SummaryRect.center.x, shell.SummaryRect.center.y), new Color32(255, 0, 180, 255));
-                Mark(output, new Vector2(shell.RailRect.center.x, shell.RailRect.center.y), new Color32(255, 210, 0, 255));
-                if (panel.width > 1f)
-                    Mark(output, panel.center, new Color32(40, 255, 80, 255));
-                var mapProbe = new Vector2(shell.Viewport.xMin + 8f, shell.Viewport.center.y);
-                if (!MapHudCoverage.Contains(panel, mapProbe) && !MapHudCoverage.Contains(blocker, mapProbe))
-                    Mark(output, mapProbe, new Color32(255, 255, 255, 255));
-            }
-
-            output.Apply(false, false);
-        }
-
         static string RectText(Rect rect)
         {
             return "(" + rect.x.ToString("0.0") + "," + rect.y.ToString("0.0") + " " + rect.width.ToString("0.0") + "x" + rect.height.ToString("0.0") + ")";
-        }
-
-        static void StrokeRect(Texture2D texture, Rect rect, Color32 color)
-        {
-            if (texture == null || rect.width < 1f || rect.height < 1f)
-                return;
-
-            var x0 = Mathf.Clamp(Mathf.RoundToInt(rect.xMin), 0, texture.width - 1);
-            var x1 = Mathf.Clamp(Mathf.RoundToInt(rect.xMax) - 1, 0, texture.width - 1);
-            var y0 = Mathf.Clamp(Mathf.RoundToInt(rect.yMin), 0, texture.height - 1);
-            var y1 = Mathf.Clamp(Mathf.RoundToInt(rect.yMax) - 1, 0, texture.height - 1);
-            for (var x = x0; x <= x1; x++)
-            {
-                texture.SetPixel(x, y0, color);
-                texture.SetPixel(x, y1, color);
-            }
-
-            for (var y = y0; y <= y1; y++)
-            {
-                texture.SetPixel(x0, y, color);
-                texture.SetPixel(x1, y, color);
-            }
-        }
-
-        static void Mark(Texture2D texture, Vector2 pixel, Color32 color)
-        {
-            if (texture == null)
-                return;
-
-            var cx = Mathf.RoundToInt(pixel.x);
-            var cy = Mathf.RoundToInt(pixel.y);
-            for (var d = -6; d <= 6; d++)
-            {
-                var x = cx + d;
-                var y = cy + d;
-                if (x >= 0 && x < texture.width && cy >= 0 && cy < texture.height)
-                    texture.SetPixel(x, cy, color);
-                if (cx >= 0 && cx < texture.width && y >= 0 && y < texture.height)
-                    texture.SetPixel(cx, y, color);
-            }
         }
 
         static CaptureShot[] Ui03bShots()
@@ -2745,8 +2200,6 @@ namespace LogistiCore.EditorTools
                 shell.OpenManagement(MapModule.Jobs);
             else if (file.Contains("warehouses"))
                 shell.OpenManagement(MapModule.Warehouses);
-            else if (file.Contains("market"))
-                shell.OpenManagement(MapModule.Market);
             else
                 shell.OpenManagement(MapModule.Fleet);
 
@@ -3133,10 +2586,6 @@ namespace LogistiCore.EditorTools
         static void WriteShotPng(string file, byte[] png)
         {
             var path = SessionState.GetBool(DeviceIos04cR1Key, false) || SessionState.GetBool(DeviceIos04cKey, false) || SessionState.GetBool(Ios04aR1Key, false) || SessionState.GetBool(Ios04aKey, false)
-                ? ActiveRoot() + "/after/" + file + ".png"
-                : SessionState.GetBool(Ui06aR1Key, false)
-                ? ActiveRoot() + "/" + file + ".png"
-                : SessionState.GetBool(Ui06aKey, false)
                 ? ActiveRoot() + "/after/" + file + ".png"
                 : SessionState.GetBool(R1Key, false) || SessionState.GetBool(Ui04aR1Key, false)
                 ? ActiveRoot() + "/" + file + ".png"
