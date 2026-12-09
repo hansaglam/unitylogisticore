@@ -8,7 +8,8 @@ import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
 import { bankCommand, readMyBankState } from "./bank";
 import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } from "./deliveries";
 import { initializeApp } from "firebase-admin/app";
-import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { Firestore } from "firebase-admin/firestore";
+import { CallableOptions, HttpsError, onCall } from "firebase-functions/v2/https";
 import { assertLocalEnvironment, LOCAL_PROJECT } from "./localEnvironment";
 import { createLocalFirestore, initializeIdentity } from "./identity";
 import { acceptContractCommand, readMyContracts } from "./contracts";
@@ -17,6 +18,7 @@ import { provisionCompanyStarterFleetCommand } from "./fleet";
 import { readMyFleetState, readMyWarehouseState } from "./logisticsReads";
 import { initializeCompanyEconomyCommand, readMyEconomyState } from "./economy";
 import { createCompanyCommand, readMyCompanyState } from "./company";
+import { enforceCommandRate } from "./rateLimit";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -30,23 +32,41 @@ initializeApp({
 });
 
 const localFirestore = createLocalFirestore();
-export const getMyWorldEvents = onCall({region:"us-central1",maxInstances:1},r=>readMyWorldEvents(localFirestore,r.auth,r.data));
-export const getMyMarketState = onCall({region:"us-central1",maxInstances:1},r=>readMyMarketState(localFirestore,r.auth,r.data));
-export const getMyBankState = onCall({ region: "us-central1", maxInstances: 1 }, r => readMyBankState(localFirestore,r.auth,r.data));
-export const quoteCompanyLoan = onCall({ region: "us-central1", maxInstances: 1 }, r => bankCommand(localFirestore,r.auth,r.data,"quoteCompanyLoan"));
-export const cancelCompanyLoanQuote = onCall({ region: "us-central1", maxInstances: 1 }, r => bankCommand(localFirestore,r.auth,r.data,"cancelCompanyLoanQuote"));
-export const takeCompanyLoan = onCall({ region: "us-central1", maxInstances: 1 }, r => bankCommand(localFirestore,r.auth,r.data,"takeCompanyLoan"));
-export const repayCompanyLoan = onCall({ region: "us-central1", maxInstances: 1 }, r => bankCommand(localFirestore,r.auth,r.data,"repayCompanyLoan"));
-export const ensurePlayerIdentity = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  initializeIdentity(localFirestore, request.auth, request.data));
 
-export const createCompany = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  createCompanyCommand(localFirestore, request.auth, request.data));
+type Auth = { uid: string } | undefined;
+type Handler = (db: Firestore, auth: Auth, data: unknown) => unknown;
 
-export const getMyCompanyState = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  readMyCompanyState(localFirestore, request.auth, request.data));
+/** One place for every callable's options (SECURITY_AUDIT_V2). App Check stays off on the emulator;
+ * the live launch turns enforceAppCheck on here, for every callable at once, after the client sends App Check tokens.
+ */
+const CALLABLE_OPTIONS: CallableOptions = { region: "us-central1", maxInstances: 1, enforceAppCheck: false };
 
-export const localHealth = onCall({ region: "us-central1", maxInstances: 1 }, (request) => {
+/** Read callable: no idempotency key, not rate-counted. */
+function read(handler: Handler) {
+  return onCall(CALLABLE_OPTIONS, request => handler(localFirestore, request.auth, request.data));
+}
+/** State-changing callable: the per-UID command rate limit runs first; over the limit the command is not executed. */
+function command(handler: Handler) {
+  return onCall(CALLABLE_OPTIONS, async request => {
+    await enforceCommandRate(localFirestore, request.auth);
+    return handler(localFirestore, request.auth, request.data);
+  });
+}
+
+export const getMyWorldEvents = read(readMyWorldEvents);
+export const getMyMarketState = read(readMyMarketState);
+export const getMyBankState = read(readMyBankState);
+export const quoteCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "quoteCompanyLoan"));
+export const cancelCompanyLoanQuote = command((db, auth, data) => bankCommand(db, auth, data, "cancelCompanyLoanQuote"));
+export const takeCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "takeCompanyLoan"));
+export const repayCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "repayCompanyLoan"));
+// Identity bootstrap is an idempotent read-like call without an idempotency key; it is not rate-counted.
+export const ensurePlayerIdentity = read(initializeIdentity);
+
+export const createCompany = command(createCompanyCommand);
+export const getMyCompanyState = read((db, auth, data) => readMyCompanyState(db, auth, data));
+
+export const localHealth = onCall(CALLABLE_OPTIONS, (request) => {
   assertLocalEnvironment(process.env, true);
   // Emulator token decoding can produce an auth object without a UID for malformed tokens.
   if (typeof request.auth?.uid !== "string" || request.auth.uid.length === 0) {
@@ -65,70 +85,38 @@ export const localHealth = onCall({ region: "us-central1", maxInstances: 1 }, (r
   return { protocolVersion: 1, serverTime: new Date().toISOString(), result: { status: "ok" } };
 });
 
-export const getMyEconomyState = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  readMyEconomyState(localFirestore, request.auth, request.data));
+export const getMyEconomyState = read(readMyEconomyState);
+export const initializeCompanyEconomy = command(initializeCompanyEconomyCommand);
+export const provisionCompanyStarterFleet = command(provisionCompanyStarterFleetCommand);
+export const getMyFleetState = read(readMyFleetState);
+export const getMyWarehouseState = read(readMyWarehouseState);
 
-export const initializeCompanyEconomy = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  initializeCompanyEconomyCommand(localFirestore, request.auth, request.data));
+export const generateCompanyContractOffers = command((db, auth, data) => generateCompanyContractOffersCommand(db, auth, data));
+export const acceptContract = command((db, auth, data) => acceptContractCommand(db, auth, data));
+export const getMyContracts = read((db, auth, data) => readMyContracts(db, auth, data));
 
-export const provisionCompanyStarterFleet = onCall({ region: "us-central1", maxInstances: 1 }, (request) =>
-  provisionCompanyStarterFleetCommand(localFirestore, request.auth, request.data));
+export const startDelivery = command((db, auth, data) => startDeliveryCommand(db, auth, data));
+export const claimDeliveryReward = command((db, auth, data) => claimDeliveryRewardCommand(db, auth, data));
+export const getMyDeliveries = read((db, auth, data) => readMyDeliveries(db, auth, data));
 
-export const getMyFleetState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyFleetState(localFirestore, request.auth, request.data));
-export const getMyWarehouseState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyWarehouseState(localFirestore, request.auth, request.data));
+export const buyVehicle = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyVehicle"));
+export const hireDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "hireDriver"));
+export const acquireTrailer = command((db, auth, data) => acquisitionCommand(db, auth, data, "acquireTrailer"));
+export const openWarehouse = command((db, auth, data) => acquisitionCommand(db, auth, data, "openWarehouse"));
+export const upgradeWarehouse = command((db, auth, data) => acquisitionCommand(db, auth, data, "upgradeWarehouse"));
+export const getMyAcquisitionOffers = read((db, auth, data) => readMyAcquisitionOffers(db, auth, data));
 
-export const generateCompanyContractOffers = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  generateCompanyContractOffersCommand(localFirestore, request.auth, request.data));
-export const acceptContract = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  acceptContractCommand(localFirestore, request.auth, request.data));
-export const getMyContracts = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyContracts(localFirestore, request.auth, request.data));
-
-export const startDelivery = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  startDeliveryCommand(localFirestore, request.auth, request.data));
-export const claimDeliveryReward = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  claimDeliveryRewardCommand(localFirestore, request.auth, request.data));
-export const getMyDeliveries = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyDeliveries(localFirestore, request.auth, request.data));
-
-export const buyVehicle = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "buyVehicle"));
-
-export const hireDriver = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "hireDriver"));
-
-export const acquireTrailer = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "acquireTrailer"));
-
-export const openWarehouse = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "openWarehouse"));
-
-export const upgradeWarehouse = onCall({ region: "us-central1", maxInstances: 1 }, request => acquisitionCommand(localFirestore, request.auth, request.data, "upgradeWarehouse"));
-export const getMyAcquisitionOffers = onCall({ region: "us-central1", maxInstances: 1 }, request => readMyAcquisitionOffers(localFirestore, request.auth, request.data));
-
-export const provisionCompanyStarterFacility = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  provisionCompanyStarterFacilityCommand(localFirestore, request.auth, request.data));
-export const placeStructure = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  placeStructureCommand(localFirestore, request.auth, request.data));
-export const cancelConstruction = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  cancelConstructionCommand(localFirestore, request.auth, request.data));
-export const claimStructureCompletion = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  claimStructureCompletionCommand(localFirestore, request.auth, request.data));
-export const getMyFacilityState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyFacilityState(localFirestore, request.auth, request.data));
-export const claimOfflineEarnings = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  claimOfflineEarningsCommand(localFirestore, request.auth, request.data));
-export const getMyOfflineEarnings = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyOfflineEarnings(localFirestore, request.auth, request.data));
-export const hireStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  hireStaffCommand(localFirestore, request.auth, request.data));
-export const fireStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  fireStaffCommand(localFirestore, request.auth, request.data));
-export const getMyStaff = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyStaff(localFirestore, request.auth, request.data));
-export const getStaffHiringOptions = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readStaffHiringOptions(localFirestore, request.auth, request.data));
-export const getMyDailyState = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  readMyDailyState(localFirestore, request.auth, request.data));
-export const claimLoginReward = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  claimLoginRewardCommand(localFirestore, request.auth, request.data));
-export const claimQuestReward = onCall({ region: "us-central1", maxInstances: 1 }, request =>
-  claimQuestRewardCommand(localFirestore, request.auth, request.data));
+export const provisionCompanyStarterFacility = command((db, auth, data) => provisionCompanyStarterFacilityCommand(db, auth, data));
+export const placeStructure = command((db, auth, data) => placeStructureCommand(db, auth, data));
+export const cancelConstruction = command((db, auth, data) => cancelConstructionCommand(db, auth, data));
+export const claimStructureCompletion = command((db, auth, data) => claimStructureCompletionCommand(db, auth, data));
+export const getMyFacilityState = read((db, auth, data) => readMyFacilityState(db, auth, data));
+export const claimOfflineEarnings = command((db, auth, data) => claimOfflineEarningsCommand(db, auth, data));
+export const getMyOfflineEarnings = read((db, auth, data) => readMyOfflineEarnings(db, auth, data));
+export const hireStaff = command((db, auth, data) => hireStaffCommand(db, auth, data));
+export const fireStaff = command((db, auth, data) => fireStaffCommand(db, auth, data));
+export const getMyStaff = read((db, auth, data) => readMyStaff(db, auth, data));
+export const getStaffHiringOptions = read((db, auth, data) => readStaffHiringOptions(db, auth, data));
+export const getMyDailyState = read((db, auth, data) => readMyDailyState(db, auth, data));
+export const claimLoginReward = command((db, auth, data) => claimLoginRewardCommand(db, auth, data));
+export const claimQuestReward = command((db, auth, data) => claimQuestRewardCommand(db, auth, data));

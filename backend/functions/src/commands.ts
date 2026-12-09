@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { HttpsError, FunctionsErrorCode } from "firebase-functions/v2/https";
+import * as logger from "firebase-functions/logger";
 import { requireUid } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 
@@ -27,6 +28,7 @@ const errors = {
   STAFF_LIMIT_REACHED: "resource-exhausted", STAFF_NOT_FOUND: "failed-precondition",
   DAILY_QUESTS_NOT_READY: "failed-precondition", QUEST_NOT_COMPLETE: "failed-precondition", QUEST_ALREADY_CLAIMED: "failed-precondition",
   QUEST_EXPIRED: "failed-precondition", LOGIN_REWARD_CLAIMED: "failed-precondition",
+  COMMAND_RATE_LIMITED: "resource-exhausted",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;
 
@@ -165,11 +167,23 @@ export async function executeCommand<P extends Json>(
       if (error.code === "permission-denied") throw new CommandError("PERMISSION_DENIED");
       if (error.code === "not-found" || error.code === "failed-precondition") throw new CommandError("FAILED_PRECONDITION");
     }
-    // Only recognized transient transport codes are retryable; unexpected failures stay INTERNAL.
-    const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
-    if ([4, 10, 14, "deadline-exceeded", "aborted", "unavailable"].includes(code as number | string)) {
-      throw new CommandError("RETRY_LATER");
-    }
-    throw new CommandError("INTERNAL");
+    throw unexpectedCommandError(error, definition.name);
   }
+}
+
+/** Only recognized transient transport codes are retryable; unexpected failures stay INTERNAL.
+ * An INTERNAL failure is logged with fixed fields only: never the UID, token, payload, document path or raw message.
+ */
+export function unexpectedCommandError(error: unknown, command: string): CommandError {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  if ([4, 10, 14, "deadline-exceeded", "aborted", "unavailable"].includes(code as number | string)) {
+    return new CommandError("RETRY_LATER");
+  }
+  logger.error("command_internal_failure", {
+    event: "command_internal_failure",
+    command: /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(command) ? command : "invalid",
+    errorName: error instanceof Error && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(error.name) ? error.name : typeof error,
+    grpcCode: typeof code === "number" && Number.isSafeInteger(code) ? code : null,
+  });
+  return new CommandError("INTERNAL");
 }
