@@ -34,7 +34,8 @@ namespace LogistiCore.Tests
             "STAFF_LIMIT_REACHED",
             "STAFF_NOT_FOUND",
             "INSUFFICIENT_FUNDS",
-            "COMMAND_RATE_LIMITED"
+            "COMMAND_RATE_LIMITED",
+            "READ_RATE_LIMITED"
         };
 
         static readonly string[] Keys =
@@ -58,7 +59,8 @@ namespace LogistiCore.Tests
             OpsContent.ErrorStaffLimitReached,
             OpsContent.ErrorStaffNotFound,
             OpsContent.ErrorInsufficientFunds,
-            OpsContent.ErrorCommandRateLimited
+            OpsContent.ErrorCommandRateLimited,
+            OpsContent.ErrorReadRateLimited
         };
 
         static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
@@ -106,6 +108,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual("You're going too fast. Wait a moment and try again.", Value(collection, LocaleCodes.English, OpsContent.ErrorCommandRateLimited));
             Assert.AreEqual("Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorCommandRateLimited));
             Assert.AreEqual("Du bist zu schnell. Warte einen Moment und versuche es erneut.", Value(collection, LocaleCodes.German, OpsContent.ErrorCommandRateLimited));
+            Assert.AreEqual("Too many requests. Try again in a moment.", Value(collection, LocaleCodes.English, OpsContent.ErrorReadRateLimited));
+            Assert.AreEqual("Çok fazla istek var. Biraz sonra tekrar dene.", Value(collection, LocaleCodes.Turkish, OpsContent.ErrorReadRateLimited));
+            Assert.AreEqual("Zu viele Anfragen. Versuche es gleich noch einmal.", Value(collection, LocaleCodes.German, OpsContent.ErrorReadRateLimited));
         }
 
         /// <summary>

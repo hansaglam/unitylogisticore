@@ -188,6 +188,8 @@ namespace LogistiCore.Backend
         {
             if (exception is AggregateException aggregate)
                 exception = aggregate.GetBaseException();
+            if (ClientCallableErrors.IsReadRateLimited(exception))
+                return ClientCallableFault.RateLimited;
             if (exception is TimeoutException)
                 return ClientCallableFault.Timeout;
             if (exception is InvalidOperationException)

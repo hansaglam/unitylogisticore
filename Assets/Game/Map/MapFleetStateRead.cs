@@ -27,8 +27,15 @@ namespace LogistiCore.Map
 
         public static bool InFlight => _inFlight;
 
+        /// <summary>
+        /// True while the last read failed on the backend's read rate limit (READ_RATE_LIMITED). The
+        /// screen shows the rate-limit line; the next normal refresh reads again (no retry loop).
+        /// </summary>
+        public static bool RateLimited { get; private set; }
+
         public static void ResetForTests()
         {
+            RateLimited = false;
             Applied = null;
             _session = null;
             _status = default;
@@ -78,6 +85,7 @@ namespace LogistiCore.Map
 
         public static void SignOut()
         {
+            RateLimited = false;
             _generation++;
             _uid = "";
             _settled = false;
@@ -158,6 +166,7 @@ namespace LogistiCore.Map
                 return;
             }
 
+            RateLimited = !outcome.Ok && outcome.Fault == ClientCallableFault.RateLimited;
             if (!outcome.Ok)
             {
                 ApplyFault(outcome.Fault);

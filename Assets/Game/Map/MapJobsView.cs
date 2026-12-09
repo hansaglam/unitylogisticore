@@ -1378,7 +1378,7 @@ namespace LogistiCore.Map
                     text = Line(OpsContent.JobsLoading);
                     break;
                 case MapJobsStatus.Error:
-                    text = Line(OpsContent.JobsError);
+                    text = Line(OpsContent.ReadErrorKey(MapJobsContractsRead.RateLimited, OpsContent.JobsError));
                     break;
                 case MapJobsStatus.Empty:
                     text = Line(OpsContent.JobsEmpty);

@@ -1339,6 +1339,10 @@ MonoBehaviour:
     m_Key: errors.command_rate_limited
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309002
+    m_Key: errors.read_rate_limited
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

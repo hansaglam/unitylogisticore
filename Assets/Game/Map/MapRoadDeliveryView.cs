@@ -405,7 +405,7 @@ namespace LogistiCore.Map
                 case MapRoadDeliveryStatus.Empty:
                     return mark + Line(OpsContent.RoadEmpty);
                 case MapRoadDeliveryStatus.Error:
-                    return mark + Line(OpsContent.RoadError);
+                    return mark + Line(OpsContent.ReadErrorKey(MapRoadDeliveriesRead.RateLimited, OpsContent.RoadError));
                 case MapRoadDeliveryStatus.Ready:
                     return mark + Line(OpsContent.RoadReady);
                 default:

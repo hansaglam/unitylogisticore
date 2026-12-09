@@ -192,6 +192,9 @@ namespace LogistiCore.Backend
 
         static ClientCallableFault MapException(Exception exception)
         {
+            // Rate limited (READ_RATE_LIMITED): not a server outage, and never retried in a loop.
+            if (ClientCallableErrors.IsReadRateLimited(exception))
+                return ClientCallableFault.RateLimited;
             if (exception is TimeoutException)
                 return ClientCallableFault.Timeout;
             if (exception is InvalidOperationException)
