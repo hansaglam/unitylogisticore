@@ -83,6 +83,8 @@ namespace LogistiCore.Facility
         readonly List<string> _removals = new List<string>();
         readonly FacilitySessionSignal _session = new FacilitySessionSignal();
         ClientFacilityState _structuresFor;
+        ClientFacilityState _completionFor;
+        int _completionSyncs;
 
         sealed class StructureEntry
         {
@@ -156,14 +158,28 @@ namespace LogistiCore.Facility
 
         void Update()
         {
+            Tick(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>
+        /// One frame: follows a sign-in change, steps the controller's countdown and, only when a new facility read
+        /// arrived, shows each structure as built or as a site. Completion comes from the read alone, so a frame with
+        /// the same read does no per-structure work. Does not allocate.
+        /// </summary>
+        internal void Tick(float deltaSeconds)
+        {
             if (_controller == null)
                 return;
             // Signed in or out while the facility is open: switch between the demo and the server's facility.
             if (_session.Consume())
                 _controller.RebindBackend();
-            _controller.Tick(Time.unscaledDeltaTime);
-            SyncCompletion();
+            _controller.Tick(deltaSeconds);
+            if (!ReferenceEquals(_completionFor, _controller.State))
+                SyncCompletion();
         }
+
+        /// <summary>How many times the structures were checked for completion (tests: once per read, not per frame).</summary>
+        internal int CompletionSyncCount => _completionSyncs;
 
         void OnDestroy()
         {
@@ -552,6 +568,8 @@ namespace LogistiCore.Facility
         {
             if (_controller == null)
                 return;
+            _completionFor = _controller.State;
+            _completionSyncs++;
             foreach (var pair in _structures)
             {
                 var completed = _controller.IsBuilt(pair.Key);

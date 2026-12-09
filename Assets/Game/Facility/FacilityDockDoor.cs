@@ -209,14 +209,18 @@ namespace LogistiCore.Facility
                 _slatHeights[i] = slats[i] != null ? slats[i].localPosition.y : 0f;
         }
 
+        /// <summary>
+        /// Looks for the truck loop and this door's ramp at most once per <see cref="FindDriverEverySeconds"/> (the first
+        /// time at once): a door that matches no ramp does not scan the ramps every frame.
+        /// </summary>
         void FindRamp(float deltaSeconds)
         {
+            _sinceFind += deltaSeconds > 0f ? deltaSeconds : 0f;
+            if (_sinceFind < FindDriverEverySeconds)
+                return;
+            _sinceFind = 0f;
             if (_driver == null)
             {
-                _sinceFind += deltaSeconds > 0f ? deltaSeconds : 0f;
-                if (_sinceFind < FindDriverEverySeconds)
-                    return;
-                _sinceFind = 0f;
                 _driver = FindAnyObjectByType<FacilityTruckLoopDriver>();
                 if (_driver == null)
                     return;

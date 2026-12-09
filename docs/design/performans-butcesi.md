@@ -1,0 +1,48 @@
+# Performans bütçesi (Tesis + dünya haritası)
+
+9 Aralık, 9. gün. Hedef: eski cihazlarda da 60 fps (16,67 ms). Buradaki sayılar **bütçedir, ölçüm değildir**. Cihazda ölçülene kadar böyle kalır. Genel kurallar ve editör profili için `ARCHITECTURE.md` "Performance" ve "Profiling checklist" bölümlerine bakın; bu belge onları Tesis ve harita için somutlaştırır.
+
+## Bütçeler
+
+| Kalem | Bütçe | Bugünkü durum | Nasıl korunuyor |
+|---|---|---|---|
+| Kare süresi | 16,67 ms; ısınmaya karşı %20 pay: CPU ana iş parçacığı ≤ 10 ms, GPU ≤ 12 ms | Ölçülmedi | Cihaz profili (aşağıda) |
+| Her kare GC | **0 B** (sahne yüklendikten sonra) | Tesis animasyon, kamyon döngüsü, rampa kapısı, bariyer, inşa modu: 0 B | `Is.Not.AllocatingGCMemory` testleri |
+| Tesis sahnesindeki renderer | ≤ 600 | 463 (9 Aralık sahne dosyası) | `FacilityPerformanceTests` |
+| Gölge düşüren renderer | ≤ 300 | 235 | Aynı test |
+| Sahne üçgeni | ≤ 20 000 (gölge geçişiyle görünen ≤ 50 000) | Yaklaşık 7 000 (çoğu küp) | Aynı test |
+| Collider | 0 (fizik kullanılmıyor, dokunuşlar düzlem raycast'i) | 0 (zemindeki gereksiz MeshCollider kaldırıldı) | Aynı test |
+| Batches (Frame Debugger) | ≤ 150 (ana + gölge geçişi) | Ölçülmedi | Cihazda okunur |
+| SetPass calls | ≤ 40 | Ölçülmedi; yaklaşık 40 malzeme var, hepsi asset ve SRP Batcher uyumlu (URP Simple Lit/Unlit) | Malzeme instance'ı yok: test sahnedeki her malzemenin asset olduğunu kontrol eder |
+| Doku | Üretilen dokular ≤ 128 px, sıkıştırılmış, mipmap açık, okunamaz | Çim 128 px sıkıştırılmış, bant dokusu küçük | `FacilitySceneSetup.EnsureTexture` |
+
+Notlar:
+- Duran sahne (çit, yol, işaretler, süs ağaçlar, park etmiş tırlar, palet yığınları) `BatchingStatic` işaretlidir; hareket edenler (kamyonlar, forklift, çalışanlar, bariyer kolları) değildir. Zemin işaretleri ve ince parçalar gölge düşürmez.
+- Oyun sırasında kamyon havuzu bir kez kopyalanır (`FacilityTruckLoopDriver`), inşa edilen rampa ve soğuk oda modelleri yalnız yeni bir okuma geldiğinde kurulur. Kare başına nesne oluşturulmaz.
+- Şeffaf geçişler az: inşa hayaleti, bölge ve kapalı alan katmanları yalnız inşa modunda görünür (overdraw yalnız orada).
+
+## GPU kolları (önce ölçün, sonra değiştirin)
+
+URP asset'i haritayla ortaktır (`Assets/Settings/UniversalRP.asset`): HDR açık, MSAA kapalı, render scale 1, ana ışık gölge haritası 2048, tek kaskad, yumuşak gölge (orta), gölge mesafesi 140 (ortografik kamera 80 m geride olduğu için gerekli). Cihazda GPU süresi 12 ms'yi aşarsa sırayla şunlar denenir: gölge haritası 1024, yumuşak gölgeyi kapat (sert gölge), HDR kapat, render scale 0,85. Her değişiklikten sonra aynı sahne aynı cihazda yeniden ölçülür. Bu ayarlar bugün değiştirilmedi.
+
+## Cihaz profil kontrol listesi (sahip için)
+
+1. **Build:** `LogistiCore → Facility → Setup and Recreate Facility Scene` çalıştırın. Ardından Development Build alın (Autoconnect Profiler açık, Script Debugging ve Deep Profile kapalı). iOS için `MapDeviceBuild` yolu `CLAUDE.md`'de anlatılıyor. Frame Timing Stats'ı yalnız bu oturum için açın (`ARCHITECTURE.md` madde 3).
+2. **Cihaz:** Elinizdeki en eski desteklenen telefon (ör. A12 iPhone veya 2019 orta segment Android). Şarjdan çıkarın, parlaklık sabit, 2 dakika ısınsın. Editör FPS'i sayılmaz.
+3. **Unity Profiler (USB ile bağlanın):**
+   - Senaryolar: (a) dünya haritası boşta, (b) harita kaydırma/yakınlaştırma, (c) Tesis açık, 4 rampa dolu, (d) inşa modu açık, hayalet sürükleniyor.
+   - Her senaryoda 300 kare kaydedin. İlk yükleme karelerini atlayın.
+   - Okunacaklar: **CPU Main Thread** (medyan ve en kötü %5), **GPU** (Frame Timing), **GC Allocated In Frame** (0 B olmalı), **PlayerLoop** altında en pahalı 5 betik, **Rendering** modülünde Batches, SetPass Calls, Triangles, Shadow Casters, **Memory** modülünde toplam ve doku belleği.
+   - CPU ve GPU'dan hangisi kare süresine yakınsa darboğaz odur; diğerini iyileştirmek kareyi hızlandırmaz.
+4. **Frame Debugger** (Window → Analysis → Frame Debugger, cihaz seçili): (c) ve (d) senaryolarında bir kare yakalayın. Okunacaklar: toplam draw call; `MainLightShadow` geçişindeki çağrı sayısı; `DrawOpaqueObjects` içinde "SRP Batch" gruplarının sayısı; bir grubun neden bölündüğü ("Why this draw call can't be batched"); şeffaf geçişte kaç çağrı olduğu.
+5. **Isınma testi:** Tesis açıkken 15 dakika bırakın. Başta ve sonda kare süresini not edin. Fark %20'yi aşarsa GPU kollarına bakılır.
+6. **Kayıt:** Senaryo, cihaz, build türü, medyan ve %95 kare süresi, CPU ms, GPU ms, Batches, SetPass, Triangles ve GC değerlerini bu belgenin altına tarihli bir satır olarak ekleyin. Bütçeyi aşan kalem varsa ilgili ajana iş olarak verin.
+
+## 9. gün denetim özeti
+
+Tesis (sim): kare başına çalışan kodun hepsi zaten tahsissiz ve değişiklik kontrollüydü. Bu gün yapılanlar:
+- İnşa modu artık yapıların tamamlanma durumunu her karede değil, yalnız yeni bir tesis okuması gelince kontrol ediyor.
+- Hiçbir rampaya denk gelmeyen rampa kapısı, rampaları her kare taramak yerine saniyede bir arıyor.
+- Zemindeki kullanılmayan MeshCollider kaldırıldı (sahneyi yeniden kurmak gerekir).
+
+Dünya haritası ve UI (UI ajanının alanı, değiştirilmedi): asıl maliyet, ülke ve su etiket katmanlarıdır. Bunlar kamera hareket etmese de her karede tüm düzeni baştan hesaplıyor. Kameraya erişirken de `GetRootGameObjects` ile her karede yeni bir dizi ayırıyorlar. Ayrıntılar 9. gün sim raporunda.
