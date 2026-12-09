@@ -44,6 +44,12 @@ namespace LogistiCore.Facility
         [SerializeField] bool readOnStart = true;
         [SerializeField] FacilityBuildMaterials materials = new FacilityBuildMaterials();
 
+        [Tooltip("The model slots (wing, ramp door, conveyor, cold room); empty slots build primitives.")]
+        [SerializeField] FacilityModelKit modelKit;
+
+        /// <summary>The model slots the placed structures are built from (null: primitives).</summary>
+        public FacilityModelKit ModelKit => modelKit;
+
         FacilityBuildController _controller;
         FacilityPlotLayout _layout;
         bool _layoutReady;
@@ -521,13 +527,13 @@ namespace LogistiCore.Facility
 
             var model = new GameObject("Model").transform;
             model.SetParent(root, false);
-            FacilityStructureModels.BuildCompleted(row.StructureType, model, cell, w, h, materials);
+            FacilityStructureModels.BuildCompleted(row.StructureType, model, cell, w, h, materials, modelKit);
             if (row.StructureType == ClientFacilityVocabulary.ExtraRamp && _controller.State.TryGetDockSlot(row.Slot, out var slot) && slot.HasWing)
             {
                 var wing = new GameObject("Wing").transform;
                 wing.SetParent(model, false);
                 wing.localPosition = Layout.RectCenter(slot.Wing) - center;
-                FacilityStructureModels.BuildWing(wing, cell, slot.Wing.W, slot.Wing.H, materials);
+                FacilityStructureModels.BuildWing(wing, cell, slot.Wing.W, slot.Wing.H, materials, modelKit);
             }
 
             var entry = new StructureEntry

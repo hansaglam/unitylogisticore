@@ -167,6 +167,10 @@ namespace LogistiCore.EditorTools
             public Material Vest;
             public Material Workwear;
             public Material Skin;
+            public Material Belt;
+
+            /// <summary>The model slots the scene is built from (written by <see cref="FacilityModelKitSetup.EnsureKit"/>).</summary>
+            public FacilityModelKit Kit;
         }
 
         [MenuItem(MenuPath)]
@@ -193,6 +197,7 @@ namespace LogistiCore.EditorTools
             var rendererIndex = EnsureRenderer();
             EnsureShadows();
             var palette = EnsureMaterials();
+            palette.Kit = FacilityModelKitSetup.EnsureKit((slot, root) => BuildDefaultModel(slot, root, palette));
             CreateScene(rendererIndex, palette);
             AddSceneToBuildSettings();
             AssetDatabase.SaveAssets();
@@ -392,8 +397,131 @@ namespace LogistiCore.EditorTools
                 DecorGrey = WriteMaterial("DecorGrey", lit, new Color(0.60f, 0.62f, 0.64f)),
                 Vest = WriteMaterial("WorkerVest", lit, new Color(1f, 0.45f, 0.08f)),
                 Workwear = WriteMaterial("WorkerWorkwear", lit, new Color(0.16f, 0.20f, 0.30f)),
-                Skin = WriteMaterial("WorkerSkin", lit, new Color(0.80f, 0.62f, 0.48f))
+                Skin = WriteMaterial("WorkerSkin", lit, new Color(0.80f, 0.62f, 0.48f)),
+                Belt = WriteBeltMaterial(lit)
             };
+        }
+
+        /// <summary>Path of the generated conveyor belt texture.</summary>
+        public const string BeltTexturePath = GeneratedFolder + "/FacilityConveyorBelt.png";
+
+        /// <summary>Texture tiles along the default conveyor's belt, so one tile is <see cref="FacilityConveyor.TileMeters"/> long.</summary>
+        public static float BeltTiles => (FacilityModelKit.ConveyorSize.z - 0.2f) / FacilityConveyor.TileMeters;
+
+        /// <summary>The conveyor belt: URP Simple Lit with the generated rib texture, tiled along the belt so it can scroll.</summary>
+        static Material WriteBeltMaterial(Shader lit)
+        {
+            var texture = EnsureTexture(BeltTexturePath, FacilityGroundTextures.BeltSize, FacilityGroundTextures.BeltPixels, FilterMode.Point);
+            var material = WriteMaterial("ConveyorBelt", lit, Color.white);
+            material.SetTexture("_BaseMap", texture);
+            material.mainTexture = texture;
+            material.SetTextureScale("_BaseMap", new Vector2(1f, BeltTiles));
+            material.SetTextureOffset("_BaseMap", Vector2.zero);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>Writes a generated tiling texture once and keeps its import settings (repeat, mipmaps, not readable).</summary>
+        static Texture2D EnsureTexture(string path, int size, Func<int, Color32[]> pixels, FilterMode filter)
+        {
+            if (!File.Exists(AbsoluteAsset(path)))
+            {
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                texture.SetPixels32(pixels(size));
+                texture.Apply(false);
+                File.WriteAllBytes(AbsoluteAsset(path), texture.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            }
+
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer)
+            {
+                var changed = importer.textureType != TextureImporterType.Default
+                    || importer.wrapMode != TextureWrapMode.Repeat
+                    || importer.filterMode != filter
+                    || importer.isReadable
+                    || importer.maxTextureSize != Mathf.Max(32, size);
+                if (changed)
+                {
+                    importer.textureType = TextureImporterType.Default;
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    importer.filterMode = filter;
+                    importer.mipmapEnabled = true;
+                    importer.isReadable = false;
+                    importer.maxTextureSize = Mathf.Max(32, size);
+                    importer.SaveAndReimport();
+                }
+            }
+
+            var asset = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (asset == null)
+                throw new InvalidOperationException("The texture could not be written to " + path + ".");
+            return asset;
+        }
+
+        /// <summary>
+        /// The primitives of a model slot's generated default prefab (<see cref="FacilityModelKitSetup"/>), built under
+        /// <paramref name="root"/> in the slot anchor's space. Nothing in a default prefab is static; the scene marks the
+        /// copies of standing scenery static.
+        /// </summary>
+        static void BuildDefaultModel(string slot, Transform root, Palette palette)
+        {
+            var materials = BuildMaterials(palette);
+            switch (slot)
+            {
+                case FacilityModelKit.TruckCab:
+                    CabBlocks(root, palette.Cab, palette, isStatic: false);
+                    Wheel("WheelFrontLeft", root, new Vector3(-1.1f, 0.5f, -0.4f), palette.Rubber);
+                    Wheel("WheelFrontRight", root, new Vector3(1.1f, 0.5f, -0.4f), palette.Rubber);
+                    Wheel("WheelDriveLeft", root, new Vector3(-1.1f, 0.5f, 2.6f), palette.Rubber);
+                    Wheel("WheelDriveRight", root, new Vector3(1.1f, 0.5f, 2.6f), palette.Rubber);
+                    return;
+                case FacilityModelKit.Trailer:
+                    TrailerBlocks(root, palette.Trailer, palette, isStatic: false);
+                    Wheel("WheelRearLeft", root, new Vector3(-1.1f, 0.5f, 3f), palette.Rubber);
+                    Wheel("WheelRearRight", root, new Vector3(1.1f, 0.5f, 3f), palette.Rubber);
+                    Wheel("WheelLastLeft", root, new Vector3(-1.1f, 0.5f, 4.4f), palette.Rubber);
+                    Wheel("WheelLastRight", root, new Vector3(1.1f, 0.5f, 4.4f), palette.Rubber);
+                    return;
+                case FacilityModelKit.Forklift:
+                    ForkliftBlocks(root, palette);
+                    return;
+                case FacilityModelKit.Worker:
+                    WorkerBlocks(root, palette);
+                    return;
+                case FacilityModelKit.Pallet:
+                    PalletBlocks(root, palette, FacilityModelKit.PalletSize.x);
+                    return;
+                case FacilityModelKit.WarehouseBase:
+                    var building = FacilityModelKitSetup.DefaultFootprint(slot);
+                    FacilityStructureModels.BuildWarehousePrimitives(root, building.x, building.y, materials);
+                    return;
+                case FacilityModelKit.Wing:
+                    var wing = FacilityModelKitSetup.DefaultFootprint(slot);
+                    FacilityStructureModels.BuildWingPrimitives(root, wing.x, wing.y, materials);
+                    return;
+                case FacilityModelKit.ColdRoom:
+                    var cold = FacilityModelKitSetup.DefaultFootprint(slot);
+                    FacilityStructureModels.BuildColdRoomPrimitives(root, cold.x, cold.y, materials);
+                    return;
+                case FacilityModelKit.RampDoor:
+                    FacilityStructureModels.BuildDoorLeafPrimitives(root, materials);
+                    return;
+                case FacilityModelKit.Conveyor:
+                    FacilityStructureModels.BuildConveyorPrimitives(root, materials);
+                    return;
+                default:
+                    throw new ArgumentException("No default model for slot " + slot, nameof(slot));
+            }
+        }
+
+        /// <summary>Marks a placed model and everything under it batching-static (standing scenery).</summary>
+        static void MarkStaticTree(Transform root)
+        {
+            if (root == null)
+                return;
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                MarkStatic(child.gameObject);
         }
 
         /// <summary>
@@ -657,14 +785,25 @@ namespace LogistiCore.EditorTools
 
         static void CreateWarehouse(Palette palette)
         {
-            // The fixed building of the build plot, on its cells (see BuildingCells).
+            // The fixed building of the build plot, on its cells (see BuildingCells): the WarehouseBase slot's model.
             var root = new GameObject("Warehouse").transform;
             var layout = FacilityPlotLayout.Default;
             var center = layout.RectCenter(BuildingCells);
             var size = layout.RectWorldSize(BuildingCells);
-            Block("Walls", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight * 0.5f, center.z), new Vector3(size.x, WarehouseHeight, size.z), palette.Wall);
-            Block("Roof", PrimitiveType.Cube, root, new Vector3(center.x, WarehouseHeight + 0.2f, center.z), new Vector3(size.x + 0.6f, 0.4f, size.z + 0.6f), palette.Roof);
-            Block("Plinth", PrimitiveType.Cube, root, new Vector3(center.x, 0.25f, center.z), new Vector3(size.x + 0.3f, 0.5f, size.z + 0.3f), palette.Concrete);
+            root.position = new Vector3(center.x, layout.Origin.y, center.z);
+            FacilityStructureModels.BuildWarehouse(root, size.x, size.z, BuildMaterials(palette), palette.Kit);
+            var slot = root.GetComponent<FacilityModelSlot>();
+            if (slot != null)
+                MarkSlotStatic(slot);
+            MarkStaticTree(root);
+        }
+
+        /// <summary>Records on a placed slot that its model is batched scenery (the play-time swap leaves it to the setup).</summary>
+        static void MarkSlotStatic(FacilityModelSlot slot)
+        {
+            var serialized = new SerializedObject(slot);
+            serialized.FindProperty("isStatic").boolValue = true;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>
@@ -682,11 +821,14 @@ namespace LogistiCore.EditorTools
                 var ramp = new GameObject("Ramp " + slot).transform;
                 ramp.SetParent(root, false);
                 ramp.position = layout.RectCenter(rect);
-                FacilityStructureModels.BuildRamp(ramp, layout.CellSize, rect.W, rect.H, materials);
+                FacilityStructureModels.BuildRamp(ramp, layout.CellSize, rect.W, rect.H, materials, palette.Kit);
+                var door = ramp.Find("Door");
+                var conveyor = ramp.Find(FacilityStructureModels.ConveyorName);
                 foreach (var child in ramp.GetComponentsInChildren<Transform>(true))
                 {
-                    // The roll-up door moves (FacilityDockDoor), so it is not batched with the rest of the ramp.
-                    if (!FacilityStructureModels.IsDoorPart(child.name))
+                    // The roll-up door (FacilityDockDoor) and the conveyor (FacilityConveyor) move, so they are not
+                    // batched with the rest of the ramp.
+                    if (!FacilityStructureModels.IsDoorPart(child.name) && !IsUnder(child, door) && !IsUnder(child, conveyor))
                         MarkStatic(child.gameObject);
                 }
             }
@@ -1026,7 +1168,7 @@ namespace LogistiCore.EditorTools
             for (var i = 0; i < FacilityYardDecor.PalletStackCount; i++)
                 PalletStack(pallets, routes, FacilityYardDecor.PalletStack(i), palette);
 
-            var guard = Worker("Guard", root, palette, out _);
+            var guard = Worker("Guard", root, palette, out _, isStatic: true);
             guard.position = routes.ToWorld(FacilityYardDecor.GuardSpot(routes.Layout.CellSize));
             guard.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
 
@@ -1067,26 +1209,60 @@ namespace LogistiCore.EditorTools
             vehicle.position = routes.ToWorld(data.Root);
             var trailer = new GameObject("Trailer").transform;
             trailer.SetParent(vehicle, false);
-            if (FacilityModelKit.TryPlace(FacilityModelKit.Trailer, trailer, TrailerModelCenter, TrailerModelSize, isStatic: true) == null)
+            var trailerModel = PlaceStatic(palette, FacilityModelKit.Trailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
+            if (trailerModel == null)
             {
                 TrailerBlocks(trailer, trailerMaterial, palette, isStatic: true);
                 Block("TrailerAxles", PrimitiveType.Cube, trailer, new Vector3(0f, 0.5f, 3.7f), new Vector3(2.4f, 1f, 2.6f), palette.Rubber, castShadows: false);
+            }
+            else
+            {
+                Repaint(trailerModel, palette.Kit.Get(FacilityModelKit.Trailer), palette.Trailer, trailerMaterial);
             }
 
             if (data.HasCab)
             {
                 var cab = new GameObject("Cab").transform;
                 cab.SetParent(vehicle, false);
-                cab.localPosition = new Vector3(0f, 0f, -7.6f);
-                if (FacilityModelKit.TryPlace(FacilityModelKit.TruckCab, cab, CabModelCenter, CabModelSize, isStatic: true) == null)
+                cab.localPosition = FacilityModelKit.CabOffset;
+                var cabModel = PlaceStatic(palette, FacilityModelKit.TruckCab, cab, FacilityModelKit.CabCenter, FacilityModelKit.CabSize);
+                if (cabModel == null)
                 {
                     CabBlocks(cab, cabMaterial, palette, isStatic: true);
                     Block("CabWheels", PrimitiveType.Cube, cab, new Vector3(0f, 0.5f, 1.2f), new Vector3(2.4f, 1f, 4f), palette.Rubber, castShadows: false);
+                }
+                else
+                {
+                    Repaint(cabModel, palette.Kit.Get(FacilityModelKit.TruckCab), palette.Cab, cabMaterial);
                 }
             }
             else
             {
                 Block("LandingLegs", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.6f, -4.2f), new Vector3(2f, 1.2f, 0.2f), palette.Machine, castShadows: false);
+            }
+        }
+
+        /// <summary>Places a slot's model as batched scenery (static flags on, no play-time swap), or returns null for primitives.</summary>
+        static Transform PlaceStatic(Palette palette, string slot, Transform anchor, Vector3 center, Vector3 size, bool castShadows = true)
+        {
+            var model = FacilityModelSlot.Place(palette.Kit, slot, anchor, center, size, castShadows, isStatic: true);
+            if (model != null)
+                MarkStaticTree(model);
+            return model;
+        }
+
+        /// <summary>
+        /// Gives a parked vehicle of another company its own colours: on a generated default model, renderers in the
+        /// player's paint (<paramref name="from"/>) take <paramref name="to"/>. A custom model keeps its own look.
+        /// </summary>
+        static void Repaint(Transform model, GameObject prefab, Material from, Material to)
+        {
+            if (model == null || from == to || !FacilityModelKitSetup.IsGenerated(prefab))
+                return;
+            foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.sharedMaterial == from)
+                    renderer.sharedMaterial = to;
             }
         }
 
@@ -1122,13 +1298,20 @@ namespace LogistiCore.EditorTools
             var size = FacilityYardDecor.PalletHalfSize * 2f;
             for (var layer = 0; layer < data.Layers; layer++)
             {
-                var y = layer * FacilityYardDecor.PalletLayerHeight;
-                if (FacilityModelKit.TryPlace(FacilityModelKit.Pallet, stack, new Vector3(0f, y + 0.49f, 0f), new Vector3(size, 0.98f, size), isStatic: true) != null)
-                    continue;
-                Block("Pallet", PrimitiveType.Cube, stack, new Vector3(0f, y + 0.07f, 0f), new Vector3(size, 0.14f, size), palette.Wood, castShadows: false);
-                Block("Load", PrimitiveType.Cube, stack, new Vector3(0f, y + 0.56f, 0f), new Vector3(size - 0.1f, 0.84f, size - 0.1f), palette.Cargo, castShadows: true);
-                Block("Strap", PrimitiveType.Cube, stack, new Vector3(0f, y + 0.56f, 0f), new Vector3(0.08f, 0.86f, size - 0.08f), palette.Machine, castShadows: false);
+                var anchor = new GameObject("Layer" + layer).transform;
+                anchor.SetParent(stack, false);
+                anchor.localPosition = new Vector3(0f, layer * FacilityYardDecor.PalletLayerHeight, 0f);
+                if (PlaceStatic(palette, FacilityModelKit.Pallet, anchor, FacilityModelKit.PalletCenter, FacilityModelKit.PalletSize) == null)
+                    PalletBlocks(anchor, palette, size);
             }
+        }
+
+        /// <summary>One loaded pallet of boxes standing on its anchor (pallet, load and strap), <paramref name="size"/> metres square.</summary>
+        static void PalletBlocks(Transform parent, Palette palette, float size)
+        {
+            Block("Pallet", PrimitiveType.Cube, parent, new Vector3(0f, 0.07f, 0f), new Vector3(size, 0.14f, size), palette.Wood, isStatic: false, castShadows: false);
+            Block("Load", PrimitiveType.Cube, parent, new Vector3(0f, 0.56f, 0f), new Vector3(size - 0.1f, 0.84f, size - 0.1f), palette.Cargo, isStatic: false, castShadows: true);
+            Block("Strap", PrimitiveType.Cube, parent, new Vector3(0f, 0.56f, 0f), new Vector3(0.08f, 0.86f, size - 0.08f), palette.Machine, isStatic: false, castShadows: false);
         }
 
         /// <summary>
@@ -1141,7 +1324,7 @@ namespace LogistiCore.EditorTools
             var walkers = new Transform[FacilityYardDecor.WorkerCount];
             var bodies = new Transform[walkers.Length];
             for (var i = 0; i < walkers.Length; i++)
-                walkers[i] = Worker("Worker " + (i + 1), root.transform, palette, out bodies[i]);
+                walkers[i] = Worker("Worker " + (i + 1), root.transform, palette, out bodies[i], isStatic: false);
 
             var workers = root.AddComponent<FacilityWorkers>();
             var serialized = new SerializedObject(workers);
@@ -1162,15 +1345,23 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>A person of boxes, about 1.8 m tall, facing local +Z; <paramref name="body"/> is the part that bobs.</summary>
-        static Transform Worker(string name, Transform parent, Palette palette, out Transform body)
+        static Transform Worker(string name, Transform parent, Palette palette, out Transform body, bool isStatic)
         {
             var worker = new GameObject(name).transform;
             worker.SetParent(parent, false);
             body = new GameObject("Body").transform;
             body.SetParent(worker, false);
-            if (FacilityModelKit.TryPlace(FacilityModelKit.Worker, body, WorkerModelCenter, WorkerModelSize, isStatic: false, castShadows: false) != null)
-                return worker;
+            var model = isStatic
+                ? PlaceStatic(palette, FacilityModelKit.Worker, body, FacilityModelKit.WorkerCenter, FacilityModelKit.WorkerSize, castShadows: false)
+                : FacilityModelSlot.Place(palette.Kit, FacilityModelKit.Worker, body, FacilityModelKit.WorkerCenter, FacilityModelKit.WorkerSize, castShadows: false);
+            if (model == null)
+                WorkerBlocks(body, palette);
+            return worker;
+        }
 
+        /// <summary>A person of boxes in body space, about 1.8 m tall, facing local +Z: legs, arms, hi-vis vest, head and hard hat.</summary>
+        static void WorkerBlocks(Transform body, Palette palette)
+        {
             Block("LegLeft", PrimitiveType.Cube, body, new Vector3(-0.09f, 0.45f, 0f), new Vector3(0.15f, 0.9f, 0.2f), palette.Workwear, isStatic: false, castShadows: false);
             Block("LegRight", PrimitiveType.Cube, body, new Vector3(0.09f, 0.45f, 0f), new Vector3(0.15f, 0.9f, 0.2f), palette.Workwear, isStatic: false, castShadows: false);
             Block("Vest", PrimitiveType.Cube, body, new Vector3(0f, 1.2f, 0f), new Vector3(0.46f, 0.62f, 0.28f), palette.Vest, isStatic: false, castShadows: true);
@@ -1179,7 +1370,6 @@ namespace LogistiCore.EditorTools
             Block("ArmRight", PrimitiveType.Cube, body, new Vector3(0.29f, 1.18f, 0f), new Vector3(0.11f, 0.56f, 0.14f), palette.Workwear, isStatic: false, castShadows: false);
             Block("Head", PrimitiveType.Cube, body, new Vector3(0f, 1.63f, 0f), new Vector3(0.24f, 0.24f, 0.24f), palette.Skin, isStatic: false, castShadows: false);
             Block("HardHat", PrimitiveType.Cube, body, new Vector3(0f, 1.79f, 0f), new Vector3(0.3f, 0.1f, 0.3f), palette.Safety, isStatic: false, castShadows: false);
-            return worker;
         }
 
         static FacilityBuildMaterials BuildMaterials(Palette palette)
@@ -1205,25 +1395,11 @@ namespace LogistiCore.EditorTools
                 Barrier = palette.Barrier,
                 Tape = palette.Tape,
                 RollDoor = palette.RollDoor,
-                DockLight = palette.DockLight
+                DockLight = palette.DockLight,
+                Belt = palette.Belt,
+                Cargo = palette.Cargo
             };
         }
-
-        /// <summary>The box a cab model fills, cab-local: from the cab's front (−1.2) back over the chassis.</summary>
-        public static readonly Vector3 CabModelCenter = new Vector3(0f, 1.85f, 0.6f);
-        public static readonly Vector3 CabModelSize = new Vector3(2.5f, 3.7f, 3.6f);
-
-        /// <summary>The box a trailer model fills, trailer-local: 12 m long, 2.5 m wide, 4 m high.</summary>
-        public static readonly Vector3 TrailerModelCenter = new Vector3(0f, 2f, 0f);
-        public static readonly Vector3 TrailerModelSize = new Vector3(2.5f, 4f, 12f);
-
-        /// <summary>The box a forklift model fills (the forks stay primitives in front of it).</summary>
-        public static readonly Vector3 ForkliftModelCenter = new Vector3(0f, 1.1f, 0.5f);
-        public static readonly Vector3 ForkliftModelSize = new Vector3(1.2f, 2.2f, 1.6f);
-
-        /// <summary>The box a worker model fills, body-local.</summary>
-        public static readonly Vector3 WorkerModelCenter = new Vector3(0f, 0.9f, 0f);
-        public static readonly Vector3 WorkerModelSize = new Vector3(0.6f, 1.8f, 0.4f);
 
         /// <summary>
         /// A cab of boxes in cab-local space (front −Z, the face at −1.2 so it stays inside the truck's footprint): the body
@@ -1267,8 +1443,8 @@ namespace LogistiCore.EditorTools
 
             var cab = new GameObject("Cab").transform;
             cab.SetParent(truck.transform, false);
-            cab.localPosition = new Vector3(0f, 0f, -7.6f);
-            if (FacilityModelKit.TryPlace(FacilityModelKit.TruckCab, cab, CabModelCenter, CabModelSize, isStatic: false) == null)
+            cab.localPosition = FacilityModelKit.CabOffset;
+            if (FacilityModelSlot.Place(palette.Kit, FacilityModelKit.TruckCab, cab, FacilityModelKit.CabCenter, FacilityModelKit.CabSize) == null)
             {
                 CabBlocks(cab, palette.Cab, palette, isStatic: false);
                 Wheel("WheelFrontLeft", cab, new Vector3(-1.1f, 0.5f, -0.4f), palette.Rubber);
@@ -1279,7 +1455,7 @@ namespace LogistiCore.EditorTools
 
             var trailer = new GameObject("Trailer").transform;
             trailer.SetParent(truck.transform, false);
-            if (FacilityModelKit.TryPlace(FacilityModelKit.Trailer, trailer, TrailerModelCenter, TrailerModelSize, isStatic: false) == null)
+            if (FacilityModelSlot.Place(palette.Kit, FacilityModelKit.Trailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize) == null)
             {
                 TrailerBlocks(trailer, palette.Trailer, palette, isStatic: false);
                 Wheel("WheelRearLeft", trailer, new Vector3(-1.1f, 0.5f, 3f), palette.Rubber);
@@ -1316,27 +1492,10 @@ namespace LogistiCore.EditorTools
             forklift.transform.position = ForkliftStartPosition;
 
             var root = forklift.transform;
-            if (FacilityModelKit.TryPlace(FacilityModelKit.Forklift, root, ForkliftModelCenter, ForkliftModelSize, isStatic: false) == null)
-            {
-                Block("Body", PrimitiveType.Cube, root, new Vector3(0f, 0.75f, 0.35f), new Vector3(1.2f, 0.9f, 1.6f), palette.Safety, isStatic: false);
-                Block("Counterweight", PrimitiveType.Cube, root, new Vector3(0f, 0.8f, 1.2f), new Vector3(1.2f, 0.8f, 0.3f), palette.DockDoor, isStatic: false);
-                Block("Seat", PrimitiveType.Cube, root, new Vector3(0f, 1.35f, 0.6f), new Vector3(0.6f, 0.3f, 0.5f), palette.Rubber, isStatic: false);
-                Block("SeatBack", PrimitiveType.Cube, root, new Vector3(0f, 1.6f, 0.85f), new Vector3(0.6f, 0.5f, 0.1f), palette.Rubber, isStatic: false, castShadows: false);
-                Block("Steering", PrimitiveType.Cube, root, new Vector3(0f, 1.45f, 0.05f), new Vector3(0.36f, 0.06f, 0.3f), palette.Rubber, isStatic: false, castShadows: false);
-                Block("GuardRoof", PrimitiveType.Cube, root, new Vector3(0f, 2.15f, 0.35f), new Vector3(1.2f, 0.08f, 1.4f), palette.DockDoor, isStatic: false);
-                Block("GuardPostLeft", PrimitiveType.Cube, root, new Vector3(-0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
-                Block("GuardPostRight", PrimitiveType.Cube, root, new Vector3(0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
-                Block("GuardFrontLeft", PrimitiveType.Cube, root, new Vector3(-0.55f, 1.65f, -0.25f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false, castShadows: false);
-                Block("GuardFrontRight", PrimitiveType.Cube, root, new Vector3(0.55f, 1.65f, -0.25f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false, castShadows: false);
-                Block("Beacon", PrimitiveType.Cube, root, new Vector3(0f, 2.27f, 0.75f), new Vector3(0.16f, 0.16f, 0.16f), palette.DockLight, isStatic: false, castShadows: false);
-                Block("MastLeft", PrimitiveType.Cube, root, new Vector3(-0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
-                Block("MastRight", PrimitiveType.Cube, root, new Vector3(0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
-                Block("MastCross", PrimitiveType.Cube, root, new Vector3(0f, 2.25f, -0.55f), new Vector3(0.9f, 0.1f, 0.12f), palette.Rubber, isStatic: false, castShadows: false);
-                SmallWheel("WheelFrontLeft", root, new Vector3(-0.6f, 0.3f, -0.2f), palette.Rubber);
-                SmallWheel("WheelFrontRight", root, new Vector3(0.6f, 0.3f, -0.2f), palette.Rubber);
-                SmallWheel("WheelRearLeft", root, new Vector3(-0.6f, 0.3f, 0.85f), palette.Rubber);
-                SmallWheel("WheelRearRight", root, new Vector3(0.6f, 0.3f, 0.85f), palette.Rubber);
-            }
+            var body = new GameObject("Body").transform;
+            body.SetParent(root, false);
+            if (FacilityModelSlot.Place(palette.Kit, FacilityModelKit.Forklift, body, FacilityModelKit.ForkliftCenter, FacilityModelKit.ForkliftSize) == null)
+                ForkliftBlocks(body, palette);
 
             var forks = new GameObject("Forks").transform;
             forks.SetParent(root, false);
@@ -1347,8 +1506,12 @@ namespace LogistiCore.EditorTools
 
             var pallet = new GameObject("Pallet");
             pallet.transform.SetParent(forks, false);
-            Block("Base", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.09f, -0.6f), new Vector3(1.1f, 0.13f, 1.1f), palette.Wood, isStatic: false);
-            Block("Load", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.53f, -0.6f), new Vector3(1f, 0.75f, 1f), palette.Cargo, isStatic: false);
+            if (FacilityModelSlot.Place(palette.Kit, FacilityModelKit.Pallet, pallet.transform, FacilityModelKit.CarriedPalletCenter, FacilityModelKit.CarriedPalletSize) == null)
+            {
+                Block("Base", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.09f, -0.6f), new Vector3(1.1f, 0.13f, 1.1f), palette.Wood, isStatic: false);
+                Block("Load", PrimitiveType.Cube, pallet.transform, new Vector3(0f, 0.53f, -0.6f), new Vector3(1f, 0.75f, 1f), palette.Cargo, isStatic: false);
+            }
+
             pallet.SetActive(false);
 
             var view = forklift.AddComponent<FacilityForkliftView>();
@@ -1357,6 +1520,29 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("pallet").objectReferenceValue = pallet;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return view;
+        }
+
+        /// <summary>The forklift's body of boxes in its own space (forks towards −Z): chassis, counterweight, seat, guard, mast and wheels.</summary>
+        static void ForkliftBlocks(Transform body, Palette palette)
+        {
+            Block("Body", PrimitiveType.Cube, body, new Vector3(0f, 0.75f, 0.35f), new Vector3(1.2f, 0.9f, 1.6f), palette.Safety, isStatic: false);
+            Block("Counterweight", PrimitiveType.Cube, body, new Vector3(0f, 0.8f, 1.2f), new Vector3(1.2f, 0.8f, 0.3f), palette.DockDoor, isStatic: false);
+            Block("Seat", PrimitiveType.Cube, body, new Vector3(0f, 1.35f, 0.6f), new Vector3(0.6f, 0.3f, 0.5f), palette.Rubber, isStatic: false);
+            Block("SeatBack", PrimitiveType.Cube, body, new Vector3(0f, 1.6f, 0.85f), new Vector3(0.6f, 0.5f, 0.1f), palette.Rubber, isStatic: false, castShadows: false);
+            Block("Steering", PrimitiveType.Cube, body, new Vector3(0f, 1.45f, 0.05f), new Vector3(0.36f, 0.06f, 0.3f), palette.Rubber, isStatic: false, castShadows: false);
+            Block("GuardRoof", PrimitiveType.Cube, body, new Vector3(0f, 2.15f, 0.35f), new Vector3(1.2f, 0.08f, 1.4f), palette.DockDoor, isStatic: false);
+            Block("GuardPostLeft", PrimitiveType.Cube, body, new Vector3(-0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
+            Block("GuardPostRight", PrimitiveType.Cube, body, new Vector3(0.55f, 1.65f, 0.95f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false);
+            Block("GuardFrontLeft", PrimitiveType.Cube, body, new Vector3(-0.55f, 1.65f, -0.25f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false, castShadows: false);
+            Block("GuardFrontRight", PrimitiveType.Cube, body, new Vector3(0.55f, 1.65f, -0.25f), new Vector3(0.08f, 1f, 0.08f), palette.DockDoor, isStatic: false, castShadows: false);
+            Block("Beacon", PrimitiveType.Cube, body, new Vector3(0f, 2.27f, 0.75f), new Vector3(0.16f, 0.16f, 0.16f), palette.DockLight, isStatic: false, castShadows: false);
+            Block("MastLeft", PrimitiveType.Cube, body, new Vector3(-0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
+            Block("MastRight", PrimitiveType.Cube, body, new Vector3(0.4f, 1.2f, -0.55f), new Vector3(0.1f, 2.2f, 0.12f), palette.Rubber, isStatic: false);
+            Block("MastCross", PrimitiveType.Cube, body, new Vector3(0f, 2.25f, -0.55f), new Vector3(0.9f, 0.1f, 0.12f), palette.Rubber, isStatic: false, castShadows: false);
+            SmallWheel("WheelFrontLeft", body, new Vector3(-0.6f, 0.3f, -0.2f), palette.Rubber);
+            SmallWheel("WheelFrontRight", body, new Vector3(0.6f, 0.3f, -0.2f), palette.Rubber);
+            SmallWheel("WheelRearLeft", body, new Vector3(-0.6f, 0.3f, 0.85f), palette.Rubber);
+            SmallWheel("WheelRearRight", body, new Vector3(0.6f, 0.3f, 0.85f), palette.Rubber);
         }
 
         /// <summary>
@@ -1415,6 +1601,9 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("Tape").objectReferenceValue = palette.Tape;
             materials.FindPropertyRelative("RollDoor").objectReferenceValue = palette.RollDoor;
             materials.FindPropertyRelative("DockLight").objectReferenceValue = palette.DockLight;
+            materials.FindPropertyRelative("Belt").objectReferenceValue = palette.Belt;
+            materials.FindPropertyRelative("Cargo").objectReferenceValue = palette.Cargo;
+            serialized.FindProperty("modelKit").objectReferenceValue = palette.Kit;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return buildMode;
         }

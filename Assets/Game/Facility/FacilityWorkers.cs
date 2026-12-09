@@ -58,13 +58,20 @@ namespace LogistiCore.Facility
     /// read's total, the demo roster's without a session), at most <see cref="MaxVisible"/> for mobile performance; the
     /// rest of the pool is inactive. Until a count is bound every worker of the pool shows (the generated scene in the
     /// editor). Cheap on purpose: one position and rotation per shown worker per frame and a small bob of the body; no
-    /// allocation after Awake, no physics, no animator.
+    /// allocation after Awake, no physics, no animator. The body (the <see cref="FacilityModelKit.Worker"/> slot's anchor)
+    /// bobs, sways onto each foot and leans into the walk, whatever model the slot holds.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityWorkers : MonoBehaviour
     {
         public const float BobHeight = 0.05f;
         public const float StepsPerSecond = 2f;
+
+        /// <summary>Side-to-side sway of a walking body, degrees each way (one sway per two steps).</summary>
+        public const float SwayDegrees = 3f;
+
+        /// <summary>Forward lean of a walking body, degrees.</summary>
+        public const float LeanDegrees = 2.5f;
 
         /// <summary>The most walkers shown, however many are hired.</summary>
         public const int MaxVisible = 8;
@@ -195,9 +202,11 @@ namespace LogistiCore.Facility
 
                 if (bodies != null && i < bodies.Length && bodies[i] != null)
                 {
+                    var phase = seconds + i * 0.37f;
                     var local = bodies[i].localPosition;
-                    local.y = _bodyBase[i] + (bob ? Bob(seconds + i * 0.37f) : 0f);
+                    local.y = _bodyBase[i] + (bob ? Bob(phase) : 0f);
                     bodies[i].localPosition = local;
+                    bodies[i].localRotation = bob ? Quaternion.Euler(LeanDegrees, 0f, Sway(phase)) : Quaternion.identity;
                 }
             }
         }
@@ -214,6 +223,12 @@ namespace LogistiCore.Facility
         internal static float Bob(float seconds)
         {
             return Mathf.Abs(Mathf.Sin(seconds * Mathf.PI * StepsPerSecond)) * BobHeight;
+        }
+
+        /// <summary>The walking sway, degrees: the body rocks onto each foot in step with <see cref="Bob"/>.</summary>
+        internal static float Sway(float seconds)
+        {
+            return Mathf.Sin(seconds * Mathf.PI * StepsPerSecond) * SwayDegrees;
         }
 
         void EnsureLoops()

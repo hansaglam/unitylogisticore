@@ -9,10 +9,11 @@ using UnityEngine.SceneManagement;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// The facility scene builds with or without optional models (<see cref="FacilityModelKit"/>): with no model files
-    /// (the committed state) it builds the primitives; with a slot's model it places the model fitted to the slot's box and
-    /// leaves that primitive out, and the trucks, forklift and workers keep working. The "with" case uses throwaway prefab
-    /// models in a scratch folder, removed afterwards, and rebuilds the scene without them.
+    /// The model kit as the scene setup writes it (<see cref="FacilityModelKitSetup"/>): every slot gets a generated
+    /// default prefab made from the primitives, the kit points each slot at it, and the scene is built from the kit. A
+    /// model dropped into the slot folder replaces the default in the kit and in the scene, the trucks, forklift, workers
+    /// and ramps keep working, and taking it away restores the defaults. The "with" case uses throwaway prefab models in a
+    /// scratch folder, removed afterwards, and rebuilds the scene without them.
     /// </summary>
     public class FacilityModelKitTests
     {
@@ -29,12 +30,13 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>A throwaway "model": a 2 × 1 × 4 box with a collider, saved as the slot's prefab in the scratch folder.</summary>
-        static void WriteProbeModel(string slot)
+        static GameObject WriteProbeModel(string slot)
         {
             var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
             probe.transform.localScale = new Vector3(2f, 1f, 4f);
-            PrefabUtility.SaveAsPrefabAsset(probe, ScratchFolder + "/" + slot + ".prefab");
+            var saved = PrefabUtility.SaveAsPrefabAsset(probe, ScratchFolder + "/" + slot + ".prefab");
             Object.DestroyImmediate(probe);
+            return saved;
         }
 
         static void MakeScratch()
@@ -45,7 +47,7 @@ namespace LogistiCore.Tests
 
         static void RemoveScratch()
         {
-            FacilityModelKit.Folder = null;
+            FacilityModelKitSetup.Folder = null;
             if (AssetDatabase.IsValidFolder(ScratchFolder))
                 AssetDatabase.DeleteAsset(ScratchFolder);
         }
@@ -57,88 +59,99 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void WithoutModels_EverySlotFallsBackToPrimitives()
+        public void WithoutDroppedModels_NoSlotHasAnOverride()
         {
-            Assert.AreEqual(FacilityModelKit.DefaultFolder, FacilityModelKit.Folder);
-            FacilityModelKit.Folder = ScratchFolder + "/Missing";
-            var parent = new GameObject("Parent");
-            try
+            Assert.AreEqual(FacilityModelKitSetup.DefaultFolder, FacilityModelKitSetup.Folder);
+            FacilityModelKitSetup.Folder = ScratchFolder + "/Missing";
+            foreach (var slot in FacilityModelKit.Slots)
             {
-                foreach (var slot in FacilityModelKit.Slots)
+                Assert.IsFalse(FacilityModelKitSetup.HasOverride(slot), slot);
+                Assert.IsNull(FacilityModelKitSetup.LoadOverride(slot), slot);
+            }
+        }
+
+        [Test]
+        public void DefaultFit_AuthoredBoxesMatchTheSlotBoxes_SoDefaultsPlaceAtScaleOne()
+        {
+            foreach (var slot in FacilityModelKit.Slots)
+            {
+                FacilityModelKitSetup.DefaultFit(slot, out var fit, out var center, out var size);
+                Vector3 boxCenter;
+                Vector3 boxSize;
+                if (!FacilityModelKit.TryGetBox(slot, out boxCenter, out boxSize))
                 {
-                    Assert.IsFalse(FacilityModelKit.Has(slot), slot);
-                    Assert.IsNull(FacilityModelKit.TryPlace(slot, parent.transform, Vector3.zero, Vector3.one, false), slot);
+                    var footprint = FacilityModelKitSetup.DefaultFootprint(slot);
+                    FacilityModelKit.BuildingBox(slot, footprint.x, footprint.y, out boxCenter, out boxSize);
                 }
 
-                Assert.AreEqual(0, parent.transform.childCount, "nothing placed");
+                Assert.Less(Vector3.Distance(boxCenter, center), 1e-5f, slot);
+                Assert.Less(Vector3.Distance(boxSize, size), 1e-5f, slot);
+                if (fit == FacilityModelFit.Stretch)
+                    Assert.Less(Vector3.Distance(Vector3.one, FacilityModelSlot.StretchScale(size, boxSize)), 1e-5f, slot);
             }
-            finally
-            {
-                Object.DestroyImmediate(parent);
-            }
+
+            Assert.AreEqual(new Vector2(24f, 16f), FacilityModelKitSetup.DefaultFootprint(FacilityModelKit.WarehouseBase));
+            Assert.AreEqual(new Vector2(8f, 12f), FacilityModelKitSetup.DefaultFootprint(FacilityModelKit.Wing));
+            Assert.AreEqual(new Vector2(8f, 12f), FacilityModelKitSetup.DefaultFootprint(FacilityModelKit.ColdRoom));
         }
 
         [Test]
-        public void WithAModel_ItIsFittedIntoTheSlotBox_WithoutColliders()
+        public void SceneSetup_WritesADefaultPrefabForEverySlot_AndTheKitPointsAtThem()
         {
             RequireEditorReady();
-            MakeScratch();
-            WriteProbeModel(FacilityModelKit.TruckCab);
-            FacilityModelKit.Folder = ScratchFolder;
-            var parent = new GameObject("Parent");
+            FacilitySceneSetup.EnsureAll(openScene: false);
+            var kit = AssetDatabase.LoadAssetAtPath<FacilityModelKit>(FacilityModelKitSetup.KitPath);
+            Assert.IsNotNull(kit, "the kit asset");
+            foreach (var slot in FacilityModelKit.Slots)
+            {
+                var prefab = kit.Get(slot);
+                Assert.IsNotNull(prefab, slot);
+                Assert.AreEqual(FacilityModelKitSetup.DefaultPath(slot), AssetDatabase.GetAssetPath(prefab), slot);
+                Assert.IsTrue(FacilityModelKitSetup.IsGenerated(prefab), slot + " is a generated default");
+                Assert.Greater(prefab.GetComponentsInChildren<Renderer>(true).Length, 0, slot + " has primitives");
+                Assert.AreEqual(0, prefab.GetComponentsInChildren<Collider>(true).Length, slot + " has no colliders");
+            }
+        }
+
+        [Test]
+        public void HandReplacedDefault_IsKept_UntilItIsRemoved()
+        {
+            RequireEditorReady();
+            FacilitySceneSetup.EnsureAll(openScene: false);
+            var path = FacilityModelKitSetup.DefaultPath(FacilityModelKit.Pallet);
+            var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
             try
             {
-                parent.transform.position = new Vector3(5f, 0f, -3f);
-                var center = new Vector3(0f, 1.85f, 0.6f);
-                var size = new Vector3(2.5f, 3.7f, 3.6f);
-                var model = FacilityModelKit.TryPlace(FacilityModelKit.TruckCab, parent.transform, center, size, isStatic: false);
-                Assert.IsNotNull(model);
-                Assert.AreEqual(FacilityModelKit.ModelPrefix + FacilityModelKit.TruckCab, model.name);
-                Assert.AreEqual(0, model.GetComponentsInChildren<Collider>(true).Length, "colliders removed");
-                Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(model.gameObject, StaticEditorFlags.BatchingStatic), "a moving model is not static");
-
-                var bounds = model.GetComponentInChildren<Renderer>().bounds;
-                var boxMin = parent.transform.TransformPoint(center - size * 0.5f);
-                var boxMax = parent.transform.TransformPoint(center + size * 0.5f);
-                Assert.GreaterOrEqual(bounds.min.x, boxMin.x - 1e-3f);
-                Assert.LessOrEqual(bounds.max.x, boxMax.x + 1e-3f);
-                Assert.GreaterOrEqual(bounds.min.z, boxMin.z - 1e-3f);
-                Assert.LessOrEqual(bounds.max.z, boxMax.z + 1e-3f);
-                Assert.AreEqual(boxMin.y, bounds.min.y, 1e-3f, "stands on the box floor");
-                Assert.AreEqual(parent.transform.TransformPoint(center).x, bounds.center.x, 1e-3f, "centred");
-                Assert.AreEqual(parent.transform.TransformPoint(center).z, bounds.center.z, 1e-3f);
-                Assert.AreEqual(size.z, bounds.size.z, 1e-3f, "uniformly scaled to the tightest side (4 m long probe into 3.6 m)");
-                Assert.AreEqual(bounds.size.x * 2f, bounds.size.z, 1e-3f, "proportions kept");
-
-                Assert.IsTrue(FacilityModelKit.Has(FacilityModelKit.TruckCab));
-                Assert.IsFalse(FacilityModelKit.Has(FacilityModelKit.Trailer), "other slots stay primitives");
+                var replaced = PrefabUtility.SaveAsPrefabAsset(probe, path);
+                FacilitySceneSetup.EnsureAll(openScene: false);
+                var kit = AssetDatabase.LoadAssetAtPath<FacilityModelKit>(FacilityModelKitSetup.KitPath);
+                Assert.AreSame(replaced, kit.Get(FacilityModelKit.Pallet), "a file replaced by hand stays in the slot");
+                Assert.IsFalse(FacilityModelKitSetup.IsGenerated(AssetDatabase.LoadAssetAtPath<GameObject>(path)), "and is not overwritten");
             }
             finally
             {
-                Object.DestroyImmediate(parent);
+                Object.DestroyImmediate(probe);
+                AssetDatabase.DeleteAsset(path);
+                FacilitySceneSetup.EnsureAll(openScene: false);
             }
+
+            Assert.IsTrue(FacilityModelKitSetup.IsGenerated(AssetDatabase.LoadAssetAtPath<GameObject>(path)), "regenerated once removed");
         }
 
         [Test]
-        public void Fit_KeepsTheModelInsideTheBox()
-        {
-            Assert.AreEqual(0.5f, FacilityModelKit.Fit(new Vector3(2f, 2f, 2f), Vector3.one), 1e-5f);
-            Assert.AreEqual(3f, FacilityModelKit.Fit(new Vector3(1f, 1f, 4f), new Vector3(3f, 3f, 12f)), 1e-5f);
-            Assert.AreEqual(2f, FacilityModelKit.Fit(new Vector3(1f, 0f, 1f), new Vector3(2f, 5f, 2f)), 1e-5f, "a flat model ignores its zero side");
-            Assert.AreEqual(1f, FacilityModelKit.Fit(Vector3.zero, Vector3.one), "an empty model keeps its scale");
-        }
-
-        [Test]
-        public void SceneSetup_WithEveryModel_StillWiresTheYard_AndWithoutRestoresThePrimitives()
+        public void SceneSetup_WithEveryModelDropped_StillWiresTheYard_AndWithoutRestoresTheDefaults()
         {
             RequireEditorReady();
             MakeScratch();
             foreach (var slot in FacilityModelKit.Slots)
                 WriteProbeModel(slot);
-            FacilityModelKit.Folder = ScratchFolder;
+            FacilityModelKitSetup.Folder = ScratchFolder;
             try
             {
                 FacilitySceneSetup.EnsureAll(openScene: false);
+                var kit = AssetDatabase.LoadAssetAtPath<FacilityModelKit>(FacilityModelKitSetup.KitPath);
+                foreach (var slot in FacilityModelKit.Slots)
+                    Assert.AreEqual(ScratchFolder + "/" + slot + ".prefab", AssetDatabase.GetAssetPath(kit.Get(slot)), slot + ": the dropped model fills the slot");
                 AssertScene(withModels: true);
             }
             finally
@@ -150,6 +163,23 @@ namespace LogistiCore.Tests
             AssertScene(withModels: false);
         }
 
+        static Transform Model(Transform anchor, string slot)
+        {
+            return anchor != null ? anchor.Find(FacilityModelKit.ModelPrefix + slot) : null;
+        }
+
+        /// <summary>The probe models have no children; the defaults are built of named primitives.</summary>
+        static void AssertModel(Transform anchor, string slot, string primitive, bool withModels, string what)
+        {
+            var model = Model(anchor, slot);
+            Assert.IsNotNull(model, what + ": " + slot + " model placed");
+            Assert.AreEqual(!withModels, model.Find(primitive) != null, what + ": " + slot + " default primitives");
+            var record = anchor.GetComponent<FacilityModelSlot>();
+            Assert.IsNotNull(record, what + ": " + slot + " anchor records its slot");
+            Assert.AreEqual(slot, record.Slot);
+            Assert.AreSame(model, record.Model);
+        }
+
         static void AssertScene(bool withModels)
         {
             var scene = EditorSceneManager.OpenScene(FacilitySceneSetup.ScenePath, OpenSceneMode.Additive);
@@ -159,54 +189,62 @@ namespace LogistiCore.Tests
                 FacilityForkliftView forklift = null;
                 FacilityWorkers workers = null;
                 FacilityTruckLoopDriver loop = null;
+                FacilityBuildMode buildMode = null;
+                Transform warehouse = null;
+                Transform ramps = null;
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     truck = truck != null ? truck : root.GetComponentInChildren<FacilityTruckView>(true);
                     forklift = forklift != null ? forklift : root.GetComponentInChildren<FacilityForkliftView>(true);
                     workers = workers != null ? workers : root.GetComponentInChildren<FacilityWorkers>(true);
                     loop = loop != null ? loop : root.GetComponentInChildren<FacilityTruckLoopDriver>(true);
+                    buildMode = buildMode != null ? buildMode : root.GetComponentInChildren<FacilityBuildMode>(true);
+                    if (root.name == "Warehouse")
+                        warehouse = root.transform;
+                    if (root.name == FacilitySceneSetup.StarterRampsName)
+                        ramps = root.transform;
                 }
 
                 var what = withModels ? "with models" : "without models";
                 Assert.IsNotNull(truck, what);
-                Assert.IsNotNull(truck.Cab, what);
-                Assert.IsNotNull(truck.Trailer, what);
                 Assert.AreEqual(2, truck.LiverySlotCount, what + ": the livery slots stay");
-                Assert.AreEqual(withModels, truck.Cab.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.TruckCab) != null, what + ": cab model");
-                Assert.AreEqual(!withModels, truck.Cab.Find("Body") != null, what + ": cab primitives");
-                Assert.AreEqual(withModels, truck.Trailer.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.Trailer) != null, what + ": trailer model");
-                Assert.AreEqual(!withModels, truck.Trailer.Find("Body") != null, what + ": trailer primitives");
+                AssertModel(truck.Cab, FacilityModelKit.TruckCab, "Body", withModels, what);
+                AssertModel(truck.Trailer, FacilityModelKit.Trailer, "Body", withModels, what);
+                Assert.AreEqual(withModels ? 0 : 8, truck.WheelCount, what + ": wheels found by name for the spin");
 
                 Assert.IsNotNull(forklift, what);
-                Assert.IsNotNull(forklift.Forks, what + ": the forks stay animated primitives");
+                Assert.IsNotNull(forklift.Forks, what + ": the forks stay animated parts");
                 Assert.IsNotNull(forklift.Pallet, what);
-                Assert.AreEqual(withModels, forklift.transform.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.Forklift) != null, what + ": forklift model");
-                Assert.AreEqual(!withModels, forklift.transform.Find("Body") != null, what + ": forklift primitives");
+                AssertModel(forklift.transform.Find("Body"), FacilityModelKit.Forklift, "Counterweight", withModels, what);
+                AssertModel(forklift.Pallet.transform, FacilityModelKit.Pallet, "Load", withModels, what);
 
                 Assert.IsNotNull(workers, what);
                 Assert.AreEqual(FacilityYardDecor.WorkerCount, workers.WorkerCount, what);
-                var body = workers.transform.GetChild(0).Find("Body");
-                Assert.IsNotNull(body, what + ": the bobbing body");
-                Assert.AreEqual(withModels, body.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.Worker) != null, what + ": worker model");
-                Assert.AreEqual(!withModels, body.Find("Vest") != null, what + ": worker primitives");
+                AssertModel(workers.transform.GetChild(0).Find("Body"), FacilityModelKit.Worker, "Vest", withModels, what);
+
+                Assert.IsNotNull(warehouse, what);
+                AssertModel(warehouse, FacilityModelKit.WarehouseBase, "Walls", withModels, what);
+                Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(Model(warehouse, FacilityModelKit.WarehouseBase).gameObject, StaticEditorFlags.BatchingStatic), what + ": the building is batched");
+
+                Assert.IsNotNull(ramps, what);
+                foreach (Transform ramp in ramps)
+                {
+                    var door = ramp.Find("Door");
+                    AssertModel(door, FacilityModelKit.RampDoor, "Leaf", withModels, what);
+                    Assert.AreSame(door, ramp.GetComponent<FacilityDockDoor>().Door, what + ": the door animator drives the slot anchor");
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(Model(door, FacilityModelKit.RampDoor).gameObject, StaticEditorFlags.BatchingStatic), what + ": the door moves");
+                    var conveyor = ramp.Find(FacilityStructureModels.ConveyorName);
+                    AssertModel(conveyor, FacilityModelKit.Conveyor, "Belt", withModels, what);
+                    Assert.IsNotNull(conveyor.GetComponent<FacilityConveyor>(), what + ": the conveyor animator");
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(Model(conveyor, FacilityModelKit.Conveyor).gameObject, StaticEditorFlags.BatchingStatic), what + ": the belt moves");
+                }
+
+                Assert.IsNotNull(buildMode, what);
+                Assert.AreEqual(FacilityModelKitSetup.KitPath, AssetDatabase.GetAssetPath(buildMode.ModelKit), what + ": built structures use the kit");
 
                 Assert.IsNotNull(loop, what);
                 Assert.AreSame(truck, loop.Truck, what);
                 Assert.AreSame(forklift, loop.Forklift, what);
-                var models = 0;
-                foreach (var root in scene.GetRootGameObjects())
-                {
-                    foreach (var part in root.GetComponentsInChildren<Transform>(true))
-                    {
-                        if (part.name.StartsWith(FacilityModelKit.ModelPrefix, System.StringComparison.Ordinal))
-                            models++;
-                    }
-                }
-
-                if (withModels)
-                    Assert.Greater(models, 0, what);
-                else
-                    Assert.AreEqual(0, models, "no model left in the scene " + what);
             }
             finally
             {
