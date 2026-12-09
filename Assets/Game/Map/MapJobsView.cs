@@ -451,7 +451,12 @@ namespace LogistiCore.Map
             var snapshot = MapJobsStore.Current;
             if (!DetailWanted() || string.IsNullOrEmpty(snapshot.SelectedId))
                 return false;
-            return MapJobsAccept.TryBegin(snapshot.SelectedId);
+            var sent = MapJobsAccept.TryBegin(snapshot.SelectedId);
+            if (snapshot.TryGet(snapshot.SelectedId, out var item))
+                AppAnalytics.Events.ContractAcceptIntent(item.CargoId, item.ColdChain, item.Reward, sent);
+            else
+                AppAnalytics.Events.ContractAcceptIntent(string.Empty, false, string.Empty, sent);
+            return sent;
         }
 
         public bool TryFocusOrigin()

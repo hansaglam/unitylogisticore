@@ -239,6 +239,7 @@ namespace LogistiCore.Map
                 return false;
 
             BuildIfNeeded();
+            var reopened = _open && _shown.DeliveryId == result.DeliveryId;
             _shown = result;
             _open = true;
             _moment = 0f;
@@ -247,6 +248,13 @@ namespace LogistiCore.Map
             ApplyMoment();
             if (!Application.isPlaying)
                 FinishRewardMoment();
+            if (!reopened)
+                AppAnalytics.Events.DeliveryResultView(
+                    result.CargoId,
+                    result.ColdChain,
+                    result.Reward,
+                    result.HasSettlement ? result.Settlement.NetReward : string.Empty,
+                    result.CompanyScoreDelta);
             return true;
         }
 

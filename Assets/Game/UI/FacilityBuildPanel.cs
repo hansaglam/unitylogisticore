@@ -474,7 +474,11 @@ namespace LogistiCore.UI
             if (_source.PlacementValidity != FacilityPlacementValidity.Valid)
                 return false;
 
+            // Read before sending: a demo source answers at once and clears the selection.
+            var structureType = _selectedType;
+            var demo = _source.IsDemo;
             Send(IntentPlace, false);
+            AppAnalytics.Events.BuildPlaceIntent(structureType, demo);
             return true;
         }
 

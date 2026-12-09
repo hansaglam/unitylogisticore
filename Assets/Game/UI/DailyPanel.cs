@@ -190,6 +190,9 @@ namespace LogistiCore.UI
             _open = true;
             _dirty = true;
             transform.SetAsLastSibling();
+            AppAnalytics.Events.DailyOpen(
+                _source.IsDemo,
+                _source.TryGetState(out var state) && state != null && state.Login.Rewards != null ? state.Login.StreakDay : -1);
             _source.Refresh();
             ApplyVisibility();
             Refresh();
