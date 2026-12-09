@@ -749,7 +749,7 @@ namespace LogistiCore.UI
                 if (show)
                 {
                     gauge.Screen = _gaugeRects[i];
-                    gauge.Rect.anchoredPosition = new Vector2(_gaugeRects[i].x / _metrics.CanvasScale, _gaugeRects[i].y / _metrics.CanvasScale);
+                    MoveTo(gauge.Rect, new Vector2(_gaugeRects[i].x / _metrics.CanvasScale, _gaugeRects[i].y / _metrics.CanvasScale));
                     PresentGauge(gauge, _ramps[i]);
                 }
 
@@ -783,7 +783,7 @@ namespace LogistiCore.UI
                 return false;
 
             label.Screen = rect;
-            label.Rect.anchoredPosition = new Vector2(rect.x / _metrics.CanvasScale, rect.y / _metrics.CanvasScale);
+            MoveTo(label.Rect, new Vector2(rect.x / _metrics.CanvasScale, rect.y / _metrics.CanvasScale));
             return true;
         }
 
@@ -851,6 +851,22 @@ namespace LogistiCore.UI
             ClipLine(label.Line);
             label.Fill.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
             LabelWrites++;
+        }
+
+        /// <summary>Number of world-label moves written (tests: a still camera writes none).</summary>
+        internal int LabelMoves { get; private set; }
+
+        /// <summary>
+        /// Moves a world label only when its position changed. The labels are placed every frame; with a
+        /// still camera this keeps the canvas from re-batching them each frame.
+        /// </summary>
+        void MoveTo(RectTransform rect, Vector2 position)
+        {
+            if (rect.anchoredPosition == position)
+                return;
+
+            rect.anchoredPosition = position;
+            LabelMoves++;
         }
 
         static void SetShown(WorldLabel label, bool show)

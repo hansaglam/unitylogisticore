@@ -745,6 +745,8 @@ namespace LogistiCore.Map
             return _moduleNames[index];
         }
 
+        readonly MapStripRouteLine _route = new MapStripRouteLine();
+
         void PresentStrip(MapOperationSnapshot snapshot)
         {
             if (this == null)
@@ -801,12 +803,7 @@ namespace LogistiCore.Map
                     return FirstNonEmpty(_stripIdle, OpsContent.Table, OpsContent.StripIdle);
                 case MapOperationStatus.SingleActive:
                     if (!string.IsNullOrEmpty(snapshot.Origin) && !string.IsNullOrEmpty(snapshot.Destination))
-                    {
-                        var route = snapshot.Origin + " → " + snapshot.Destination;
-                        if (!string.IsNullOrEmpty(snapshot.ExpectedArrival))
-                            return route + "  " + snapshot.ExpectedArrival;
-                        return route;
-                    }
+                        return _route.Get(snapshot.Origin, snapshot.Destination, snapshot.ExpectedArrival);
 
                     return FirstNonEmpty(_stripSingle, OpsContent.Table, OpsContent.StripSingle);
                 case MapOperationStatus.MultipleActive:
@@ -2989,6 +2986,41 @@ namespace LogistiCore.Map
                     _target.text = text;
                 _extra?.Invoke(text);
             }
+        }
+    }
+
+    /// <summary>
+    /// The operation strip's "Origin → Destination  ETA" line, built once per change. The strip is
+    /// presented every frame, so the line is cached instead of concatenated (and collected) each frame.
+    /// </summary>
+    internal sealed class MapStripRouteLine
+    {
+        string _origin;
+        string _destination;
+        string _arrival;
+        string _line;
+
+        /// <summary>Times the line was built (tests: the same route builds once).</summary>
+        internal int Builds { get; private set; }
+
+        public string Get(string origin, string destination, string arrival)
+        {
+            origin = origin ?? string.Empty;
+            destination = destination ?? string.Empty;
+            arrival = arrival ?? string.Empty;
+            if (_line != null
+                && string.Equals(origin, _origin, System.StringComparison.Ordinal)
+                && string.Equals(destination, _destination, System.StringComparison.Ordinal)
+                && string.Equals(arrival, _arrival, System.StringComparison.Ordinal))
+                return _line;
+
+            _origin = origin;
+            _destination = destination;
+            _arrival = arrival;
+            var route = origin + " → " + destination;
+            _line = arrival.Length > 0 ? route + "  " + arrival : route;
+            Builds++;
+            return _line;
         }
     }
 }
