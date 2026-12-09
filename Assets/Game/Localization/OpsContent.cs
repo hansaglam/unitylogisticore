@@ -219,6 +219,11 @@ namespace LogistiCore.Localization
         /// details code is the client's own, so ClientCallableErrors.MessageKey("LIVE_HOLD") lands here.
         /// </summary>
         public const string ErrorLiveHold = "errors.live_hold";
+        /// <summary>
+        /// COMMAND_RATE_LIMITED (security audit F-1/D-10): the backend refused a command because this
+        /// player sent too many in a minute. The command did not run; the player may try again by hand.
+        /// </summary>
+        public const string ErrorCommandRateLimited = "errors.command_rate_limited";
         public const string FleetLoading = "ops.fleet.loading";
         public const string FleetEmpty = "ops.fleet.empty";
         public const string FleetError = "ops.fleet.error";
@@ -569,6 +574,7 @@ namespace LogistiCore.Localization
             ErrorStaffNotFound,
             ErrorInsufficientFunds,
             ErrorLiveHold,
+            ErrorCommandRateLimited,
             FacilityRampsTitle,
             FacilityRampsLoading,
             FacilityRampsDocking,
@@ -1002,6 +1008,7 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
             new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld."),
             new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)"),
+            new Line(ErrorCommandRateLimited, "You're going too fast. Wait a moment and try again.", "Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.", "Du bist zu schnell. Warte einen Moment und versuche es erneut."),
             new Line(RewardTitle, "Reward", "Ödül", "Belohnung"),
             new Line(RewardTitleLogin, "Daily reward", "Günlük ödül", "Tagesbelohnung"),
             new Line(RewardTitleQuest, "Quest complete", "Görev tamamlandı", "Aufgabe erledigt"),
@@ -1054,6 +1061,8 @@ namespace LogistiCore.Localization
                     return JobsAcceptUncertain;
                 case "LIVE_HOLD":
                     return ErrorLiveHold;
+                case "COMMAND_RATE_LIMITED":
+                    return ErrorCommandRateLimited;
                 default:
                     return JobsAcceptUnavailable;
             }

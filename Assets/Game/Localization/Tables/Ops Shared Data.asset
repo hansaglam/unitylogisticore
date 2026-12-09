@@ -1335,6 +1335,10 @@ MonoBehaviour:
     m_Key: ops.tutorial.company.body
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309001
+    m_Key: errors.command_rate_limited
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
