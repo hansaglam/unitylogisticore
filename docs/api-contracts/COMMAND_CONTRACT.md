@@ -60,6 +60,7 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 | FAILED_PRECONDITION | failed-precondition | errors.failed_precondition |
 | RETRY_LATER | unavailable | errors.retry_later |
 | INTERNAL | internal | errors.internal |
+| COMMAND_RATE_LIMITED | resource-exhausted | errors.command_rate_limited |
 
 ```json
 {"code":"IDEMPOTENCY_CONFLICT","messageKey":"errors.idempotency_conflict"}
@@ -69,6 +70,17 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 
 Timeout/kayıp cevap/RETRY_LATER için bounded exponential backoff+jitter ve aynı key/intent kullanın; hatada yeni key üretmeyin. INTERNAL commit sonucunu belirsiz bırakabilir; aynı key korunmalı, sonsuz otomatik döngü yapılmamalı. Conflict/invalid/protocol hatasında otomatik retry yok. UID'ye bağlı pending intent cache'i client yetki kanıtı değildir. Direct Firestore read/write default-deny; receipt istemci tarafından değiştirilemez.
 
+## UID başına komut hızı (v2.0, 9 Aralık 2026 güvenlik denetimi) — IMPLEMENTED
+
+Her **komut** callable'ı (idempotencyKey taşıyan, durum değiştiren uç) callable adaptöründe, komut işlenmeden önce doğrulanmış UID başına sabit pencereli bir sayaçtan geçer: **60 saniyede en fazla 60 komut**. Okuma callable'ları (`getMy*`, `getStaffHiringOptions`, `localHealth`, `ensurePlayerIdentity`) sayılmaz. Kimliksiz istek sayılmaz; komutun kendisi UNAUTHENTICATED döner. Geçersiz payload, replay ve reddedilen komutlar da sayılır (sayaç kötüye kullanım sınırıdır, iş kuralı değildir).
+
+- Sınır aşılınca `COMMAND_RATE_LIMITED` (`resource-exhausted`, `errors.command_rate_limited`) döner. Komut **çalıştırılmamıştır**: domain yazısı ve receipt yoktur. İstemci otomatik yeniden denemez (finansal komut kuralı); kullanıcıya kısa bir "çok hızlı" mesajı gösterilir, sonraki elle deneme aynı key/intent ile yapılabilir.
+- Sayaç `v2Players/{trustedUid}/rateLimits/commands_{pencere}` belgesidir (`schemaVersion`, `count`, `windowStartsAt`, `expiresAt`). Transaction dışında atomik artırma ile yazılır; komut transaction'ına contention eklemez. İstemci bu belgeyi okuyamaz/yazamaz (default-deny). `expiresAt` canlı ortamda Firestore TTL politikası için ayrılmıştır.
+- Sayaç deposu geçici hata verirse `RETRY_LATER`, beklenmeyen hata verirse `INTERNAL` döner; ikisinde de komut çalışmamıştır.
+- Bankanın kendi teklif bütçesi (`BANK_RATE_LIMITED`) ayrıca geçerlidir.
+
+Gözlemlenebilirlik: beklenmeyen hata (`INTERNAL`) sunucu loguna yalnız `{event, command, errorName, grpcCode}` alanlarıyla yazılır; UID, token, payload, belge yolu veya ham hata mesajı loglanmaz.
+
 ## Kapsam, maliyet ve ertelenen işler
 
 IMPLEMENTED: internal executor, canonical fingerprint, durable receipt, bounded result, structured errors, gerçek emülatör transaction kanıtı. Test operasyonu sadece tests dosyasında; runtime export veya admin/grant callable yok.
@@ -76,5 +88,5 @@ IMPLEMENTED: internal executor, canonical fingerprint, durable receipt, bounded 
 Receipt overhead: ilk başarıda transaction içinde 1 receipt read + 1 receipt write ve commit sonrası 1 receipt read; replay 1 receipt read/0 write. Scope resolver ve domain okumaları eklenir; contention callback retry'ları ek read maliyeti getirir. UID+key başına contention var, global sayaç/hotspot yok. Index fan-out maliyeti bu sayıların dışındadır; receipt alanlarının index exemption/retention ölçeği production öncesi ayrıca tasarlanmalı.
 
 PROPOSED: gelecek komuta özgü callable adapter'ları; immutable scope policy ve Unity retry UX.
-DEFERRED: BACKEND-04 company/player bootstrap; BACKEND-05 finans/progression; rate limits, App Check/IAM, domain uniqueness/ledger, migration eligibility, production observability ve release review.
+DEFERRED: BACKEND-04 company/player bootstrap; BACKEND-05 finans/progression; okuma hız sınırı, App Check/IAM, domain uniqueness/ledger, migration eligibility, production observability ve release review.
 UNKNOWN: legacy UID/company canonical mapping, money/cash ve level/companyLevel anlamları. Gerçek Firebase DEV/PROD veya gerçek player data kullanılmadı. Yalnız demo-logisticore-local ve mevcut loopback guard. Yerel risk istisnası 16–30 Ekim 2026, ilk kontrol 23 Ekim; CI/untrusted/production'a taşınmaz.

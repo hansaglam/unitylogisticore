@@ -14,7 +14,7 @@ test('default-deny rules reject unauthenticated and authenticated document/list 
     firestore: { host: '127.0.0.1', port: 8080, rules: await readFile(new URL('../firestore.rules', import.meta.url), 'utf8') },
   });
   try {
-    const paths = ['v2LiveOpsCatalog/synthetic', 'v2MarketCatalog/synthetic', 'v2MarketSelection/synthetic', 'v2BankCatalog/synthetic', 'v2Companies/synthetic-company/bank/current', 'v2Companies/synthetic-company/provisioning/bank', 'v2Companies/synthetic-company/loanOffers/synthetic', 'v2Companies/synthetic-company/loans/synthetic', 'v2Companies/synthetic-company/loans/synthetic/repayments/synthetic', 'v2Companies/synthetic-company/bankJournals/synthetic', 'v2OperatingCostCatalog/synthetic', 'v2Companies/synthetic-company/settlementJournals/synthetic', 'arbitrary/synthetic', 'v2Players/synthetic-user', 'v2Players/synthetic-user/commands/synthetic-key', 'v2Companies/synthetic-company', 'v2Companies/synthetic-company/state/finance', 'v2Companies/synthetic-company/state/progression', 'v2Companies/synthetic-company/ledger/synthetic', 'v2Companies/synthetic-company/claims/synthetic', 'v2Companies/synthetic-company/entitlements/synthetic', 'v2WorldConfig/synthetic', 'v2CommerceCatalog/synthetic', 'v2Companies/synthetic-company/acquisitionOffers/synthetic', 'v2DeliveryRules/synthetic', 'v2Companies/synthetic-company/deliveries/synthetic', 'v2ContractCatalog/synthetic', 'v2Companies/synthetic-company/contracts/synthetic', 'v2Companies/synthetic-company/contractPools/epoch_1', 'v2LogisticsCatalog/synthetic', 'v2Companies/synthetic-company/assets/synthetic', 'v2Companies/synthetic-company/provisioning/starterFleet', 'v2Companies/synthetic-company/assignments/synthetic', 'v2Companies/synthetic-company/warehouses/synthetic', 'v2Companies/synthetic-company/state/companyScore', 'v2Companies/synthetic-company/scoreLedger/synthetic', 'v2Companies/synthetic-company/scoreWeeks/2026-W50', 'v2DailyQuestRules/synthetic', 'v2Companies/synthetic-company/dailyQuests/2026-12-11', 'v2Companies/synthetic-company/state/loginStreak'];
+    const paths = ['v2LiveOpsCatalog/synthetic', 'v2MarketCatalog/synthetic', 'v2MarketSelection/synthetic', 'v2BankCatalog/synthetic', 'v2Companies/synthetic-company/bank/current', 'v2Companies/synthetic-company/provisioning/bank', 'v2Companies/synthetic-company/loanOffers/synthetic', 'v2Companies/synthetic-company/loans/synthetic', 'v2Companies/synthetic-company/loans/synthetic/repayments/synthetic', 'v2Companies/synthetic-company/bankJournals/synthetic', 'v2OperatingCostCatalog/synthetic', 'v2Companies/synthetic-company/settlementJournals/synthetic', 'arbitrary/synthetic', 'v2Players/synthetic-user', 'v2Players/synthetic-user/commands/synthetic-key', 'v2Players/synthetic-user/rateLimits/commands_1', 'v2Companies/synthetic-company', 'v2Companies/synthetic-company/state/finance', 'v2Companies/synthetic-company/state/progression', 'v2Companies/synthetic-company/ledger/synthetic', 'v2Companies/synthetic-company/claims/synthetic', 'v2Companies/synthetic-company/entitlements/synthetic', 'v2WorldConfig/synthetic', 'v2CommerceCatalog/synthetic', 'v2Companies/synthetic-company/acquisitionOffers/synthetic', 'v2DeliveryRules/synthetic', 'v2Companies/synthetic-company/deliveries/synthetic', 'v2ContractCatalog/synthetic', 'v2Companies/synthetic-company/contracts/synthetic', 'v2Companies/synthetic-company/contractPools/epoch_1', 'v2LogisticsCatalog/synthetic', 'v2Companies/synthetic-company/assets/synthetic', 'v2Companies/synthetic-company/provisioning/starterFleet', 'v2Companies/synthetic-company/assignments/synthetic', 'v2Companies/synthetic-company/warehouses/synthetic', 'v2Companies/synthetic-company/state/companyScore', 'v2Companies/synthetic-company/scoreLedger/synthetic', 'v2Companies/synthetic-company/scoreWeeks/2026-W50', 'v2DailyQuestRules/synthetic', 'v2Companies/synthetic-company/dailyQuests/2026-12-11', 'v2Companies/synthetic-company/state/loginStreak'];
     for (const context of [env.unauthenticatedContext(), env.authenticatedContext('synthetic-user')]) {
       const db = context.firestore();
       for (const path of paths) {
@@ -472,6 +472,67 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
     await db.terminate();
     if (previousRuntime === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR=previousRuntime;
     for (const result of [...cleaned,...removed]) assert.equal(result.status,'fulfilled');
+  }
+});
+
+// SECURITY_AUDIT_V2: per-UID command rate limit at the callable boundary (COMMAND_CONTRACT "UID başına komut hızı").
+const { commandRateRef, COMMAND_RATE_LIMIT } = await import('../functions/lib/rateLimit.js');
+
+test('command rate limit: over the limit the command does not run; reads, other UIDs and anonymous calls are unaffected', { timeout: 60000 }, async () => {
+  const previousRuntime = process.env.FUNCTIONS_EMULATOR;
+  process.env.FUNCTIONS_EMULATOR = 'true';
+  const db = createLocalFirestore();
+  const fn = name => `http://127.0.0.1:5001/${LOCAL_PROJECT}/us-central1/${name}`;
+  const W = COMMAND_RATE_LIMIT.windowMs, refs = [], tokens = [];
+  const signUp = async () => {
+    const r = await post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=synthetic-key', { returnSecureToken: true });
+    assert.equal(r.status, 200); tokens.push(r.body.idToken);
+    return { token: r.body.idToken, uid: r.body.localId };
+  };
+  const create = (user, key) => post(fn('createCompany'), { data: { protocolVersion: 1, idempotencyKey: key, payload: { name: 'Synthetic Rate' } } }, user?.token);
+  const counters = (uid, window) => [window, window + 1].map(w => { const ref = commandRateRef(db, uid, w); refs.push(ref); return ref; });
+  try {
+    const limited = await signUp(), other = await signUp();
+    for (const user of [limited, other]) {
+      assert.equal((await post(fn('ensurePlayerIdentity'), { data: { protocolVersion: 1 } }, user.token)).status, 200);
+      refs.push(db.doc(`v2Players/${user.uid}`), db.doc(`v2Companies/${companyIdForUid(user.uid)}`));
+    }
+    // Saturate this and the next window, so a minute boundary during the test cannot reset the counter.
+    const window = Math.floor(Date.now() / W);
+    for (const [i, ref] of counters(limited.uid, window).entries()) {
+      await ref.set({ schemaVersion: 1, count: COMMAND_RATE_LIMIT.maxCommands, windowStartsAt: Timestamp.fromMillis((window + i) * W),
+        expiresAt: Timestamp.fromMillis((window + i + 2) * W) });
+    }
+    const receipt = db.doc(`v2Players/${limited.uid}/commands/rate-limited`); refs.push(receipt);
+    const identityBefore = await db.doc(`v2Players/${limited.uid}`).get();
+    const rejected = await create(limited, 'rate-limited');
+    assert.equal(rejected.status, 429);
+    assert.equal(rejected.body.error.status, 'RESOURCE_EXHAUSTED');
+    assert.equal(rejected.body.error.message, 'COMMAND_RATE_LIMITED');
+    assert.deepEqual(rejected.body.error.details, { code: 'COMMAND_RATE_LIMITED', messageKey: 'errors.command_rate_limited' });
+    assert.equal((await receipt.get()).exists, false);
+    assert.equal((await db.doc(`v2Companies/${companyIdForUid(limited.uid)}`).get()).exists, false);
+    assert.deepEqual((await db.doc(`v2Players/${limited.uid}`).get()).updateTime, identityBefore.updateTime);
+    // Reads are never counted or limited.
+    const state = await post(fn('getMyCompanyState'), { data: { protocolVersion: 1 } }, limited.token);
+    assert.equal(state.status, 200);
+    assert.deepEqual(state.body.result.result, { hasCompany: false });
+    // Another UID has its own counter: the command runs and is counted exactly once.
+    refs.push(db.doc(`v2Players/${other.uid}/commands/rate-other`));
+    const otherWindow = Math.floor(Date.now() / W), accepted = await create(other, 'rate-other');
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.body.result.result.name, 'Synthetic Rate');
+    const counted = (await Promise.all(counters(other.uid, otherWindow).map(ref => ref.get()))).reduce((sum, doc) => sum + (doc.data()?.count ?? 0), 0);
+    assert.equal(counted, 1);
+    // Anonymous calls are rejected by the command and leave no counter.
+    assert.equal((await create(undefined, 'rate-anonymous')).status, 401);
+  } finally {
+    const cleaned = await Promise.allSettled(refs.map(ref => ref.delete()));
+    const removed = await Promise.allSettled(tokens.map(idToken =>
+      post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=synthetic-key', { idToken })));
+    await db.terminate();
+    if (previousRuntime === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previousRuntime;
+    for (const result of [...cleaned, ...removed]) assert.equal(result.status, 'fulfilled');
   }
 });
 
