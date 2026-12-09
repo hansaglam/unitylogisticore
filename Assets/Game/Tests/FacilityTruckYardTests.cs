@@ -28,6 +28,9 @@ namespace LogistiCore.Tests
                 reverseSpeed: 6f);
         }
 
+        /// <summary>Pallets per truck that keep up to five ramps busy longer than the serial docking of the others.</summary>
+        const int SaturatingPallets = 40;
+
         /// <summary>Hands out a new contract each call, so every truck carries its own id.</summary>
         sealed class Numbered : IFacilityShipmentSource
         {
@@ -171,8 +174,11 @@ namespace LogistiCore.Tests
         [TestCase(5)]
         public void Saturated_NeverDocksTwoAtOnce_AndKeepsTheLineFirstComeFirstServed(int ramps)
         {
-            // Long loads keep every ramp busy, so trucks pile up at the waiting places.
-            var yard = new FacilityTruckYard(Quick(12), new Numbered(), ramps);
+            // Long loads keep every ramp busy, so trucks pile up at the waiting places (one per active ramp). On the v3.1
+            // yard a gate-to-bay drive takes about 16 s and only one truck docks at a time, so a load must outlast the
+            // docking of every other ramp: 40 pallets (about 2 minutes) saturates 2..5 ramps; 12 (35 s) left 3+ ramps
+            // freeing up faster than trucks could back on, and the waiting places never filled.
+            var yard = new FacilityTruckYard(Quick(SaturatingPallets), new Numbered(), ramps);
             var docked = new List<string>();
             var entered = new List<string>();
             var wasActive = new bool[FacilityTruckYard.MaxTrucks];
