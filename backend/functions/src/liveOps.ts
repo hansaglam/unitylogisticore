@@ -1,5 +1,5 @@
 import { Firestore } from "firebase-admin/firestore";
-import { CommandError } from "./commands";
+import { CommandError, unexpectedReadError } from "./commands";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { readFoundation } from "./company";
 import { readContractConfig } from "./contractEligibility";
@@ -28,5 +28,5 @@ export async function readMyWorldEvents(db:Firestore,auth:{uid:string}|undefined
         cityIds:e.cityIds,cargoIds:e.cargoIds,adjustmentBps:e.adjustmentBps,status:eventStatus(e,now)}));
     return {protocolVersion:1,serverTime:new Date(now).toISOString(),result:{synthetic:true,catalogVersion:liveOps.version,policyVersion:liveOps.policy.version,
       currentEventIds:events.filter(e=>e.status==="active").map(e=>e.eventId),events}};
-  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw new CommandError("INTERNAL");}
+  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw unexpectedReadError(e, "getMyWorldEvents");}
 }

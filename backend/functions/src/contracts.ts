@@ -1,7 +1,7 @@
 import { eventStatus } from "./liveOpsModel";
 import { marketEpoch } from "./marketModel";
 import { DocumentData, FieldPath, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand, parseCommandRequest } from "./commands";
+import { CommandError, executeCommand, parseCommandRequest, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { Selection, validateSelection } from "./fleet";
@@ -153,5 +153,5 @@ export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,d
       return {items:contracts.map(c=>contractDto(c,now)),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
-  }catch(error){if(error instanceof CommandError)throw error;throw new CommandError("INTERNAL");}
+  }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyContracts");}
 }

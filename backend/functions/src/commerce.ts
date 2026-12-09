@@ -1,5 +1,5 @@
 import { FieldPath, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { prepareCompanyScore } from "./companyScore";
 import { prepareDailyQuestProgress } from "./dailyQuests";
@@ -145,5 +145,5 @@ export async function readMyAcquisitionOffers(db: Firestore, auth: {uid:string} 
       }),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null}};
     },{readOnly:true});
     return result;
-  } catch(error) { if (error instanceof CommandError) throw error; throw new CommandError("INTERNAL"); }
+  } catch(error) { if (error instanceof CommandError) throw error; throw unexpectedReadError(error, "getMyAcquisitionOffers"); }
 }

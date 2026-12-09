@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
@@ -145,6 +145,6 @@ export async function readMyOfflineEarnings(db: Firestore, auth: { uid: string }
     }, { readOnly: true });
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    throw new CommandError("INTERNAL");
+    throw unexpectedReadError(error, "getMyOfflineEarnings");
   }
 }

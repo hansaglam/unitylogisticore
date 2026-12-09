@@ -536,6 +536,93 @@ test('command rate limit: over the limit the command does not run; reads, other 
   }
 });
 
+// Day 9 hardening (SECURITY_AUDIT_V2 D-3, D-4, D-7): read rate limit, request body size limit, receipt expiresAt.
+const { READ_RATE_LIMIT, MAX_REQUEST_BYTES } = await import('../functions/lib/rateLimit.js');
+const { RECEIPT_RETENTION_MS } = await import('../functions/lib/commands.js');
+
+test('day 9 hardening: read rate limit, body size limit before any counter, receipt expiresAt', { timeout: 120000 }, async () => {
+  const previousRuntime = process.env.FUNCTIONS_EMULATOR;
+  process.env.FUNCTIONS_EMULATOR = 'true';
+  const db = createLocalFirestore();
+  const fn = name => `http://127.0.0.1:5001/${LOCAL_PROJECT}/us-central1/${name}`;
+  const refs = [], tokens = [];
+  const signUp = async () => {
+    const r = await post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=synthetic-key', { returnSecureToken: true });
+    assert.equal(r.status, 200); tokens.push(r.body.idToken);
+    return { token: r.body.idToken, uid: r.body.localId };
+  };
+  const raw = async (name, body, token) => {
+    const response = await fetch(fn(name), { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body });
+    return { status: response.status, body: await response.json() };
+  };
+  const rateDocs = async uid => (await db.collection(`v2Players/${uid}/rateLimits`).get()).docs;
+  try {
+    const reader = await signUp(), other = await signUp(), sizer = await signUp();
+    for (const user of [reader, other, sizer]) {
+      assert.equal((await post(fn('ensurePlayerIdentity'), { data: { protocolVersion: 1 } }, user.token)).status, 200);
+      refs.push(db.doc(`v2Players/${user.uid}`), db.doc(`v2Companies/${companyIdForUid(user.uid)}`));
+    }
+
+    // D-7: a padded body over 16 KiB is rejected before validation, the command rate counter and any write.
+    const padding = ' '.repeat(MAX_REQUEST_BYTES + 1);
+    const readBody = JSON.stringify({ data: { protocolVersion: 1 } });
+    assert.equal((await raw('getMyCompanyState', readBody + ' '.repeat(64), sizer.token)).status, 200);
+    for (const name of ['getMyCompanyState', 'ensurePlayerIdentity']) {
+      const big = await raw(name, readBody + padding, sizer.token);
+      assert.equal(big.status, 400, name);
+      assert.deepEqual([big.body.error.message, big.body.error.details], ['INVALID_ARGUMENT', { code: 'INVALID_ARGUMENT', messageKey: 'errors.invalid_argument' }]);
+    }
+    const commandBody = JSON.stringify({ data: { protocolVersion: 1, idempotencyKey: 'size-big', payload: { name: 'Synthetic Size' } } });
+    const bigCommand = await raw('createCompany', commandBody + padding, sizer.token);
+    assert.equal(bigCommand.status, 400);
+    assert.equal(bigCommand.body.error.details.code, 'INVALID_ARGUMENT');
+    const bigReceipt = db.doc(`v2Players/${sizer.uid}/commands/size-big`); refs.push(bigReceipt);
+    assert.equal((await bigReceipt.get()).exists, false);
+    assert.equal((await db.doc(`v2Companies/${companyIdForUid(sizer.uid)}`).get()).exists, false);
+    assert.equal((await rateDocs(sizer.uid)).length, 0);
+
+    // D-4: a committed receipt carries expiresAt = commit time + 30 days (for the live TTL policy).
+    const created = await raw('createCompany', commandBody.replace('size-big', 'size-ok'), sizer.token);
+    assert.equal(created.status, 200);
+    const okReceipt = db.doc(`v2Players/${sizer.uid}/commands/size-ok`); refs.push(okReceipt);
+    const stored = (await okReceipt.get()).data();
+    const drift = stored.expiresAt.toMillis() - stored.committedAt.toMillis() - RECEIPT_RETENTION_MS;
+    assert.ok(Math.abs(drift) < 60000, `expiresAt drift ${drift} ms`);
+    for (const doc of await rateDocs(sizer.uid)) refs.push(doc.ref);
+
+    // D-3: reads are limited in instance memory per UID per callable. 2*max+1 sequential reads span at most two windows,
+    // so at least one window exceeds the limit. No Firestore counter is written for reads.
+    const statuses = [];
+    let limited = null;
+    for (let i = 0; i < 2 * READ_RATE_LIMIT.maxReads + 1 && !limited; i++) {
+      const r = await post(fn('getMyCompanyState'), { data: { protocolVersion: 1 } }, reader.token);
+      statuses.push(r.status);
+      if (r.status !== 200) limited = r;
+    }
+    assert.ok(limited, `no READ_RATE_LIMITED after ${statuses.length} reads`);
+    assert.ok(statuses.length > READ_RATE_LIMIT.maxReads, `limited after only ${statuses.length} reads`);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.body.error.status, 'RESOURCE_EXHAUSTED');
+    assert.deepEqual([limited.body.error.message, limited.body.error.details],
+      ['READ_RATE_LIMITED', { code: 'READ_RATE_LIMITED', messageKey: 'errors.read_rate_limited' }]);
+    assert.equal((await rateDocs(reader.uid)).length, 0);
+    // Another UID on the same callable, and a command of the limited UID, are unaffected.
+    assert.equal((await post(fn('getMyCompanyState'), { data: { protocolVersion: 1 } }, other.token)).status, 200);
+    refs.push(db.doc(`v2Players/${reader.uid}/commands/read-limited-command`));
+    const command = await post(fn('createCompany'), { data: { protocolVersion: 1, idempotencyKey: 'read-limited-command', payload: { name: 'Synthetic Reader' } } }, reader.token);
+    assert.equal(command.status, 200);
+    for (const doc of await rateDocs(reader.uid)) refs.push(doc.ref);
+  } finally {
+    const cleaned = await Promise.allSettled(refs.map(ref => ref.delete()));
+    const removed = await Promise.allSettled(tokens.map(idToken =>
+      post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=synthetic-key', { idToken })));
+    await db.terminate();
+    if (previousRuntime === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previousRuntime;
+    for (const result of [...cleaned, ...removed]) assert.equal(result.status, 'fulfilled');
+  }
+});
+
 await import('./economy.emulators.test.mjs');
 
 await import('./logistics.emulators.test.mjs');

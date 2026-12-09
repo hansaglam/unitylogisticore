@@ -52,10 +52,23 @@ Genel sonuç: `npm run check` yeşil (218 unit test). Emulator testleri yönetic
 | D-10 | Info | İstemci `errors.command_rate_limited` anahtarını kod adından türetir (`ClientProtocol.MessageKey`); istemcide henüz `errors.*` çeviri tablosu yok, genel hata metnine düşer. | UI: canlı açılırken kısa bir "Çok hızlı, biraz bekleyin" metni (en/tr/de). |
 | D-11 | Info | Ödüllü reklam alanları (`adRewardId`) şemada var ama v2.0'da her zaman `AD_VERIFICATION_UNAVAILABLE` ile reddedilir. | Doğru davranış; v2.1 doğrulamasıyla birlikte yeniden denetlenmeli. |
 
+## 3b. 9 Aralık (gün 9) takip işleri — durum
+
+| # | Durum | Ne yapıldı | Test |
+|---|---|---|---|
+| D-3 | Yapıldı | Okuma callable'larında UID başına **bellek içi** sabit pencere: callable ve örnek başına 60 sn'de 120 okuma, aşınca `READ_RATE_LIMITED` (`resource-exhausted`). Firestore işlemi eklemez (okuma maliyeti aynı); örnek başına en çok 10.000 UID izlenir. Küresel kota değildir; App Check asıl korumadır. `COMMAND_CONTRACT` "UID başına okuma hızı". | Unit `security.unit.test.mjs` "D-3 read rate"; emulator "day 9 hardening" (429, Firestore sayacı yok, başka UID ve komut etkilenmez) |
+| D-4 | Yapıldı (kod) / canlıda (politika) | Receipt'lere `expiresAt = commit + 30 gün`; `rateLimits` zaten `expiresAt` taşıyor. TTL politikası komutları ve dikkat edilecekler `PRODUCTION_ENTRYPOINT_PLAN.md` §5 — uygulanmadı. Diğer sayaç (`facility/adCancelRefunds`) tek belgedir, birikmez; TTL gerekmez. | Unit "D-4"; emulator "day 9 hardening" (receipt `expiresAt − committedAt ≈ 30 gün`) |
+| D-5 | Taslak | `PRODUCTION_ENTRYPOINT_PLAN.md`: ortam seçici, ADC, bölge, App Check sırası, export listesi, 14 adımlı canlı günü listesi. Kod yok. | — |
+| D-6 | Yapıldı | 13 okuma catch yeri (14 okuma) `unexpectedReadError` ile `{event: "read_internal_failure", read, errorName, grpcCode}` loglar; ayrıca `read()` sarmalayıcısı HttpsError dışı her hatayı aynı şekilde loglar. Davranış aynı (`INTERNAL`). | Unit "D-6 read failures", "D-6 every read handler" |
+| D-7 | Yapıldı | Her callable'da ham gövde > 16.384 byte → `INVALID_ARGUMENT`, kimlik/sayaç/Firestore/doğrulamadan önce. Çerçeve sınırı (32 MiB) değişmez. | Unit "D-7 request size"; emulator "day 9 hardening" (boşlukla şişirilmiş geçerli gövde 400, sayaç/receipt yok) |
+| D-1 | Hazır, çalıştırılmadı | Kesin komut ve beklenen fark `PRODUCTION_ENTRYPOINT_PLAN.md` §8; sahip onayı bekler. | — |
+
+`npm run check`: 223 unit test yeşil. Emulator testleri yöneticide.
+
 ## 4. Canlıya geçmeden önce (sıralı)
 
 1. D-1 lockfile yenilemesi + `npm audit --omit=dev` temiz + `npm run validate`.
 2. D-5 production giriş noktası ve kimlik bilgisi yönetimi (kullanıcıyla).
 3. D-2 App Check istemci + `enforceAppCheck: true`.
-4. D-4 TTL politikaları, D-6 okuma logları.
+4. D-4 TTL politikaları (`PRODUCTION_ENTRYPOINT_PLAN.md` §5; D-6 okuma logları 9 Aralık'ta yapıldı).
 5. Canlı kataloglar (D-8) ve Firestore kuralları/indeksleri deploy'u — kurallar değişmeden default-deny kalır.

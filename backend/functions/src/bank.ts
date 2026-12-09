@@ -1,5 +1,5 @@
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand, parseCommandRequest } from "./commands";
+import { CommandError, executeCommand, parseCommandRequest, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
@@ -188,5 +188,5 @@ export async function readMyBankState(db:Firestore,auth:{uid:string}|undefined,d
       currency:b.c.currency,scale:b.c.scale,catalogVersion:b.c.version,currentQuote:b.quote?quoteDto(b.quote,now):null,
       loan:l?{loanId:l.loanId,status:l.status,principal:String(l.terms.principal),fee:String(l.terms.fee),remainingPrincipal:String(l.remainingPrincipal),remainingFee:String(l.remainingFee),
         remainingDebt:String(checkedAdd(l.remainingPrincipal,l.remainingFee)),repaymentBps:l.terms.repaymentBps,reserve:String(l.terms.reserve)}:null}};
-  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw new CommandError("INTERNAL");}
+  },{readOnly:true});}catch(e){if(e instanceof CommandError)throw e;throw unexpectedReadError(e, "getMyBankState");}
 }

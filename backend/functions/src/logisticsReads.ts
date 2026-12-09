@@ -1,5 +1,5 @@
 import { FieldPath, Firestore } from "firebase-admin/firestore";
-import { CommandError } from "./commands";
+import { CommandError, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { invalid } from "./economyModel";
 import { readStarter } from "./fleet";
@@ -32,7 +32,7 @@ async function readLogistics(db: Firestore, auth: { uid: string } | undefined, d
     return { protocolVersion: 1, serverTime: new Date().toISOString(), result };
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    throw new CommandError("INTERNAL");
+    throw unexpectedReadError(error, kind === "assets" ? "getMyFleetState" : "getMyWarehouseState");
   }
 }
 export const readMyFleetState = (db: Firestore, auth: { uid: string } | undefined, data: unknown) => readLogistics(db, auth, data, "assets");

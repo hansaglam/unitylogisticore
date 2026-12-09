@@ -6,8 +6,9 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { LOCAL_PROJECT, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironment.js';
 
 Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
-const { enforceCommandRate, commandRateRef, COMMAND_RATE_LIMIT } = await import('../functions/lib/rateLimit.js');
-const { unexpectedCommandError, CommandError } = await import('../functions/lib/commands.js');
+const { enforceCommandRate, commandRateRef, COMMAND_RATE_LIMIT, READ_RATE_LIMIT, ReadRateLimiter, MAX_REQUEST_BYTES,
+  requestBodyBytes, enforceRequestSize } = await import('../functions/lib/rateLimit.js');
+const { unexpectedCommandError, unexpectedReadError, CommandError, RECEIPT_RETENTION_MS } = await import('../functions/lib/commands.js');
 
 const INCREMENT_ONE = FieldValue.increment(1);
 /** Document refs with set(merge) + increment(1) + get only; optional injected failure. */
@@ -144,4 +145,75 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
   assert.ok(onCalls.length >= 3 && onCalls.every(arg => arg === 'CALLABLE_OPTIONS'), onCalls.join(' '));
   assert.match(source, /const CALLABLE_OPTIONS: CallableOptions = \{ region: "us-central1", maxInstances: 1, enforceAppCheck: false \};/);
   assert.match(source, /await enforceCommandRate\(localFirestore, request\.auth\);\s*return handler/);
+  // D-3/D-6/D-7: each read logs under its own export name; every callable checks the body size first.
+  for (const m of source.matchAll(/^export const (\w+) = read\("(\w+)", /gm)) assert.equal(m[2], m[1]);
+  assert.equal([...source.matchAll(/enforceRequestSize\(request\.rawRequest\);/g)].length, 3);
+  assert.match(source, /enforceRequestSize\(request\.rawRequest\);\s*limiter\.enforce\(request\.auth\);/);
+  assert.match(source, /enforceRequestSize\(request\.rawRequest\);\s*await enforceCommandRate/);
+});
+
+test('D-3 read rate: the documented generous limit, per UID, fixed window, bounded memory, anonymous ignored', () => {
+  assert.deepEqual({ ...READ_RATE_LIMIT }, { windowMs: 60000, maxReads: 120, maxTrackedUids: 10000 });
+  let now = T0 + 5;
+  const limiter = new ReadRateLimiter(READ_RATE_LIMIT, () => now);
+  for (let i = 0; i < READ_RATE_LIMIT.maxReads; i++) limiter.enforce(auth('reader'));
+  assert.throws(() => limiter.enforce(auth('reader')), e => e instanceof CommandError && e.code === 'resource-exhausted' &&
+    e.message === 'READ_RATE_LIMITED' && e.details.messageKey === 'errors.read_rate_limited');
+  limiter.enforce(auth('other-reader'));
+  for (const value of [undefined, null, {}, { uid: '' }, { uid: 'a/b' }]) limiter.enforce(value);
+  assert.equal(limiter.trackedUids, 2);
+  now = T0 + W; limiter.enforce(auth('reader'));
+  assert.equal(limiter.trackedUids, 1);
+  const small = new ReadRateLimiter({ windowMs: 1000, maxReads: 1, maxTrackedUids: 2 }, () => 10);
+  small.enforce(auth('a')); small.enforce(auth('b'));
+  small.enforce(auth('c')); small.enforce(auth('c')); // over the memory bound: untracked, allowed
+  assert.equal(small.trackedUids, 2);
+  assert.throws(() => small.enforce(auth('a')), e => e.message === 'READ_RATE_LIMITED');
+  new ReadRateLimiter(READ_RATE_LIMIT, () => Number.NaN).enforce(auth('x')); // clock fault: fail open
+});
+
+test('D-7 request size: raw body or Content-Length over 16 KiB is INVALID_ARGUMENT; unknown size is allowed', () => {
+  assert.equal(MAX_REQUEST_BYTES, 16384);
+  assert.equal(requestBodyBytes({ rawBody: Buffer.alloc(10), headers: { 'content-length': '999999' } }), 10);
+  assert.equal(requestBodyBytes({ headers: { 'content-length': '20000' } }), 20000);
+  for (const raw of [undefined, {}, { headers: { 'content-length': 'x' } }, { headers: { 'content-length': '-1' } }]) {
+    assert.equal(requestBodyBytes(raw), null); enforceRequestSize(raw);
+  }
+  enforceRequestSize({ rawBody: Buffer.alloc(MAX_REQUEST_BYTES) });
+  for (const raw of [{ rawBody: Buffer.alloc(MAX_REQUEST_BYTES + 1) }, { headers: { 'content-length': String(MAX_REQUEST_BYTES + 1) } }]) {
+    assert.throws(() => enforceRequestSize(raw), e => e instanceof CommandError && e.code === 'invalid-argument' &&
+      e.details.code === 'INVALID_ARGUMENT');
+  }
+});
+
+test('D-6 read failures: INTERNAL to the client, one redacted log line with fixed fields', () => {
+  const capture = captureStderr();
+  let error;
+  try { error = unexpectedReadError(Object.assign(new RangeError('uid=u-555 v2Players/u-555 token=t'), { code: 13 }), 'getMyStaff'); }
+  finally { capture.restore(); }
+  assert.deepEqual([error.code, error.message, error.details], ['internal', 'INTERNAL', { code: 'INTERNAL', messageKey: 'errors.internal' }]);
+  const entry = JSON.parse(capture.lines.find(l => l.includes('read_internal_failure')));
+  assert.deepEqual(Object.keys(entry).filter(k => !['severity', 'message'].includes(k)).sort(), ['errorName', 'event', 'grpcCode', 'read']);
+  assert.deepEqual([entry.severity, entry.event, entry.read, entry.errorName, entry.grpcCode], ['ERROR', 'read_internal_failure', 'getMyStaff', 'RangeError', 13]);
+  assert.ok(!capture.lines.join('').includes('u-555') && !capture.lines.join('').includes('token'));
+  // Reads keep their behavior: even a transient code stays INTERNAL (no RETRY_LATER mapping for reads).
+  const quiet = captureStderr();
+  try { assert.equal(unexpectedReadError({ code: 14 }, 'bad name!').details.code, 'INTERNAL'); } finally { quiet.restore(); }
+  assert.equal(JSON.parse(quiet.lines.find(l => l.includes('read_internal_failure'))).read, 'invalid');
+});
+
+test('D-6 every read handler routes unexpected failures through the redacted read log', async () => {
+  const files = ['bank', 'company', 'contracts', 'deliveries', 'dailyQuests', 'economy', 'facility', 'liveOps', 'market',
+    'offlineEarnings', 'staff', 'commerce', 'logisticsReads'];
+  for (const file of files) {
+    const source = await readFile(new URL(`../functions/src/${file}.ts`, import.meta.url), 'utf8');
+    assert.ok(source.includes('throw unexpectedReadError('), file);
+    assert.ok(!/instanceof CommandError\)\s*throw \w+;\s*throw new CommandError\("INTERNAL"\)/.test(source), file);
+  }
+});
+
+test('D-4 receipts carry expiresAt for a 30-day TTL; rate counters expire after two windows', async () => {
+  assert.equal(RECEIPT_RETENTION_MS, 30 * 24 * 60 * 60 * 1000);
+  const source = await readFile(new URL('../functions/src/commands.ts', import.meta.url), 'utf8');
+  assert.match(source, /committedAt: FieldValue\.serverTimestamp\(\),\s*expiresAt: Timestamp\.fromMillis\(Date\.now\(\) \+ RECEIPT_RETENTION_MS\),/);
 });

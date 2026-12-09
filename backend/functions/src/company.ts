@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand } from "./commands";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { readCompanyScore } from "./companyScore";
@@ -125,6 +125,6 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
     } : { hasCompany: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;
-    throw new CommandError("INTERNAL");
+    throw unexpectedReadError(error, "getMyCompanyState");
   }
 }

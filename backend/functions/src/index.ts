@@ -18,7 +18,8 @@ import { provisionCompanyStarterFleetCommand } from "./fleet";
 import { readMyFleetState, readMyWarehouseState } from "./logisticsReads";
 import { initializeCompanyEconomyCommand, readMyEconomyState } from "./economy";
 import { createCompanyCommand, readMyCompanyState } from "./company";
-import { enforceCommandRate } from "./rateLimit";
+import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateLimit";
+import { unexpectedReadError } from "./commands";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -41,32 +42,46 @@ type Handler = (db: Firestore, auth: Auth, data: unknown) => unknown;
  */
 const CALLABLE_OPTIONS: CallableOptions = { region: "us-central1", maxInstances: 1, enforceAppCheck: false };
 
-/** Read callable: no idempotency key, not rate-counted. */
-function read(handler: Handler) {
-  return onCall(CALLABLE_OPTIONS, request => handler(localFirestore, request.auth, request.data));
+/** Read callable: no idempotency key, no Firestore rate counter. Order: body size (D-7), the in-memory per-UID read limit (D-3),
+ * then the handler. An unexpected non-HttpsError is logged with redacted fields (D-6) and returned as INTERNAL.
+ */
+function read(name: string, handler: Handler) {
+  const limiter = new ReadRateLimiter();
+  return onCall(CALLABLE_OPTIONS, async request => {
+    enforceRequestSize(request.rawRequest);
+    limiter.enforce(request.auth);
+    try {
+      return await handler(localFirestore, request.auth, request.data);
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      throw unexpectedReadError(error, name);
+    }
+  });
 }
-/** State-changing callable: the per-UID command rate limit runs first; over the limit the command is not executed. */
+/** State-changing callable: body size first (D-7), then the per-UID command rate limit; over either limit the command is not executed. */
 function command(handler: Handler) {
   return onCall(CALLABLE_OPTIONS, async request => {
+    enforceRequestSize(request.rawRequest);
     await enforceCommandRate(localFirestore, request.auth);
     return handler(localFirestore, request.auth, request.data);
   });
 }
 
-export const getMyWorldEvents = read(readMyWorldEvents);
-export const getMyMarketState = read(readMyMarketState);
-export const getMyBankState = read(readMyBankState);
+export const getMyWorldEvents = read("getMyWorldEvents", readMyWorldEvents);
+export const getMyMarketState = read("getMyMarketState", readMyMarketState);
+export const getMyBankState = read("getMyBankState", readMyBankState);
 export const quoteCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "quoteCompanyLoan"));
 export const cancelCompanyLoanQuote = command((db, auth, data) => bankCommand(db, auth, data, "cancelCompanyLoanQuote"));
 export const takeCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "takeCompanyLoan"));
 export const repayCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "repayCompanyLoan"));
 // Identity bootstrap is an idempotent read-like call without an idempotency key; it is not rate-counted.
-export const ensurePlayerIdentity = read(initializeIdentity);
+export const ensurePlayerIdentity = read("ensurePlayerIdentity", initializeIdentity);
 
 export const createCompany = command(createCompanyCommand);
-export const getMyCompanyState = read((db, auth, data) => readMyCompanyState(db, auth, data));
+export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));
 
 export const localHealth = onCall(CALLABLE_OPTIONS, (request) => {
+  enforceRequestSize(request.rawRequest);
   assertLocalEnvironment(process.env, true);
   // Emulator token decoding can produce an auth object without a UID for malformed tokens.
   if (typeof request.auth?.uid !== "string" || request.auth.uid.length === 0) {
@@ -85,38 +100,38 @@ export const localHealth = onCall(CALLABLE_OPTIONS, (request) => {
   return { protocolVersion: 1, serverTime: new Date().toISOString(), result: { status: "ok" } };
 });
 
-export const getMyEconomyState = read(readMyEconomyState);
+export const getMyEconomyState = read("getMyEconomyState", readMyEconomyState);
 export const initializeCompanyEconomy = command(initializeCompanyEconomyCommand);
 export const provisionCompanyStarterFleet = command(provisionCompanyStarterFleetCommand);
-export const getMyFleetState = read(readMyFleetState);
-export const getMyWarehouseState = read(readMyWarehouseState);
+export const getMyFleetState = read("getMyFleetState", readMyFleetState);
+export const getMyWarehouseState = read("getMyWarehouseState", readMyWarehouseState);
 
 export const generateCompanyContractOffers = command((db, auth, data) => generateCompanyContractOffersCommand(db, auth, data));
 export const acceptContract = command((db, auth, data) => acceptContractCommand(db, auth, data));
-export const getMyContracts = read((db, auth, data) => readMyContracts(db, auth, data));
+export const getMyContracts = read("getMyContracts", (db, auth, data) => readMyContracts(db, auth, data));
 
 export const startDelivery = command((db, auth, data) => startDeliveryCommand(db, auth, data));
 export const claimDeliveryReward = command((db, auth, data) => claimDeliveryRewardCommand(db, auth, data));
-export const getMyDeliveries = read((db, auth, data) => readMyDeliveries(db, auth, data));
+export const getMyDeliveries = read("getMyDeliveries", (db, auth, data) => readMyDeliveries(db, auth, data));
 
 export const buyVehicle = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyVehicle"));
 export const hireDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "hireDriver"));
 export const acquireTrailer = command((db, auth, data) => acquisitionCommand(db, auth, data, "acquireTrailer"));
 export const openWarehouse = command((db, auth, data) => acquisitionCommand(db, auth, data, "openWarehouse"));
 export const upgradeWarehouse = command((db, auth, data) => acquisitionCommand(db, auth, data, "upgradeWarehouse"));
-export const getMyAcquisitionOffers = read((db, auth, data) => readMyAcquisitionOffers(db, auth, data));
+export const getMyAcquisitionOffers = read("getMyAcquisitionOffers", (db, auth, data) => readMyAcquisitionOffers(db, auth, data));
 
 export const provisionCompanyStarterFacility = command((db, auth, data) => provisionCompanyStarterFacilityCommand(db, auth, data));
 export const placeStructure = command((db, auth, data) => placeStructureCommand(db, auth, data));
 export const cancelConstruction = command((db, auth, data) => cancelConstructionCommand(db, auth, data));
 export const claimStructureCompletion = command((db, auth, data) => claimStructureCompletionCommand(db, auth, data));
-export const getMyFacilityState = read((db, auth, data) => readMyFacilityState(db, auth, data));
+export const getMyFacilityState = read("getMyFacilityState", (db, auth, data) => readMyFacilityState(db, auth, data));
 export const claimOfflineEarnings = command((db, auth, data) => claimOfflineEarningsCommand(db, auth, data));
-export const getMyOfflineEarnings = read((db, auth, data) => readMyOfflineEarnings(db, auth, data));
+export const getMyOfflineEarnings = read("getMyOfflineEarnings", (db, auth, data) => readMyOfflineEarnings(db, auth, data));
 export const hireStaff = command((db, auth, data) => hireStaffCommand(db, auth, data));
 export const fireStaff = command((db, auth, data) => fireStaffCommand(db, auth, data));
-export const getMyStaff = read((db, auth, data) => readMyStaff(db, auth, data));
-export const getStaffHiringOptions = read((db, auth, data) => readStaffHiringOptions(db, auth, data));
-export const getMyDailyState = read((db, auth, data) => readMyDailyState(db, auth, data));
+export const getMyStaff = read("getMyStaff", (db, auth, data) => readMyStaff(db, auth, data));
+export const getStaffHiringOptions = read("getStaffHiringOptions", (db, auth, data) => readStaffHiringOptions(db, auth, data));
+export const getMyDailyState = read("getMyDailyState", (db, auth, data) => readMyDailyState(db, auth, data));
 export const claimLoginReward = command((db, auth, data) => claimLoginRewardCommand(db, auth, data));
 export const claimQuestReward = command((db, auth, data) => claimQuestRewardCommand(db, auth, data));
