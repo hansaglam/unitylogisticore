@@ -147,7 +147,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 | --- | --- |
 | v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, yol olayları (arıza, trafik, acil teslimat), kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
 | v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
-| v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep ; **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
+| v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep, **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
 | Demiryolu/denizyolu ile | Yurt dışı sözleşmeler ve teslimatlar (ilk aşamada yalnız yurt içi karayolu) |
 | Uzun vade | Üretim, liman ve perakende işletmeleri; oyuncular arası ekonomi |
