@@ -170,6 +170,18 @@ MonoBehaviour:
     m_Localized: Dil
     m_Metadata:
       m_Items: []
+  - m_Id: 372236322
+    m_Localized: "Yak\u0131nda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236323
+    m_Localized: "Oyuncular aras\u0131 ara\xE7 al\u0131m sat\u0131m\u0131 Mart'ta geliyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236324
+    m_Localized: "Oyun rehberi"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

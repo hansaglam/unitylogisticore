@@ -42,7 +42,6 @@ namespace LogistiCore.Tests
                 yield return null;
                 shell.SetManagementExpanded(false);
                 shell.OpenManagement(MapModule.Warehouses);
-                shell.OpenManagement(MapModule.Market);
                 shell.CloseContext();
                 yield return null;
                 Assert.IsFalse(shell.ManagementOpen);

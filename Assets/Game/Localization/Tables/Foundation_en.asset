@@ -139,7 +139,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236314
-    m_Localized: Market
+    m_Localized: "Marketplace"
     m_Metadata:
       m_Items: []
   - m_Id: 372236315
@@ -168,6 +168,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 372236321
     m_Localized: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236322
+    m_Localized: "Coming soon"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236323
+    m_Localized: "Player-to-player vehicle trading arrives in March."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236324
+    m_Localized: "Game guide"
     m_Metadata:
       m_Items: []
   references:

@@ -239,6 +239,8 @@ namespace LogistiCore.UI
             }
 
             Paint();
+            // The first-run guide and the level-up popup ride on the tab bar every screen has.
+            AppMoments.Attach(this);
         }
 
         void BuildTab(int index, Font font)

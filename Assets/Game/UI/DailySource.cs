@@ -14,16 +14,28 @@ namespace LogistiCore.UI
         public readonly string ErrorCode;
         public readonly string MessageKey;
 
-        DailyClaimResult(bool ok, string errorCode, string messageKey)
+        /// <summary>What the claim result says was credited, for the reward popup; see <see cref="HasReward"/>.</summary>
+        public readonly ClientClaimReward Reward;
+        public readonly bool HasReward;
+
+        DailyClaimResult(bool ok, string errorCode, string messageKey, ClientClaimReward reward = default, bool hasReward = false)
         {
             Ok = ok;
             ErrorCode = errorCode ?? string.Empty;
             MessageKey = messageKey ?? string.Empty;
+            Reward = reward;
+            HasReward = hasReward;
         }
 
         public static DailyClaimResult Success()
         {
             return new DailyClaimResult(true, string.Empty, OpsContent.DailyDone);
+        }
+
+        /// <summary>A confirmed claim with the reward fields its result carried.</summary>
+        public static DailyClaimResult Success(ClientClaimReward reward)
+        {
+            return new DailyClaimResult(true, string.Empty, OpsContent.DailyDone, reward, true);
         }
 
         /// <summary>A refused claim; the message is the backend code's errors.* key ("LIVE_HOLD" → the hold copy).</summary>
@@ -45,7 +57,7 @@ namespace LogistiCore.UI
         public static DailyClaimResult From(ClientCommandOutcome outcome)
         {
             if (outcome.Ok)
-                return Success();
+                return ClientRewardParser.TryDailyClaim(outcome.Envelope.Result, out var reward) ? Success(reward) : Success();
             if (outcome.DetailsCode == "LIVE_HOLD" || outcome.Fault == ClientCallableFault.ConnectionHold)
                 return Failure("LIVE_HOLD");
             if (outcome.Fault == ClientCallableFault.Timeout

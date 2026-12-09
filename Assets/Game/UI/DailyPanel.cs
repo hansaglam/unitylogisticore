@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
 using LogistiCore.Localization;
@@ -91,6 +92,8 @@ namespace LogistiCore.UI
         string _messageKey = string.Empty;
         bool _messageIsError;
         ClientDailyState _shown;
+        int _claimLevel;
+        bool _claimLogin;
         int _shownPhase = -1;
 
         public IDailySource Source => _source;
@@ -211,7 +214,7 @@ namespace LogistiCore.UI
             if (!CanSend() || !_canClaimLogin)
                 return false;
 
-            Sending();
+            Sending(true);
             _source.ClaimLogin(OnResult);
             return true;
         }
@@ -226,7 +229,7 @@ namespace LogistiCore.UI
             if (!Visible(row.Rect) || !row.CanClaim || row.Slot.Length == 0)
                 return false;
 
-            Sending();
+            Sending(false);
             _source.ClaimQuest(row.Slot, OnResult);
             return true;
         }
@@ -236,8 +239,12 @@ namespace LogistiCore.UI
             return _open && !_pending && _source != null && _shown != null && _shown.DailyReady;
         }
 
-        void Sending()
+        void Sending(bool login)
         {
+            // The level getMyDailyState reported before the claim: a level-up is shown only when the
+            // claim result's level is above it.
+            _claimLevel = _shown != null ? _shown.Level : 0;
+            _claimLogin = login;
             _pending = true;
             _messageKey = OpsContent.DailyBusy;
             _messageIsError = false;
@@ -253,7 +260,23 @@ namespace LogistiCore.UI
             _shown = null;
             _dirty = true;
             if (this != null)
+            {
                 Refresh();
+                if (result.Ok && result.HasReward)
+                    ShowReward(result.Reward);
+            }
+        }
+
+        /// <summary>The claim's reward popup (and a level-up when the result's level rose), over this screen.</summary>
+        void ShowReward(ClientClaimReward reward)
+        {
+            var moments = new List<RewardMoment>(2);
+            if (RewardMoments.FromDailyClaim(reward, _claimLogin, _claimLevel, moments) == 0)
+                return;
+
+            var overlay = RewardOverlay.Attach(transform.parent as RectTransform);
+            if (overlay != null)
+                overlay.ShowAll(moments);
         }
 
         void Awake()

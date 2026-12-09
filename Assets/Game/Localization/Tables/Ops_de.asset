@@ -30,10 +30,6 @@ MonoBehaviour:
     m_Localized: Anlage
     m_Metadata:
       m_Items: []
-  - m_Id: 493871106
-    m_Localized: Markt
-    m_Metadata:
-      m_Items: []
   - m_Id: 493871107
     m_Localized: Keine Live-Fuhrparkverbindung.
     m_Metadata:
@@ -44,10 +40,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 493871109
     m_Localized: Keine Live-Lagerverbindung.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 493871110
-    m_Localized: Keine Live-Marktverbindung.
     m_Metadata:
       m_Items: []
   - m_Id: 493871111
@@ -332,66 +324,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 205836877029391
     m_Localized: Lagerliste
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877472370688
-    m_Localized: "Markt wird geladen\u2026"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759296
-    m_Localized: Keine Marktbedingungen in diesem Stand.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759297
-    m_Localized: Marktdaten konnten nicht geladen werden.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759298
-    m_Localized: Marktstand geladen.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759299
-    m_Localized: Alle Fracht
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759300
-    m_Localized: Marktbedingung
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759301
-    m_Localized: Fracht
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759302
-    m_Localized: Standort
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759303
-    m_Localized: Stadt unbekannt
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759304
-    m_Localized: Anpassung bps
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759305
-    m_Localized: Nachfrageindex
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759306
-    m_Localized: Angebotsindex
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759307
-    m_Localized: Preis ist in diesem Stand nicht enthalten.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759308
-    m_Localized: Stadt zeigen
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759309
-    m_Localized: Bedingungsliste
     m_Metadata:
       m_Items: []
   - m_Id: 218111008563200
@@ -1304,6 +1236,106 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301649
     m_Localized: "Die Abholung ist unbest\xE4tigt. Pr\xFCfe es, bevor du es erneut versuchst."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301650
+    m_Localized: "Belohnung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301651
+    m_Localized: "Tagesbelohnung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301652
+    m_Localized: "Aufgabe erledigt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301653
+    m_Localized: "Bau abgeschlossen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301654
+    m_Localized: "Lieferung abgeschlossen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301655
+    m_Localized: "Tippen zum Fortfahren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301656
+    m_Localized: "Demo: keine Live-Verbindung."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301657
+    m_Localized: "Stufenaufstieg!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301658
+    m_Localized: "Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301659
+    m_Localized: "Jetzt verf\xFCgbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301660
+    m_Localized: "Liefere weiter, um mehr freizuschalten."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301661
+    m_Localized: "{0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301662
+    m_Localized: "\xDCberspringen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301663
+    m_Localized: "Weiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301664
+    m_Localized: "Los geht's"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301665
+    m_Localized: "Weltkarte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301666
+    m_Localized: "Deine Firma startet in Ankara. Auftr\xE4ge kommen aus St\xE4dten in der ganzen T\xFCrkei."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301667
+    m_Localized: "Auftrag annehmen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301668
+    m_Localized: "\xD6ffne Auftr\xE4ge, w\xE4hle eine Ladung, einen Lkw und einen Fahrer und nimm an."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301669
+    m_Localized: "Anlage"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301670
+    m_Localized: "Deine Anlage startet mit 2 Rampen. Baue weitere Rampen (bis 5) und einen K\xFChlraum."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301671
+    m_Localized: "Flotte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301672
+    m_Localized: "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301673
+    m_Localized: "Firma und Tagesbelohnungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301674
+    m_Localized: "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."
     m_Metadata:
       m_Items: []
   references:

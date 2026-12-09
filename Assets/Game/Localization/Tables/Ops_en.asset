@@ -30,10 +30,6 @@ MonoBehaviour:
     m_Localized: Facility
     m_Metadata:
       m_Items: []
-  - m_Id: 493871106
-    m_Localized: Market
-    m_Metadata:
-      m_Items: []
   - m_Id: 493871107
     m_Localized: No live fleet data connection.
     m_Metadata:
@@ -44,10 +40,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 493871109
     m_Localized: No live warehouse connection.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 493871110
-    m_Localized: No live market connection.
     m_Metadata:
       m_Items: []
   - m_Id: 493871111
@@ -332,66 +324,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 205836877029391
     m_Localized: Warehouse list
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877472370688
-    m_Localized: "Loading market\u2026"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759296
-    m_Localized: No market conditions in this snapshot.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759297
-    m_Localized: Market data could not be loaded.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759298
-    m_Localized: Market snapshot loaded.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759299
-    m_Localized: All cargo
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759300
-    m_Localized: Market condition
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759301
-    m_Localized: Cargo
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759302
-    m_Localized: Location
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759303
-    m_Localized: City unknown
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759304
-    m_Localized: Adjustment bps
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759305
-    m_Localized: Demand index
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759306
-    m_Localized: Supply index
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759307
-    m_Localized: Price is not in this snapshot.
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759308
-    m_Localized: Show city
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759309
-    m_Localized: Condition list
     m_Metadata:
       m_Items: []
   - m_Id: 218111008563200
@@ -1304,6 +1236,106 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301649
     m_Localized: "The claim wasn't confirmed. Check again before retrying."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301650
+    m_Localized: "Reward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301651
+    m_Localized: "Daily reward"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301652
+    m_Localized: "Quest complete"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301653
+    m_Localized: "Construction complete"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301654
+    m_Localized: "Delivery complete"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301655
+    m_Localized: "Tap to continue"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301656
+    m_Localized: "Demo: no live connection."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301657
+    m_Localized: "Level up!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301658
+    m_Localized: "Level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301659
+    m_Localized: "Now available"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301660
+    m_Localized: "Keep delivering to unlock more."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301661
+    m_Localized: "{0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301662
+    m_Localized: "Skip"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301663
+    m_Localized: "Next"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301664
+    m_Localized: "Let's go"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301665
+    m_Localized: "World map"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301666
+    m_Localized: "Your company starts in Ankara. Contracts come from cities across T\xFCrkiye."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301667
+    m_Localized: "Accept a contract"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301668
+    m_Localized: "Open Contracts, pick a load, choose a truck and a driver, then accept."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301669
+    m_Localized: "Facility"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301670
+    m_Localized: "Your facility starts with 2 ramps. Build more ramps (up to 5) and a cold room."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301671
+    m_Localized: "Fleet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301672
+    m_Localized: "See your trucks and drivers and follow each delivery on the map."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301673
+    m_Localized: "Company and daily rewards"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301674
+    m_Localized: "Claim your daily reward, finish daily quests and grow your Company Score."
     m_Metadata:
       m_Items: []
   references:

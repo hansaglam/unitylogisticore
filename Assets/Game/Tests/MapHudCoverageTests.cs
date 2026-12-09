@@ -22,7 +22,6 @@ namespace LogistiCore.Tests
         [TearDown]
         public void Clear()
         {
-            MapMarketStore.ClearOverride();
             MapWarehouseStore.ClearOverride();
             MapFleetStore.ClearOverride();
             MapJobsStore.ClearOverride();
@@ -42,7 +41,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Market932_ExpandedHoleIsIntendedOverlay_CompactAndMapAreMap()
+        public void Panel932_ExpandedHoleIsIntendedOverlay_CompactAndMapAreMap()
         {
             var compactSafe = CompactSafe();
             var hole = MapHudCoverage.HolePixel(932, 430);
@@ -133,8 +132,8 @@ namespace LogistiCore.Tests
                 var pos = camera.transform.position;
                 var size = camera.orthographicSize;
                 var mapId = FindNamed(scene, "Map").GetInstanceID();
-                MapMarketStore.Override(MapMarketFixtures.Mixed());
-                shell.OpenManagement(MapModule.Market);
+                MapWarehouseStore.Override(MapWarehouseFixtures.Mixed());
+                shell.OpenManagement(MapModule.Warehouses);
                 shell.SetManagementExpanded(false);
                 var metrics = MapCommandLayout.Evaluate(932f, 430f, CompactSafe(), shell.ContextOpen);
                 var touch = MapCommandLayout.TouchPixels(932f, 430f);
@@ -152,7 +151,6 @@ namespace LogistiCore.Tests
                 shell.OpenManagement(MapModule.Fleet);
                 shell.OpenManagement(MapModule.Jobs);
                 shell.OpenManagement(MapModule.Warehouses);
-                shell.OpenManagement(MapModule.Market);
                 var clock = Stopwatch.StartNew();
                 var ticks = 0L;
                 for (var i = 0; i < 20; i++)
@@ -162,7 +160,6 @@ namespace LogistiCore.Tests
                     shell.SetManagementExpanded(true);
                     shell.OpenManagement(MapModule.Jobs);
                     shell.OpenManagement(MapModule.Warehouses);
-                    shell.OpenManagement(MapModule.Market);
                     shell.CloseContext();
                     clock.Stop();
                     ticks += clock.ElapsedTicks;

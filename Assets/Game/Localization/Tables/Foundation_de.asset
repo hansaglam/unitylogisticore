@@ -139,7 +139,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 372236314
-    m_Localized: Markt
+    m_Localized: "Marktplatz"
     m_Metadata:
       m_Items: []
   - m_Id: 372236315
@@ -168,6 +168,18 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 372236321
     m_Localized: Sprache
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236322
+    m_Localized: "Demn\xE4chst"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236323
+    m_Localized: "Der Fahrzeughandel zwischen Spielern kommt im M\xE4rz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236324
+    m_Localized: "Spielanleitung"
     m_Metadata:
       m_Items: []
   references:

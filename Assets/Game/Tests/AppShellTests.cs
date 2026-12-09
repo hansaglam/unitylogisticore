@@ -333,8 +333,10 @@ namespace LogistiCore.Tests
                 var companyIcon = FindNamed(motif, "Icon").GetComponent<Image>();
                 Assert.AreSame(UiIcons.Get(UiIcons.Company), companyIcon.sprite);
                 Assert.IsFalse(companyIcon.raycastTarget);
+                // The Marketplace is locked: the lock icon and a "Coming soon" badge.
                 var marketIcon = FindNamed(shell.MarketButton.transform, "Icon").GetComponent<Image>();
-                Assert.AreSame(UiIcons.Get(UiIcons.Market), marketIcon.sprite);
+                Assert.AreSame(UiIcons.Get(UiIcons.Lock), marketIcon.sprite);
+                Assert.IsNotNull(FindNamed(shell.MarketButton.transform, "SoonBadge"));
                 Assert.IsNull(FindNamed(shell.MarketButton.transform, "Motif"));
                 var images = safe.GetComponentsInChildren<Image>(true);
                 for (var i = 0; i < images.Length; i++)
@@ -500,12 +502,14 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(1, Count<AppTabBar>(company));
                 Assert.AreEqual(1, Count<CompanyShell>(company));
                 AppNavigation.BlockSceneLoad = true;
-                shell.OpenMarket();
-                Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.LastDestination.SceneName);
-                Assert.AreEqual(ScreenLayoutMode.Landscape, ScreenLayouts.Requested);
-                Assert.IsTrue(AppNavigation.TryTakeMapRequest(out var module));
-                Assert.AreEqual(MapModule.Market, module);
+                // The locked Marketplace opens no screen and sends nothing; it shows a short note.
+                shell.ShowMarketNote();
+                Assert.IsTrue(shell.MarketNoteVisible);
+                Assert.IsFalse(AppNavigation.TryTakeMapRequest(out var module));
+                Assert.AreEqual(MapModule.None, module);
                 Assert.IsFalse(AppNavigation.TryTakeRegionMenuRequest());
+                shell.TickNote(CompanyShell.NoteSeconds + 0.1f);
+                Assert.IsFalse(shell.MarketNoteVisible, "the note hides by itself");
 
                 // Back to Company and to the map through the tab bar: there is no Home step in between.
                 shell.TabBar.TabButton(AppTab.Company).onClick.Invoke();

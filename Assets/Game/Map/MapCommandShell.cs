@@ -16,8 +16,8 @@ namespace LogistiCore.Map
     /// Runtime command shell for the world map, the screen the game opens on. One header, one
     /// city context panel, one operational status strip, and the Transport menu in the map's
     /// bottom-left corner (Road live, the other modes coming soon). The map scene keeps its
-    /// geography. In play the shared bottom tab bar sits under the shell; Fleet, Jobs, Warehouses,
-    /// and Market open from those tabs.
+    /// geography. In play the shared bottom tab bar sits under the shell; Fleet, Jobs and Warehouses
+    /// open from those tabs.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCommandShell : MonoBehaviour
@@ -492,6 +492,10 @@ namespace LogistiCore.Map
                 return;
             }
 
+            // The old commodity market screen was removed (9 December); its slot opens nothing.
+            if (MapModuleIds.IsRetired(module))
+                return;
+
             EnsureManagement();
             _state = PanelState.Module;
             _moduleIndex = MapModuleIds.RailIndex(module);
@@ -535,11 +539,6 @@ namespace LogistiCore.Map
         public bool TryFocusWarehouseGps()
         {
             return _management != null && _management.Warehouses != null && _management.Warehouses.TryFocusGps();
-        }
-
-        public bool TryFocusMarketCity()
-        {
-            return _management != null && _management.Market != null && _management.Market.TryFocusCity();
         }
 
         public bool TryFocusRoadOrigin()

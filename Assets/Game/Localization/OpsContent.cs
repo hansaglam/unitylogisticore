@@ -12,12 +12,10 @@ namespace LogistiCore.Localization
         public const string TitleFleet = "ops.fleet.title";
         public const string TitleJobs = "ops.jobs.title";
         public const string TitleWarehouses = "ops.warehouses.title";
-        public const string TitleMarket = "ops.market.title";
         public const string TitleRoad = "ops.road.title";
         public const string BodyFleet = "ops.fleet.unconnected";
         public const string BodyJobs = "ops.jobs.unconnected";
         public const string BodyWarehouses = "ops.warehouses.unconnected";
-        public const string BodyMarket = "ops.market.unconnected";
         public const string BodyRoad = "ops.road.unconnected";
         public const string Expand = "ops.action.expand";
         public const string Collapse = "ops.action.collapse";
@@ -309,21 +307,6 @@ namespace LogistiCore.Localization
         public const string WarehousesShowCity = "ops.warehouses.action.show_city";
         public const string WarehousesShowPosition = "ops.warehouses.action.show_position";
         public const string WarehousesBack = "ops.warehouses.action.back";
-        public const string MarketLoading = "ops.market.loading";
-        public const string MarketEmpty = "ops.market.empty";
-        public const string MarketError = "ops.market.error";
-        public const string MarketReady = "ops.market.ready";
-        public const string MarketAll = "ops.market.all";
-        public const string MarketCondition = "ops.market.condition";
-        public const string MarketCargo = "ops.market.cargo";
-        public const string MarketLocation = "ops.market.location";
-        public const string MarketCityUnknown = "ops.market.city.unknown";
-        public const string MarketAdjustment = "ops.market.adjustment";
-        public const string MarketDemandIndex = "ops.market.demand_index";
-        public const string MarketSupplyIndex = "ops.market.supply_index";
-        public const string MarketPriceUnavailable = "ops.market.price.unavailable";
-        public const string MarketShowCity = "ops.market.action.show_city";
-        public const string MarketBack = "ops.market.action.back";
         public const string RoadLoading = "ops.road.loading";
         public const string RoadEmpty = "ops.road.empty";
         public const string RoadError = "ops.road.error";
@@ -344,20 +327,43 @@ namespace LogistiCore.Localization
         public const string LongestFleet = "Filodaten konnten nicht geladen werden.";
         public const string LongestJobs = "Auftragsdaten konnten nicht geladen werden.";
         public const string LongestWarehouses = "Lagerdaten konnten nicht geladen werden.";
-        public const string LongestMarket = "Marktdaten konnten nicht geladen werden.";
         public const string LongestRoad = "Lieferdaten konnten nicht geladen werden.";
+
+        public const string RewardTitle = "ops.reward.title";
+        public const string RewardTitleLogin = "ops.reward.title.login";
+        public const string RewardTitleQuest = "ops.reward.title.quest";
+        public const string RewardTitleConstruction = "ops.reward.title.construction";
+        public const string RewardTitleDelivery = "ops.reward.title.delivery";
+        public const string RewardContinue = "ops.reward.continue";
+        public const string RewardDemo = "ops.reward.demo";
+        public const string LevelUpTitle = "ops.levelup.title";
+        public const string LevelUpLevel = "ops.levelup.level";
+        public const string LevelUpUnlocks = "ops.levelup.unlocks";
+        public const string LevelUpNone = "ops.levelup.none";
+        public const string TutorialStep = "ops.tutorial.step";
+        public const string TutorialSkip = "ops.tutorial.skip";
+        public const string TutorialNext = "ops.tutorial.next";
+        public const string TutorialDone = "ops.tutorial.done";
+        public const string TutorialMapTitle = "ops.tutorial.map.title";
+        public const string TutorialMapBody = "ops.tutorial.map.body";
+        public const string TutorialContractsTitle = "ops.tutorial.contracts.title";
+        public const string TutorialContractsBody = "ops.tutorial.contracts.body";
+        public const string TutorialFacilityTitle = "ops.tutorial.facility.title";
+        public const string TutorialFacilityBody = "ops.tutorial.facility.body";
+        public const string TutorialFleetTitle = "ops.tutorial.fleet.title";
+        public const string TutorialFleetBody = "ops.tutorial.fleet.body";
+        public const string TutorialCompanyTitle = "ops.tutorial.company.title";
+        public const string TutorialCompanyBody = "ops.tutorial.company.body";
 
         public static readonly string[] Keys =
         {
             TitleFleet,
             TitleJobs,
             TitleWarehouses,
-            TitleMarket,
             TitleRoad,
             BodyFleet,
             BodyJobs,
             BodyWarehouses,
-            BodyMarket,
             BodyRoad,
             Expand,
             Collapse,
@@ -455,21 +461,6 @@ namespace LogistiCore.Localization
             WarehousesShowCity,
             WarehousesShowPosition,
             WarehousesBack,
-            MarketLoading,
-            MarketEmpty,
-            MarketError,
-            MarketReady,
-            MarketAll,
-            MarketCondition,
-            MarketCargo,
-            MarketLocation,
-            MarketCityUnknown,
-            MarketAdjustment,
-            MarketDemandIndex,
-            MarketSupplyIndex,
-            MarketPriceUnavailable,
-            MarketShowCity,
-            MarketBack,
             RoadLoading,
             RoadEmpty,
             RoadError,
@@ -665,7 +656,32 @@ namespace LogistiCore.Localization
             ErrorQuestAlreadyClaimed,
             ErrorQuestExpired,
             ErrorLoginRewardClaimed,
-            DailyUncertain
+            DailyUncertain,
+            RewardTitle,
+            RewardTitleLogin,
+            RewardTitleQuest,
+            RewardTitleConstruction,
+            RewardTitleDelivery,
+            RewardContinue,
+            RewardDemo,
+            LevelUpTitle,
+            LevelUpLevel,
+            LevelUpUnlocks,
+            LevelUpNone,
+            TutorialStep,
+            TutorialSkip,
+            TutorialNext,
+            TutorialDone,
+            TutorialMapTitle,
+            TutorialMapBody,
+            TutorialContractsTitle,
+            TutorialContractsBody,
+            TutorialFacilityTitle,
+            TutorialFacilityBody,
+            TutorialFleetTitle,
+            TutorialFleetBody,
+            TutorialCompanyTitle,
+            TutorialCompanyBody
         };
 
         public readonly struct Line
@@ -689,12 +705,10 @@ namespace LogistiCore.Localization
             new Line(TitleFleet, "Fleet", "Filo", "Flotte"),
             new Line(TitleJobs, "Jobs", "İşler", "Aufträge"),
             new Line(TitleWarehouses, "Facility", "Tesis", "Anlage"),
-            new Line(TitleMarket, "Market", "Pazar", "Markt"),
             new Line(TitleRoad, "Road", "Karayolu", "Straße"),
             new Line(BodyFleet, "No live fleet data connection.", "Canlı filo verisi bağlantısı yok.", "Keine Live-Fuhrparkverbindung."),
             new Line(BodyJobs, "No live contracts connection.", "Canlı sözleşme bağlantısı yok.", "Keine Live-Auftragsverbindung."),
             new Line(BodyWarehouses, "No live warehouse connection.", "Canlı depo bağlantısı yok.", "Keine Live-Lagerverbindung."),
-            new Line(BodyMarket, "No live market connection.", "Canlı pazar bağlantısı yok.", "Keine Live-Marktverbindung."),
             new Line(BodyRoad, "No live delivery connection.", "Canlı teslimat bağlantısı yok.", "Keine Live-Lieferverbindung."),
             new Line(Expand, "Expand", "Genişlet", "Erweitern"),
             new Line(Collapse, "Compact", "Daralt", "Kompakt"),
@@ -792,21 +806,6 @@ namespace LogistiCore.Localization
             new Line(WarehousesShowCity, "Show city", "Şehri göster", "Stadt zeigen"),
             new Line(WarehousesShowPosition, "Show position", "Konumu göster", "Position zeigen"),
             new Line(WarehousesBack, "Warehouse list", "Depo listesi", "Lagerliste"),
-            new Line(MarketLoading, "Loading market…", "Pazar yükleniyor…", "Markt wird geladen…"),
-            new Line(MarketEmpty, "No market conditions in this snapshot.", "Bu özette pazar koşulu yok.", "Keine Marktbedingungen in diesem Stand."),
-            new Line(MarketError, "Market data could not be loaded.", "Pazar verisi yüklenemedi.", "Marktdaten konnten nicht geladen werden."),
-            new Line(MarketReady, "Market snapshot loaded.", "Pazar özeti yüklendi.", "Marktstand geladen."),
-            new Line(MarketAll, "All cargo", "Tüm yük", "Alle Fracht"),
-            new Line(MarketCondition, "Market condition", "Pazar koşulu", "Marktbedingung"),
-            new Line(MarketCargo, "Cargo", "Yük", "Fracht"),
-            new Line(MarketLocation, "Location", "Konum", "Standort"),
-            new Line(MarketCityUnknown, "City unknown", "Şehir bilinmiyor", "Stadt unbekannt"),
-            new Line(MarketAdjustment, "Adjustment bps", "Ayar bps", "Anpassung bps"),
-            new Line(MarketDemandIndex, "Demand index", "Talep indeksi", "Nachfrageindex"),
-            new Line(MarketSupplyIndex, "Supply index", "Arz indeksi", "Angebotsindex"),
-            new Line(MarketPriceUnavailable, "Price is not in this snapshot.", "Fiyat bu özette yok.", "Preis ist in diesem Stand nicht enthalten."),
-            new Line(MarketShowCity, "Show city", "Şehri göster", "Stadt zeigen"),
-            new Line(MarketBack, "Condition list", "Koşul listesi", "Bedingungsliste"),
             new Line(RoadLoading, "Loading deliveries…", "Teslimatlar yükleniyor…", "Lieferungen werden geladen…"),
             new Line(RoadEmpty, "No active road deliveries.", "Aktif karayolu teslimatı yok.", "Keine aktiven Straßenlieferungen."),
             new Line(RoadError, "Delivery data could not be loaded.", "Teslimat verisi yüklenemedi.", "Lieferdaten konnten nicht geladen werden."),
@@ -1002,7 +1001,32 @@ namespace LogistiCore.Localization
             new Line(ErrorStaffLimitReached, "You've reached the staff limit.", "Personel sınırına ulaştın.", "Du hast das Personallimit erreicht."),
             new Line(ErrorStaffNotFound, "This staff member wasn't found.", "Bu çalışan bulunamadı.", "Dieser Mitarbeiter wurde nicht gefunden."),
             new Line(ErrorInsufficientFunds, "You don't have enough money for this.", "Bunun için yeterli paran yok.", "Dafür hast du nicht genug Geld."),
-            new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)")
+            new Line(ErrorLiveHold, "Live commands are off (test mode)", "Canlı komutlar kapalı (test modu)", "Live-Befehle sind aus (Testmodus)"),
+            new Line(RewardTitle, "Reward", "Ödül", "Belohnung"),
+            new Line(RewardTitleLogin, "Daily reward", "Günlük ödül", "Tagesbelohnung"),
+            new Line(RewardTitleQuest, "Quest complete", "Görev tamamlandı", "Aufgabe erledigt"),
+            new Line(RewardTitleConstruction, "Construction complete", "İnşaat tamamlandı", "Bau abgeschlossen"),
+            new Line(RewardTitleDelivery, "Delivery complete", "Teslimat tamamlandı", "Lieferung abgeschlossen"),
+            new Line(RewardContinue, "Tap to continue", "Devam etmek için dokun", "Tippen zum Fortfahren"),
+            new Line(RewardDemo, "Demo: no live connection.", "Demo: canlı bağlantı yok.", "Demo: keine Live-Verbindung."),
+            new Line(LevelUpTitle, "Level up!", "Seviye atladın!", "Stufenaufstieg!"),
+            new Line(LevelUpLevel, "Level {0}", "Seviye {0}", "Stufe {0}"),
+            new Line(LevelUpUnlocks, "Now available", "Artık açık", "Jetzt verfügbar"),
+            new Line(LevelUpNone, "Keep delivering to unlock more.", "Daha fazlasını açmak için teslimata devam et.", "Liefere weiter, um mehr freizuschalten."),
+            new Line(TutorialStep, "{0} / {1}", "{0} / {1}", "{0} / {1}"),
+            new Line(TutorialSkip, "Skip", "Geç", "Überspringen"),
+            new Line(TutorialNext, "Next", "İleri", "Weiter"),
+            new Line(TutorialDone, "Let's go", "Başlayalım", "Los geht's"),
+            new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
+            new Line(TutorialMapBody, "Your company starts in Ankara. Contracts come from cities across Türkiye.", "Şirketin Ankara'da başlıyor. Sözleşmeler Türkiye'nin dört bir yanındaki şehirlerden gelir.", "Deine Firma startet in Ankara. Aufträge kommen aus Städten in der ganzen Türkei."),
+            new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
+            new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve sürücü belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
+            new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),
+            new Line(TutorialFacilityBody, "Your facility starts with 2 ramps. Build more ramps (up to 5) and a cold room.", "Tesisin 2 rampayla başlar. Ek rampa (en fazla 5) ve soğuk oda inşa et.", "Deine Anlage startet mit 2 Rampen. Baue weitere Rampen (bis 5) und einen Kühlraum."),
+            new Line(TutorialFleetTitle, "Fleet", "Filo", "Flotte"),
+            new Line(TutorialFleetBody, "See your trucks and drivers and follow each delivery on the map.", "Tırlarını ve sürücülerini gör, her teslimatı haritada takip et.", "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."),
+            new Line(TutorialCompanyTitle, "Company and daily rewards", "Şirket ve günlük ödüller", "Firma und Tagesbelohnungen"),
+            new Line(TutorialCompanyBody, "Claim your daily reward, finish daily quests and grow your Company Score.", "Günlük ödülünü al, günlük görevleri bitir ve Şirket Puanını büyüt.", "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte.")
         };
 
         public static string CommandErrorKey(string detailsCode)
@@ -1050,8 +1074,6 @@ namespace LogistiCore.Localization
                     return TitleJobs;
                 case Map.MapModule.Warehouses:
                     return TitleWarehouses;
-                case Map.MapModule.Market:
-                    return TitleMarket;
                 case Map.MapModule.Road:
                     return TitleRoad;
                 default:
@@ -1067,8 +1089,6 @@ namespace LogistiCore.Localization
                     return BodyJobs;
                 case Map.MapModule.Warehouses:
                     return BodyWarehouses;
-                case Map.MapModule.Market:
-                    return BodyMarket;
                 case Map.MapModule.Road:
                     return BodyRoad;
                 default:

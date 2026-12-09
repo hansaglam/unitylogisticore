@@ -250,7 +250,7 @@ namespace LogistiCore.Tests
                 // The transport control hides while a management panel is open.
                 Assert.IsFalse(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowModule(3);
-                Assert.AreEqual(MapModule.Market, shell.ActiveModule);
+                Assert.AreEqual(MapModule.Fleet, shell.ActiveModule, "the retired market slot opens nothing");
                 Assert.IsFalse(shell.Transport.Root.gameObject.activeSelf);
                 shell.ShowMapContext();
                 Assert.AreEqual(MapCommandShell.PanelState.Module, shell.State);

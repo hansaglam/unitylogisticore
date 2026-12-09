@@ -27,10 +27,6 @@ MonoBehaviour:
     m_Key: ops.warehouses.title
     m_Metadata:
       m_Items: []
-  - m_Id: 493871106
-    m_Key: ops.market.title
-    m_Metadata:
-      m_Items: []
   - m_Id: 493871107
     m_Key: ops.fleet.unconnected
     m_Metadata:
@@ -41,10 +37,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 493871109
     m_Key: ops.warehouses.unconnected
-    m_Metadata:
-      m_Items: []
-  - m_Id: 493871110
-    m_Key: ops.market.unconnected
     m_Metadata:
       m_Items: []
   - m_Id: 493871111
@@ -329,66 +321,6 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 205836877029391
     m_Key: ops.warehouses.action.back
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877472370688
-    m_Key: ops.market.loading
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759296
-    m_Key: ops.market.empty
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759297
-    m_Key: ops.market.error
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759298
-    m_Key: ops.market.ready
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759299
-    m_Key: ops.market.all
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759300
-    m_Key: ops.market.condition
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759301
-    m_Key: ops.market.cargo
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759302
-    m_Key: ops.market.location
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759303
-    m_Key: ops.market.city.unknown
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759304
-    m_Key: ops.market.adjustment
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759305
-    m_Key: ops.market.demand_index
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759306
-    m_Key: ops.market.supply_index
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759307
-    m_Key: ops.market.price.unavailable
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759308
-    m_Key: ops.market.action.show_city
-    m_Metadata:
-      m_Items: []
-  - m_Id: 209877480759309
-    m_Key: ops.market.action.back
     m_Metadata:
       m_Items: []
   - m_Id: 218111008563200
@@ -1301,6 +1233,106 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 1855768067301649
     m_Key: ops.daily.uncertain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301650
+    m_Key: ops.reward.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301651
+    m_Key: ops.reward.title.login
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301652
+    m_Key: ops.reward.title.quest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301653
+    m_Key: ops.reward.title.construction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301654
+    m_Key: ops.reward.title.delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301655
+    m_Key: ops.reward.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301656
+    m_Key: ops.reward.demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301657
+    m_Key: ops.levelup.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301658
+    m_Key: ops.levelup.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301659
+    m_Key: ops.levelup.unlocks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301660
+    m_Key: ops.levelup.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301661
+    m_Key: ops.tutorial.step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301662
+    m_Key: ops.tutorial.skip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301663
+    m_Key: ops.tutorial.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301664
+    m_Key: ops.tutorial.done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301665
+    m_Key: ops.tutorial.map.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301666
+    m_Key: ops.tutorial.map.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301667
+    m_Key: ops.tutorial.contracts.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301668
+    m_Key: ops.tutorial.contracts.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301669
+    m_Key: ops.tutorial.facility.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301670
+    m_Key: ops.tutorial.facility.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301671
+    m_Key: ops.tutorial.fleet.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301672
+    m_Key: ops.tutorial.fleet.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301673
+    m_Key: ops.tutorial.company.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067301674
+    m_Key: ops.tutorial.company.body
     m_Metadata:
       m_Items: []
   m_Metadata:

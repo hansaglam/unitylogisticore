@@ -48,6 +48,10 @@ namespace LogistiCore.Localization
             TabCompany
         };
 
+        public const string CompanySoon = "shell.company.soon";
+        public const string CompanyMarketNote = "shell.company.market_note";
+        public const string SettingsGuide = "shell.settings.guide";
+
         public static readonly string[] Keys =
         {
             Brand,
@@ -69,7 +73,10 @@ namespace LogistiCore.Localization
             TabFleet,
             TabCompany,
             SettingsTitle,
-            SettingsLanguage
+            SettingsLanguage,
+            CompanySoon,
+            CompanyMarketNote,
+            SettingsGuide
         };
 
         public readonly struct Line
@@ -110,14 +117,17 @@ namespace LogistiCore.Localization
                 "Unternehmensdaten sind noch nicht verbunden."),
             new Line(CompanyAction, "Company", "Şirket", "Unternehmen"),
             new Line(CompanyCaption, "Open the company overview.", "Şirket özetini açın.", "Übersicht öffnen."),
-            new Line(CompanyMarket, "Market", "Pazar", "Markt"),
+            new Line(CompanyMarket, "Marketplace", "Pazar", "Marktplatz"),
             new Line(TabWorldMap, "World Map", "Dünya Haritası", "Weltkarte"),
             new Line(TabFacility, "Facility", "Tesis", "Anlage"),
             new Line(TabContracts, "Contracts", "Sözleşmeler", "Aufträge"),
             new Line(TabFleet, "Fleet", "Filo", "Flotte"),
             new Line(TabCompany, "Company", "Şirket", "Unternehmen"),
             new Line(SettingsTitle, "Settings", "Ayarlar", "Einstellungen"),
-            new Line(SettingsLanguage, "Language", "Dil", "Sprache")
+            new Line(SettingsLanguage, "Language", "Dil", "Sprache"),
+            new Line(CompanySoon, "Coming soon", "Yakında", "Demnächst"),
+            new Line(CompanyMarketNote, "Player-to-player vehicle trading arrives in March.", "Oyuncular arası araç alım satımı Mart'ta geliyor.", "Der Fahrzeughandel zwischen Spielern kommt im März."),
+            new Line(SettingsGuide, "Game guide", "Oyun rehberi", "Spielanleitung")
         };
     }
 }

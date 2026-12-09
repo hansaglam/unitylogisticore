@@ -22,7 +22,6 @@ namespace LogistiCore.Tests
         [TearDown]
         public void Clear()
         {
-            MapMarketStore.ClearOverride();
             MapWarehouseStore.ClearOverride();
             MapFleetStore.ClearOverride();
             MapJobsStore.ClearOverride();
@@ -82,7 +81,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Polish_CitiesMoneyOverflowMarketAlphaAndCycles()
+        public void Polish_CitiesMoneyOverflowPanelAlphaAndCycles()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             MapSceneSetup.EnsureLocalization();
@@ -126,15 +125,10 @@ namespace LogistiCore.Tests
                 shell.OpenManagement(MapModule.Warehouses);
                 AssertContained(shell.Management.Warehouses.GetComponentsInChildren<Text>(true));
 
-                MapMarketStore.Override(MapMarketFixtures.Mixed());
                 shell.Apply(932f, 430f, new Rect(32f, 16f, 868f, 398f));
-                shell.OpenManagement(MapModule.Market);
+                shell.OpenManagement(MapModule.Warehouses);
                 shell.SetManagementExpanded(true);
-                shell.Management.Market.ShowList();
-                Assert.AreEqual(0f, shell.Management.Market.ListMinAnchorY);
-                shell.Management.Market.Select("izmir/steel");
-                Assert.Greater(shell.Management.Market.BackWidth, 44f);
-                Assert.IsFalse(shell.Management.Market.GetComponentInChildren<ScrollRect>(true).horizontal);
+                Assert.IsFalse(shell.Management.Warehouses.GetComponentInChildren<ScrollRect>(true).horizontal);
 
                 var clock = Stopwatch.StartNew();
                 var ticks = 0L;
@@ -146,7 +140,6 @@ namespace LogistiCore.Tests
                     shell.OpenManagement(MapModule.Fleet);
                     shell.OpenManagement(MapModule.Jobs);
                     shell.OpenManagement(MapModule.Warehouses);
-                    shell.OpenManagement(MapModule.Market);
                     shell.SetManagementExpanded(i % 2 == 0);
                     shell.CloseContext();
                     clock.Stop();
@@ -178,7 +171,6 @@ namespace LogistiCore.Tests
                 MapFleetStore.ClearOverride();
                 MapJobsStore.ClearOverride();
                 MapWarehouseStore.ClearOverride();
-                MapMarketStore.ClearOverride();
                 if (scene.IsValid() && scene.isLoaded)
                     EditorSceneManager.CloseScene(scene, true);
             }
