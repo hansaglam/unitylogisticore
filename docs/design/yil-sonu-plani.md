@@ -26,7 +26,7 @@ Aşağıdaki dört karar, kod yazımına başlamadan önce sabitleniyor. Gönder
 | --- | --- | --- |
 | Görsel yaklaşım | 2.5D: düşük poligonlu 3D modeller, sabit izometrik kamera, URP | Kamyon kaplaması ve reklam ihaleleriyle gelen marka giydirmeleri doku değişimine iner; kamyon, forklift ve inşa ızgarası 2D sprite'a göre çok daha az iş |
 | Ekran yönü | Yatay (landscape) | Geçiş zaten yapıldı; tüm yeni ekranlar yatay tasarlanır |
-| Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler Şirket'in içinde. Alım-satım piyasası rafa kalktı (8 Aralık kararı) |
+| Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler Şirket'in içinde. Eski depo ticareti kaldırıldı; Şirket'teki "Pazar" düğmesi kilitli ve "Yakında" (oyuncular arası araç pazarı v2.3) |
 | Para birimi | İki birim: LGC (oyunda kazanılan) + Altın (gerçek parayla alınan premium birim) | Ayrıntı: Para birimleri bölümü |
 
 Görsel varlıklar: Mekanik önce basit yer tutucu modellerle kurulur. Ücretli paket bütçesi yok; v2.0 için asgari varlık seti ücretsiz kaynaklardan ve kendi modellerimizden oluşur (aşağıdaki tablo). Kamyon tasarımları gerçek markalara benzememeli (Vektor gibi kurgusal markalar kalır).
@@ -147,7 +147,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 | --- | --- |
 | v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, yol olayları (arıza, trafik, acil teslimat), kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
 | v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
-| v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep |
+| v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep ; **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
 | Demiryolu/denizyolu ile | Yurt dışı sözleşmeler ve teslimatlar (ilk aşamada yalnız yurt içi karayolu) |
 | Uzun vade | Üretim, liman ve perakende işletmeleri; oyuncular arası ekonomi |
@@ -223,6 +223,9 @@ Toplam yaklaşık 8–10 ajan günü; 22 Aralık gönderimine kadar paralel çal
 - v2.0'da kalsın: canlı Firebase bağlantısı, LIVE_HOLD'un açılması, Apple/Google ile giriş, Android ve iOS build (bunlar olmadan mağazaya gönderilemez). 15–18 Aralık'a yerleşir; 8–9. günlerin işleri buna göre daralır.
 - v2.1'e kaysın: haftalık sıralamanın taşınması (v2.0'da Şirket Puanı biriktirilir, tablo v2.1'de açılır), bildirimler, ilk oyun rehberinin ayrıntılı adımları (v2.0'da kısa sürüm), ödüllü reklam doğrulaması (v2.0'da reklamlı seçenekler gizli), Firebase Analytics olaylarının ayrıntısı (v2.0'da yalnız temel oturum ve geri dönüş olayları).
 - **10 Aralık ek kararları:** 1. gün sonu kasası ortalama oyuncu için 450 LGC olarak kabul edildi, fiyatlar değişmez. Şirket Puanı'nda seviyenin ağırlığı azalır; ana puan kaynağı teslimattır (mesafe, yük zorluğu, zamanında teslim). Tesisteki yürüyen çalışanlar işe alınan personel sayısını izler, sahnede en fazla 8 çalışan görünür. Teslim alınmamış (bitmiş) rampa ve soğuk oda hiçbir hesapta sayılmaz.
+- **Pazar (9 Aralık kararı):** Eski depo ticareti (soğuk/normal depo alım-satım ekranı) kaldırıldı. Şirket ekranındaki düğmenin adı "Pazar"; görünür, kilitli ve "Yakında" etiketli. Pazar, oyuncuların birbirine araç satıp aldığı sistemdir ve v2.3'te (Mart) gelir: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı ve yeni alınan araç için birkaç günlük satış bekleme süresi olur. Bu sürümde backend'e ve ekranlara Pazar için başka bir şey eklenmez.
+- **Modeller (9 Aralık):** Araç, bina ve konveyör görselleri prefab slotlarından gelir; şimdilik basit modeller. Kenney (CC0) uygun çıkarsa yalnız model dosyası değişir, çıkmazsa kendi low-poly modellerimiz yapılır (karar bekliyor, işi durdurmaz).
+- **Test akışı (9 Aralık):** Kullanıcı Unity testlerini sonda topluca yapar (`docs/test/unity-test-listesi.md`). Günler `integration/v2-dayN` dallarında üst üste kurulur; `main`'e birleştirme testlerden sonra "Tamam" ile yapılır.
 - **10 Aralık kararı:** Öneri onaylandı. Giriş, canlı Firebase, LIVE_HOLD'un açılması ve iki build v2.0'da (15–18 Aralık). Haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması, ayrıntılı rehber ve Analytics ayrıntısı v2.1'e kaydı. v2.0'da Şirket Puanı birikmeye devam eder; oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu gösterilir. Reklamlı seçenekler gizli kalır.
 
 Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
