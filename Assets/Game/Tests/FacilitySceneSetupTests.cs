@@ -168,7 +168,7 @@ namespace LogistiCore.Tests
 
                 var warehouse = FindRoot(scene, "Warehouse");
                 Assert.IsNotNull(warehouse, "Warehouse");
-                var walls = warehouse.transform.Find("Walls");
+                var walls = warehouse.transform.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.WarehouseBase + "/Walls");
                 Assert.IsNotNull(walls, "Warehouse walls");
                 var layout = FacilityPlotLayout.Default;
                 var buildingCenter = layout.RectCenter(FacilitySceneSetup.BuildingCells);
@@ -201,16 +201,21 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(door, "ramp " + slot + " door");
                     Assert.AreEqual(layout.RectCenter(FacilityV3Layout.Ramp(slot)).x, door.position.x, 0.001f);
                     Assert.Less(Mathf.Abs(door.position.z - walls.position.z + walls.localScale.z * 0.5f), 0.1f, "the door is in the dock face");
-                    Assert.AreEqual("FacilityRollDoor", door.GetComponent<Renderer>().sharedMaterial.name, "a coloured roll-up door");
+                    Assert.AreEqual("FacilityRollDoor", door.GetComponentInChildren<Renderer>().sharedMaterial.name, "a coloured roll-up door (the RampDoor slot's default)");
                     var lamp = ramp.Find("DockLight");
                     Assert.IsNotNull(lamp, "ramp " + slot + " dock light");
                     Assert.AreEqual("Universal Render Pipeline/Unlit", lamp.GetComponent<Renderer>().sharedMaterial.shader.name, "an unlit lens, no real light");
-                    Assert.IsNotNull(ramp.Find("Slat1"));
+                    var slat = door.Find(FacilityModelKit.ModelPrefix + FacilityModelKit.RampDoor + "/Slat1");
+                    Assert.IsNotNull(slat, "the default door's slats roll with it");
                     var dockDoor = ramp.GetComponent<FacilityDockDoor>();
                     Assert.IsNotNull(dockDoor, "ramp " + slot + " door rolls up for a docking truck");
                     Assert.AreSame(door, dockDoor.Door);
                     Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(door.gameObject, StaticEditorFlags.BatchingStatic), "the moving door is not batched");
-                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(ramp.Find("Slat1").gameObject, StaticEditorFlags.BatchingStatic));
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(slat.gameObject, StaticEditorFlags.BatchingStatic));
+                    var conveyor = ramp.Find(FacilityStructureModels.ConveyorName);
+                    Assert.IsNotNull(conveyor, "ramp " + slot + " conveyor beside the door");
+                    Assert.IsNotNull(conveyor.GetComponent<FacilityConveyor>());
+                    Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(conveyor.GetComponentInChildren<Renderer>().gameObject, StaticEditorFlags.BatchingStatic), "the belt moves");
                     Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(ramp.Find("Platform").gameObject, StaticEditorFlags.BatchingStatic), "the rest of the ramp is");
                 }
 

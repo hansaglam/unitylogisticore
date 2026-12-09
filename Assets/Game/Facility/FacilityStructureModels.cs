@@ -35,6 +35,10 @@ namespace LogistiCore.Facility
         public Material RollDoor;
         /// <summary>The dock light's lens, an unlit "emissive" colour (no real light); Safety stands in when missing.</summary>
         public Material DockLight;
+        /// <summary>The conveyor's belt (a striped texture that scrolls); Rubber stands in when missing.</summary>
+        public Material Belt;
+        /// <summary>The cartons riding the conveyor; Concrete stands in when missing.</summary>
+        public Material Cargo;
 
         static readonly int SurfaceId = Shader.PropertyToID("_Surface");
         static readonly int BlendId = Shader.PropertyToID("_Blend");
@@ -126,15 +130,15 @@ namespace LogistiCore.Facility
             }
         }
 
-        public static void BuildCompleted(string structureType, Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
+        public static void BuildCompleted(string structureType, Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials, FacilityModelKit kit = null)
         {
             switch (structureType)
             {
                 case ClientFacilityVocabulary.ExtraRamp:
-                    BuildRamp(parent, cellSize, w, h, materials);
+                    BuildRamp(parent, cellSize, w, h, materials, kit);
                     break;
                 case ClientFacilityVocabulary.ColdRoom:
-                    BuildColdRoom(parent, cellSize, w, h, materials);
+                    BuildColdRoom(parent, cellSize, w, h, materials, kit);
                     break;
                 default:
                     var m = materials ?? new FacilityBuildMaterials();
@@ -150,8 +154,13 @@ namespace LogistiCore.Facility
         /// door (an unlit lens, no real light). The ramp gauge hangs above the door's top centre
         /// (<see cref="GaugeAnchorHeight"/>, <see cref="GaugeAnchorOut"/>). The starter ramps and the built extra ramps use the same model; an extra
         /// ramp's building wing is <see cref="BuildWing"/>. About twenty boxes.
+        /// <para>
+        /// With a <paramref name="kit"/>, the door leaf is the <see cref="FacilityModelKit.RampDoor"/> slot (an anchor named
+        /// "Door", stretched to the opening, that the door animator shrinks) and the conveyor beside the door the
+        /// <see cref="FacilityModelKit.Conveyor"/> slot; an empty slot builds those primitives.
+        /// </para>
         /// </summary>
-        public static void BuildRamp(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
+        public static void BuildRamp(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials, FacilityModelKit kit = null)
         {
             var m = materials ?? new FacilityBuildMaterials();
             var rollDoor = m.RollDoor != null ? m.RollDoor : m.Door;
@@ -171,12 +180,29 @@ namespace LogistiCore.Facility
             var doorHeight = DoorHeight - DockHeight;
             var doorZ = north - DoorInset;
             Block("DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
-            var door = Block("Door", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ), new Vector3(doorWidth, doorHeight, 0.08f), rollDoor, false);
-            var slats = new Transform[DoorSlats];
-            for (var i = 1; i <= DoorSlats; i++)
+            GameObject door;
+            Transform[] slats;
+            var doorCenter = new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ);
+            var doorScale = new Vector3(doorWidth, doorHeight, DoorThickness);
+            if (FacilityModelKit.Resolve(kit, FacilityModelKit.RampDoor) != null)
             {
-                var y = DockHeight + doorHeight * i / (DoorSlats + 1f);
-                slats[i - 1] = Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false).transform;
+                // The slot model fills a unit box; the anchor is stretched to the opening after placing.
+                door = new GameObject("Door");
+                door.transform.SetParent(parent, false);
+                door.transform.localPosition = doorCenter;
+                FacilityModelSlot.Place(kit, FacilityModelKit.RampDoor, door.transform, FacilityModelKit.RampDoorCenter, FacilityModelKit.RampDoorSize, castShadows: false);
+                door.transform.localScale = doorScale;
+                slats = Array.Empty<Transform>();
+            }
+            else
+            {
+                door = Block("Door", parent, doorCenter, doorScale, rollDoor, false);
+                slats = new Transform[DoorSlats];
+                for (var i = 1; i <= DoorSlats; i++)
+                {
+                    var y = DockHeight + doorHeight * i / (DoorSlats + 1f);
+                    slats[i - 1] = Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false).transform;
+                }
             }
 
             // The door rolls up while a truck docks (FacilityDockDoor); its block and slats are never batched static.
@@ -194,6 +220,126 @@ namespace LogistiCore.Facility
             Block("DockLightArm", parent, new Vector3(lightX, DockLightHeight, north - 0.25f), new Vector3(0.08f, 0.08f, 0.5f), frame, false);
             Block("DockLightHousing", parent, new Vector3(lightX, DockLightHeight, north - 0.55f), new Vector3(0.32f, 0.32f, 0.3f), frame, false);
             Block("DockLight", parent, new Vector3(lightX, DockLightHeight, north - 0.72f), new Vector3(0.24f, 0.24f, 0.06f), lens, false);
+
+            // The conveyor on the dock floor west of the door (the forklift drives through the door's middle, the dock
+            // light is east): it runs into the building while the door is up.
+            var conveyor = new GameObject(ConveyorName).transform;
+            conveyor.SetParent(parent, false);
+            conveyor.localPosition = ConveyorPosition(lx, lz);
+            if (FacilityModelSlot.Place(kit, FacilityModelKit.Conveyor, conveyor, FacilityModelKit.ConveyorCenter, FacilityModelKit.ConveyorSize) == null)
+                BuildConveyorPrimitives(conveyor, m);
+            var belt = conveyor.gameObject.AddComponent<FacilityConveyor>();
+            belt.Configure(dockDoor);
+        }
+
+        /// <summary>Name of the conveyor's anchor on a ramp.</summary>
+        public const string ConveyorName = "Conveyor";
+
+        /// <summary>Thickness of the door leaf.</summary>
+        public const float DoorThickness = 0.08f;
+
+        /// <summary>
+        /// Where the conveyor's anchor stands on a ramp module <paramref name="moduleWidth"/> × <paramref name="moduleDepth"/>
+        /// metres (ramp-local): on the dock floor, in the strip west of the forklift's path, its north end at the dock face.
+        /// </summary>
+        public static Vector3 ConveyorPosition(float moduleWidth, float moduleDepth)
+        {
+            var size = FacilityModelKit.ConveyorSize;
+            return new Vector3(-moduleWidth * 0.5f + 0.4f + size.x * 0.5f, DockHeight, moduleDepth * 0.5f - 0.12f - size.z * 0.5f);
+        }
+
+        /// <summary>
+        /// The primitive belt conveyor in its slot box (conveyor-local, running along +Z): legs, side rails, a dark bed, the
+        /// striped belt (a quad, so its texture scrolls along the belt; named "Belt"), a roller at each end ("Roller0",
+        /// "Roller1") and two cartons riding it ("Carton0", "Carton1"). About a dozen boxes.
+        /// </summary>
+        public static void BuildConveyorPrimitives(Transform parent, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
+            var frame = m.Machine != null ? m.Machine : m.Concrete;
+            var belt = m.Belt != null ? m.Belt : m.Rubber;
+            var cargo = m.Cargo != null ? m.Cargo : m.Concrete;
+            var size = FacilityModelKit.ConveyorSize;
+            var halfX = size.x * 0.5f;
+            var halfZ = size.z * 0.5f;
+            var top = BeltTop;
+            for (var i = 0; i < 4; i++)
+            {
+                var x = (i & 1) == 0 ? -halfX + 0.06f : halfX - 0.06f;
+                var z = (i & 2) == 0 ? -halfZ + 0.2f : halfZ - 0.2f;
+                Block("Leg" + i, parent, new Vector3(x, (top - 0.1f) * 0.5f, z), new Vector3(0.06f, top - 0.1f, 0.06f), frame, false);
+            }
+
+            Block("RailLeft", parent, new Vector3(-halfX + 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
+            Block("RailRight", parent, new Vector3(halfX - 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
+            Block("Bed", parent, new Vector3(0f, top - 0.06f, 0f), new Vector3(size.x - 0.12f, 0.1f, size.z - 0.1f), m.Rubber, false);
+
+            var beltQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            beltQuad.name = "Belt";
+            beltQuad.transform.SetParent(parent, false);
+            beltQuad.transform.localPosition = new Vector3(0f, top + 0.005f, 0f);
+            beltQuad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            beltQuad.transform.localScale = new Vector3(size.x - 0.14f, size.z - 0.2f, 1f);
+            RemoveCollider(beltQuad);
+            var beltRenderer = beltQuad.GetComponent<MeshRenderer>();
+            if (belt != null)
+                beltRenderer.sharedMaterial = belt;
+            beltRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            Roller("Roller0", parent, new Vector3(0f, top - 0.04f, -halfZ + 0.08f), size.x - 0.12f, frame);
+            Roller("Roller1", parent, new Vector3(0f, top - 0.04f, halfZ - 0.08f), size.x - 0.12f, frame);
+            Block("Carton0", parent, new Vector3(0f, top + 0.16f, -0.5f), new Vector3(0.38f, 0.3f, 0.42f), cargo, false);
+            Block("Carton1", parent, new Vector3(0f, top + 0.13f, 0.7f), new Vector3(0.32f, 0.24f, 0.34f), cargo, false);
+        }
+
+        /// <summary>Height of the conveyor's belt surface over its floor.</summary>
+        public const float BeltTop = 0.6f;
+
+        /// <summary>The door leaf of the default <see cref="FacilityModelKit.RampDoor"/> prefab, in its unit box: the leaf and its slats.</summary>
+        public static void BuildDoorLeafPrimitives(Transform parent, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
+            var rollDoor = m.RollDoor != null ? m.RollDoor : m.Door;
+            Block("Leaf", parent, Vector3.zero, Vector3.one, rollDoor, false);
+            for (var i = 1; i <= DoorSlats; i++)
+            {
+                var y = i / (DoorSlats + 1f) - 0.5f;
+                Block("Slat" + i, parent, new Vector3(0f, y, -0.62f), new Vector3(0.96f, 0.02f, 0.25f), m.Door, false);
+            }
+        }
+
+        /// <summary>The base warehouse on a footprint (centred on it): walls, roof with its overhang and plinth.</summary>
+        public static void BuildWarehouse(Transform parent, float footprintX, float footprintZ, FacilityBuildMaterials materials, FacilityModelKit kit = null)
+        {
+            FacilityModelKit.BuildingBox(FacilityModelKit.WarehouseBase, footprintX, footprintZ, out var center, out var size);
+            if (FacilityModelSlot.Place(kit, FacilityModelKit.WarehouseBase, parent, center, size) != null)
+                return;
+            BuildWarehousePrimitives(parent, footprintX, footprintZ, materials);
+        }
+
+        /// <summary>The primitive base warehouse (the default <see cref="FacilityModelKit.WarehouseBase"/> prefab).</summary>
+        public static void BuildWarehousePrimitives(Transform parent, float footprintX, float footprintZ, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
+            Block("Walls", parent, new Vector3(0f, WarehouseHeight * 0.5f, 0f), new Vector3(footprintX, WarehouseHeight, footprintZ), m.Wall, true);
+            Block("Roof", parent, new Vector3(0f, WarehouseHeight + 0.2f, 0f), new Vector3(footprintX + 0.6f, 0.4f, footprintZ + 0.6f), m.Roof, true);
+            Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(footprintX + 0.3f, 0.5f, footprintZ + 0.3f), m.Concrete, true);
+        }
+
+        static void Roller(string name, Transform parent, Vector3 localPosition, float length, Material material)
+        {
+            // The cylinder is 2 units tall along Y; turned onto X it becomes a roller along the belt's width.
+            var roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            roller.name = name;
+            roller.transform.SetParent(parent, false);
+            roller.transform.localPosition = localPosition;
+            roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            roller.transform.localScale = new Vector3(0.12f, length * 0.5f, 0.12f);
+            RemoveCollider(roller);
+            var renderer = roller.GetComponent<MeshRenderer>();
+            if (material != null)
+                renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         /// <summary>Width of a ramp's roll-up door on a module <paramref name="moduleWidth"/> metres wide.</summary>
@@ -234,22 +380,40 @@ namespace LogistiCore.Facility
         /// The building wing an extra ramp adds (FACILITY_CONTRACT §0.3 dock slot wing): a lower warehouse block east of
         /// the base building, so the dock face grows outward with every extra ramp.
         /// </summary>
-        public static void BuildWing(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
+        public static void BuildWing(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials, FacilityModelKit kit = null)
         {
-            var m = materials ?? new FacilityBuildMaterials();
             var lx = w * cellSize;
             var lz = h * cellSize;
+            FacilityModelKit.BuildingBox(FacilityModelKit.Wing, lx, lz, out var center, out var size);
+            if (FacilityModelSlot.Place(kit, FacilityModelKit.Wing, parent, center, size) != null)
+                return;
+            BuildWingPrimitives(parent, lx, lz, materials);
+        }
+
+        /// <summary>The primitive wing on a footprint <paramref name="lx"/> × <paramref name="lz"/> metres (the default <see cref="FacilityModelKit.Wing"/> prefab).</summary>
+        public static void BuildWingPrimitives(Transform parent, float lx, float lz, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
             Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx, 0.5f, lz), m.Concrete, true);
             Block("Walls", parent, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(lx - 0.1f, WingHeight, lz - 0.1f), m.Wall, true);
             Block("Roof", parent, new Vector3(0f, WingHeight + 0.15f, 0f), new Vector3(lx + 0.2f, 0.3f, lz + 0.3f), m.Roof, true);
         }
 
         /// <summary>The cold room: an insulated section against the building with its door south and a refrigeration unit on the roof.</summary>
-        public static void BuildColdRoom(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
+        public static void BuildColdRoom(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials, FacilityModelKit kit = null)
         {
-            var m = materials ?? new FacilityBuildMaterials();
             var lx = w * cellSize;
             var lz = h * cellSize;
+            FacilityModelKit.BuildingBox(FacilityModelKit.ColdRoom, lx, lz, out var center, out var size);
+            if (FacilityModelSlot.Place(kit, FacilityModelKit.ColdRoom, parent, center, size) != null)
+                return;
+            BuildColdRoomPrimitives(parent, lx, lz, materials);
+        }
+
+        /// <summary>The primitive cold room on a footprint <paramref name="lx"/> × <paramref name="lz"/> metres (the default <see cref="FacilityModelKit.ColdRoom"/> prefab).</summary>
+        public static void BuildColdRoomPrimitives(Transform parent, float lx, float lz, FacilityBuildMaterials materials)
+        {
+            var m = materials ?? new FacilityBuildMaterials();
             var panel = m.ColdPanel != null ? m.ColdPanel : m.Wall;
             var machine = m.Machine != null ? m.Machine : m.Concrete;
             var bodyHeight = ColdRoomHeight - 0.5f;
@@ -398,7 +562,7 @@ namespace LogistiCore.Facility
             return block;
         }
 
-        static void RemoveCollider(GameObject target)
+        internal static void RemoveCollider(GameObject target)
         {
             var collider = target.GetComponent<Collider>();
             if (collider == null)

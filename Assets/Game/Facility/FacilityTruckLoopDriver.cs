@@ -163,7 +163,7 @@ namespace LogistiCore.Facility
         {
             EnsureYard();
             EnsureViews();
-            Apply();
+            Apply(0f);
         }
 
         void OnEnable()
@@ -202,7 +202,7 @@ namespace LogistiCore.Facility
             AdoptOnSessionChange();
             _refresh.Tick(deltaSeconds);
             _yard.Step(deltaSeconds);
-            Apply();
+            Apply(deltaSeconds);
         }
 
         /// <summary>
@@ -363,7 +363,8 @@ namespace LogistiCore.Facility
             }
         }
 
-        void Apply()
+        /// <summary>Shows the yard: each active truck driven to its pose (<see cref="FacilityTruckView.Drive"/>, which adds the visual motion polish), each forklift at its ramp.</summary>
+        void Apply(float deltaSeconds)
         {
             ApplySlotMarkings();
             if (_trucks != null)
@@ -371,6 +372,7 @@ namespace LogistiCore.Facility
                 for (var i = 0; i < _trucks.Length; i++)
                 {
                     var show = _yard.IsTruckActive(i);
+                    var appeared = show && !_truckShown[i];
                     if (show != _truckShown[i])
                     {
                         _trucks[i].gameObject.SetActive(show);
@@ -380,7 +382,7 @@ namespace LogistiCore.Facility
                     if (show)
                     {
                         _yard.TruckPose(i, out var position, out var heading);
-                        _trucks[i].transform.SetPositionAndRotation(position, FacilityTruckRoute.TruckRotation(heading));
+                        _trucks[i].Drive(position, FacilityTruckRoute.TruckRotation(heading), deltaSeconds, appeared);
                     }
                 }
             }

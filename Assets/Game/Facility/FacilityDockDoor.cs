@@ -7,7 +7,8 @@ namespace LogistiCore.Facility
     /// A ramp's roll-up dock door (<see cref="FacilityStructureModels.BuildRamp"/> adds it to every ramp, the starter
     /// ramps and the built ones). It rolls up while its ramp's truck backs on, stays up while the truck is at the ramp
     /// and while the ramp's forklift is still out, and rolls down after (<see cref="WantsOpen"/>), timed by the yard's
-    /// ramp state. The door's top edge never moves, so the ramp gauge anchored there stays put.
+    /// ramp state (<see cref="OpenLeadSeconds"/> before the truck stands there, down <see cref="CloseDelaySeconds"/> after
+    /// it leaves, easing at the stops). The door's top edge never moves, so the ramp gauge anchored there stays put.
     /// <para>
     /// It finds the scene's truck loop once, and its ramp by its position (<see cref="FacilityYardRoutes.Door"/>). Moves
     /// only while the door is rolling; no allocation per frame.
@@ -24,9 +25,19 @@ namespace LogistiCore.Facility
 
         /// <summary>
         /// A truck driving to the ramp has the door start rolling up this many seconds before it stands at the ramp, so the
-        /// door is up as it backs on (longer than <see cref="RollSeconds"/>).
+        /// door reaches the top <see cref="OpenMarginSeconds"/> before the trailer's rear meets the dock (synced with the
+        /// docking: it no longer stands open long before the truck comes).
         /// </summary>
-        public const float OpenLeadSeconds = 3f;
+        public const float OpenLeadSeconds = RollSeconds + OpenMarginSeconds;
+
+        /// <summary>How long before the truck stands at the ramp the door is fully up.</summary>
+        public const float OpenMarginSeconds = 0.5f;
+
+        /// <summary>
+        /// Seconds the door stays up after it is no longer wanted (the truck pulls out, the forklift is back inside), so it
+        /// rolls down behind the leaving trailer instead of onto it.
+        /// </summary>
+        public const float CloseDelaySeconds = 0.8f;
 
         /// <summary>How far the door may stand from its ramp's door anchor to count as that ramp's, metres.</summary>
         public const float RampMatchDistance = 1.5f;
@@ -40,6 +51,7 @@ namespace LogistiCore.Facility
         float _sinceFind = FindDriverEverySeconds;
         int _ramp = -1;
         float _openness;
+        float _closeHold;
         float _applied = -1f;
         float[] _slatHeights;
 
@@ -51,7 +63,10 @@ namespace LogistiCore.Facility
         /// <summary>The ramp (0-based) this door belongs to, or −1 before the truck loop was found.</summary>
         public int Ramp => _ramp;
 
-        /// <summary>Called by the model builder: the door block and its slats, in the ramp's local space.</summary>
+        /// <summary>
+        /// Called by the model builder: the door block (the primitive leaf, or the <see cref="FacilityModelKit.RampDoor"/>
+        /// slot's anchor stretched to the opening) and its loose slats (none for a slot model), in the ramp's local space.
+        /// </summary>
         internal void Configure(Transform doorBlock, Transform[] doorSlats)
         {
             door = doorBlock;
@@ -99,6 +114,13 @@ namespace LogistiCore.Facility
             return Mathf.Lerp(FacilityStructureModels.DoorHeight - FacilityStructureModels.DockHeight, RolledHeight, Mathf.Clamp01(openness));
         }
 
+        /// <summary>Test seam: sets the door's travel (0 shut .. 1 up) and shapes it, as if it had rolled there.</summary>
+        internal void SetOpenness(float openness)
+        {
+            _openness = Mathf.Clamp01(openness);
+            Apply(DisplayOpenness(_openness));
+        }
+
         /// <summary>Binds the door to a truck loop and ramp directly (tests, or a caller that knows them).</summary>
         internal void Bind(FacilityTruckLoopDriver driver, int ramp)
         {
@@ -117,10 +139,36 @@ namespace LogistiCore.Facility
             if (_ramp < 0)
                 FindRamp(deltaSeconds);
 
-            var open = _driver != null && WantsOpen(_driver.Yard, _ramp);
+            var wanted = _driver != null && WantsOpen(_driver.Yard, _ramp);
+            var open = HoldOpen(wanted, ref _closeHold, deltaSeconds);
 
             _openness = Step(_openness, open, deltaSeconds);
-            Apply(_openness);
+            Apply(DisplayOpenness(_openness));
+        }
+
+        /// <summary>
+        /// Whether the door keeps rolling up: while it is wanted, and for <see cref="CloseDelaySeconds"/> after
+        /// (<paramref name="hold"/> counts that time down). Does not allocate.
+        /// </summary>
+        public static bool HoldOpen(bool wanted, ref float hold, float seconds)
+        {
+            if (wanted)
+            {
+                hold = CloseDelaySeconds;
+                return true;
+            }
+
+            if (hold <= 0f)
+                return false;
+            hold -= seconds > 0f ? seconds : 0f;
+            return true;
+        }
+
+        /// <summary>The shown openness for the door's travel 0..1: it eases out of the stops instead of starting and stopping hard.</summary>
+        public static float DisplayOpenness(float openness)
+        {
+            var t = Mathf.Clamp01(openness);
+            return t * t * (3f - 2f * t);
         }
 
         /// <summary>Shapes the door for an openness: the block shrinks up towards the drum and the slats below it hide.</summary>

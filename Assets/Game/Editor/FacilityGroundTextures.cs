@@ -17,6 +17,39 @@ namespace LogistiCore.EditorTools
         static readonly Color Dry = new Color(0.52f, 0.58f, 0.30f);
         static readonly Color Blade = new Color(0.46f, 0.66f, 0.30f);
 
+        /// <summary>The conveyor belt tile's side in pixels.</summary>
+        public const int BeltSize = 16;
+
+        static readonly Color BeltRubber = new Color(0.12f, 0.12f, 0.13f);
+        static readonly Color BeltRib = new Color(0.30f, 0.30f, 0.32f);
+
+        /// <summary>
+        /// The conveyor belt tile: dark rubber with one light rib across it (rows, so the rib runs across the belt and
+        /// moves when the texture scrolls along it) and darker edges. Seamless along the belt; deterministic.
+        /// </summary>
+        public static Color32[] BeltPixels(int size)
+        {
+            if (size < 4)
+                size = 4;
+            var pixels = new Color32[size * size];
+            var ribFrom = size / 2 - size / 8;
+            var ribTo = size / 2 + size / 8;
+            for (var y = 0; y < size; y++)
+            {
+                var rib = y >= ribFrom && y < ribTo;
+                for (var x = 0; x < size; x++)
+                {
+                    var color = rib ? BeltRib : BeltRubber;
+                    if (x == 0 || x == size - 1)
+                        color *= 0.7f;
+                    color.a = 1f;
+                    pixels[y * size + x] = color;
+                }
+            }
+
+            return pixels;
+        }
+
         /// <summary>The grass tile's pixels, row by row from the bottom; seamless when tiled.</summary>
         public static Color32[] GrassPixels(int size)
         {

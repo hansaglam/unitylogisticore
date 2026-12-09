@@ -144,6 +144,52 @@ namespace LogistiCore.Facility
             }
         }
 
+        /// <summary>How far the mast tilts back while a pallet is carried high, degrees.</summary>
+        public const float CarryTiltDegrees = 4f;
+
+        /// <summary>Fraction of the drop after which the pallet is set down in the trailer and leaves the forks.</summary>
+        public const float PalletReleaseAt = 0.8f;
+
+        /// <summary>
+        /// The forks' motion polish for a state and its progress: <paramref name="forkLift"/> 0 lowered .. 1 raised, eased
+        /// in and out with a short wait at each end; <paramref name="tilt"/> the mast's tilt back in degrees (the forks tip up
+        /// while carrying); <paramref name="palletShown"/> whether the pallet is on the forks. Picking: forks wait low under
+        /// the pallet, then lift it. Carrying: high and tilted back. Dropping: tilt back to level, lower the pallet into the
+        /// trailer, then leave it there. Returning: empty and low. Does not allocate.
+        /// </summary>
+        public static void ForkMotion(FacilityForkliftState state, float progress, out float forkLift, out float tilt, out bool palletShown)
+        {
+            var t = Mathf.Clamp01(progress);
+            switch (state)
+            {
+                case FacilityForkliftState.Picking:
+                    forkLift = SmoothStep(Remap(t, 0.3f, 0.9f));
+                    tilt = CarryTiltDegrees * forkLift;
+                    palletShown = true;
+                    return;
+                case FacilityForkliftState.ToTruck:
+                    forkLift = 1f;
+                    tilt = CarryTiltDegrees;
+                    palletShown = true;
+                    return;
+                case FacilityForkliftState.Dropping:
+                    tilt = CarryTiltDegrees * (1f - SmoothStep(Remap(t, 0f, 0.25f)));
+                    forkLift = 1f - SmoothStep(Remap(t, 0.15f, 0.75f));
+                    palletShown = t < PalletReleaseAt;
+                    return;
+                default:
+                    forkLift = 0f;
+                    tilt = 0f;
+                    palletShown = false;
+                    return;
+            }
+        }
+
+        static float Remap(float t, float from, float to)
+        {
+            return to > from ? Mathf.Clamp01((t - from) / (to - from)) : (t >= to ? 1f : 0f);
+        }
+
         static float SmoothStep(float t)
         {
             return t * t * (3f - 2f * t);
