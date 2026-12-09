@@ -710,6 +710,10 @@ namespace LogistiCore.EditorTools
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
             ground.transform.SetParent(site, false);
+            // Taps reach the ground through a plane raycast (FacilityBuildMode.TryScreenToPlot), not physics: no collider.
+            var groundCollider = ground.GetComponent<Collider>();
+            if (groundCollider != null)
+                UnityEngine.Object.DestroyImmediate(groundCollider);
             // Unity's plane is 10 x 10 units with 0..1 UVs, so the material's tiling sets the grass tile size.
             var west = bounds.min.x - FacilityYardRoutes.RoadOffset - FacilityYardRoutes.RoadHalfWidth - GroundMargin;
             var east = bounds.max.x + GroundMargin;
