@@ -461,10 +461,19 @@ namespace LogistiCore.Tests
             return new ClientBackendStatus(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, phase, "");
         }
 
+        /// <summary>No invented counts: digits are allowed only inside "{n}" format placeholders.</summary>
         static void AssertNoDigits(string value)
         {
+            var inPlaceholder = false;
             for (var i = 0; i < value.Length; i++)
-                Assert.IsFalse(char.IsDigit(value[i]), value);
+            {
+                if (value[i] == '{')
+                    inPlaceholder = true;
+                else if (value[i] == '}')
+                    inPlaceholder = false;
+                else if (!inPlaceholder)
+                    Assert.IsFalse(char.IsDigit(value[i]), value);
+            }
         }
 
         static Rect Phone()

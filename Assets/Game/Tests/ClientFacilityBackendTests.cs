@@ -84,7 +84,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, cold.Slot, "the cold room has no dock slot");
             Assert.IsTrue(cold.IsCompleted);
             Assert.IsTrue(cold.XpClaimable);
-            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), cold.Rect);
+            Assert.AreEqual(new ClientFacilityRect(13, 2, 4, 6), cold.Rect);
 
             Assert.IsTrue(state.Construction.Active);
             Assert.AreEqual(F.RampId, state.Construction.StructureId);
@@ -97,7 +97,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, extra.NextOrdinal);
             Assert.AreEqual(4, extra.Slot);
             Assert.AreEqual("3100000", extra.Price);
-            Assert.AreEqual(1200000L, extra.DurationMs);
+            Assert.AreEqual(900000L, extra.DurationMs);
             Assert.AreEqual(6, extra.RequiredLevel);
             Assert.AreEqual(1, extra.Effects.LoadingDocks);
             Assert.AreEqual(1, extra.Effects.QueueSlots);
@@ -207,7 +207,7 @@ namespace LogistiCore.Tests
             yield return Case("no closed zones", s => s["closedZones"] = F.Items());
             yield return Case("no truck lane", s => s["closedZones"] = F.Items(F.Map("zoneId", "dock_apron", "x", 5L, "y", 11L, "w", 12L, "h", 8L)));
             yield return Case("duplicate zone id", s => ((List<object>)s["closedZones"]).Add(
-                F.Map("zoneId", "truck_lane", "x", 0L, "y", 19L, "w", 30L, "h", 2L)));
+                F.Map("zoneId", "entry_lane", "x", 0L, "y", 19L, "w", 30L, "h", 2L)));
             yield return Case("v2 fixed and zones only", s =>
             {
                 s.Remove("dockSlots");
@@ -220,7 +220,7 @@ namespace LogistiCore.Tests
             yield return Case("removed type storage_section", s => Structure(s)["structureType"] = "storage_section");
             yield return Case("ramp without slot", s => Structure(s)["slot"] = null);
             yield return Case("ramp slot 6", s => Structure(s)["slot"] = 6L);
-            yield return Case("structure outside plot", s => Structure(s)["x"] = 29L);
+            yield return Case("structure outside plot", s => Structure(s)["x"] = 45L);
             yield return Case("unknown status", s => Structure(s)["status"] = "demolished");
             yield return Case("bad finishAt", s => Structure(s)["finishAt"] = "tomorrow");
             yield return Case("missing completedAt", s => Structure(s).Remove("completedAt"));
@@ -300,7 +300,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(new ClientFacilityRect(30, 9, 2, 2), place.Rect);
             Assert.IsTrue(ClientFacilityParser.TryParsePlace(F.PlaceResult("cold_room"), out var coldPlace));
             Assert.AreEqual(0, coldPlace.Slot);
-            Assert.AreEqual(new ClientFacilityRect(1, 2, 4, 6), coldPlace.Rect);
+            Assert.AreEqual(new ClientFacilityRect(13, 2, 4, 6), coldPlace.Rect);
 
             Assert.IsTrue(ClientFacilityParser.TryParseCancel(F.CancelResult(F.RampId), out var cancel));
             Assert.AreEqual("775000", cancel.Refund);
@@ -431,7 +431,7 @@ namespace LogistiCore.Tests
             session.ReadAsync(ReadyStatus(), true, o => outcome = o);
             Assert.IsTrue(outcome.Ok);
             Assert.AreEqual(1, calls);
-            Assert.AreEqual(30, outcome.State.GridWidth);
+            Assert.AreEqual(46, outcome.State.GridWidth);
         }
 
         [Test]

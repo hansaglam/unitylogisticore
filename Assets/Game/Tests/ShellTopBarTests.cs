@@ -439,8 +439,8 @@ namespace LogistiCore.Tests
             {
                 var label = Screens[s] + " " + Safes[s];
                 bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                // Apply re-presents the bar's own copy slots; bind the test's copy after the last Apply.
                 Bind(bar, 1);
-                bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                 Assert.AreEqual("Sv " + MapTopHud.NoValue, TextOf(bar, "LevelLabel"), label);
                 string[] names = { "LevelValue", "LevelLabel", "Progress" };
                 for (var n = 0; n < names.Length; n++)

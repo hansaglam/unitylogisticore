@@ -42,11 +42,13 @@ namespace LogistiCore.Tests
         /// <summary>A stand-in "prefab": a box of <paramref name="size"/> with a collider, inactive so it stays out of the way.</summary>
         GameObject Probe(string name, Vector3 size)
         {
+            // Spawn resets the prefab root's scale (as authored models keep their size), so the size sits on a child.
+            var root = new GameObject(name);
             var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            probe.name = name;
+            probe.transform.SetParent(root.transform, false);
             probe.transform.localScale = size;
-            Track(probe);
-            return probe;
+            Track(root);
+            return root;
         }
 
         GameObject Anchor(string name)

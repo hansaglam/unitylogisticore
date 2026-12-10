@@ -164,6 +164,8 @@ namespace LogistiCore.Tests
             var shell = FacilityShell.Ensure(_scene);
             Assert.IsNotNull(shell);
             shell.BuildIfNeeded();
+            // OnEnable binds the sources only in play mode; edit mode binds them here.
+            shell.BindSourceIfUnbound();
             return shell;
         }
 

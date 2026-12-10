@@ -181,7 +181,9 @@ namespace LogistiCore.Tests
             var yard = new FacilityTruckYard(Quick(SaturatingPallets), new Numbered(), ramps);
             var docked = new List<string>();
             var entered = new List<string>();
-            var wasActive = new bool[FacilityTruckYard.MaxTrucks];
+            // With 5 ramps all ten trucks are in use and a truck that leaves is reused by the next arrival in the same
+            // step, so an entry is a new contract on a truck, not an inactive-to-active change.
+            var lastContract = new string[FacilityTruckYard.MaxTrucks];
             var wasDocking = new bool[FacilityTruckYard.MaxTrucks];
             var maxQueue = 0;
             for (var i = 0; i < 12000; i++)
@@ -193,12 +195,13 @@ namespace LogistiCore.Tests
                 for (var t = 0; t < FacilityTruckYard.MaxTrucks; t++)
                 {
                     var active = yard.IsTruckActive(t);
-                    if (active && !wasActive[t])
-                        entered.Add(yard.TruckShipment(t).ContractId);
+                    var contract = active ? yard.TruckShipment(t).ContractId : null;
+                    if (active && contract != lastContract[t])
+                        entered.Add(contract);
                     var docking = yard.TruckState(t) == FacilityYardTruckState.ToDock;
                     if (docking && !wasDocking[t])
                         docked.Add(yard.TruckShipment(t).ContractId);
-                    wasActive[t] = active;
+                    lastContract[t] = contract;
                     wasDocking[t] = docking;
                 }
             }

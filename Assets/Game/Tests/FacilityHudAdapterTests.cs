@@ -352,7 +352,8 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(string.IsNullOrWhiteSpace(city), cityKey + " " + Locales[l]);
                     for (var frame = 0; frame < 300 && (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city); frame++)
                     {
-                        shell.Hud.Refresh();
+                        // Edit mode runs no OnEnable, so the HUD does not hear the locale change: Apply marks its copy dirty.
+                        shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
                         if (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city)
                             yield return null;
                     }

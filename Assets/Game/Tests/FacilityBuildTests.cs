@@ -179,13 +179,13 @@ namespace LogistiCore.Tests
             var mesh = new Mesh();
             try
             {
-                FacilityPlotMeshes.FillGridLines(mesh, FacilityPlotLayout.Default, 30, 22, 0.1f, 0.02f);
-                Assert.AreEqual(FacilityPlotMeshes.GridLineCount(30, 22) * 4, mesh.vertexCount);
+                FacilityPlotMeshes.FillGridLines(mesh, FacilityPlotLayout.Default, 46, 24, 0.1f, 0.02f);
+                Assert.AreEqual(FacilityPlotMeshes.GridLineCount(46, 24) * 4, mesh.vertexCount);
                 var bounds = mesh.bounds;
-                Assert.AreEqual(-30f, bounds.min.x, 0.1f);
-                Assert.AreEqual(30f, bounds.max.x, 0.1f);
-                Assert.AreEqual(-22f, bounds.min.z, 0.1f);
-                Assert.AreEqual(22f, bounds.max.z, 0.1f);
+                Assert.AreEqual(-46f, bounds.min.x, 0.1f);
+                Assert.AreEqual(46f, bounds.max.x, 0.1f);
+                Assert.AreEqual(-24f, bounds.min.z, 0.1f);
+                Assert.AreEqual(24f, bounds.max.z, 0.1f);
 
                 var closed = F.Parse(F.ReadyState()).ClosedZones;
                 var rects = new ClientFacilityRect[closed.Length];

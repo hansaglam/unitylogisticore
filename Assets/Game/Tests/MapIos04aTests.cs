@@ -43,6 +43,10 @@ namespace LogistiCore.Tests
 
                 for (var module = 0; module < 4; module++)
                 {
+                    // A retired rail slot (Market) opens nothing.
+                    if (MapModuleIds.TryFromRail(module, out var railModule) && MapModuleIds.IsRetired(railModule))
+                        continue;
+
                     shell.ShowModule(module);
                     var panel = shell.Management;
                     Assert.IsTrue(panel.IsOpen, "open " + module);

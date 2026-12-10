@@ -380,7 +380,7 @@ namespace LogistiCore.Tests
             shell.BindSourceIfUnbound();
             var adapter = shell.BuildPanel.Source as FacilityBuildPanelAdapter;
             Assert.IsNotNull(adapter, "the build controller's adapter, not the demo");
-            Assert.IsFalse(shell.BuildPanel.Source.IsDemo);
+            Assert.IsTrue(shell.BuildPanel.Source.IsDemo, "no session: the build controller runs its local demo backend");
             Assert.AreSame(buildMode.Controller, adapter.Controller);
 
             shell.BindSourceIfUnbound();

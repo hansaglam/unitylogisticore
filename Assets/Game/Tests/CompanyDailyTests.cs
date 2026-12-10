@@ -219,7 +219,8 @@ namespace LogistiCore.Tests
             var shell = OpenCompany();
             shell.Apply(1920f, 1080f, Safes[1]);
             Assert.IsNotNull(shell.DailyButton);
-            shell.DailyButton.onClick.Invoke();
+            // The button's listener is wired in OnEnable, which skips Edit mode; call its target directly.
+            shell.OpenDaily();
             var panel = shell.Daily;
             Assert.IsNotNull(panel);
             Assert.IsTrue(panel.IsOpen);
