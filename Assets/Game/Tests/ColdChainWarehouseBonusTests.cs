@@ -190,8 +190,8 @@ namespace LogistiCore.Tests
             Assert.IsTrue(withBonus.HasWarehouseBonus);
             Assert.AreEqual("+177.00 LGC", withBonus.WarehouseBonusText(en));
             Assert.AreEqual("+15%", withBonus.WarehouseBonusShareText(en));
-            StringAssert.Contains("15", withBonus.WarehouseBonusShareText(tr));
-            StringAssert.StartsWith("+", withBonus.WarehouseBonusShareText(tr));
+            Assert.AreEqual("+%15", withBonus.WarehouseBonusShareText(tr));
+            Assert.AreEqual("+15\u00A0%", withBonus.WarehouseBonusShareText(CultureInfo.GetCultureInfo("de-DE")));
             Assert.AreEqual("+21%", Result("d1", 2100, "1").WarehouseBonusShareText(en));
             Assert.AreEqual("+12.5%", Result("d1", 1250, "1").WarehouseBonusShareText(en), "an odd share keeps one decimal");
 
@@ -325,7 +325,7 @@ namespace LogistiCore.Tests
                 new[] { Job(ColdId, "izmir", "ankara", true), Job(PlainId, "izmir", "istanbul", false) },
                 ColdId,
                 MapJobCategory.Available,
-                false));
+                synthetic: true));
 
             for (var s = 0; s < Screens.Length; s++)
             {

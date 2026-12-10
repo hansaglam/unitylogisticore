@@ -348,11 +348,14 @@ namespace LogistiCore.Tests
                 for (var s = 0; s < states.Length; s++)
                 {
                     demo.SetClock(clocks[s]);
-                    // The demo has two ramps: the box summarises both ("Ramps · 2").
+                    shell.Hud.Refresh();
+                    // The demo has two ramps: the box summarises both ("Ramps · 2"). The title is the same in every
+                    // state, so the state was taken by the Refresh above. Edit mode runs no OnEnable, so the HUD does not
+                    // hear the locale change: Apply marks its copy dirty until the new language's table is in.
                     var expected = string.Format(Copy(OpsContent.FacilityRampsTitle, l), "2");
                     for (var frame = 0; frame < 300 && shell.Hud.RampTitleText != expected; frame++)
                     {
-                        shell.Hud.Refresh();
+                        shell.Apply(932f, 430f, new Rect(59f, 21f, 814f, 409f));
                         if (shell.Hud.RampTitleText != expected)
                             yield return null;
                     }
@@ -415,7 +418,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(shell.Hud.GaugeVisible(1), "a free ramp shows a muted gauge");
             Assert.IsFalse(shell.Hud.GaugeVisible(2), "only as many gauges as ramps");
             Assert.AreEqual(78, shell.Hud.GaugePercent(0));
-            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeLoading, 0), "1", (0.78).ToString("P0", culture)), shell.Hud.GaugeText(0));
+            Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeLoading, 0), "1", LocalizedFormatting.Percent(0.78, culture, 0)), shell.Hud.GaugeText(0));
             Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeFree, 0), "2"), shell.Hud.GaugeText(1));
             Assert.AreEqual(ShellPalette.TextMuted, shell.Hud.GaugeColor(1));
             Assert.AreEqual(-1, shell.Hud.GaugePercent(1));
@@ -664,7 +667,7 @@ namespace LogistiCore.Tests
             var template = Copy(OpsContent.FacilityConstructionLabel, 0);
             Assert.IsTrue(shell.Hud.ConstructionVisible);
             // 75 s of 3 min: 41 %, 1:45 left.
-            Assert.AreEqual(string.Format(culture, template, (0.41).ToString("P0", culture), "1:45"), shell.Hud.ConstructionText);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0), "1:45"), shell.Hud.ConstructionText);
             var site = FacilityHud.Project(camera, build.Anchor, w, h);
             var rect = shell.Hud.ConstructionScreenRect;
             Assert.AreEqual(site.x, rect.center.x, 1f);
@@ -674,10 +677,10 @@ namespace LogistiCore.Tests
             // Not rewritten every frame: only once ~2 s have passed.
             build.Advance(1f);
             shell.Hud.Tick(1f);
-            Assert.AreEqual(string.Format(culture, template, (0.41).ToString("P0", culture), "1:45"), shell.Hud.ConstructionText);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0), "1:45"), shell.Hud.ConstructionText);
             build.Advance(1.1f);
             shell.Hud.Tick(1.1f);
-            Assert.AreEqual(string.Format(culture, template, (0.42).ToString("P0", culture), "1:43"), shell.Hud.ConstructionText);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.42, culture, 0), "1:43"), shell.Hud.ConstructionText);
 
             // Clamped like the gauges: a site under the Build button keeps clear of it.
             var entry = panel.Metrics.Entry;

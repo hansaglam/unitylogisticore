@@ -49,14 +49,24 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Percent_UsesThePassedCulture()
+        public void Percent_UsesTheGamesPatternPerLanguage()
         {
-            Assert.AreEqual(0.125d.ToString("P1", English), LocalizedFormatting.Percent(0.125d, English));
-            Assert.AreEqual(0.125d.ToString("P1", German), LocalizedFormatting.Percent(0.125d, German));
-            Assert.AreEqual(0.125d.ToString("P1", Turkish), LocalizedFormatting.Percent(0.125d, Turkish));
-            Assert.That(LocalizedFormatting.Percent(0.125d, English), Does.Contain("12.5"));
-            Assert.That(LocalizedFormatting.Percent(0.125d, German), Does.Contain("12,5"));
+            // 10 Dec decision: en "15%", tr "%15", de "15 %", whatever the runtime's culture data says.
+            Assert.AreEqual("12.5%", LocalizedFormatting.Percent(0.125d, English));
+            Assert.AreEqual("12,5\u00A0%", LocalizedFormatting.Percent(0.125d, German));
+            Assert.AreEqual("%12,5", LocalizedFormatting.Percent(0.125d, Turkish));
+            Assert.AreEqual("15%", LocalizedFormatting.Percent(0.15d, English, 0));
+            Assert.AreEqual("15\u00A0%", LocalizedFormatting.Percent(0.15d, German, 0));
+            Assert.AreEqual("%15", LocalizedFormatting.Percent(0.15d, Turkish, 0));
             Assert.AreEqual(LocalizedFormatting.Missing, LocalizedFormatting.Percent(double.NaN, English));
+        }
+
+        [Test]
+        public void SignedPercent_PutsThePlusInFrontOfThePattern()
+        {
+            Assert.AreEqual("+15%", LocalizedFormatting.SignedPercent(0.15d, English, 0));
+            Assert.AreEqual("+%15", LocalizedFormatting.SignedPercent(0.15d, Turkish, 0));
+            Assert.AreEqual("+15\u00A0%", LocalizedFormatting.SignedPercent(0.15d, German, 0));
         }
 
         [Test]

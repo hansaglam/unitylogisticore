@@ -801,7 +801,7 @@ namespace LogistiCore.UI
             switch (kind)
             {
                 case KindLoading:
-                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeLoading), number, (percent / 100.0).ToString("P0", culture));
+                    text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeLoading), number, LocalizedFormatting.Percent(percent / 100.0, culture, 0));
                     color = ShellPalette.Text;
                     break;
                 case KindDocking:
@@ -831,7 +831,7 @@ namespace LogistiCore.UI
             var seconds = construction.RemainingMs <= 0 ? 0 : (construction.RemainingMs + 999) / 1000;
             var text = Format(
                 Lookup(OpsContent.Table, OpsContent.FacilityConstructionLabel),
-                (percent / 100.0).ToString("P0", LocaleService.CurrentCulture),
+                LocalizedFormatting.Percent(percent / 100.0, LocaleService.CurrentCulture, 0),
                 FacilityHudLayout.Clock(seconds));
             if (text.Length == 0)
                 return;
