@@ -15,6 +15,7 @@ LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
 - v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
 - v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de. v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
+- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje kimliği/bölge ve Kenney kararı bekliyor.
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
