@@ -65,10 +65,19 @@ Genel sonuç: `npm run check` yeşil (218 unit test). Emulator testleri yönetic
 
 `npm run check`: 223 unit test yeşil. Emulator testleri yöneticide.
 
+## 3c. 10 Aralık kararları — backend durumu
+
+| # | Durum | Ne yapıldı | Test |
+|---|---|---|---|
+| D-1 | Yapıldı (`--force` yok) | `npm audit fix --ignore-scripts` yalnız `package-lock.json`'ı değiştirdi; `package.json` sürümleri ve `firebase-admin@14.5.0` / `firebase-functions@7.4.0` aynı. Tüm ağaç 22 → 15 bulgu (2 critical, 3 high → 0 critical, 1 high); `--omit=dev` 9 → 6 moderate. Kalanlar yalnız major yükseltmeyle kapanır: `glob@10.5.0`/`minimatch@9.0.9` (google-gax → rimraf@5, firebase-tools; düzeltme glob ≥14, minimatch ≥11 ister), `tar@7.5.24` (firebase-tools'un sabit bağımlılığı, düzeltme tar ≥8.0.2), `uuid@9` ve `@opentelemetry/core` (firebase-tools ağacı; npm `--force` ile firebase-tools 15.39.0 önerir, sabit sürüm aralığı dışında). Yapılmadı. Düzelenler: websocket-driver, cross-spawn, fast-xml-parser, ws, re2js, hono, @hono/node-server. | `npm run check` |
+| D-4 | Yapıldı (yapılandırma) | `firestore.indexes.json` `fieldOverrides`: `commands.expiresAt` ve `rateLimits.expiresAt` için `ttl: true`, `indexes: []`. Canlıda indeks deploy'uyla (sahip) etkin olur; emulator uygulamaz. | Unit `liveLaunch.unit.test.mjs` "Firestore TTL" |
+| D-5 / F-2 | Yapıldı (kısmi) | Canlı `maxInstances` 10: `liveCallables.ts` `LIVE_MAX_INSTANCES`. Emulator `CALLABLE_OPTIONS.maxInstances` 1'de kalır (10 ile emulator testleri soğuk başlangıçta 20 sn sınırını aşıyordu). Bölge, App Check ve canlı giriş noktası değişmedi (sahip HOLD). | Unit `liveLaunch` "maxInstances 10", `security` "callable wiring" |
+| D-5 | Yapıldı (liste) | `functions/src/liveCallables.ts`: canlıda açık 39 callable ve gerekçeli kapalı liste (`getMyMarketState`, `getMyWorldEvents` — Unity istemcisi çağırmıyor, `localHealth`). Yalnız veri; emulator 42 callable'ı dışa aktarmaya devam eder. | Unit `liveLaunch` "live callable list" |
+
 ## 4. Canlıya geçmeden önce (sıralı)
 
 1. D-1 lockfile yenilemesi + `npm audit --omit=dev` temiz + `npm run validate`.
 2. D-5 production giriş noktası ve kimlik bilgisi yönetimi (kullanıcıyla).
 3. D-2 App Check istemci + `enforceAppCheck: true`.
-4. D-4 TTL politikaları (`PRODUCTION_ENTRYPOINT_PLAN.md` §5; D-6 okuma logları 9 Aralık'ta yapıldı).
+4. D-4 TTL politikaları: 10 Aralık'tan beri `firestore.indexes.json`'da; indeks deploy'uyla açılır (`PRODUCTION_ENTRYPOINT_PLAN.md` §5; D-6 okuma logları 9 Aralık'ta yapıldı).
 5. Canlı kataloglar (D-8) ve Firestore kuralları/indeksleri deploy'u — kurallar değişmeden default-deny kalır.

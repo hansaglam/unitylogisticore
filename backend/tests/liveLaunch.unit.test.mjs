@@ -1,0 +1,57 @@
+// 10 Dec 2026 live-launch decisions (docs/design/yil-sonu-plani.md "10 Aralık kararları"): maxInstances 10,
+// 30-day receipt TTL policy, callables open in live. No Java/emulator; nothing here deploys or names a live project.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const { LIVE_CALLABLES, LIVE_CLOSED_CALLABLES, LIVE_MAX_INSTANCES } = await import('../functions/lib/liveCallables.js');
+
+test('10 Dec: live callables run with maxInstances 10; the emulator entrypoint keeps 1', async () => {
+  assert.equal(LIVE_MAX_INSTANCES, 10);
+  // index.ts is emulator-only. More than one instance makes the Functions emulator start extra workers,
+  // whose cold start exceeded the 20 s request timeout of the emulator tests on Windows.
+  const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
+  const options = source.match(/const CALLABLE_OPTIONS: CallableOptions = \{([^}]*)\};/);
+  assert.ok(options, 'CALLABLE_OPTIONS literal');
+  assert.match(options[1], /\bmaxInstances: 1\b/);
+  assert.match(options[1], /\bregion: "us-central1"/);
+  assert.match(options[1], /\benforceAppCheck: false\b/);
+});
+
+test('10 Dec: Firestore TTL on expiresAt for command receipts and command rate counters, nothing else', async () => {
+  const indexes = JSON.parse(await readFile(new URL('../firestore.indexes.json', import.meta.url), 'utf8'));
+  assert.deepEqual(indexes.indexes, []);
+  const ttl = indexes.fieldOverrides.filter(override => override.ttl === true);
+  assert.deepEqual(ttl.map(o => o.collectionGroup).sort(), ['commands', 'rateLimits']);
+  for (const override of indexes.fieldOverrides) {
+    assert.deepEqual(Object.keys(override).sort(), ['collectionGroup', 'fieldPath', 'indexes', 'ttl']);
+    assert.equal(override.fieldPath, 'expiresAt');
+    assert.equal(override.ttl, true);
+    // A monotonic timestamp that is never queried: no single-field index (PRODUCTION_ENTRYPOINT_PLAN §5).
+    assert.deepEqual(override.indexes, []);
+  }
+  // The collection group names are the ones the code writes expiresAt into.
+  const commands = await readFile(new URL('../functions/src/commands.ts', import.meta.url), 'utf8');
+  assert.match(commands, /\.collection\("v2Players"\)\.doc\(uid\)\.collection\("commands"\)/);
+  assert.match(commands, /expiresAt: Timestamp\.fromMillis\(Date\.now\(\) \+ RECEIPT_RETENTION_MS\)/);
+  const rateLimit = await readFile(new URL('../functions/src/rateLimit.ts', import.meta.url), 'utf8');
+  assert.match(rateLimit, /\.collection\("v2Players"\)\.doc\(uid\)\.collection\("rateLimits"\)/);
+  assert.match(rateLimit, /expiresAt/);
+});
+
+test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth', async () => {
+  const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
+  const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
+  assert.equal(exported.length, 42);
+  assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
+  assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['generateCompanyContractOffers', 'getMyMarketState', 'getMyWorldEvents', 'localHealth']);
+  for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
+  assert.equal(new Set(LIVE_CALLABLES).size, LIVE_CALLABLES.length);
+  assert.equal(LIVE_CALLABLES.length, 38);
+  // Every export is decided exactly once: open in live or closed with a reason. A new callable must be added to one side.
+  assert.deepEqual([...LIVE_CALLABLES, ...Object.keys(LIVE_CLOSED_CALLABLES)].sort(), [...exported].sort());
+  for (const reason of Object.values(LIVE_CLOSED_CALLABLES)) assert.ok(typeof reason === 'string' && reason.length > 0);
+  // No production configuration is written before the owner approves it (CLAUDE.md HOLD).
+  const live = await readFile(new URL('../functions/src/liveCallables.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(live, /projectId|GCLOUD_PROJECT|region|europe-|us-central1|initializeApp|onCall/);
+});
