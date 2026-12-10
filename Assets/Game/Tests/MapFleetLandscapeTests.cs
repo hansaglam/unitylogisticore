@@ -206,7 +206,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapFleetStore.HasOverride);
             Assert.IsTrue(view.IsDemo);
             Assert.AreEqual(MapFleetDemo.AssetCount, view.ActiveRowCount);
-            Assert.IsTrue(view.DetailVisible);
+            Assert.IsFalse(view.DetailVisible, "the demo opens with no truck selected; a tap opens the detail");
 
             string[] ids = { MapFleetDemo.TruckOnDelivery, MapFleetDemo.TruckLoading, MapFleetDemo.TruckIdle, MapFleetDemo.TruckMaintenance };
             MapFleetDuty[] duties = { MapFleetDuty.OnDelivery, MapFleetDuty.Active, MapFleetDuty.Idle, MapFleetDuty.Maintenance };
@@ -214,6 +214,7 @@ namespace LogistiCore.Tests
             {
                 view.Select(ids[i]);
                 Assert.AreEqual(ids[i], view.SelectedId);
+                Assert.IsTrue(view.DetailVisible, ids[i]);
                 Assert.AreEqual(duties[i], view.SelectedDuty, ids[i]);
                 Assert.IsTrue(view.DetailIconVisible, ids[i]);
                 Assert.IsFalse(string.IsNullOrEmpty(view.DetailName), ids[i]);

@@ -309,7 +309,8 @@ namespace LogistiCore.Tests
         {
             var kit = Kit();
             var first = Probe("First", Vector3.one);
-            var second = Probe("Second", new Vector3(1f, 2f, 1f));
+            // Workers keep their proportions (FacilityModelKit.DefaultFit): a probe shaped like the box fills it.
+            var second = Probe("Second", FacilityModelKit.WorkerSize * 2f);
             kit.Set(FacilityModelKit.Worker, first);
             var root = Anchor("Worker");
             var listener = root.AddComponent<Listener>();

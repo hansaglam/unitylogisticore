@@ -115,7 +115,9 @@ namespace LogistiCore.Tests
             AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 64.5d, -51.7d);
             AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 56d, -106d);
             AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 40.7d, -74d);
-            AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 0d, 20d);
+            // Since the rail left the map (8 Dec) the phone hole is wider and the Asia window shows central Africa at its
+            // left edge; the Gulf of Guinea stays out.
+            AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 0d, 12d);
             AssertOutsideHole(MapScope.Asia, 2868f, 1320f, phone, 48.8d, 2.3d);
 
             var europe = ScreenPoint(MapScope.NorthAmerica, 2868f, 1320f, phone, 50d, 10d);

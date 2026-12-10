@@ -289,6 +289,7 @@ namespace LogistiCore.Tests
                 shell.Apply(2868f, 1320f, safe);
                 Assert.IsTrue(shell.SelectRegion(1));
                 PoseCapture(camera, MapScope.Turkey, 2868, 1320, safe);
+                MatchCanvas(layer, 2868, 1320);
                 countries.Refresh(2868, 1320, safe, "tr", false);
                 var visible = layer.Refresh(2868, 1320, safe, "tr", false);
                 var placed = new MapWaterLabelLayer.Placed[MapWaterLabels.Capacity];
@@ -329,6 +330,7 @@ namespace LogistiCore.Tests
                 }
 
                 PoseCapture(camera, MapScope.Turkey, 1920, 1080, Full(1920, 1080));
+                MatchCanvas(layer, 1920, 1080);
                 countries.Refresh(1920, 1080, Full(1920, 1080), "tr", false);
                 layer.Refresh(1920, 1080, Full(1920, 1080), "tr", false);
                 copied = layer.CopyPlaced(placed);
@@ -338,6 +340,7 @@ namespace LogistiCore.Tests
                 AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
 
                 PoseCapture(camera, MapScope.Turkey, 932, 430, new Rect(32f, 16f, 868f, 398f));
+                MatchCanvas(layer, 932, 430);
                 countries.Refresh(932, 430, new Rect(32f, 16f, 868f, 398f), "tr", false);
                 var compact = new Rect(32f, 16f, 868f, 398f);
                 layer.Refresh(932, 430, compact, "tr", false);
@@ -637,6 +640,17 @@ namespace LogistiCore.Tests
         static Rect Full(int width, int height)
         {
             return new Rect(0f, 0f, width, height);
+        }
+
+        /// <summary>
+        /// The label layers measure on the map canvas, whose scale follows the Editor's Game view; give it the scale
+        /// the posed screen has, as on a device, so the result does not depend on the Game view size.
+        /// </summary>
+        static void MatchCanvas(Component layer, int width, int height)
+        {
+            var canvas = layer.GetComponentInParent<Canvas>();
+            if (canvas != null)
+                canvas.scaleFactor = MapHudLayout.CanvasScale(width, height);
         }
 
         static void PoseCapture(Camera camera, MapScope scope, int width, int height, Rect safe)

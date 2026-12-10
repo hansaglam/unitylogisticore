@@ -1161,10 +1161,17 @@ namespace LogistiCore.Tests
                     visible = MapCountryLabels.Choose(framedZoom, "tr", framed, 12f, null, 18.4f, framedView, chosen, occupied, scopes[s]);
                 watch.Stop();
                 var centered = MapCountryLabels.LastEffort;
-                long before = GC.GetTotalMemory(true);
-                for (var i = 0; i < 200; i++)
-                    MapCountryLabels.Choose(framedZoom, "tr", framed, 12f, null, 18.4f, framedView, chosen, occupied, scopes[s]);
-                long after = GC.GetTotalMemory(false);
+                // GC.GetTotalMemory counts the whole Editor process, and other threads allocate during a full run:
+                // the smallest of three measurements is this code's own cost.
+                var bytes = long.MaxValue;
+                for (var attempt = 0; attempt < 3; attempt++)
+                {
+                    long before = GC.GetTotalMemory(true);
+                    for (var i = 0; i < 200; i++)
+                        MapCountryLabels.Choose(framedZoom, "tr", framed, 12f, null, 18.4f, framedView, chosen, occupied, scopes[s]);
+                    bytes = Math.Min(bytes, GC.GetTotalMemory(false) - before);
+                }
+
                 var shiftWatch = Stopwatch.StartNew();
                 for (var i = 0; i < 200; i++)
                     MapCountryLabels.Choose(framedZoom, "tr", framed, 12f, null, 18.4f, framedView, chosen, occupied, scopes[s], shift, slot, held);
@@ -1177,7 +1184,7 @@ namespace LogistiCore.Tests
                     + " blocked=" + centered.Blocked
                     + " attempts=" + centered.CandidateAttempts
                     + " anchors=" + centered.AnchorComparisons
-                    + " bytes=" + (after - before)
+                    + " bytes=" + bytes
                     + " shift200=" + shiftWatch.Elapsed.TotalMilliseconds.ToString("0.00")
                     + "ms attempts=" + shifted.CandidateAttempts
                     + " anchors=" + shifted.AnchorComparisons
@@ -1185,7 +1192,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0, centered.CandidateAttempts, scopes[s].ToString());
                 Assert.AreEqual(0, centered.AnchorComparisons, scopes[s].ToString());
                 Assert.Greater(shifted.AnchorComparisons, 0, scopes[s].ToString());
-                Assert.Less(after - before, 8192, scopes[s].ToString());
+                Assert.Less(bytes, 8192, scopes[s].ToString());
             }
         }
 

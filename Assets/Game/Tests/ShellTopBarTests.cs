@@ -385,6 +385,9 @@ namespace LogistiCore.Tests
                     var h = Screens[s].y;
                     var label = Screens[s] + " " + Safes[s];
                     map.Apply(w, h, Safes[s]);
+                    // The bar's test root is a bare Canvas: give it the map canvas's scale, as the real screens have,
+                    // so text widths (and the chip placed after the brand) round the same way.
+                    _root.GetComponent<Canvas>().scaleFactor = canvas.scaleFactor;
                     bar.Apply(w, h, Safes[s]);
 
                     var mapHeader = map.HeaderRect;
