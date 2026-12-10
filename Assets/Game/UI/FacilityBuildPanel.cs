@@ -1545,7 +1545,7 @@ namespace LogistiCore.UI
 
             var width = text.rectTransform.rect.width;
             if (width > 8f)
-                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+                text.text = MapManagementLayout.ClipLine(text, text.text, width);
         }
 
         void Listen()

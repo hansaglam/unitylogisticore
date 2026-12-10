@@ -926,7 +926,7 @@ namespace LogistiCore.UI
 
             var lines = text.text.Split('\n');
             for (var i = 0; i < lines.Length; i++)
-                lines[i] = MapManagementLayout.ClipLine(lines[i], text.fontSize, width);
+                lines[i] = MapManagementLayout.ClipLine(text, lines[i], width);
             text.text = string.Join("\n", lines);
         }
 
@@ -945,7 +945,7 @@ namespace LogistiCore.UI
 
             var width = text.rectTransform.rect.width;
             if (width > 8f)
-                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+                text.text = MapManagementLayout.ClipLine(text, text.text, width);
         }
 
         void Place(RectTransform rect, Rect screen)

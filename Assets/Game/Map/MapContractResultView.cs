@@ -450,12 +450,18 @@ namespace LogistiCore.Map
                 var rowY = (m.Breakdown.yMax - row.yMax) / _scale;
                 var rowH = row.height / _scale;
                 var rowW = m.Breakdown.width / _scale;
-                // The bonus label carries the share ("Warehouse bonus +15%"): it gets the wider half.
-                var labelW = rowW * 0.55f;
-                Cell(_bonusLabel.rectTransform, pad, rowY, labelW - pad, rowH);
-                Cell(_bonusValue.rectTransform, labelW, rowY, rowW - labelW - pad, rowH);
+                // The bonus label carries the share ("Warehouse bonus +15%"): the amount takes the width it needs
+                // (at most 45%), the label the rest.
                 _bonusLabel.fontSize = Font(MapContractResultLayout.RowType);
                 _bonusValue.fontSize = Font(MapContractResultLayout.RowType);
+                var valueW = Mathf.Min(_bonusValue.preferredWidth + pad, rowW * 0.45f);
+                var labelW = rowW - pad - valueW;
+                Cell(_bonusLabel.rectTransform, pad, rowY, labelW - pad, rowH);
+                Cell(_bonusValue.rectTransform, labelW, rowY, valueW, rowH);
+                // On the smallest phones the share would lose its last digit: the label may shrink up to 15% first.
+                var minFont = Mathf.Max(1, Mathf.RoundToInt(_bonusLabel.fontSize * 0.85f));
+                while (_bonusLabel.fontSize > minFont && _bonusLabel.preferredWidth > labelW - pad)
+                    _bonusLabel.fontSize--;
                 Clip(_bonusLabel);
                 Clip(_bonusValue);
             }
