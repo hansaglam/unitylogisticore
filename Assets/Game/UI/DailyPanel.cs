@@ -422,7 +422,11 @@ namespace LogistiCore.UI
             _copyMissing = false;
             var login = state.Login;
             _streak.text = login.StreakDay > 0
-                ? Format(Lookup(OpsContent.DailyLoginStreak), login.StreakDay.ToString("N0", culture))
+                ? Format(
+                    Lookup(OpsContent.DailyLoginStreak),
+                    login.StreakDay.ToString("N0", culture),
+                    // The cycle length is the backend's reward list, not a number in the copy.
+                    (login.Rewards != null && login.Rewards.Length > 0 ? login.Rewards.Length : DailyLayout.Days).ToString("N0", culture))
                 : Lookup(OpsContent.DailyLoginStreakNone);
 
             var dayTemplate = Lookup(OpsContent.DailyLoginDay);
@@ -876,7 +880,7 @@ namespace LogistiCore.UI
 
             var width = text.rectTransform.rect.width;
             if (width > 8f)
-                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+                text.text = MapManagementLayout.ClipLine(text, text.text, width);
         }
 
         void Place(RectTransform rect, Rect screen)
