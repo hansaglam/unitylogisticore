@@ -371,7 +371,7 @@ namespace LogistiCore.Tests
         public IEnumerator FacilityShipmentCard_MarksColdCargo()
         {
             MapSceneSetup.EnsureLocalization();
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var shell = FacilityShell.Ensure(_scene);
             shell.BuildIfNeeded();
             var source = new ColdSource

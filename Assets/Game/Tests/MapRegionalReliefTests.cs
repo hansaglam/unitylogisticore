@@ -433,7 +433,7 @@ namespace LogistiCore.Tests
             if (loaded.IsValid() && loaded.isLoaded)
             {
                 if (UnityEngine.SceneManagement.SceneManager.sceneCount == 1)
-                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                    TestScenes.NewAdditive();
                 EditorSceneManager.CloseScene(loaded, true);
             }
 

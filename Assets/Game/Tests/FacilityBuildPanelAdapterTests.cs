@@ -370,7 +370,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_BindsTheAdapterWhenTheSceneHasBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var buildObject = new GameObject(FacilityBuildMode.ObjectName);
             SceneManager.MoveGameObjectToScene(buildObject, _scene);
             var buildMode = buildObject.AddComponent<FacilityBuildMode>();
@@ -390,7 +390,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_FallsBackToTheDemoWithoutBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var shell = Shell();
             shell.BindSourceIfUnbound();
             Assert.IsNotNull(shell.BuildPanel.Source);
@@ -400,7 +400,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_IgnoresADisabledBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var buildObject = new GameObject(FacilityBuildMode.ObjectName);
             SceneManager.MoveGameObjectToScene(buildObject, _scene);
             buildObject.AddComponent<FacilityBuildMode>().enabled = false;

@@ -64,7 +64,7 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
         }
 
         [TearDown]

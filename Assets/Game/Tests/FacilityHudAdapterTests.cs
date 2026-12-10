@@ -43,7 +43,7 @@ namespace LogistiCore.Tests
             MapJobsStore.ClearOverride();
             MapJobsStore.ClearTrusted();
             FacilityServedSet.Session.Clear();
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
         }
 
         [TearDown]

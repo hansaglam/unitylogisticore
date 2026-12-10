@@ -17,7 +17,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Playing_CreatesSceneOwnedSystem_NotDontSave()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var scene = TestScenes.NewAdditive();
             try
             {
                 var system = ShellEventSystem.Ensure(scene, true);
@@ -34,7 +34,7 @@ namespace LogistiCore.Tests
         [Test]
         public void EditMode_StillMarksDontSave()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var scene = TestScenes.NewAdditive();
             try
             {
                 var system = ShellEventSystem.Ensure(scene, false);
@@ -49,8 +49,8 @@ namespace LogistiCore.Tests
         [Test]
         public void Playing_RemovesLeftoverSystemsFromEarlierSessions()
         {
-            var old = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var old = TestScenes.NewAdditive();
+            var scene = TestScenes.NewAdditive();
             GameObject leftover = null;
             try
             {
@@ -76,8 +76,8 @@ namespace LogistiCore.Tests
         [Test]
         public void Playing_KeepsSceneAuthoredSystemsElsewhere()
         {
-            var other = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var other = TestScenes.NewAdditive();
+            var scene = TestScenes.NewAdditive();
             try
             {
                 var authored = new GameObject("EventSystem", typeof(EventSystem));
@@ -97,7 +97,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Ensure_IsIdempotent()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            var scene = TestScenes.NewAdditive();
             try
             {
                 var first = ShellEventSystem.Ensure(scene, true);
