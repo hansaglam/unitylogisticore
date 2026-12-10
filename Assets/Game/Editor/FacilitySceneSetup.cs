@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using LogistiCore.Backend;
 using LogistiCore.Facility;
@@ -1176,8 +1177,77 @@ namespace LogistiCore.EditorTools
             guard.position = routes.ToWorld(FacilityYardDecor.GuardSpot(routes.Layout.CellSize));
             guard.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
 
+            // Trees, parked vehicles and pallet stacks never move: one renderer per material and shadow mode instead of
+            // one per box keeps the scene inside the renderer budget (docs/design/performans-butcesi.md). The items stay
+            // as empty markers where they stand.
+            var merged = new GameObject(MergedDecorName).transform;
+            merged.SetParent(root, false);
+            MergeStatic(trees, merged);
+            MergeStatic(vehicles, merged);
+            MergeStatic(pallets, merged);
+
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+        }
+
+        /// <summary>The Decor child that holds the merged static scenery.</summary>
+        public const string MergedDecorName = "Merged";
+
+        /// <summary>
+        /// Bakes every mesh under <paramref name="group"/>'s items into one mesh per material and shadow mode, parented to
+        /// <paramref name="target"/>, then removes the items' parts (models, slots, boxes) and keeps each item as an empty
+        /// marker. The meshes live in the scene file; the scene is regenerated, never hand-edited.
+        /// </summary>
+        static void MergeStatic(Transform group, Transform target)
+        {
+            var batches = new Dictionary<(Material, ShadowCastingMode), List<CombineInstance>>();
+            var order = new List<(Material, ShadowCastingMode)>();
+            foreach (var renderer in group.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var filter = renderer.GetComponent<MeshFilter>();
+                var mesh = filter != null ? filter.sharedMesh : null;
+                if (mesh == null)
+                    continue;
+                var materials = renderer.sharedMaterials;
+                for (var sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    var key = (materials[Mathf.Min(sub, materials.Length - 1)], renderer.shadowCastingMode);
+                    if (!batches.TryGetValue(key, out var list))
+                    {
+                        list = new List<CombineInstance>();
+                        batches.Add(key, list);
+                        order.Add(key);
+                    }
+
+                    list.Add(new CombineInstance { mesh = mesh, subMeshIndex = sub, transform = renderer.transform.localToWorldMatrix });
+                }
+            }
+
+            for (var i = 0; i < order.Count; i++)
+            {
+                var key = order[i];
+                var part = new GameObject(group.name + "_" + (key.Item1 != null ? key.Item1.name : "None") + (key.Item2 == ShadowCastingMode.Off ? "_NoShadow" : ""));
+                part.transform.SetParent(target, false);
+                part.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var mesh = new Mesh { name = part.name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                mesh.CombineMeshes(batches[key].ToArray(), mergeSubMeshes: true, useMatrices: true);
+                mesh.RecalculateBounds();
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var renderer = part.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = key.Item1;
+                renderer.shadowCastingMode = key.Item2;
+            }
+
+            foreach (Transform item in group)
+            {
+                for (var c = item.childCount - 1; c >= 0; c--)
+                    UnityEngine.Object.DestroyImmediate(item.GetChild(c).gameObject);
+                foreach (var component in item.GetComponents<Component>())
+                {
+                    if (!(component is Transform))
+                        UnityEngine.Object.DestroyImmediate(component);
+                }
+            }
         }
 
         /// <summary>A low-poly tree: a trunk and either a two-tier conifer or a round crown, in one of two greens.</summary>
