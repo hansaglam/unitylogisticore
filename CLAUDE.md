@@ -110,6 +110,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.google.firebase.auth | 13.17.0 | `file:` tgz |
 | com.google.firebase.firestore | 13.17.0 | `file:` tgz |
 | com.google.firebase.functions | 13.17.0 | `file:` tgz; Runtime asmdef `Firebase.Functions` referanslar |
+| com.google.firebase.analytics | 13.17.0 | `file:` tgz (10 Aralık kararı); gönderim `AnalyticsUpload.Enabled` ile kapalı, canlı geçişte açılır |
 | com.google.external-dependency-manager | 1.2.186 | EDM4U: iOS CocoaPods / Android Gradle bağımlılık çözümü |
 | com.unity.render-pipelines.universal | 17.3.0 | URP 2D |
 | com.unity.localization | 1.5.13 | Kendi `link.xml`'ini taşır |
@@ -120,7 +121,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.unity.timeline / visualscripting | 1.8.13 / 1.9.12 | |
 | com.unity.ide.rider / visualstudio | 3.0.40 / 2.0.26 | |
 
-- Firebase Analytics kapalı (`ProjectSettings/GvhProjectSettings.xml`). Crashlytics, Messaging, Remote Config kurulu değil.
+- Firebase Analytics 13.17.0 kurulu. v2.0 yalnız `session_start` ve `session_return` gönderir (`FirebaseAnalyticsSink`); gönderim `AnalyticsUpload.Enabled` false kaldıkça kapalıdır ve canlı geçişte kullanıcıyla açılır. `ProjectSettings/GvhProjectSettings.xml` içindeki `com.google.firebaseAnalyticsEnabled` EDM4U'nun editör kullanım istatistiği onayıdır, Analytics paketiyle ilgisi yok; `False` kalır. Crashlytics, Messaging, Remote Config kurulu değil.
 - `GoogleService-Info.plist` / `google-services.json` repoda yok; production config commit edilmez. Yerel ortam `LocalClientEnvironment.asset` (gitignored) üzerinden verilir.
 - Firebase paket sürümünü yükseltmek, paket eklemek/çıkarmak kullanıcı onayı gerektirir (EDM bağımlılıklarını ve iOS/Android native SDK'ları değiştirir).
 

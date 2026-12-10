@@ -113,10 +113,9 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// Where events go. The v2.0 client ships only <see cref="NoOpAnalyticsSink"/> (release) and
-    /// <see cref="DebugAnalyticsSink"/> (editor, development builds, tests). A Firebase Analytics sink
-    /// plugs in here later, once the owner approves the package (docs/design/analytics-olaylari.md).
-    /// A sink must never throw into the UI and must never block.
+    /// Where events go: <see cref="NoOpAnalyticsSink"/> (release), <see cref="DebugAnalyticsSink"/> (editor,
+    /// development builds, tests) and, once the upload is on, <see cref="FirebaseAnalyticsSink"/>
+    /// (docs/design/analytics-olaylari.md). A sink must never throw into the UI and must never block.
     /// </summary>
     internal interface IAnalyticsSink
     {

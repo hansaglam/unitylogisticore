@@ -348,7 +348,8 @@ namespace LogistiCore.UI
     /// The app's <see cref="AnalyticsEvents"/>. Like the map stores it is reset on every load and holds
     /// no MonoBehaviour or manager object. Editor and development builds record into a
     /// <see cref="DebugAnalyticsSink"/> (printed with GameLog.Info); release players use
-    /// <see cref="NoOpAnalyticsSink"/> until a Firebase Analytics sink is approved.
+    /// <see cref="NoOpAnalyticsSink"/>. The <see cref="FirebaseAnalyticsSink"/> joins only when
+    /// <see cref="AnalyticsUpload.Enabled"/> is on (off until the live switch).
     /// </summary>
     internal static class AppAnalytics
     {
@@ -371,11 +372,24 @@ namespace LogistiCore.UI
         static AnalyticsEvents CreateDefault()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            IAnalyticsSink sink = new DebugAnalyticsSink(true);
+            const bool debug = true;
 #else
-            IAnalyticsSink sink = new NoOpAnalyticsSink();
+            const bool debug = false;
 #endif
-            return new AnalyticsEvents(sink, new PlayerPrefsAnalyticsSessionMemory());
+            return new AnalyticsEvents(CreateSink(debug, AnalyticsUpload.Enabled, null), new PlayerPrefsAnalyticsSessionMemory());
+        }
+
+        /// <summary>
+        /// The debug log in the editor and development builds; the Firebase sink only when the upload is on
+        /// (<see cref="AnalyticsUpload"/>, off until the live switch). <paramref name="send"/> null = the SDK.
+        /// </summary>
+        internal static IAnalyticsSink CreateSink(bool debug, bool upload, Action<string, AnalyticsParam[]> send)
+        {
+            IAnalyticsSink local = debug ? new DebugAnalyticsSink(true) : new NoOpAnalyticsSink();
+            if (!upload)
+                return local;
+            var firebase = new FirebaseAnalyticsSink(send);
+            return debug ? new CompositeAnalyticsSink(local, firebase) : firebase;
         }
 
         /// <summary>Tests put their own sink in; returns the debug sink for reading. Undo with <see cref="Restore"/>.</summary>

@@ -222,6 +222,38 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, overlay.GetComponentsInChildren<Button>(true).Length);
         }
 
+        /// <summary>10 Dec decision: the reward screen shows whole LGC, never the kuruş (150099 minor = 1,500 LGC).</summary>
+        [UnityTest]
+        public IEnumerator Popup_ShowsTheRewardInWholeLgc()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var cases = new[]
+            {
+                new[] { LocaleCodes.English, "+1,500 LGC" },
+                new[] { LocaleCodes.Turkish, "+1.500 LGC" },
+                new[] { LocaleCodes.German, "+1.500 LGC" }
+            };
+            try
+            {
+                for (var i = 0; i < cases.Length; i++)
+                {
+                    var overlay = Overlay();
+                    Assert.IsTrue(overlay.Show(RewardMoment.Reward(RewardSource.Delivery, "150099", "LGC", 2, 40)));
+                    overlay.Apply(Screens[1].x, Screens[1].y, Safes[1]);
+                    Assert.IsTrue(LocaleService.TrySelect(cases[i][0]), cases[i][0]);
+                    yield return WaitForCopy(overlay);
+                    overlay.RefreshCopy();
+                    Assert.AreEqual(cases[i][1], overlay.HeadlineText, cases[i][0]);
+                    UnityEngine.Object.DestroyImmediate(_root);
+                    _root = null;
+                }
+            }
+            finally
+            {
+                LocaleService.TrySelect(LocaleCodes.English);
+            }
+        }
+
         [Test]
         public void Popup_CelebratesALevelOnce()
         {

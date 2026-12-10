@@ -363,7 +363,7 @@ namespace LogistiCore.UI
                     : string.Empty;
                 if (moment.HasMoney)
                 {
-                    _headline.text = "+" + MapDeliveryResult.MoneyText(moment.RewardMinor, moment.Currency, moment.Scale, culture);
+                    _headline.text = "+" + WholeMoney(moment, culture);
                     _sub.text = xp;
                 }
                 else
@@ -375,6 +375,18 @@ namespace LogistiCore.UI
             }
 
             _copyPending = pending;
+        }
+
+        /// <summary>
+        /// Whole LGC without the decimals (10 Dec decision), grouped like the top bar. Display only: the amount
+        /// is the backend's minor-unit string and nothing is rounded up.
+        /// </summary>
+        static string WholeMoney(RewardMoment moment, System.Globalization.CultureInfo culture)
+        {
+            var decimalSeparator = culture != null ? culture.NumberFormat.NumberDecimalSeparator : ".";
+            return MapJobsMoney.TryFormatWhole(moment.RewardMinor, moment.Currency, moment.Scale, decimalSeparator, out var display)
+                ? display
+                : LocalizedFormatting.Missing;
         }
 
         static string Number(int value, System.Globalization.CultureInfo culture)
