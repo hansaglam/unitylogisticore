@@ -107,9 +107,19 @@ namespace LogistiCore.Map
         static Vector2[] _cityWorld;
         static int _turkey = -2;
 
+        static string _nameLocale;
+        static string _nameCode = LocaleCodes.English;
+
         public static string Name(in MapCountryCatalog.Entry entry, string locale)
         {
-            var code = LocaleCodes.NormalizeSelection(locale);
+            // Choose asks once per candidate country: normalise the locale once, not per name.
+            if (!ReferenceEquals(locale, _nameLocale))
+            {
+                _nameCode = LocaleCodes.NormalizeSelection(locale);
+                _nameLocale = locale;
+            }
+
+            var code = _nameCode;
             if (code == LocaleCodes.Turkish && !string.IsNullOrEmpty(entry.Turkish))
                 return entry.Turkish;
             if (code == LocaleCodes.German && !string.IsNullOrEmpty(entry.German))
