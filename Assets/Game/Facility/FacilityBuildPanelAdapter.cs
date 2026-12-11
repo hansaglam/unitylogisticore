@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using LogistiCore.Map;
 using UnityEngine;
 using BuildCancelTerms = LogistiCore.UI.FacilityBuildCancelTerms;
 using BuildConstruction = LogistiCore.UI.FacilityBuildConstruction;
@@ -168,12 +169,22 @@ namespace LogistiCore.Facility
                 once.Fail("CONSTRUCTION_NOT_ACTIVE");
         }
 
-        /// <summary>The level before a claim, which the facility read does not carry.</summary>
+        /// <summary>The level before a claim when the top bar has no trusted level: no level-up is shown.</summary>
         internal const int UnknownLevel = -1;
+
+        /// <summary>
+        /// The level before a claim (12 Dec decision, no contract change): the level the shell's top bar last read
+        /// from getMyEconomyState (<see cref="MapCompanyStore"/>), taken when the claim is sent. The facility read
+        /// carries no company level; without a trusted top-bar level it is <see cref="UnknownLevel"/>.
+        /// </summary>
+        internal static int TopBarLevel(bool trusted, int level)
+        {
+            return trusted && level > 0 ? level : UnknownLevel;
+        }
 
         public void ClaimCompletion(Action<BuildResult> done)
         {
-            var once = new Once(done);
+            var once = new Once(done, TopBarLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level));
             if (_controller.IsBusy)
             {
                 once.Fail(BusyCode);
@@ -215,13 +226,12 @@ namespace LogistiCore.Facility
             }
         }
 
-        internal static BuildResult ToResult(FacilityBuildCommandResult result)
+        internal static BuildResult ToResult(FacilityBuildCommandResult result, int levelBefore = UnknownLevel)
         {
-            // A confirmed claim carries the backend's XP and level for the panel's "construction complete" popup. The
-            // facility read has no company level, so the level before is unknown (-1): the popup shows the XP but no
-            // level-up from here.
+            // A confirmed claim carries the backend's XP and level for the panel's "construction complete" popup, with
+            // the top bar's last level as the level before (TopBarLevel). Unknown (-1): the XP but no level-up.
             if (result.Ok && result.Kind == FacilityBuildCommandKind.Claim)
-                return BuildResult.Claimed(result.Claim.Xp, UnknownLevel, result.Claim.Level);
+                return BuildResult.Claimed(result.Claim.Xp, levelBefore, result.Claim.Level);
             if (result.Ok)
                 return BuildResult.Success;
             // A session-gate refusal (ConnectionHold, no code) shows the live-commands hold like the invoker's LIVE_HOLD.
@@ -289,15 +299,17 @@ namespace LogistiCore.Facility
         sealed class Once
         {
             Action<BuildResult> _done;
+            readonly int _levelBefore;
 
-            public Once(Action<BuildResult> done)
+            public Once(Action<BuildResult> done, int levelBefore = UnknownLevel)
             {
                 _done = done;
+                _levelBefore = levelBefore;
             }
 
             public void Complete(FacilityBuildCommandResult result)
             {
-                Deliver(ToResult(result));
+                Deliver(ToResult(result, _levelBefore));
             }
 
             public void Fail(string code)

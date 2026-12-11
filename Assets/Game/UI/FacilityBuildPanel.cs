@@ -617,9 +617,17 @@ namespace LogistiCore.UI
             for (var i = 0; _source != null && i < _source.OptionCount; i++)
                 options.Add(_source.GetOption(i));
             var moments = new List<RewardMoment>(2);
-            RewardMoments.FromConstruction(result.XpGained, result.LevelBefore, result.LevelAfter, options, moments);
+            var shown = RewardMoments.FromConstruction(result.XpGained, result.LevelBefore, result.LevelAfter, options, moments);
             // The screen root the panel and the tab bar share (the Facility shell).
-            var overlay = RewardOverlay.Attach(transform.parent as RectTransform);
+            var root = transform.parent as RectTransform;
+            // The tab bar's level watch must not celebrate the same level again when the top bar's next read sees it.
+            if (shown > 1 && root != null)
+            {
+                var watch = root.GetComponentInChildren<AppMoments>(true);
+                if (watch != null)
+                    watch.NoteLevelShown(result.LevelAfter);
+            }
+            var overlay = RewardOverlay.Attach(root);
             if (overlay != null)
                 overlay.ShowAll(moments);
         }

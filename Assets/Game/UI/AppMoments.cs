@@ -115,6 +115,16 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
+        /// Another popup on this screen (the Facility claim) already celebrated <paramref name="level"/>: the next
+        /// economy read reaching it is not celebrated again. Before a baseline exists the read is a baseline anyway.
+        /// </summary>
+        internal void NoteLevelShown(int level)
+        {
+            if (_companyId != null && level > _level)
+                _level = level;
+        }
+
+        /// <summary>
         /// One economy observation; true when it opened a level-up. The first trusted read of a company is the
         /// baseline. Tests call it directly.
         /// </summary>

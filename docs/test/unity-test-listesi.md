@@ -361,3 +361,24 @@ Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle �
 | 15d.1 | 15c.1–15c.2'yi emulatorlu tekrarla | Aynı sonuç; okumalar çalışır | `integration/v2-day15` |
 | 15d.2 | Not | Günlük ödülde (tek ödül sesi, tıklamayı keser) ve seviye müziğinde üst üste binme olmaması LIVE_HOLD açılınca test edilecek | `integration/v2-day15` |
 | 15d.3 | Cihaz build'i (iOS): 15c.1 ve 15b.2–15b.5'i parmakla tekrarla | Dokunuş başına tek sekme sesi; çubuklar satırın her yerinden kolay tutulur; örnek ses yalnız bırakınca | `integration/v2-day15` |
+
+## İ5 dalı — İnşaat sonrası seviye kutlaması ve şehir simgesi listesi — dal: `feature/i5-sehir-listesi`
+
+12 Aralık kararı: inşaat teslim alınınca "seviye önce" olarak üst bardaki son seviye kullanılır (sözleşme değişikliği yok). Üst barda güvenilir seviye yoksa kutlama yok.
+
+### İ5a. Testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ5a.1 | **LogistiCore → Foundation → Run Edit Mode Tests** (veya Test Runner → EditMode) | Hepsi geçer; yeni: `FacilityBuildPanelAdapterTests.Claim_TakesTheTopBarLevelAsTheLevelBefore`, `Claim_WithoutATrustedTopBarLevel_ShowsNoLevelUp`, `TopBarLevel_IsUnknownWithoutATrustedPositiveLevel`, `RewardMomentTests.LevelWatch_DoesNotRepeatALevelTheClaimPopupShowed` | `feature/i5-sehir-listesi` |
+
+### İ5b. Tesis (`Facility` sahnesi)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ5b.1 | Emulatorsüz: Tesis → biten inşaatı teslim al (demo kaynak) | Davranış değişmez | `feature/i5-sehir-listesi` |
+| İ5b.2 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**), seviyeyi yükseltecek bir inşaatı teslim al | Komutlar LIVE_HOLD ile kapalı olduğu için şimdilik "canlı komutlar kapalı" mesajı. LIVE_HOLD açılınca (15–18 Aralık): "İnşaat tamamlandı", ardından **bir kez** seviye ekranı (açılan yapılarla); üst bar yeni seviyeyi okuyunca ikinci kutlama yok | `feature/i5-sehir-listesi` |
+| İ5b.3 | Not | Üst bar seviyeyi okumadan (ör. ekonomi okuması başarısız) teslim alınırsa yalnız "İnşaat tamamlandı" görünür | `feature/i5-sehir-listesi` |
+
+### İ5c. Şehir simgesi listesi (Unity gerekmez)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ5c.1 | `docs/design/sehir-simgeleri.md` aç | 81 il plakaya göre; her ilde seçilen yapı/doğal güzellik, gerekçe ve alternatif. Onaylanan/değiştirilecek satırları yöneticiye söyle; çizim onaydan sonra | `feature/i5-sehir-listesi` |
