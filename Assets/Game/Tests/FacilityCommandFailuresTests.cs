@@ -53,7 +53,10 @@ namespace LogistiCore.Tests
             Assert.IsTrue(result.HasClaimReward, "the panel shows \"construction complete\"");
             Assert.AreEqual(30, result.XpGained);
             Assert.AreEqual(4, result.LevelAfter);
-            Assert.AreEqual(FacilityBuildPanelAdapter.UnknownLevel, result.LevelBefore, "the facility read has no level: no level-up from here");
+            Assert.AreEqual(FacilityBuildPanelAdapter.UnknownLevel, result.LevelBefore, "no top-bar level given: no level-up");
+            var withTopBar = FacilityBuildPanelAdapter.ToResult(new FacilityBuildCommandResult(FacilityBuildCommandKind.Claim, ClientCallableFault.None, "", "S-2", false, claim: claim), 3);
+            Assert.AreEqual(3, withTopBar.LevelBefore, "the top bar's last level is the level before");
+            Assert.AreEqual(4, withTopBar.LevelAfter);
 
             // Place and cancel stay plain successes; a refused claim stays a failure with no reward.
             Assert.IsFalse(FacilityBuildPanelAdapter.ToResult(new FacilityBuildCommandResult(FacilityBuildCommandKind.Place, ClientCallableFault.None, "", "S-1", false)).HasClaimReward);
