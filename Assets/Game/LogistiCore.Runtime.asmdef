@@ -6,7 +6,9 @@
         "Unity.ResourceManager",
         "UnityEngine.UI",
         "Unity.InputSystem",
-        "Firebase.Functions"
+        "Firebase.Functions",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

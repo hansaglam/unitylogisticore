@@ -175,6 +175,22 @@ MonoBehaviour:
     m_Key: shell.settings.guide
     m_Metadata:
       m_Items: []
+  - m_Id: 372236325
+    m_Key: shell.settings.effects
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236326
+    m_Key: shell.settings.effects_low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236327
+    m_Key: shell.settings.effects_medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236328
+    m_Key: shell.settings.effects_high
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

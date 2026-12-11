@@ -182,6 +182,22 @@ MonoBehaviour:
     m_Localized: "Spielanleitung"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236325
+    m_Localized: "Effektqualit\xE4t"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236326
+    m_Localized: "Niedrig"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236327
+    m_Localized: "Mittel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236328
+    m_Localized: "Hoch"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
