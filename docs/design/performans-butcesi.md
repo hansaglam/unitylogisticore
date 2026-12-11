@@ -50,6 +50,23 @@ Tamamlanması alınan (claim) rampa/kanat veya soğuk odada: iskele yere çöker
 
 Ayarlar → Efekt kalitesi (Düşük/Orta/Yüksek) cihazda yerel tercih olarak saklanır. Seçilmediyse cihazdan seçilir: 2,5 GB'tan az bellek veya OpenGL ES 3.0 altı GPU Düşük, 5,5 GB ve 6 çekirdek üstü Yüksek, gerisi Orta (`FacilityEffectsLevels.DefaultFor`).
 
+## Tesis sesi (14 Aralık)
+
+Tır motoru (rölantide alçak, hızlandıkça tiz ve yüksek), geri manevrada geri vites uyarısı, tır durunca bir kez havalı fren, forklift giderken motor sesi, palet bırakılınca palet sesi, rampa kapısı sonuna gelince metal tıkırtı ve depo ortam sesi (`Assets/Game/Facility/Audio`, `FacilityAudio`). Hepsi yalnız istemcidedir; araçların hızı ve durumu görünümlerden okunur, hiçbir şey değiştirilmez. Sesler `Assets/Game/Audio` içindeki dosyalardır, kurulum (`FacilityAudioSetup`) sahneye seri hâlinde bağlar; çalışırken `Resources.Load` yok.
+
+| Kalem | Değer | Not |
+|---|---|---|
+| Döngü sesi (motor, geri vites, forklift) | En fazla 6 ses aynı anda (Orta 5, Düşük 3) | En önemlileri çalar: geri vites uyarısı motordan, motor forkliftten önce gelir. Çalan bir döngü, başka biri yükseldi diye baştan başlamaz |
+| Tek seferlik ses (fren, palet, kapı) | En fazla 4 (Orta 3, Düşük 2) | Fren paletin, palet kapının sesini kesebilir; eşit önemdeki yeni ses düşer |
+| Ortam sesi | 1 ses (streaming) | Düşük'te kapalı |
+| AudioSource | 11 (6 + 4 + 1), bir kez kurulur | Havuz; kare başına yeni ses kaynağı yok |
+| Konum | 2D ses (spatial blend 0), ekrandaki yere göre ses düzeyi ve sağ-sol | Kamera 80 m geride olduğu için gerçek 3D sönüm her şeyi susturur. Ekran ortası tam, kenarlara doğru azalır, ekran dışında susar; uzaklaştırınca biraz kısılır |
+| Fren | Her duruşta bir kez | Araç önce 0,9 m/sn üstünde gitmeli, sonra 0,35 sn boyunca durmalı; ileri ve geri arasında sıfırdan geçmek duruş sayılmaz |
+| Susma | Tesis etkin sahne değilken, uygulama duraklatılınca, efekt sesi 0 iken | Bu sırada olan duruş sonradan fren çaldırmaz |
+| Efekt sesi | `FacilityAudio.SetSfxVolume` (varsayılan 1) | Entegrasyonda Ayarlar'daki ses tercihine bağlanır |
+| Her kare GC | 0 B | Araçlar saniyede bir yeniden kullanılan listelere taranır; `FacilityAudioTests.Tick_DoesNotAllocate` |
+| Düşük kalite | Daha az ses, ortam sesi yok | Ses açık kalır; yalnız kullanıcı efekt sesini kapatınca susar |
+
 ## GPU kolları (önce ölçün, sonra değiştirin)
 
 URP asset'i haritayla ortaktır (`Assets/Settings/UniversalRP.asset`): HDR açık, MSAA kapalı, render scale 1, ana ışık gölge haritası 2048, tek kaskad, yumuşak gölge (orta), gölge mesafesi 140 (ortografik kamera 80 m geride olduğu için gerekli). Cihazda GPU süresi 12 ms'yi aşarsa sırayla şunlar denenir: gölge haritası 1024, yumuşak gölgeyi kapat (sert gölge), HDR kapat, render scale 0,85. Her değişiklikten sonra aynı sahne aynı cihazda yeniden ölçülür. Bu ayarlar bugün değiştirilmedi.
