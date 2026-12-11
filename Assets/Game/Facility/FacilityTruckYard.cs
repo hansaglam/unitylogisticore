@@ -354,7 +354,17 @@ namespace LogistiCore.Facility
         /// <summary>Where a truck is now: on its move, or standing at its place (cab south).</summary>
         public void TruckPose(int truck, out Vector3 position, out Vector3 heading)
         {
+            TruckPose(truck, out position, out heading, out _);
+        }
+
+        /// <summary>
+        /// Where a truck is now, with the cab's own heading: on a move the cab turns about the kingpin
+        /// (<see cref="FacilityYardPath"/>); standing, it is in line with the trailer.
+        /// </summary>
+        public void TruckPose(int truck, out Vector3 position, out Vector3 heading, out Vector3 cabHeading)
+        {
             heading = FacilityTruckRoute.DockedHeading;
+            cabHeading = heading;
             if (!ValidTruck(truck))
             {
                 position = _routes.Docked(0);
@@ -367,7 +377,7 @@ namespace LogistiCore.Facility
                 case FacilityYardTruckState.ToQueue:
                 case FacilityYardTruckState.ToDock:
                 case FacilityYardTruckState.Departing:
-                    _routes.Pose(t.Move, t.Elapsed, out position, out heading);
+                    _routes.Pose(t.Move, t.Elapsed, out position, out heading, out cabHeading);
                     return;
                 case FacilityYardTruckState.Queued:
                     position = _routes.Waiting(t.Slot);
@@ -378,11 +388,21 @@ namespace LogistiCore.Facility
             }
         }
 
-        /// <summary>A truck's footprint in yard space now (for tests and debugging).</summary>
+        /// <summary>A truck's footprint in yard space now as one box with the cab in line (for tests and debugging).</summary>
         public FacilityYardBox TruckBox(int truck)
         {
             TruckPose(truck, out var position, out var heading);
             return FacilityYardBox.Truck(_routes.ToYard(position), new Vector2(heading.x, -heading.z));
+        }
+
+        /// <summary>A truck's articulated footprint in yard space now: the trailer's box and the cab's (for tests and debugging).</summary>
+        public void TruckBoxes(int truck, out FacilityYardBox trailer, out FacilityYardBox cab)
+        {
+            TruckPose(truck, out var position, out var heading, out var cabHeading);
+            var root = _routes.ToYard(position);
+            var yardHeading = new Vector2(heading.x, -heading.z);
+            trailer = FacilityYardBox.Trailer(root, yardHeading);
+            cab = FacilityYardBox.Cab(root, yardHeading, new Vector2(cabHeading.x, -cabHeading.z));
         }
 
         /// <summary>The truck at waiting-line position <paramref name="position"/> (0 = first to dock), or -1.</summary>

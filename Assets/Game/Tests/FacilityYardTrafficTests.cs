@@ -17,7 +17,7 @@ namespace LogistiCore.Tests
         const float SampleSeconds = 0.02f;
 
         /// <summary>Hands out a new contract each call, so every truck carries its own id.</summary>
-        sealed class Numbered : IFacilityShipmentSource
+        internal sealed class Numbered : IFacilityShipmentSource
         {
             int _calls;
 
@@ -91,17 +91,19 @@ namespace LogistiCore.Tests
             var steps = Mathf.CeilToInt(move.Duration / SampleSeconds);
             for (var i = 0; i <= steps; i++)
             {
-                move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading);
-                var box = FacilityYardBox.Truck(root, heading);
+                // The articulated truck: the trailer's box and the cab's, turned about the kingpin.
+                move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading, out var cabHeading);
+                var trailer = FacilityYardBox.Trailer(root, heading);
+                var cab = FacilityYardBox.Cab(root, heading, cabHeading);
                 for (var s = 0; s < structures.Count; s++)
-                    Assert.IsFalse(box.Overlaps(structures[s]), name + ": hits structure " + s + " at " + (i * SampleSeconds).ToString("0.00") + " s, root " + root);
+                    Assert.IsFalse(FacilityYardBox.TruckOverlaps(trailer, cab, structures[s]), name + ": hits structure " + s + " at " + (i * SampleSeconds).ToString("0.00") + " s, root " + root);
 
                 for (var place = 0; place < FacilityYardRoutes.PlaceCount; place++)
                 {
                     if (place == move.FromPlace || place == move.ToPlace)
                         continue;
                     var parked = FacilityYardBox.Truck(routes.ParkedRoot(place), Vector2.up);
-                    Assert.GreaterOrEqual(box.Gap(parked), ParkedClearance, name + ": too close to the truck parked at place " + place + " at " + (i * SampleSeconds).ToString("0.00") + " s");
+                    Assert.GreaterOrEqual(FacilityYardBox.TruckGap(trailer, cab, parked), ParkedClearance, name + ": too close to the truck parked at place " + place + " at " + (i * SampleSeconds).ToString("0.00") + " s");
                 }
             }
         }
@@ -116,12 +118,17 @@ namespace LogistiCore.Tests
             var steps = Mathf.CeilToInt(move.Duration / SampleSeconds);
             for (var i = 0; i <= steps; i++)
             {
-                move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading);
-                var box = FacilityYardBox.Truck(root, heading);
-                box.Corners(out var a, out var b, out var cc, out var d);
-                Assert.IsTrue(zones.Covers(a) && zones.Covers(b) && zones.Covers(cc) && zones.Covers(d), name + ": leaves the zoned ground at " + root);
+                move.Path.SampleSeconds(move.Duration * i / steps, out var root, out var heading, out var cabHeading);
+                var trailer = FacilityYardBox.Trailer(root, heading);
+                var cab = FacilityYardBox.Cab(root, heading, cabHeading);
                 System.Array.Clear(bits, 0, bits.Length);
-                zones.Mark(box, bits);
+                foreach (var box in new[] { trailer, cab })
+                {
+                    box.Corners(out var a, out var b, out var cc, out var d);
+                    Assert.IsTrue(zones.Covers(a) && zones.Covers(b) && zones.Covers(cc) && zones.Covers(d), name + ": leaves the zoned ground at " + root);
+                    zones.Mark(box, bits);
+                }
+
                 for (var w = 0; w < bits.Length; w++)
                     Assert.AreEqual(bits[w], bits[w] & move.Claim.Full[w], name + ": a touched zone is not claimed");
             }
@@ -237,6 +244,7 @@ namespace LogistiCore.Tests
             var routes = yard.Routes;
             var structures = Structures(routes);
             var boxes = new FacilityYardBox[FacilityTruckYard.MaxTrucks];
+            var cabs = new FacilityYardBox[FacilityTruckYard.MaxTrucks];
             var active = new bool[FacilityTruckYard.MaxTrucks];
             var maxQueue = 0;
             var rampsUsed = new bool[ramps];
@@ -250,15 +258,18 @@ namespace LogistiCore.Tests
                     active[i] = yard.IsTruckActive(i);
                     if (!active[i])
                         continue;
-                    boxes[i] = yard.TruckBox(i);
+                    yard.TruckBoxes(i, out boxes[i], out cabs[i]);
                     if (yard.TruckState(i) == FacilityYardTruckState.Docked)
                         rampsUsed[yard.TruckRamp(i)] = true;
                     for (var s = 0; s < structures.Count; s++)
-                        Assert.IsFalse(boxes[i].Overlaps(structures[s]), "truck " + i + " in structure " + s + " at " + tick * step + " s");
+                        Assert.IsFalse(FacilityYardBox.TruckOverlaps(boxes[i], cabs[i], structures[s]), "truck " + i + " in structure " + s + " at " + tick * step + " s");
                     for (var j = 0; j < i; j++)
                     {
                         if (active[j])
-                            Assert.IsFalse(boxes[i].Overlaps(boxes[j]), "trucks " + j + " and " + i + " overlap at " + tick * step + " s (" + yard.TruckState(j) + ", " + yard.TruckState(i) + ")");
+                        {
+                            var overlap = FacilityYardBox.TruckOverlaps(boxes[i], cabs[i], boxes[j]) || FacilityYardBox.TruckOverlaps(boxes[i], cabs[i], cabs[j]);
+                            Assert.IsFalse(overlap, "trucks " + j + " and " + i + " overlap at " + tick * step + " s (" + yard.TruckState(j) + ", " + yard.TruckState(i) + ")");
+                        }
                     }
                 }
 

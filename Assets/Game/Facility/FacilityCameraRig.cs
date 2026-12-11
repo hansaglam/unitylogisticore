@@ -7,6 +7,13 @@ namespace LogistiCore.Facility
     /// Fixed isometric orthographic camera over the facility ground (world XZ).
     /// Pitch and yaw never change; pan moves the ground focus point and pinch or wheel changes the
     /// orthographic size. Both stay inside the serialized bounds. Requests landscape while enabled.
+    /// <para>
+    /// Feel (12 December): wheel and pinch set a target size the camera eases to (<see cref="wheelSmoothing"/>,
+    /// <see cref="pinchSmoothing"/>), always about the zoom point, so the ground under the cursor or fingers stays put.
+    /// Letting go of a pinch or a pan keeps its speed and lets it die away (<see cref="inertiaDamping"/>). Opening the
+    /// facility glides in from a slightly wider view onto the start framing (<see cref="introSeconds"/>). Bounds hold at
+    /// every step. <see cref="Step"/> moves it all (from Update, unscaled time); it does not allocate.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]
@@ -20,6 +27,19 @@ namespace LogistiCore.Facility
         /// <summary>Keeps the ground math finite if pitch is set close to horizontal.</summary>
         const float MinSinPitch = 0.1f;
 
+        public const float DefaultWheelSmoothing = 0.12f;
+        public const float DefaultPinchSmoothing = 0.05f;
+        public const float DefaultInertiaDamping = 0.28f;
+        public const float DefaultIntroSeconds = 0.9f;
+        public const float DefaultIntroZoomOut = 1.3f;
+
+        /// <summary>Fastest zoom inertia, in e-folds of size per second, and fastest pan inertia, in screen heights per second.</summary>
+        public const float MaxZoomVelocity = 3f;
+        public const float MaxPanScreensPerSecond = 3f;
+
+        /// <summary>A pan or pinch not moved for this long before the finger lifts leaves no inertia.</summary>
+        public const float ReleaseWindow = 0.08f;
+
         [SerializeField] float pitch = DefaultPitch;
         [SerializeField] float yaw = DefaultYaw;
         [SerializeField] float distance = DefaultDistance;
@@ -31,10 +51,40 @@ namespace LogistiCore.Facility
         [SerializeField] Vector2 startFocus;
         [SerializeField] float startOrthographicSize = 18f;
 
+        [Header("Feel")]
+        [Tooltip("Seconds for a wheel zoom step to settle (time constant).")]
+        [SerializeField] float wheelSmoothing = DefaultWheelSmoothing;
+        [Tooltip("Seconds the zoom trails the fingers in a pinch (time constant).")]
+        [SerializeField] float pinchSmoothing = DefaultPinchSmoothing;
+        [Tooltip("Seconds for pan and zoom inertia to die away after letting go (time constant). 0 turns inertia off.")]
+        [SerializeField] float inertiaDamping = DefaultInertiaDamping;
+        [Tooltip("Seconds of the glide onto the start framing when the facility opens. 0 opens on it directly.")]
+        [SerializeField] float introSeconds = DefaultIntroSeconds;
+        [Tooltip("How much wider the opening glide starts than the start framing.")]
+        [SerializeField] float introZoomOut = DefaultIntroZoomOut;
+
         Camera _camera;
         Vector2 _focus;
         float _size;
         bool _initialized;
+
+        float _clock;
+        float _targetSize;
+        float _smoothing = DefaultWheelSmoothing;
+        Vector2 _zoomAnchor;
+        bool _zoomHeld;
+        float _zoomVelocity;
+        float _lastPinchTime = -1f;
+        bool _panHeld;
+        Vector2 _panVelocity;
+        float _lastPanTime = -1f;
+        bool _gliding;
+        float _glideElapsed;
+        float _glideSeconds;
+        Vector2 _glideFromFocus;
+        Vector2 _glideToFocus;
+        float _glideFromSize;
+        float _glideToSize;
 
         public float Pitch => pitch;
         public float Yaw => yaw;
@@ -42,6 +92,18 @@ namespace LogistiCore.Facility
         public float OrthographicSize => _size;
         public Vector2 BoundsMin => boundsMin;
         public Vector2 BoundsMax => boundsMax;
+
+        /// <summary>The size the zoom is easing to.</summary>
+        public float TargetOrthographicSize => _targetSize;
+
+        /// <summary>True while the opening glide (or another <see cref="GlideTo"/>) runs.</summary>
+        public bool IsGliding => _gliding;
+
+        /// <summary>Pan inertia now, ground units per second.</summary>
+        public Vector2 PanVelocity => _panVelocity;
+
+        /// <summary>Zoom inertia now, e-folds of size per second (positive zooms out).</summary>
+        public float ZoomVelocity => _zoomVelocity;
 
         void Awake()
         {
@@ -55,50 +117,135 @@ namespace LogistiCore.Facility
 
             ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             if (!_initialized)
-                ResetView();
+                OpenView();
         }
 
-        /// <summary>Returns to the authored start focus and size.</summary>
+        void Update()
+        {
+            Step(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Returns to the authored start focus and size at once (no glide, no inertia).</summary>
         public void ResetView()
         {
             _focus = startFocus;
             _size = startOrthographicSize;
+            _targetSize = _size;
             _initialized = true;
+            StopMotion();
             ApplyView();
         }
 
+        /// <summary>
+        /// Opens the facility: starts <see cref="introZoomOut"/> wider on the start focus and glides onto the start framing
+        /// over <see cref="introSeconds"/> (straight onto it when that is 0).
+        /// </summary>
+        public void OpenView()
+        {
+            ResetView();
+            if (introSeconds > 0f && introZoomOut > 1f)
+            {
+                _size = ClampSize(startOrthographicSize * introZoomOut, minOrthographicSize, maxOrthographicSize);
+                _targetSize = _size;
+                ApplyView();
+                GlideTo(new Vector3(startFocus.x, groundHeight, startFocus.y), startOrthographicSize, introSeconds);
+            }
+        }
+
+        /// <summary>Eases the view onto <paramref name="world"/> at <paramref name="size"/> over <paramref name="seconds"/> (ease in and out).</summary>
+        public void GlideTo(Vector3 world, float size, float seconds)
+        {
+            if (!EnsureCamera())
+                return;
+
+            StopMotion();
+            var to = ClampFocus(new Vector2(world.x, world.z), boundsMin, boundsMax);
+            var toSize = ClampSize(size, minOrthographicSize, maxOrthographicSize);
+            if (!(seconds > 0f))
+            {
+                _focus = to;
+                _size = toSize;
+                _targetSize = toSize;
+                ApplyView();
+                return;
+            }
+
+            _gliding = true;
+            _glideElapsed = 0f;
+            _glideSeconds = seconds;
+            _glideFromFocus = _focus;
+            _glideToFocus = to;
+            _glideFromSize = _size;
+            _glideToSize = toSize;
+        }
+
+        /// <summary>Moves the view by a finger or mouse drag at once; the speed is kept for the inertia on <see cref="ReleasePan"/>.</summary>
         public void PanScreenDelta(Vector2 screenDelta)
         {
             if (!EnsureCamera())
                 return;
 
-            var moved = _focus - GroundOffset(screenDelta, _size, Screen.height, pitch, yaw);
+            _gliding = false;
+            var ground = GroundOffset(screenDelta, _size, Screen.height, pitch, yaw);
+            var moved = _focus - ground;
             _focus = ClampFocus(moved, boundsMin, boundsMax);
+            RecordPan(-ground);
             ApplyView();
         }
 
-        /// <summary>Zooms by <paramref name="zoomInFactor"/> (above 1 zooms in) keeping the ground under the screen point still.</summary>
+        /// <summary>The finger or mouse that panned let go: the view keeps the drag's speed and slows to a stop.</summary>
+        public void ReleasePan()
+        {
+            _panHeld = false;
+            if (inertiaDamping <= 0f || _lastPanTime < 0f || _clock - _lastPanTime > ReleaseWindow)
+                _panVelocity = Vector2.zero;
+        }
+
+        /// <summary>A finger touched down: inertia stops where it is.</summary>
+        public void HoldStill()
+        {
+            _panVelocity = Vector2.zero;
+            _zoomVelocity = 0f;
+            _gliding = false;
+            _targetSize = _size;
+        }
+
+        /// <summary>Zooms by <paramref name="zoomInFactor"/> (above 1 zooms in) about the screen point, eased (the mouse wheel).</summary>
         public void ZoomAtScreen(Vector2 screen, float zoomInFactor)
         {
             if (!EnsureCamera())
                 return;
 
-            var offset = new Vector2(screen.x - Screen.width * 0.5f, screen.y - Screen.height * 0.5f);
-            ZoomAbout(
-                _focus,
-                _size,
-                offset,
-                zoomInFactor,
-                Screen.height,
-                pitch,
-                yaw,
-                minOrthographicSize,
-                maxOrthographicSize,
-                boundsMin,
-                boundsMax,
-                out _focus,
-                out _size);
-            ApplyView();
+            _gliding = false;
+            _zoomVelocity = 0f;
+            _smoothing = wheelSmoothing;
+            SetZoomTarget(screen, zoomInFactor);
+        }
+
+        /// <summary>One step of a pinch: zooms by <paramref name="zoomInFactor"/> about the fingers' midpoint, lightly eased; the speed is kept for <see cref="ReleasePinch"/>.</summary>
+        public void PinchAtScreen(Vector2 screen, float zoomInFactor)
+        {
+            if (!EnsureCamera())
+                return;
+
+            _gliding = false;
+            _smoothing = pinchSmoothing;
+            SetZoomTarget(screen, zoomInFactor);
+            var factor = zoomInFactor > 0.0001f ? zoomInFactor : 0.0001f;
+            var dt = _lastPinchTime >= 0f ? Mathf.Max(_clock - _lastPinchTime, 1f / 120f) : 1f / 60f;
+            var sample = -Mathf.Log(factor) / dt;
+            _zoomVelocity = _zoomHeld ? Mathf.Lerp(_zoomVelocity, sample, 0.5f) : sample;
+            _zoomVelocity = Mathf.Clamp(_zoomVelocity, -MaxZoomVelocity, MaxZoomVelocity);
+            _zoomHeld = true;
+            _lastPinchTime = _clock;
+        }
+
+        /// <summary>The pinch ended: the zoom keeps its speed and slows to a stop.</summary>
+        public void ReleasePinch()
+        {
+            _zoomHeld = false;
+            if (inertiaDamping <= 0f || _lastPinchTime < 0f || _clock - _lastPinchTime > ReleaseWindow)
+                _zoomVelocity = 0f;
         }
 
         public void FocusOn(Vector3 world)
@@ -106,8 +253,144 @@ namespace LogistiCore.Facility
             if (!EnsureCamera())
                 return;
 
+            StopMotion();
             _focus = ClampFocus(new Vector2(world.x, world.z), boundsMin, boundsMax);
             ApplyView();
+        }
+
+        /// <summary>
+        /// Advances the glide, the zoom easing and the inertia by <paramref name="deltaSeconds"/> and applies the view when
+        /// it moved. Called from Update with unscaled time; tests call it directly. Does not allocate.
+        /// </summary>
+        internal void Step(float deltaSeconds)
+        {
+            if (!(deltaSeconds > 0f) || !_initialized)
+                return;
+
+            _clock += deltaSeconds;
+            var moved = false;
+            if (_gliding)
+            {
+                _glideElapsed += deltaSeconds;
+                var k = GlideEase(_glideElapsed / _glideSeconds);
+                _focus = Vector2.Lerp(_glideFromFocus, _glideToFocus, k);
+                _size = Mathf.Exp(Mathf.Lerp(Mathf.Log(_glideFromSize), Mathf.Log(_glideToSize), k));
+                _targetSize = _size;
+                if (_glideElapsed >= _glideSeconds)
+                    _gliding = false;
+                ApplyView();
+                return;
+            }
+
+            if (!_zoomHeld && _zoomVelocity != 0f)
+            {
+                var target = _targetSize * Mathf.Exp(_zoomVelocity * deltaSeconds);
+                var clamped = ClampSize(target, minOrthographicSize, maxOrthographicSize);
+                _zoomVelocity = clamped != target ? 0f : DecayVelocity(_zoomVelocity, deltaSeconds, inertiaDamping);
+                if (Mathf.Abs(_zoomVelocity) < 0.01f)
+                    _zoomVelocity = 0f;
+                _targetSize = clamped;
+                _smoothing = pinchSmoothing;
+            }
+
+            if (Mathf.Abs(_size - _targetSize) > 1e-4f)
+            {
+                var next = EaseToward(_size, _targetSize, deltaSeconds, _smoothing);
+                if (Mathf.Abs(next - _targetSize) <= 1e-4f)
+                    next = _targetSize;
+                ZoomAbout(_focus, _size, _zoomAnchor, _size / next, ScreenHeight, pitch, yaw, minOrthographicSize, maxOrthographicSize, boundsMin, boundsMax, out _focus, out _size);
+                moved = true;
+            }
+
+            if (!_panHeld && _panVelocity != Vector2.zero)
+            {
+                var before = _focus;
+                var wanted = _focus + _panVelocity * deltaSeconds;
+                _focus = ClampFocus(wanted, boundsMin, boundsMax);
+                // An axis that hit the bounds stops; the other keeps gliding.
+                if (Mathf.Abs(_focus.x - wanted.x) > 1e-5f)
+                    _panVelocity.x = 0f;
+                if (Mathf.Abs(_focus.y - wanted.y) > 1e-5f)
+                    _panVelocity.y = 0f;
+                _panVelocity = DecayVelocity(_panVelocity, deltaSeconds, inertiaDamping);
+                if (_panVelocity.sqrMagnitude < 0.0004f)
+                    _panVelocity = Vector2.zero;
+                moved |= before != _focus;
+            }
+
+            if (moved)
+                ApplyView();
+        }
+
+        void SetZoomTarget(Vector2 screen, float zoomInFactor)
+        {
+            var factor = zoomInFactor > 0.0001f ? zoomInFactor : 0.0001f;
+            _zoomAnchor = new Vector2(screen.x - Screen.width * 0.5f, screen.y - Screen.height * 0.5f);
+            _targetSize = ClampSize(_targetSize / factor, minOrthographicSize, maxOrthographicSize);
+            if (!(_smoothing > 0f))
+            {
+                ZoomAbout(_focus, _size, _zoomAnchor, _size / _targetSize, ScreenHeight, pitch, yaw, minOrthographicSize, maxOrthographicSize, boundsMin, boundsMax, out _focus, out _size);
+                ApplyView();
+            }
+        }
+
+        void RecordPan(Vector2 groundMove)
+        {
+            var dt = _lastPanTime >= 0f ? Mathf.Max(_clock - _lastPanTime, 1f / 120f) : 1f / 60f;
+            var sample = groundMove / dt;
+            var max = MaxPanScreensPerSecond * _size * 2f / Mathf.Max(MinSinPitch, Mathf.Sin(pitch * Mathf.Deg2Rad));
+            if (sample.sqrMagnitude > max * max)
+                sample = sample.normalized * max;
+            _panVelocity = _panHeld && _clock - _lastPanTime <= ReleaseWindow ? Vector2.Lerp(_panVelocity, sample, 0.5f) : sample;
+            _panHeld = true;
+            _lastPanTime = _clock;
+        }
+
+        void StopMotion()
+        {
+            _gliding = false;
+            _panHeld = false;
+            _zoomHeld = false;
+            _panVelocity = Vector2.zero;
+            _zoomVelocity = 0f;
+            _targetSize = _size;
+        }
+
+        static float ScreenHeight => Screen.height;
+
+        /// <summary>Exponential easing of <paramref name="current"/> towards <paramref name="target"/> with time constant <paramref name="timeConstant"/> (0 snaps).</summary>
+        internal static float EaseToward(float current, float target, float deltaSeconds, float timeConstant)
+        {
+            if (!(timeConstant > 0f) || !(deltaSeconds > 0f))
+                return timeConstant > 0f ? current : target;
+            return current + (target - current) * (1f - Mathf.Exp(-deltaSeconds / timeConstant));
+        }
+
+        /// <summary>A velocity after <paramref name="deltaSeconds"/> of exponential damping with time constant <paramref name="timeConstant"/> (0 stops it).</summary>
+        internal static float DecayVelocity(float velocity, float deltaSeconds, float timeConstant)
+        {
+            return timeConstant > 0f ? velocity * Mathf.Exp(-deltaSeconds / timeConstant) : 0f;
+        }
+
+        internal static Vector2 DecayVelocity(Vector2 velocity, float deltaSeconds, float timeConstant)
+        {
+            return timeConstant > 0f ? velocity * Mathf.Exp(-deltaSeconds / timeConstant) : Vector2.zero;
+        }
+
+        /// <summary>The glide's ease in and out (smootherstep) for progress <paramref name="t"/>, clamped to 0..1.</summary>
+        internal static float GlideEase(float t)
+        {
+            t = t < 0f ? 0f : t > 1f ? 1f : t;
+            return t * t * t * (t * (t * 6f - 15f) + 10f);
+        }
+
+        /// <summary>Sets the feel at once (tests and the quality setting): smoothing, inertia and the opening glide, seconds.</summary>
+        internal void ConfigureFeel(float wheel, float pinch, float inertia, float intro)
+        {
+            wheelSmoothing = Mathf.Max(0f, wheel);
+            pinchSmoothing = Mathf.Max(0f, pinch);
+            inertiaDamping = Mathf.Max(0f, inertia);
+            introSeconds = Mathf.Max(0f, intro);
         }
 
         bool EnsureCamera()
@@ -121,6 +404,7 @@ namespace LogistiCore.Facility
             {
                 _focus = startFocus;
                 _size = startOrthographicSize;
+                _targetSize = _size;
                 _initialized = true;
             }
 

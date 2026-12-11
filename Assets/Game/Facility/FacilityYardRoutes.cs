@@ -238,6 +238,15 @@ namespace LogistiCore.Facility
             return new Vector2(world.x - origin.x, origin.z - world.z);
         }
 
+        /// <summary>World pose of a move after <paramref name="seconds"/>, with the cab's own heading (articulation).</summary>
+        public void Pose(FacilityYardMove move, float seconds, out Vector3 position, out Vector3 heading, out Vector3 cabHeading)
+        {
+            move.Path.SampleSeconds(seconds, out var root, out var yardHeading, out var yardCab);
+            position = ToWorld(root);
+            heading = ToWorldDirection(yardHeading);
+            cabHeading = ToWorldDirection(yardCab);
+        }
+
         /// <summary>World pose of a move after <paramref name="seconds"/>.</summary>
         public void Pose(FacilityYardMove move, float seconds, out Vector3 position, out Vector3 heading)
         {

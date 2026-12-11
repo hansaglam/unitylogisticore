@@ -11,8 +11,10 @@ namespace LogistiCore.Facility
     /// <para>
     /// <see cref="Drive"/> places the truck where the yard says and adds the motion polish on top, purely visual: the
     /// wheels turn with the distance driven, the front wheels steer into the curve, the cab dips under braking and squats
-    /// when it pulls away, and cab and trailer lean a little out of a turn. The truck's root (its footprint for the traffic
-    /// rules) is never moved by it. Wheels are found by name ("Wheel…", front ones "WheelFront…") in whatever cab and
+    /// when it pulls away, and cab and trailer lean a little out of a turn. The cab also turns about the kingpin by the
+    /// articulation the yard gives (<see cref="FacilityYardPath"/>: cab and trailer turn separately when the truck backs
+    /// into a bay or turns through the gate). The truck's root (the trailer's pose, the footprint for the traffic rules)
+    /// is never moved by it. Wheels are found by name ("Wheel…", front ones "WheelFront…") in whatever cab and
     /// trailer models the slots hold. No allocation per frame.
     /// </para>
     /// </summary>
@@ -41,6 +43,9 @@ namespace LogistiCore.Facility
         /// <summary>Time constant of the smoothing on speed, acceleration and turn rate, seconds.</summary>
         public const float Smoothing = 0.18f;
 
+        /// <summary>Where the cab turns under the trailer, truck-local: the kingpin, <see cref="FacilityYardPath.KingpinAhead"/> towards the front (−Z).</summary>
+        public static readonly Vector3 KingpinLocal = new Vector3(0f, 0f, -FacilityYardPath.KingpinAhead);
+
         /// <summary>A jump farther than this between two frames is a teleport (pool reuse), not driving: the polish resets.</summary>
         public const float TeleportDistance = 4f;
 
@@ -51,11 +56,14 @@ namespace LogistiCore.Facility
         MaterialPropertyBlock _block;
 
         bool _partsBound;
+        bool _cabBound;
         Transform[] _wheels = Array.Empty<Transform>();
         Quaternion[] _wheelBase = Array.Empty<Quaternion>();
         bool[] _wheelFront = Array.Empty<bool>();
         Quaternion _cabBase = Quaternion.identity;
+        Vector3 _cabBasePosition;
         Quaternion _trailerBase = Quaternion.identity;
+        float _articulation;
 
         bool _hasPose;
         Vector3 _lastPosition;
@@ -83,6 +91,9 @@ namespace LogistiCore.Facility
 
         /// <summary>Lean now, degrees.</summary>
         public float RollDegrees => _roll;
+
+        /// <summary>The cab's turn from the trailer about the kingpin now, degrees (positive turns clockwise seen from above).</summary>
+        public float ArticulationDegreesNow => _articulation;
 
         /// <summary>Wheel spin angle now, degrees.</summary>
         public float SpinDegrees => _spin;
@@ -148,10 +159,22 @@ namespace LogistiCore.Facility
         /// </summary>
         public void Drive(Vector3 position, Quaternion rotation, float deltaSeconds, bool snap)
         {
+            Drive(position, rotation, 0f, deltaSeconds, snap);
+        }
+
+        /// <summary>
+        /// As <see cref="Drive(Vector3, Quaternion, float, bool)"/>, with the cab turned <paramref name="articulationDegrees"/>
+        /// about the kingpin from the trailer (positive clockwise seen from above; see <see cref="ArticulationDegrees"/>).
+        /// The steering, lean and pitch follow the cab. Does not allocate.
+        /// </summary>
+        public void Drive(Vector3 position, Quaternion rotation, float articulationDegrees, float deltaSeconds, bool snap)
+        {
             transform.SetPositionAndRotation(position, rotation);
             EnsureParts();
+            _articulation = Mathf.Clamp(articulationDegrees, -FacilityYardPath.MaxArticulationDegrees, FacilityYardPath.MaxArticulationDegrees);
 
-            var yaw = rotation.eulerAngles.y;
+            // The cab steers and leans by its own heading: the trailer's plus the articulation.
+            var yaw = rotation.eulerAngles.y + _articulation;
             var delta = position - _lastPosition;
             if (snap || !_hasPose || !(deltaSeconds > 0f) || delta.sqrMagnitude > TeleportDistance * TeleportDistance)
             {
@@ -189,6 +212,19 @@ namespace LogistiCore.Facility
             ApplyParts();
         }
 
+        /// <summary>
+        /// The cab's articulation in degrees for a trailer heading and a cab heading (world, on the ground): the signed angle
+        /// about world up from the trailer's to the cab's, as <see cref="Drive(Vector3, Quaternion, float, float, bool)"/> takes it.
+        /// </summary>
+        public static float ArticulationDegrees(Vector3 heading, Vector3 cabHeading)
+        {
+            heading.y = 0f;
+            cabHeading.y = 0f;
+            if (heading.sqrMagnitude < 1e-8f || cabHeading.sqrMagnitude < 1e-8f)
+                return 0f;
+            return Vector3.SignedAngle(heading, cabHeading, Vector3.up);
+        }
+
         /// <summary>Front wheel angle for a speed (m/s, signed) and a turn rate (degrees per second), degrees.</summary>
         public static float SteerFor(float speed, float yawRateDegrees)
         {
@@ -214,7 +250,13 @@ namespace LogistiCore.Facility
         void ApplyParts()
         {
             if (cab != null)
-                cab.localRotation = _cabBase * Quaternion.Euler(_pitch, 0f, _roll);
+            {
+                // Turned about the kingpin by the articulation, then pitched and leaned on its own.
+                var turn = Quaternion.Euler(0f, _articulation, 0f);
+                cab.localPosition = KingpinLocal + turn * (_cabBasePosition - KingpinLocal);
+                cab.localRotation = turn * _cabBase * Quaternion.Euler(_pitch, 0f, _roll);
+            }
+
             if (trailer != null)
                 trailer.localRotation = _trailerBase * Quaternion.Euler(0f, 0f, _roll * 0.6f);
 
@@ -241,6 +283,13 @@ namespace LogistiCore.Facility
             {
                 if (_wheels[i] != null)
                     _wheels[i].localRotation = _wheelBase[i];
+            }
+
+            if (cab != null && !_cabBound)
+            {
+                _cabBound = true;
+                _cabBase = cab.localRotation;
+                _cabBasePosition = cab.localPosition;
             }
 
             var wheels = new List<Transform>();

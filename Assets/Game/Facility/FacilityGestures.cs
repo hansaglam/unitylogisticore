@@ -96,6 +96,14 @@ namespace LogistiCore.Facility
 
             if (_lastTouchCount > 0)
             {
+                if (_rig != null)
+                {
+                    if (_lastTouchCount == 1)
+                        _rig.ReleasePan();
+                    else
+                        _rig.ReleasePinch();
+                }
+
                 EndDrag(ref _touchDragging, _lastTouch);
                 if (_lastTouchCount == 1 && !_touchBlocked && MapGestures.IsTap(_touchTravel))
                     Tapped?.Invoke(_lastTouch);
@@ -111,6 +119,17 @@ namespace LogistiCore.Facility
         {
             if (count != _lastTouchCount)
             {
+                if (_rig != null)
+                {
+                    // A finger more stops any glide; one finger fewer releases the gesture it was part of.
+                    if (_lastTouchCount == 0)
+                        _rig.HoldStill();
+                    else if (_lastTouchCount == 1)
+                        _rig.ReleasePan();
+                    else
+                        _rig.ReleasePinch();
+                }
+
                 EndDrag(ref _touchDragging, _lastTouch);
                 _touchBlocked = false;
                 _touchTravel = 0f;
@@ -162,7 +181,7 @@ namespace LogistiCore.Facility
             {
                 var factor = distance / _pinchDistance;
                 if (factor > 1.002f || factor < 0.998f)
-                    _rig.ZoomAtScreen(_pinchMid, factor);
+                    _rig.PinchAtScreen(_pinchMid, factor);
             }
 
             _pinchDistance = distance;
@@ -178,6 +197,7 @@ namespace LogistiCore.Facility
             var position = mouse.position.ReadValue();
             if (mouse.leftButton.wasPressedThisFrame)
             {
+                _rig.HoldStill();
                 _mouseDown = true;
                 _mouseBlocked = OverUi(position, -1);
                 _mouseStart = position;
@@ -202,6 +222,8 @@ namespace LogistiCore.Facility
 
             if (mouse.leftButton.wasReleasedThisFrame)
             {
+                if (!_mouseDragging)
+                    _rig.ReleasePan();
                 EndDrag(ref _mouseDragging, position);
                 if (_mouseDown && !_mouseBlocked && MapGestures.IsTap(_mouseTravel))
                     Tapped?.Invoke(_mouseStart);
