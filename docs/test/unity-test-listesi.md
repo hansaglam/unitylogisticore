@@ -361,3 +361,23 @@ Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle �
 | 15d.1 | 15c.1–15c.2'yi emulatorlu tekrarla | Aynı sonuç; okumalar çalışır | `integration/v2-day15` |
 | 15d.2 | Not | Günlük ödülde (tek ödül sesi, tıklamayı keser) ve seviye müziğinde üst üste binme olmaması LIVE_HOLD açılınca test edilecek | `integration/v2-day15` |
 | 15d.3 | Cihaz build'i (iOS): 15c.1 ve 15b.2–15b.5'i parmakla tekrarla | Dokunuş başına tek sekme sesi; çubuklar satırın her yerinden kolay tutulur; örnek ses yalnız bırakınca | `integration/v2-day15` |
+
+## İ2 — Türkiye haritası (veri ve backend) — dal: `feature/i2-turkiye-haritasi`
+
+Backend ve veri işi; Unity tarafı (81 şehrin haritaya bake'i) ui ajanının İ2 işinde gelir. **Önemli:** İstemci bilinmeyen şehir kimliklerini süzer (`MapCities.TryGet`, `ClientRoadFilter`). Bu dal tek başına birleştirilirse emülatördeki yeni teklifler (`tr-06-ankara` gibi kimlikler) haritada ve tesiste görünmez; ui işiyle birlikte birleştirilmeli.
+
+### İ2a. Komut satırı (Unity gerekmez, `backend/` içinde)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ2a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 235 birim testi geçer (yeni: `roadNetwork.unit.test.mjs`) | `feature/i2-turkiye-haritasi` |
+| İ2a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 162 test geçer; yeni "İ2 network contracts on the emulator" testi dahil | `feature/i2-turkiye-haritasi` |
+| İ2a.3 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | `created v2RoadNetworkCatalog/lc_tr_roads_v1`, `v2OperatingCostCatalog/lc_dev_operating_cost_v2`, `v2ContractCatalog/lc_dev_contract_v2`, `v2DeliveryRules/lc_dev_contract_v2` satırları; eski v1 belgeleri de oluşturulur | `feature/i2-turkiye-haritasi` |
+| İ2a.4 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept tr-06-ankara-tr-..` iki satırı (biri `(cold chain)`), teslimat için en çok birkaç dakika bekler, `claim delivery ... warehouse bonus ... (1500 bps)` | `feature/i2-turkiye-haritasi` |
+| İ2a.5 | Aynı komutu ikinci kez çalıştır | Hepsi `replayed`/`exists`; bakiye değişmez | `feature/i2-turkiye-haritasi` |
+| İ2a.6 | `data/geo/tr-cities.json` ve `data/geo/tr-roads.json` dosyalarına bak | 81 şehir (plaka sırası), 7 bölge; 152 koridor, her birinde `polyline` | `feature/i2-turkiye-haritasi` |
+
+### İ2b. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ2b.1 | İ2a.3–İ2a.4'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; ui işi birleşmeden yeni `tr-..` teklifleri listede/haritada görünmeyebilir (beklenen). Eski seed'li bir emülatörde v1 teklifleri görünür | `feature/i2-turkiye-haritasi` |
+| İ2b.2 | ui İ2 işiyle birlikte: Sözleşmeler'de bir Ankara işi seç | Varış şehri 81 ilden biri; mesafe (`distanceKm`) ve süre backend'den gelir; rota çizgisi `routing.edgeIds` koridorlarından | ui İ2 + `feature/i2-turkiye-haritasi` |
