@@ -8,7 +8,9 @@ Hedef: oyunun temelini kuran güncelleme yeni yıldan önce mağazada yayında o
 
 | Tarih | Aşama |
 | --- | --- |
-| 9–18 Aralık | Geliştirme (10 iş günü) |
+| 9–11 Aralık | Geliştirme (oyun sistemleri, 1–9. günler) |
+| 12–14 Aralık | Görsel ve ses odağı (aşağıdaki bölüm) |
+| 15–18 Aralık | Canlı geçiş: giriş, canlı Firebase, LIVE_HOLD'un açılması, Android ve iOS build |
 | 19 Aralık | Kod dondurma: yeni özellik yok, sadece hata düzeltme |
 | 19–21 Aralık | Cihazda test (iOS + Android), denge ayarı |
 | 22 Aralık | App Store ve Google Play'e gönderim |
@@ -218,8 +220,36 @@ Bilerek ertelenenler:
 | 5 (9 Ara) | Kamyon şeridi inşaata kapalı, rampa 2–5 (bina dıştan büyür), soğuk oda bölümü, rampa sayısı kadar kamyon + bekleme sırası | İnşa paneli demo kartları (ek rampa, soğuk oda), soğuk yük etiketi, depo bonusu satırı | İnşa sadeleştirme (rampa 2–5, soğuk oda), depo bonusu + soğuk yük, 1. gün kasası; emulator testleri | 1 gün |
 | 6 (10 Ara) | Tesis görseli 1 + 10 Aralık düzeltmeleri: kamera açılışta bina ve rampalara yakın, belirgin rampa kapıları (renkli kapı, dock ışığı, zemin işareti), yalnız aktif rampa sayısı kadar bekleme yeri, park alanında süs tırlar ve dorseler, palet yığınları, yürüyen çalışanlar, kulübe giriş kapısında, çim dokusu ve doğal ağaç grupları | Filo (temel), personel işe alım ekranı, kısa rampa göstergeleri ("R1 · %78"), sol üstte tüm rampaların özeti, "Haftalık sıralama Ocak'ta dönüyor" duyurusu, reklamlı seçenekler gizli | Şirket Puanı (kalıcı + haftalık birikim), teslimat puanı alanı | 1–1,5 gün |
 | 7 (11 Ara) | Tesis görseli 2: ücretsiz (CC0) modeller, animasyonlar | Sonuç kartında Şirket Puanı, günlük görevler ve giriş ödülü ekranı | Günlük görevler ve giriş ödülü (UTC+3, seri, 7 günlük tablo) | 1 gün |
-| 8–9 (12–14 Ara) | Model ve animasyon cilası, performans | İlk oyun rehberi (kısa), ödül ve seviye atlama ekranları | Temel Analytics olayları (oturum, geri dönüş), backend güvenlik denetimi | 2 gün |
-| 10 (15–18 Ara) | Canlı geçiş: Android ve iOS build, cihaz testi, eski cihaz performansı | Canlı geçiş: Apple/Google ile giriş ekranı, LIVE_HOLD'un açılması, yazı boyutlarının cihazda kontrolü | Canlı geçiş: canlı Firebase bağlantısı, deploy (kullanıcıyla), eski kayıtların arşivi, denge ayarı | 3–4 gün |
+| 12 (12 Ara) | Canlı tesis: kendi low-poly modellerimiz (depo, rampa kapısı, tır, forklift), tırın yanaşma/geri manevra/çıkış animasyonu, kamera yumuşak yakınlaşma | Efektler: egzoz dumanı, toz, ışık/gölge/renk ayarı, efekt kalitesi ayarı | (Backend işi yok) 14 Aralık için ücretsiz ses/müzik adayları ve lisans kontrolü | 1 gün |
+| 13 (13 Ara) | İnşaat bitince binanın belirme efekti, ikinci tur modeller (palet, süs araçlar, ağaçlar) | Ödül anları: paranın üst bara uçması ve sayarak artma, seviye kutlaması, buton ve ekran geçiş animasyonları, haritada çizilerek ilerleyen rotalar ve araç ikonları | — | 1 gün |
+| 14 (14 Ara) | Sesin sahnede yerleşimi (motor, geri vites uyarısı, forklift, palet, depo ortam sesi) | Arayüz sesleri, müzik, Ayarlar'da müzik/efekt düğmeleri ve titreşim; uygulama ikonu, açılış ekranı ve mağaza görüntüsü taslakları | — | 1 gün |
+| 15–18 (15–18 Ara) | Canlı geçiş: Android ve iOS build, cihaz testi, eski cihaz performansı | Canlı geçiş: Apple/Google ile giriş ekranı, LIVE_HOLD'un açılması, yazı boyutlarının cihazda kontrolü | Canlı geçiş: canlı Firebase bağlantısı, deploy (kullanıcıyla), eski kayıtların arşivi, denge ayarı | 4 gün |
+
+### Görsel ve ses odağı (12–14 Aralık)
+
+11 Aralık kararı: 12–14 Aralık görsel ve ses odaklıdır. Canlı geçiş (15–18 Aralık), kod dondurma (19) ve gönderim (22) aynı kalır. Daha önce planlanan 10. gün hazırlıkları (giriş kodu, build ayarları) başlamamıştı; 15 Aralık'a bırakıldı.
+
+**12 Aralık — Canlı tesis**
+- Kenney yerine kendi low-poly modellerimiz (ProBuilder). Önce en çok göze çarpanlar: depo binası, rampa kapısı, tır ve forklift. Paletler, süs araçlar, ağaçlar gibi ayrıntılar sonra. Modeller hazır prefab slotlarına girer; ileride değiştirmek kolay kalır.
+- Tırın yanaşma, geri manevra ve çıkış animasyonu; forklift, kapı ve işçi animasyonlarının cilası.
+- Egzoz dumanı ve toz efektleri; ışık, gölge ve renk ayarı; kameranın yumuşak yakınlaşması.
+
+**13 Aralık — Ödül anları ve arayüz hissi**
+- Kazanılan paranın üst bara uçması ve sayının sayarak artması; seviye atlama kutlaması; inşaat bitince binanın belirme efekti.
+- Buton basma ve ekran geçiş animasyonları.
+- Haritada rotaların çizilerek ilerlemesi ve araç ikonları. Ulaşım renkleri: karayolu turuncu (düz çizgi), demiryolu mor (traversli), denizyolu açık mavi (kesik çizgi), havayolu pembe (noktalı yay).
+
+**14 Aralık — Ses ve vitrin**
+- Ses efektleri (motor, geri vites uyarısı, forklift, palet, para, arayüz tıklaması, seviye atlama), depo ortam sesi ve arka plan müziği.
+- Ayarlar'a müzik ve efekt sesi düğmeleri; titreşim (haptic).
+- Uygulama ikonu, açılış ekranı ve mağaza ekran görüntüleri için taslaklar.
+
+**Kurallar**
+- Yalnız ticari kullanıma izin veren ücretsiz varlıklar (CC0 tercih); her model, ses ve müzik `docs/assets-lisanslar.md` dosyasına yazılır.
+- Efektler yalnız istemcidedir; backend'e ve ekonomiye dokunulmaz.
+- Eski cihazlar için efekt kalitesi ayarı vardır.
+- Her gün sonunda test listesine (`docs/test/unity-test-listesi.md`) yeni görsel ve ses maddeleri eklenir.
+- Unity'yi ajanlar açmaz, `main`'e birleştirme yok, deploy yok, LIVE_HOLD kapalı.
 
 ### Canlı ortama geçiş (9 Aralık planı, 10 Aralık'ta onaylandı)
 
