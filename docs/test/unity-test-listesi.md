@@ -424,7 +424,7 @@ Ayar (`AccountFeatures.SignIn`) kapalı geliyor: ayarı açmadan oyunda hiçbir 
 | İ7.8 | Pencerede **ensurePlayerIdentity** | "ensurePlayerIdentity: ok" | `feature/i7-giris` |
 | İ7.9 | Ayarlar → **Hesabı sil** | Pencere: "Hesap silinsin mi?", kaybedilenler, "Onaylamak için SİL yaz"; "Kalıcı olarak sil" soluk. Web satırı yok (adres boş) | `feature/i7-giris` |
 | İ7.10 | Kutuya `sil` yaz → **Kalıcı olarak sil** | Düğme `sil` yazınca etkinleşir; oyun içinden çağrı **LIVE_HOLD** ile reddedilir: "Silme tamamlanmadı. Tekrar dene." (canlı komutlar kapalı; beklenen). Otomatik yeniden deneme yok | `feature/i7-giris` |
-| İ7.11 | Pencerede kutuya `DELETE_MY_ACCOUNT` yaz → **Delete account (deleteMyAccount)** | "deleteMyAccount: Deleted"; "Signed in: no". Emulator UI'da (http://127.0.0.1:4000) Auth'ta `logisticore-editor-google` kullanıcısı yok, Firestore'da o kullanıcının `v2Players` belgesi yok | `feature/i7-giris` |
+| İ7.11 | Pencerede kutuya `DELETE_MY_ACCOUNT` yaz → **Delete account (deleteMyAccount)** | "deleteMyAccount: Deleted"; "Signed in: no". Hemen ardından **ensurePlayerIdentity** "UNAUTHENTICATED" ya da giriş yok uyarısı verir (Auth kullanıcısı silindi; emulator UI kapalı olduğu için silinen veri backend emulator testinde doğrulanıyor) | `feature/i7-giris` |
 | İ7.12 | Aynı akışı **Sign in with Apple (emulator)** ile tekrarla | Giriş "SignedIn", silme "Deleted" | `feature/i7-giris` |
 | İ7.13 | Önce **LogistiCore → Dev → Emulator Auth Test** ile parolayla gir | Eskisi gibi "Signed in" (giriş artık seam üzerinden; davranış aynı) | `feature/i7-giris` |
 | İ7.14 | Play'i durdurup yeniden başlat → Ayarlar | Hesap satırları yine gizli (ayar her Play başında kapanır) | `feature/i7-giris` |
