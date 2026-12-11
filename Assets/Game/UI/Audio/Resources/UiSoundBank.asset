@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 944e97c8c613475aa25d8111fab9ad15, type: 3}
+  m_Name: UiSoundBank
+  m_EditorClassIdentifier: LogistiCore.Runtime::LogistiCore.UI.UiSoundBank
+  _click:
+  - {fileID: 8300000, guid: 41befd97683d42819c4d8a730b77fe2c, type: 3}
+  - {fileID: 8300000, guid: 04af7b2cfa964f1c95e96a07bc4b2001, type: 3}
+  - {fileID: 8300000, guid: 7e4d0ea3c4c546bfa598cd31916745bd, type: 3}
+  _select:
+  - {fileID: 8300000, guid: dd5a8fa9f8454e4bab3be33b2975f3f6, type: 3}
+  - {fileID: 8300000, guid: 88711713f7714dd1a783aa5534c1f23b, type: 3}
+  _back: {fileID: 8300000, guid: 470cf1a5768a4a4c91f6351cb8f6ae8d, type: 3}
+  _error: {fileID: 8300000, guid: 102cce71db5a4fa882277a0979ffd9c3, type: 3}
+  _panelOpen: {fileID: 8300000, guid: e319fd04b82e4b64aa6d409be6f837d1, type: 3}
+  _panelClose: {fileID: 8300000, guid: ce53fc68761b44fab286b9550d25b6da, type: 3}
+  _tabSwitch: {fileID: 8300000, guid: 5d46a77116b346ac9ba7ec8ff4644e0c, type: 3}
+  _coinsLand: {fileID: 8300000, guid: 59a39dade08a43628a15c28f2d554446, type: 3}
+  _countTick:
+  - {fileID: 8300000, guid: 5268055c52bb43cc91f15d69c816348b, type: 3}
+  - {fileID: 8300000, guid: b9be078334e84acbb550886c226327aa, type: 3}
+  - {fileID: 8300000, guid: abae54285c8240d38fff13b309a69283, type: 3}
+  _rewardPopup: {fileID: 8300000, guid: 4f44dbf910464c8596451afe004195de, type: 3}
+  _levelUpJingle: {fileID: 8300000, guid: 0d89cedd1ea34b3587cfcafb4844680a, type: 3}
+  _dailyClaim: {fileID: 8300000, guid: 539d67b25fe54cba8c905c28bd06e0d5, type: 3}
+  _music:
+  - {fileID: 8300000, guid: 9975dfc3a1d84d9fb283578d45b0de32, type: 3}

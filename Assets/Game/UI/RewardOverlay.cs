@@ -367,7 +367,24 @@ namespace LogistiCore.UI
                 StartCelebration(UiFeel.Read(ref _effects));
             else
                 StopCelebration();
+            Sound(moment);
             ReportView(moment);
+        }
+
+        /// <summary>
+        /// The popup's sound: the level-up jingle (the music ducks under it) with a short vibration, else the
+        /// reward chime. The level-up sound plays on Effects quality Low too (only the motion is dropped).
+        /// </summary>
+        void Sound(RewardMoment moment)
+        {
+            if (moment.Kind == RewardMomentKind.LevelUp)
+            {
+                UiSoundPlayer.Play(this, UiSoundCue.LevelUp);
+                UiSoundPlayer.Pulse(this, UiHapticMoment.LevelUp);
+                return;
+            }
+
+            UiSoundPlayer.Play(this, UiSoundCue.RewardPopup);
         }
 
         /// <summary>Sends the reward being left to the top bar: coins for LGC, marks for XP.</summary>
@@ -376,6 +393,7 @@ namespace LogistiCore.UI
             var moment = _current;
             if (moment.Kind != RewardMomentKind.Reward || (!moment.HasMoney && !moment.HasXp) || _headline == null)
                 return;
+            UiSoundPlayer.Pulse(this, UiHapticMoment.RewardCollect);
             var fly = RewardFly.For(this);
             if (fly != null)
                 fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp);

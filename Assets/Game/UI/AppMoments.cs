@@ -16,7 +16,9 @@ namespace LogistiCore.UI
     /// - the screen transition (<see cref="UiScreenCurtain"/>) when the screen first shows after a tab switch;
     /// - the button press feel (<see cref="UiPressFeel"/>): every <see cref="PressSweepSeconds"/> it gives the
     ///   screen's buttons, including panels built later, the shared component (one hierarchy walk into a
-    ///   reused list, no allocation once warm).
+    ///   reused list, no allocation once warm);
+    /// - the screen's sound (<see cref="UiSoundPlayer"/>): the background music (a little lower on the map than
+    ///   on the Facility) and, after a tab switch, the tab sound.
     /// Play mode only; a few integer compares per frame, no allocation.
     /// </summary>
     [DisallowMultipleComponent]
@@ -54,6 +56,28 @@ namespace LogistiCore.UI
             // A tab switch loaded this screen: fade in from the shell colour.
             UiScreenCurtain.Open(ScreenRoot, UiFeel.Read(ref _effects));
             SweepButtons();
+            StartSound();
+        }
+
+        /// <summary>Starts the screen's music and, when a tab switch loaded this screen, plays the tab sound.</summary>
+        void StartSound()
+        {
+            var sound = UiSoundPlayer.For(this);
+            if (sound == null)
+                return;
+            sound.StartMusic(ScreenTab(gameObject.scene.name));
+            if (AppNavigation.LastTab != AppTab.None)
+                sound.Play(UiSoundCue.TabSwitch);
+        }
+
+        /// <summary>The tab whose music level a scene uses: the Facility, the map, else the Company screen.</summary>
+        internal static AppTab ScreenTab(string sceneName)
+        {
+            if (sceneName == AppNavigation.FacilitySceneName)
+                return AppTab.Facility;
+            if (sceneName == AppNavigation.MapSceneName)
+                return AppTab.WorldMap;
+            return AppTab.Company;
         }
 
         /// <summary>Gives the screen's buttons the press feel; returns how many were new (tests call it).</summary>

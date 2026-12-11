@@ -16,9 +16,14 @@ namespace LogistiCore.UI
     /// transition already tints. Effects quality Low keeps the tint and drops the scale. Idle the component is
     /// disabled; a press runs it for about a fifth of a second without allocating.
     /// </para>
+    /// <para>
+    /// A completed tap also plays the screen's button sound (<see cref="UiSoundPlayer"/>): the back sound for
+    /// close buttons (named "...Close"), else the click. A panel, tab or select sound started by the same tap
+    /// replaces the click, so one tap is heard once. Skipped buttons (backdrops, cards) make no sound.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class UiPressFeel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    public sealed class UiPressFeel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler, IPointerClickHandler
     {
         public const float PressedScale = 0.94f;
         public const float PressSeconds = 0.07f;
@@ -33,6 +38,8 @@ namespace LogistiCore.UI
         bool _down;
         bool _scales = true;
         FacilityEffectsSettings _effects;
+        bool _roleKnown;
+        bool _back;
 
         /// <summary>0 at rest, 1 fully pressed.</summary>
         public float Pressed => _press;
@@ -107,6 +114,42 @@ namespace LogistiCore.UI
         public void OnPointerUp(PointerEventData eventData)
         {
             Press(false);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData != null && eventData.button != PointerEventData.InputButton.Left)
+                return;
+            var cue = TapCue();
+            if (cue.HasValue)
+                UiSoundPlayer.Play(this, cue.Value);
+        }
+
+        /// <summary>The sound of a completed tap: none when skipped or not interactable, Back for close buttons, else Click.</summary>
+        internal UiSoundCue? TapCue()
+        {
+            if (_skip)
+                return null;
+            if (_selectable == null)
+                TryGetComponent(out _selectable);
+            if (_selectable != null && !_selectable.IsInteractable())
+                return null;
+            if (!_roleKnown)
+            {
+                // Read the name once: Object.name allocates.
+                _roleKnown = true;
+                _back = IsBackName(gameObject.name);
+            }
+
+            return _back ? UiSoundCue.Back : UiSoundCue.Click;
+        }
+
+        /// <summary>Close and back buttons ("SettingsClose", "RewardClose", "Back") get the back sound.</summary>
+        internal static bool IsBackName(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+                return false;
+            return name.EndsWith("Close", System.StringComparison.Ordinal) || name.EndsWith("Back", System.StringComparison.Ordinal);
         }
 
         public void OnPointerExit(PointerEventData eventData)

@@ -8,7 +8,8 @@ namespace LogistiCore.UI
     /// management modules (Contracts, Fleet, Warehouses, Deliveries) when the player switches tabs, and the
     /// shell's overlay panels. Only the alpha of its own <see cref="CanvasGroup"/> moves, so no size, position
     /// or hit area changes and taps work from the first frame. Effects quality Low shows panels at once.
-    /// It is not added where a CanvasGroup already belongs to other code.
+    /// It is not added where a CanvasGroup already belongs to other code. Showing plays the panel-open sound and
+    /// hiding the panel-close sound (<see cref="UiSoundPlayer"/>; quiet while a screen is still being built).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UiPanelFade : MonoBehaviour
@@ -49,10 +50,19 @@ namespace LogistiCore.UI
             if (!Application.isPlaying)
                 return;
             Begin(UiFeel.Read(ref _effects));
+            UiSoundPlayer.Play(this, UiSoundCue.PanelOpen);
         }
 
         void OnDisable()
         {
+            // Only a player already on the screen: while a scene unloads nothing new is built.
+            if (Application.isPlaying && gameObject.scene.isLoaded)
+            {
+                var player = UiSoundPlayer.Find(this);
+                if (player != null && player.isActiveAndEnabled)
+                    player.Play(UiSoundCue.PanelClose);
+            }
+
             _running = false;
             if (_group != null)
                 _group.alpha = 1f;

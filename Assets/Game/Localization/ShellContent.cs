@@ -55,6 +55,15 @@ namespace LogistiCore.Localization
         public const string SettingsEffectsLow = "shell.settings.effects_low";
         public const string SettingsEffectsMedium = "shell.settings.effects_medium";
         public const string SettingsEffectsHigh = "shell.settings.effects_high";
+        public const string SettingsSound = "shell.settings.sound";
+        public const string SettingsMusic = "shell.settings.music";
+        public const string SettingsSfx = "shell.settings.sfx";
+        public const string SettingsVibration = "shell.settings.vibration";
+        public const string SettingsOn = "shell.settings.on";
+        public const string SettingsOff = "shell.settings.off";
+
+        /// <summary>A volume step: "{0}" is the whole percent (25, 50, 75, 100), placed the way each language writes it.</summary>
+        public const string SettingsPercent = "shell.settings.percent";
 
         public static readonly string[] Keys =
         {
@@ -84,7 +93,14 @@ namespace LogistiCore.Localization
             SettingsEffects,
             SettingsEffectsLow,
             SettingsEffectsMedium,
-            SettingsEffectsHigh
+            SettingsEffectsHigh,
+            SettingsSound,
+            SettingsMusic,
+            SettingsSfx,
+            SettingsVibration,
+            SettingsOn,
+            SettingsOff,
+            SettingsPercent
         };
 
         public readonly struct Line
@@ -139,7 +155,14 @@ namespace LogistiCore.Localization
             new Line(SettingsEffects, "Effects quality", "Efekt kalitesi", "Effektqualität"),
             new Line(SettingsEffectsLow, "Low", "Düşük", "Niedrig"),
             new Line(SettingsEffectsMedium, "Medium", "Orta", "Mittel"),
-            new Line(SettingsEffectsHigh, "High", "Yüksek", "Hoch")
+            new Line(SettingsEffectsHigh, "High", "Yüksek", "Hoch"),
+            new Line(SettingsSound, "Sound", "Ses", "Ton"),
+            new Line(SettingsMusic, "Music", "Müzik", "Musik"),
+            new Line(SettingsSfx, "Sound effects", "Ses efektleri", "Soundeffekte"),
+            new Line(SettingsVibration, "Vibration", "Titreşim", "Vibration"),
+            new Line(SettingsOn, "On", "Açık", "An"),
+            new Line(SettingsOff, "Off", "Kapalı", "Aus"),
+            new Line(SettingsPercent, "{0}%", "%{0}", "{0} %")
         };
     }
 }

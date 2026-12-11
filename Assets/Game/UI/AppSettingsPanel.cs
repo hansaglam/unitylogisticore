@@ -13,6 +13,10 @@ namespace LogistiCore.UI
     /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again, and the
     /// "Effects quality" row (Low, Medium, High; a tap moves to the next level) that the Facility's
     /// effects read (<see cref="FacilityEffectsSettings"/>, a local display preference on this device).
+    /// A second column, "Sound", holds Music and Sound effects volume (a tap moves 0 → 25 → 50 → 75 → 100 %
+    /// → 0, shown as "Off" at 0) and Vibration (On/Off), stored in <see cref="AudioPreferences"/> through the
+    /// screen's <see cref="UiSoundPlayer"/> so they apply at once. The column sits beside the existing rows:
+    /// every row keeps its size and the card keeps its height; only the card gets wider.
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
     /// </summary>
     [DisallowMultipleComponent]
@@ -23,6 +27,19 @@ namespace LogistiCore.UI
         public const string CloseName = "SettingsClose";
         public const string GuideName = "SettingsGuide";
         public const string EffectsName = "SettingsEffects";
+        public const string MusicName = "SettingsMusic";
+        public const string SfxName = "SettingsSfx";
+        public const string VibrationName = "SettingsVibration";
+
+        /// <summary>The Sound column's rows, top to bottom.</summary>
+        public const int AudioMusic = 0;
+        public const int AudioSfx = 1;
+        public const int AudioVibration = 2;
+        public const int AudioRowCount = 3;
+
+        static readonly string[] AudioNames = { MusicName, SfxName, VibrationName };
+        static readonly string[] AudioKeys = { ShellContent.SettingsMusic, ShellContent.SettingsSfx, ShellContent.SettingsVibration };
+        static readonly string[] AudioIcons = { UiIcons.Music, UiIcons.Volume, UiIcons.Vibration };
 
         /// <summary>Width of the effects level on the right of its row, in row heights.</summary>
         public const float EffectsValueRows = 2f;
@@ -75,6 +92,21 @@ namespace LogistiCore.UI
         Image _sectionIcon;
         readonly RectTransform[] _rows = new RectTransform[3];
         Vector2Int _fittedScreen;
+        Text _soundSection;
+        Image _soundIcon;
+        LocalizedString _soundSource;
+        readonly Button[] _audio = new Button[AudioRowCount];
+        readonly Text[] _audioLabels = new Text[AudioRowCount];
+        readonly Text[] _audioValues = new Text[AudioRowCount];
+        readonly Image[] _audioIcons = new Image[AudioRowCount];
+        readonly LocalizedString[] _audioSources = new LocalizedString[AudioRowCount];
+        LocalizedString _onSource;
+        LocalizedString _offSource;
+        LocalizedString _percentSource;
+        string _onText = string.Empty;
+        string _offText = string.Empty;
+        string _percentText = "{0}%";
+        AudioPreferences _audioPreferences;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
@@ -83,6 +115,62 @@ namespace LogistiCore.UI
         public Button EffectsButton => _effects;
         public string EffectsText => _effectsLabel != null ? _effectsLabel.text : string.Empty;
         public string EffectsValueText => _effectsValue != null ? _effectsValue.text : string.Empty;
+
+        public Button AudioButton(int row) => row >= 0 && row < AudioRowCount ? _audio[row] : null;
+        public string AudioText(int row) => row >= 0 && row < AudioRowCount && _audioLabels[row] != null ? _audioLabels[row].text : string.Empty;
+        public string AudioValueText(int row) => row >= 0 && row < AudioRowCount && _audioValues[row] != null ? _audioValues[row].text : string.Empty;
+        public string SoundText => _soundSection != null ? _soundSection.text : string.Empty;
+
+        /// <summary>
+        /// The audio choices Settings writes: the screen's sound player's, so music and effects change at once;
+        /// a stand-alone instance over the same stored preference when the screen has no player.
+        /// </summary>
+        public AudioPreferences AudioPreferences
+        {
+            get
+            {
+                if (_audioPreferences == null)
+                {
+                    var player = UiSoundPlayer.For(this);
+                    _audioPreferences = player != null ? player.Preferences : new AudioPreferences();
+                }
+
+                return _audioPreferences;
+            }
+        }
+
+        /// <summary>Uses <paramref name="preferences"/> instead of the screen's (tests).</summary>
+        internal void UseAudioPreferences(AudioPreferences preferences)
+        {
+            _audioPreferences = preferences;
+            PaintAudio();
+        }
+
+        /// <summary>
+        /// The Sound column's tap on <paramref name="row"/>: Music and Sound effects move to the next volume step,
+        /// Vibration switches on or off. A short select sound confirms (at the new effects volume).
+        /// </summary>
+        public void CycleAudio(int row)
+        {
+            var preferences = AudioPreferences;
+            switch (row)
+            {
+                case AudioMusic:
+                    preferences.SetMusicVolume(AudioPreferences.NextStep(preferences.MusicPercent) / 100f);
+                    break;
+                case AudioSfx:
+                    preferences.SetSfxVolume(AudioPreferences.NextStep(preferences.SfxPercent) / 100f);
+                    break;
+                case AudioVibration:
+                    preferences.SetHaptics(!preferences.HapticsEnabled);
+                    break;
+                default:
+                    return;
+            }
+
+            PaintAudio();
+            UiSoundPlayer.Play(this, UiSoundCue.Select);
+        }
 
         /// <summary>The effects quality in use (the stored choice, else the device default).</summary>
         public FacilityEffectsQuality EffectsQuality => EffectsSettings.Current;
@@ -101,6 +189,7 @@ namespace LogistiCore.UI
         {
             EffectsSettings.Set(quality);
             PaintEffects();
+            UiSoundPlayer.Play(this, UiSoundCue.Select);
         }
 
         /// <summary>The Effects quality row's tap: Low → Medium → High → Low.</summary>
@@ -180,6 +269,7 @@ namespace LogistiCore.UI
 
             LocaleService.TrySelect(Codes[index]);
             Paint();
+            UiSoundPlayer.Play(this, UiSoundCue.Select);
         }
 
         void OnEnable()
@@ -208,6 +298,16 @@ namespace LogistiCore.UI
         internal RectTransform EffectsRow => _effects != null ? (RectTransform)_effects.transform : null;
         internal Text EffectsLabel => _effectsLabel;
         internal Text EffectsValue => _effectsValue;
+        internal RectTransform AudioRow(int row) => row >= 0 && row < AudioRowCount && _audio[row] != null ? (RectTransform)_audio[row].transform : null;
+        internal Text AudioLabel(int row) => row >= 0 && row < AudioRowCount ? _audioLabels[row] : null;
+        internal Text AudioValue(int row) => row >= 0 && row < AudioRowCount ? _audioValues[row] : null;
+        internal RectTransform SoundSectionRect => _soundSection != null ? _soundSection.rectTransform : null;
+
+        /// <summary>One column's card width before the Sound column was added: the rows keep this width.</summary>
+        internal static float ColumnCardWidth(float row)
+        {
+            return Mathf.Max(row * 8f, 360f);
+        }
 
         /// <summary>
         /// Sizes the card from the screen's touch target so every row and the close button stay at
@@ -235,8 +335,12 @@ namespace LogistiCore.UI
             var label = Mathf.Max(MapTopHud.MinReadableFont, Mathf.RoundToInt(row * 0.38f));
             var title = Mathf.Max(label + 2, Mathf.RoundToInt(row * 0.48f));
             var section = Mathf.Max(MapTopHud.MinReadableFont, label - 2);
-            var cardW = Mathf.Min(canvasW * 0.9f, Mathf.Max(row * 8f, 360f));
+            // Two columns (Language, guide and effects | Sound) of the width one column had, side by side.
+            var cardW = Mathf.Min(canvasW * 0.9f, ColumnCardWidth(row) * 2f - pad);
             var cardH = row * units;
+            var columnW = Mathf.Max(1f, (cardW - pad * 3f) * 0.5f);
+            var leftRight = pad * 2f + columnW;
+            var rightLeft = pad * 2f + columnW;
 
             _card.sizeDelta = new Vector2(cardW, cardH);
             _title.fontSize = title;
@@ -253,16 +357,17 @@ namespace LogistiCore.UI
             _sectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             _sectionIcon.rectTransform.anchoredPosition = new Vector2(pad, -(sectionTop + (sectionH - iconSize) * 0.5f));
             _section.fontSize = section;
-            Pin(_section.rectTransform, pad + iconSize + pad * 0.5f, -sectionTop, -pad, sectionH);
+            Pin(_section.rectTransform, pad + iconSize + pad * 0.5f, -sectionTop, -leftRight, sectionH);
+            _soundIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+            _soundIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(sectionTop + (sectionH - iconSize) * 0.5f));
+            _soundSection.fontSize = section;
+            Pin(_soundSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -sectionTop, -pad, sectionH);
 
             var rowsTop = sectionTop + sectionH + gap;
             for (var i = 0; i < _rows.Length; i++)
             {
                 var rect = _rows[i];
-                rect.offsetMin = new Vector2(pad, 0f);
-                rect.offsetMax = new Vector2(-pad, 0f);
-                rect.sizeDelta = new Vector2(rect.sizeDelta.x, row);
-                rect.anchoredPosition = new Vector2(0f, -(rowsTop + i * (row + gap)));
+                Place(rect, pad, leftRight, rowsTop + i * (row + gap), row);
                 _languageLabels[i].fontSize = label;
                 Pin(_languageLabels[i].rectTransform, pad, 0f, -(row * 0.9f), row, true);
                 var check = _checks[i].rectTransform;
@@ -272,10 +377,7 @@ namespace LogistiCore.UI
 
             // The guide row under the languages, a row and a gap further down.
             var guide = (RectTransform)_guide.transform;
-            guide.offsetMin = new Vector2(pad, 0f);
-            guide.offsetMax = new Vector2(-pad, 0f);
-            guide.sizeDelta = new Vector2(guide.sizeDelta.x, row);
-            guide.anchoredPosition = new Vector2(0f, -(rowsTop + _rows.Length * (row + gap) + gap));
+            Place(guide, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap, row);
             _guideLabel.fontSize = label;
             Pin(_guideLabel.rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
             var guideIcon = _guideIcon.rectTransform;
@@ -284,10 +386,7 @@ namespace LogistiCore.UI
 
             // The effects row under the guide: label on the left, the current level on the right.
             var effects = (RectTransform)_effects.transform;
-            effects.offsetMin = new Vector2(pad, 0f);
-            effects.offsetMax = new Vector2(-pad, 0f);
-            effects.sizeDelta = new Vector2(effects.sizeDelta.x, row);
-            effects.anchoredPosition = new Vector2(0f, -(rowsTop + _rows.Length * (row + gap) + gap + row + gap));
+            Place(effects, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap + row + gap, row);
             _effectsLabel.fontSize = label;
             Pin(_effectsLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
             _effectsValue.fontSize = label;
@@ -297,6 +396,32 @@ namespace LogistiCore.UI
             var effectsIcon = _effectsIcon.rectTransform;
             effectsIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
             effectsIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+
+            // The Sound column: its rows level with the language rows, laid out like the effects row.
+            for (var i = 0; i < AudioRowCount; i++)
+            {
+                var audio = (RectTransform)_audio[i].transform;
+                Place(audio, rightLeft, pad, rowsTop + i * (row + gap), row);
+                _audioLabels[i].fontSize = label;
+                Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
+                _audioValues[i].fontSize = label;
+                var audioValue = _audioValues[i].rectTransform;
+                audioValue.sizeDelta = new Vector2(row * EffectsValueRows, row);
+                audioValue.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
+                var audioIcon = _audioIcons[i].rectTransform;
+                audioIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+                audioIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            }
+        }
+
+        /// <summary>A row under the card's top edge: <paramref name="left"/> and <paramref name="right"/> insets, <paramref name="top"/> down, <paramref name="height"/> tall.</summary>
+        static void Place(RectTransform rect, float left, float right, float top, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left, -(top + height));
+            rect.offsetMax = new Vector2(-right, -top);
         }
 
         void BuildIfNeeded()
@@ -437,6 +562,48 @@ namespace LogistiCore.UI
             valueRect.sizeDelta = new Vector2(150f, 64f);
             valueRect.anchoredPosition = new Vector2(-20f, 0f);
 
+            var soundIcon = Glyph(card, "SoundIcon", UiIcons.Get(UiIcons.Volume), MapHudPalette.Accent);
+            _soundIcon = soundIcon;
+            soundIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
+            soundIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
+            soundIcon.rectTransform.pivot = new Vector2(0f, 1f);
+            soundIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
+            _soundSection = Label(card, "SoundSection", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            for (var i = 0; i < AudioRowCount; i++)
+            {
+                var audioRow = Box(card, AudioNames[i], Row);
+                Place(audioRow, 24f, 24f, 136f + i * 76f, 64f);
+                var button = audioRow.gameObject.AddComponent<Button>();
+                button.targetGraphic = audioRow.GetComponent<Image>();
+                var slot = i;
+                button.onClick.AddListener(() => CycleAudio(slot));
+                _audio[i] = button;
+                _audioIcons[i] = Glyph(audioRow, "Icon", UiIcons.Get(AudioIcons[i]), MapHudPalette.Accent);
+                var iconRect = _audioIcons[i].rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.sizeDelta = new Vector2(32f, 32f);
+                iconRect.anchoredPosition = new Vector2(20f, 0f);
+                _audioLabels[i] = Label(audioRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+                Pin(_audioLabels[i].rectTransform, 64f, 0f, -160f, 64f, true);
+                _audioValues[i] = Label(audioRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
+                _audioValues[i].alignment = TextAnchor.MiddleRight;
+                var audioValueRect = _audioValues[i].rectTransform;
+                audioValueRect.anchorMin = new Vector2(1f, 0.5f);
+                audioValueRect.anchorMax = new Vector2(1f, 0.5f);
+                audioValueRect.pivot = new Vector2(1f, 0.5f);
+                audioValueRect.sizeDelta = new Vector2(150f, 64f);
+                audioValueRect.anchoredPosition = new Vector2(-20f, 0f);
+            }
+
+            _soundSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsSound);
+            for (var i = 0; i < AudioRowCount; i++)
+                _audioSources[i] = new LocalizedString(ShellContent.Table, AudioKeys[i]);
+            _onSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsOn);
+            _offSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsOff);
+            _percentSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsPercent);
+
             _titleSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsTitle);
             _guideSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsGuide);
             _sectionSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsLanguage);
@@ -464,6 +631,13 @@ namespace LogistiCore.UI
                 _qualitySources[0].StringChanged += OnQualityLow;
                 _qualitySources[1].StringChanged += OnQualityMedium;
                 _qualitySources[2].StringChanged += OnQualityHigh;
+                _soundSource.StringChanged += OnSound;
+                _audioSources[AudioMusic].StringChanged += OnMusic;
+                _audioSources[AudioSfx].StringChanged += OnSfx;
+                _audioSources[AudioVibration].StringChanged += OnVibration;
+                _onSource.StringChanged += OnOn;
+                _offSource.StringChanged += OnOff;
+                _percentSource.StringChanged += OnPercent;
             }
             else
             {
@@ -477,6 +651,13 @@ namespace LogistiCore.UI
                 _qualitySources[0].StringChanged -= OnQualityLow;
                 _qualitySources[1].StringChanged -= OnQualityMedium;
                 _qualitySources[2].StringChanged -= OnQualityHigh;
+                _soundSource.StringChanged -= OnSound;
+                _audioSources[AudioMusic].StringChanged -= OnMusic;
+                _audioSources[AudioSfx].StringChanged -= OnSfx;
+                _audioSources[AudioVibration].StringChanged -= OnVibration;
+                _onSource.StringChanged -= OnOn;
+                _offSource.StringChanged -= OnOff;
+                _percentSource.StringChanged -= OnPercent;
             }
         }
 
@@ -490,6 +671,47 @@ namespace LogistiCore.UI
         void OnQualityLow(string value) => OnQuality(FacilityEffectsQuality.Low, value);
         void OnQualityMedium(string value) => OnQuality(FacilityEffectsQuality.Medium, value);
         void OnQualityHigh(string value) => OnQuality(FacilityEffectsQuality.High, value);
+
+        void OnSound(string value) => _soundSection.text = value ?? string.Empty;
+        void OnMusic(string value) => _audioLabels[AudioMusic].text = value ?? string.Empty;
+        void OnSfx(string value) => _audioLabels[AudioSfx].text = value ?? string.Empty;
+        void OnVibration(string value) => _audioLabels[AudioVibration].text = value ?? string.Empty;
+
+        void OnOn(string value)
+        {
+            _onText = value ?? string.Empty;
+            PaintAudio();
+        }
+
+        void OnOff(string value)
+        {
+            _offText = value ?? string.Empty;
+            PaintAudio();
+        }
+
+        void OnPercent(string value)
+        {
+            _percentText = string.IsNullOrEmpty(value) ? "{0}%" : value;
+            PaintAudio();
+        }
+
+        /// <summary>The Sound column's values: a volume as the language writes a percent ("Off" at 0), vibration On/Off.</summary>
+        void PaintAudio()
+        {
+            if (_audioValues[0] == null)
+                return;
+            var preferences = AudioPreferences;
+            _audioValues[AudioMusic].text = VolumeText(preferences.MusicPercent);
+            _audioValues[AudioSfx].text = VolumeText(preferences.SfxPercent);
+            _audioValues[AudioVibration].text = preferences.HapticsEnabled ? _onText : _offText;
+        }
+
+        string VolumeText(int percent)
+        {
+            if (percent <= 0)
+                return _offText;
+            return OverlayWidgets.Format(_percentText, percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
 
         void OnQuality(FacilityEffectsQuality quality, string value)
         {
@@ -518,6 +740,7 @@ namespace LogistiCore.UI
 
             _painted = current;
             PaintEffects();
+            PaintAudio();
         }
 
         static RectTransform Box(Transform parent, string name, Color color)
