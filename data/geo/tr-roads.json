@@ -1,0 +1,11046 @@
+{
+ "schemaVersion": 1,
+ "version": "lc_tr_roads_v1",
+ "cityCatalogVersion": "lc_tr_cities_v1",
+ "generator": "backend/tools/geo/generate_tr_geo.py",
+ "attribution": {
+  "naturalEarth": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com (public domain).",
+  "openStreetMap": "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)."
+ },
+ "speedsKmh": {
+  "motorway": 85,
+  "state_road": 70,
+  "mountain_pass": 55
+ },
+ "polylineFormat": "[lon, lat] WGS84, Douglas-Peucker 0.01°",
+ "junctions": [
+  {
+   "id": "tr-j-gebze",
+   "name": "Gebze",
+   "lat": 40.80067,
+   "lon": 29.43177,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/26505108"
+   }
+  },
+  {
+   "id": "tr-j-pozanti",
+   "name": "Pozantı",
+   "lat": 37.42151,
+   "lon": 34.87182,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/112026609"
+   }
+  },
+  {
+   "id": "tr-j-sivrihisar",
+   "name": "Sivrihisar",
+   "lat": 39.45103,
+   "lon": 31.5368,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/92233894"
+   }
+  },
+  {
+   "id": "tr-j-bozuyuk",
+   "name": "Bozüyük",
+   "lat": 39.90678,
+   "lon": 30.03462,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/29520684"
+   }
+  },
+  {
+   "id": "tr-j-gerede",
+   "name": "Gerede",
+   "lat": 40.79875,
+   "lon": 32.20091,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/27003762"
+   }
+  },
+  {
+   "id": "tr-j-tosya",
+   "name": "Tosya",
+   "lat": 41.0165,
+   "lon": 34.03861,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/153273595"
+   }
+  },
+  {
+   "id": "tr-j-merzifon",
+   "name": "Merzifon",
+   "lat": 40.87214,
+   "lon": 35.46354,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "ref": "node/149181127"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e-22-39",
+   "a": "tr-22-edirne",
+   "b": "tr-39-kirklareli",
+   "lengthKm": 64,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.36,
+   "greatCircleKm": 55.1,
+   "polyline": [
+    [
+     26.57,
+     41.6704
+    ],
+    [
+     26.6692,
+     41.6286
+    ],
+    [
+     26.8433,
+     41.5891
+    ],
+    [
+     26.8624,
+     41.6356
+    ],
+    [
+     26.8867,
+     41.6526
+    ],
+    [
+     27.0473,
+     41.681
+    ],
+    [
+     27.226,
+     41.743
+    ]
+   ],
+   "driveMinutes": 55
+  },
+  {
+   "id": "e-22-34",
+   "a": "tr-22-edirne",
+   "b": "tr-34-istanbul",
+   "lengthKm": 233,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.99,
+   "greatCircleKm": 212.8,
+   "polyline": [
+    [
+     26.57,
+     41.6704
+    ],
+    [
+     26.5809,
+     41.655
+    ],
+    [
+     26.8617,
+     41.5835
+    ],
+    [
+     27.1219,
+     41.491
+    ],
+    [
+     27.4106,
+     41.457
+    ],
+    [
+     27.7142,
+     41.3332
+    ],
+    [
+     27.8962,
+     41.2321
+    ],
+    [
+     28.0997,
+     41.1965
+    ],
+    [
+     28.1957,
+     41.1191
+    ],
+    [
+     28.3242,
+     41.0986
+    ],
+    [
+     28.4196,
+     41.0551
+    ],
+    [
+     28.459,
+     41.0481
+    ],
+    [
+     28.4975,
+     41.0612
+    ],
+    [
+     28.5549,
+     41.1121
+    ],
+    [
+     28.584,
+     41.1189
+    ],
+    [
+     28.7224,
+     41.0498
+    ],
+    [
+     28.8499,
+     41.0625
+    ],
+    [
+     28.9603,
+     41.1182
+    ],
+    [
+     29.0151,
+     41.12
+    ],
+    [
+     29.0081,
+     41.1069
+    ]
+   ],
+   "driveMinutes": 165
+  },
+  {
+   "id": "e-22-59",
+   "a": "tr-22-edirne",
+   "b": "tr-59-tekirdag",
+   "lengthKm": 136,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE lacks the Havsa–Muratlı road (1.7×)",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 108.9,
+   "polyline": [
+    [
+     26.57,
+     41.6704
+    ],
+    [
+     27.51,
+     40.9909
+    ]
+   ],
+   "driveMinutes": 117
+  },
+  {
+   "id": "e-22-17",
+   "a": "tr-22-edirne",
+   "b": "tr-17-canakkale",
+   "lengthKm": 223,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 170.1,
+   "polyline": [
+    [
+     26.57,
+     41.6704
+    ],
+    [
+     26.6714,
+     41.5835
+    ],
+    [
+     26.8261,
+     41.5204
+    ],
+    [
+     26.8215,
+     41.4346
+    ],
+    [
+     26.7934,
+     41.3657
+    ],
+    [
+     26.7117,
+     41.3293
+    ],
+    [
+     26.6842,
+     41.2915
+    ],
+    [
+     26.6681,
+     41.1319
+    ],
+    [
+     26.6384,
+     41.0537
+    ],
+    [
+     26.6368,
+     40.8705
+    ],
+    [
+     26.6985,
+     40.8637
+    ],
+    [
+     26.6335,
+     40.8613
+    ],
+    [
+     26.6697,
+     40.7896
+    ],
+    [
+     26.8391,
+     40.6633
+    ],
+    [
+     26.8578,
+     40.621
+    ],
+    [
+     26.8343,
+     40.5788
+    ],
+    [
+     26.7039,
+     40.4981
+    ],
+    [
+     26.5952,
+     40.3745
+    ],
+    [
+     26.3999,
+     40.247
+    ],
+    [
+     26.3784,
+     40.2004
+    ],
+    [
+     26.4064,
+     40.1459
+    ]
+   ],
+   "driveMinutes": 192
+  },
+  {
+   "id": "e-39-59",
+   "a": "tr-39-kirklareli",
+   "b": "tr-59-tekirdag",
+   "lengthKm": 109,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.18× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 86.9,
+   "polyline": [
+    [
+     27.226,
+     41.743
+    ],
+    [
+     27.51,
+     40.9909
+    ]
+   ],
+   "driveMinutes": 94
+  },
+  {
+   "id": "e-59-34",
+   "a": "tr-59-tekirdag",
+   "b": "tr-34-istanbul",
+   "lengthKm": 148,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.53,
+   "greatCircleKm": 126.3,
+   "polyline": [
+    [
+     27.51,
+     40.9909
+    ],
+    [
+     27.509,
+     40.9602
+    ],
+    [
+     27.569,
+     40.9951
+    ],
+    [
+     27.6368,
+     41.0055
+    ],
+    [
+     27.7677,
+     41.0072
+    ],
+    [
+     27.9152,
+     40.9772
+    ],
+    [
+     28.0465,
+     41.0584
+    ],
+    [
+     28.1827,
+     41.0901
+    ],
+    [
+     28.2172,
+     41.1116
+    ],
+    [
+     28.3242,
+     41.0986
+    ],
+    [
+     28.459,
+     41.0481
+    ],
+    [
+     28.569,
+     41.1174
+    ],
+    [
+     28.6167,
+     41.1101
+    ],
+    [
+     28.7224,
+     41.0498
+    ],
+    [
+     28.8499,
+     41.0625
+    ],
+    [
+     28.9603,
+     41.1182
+    ],
+    [
+     29.0151,
+     41.12
+    ],
+    [
+     29.0081,
+     41.1069
+    ]
+   ],
+   "driveMinutes": 127
+  },
+  {
+   "id": "e-59-17",
+   "a": "tr-59-tekirdag",
+   "b": "tr-17-canakkale",
+   "lengthKm": 187,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 132.3,
+   "polyline": [
+    [
+     27.51,
+     40.9909
+    ],
+    [
+     27.5096,
+     40.9612
+    ],
+    [
+     27.4938,
+     40.954
+    ],
+    [
+     27.3236,
+     40.9593
+    ],
+    [
+     27.0299,
+     40.8781
+    ],
+    [
+     26.8723,
+     40.9042
+    ],
+    [
+     26.7503,
+     40.867
+    ],
+    [
+     26.6334,
+     40.8708
+    ],
+    [
+     26.6462,
+     40.8237
+    ],
+    [
+     26.6995,
+     40.7586
+    ],
+    [
+     26.8495,
+     40.651
+    ],
+    [
+     26.8544,
+     40.6052
+    ],
+    [
+     26.8208,
+     40.5686
+    ],
+    [
+     26.7209,
+     40.5133
+    ],
+    [
+     26.5952,
+     40.3745
+    ],
+    [
+     26.3999,
+     40.247
+    ],
+    [
+     26.3784,
+     40.2004
+    ],
+    [
+     26.4064,
+     40.1459
+    ]
+   ],
+   "driveMinutes": 161
+  },
+  {
+   "id": "e-17-10",
+   "a": "tr-17-canakkale",
+   "b": "tr-10-balikesir",
+   "lengthKm": 204,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 138.0,
+   "polyline": [
+    [
+     26.4064,
+     40.1459
+    ],
+    [
+     26.407,
+     40.0992
+    ],
+    [
+     26.3084,
+     39.9971
+    ],
+    [
+     26.2907,
+     39.9323
+    ],
+    [
+     26.3986,
+     39.6669
+    ],
+    [
+     26.4766,
+     39.5915
+    ],
+    [
+     26.6015,
+     39.5642
+    ],
+    [
+     26.9422,
+     39.5949
+    ],
+    [
+     27.0373,
+     39.5776
+    ],
+    [
+     27.078,
+     39.5547
+    ],
+    [
+     27.1678,
+     39.5564
+    ],
+    [
+     27.4316,
+     39.6444
+    ],
+    [
+     27.5196,
+     39.5984
+    ],
+    [
+     27.6453,
+     39.6296
+    ],
+    [
+     27.9239,
+     39.6626
+    ],
+    [
+     27.89,
+     39.6504
+    ]
+   ],
+   "driveMinutes": 175
+  },
+  {
+   "id": "e-17-35",
+   "a": "tr-17-canakkale",
+   "b": "tr-35-izmir",
+   "lengthKm": 286,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 200.4,
+   "polyline": [
+    [
+     26.4064,
+     40.1459
+    ],
+    [
+     26.407,
+     40.0992
+    ],
+    [
+     26.3084,
+     39.9971
+    ],
+    [
+     26.2896,
+     39.9413
+    ],
+    [
+     26.3153,
+     39.8524
+    ],
+    [
+     26.4255,
+     39.6286
+    ],
+    [
+     26.4766,
+     39.5915
+    ],
+    [
+     26.6015,
+     39.5642
+    ],
+    [
+     26.9158,
+     39.5945
+    ],
+    [
+     26.9877,
+     39.5809
+    ],
+    [
+     26.9783,
+     39.5184
+    ],
+    [
+     26.8172,
+     39.3854
+    ],
+    [
+     26.7323,
+     39.3422
+    ],
+    [
+     26.7091,
+     39.2744
+    ],
+    [
+     26.7872,
+     39.2305
+    ],
+    [
+     26.8219,
+     39.1743
+    ],
+    [
+     26.9457,
+     39.0932
+    ],
+    [
+     27.08,
+     39.0733
+    ],
+    [
+     27.0487,
+     38.987
+    ],
+    [
+     27.0553,
+     38.8806
+    ],
+    [
+     26.9707,
+     38.8179
+    ],
+    [
+     26.9601,
+     38.7891
+    ],
+    [
+     27.0759,
+     38.6498
+    ],
+    [
+     27.0718,
+     38.5762
+    ],
+    [
+     27.0534,
+     38.5411
+    ],
+    [
+     27.0674,
+     38.5035
+    ],
+    [
+     27.1672,
+     38.466
+    ],
+    [
+     27.1499,
+     38.4381
+    ]
+   ],
+   "driveMinutes": 246
+  },
+  {
+   "id": "e-34-gebze",
+   "a": "tr-34-istanbul",
+   "b": "tr-j-gebze",
+   "lengthKm": 60,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 1.0,
+   "greatCircleKm": 49.3,
+   "polyline": [
+    [
+     29.0081,
+     41.1069
+    ],
+    [
+     29.0337,
+     41.1179
+    ],
+    [
+     29.0758,
+     41.0987
+    ],
+    [
+     29.1381,
+     40.995
+    ],
+    [
+     29.3134,
+     40.9375
+    ],
+    [
+     29.4726,
+     40.8072
+    ],
+    [
+     29.4318,
+     40.8007
+    ]
+   ],
+   "driveMinutes": 43
+  },
+  {
+   "id": "e-gebze-41",
+   "a": "tr-j-gebze",
+   "b": "tr-41-kocaeli",
+   "lengthKm": 53,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 6.65× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 42.1,
+   "polyline": [
+    [
+     29.4318,
+     40.8007
+    ],
+    [
+     29.9306,
+     40.776
+    ]
+   ],
+   "driveMinutes": 38
+  },
+  {
+   "id": "e-gebze-16",
+   "a": "tr-j-gebze",
+   "b": "tr-16-bursa",
+   "lengthKm": 92,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 3.25× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 73.3,
+   "polyline": [
+    [
+     29.4318,
+     40.8007
+    ],
+    [
+     29.068,
+     40.2019
+    ]
+   ],
+   "driveMinutes": 65
+  },
+  {
+   "id": "e-gebze-77",
+   "a": "tr-j-gebze",
+   "b": "tr-77-yalova",
+   "lengthKm": 26,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 10.16× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 20.9,
+   "polyline": [
+    [
+     29.4318,
+     40.8007
+    ],
+    [
+     29.27,
+     40.6583
+    ]
+   ],
+   "driveMinutes": 19
+  },
+  {
+   "id": "e-41-77",
+   "a": "tr-41-kocaeli",
+   "b": "tr-77-yalova",
+   "lengthKm": 68,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.99,
+   "greatCircleKm": 57.2,
+   "polyline": [
+    [
+     29.9306,
+     40.776
+    ],
+    [
+     29.9589,
+     40.7436
+    ],
+    [
+     29.9548,
+     40.7229
+    ],
+    [
+     29.9053,
+     40.7023
+    ],
+    [
+     29.8187,
+     40.7188
+    ],
+    [
+     29.6991,
+     40.69
+    ],
+    [
+     29.5506,
+     40.6776
+    ],
+    [
+     29.3815,
+     40.69
+    ],
+    [
+     29.332,
+     40.6611
+    ],
+    [
+     29.27,
+     40.6583
+    ]
+   ],
+   "driveMinutes": 59
+  },
+  {
+   "id": "e-77-16",
+   "a": "tr-77-yalova",
+   "b": "tr-16-bursa",
+   "lengthKm": 66,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 1.0,
+   "greatCircleKm": 53.5,
+   "polyline": [
+    [
+     29.27,
+     40.6583
+    ],
+    [
+     29.2701,
+     40.6075
+    ],
+    [
+     29.3196,
+     40.5002
+    ],
+    [
+     29.2371,
+     40.426
+    ],
+    [
+     29.1588,
+     40.426
+    ],
+    [
+     29.1258,
+     40.4095
+    ],
+    [
+     29.1381,
+     40.3559
+    ],
+    [
+     29.1258,
+     40.3023
+    ],
+    [
+     29.0928,
+     40.2858
+    ],
+    [
+     29.068,
+     40.2019
+    ]
+   ],
+   "driveMinutes": 57
+  },
+  {
+   "id": "e-41-54",
+   "a": "tr-41-kocaeli",
+   "b": "tr-54-sakarya",
+   "lengthKm": 51,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 5.31× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 40.9,
+   "polyline": [
+    [
+     29.9306,
+     40.776
+    ],
+    [
+     30.415,
+     40.8
+    ]
+   ],
+   "driveMinutes": 36
+  },
+  {
+   "id": "e-54-81",
+   "a": "tr-54-sakarya",
+   "b": "tr-81-duzce",
+   "lengthKm": 79,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path leaves O-4 (1.7× great-circle)",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 62.8,
+   "polyline": [
+    [
+     30.415,
+     40.8
+    ],
+    [
+     31.1595,
+     40.8391
+    ]
+   ],
+   "driveMinutes": 56
+  },
+  {
+   "id": "e-81-14",
+   "a": "tr-81-duzce",
+   "b": "tr-14-bolu",
+   "lengthKm": 42,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": true,
+   "passName": "Bolu Dağı",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 39.3,
+   "polyline": [
+    [
+     31.1595,
+     40.8391
+    ],
+    [
+     31.3076,
+     40.7766
+    ],
+    [
+     31.3695,
+     40.7683
+    ],
+    [
+     31.4354,
+     40.7312
+    ],
+    [
+     31.6061,
+     40.7363
+    ]
+   ],
+   "driveMinutes": 46
+  },
+  {
+   "id": "e-14-gerede",
+   "a": "tr-14-bolu",
+   "b": "tr-j-gerede",
+   "lengthKm": 54,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.62,
+   "greatCircleKm": 50.6,
+   "polyline": [
+    [
+     31.6061,
+     40.7363
+    ],
+    [
+     31.7613,
+     40.7601
+    ],
+    [
+     31.819,
+     40.7436
+    ],
+    [
+     32.2009,
+     40.7987
+    ]
+   ],
+   "driveMinutes": 39
+  },
+  {
+   "id": "e-gerede-06",
+   "a": "tr-j-gerede",
+   "b": "tr-06-ankara",
+   "lengthKm": 139,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.91,
+   "greatCircleKm": 111.8,
+   "polyline": [
+    [
+     32.2009,
+     40.7987
+    ],
+    [
+     32.2933,
+     40.7064
+    ],
+    [
+     32.3304,
+     40.69
+    ],
+    [
+     32.3387,
+     40.6611
+    ],
+    [
+     32.4335,
+     40.624
+    ],
+    [
+     32.4748,
+     40.624
+    ],
+    [
+     32.5779,
+     40.5538
+    ],
+    [
+     32.5944,
+     40.5044
+    ],
+    [
+     32.6274,
+     40.4879
+    ],
+    [
+     32.6604,
+     40.4054
+    ],
+    [
+     32.6604,
+     40.3435
+    ],
+    [
+     32.7016,
+     40.3146
+    ],
+    [
+     32.6769,
+     40.2156
+    ],
+    [
+     32.6851,
+     40.1868
+    ],
+    [
+     32.6191,
+     40.1125
+    ],
+    [
+     32.6026,
+     40.0672
+    ],
+    [
+     32.6728,
+     39.9723
+    ],
+    [
+     32.7388,
+     39.9476
+    ],
+    [
+     32.8336,
+     39.9641
+    ],
+    [
+     32.8625,
+     39.9292
+    ]
+   ],
+   "driveMinutes": 99
+  },
+  {
+   "id": "e-81-67",
+   "a": "tr-81-duzce",
+   "b": "tr-67-zonguldak",
+   "lengthKm": 109,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 83.8,
+   "polyline": [
+    [
+     31.1595,
+     40.8391
+    ],
+    [
+     31.1591,
+     40.9003
+    ],
+    [
+     31.1426,
+     40.9127
+    ],
+    [
+     31.1715,
+     40.9539
+    ],
+    [
+     31.1838,
+     41.057
+    ],
+    [
+     31.1302,
+     41.0859
+    ],
+    [
+     31.2251,
+     41.0818
+    ],
+    [
+     31.3323,
+     41.1148
+    ],
+    [
+     31.4272,
+     41.2096
+    ],
+    [
+     31.4272,
+     41.2591
+    ],
+    [
+     31.5014,
+     41.2674
+    ],
+    [
+     31.5179,
+     41.2756
+    ],
+    [
+     31.5386,
+     41.3375
+    ],
+    [
+     31.6375,
+     41.354
+    ],
+    [
+     31.78,
+     41.4304
+    ]
+   ],
+   "driveMinutes": 94
+  },
+  {
+   "id": "e-gerede-78",
+   "a": "tr-j-gerede",
+   "b": "tr-78-karabuk",
+   "lengthKm": 81,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 55.8,
+   "polyline": [
+    [
+     32.2009,
+     40.7987
+    ],
+    [
+     32.4872,
+     40.8632
+    ],
+    [
+     32.5532,
+     40.8632
+    ],
+    [
+     32.582,
+     40.8797
+    ],
+    [
+     32.516,
+     40.9457
+    ],
+    [
+     32.5697,
+     40.9622
+    ],
+    [
+     32.5738,
+     40.9869
+    ],
+    [
+     32.6068,
+     41.0075
+    ],
+    [
+     32.6686,
+     41.1354
+    ],
+    [
+     32.6,
+     41.2
+    ]
+   ],
+   "driveMinutes": 70
+  },
+  {
+   "id": "e-gerede-tosya",
+   "a": "tr-j-gerede",
+   "b": "tr-j-tosya",
+   "lengthKm": 178,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 156.3,
+   "polyline": [
+    [
+     32.2009,
+     40.7987
+    ],
+    [
+     32.4872,
+     40.8632
+    ],
+    [
+     32.5532,
+     40.8632
+    ],
+    [
+     32.6233,
+     40.892
+    ],
+    [
+     32.6521,
+     40.8838
+    ],
+    [
+     32.6686,
+     40.8591
+    ],
+    [
+     32.7759,
+     40.8632
+    ],
+    [
+     32.8047,
+     40.8426
+    ],
+    [
+     32.9615,
+     40.8137
+    ],
+    [
+     33.0893,
+     40.8219
+    ],
+    [
+     33.1801,
+     40.8508
+    ],
+    [
+     33.3533,
+     40.8384
+    ],
+    [
+     33.5224,
+     40.8879
+    ],
+    [
+     33.5801,
+     40.9209
+    ],
+    [
+     33.6544,
+     40.9292
+    ],
+    [
+     33.7039,
+     40.9003
+    ],
+    [
+     33.8647,
+     40.9539
+    ],
+    [
+     33.9926,
+     40.9663
+    ],
+    [
+     34.0173,
+     40.991
+    ],
+    [
+     34.0668,
+     41.0034
+    ],
+    [
+     34.0421,
+     41.0282
+    ],
+    [
+     34.0386,
+     41.0165
+    ]
+   ],
+   "driveMinutes": 153
+  },
+  {
+   "id": "e-tosya-37",
+   "a": "tr-j-tosya",
+   "b": "tr-37-kastamonu",
+   "lengthKm": 58,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 46.6,
+   "polyline": [
+    [
+     34.0386,
+     41.0165
+    ],
+    [
+     34.0256,
+     41.0653
+    ],
+    [
+     34.0627,
+     41.1065
+    ],
+    [
+     34.0627,
+     41.1684
+    ],
+    [
+     33.9926,
+     41.189
+    ],
+    [
+     33.9307,
+     41.222
+    ],
+    [
+     33.9266,
+     41.2426
+    ],
+    [
+     33.8276,
+     41.2797
+    ],
+    [
+     33.7781,
+     41.321
+    ],
+    [
+     33.7864,
+     41.3457
+    ],
+    [
+     33.7699,
+     41.3787
+    ],
+    [
+     33.783,
+     41.389
+    ]
+   ],
+   "driveMinutes": 50
+  },
+  {
+   "id": "e-tosya-merzifon",
+   "a": "tr-j-tosya",
+   "b": "tr-j-merzifon",
+   "lengthKm": 141,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 120.8,
+   "polyline": [
+    [
+     34.0386,
+     41.0165
+    ],
+    [
+     34.0421,
+     41.0282
+    ],
+    [
+     34.0668,
+     41.0034
+    ],
+    [
+     34.2772,
+     41.0323
+    ],
+    [
+     34.3308,
+     41.09
+    ],
+    [
+     34.3885,
+     41.1065
+    ],
+    [
+     34.4545,
+     41.0653
+    ],
+    [
+     34.5246,
+     41.0653
+    ],
+    [
+     34.6855,
+     40.9704
+    ],
+    [
+     35.0361,
+     40.991
+    ],
+    [
+     35.135,
+     40.9498
+    ],
+    [
+     35.2093,
+     40.8838
+    ],
+    [
+     35.4196,
+     40.8632
+    ],
+    [
+     35.4635,
+     40.8721
+    ]
+   ],
+   "driveMinutes": 121
+  },
+  {
+   "id": "e-merzifon-05",
+   "a": "tr-j-merzifon",
+   "b": "tr-05-amasya",
+   "lengthKm": 49,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 39.5,
+   "polyline": [
+    [
+     35.4635,
+     40.8721
+    ],
+    [
+     35.6259,
+     40.8797
+    ],
+    [
+     35.6382,
+     40.8178
+    ],
+    [
+     35.7413,
+     40.7477
+    ],
+    [
+     35.8073,
+     40.7229
+    ],
+    [
+     35.8403,
+     40.6652
+    ],
+    [
+     35.8331,
+     40.6537
+    ]
+   ],
+   "driveMinutes": 42
+  },
+  {
+   "id": "e-merzifon-55",
+   "a": "tr-j-merzifon",
+   "b": "tr-55-samsun",
+   "lengthKm": 107,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.21,
+   "greatCircleKm": 86.6,
+   "polyline": [
+    [
+     35.4635,
+     40.8721
+    ],
+    [
+     35.6259,
+     40.8797
+    ],
+    [
+     35.6341,
+     40.9168
+    ],
+    [
+     35.663,
+     40.9292
+    ],
+    [
+     35.6712,
+     40.9745
+    ],
+    [
+     35.8197,
+     40.9952
+    ],
+    [
+     35.9311,
+     41.0611
+    ],
+    [
+     36.0878,
+     41.0941
+    ],
+    [
+     36.1332,
+     41.1354
+    ],
+    [
+     36.1043,
+     41.1725
+    ],
+    [
+     36.1084,
+     41.1973
+    ],
+    [
+     36.2074,
+     41.2962
+    ],
+    [
+     36.2693,
+     41.3004
+    ],
+    [
+     36.294,
+     41.3169
+    ],
+    [
+     36.3229,
+     41.3086
+    ],
+    [
+     36.3437,
+     41.28
+    ]
+   ],
+   "driveMinutes": 92
+  },
+  {
+   "id": "e-merzifon-19",
+   "a": "tr-j-merzifon",
+   "b": "tr-19-corum",
+   "lengthKm": 64,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 58.4,
+   "polyline": [
+    [
+     35.4635,
+     40.8721
+    ],
+    [
+     35.4279,
+     40.7766
+    ],
+    [
+     35.3825,
+     40.7271
+    ],
+    [
+     35.1185,
+     40.6322
+    ],
+    [
+     34.9948,
+     40.5703
+    ],
+    [
+     34.9412,
+     40.5332
+    ],
+    [
+     34.95,
+     40.52
+    ]
+   ],
+   "driveMinutes": 55
+  },
+  {
+   "id": "e-67-74",
+   "a": "tr-67-zonguldak",
+   "b": "tr-74-bartin",
+   "lengthKm": 78,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 51.6,
+   "polyline": [
+    [
+     31.78,
+     41.4304
+    ],
+    [
+     31.7901,
+     41.453
+    ],
+    [
+     32.0294,
+     41.5437
+    ],
+    [
+     32.0624,
+     41.519
+    ],
+    [
+     32.0706,
+     41.4365
+    ],
+    [
+     32.083,
+     41.4406
+    ],
+    [
+     32.0747,
+     41.4818
+    ],
+    [
+     32.0912,
+     41.4983
+    ],
+    [
+     32.1118,
+     41.486
+    ],
+    [
+     32.182,
+     41.4983
+    ],
+    [
+     32.248,
+     41.5602
+    ],
+    [
+     32.3098,
+     41.5726
+    ],
+    [
+     32.3366,
+     41.635
+    ]
+   ],
+   "driveMinutes": 67
+  },
+  {
+   "id": "e-74-78",
+   "a": "tr-74-bartin",
+   "b": "tr-78-karabuk",
+   "lengthKm": 81,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 53.1,
+   "polyline": [
+    [
+     32.3366,
+     41.635
+    ],
+    [
+     32.4377,
+     41.5437
+    ],
+    [
+     32.5573,
+     41.5272
+    ],
+    [
+     32.615,
+     41.4818
+    ],
+    [
+     32.6645,
+     41.4818
+    ],
+    [
+     32.7016,
+     41.453
+    ],
+    [
+     32.7553,
+     41.4489
+    ],
+    [
+     32.7058,
+     41.3664
+    ],
+    [
+     32.7016,
+     41.2674
+    ],
+    [
+     32.6728,
+     41.222
+    ],
+    [
+     32.6191,
+     41.1849
+    ],
+    [
+     32.6,
+     41.2
+    ]
+   ],
+   "driveMinutes": 70
+  },
+  {
+   "id": "e-78-37",
+   "a": "tr-78-karabuk",
+   "b": "tr-37-kastamonu",
+   "lengthKm": 116,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 101.0,
+   "polyline": [
+    [
+     32.6,
+     41.2
+    ],
+    [
+     32.6191,
+     41.1849
+    ],
+    [
+     32.6893,
+     41.2509
+    ],
+    [
+     32.7181,
+     41.222
+    ],
+    [
+     32.8006,
+     41.2096
+    ],
+    [
+     32.8542,
+     41.222
+    ],
+    [
+     32.9367,
+     41.2014
+    ],
+    [
+     33.0027,
+     41.2302
+    ],
+    [
+     33.1594,
+     41.2179
+    ],
+    [
+     33.2956,
+     41.2302
+    ],
+    [
+     33.4399,
+     41.2921
+    ],
+    [
+     33.4729,
+     41.2839
+    ],
+    [
+     33.5884,
+     41.3045
+    ],
+    [
+     33.6626,
+     41.3581
+    ],
+    [
+     33.741,
+     41.3664
+    ],
+    [
+     33.783,
+     41.389
+    ]
+   ],
+   "driveMinutes": 100
+  },
+  {
+   "id": "e-37-18",
+   "a": "tr-37-kastamonu",
+   "b": "tr-18-cankiri",
+   "lengthKm": 102,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Ilgaz",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 88.0,
+   "polyline": [
+    [
+     33.783,
+     41.389
+    ],
+    [
+     33.7699,
+     41.3787
+    ],
+    [
+     33.7864,
+     41.3457
+    ],
+    [
+     33.7781,
+     41.288
+    ],
+    [
+     33.7987,
+     41.1931
+    ],
+    [
+     33.7946,
+     41.1601
+    ],
+    [
+     33.7492,
+     41.0983
+    ],
+    [
+     33.7492,
+     41.0405
+    ],
+    [
+     33.7245,
+     41.0323
+    ],
+    [
+     33.6544,
+     40.9292
+    ],
+    [
+     33.6173,
+     40.8096
+    ],
+    [
+     33.5224,
+     40.7188
+    ],
+    [
+     33.609,
+     40.6652
+    ],
+    [
+     33.6255,
+     40.6405
+    ],
+    [
+     33.621,
+     40.607
+    ]
+   ],
+   "driveMinutes": 112
+  },
+  {
+   "id": "e-37-57",
+   "a": "tr-37-kastamonu",
+   "b": "tr-57-sinop",
+   "lengthKm": 180,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 133.8,
+   "polyline": [
+    [
+     33.783,
+     41.389
+    ],
+    [
+     33.8441,
+     41.4406
+    ],
+    [
+     33.939,
+     41.4901
+    ],
+    [
+     34.1411,
+     41.4942
+    ],
+    [
+     34.2112,
+     41.519
+    ],
+    [
+     34.2565,
+     41.5767
+    ],
+    [
+     34.4298,
+     41.6386
+    ],
+    [
+     34.5618,
+     41.651
+    ],
+    [
+     34.6236,
+     41.6345
+    ],
+    [
+     34.6401,
+     41.585
+    ],
+    [
+     34.6731,
+     41.552
+    ],
+    [
+     34.768,
+     41.5025
+    ],
+    [
+     34.7968,
+     41.5148
+    ],
+    [
+     34.7968,
+     41.5478
+    ],
+    [
+     34.8463,
+     41.5767
+    ],
+    [
+     34.8546,
+     41.6014
+    ],
+    [
+     34.834,
+     41.6138
+    ],
+    [
+     34.8711,
+     41.6633
+    ],
+    [
+     34.8793,
+     41.7046
+    ],
+    [
+     34.9453,
+     41.7912
+    ],
+    [
+     35.0237,
+     41.8036
+    ],
+    [
+     35.0608,
+     41.8283
+    ],
+    [
+     35.0897,
+     41.8778
+    ],
+    [
+     35.0691,
+     41.886
+    ],
+    [
+     35.0938,
+     42.0015
+    ],
+    [
+     35.153,
+     42.023
+    ]
+   ],
+   "driveMinutes": 155
+  },
+  {
+   "id": "e-57-55",
+   "a": "tr-57-sinop",
+   "b": "tr-55-samsun",
+   "lengthKm": 156,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.1,
+   "greatCircleKm": 128.9,
+   "polyline": [
+    [
+     35.153,
+     42.023
+    ],
+    [
+     35.0938,
+     42.0015
+    ],
+    [
+     35.0691,
+     41.886
+    ],
+    [
+     35.1062,
+     41.8737
+    ],
+    [
+     35.1845,
+     41.8077
+    ],
+    [
+     35.1928,
+     41.7706
+    ],
+    [
+     35.2547,
+     41.7128
+    ],
+    [
+     35.5475,
+     41.618
+    ],
+    [
+     35.861,
+     41.6138
+    ],
+    [
+     35.8901,
+     41.5649
+    ],
+    [
+     35.9675,
+     41.5176
+    ],
+    [
+     36.1004,
+     41.4814
+    ],
+    [
+     36.2115,
+     41.3622
+    ],
+    [
+     36.3229,
+     41.3086
+    ],
+    [
+     36.3437,
+     41.28
+    ]
+   ],
+   "driveMinutes": 134
+  },
+  {
+   "id": "e-16-10",
+   "a": "tr-16-bursa",
+   "b": "tr-10-balikesir",
+   "lengthKm": 151,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 117.7,
+   "polyline": [
+    [
+     29.068,
+     40.2019
+    ],
+    [
+     28.9746,
+     40.2015
+    ],
+    [
+     28.7942,
+     40.2309
+    ],
+    [
+     28.6734,
+     40.2139
+    ],
+    [
+     28.5161,
+     40.2443
+    ],
+    [
+     28.4717,
+     40.2382
+    ],
+    [
+     28.3922,
+     40.191
+    ],
+    [
+     28.3673,
+     40.1903
+    ],
+    [
+     28.3621,
+     40.2082
+    ],
+    [
+     28.3475,
+     40.147
+    ],
+    [
+     28.3762,
+     40.0403
+    ],
+    [
+     28.2642,
+     40.0304
+    ],
+    [
+     28.205,
+     39.9985
+    ],
+    [
+     28.1464,
+     39.8578
+    ],
+    [
+     27.9847,
+     39.7541
+    ],
+    [
+     27.9224,
+     39.6589
+    ],
+    [
+     27.89,
+     39.6504
+    ]
+   ],
+   "driveMinutes": 107
+  },
+  {
+   "id": "e-10-45",
+   "a": "tr-10-balikesir",
+   "b": "tr-45-manisa",
+   "lengthKm": 139,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 119.9,
+   "polyline": [
+    [
+     27.89,
+     39.6504
+    ],
+    [
+     27.8754,
+     39.6409
+    ],
+    [
+     27.9043,
+     39.6104
+    ],
+    [
+     27.8926,
+     39.5028
+    ],
+    [
+     27.9515,
+     39.3842
+    ],
+    [
+     27.8751,
+     39.2604
+    ],
+    [
+     27.8283,
+     39.1265
+    ],
+    [
+     27.8564,
+     39.04
+    ],
+    [
+     27.809,
+     38.8999
+    ],
+    [
+     27.7404,
+     38.8608
+    ],
+    [
+     27.6134,
+     38.74
+    ],
+    [
+     27.4036,
+     38.6441
+    ],
+    [
+     27.44,
+     38.6304
+    ]
+   ],
+   "driveMinutes": 99
+  },
+  {
+   "id": "e-45-35",
+   "a": "tr-45-manisa",
+   "b": "tr-35-izmir",
+   "lengthKm": 44,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.08,
+   "greatCircleKm": 33.1,
+   "polyline": [
+    [
+     27.44,
+     38.6304
+    ],
+    [
+     27.4036,
+     38.6441
+    ],
+    [
+     27.328,
+     38.5678
+    ],
+    [
+     27.2789,
+     38.5552
+    ],
+    [
+     27.2466,
+     38.4814
+    ],
+    [
+     27.2127,
+     38.4502
+    ],
+    [
+     27.2399,
+     38.4302
+    ],
+    [
+     27.1499,
+     38.4381
+    ]
+   ],
+   "driveMinutes": 32
+  },
+  {
+   "id": "e-16-11",
+   "a": "tr-16-bursa",
+   "b": "tr-11-bilecik",
+   "lengthKm": 97,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE lacks the Yenişehir road (1.55×)",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 77.9,
+   "polyline": [
+    [
+     29.068,
+     40.2019
+    ],
+    [
+     29.983,
+     40.15
+    ]
+   ],
+   "driveMinutes": 84
+  },
+  {
+   "id": "e-11-bozuyuk",
+   "a": "tr-11-bilecik",
+   "b": "tr-j-bozuyuk",
+   "lengthKm": 35,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 27.4,
+   "polyline": [
+    [
+     29.983,
+     40.15
+    ],
+    [
+     29.9795,
+     40.1125
+    ],
+    [
+     30.0084,
+     40.0878
+    ],
+    [
+     30.0249,
+     40.0301
+    ],
+    [
+     29.9672,
+     39.9599
+    ],
+    [
+     29.9878,
+     39.9269
+    ],
+    [
+     30.0496,
+     39.9146
+    ],
+    [
+     30.0346,
+     39.9068
+    ]
+   ],
+   "driveMinutes": 30
+  },
+  {
+   "id": "e-bozuyuk-26",
+   "a": "tr-j-bozuyuk",
+   "b": "tr-26-eskisehir",
+   "lengthKm": 46,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 44.1,
+   "polyline": [
+    [
+     30.0346,
+     39.9068
+    ],
+    [
+     30.1734,
+     39.8898
+    ],
+    [
+     30.5157,
+     39.7826
+    ],
+    [
+     30.53,
+     39.795
+    ]
+   ],
+   "driveMinutes": 40
+  },
+  {
+   "id": "e-bozuyuk-16",
+   "a": "tr-j-bozuyuk",
+   "b": "tr-16-bursa",
+   "lengthKm": 100,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 88.6,
+   "polyline": [
+    [
+     30.0346,
+     39.9068
+    ],
+    [
+     30.0496,
+     39.9146
+    ],
+    [
+     29.9878,
+     39.9269
+    ],
+    [
+     29.9094,
+     39.8981
+    ],
+    [
+     29.6949,
+     39.9599
+    ],
+    [
+     29.6578,
+     40.0177
+    ],
+    [
+     29.3485,
+     40.162
+    ],
+    [
+     29.3072,
+     40.2074
+    ],
+    [
+     29.2701,
+     40.2198
+    ],
+    [
+     29.068,
+     40.2019
+    ]
+   ],
+   "driveMinutes": 86
+  },
+  {
+   "id": "e-bozuyuk-43",
+   "a": "tr-j-bozuyuk",
+   "b": "tr-43-kutahya",
+   "lengthKm": 69,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.23× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 54.9,
+   "polyline": [
+    [
+     30.0346,
+     39.9068
+    ],
+    [
+     29.93,
+     39.42
+    ]
+   ],
+   "driveMinutes": 60
+  },
+  {
+   "id": "e-11-54",
+   "a": "tr-11-bilecik",
+   "b": "tr-54-sakarya",
+   "lengthKm": 108,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 81.0,
+   "polyline": [
+    [
+     29.983,
+     40.15
+    ],
+    [
+     29.9837,
+     40.1373
+    ],
+    [
+     29.963,
+     40.1538
+    ],
+    [
+     29.963,
+     40.1827
+    ],
+    [
+     30.0125,
+     40.2486
+    ],
+    [
+     30.0043,
+     40.2858
+    ],
+    [
+     30.0496,
+     40.3188
+    ],
+    [
+     30.0043,
+     40.3641
+    ],
+    [
+     29.9672,
+     40.3724
+    ],
+    [
+     29.9589,
+     40.393
+    ],
+    [
+     30.062,
+     40.5002
+    ],
+    [
+     30.0991,
+     40.5167
+    ],
+    [
+     30.2559,
+     40.5332
+    ],
+    [
+     30.3095,
+     40.5703
+    ],
+    [
+     30.3012,
+     40.6198
+    ],
+    [
+     30.3466,
+     40.6735
+    ],
+    [
+     30.3507,
+     40.7106
+    ],
+    [
+     30.4002,
+     40.7518
+    ],
+    [
+     30.4085,
+     40.8178
+    ],
+    [
+     30.415,
+     40.8
+    ]
+   ],
+   "driveMinutes": 93
+  },
+  {
+   "id": "e-16-43",
+   "a": "tr-16-bursa",
+   "b": "tr-43-kutahya",
+   "lengthKm": 167,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 113.9,
+   "polyline": [
+    [
+     29.068,
+     40.2019
+    ],
+    [
+     29.2701,
+     40.2198
+    ],
+    [
+     29.3072,
+     40.2074
+    ],
+    [
+     29.3485,
+     40.162
+    ],
+    [
+     29.5712,
+     40.0589
+    ],
+    [
+     29.6124,
+     40.0136
+    ],
+    [
+     29.6496,
+     39.9063
+    ],
+    [
+     29.6248,
+     39.8733
+    ],
+    [
+     29.6124,
+     39.8073
+    ],
+    [
+     29.563,
+     39.7867
+    ],
+    [
+     29.4598,
+     39.6341
+    ],
+    [
+     29.4722,
+     39.5434
+    ],
+    [
+     29.7073,
+     39.5269
+    ],
+    [
+     29.8063,
+     39.498
+    ],
+    [
+     29.8929,
+     39.4939
+    ],
+    [
+     29.9713,
+     39.4196
+    ],
+    [
+     29.93,
+     39.42
+    ]
+   ],
+   "driveMinutes": 144
+  },
+  {
+   "id": "e-35-09",
+   "a": "tr-35-izmir",
+   "b": "tr-09-aydin",
+   "lengthKm": 103,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.76,
+   "greatCircleKm": 89.6,
+   "polyline": [
+    [
+     27.1499,
+     38.4381
+    ],
+    [
+     27.1308,
+     38.3685
+    ],
+    [
+     27.146,
+     38.3026
+    ],
+    [
+     27.2284,
+     38.2636
+    ],
+    [
+     27.298,
+     38.1759
+    ],
+    [
+     27.4592,
+     38.0224
+    ],
+    [
+     27.558,
+     37.8894
+    ],
+    [
+     27.6838,
+     37.8538
+    ],
+    [
+     27.85,
+     37.85
+    ]
+   ],
+   "driveMinutes": 73
+  },
+  {
+   "id": "e-09-20",
+   "a": "tr-09-aydin",
+   "b": "tr-20-denizli",
+   "lengthKm": 136,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.78× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 108.4,
+   "polyline": [
+    [
+     27.85,
+     37.85
+    ],
+    [
+     29.08,
+     37.7704
+    ]
+   ],
+   "driveMinutes": 117
+  },
+  {
+   "id": "e-09-48",
+   "a": "tr-09-aydin",
+   "b": "tr-48-mugla",
+   "lengthKm": 105,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.87× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 83.8,
+   "polyline": [
+    [
+     27.85,
+     37.85
+    ],
+    [
+     28.3639,
+     37.2164
+    ]
+   ],
+   "driveMinutes": 90
+  },
+  {
+   "id": "e-20-48",
+   "a": "tr-20-denizli",
+   "b": "tr-48-mugla",
+   "lengthKm": 110,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 5.15× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 88.2,
+   "polyline": [
+    [
+     29.08,
+     37.7704
+    ],
+    [
+     28.3639,
+     37.2164
+    ]
+   ],
+   "driveMinutes": 95
+  },
+  {
+   "id": "e-20-64",
+   "a": "tr-20-denizli",
+   "b": "tr-64-usak",
+   "lengthKm": 152,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.22,
+   "greatCircleKm": 105.5,
+   "polyline": [
+    [
+     29.08,
+     37.7704
+    ],
+    [
+     29.1216,
+     37.8111
+    ],
+    [
+     29.2536,
+     37.8111
+    ],
+    [
+     29.3815,
+     37.8441
+    ],
+    [
+     29.4104,
+     37.8317
+    ],
+    [
+     29.4351,
+     37.8689
+    ],
+    [
+     29.4392,
+     37.9142
+    ],
+    [
+     29.5836,
+     38.0503
+    ],
+    [
+     29.6413,
+     38.1369
+    ],
+    [
+     29.6537,
+     38.2029
+    ],
+    [
+     29.7403,
+     38.3143
+    ],
+    [
+     29.7238,
+     38.405
+    ],
+    [
+     29.6908,
+     38.4504
+    ],
+    [
+     29.6578,
+     38.5453
+    ],
+    [
+     29.5671,
+     38.5782
+    ],
+    [
+     29.5341,
+     38.6154
+    ],
+    [
+     29.4516,
+     38.636
+    ],
+    [
+     29.4104,
+     38.6731
+    ],
+    [
+     29.42,
+     38.6804
+    ]
+   ],
+   "driveMinutes": 131
+  },
+  {
+   "id": "e-20-15",
+   "a": "tr-20-denizli",
+   "b": "tr-15-burdur",
+   "lengthKm": 164,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.2,
+   "greatCircleKm": 106.0,
+   "polyline": [
+    [
+     29.08,
+     37.7704
+    ],
+    [
+     29.1216,
+     37.8111
+    ],
+    [
+     29.2536,
+     37.8111
+    ],
+    [
+     29.3402,
+     37.84
+    ],
+    [
+     29.431,
+     37.8276
+    ],
+    [
+     29.6083,
+     37.8441
+    ],
+    [
+     29.6619,
+     37.8359
+    ],
+    [
+     29.7733,
+     37.8812
+    ],
+    [
+     29.9548,
+     38.005
+    ],
+    [
+     30.161,
+     38.0668
+    ],
+    [
+     30.1857,
+     38.0462
+    ],
+    [
+     30.2022,
+     37.9761
+    ],
+    [
+     30.2435,
+     37.9307
+    ],
+    [
+     30.3136,
+     37.8977
+    ],
+    [
+     30.4085,
+     37.8812
+    ],
+    [
+     30.4085,
+     37.8441
+    ],
+    [
+     30.3755,
+     37.7822
+    ],
+    [
+     30.2833,
+     37.7167
+    ]
+   ],
+   "driveMinutes": 141
+  },
+  {
+   "id": "e-45-64",
+   "a": "tr-45-manisa",
+   "b": "tr-64-usak",
+   "lengthKm": 215,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path detours north of D300 (1.4×, KGM Manisa–Uşak ~195 km)",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 172.0,
+   "polyline": [
+    [
+     27.44,
+     38.6304
+    ],
+    [
+     29.42,
+     38.6804
+    ]
+   ],
+   "driveMinutes": 185
+  },
+  {
+   "id": "e-64-03",
+   "a": "tr-64-usak",
+   "b": "tr-03-afyonkarahisar",
+   "lengthKm": 118,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 98.3,
+   "polyline": [
+    [
+     29.42,
+     38.6804
+    ],
+    [
+     29.4104,
+     38.6731
+    ],
+    [
+     29.5052,
+     38.6937
+    ],
+    [
+     29.6042,
+     38.6772
+    ],
+    [
+     29.6619,
+     38.6896
+    ],
+    [
+     29.8723,
+     38.8505
+    ],
+    [
+     29.9176,
+     38.8505
+    ],
+    [
+     30.0496,
+     38.7803
+    ],
+    [
+     30.1445,
+     38.7968
+    ],
+    [
+     30.4291,
+     38.8051
+    ],
+    [
+     30.4868,
+     38.768
+    ],
+    [
+     30.5363,
+     38.7721
+    ],
+    [
+     30.5611,
+     38.7432
+    ],
+    [
+     30.55,
+     38.7504
+    ]
+   ],
+   "driveMinutes": 102
+  },
+  {
+   "id": "e-64-43",
+   "a": "tr-64-usak",
+   "b": "tr-43-kutahya",
+   "lengthKm": 145,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 93.3,
+   "polyline": [
+    [
+     29.42,
+     38.6804
+    ],
+    [
+     29.4104,
+     38.6731
+    ],
+    [
+     29.5052,
+     38.6937
+    ],
+    [
+     29.6042,
+     38.6772
+    ],
+    [
+     29.6619,
+     38.6896
+    ],
+    [
+     29.8723,
+     38.8505
+    ],
+    [
+     29.9176,
+     38.8505
+    ],
+    [
+     29.9795,
+     38.8133
+    ],
+    [
+     30.0579,
+     38.9371
+    ],
+    [
+     30.1074,
+     38.9618
+    ],
+    [
+     30.1239,
+     39.0278
+    ],
+    [
+     30.1775,
+     39.0567
+    ],
+    [
+     30.1857,
+     39.0938
+    ],
+    [
+     30.1445,
+     39.1474
+    ],
+    [
+     30.1445,
+     39.1845
+    ],
+    [
+     30.0579,
+     39.3289
+    ],
+    [
+     30.0538,
+     39.366
+    ],
+    [
+     29.9713,
+     39.4196
+    ],
+    [
+     29.93,
+     39.42
+    ]
+   ],
+   "driveMinutes": 125
+  },
+  {
+   "id": "e-43-26",
+   "a": "tr-43-kutahya",
+   "b": "tr-26-eskisehir",
+   "lengthKm": 80,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 66.2,
+   "polyline": [
+    [
+     29.93,
+     39.42
+    ],
+    [
+     29.9795,
+     39.4114
+    ],
+    [
+     30.0166,
+     39.4485
+    ],
+    [
+     30.0249,
+     39.498
+    ],
+    [
+     30.0579,
+     39.5557
+    ],
+    [
+     30.1486,
+     39.597
+    ],
+    [
+     30.1693,
+     39.63
+    ],
+    [
+     30.1528,
+     39.6547
+    ],
+    [
+     30.1569,
+     39.7125
+    ],
+    [
+     30.392,
+     39.7372
+    ],
+    [
+     30.53,
+     39.795
+    ]
+   ],
+   "driveMinutes": 69
+  },
+  {
+   "id": "e-43-03",
+   "a": "tr-43-kutahya",
+   "b": "tr-03-afyonkarahisar",
+   "lengthKm": 103,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 91.7,
+   "polyline": [
+    [
+     29.93,
+     39.42
+    ],
+    [
+     29.9713,
+     39.4196
+    ],
+    [
+     30.0538,
+     39.366
+    ],
+    [
+     30.0579,
+     39.3289
+    ],
+    [
+     30.1445,
+     39.1845
+    ],
+    [
+     30.1445,
+     39.1474
+    ],
+    [
+     30.1857,
+     39.0938
+    ],
+    [
+     30.3713,
+     38.9371
+    ],
+    [
+     30.4043,
+     38.8876
+    ],
+    [
+     30.4373,
+     38.8835
+    ],
+    [
+     30.4456,
+     38.801
+    ],
+    [
+     30.4703,
+     38.7762
+    ],
+    [
+     30.5363,
+     38.7721
+    ],
+    [
+     30.5611,
+     38.7432
+    ],
+    [
+     30.55,
+     38.7504
+    ]
+   ],
+   "driveMinutes": 89
+  },
+  {
+   "id": "e-26-03",
+   "a": "tr-26-eskisehir",
+   "b": "tr-03-afyonkarahisar",
+   "lengthKm": 160,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 116.2,
+   "polyline": [
+    [
+     30.53,
+     39.795
+    ],
+    [
+     30.5157,
+     39.7826
+    ],
+    [
+     30.7095,
+     39.7125
+    ],
+    [
+     30.9158,
+     39.5846
+    ],
+    [
+     30.8333,
+     39.5516
+    ],
+    [
+     30.8085,
+     39.5227
+    ],
+    [
+     30.7467,
+     39.4939
+    ],
+    [
+     30.7095,
+     39.4485
+    ],
+    [
+     30.6394,
+     39.4238
+    ],
+    [
+     30.5982,
+     39.3743
+    ],
+    [
+     30.5363,
+     39.3454
+    ],
+    [
+     30.5322,
+     39.2918
+    ],
+    [
+     30.5858,
+     39.2217
+    ],
+    [
+     30.5941,
+     39.1722
+    ],
+    [
+     30.5941,
+     39.135
+    ],
+    [
+     30.5239,
+     39.0319
+    ],
+    [
+     30.5322,
+     39.0072
+    ],
+    [
+     30.5116,
+     38.9329
+    ],
+    [
+     30.5281,
+     38.9082
+    ],
+    [
+     30.5363,
+     38.7927
+    ],
+    [
+     30.5611,
+     38.7432
+    ],
+    [
+     30.55,
+     38.7504
+    ]
+   ],
+   "driveMinutes": 138
+  },
+  {
+   "id": "e-06-sivrihisar",
+   "a": "tr-06-ankara",
+   "b": "tr-j-sivrihisar",
+   "lengthKm": 142,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.13,
+   "greatCircleKm": 125.3,
+   "polyline": [
+    [
+     32.8625,
+     39.9292
+    ],
+    [
+     32.8542,
+     39.9517
+    ],
+    [
+     32.8295,
+     39.9393
+    ],
+    [
+     32.8212,
+     39.9104
+    ],
+    [
+     32.6893,
+     39.8981
+    ],
+    [
+     32.6315,
+     39.8692
+    ],
+    [
+     32.5078,
+     39.7867
+    ],
+    [
+     32.2974,
+     39.6877
+    ],
+    [
+     32.1366,
+     39.564
+    ],
+    [
+     31.8603,
+     39.5764
+    ],
+    [
+     31.6499,
+     39.5269
+    ],
+    [
+     31.5674,
+     39.4361
+    ],
+    [
+     31.5221,
+     39.4444
+    ],
+    [
+     31.5368,
+     39.451
+    ]
+   ],
+   "driveMinutes": 122
+  },
+  {
+   "id": "e-sivrihisar-26",
+   "a": "tr-j-sivrihisar",
+   "b": "tr-26-eskisehir",
+   "lengthKm": 99,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 94.3,
+   "polyline": [
+    [
+     31.5368,
+     39.451
+    ],
+    [
+     31.2993,
+     39.4856
+    ],
+    [
+     30.9158,
+     39.5846
+    ],
+    [
+     30.7095,
+     39.7125
+    ],
+    [
+     30.5157,
+     39.7826
+    ],
+    [
+     30.53,
+     39.795
+    ]
+   ],
+   "driveMinutes": 85
+  },
+  {
+   "id": "e-sivrihisar-03",
+   "a": "tr-j-sivrihisar",
+   "b": "tr-03-afyonkarahisar",
+   "lengthKm": 127,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 115.4,
+   "polyline": [
+    [
+     31.5368,
+     39.451
+    ],
+    [
+     31.5221,
+     39.4444
+    ],
+    [
+     31.5468,
+     39.432
+    ],
+    [
+     31.4313,
+     39.267
+    ],
+    [
+     30.9529,
+     38.9948
+    ],
+    [
+     30.924,
+     38.9701
+    ],
+    [
+     30.9075,
+     38.9206
+    ],
+    [
+     30.8085,
+     38.8917
+    ],
+    [
+     30.5941,
+     38.7721
+    ],
+    [
+     30.5446,
+     38.768
+    ],
+    [
+     30.5611,
+     38.7432
+    ],
+    [
+     30.55,
+     38.7504
+    ]
+   ],
+   "driveMinutes": 109
+  },
+  {
+   "id": "e-03-32",
+   "a": "tr-03-afyonkarahisar",
+   "b": "tr-32-isparta",
+   "lengthKm": 150,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 109.0,
+   "polyline": [
+    [
+     30.55,
+     38.7504
+    ],
+    [
+     30.6147,
+     38.6855
+    ],
+    [
+     30.5941,
+     38.6442
+    ],
+    [
+     30.5982,
+     38.603
+    ],
+    [
+     30.5528,
+     38.5246
+    ],
+    [
+     30.5858,
+     38.471
+    ],
+    [
+     30.6559,
+     38.438
+    ],
+    [
+     30.6807,
+     38.4009
+    ],
+    [
+     30.6271,
+     38.3225
+    ],
+    [
+     30.6518,
+     38.3143
+    ],
+    [
+     30.6394,
+     38.24
+    ],
+    [
+     30.6889,
+     38.1823
+    ],
+    [
+     30.7095,
+     38.1246
+    ],
+    [
+     30.759,
+     38.1328
+    ],
+    [
+     30.8127,
+     38.1163
+    ],
+    [
+     30.8333,
+     38.0751
+    ],
+    [
+     30.792,
+     37.9885
+    ],
+    [
+     30.7549,
+     37.9678
+    ],
+    [
+     30.759,
+     37.9266
+    ],
+    [
+     30.7838,
+     37.9101
+    ],
+    [
+     30.7508,
+     37.8812
+    ],
+    [
+     30.6477,
+     37.8606
+    ],
+    [
+     30.6023,
+     37.8359
+    ],
+    [
+     30.5611,
+     37.7699
+    ],
+    [
+     30.53,
+     37.77
+    ]
+   ],
+   "driveMinutes": 129
+  },
+  {
+   "id": "e-03-42",
+   "a": "tr-03-afyonkarahisar",
+   "b": "tr-42-konya",
+   "lengthKm": 224,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.03,
+   "greatCircleKm": 193.9,
+   "polyline": [
+    [
+     30.55,
+     38.7504
+    ],
+    [
+     30.6394,
+     38.6855
+    ],
+    [
+     30.726,
+     38.6772
+    ],
+    [
+     30.891,
+     38.603
+    ],
+    [
+     31.056,
+     38.5947
+    ],
+    [
+     31.1797,
+     38.5659
+    ],
+    [
+     31.2787,
+     38.4958
+    ],
+    [
+     31.3612,
+     38.4009
+    ],
+    [
+     31.4849,
+     38.3638
+    ],
+    [
+     31.5262,
+     38.3308
+    ],
+    [
+     31.588,
+     38.3102
+    ],
+    [
+     31.9015,
+     38.2772
+    ],
+    [
+     31.984,
+     38.3019
+    ],
+    [
+     32.4335,
+     38.1947
+    ],
+    [
+     32.4872,
+     38.1493
+    ],
+    [
+     32.5202,
+     38.0215
+    ],
+    [
+     32.5119,
+     37.939
+    ],
+    [
+     32.4731,
+     37.877
+    ]
+   ],
+   "driveMinutes": 192
+  },
+  {
+   "id": "e-32-15",
+   "a": "tr-32-isparta",
+   "b": "tr-15-burdur",
+   "lengthKm": 28,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.32× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 22.5,
+   "polyline": [
+    [
+     30.53,
+     37.77
+    ],
+    [
+     30.2833,
+     37.7167
+    ]
+   ],
+   "driveMinutes": 24
+  },
+  {
+   "id": "e-15-07",
+   "a": "tr-15-burdur",
+   "b": "tr-07-antalya",
+   "lengthKm": 115,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 98.8,
+   "polyline": [
+    [
+     30.2833,
+     37.7167
+    ],
+    [
+     30.3425,
+     37.6915
+    ],
+    [
+     30.4291,
+     37.5719
+    ],
+    [
+     30.5569,
+     37.5059
+    ],
+    [
+     30.5652,
+     37.4523
+    ],
+    [
+     30.491,
+     37.312
+    ],
+    [
+     30.5074,
+     37.2089
+    ],
+    [
+     30.4992,
+     37.1677
+    ],
+    [
+     30.5157,
+     37.1347
+    ],
+    [
+     30.5858,
+     37.11
+    ],
+    [
+     30.6229,
+     36.9491
+    ],
+    [
+     30.6559,
+     36.9408
+    ],
+    [
+     30.698,
+     36.8919
+    ]
+   ],
+   "driveMinutes": 99
+  },
+  {
+   "id": "e-32-42",
+   "a": "tr-32-isparta",
+   "b": "tr-42-konya",
+   "lengthKm": 251,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.07,
+   "greatCircleKm": 171.1,
+   "polyline": [
+    [
+     30.53,
+     37.77
+    ],
+    [
+     30.5611,
+     37.7699
+    ],
+    [
+     30.6023,
+     37.8359
+    ],
+    [
+     30.7302,
+     37.8812
+    ],
+    [
+     30.7838,
+     37.8812
+    ],
+    [
+     30.8663,
+     37.84
+    ],
+    [
+     30.9116,
+     37.8482
+    ],
+    [
+     30.9075,
+     37.8895
+    ],
+    [
+     30.9776,
+     37.9967
+    ],
+    [
+     30.9653,
+     38.0586
+    ],
+    [
+     31.0106,
+     38.1163
+    ],
+    [
+     31.0684,
+     38.1369
+    ],
+    [
+     31.122,
+     38.1782
+    ],
+    [
+     31.2457,
+     38.1906
+    ],
+    [
+     31.3942,
+     38.0586
+    ],
+    [
+     31.4726,
+     38.0256
+    ],
+    [
+     31.5592,
+     37.8895
+    ],
+    [
+     31.654,
+     37.8111
+    ],
+    [
+     31.7283,
+     37.6874
+    ],
+    [
+     31.7819,
+     37.7328
+    ],
+    [
+     31.8066,
+     37.7905
+    ],
+    [
+     31.9304,
+     37.9142
+    ],
+    [
+     32.05,
+     37.873
+    ],
+    [
+     32.1655,
+     37.9019
+    ],
+    [
+     32.4731,
+     37.877
+    ]
+   ],
+   "driveMinutes": 216
+  },
+  {
+   "id": "e-42-07",
+   "a": "tr-42-konya",
+   "b": "tr-07-antalya",
+   "lengthKm": 239,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Alacabel",
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 1.91× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 191.3,
+   "polyline": [
+    [
+     32.4731,
+     37.877
+    ],
+    [
+     30.698,
+     36.8919
+    ]
+   ],
+   "driveMinutes": 261
+  },
+  {
+   "id": "e-07-48",
+   "a": "tr-07-antalya",
+   "b": "tr-48-mugla",
+   "lengthKm": 263,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 3.15× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 210.2,
+   "polyline": [
+    [
+     30.698,
+     36.8919
+    ],
+    [
+     28.3639,
+     37.2164
+    ]
+   ],
+   "driveMinutes": 226
+  },
+  {
+   "id": "e-07-33",
+   "a": "tr-07-antalya",
+   "b": "tr-33-mersin",
+   "lengthKm": 436,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.27,
+   "greatCircleKm": 349.1,
+   "polyline": [
+    [
+     30.698,
+     36.8919
+    ],
+    [
+     30.759,
+     36.8955
+    ],
+    [
+     30.8415,
+     36.9491
+    ],
+    [
+     30.8828,
+     36.9491
+    ],
+    [
+     31.0189,
+     36.9367
+    ],
+    [
+     31.0725,
+     36.9161
+    ],
+    [
+     31.1426,
+     36.9244
+    ],
+    [
+     31.2498,
+     36.8914
+    ],
+    [
+     31.2993,
+     36.846
+    ],
+    [
+     31.4561,
+     36.7882
+    ],
+    [
+     31.687,
+     36.6563
+    ],
+    [
+     32.0665,
+     36.5284
+    ],
+    [
+     32.2026,
+     36.3882
+    ],
+    [
+     32.2191,
+     36.3511
+    ],
+    [
+     32.3923,
+     36.215
+    ],
+    [
+     32.3923,
+     36.1985
+    ],
+    [
+     32.4377,
+     36.1696
+    ],
+    [
+     32.4418,
+     36.1448
+    ],
+    [
+     32.516,
+     36.1077
+    ],
+    [
+     32.6356,
+     36.0954
+    ],
+    [
+     32.7223,
+     36.0459
+    ],
+    [
+     32.7759,
+     36.0376
+    ],
+    [
+     32.7924,
+     36.05
+    ],
+    [
+     32.8089,
+     36.0417
+    ],
+    [
+     32.879,
+     36.0995
+    ],
+    [
+     33.0646,
+     36.1036
+    ],
+    [
+     33.1512,
+     36.1448
+    ],
+    [
+     33.2914,
+     36.1366
+    ],
+    [
+     33.3451,
+     36.1613
+    ],
+    [
+     33.4028,
+     36.1531
+    ],
+    [
+     33.4605,
+     36.182
+    ],
+    [
+     33.477,
+     36.1613
+    ],
+    [
+     33.576,
+     36.1655
+    ],
+    [
+     33.6709,
+     36.1943
+    ],
+    [
+     33.9183,
+     36.3387
+    ],
+    [
+     33.9431,
+     36.3634
+    ],
+    [
+     33.9348,
+     36.3717
+    ],
+    [
+     34.0503,
+     36.3923
+    ],
+    [
+     34.1658,
+     36.4748
+    ],
+    [
+     34.2565,
+     36.5779
+    ],
+    [
+     34.62,
+     36.8
+    ]
+   ],
+   "driveMinutes": 374
+  },
+  {
+   "id": "e-06-42",
+   "a": "tr-06-ankara",
+   "b": "tr-42-konya",
+   "lengthKm": 264,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.08,
+   "greatCircleKm": 230.7,
+   "polyline": [
+    [
+     32.8625,
+     39.9292
+    ],
+    [
+     32.8542,
+     39.9517
+    ],
+    [
+     32.8295,
+     39.9393
+    ],
+    [
+     32.7882,
+     39.8321
+    ],
+    [
+     32.8212,
+     39.762
+    ],
+    [
+     32.8171,
+     39.6712
+    ],
+    [
+     32.8584,
+     39.6011
+    ],
+    [
+     32.879,
+     39.4031
+    ],
+    [
+     32.9491,
+     39.2835
+    ],
+    [
+     33.1306,
+     39.1804
+    ],
+    [
+     33.0398,
+     39.0361
+    ],
+    [
+     32.9285,
+     38.801
+    ],
+    [
+     32.9161,
+     38.7556
+    ],
+    [
+     32.9244,
+     38.6566
+    ],
+    [
+     32.8996,
+     38.57
+    ],
+    [
+     32.846,
+     38.5164
+    ],
+    [
+     32.78,
+     38.3638
+    ],
+    [
+     32.7429,
+     38.1699
+    ],
+    [
+     32.714,
+     38.1369
+    ],
+    [
+     32.7223,
+     38.0957
+    ],
+    [
+     32.6728,
+     38.071
+    ],
+    [
+     32.5634,
+     37.957
+    ],
+    [
+     32.5119,
+     37.939
+    ],
+    [
+     32.4731,
+     37.877
+    ]
+   ],
+   "driveMinutes": 227
+  },
+  {
+   "id": "e-06-71",
+   "a": "tr-06-ankara",
+   "b": "tr-71-kirikkale",
+   "lengthKm": 76,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.96,
+   "greatCircleKm": 57.6,
+   "polyline": [
+    [
+     32.8625,
+     39.9292
+    ],
+    [
+     32.8542,
+     39.9517
+    ],
+    [
+     32.8955,
+     39.9599
+    ],
+    [
+     32.9367,
+     39.9063
+    ],
+    [
+     32.9945,
+     39.9104
+    ],
+    [
+     33.0852,
+     39.9558
+    ],
+    [
+     33.1512,
+     39.9641
+    ],
+    [
+     33.2378,
+     39.9187
+    ],
+    [
+     33.2626,
+     39.9228
+    ],
+    [
+     33.2832,
+     39.9517
+    ],
+    [
+     33.3492,
+     39.9269
+    ],
+    [
+     33.4275,
+     39.9269
+    ],
+    [
+     33.4482,
+     39.8774
+    ],
+    [
+     33.53,
+     39.8504
+    ]
+   ],
+   "driveMinutes": 66
+  },
+  {
+   "id": "e-06-18",
+   "a": "tr-06-ankara",
+   "b": "tr-18-cankiri",
+   "lengthKm": 132,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 99.1,
+   "polyline": [
+    [
+     32.8625,
+     39.9292
+    ],
+    [
+     32.8542,
+     39.9517
+    ],
+    [
+     32.9161,
+     40.0713
+    ],
+    [
+     32.9903,
+     40.0713
+    ],
+    [
+     33.0893,
+     40.1332
+    ],
+    [
+     33.176,
+     40.1249
+    ],
+    [
+     33.2254,
+     40.1455
+    ],
+    [
+     33.444,
+     40.1414
+    ],
+    [
+     33.4605,
+     40.1992
+    ],
+    [
+     33.4564,
+     40.2651
+    ],
+    [
+     33.4977,
+     40.3064
+    ],
+    [
+     33.5224,
+     40.3724
+    ],
+    [
+     33.5595,
+     40.4012
+    ],
+    [
+     33.6503,
+     40.4136
+    ],
+    [
+     33.6709,
+     40.492
+    ],
+    [
+     33.6008,
+     40.5291
+    ],
+    [
+     33.621,
+     40.607
+    ]
+   ],
+   "driveMinutes": 114
+  },
+  {
+   "id": "e-06-68",
+   "a": "tr-06-ankara",
+   "b": "tr-68-aksaray",
+   "lengthKm": 229,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 200.3,
+   "polyline": [
+    [
+     32.8625,
+     39.9292
+    ],
+    [
+     32.8542,
+     39.9517
+    ],
+    [
+     32.8295,
+     39.9393
+    ],
+    [
+     32.7882,
+     39.8321
+    ],
+    [
+     32.8212,
+     39.762
+    ],
+    [
+     32.8171,
+     39.6712
+    ],
+    [
+     32.8584,
+     39.6011
+    ],
+    [
+     32.879,
+     39.4031
+    ],
+    [
+     32.9491,
+     39.2835
+    ],
+    [
+     33.1306,
+     39.1804
+    ],
+    [
+     33.3451,
+     39.1557
+    ],
+    [
+     33.4399,
+     39.0691
+    ],
+    [
+     33.4977,
+     38.9824
+    ],
+    [
+     33.576,
+     38.9206
+    ],
+    [
+     33.5966,
+     38.8505
+    ],
+    [
+     33.7121,
+     38.6731
+    ],
+    [
+     33.8895,
+     38.4834
+    ],
+    [
+     33.9637,
+     38.4256
+    ],
+    [
+     33.9885,
+     38.3732
+    ],
+    [
+     34.0269,
+     38.3705
+    ]
+   ],
+   "driveMinutes": 162
+  },
+  {
+   "id": "e-42-70",
+   "a": "tr-42-konya",
+   "b": "tr-70-karaman",
+   "lengthKm": 112,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.46,
+   "greatCircleKm": 101.3,
+   "polyline": [
+    [
+     32.4731,
+     37.877
+    ],
+    [
+     32.5119,
+     37.8689
+    ],
+    [
+     32.5408,
+     37.7492
+    ],
+    [
+     32.7305,
+     37.4358
+    ],
+    [
+     32.8047,
+     37.3451
+    ],
+    [
+     32.9821,
+     37.2131
+    ],
+    [
+     33.215,
+     37.1815
+    ]
+   ],
+   "driveMinutes": 96
+  },
+  {
+   "id": "e-42-68",
+   "a": "tr-42-konya",
+   "b": "tr-68-aksaray",
+   "lengthKm": 152,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.04,
+   "greatCircleKm": 146.6,
+   "polyline": [
+    [
+     32.4731,
+     37.877
+    ],
+    [
+     32.5119,
+     37.939
+    ],
+    [
+     32.537,
+     37.9518
+    ],
+    [
+     32.6981,
+     37.9652
+    ],
+    [
+     32.8737,
+     38.0304
+    ],
+    [
+     33.0371,
+     38.0671
+    ],
+    [
+     33.3616,
+     38.1947
+    ],
+    [
+     33.4536,
+     38.246
+    ],
+    [
+     33.7442,
+     38.2706
+    ],
+    [
+     33.9939,
+     38.3759
+    ],
+    [
+     34.0269,
+     38.3705
+    ]
+   ],
+   "driveMinutes": 131
+  },
+  {
+   "id": "e-70-33",
+   "a": "tr-70-karaman",
+   "b": "tr-33-mersin",
+   "lengthKm": 218,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Sertavul",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.53,
+   "greatCircleKm": 131.8,
+   "polyline": [
+    [
+     33.215,
+     37.1815
+    ],
+    [
+     33.1966,
+     37.1883
+    ],
+    [
+     33.2914,
+     37.0151
+    ],
+    [
+     33.2708,
+     36.9079
+    ],
+    [
+     33.2791,
+     36.8542
+    ],
+    [
+     33.3079,
+     36.846
+    ],
+    [
+     33.3285,
+     36.8006
+    ],
+    [
+     33.3781,
+     36.7553
+    ],
+    [
+     33.3739,
+     36.7388
+    ],
+    [
+     33.4028,
+     36.7181
+    ],
+    [
+     33.3987,
+     36.6934
+    ],
+    [
+     33.4234,
+     36.6851
+    ],
+    [
+     33.4482,
+     36.6315
+    ],
+    [
+     33.4317,
+     36.6026
+    ],
+    [
+     33.4605,
+     36.549
+    ],
+    [
+     33.4935,
+     36.5243
+    ],
+    [
+     33.5307,
+     36.5284
+    ],
+    [
+     33.609,
+     36.4913
+    ],
+    [
+     33.675,
+     36.4294
+    ],
+    [
+     33.7616,
+     36.4418
+    ],
+    [
+     33.8152,
+     36.4129
+    ],
+    [
+     33.8235,
+     36.3923
+    ],
+    [
+     33.8524,
+     36.3964
+    ],
+    [
+     33.8854,
+     36.3717
+    ],
+    [
+     34.0297,
+     36.3799
+    ],
+    [
+     34.1658,
+     36.4748
+    ],
+    [
+     34.2565,
+     36.5779
+    ],
+    [
+     34.3432,
+     36.6398
+    ],
+    [
+     34.62,
+     36.8
+    ]
+   ],
+   "driveMinutes": 238
+  },
+  {
+   "id": "e-68-50",
+   "a": "tr-68-aksaray",
+   "b": "tr-50-nevsehir",
+   "lengthKm": 75,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 66.9,
+   "polyline": [
+    [
+     34.0269,
+     38.3705
+    ],
+    [
+     33.9939,
+     38.3759
+    ],
+    [
+     34.3514,
+     38.5164
+    ],
+    [
+     34.6071,
+     38.5535
+    ],
+    [
+     34.724,
+     38.624
+    ]
+   ],
+   "driveMinutes": 65
+  },
+  {
+   "id": "e-68-51",
+   "a": "tr-68-aksaray",
+   "b": "tr-51-nigde",
+   "lengthKm": 111,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 73.0,
+   "polyline": [
+    [
+     34.0269,
+     38.3705
+    ],
+    [
+     33.9885,
+     38.3732
+    ],
+    [
+     33.9761,
+     38.3143
+    ],
+    [
+     33.9926,
+     38.2277
+    ],
+    [
+     34.0297,
+     38.1823
+    ],
+    [
+     34.0421,
+     38.0421
+    ],
+    [
+     34.0833,
+     38.0215
+    ],
+    [
+     34.1369,
+     38.0421
+    ],
+    [
+     34.1988,
+     38.0215
+    ],
+    [
+     34.3267,
+     38.0338
+    ],
+    [
+     34.3762,
+     38.0091
+    ],
+    [
+     34.4091,
+     37.9555
+    ],
+    [
+     34.5551,
+     37.9022
+    ],
+    [
+     34.694,
+     37.976
+    ]
+   ],
+   "driveMinutes": 96
+  },
+  {
+   "id": "e-68-pozanti",
+   "a": "tr-68-aksaray",
+   "b": "tr-j-pozanti",
+   "lengthKm": 161,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 4.14× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 129.0,
+   "polyline": [
+    [
+     34.0269,
+     38.3705
+    ],
+    [
+     34.8718,
+     37.4215
+    ]
+   ],
+   "driveMinutes": 114
+  },
+  {
+   "id": "e-51-pozanti",
+   "a": "tr-51-nigde",
+   "b": "tr-j-pozanti",
+   "lengthKm": 80,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 8.01× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 63.6,
+   "polyline": [
+    [
+     34.694,
+     37.976
+    ],
+    [
+     34.8718,
+     37.4215
+    ]
+   ],
+   "driveMinutes": 57
+  },
+  {
+   "id": "e-pozanti-01",
+   "a": "tr-j-pozanti",
+   "b": "tr-01-adana",
+   "lengthKm": 99,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": true,
+   "passName": "Gülek",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.03,
+   "greatCircleKm": 61.6,
+   "polyline": [
+    [
+     34.8718,
+     37.4215
+    ],
+    [
+     34.8546,
+     37.4317
+    ],
+    [
+     34.8628,
+     37.4399
+    ],
+    [
+     34.8917,
+     37.411
+    ],
+    [
+     34.8835,
+     37.3945
+    ],
+    [
+     34.8051,
+     37.2997
+    ],
+    [
+     34.8216,
+     37.2172
+    ],
+    [
+     34.8628,
+     37.1842
+    ],
+    [
+     34.8628,
+     37.1553
+    ],
+    [
+     34.9412,
+     37.0976
+    ],
+    [
+     34.9866,
+     36.945
+    ],
+    [
+     35.0484,
+     36.9697
+    ],
+    [
+     35.3181,
+     36.9969
+    ]
+   ],
+   "driveMinutes": 108
+  },
+  {
+   "id": "e-pozanti-33",
+   "a": "tr-j-pozanti",
+   "b": "tr-33-mersin",
+   "lengthKm": 106,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.39,
+   "greatCircleKm": 72.6,
+   "polyline": [
+    [
+     34.8718,
+     37.4215
+    ],
+    [
+     34.8546,
+     37.4317
+    ],
+    [
+     34.8628,
+     37.4399
+    ],
+    [
+     34.8917,
+     37.411
+    ],
+    [
+     34.8835,
+     37.3945
+    ],
+    [
+     34.8051,
+     37.2997
+    ],
+    [
+     34.8216,
+     37.2172
+    ],
+    [
+     34.8628,
+     37.1842
+    ],
+    [
+     34.8628,
+     37.1553
+    ],
+    [
+     34.9412,
+     37.0976
+    ],
+    [
+     34.9866,
+     36.945
+    ],
+    [
+     34.62,
+     36.8
+    ]
+   ],
+   "driveMinutes": 75
+  },
+  {
+   "id": "e-51-50",
+   "a": "tr-51-nigde",
+   "b": "tr-50-nevsehir",
+   "lengthKm": 80,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 72.1,
+   "polyline": [
+    [
+     34.694,
+     37.976
+    ],
+    [
+     34.7391,
+     37.9926
+    ],
+    [
+     34.735,
+     38.0421
+    ],
+    [
+     34.7845,
+     38.0668
+    ],
+    [
+     34.7793,
+     38.1537
+    ],
+    [
+     34.728,
+     38.3715
+    ],
+    [
+     34.7454,
+     38.5058
+    ],
+    [
+     34.724,
+     38.624
+    ]
+   ],
+   "driveMinutes": 69
+  },
+  {
+   "id": "e-51-38",
+   "a": "tr-51-nigde",
+   "b": "tr-38-kayseri",
+   "lengthKm": 132,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.4,
+   "greatCircleKm": 109.3,
+   "polyline": [
+    [
+     34.694,
+     37.976
+    ],
+    [
+     34.7391,
+     37.9926
+    ],
+    [
+     34.7309,
+     38.0338
+    ],
+    [
+     34.7515,
+     38.0545
+    ],
+    [
+     35.1185,
+     38.2483
+    ],
+    [
+     35.0897,
+     38.2937
+    ],
+    [
+     35.0856,
+     38.3679
+    ],
+    [
+     35.1804,
+     38.4999
+    ],
+    [
+     35.1763,
+     38.6112
+    ],
+    [
+     35.2588,
+     38.7308
+    ],
+    [
+     35.2959,
+     38.7556
+    ],
+    [
+     35.3536,
+     38.7597
+    ],
+    [
+     35.4444,
+     38.7267
+    ],
+    [
+     35.49,
+     38.735
+    ]
+   ],
+   "driveMinutes": 114
+  },
+  {
+   "id": "e-50-38",
+   "a": "tr-50-nevsehir",
+   "b": "tr-38-kayseri",
+   "lengthKm": 80,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.36,
+   "greatCircleKm": 67.6,
+   "polyline": [
+    [
+     34.724,
+     38.624
+    ],
+    [
+     34.7245,
+     38.6386
+    ],
+    [
+     34.7955,
+     38.6859
+    ],
+    [
+     34.904,
+     38.7055
+    ],
+    [
+     34.9694,
+     38.7405
+    ],
+    [
+     35.0072,
+     38.7376
+    ],
+    [
+     35.0882,
+     38.6946
+    ],
+    [
+     35.2082,
+     38.6735
+    ],
+    [
+     35.2959,
+     38.7556
+    ],
+    [
+     35.3784,
+     38.7556
+    ],
+    [
+     35.4444,
+     38.7267
+    ],
+    [
+     35.49,
+     38.735
+    ]
+   ],
+   "driveMinutes": 69
+  },
+  {
+   "id": "e-50-40",
+   "a": "tr-50-nevsehir",
+   "b": "tr-40-kirsehir",
+   "lengthKm": 87,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 74.9,
+   "polyline": [
+    [
+     34.724,
+     38.624
+    ],
+    [
+     34.6993,
+     38.6865
+    ],
+    [
+     34.5739,
+     38.7846
+    ],
+    [
+     34.5597,
+     38.8406
+    ],
+    [
+     34.5618,
+     38.9494
+    ],
+    [
+     34.5494,
+     38.9783
+    ],
+    [
+     34.4916,
+     39.0154
+    ],
+    [
+     34.4999,
+     39.0526
+    ],
+    [
+     34.3143,
+     39.0691
+    ],
+    [
+     34.171,
+     39.142
+    ]
+   ],
+   "driveMinutes": 75
+  },
+  {
+   "id": "e-71-40",
+   "a": "tr-71-kirikkale",
+   "b": "tr-40-kirsehir",
+   "lengthKm": 112,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 96.1,
+   "polyline": [
+    [
+     33.53,
+     39.8504
+    ],
+    [
+     33.4812,
+     39.861
+    ],
+    [
+     33.4935,
+     39.7867
+    ],
+    [
+     33.5307,
+     39.7702
+    ],
+    [
+     33.6281,
+     39.6465
+    ],
+    [
+     33.7259,
+     39.5737
+    ],
+    [
+     33.8977,
+     39.4815
+    ],
+    [
+     33.939,
+     39.4733
+    ],
+    [
+     34.0256,
+     39.333
+    ],
+    [
+     34.1122,
+     39.2918
+    ],
+    [
+     34.171,
+     39.142
+    ]
+   ],
+   "driveMinutes": 96
+  },
+  {
+   "id": "e-71-66",
+   "a": "tr-71-kirikkale",
+   "b": "tr-66-yozgat",
+   "lengthKm": 139,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 109.8,
+   "polyline": [
+    [
+     33.53,
+     39.8504
+    ],
+    [
+     33.5142,
+     39.8568
+    ],
+    [
+     33.7121,
+     39.8857
+    ],
+    [
+     33.8194,
+     39.9476
+    ],
+    [
+     33.9142,
+     39.9476
+    ],
+    [
+     34.0833,
+     39.8733
+    ],
+    [
+     34.1122,
+     39.8197
+    ],
+    [
+     34.1988,
+     39.8115
+    ],
+    [
+     34.273,
+     39.7372
+    ],
+    [
+     34.3514,
+     39.729
+    ],
+    [
+     34.5535,
+     39.6589
+    ],
+    [
+     34.603,
+     39.696
+    ],
+    [
+     34.669,
+     39.696
+    ],
+    [
+     34.702,
+     39.7125
+    ],
+    [
+     34.7762,
+     39.8073
+    ],
+    [
+     34.8051,
+     39.828
+    ],
+    [
+     34.815,
+     39.818
+    ]
+   ],
+   "driveMinutes": 120
+  },
+  {
+   "id": "e-71-19",
+   "a": "tr-71-kirikkale",
+   "b": "tr-19-corum",
+   "lengthKm": 163,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 141.8,
+   "polyline": [
+    [
+     33.53,
+     39.8504
+    ],
+    [
+     33.5142,
+     39.8568
+    ],
+    [
+     33.7121,
+     39.8857
+    ],
+    [
+     33.8194,
+     39.9476
+    ],
+    [
+     33.9142,
+     39.9476
+    ],
+    [
+     33.9926,
+     39.9104
+    ],
+    [
+     34.0503,
+     39.9806
+    ],
+    [
+     34.0833,
+     40.0589
+    ],
+    [
+     34.2194,
+     40.129
+    ],
+    [
+     34.4504,
+     40.1868
+    ],
+    [
+     34.5618,
+     40.261
+    ],
+    [
+     34.6195,
+     40.2734
+    ],
+    [
+     34.7267,
+     40.3394
+    ],
+    [
+     34.7515,
+     40.4177
+    ],
+    [
+     34.8711,
+     40.4714
+    ],
+    [
+     34.9247,
+     40.525
+    ],
+    [
+     34.9412,
+     40.5332
+    ],
+    [
+     34.95,
+     40.52
+    ]
+   ],
+   "driveMinutes": 140
+  },
+  {
+   "id": "e-18-19",
+   "a": "tr-18-cankiri",
+   "b": "tr-19-corum",
+   "lengthKm": 159,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 112.7,
+   "polyline": [
+    [
+     33.621,
+     40.607
+    ],
+    [
+     33.6008,
+     40.5291
+    ],
+    [
+     33.6709,
+     40.492
+    ],
+    [
+     33.6626,
+     40.4549
+    ],
+    [
+     33.7121,
+     40.4342
+    ],
+    [
+     33.7864,
+     40.459
+    ],
+    [
+     33.8565,
+     40.4466
+    ],
+    [
+     33.8854,
+     40.426
+    ],
+    [
+     33.9843,
+     40.4425
+    ],
+    [
+     34.0173,
+     40.4342
+    ],
+    [
+     34.1122,
+     40.5044
+    ],
+    [
+     34.1617,
+     40.4961
+    ],
+    [
+     34.3514,
+     40.6033
+    ],
+    [
+     34.4091,
+     40.6528
+    ],
+    [
+     34.4916,
+     40.6858
+    ],
+    [
+     34.5947,
+     40.591
+    ],
+    [
+     34.6896,
+     40.5786
+    ],
+    [
+     34.7556,
+     40.591
+    ],
+    [
+     34.7721,
+     40.5745
+    ],
+    [
+     34.8216,
+     40.5868
+    ],
+    [
+     34.9618,
+     40.5456
+    ],
+    [
+     34.9412,
+     40.5332
+    ],
+    [
+     34.95,
+     40.52
+    ]
+   ],
+   "driveMinutes": 137
+  },
+  {
+   "id": "e-19-66",
+   "a": "tr-19-corum",
+   "b": "tr-66-yozgat",
+   "lengthKm": 102,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 78.9,
+   "polyline": [
+    [
+     34.95,
+     40.52
+    ],
+    [
+     34.9412,
+     40.5332
+    ],
+    [
+     34.9247,
+     40.525
+    ],
+    [
+     34.9123,
+     40.5002
+    ],
+    [
+     34.8133,
+     40.4425
+    ],
+    [
+     34.8092,
+     40.3435
+    ],
+    [
+     34.8257,
+     40.327
+    ],
+    [
+     34.801,
+     40.294
+    ],
+    [
+     34.801,
+     40.2321
+    ],
+    [
+     34.8505,
+     40.1538
+    ],
+    [
+     34.9453,
+     40.0878
+    ],
+    [
+     34.9783,
+     40.0301
+    ],
+    [
+     34.9824,
+     39.9806
+    ],
+    [
+     34.9288,
+     39.861
+    ],
+    [
+     34.8051,
+     39.828
+    ],
+    [
+     34.815,
+     39.818
+    ]
+   ],
+   "driveMinutes": 88
+  },
+  {
+   "id": "e-19-05",
+   "a": "tr-19-corum",
+   "b": "tr-05-amasya",
+   "lengthKm": 90,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 76.0,
+   "polyline": [
+    [
+     34.95,
+     40.52
+    ],
+    [
+     34.9412,
+     40.5332
+    ],
+    [
+     35.0773,
+     40.6116
+    ],
+    [
+     35.0856,
+     40.591
+    ],
+    [
+     35.1722,
+     40.5415
+    ],
+    [
+     35.2382,
+     40.525
+    ],
+    [
+     35.3454,
+     40.5291
+    ],
+    [
+     35.4609,
+     40.5745
+    ],
+    [
+     35.6052,
+     40.5703
+    ],
+    [
+     35.8197,
+     40.6281
+    ],
+    [
+     35.8331,
+     40.6537
+    ]
+   ],
+   "driveMinutes": 78
+  },
+  {
+   "id": "e-05-55",
+   "a": "tr-05-amasya",
+   "b": "tr-55-samsun",
+   "lengthKm": 127,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.18,
+   "greatCircleKm": 81.8,
+   "polyline": [
+    [
+     35.8331,
+     40.6537
+    ],
+    [
+     35.8403,
+     40.6652
+    ],
+    [
+     35.8073,
+     40.7229
+    ],
+    [
+     35.7125,
+     40.7642
+    ],
+    [
+     35.6259,
+     40.8384
+    ],
+    [
+     35.6259,
+     40.9003
+    ],
+    [
+     35.663,
+     40.9292
+    ],
+    [
+     35.663,
+     40.9663
+    ],
+    [
+     35.8197,
+     40.9952
+    ],
+    [
+     35.9311,
+     41.0611
+    ],
+    [
+     36.0878,
+     41.0941
+    ],
+    [
+     36.1332,
+     41.1354
+    ],
+    [
+     36.1043,
+     41.1725
+    ],
+    [
+     36.1084,
+     41.1973
+    ],
+    [
+     36.2074,
+     41.2962
+    ],
+    [
+     36.2693,
+     41.3004
+    ],
+    [
+     36.294,
+     41.3169
+    ],
+    [
+     36.3229,
+     41.3086
+    ],
+    [
+     36.3437,
+     41.28
+    ]
+   ],
+   "driveMinutes": 109
+  },
+  {
+   "id": "e-05-60",
+   "a": "tr-05-amasya",
+   "b": "tr-60-tokat",
+   "lengthKm": 111,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 72.8,
+   "polyline": [
+    [
+     35.8331,
+     40.6537
+    ],
+    [
+     35.8156,
+     40.6405
+    ],
+    [
+     35.8197,
+     40.6157
+    ],
+    [
+     35.795,
+     40.5662
+    ],
+    [
+     36.1414,
+     40.5745
+    ],
+    [
+     36.1579,
+     40.5374
+    ],
+    [
+     36.1538,
+     40.4796
+    ],
+    [
+     36.1249,
+     40.459
+    ],
+    [
+     36.1455,
+     40.4466
+    ],
+    [
+     36.1455,
+     40.426
+    ],
+    [
+     36.0878,
+     40.3847
+    ],
+    [
+     36.1703,
+     40.3353
+    ],
+    [
+     36.2858,
+     40.3064
+    ],
+    [
+     36.3435,
+     40.327
+    ],
+    [
+     36.4177,
+     40.3188
+    ],
+    [
+     36.5044,
+     40.3311
+    ],
+    [
+     36.5538,
+     40.3229
+    ],
+    [
+     36.563,
+     40.306
+    ]
+   ],
+   "driveMinutes": 96
+  },
+  {
+   "id": "e-55-60",
+   "a": "tr-55-samsun",
+   "b": "tr-60-tokat",
+   "lengthKm": 137,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 1.99× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 109.9,
+   "polyline": [
+    [
+     36.3437,
+     41.28
+    ],
+    [
+     36.563,
+     40.306
+    ]
+   ],
+   "driveMinutes": 118
+  },
+  {
+   "id": "e-55-52",
+   "a": "tr-55-samsun",
+   "b": "tr-52-ordu",
+   "lengthKm": 159,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.25,
+   "greatCircleKm": 131.5,
+   "polyline": [
+    [
+     36.3437,
+     41.28
+    ],
+    [
+     36.3229,
+     41.3086
+    ],
+    [
+     36.3971,
+     41.2261
+    ],
+    [
+     36.9374,
+     41.222
+    ],
+    [
+     37.1148,
+     41.1313
+    ],
+    [
+     37.2797,
+     41.1313
+    ],
+    [
+     37.5231,
+     41.0117
+    ],
+    [
+     37.6221,
+     41.0323
+    ],
+    [
+     37.6757,
+     41.1065
+    ],
+    [
+     37.7582,
+     41.0941
+    ],
+    [
+     37.8036,
+     41.0117
+    ],
+    [
+     37.8699,
+     41.0004
+    ]
+   ],
+   "driveMinutes": 137
+  },
+  {
+   "id": "e-52-28",
+   "a": "tr-52-ordu",
+   "b": "tr-28-giresun",
+   "lengthKm": 49,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 44.7,
+   "polyline": [
+    [
+     37.8699,
+     41.0004
+    ],
+    [
+     37.886,
+     40.9704
+    ],
+    [
+     37.9067,
+     40.9663
+    ],
+    [
+     38.0057,
+     40.9663
+    ],
+    [
+     38.1871,
+     40.925
+    ],
+    [
+     38.2614,
+     40.9292
+    ],
+    [
+     38.3397,
+     40.8962
+    ],
+    [
+     38.39,
+     40.913
+    ]
+   ],
+   "driveMinutes": 42
+  },
+  {
+   "id": "e-28-61",
+   "a": "tr-28-giresun",
+   "b": "tr-61-trabzon",
+   "lengthKm": 133,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 111.9,
+   "polyline": [
+    [
+     38.39,
+     40.913
+    ],
+    [
+     38.5294,
+     40.9044
+    ],
+    [
+     38.5831,
+     40.925
+    ],
+    [
+     38.6697,
+     40.9085
+    ],
+    [
+     38.8305,
+     40.991
+    ],
+    [
+     38.9254,
+     41.0199
+    ],
+    [
+     39.0244,
+     41.0199
+    ],
+    [
+     39.1852,
+     41.0611
+    ],
+    [
+     39.2677,
+     41.0364
+    ],
+    [
+     39.342,
+     41.0488
+    ],
+    [
+     39.4121,
+     41.0859
+    ],
+    [
+     39.4739,
+     41.0859
+    ],
+    [
+     39.5441,
+     41.0199
+    ],
+    [
+     39.6513,
+     40.9828
+    ],
+    [
+     39.6802,
+     40.9787
+    ],
+    [
+     39.7255,
+     41.0075
+    ],
+    [
+     39.742,
+     40.9869
+    ],
+    [
+     39.72,
+     40.98
+    ]
+   ],
+   "driveMinutes": 114
+  },
+  {
+   "id": "e-61-53",
+   "a": "tr-61-trabzon",
+   "b": "tr-53-rize",
+   "lengthKm": 76,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 67.4,
+   "polyline": [
+    [
+     39.72,
+     40.98
+    ],
+    [
+     39.7874,
+     40.9828
+    ],
+    [
+     39.8245,
+     40.9498
+    ],
+    [
+     39.8864,
+     40.9292
+    ],
+    [
+     40.0101,
+     40.9415
+    ],
+    [
+     40.0802,
+     40.9044
+    ],
+    [
+     40.2122,
+     40.9168
+    ],
+    [
+     40.3483,
+     40.9663
+    ],
+    [
+     40.4061,
+     41.0075
+    ],
+    [
+     40.4679,
+     41.0282
+    ],
+    [
+     40.5219,
+     41.0208
+    ]
+   ],
+   "driveMinutes": 66
+  },
+  {
+   "id": "e-53-08",
+   "a": "tr-53-rize",
+   "b": "tr-08-artvin",
+   "lengthKm": 139,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 110.1,
+   "polyline": [
+    [
+     40.5219,
+     41.0208
+    ],
+    [
+     40.5545,
+     41.0158
+    ],
+    [
+     40.7195,
+     41.0653
+    ],
+    [
+     40.769,
+     41.1148
+    ],
+    [
+     40.8804,
+     41.1643
+    ],
+    [
+     41.0,
+     41.1725
+    ],
+    [
+     41.132,
+     41.2302
+    ],
+    [
+     41.2639,
+     41.321
+    ],
+    [
+     41.433,
+     41.387
+    ],
+    [
+     41.5361,
+     41.3911
+    ],
+    [
+     41.6723,
+     41.3705
+    ],
+    [
+     41.7465,
+     41.3334
+    ],
+    [
+     41.8042,
+     41.2715
+    ],
+    [
+     41.818,
+     41.183
+    ]
+   ],
+   "driveMinutes": 120
+  },
+  {
+   "id": "e-08-75",
+   "a": "tr-08-artvin",
+   "b": "tr-75-ardahan",
+   "lengthKm": 96,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Cam (Sahara)",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 74.6,
+   "polyline": [
+    [
+     41.818,
+     41.183
+    ],
+    [
+     41.8125,
+     41.2179
+    ],
+    [
+     41.8909,
+     41.189
+    ],
+    [
+     41.9074,
+     41.156
+    ],
+    [
+     41.9404,
+     41.1519
+    ],
+    [
+     41.9733,
+     41.1973
+    ],
+    [
+     42.0063,
+     41.2138
+    ],
+    [
+     42.2126,
+     41.2797
+    ],
+    [
+     42.2621,
+     41.255
+    ],
+    [
+     42.3734,
+     41.2385
+    ],
+    [
+     42.4435,
+     41.2467
+    ],
+    [
+     42.4641,
+     41.2261
+    ],
+    [
+     42.5013,
+     41.222
+    ],
+    [
+     42.5384,
+     41.1849
+    ],
+    [
+     42.6085,
+     41.1684
+    ],
+    [
+     42.7036,
+     41.1103
+    ]
+   ],
+   "driveMinutes": 105
+  },
+  {
+   "id": "e-75-36",
+   "a": "tr-75-ardahan",
+   "b": "tr-36-kars",
+   "lengthKm": 85,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 64.9,
+   "polyline": [
+    [
+     42.7036,
+     41.1103
+    ],
+    [
+     42.8188,
+     41.1189
+    ],
+    [
+     42.8271,
+     41.0694
+    ],
+    [
+     42.8477,
+     41.0611
+    ],
+    [
+     42.9178,
+     40.958
+    ],
+    [
+     42.9591,
+     40.9374
+    ],
+    [
+     42.9632,
+     40.8962
+    ],
+    [
+     43.0457,
+     40.8673
+    ],
+    [
+     43.0663,
+     40.8261
+    ],
+    [
+     43.1158,
+     40.7931
+    ],
+    [
+     43.124,
+     40.7353
+    ],
+    [
+     43.1653,
+     40.7229
+    ],
+    [
+     43.1653,
+     40.6982
+    ],
+    [
+     43.1488,
+     40.6487
+    ],
+    [
+     43.0975,
+     40.6085
+    ]
+   ],
+   "driveMinutes": 73
+  },
+  {
+   "id": "e-36-76",
+   "a": "tr-36-kars",
+   "b": "tr-76-igdir",
+   "lengthKm": 132,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 111.0,
+   "polyline": [
+    [
+     43.0975,
+     40.6085
+    ],
+    [
+     43.1364,
+     40.6363
+    ],
+    [
+     43.1405,
+     40.5951
+    ],
+    [
+     43.1282,
+     40.5827
+    ],
+    [
+     43.3096,
+     40.4961
+    ],
+    [
+     43.355,
+     40.4095
+    ],
+    [
+     43.5489,
+     40.2693
+    ],
+    [
+     43.5942,
+     40.1827
+    ],
+    [
+     43.6272,
+     40.1579
+    ],
+    [
+     43.6602,
+     40.0795
+    ],
+    [
+     43.6602,
+     40.0301
+    ],
+    [
+     43.7303,
+     40.0466
+    ],
+    [
+     43.7963,
+     40.0383
+    ],
+    [
+     43.9861,
+     39.9269
+    ],
+    [
+     44.0397,
+     39.9104
+    ],
+    [
+     44.0468,
+     39.9219
+    ]
+   ],
+   "driveMinutes": 114
+  },
+  {
+   "id": "e-36-25",
+   "a": "tr-36-kars",
+   "b": "tr-25-erzurum",
+   "lengthKm": 199,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 171.4,
+   "polyline": [
+    [
+     43.0975,
+     40.6085
+    ],
+    [
+     42.9879,
+     40.525
+    ],
+    [
+     42.8972,
+     40.4796
+    ],
+    [
+     42.856,
+     40.4837
+    ],
+    [
+     42.7694,
+     40.4507
+    ],
+    [
+     42.6827,
+     40.2775
+    ],
+    [
+     42.6291,
+     40.2363
+    ],
+    [
+     42.6415,
+     40.1992
+    ],
+    [
+     42.5673,
+     40.1373
+    ],
+    [
+     42.1507,
+     40.0424
+    ],
+    [
+     41.961,
+     40.0218
+    ],
+    [
+     41.8166,
+     39.9764
+    ],
+    [
+     41.7506,
+     40.0012
+    ],
+    [
+     41.6434,
+     39.9806
+    ],
+    [
+     41.5568,
+     40.0012
+    ],
+    [
+     41.4207,
+     39.9847
+    ],
+    [
+     41.367,
+     39.9393
+    ],
+    [
+     41.2681,
+     39.9104
+    ],
+    [
+     41.2846,
+     39.9352
+    ],
+    [
+     41.29,
+     39.9204
+    ]
+   ],
+   "driveMinutes": 171
+  },
+  {
+   "id": "e-76-04",
+   "a": "tr-76-igdir",
+   "b": "tr-04-agri",
+   "lengthKm": 142,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 87.9,
+   "polyline": [
+    [
+     44.0468,
+     39.9219
+    ],
+    [
+     44.0397,
+     39.9104
+    ],
+    [
+     44.1387,
+     39.7331
+    ],
+    [
+     44.0562,
+     39.6589
+    ],
+    [
+     44.0892,
+     39.5475
+    ],
+    [
+     44.0521,
+     39.5392
+    ],
+    [
+     43.8788,
+     39.5475
+    ],
+    [
+     43.751,
+     39.5929
+    ],
+    [
+     43.7056,
+     39.5764
+    ],
+    [
+     43.5819,
+     39.597
+    ],
+    [
+     43.5406,
+     39.6176
+    ],
+    [
+     43.4623,
+     39.6176
+    ],
+    [
+     43.3138,
+     39.6712
+    ],
+    [
+     43.0704,
+     39.7042
+    ],
+    [
+     43.0513,
+     39.7198
+    ]
+   ],
+   "driveMinutes": 122
+  },
+  {
+   "id": "e-04-25",
+   "a": "tr-04-agri",
+   "b": "tr-25-erzurum",
+   "lengthKm": 177,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Tahir",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 152.1,
+   "polyline": [
+    [
+     43.0513,
+     39.7198
+    ],
+    [
+     43.0539,
+     39.7083
+    ],
+    [
+     42.8188,
+     39.7331
+    ],
+    [
+     42.6621,
+     39.795
+    ],
+    [
+     42.6003,
+     39.8032
+    ],
+    [
+     42.5343,
+     39.8403
+    ],
+    [
+     42.394,
+     39.8568
+    ],
+    [
+     42.1507,
+     40.0424
+    ],
+    [
+     41.961,
+     40.0218
+    ],
+    [
+     41.8166,
+     39.9764
+    ],
+    [
+     41.7506,
+     40.0012
+    ],
+    [
+     41.6434,
+     39.9806
+    ],
+    [
+     41.5279,
+     40.0012
+    ],
+    [
+     41.4207,
+     39.9847
+    ],
+    [
+     41.367,
+     39.9393
+    ],
+    [
+     41.2681,
+     39.9104
+    ],
+    [
+     41.2846,
+     39.9352
+    ],
+    [
+     41.29,
+     39.9204
+    ]
+   ],
+   "driveMinutes": 194
+  },
+  {
+   "id": "e-04-65",
+   "a": "tr-04-agri",
+   "b": "tr-65-van",
+   "lengthKm": 226,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 139.4,
+   "polyline": [
+    [
+     43.0513,
+     39.7198
+    ],
+    [
+     43.0704,
+     39.7042
+    ],
+    [
+     43.0539,
+     39.6671
+    ],
+    [
+     42.9508,
+     39.5722
+    ],
+    [
+     42.7859,
+     39.5186
+    ],
+    [
+     42.7529,
+     39.3289
+    ],
+    [
+     42.8312,
+     39.2299
+    ],
+    [
+     43.0044,
+     39.201
+    ],
+    [
+     43.3096,
+     39.0732
+    ],
+    [
+     43.4004,
+     39.0031
+    ],
+    [
+     43.5984,
+     38.9866
+    ],
+    [
+     43.6561,
+     38.9577
+    ],
+    [
+     43.6643,
+     38.9206
+    ],
+    [
+     43.6479,
+     38.9041
+    ],
+    [
+     43.4334,
+     38.8092
+    ],
+    [
+     43.3591,
+     38.7515
+    ],
+    [
+     43.2932,
+     38.5947
+    ],
+    [
+     43.3179,
+     38.5329
+    ],
+    [
+     43.4045,
+     38.4793
+    ],
+    [
+     43.4,
+     38.4954
+    ]
+   ],
+   "driveMinutes": 194
+  },
+  {
+   "id": "e-61-29",
+   "a": "tr-61-trabzon",
+   "b": "tr-29-gumushane",
+   "lengthKm": 90,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Zigana",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 60.7,
+   "polyline": [
+    [
+     39.72,
+     40.98
+    ],
+    [
+     39.742,
+     40.9869
+    ],
+    [
+     39.7379,
+     40.9498
+    ],
+    [
+     39.676,
+     40.8632
+    ],
+    [
+     39.5152,
+     40.7518
+    ],
+    [
+     39.4863,
+     40.7147
+    ],
+    [
+     39.4162,
+     40.6817
+    ],
+    [
+     39.3708,
+     40.6281
+    ],
+    [
+     39.309,
+     40.5951
+    ],
+    [
+     39.3213,
+     40.5827
+    ],
+    [
+     39.2883,
+     40.5703
+    ],
+    [
+     39.3543,
+     40.5332
+    ],
+    [
+     39.4245,
+     40.525
+    ],
+    [
+     39.484,
+     40.464
+    ]
+   ],
+   "driveMinutes": 99
+  },
+  {
+   "id": "e-29-69",
+   "a": "tr-29-gumushane",
+   "b": "tr-69-bayburt",
+   "lengthKm": 71,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 66.6,
+   "polyline": [
+    [
+     39.484,
+     40.464
+    ],
+    [
+     39.5193,
+     40.4549
+    ],
+    [
+     39.5441,
+     40.426
+    ],
+    [
+     39.5977,
+     40.4301
+    ],
+    [
+     39.6554,
+     40.3971
+    ],
+    [
+     39.7668,
+     40.3889
+    ],
+    [
+     39.8534,
+     40.3559
+    ],
+    [
+     40.0761,
+     40.3353
+    ],
+    [
+     40.2205,
+     40.2552
+    ]
+   ],
+   "driveMinutes": 61
+  },
+  {
+   "id": "e-69-25",
+   "a": "tr-69-bayburt",
+   "b": "tr-25-erzurum",
+   "lengthKm": 117,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Kop",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 98.3,
+   "polyline": [
+    [
+     40.2205,
+     40.2552
+    ],
+    [
+     40.2658,
+     40.2115
+    ],
+    [
+     40.3896,
+     40.1785
+    ],
+    [
+     40.4184,
+     40.1455
+    ],
+    [
+     40.4226,
+     40.096
+    ],
+    [
+     40.4473,
+     40.0589
+    ],
+    [
+     40.5298,
+     40.0218
+    ],
+    [
+     40.5834,
+     39.9641
+    ],
+    [
+     40.6741,
+     39.9476
+    ],
+    [
+     40.6865,
+     39.9311
+    ],
+    [
+     40.7154,
+     39.9558
+    ],
+    [
+     40.7566,
+     39.9641
+    ],
+    [
+     40.8721,
+     39.9682
+    ],
+    [
+     41.0165,
+     39.9599
+    ],
+    [
+     41.0495,
+     39.9393
+    ],
+    [
+     41.1443,
+     39.9311
+    ],
+    [
+     41.2103,
+     39.9063
+    ],
+    [
+     41.2681,
+     39.9104
+    ],
+    [
+     41.2846,
+     39.9352
+    ],
+    [
+     41.29,
+     39.9204
+    ]
+   ],
+   "driveMinutes": 128
+  },
+  {
+   "id": "e-29-24",
+   "a": "tr-29-gumushane",
+   "b": "tr-24-erzincan",
+   "lengthKm": 134,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Sakaltutan",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 79.1,
+   "polyline": [
+    [
+     39.484,
+     40.464
+    ],
+    [
+     39.5193,
+     40.4549
+    ],
+    [
+     39.5441,
+     40.426
+    ],
+    [
+     39.5977,
+     40.4301
+    ],
+    [
+     39.6101,
+     40.4177
+    ],
+    [
+     39.5729,
+     40.3641
+    ],
+    [
+     39.5605,
+     40.3023
+    ],
+    [
+     39.6059,
+     40.2816
+    ],
+    [
+     39.6637,
+     40.1827
+    ],
+    [
+     39.5729,
+     40.1414
+    ],
+    [
+     39.4286,
+     40.1373
+    ],
+    [
+     39.441,
+     40.096
+    ],
+    [
+     39.4822,
+     40.0754
+    ],
+    [
+     39.4863,
+     40.0342
+    ],
+    [
+     39.5317,
+     40.0012
+    ],
+    [
+     39.5234,
+     39.9847
+    ],
+    [
+     39.4121,
+     39.9558
+    ],
+    [
+     39.4121,
+     39.9063
+    ],
+    [
+     39.3378,
+     39.8816
+    ],
+    [
+     39.3873,
+     39.8197
+    ],
+    [
+     39.4121,
+     39.8115
+    ],
+    [
+     39.4038,
+     39.7991
+    ],
+    [
+     39.4946,
+     39.7413
+    ],
+    [
+     39.4928,
+     39.7527
+    ]
+   ],
+   "driveMinutes": 147
+  },
+  {
+   "id": "e-28-58",
+   "a": "tr-28-giresun",
+   "b": "tr-58-sivas",
+   "lengthKm": 260,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Eğribel",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.05,
+   "greatCircleKm": 173.3,
+   "polyline": [
+    [
+     38.39,
+     40.913
+    ],
+    [
+     38.447,
+     40.9003
+    ],
+    [
+     38.4387,
+     40.8714
+    ],
+    [
+     38.4841,
+     40.7807
+    ],
+    [
+     38.4593,
+     40.7394
+    ],
+    [
+     38.4841,
+     40.7023
+    ],
+    [
+     38.3727,
+     40.624
+    ],
+    [
+     38.3603,
+     40.5703
+    ],
+    [
+     38.3603,
+     40.4837
+    ],
+    [
+     38.4222,
+     40.4466
+    ],
+    [
+     38.4222,
+     40.3971
+    ],
+    [
+     38.4511,
+     40.3724
+    ],
+    [
+     38.4428,
+     40.294
+    ],
+    [
+     38.2242,
+     40.261
+    ],
+    [
+     38.1088,
+     40.2651
+    ],
+    [
+     38.0469,
+     40.228
+    ],
+    [
+     38.0923,
+     40.1662
+    ],
+    [
+     38.0263,
+     40.1868
+    ],
+    [
+     37.952,
+     40.1868
+    ],
+    [
+     37.7829,
+     40.1414
+    ],
+    [
+     37.7252,
+     40.0589
+    ],
+    [
+     37.7417,
+     40.0012
+    ],
+    [
+     37.7334,
+     39.9517
+    ],
+    [
+     37.7664,
+     39.9187
+    ],
+    [
+     37.7664,
+     39.8939
+    ],
+    [
+     37.6386,
+     39.8651
+    ],
+    [
+     37.5437,
+     39.8816
+    ],
+    [
+     37.4983,
+     39.861
+    ],
+    [
+     37.3911,
+     39.861
+    ],
+    [
+     37.2632,
+     39.828
+    ],
+    [
+     37.1766,
+     39.8238
+    ],
+    [
+     37.0158,
+     39.7496
+    ],
+    [
+     37.035,
+     39.7454
+    ]
+   ],
+   "driveMinutes": 284
+  },
+  {
+   "id": "e-60-58",
+   "a": "tr-60-tokat",
+   "b": "tr-58-sivas",
+   "lengthKm": 103,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.09,
+   "greatCircleKm": 74.2,
+   "polyline": [
+    [
+     36.563,
+     40.306
+    ],
+    [
+     36.5538,
+     40.3229
+    ],
+    [
+     36.5456,
+     40.2363
+    ],
+    [
+     36.4879,
+     40.195
+    ],
+    [
+     36.4796,
+     40.0878
+    ],
+    [
+     36.5044,
+     39.9971
+    ],
+    [
+     36.5538,
+     39.9022
+    ],
+    [
+     36.6116,
+     39.8527
+    ],
+    [
+     36.7023,
+     39.8156
+    ],
+    [
+     36.8426,
+     39.7166
+    ],
+    [
+     36.9539,
+     39.7455
+    ],
+    [
+     37.035,
+     39.7454
+    ]
+   ],
+   "driveMinutes": 89
+  },
+  {
+   "id": "e-66-58",
+   "a": "tr-66-yozgat",
+   "b": "tr-58-sivas",
+   "lengthKm": 220,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.04,
+   "greatCircleKm": 189.9,
+   "polyline": [
+    [
+     34.815,
+     39.818
+    ],
+    [
+     34.8051,
+     39.828
+    ],
+    [
+     34.9288,
+     39.861
+    ],
+    [
+     35.0608,
+     39.8238
+    ],
+    [
+     35.1887,
+     39.8156
+    ],
+    [
+     35.3289,
+     39.7207
+    ],
+    [
+     35.399,
+     39.7042
+    ],
+    [
+     35.432,
+     39.6795
+    ],
+    [
+     35.5145,
+     39.6671
+    ],
+    [
+     35.6712,
+     39.7001
+    ],
+    [
+     35.795,
+     39.6877
+    ],
+    [
+     35.828,
+     39.6589
+    ],
+    [
+     35.861,
+     39.6754
+    ],
+    [
+     35.9187,
+     39.7661
+    ],
+    [
+     36.0301,
+     39.8073
+    ],
+    [
+     36.1125,
+     39.8156
+    ],
+    [
+     36.195,
+     39.8032
+    ],
+    [
+     36.2363,
+     39.8197
+    ],
+    [
+     36.5415,
+     39.8445
+    ],
+    [
+     36.5951,
+     39.8651
+    ],
+    [
+     36.7023,
+     39.8156
+    ],
+    [
+     36.8426,
+     39.7166
+    ],
+    [
+     36.9539,
+     39.7455
+    ],
+    [
+     37.035,
+     39.7454
+    ]
+   ],
+   "driveMinutes": 189
+  },
+  {
+   "id": "e-66-38",
+   "a": "tr-66-yozgat",
+   "b": "tr-38-kayseri",
+   "lengthKm": 200,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.08,
+   "greatCircleKm": 133.7,
+   "polyline": [
+    [
+     34.815,
+     39.818
+    ],
+    [
+     34.8051,
+     39.828
+    ],
+    [
+     34.9288,
+     39.861
+    ],
+    [
+     35.0608,
+     39.8238
+    ],
+    [
+     35.1887,
+     39.8156
+    ],
+    [
+     35.2382,
+     39.7908
+    ],
+    [
+     35.2217,
+     39.7455
+    ],
+    [
+     35.234,
+     39.6424
+    ],
+    [
+     35.3124,
+     39.5434
+    ],
+    [
+     35.366,
+     39.5186
+    ],
+    [
+     35.3701,
+     39.432
+    ],
+    [
+     35.3289,
+     39.3454
+    ],
+    [
+     35.333,
+     39.3041
+    ],
+    [
+     35.3083,
+     39.2423
+    ],
+    [
+     35.2217,
+     39.168
+    ],
+    [
+     35.1845,
+     39.102
+    ],
+    [
+     35.1268,
+     39.0773
+    ],
+    [
+     35.0814,
+     39.0072
+    ],
+    [
+     35.0979,
+     38.9783
+    ],
+    [
+     35.0814,
+     38.9164
+    ],
+    [
+     35.1722,
+     38.8752
+    ],
+    [
+     35.1763,
+     38.8216
+    ],
+    [
+     35.2423,
+     38.7762
+    ],
+    [
+     35.2753,
+     38.7762
+    ],
+    [
+     35.2959,
+     38.7556
+    ],
+    [
+     35.3784,
+     38.7556
+    ],
+    [
+     35.4444,
+     38.7267
+    ],
+    [
+     35.49,
+     38.735
+    ]
+   ],
+   "driveMinutes": 172
+  },
+  {
+   "id": "e-38-58",
+   "a": "tr-38-kayseri",
+   "b": "tr-58-sivas",
+   "lengthKm": 198,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.15,
+   "greatCircleKm": 174.1,
+   "polyline": [
+    [
+     35.49,
+     38.735
+    ],
+    [
+     35.465,
+     38.7308
+    ],
+    [
+     35.5186,
+     38.735
+    ],
+    [
+     35.6135,
+     38.7845
+    ],
+    [
+     35.6836,
+     38.8546
+    ],
+    [
+     35.8568,
+     38.9536
+    ],
+    [
+     36.0672,
+     39.1062
+    ],
+    [
+     36.0837,
+     39.1268
+    ],
+    [
+     36.0795,
+     39.1969
+    ],
+    [
+     36.1909,
+     39.2753
+    ],
+    [
+     36.4631,
+     39.3619
+    ],
+    [
+     36.5415,
+     39.4279
+    ],
+    [
+     36.6322,
+     39.4444
+    ],
+    [
+     36.8673,
+     39.5475
+    ],
+    [
+     37.0694,
+     39.5887
+    ],
+    [
+     37.0776,
+     39.6341
+    ],
+    [
+     37.035,
+     39.7454
+    ]
+   ],
+   "driveMinutes": 170
+  },
+  {
+   "id": "e-38-46",
+   "a": "tr-38-kayseri",
+   "b": "tr-46-kahramanmaras",
+   "lengthKm": 265,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.11,
+   "greatCircleKm": 178.4,
+   "polyline": [
+    [
+     35.49,
+     38.735
+    ],
+    [
+     35.465,
+     38.7308
+    ],
+    [
+     35.5186,
+     38.735
+    ],
+    [
+     35.6135,
+     38.7845
+    ],
+    [
+     35.6836,
+     38.8546
+    ],
+    [
+     35.7248,
+     38.8752
+    ],
+    [
+     35.7578,
+     38.8587
+    ],
+    [
+     35.8898,
+     38.8546
+    ],
+    [
+     35.9682,
+     38.7886
+    ],
+    [
+     35.9888,
+     38.7144
+    ],
+    [
+     36.0424,
+     38.669
+    ],
+    [
+     36.294,
+     38.6731
+    ],
+    [
+     36.4054,
+     38.7267
+    ],
+    [
+     36.459,
+     38.6772
+    ],
+    [
+     36.426,
+     38.6154
+    ],
+    [
+     36.426,
+     38.5659
+    ],
+    [
+     36.4466,
+     38.5453
+    ],
+    [
+     36.4384,
+     38.5081
+    ],
+    [
+     36.4672,
+     38.471
+    ],
+    [
+     36.4672,
+     38.4256
+    ],
+    [
+     36.4342,
+     38.3514
+    ],
+    [
+     36.4466,
+     38.306
+    ],
+    [
+     36.4177,
+     38.2607
+    ],
+    [
+     36.4177,
+     38.2194
+    ],
+    [
+     36.4425,
+     38.1988
+    ],
+    [
+     36.4672,
+     38.0338
+    ],
+    [
+     36.4961,
+     38.0215
+    ],
+    [
+     36.5002,
+     37.9885
+    ],
+    [
+     36.591,
+     37.9513
+    ],
+    [
+     36.5868,
+     37.9142
+    ],
+    [
+     36.6157,
+     37.8977
+    ],
+    [
+     36.6446,
+     37.8359
+    ],
+    [
+     36.7188,
+     37.7616
+    ],
+    [
+     36.8096,
+     37.7204
+    ],
+    [
+     36.8219,
+     37.6874
+    ],
+    [
+     36.8013,
+     37.6296
+    ],
+    [
+     36.8096,
+     37.6131
+    ],
+    [
+     36.925,
+     37.5884
+    ],
+    [
+     36.945,
+     37.61
+    ]
+   ],
+   "driveMinutes": 228
+  },
+  {
+   "id": "e-58-24",
+   "a": "tr-58-sivas",
+   "b": "tr-24-erzincan",
+   "lengthKm": 238,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.05,
+   "greatCircleKm": 210.1,
+   "polyline": [
+    [
+     37.035,
+     39.7454
+    ],
+    [
+     37.0158,
+     39.7496
+    ],
+    [
+     37.1766,
+     39.8238
+    ],
+    [
+     37.2632,
+     39.828
+    ],
+    [
+     37.3911,
+     39.861
+    ],
+    [
+     37.4983,
+     39.861
+    ],
+    [
+     37.5437,
+     39.8816
+    ],
+    [
+     37.6386,
+     39.8651
+    ],
+    [
+     37.7664,
+     39.8939
+    ],
+    [
+     37.8654,
+     39.861
+    ],
+    [
+     38.0428,
+     39.8816
+    ],
+    [
+     38.1995,
+     39.8651
+    ],
+    [
+     38.2614,
+     39.8362
+    ],
+    [
+     38.3768,
+     39.8403
+    ],
+    [
+     38.4263,
+     39.861
+    ],
+    [
+     38.4758,
+     39.9146
+    ],
+    [
+     38.6078,
+     39.9269
+    ],
+    [
+     38.6326,
+     39.9558
+    ],
+    [
+     38.6862,
+     39.9641
+    ],
+    [
+     38.7233,
+     39.9599
+    ],
+    [
+     38.7728,
+     39.9187
+    ],
+    [
+     38.8388,
+     39.9022
+    ],
+    [
+     38.9378,
+     39.9104
+    ],
+    [
+     39.0739,
+     39.8816
+    ],
+    [
+     39.1852,
+     39.8857
+    ],
+    [
+     39.2925,
+     39.8692
+    ],
+    [
+     39.4946,
+     39.7413
+    ],
+    [
+     39.4928,
+     39.7527
+    ]
+   ],
+   "driveMinutes": 204
+  },
+  {
+   "id": "e-58-44",
+   "a": "tr-58-sivas",
+   "b": "tr-44-malatya",
+   "lengthKm": 214,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 187.9,
+   "polyline": [
+    [
+     37.035,
+     39.7454
+    ],
+    [
+     37.0776,
+     39.6341
+    ],
+    [
+     37.0653,
+     39.6135
+    ],
+    [
+     37.0818,
+     39.5392
+    ],
+    [
+     37.057,
+     39.4691
+    ],
+    [
+     37.0282,
+     39.4403
+    ],
+    [
+     37.0611,
+     39.4361
+    ],
+    [
+     37.0818,
+     39.4031
+    ],
+    [
+     37.1973,
+     39.3495
+    ],
+    [
+     37.2467,
+     39.2959
+    ],
+    [
+     37.3127,
+     39.2876
+    ],
+    [
+     37.3911,
+     39.2505
+    ],
+    [
+     37.4282,
+     39.1887
+    ],
+    [
+     37.4942,
+     39.1433
+    ],
+    [
+     37.5355,
+     39.1433
+    ],
+    [
+     37.5891,
+     39.1062
+    ],
+    [
+     37.6839,
+     39.0732
+    ],
+    [
+     37.7458,
+     39.0237
+    ],
+    [
+     37.8819,
+     38.9742
+    ],
+    [
+     37.9067,
+     38.8835
+    ],
+    [
+     37.9314,
+     38.8628
+    ],
+    [
+     37.9438,
+     38.8175
+    ],
+    [
+     38.0634,
+     38.7144
+    ],
+    [
+     38.1541,
+     38.6731
+    ],
+    [
+     38.1995,
+     38.5989
+    ],
+    [
+     38.2284,
+     38.5782
+    ],
+    [
+     38.2531,
+     38.5123
+    ],
+    [
+     38.2531,
+     38.3927
+    ],
+    [
+     38.3,
+     38.3704
+    ]
+   ],
+   "driveMinutes": 184
+  },
+  {
+   "id": "e-24-25",
+   "a": "tr-24-erzincan",
+   "b": "tr-25-erzurum",
+   "lengthKm": 192,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 154.6,
+   "polyline": [
+    [
+     39.4928,
+     39.7527
+    ],
+    [
+     39.5358,
+     39.7331
+    ],
+    [
+     39.6018,
+     39.7331
+    ],
+    [
+     39.7008,
+     39.6919
+    ],
+    [
+     39.8575,
+     39.6135
+    ],
+    [
+     39.9029,
+     39.5681
+    ],
+    [
+     40.072,
+     39.5475
+    ],
+    [
+     40.0926,
+     39.5722
+    ],
+    [
+     40.1751,
+     39.6011
+    ],
+    [
+     40.1586,
+     39.6341
+    ],
+    [
+     40.1668,
+     39.6547
+    ],
+    [
+     40.237,
+     39.7372
+    ],
+    [
+     40.2617,
+     39.7413
+    ],
+    [
+     40.2988,
+     39.7785
+    ],
+    [
+     40.4927,
+     39.7908
+    ],
+    [
+     40.5298,
+     39.8238
+    ],
+    [
+     40.6453,
+     39.8774
+    ],
+    [
+     40.7154,
+     39.9558
+    ],
+    [
+     40.8103,
+     39.9682
+    ],
+    [
+     41.0165,
+     39.9599
+    ],
+    [
+     41.0495,
+     39.9393
+    ],
+    [
+     41.1443,
+     39.9311
+    ],
+    [
+     41.2103,
+     39.9063
+    ],
+    [
+     41.2681,
+     39.9104
+    ],
+    [
+     41.2846,
+     39.9352
+    ],
+    [
+     41.29,
+     39.9204
+    ]
+   ],
+   "driveMinutes": 165
+  },
+  {
+   "id": "e-24-62",
+   "a": "tr-24-erzincan",
+   "b": "tr-62-tunceli",
+   "lengthKm": 118,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 70.8,
+   "polyline": [
+    [
+     39.4928,
+     39.7527
+    ],
+    [
+     39.5358,
+     39.7331
+    ],
+    [
+     39.6018,
+     39.7331
+    ],
+    [
+     39.8575,
+     39.6135
+    ],
+    [
+     39.8905,
+     39.5805
+    ],
+    [
+     39.8988,
+     39.5557
+    ],
+    [
+     39.8781,
+     39.5104
+    ],
+    [
+     39.907,
+     39.4856
+    ],
+    [
+     39.8946,
+     39.4609
+    ],
+    [
+     39.8328,
+     39.4444
+    ],
+    [
+     39.8204,
+     39.4073
+    ],
+    [
+     39.7792,
+     39.3825
+    ],
+    [
+     39.7338,
+     39.2175
+    ],
+    [
+     39.6967,
+     39.2052
+    ],
+    [
+     39.6348,
+     39.1516
+    ],
+    [
+     39.6101,
+     39.0979
+    ],
+    [
+     39.5482,
+     39.0814
+    ],
+    [
+     39.5333,
+     39.1167
+    ]
+   ],
+   "driveMinutes": 102
+  },
+  {
+   "id": "e-62-23",
+   "a": "tr-62-tunceli",
+   "b": "tr-23-elazig",
+   "lengthKm": 69,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.46× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 55.2,
+   "polyline": [
+    [
+     39.5333,
+     39.1167
+    ],
+    [
+     39.23,
+     38.68
+    ]
+   ],
+   "driveMinutes": 60
+  },
+  {
+   "id": "e-23-44",
+   "a": "tr-23-elazig",
+   "b": "tr-44-malatya",
+   "lengthKm": 107,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.34,
+   "greatCircleKm": 87.9,
+   "polyline": [
+    [
+     39.23,
+     38.68
+    ],
+    [
+     39.243,
+     38.6814
+    ],
+    [
+     39.1687,
+     38.6772
+    ],
+    [
+     39.1275,
+     38.6525
+    ],
+    [
+     39.0574,
+     38.5741
+    ],
+    [
+     39.0038,
+     38.4793
+    ],
+    [
+     38.9254,
+     38.4793
+    ],
+    [
+     38.8429,
+     38.4545
+    ],
+    [
+     38.7315,
+     38.3844
+    ],
+    [
+     38.6326,
+     38.3927
+    ],
+    [
+     38.5294,
+     38.3349
+    ],
+    [
+     38.4841,
+     38.3308
+    ],
+    [
+     38.3026,
+     38.3514
+    ],
+    [
+     38.2861,
+     38.372
+    ],
+    [
+     38.3,
+     38.3704
+    ]
+   ],
+   "driveMinutes": 92
+  },
+  {
+   "id": "e-23-12",
+   "a": "tr-23-elazig",
+   "b": "tr-12-bingol",
+   "lengthKm": 141,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.07,
+   "greatCircleKm": 112.2,
+   "polyline": [
+    [
+     39.23,
+     38.68
+    ],
+    [
+     39.2883,
+     38.6525
+    ],
+    [
+     39.3296,
+     38.5741
+    ],
+    [
+     39.3749,
+     38.5576
+    ],
+    [
+     39.5028,
+     38.5659
+    ],
+    [
+     39.5523,
+     38.5989
+    ],
+    [
+     39.7255,
+     38.6195
+    ],
+    [
+     39.775,
+     38.6772
+    ],
+    [
+     39.9606,
+     38.7638
+    ],
+    [
+     39.9895,
+     38.8546
+    ],
+    [
+     40.0637,
+     38.9164
+    ],
+    [
+     40.1132,
+     38.9041
+    ],
+    [
+     40.1833,
+     38.9123
+    ],
+    [
+     40.2658,
+     38.9494
+    ],
+    [
+     40.3937,
+     38.9329
+    ],
+    [
+     40.498,
+     38.885
+    ]
+   ],
+   "driveMinutes": 121
+  },
+  {
+   "id": "e-23-21",
+   "a": "tr-23-elazig",
+   "b": "tr-21-diyarbakir",
+   "lengthKm": 148,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 121.4,
+   "polyline": [
+    [
+     39.23,
+     38.68
+    ],
+    [
+     39.2883,
+     38.6525
+    ],
+    [
+     39.2471,
+     38.6195
+    ],
+    [
+     39.2347,
+     38.5246
+    ],
+    [
+     39.2471,
+     38.4916
+    ],
+    [
+     39.4492,
+     38.5411
+    ],
+    [
+     39.5234,
+     38.5288
+    ],
+    [
+     39.5399,
+     38.4958
+    ],
+    [
+     39.5894,
+     38.4875
+    ],
+    [
+     39.676,
+     38.4215
+    ],
+    [
+     39.7173,
+     38.3679
+    ],
+    [
+     39.7214,
+     38.3019
+    ],
+    [
+     39.8204,
+     38.2112
+    ],
+    [
+     39.94,
+     38.1534
+    ],
+    [
+     40.23,
+     37.9204
+    ]
+   ],
+   "driveMinutes": 127
+  },
+  {
+   "id": "e-12-49",
+   "a": "tr-12-bingol",
+   "b": "tr-49-mus",
+   "lengthKm": 110,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 87.9,
+   "polyline": [
+    [
+     40.498,
+     38.885
+    ],
+    [
+     40.7443,
+     38.9371
+    ],
+    [
+     40.8804,
+     38.9082
+    ],
+    [
+     41.0701,
+     38.9659
+    ],
+    [
+     41.1402,
+     38.9577
+    ],
+    [
+     41.2021,
+     38.9288
+    ],
+    [
+     41.5114,
+     38.8793
+    ],
+    [
+     41.5238,
+     38.8711
+    ],
+    [
+     41.5114,
+     38.768
+    ],
+    [
+     41.4969,
+     38.749
+    ]
+   ],
+   "driveMinutes": 95
+  },
+  {
+   "id": "e-12-25",
+   "a": "tr-12-bingol",
+   "b": "tr-25-erzurum",
+   "lengthKm": 162,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 133.7,
+   "polyline": [
+    [
+     40.498,
+     38.885
+    ],
+    [
+     40.6329,
+     38.9494
+    ],
+    [
+     40.8061,
+     39.0649
+    ],
+    [
+     40.8267,
+     39.1062
+    ],
+    [
+     40.8597,
+     39.1185
+    ],
+    [
+     40.9587,
+     39.2175
+    ],
+    [
+     40.9917,
+     39.2918
+    ],
+    [
+     41.0453,
+     39.3165
+    ],
+    [
+     41.0371,
+     39.3495
+    ],
+    [
+     40.967,
+     39.3949
+    ],
+    [
+     40.9546,
+     39.4196
+    ],
+    [
+     40.9752,
+     39.4733
+    ],
+    [
+     40.9422,
+     39.4898
+    ],
+    [
+     40.9587,
+     39.5392
+    ],
+    [
+     40.9505,
+     39.5764
+    ],
+    [
+     41.0206,
+     39.663
+    ],
+    [
+     41.0041,
+     39.7083
+    ],
+    [
+     40.9876,
+     39.7125
+    ],
+    [
+     41.0536,
+     39.7702
+    ],
+    [
+     41.2062,
+     39.8527
+    ],
+    [
+     41.2846,
+     39.9352
+    ],
+    [
+     41.29,
+     39.9204
+    ]
+   ],
+   "driveMinutes": 139
+  },
+  {
+   "id": "e-49-13",
+   "a": "tr-49-mus",
+   "b": "tr-13-bitlis",
+   "lengthKm": 83,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 67.2,
+   "polyline": [
+    [
+     41.4969,
+     38.749
+    ],
+    [
+     41.5032,
+     38.735
+    ],
+    [
+     41.6929,
+     38.6896
+    ],
+    [
+     41.7671,
+     38.6566
+    ],
+    [
+     41.9156,
+     38.6401
+    ],
+    [
+     41.9733,
+     38.603
+    ],
+    [
+     42.0888,
+     38.5618
+    ],
+    [
+     42.1713,
+     38.4916
+    ],
+    [
+     42.1177,
+     38.4133
+    ],
+    [
+     42.1136,
+     38.3803
+    ],
+    [
+     42.123,
+     38.394
+    ]
+   ],
+   "driveMinutes": 72
+  },
+  {
+   "id": "e-13-65",
+   "a": "tr-13-bitlis",
+   "b": "tr-65-van",
+   "lengthKm": 153,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 111.8,
+   "polyline": [
+    [
+     42.123,
+     38.394
+    ],
+    [
+     42.1136,
+     38.3803
+    ],
+    [
+     42.1177,
+     38.4133
+    ],
+    [
+     42.1713,
+     38.4916
+    ],
+    [
+     42.2621,
+     38.5164
+    ],
+    [
+     42.2992,
+     38.4999
+    ],
+    [
+     42.3487,
+     38.4463
+    ],
+    [
+     42.4724,
+     38.4669
+    ],
+    [
+     42.5343,
+     38.4421
+    ],
+    [
+     42.5549,
+     38.4504
+    ],
+    [
+     42.6704,
+     38.3514
+    ],
+    [
+     42.7116,
+     38.3473
+    ],
+    [
+     42.8106,
+     38.3803
+    ],
+    [
+     42.922,
+     38.3143
+    ],
+    [
+     43.0333,
+     38.2895
+    ],
+    [
+     43.1405,
+     38.2895
+    ],
+    [
+     43.1983,
+     38.3267
+    ],
+    [
+     43.2313,
+     38.3803
+    ],
+    [
+     43.3385,
+     38.4133
+    ],
+    [
+     43.3633,
+     38.4545
+    ],
+    [
+     43.3633,
+     38.4958
+    ],
+    [
+     43.4045,
+     38.4793
+    ],
+    [
+     43.4,
+     38.4954
+    ]
+   ],
+   "driveMinutes": 132
+  },
+  {
+   "id": "e-13-56",
+   "a": "tr-13-bitlis",
+   "b": "tr-56-siirt",
+   "lengthKm": 82,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 52.7,
+   "polyline": [
+    [
+     42.123,
+     38.394
+    ],
+    [
+     42.0228,
+     38.3349
+    ],
+    [
+     41.9445,
+     38.24
+    ],
+    [
+     41.8372,
+     38.2112
+    ],
+    [
+     41.8207,
+     38.1782
+    ],
+    [
+     41.7506,
+     38.1411
+    ],
+    [
+     41.7836,
+     37.972
+    ],
+    [
+     41.8125,
+     37.9513
+    ],
+    [
+     41.8496,
+     37.9637
+    ],
+    [
+     41.9486,
+     37.9472
+    ],
+    [
+     41.933,
+     37.944
+    ]
+   ],
+   "driveMinutes": 71
+  },
+  {
+   "id": "e-13-72",
+   "a": "tr-13-bitlis",
+   "b": "tr-72-batman",
+   "lengthKm": 129,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 102.6,
+   "polyline": [
+    [
+     42.123,
+     38.394
+    ],
+    [
+     42.0228,
+     38.3349
+    ],
+    [
+     41.9445,
+     38.24
+    ],
+    [
+     41.8455,
+     38.2153
+    ],
+    [
+     41.8207,
+     38.1782
+    ],
+    [
+     41.7094,
+     38.1287
+    ],
+    [
+     41.6063,
+     38.1658
+    ],
+    [
+     41.5733,
+     38.1576
+    ],
+    [
+     41.4743,
+     38.1823
+    ],
+    [
+     41.4042,
+     38.1534
+    ],
+    [
+     41.3258,
+     38.1617
+    ],
+    [
+     41.2804,
+     38.1287
+    ],
+    [
+     41.2351,
+     38.1369
+    ],
+    [
+     41.1196,
+     37.9348
+    ],
+    [
+     41.1196,
+     37.8895
+    ],
+    [
+     41.132,
+     37.8771
+    ],
+    [
+     41.14,
+     37.8904
+    ]
+   ],
+   "driveMinutes": 111
+  },
+  {
+   "id": "e-65-30",
+   "a": "tr-65-van",
+   "b": "tr-30-hakkari",
+   "lengthKm": 182,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": true,
+   "passName": "Güzeldere",
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 106.7,
+   "polyline": [
+    [
+     43.4,
+     38.4954
+    ],
+    [
+     43.4251,
+     38.4463
+    ],
+    [
+     43.3963,
+     38.3844
+    ],
+    [
+     43.4499,
+     38.3225
+    ],
+    [
+     43.6231,
+     38.3555
+    ],
+    [
+     43.8087,
+     38.3143
+    ],
+    [
+     43.8458,
+     38.2937
+    ],
+    [
+     43.9036,
+     38.2194
+    ],
+    [
+     43.9737,
+     38.2071
+    ],
+    [
+     43.9984,
+     38.1576
+    ],
+    [
+     44.0809,
+     38.1369
+    ],
+    [
+     44.1139,
+     38.0874
+    ],
+    [
+     44.1015,
+     38.0586
+    ],
+    [
+     44.0356,
+     38.0545
+    ],
+    [
+     44.0232,
+     38.038
+    ],
+    [
+     44.0768,
+     37.9802
+    ],
+    [
+     44.0974,
+     37.8276
+    ],
+    [
+     44.0768,
+     37.7946
+    ],
+    [
+     44.0686,
+     37.7286
+    ],
+    [
+     44.0479,
+     37.708
+    ],
+    [
+     43.9283,
+     37.6915
+    ],
+    [
+     43.8582,
+     37.6255
+    ],
+    [
+     43.7757,
+     37.5925
+    ],
+    [
+     43.7551,
+     37.5595
+    ],
+    [
+     43.7408,
+     37.5744
+    ]
+   ],
+   "driveMinutes": 199
+  },
+  {
+   "id": "e-30-73",
+   "a": "tr-30-hakkari",
+   "b": "tr-73-sirnak",
+   "lengthKm": 134,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 113.3,
+   "polyline": [
+    [
+     43.7408,
+     37.5744
+    ],
+    [
+     43.7551,
+     37.5595
+    ],
+    [
+     43.7468,
+     37.5142
+    ],
+    [
+     43.7262,
+     37.4977
+    ],
+    [
+     43.6767,
+     37.4812
+    ],
+    [
+     43.586,
+     37.4894
+    ],
+    [
+     43.5159,
+     37.4647
+    ],
+    [
+     43.4664,
+     37.5018
+    ],
+    [
+     43.3344,
+     37.4977
+    ],
+    [
+     43.2272,
+     37.4605
+    ],
+    [
+     43.1199,
+     37.4853
+    ],
+    [
+     43.0539,
+     37.477
+    ],
+    [
+     43.0292,
+     37.4935
+    ],
+    [
+     42.9385,
+     37.477
+    ],
+    [
+     42.8683,
+     37.4399
+    ],
+    [
+     42.8188,
+     37.4564
+    ],
+    [
+     42.7859,
+     37.4358
+    ],
+    [
+     42.7199,
+     37.4523
+    ],
+    [
+     42.6786,
+     37.4399
+    ],
+    [
+     42.5425,
+     37.477
+    ],
+    [
+     42.457,
+     37.522
+    ]
+   ],
+   "driveMinutes": 115
+  },
+  {
+   "id": "e-56-72",
+   "a": "tr-56-siirt",
+   "b": "tr-72-batman",
+   "lengthKm": 86,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 69.8,
+   "polyline": [
+    [
+     41.933,
+     37.944
+    ],
+    [
+     41.9486,
+     37.9472
+    ],
+    [
+     41.8496,
+     37.9637
+    ],
+    [
+     41.8125,
+     37.9513
+    ],
+    [
+     41.7836,
+     37.972
+    ],
+    [
+     41.73,
+     37.972
+    ],
+    [
+     41.6929,
+     37.9348
+    ],
+    [
+     41.5032,
+     37.9225
+    ],
+    [
+     41.4619,
+     37.9431
+    ],
+    [
+     41.4289,
+     37.9307
+    ],
+    [
+     41.3423,
+     37.9555
+    ],
+    [
+     41.2969,
+     37.9225
+    ],
+    [
+     41.2227,
+     37.906
+    ],
+    [
+     41.1649,
+     37.8606
+    ],
+    [
+     41.132,
+     37.8771
+    ],
+    [
+     41.14,
+     37.8904
+    ]
+   ],
+   "driveMinutes": 74
+  },
+  {
+   "id": "e-56-73",
+   "a": "tr-56-siirt",
+   "b": "tr-73-sirnak",
+   "lengthKm": 87,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 65.8,
+   "polyline": [
+    [
+     41.933,
+     37.944
+    ],
+    [
+     41.9486,
+     37.9472
+    ],
+    [
+     41.9486,
+     37.9348
+    ],
+    [
+     41.9032,
+     37.9142
+    ],
+    [
+     41.862,
+     37.8235
+    ],
+    [
+     42.027,
+     37.774
+    ],
+    [
+     42.1631,
+     37.7616
+    ],
+    [
+     42.2992,
+     37.6956
+    ],
+    [
+     42.3569,
+     37.6338
+    ],
+    [
+     42.3528,
+     37.5884
+    ],
+    [
+     42.3652,
+     37.5719
+    ],
+    [
+     42.4023,
+     37.5636
+    ],
+    [
+     42.457,
+     37.522
+    ]
+   ],
+   "driveMinutes": 75
+  },
+  {
+   "id": "e-72-21",
+   "a": "tr-72-batman",
+   "b": "tr-21-diyarbakir",
+   "lengthKm": 100,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE lacks D370 (1.7×)",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 79.9,
+   "polyline": [
+    [
+     41.14,
+     37.8904
+    ],
+    [
+     40.23,
+     37.9204
+    ]
+   ],
+   "driveMinutes": 86
+  },
+  {
+   "id": "e-72-47",
+   "a": "tr-72-batman",
+   "b": "tr-47-mardin",
+   "lengthKm": 92,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 1.91× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 73.3,
+   "polyline": [
+    [
+     41.14,
+     37.8904
+    ],
+    [
+     40.7427,
+     37.3115
+    ]
+   ],
+   "driveMinutes": 79
+  },
+  {
+   "id": "e-21-47",
+   "a": "tr-21-diyarbakir",
+   "b": "tr-47-mardin",
+   "lengthKm": 90,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 81.4,
+   "polyline": [
+    [
+     40.23,
+     37.9204
+    ],
+    [
+     40.2205,
+     37.8359
+    ],
+    [
+     40.2535,
+     37.8152
+    ],
+    [
+     40.3401,
+     37.8029
+    ],
+    [
+     40.3854,
+     37.7616
+    ],
+    [
+     40.4762,
+     37.6544
+    ],
+    [
+     40.4968,
+     37.5966
+    ],
+    [
+     40.5628,
+     37.5224
+    ],
+    [
+     40.6082,
+     37.5018
+    ],
+    [
+     40.6576,
+     37.378
+    ],
+    [
+     40.7427,
+     37.3115
+    ]
+   ],
+   "driveMinutes": 78
+  },
+  {
+   "id": "e-47-73",
+   "a": "tr-47-mardin",
+   "b": "tr-73-sirnak",
+   "lengthKm": 189,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 153.2,
+   "polyline": [
+    [
+     40.7427,
+     37.3115
+    ],
+    [
+     41.099,
+     37.4729
+    ],
+    [
+     41.2474,
+     37.4647
+    ],
+    [
+     41.367,
+     37.4193
+    ],
+    [
+     41.4372,
+     37.3533
+    ],
+    [
+     41.5073,
+     37.3368
+    ],
+    [
+     41.532,
+     37.2914
+    ],
+    [
+     41.5609,
+     37.2749
+    ],
+    [
+     41.697,
+     37.2997
+    ],
+    [
+     41.7465,
+     37.3368
+    ],
+    [
+     41.895,
+     37.3409
+    ],
+    [
+     41.9651,
+     37.3657
+    ],
+    [
+     42.2126,
+     37.3368
+    ],
+    [
+     42.1796,
+     37.378
+    ],
+    [
+     42.2744,
+     37.4688
+    ],
+    [
+     42.457,
+     37.522
+    ]
+   ],
+   "driveMinutes": 162
+  },
+  {
+   "id": "e-21-63",
+   "a": "tr-21-diyarbakir",
+   "b": "tr-63-sanliurfa",
+   "lengthKm": 185,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 151.6,
+   "polyline": [
+    [
+     40.23,
+     37.9204
+    ],
+    [
+     40.2122,
+     37.9431
+    ],
+    [
+     40.1668,
+     37.9225
+    ],
+    [
+     40.006,
+     37.9101
+    ],
+    [
+     39.9194,
+     37.8771
+    ],
+    [
+     39.8493,
+     37.873
+    ],
+    [
+     39.7915,
+     37.8441
+    ],
+    [
+     39.7297,
+     37.7657
+    ],
+    [
+     39.6101,
+     37.7204
+    ],
+    [
+     39.4286,
+     37.7204
+    ],
+    [
+     39.3213,
+     37.7492
+    ],
+    [
+     39.1852,
+     37.6709
+    ],
+    [
+     39.0862,
+     37.6585
+    ],
+    [
+     38.9625,
+     37.5884
+    ],
+    [
+     38.8841,
+     37.4935
+    ],
+    [
+     38.8017,
+     37.4605
+    ],
+    [
+     38.7769,
+     37.411
+    ],
+    [
+     38.8182,
+     37.2007
+    ],
+    [
+     38.795,
+     37.17
+    ]
+   ],
+   "driveMinutes": 159
+  },
+  {
+   "id": "e-47-63",
+   "a": "tr-47-mardin",
+   "b": "tr-63-sanliurfa",
+   "lengthKm": 194,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 173.1,
+   "polyline": [
+    [
+     40.7427,
+     37.3115
+    ],
+    [
+     40.6906,
+     37.3451
+    ],
+    [
+     40.703,
+     37.2997
+    ],
+    [
+     40.5917,
+     37.1883
+    ],
+    [
+     40.0349,
+     37.2296
+    ],
+    [
+     39.8616,
+     37.2213
+    ],
+    [
+     39.6513,
+     37.2337
+    ],
+    [
+     39.5317,
+     37.2131
+    ],
+    [
+     39.4946,
+     37.2337
+    ],
+    [
+     39.2471,
+     37.2337
+    ],
+    [
+     39.2141,
+     37.1883
+    ],
+    [
+     39.1357,
+     37.1512
+    ],
+    [
+     38.795,
+     37.17
+    ]
+   ],
+   "driveMinutes": 167
+  },
+  {
+   "id": "e-63-27",
+   "a": "tr-63-sanliurfa",
+   "b": "tr-27-gaziantep",
+   "lengthKm": 147,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.31,
+   "greatCircleKm": 125.6,
+   "polyline": [
+    [
+     38.795,
+     37.17
+    ],
+    [
+     38.7934,
+     37.1512
+    ],
+    [
+     38.6944,
+     37.1347
+    ],
+    [
+     38.6202,
+     37.0852
+    ],
+    [
+     38.5171,
+     37.0728
+    ],
+    [
+     38.4346,
+     37.0275
+    ],
+    [
+     38.3439,
+     37.0605
+    ],
+    [
+     38.2902,
+     37.0481
+    ],
+    [
+     38.1211,
+     37.0563
+    ],
+    [
+     37.8654,
+     37.0151
+    ],
+    [
+     37.7953,
+     36.9821
+    ],
+    [
+     37.7211,
+     36.9697
+    ],
+    [
+     37.6716,
+     36.978
+    ],
+    [
+     37.6468,
+     37.0316
+    ],
+    [
+     37.6014,
+     37.0646
+    ],
+    [
+     37.4818,
+     37.077
+    ],
+    [
+     37.4076,
+     37.11
+    ],
+    [
+     37.3911,
+     37.0646
+    ],
+    [
+     37.383,
+     37.0769
+    ]
+   ],
+   "driveMinutes": 104
+  },
+  {
+   "id": "e-63-02",
+   "a": "tr-63-sanliurfa",
+   "b": "tr-02-adiyaman",
+   "lengthKm": 109,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 80.8,
+   "polyline": [
+    [
+     38.795,
+     37.17
+    ],
+    [
+     38.8182,
+     37.2007
+    ],
+    [
+     38.8058,
+     37.2584
+    ],
+    [
+     38.5253,
+     37.3409
+    ],
+    [
+     38.4387,
+     37.4028
+    ],
+    [
+     38.2951,
+     37.4563
+    ],
+    [
+     38.2449,
+     37.5142
+    ],
+    [
+     38.2097,
+     37.6408
+    ],
+    [
+     38.1476,
+     37.704
+    ],
+    [
+     38.2799,
+     37.7704
+    ]
+   ],
+   "driveMinutes": 94
+  },
+  {
+   "id": "e-02-44",
+   "a": "tr-02-adiyaman",
+   "b": "tr-44-malatya",
+   "lengthKm": 83,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 2.54× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 66.7,
+   "polyline": [
+    [
+     38.2799,
+     37.7704
+    ],
+    [
+     38.3,
+     38.3704
+    ]
+   ],
+   "driveMinutes": 72
+  },
+  {
+   "id": "e-02-46",
+   "a": "tr-02-adiyaman",
+   "b": "tr-46-kahramanmaras",
+   "lengthKm": 161,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 118.8,
+   "polyline": [
+    [
+     38.2799,
+     37.7704
+    ],
+    [
+     38.1476,
+     37.704
+    ],
+    [
+     38.0896,
+     37.697
+    ],
+    [
+     37.9395,
+     37.7434
+    ],
+    [
+     37.7845,
+     37.7513
+    ],
+    [
+     37.6468,
+     37.7822
+    ],
+    [
+     37.5602,
+     37.7245
+    ],
+    [
+     37.519,
+     37.6709
+    ],
+    [
+     37.5066,
+     37.5966
+    ],
+    [
+     37.4695,
+     37.5636
+    ],
+    [
+     37.4447,
+     37.51
+    ],
+    [
+     37.3334,
+     37.51
+    ],
+    [
+     37.2591,
+     37.4647
+    ],
+    [
+     37.189,
+     37.444
+    ],
+    [
+     37.1354,
+     37.3987
+    ],
+    [
+     37.1354,
+     37.4234
+    ],
+    [
+     37.1148,
+     37.444
+    ],
+    [
+     37.0405,
+     37.4853
+    ],
+    [
+     36.925,
+     37.5884
+    ],
+    [
+     36.945,
+     37.61
+    ]
+   ],
+   "driveMinutes": 138
+  },
+  {
+   "id": "e-44-46",
+   "a": "tr-44-malatya",
+   "b": "tr-46-kahramanmaras",
+   "lengthKm": 213,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 145.8,
+   "polyline": [
+    [
+     38.3,
+     38.3704
+    ],
+    [
+     38.2861,
+     38.372
+    ],
+    [
+     38.3026,
+     38.3514
+    ],
+    [
+     38.1995,
+     38.3432
+    ],
+    [
+     38.0386,
+     38.2524
+    ],
+    [
+     37.9067,
+     38.0916
+    ],
+    [
+     37.9273,
+     38.0173
+    ],
+    [
+     38.0098,
+     37.9967
+    ],
+    [
+     38.0057,
+     37.9637
+    ],
+    [
+     37.9438,
+     37.9225
+    ],
+    [
+     37.8366,
+     37.9101
+    ],
+    [
+     37.5602,
+     37.7245
+    ],
+    [
+     37.519,
+     37.6709
+    ],
+    [
+     37.5066,
+     37.5966
+    ],
+    [
+     37.4695,
+     37.5636
+    ],
+    [
+     37.4447,
+     37.51
+    ],
+    [
+     37.3334,
+     37.51
+    ],
+    [
+     37.2591,
+     37.4647
+    ],
+    [
+     37.189,
+     37.444
+    ],
+    [
+     37.1354,
+     37.3987
+    ],
+    [
+     37.1354,
+     37.4234
+    ],
+    [
+     37.1148,
+     37.444
+    ],
+    [
+     37.0405,
+     37.4853
+    ],
+    [
+     36.925,
+     37.5884
+    ],
+    [
+     36.945,
+     37.61
+    ]
+   ],
+   "driveMinutes": 183
+  },
+  {
+   "id": "e-27-46",
+   "a": "tr-27-gaziantep",
+   "b": "tr-46-kahramanmaras",
+   "lengthKm": 89,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 1.90× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 70.8,
+   "polyline": [
+    [
+     37.383,
+     37.0769
+    ],
+    [
+     36.945,
+     37.61
+    ]
+   ],
+   "driveMinutes": 77
+  },
+  {
+   "id": "e-27-79",
+   "a": "tr-27-gaziantep",
+   "b": "tr-79-kilis",
+   "lengthKm": 58,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 46.0,
+   "polyline": [
+    [
+     37.383,
+     37.0769
+    ],
+    [
+     37.4241,
+     37.0192
+    ],
+    [
+     37.3994,
+     36.9367
+    ],
+    [
+     37.3581,
+     36.8996
+    ],
+    [
+     37.3416,
+     36.8336
+    ],
+    [
+     37.1931,
+     36.7058
+    ],
+    [
+     37.1354,
+     36.7016
+    ],
+    [
+     37.12,
+     36.7204
+    ]
+   ],
+   "driveMinutes": 50
+  },
+  {
+   "id": "e-27-80",
+   "a": "tr-27-gaziantep",
+   "b": "tr-80-osmaniye",
+   "lengthKm": 125,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.16,
+   "greatCircleKm": 100.5,
+   "polyline": [
+    [
+     37.383,
+     37.0769
+    ],
+    [
+     37.3911,
+     37.0646
+    ],
+    [
+     37.3622,
+     37.077
+    ],
+    [
+     37.2921,
+     37.1553
+    ],
+    [
+     37.2385,
+     37.176
+    ],
+    [
+     37.1643,
+     37.1883
+    ],
+    [
+     37.0075,
+     37.1677
+    ],
+    [
+     36.9704,
+     37.1883
+    ],
+    [
+     36.8838,
+     37.1636
+    ],
+    [
+     36.8096,
+     37.1636
+    ],
+    [
+     36.7436,
+     37.1801
+    ],
+    [
+     36.7683,
+     37.2007
+    ],
+    [
+     36.6858,
+     37.1594
+    ],
+    [
+     36.6405,
+     37.1842
+    ],
+    [
+     36.6116,
+     37.1718
+    ],
+    [
+     36.5415,
+     37.1924
+    ],
+    [
+     36.4219,
+     37.1924
+    ],
+    [
+     36.2508,
+     37.0734
+    ]
+   ],
+   "driveMinutes": 89
+  },
+  {
+   "id": "e-27-31",
+   "a": "tr-27-gaziantep",
+   "b": "tr-31-hatay",
+   "lengthKm": 198,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 146.8,
+   "polyline": [
+    [
+     37.383,
+     37.0769
+    ],
+    [
+     37.3911,
+     37.0646
+    ],
+    [
+     37.3622,
+     37.077
+    ],
+    [
+     37.2921,
+     37.1553
+    ],
+    [
+     37.1643,
+     37.1883
+    ],
+    [
+     37.0075,
+     37.1677
+    ],
+    [
+     36.9704,
+     37.1883
+    ],
+    [
+     36.8838,
+     37.1636
+    ],
+    [
+     36.7436,
+     37.1801
+    ],
+    [
+     36.7229,
+     37.1677
+    ],
+    [
+     36.7064,
+     37.1347
+    ],
+    [
+     36.6776,
+     37.1264
+    ],
+    [
+     36.6693,
+     37.0563
+    ],
+    [
+     36.6363,
+     37.0357
+    ],
+    [
+     36.6281,
+     37.0027
+    ],
+    [
+     36.5745,
+     36.9367
+    ],
+    [
+     36.5662,
+     36.8666
+    ],
+    [
+     36.5415,
+     36.846
+    ],
+    [
+     36.5209,
+     36.7924
+    ],
+    [
+     36.5209,
+     36.7346
+    ],
+    [
+     36.426,
+     36.6191
+    ],
+    [
+     36.3724,
+     36.5078
+    ],
+    [
+     36.3229,
+     36.483
+    ],
+    [
+     36.2156,
+     36.3676
+    ],
+    [
+     36.1992,
+     36.2851
+    ],
+    [
+     36.1662,
+     36.2191
+    ],
+    [
+     36.1167,
+     36.2333
+    ]
+   ],
+   "driveMinutes": 170
+  },
+  {
+   "id": "e-80-01",
+   "a": "tr-80-osmaniye",
+   "b": "tr-01-adana",
+   "lengthKm": 104,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "estimated_great_circle",
+   "estimateReason": "NE path 1.90× great-circle",
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 83.2,
+   "polyline": [
+    [
+     36.2508,
+     37.0734
+    ],
+    [
+     35.3181,
+     36.9969
+    ]
+   ],
+   "driveMinutes": 74
+  },
+  {
+   "id": "e-80-31",
+   "a": "tr-80-osmaniye",
+   "b": "tr-31-hatay",
+   "lengthKm": 121,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.0,
+   "greatCircleKm": 94.2,
+   "polyline": [
+    [
+     36.2508,
+     37.0734
+    ],
+    [
+     36.1497,
+     37.0233
+    ],
+    [
+     36.1332,
+     36.945
+    ],
+    [
+     36.1332,
+     36.912
+    ],
+    [
+     36.2115,
+     36.8336
+    ],
+    [
+     36.2363,
+     36.6728
+    ],
+    [
+     36.2156,
+     36.5944
+    ],
+    [
+     36.1662,
+     36.5779
+    ],
+    [
+     36.1538,
+     36.5449
+    ],
+    [
+     36.1992,
+     36.4954
+    ],
+    [
+     36.2899,
+     36.45
+    ],
+    [
+     36.2775,
+     36.4212
+    ],
+    [
+     36.2156,
+     36.3676
+    ],
+    [
+     36.1992,
+     36.2851
+    ],
+    [
+     36.1662,
+     36.2191
+    ],
+    [
+     36.1167,
+     36.2333
+    ]
+   ],
+   "driveMinutes": 104
+  },
+  {
+   "id": "e-80-46",
+   "a": "tr-80-osmaniye",
+   "b": "tr-46-kahramanmaras",
+   "lengthKm": 120,
+   "roadClass": "state_road",
+   "motorway": false,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.22,
+   "greatCircleKm": 85.6,
+   "polyline": [
+    [
+     36.2508,
+     37.0734
+    ],
+    [
+     36.4219,
+     37.1924
+    ],
+    [
+     36.5415,
+     37.1924
+    ],
+    [
+     36.6116,
+     37.1718
+    ],
+    [
+     36.6405,
+     37.1842
+    ],
+    [
+     36.6858,
+     37.1594
+    ],
+    [
+     36.7683,
+     37.2007
+    ],
+    [
+     36.8096,
+     37.3368
+    ],
+    [
+     36.8838,
+     37.4152
+    ],
+    [
+     36.8879,
+     37.4977
+    ],
+    [
+     36.925,
+     37.5389
+    ],
+    [
+     36.8302,
+     37.6049
+    ],
+    [
+     36.925,
+     37.5884
+    ],
+    [
+     36.945,
+     37.61
+    ]
+   ],
+   "driveMinutes": 103
+  },
+  {
+   "id": "e-01-33",
+   "a": "tr-01-adana",
+   "b": "tr-33-mersin",
+   "lengthKm": 70,
+   "roadClass": "motorway",
+   "motorway": true,
+   "mountainPass": false,
+   "passName": null,
+   "geometrySource": "natural_earth_10m_roads",
+   "estimateReason": null,
+   "neExpresswayShare": 0.55,
+   "greatCircleKm": 65.8,
+   "polyline": [
+    [
+     35.3181,
+     36.9969
+    ],
+    [
+     35.0484,
+     36.9697
+    ],
+    [
+     34.62,
+     36.8
+    ]
+   ],
+   "driveMinutes": 50
+  }
+ ]
+}
