@@ -13,10 +13,13 @@ namespace LogistiCore.UI
     /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again, and the
     /// "Effects quality" row (Low, Medium, High; a tap moves to the next level) that the Facility's
     /// effects read (<see cref="FacilityEffectsSettings"/>, a local display preference on this device).
-    /// A second column, "Sound", holds Music and Sound effects volume (a tap moves 0 → 25 → 50 → 75 → 100 %
-    /// → 0, shown as "Off" at 0) and Vibration (On/Off), stored in <see cref="AudioPreferences"/> through the
-    /// screen's <see cref="UiSoundPlayer"/> so they apply at once. The column sits beside the existing rows:
-    /// every row keeps its size and the card keeps its height; only the card gets wider.
+    /// A second column, "Sound", holds Music and Sound effects volume as sliders (15 Dec: drag 0–100 in any
+    /// step, 0 is off; the row shows the value in the language's percent pattern, "Off" at 0) and Vibration
+    /// (On/Off), stored in <see cref="AudioPreferences"/> through the screen's <see cref="UiSoundPlayer"/> so they
+    /// apply at once (the music follows the drag). Releasing the Sound effects slider plays one sample sound at
+    /// the new level; the value is saved on release. Dragging does not allocate: the percent texts are made once
+    /// per language. The column sits beside the existing rows: every row keeps its size and the card keeps its
+    /// height; only the card gets wider. Each slider fills its whole row as the hit area.
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
     /// </summary>
     [DisallowMultipleComponent]
@@ -43,6 +46,16 @@ namespace LogistiCore.UI
 
         /// <summary>Width of the effects level on the right of its row, in row heights.</summary>
         public const float EffectsValueRows = 2f;
+
+        /// <summary>A volume row: the label and value share the top band (this share of the row), the slider runs under them.</summary>
+        public const float VolumeLabelBand = 0.56f;
+
+        /// <summary>Slider track centre above the row's bottom, its thickness and the thumb size, in row heights.</summary>
+        public const float VolumeTrackCentre = 0.22f;
+        public const float VolumeTrackThickness = 0.1f;
+        public const float VolumeThumb = 0.32f;
+
+        static readonly Color Track = new Color(0.16f, 0.24f, 0.31f, 1f);
 
         static readonly string[] QualityKeys =
         {
@@ -96,16 +109,22 @@ namespace LogistiCore.UI
         Image _soundIcon;
         LocalizedString _soundSource;
         readonly Button[] _audio = new Button[AudioRowCount];
+        readonly RectTransform[] _audioRows = new RectTransform[AudioRowCount];
+        readonly UiVolumeSlider[] _sliders = new UiVolumeSlider[2];
+        readonly RectTransform[] _tracks = new RectTransform[2];
+        readonly RectTransform[] _handleAreas = new RectTransform[2];
+        readonly RectTransform[] _handles = new RectTransform[2];
+        readonly string[] _percentTexts = new string[AudioPreferences.MaxPercent + 1];
+        string _percentCode;
+        bool _volumeUnsaved;
         readonly Text[] _audioLabels = new Text[AudioRowCount];
         readonly Text[] _audioValues = new Text[AudioRowCount];
         readonly Image[] _audioIcons = new Image[AudioRowCount];
         readonly LocalizedString[] _audioSources = new LocalizedString[AudioRowCount];
         LocalizedString _onSource;
         LocalizedString _offSource;
-        LocalizedString _percentSource;
         string _onText = string.Empty;
         string _offText = string.Empty;
-        string _percentText = "{0}%";
         AudioPreferences _audioPreferences;
 
         public bool IsOpen => gameObject.activeSelf;
@@ -116,7 +135,11 @@ namespace LogistiCore.UI
         public string EffectsText => _effectsLabel != null ? _effectsLabel.text : string.Empty;
         public string EffectsValueText => _effectsValue != null ? _effectsValue.text : string.Empty;
 
+        /// <summary>The Vibration row's button (the volume rows are sliders: <see cref="AudioSlider"/>).</summary>
         public Button AudioButton(int row) => row >= 0 && row < AudioRowCount ? _audio[row] : null;
+
+        /// <summary>The Music or Sound effects slider (null for Vibration).</summary>
+        public UiVolumeSlider AudioSlider(int row) => row >= 0 && row < _sliders.Length ? _sliders[row] : null;
         public string AudioText(int row) => row >= 0 && row < AudioRowCount && _audioLabels[row] != null ? _audioLabels[row].text : string.Empty;
         public string AudioValueText(int row) => row >= 0 && row < AudioRowCount && _audioValues[row] != null ? _audioValues[row].text : string.Empty;
         public string SoundText => _soundSection != null ? _soundSection.text : string.Empty;
@@ -147,29 +170,52 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// The Sound column's tap on <paramref name="row"/>: Music and Sound effects move to the next volume step,
-        /// Vibration switches on or off. A short select sound confirms (at the new effects volume).
+        /// A volume slider moved to <paramref name="value"/> (0–100): applies at once, unsaved until release, no
+        /// sound while dragging. Rows other than Music and Sound effects are ignored.
         /// </summary>
-        public void CycleAudio(int row)
+        public void SetVolume(int row, float value)
+        {
+            if (row != AudioMusic && row != AudioSfx)
+                return;
+            var percent = AudioPreferences.ClampPercent(float.IsNaN(value) ? 0 : Mathf.RoundToInt(value));
+            var preferences = AudioPreferences;
+            if (row == AudioMusic)
+                preferences.SetMusicPercent(percent, false);
+            else
+                preferences.SetSfxPercent(percent, false);
+            _volumeUnsaved = true;
+            if (_audioValues[row] != null)
+                _audioValues[row].text = VolumeText(percent);
+        }
+
+        /// <summary>
+        /// A volume slider let go: the value is saved, and the Sound effects slider plays one sample sound at the
+        /// new level (silent at 0). The music needs none: it already follows the drag.
+        /// </summary>
+        public void ReleaseVolume(int row)
+        {
+            if (row != AudioMusic && row != AudioSfx)
+                return;
+            SaveVolume();
+            if (row == AudioSfx)
+                UiSoundPlayer.Play(this, UiSoundCue.Select);
+        }
+
+        /// <summary>The Vibration row's tap: on ↔ off, confirmed with the select sound.</summary>
+        public void ToggleVibration()
         {
             var preferences = AudioPreferences;
-            switch (row)
-            {
-                case AudioMusic:
-                    preferences.SetMusicVolume(AudioPreferences.NextStep(preferences.MusicPercent) / 100f);
-                    break;
-                case AudioSfx:
-                    preferences.SetSfxVolume(AudioPreferences.NextStep(preferences.SfxPercent) / 100f);
-                    break;
-                case AudioVibration:
-                    preferences.SetHaptics(!preferences.HapticsEnabled);
-                    break;
-                default:
-                    return;
-            }
-
+            preferences.SetHaptics(!preferences.HapticsEnabled);
             PaintAudio();
             UiSoundPlayer.Play(this, UiSoundCue.Select);
+        }
+
+        void SaveVolume()
+        {
+            if (!_volumeUnsaved)
+                return;
+            _volumeUnsaved = false;
+            AudioPreferences.Save();
         }
 
         /// <summary>The effects quality in use (the stored choice, else the device default).</summary>
@@ -281,6 +327,8 @@ namespace LogistiCore.UI
         void OnDisable()
         {
             Subscribe(false);
+            // Closed in the middle of a drag: keep what was chosen.
+            SaveVolume();
         }
 
         void LateUpdate()
@@ -298,7 +346,9 @@ namespace LogistiCore.UI
         internal RectTransform EffectsRow => _effects != null ? (RectTransform)_effects.transform : null;
         internal Text EffectsLabel => _effectsLabel;
         internal Text EffectsValue => _effectsValue;
-        internal RectTransform AudioRow(int row) => row >= 0 && row < AudioRowCount && _audio[row] != null ? (RectTransform)_audio[row].transform : null;
+        internal RectTransform AudioRow(int row) => row >= 0 && row < AudioRowCount ? _audioRows[row] : null;
+        internal RectTransform AudioTrack(int row) => row >= 0 && row < _tracks.Length ? _tracks[row] : null;
+        internal RectTransform AudioThumb(int row) => row >= 0 && row < _handles.Length ? _handles[row] : null;
         internal Text AudioLabel(int row) => row >= 0 && row < AudioRowCount ? _audioLabels[row] : null;
         internal Text AudioValue(int row) => row >= 0 && row < AudioRowCount ? _audioValues[row] : null;
         internal RectTransform SoundSectionRect => _soundSection != null ? _soundSection.rectTransform : null;
@@ -397,21 +447,54 @@ namespace LogistiCore.UI
             effectsIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
             effectsIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
 
-            // The Sound column: its rows level with the language rows, laid out like the effects row.
+            // The Sound column: its rows level with the language rows. Vibration is laid out like the effects row;
+            // a volume row puts label and value in its top band and the slider under them, all inside the row.
+            var band = row * VolumeLabelBand;
             for (var i = 0; i < AudioRowCount; i++)
             {
-                var audio = (RectTransform)_audio[i].transform;
+                var audio = _audioRows[i];
                 Place(audio, rightLeft, pad, rowsTop + i * (row + gap), row);
+                var slider = i < _sliders.Length;
                 _audioLabels[i].fontSize = label;
-                Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
+                if (slider)
+                    Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), band);
+                else
+                    Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
                 _audioValues[i].fontSize = label;
                 var audioValue = _audioValues[i].rectTransform;
-                audioValue.sizeDelta = new Vector2(row * EffectsValueRows, row);
+                var valueY = slider ? 1f : 0.5f;
+                audioValue.anchorMin = new Vector2(1f, valueY);
+                audioValue.anchorMax = new Vector2(1f, valueY);
+                audioValue.pivot = new Vector2(1f, valueY);
+                audioValue.sizeDelta = new Vector2(row * EffectsValueRows, slider ? band : row);
                 audioValue.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
                 var audioIcon = _audioIcons[i].rectTransform;
                 audioIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
                 audioIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+                if (slider)
+                    FitSlider(i, row, pad + row * 0.6f, pad * 0.6f);
             }
+        }
+
+        /// <summary>The slider of volume row <paramref name="index"/>: from the label's left edge to the value's right edge, under the text.</summary>
+        void FitSlider(int index, float row, float left, float right)
+        {
+            var centre = row * VolumeTrackCentre;
+            var thickness = Mathf.Max(4f, row * VolumeTrackThickness);
+            var thumb = row * VolumeThumb;
+            Band(_tracks[index], left, right, centre, thickness);
+            Band(_handleAreas[index], left + thumb * 0.5f, right + thumb * 0.5f, centre, thumb);
+            _handles[index].sizeDelta = new Vector2(thumb, 0f);
+        }
+
+        /// <summary>A bottom-anchored horizontal band: insets from the row's sides, centred <paramref name="centre"/> above its bottom.</summary>
+        static void Band(RectTransform rect, float left, float right, float centre, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 0f);
+            rect.anchorMax = new Vector2(1f, 0f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = new Vector2(left, centre - height * 0.5f);
+            rect.offsetMax = new Vector2(-right, centre + height * 0.5f);
         }
 
         /// <summary>A row under the card's top edge: <paramref name="left"/> and <paramref name="right"/> insets, <paramref name="top"/> down, <paramref name="height"/> tall.</summary>
@@ -572,12 +655,20 @@ namespace LogistiCore.UI
             for (var i = 0; i < AudioRowCount; i++)
             {
                 var audioRow = Box(card, AudioNames[i], Row);
+                _audioRows[i] = audioRow;
                 Place(audioRow, 24f, 24f, 136f + i * 76f, 64f);
-                var button = audioRow.gameObject.AddComponent<Button>();
-                button.targetGraphic = audioRow.GetComponent<Image>();
-                var slot = i;
-                button.onClick.AddListener(() => CycleAudio(slot));
-                _audio[i] = button;
+                if (i < _sliders.Length)
+                {
+                    BuildSlider(audioRow, i);
+                }
+                else
+                {
+                    var button = audioRow.gameObject.AddComponent<Button>();
+                    button.targetGraphic = audioRow.GetComponent<Image>();
+                    button.onClick.AddListener(ToggleVibration);
+                    _audio[i] = button;
+                }
+
                 _audioIcons[i] = Glyph(audioRow, "Icon", UiIcons.Get(AudioIcons[i]), MapHudPalette.Accent);
                 var iconRect = _audioIcons[i].rectTransform;
                 iconRect.anchorMin = new Vector2(0f, 0.5f);
@@ -602,7 +693,6 @@ namespace LogistiCore.UI
                 _audioSources[i] = new LocalizedString(ShellContent.Table, AudioKeys[i]);
             _onSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsOn);
             _offSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsOff);
-            _percentSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsPercent);
 
             _titleSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsTitle);
             _guideSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsGuide);
@@ -637,7 +727,6 @@ namespace LogistiCore.UI
                 _audioSources[AudioVibration].StringChanged += OnVibration;
                 _onSource.StringChanged += OnOn;
                 _offSource.StringChanged += OnOff;
-                _percentSource.StringChanged += OnPercent;
             }
             else
             {
@@ -657,7 +746,6 @@ namespace LogistiCore.UI
                 _audioSources[AudioVibration].StringChanged -= OnVibration;
                 _onSource.StringChanged -= OnOn;
                 _offSource.StringChanged -= OnOff;
-                _percentSource.StringChanged -= OnPercent;
             }
         }
 
@@ -689,28 +777,101 @@ namespace LogistiCore.UI
             PaintAudio();
         }
 
-        void OnPercent(string value)
-        {
-            _percentText = string.IsNullOrEmpty(value) ? "{0}%" : value;
-            PaintAudio();
-        }
-
-        /// <summary>The Sound column's values: a volume as the language writes a percent ("Off" at 0), vibration On/Off.</summary>
+        /// <summary>
+        /// The Sound column's values and slider positions: a volume as the language writes a percent ("Off" at 0),
+        /// vibration On/Off.
+        /// </summary>
         void PaintAudio()
         {
             if (_audioValues[0] == null)
                 return;
+            PreparePercentTexts();
             var preferences = AudioPreferences;
-            _audioValues[AudioMusic].text = VolumeText(preferences.MusicPercent);
-            _audioValues[AudioSfx].text = VolumeText(preferences.SfxPercent);
+            var music = preferences.MusicPercent;
+            var sfx = preferences.SfxPercent;
+            _audioValues[AudioMusic].text = VolumeText(music);
+            _audioValues[AudioSfx].text = VolumeText(sfx);
             _audioValues[AudioVibration].text = preferences.HapticsEnabled ? _onText : _offText;
+            _sliders[AudioMusic].SetValueWithoutNotify(music);
+            _sliders[AudioSfx].SetValueWithoutNotify(sfx);
         }
 
-        string VolumeText(int percent)
+        /// <summary>
+        /// The 100 percent texts of the current language (LocalizedFormatting: "75%", "%75", "75 %"), made when the
+        /// language changes so a drag only picks one.
+        /// </summary>
+        void PreparePercentTexts()
+        {
+            var code = LocaleService.CurrentCode;
+            if (_percentCode == code)
+                return;
+            _percentCode = code;
+            var culture = LocalizedFormatting.CultureForLocale(code);
+            for (var i = 1; i < _percentTexts.Length; i++)
+                _percentTexts[i] = LocalizedFormatting.Percent(i / 100.0, culture, 0);
+        }
+
+        /// <summary>The value text of a volume: "Off" at 0, else the language's percent text.</summary>
+        internal string VolumeText(int percent)
         {
             if (percent <= 0)
                 return _offText;
-            return OverlayWidgets.Format(_percentText, percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (percent > AudioPreferences.MaxPercent)
+                percent = AudioPreferences.MaxPercent;
+            return _percentTexts[percent] ?? string.Empty;
+        }
+
+        /// <summary>Builds the slider of volume row <paramref name="index"/> inside <paramref name="row"/>; the row's image is its hit area.</summary>
+        void BuildSlider(RectTransform row, int index)
+        {
+            var track = Box(row, "Track", Track);
+            track.GetComponent<Image>().raycastTarget = false;
+            _tracks[index] = track;
+            var fillArea = new GameObject("FillArea", typeof(RectTransform));
+            fillArea.hideFlags = HideFlags.DontSave;
+            fillArea.transform.SetParent(track, false);
+            var fillAreaRect = (RectTransform)fillArea.transform;
+            fillAreaRect.anchorMin = Vector2.zero;
+            fillAreaRect.anchorMax = Vector2.one;
+            fillAreaRect.offsetMin = Vector2.zero;
+            fillAreaRect.offsetMax = Vector2.zero;
+            var fill = Box(fillAreaRect, "Fill", MapHudPalette.Accent);
+            fill.GetComponent<Image>().raycastTarget = false;
+            fill.anchorMin = Vector2.zero;
+            fill.anchorMax = new Vector2(0f, 1f);
+            fill.offsetMin = Vector2.zero;
+            fill.offsetMax = Vector2.zero;
+
+            var handleArea = new GameObject("HandleArea", typeof(RectTransform));
+            handleArea.hideFlags = HideFlags.DontSave;
+            handleArea.transform.SetParent(row, false);
+            _handleAreas[index] = (RectTransform)handleArea.transform;
+            var handle = Box(_handleAreas[index], "Thumb", MapHudPalette.Text);
+            var handleImage = handle.GetComponent<Image>();
+            handleImage.raycastTarget = false;
+            handle.anchorMin = Vector2.zero;
+            handle.anchorMax = new Vector2(0f, 1f);
+            handle.pivot = new Vector2(0.5f, 0.5f);
+            handle.sizeDelta = new Vector2(20f, 0f);
+            handle.anchoredPosition = Vector2.zero;
+            _handles[index] = handle;
+            Band(track, 64f, 20f, 14f, 6f);
+            Band(_handleAreas[index], 74f, 30f, 14f, 20f);
+
+            var slider = row.gameObject.AddComponent<UiVolumeSlider>();
+            slider.transition = Selectable.Transition.None;
+            slider.navigation = new Navigation { mode = Navigation.Mode.None };
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0f;
+            slider.maxValue = AudioPreferences.MaxPercent;
+            slider.wholeNumbers = true;
+            slider.fillRect = fill;
+            slider.handleRect = handle;
+            slider.targetGraphic = handleImage;
+            var slot = index;
+            slider.onValueChanged.AddListener(value => SetVolume(slot, value));
+            slider.Released += _ => ReleaseVolume(slot);
+            _sliders[index] = slider;
         }
 
         void OnQuality(FacilityEffectsQuality quality, string value)

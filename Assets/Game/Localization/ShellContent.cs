@@ -62,7 +62,10 @@ namespace LogistiCore.Localization
         public const string SettingsOn = "shell.settings.on";
         public const string SettingsOff = "shell.settings.off";
 
-        /// <summary>A volume step: "{0}" is the whole percent (25, 50, 75, 100), placed the way each language writes it.</summary>
+        /// <summary>
+        /// The 14 Dec volume pattern ("{0}" is the whole percent). Since 15 Dec the Settings sliders use LocalizedFormatting.Percent (same
+        /// patterns) and no longer read it; it stays so the string tables need no change.
+        /// </summary>
         public const string SettingsPercent = "shell.settings.percent";
 
         public static readonly string[] Keys =

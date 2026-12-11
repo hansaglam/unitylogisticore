@@ -8,8 +8,9 @@ using Is = UnityEngine.TestTools.Constraints.Is;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// Settings → Sound as stored choices (<see cref="AudioPreferences"/>): defaults, the 0–100 % steps, the change
-    /// notification, a second instance reading the same choice, persistence in PlayerPrefs as display preferences,
+    /// Settings → Sound as stored choices (<see cref="AudioPreferences"/>): defaults, any whole percent 0–100 from
+    /// the sliders (clamped; the old 0/25/50/75/100 steps load as the same numbers), saved once on release, the
+    /// change notification, a second instance reading the same choice, persistence in PlayerPrefs as display preferences,
     /// and reading without allocating.
     /// </summary>
     public sealed class AudioPreferencesTests
@@ -18,6 +19,7 @@ namespace LogistiCore.Tests
         {
             public readonly Dictionary<string, int> Values = new Dictionary<string, int>();
             public int Writes;
+            public int Saves;
 
             public bool TryRead(string key, out int value)
             {
@@ -33,6 +35,11 @@ namespace LogistiCore.Tests
             public void Delete(string key)
             {
                 Values.Remove(key);
+            }
+
+            public void Save()
+            {
+                Saves++;
             }
         }
 
@@ -113,16 +120,60 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void NextStep_Cycles0To100InQuarters()
+        public void SliderPercent_AnyWholeStep_Clamped_ZeroIsOff()
         {
-            Assert.AreEqual(25, AudioPreferences.NextStep(0));
-            Assert.AreEqual(50, AudioPreferences.NextStep(25));
-            Assert.AreEqual(75, AudioPreferences.NextStep(50));
-            Assert.AreEqual(100, AudioPreferences.NextStep(75));
-            Assert.AreEqual(0, AudioPreferences.NextStep(100));
-            Assert.AreEqual(50, AudioPreferences.NextStep(30), "between steps: the next step above");
-            Assert.AreEqual(0, AudioPreferences.NextStep(-5));
-            Assert.AreEqual(0, AudioPreferences.NextStep(130));
+            var store = new MemoryStore();
+            var preferences = new AudioPreferences(store);
+            preferences.SetMusicPercent(37);
+            preferences.SetSfxPercent(63);
+            Assert.AreEqual(37, store.Values[AudioPreferences.MusicKey]);
+            Assert.AreEqual(63, store.Values[AudioPreferences.SfxKey]);
+            Assert.AreEqual(0.37f, preferences.MusicVolume, 0.0001f);
+            Assert.AreEqual(0.63f, preferences.SfxVolume, 0.0001f);
+
+            preferences.SetSfxPercent(140);
+            Assert.AreEqual(100, preferences.SfxPercent, "clamped high");
+            preferences.SetMusicPercent(-8);
+            Assert.AreEqual(0, preferences.MusicPercent, "clamped low");
+            Assert.AreEqual(0f, preferences.MusicVolume, "0 is off");
+            preferences.SetSfxPercent(0);
+            Assert.AreEqual(0f, UiSoundMix.Volume(UiSoundCue.Click, preferences.SfxVolume), "0 mutes every effect");
+
+            Assert.AreEqual(0, AudioPreferences.ClampPercent(-1));
+            Assert.AreEqual(1, AudioPreferences.ClampPercent(1));
+            Assert.AreEqual(99, AudioPreferences.ClampPercent(99));
+            Assert.AreEqual(100, AudioPreferences.ClampPercent(int.MaxValue));
+        }
+
+        [Test]
+        public void OldSteppedValues_LoadAsTheSameNumber()
+        {
+            var steps = new[] { 0, 25, 50, 75, 100 };
+            foreach (var step in steps)
+            {
+                var store = new MemoryStore();
+                store.Values[AudioPreferences.MusicKey] = step;
+                store.Values[AudioPreferences.SfxKey] = step;
+                var preferences = new AudioPreferences(store);
+                Assert.AreEqual(step, preferences.MusicPercent);
+                Assert.AreEqual(step, preferences.SfxPercent);
+            }
+        }
+
+        [Test]
+        public void Drag_AppliesAtOnce_ButSavesOnlyOnRelease()
+        {
+            var store = new MemoryStore();
+            var preferences = new AudioPreferences(store);
+            var other = new AudioPreferences(store);
+            for (var p = 0; p <= 100; p += 7)
+                preferences.SetMusicPercent(p, false);
+            Assert.AreEqual(98, other.MusicPercent, "another holder sees the drag at once");
+            Assert.AreEqual(0, store.Saves, "nothing written to disk while dragging");
+            preferences.Save();
+            Assert.AreEqual(1, store.Saves, "one save on release");
+            preferences.SetSfxPercent(40);
+            Assert.AreEqual(2, store.Saves, "a single set saves at once");
         }
 
         [Test]
