@@ -667,6 +667,8 @@ namespace LogistiCore.EditorTools
                 var buildMode = CreateBuildMode(camera, palette);
                 var truckLoop = CreateTruckLoop(truck, forklift, buildMode, slotMarkings);
                 CreateGateBarriers(fence, entryArm, exitArm, truckLoop);
+                // Effects, light and colour last, once every object they find (trucks, forklifts, dock lights) exists.
+                FacilityEffectsSetup.Build(siteObject.transform);
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");

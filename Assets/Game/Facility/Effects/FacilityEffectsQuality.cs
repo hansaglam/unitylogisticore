@@ -105,6 +105,15 @@ namespace LogistiCore.Facility
             return quality != FacilityEffectsQuality.Low;
         }
 
+        /// <summary>
+        /// The models' extra motion (forklift wheel spin, body pitch, mast and beacon; workers' corner turns and limb
+        /// swing): off on Low.
+        /// </summary>
+        public static bool DetailMotion(FacilityEffectsQuality quality)
+        {
+            return quality != FacilityEffectsQuality.Low;
+        }
+
         /// <summary>The next level for a tap on the Settings row: Low → Medium → High → Low.</summary>
         public static FacilityEffectsQuality Next(FacilityEffectsQuality quality)
         {

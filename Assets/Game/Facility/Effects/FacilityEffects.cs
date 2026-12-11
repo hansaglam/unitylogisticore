@@ -64,8 +64,12 @@ namespace LogistiCore.Facility
         /// <summary>Margin around the screen (viewport units) inside which a vehicle still emits.</summary>
         public const float ViewMargin = 0.08f;
 
-        /// <summary>Exhaust stack top in the cab's space (the cab's front is −Z, the stack sits behind it on the right).</summary>
-        public static readonly Vector3 ExhaustStack = new Vector3(1.05f, 3.95f, 2.25f);
+        /// <summary>
+        /// Exhaust stack top in the cab's space (the cab's front is −Z, the stack sits behind it on the right): the top of
+        /// the stack on our low-poly cab (FacilityModelBlueprints, 12 December); with the primitive cab it puffs at the
+        /// cab's rear corner.
+        /// </summary>
+        public static readonly Vector3 ExhaustStack = new Vector3(1.0f, 3.5f, 1.24f);
 
         /// <summary>Where dust leaves the road: the drive axle in the cab's space and the last axle in the trailer's.</summary>
         public static readonly Vector3 DriveWheels = new Vector3(1.1f, 0.15f, 2.6f);
@@ -102,6 +106,8 @@ namespace LogistiCore.Facility
         readonly List<FacilityTruckView> _truckScratch = new List<FacilityTruckView>(MaxTrucks);
         readonly List<FacilityForkliftView> _forkliftScratch = new List<FacilityForkliftView>(MaxForklifts);
         readonly List<FacilityDockDoor> _doorScratch = new List<FacilityDockDoor>(MaxDockLights);
+        readonly List<FacilityWorkers> _workerScan = new List<FacilityWorkers>(2);
+        readonly List<FacilityWorkers> _workerScratch = new List<FacilityWorkers>(2);
 
         readonly FacilityTruckView[] _trucks = new FacilityTruckView[MaxTrucks];
         readonly Vector3[] _truckLast = new Vector3[MaxTrucks];
@@ -268,6 +274,7 @@ namespace LogistiCore.Facility
 
             if (sun != null)
                 sun.shadows = FacilityEffectsLevels.Shadows(quality);
+            ApplyDetailMotion();
 
             var post = FacilityEffectsLevels.PostProcessing(quality);
             if (postVolume != null && postVolume.activeSelf != post)
@@ -311,6 +318,7 @@ namespace LogistiCore.Facility
             _truckScan.Clear();
             _forkliftScan.Clear();
             _doorScan.Clear();
+            _workerScan.Clear();
 
             var scene = gameObject.scene;
             if (scene.IsValid() && scene.isLoaded)
@@ -374,6 +382,29 @@ namespace LogistiCore.Facility
 
             _doorCount = doors;
             _roots.Clear();
+            ApplyDetailMotion();
+        }
+
+        /// <summary>
+        /// The models' extra motion follows the quality (<see cref="FacilityEffectsLevels.DetailMotion"/>): on every found
+        /// forklift and the workers, after each scan (new forklifts) and each quality change. Does not allocate.
+        /// </summary>
+        void ApplyDetailMotion()
+        {
+            if (!_applied)
+                return;
+            var detail = FacilityEffectsLevels.DetailMotion(_quality);
+            for (var i = 0; i < _forkliftCount; i++)
+            {
+                if (_forklifts[i] != null && _forklifts[i].DetailMotion != detail)
+                    _forklifts[i].DetailMotion = detail;
+            }
+
+            for (var i = 0; i < _workerScan.Count; i++)
+            {
+                if (_workerScan[i] != null && _workerScan[i].DetailMotion != detail)
+                    _workerScan[i].DetailMotion = detail;
+            }
         }
 
         /// <summary>The dock light block's name in the ramp model (<see cref="FacilityStructureModels.BuildRamp"/>).</summary>
@@ -387,6 +418,7 @@ namespace LogistiCore.Facility
             AppendFrom(root, _truckScan, _truckScratch);
             AppendFrom(root, _forkliftScan, _forkliftScratch);
             AppendFrom(root, _doorScan, _doorScratch);
+            AppendFrom(root, _workerScan, _workerScratch);
         }
 
         static void AppendFrom<T>(Transform root, List<T> into, List<T> scratch) where T : Component

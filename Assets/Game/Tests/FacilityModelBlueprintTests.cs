@@ -143,6 +143,18 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void TheCabsExhaustStack_IsWhereTheEffectsPuff()
+        {
+            // FacilityEffects emits the exhaust at FacilityEffects.ExhaustStack in the cab's space: the top of our stack.
+            var stack = For(FacilityModelKit.TruckCab).Find("Body").Parts
+                .Where(p => p.Material == FacilityModelBlueprints.Machine)
+                .OrderByDescending(p => p.Bounds.max.y)
+                .First();
+            var top = new Vector3(stack.Center.x, stack.Bounds.max.y, stack.Center.z);
+            Assert.AreEqual(0f, Vector3.Distance(FacilityEffects.ExhaustStack, top), 0.1f, "the exhaust leaves the stack's top");
+        }
+
+        [Test]
         public void Buildings_FillTheirBoxAtTheDefaultFootprint()
         {
             foreach (var slot in new[] { FacilityModelKit.WarehouseBase, FacilityModelKit.Wing })

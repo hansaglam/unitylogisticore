@@ -292,6 +292,29 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Low_AlsoStopsTheModelsDetailMotion_MediumAndHighKeepIt()
+        {
+            var forklift = Make("Forklift").AddComponent<FacilityForkliftView>();
+            var workers = Make("Workers").AddComponent<FacilityWorkers>();
+            _effects.Rescan();
+            Assert.IsTrue(forklift.DetailMotion);
+            Assert.IsTrue(workers.DetailMotion);
+
+            _effects.Apply(FacilityEffectsQuality.Low);
+            Assert.IsFalse(forklift.DetailMotion, "no wheel spin, pitch or beacon on Low");
+            Assert.IsFalse(workers.DetailMotion, "no corner easing or limb swing on Low");
+
+            var later = Make("LaterForklift").AddComponent<FacilityForkliftView>();
+            _effects.Rescan();
+            Assert.IsFalse(later.DetailMotion, "a forklift found later follows the quality too");
+
+            _effects.Apply(FacilityEffectsQuality.Medium);
+            Assert.IsTrue(forklift.DetailMotion);
+            Assert.IsTrue(workers.DetailMotion);
+            Assert.IsTrue(later.DetailMotion);
+        }
+
+        [Test]
         public void Medium_HalvesTheParticleCaps_AndUsesHardShadows()
         {
             _effects.Apply(FacilityEffectsQuality.Medium);
