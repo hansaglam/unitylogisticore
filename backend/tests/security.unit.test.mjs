@@ -133,13 +133,13 @@ test('callable wiring: every state-changing callable is rate-limited, reads are 
     'initializeCompanyEconomy', 'provisionCompanyStarterFleet', 'generateCompanyContractOffers', 'acceptContract', 'startDelivery',
     'claimDeliveryReward', 'buyVehicle', 'hireDriver', 'acquireTrailer', 'openWarehouse', 'upgradeWarehouse', 'provisionCompanyStarterFacility',
     'placeStructure', 'cancelConstruction', 'claimStructureCompletion', 'claimOfflineEarnings', 'hireStaff', 'fireStaff',
-    'claimLoginReward', 'claimQuestReward'];
+    'claimLoginReward', 'claimQuestReward', 'deleteMyAccount'];
   for (const name of commands) assert.equal(exports.get(name), 'command', name);
   for (const [name, wrapper] of exports) {
     if (!commands.includes(name)) assert.ok(wrapper === 'read' || name === 'localHealth', `${name} uses ${wrapper}`);
     if (wrapper === 'read') assert.ok(/^(get|ensure)/.test(name), `${name} is a read`);
   }
-  assert.equal(exports.size, 42);
+  assert.equal(exports.size, 43);
   // Every onCall goes through the one options constant (App Check is switched there for the live launch).
   const onCalls = [...source.matchAll(/onCall\(([^,]+),/g)].map(m => m[1]);
   assert.ok(onCalls.length >= 3 && onCalls.every(arg => arg === 'CALLABLE_OPTIONS'), onCalls.join(' '));
