@@ -103,7 +103,7 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
         }
 
         [TearDown]
@@ -209,6 +209,10 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(buttons.Length, 11, label);
                 for (var b = 0; b < buttons.Length; b++)
                 {
+                    // Hidden on purpose (e.g. the rewarded-ad button while UiFeatures.RewardedAds is off).
+                    if (!buttons[b].gameObject.activeSelf)
+                        continue;
+
                     var rect = panel.ScreenRect((RectTransform)buttons[b].transform);
                     Assert.IsTrue(ShellFrameLayout.Contains(frame, rect), label + " " + buttons[b].name + " " + rect + " in " + frame);
                     Assert.GreaterOrEqual(rect.width, 44f * m.Point - 0.5f, label + " " + buttons[b].name + " width");
@@ -602,7 +606,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(0));
             Assert.AreEqual(LocalizedFormatting.Currency(15500.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
-                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(10), culture)),
+                FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(3), culture)),
                 panel.CardTime(0));
             Assert.AreEqual("+1 ramp", panel.CardEffect(0, 0));
             Assert.AreEqual("+1 waiting spot", panel.CardEffect(0, 1));

@@ -37,7 +37,9 @@ test('account constants match the Unity gate (EmulatorAuthTestGate, ClientEmulat
 
 test('password: env first, else an absolute owner file outside the repo, at least 12 characters; never invented', () => {
   const files = { '/Users/owner/secrets/emu.txt': '  correct-horse-battery \n', '/Users/owner/short.txt': 'short' };
-  const read = p => files[p], exists = p => p in files, repo = '/Users/owner/LogistiCore-backend';
+  // loadPassword resolves the path first; on Windows '/Users/x' becomes 'D:\Users\x'. Key the fake files the same way.
+  const key = p => p.replace(/^[A-Za-z]:/, '').replaceAll('\\', '/');
+  const read = p => files[key(p)], exists = p => key(p) in files, repo = '/Users/owner/LogistiCore-backend';
   assert.equal(loadPassword({ [PASSWORD_ENV]: 'twelve-chars-ok' }, read, exists, repo), 'twelve-chars-ok');
   assert.throws(() => loadPassword({ [PASSWORD_ENV]: 'short' }, read, exists, repo), /at least 12/);
   assert.equal(loadPassword({ [PASSWORD_FILE_ENV]: '/Users/owner/secrets/emu.txt' }, read, exists, repo), 'correct-horse-battery');

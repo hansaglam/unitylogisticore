@@ -265,7 +265,7 @@ namespace LogistiCore.UI
             // Like the map: a name wider than its room is shortened so it never covers the chevron.
             var budget = width - (10f + icon + 6f) - (10f + chevron + 4f);
             if (MapCommandLayout.TextWidth(label, _regionLabel.fontSize) > budget + 1f)
-                _regionLabel.text = MapManagementLayout.ClipLine(label, _regionLabel.fontSize, budget);
+                _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel, label, budget);
         }
 
         static void AnchorLeft(Text text, float x, float width, float topInset)

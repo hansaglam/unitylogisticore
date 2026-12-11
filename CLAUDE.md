@@ -15,6 +15,7 @@ LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
 - v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
 - v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de. v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
+- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje kimliği/bölge ve Kenney kararı bekliyor.
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
@@ -109,6 +110,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.google.firebase.auth | 13.17.0 | `file:` tgz |
 | com.google.firebase.firestore | 13.17.0 | `file:` tgz |
 | com.google.firebase.functions | 13.17.0 | `file:` tgz; Runtime asmdef `Firebase.Functions` referanslar |
+| com.google.firebase.analytics | 13.17.0 | `file:` tgz (10 Aralık kararı); gönderim `AnalyticsUpload.Enabled` ile kapalı, canlı geçişte açılır |
 | com.google.external-dependency-manager | 1.2.186 | EDM4U: iOS CocoaPods / Android Gradle bağımlılık çözümü |
 | com.unity.render-pipelines.universal | 17.3.0 | URP 2D |
 | com.unity.localization | 1.5.13 | Kendi `link.xml`'ini taşır |
@@ -119,7 +121,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.unity.timeline / visualscripting | 1.8.13 / 1.9.12 | |
 | com.unity.ide.rider / visualstudio | 3.0.40 / 2.0.26 | |
 
-- Firebase Analytics kapalı (`ProjectSettings/GvhProjectSettings.xml`). Crashlytics, Messaging, Remote Config kurulu değil.
+- Firebase Analytics 13.17.0 kurulu. v2.0 yalnız `session_start` ve `session_return` gönderir (`FirebaseAnalyticsSink`); gönderim `AnalyticsUpload.Enabled` false kaldıkça kapalıdır ve canlı geçişte kullanıcıyla açılır. `ProjectSettings/GvhProjectSettings.xml` içindeki `com.google.firebaseAnalyticsEnabled` EDM4U'nun editör kullanım istatistiği onayıdır, Analytics paketiyle ilgisi yok; `False` kalır. Crashlytics, Messaging, Remote Config kurulu değil.
 - `GoogleService-Info.plist` / `google-services.json` repoda yok; production config commit edilmez. Yerel ortam `LocalClientEnvironment.asset` (gitignored) üzerinden verilir.
 - Firebase paket sürümünü yükseltmek, paket eklemek/çıkarmak kullanıcı onayı gerektirir (EDM bağımlılıklarını ve iOS/Android native SDK'ları değiştirir).
 

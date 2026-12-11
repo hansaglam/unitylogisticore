@@ -1,0 +1,28 @@
+/** Callables the live (production) entrypoint exports — 10 Dec 2026 decision, docs/design/yil-sonu-plani.md
+ * "10 Aralık kararları" and docs/backend/PRODUCTION_ENTRYPOINT_PLAN.md §4. Data only: this module holds no live project id,
+ * location or deploy setting (owner HOLD) and is not imported by the emulator entrypoint (index.ts), which keeps exporting every callable locally.
+ * The live entrypoint (owner HOLD) exports exactly LIVE_CALLABLES; tests/liveLaunch.unit.test.mjs pins that every
+ * index.ts export appears in exactly one of the two lists below.
+ */
+export const LIVE_CALLABLES: readonly string[] = Object.freeze([
+  "ensurePlayerIdentity", "createCompany", "getMyCompanyState",
+  "getMyEconomyState", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "provisionCompanyStarterFacility",
+  "getMyFleetState", "getMyWarehouseState", "getMyAcquisitionOffers",
+  "buyVehicle", "hireDriver", "acquireTrailer", "openWarehouse", "upgradeWarehouse",
+  "acceptContract", "getMyContracts", "startDelivery", "claimDeliveryReward", "getMyDeliveries",
+  "getMyFacilityState", "placeStructure", "cancelConstruction", "claimStructureCompletion",
+  "getMyStaff", "getStaffHiringOptions", "hireStaff", "fireStaff", "getMyOfflineEarnings", "claimOfflineEarnings",
+  "getMyDailyState", "claimLoginReward", "claimQuestReward",
+  "getMyBankState", "quoteCompanyLoan", "cancelCompanyLoanQuote", "takeCompanyLoan", "repayCompanyLoan",
+]);
+
+/** maxInstances for every live callable (10 Dec decision). The emulator entrypoint keeps 1. */
+export const LIVE_MAX_INSTANCES = 10;
+
+/** Callables that stay closed in live, with the reason. They remain exported on the emulator. */
+export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.freeze({
+  generateCompanyContractOffers: "Dev offer generator (devContract.ts); owner decision 10 Dec: not exported in live.",
+  getMyMarketState: "10 Dec decision: the market stays closed in live (market arrives in v2.3).",
+  getMyWorldEvents: "10 Dec decision: opened only if the client uses it; the Unity client never invokes it.",
+  localHealth: "Emulator health check only.",
+});

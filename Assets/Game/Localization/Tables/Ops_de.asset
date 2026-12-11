@@ -1111,7 +1111,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301618
-    m_Localized: "Serie: Tag {0} von 7"
+    m_Localized: "Serie: Tag {0} von {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301619
@@ -1319,7 +1319,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Deine Anlage startet mit 2 Rampen. Baue weitere Rampen (bis 5) und einen K\xFChlraum."
+    m_Localized: "Deine Anlage startet mit {0} Rampen. Baue weitere Rampen (bis {1}) und einen K\xFChlraum."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671

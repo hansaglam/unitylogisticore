@@ -402,6 +402,8 @@ namespace LogistiCore.Facility
         /// <summary>
         /// Sets the active ramps (clamped to 1..<see cref="MaxRamps"/>). A ramp switched off finishes the truck it has;
         /// trucks at waiting places that are switched off stay until they dock, but no new truck goes there.
+        /// New trucks are sent on the next <see cref="Step"/>, not here: the caller may still be wiring the yard (its
+        /// shipment source), and a truck sent now would take whatever source is set at that moment.
         /// </summary>
         public void SetRampCount(int count)
         {
@@ -409,7 +411,6 @@ namespace LogistiCore.Facility
             if (clamped == _rampCount)
                 return;
             _rampCount = clamped;
-            Dispatch();
         }
 
         /// <summary>

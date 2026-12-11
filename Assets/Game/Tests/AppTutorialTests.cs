@@ -64,7 +64,10 @@ namespace LogistiCore.Tests
             Day8Keys.AssertOps(new[] { OpsContent.TutorialStep, OpsContent.TutorialSkip, OpsContent.TutorialNext, OpsContent.TutorialDone });
             Day8Keys.AssertShell(new[] { ShellContent.SettingsGuide });
             StringAssert.Contains("Ankara", Day8Keys.OpsLine(OpsContent.TutorialMapBody).English);
-            StringAssert.Contains("5", Day8Keys.OpsLine(OpsContent.TutorialFacilityBody).Turkish, "ramps up to 5");
+            var facility = Day8Keys.OpsLine(OpsContent.TutorialFacilityBody);
+            StringAssert.Contains("{1}", facility.Turkish, "the largest ramp count comes from the game");
+            StringAssert.Contains("5", AppTutorial.Body(OpsContent.TutorialFacilityBody, facility.Turkish), "ramps up to 5");
+            StringAssert.Contains("2", AppTutorial.Body(OpsContent.TutorialFacilityBody, facility.English), "starts with 2 ramps");
         }
 
         [Test]

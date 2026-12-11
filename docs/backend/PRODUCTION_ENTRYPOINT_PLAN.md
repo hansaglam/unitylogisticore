@@ -10,7 +10,7 @@ Durum: **TASLAK, yalnız belge.** Bu belge kod, yapılandırma veya deploy edebi
 | Ortam koruması | 26 dosyada 42 çağrı: her handler `assertLocalEnvironment(process.env, true)` çağırır (loopback uçlar, `FUNCTIONS_EMULATOR=true`, kimlik değişkenleri yasak) | `grep -c assertLocalEnvironment functions/src/*.ts` |
 | Kimlik bilgisi | Sahte erişim belirteci (`getAccessToken: "owner"`); ADC bilerek kullanılmaz | `functions/src/index.ts` |
 | Firestore | `createLocalFirestore()`: emulator host, `ssl: false` | `functions/src/identity.ts` |
-| Callable seçenekleri | Tek `CALLABLE_OPTIONS = { region: "us-central1", maxInstances: 1, enforceAppCheck: false }` | `index.ts` (F-2) |
+| Callable seçenekleri | Emulator: tek `CALLABLE_OPTIONS = { region: "us-central1", maxInstances: 1, enforceAppCheck: false }`. Canlı değer `LIVE_MAX_INSTANCES = 10` (10 Aralık kararı) `liveCallables.ts`'te; emulator 1'de kalır, çünkü fazla örnek emulator'da yeni işçi açtırıyor ve soğuk başlangıç emulator testlerinin 20 sn sınırını aşıyordu | `index.ts`, `liveCallables.ts` (F-2) |
 | Kataloglar | `approval: "synthetic_emulator_only"`, `lc_dev_*` sürümleri | D-8 |
 | İstemci | `ClientConnectionPolicy` demo dışı projeyi reddeder; `ClientProtocol.FunctionsRegion = "us-central1"`; komutlar `LIVE_HOLD` | `Assets/Game/Backend/` |
 
@@ -71,10 +71,10 @@ Bugün 42 export. Canlıda:
 | Personel / çevrimdışı | `getMyStaff`, `getStaffHiringOptions`, `hireStaff`, `fireStaff`, `getMyOfflineEarnings`, `claimOfflineEarnings` | Evet |
 | Günlük | `getMyDailyState`, `claimLoginReward`, `claimQuestReward` | Evet |
 | Banka | `getMyBankState`, `quoteCompanyLoan`, `cancelCompanyLoanQuote`, `takeCompanyLoan`, `repayCompanyLoan` | Evet |
-| Dünya / piyasa | `getMyWorldEvents`, `getMyMarketState` | Evet (salt okuma; piyasa ekranı rafta, okuma zararsız). İstemci çağırmıyorsa dışarıda bırakılabilir — sahip kararı |
+| Dünya / piyasa | `getMyWorldEvents`, `getMyMarketState` | **Hayır** (10 Aralık kararı). `getMyMarketState` canlıda kapalı (pazar v2.3). `getMyWorldEvents` yalnız istemci kullanıyorsa açılacaktı; Unity istemcisi onu hiç çağırmıyor (`ClientProtocol.cs`'te yalnız ad sabiti ve `ReadKind` eşlemesi var), bu yüzden kapalı. İstemci çağırmaya başlarsa listeye eklenir |
 | Yerel | `localHealth` | **Hayır** (yalnız emulator sağlık kontrolü) |
 
-Kural: canlı `index.ts` export listesi bu tabloyla birebir aynıdır; unit test listeyi sabitler (bugünkü "callable wiring" testi gibi).
+Kural: canlı `index.ts` export listesi bu tabloyla birebir aynıdır. Liste kodda `functions/src/liveCallables.ts` içindedir (10 Aralık): `LIVE_CALLABLES` (38 callable) ve gerekçeli `LIVE_CLOSED_CALLABLES` (`generateCompanyContractOffers` — dev teklif üreteci, 10 Aralık sahip kararıyla canlıda yok —, `getMyMarketState`, `getMyWorldEvents`, `localHealth`). Modül yalnız veridir; proje kimliği, bölge veya deploy ayarı taşımaz ve emulator giriş noktası onu kullanmaz (emulator 42 callable'ın hepsini dışa aktarmaya devam eder). `tests/liveLaunch.unit.test.mjs` bugünkü her export'un iki listeden tam birinde olduğunu sabitler; yeni callable eklenince karar verilmeden test geçmez. Canlı giriş noktası (bölüm 1.2) yalnız `LIVE_CALLABLES`'ı dışa aktarır.
 
 ## 5. Firestore TTL ve indeks ayarı (D-4) — canlıda sahip çalıştırır, kod çalıştırmaz
 
@@ -100,7 +100,7 @@ Dikkat:
 - Yalnız TTL alanı değil, değişmez/yüksek boyutlu alanlar için tek alan indeks muafiyeti önerilir (yazma maliyeti ve sıcak nokta için). `firestore.indexes.json` `fieldOverrides` (adım 7 ile):
   - `commands.result` — indeks yok (büyük JSON, hiç sorgulanmaz).
   - `commands.expiresAt`, `rateLimits.expiresAt` — indeks yok (monoton zaman damgası; TTL indeks gerektirmez).
-  Bu değişiklik bugün yapılmadı; emulator davranışını etkilemez, canlı deploy dalına eklenir.
+  10 Aralık: TTL politikaları `firestore.indexes.json`'a yazıldı (`commands.expiresAt` ve `rateLimits.expiresAt`: `ttl: true`, `indexes: []` yani tek alan indeksi de yok). Böylece adım 7'deki indeks deploy'u TTL'i de açar; yukarıdaki `gcloud` komutları yalnız doğrulama/elle kurtarma içindir ve koleksiyon grubu kontrolü adım 7'den **önce** yapılır. `commands.result` muafiyeti kararlarda yok, eklenmedi. Emulator TTL ve indeks muafiyetlerini uygulamaz; test `tests/liveLaunch.unit.test.mjs`.
 - `claims/*`, `ledger/*`, günlük/teslimat geçmişi TTL **almaz** (ödül tekilliği bunlara dayanır).
 
 ## 6. Emulator korumaları canlıda nasıl kalır
@@ -114,9 +114,9 @@ Dikkat:
 
 1. Canlı proje kimliği ve Firestore konumu → Functions bölgesi (adım 2).
 2. Finansal komutlarda `consumeAppCheckToken` (replay koruması) v2.0'da mı, v2.1'de mi.
-3. `getMyWorldEvents` / `getMyMarketState` canlıda export edilsin mi.
-4. `maxInstances` (öneri 10) ve bütçe uyarı eşiği.
-5. Receipt saklama süresi 30 gün (öneri; COMMAND_CONTRACT'ta yazılı) onayı.
+3. ~~`getMyWorldEvents` / `getMyMarketState` canlıda export edilsin mi.~~ 10 Aralık: ikisi de kapalı (bölüm 4).
+4. ~~`maxInstances` ve bütçe uyarı eşiği.~~ 10 Aralık: `maxInstances` 10 (`liveCallables.ts` `LIVE_MAX_INSTANCES`; emulator `index.ts` 1'de kalır), bütçe uyarıları ayda 20$ ve 50$.
+5. ~~Receipt saklama süresi.~~ 10 Aralık: 30 gün onaylandı; TTL politikası `firestore.indexes.json`'da (bölüm 5).
 
 ## 8. D-1 bağımlılık yenilemesi (hazır komut, çalıştırılmadı)
 
@@ -133,3 +133,5 @@ npm run validate                     # check + test:emulators yeşil
 ```
 
 Bugünkü lockfile (9 Aralık) üretim ağacındaki sürümler: `websocket-driver 0.7.5`, `cross-spawn 7.0.6`, `fast-xml-parser 5.11.2`, `glob 10.5.0`, `glob/minimatch 9.0.9`, `glob/brace-expansion 2.1.7`, `rimraf 5.0.10`, `foreground-child 3.3.1`, `google-gax 5.0.8` (+ `@google-cloud/firestore/google-gax 6.12.1`), `gaxios 7.1.3/7.3.1/8.3.1` (iç içe kopyalar), `gcp-metadata 8.1.4/9.2.1`. Beklenen fark: bu girdilerin `version`/`resolved`/`integrity` satırları registry'deki aralık içi en yeni yamaya çıkar; yeni üst düzey paket yok, `firebase-tools` ağacı (dev, D-9) bu komutla hedeflenmez ama aynı adlı iç içe kopyalar aralık içinde güncellenebilir. Kesin hedef sürümler registry'ye bağlıdır; komut çalıştırıldığında `git diff` ve `npm audit` çıktısı sahibe gösterilir. `npm audit` hâlâ bulgu gösterirse `npm audit fix --omit=dev --ignore-scripts --dry-run` çıktısı incelenir, `--force` kullanılmaz.
+
+10 Aralık: onaylandı ve uygulandı (`npm audit fix --ignore-scripts`, `--force` yok); sonuç ve kalan bulgular `SECURITY_AUDIT_V2.md` §3c.

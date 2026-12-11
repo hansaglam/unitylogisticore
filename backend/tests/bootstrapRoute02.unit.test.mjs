@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseCommandRequest } from '../functions/lib/commands.js';
 import { LOCAL_DEV_CONTRACT_VERSION, DEV_FIRST_CONTRACT_CANDIDATES as C } from '../functions/lib/devContractIds.js';
@@ -48,7 +48,7 @@ function schema1Config(route) {
   };
 }
 
-test('eight unique cities and 56 directed edges match the legacy RN table', () => {
+test('eight unique cities and 56 directed edges match the legacy RN table', t => {
   const network = validateDevRouteNetwork();
   assert.equal(network.version, LOCAL_DEV_ROUTE_NETWORK_VERSION);
   assert.deepEqual(network.cityIds, EIGHT);
@@ -66,6 +66,11 @@ test('eight unique cities and 56 directed edges match the legacy RN table', () =
   assert.equal(network.distanceUnit, 'km');
   const izmirIstanbul = network.routes.find(r => r.id === 'izmir-istanbul');
   assert.equal(izmirIstanbul.distance, 480);
+  // The legacy RN source exists only on the owner's machine; elsewhere the cross-check is reported as skipped.
+  if (!existsSync(RN_ROUTES)) {
+    t.skip(`legacy RN table not on this machine: ${RN_ROUTES}`);
+    return;
+  }
   const rn = readFileSync(RN_ROUTES, 'utf8');
   const parsed = [...rn.matchAll(/route\('([a-z]+)', '([a-z]+)', (\d+), ([0-9.]+), (\d+)\)/g)];
   assert.equal(parsed.length, 56);

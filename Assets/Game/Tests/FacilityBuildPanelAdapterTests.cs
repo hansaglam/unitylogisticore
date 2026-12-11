@@ -370,7 +370,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_BindsTheAdapterWhenTheSceneHasBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var buildObject = new GameObject(FacilityBuildMode.ObjectName);
             SceneManager.MoveGameObjectToScene(buildObject, _scene);
             var buildMode = buildObject.AddComponent<FacilityBuildMode>();
@@ -380,7 +380,7 @@ namespace LogistiCore.Tests
             shell.BindSourceIfUnbound();
             var adapter = shell.BuildPanel.Source as FacilityBuildPanelAdapter;
             Assert.IsNotNull(adapter, "the build controller's adapter, not the demo");
-            Assert.IsFalse(shell.BuildPanel.Source.IsDemo);
+            Assert.IsTrue(shell.BuildPanel.Source.IsDemo, "no session: the build controller runs its local demo backend");
             Assert.AreSame(buildMode.Controller, adapter.Controller);
 
             shell.BindSourceIfUnbound();
@@ -390,7 +390,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_FallsBackToTheDemoWithoutBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var shell = Shell();
             shell.BindSourceIfUnbound();
             Assert.IsNotNull(shell.BuildPanel.Source);
@@ -400,7 +400,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_IgnoresADisabledBuildMode()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
             var buildObject = new GameObject(FacilityBuildMode.ObjectName);
             SceneManager.MoveGameObjectToScene(buildObject, _scene);
             buildObject.AddComponent<FacilityBuildMode>().enabled = false;

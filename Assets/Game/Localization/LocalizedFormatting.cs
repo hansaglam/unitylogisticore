@@ -49,14 +49,36 @@ namespace LogistiCore.Localization
             return amount.ToString("N2", culture) + " " + code;
         }
 
-        public static string Percent(double ratio, CultureInfo culture)
+        /// <summary>
+        /// A ratio as a percent in the game's pattern per language: en "15%", tr "%15", de "15 %"
+        /// (10 Dec decision). The runtime's own percent patterns differ between Mono, IL2CPP and
+        /// .NET, so only the number comes from the culture; the sign placement is fixed here.
+        /// </summary>
+        public static string Percent(double ratio, CultureInfo culture, int decimals = 1)
         {
             if (culture == null)
                 throw new ArgumentNullException(nameof(culture));
             if (!double.IsFinite(ratio))
                 return Missing;
 
-            return ratio.ToString("P1", culture);
+            var digits = decimals < 0 ? 0 : decimals > 4 ? 4 : decimals;
+            var number = (ratio * 100.0).ToString("N" + digits, culture);
+            switch (culture.TwoLetterISOLanguageName)
+            {
+                case "tr":
+                    return "%" + number;
+                case "de":
+                    return number + " %";
+                default:
+                    return number + "%";
+            }
+        }
+
+        /// <summary>A percent with a plus sign in front of the whole pattern ("+15%", "+%15", "+15 %").</summary>
+        public static string SignedPercent(double ratio, CultureInfo culture, int decimals = 1)
+        {
+            var text = Percent(ratio, culture, decimals);
+            return text == Missing ? text : "+" + text;
         }
 
         public static string Distance(double meters, CultureInfo culture)

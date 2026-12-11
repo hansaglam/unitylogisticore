@@ -336,6 +336,8 @@ namespace LogistiCore.Tests
                 Assert.AreEqual("Universal Render Pipeline/2D/Sprite-Unlit-Default", original.shader.name);
 
                 const float aspect = 16f / 9f;
+                // Evaluate reads the camera's own aspect, which in the Editor follows the Game view: pin it.
+                camera.aspect = aspect;
                 MapFrames.World(out var worldMin, out var worldMax);
                 MapViewMath.Fit(worldMin, worldMax, aspect, MapFrames.WorldFocusPadding, out var worldCenter, out var worldSize);
                 camera.orthographicSize = worldSize;
@@ -362,6 +364,7 @@ namespace LogistiCore.Tests
                 presenter.GlobalOnly = false;
                 Assert.AreEqual(1f, presenter.RuntimeMaterial.GetFloat("_Detail"), 0.001f);
 
+                camera.ResetAspect();
                 presenter.Release();
                 Assert.AreEqual(original, relief.sharedMaterial);
                 Object.DestroyImmediate(presenter);
@@ -433,7 +436,7 @@ namespace LogistiCore.Tests
             if (loaded.IsValid() && loaded.isLoaded)
             {
                 if (UnityEngine.SceneManagement.SceneManager.sceneCount == 1)
-                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                    TestScenes.NewAdditive();
                 EditorSceneManager.CloseScene(loaded, true);
             }
 

@@ -40,6 +40,8 @@ type Handler = (db: Firestore, auth: Auth, data: unknown) => unknown;
 /** One place for every callable's options (SECURITY_AUDIT_V2). App Check stays off on the emulator;
  * the live launch turns enforceAppCheck on here, for every callable at once, after the client sends App Check tokens.
  */
+// maxInstances stays 1 on the emulator: more instances make it start extra workers, and their cold start exceeded the
+// emulator tests' 20 s request timeout. The live value (10, 10 Dec decision) is LIVE_MAX_INSTANCES in liveCallables.ts.
 const CALLABLE_OPTIONS: CallableOptions = { region: "us-central1", maxInstances: 1, enforceAppCheck: false };
 
 /** Read callable: no idempotency key, no Firestore rate counter. Order: body size (D-7), the in-memory per-UID read limit (D-3),

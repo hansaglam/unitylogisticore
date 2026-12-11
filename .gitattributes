@@ -1,0 +1,8 @@
+# Unity writes its YAML assets and shaders with LF. Tests and MapDeviceBuild hash the exact bytes of
+# scenes, assets and shaders, so a CRLF checkout (core.autocrlf=true on Windows) breaks those hashes.
+*.unity  text eol=lf
+*.asset  text eol=lf
+*.prefab text eol=lf
+*.mat    text eol=lf
+*.shader text eol=lf
+*.hlsl   text eol=lf

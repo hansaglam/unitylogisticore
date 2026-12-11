@@ -1111,7 +1111,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301618
-    m_Localized: "Seri: 7 g\xFCn\xFCn {0}. g\xFCn\xFC"
+    m_Localized: "Seri: {1} g\xFCn\xFCn {0}. g\xFCn\xFC"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301619
@@ -1319,7 +1319,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Tesisin 2 rampayla ba\u015Flar. Ek rampa (en fazla 5) ve so\u011Fuk oda in\u015Fa et."
+    m_Localized: "Tesisin {0} rampayla ba\u015Flar. Ek rampa (en fazla {1}) ve so\u011Fuk oda in\u015Fa et."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671

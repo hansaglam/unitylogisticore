@@ -1111,7 +1111,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301618
-    m_Localized: "Streak: day {0} of 7"
+    m_Localized: "Streak: day {0} of {1}"
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301619
@@ -1319,7 +1319,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301670
-    m_Localized: "Your facility starts with 2 ramps. Build more ramps (up to 5) and a cold room."
+    m_Localized: "Your facility starts with {0} ramps. Build more ramps (up to {1}) and a cold room."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301671

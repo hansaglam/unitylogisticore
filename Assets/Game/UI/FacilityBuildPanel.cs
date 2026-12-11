@@ -1102,7 +1102,7 @@ namespace LogistiCore.UI
         internal static string Percent(int basisPoints, CultureInfo culture)
         {
             var bps = Mathf.Clamp(basisPoints, 0, 10000);
-            return (bps / 10000.0).ToString("P0", culture);
+            return LocalizedFormatting.Percent(bps / 10000.0, culture, 0);
         }
 
         /// <summary>The template with its one {0} filled in; the template unchanged if it is malformed.</summary>
@@ -1545,7 +1545,7 @@ namespace LogistiCore.UI
 
             var width = text.rectTransform.rect.width;
             if (width > 8f)
-                text.text = MapManagementLayout.ClipLine(text.text, text.fontSize, width);
+                text.text = MapManagementLayout.ClipLine(text, text.text, width);
         }
 
         void Listen()

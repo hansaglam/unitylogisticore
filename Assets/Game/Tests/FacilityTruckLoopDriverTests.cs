@@ -145,7 +145,8 @@ namespace LogistiCore.Tests
             Assert.Less(Quaternion.Angle(Quaternion.identity, _truck.transform.rotation), 0.01f, "cab south");
             Assert.AreEqual(FacilityForkliftState.Picking, driver.Yard.RampForklift(0).State);
 
-            driver.Tick(timings.PickSeconds + timings.CarrySeconds * 0.5f);
+            // The truck docks part-way through a tick, so the forklift is already a little into Picking.
+            driver.Tick(timings.PickSeconds + timings.CarrySeconds * 0.5f - driver.Yard.RampForklift(0).StateElapsed);
             Assert.AreEqual(FacilityForkliftState.ToTruck, driver.Yard.RampForklift(0).State);
             AssertNear(Vector3.Lerp(driver.Routes.ForkliftPickup(0), driver.Routes.ForkliftDrop(0), 0.5f), _forklift.transform.position);
             Assert.IsTrue(driver.Forklift.Pallet.activeSelf, "the pallet shows while carried");
@@ -158,6 +159,11 @@ namespace LogistiCore.Tests
         public void Driver_ShowsTheWaitingLineAndOneTruckPerRamp()
         {
             var driver = CreateDriver();
+            // On the v3.1 yard the waiting places only fill when loads outlast the other ramps' docking (see
+            // FacilityTruckYardTests.Saturated_...): 40 pallets per truck.
+            var settings = new SerializedObject(driver);
+            settings.FindProperty("palletsPerTruck").intValue = 40;
+            settings.ApplyModifiedPropertiesWithoutUndo();
             Assert.IsTrue(TickUntil(driver, () => driver.Yard.QueueCount == driver.Yard.RampCount
                 && driver.Yard.TruckState(driver.Yard.QueueTruck(driver.Yard.QueueCount - 1)) == FacilityYardTruckState.Queued));
 

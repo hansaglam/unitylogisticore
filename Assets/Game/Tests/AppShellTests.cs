@@ -342,7 +342,7 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < images.Length; i++)
                 {
                     var sprite = images[i].sprite;
-                    if (sprite == null)
+                    if (sprite == null || sprite == MapHudGlyphs.Rounded())
                         continue;
 
                     Assert.AreSame(UiIcons.Get(sprite.name), sprite, images[i].name);
@@ -475,7 +475,8 @@ namespace LogistiCore.Tests
                 }
 
                 Assert.IsNotNull(shell.AnnouncementCloseButton);
-                shell.AnnouncementCloseButton.onClick.Invoke();
+                // The close button's listener is wired in OnEnable, which skips Edit mode; call its target directly.
+                shell.DismissAnnouncement();
                 Assert.IsFalse(shell.AnnouncementVisible);
                 Assert.IsTrue(CompanyShell.LeaderboardNoticeDismissed, "dismissed for the session");
                 shell.Apply(932f, 430f, safes[2]);

@@ -182,8 +182,9 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(shell.Management.Warehouses.gameObject.activeSelf);
                 Assert.IsFalse(shell.Management.Fleet.gameObject.activeSelf);
                 Assert.IsFalse(shell.Management.Jobs.gameObject.activeSelf);
-                shell.OpenManagement(MapModule.Market);
+                shell.OpenManagement(MapModule.Jobs);
                 Assert.IsFalse(shell.Management.Warehouses.gameObject.activeSelf);
+                Assert.IsTrue(shell.Management.Jobs.gameObject.activeSelf);
 
                 shell.CloseContext();
                 Assert.AreEqual(1, shell.RegionIndex);
@@ -325,10 +326,19 @@ namespace LogistiCore.Tests
             return new ClientBackendStatus(ClientBackendEnvironment.Unconfigured, ClientConnectionDecision.StayOffline, phase, "");
         }
 
+        /// <summary>No invented counts: digits are allowed only inside "{n}" format placeholders.</summary>
         static void AssertNoDigits(string value)
         {
+            var inPlaceholder = false;
             for (var i = 0; i < value.Length; i++)
-                Assert.IsFalse(char.IsDigit(value[i]), value);
+            {
+                if (value[i] == '{')
+                    inPlaceholder = true;
+                else if (value[i] == '}')
+                    inPlaceholder = false;
+                else if (!inPlaceholder)
+                    Assert.IsFalse(char.IsDigit(value[i]), value);
+            }
         }
 
         static Rect Phone()

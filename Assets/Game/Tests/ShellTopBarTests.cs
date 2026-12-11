@@ -385,6 +385,9 @@ namespace LogistiCore.Tests
                     var h = Screens[s].y;
                     var label = Screens[s] + " " + Safes[s];
                     map.Apply(w, h, Safes[s]);
+                    // The bar's test root is a bare Canvas: give it the map canvas's scale, as the real screens have,
+                    // so text widths (and the chip placed after the brand) round the same way.
+                    _root.GetComponent<Canvas>().scaleFactor = canvas.scaleFactor;
                     bar.Apply(w, h, Safes[s]);
 
                     var mapHeader = map.HeaderRect;
@@ -439,8 +442,8 @@ namespace LogistiCore.Tests
             {
                 var label = Screens[s] + " " + Safes[s];
                 bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                // Apply re-presents the bar's own copy slots; bind the test's copy after the last Apply.
                 Bind(bar, 1);
-                bar.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                 Assert.AreEqual("Sv " + MapTopHud.NoValue, TextOf(bar, "LevelLabel"), label);
                 string[] names = { "LevelValue", "LevelLabel", "Progress" };
                 for (var n = 0; n < names.Length; n++)

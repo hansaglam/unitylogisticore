@@ -102,7 +102,46 @@ namespace LogistiCore.Map
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Truncate;
             var width = label.rectTransform.rect.width;
-            label.text = ClipLine(label.text, label.fontSize, width);
+            label.text = ClipLine(label, label.text, width);
+        }
+
+        /// <summary>
+        /// <paramref name="text"/> fitted to <paramref name="width"/> (the label's rect units) as <paramref name="label"/>
+        /// draws it: measured with the label's own font, size and style, cut with "…" only when it really does not fit.
+        /// Without a font it falls back to the per-character estimate.
+        /// </summary>
+        public static string ClipLine(Text label, string text, float width)
+        {
+            if (string.IsNullOrEmpty(text))
+                return "";
+            if (label == null || label.font == null)
+                return ClipLine(text, label != null ? label.fontSize : 0f, width);
+            if (width <= 8f || label.fontSize < 1)
+                return text;
+
+            var settings = label.GetGenerationSettings(Vector2.zero);
+            var generator = label.cachedTextGeneratorForLayout;
+            var unit = label.pixelsPerUnit > 0.0001f ? label.pixelsPerUnit : 1f;
+            if (generator.GetPreferredWidth(text, settings) / unit <= width)
+                return text;
+
+            const string ellipsis = "\u2026";
+            var budget = width - generator.GetPreferredWidth(ellipsis, settings) / unit;
+            if (budget <= 8f)
+                return ellipsis;
+
+            // The longest prefix that fits, by halving: a few measurements, not one per character.
+            int low = 0, high = text.Length - 1;
+            while (low < high)
+            {
+                var mid = (low + high + 1) / 2;
+                if (generator.GetPreferredWidth(text.Substring(0, mid), settings) / unit <= budget)
+                    low = mid;
+                else
+                    high = mid - 1;
+            }
+
+            return low <= 0 ? ellipsis : text.Substring(0, low).TrimEnd() + ellipsis;
         }
 
         static float LineWidth(string text, float fontPixels)

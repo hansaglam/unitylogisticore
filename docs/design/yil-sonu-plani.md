@@ -120,6 +120,21 @@ Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ek
 
 **Tesis görseli (yer tutucu/primitive ve ücretsiz CC0 modellerle).** Depo binası gerçekçi ölçüde (yaklaşık 24×16 m, tırın 2–3 katı); gerekirse arsa büyür ve kamera ayarlanır. Giriş ve çıkışta bariyerli güvenlik kulübesi ve görevli, arsanın çevresinde çit. Arsanın dışı çim ve ağaç; içeride asfalt yol, yön okları, park çizgileri. Bekleme alanı dışında başka firmalarınmış gibi park etmiş birkaç süs tır ve dorse (farklı renkler, hareketsiz), palet yığınları, yürüyen çalışanlar. Kamyon şeridi her zaman boş kalır. Mobil performans için poligon ve ışık sayısı düşük tutulur.
 
+### 10 Aralık kararları (canlı geçiş ayarları)
+
+Kullanıcı ve yönetici 10 Aralık'ta onayladı. Kararlar uygulama izni verir. Deploy ve canlı bağlantı yine kullanıcıyla birlikte yapılır.
+
+- **Kenney modelleri:** Kullanıcı modellere baktıktan sonra karar verecek. O zamana kadar prefab slotlarında basit modeller kalır.
+- **Firebase Analytics:** Kurulacak. Paket, mevcut Auth, Functions ve Firestore paketleriyle aynı sürümde (13.17.0) eklenir. v2.0'da yalnız temel oturum ve geri dönüş olayları gönderilir.
+- **npm güvenlik güncellemesi:** Onaylandı. Şartlar: `--force` kullanılmaz ve `npm run validate` geçer.
+- **Canlı Firebase proje kimliği ve bölge:** Canlı oyunda hangisi kullanılıyorsa o kullanılır. Yönetici değeri bulur, kullanıcı onaylar. Onaydan önce kod veya yapılandırmaya yazılmaz.
+- **App Check:** v2.1'e kaldı.
+- **Canlıda açık callable'lar:** `getMyMarketState` canlıda kapalı kalır. `getMyWorldEvents` istemci kullanıyorsa açılır.
+- **Functions ölçeği ve bütçe:** `maxInstances` 10. Bütçe uyarıları ayda 20$ ve 50$.
+- **İşlem kayıtları:** 30 gün saklanır (komut makbuzlarındaki TTL alanı).
+- **Ödül ekranı:** Tutarlar küsuratsız gösterilir.
+- **Pazar:** v2.3'te (Mart) gelir. Şimdilik kilitli ve "Yakında" etiketli kalır (9 Aralık kararı geçerli).
+
 ## Oyuncuyu tutacak sistemler
 
 Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.
@@ -313,3 +328,6 @@ Kararlı çalışma için:
 - [x] 1. gün kasası: başlangıç 15.000 LGC, ilk inşa ödülü yok, gün sonu 4.845 LGC (9 Aralık)
 - [x] Günlük görevler: UTC+3, seri kırılınca 1. gün, 7. gün büyük LGC ödülü (8 Aralık)
 - [x] Canlı komutlar (LIVE_HOLD): canlı ortama geçişte birlikte açılacak (8 Aralık)
+- [x] Canlı geçiş ayarları: Analytics, npm güncellemesi, App Check, açık callable'lar, maxInstances, bütçe, kayıt süresi (10 Aralık)
+- [ ] Kenney modelleri: kullanıcı modellere bakınca karar verilecek
+- [ ] Canlı Firebase proje kimliği ve bölge: yönetici bulacak, kullanıcı onaylayacak

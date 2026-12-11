@@ -38,7 +38,7 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = TestScenes.NewAdditive();
         }
 
         [TearDown]
@@ -164,6 +164,8 @@ namespace LogistiCore.Tests
             var shell = FacilityShell.Ensure(_scene);
             Assert.IsNotNull(shell);
             shell.BuildIfNeeded();
+            // OnEnable binds the sources only in play mode; edit mode binds them here.
+            shell.BindSourceIfUnbound();
             return shell;
         }
 

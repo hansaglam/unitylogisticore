@@ -1722,7 +1722,7 @@ namespace LogistiCore.Map
                 return;
             _regionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _regionLabel.verticalOverflow = VerticalWrapMode.Truncate;
-            _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel.text, _regionLabel.fontSize, budget);
+            _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel, _regionLabel.text, budget);
         }
 
         float MeasuredBrandEndCanvas()

@@ -272,12 +272,26 @@ namespace LogistiCore.UI
                 (_index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Steps.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
             _title.text = Copy(step.TitleKey, ref pending);
-            _body.text = Copy(step.BodyKey, ref pending);
+            _body.text = Body(step.BodyKey, Copy(step.BodyKey, ref pending));
             _skipLabel.text = Copy(OpsContent.TutorialSkip, ref pending);
             _nextLabel.text = Copy(_index >= Steps.Length - 1 ? OpsContent.TutorialDone : OpsContent.TutorialNext, ref pending);
             // The last step has nothing left to skip.
             _skip.gameObject.SetActive(_index < Steps.Length - 1);
             _copyPending = pending;
+        }
+
+        /// <summary>
+        /// The facility step names the starting and the largest ramp count: the game's own numbers, not digits in the
+        /// copy (8 Dec rule: 2 ramps at start, at most 5).
+        /// </summary>
+        internal static string Body(string key, string text)
+        {
+            if (key != OpsContent.TutorialFacilityBody || string.IsNullOrEmpty(text))
+                return text;
+            return OverlayWidgets.Format(
+                text,
+                LogistiCore.Facility.FacilityTruckYard.DefaultRamps.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                LogistiCore.Facility.FacilityTruckYard.MaxRamps.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         static string Copy(string key, ref bool pending)

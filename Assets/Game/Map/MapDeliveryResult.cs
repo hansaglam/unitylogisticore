@@ -255,8 +255,7 @@ namespace LogistiCore.Map
             if (!HasWarehouseBonus || Settlement.WarehouseBonusBps <= 0 || culture == null)
                 return "";
             var bps = Math.Min(Settlement.WarehouseBonusBps, 100000);
-            var format = bps % 100 == 0 ? "P0" : "P1";
-            return BonusSign + (bps / 10000.0).ToString(format, culture);
+            return LocalizedFormatting.SignedPercent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 1);
         }
 
         public string TripTimeText(CultureInfo culture)

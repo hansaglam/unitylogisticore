@@ -6,6 +6,14 @@
       "source": "local-tarball",
       "dependencies": {}
     },
+    "com.google.firebase.analytics": {
+      "version": "file:../GooglePackages/com.google.firebase.analytics-13.17.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "13.17.0"
+      }
+    },
     "com.google.firebase.app": {
       "version": "file:../GooglePackages/com.google.firebase.app-13.17.0.tgz",
       "depth": 0,

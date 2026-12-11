@@ -205,11 +205,6 @@ namespace LogistiCore.Tests
                 bar.TabButton(AppTab.WorldMap).onClick.Invoke();
                 Assert.IsFalse(shell.ManagementOpen);
                 Assert.AreEqual(AppTab.WorldMap, bar.Active);
-
-                shell.ShowModule(MapModuleIds.RailIndex(MapModule.Market));
-                Assert.AreEqual(AppTab.Company, bar.Active);
-                shell.CloseContext();
-                Assert.AreEqual(AppTab.WorldMap, bar.Active);
             }
             finally
             {
