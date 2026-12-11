@@ -204,3 +204,57 @@ Sıra: Dalı aç → Unity **ProBuilder 6.1.2** paketini içe aktarır (`package
 | 12d.1 | `WorldMapVerticalSlice` → Play → Tesis sekmesi (emulatorsüz) | 12b–12c ile aynı; HUD boyutları değişmez | `integration/v2-day12` |
 | 12d.2 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**) → Tesis | Aynı efektler; okumalar eskisi gibi; komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day12` |
 | 12d.3 | Profiler, Tesis 10 sn boşta, Yüksek | Karede 0 B GC Alloc; renderer, gölge düşüren nesne ve üçgen sayısı `docs/design/performans-butcesi.md` bütçesinde; parçacıklar 3 draw call | `integration/v2-day12` |
+
+## Gün 13 — Ödül anları ve arayüz hissi — dal: `integration/v2-day13` (Gün 7–12'yi de içerir)
+
+Sıra: Dalı aç (34 ses dosyası içe aktarılır) → Console'u temizle → **Foundation Setup** → **Map Setup World Map** → **Facility → Build Low-Poly Models** → **Facility → Setup and Recreate Facility Scene** → testler → aşağıdakiler.
+
+### 13a. Kurulum ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13a.1 | Dalı aç | Derleme hatası yok; `Assets/Game/Audio/**` içe aktarılır, "meta file has no corresponding asset" veya GUID çakışması uyarısı yok | `integration/v2-day13` |
+| 13a.2 | **Facility → Build Low-Poly Models** | Console "… written: 13 of 13"; `Models/` altında ek olarak `Pallet`, `CurtainTrailer`, `Van`, `TreeRound`, `TreeConifer`, `TreePoplar`, `Booth` | `integration/v2-day13` |
+| 13a.3 | **Facility → Setup and Recreate Facility Scene** | Otoparkta iki tır, tek perdeli dorse, perdeli dorseli tır ve sarı bir van (her firma kendi renginde); ahşap paletler; üç tür ağaç; yeni kulübe | `integration/v2-day13` |
+| 13a.4 | EditMode: `FacilityCommandFailuresTests`, `FacilityAppearEffectTests`, `FacilityEffectsTests`, `FacilityEffectsSetupTests`, `RewardFeelTests`, `UiFeelTests`, `MapRouteTests`, `RewardMomentTests`, `AnalyticsEventsTests`, `Day8IntegrationTests`, `MapTopHudTests`, `ShellTopBarTests`, `FacilityModelBlueprintTests`, `FacilityModelBuilderTests`, `FacilityModelKitTests`, `FacilityModelSlotTests`, `FacilitySceneSetupTests`, `FacilityYardDecorTests`, `FacilityYardTrafficTests`; PlayMode tam takım | Hepsi geçer | `integration/v2-day13` |
+
+### 13b. İnşaatın belirmesi (Facility sahnesi → Play, emulatorsüz, Efekt kalitesi Yüksek)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13b.1 | İnşa → Ek rampa → onayla, 3 dk bekle, Teslim al | İskele yere iner, rampa ve kanat hafif taşmayla yükselir, toz ve parıltılı bir flaş çıkar; **ayrıca** "inşaat tamamlandı" kartı XP ile çıkar; ikisi de **bir kez** | `integration/v2-day13` |
+| 13b.2 | Kartı kapat; Play'i durdurup yeniden başlat | Rampa doğrudan yapılmış görünür; efekt ve kart tekrar çıkmaz | `integration/v2-day13` |
+| 13b.3 | Efekt kalitesi Düşük; sonraki rampayı veya soğuk odayı inşa edip teslim al | Şantiye → bina anında değişir, toz/flaş yok; kart çıkar ama konfeti, uçan para veya sayaç yok | `integration/v2-day13` |
+| 13b.4 | Efekt kalitesi Orta; inşa edip teslim al | Aynı animasyon, daha az toz ve parıltı; yarı konfeti | `integration/v2-day13` |
+| 13b.5 | Profiler, 13b.1 sırasında | Bina yükselirken ve kart animasyonunda karede 0 B GC | `integration/v2-day13` |
+
+### 13c. Arayüz hissi ve ödül anları (`WorldMapVerticalSlice` → Play, emulatorsüz)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13c.1 | Play | Harita koyu kabuk renginden kısa bir geçişle açılır | `integration/v2-day13` |
+| 13c.2 | Üst bar veya alt menüde herhangi bir düğmeye bas, basılı tut, bırak | Düğme hafifçe küçülür ve koyulaşır, sonra aynı boyuta yaylanarak döner | `integration/v2-day13` |
+| 13c.3 | Alt menü → Şirket, sonra → Tesis; Şirket'te Günlük, Tesis'te Personel | Her ekran kabuk renginden belirir (~0,2 sn); paneller de belirerek açılır | `integration/v2-day13` |
+| 13c.4 | Harita → Sözleşmeler, panel menüsünde Filo / Depolar / Teslimatlar | Her sekmenin içeriği ~0,2 sn'de belirir | `integration/v2-day13` |
+| 13c.5 | **LogistiCore → UI → Demo Reward Popup (Play Mode)**, dokunup topla | Kart kapanır, altın paralar ve kupa işaretleri eğri yollarla LGC kutusuna ve seviye rozetine uçar; inince kutu nabız gibi atar (oturum yok, sayı değişmez) | `integration/v2-day13` |
+| 13c.6 | **LogistiCore → UI → Demo Level-Up Screen (Play Mode)** (harita, Şirket veya Tesis) | Rozetin arkasından konfeti yükselir, rozet hafif taşmayla belirir, kilit açılan satır belirir; patlama sırasında dokunmak hemen bitirir | `integration/v2-day13` |
+| 13c.7 | Efekt kalitesi Orta, sonra Düşük; 13c.5–13c.6'yı tekrarla | Orta: yarı konfeti; Düşük: konfeti ve uçan para yok, her şey anında; ekran ve panel geçişleri sert kesme; düğme basışı yalnız renk | `integration/v2-day13` |
+
+### 13d. Haritada rotalar
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13d.1 | Play'de **LogistiCore → UI → Demo Route Lines (Play Mode)** | Dört çizgi ~1,2 sn'de başlangıçtan çizilir, ucunda araç ikonu: turuncu düz karayolu Ankara→İstanbul (tır), mor traversli demiryolu Ankara→İzmir (tren), açık mavi kesik denizyolu, pembe noktalı yay havayolu | `integration/v2-day13` |
+| 13d.2 | **LogistiCore → UI → Clear Demo Route Lines (Play Mode)** | Demo çizgileri kaybolur | `integration/v2-day13` |
+| 13d.3 | Efekt kalitesi Düşük, 13d.1'i tekrarla | Çizgiler bir anda tam görünür, araçlar yolun ortasında durur | `integration/v2-day13` |
+
+### 13e. Ses dosyaları (yalnız içe aktarma; oyunda çalınmaları 14 Aralık'ta)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13e.1 | `Assets/Game/Audio/Sfx/sfx_pallet_drop_01` seç | Inspector: Force To Mono ✓, Decompress On Load, Vorbis, Quality 50, Preload ✓ | `integration/v2-day13` |
+| 13e.2 | `Audio/Music/music_calm_01` ve `Audio/Ambience/amb_warehouse_gen_loop_01` | Streaming, Vorbis 40; müzik stereo, ortam sesi mono 6 sn | `integration/v2-day13` |
+| 13e.3 | `*_loop_*` dosyalarını Inspector önizlemesinde döngüyle çal (motor, forklift, geri vites uyarısı, hava tıslaması, ortam, müzik) | Döngü noktasında tık veya boşluk yok | `integration/v2-day13` |
+| 13e.4 | Kısa sesleri dinle: `sfx_air_brake_gen_01`, `sfx_coins_01/02`, `sfx_counter_tick_01…03`, `sfx_pallet_drop_01…05`, `sfx_metal_clank_01…03`, `Ui/` tıklama ve panel sesleri | Kısa ve temiz; her birini yer tutucu olarak tut veya reddet. `*_gen_*` dosyaları bizim ürettiğimiz seslerdir | `integration/v2-day13` |
+| 13e.5 | `ui_levelup_jingle_01…03` dinle | Seviye kutlaması için birini seç ve yöneticiye söyle | `integration/v2-day13` |
+
+### 13f. Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 13f.1 | Tesis sekmesi | Okumalar çalışır; sunucuda zaten teslim alınmış yapılar efektsiz görünür; Teslim al "Canlı komutlar kapalı (test modu)" (kart ve efekt yok) | `integration/v2-day13` |
+| 13f.2 | Not | Gerçek teslimat/günlük ödülde para uçuşu ve sayacın sunucu değerinde durması LIVE_HOLD açılınca (15–18 Aralık) test edilecek | `integration/v2-day13` |
