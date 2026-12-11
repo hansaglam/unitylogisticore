@@ -20,8 +20,8 @@ Dallar üst üste kurulur: `integration/v2-day7` → `integration/v2-day8` → `
 
 ## Emulator durumu (yönetici her yeniden kurulumda günceller)
 
-Son kurulum: 10 Aralık 2026, `integration/v2-day9` koduyla. Test hesabı: Ankara, kasa **65 LGC**, seviye 3, Şirket Puanı **856** (bu hafta 856), 1 depo işçisi, R3 şantiyesi teslim almaya hazır (00:16'da bitti, teslim alınmadı).
-Günlük (10 Aralık): 1. gün giriş ödülü **1.000 LGC** alınabilir; görevler kolay "3 teslimat" **1/3**, orta "İstanbul" **0/1**, zor "5 teslimat" **1/5**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
+Son kurulum: 11 Aralık 2026, `integration/v2-day11` koduyla. Test hesabı: Ankara, kasa **65 LGC**, seviye 3, Şirket Puanı **856** (bu hafta 856), 1 depo işçisi, R3 şantiyesi 23:54'te biter (teslim alınmadı).
+Günlük (11 Aralık): 1. gün giriş ödülü **1.000 LGC** alınabilir; görevler kolay "2 teslimat" **1/2**, orta "inşaat bitir" **0/1**, zor "2 uzun teslimat" **0/2**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
 
 ## Gün 7 — dal: `integration/v2-day7`
 
@@ -129,3 +129,21 @@ Sıra: Genel sıra 1–4 (üç kurulum menüsü dahil), sonra aşağıdakiler.
 |---|---|---|---|
 | 9d.1 | Harita, Şirket, Günlük ekranları | Okumalar eskisi gibi çalışır (Emulator durumu bölümündeki değerler); komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day9` |
 | 9d.2 | Bir ekranda yenilemeye normal hızda birkaç kez bas | Yeni hata yok (okuma sınırı dakikada 120, normal kullanımın çok üstünde) | `integration/v2-day9` |
+
+## Gün 11 — dal: `integration/v2-day11` (Gün 7–9 + arkadaşın `feature/v2-day10-fixes` dalı)
+
+Not: Bu dalda Apple/Google ile giriş kodu **yok**. Dal, 10 Aralık canlı geçiş kararlarını, Firebase Analytics paketini (gönderim kapalı), yüzde/para biçimi düzeltmelerini ve test düzeltmelerini getiriyor. Giriş akışı 15 Aralık'ta (canlı geçiş) yapılınca adımları buraya eklenecek.
+
+Sıra: Dalı aç → Unity **Firebase Analytics 13.17.0** paketini içe aktarır (Package Manager'da görünmeli; EDM4U çözümleme isteyebilir: **Assets → External Dependency Manager → iOS Resolver / Android Resolver → Resolve**) → Console'u temizle → Genel sıra 3–4 (üç kurulum menüsü, testler) → aşağıdakiler.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 11.1 | Dalı açınca Package Manager | `Google Analytics` (com.google.firebase.analytics) 13.17.0 kurulu; Console'da derleme hatası yok | `integration/v2-day11` |
+| 11.2 | EditMode: `FirebaseAnalyticsUploadTests` (6), `LocalizedFormattingTests`, `RewardMomentTests`, `EditModeLocaleSetUp` kullanan testler, `MapCountryLabelTests`, `MapWaterLabelTests`, `MapJobsPanelTests`, `MapRegionFrameTests`, `MapWarehousePanelTests`, `FacilityTruckYardTests`, `FacilityHudTests`, `ShellTopBarTests`, `AppShellTests` | Hepsi geçer (arkadaşın dalı daha önce kalan EditMode testlerini düzeltti) | `integration/v2-day11` |
+| 11.3 | `WorldMapVerticalSlice` → Play (emulatorsüz) | Console'da `[Analytics] session_start` debug satırı; Firebase'e gönderim yok (`AnalyticsUpload.Enabled` kapalı); ağ hatası yok | `integration/v2-day11` |
+| 11.4 | Play'deyken **LogistiCore → UI → Demo Reward Popup (Play Mode)** | Tutarlar küsuratsız: "+1.500 LGC" | `integration/v2-day11` |
+| 11.5 | Tesis sekmesi, dil tr / en / de | Rampa göstergesi yüzdeleri her dilin biçiminde: tr "%78", en "78%", de "78 %" | `integration/v2-day11` |
+| 11.6 | Uzun metinli etiketler (bölge seçici, sonuç kartı), 932×430 | Metin ölçülerek "…" ile kesilir, taşma yok | `integration/v2-day11` |
+| 11.7 | Tesis'te tırlar | Yeni tırlar bahçe adımına göre gelir; rampa değişince ani sıçrama yok; iç içe geçme yok | `integration/v2-day11` |
+| 11.8 | **LogistiCore → Facility → Setup and Recreate Facility Scene** sonrası | Statik süsler birleştirilmiş; `FacilityPerformanceTests` geçer (renderer bütçesi içinde) | `integration/v2-day11` |
+| 11.9 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**) | Okumalar eskisi gibi; komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day11` |
