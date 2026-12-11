@@ -324,3 +324,40 @@ Sıra: Dalı aç → Console'u temizle → **Foundation Setup** (7 yeni `shell.s
 | 14g.4 | `splash/splash-2868x1320.png`, `splash-1920x1080.png` | İşaret + "LogistiCore" ("Core" mavi), koyu lacivert zeminde ortalı | `integration/v2-day14` |
 | 14g.5 | `screenshots/previews/frame-04-tr.png` (`-en`, `-de`), `screenshots/templates/frame-06-2752x2064.png` | Üstte açıklama metni, altta ekran görüntüsü yeri ve hangi ekranın çekileceği notu; iPad 4:3 çerçevesi | `integration/v2-day14` |
 | 14g.6 | (İsteğe bağlı) Seçtiğin ikon ve açılış görselini README'deki "Sahibin adımları"na göre Player Settings'e koy | ProjectSettings'teki cloud/org satırları commit edilmez | `integration/v2-day14` |
+
+## Gün 15 — Ses geri bildirimi düzeltmeleri — dal: `integration/v2-day15` (Gün 7–14'ü de içerir)
+
+Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle → **Foundation Setup** (yeni anahtar yok) → **Map Setup World Map** → **Facility → Build Low-Poly Models** → **Facility → Setup and Recreate Facility Scene** → testler → aşağıdakiler. Bilgisayarın sesini aç; Game view 1920×1080.
+
+### 15a. Testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 15a.1 | EditMode: `UiSoundTests`, `AppSettingsAudioTests`, `AudioPreferencesTests`, `FacilityAudioTests`, `AppSettingsEffectsTests`, `AppSettingsPanelTests`, `AppChromeTests`, `UiFeelTests`, `RewardFeelTests`, `RewardMomentTests` (veya tam takım) | Hepsi geçer (bu testler yalnız derlendi, henüz hiç çalıştırılmadı) | `integration/v2-day15` |
+
+### 15b. Ayarlar → Ses kaydırma çubukları (`WorldMapVerticalSlice` → Play, emulatorsüz)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 15b.1 | Dişli → Ayarlar; Game view 1920×1080, 2868×1320, 932×430 | Kart 14. gündekiyle aynı boyutta, sol sütun aynı; Müzik ve Ses efektleri satırlarında üstte ad + yüzde, altta kaydırma çubuğu, aynı satır yüksekliğinde; Titreşim satırı aynı | `integration/v2-day15` |
+| 15b.2 | Müzik çubuğunu yavaşça sağdan sola ve geri sürükle | Yüzde her adımda değişir (ör. %37, %63); müzik sürüklerken uyar; en solda **Kapalı** yazar ve müzik susar; sürüklerken ve bırakınca örnek ses çalmaz | `integration/v2-day15` |
+| 15b.3 | Ses efektleri çubuğunu sürükle, ~%30'da bırak | Sürüklerken ses yok; bırakınca **bir** kısa örnek ses, daha kısık | `integration/v2-day15` |
+| 15b.4 | Ses efektleri çubuğunu 0'da (Kapalı) bırak; düğmelere bas, sekme değiştir | Örnek ses yok; hiç arayüz sesi yok; 0'ın üstüne çekince sesler geri gelir | `integration/v2-day15` |
+| 15b.5 | Müzik satırındaki nota ikonuna bas; sonra satırın herhangi bir yerine bas ve sürükle | İkona basmak değeri 0'a atlatmaz; satırın üstüne veya çubuğa basınca tutamak oraya gelir ve sürüklenir (parmakla kolay) | `integration/v2-day15` |
+| 15b.6 | Müzik %75'teyken dili Türkçe, Deutsch, English yap | `%75` / `Kapalı`; `75 %` / `Aus`; `75%` / `Off`; metin sığar | `integration/v2-day15` |
+| 15b.7 | Müzik 37, Ses efektleri 58 yap, Ayarlar'ı kapat, Play'i durdurup yeniden başlat | Çubuklar 37 ve 58'de (kaydedildi); eski 25/50/75/100 ayarları aynı sayıyla gelir | `integration/v2-day15` |
+| 15b.8 | Çubuğu sürüklerken parmağı/fareyi kaldırmadan arka plana dokunarak Ayarlar'ı kapat, sonra yeniden aç | Ulaşılan değer korunur | `integration/v2-day15` |
+
+### 15c. Alt menü sekme sesleri ve üst üste binme
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 15c.1 | Sekmelere bu sırayla, birkaç kez dokun: Dünya Haritası → Sözleşmeler → Filo → Sözleşmeler → Dünya Haritası → Filo → Dünya Haritası | **Her dokunuşta aynı tek sekme sesi**; panel açma/kapama sesi yok, üstüne tıklama yok, Filo'da farklı ses yok | `integration/v2-day15` |
+| 15c.2 | Devam: Filo → Tesis → Şirket → Filo → Tesis → Dünya Haritası | Her dokunuşta aynı ses bir kez; Tesis ve Şirket'te yeni ekran açılırken çalar; hiçbir dokunuşta iki ses yok | `integration/v2-day15` |
+| 15c.3 | Zaten açık olan sekmeye dokun (ör. haritadayken Dünya Haritası) | Aynı sekme sesi bir kez, tıklama yok | `integration/v2-day15` |
+| 15c.4 | Düğmelere hızlı art arda bas (dişli → X → dişli, harita yan düğmeleri) | Her dokunuş bir kez duyulur, sesler üst üste binmez; X yalnız "geri" sesi verir | `integration/v2-day15` |
+| 15c.5 | Efekt kalitesi Düşük, 15c.1'i tekrarla | Yine her sekmede aynı tek ses | `integration/v2-day15` |
+
+### 15d. Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**) ve cihaz
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 15d.1 | 15c.1–15c.2'yi emulatorlu tekrarla | Aynı sonuç; okumalar çalışır | `integration/v2-day15` |
+| 15d.2 | Not | Günlük ödülde (tek ödül sesi, tıklamayı keser) ve seviye müziğinde üst üste binme olmaması LIVE_HOLD açılınca test edilecek | `integration/v2-day15` |
+| 15d.3 | Cihaz build'i (iOS): 15c.1 ve 15b.2–15b.5'i parmakla tekrarla | Dokunuş başına tek sekme sesi; çubuklar satırın her yerinden kolay tutulur; örnek ses yalnız bırakınca | `integration/v2-day15` |
