@@ -408,3 +408,24 @@ Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle �
 | İ8.3 | Firebase ayar dosyalarını `Assets/Firebase/` altına kopyala, `git status` | Dosyalar görünmez (yeni `.gitignore` kuralları) | `integration/v2-isler` |
 | İ8.4 | Unity: Edit → Project Settings → Player → Splash Image | "Show Unity Logo" Personal lisansla değiştirilebilir durumda (yalnız bak, değiştirme) | `integration/v2-isler` |
 | İ8.5 | Player → iOS → Target Device; Player → Android → Version / Bundle Version Code | Bugün "iPhone + iPad" ve 1.0 / 1. Kararından sonra sen değiştirirsin (öneri: yalnız iPhone; 2.0.0 / 200) | `integration/v2-isler` |
+
+### İ7: Giriş (Apple, Google) ve hesap silme — dal: `feature/i7-giris`
+Ayar (`AccountFeatures.SignIn`) kapalı geliyor: ayarı açmadan oyunda hiçbir şey değişmemeli. Ayrıntı: `docs/release/giris.md`.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ7.1 | Console'u temizle, **LogistiCore → Foundation → Setup** | Hata yok; `shell.account.*` anahtarları üç dilde tabloda | `feature/i7-giris` |
+| İ7.2 | EditMode: `AccountTests`, `AppSettingsPanelTests`, `AppSettingsAudioTests`, `AppSettingsEffectsTests`, `AppShellTests`, `EmulatorAuthTestGateTests` | Hepsi geçer | `feature/i7-giris` |
+| İ7.3 | Emulatorsüz: `WorldMapVerticalSlice` → Play → üst bardaki dişli (Ayarlar) | Panel bugünküyle aynı: Ses sütununda Titreşim'in altında **hiçbir** hesap satırı yok | `feature/i7-giris` |
+| İ7.4 | Emulatorlu (emulator açık): `WorldMapVerticalSlice` → Play → **LogistiCore → Dev → Account Emulator Test** | Pencere açılır; uyarı yok; "Flag: off", "Signed in: no" (ya da önceki giriş) | `feature/i7-giris` |
+| İ7.5 | Pencerede **Flag on + emulator token sources** → oyunda Ayarlar'ı aç | Ses sütununda Titreşim'in altında, soldaki "Oyun rehberi" hizasında **Giriş yap** satırı (login simgesi); "Hesabı sil" yok (giriş yok) | `feature/i7-giris` |
+| İ7.6 | **Giriş yap** satırına dokun | Giriş paneli açılır (yatay, ortada): "Şirketini koru", **Apple ile giriş** ve **Google ile giriş** düğmeleri; Türkçe/İngilizce/Almanca dil değişince metinler değişir | `feature/i7-giris` |
+| İ7.7 | **Google ile giriş** | Panel kapanır; pencerede "Signed in: yes (google.com…)"; Ayarlar'da satır **Çıkış yap** olur, altında kırmızı simgeli **Hesabı sil** satırı görünür | `feature/i7-giris` |
+| İ7.8 | Pencerede **ensurePlayerIdentity** | "ensurePlayerIdentity: ok" | `feature/i7-giris` |
+| İ7.9 | Ayarlar → **Hesabı sil** | Pencere: "Hesap silinsin mi?", kaybedilenler, "Onaylamak için SİL yaz"; "Kalıcı olarak sil" soluk. Web satırı yok (adres boş) | `feature/i7-giris` |
+| İ7.10 | Kutuya `sil` yaz → **Kalıcı olarak sil** | Düğme `sil` yazınca etkinleşir; oyun içinden çağrı **LIVE_HOLD** ile reddedilir: "Silme tamamlanmadı. Tekrar dene." (canlı komutlar kapalı; beklenen). Otomatik yeniden deneme yok | `feature/i7-giris` |
+| İ7.11 | Pencerede kutuya `DELETE_MY_ACCOUNT` yaz → **Delete account (deleteMyAccount)** | "deleteMyAccount: Deleted"; "Signed in: no". Emulator UI'da (http://127.0.0.1:4000) Auth'ta `logisticore-editor-google` kullanıcısı yok, Firestore'da o kullanıcının `v2Players` belgesi yok | `feature/i7-giris` |
+| İ7.12 | Aynı akışı **Sign in with Apple (emulator)** ile tekrarla | Giriş "SignedIn", silme "Deleted" | `feature/i7-giris` |
+| İ7.13 | Önce **LogistiCore → Dev → Emulator Auth Test** ile parolayla gir | Eskisi gibi "Signed in" (giriş artık seam üzerinden; davranış aynı) | `feature/i7-giris` |
+| İ7.14 | Play'i durdurup yeniden başlat → Ayarlar | Hesap satırları yine gizli (ayar her Play başında kapanır) | `feature/i7-giris` |
+| İ7.15 | Game görünümünde 2868×1320, 1920×1080, 932×430 | Giriş paneli ve silme penceresi safe area içinde, yazılar okunur, düğmeler parmakla basılacak boyutta | `feature/i7-giris` |
