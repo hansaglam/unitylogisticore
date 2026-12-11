@@ -10,7 +10,23 @@ export function arrivalTime(start: number, duration: number) {
   safe(start, MAX_TIMESTAMP); if (safe(duration, 604800000) < 1 || duration > MAX_TIMESTAMP - start) invalid();
   return start + duration;
 }
+export const ROUTING_RULES_POLICY = "terms_routing_v1";
+/** İ2 (DELIVERY_CONTRACT İ2 eki): schemaVersion 2 rules carry no rows; duration and XP are the pinned terms.routing values. */
+export function validateRoutingDeliveryRules(raw: DocumentData | undefined, pins: { configVersion: string; configHash: string; logisticsHash: string; economyHash: string }) {
+  exact(raw, "schemaVersion,version,approval,contractConfigHash,logisticsHash,economyHash,policy");
+  if (raw.schemaVersion !== 2 || raw.version !== pins.configVersion || raw.approval !== "synthetic_emulator_only" || raw.policy !== ROUTING_RULES_POLICY ||
+      raw.contractConfigHash !== pins.configHash || raw.logisticsHash !== pins.logisticsHash || raw.economyHash !== pins.economyHash) invalid();
+  return { schemaVersion: 2 as const, version: raw.version as string, approval: "synthetic_emulator_only", contractConfigHash: pins.configHash,
+    logisticsHash: pins.logisticsHash, economyHash: pins.economyHash, policy: ROUTING_RULES_POLICY };
+}
 export function validateDeliveryRules(raw: DocumentData | undefined, terms: ContractTerms) {
+  if (raw?.schemaVersion === 2) {
+    if (!terms.routing) invalid();
+    const rules = validateRoutingDeliveryRules(raw, terms);
+    arrivalTime(0, terms.routing.durationMs); safe(terms.routing.xp);
+    return { rules, rule: { routeId: terms.route.id, cargoId: terms.cargo.id, durationMs: terms.routing.durationMs, xp: terms.routing.xp } };
+  }
+  if (terms.routing) invalid();
   exact(raw, "schemaVersion,version,approval,contractConfigHash,logisticsHash,economyHash,routes");
   if (raw.schemaVersion !== 1 || raw.version !== terms.configVersion || raw.approval !== "synthetic_emulator_only" ||
       raw.contractConfigHash !== terms.configHash || raw.logisticsHash !== terms.logisticsHash || raw.economyHash !== terms.economyHash ||

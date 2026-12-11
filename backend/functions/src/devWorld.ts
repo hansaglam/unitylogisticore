@@ -8,7 +8,10 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
+import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
+import { ROUTING_RULES_POLICY, validateRoutingDeliveryRules } from "./deliveryModel";
 import { WAREHOUSE_BONUS_POLICY } from "./warehouseBonus";
 import { devFacilityCatalogDocument, devOfflineRulesDocument } from "./devFacilityCatalog";
 import { devStaffCatalogDocument } from "./devStaffCatalog";
@@ -60,6 +63,24 @@ export const DEV_WORLD_JOBS = [
   { id: "lc_dev_job_istanbul_ankara_v1", routeId: "istanbul-ankara", tier: "r2", coldChain: false },
 ] as const;
 
+/** İ2 candidate numbers (CONTRACT_CONTRACT / OPERATING_COST_CONTRACT İ2 eki); İ6 retunes them. Minor units. */
+export const LOCAL_DEV_COST_CATALOG_V2 = "lc_dev_operating_cost_v2";
+export const ROAD_RATES = { fuelPerKm: 230, maintenancePerKm: 65, tollPerMotorwayKm: 60, driverPerDriveHour: 10000 } as const;
+export const ROAD_TIMING = { msPerDriveMinute: 600, minDurationMs: 30000, maxDurationMs: 1800000 } as const;
+const ROAD_TIERS = {
+  regional: { minKm: 100, maxKm: 400, rewardPerUnitPerKmMilli: 1500, xpBase: 10, xpPer100Km: 3 },
+  long: { minKm: 400, maxKm: 1300, rewardPerUnitPerKmMilli: 2000, xpBase: 15, xpPer100Km: 4 },
+} as const;
+export const START_CITY_ID = "tr-06-ankara";
+/** Pool slots of lc_dev_contract_v2: three leave the start city (one cold), two start anywhere in Türkiye. */
+export const DEV_ROAD_JOBS = [
+  { id: "lc_tr_job_regional_ankara_v1", originCityId: START_CITY_ID, tier: "regional", coldChain: false },
+  { id: "lc_tr_job_regional_ankara_cold_v1", originCityId: START_CITY_ID, tier: "regional", coldChain: true },
+  { id: "lc_tr_job_long_ankara_v1", originCityId: START_CITY_ID, tier: "long", coldChain: false },
+  { id: "lc_tr_job_regional_any_v1", originCityId: "any", tier: "regional", coldChain: false },
+  { id: "lc_tr_job_long_any_cold_v1", originCityId: "any", tier: "long", coldChain: true },
+] as const;
+
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
 /** Builds and validates every dev-world document. Order = write order. */
@@ -101,6 +122,31 @@ export function devWorldDocuments(): SeedDocument[] {
     validateDeliveryRules(rulesDoc, { configVersion: config.version, configHash: digest(config), logisticsHash: config.logisticsHash,
       economyHash: config.economyHash, route, cargo: config.cargo[0]! } as unknown as Parameters<typeof validateDeliveryRules>[1]);
   }
+  // İ2 network world: road network, rate cost catalog, network contract catalog, routing delivery rules.
+  const roadDoc = trRoadNetworkDocument(), road = trRoadNetwork();
+  const costV2Doc = {
+    schemaVersion: 2, version: LOCAL_DEV_COST_CATALOG_V2, approval: "synthetic_emulator_only",
+    economyVersion: economy.version, economyHash: configHash(economy), logisticsVersion: logistics.version, logisticsHash: digest(logistics),
+    policy: "synthetic_net_claim_v1", currency: economy.currency, scale: economy.scale, maxCost: 10000000, rates: { ...ROAD_RATES },
+  };
+  const costsV2 = validateCostCatalog(costV2Doc, LOCAL_DEV_COST_CATALOG_V2, logistics, economy);
+  const contractV2Doc = {
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: "synthetic_emulator_only",
+    logisticsVersion: logistics.version, logisticsHash: digest(logistics), economyVersion: economy.version, economyHash: configHash(economy),
+    epochDurationMs: C.epochDurationMs, offerTtlMs: C.offerTtlMs, maxOffers: DEV_ROAD_JOBS.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS.length,
+    roadNetwork: { version: TR_ROAD_NETWORK_VERSION, hash: trRoadNetworkDigest(), routeKind: "shortest", ...ROAD_TIMING },
+    cargo: [cargo],
+    templates: DEV_ROAD_JOBS.map(j => ({ id: j.id, originCityId: j.originCityId, ...ROAD_TIERS[j.tier], cargoId: cargo.id, quantity: C.quantity,
+      minLevel: 1, truckCapability: C.truckCapability, driverCapability: C.driverCapability, trailerCapability: null, coldChain: j.coldChain })),
+    costCatalogVersion: costsV2.version, costCatalogHash: digest(costsV2), warehouseBonusPolicy: WAREHOUSE_BONUS_POLICY,
+  };
+  const configV2 = validateRoadContractConfig(contractV2Doc, LOCAL_DEV_CONTRACT_V2, logistics, economy);
+  assertRoadConfigOnNetwork(configV2, road);
+  const rulesV2Doc = {
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V2, approval: "synthetic_emulator_only", contractConfigHash: digest(configV2),
+    logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash, policy: ROUTING_RULES_POLICY,
+  };
+  validateRoutingDeliveryRules(rulesV2Doc, { configVersion: configV2.version, configHash: digest(configV2), logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash });
   const facilityDoc = devFacilityCatalogDocument(economy);
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
@@ -117,6 +163,10 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2OperatingCostCatalog/${LOCAL_DEV_COST_CATALOG_VERSION}`, data: costDoc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_VERSION}`, data: contractDoc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_VERSION}`, data: rulesDoc },
+    { path: `${ROAD_NETWORK_COLLECTION}/${TR_ROAD_NETWORK_VERSION}`, data: roadDoc },
+    { path: `v2OperatingCostCatalog/${LOCAL_DEV_COST_CATALOG_V2}`, data: costV2Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V2}`, data: contractV2Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V2}`, data: rulesV2Doc },
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
     { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: offlineDoc },

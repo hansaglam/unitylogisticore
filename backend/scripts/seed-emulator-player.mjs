@@ -1,7 +1,7 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers, two accepted contracts (one cold chain from ankara, so the
-// warehouse bonus shows), one completed delivery
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ2: lc_dev_contract_v2, routes on the 81-province road
+// network), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
 // with a settlement breakdown, one warehouse worker and one extra ramp. The delivery claim and the ramp completion claim
 // write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score. The same commands move today's
 // daily quests (DAILY_QUESTS_CONTRACT §10): the easy delivery quest shows in progress; the login reward is left claimable.
@@ -25,8 +25,12 @@ export const PASSWORD_FILE_ENV = 'LOGISTICORE_EMU_AUTH_FILE';
 export const COMPANY_NAME = 'LogistiCore Dev';
 export const ENTITLEMENT_ID = 'dev_player_level3_v1';
 export const START_CITY = 'ankara';
-export const DELIVER_TEMPLATE = 'lc_dev_job_ankara_bursa_v1';
-export const COLD_TEMPLATE = 'lc_dev_job_ankara_antalya_cold_v1';
+/** İ2: offers from lc_dev_contract_v2 name the start city by its network id; the facility keeps the legacy id. */
+export const START_CITY_ID = 'tr-06-ankara';
+export const DELIVER_TEMPLATE = 'lc_tr_job_regional_ankara_v1';
+export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v1';
+/** An emulator seeded before İ2 replays its lc_dev_contract_v1 offers (same idempotency key): accept those too. */
+export const LEGACY_TEMPLATES = { deliver: 'lc_dev_job_ankara_bursa_v1', cold: 'lc_dev_job_ankara_antalya_cold_v1', city: 'ankara' };
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const AUTH = `http://${LOCAL_ENDPOINTS.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/projects/${LOCAL_PROJECT}`;
 
@@ -73,14 +77,17 @@ export function stepStatus(receiptExists, effectExists) {
 
 /** Pure: picks the delivery contract (plain R1 from the start city) and the cold-chain contract from the offered pool. */
 export function chooseContracts(contracts) {
+  const legacy = contracts.some(c => c.terms?.templateId === LEGACY_TEMPLATES.deliver);
+  const [deliverId, coldId, city] = legacy ? [LEGACY_TEMPLATES.deliver, LEGACY_TEMPLATES.cold, LEGACY_TEMPLATES.city]
+    : [DELIVER_TEMPLATE, COLD_TEMPLATE, START_CITY_ID];
   const pick = templateId => {
     const found = contracts.filter(c => c.terms?.templateId === templateId);
     if (found.length !== 1) throw new Error(`Expected exactly one offer for ${templateId}; is the dev world seeded (npm run seed:emulator)?`);
     return found[0];
   };
-  const deliver = pick(DELIVER_TEMPLATE), cold = pick(COLD_TEMPLATE);
-  if (deliver.terms.route.originCityId !== START_CITY || deliver.terms.coldChain !== false) throw new Error('Unexpected delivery offer.');
-  if (cold.terms.route.originCityId !== START_CITY || cold.terms.coldChain !== true) throw new Error('Unexpected cold-chain offer.');
+  const deliver = pick(deliverId), cold = pick(coldId);
+  if (deliver.terms.route.originCityId !== city || deliver.terms.coldChain !== false) throw new Error('Unexpected delivery offer.');
+  if (cold.terms.route.originCityId !== city || cold.terms.coldChain !== true) throw new Error('Unexpected cold-chain offer.');
   return { deliver, cold };
 }
 
@@ -184,7 +191,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   await step('economy', KEYS.economy, () => has(`${root}/claims/initialization`), r => initializeCompanyEconomyCommand(db, auth, r),
     () => `${lgc(economy.startingBalance)} ${economy.currency}`);
   await step('starter fleet (lc_dev_fleet_v1)', KEYS.fleet, () => has(`${root}/provisioning/starterFleet`), r => provisionCompanyStarterFleetCommand(db, auth, r));
-  // lc_dev_contract_v1 needs fleet v2: the real internal repin command (not a callable), run once here.
+  // lc_dev_contract_v1/v2 need fleet v2: the real internal repin command (not a callable), run once here.
   await step('repin starter fleet to lc_dev_fleet_v2', KEYS.repin, () => has(`${root}/provisioning/${LOGISTICS_REPIN_MARKER}`),
     r => repinCompanyLogisticsCatalogCommand(db, auth, r));
   await step('starter facility (v3.1)', KEYS.facility, () => has(`${root}/provisioning/starterFacility`),
@@ -205,13 +212,14 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   const { deliver, cold } = chooseContracts(contracts);
   const accepted = c => async () => c.status !== 'offered';
   const describeAccept = out => `${out.contractId}, coldChain ${out.coldChain}, bonus ${out.settlement.warehouseBonusBps} bps = ${lgc(out.settlement.warehouseBonus)} LGC, net ${lgc(out.settlement.netReward)} LGC`;
-  await step('accept ankara-bursa', KEYS.acceptDeliver, accepted(deliver),
+  const leg = c => `${c.terms.route.originCityId}-${c.terms.route.destinationCityId}`;
+  await step(`accept ${leg(deliver)}`, KEYS.acceptDeliver, accepted(deliver),
     r => acceptContractCommand(db, auth, { ...r, payload: { contractId: deliver.contractId } }, clock), describeAccept);
-  await step('accept ankara-antalya (cold chain)', KEYS.acceptCold, accepted(cold),
+  await step(`accept ${leg(cold)} (cold chain)`, KEYS.acceptCold, accepted(cold),
     r => acceptContractCommand(db, auth, { ...r, payload: { contractId: cold.contractId } }, clock), describeAccept);
 
   const deliveryId = deliveryIdFor(cid, deliver.contractId), deliveryPath = `${root}/deliveries/${deliveryId}`;
-  await step('start delivery ankara-bursa', KEYS.start, () => has(deliveryPath),
+  await step(`start delivery ${leg(deliver)}`, KEYS.start, () => has(deliveryPath),
     r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: deliver.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
     out => `arrives ${out.expectedArrivalAt}`);
   const delivery = await read(deliveryPath);

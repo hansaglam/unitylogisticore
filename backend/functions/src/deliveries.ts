@@ -15,6 +15,7 @@ import { assertLocalEnvironment } from "./localEnvironment";
 import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
 import { deliveryPoints } from "./companyScoreModel";
 import { prepareDailyQuestProgress } from "./dailyQuests";
+import { routeDto } from "./roadContractModel";
 import { arrivalTime, claimPayload, deliveryIdFor, startPayload, startSelection, validateDelivery, validateDeliveryRules } from "./deliveryModel";
 
 async function contractState(tx:Transaction,state:CompanyState,id:string) {
@@ -109,7 +110,7 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
       }
       const now=clockTime(clock);
       return {serverTime:new Date(now).toISOString(),items:rows.map(({delivery:d,contract:c,scoreDelta})=>({...settlementDto(c.terms),deliveryId:d.deliveryId,contractId:d.contractId,status:d.status,
-        originCityId:c.terms.route.originCityId,destinationCityId:c.terms.route.destinationCityId,routeId:c.terms.route.id,cargoId:c.terms.cargo.id,coldChain:c.terms.coldChain??false,
+        originCityId:c.terms.route.originCityId,destinationCityId:c.terms.route.destinationCityId,routeId:c.terms.route.id,...routeDto(c.terms),cargoId:c.terms.cargo.id,coldChain:c.terms.coldChain??false,
         quantity:String(c.terms.quantity),unit:c.terms.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:d.expectedArrivalAt.toDate().toISOString(),
         arrivalReady:d.status==="active"&&now>=d.expectedArrivalAt.toMillis(),completedAt:d.completedAt?.toDate().toISOString()??null,
         reward:String(c.terms.reward),currency:c.terms.currency,scale:c.terms.scale,companyScoreDelta:scoreDelta})),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};

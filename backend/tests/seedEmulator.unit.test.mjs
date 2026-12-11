@@ -6,7 +6,10 @@ import { validateConfig } from '../functions/lib/economyModel.js';
 import { validateCatalog, digest } from '../functions/lib/logisticsModel.js';
 import { validateRouteNetwork, assertContractRoutesOnNetwork } from '../functions/lib/routeNetworkModel.js';
 import { validateCostCatalog } from '../functions/lib/operatingCosts.js';
-import { validateContractConfig } from '../functions/lib/contractModel.js';
+import { validateContractConfig, validateAnyContractConfig } from '../functions/lib/contractModel.js';
+import { validateRoadNetwork, trRoadNetworkDigest, routeCandidates } from '../functions/lib/roadNetworkModel.js';
+import { assertRoadConfigOnNetwork } from '../functions/lib/roadContractModel.js';
+import { validateRoutingDeliveryRules } from '../functions/lib/deliveryModel.js';
 import { validateFacilityCatalog } from '../functions/lib/facilityModel.js';
 import { validateStaffCatalog, staffCatalogHash } from '../functions/lib/staffModel.js';
 import { validateOfflineRules } from '../functions/lib/offlineEarningsModel.js';
@@ -15,7 +18,8 @@ import { validateDailyQuestRules } from '../functions/lib/dailyQuestsModel.js';
 
 const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fleet_v1', 'v2LogisticsCatalog/lc_dev_fleet_v2',
   'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
-  'v2DeliveryRules/lc_dev_contract_v1', 'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
+  'v2DeliveryRules/lc_dev_contract_v1', 'v2RoadNetworkCatalog/lc_tr_roads_v1', 'v2OperatingCostCatalog/lc_dev_operating_cost_v2',
+  'v2ContractCatalog/lc_dev_contract_v2', 'v2DeliveryRules/lc_dev_contract_v2', 'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
   'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
@@ -43,13 +47,27 @@ test('builds the full dev world in dependency order; every pin matches the model
     const net = t.quantity * t.rewardPerUnit - Object.values(e.costs).reduce((a, b) => a + b, 0);
     assert.ok([310000, 820000].includes(net), `${t.id} ${net}`);
   }
-  const facility = validateFacilityCatalog(byId[PATHS[7]], 'lc_dev_facility_v4', economy);
+  // İ2 network world: v1 documents above stay unchanged; v2 adds the road network, rate costs, catalog and routing rules.
+  const road = validateRoadNetwork(byId[PATHS[7]], 'lc_tr_roads_v1');
+  assert.equal(digest(byId[PATHS[7]]), trRoadNetworkDigest()); assert.equal(road.cities.length, 81);
+  const costsV2 = validateCostCatalog(byId[PATHS[8]], 'lc_dev_operating_cost_v2', logistics, economy);
+  assert.equal(costsV2.schemaVersion, 2);
+  const configV2 = validateAnyContractConfig(byId[PATHS[9]], 'lc_dev_contract_v2', logistics, economy);
+  assertRoadConfigOnNetwork(configV2, road);
+  assert.equal(configV2.roadNetwork.hash, trRoadNetworkDigest()); assert.equal(configV2.costCatalogHash, digest(costsV2));
+  assert.equal(configV2.epochDurationMs, 3600000); assert.ok(configV2.templates.every(t => t.minLevel === 1));
+  assert.deepEqual(configV2.templates.map(t => t.originCityId), ['tr-06-ankara', 'tr-06-ankara', 'tr-06-ankara', 'any', 'any']);
+  assert.deepEqual(configV2.templates.map(t => t.coldChain), [false, true, false, false, true]);
+  for (const t of configV2.templates) assert.ok(routeCandidates(road, t.originCityId, t.minKm, t.maxKm).length >= 5, t.id);
+  validateRoutingDeliveryRules(byId[PATHS[10]], { configVersion: 'lc_dev_contract_v2', configHash: digest(configV2),
+    logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash });
+  const facility = validateFacilityCatalog(byId[PATHS[11]], 'lc_dev_facility_v4', economy);
   assert.equal(facility.starterCityId, 'ankara');
-  const staff = validateStaffCatalog(byId[PATHS[8]], 'lc_dev_staff_v3', economy, facility);
-  const v4 = validateOfflineRules(byId[PATHS[9]], 'lc_dev_offline_v5', economy, facility);
+  const staff = validateStaffCatalog(byId[PATHS[12]], 'lc_dev_staff_v3', economy, facility);
+  const v4 = validateOfflineRules(byId[PATHS[13]], 'lc_dev_offline_v5', economy, facility);
   assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v3'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
   // DAILY_QUESTS_CONTRACT §3.1: the dev world includes the quest catalog and the 9 December login table.
-  const daily = validateDailyQuestRules(byId[PATHS[10]], 'lc_dev_daily_quests_v1', economy);
+  const daily = validateDailyQuestRules(byId[PATHS[14]], 'lc_dev_daily_quests_v1', economy);
   assert.deepEqual(daily.loginRewards.map(r => r.rewardMinor), [100000, 150000, 200000, 250000, 300000, 400000, 1000000]);
   assert.equal(daily.dayOffsetMs, 10800000);
   assert.deepEqual([...new Set(daily.quests.map(q => q.type))].sort(), ['build', 'city', 'delivery', 'fleet', 'staff']);

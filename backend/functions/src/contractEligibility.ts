@@ -6,15 +6,16 @@ import { versionId } from "./economyModel";
 import { readStarter } from "./fleet";
 import { CompanyState, catalogReader } from "./logisticsContext";
 import { digest, validateAsset } from "./logisticsModel";
-import { ContractTerms, validateContractConfig } from "./contractModel";
+import { ContractTerms, validateAnyContractConfig } from "./contractModel";
 import { validateCostCatalog } from "./operatingCosts";
 
 export async function readContractConfig(tx: Transaction, db: Firestore, state: CompanyState, version: string) {
   if (!state.economy) throw new CommandError("CONTRACT_INELIGIBLE");
   const raw = (await tx.get(db.collection("v2ContractCatalog").doc(versionId(version)))).data();
   const logistics = await catalogReader(tx,db)(raw?.logisticsVersion);
-  const config=validateContractConfig(raw,version,logistics,state.economy.config);
+  const config=validateAnyContractConfig(raw,version,logistics,state.economy.config);
   const costs=config.schemaVersion>=2?validateCostCatalog((await tx.get(db.collection("v2OperatingCostCatalog").doc(config.costCatalogVersion!))).data(),config.costCatalogVersion!,logistics,state.economy.config):undefined;
+  if("roadNetwork" in config) return { config, logistics, costs, market: undefined, liveOps: undefined };
   const market=config.schemaVersion>=4?validateMarketCatalog((await tx.get(db.collection("v2MarketCatalog").doc(config.marketVersion!))).data(),config.marketVersion!,logistics,state.economy.config,config.cargo.map(c=>c.id)):undefined;
   if(market && config.marketHash!==digest(market))throw new CommandError("FAILED_PRECONDITION");
   const liveOps=config.schemaVersion===5?validateLiveOpsCatalog((await tx.get(db.collection("v2LiveOpsCatalog").doc(config.liveOpsVersion!))).data(),config.liveOpsVersion!,state.economy.config,logistics,market!):undefined;

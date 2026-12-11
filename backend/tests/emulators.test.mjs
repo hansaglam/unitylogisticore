@@ -646,3 +646,6 @@ await import('./facility.emulators.test.mjs');
 await import('./companyScore.emulators.test.mjs');
 // DAILY_QUESTS_CONTRACT v1: login reward, quest progress hooks and claims on the real emulators.
 await import('./dailyQuests.emulators.test.mjs');
+
+// İ2: Türkiye road network contracts (ROAD_NETWORK_CONTRACT) on the real emulator.
+await import('./roadContracts.emulators.test.mjs');
