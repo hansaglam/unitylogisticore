@@ -66,8 +66,9 @@ namespace LogistiCore.UI
             if (sound == null)
                 return;
             sound.StartMusic(ScreenTab(gameObject.scene.name));
+            // The tab bar played nothing on the old screen for a tab that loads this one (AppTabBar.Select).
             if (AppNavigation.LastTab != AppTab.None)
-                sound.Play(UiSoundCue.TabSwitch);
+                sound.Play(AppTabBar.TabCue(AppNavigation.LastTab));
         }
 
         /// <summary>The tab whose music level a scene uses: the Facility, the map, else the Company screen.</summary>

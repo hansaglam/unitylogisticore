@@ -49,6 +49,7 @@ namespace LogistiCore.Tests
             public bool TryRead(string key, out int value) => _values.TryGetValue(key, out value);
             public void Write(string key, int value) => _values[key] = value;
             public void Delete(string key) => _values.Remove(key);
+            public void Save() { }
         }
 
         readonly List<Object> _made = new List<Object>();

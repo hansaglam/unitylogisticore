@@ -11,8 +11,10 @@ namespace LogistiCore.Tests
     /// <summary>
     /// The interface sounds (<see cref="UiSoundPlayer"/>), the music (<see cref="UiMusic"/>), the mix rules
     /// (<see cref="UiSoundMix"/>), vibration (<see cref="UiHaptics"/>) and the shipped bank: silence at volume 0,
-    /// the throttled count-up tick, one chrome sound per tap, fewer voices on Low, the music ducking under the
-    /// level-up jingle, pause, and no allocation while playing.
+    /// the throttled count-up tick, fewer voices on Low, the music ducking under the level-up jingle, pause, and no
+    /// allocation while playing. 15 Dec: every tab plays the one fixed tab-switch clip and nothing else (no panel
+    /// open/close, no click), chrome sounds share one voice and never overlap (priority inside the window), and a
+    /// reward sound of the same tap wins over chrome.
     /// </summary>
     public sealed class UiSoundTests
     {
@@ -128,7 +130,7 @@ namespace LogistiCore.Tests
             Assert.AreSame(player, UiSoundPlayer.For(child.transform));
             Assert.AreSame(player, UiSoundPlayer.Find(child.transform));
             Assert.AreEqual(UiSoundPlayer.ObjectName, player.name);
-            Assert.AreEqual(UiSoundMix.HighVoices + 1, player.GetComponents<AudioSource>().Length, "the pool and the jingle voice");
+            Assert.AreEqual(UiSoundMix.HighVoices + 2, player.GetComponents<AudioSource>().Length, "the reward pool, the chrome voice and the jingle voice");
             foreach (var source in player.GetComponents<AudioSource>())
             {
                 Assert.IsFalse(source.playOnAwake);
@@ -190,15 +192,188 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void OneChromeSoundPerFrame_ASpecificOneReplacesTheClick()
+        public void Chrome_PlaysOnOneVoice_NeverTwoAtOnce()
+        {
+            var player = Player();
+            var time = 1f;
+            for (var cue = 0; cue < UiSoundMix.CueCount; cue++)
+            {
+                if (!UiSoundMix.IsChrome((UiSoundCue)cue))
+                    continue;
+                time += 1f;
+                Assert.IsTrue(player.Play((UiSoundCue)cue, time, (int)(time * 10f)), ((UiSoundCue)cue).ToString());
+                Assert.AreEqual((UiSoundCue)cue, player.ChromeCue);
+                Assert.AreEqual(UiSoundMix.Gain((UiSoundCue)cue), player.ChromeSource.volume, 0.0001f);
+            }
+
+            Assert.AreEqual(0, PlayingVoices(player), "chrome never takes a reward voice");
+            Assert.AreEqual(UiSoundMix.HighVoices + 2, player.GetComponents<AudioSource>().Length, "still one chrome voice");
+        }
+
+        [Test]
+        public void Chrome_InsideTheWindow_HigherOrSameCuts_LowerIsSkipped()
         {
             var player = Player();
             Assert.IsTrue(player.Play(UiSoundCue.Click, 1f, 7));
-            Assert.IsTrue(player.Play(UiSoundCue.PanelClose, 1f, 7), "the panel sound replaces the click");
-            Assert.IsFalse(player.Play(UiSoundCue.Back, 1f, 7), "a second specific sound in the same frame is dropped");
-            Assert.IsFalse(player.Play(UiSoundCue.Click, 1f, 7), "a click after a specific sound is dropped");
-            Assert.IsTrue(player.Play(UiSoundCue.CoinsLand, 1f, 7), "reward sounds are never dropped for chrome");
-            Assert.IsTrue(player.Play(UiSoundCue.Back, 2f, 8), "next frame");
+            Assert.IsTrue(player.Play(UiSoundCue.PanelClose, 1f, 7), "the panel sound cuts the click");
+            Assert.AreEqual(UiSoundCue.PanelClose, player.ChromeCue);
+            Assert.IsFalse(player.Play(UiSoundCue.Click, 1.1f, 8), "a click right after a panel sound is skipped");
+            Assert.IsTrue(player.Play(UiSoundCue.Back, 1.12f, 9), "back outranks the panel sound and cuts it");
+            Assert.IsFalse(player.Play(UiSoundCue.PanelOpen, 1.14f, 10), "a panel sound after back is skipped");
+            Assert.AreEqual(UiSoundCue.Back, player.ChromeCue);
+
+            // Same priority inside the window: the newer cuts the older (one voice, so still no stacking).
+            Assert.IsTrue(player.Play(UiSoundCue.Click, 3f, 20));
+            Assert.IsTrue(player.Play(UiSoundCue.Click, 3.1f, 21));
+            Assert.AreEqual(UiSoundCue.Click, player.ChromeCue);
+
+            // After the window anything takes the voice again.
+            var after = 3.1f + UiSoundMix.ChromeWindowSeconds + 0.01f;
+            Assert.IsTrue(player.Play(UiSoundCue.TabSwitch, after, 30));
+            Assert.IsTrue(player.Play(UiSoundCue.Click, after + UiSoundMix.ChromeWindowSeconds + 0.01f, 31), "outside the window");
+            Assert.IsTrue(player.Play(UiSoundCue.CoinsLand, 50f, 40), "reward sounds are not chrome");
+        }
+
+        [Test]
+        public void TabSwitch_HoldsBackPanelOpenCloseAndClick_ExactlyOneSound()
+        {
+            var player = Player();
+            var before = player.Plays;
+            // The in-map tab path (World Map, Contracts, Fleet): the tab sound first, then the panels it toggles.
+            Assert.IsTrue(player.Play(UiSoundCue.TabSwitch, 5f, 50));
+            Assert.IsFalse(player.Play(UiSoundCue.PanelClose, 5f, 50), "the old module closing");
+            Assert.IsFalse(player.Play(UiSoundCue.PanelOpen, 5f, 50), "the new module opening");
+            Assert.IsFalse(player.Play(UiSoundCue.PanelOpen, 5.05f, 51), "the panel fading in a frame later");
+            Assert.IsFalse(player.Play(UiSoundCue.Click, 5.06f, 52), "a click on the tab button");
+            Assert.IsFalse(player.Play(UiSoundCue.Select, 5.07f, 53));
+            Assert.AreEqual(before + 1, player.Plays, "exactly one sound for the tab switch");
+            Assert.AreEqual(UiSoundCue.TabSwitch, player.ChromeCue);
+            Assert.IsTrue(player.ChromeLive);
+
+            // Panels first (the other order), then the tab sound: it still ends as the one tab sound.
+            Assert.IsTrue(player.Play(UiSoundCue.PanelClose, 10f, 100));
+            Assert.IsTrue(player.Play(UiSoundCue.TabSwitch, 10f, 100), "the tab sound cuts the panel sound on the one voice");
+            Assert.AreEqual(UiSoundCue.TabSwitch, player.ChromeCue);
+        }
+
+        [Test]
+        public void TabSwitch_IsOneFixedClip_NoVariation()
+        {
+            var other = AudioClip.Create("other", 4410, 1, 44100, false);
+            try
+            {
+                // Even a bank with several clips for the tab gives the first one only.
+                _bank.Set(UiSoundCue.TabSwitch, _short, other, other);
+                Assert.AreEqual(1, _bank.Count(UiSoundCue.TabSwitch));
+                var player = Player();
+                for (var i = 0; i < 8; i++)
+                {
+                    Assert.IsTrue(player.Play(UiSoundCue.TabSwitch, 1f + i, 10 + i));
+                    Assert.AreSame(_short, player.ChromeSource.clip, "tap " + i);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(other);
+            }
+
+            var shipped = Resources.Load<UiSoundBank>(UiSoundBank.ResourcePath);
+            Assert.AreEqual(1, shipped.Count(UiSoundCue.TabSwitch));
+            Assert.AreSame(shipped.Clip(UiSoundCue.TabSwitch, 0), shipped.Clip(UiSoundCue.TabSwitch, 5));
+        }
+
+        [Test]
+        public void EveryTab_UsesTheTabSwitchCue_AndPlaysItOnTheRightScreen()
+        {
+            var tabs = AppNavigation.Tabs;
+            Assert.AreEqual(5, tabs.Length);
+            foreach (var tab in tabs)
+                Assert.AreEqual(UiSoundCue.TabSwitch, AppTabBar.TabCue(tab), tab.ToString());
+
+            try
+            {
+                AppNavigation.SceneAvailableOverride = name => name == AppNavigation.FacilitySceneName;
+                // On the map: World Map, Contracts and Fleet stay (their panels open here), so the sound plays here;
+                // Facility and Company load their scene, which plays it as it starts.
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.WorldMap, AppNavigation.MapSceneName));
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Contracts, AppNavigation.MapSceneName));
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Fleet, AppNavigation.MapSceneName));
+                Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Facility, AppNavigation.MapSceneName));
+                Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Company, AppNavigation.MapSceneName));
+                // On the Facility and Company screens only their own tab stays.
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Facility, AppNavigation.FacilitySceneName));
+                Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Fleet, AppNavigation.FacilitySceneName));
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Company, AppNavigation.CompanySceneName));
+                Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.Contracts, AppNavigation.CompanySceneName));
+                Assert.IsFalse(AppTabBar.TabSoundHere(AppTab.WorldMap, null));
+
+                // Without the Facility scene its tab opens the warehouse panel on the map: played here.
+                AppNavigation.SceneAvailableOverride = _ => false;
+                Assert.IsTrue(AppTabBar.TabSoundHere(AppTab.Facility, AppNavigation.MapSceneName));
+            }
+            finally
+            {
+                AppNavigation.SceneAvailableOverride = null;
+            }
+        }
+
+        [Test]
+        public void TabButtons_KeepThePressFeel_ButNeverClick()
+        {
+            _root = new GameObject("Screen", typeof(RectTransform), typeof(Canvas));
+            var bar = AppTabBar.Attach((RectTransform)_root.transform);
+            Assert.IsNotNull(bar);
+            foreach (var tab in AppNavigation.Tabs)
+            {
+                var button = bar.TabButton(tab);
+                Assert.IsNotNull(button, tab.ToString());
+                var feel = button.GetComponent<UiPressFeel>();
+                Assert.IsNotNull(feel, tab + " has the press feel");
+                Assert.IsTrue(feel.Silenced, tab.ToString());
+                Assert.IsFalse(feel.Skipped, tab + " still shrinks when pressed");
+                Assert.IsNull(feel.TapCue(), tab + " plays no click on top of the tab sound");
+            }
+
+            // The sweep that gives every other button its click leaves the tabs silent.
+            var buffer = new System.Collections.Generic.List<UnityEngine.UI.Button>();
+            UiPressFeel.AttachAll(_root.transform, buffer);
+            Assert.IsNull(bar.TabButton(AppTab.Fleet).GetComponent<UiPressFeel>().TapCue());
+        }
+
+        [Test]
+        public void RewardOfTheSameTap_CutsTheChromeSound_AndHoldsChromeBack()
+        {
+            var player = Player();
+            Assert.IsTrue(player.Play(UiSoundCue.Click, 2f, 20), "the claim button's click");
+            Assert.IsTrue(player.Play(UiSoundCue.DailyClaim, 2f, 20), "the claim sound");
+            Assert.IsFalse(player.ChromeLive, "the click is cut: the reward speaks for the tap");
+            Assert.IsFalse(player.Play(UiSoundCue.Select, 2.05f, 21), "chrome right after the reward is skipped");
+            Assert.IsTrue(player.Play(UiSoundCue.RewardPopup, 2.06f, 22), "reward sounds keep their own behaviour");
+
+            Assert.IsTrue(player.Play(UiSoundCue.Back, 5f, 50));
+            Assert.IsTrue(player.Play(UiSoundCue.CountTick, 5f, 50), "count ticks are not tap sounds");
+            Assert.IsTrue(player.ChromeLive, "and do not touch chrome");
+            Assert.IsTrue(player.Play(UiSoundCue.Click, 5f + UiSoundMix.ChromeWindowSeconds + 0.01f, 60), "later chrome plays again");
+
+            Assert.IsTrue(UiSoundMix.IsTapReward(UiSoundCue.CoinsLand));
+            Assert.IsTrue(UiSoundMix.IsTapReward(UiSoundCue.LevelUp));
+            Assert.IsFalse(UiSoundMix.IsTapReward(UiSoundCue.CountTick));
+            Assert.IsFalse(UiSoundMix.IsTapReward(UiSoundCue.Click));
+        }
+
+        [Test]
+        public void ChromePriority_TabOverBackAndErrorOverPanelsOverClick()
+        {
+            Assert.Greater(UiSoundMix.ChromePriority(UiSoundCue.TabSwitch), UiSoundMix.ChromePriority(UiSoundCue.Back));
+            Assert.AreEqual(UiSoundMix.ChromePriority(UiSoundCue.Back), UiSoundMix.ChromePriority(UiSoundCue.Error));
+            Assert.Greater(UiSoundMix.ChromePriority(UiSoundCue.Error), UiSoundMix.ChromePriority(UiSoundCue.PanelOpen));
+            Assert.AreEqual(UiSoundMix.ChromePriority(UiSoundCue.PanelOpen), UiSoundMix.ChromePriority(UiSoundCue.PanelClose));
+            Assert.AreEqual(UiSoundMix.ChromePriority(UiSoundCue.PanelOpen), UiSoundMix.ChromePriority(UiSoundCue.Select));
+            Assert.Greater(UiSoundMix.ChromePriority(UiSoundCue.Select), UiSoundMix.ChromePriority(UiSoundCue.Click));
+            Assert.AreEqual(-1, UiSoundMix.ChromePriority(UiSoundCue.CoinsLand));
+            Assert.IsTrue(UiSoundMix.ChromeWins(UiSoundCue.TabSwitch, UiSoundCue.PanelOpen));
+            Assert.IsFalse(UiSoundMix.ChromeWins(UiSoundCue.PanelClose, UiSoundCue.TabSwitch));
+            Assert.IsTrue(UiSoundMix.ChromeWins(UiSoundCue.Click, UiSoundCue.Click));
         }
 
         [Test]
@@ -376,6 +551,8 @@ namespace LogistiCore.Tests
             var player = Player();
             var music = player.StartMusic(AppTab.Facility);
             player.Play(UiSoundCue.Click, 0f, 0);
+            player.Play(UiSoundCue.CoinsLand, 0f, 0);
+            player.Play(UiSoundCue.TabSwitch, 0.5f, 0);
             music.Step(0.016f);
             var time = 1f;
             var frame = 1;
@@ -386,6 +563,8 @@ namespace LogistiCore.Tests
                     time += 0.2f;
                     frame++;
                     player.Play(UiSoundCue.Click, time, frame);
+                    player.Play(UiSoundCue.PanelOpen, time, frame);
+                    player.Play(UiSoundCue.TabSwitch, time + 0.01f, frame);
                     player.Play(UiSoundCue.CountTick, time, frame);
                     player.Play(UiSoundCue.CoinsLand, time, frame);
                     music.Step(0.016f);

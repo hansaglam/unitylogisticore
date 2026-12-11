@@ -11,10 +11,19 @@ namespace LogistiCore.UI
     /// object.
     /// <para>
     /// One per screen canvas (<see cref="For"/>), like <see cref="RewardFly"/>; no singleton: a scene load takes
-    /// it away with its screen. A fixed pool of <see cref="UiSoundMix.HighVoices"/> one-shot sources plus one for
-    /// the jingle, made once; a play picks a free voice (or the oldest), sets clip and volume and starts it, so
-    /// playing does not allocate. Volumes come from <see cref="AudioPreferences"/>: 0 starts nothing. Effects
-    /// quality Low uses fewer voices and no count-up ticks.
+    /// it away with its screen. Sources are made once, so playing does not allocate: one chrome voice for every
+    /// button, panel, tab and error sound, a pool of <see cref="UiSoundMix.HighVoices"/> one-shot voices for the
+    /// reward sounds (a play picks a free voice, or the oldest, and always sets its clip) and one for the jingle.
+    /// Volumes come from <see cref="AudioPreferences"/>: 0 starts nothing. Effects quality Low uses fewer reward
+    /// voices and no count-up ticks.
+    /// </para>
+    /// <para>
+    /// No stacking (15 Dec): chrome sounds share the one chrome voice, so two never overlap. Inside
+    /// <see cref="UiSoundMix.ChromeWindowSeconds"/> a new chrome cue of the same or higher
+    /// <see cref="UiSoundMix.ChromePriority"/> cuts the one playing and a lower one is skipped (tab switch over
+    /// back/error over panel/select over click). A reward sound of the same tap
+    /// (<see cref="UiSoundMix.IsTapReward"/>) cuts the chrome sound and keeps chrome quiet for the rest of the
+    /// window; the count-up ticks are left alone.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -29,6 +38,7 @@ namespace LogistiCore.UI
         readonly int[] _voiceCue = new int[UiSoundMix.HighVoices];
         readonly float[] _lastPlayed = new float[UiSoundMix.CueCount];
         readonly int[] _variant = new int[UiSoundMix.CueCount];
+        AudioSource _chrome;
         AudioSource _jingle;
         UiMusic _music;
         UiSoundBank _bank;
@@ -37,8 +47,12 @@ namespace LogistiCore.UI
         UiHaptics _haptics;
         int _next;
         int _chromeFrame = -1;
+        float _chromeAt = float.NegativeInfinity;
         UiSoundCue _chromeCue;
-        int _chromeVoice = -1;
+        bool _chromeLive;
+        int _rewardFrame = -1;
+        float _rewardAt = float.NegativeInfinity;
+        int _plays;
         float _quietUntil;
         bool _built;
 
@@ -58,6 +72,18 @@ namespace LogistiCore.UI
         internal AudioSource Voice(int index) => index >= 0 && index < _voices.Length ? _voices[index] : null;
 
         internal AudioSource JingleSource => _jingle;
+
+        /// <summary>The one voice every chrome sound plays on (tests).</summary>
+        internal AudioSource ChromeSource => _chrome;
+
+        /// <summary>The chrome cue that took the chrome voice last (tests).</summary>
+        internal UiSoundCue ChromeCue => _chromeCue;
+
+        /// <summary>True while the last chrome sound was not cut by a reward sound (tests).</summary>
+        internal bool ChromeLive => _chromeLive;
+
+        /// <summary>How many sounds started on this screen (tests).</summary>
+        internal int Plays => _plays;
 
         /// <summary>Tests pick the Effects quality.</summary>
         internal FacilityEffectsSettings EffectsSettings
@@ -180,8 +206,8 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// One play at <paramref name="now"/> (unscaled seconds) in frame <paramref name="frame"/>; tests drive the
-        /// clock. False when the volume is 0, the cue has no clip, it repeats too soon or a chrome sound already
-        /// played this frame.
+        /// clock. False when the volume is 0, the cue has no clip, it repeats too soon, or (chrome) a chrome cue of
+        /// higher priority or a reward sound holds the window.
         /// </summary>
         internal bool Play(UiSoundCue cue, float now, int frame)
         {
@@ -210,43 +236,67 @@ namespace LogistiCore.UI
             if (clip == null)
                 return false;
 
-            if (chrome && _chromeFrame == frame)
-            {
-                // One chrome sound per frame: a specific one (panel, back, tab) replaces the generic click.
-                if (!UiSoundMix.IsGeneric(_chromeCue) || UiSoundMix.IsGeneric(cue))
-                    return false;
-                if (_chromeVoice >= 0 && _voiceCue[_chromeVoice] == (int)UiSoundCue.Click)
-                    _voices[_chromeVoice].Stop();
-            }
-
             AudioSource source;
-            var voice = -1;
-            if (cue == UiSoundCue.LevelUp)
+            if (chrome)
+            {
+                // A reward of the same tap speaks for it; otherwise the higher priority keeps the window.
+                if (Within(now, frame, _rewardAt, _rewardFrame))
+                    return false;
+                if (_chromeFrame >= 0 && Within(now, frame, _chromeAt, _chromeFrame) && !UiSoundMix.ChromeWins(cue, _chromeCue))
+                    return false;
+                source = _chrome;
+                // One chrome voice: whatever it still plays is cut, never stacked.
+                source.Stop();
+            }
+            else if (cue == UiSoundCue.LevelUp)
             {
                 source = _jingle;
             }
             else
             {
-                voice = NextVoice(UiSoundMix.Voices(quality));
+                var voice = NextVoice(UiSoundMix.Voices(quality));
                 source = _voices[voice];
                 _voiceCue[voice] = index;
+            }
+
+            if (UiSoundMix.IsTapReward(cue))
+            {
+                if (_chromeLive && Within(now, frame, _chromeAt, _chromeFrame))
+                {
+                    _chrome.Stop();
+                    _chromeLive = false;
+                }
+
+                _rewardAt = now;
+                _rewardFrame = frame;
             }
 
             source.clip = clip;
             source.volume = volume;
             source.Play();
+            _plays++;
             _lastPlayed[index] = now;
             _variant[index] = (_variant[index] + 1) & 0x3fffffff;
             if (chrome)
             {
                 _chromeFrame = frame;
+                _chromeAt = now;
                 _chromeCue = cue;
-                _chromeVoice = voice;
+                _chromeLive = true;
             }
 
             if (cue == UiSoundCue.LevelUp && _music != null)
                 _music.Duck(clip.length);
             return true;
+        }
+
+        /// <summary>True when (<paramref name="now"/>, <paramref name="frame"/>) is the same tap as a sound started at <paramref name="at"/>.</summary>
+        static bool Within(float now, int frame, float at, int atFrame)
+        {
+            if (frame == atFrame)
+                return true;
+            var since = now - at;
+            return since >= 0f && since < UiSoundMix.ChromeWindowSeconds;
         }
 
         /// <summary>A free voice among the first <paramref name="limit"/>, else the next in turn (the oldest).</summary>
@@ -287,6 +337,7 @@ namespace LogistiCore.UI
                 _voiceCue[i] = -1;
             }
 
+            _chrome = NewSource(gameObject, 96);
             _jingle = NewSource(gameObject, 64);
         }
 

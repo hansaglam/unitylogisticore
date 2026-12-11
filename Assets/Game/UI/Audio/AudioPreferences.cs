@@ -7,8 +7,13 @@ namespace LogistiCore.UI
     internal interface IAudioPreferencesStore
     {
         bool TryRead(string key, out int value);
+
+        /// <summary>Sets the value; other readers see it at once. Kept on disk by the next <see cref="Save"/>.</summary>
         void Write(string key, int value);
         void Delete(string key);
+
+        /// <summary>Writes the values to disk (once per finished change, never per slider step).</summary>
+        void Save();
     }
 
     /// <summary>The audio choices as local display preferences on this device (not game state, never sent to the backend).</summary>
@@ -29,7 +34,6 @@ namespace LogistiCore.UI
         public void Write(string key, int value)
         {
             PlayerPrefs.SetInt(key, value);
-            PlayerPrefs.Save();
         }
 
         public void Delete(string key)
@@ -37,11 +41,18 @@ namespace LogistiCore.UI
             PlayerPrefs.DeleteKey(key);
             PlayerPrefs.Save();
         }
+
+        public void Save()
+        {
+            PlayerPrefs.Save();
+        }
     }
 
     /// <summary>
-    /// The Settings audio choices: music volume, sound effects volume (each 0–1, kept as whole percent) and
-    /// vibration on/off. Built like <see cref="LogistiCore.Facility.FacilityEffectsSettings"/>: no static state;
+    /// The Settings audio choices: music volume, sound effects volume (each 0–1, kept as whole percent 0–100, the
+    /// Settings sliders' value; the 14 Dec steps 0/25/50/75/100 are the same numbers, so they load unchanged) and
+    /// vibration on/off. While a slider is dragged the value is set without saving (<see cref="SetMusicPercent"/>
+    /// with save false) and saved once on release. Built like <see cref="LogistiCore.Facility.FacilityEffectsSettings"/>: no static state;
     /// each holder (the screen's <see cref="UiSoundPlayer"/>, Settings through that player, the Facility's
     /// scene audio at integration) has an instance over the same preference. <see cref="Changed"/> fires when
     /// this instance writes; other instances see the change on their next read (holders poll every
@@ -60,8 +71,7 @@ namespace LogistiCore.UI
         public const int DefaultMusicPercent = 75;
         public const bool DefaultHaptics = true;
 
-        /// <summary>The Settings steps: 0, 25, 50, 75 and 100 percent.</summary>
-        public const int StepPercent = 25;
+        public const int MaxPercent = 100;
 
         readonly IAudioPreferencesStore _store;
 
@@ -109,12 +119,33 @@ namespace LogistiCore.UI
 
         public void SetSfxVolume(float volume)
         {
-            Store(SfxKey, ToPercent(volume), SfxPercent);
+            Store(SfxKey, ToPercent(volume), SfxPercent, true);
         }
 
         public void SetMusicVolume(float volume)
         {
-            Store(MusicKey, ToPercent(volume), MusicPercent);
+            Store(MusicKey, ToPercent(volume), MusicPercent, true);
+        }
+
+        /// <summary>
+        /// Sound effects volume as a whole percent, clamped to 0–100 (0 is off). With <paramref name="save"/>
+        /// false the value applies at once but is written to disk only by <see cref="Save"/> (slider drag).
+        /// </summary>
+        public void SetSfxPercent(int percent, bool save = true)
+        {
+            Store(SfxKey, ClampPercent(percent), SfxPercent, save);
+        }
+
+        /// <summary>Music volume as a whole percent, clamped to 0–100 (0 is off); see <see cref="SetSfxPercent"/>.</summary>
+        public void SetMusicPercent(int percent, bool save = true)
+        {
+            Store(MusicKey, ClampPercent(percent), MusicPercent, save);
+        }
+
+        /// <summary>Writes the current choices to disk (a slider released).</summary>
+        public void Save()
+        {
+            _store.Save();
         }
 
         public void SetHaptics(bool enabled)
@@ -122,6 +153,7 @@ namespace LogistiCore.UI
             var before = HapticsEnabled;
             var stored = _store.TryRead(HapticsKey, out _);
             _store.Write(HapticsKey, enabled ? 1 : 0);
+            _store.Save();
             if (!stored || before != enabled)
                 Changed?.Invoke(this);
         }
@@ -135,17 +167,10 @@ namespace LogistiCore.UI
             Changed?.Invoke(this);
         }
 
-        /// <summary>
-        /// The next Settings step after <paramref name="percent"/>: 0 → 25 → 50 → 75 → 100 → 0. A value between
-        /// steps moves to the next step above it.
-        /// </summary>
-        public static int NextStep(int percent)
+        /// <summary>A whole percent clamped to 0–100.</summary>
+        public static int ClampPercent(int percent)
         {
-            if (percent >= 100)
-                return 0;
-            if (percent < 0)
-                return 0;
-            return Mathf.Min(100, (percent / StepPercent + 1) * StepPercent);
+            return percent < 0 ? 0 : percent > MaxPercent ? MaxPercent : percent;
         }
 
         /// <summary>0–1 to a whole percent, clamped; NaN counts as 0.</summary>
@@ -163,10 +188,12 @@ namespace LogistiCore.UI
             return fallback;
         }
 
-        void Store(string key, int percent, int before)
+        void Store(string key, int percent, int before, bool save)
         {
             var stored = _store.TryRead(key, out _);
             _store.Write(key, percent);
+            if (save)
+                _store.Save();
             if (!stored || before != percent)
                 Changed?.Invoke(this);
         }
