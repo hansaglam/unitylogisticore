@@ -6,8 +6,9 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// Facility eye candy, purely visual and client-only: exhaust smoke from every truck (more under throttle, a thin
-    /// wisp at idle), dust puffs when a truck brakes or turns hard and while a forklift drives, and a soft glow on each
-    /// dock light that brightens while its door is open.
+    /// wisp at idle), dust puffs when a truck brakes or turns hard and while a forklift drives, a soft glow on each
+    /// dock light that brightens while its door is open, and the dust ring, flash and sparkles of a finished structure's
+    /// appear effect (<see cref="FacilityStructureAppear"/>, 13 December).
     /// <para>
     /// One world-space particle system per effect, shared by every vehicle (one draw call each, one shared material,
     /// fixed particle caps); particles are emitted from script at the vehicles' positions. Trucks, forklifts and dock
@@ -23,7 +24,7 @@ namespace LogistiCore.Facility
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class FacilityEffects : MonoBehaviour
+    public sealed class FacilityEffects : MonoBehaviour, IFacilityAppearBursts
     {
         public const int MaxTrucks = 16;
         public const int MaxForklifts = 8;
@@ -79,9 +80,28 @@ namespace LogistiCore.Facility
         public const float GlowSize = 1.6f;
         public const float GlowClosed = 0.35f;
 
+        /// <summary>Dust puffs around a structure that appears, at High (Medium halves them).</summary>
+        public const int AppearDustCount = 28;
+
+        /// <summary>Sparkles around an appear flash at High (<see cref="FacilityEffectsLevels.AppearSparkles"/>).</summary>
+        public const int AppearSparkles = 6;
+
+        /// <summary>Appear flashes shown at once; a newer one replaces the oldest.</summary>
+        public const int MaxFlashes = 2;
+
+        /// <summary>How long the flash core shines and how long its sparkles twinkle, seconds.</summary>
+        public const float FlashSeconds = 0.45f;
+        public const float SparkleSeconds = 0.9f;
+
+        /// <summary>The glow system's particles: one per dock light, and each flash's core and sparkles.</summary>
+        public const int MaxGlowParticles = MaxDockLights + MaxFlashes * (1 + AppearSparkles);
+
         static readonly Color32 SmokeColor = new Color32(92, 92, 96, 150);
         static readonly Color32 DustColor = new Color32(176, 160, 132, 130);
         static readonly Color GlowColor = new Color(1f, 0.72f, 0.25f, 0.55f);
+        static readonly Color FlashColor = new Color(1f, 0.93f, 0.7f, 0.9f);
+        static readonly Color SparkleColor = new Color(1f, 0.86f, 0.45f, 0.95f);
+        static readonly Color32 AppearDustColor = new Color32(186, 172, 146, 150);
 
         [SerializeField] ParticleSystem exhaust;
         [SerializeField] ParticleSystem dust;
@@ -129,8 +149,14 @@ namespace LogistiCore.Facility
 
         readonly FacilityDockDoor[] _doors = new FacilityDockDoor[MaxDockLights];
         readonly Transform[] _doorLights = new Transform[MaxDockLights];
-        readonly ParticleSystem.Particle[] _glowParticles = new ParticleSystem.Particle[MaxDockLights];
+        readonly ParticleSystem.Particle[] _glowParticles = new ParticleSystem.Particle[MaxGlowParticles];
         int _doorCount;
+
+        readonly bool[] _flashActive = new bool[MaxFlashes];
+        readonly float[] _flashStart = new float[MaxFlashes];
+        readonly float[] _flashSize = new float[MaxFlashes];
+        readonly Vector3[] _flashTop = new Vector3[MaxFlashes];
+        int _flashNext;
 
         int _emitted;
 
@@ -145,6 +171,25 @@ namespace LogistiCore.Facility
         internal int ForkliftCount => _forkliftCount;
         internal int DockLightCount => _doorCount;
         internal int ScanCount => _scans;
+
+        /// <summary>Appear flashes still shining or twinkling (tests).</summary>
+        internal int FlashCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < MaxFlashes; i++)
+                {
+                    if (_flashActive[i])
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Glow particles set on the last frame: dock lights plus flash cores and sparkles (tests).</summary>
+        internal int GlowParticleCount { get; private set; }
 
         /// <summary>Particles emitted since enable (tests).</summary>
         internal int EmittedCount => _emitted;
@@ -270,7 +315,12 @@ namespace LogistiCore.Facility
             var on = _scale > 0f;
             SetSystem(exhaust, on, Cap(ExhaustCap, _scale));
             SetSystem(dust, on, Cap(DustCap, _scale));
-            SetSystem(glow, on, MaxDockLights);
+            SetSystem(glow, on, MaxGlowParticles);
+            if (!on)
+            {
+                for (var i = 0; i < MaxFlashes; i++)
+                    _flashActive[i] = false;
+            }
 
             if (sun != null)
                 sun.shadows = FacilityEffectsLevels.Shadows(quality);
@@ -572,7 +622,129 @@ namespace LogistiCore.Facility
                 count++;
             }
 
+            count = AddFlashes(count);
+            GlowParticleCount = count;
             glow.SetParticles(_glowParticles, count);
+        }
+
+        /// <summary>
+        /// Each appear flash after the dock glows: a bright core that swells and fades over <see cref="FlashSeconds"/>, and
+        /// sparkles that circle up and twinkle out over <see cref="SparkleSeconds"/>. Fixed array, no allocation.
+        /// </summary>
+        int AddFlashes(int count)
+        {
+            var sparkles = FacilityEffectsLevels.AppearSparkles(_quality);
+            for (var f = 0; f < MaxFlashes; f++)
+            {
+                if (!_flashActive[f])
+                    continue;
+                var age = _time - _flashStart[f];
+                if (age >= SparkleSeconds || age < 0f)
+                {
+                    _flashActive[f] = false;
+                    continue;
+                }
+
+                var top = _flashTop[f];
+                var size = _flashSize[f];
+                if (age < FlashSeconds && count < _glowParticles.Length)
+                {
+                    var k = age / FlashSeconds;
+                    var core = FlashColor;
+                    core.a *= 1f - k * k;
+                    SetGlowParticle(ref _glowParticles[count++], top, size * (0.45f + 0.55f * Mathf.Sqrt(k)), core);
+                }
+
+                var life = age / SparkleSeconds;
+                for (var j = 0; j < sparkles && count < _glowParticles.Length; j++)
+                {
+                    var angle = j * (Mathf.PI * 2f / Mathf.Max(1, sparkles)) + age * 2.2f;
+                    var radius = size * 0.3f * (0.7f + 0.6f * life);
+                    var offset = new Vector3(Mathf.Cos(angle) * radius, 0.4f + life * 1.8f + 0.3f * (j & 1), Mathf.Sin(angle) * radius);
+                    var color = SparkleColor;
+                    color.a *= (1f - life) * (0.55f + 0.45f * Mathf.Sin(age * 20f + j * 1.7f));
+                    SetGlowParticle(ref _glowParticles[count++], top + offset, 0.45f, color);
+                }
+            }
+
+            return count;
+        }
+
+        static void SetGlowParticle(ref ParticleSystem.Particle p, Vector3 position, float size, Color color)
+        {
+            p.position = position;
+            p.startSize = size;
+            p.startColor = color;
+            p.startLifetime = 10f;
+            p.remainingLifetime = 10f;
+            p.velocity = Vector3.zero;
+            p.rotation = 0f;
+        }
+
+        void IFacilityAppearBursts.AppearDust(Vector3 center, Vector2 halfSize)
+        {
+            EmitAppearDust(center, halfSize);
+        }
+
+        void IFacilityAppearBursts.AppearFlash(Vector3 top, float size)
+        {
+            StartFlash(top, size);
+        }
+
+        /// <summary>
+        /// A ring of dust from the edges of a footprint (an appearing structure's site), pushed outwards: about
+        /// <see cref="AppearDustCount"/> puffs at High, half at Medium, none on Low or off screen. Does not allocate.
+        /// </summary>
+        internal void EmitAppearDust(Vector3 center, Vector2 halfSize)
+        {
+            if (dust == null || !(_scale > 0f) || !Visible(ViewCamera(), center))
+                return;
+
+            var count = Mathf.Max(4, Mathf.RoundToInt(AppearDustCount * _scale));
+            var hx = Mathf.Max(0.5f, halfSize.x);
+            var hz = Mathf.Max(0.5f, halfSize.y);
+            var perimeter = 4f * (hx + hz);
+            for (var i = 0; i < count; i++)
+            {
+                // Evenly round the footprint's edge, starting at its south-west corner.
+                var d = perimeter * (i + 0.5f) / count;
+                Vector3 edge;
+                if (d < 2f * hx)
+                    edge = new Vector3(-hx + d, 0f, -hz);
+                else if (d < 2f * hx + 2f * hz)
+                    edge = new Vector3(hx, 0f, -hz + (d - 2f * hx));
+                else if (d < 4f * hx + 2f * hz)
+                    edge = new Vector3(hx - (d - 2f * hx - 2f * hz), 0f, hz);
+                else
+                    edge = new Vector3(-hx, 0f, hz - (d - 4f * hx - 2f * hz));
+
+                var outward = new Vector3(edge.x / hx, 0f, edge.z / hz).normalized;
+                var emit = new ParticleSystem.EmitParams
+                {
+                    position = center + edge + new Vector3(0f, 0.25f, 0f),
+                    velocity = outward * (1.4f + 0.5f * (i % 3)) + new Vector3(0f, 0.7f, 0f),
+                    startColor = AppearDustColor,
+                    startSize = 1.3f + 0.3f * (i % 2),
+                    startLifetime = 1.1f + 0.15f * (i % 3),
+                    applyShapeToPosition = false
+                };
+                dust.Emit(emit, 1);
+            }
+
+            _emitted += count;
+        }
+
+        /// <summary>Starts an appear flash at <paramref name="top"/> (replacing the oldest when all are shining); nothing on Low.</summary>
+        internal void StartFlash(Vector3 top, float size)
+        {
+            if (glow == null || !(_scale > 0f))
+                return;
+            var slot = _flashNext;
+            _flashNext = (_flashNext + 1) % MaxFlashes;
+            _flashActive[slot] = true;
+            _flashStart[slot] = _time;
+            _flashTop[slot] = top;
+            _flashSize[slot] = Mathf.Clamp(size, 2f, 6f);
         }
 
         /// <summary>Glow 0..1 for a door's openness: dim with the door shut, full with it up, a slow breathe on top.</summary>

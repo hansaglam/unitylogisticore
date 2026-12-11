@@ -22,7 +22,14 @@ namespace LogistiCore.Facility
     /// </list>
     /// The backend is chosen once: the approved local emulator when a session is ready (commands stay on LIVE_HOLD until
     /// live commands open), else the local <see cref="FacilityDemoBuildBackend"/>.
-    /// Per-frame work (countdown, ghost drag, completion swap) does not allocate.
+    /// Per-frame work (countdown, ghost drag, completion swap, appear effect) does not allocate.
+    /// <para>
+    /// When a structure it already shows as a site becomes built (its completion was claimed, on the server or in the
+    /// demo), the swap plays the client-only appear effect (<see cref="FacilityStructureAppear"/>): the scaffold drops
+    /// away, the building rises with a slight overshoot, dust and a flash come from the effects
+    /// (<see cref="FacilityEffects"/>). A structure that is already built when it is first read appears at once, and on
+    /// Low effects quality every swap is instant.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityBuildMode : MonoBehaviour
@@ -47,8 +54,14 @@ namespace LogistiCore.Facility
         [Tooltip("The model slots (wing, ramp door, conveyor, cold room); empty slots build primitives.")]
         [SerializeField] FacilityModelKit modelKit;
 
+        [Tooltip("The facility effects: dust and flash of a finished structure's appear effect (found in the scene when empty).")]
+        [SerializeField] FacilityEffects effects;
+
         /// <summary>The model slots the placed structures are built from (null: primitives).</summary>
         public FacilityModelKit ModelKit => modelKit;
+
+        /// <summary>The effects the appear effect's dust and flash go to.</summary>
+        public FacilityEffects Effects => effects;
 
         FacilityBuildController _controller;
         FacilityPlotLayout _layout;
@@ -85,6 +98,9 @@ namespace LogistiCore.Facility
         ClientFacilityState _structuresFor;
         ClientFacilityState _completionFor;
         int _completionSyncs;
+        FacilityStructureAppear _appear;
+        IFacilityAppearBursts _bursts;
+        bool _burstsLooked;
 
         sealed class StructureEntry
         {
@@ -148,6 +164,8 @@ namespace LogistiCore.Facility
             }
 
             _session.Detach();
+            // A structure caught mid-rise is left built, not half grown.
+            _appear?.FinishAll();
         }
 
         void Start()
@@ -176,6 +194,59 @@ namespace LogistiCore.Facility
             _controller.Tick(deltaSeconds);
             if (!ReferenceEquals(_completionFor, _controller.State))
                 SyncCompletion();
+            _appear?.Tick(deltaSeconds);
+        }
+
+        /// <summary>The appear effect of finished structures (created on first use, with the device's effects quality).</summary>
+        internal FacilityStructureAppear Appear
+        {
+            get
+            {
+                if (_appear == null)
+                    _appear = new FacilityStructureAppear(new FacilityEffectsSettings());
+                return _appear;
+            }
+        }
+
+        /// <summary>Wires the effects (the editor setup).</summary>
+        internal void ConfigureEffects(FacilityEffects facilityEffects)
+        {
+            effects = facilityEffects;
+            _bursts = null;
+            _burstsLooked = false;
+        }
+
+        /// <summary>Uses <paramref name="settings"/> for the appear effect's quality and <paramref name="bursts"/> for its particles (tests).</summary>
+        internal void UseAppear(FacilityEffectsSettings settings, IFacilityAppearBursts bursts)
+        {
+            _appear = new FacilityStructureAppear(settings);
+            _bursts = bursts;
+            _burstsLooked = true;
+        }
+
+        /// <summary>
+        /// Runs on <paramref name="controller"/> as in play mode, where <c>OnEnable</c> does this (tests in edit mode, where
+        /// it does nothing): listens to it, makes the overlay and shows its current structures.
+        /// </summary>
+        internal void AttachForTests(FacilityBuildController controller)
+        {
+            _controller = controller;
+            _controller.Layout = Layout;
+            _controller.StateChanged += OnStateChanged;
+            EnsureObjects();
+            OnStateChanged();
+        }
+
+        /// <summary>The site and the finished model shown for a placed structure (tests).</summary>
+        internal bool TryGetStructureParts(string structureId, out GameObject site, out GameObject model)
+        {
+            site = null;
+            model = null;
+            if (string.IsNullOrEmpty(structureId) || !_structures.TryGetValue(structureId, out var entry))
+                return false;
+            site = entry.Site;
+            model = entry.Model;
+            return true;
         }
 
         /// <summary>How many times the structures were checked for completion (tests: once per read, not per frame).</summary>
@@ -573,9 +644,56 @@ namespace LogistiCore.Facility
             foreach (var pair in _structures)
             {
                 var completed = _controller.IsBuilt(pair.Key);
-                if (completed != pair.Value.ShowsCompleted)
-                    Show(pair.Value, completed);
+                if (completed == pair.Value.ShowsCompleted)
+                    continue;
+                if (completed)
+                {
+                    Reveal(pair.Value);
+                }
+                else
+                {
+                    if (pair.Value.Model != null)
+                        _appear?.Finish(pair.Value.Model.transform);
+                    Show(pair.Value, false);
+                }
             }
+        }
+
+        /// <summary>
+        /// A structure shown as a site has just become built: the appear effect replaces the site with the model, or on
+        /// Low quality (or without a model) the swap is instant. Only on this transition: a structure first read as
+        /// built is shown built by <see cref="CreateEntry"/>, with no effect. Does not allocate.
+        /// </summary>
+        void Reveal(StructureEntry entry)
+        {
+            var appear = Appear;
+            if (appear.Bursts == null)
+                appear.Bursts = FindBursts();
+
+            var data = entry.Data;
+            var siteRect = FacilityBuildController.SiteRect(_controller.State, data);
+            var layout = Layout;
+            var center = layout.RectCenter(siteRect);
+            var size = layout.RectWorldSize(siteRect);
+            var top = FacilityStructureModels.LabelHeight(data.StructureType) - 1f;
+            var model = entry.Model != null ? entry.Model.transform : null;
+            var site = entry.Site != null ? entry.Site.transform : null;
+            entry.ShowsCompleted = true;
+            if (appear.Play(model, site, center, new Vector2(size.x * 0.5f, size.z * 0.5f), top))
+                return;
+            Show(entry, true);
+        }
+
+        /// <summary>The appear effect's particle target: the wired effects, else the scene's (looked up once).</summary>
+        IFacilityAppearBursts FindBursts()
+        {
+            if (_bursts != null)
+                return _bursts;
+            if (effects == null && !_burstsLooked)
+                effects = FindAnyObjectByType<FacilityEffects>();
+            _burstsLooked = true;
+            _bursts = effects;
+            return _bursts;
         }
 
         static void Show(StructureEntry entry, bool completed)
