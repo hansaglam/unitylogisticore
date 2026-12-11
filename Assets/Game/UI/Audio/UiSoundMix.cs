@@ -107,18 +107,74 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Interface chrome (buttons, panels, tabs, errors): one per frame, so a close button that also closes a
-        /// panel is heard once. Reward sounds are never dropped for chrome.
+        /// How long a chrome sound holds the single chrome voice against another one (15 Dec): inside this window
+        /// a new chrome cue of the same or higher <see cref="ChromePriority"/> cuts the one playing, a lower one is
+        /// skipped; after it, the next chrome cue simply takes the voice. One tap, one sound.
+        /// </summary>
+        public const float ChromeWindowSeconds = 0.25f;
+
+        /// <summary>
+        /// Interface chrome (buttons, panels, tabs, errors). All of it plays on one voice, so two chrome sounds
+        /// never overlap (<see cref="ChromeWindowSeconds"/>).
         /// </summary>
         public static bool IsChrome(UiSoundCue cue)
         {
             return cue <= UiSoundCue.TabSwitch;
         }
 
-        /// <summary>The generic button click gives way to a more specific chrome cue in the same frame.</summary>
+        /// <summary>The generic button click gives way to every more specific chrome cue.</summary>
         public static bool IsGeneric(UiSoundCue cue)
         {
             return cue == UiSoundCue.Click;
+        }
+
+        /// <summary>
+        /// Which chrome cue wins inside <see cref="ChromeWindowSeconds"/>: the tab switch above everything (a tab
+        /// switch is heard as exactly one tab sound, never the panels it opens or closes), then back and error,
+        /// then panel open/close and select, and the generic click last. -1 for cues that are not chrome.
+        /// </summary>
+        public static int ChromePriority(UiSoundCue cue)
+        {
+            switch (cue)
+            {
+                case UiSoundCue.TabSwitch: return 3;
+                case UiSoundCue.Back:
+                case UiSoundCue.Error: return 2;
+                case UiSoundCue.PanelOpen:
+                case UiSoundCue.PanelClose:
+                case UiSoundCue.Select: return 1;
+                case UiSoundCue.Click: return 0;
+                default: return -1;
+            }
+        }
+
+        /// <summary>
+        /// The reward sounds a tap can start (coins landing, reward popup, level-up jingle, daily claim). They keep
+        /// their own voices, but inside <see cref="ChromeWindowSeconds"/> of the same tap they win over chrome: a
+        /// chrome sound already playing is cut and a chrome cue right after is skipped. The count-up ticks are not
+        /// tap sounds and never touch chrome.
+        /// </summary>
+        public static bool IsTapReward(UiSoundCue cue)
+        {
+            switch (cue)
+            {
+                case UiSoundCue.CoinsLand:
+                case UiSoundCue.RewardPopup:
+                case UiSoundCue.LevelUp:
+                case UiSoundCue.DailyClaim:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// The rule inside the window: true when <paramref name="next"/> takes the chrome voice from
+        /// <paramref name="playing"/> (same or higher priority), false when it is skipped.
+        /// </summary>
+        public static bool ChromeWins(UiSoundCue next, UiSoundCue playing)
+        {
+            return ChromePriority(next) >= ChromePriority(playing);
         }
 
         /// <summary>The final volume of one play: the cue's gain times the player's effects volume (0–1).</summary>

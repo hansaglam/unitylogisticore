@@ -19,7 +19,9 @@ namespace LogistiCore.UI
     /// <para>
     /// A completed tap also plays the screen's button sound (<see cref="UiSoundPlayer"/>): the back sound for
     /// close buttons (named "...Close"), else the click. A panel, tab or select sound started by the same tap
-    /// replaces the click, so one tap is heard once. Skipped buttons (backdrops, cards) make no sound.
+    /// replaces the click, so one tap is heard once. Skipped buttons (backdrops, cards) make no sound, and
+    /// silenced buttons (<see cref="Silence"/>: the bottom tabs, which play the tab sound themselves) keep the
+    /// press feel without a click.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
@@ -34,6 +36,7 @@ namespace LogistiCore.UI
 
         Selectable _selectable;
         bool _skip;
+        bool _silent;
         float _press;
         bool _down;
         bool _scales = true;
@@ -78,6 +81,21 @@ namespace LogistiCore.UI
 
         /// <summary>True for a button marked with <see cref="Skip"/>.</summary>
         public bool Skipped => _skip;
+
+        /// <summary>
+        /// Keeps the press feel of <paramref name="button"/> but drops its click: the button plays its own sound
+        /// (the bottom tabs play the one tab sound).
+        /// </summary>
+        public static UiPressFeel Silence(Selectable button)
+        {
+            var feel = Add(button);
+            if (feel != null)
+                feel._silent = true;
+            return feel;
+        }
+
+        /// <summary>True for a button marked with <see cref="Silence"/>.</summary>
+        public bool Silenced => _silent;
 
         /// <summary>
         /// Gives every button under <paramref name="root"/> the feel; returns how many were new. Uses
@@ -125,10 +143,10 @@ namespace LogistiCore.UI
                 UiSoundPlayer.Play(this, cue.Value);
         }
 
-        /// <summary>The sound of a completed tap: none when skipped or not interactable, Back for close buttons, else Click.</summary>
+        /// <summary>The sound of a completed tap: none when skipped, silenced or not interactable, Back for close buttons, else Click.</summary>
         internal UiSoundCue? TapCue()
         {
-            if (_skip)
+            if (_skip || _silent)
                 return null;
             if (_selectable == null)
                 TryGetComponent(out _selectable);

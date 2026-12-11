@@ -4,6 +4,7 @@ using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Localization;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace LogistiCore.UI
@@ -135,9 +136,29 @@ namespace LogistiCore.UI
             Paint();
         }
 
+        /// <summary>
+        /// A tab tap: exactly one tab sound, then the switch. A tab that stays in this scene (the map's World Map,
+        /// Contracts and Fleet, or the tab of the screen already open) plays it here, before the panels it opens or
+        /// closes, whose sounds the tab sound then holds back. A tab that loads another scene plays it as that
+        /// screen starts (<see cref="AppMoments"/>), because this screen's sounds stop with it.
+        /// </summary>
         public void Select(AppTab tab)
         {
+            if (Application.isPlaying && TabSoundHere(tab, SceneManager.GetActiveScene().name))
+                UiSoundPlayer.Play(this, TabCue(tab));
             AppNavigation.ShowTab(tab);
+        }
+
+        /// <summary>The sound of every tab: the one fixed tab-switch clip, whichever tab it is.</summary>
+        internal static UiSoundCue TabCue(AppTab tab)
+        {
+            return UiSoundCue.TabSwitch;
+        }
+
+        /// <summary>True when <paramref name="tab"/> stays on <paramref name="activeScene"/>, so its sound plays on this screen.</summary>
+        internal static bool TabSoundHere(AppTab tab, string activeScene)
+        {
+            return !string.IsNullOrEmpty(activeScene) && AppNavigation.TabDestination(tab).SceneName == activeScene;
         }
 
         void Awake()
@@ -233,6 +254,8 @@ namespace LogistiCore.UI
                 var tab = AppNavigation.Tabs[i];
                 _clicks[i] = () => Select(tab);
                 _buttons[i].onClick.AddListener(_clicks[i]);
+                // The press feel stays; the tab sound comes from Select, never a click on top of it.
+                UiPressFeel.Silence(_buttons[i]);
                 _sources[i] = new LocalizedString(ShellContent.Table, ShellContent.TabKeys[i]);
                 var slot = i;
                 _handlers[i] = value => SetLabel(slot, value);
