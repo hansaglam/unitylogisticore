@@ -56,3 +56,13 @@ Gerçek prices, XP/route cost, dinamik yakıt, driver salary, failed/cancelled d
 ## Gün 5 — Depo bonusu (9 Aralık 2026)
 
 Operasyon gider kataloğu değişmez. Cost quote (`terms.settlement`) bonus içermez; `netReward` quote'ta hâlâ `grossReward − totalOperatingCosts`'tur. Bonus ayrı `terms.warehouse` bloğundadır ve yalnız DTO'da/ödemede eklenir ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki).
+
+## İ2 eki — Mesafeye bağlı gider kataloğu (12 Aralık 2026)
+
+Yeni katalog `v2OperatingCostCatalog/lc_dev_operating_cost_v2`, `schemaVersion:2`: `entries` yerine `rates` taşır. Diğer alanlar ve `policy:"synthetic_net_claim_v1"` aynı.
+
+```json
+"rates":{"fuelPerKm":230,"maintenancePerKm":65,"tollPerMotorwayKm":60,"driverPerDriveHour":10000}
+```
+
+Gider = `fuelCost: fuelPerKm × distanceKm`, `maintenanceCost: maintenancePerKm × distanceKm`, `tollCost: tollPerMotorwayKm × motorwayKm`, `driverCost: floor(driverPerDriveHour × driveMinutes / 60)` (girdiler `terms.routing`'ten). Cost quote (`terms.settlement`) biçimi ve `settlementVersion:2` değişmez; settlement, ledger ve DTO aynı kalır. Gross gideri aşmazsa üretim bütün havuzu reddeder (dev oranlarıyla 100 km üstü her çift pozitif net; birim testi bütün çiftleri dener). Değerler aday; İ6 ayarlar. `schemaVersion:1` katalogları değişmez.

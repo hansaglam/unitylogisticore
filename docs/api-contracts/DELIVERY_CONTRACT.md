@@ -95,3 +95,9 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## Gün 6 eki — Şirket Puanı (10 Aralık)
 
 `claimDeliveryReward` sonucu `companyScore` nesnesi (`scoreVersion, delta, deliveryPoints, total, weekly, weekKey`) taşır; sonuç kartındaki "Puan" kutusu `delta`'yı gösterir. `getMyDeliveries` completed item'ı `companyScoreDelta` (number veya `null`) taşır. Puan aynı claim transaction'ında yazılır; payload değişmez. Ayrıntı: [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md).
+
+## İ2 eki — Türkiye karayolu ağı (12 Aralık 2026)
+
+- `v2DeliveryRules/lc_dev_contract_v2` yeni şema: `{schemaVersion:2,version,approval:"synthetic_emulator_only",contractConfigHash,logisticsHash,economyHash,policy:"terms_routing_v1"}`. Rota satırı yoktur: süre ve XP kabul edilen terms'teki `routing.durationMs` / `routing.xp` değerleridir (teklifte ağdan hesaplanıp pinlenir). `schemaVersion:1` kuralları ve onlara bağlı eski teslimatlar değişmez.
+- `getMyDeliveries` item'ına `distanceKm` (her teslimatta) ve ağdan üretilmiş sözleşmenin teslimatında `routing` (CONTRACT_CONTRACT İ2 eki ile aynı biçim) eklenir.
+- Şirket Puanı (`deliveryPoints`) ve günlük görevlerin mesafe şartı `terms.route.distance` (ağ km'si) kullanır. Şehir görevi (`dq_medium_city_istanbul`, `cityId:"istanbul"`) yeni kimlikle (`tr-34-istanbul`) de eşleşir: karşılaştırma `legacyId` eşlemesiyle yapılır.
