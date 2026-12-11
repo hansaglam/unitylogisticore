@@ -21,6 +21,22 @@ Notlar:
 - Oyun sırasında kamyon havuzu bir kez kopyalanır (`FacilityTruckLoopDriver`), inşa edilen rampa ve soğuk oda modelleri yalnız yeni bir okuma geldiğinde kurulur. Kare başına nesne oluşturulmaz.
 - Şeffaf geçişler az: inşa hayaleti, bölge ve kapalı alan katmanları yalnız inşa modunda görünür (overdraw yalnız orada).
 
+## Tesis efektleri (12 Aralık)
+
+Egzoz dumanı, toz ve rampa ışığı parlaması (`Assets/Game/Facility/Effects`, `FacilityEffects`). Hepsi yalnız istemcide, görseldir.
+
+| Kalem | Değer | Not |
+|---|---|---|
+| Parçacık sistemi | 3 (duman, toz, parlama) | Her biri tek draw call; bütün araçlar aynı sistemi paylaşır, parçacıklar koddan `Emit` ile basılır |
+| Parçacık sınırı (Yüksek) | Duman 160, toz 96, parlama 8 | Orta'da yarısı; Düşük'te sistemler kapalı |
+| Malzeme | 2 asset (duman/toz ortak, parlama additive), 1 doku 64 px | Malzeme instance'ı yok |
+| Ekran dışı | Kamera görüş alanı dışındaki araç parçacık basmaz | Viewport testi, ayırma yok |
+| Her kare GC | 0 B | Araçlar saniyede bir yeniden kullanılan listelere taranır; `FacilityEffectsTests.Tick_DoesNotAllocate` |
+| Renk ayarı (post-processing) | Yalnız Tesis kamerası, Orta ve Yüksek'te | Tesis'in kendi Universal renderer'ı; bloom yok. Haritanın 2D renderer'ı ve pipeline asset'i değişmedi |
+| Gölge | Yalnız ana nesneler (bina, rampalar, tırlar, park etmiş tırlar, forklift) | Kurulum diğer süslerin gölgesini kapatır; Orta sert gölge, Düşük gölgesiz |
+
+Ayarlar → Efekt kalitesi (Düşük/Orta/Yüksek) cihazda yerel tercih olarak saklanır. Seçilmediyse cihazdan seçilir: 2,5 GB'tan az bellek veya OpenGL ES 3.0 altı GPU Düşük, 5,5 GB ve 6 çekirdek üstü Yüksek, gerisi Orta (`FacilityEffectsLevels.DefaultFor`).
+
 ## GPU kolları (önce ölçün, sonra değiştirin)
 
 URP asset'i haritayla ortaktır (`Assets/Settings/UniversalRP.asset`): HDR açık, MSAA kapalı, render scale 1, ana ışık gölge haritası 2048, tek kaskad, yumuşak gölge (orta), gölge mesafesi 140 (ortografik kamera 80 m geride olduğu için gerekli). Cihazda GPU süresi 12 ms'yi aşarsa sırayla şunlar denenir: gölge haritası 1024, yumuşak gölgeyi kapat (sert gölge), HDR kapat, render scale 0,85. Her değişiklikten sonra aynı sahne aynı cihazda yeniden ölçülür. Bu ayarlar bugün değiştirilmedi.

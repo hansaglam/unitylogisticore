@@ -51,6 +51,10 @@ namespace LogistiCore.Localization
         public const string CompanySoon = "shell.company.soon";
         public const string CompanyMarketNote = "shell.company.market_note";
         public const string SettingsGuide = "shell.settings.guide";
+        public const string SettingsEffects = "shell.settings.effects";
+        public const string SettingsEffectsLow = "shell.settings.effects_low";
+        public const string SettingsEffectsMedium = "shell.settings.effects_medium";
+        public const string SettingsEffectsHigh = "shell.settings.effects_high";
 
         public static readonly string[] Keys =
         {
@@ -76,7 +80,11 @@ namespace LogistiCore.Localization
             SettingsLanguage,
             CompanySoon,
             CompanyMarketNote,
-            SettingsGuide
+            SettingsGuide,
+            SettingsEffects,
+            SettingsEffectsLow,
+            SettingsEffectsMedium,
+            SettingsEffectsHigh
         };
 
         public readonly struct Line
@@ -127,7 +135,11 @@ namespace LogistiCore.Localization
             new Line(SettingsLanguage, "Language", "Dil", "Sprache"),
             new Line(CompanySoon, "Coming soon", "Yakında", "Demnächst"),
             new Line(CompanyMarketNote, "Player-to-player vehicle trading arrives in March.", "Oyuncular arası araç alım satımı Mart'ta geliyor.", "Der Fahrzeughandel zwischen Spielern kommt im März."),
-            new Line(SettingsGuide, "Game guide", "Oyun rehberi", "Spielanleitung")
+            new Line(SettingsGuide, "Game guide", "Oyun rehberi", "Spielanleitung"),
+            new Line(SettingsEffects, "Effects quality", "Efekt kalitesi", "Effektqualität"),
+            new Line(SettingsEffectsLow, "Low", "Düşük", "Niedrig"),
+            new Line(SettingsEffectsMedium, "Medium", "Orta", "Mittel"),
+            new Line(SettingsEffectsHigh, "High", "Yüksek", "Hoch")
         };
     }
 }

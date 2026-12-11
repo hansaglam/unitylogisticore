@@ -1,3 +1,4 @@
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -9,7 +10,9 @@ namespace LogistiCore.UI
     /// <summary>
     /// Settings overlay opened from the top bar's gear. It holds the language choice
     /// (English, Türkçe, Deutsch), which used to be the editor's game-view locale menu, and the
-    /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again.
+    /// "Game guide" row that opens the first-run guide (<see cref="AppTutorial"/>) again, and the
+    /// "Effects quality" row (Low, Medium, High; a tap moves to the next level) that the Facility's
+    /// effects read (<see cref="FacilityEffectsSettings"/>, a local display preference on this device).
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
     /// </summary>
     [DisallowMultipleComponent]
@@ -19,6 +22,17 @@ namespace LogistiCore.UI
         public const string CardName = "SettingsCard";
         public const string CloseName = "SettingsClose";
         public const string GuideName = "SettingsGuide";
+        public const string EffectsName = "SettingsEffects";
+
+        /// <summary>Width of the effects level on the right of its row, in row heights.</summary>
+        public const float EffectsValueRows = 2f;
+
+        static readonly string[] QualityKeys =
+        {
+            ShellContent.SettingsEffectsLow,
+            ShellContent.SettingsEffectsMedium,
+            ShellContent.SettingsEffectsHigh
+        };
 
         static readonly string[] Codes = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
 
@@ -43,6 +57,14 @@ namespace LogistiCore.UI
         Text _guideLabel;
         Image _guideIcon;
         LocalizedString _guideSource;
+        Button _effects;
+        Text _effectsLabel;
+        Text _effectsValue;
+        Image _effectsIcon;
+        LocalizedString _effectsSource;
+        readonly LocalizedString[] _qualitySources = new LocalizedString[3];
+        readonly string[] _qualityTexts = { string.Empty, string.Empty, string.Empty };
+        FacilityEffectsSettings _effectsSettings;
         LocalizedString _titleSource;
         LocalizedString _sectionSource;
         readonly LocalizedString[] _languageSources = new LocalizedString[3];
@@ -58,6 +80,34 @@ namespace LogistiCore.UI
         public Button CloseButton => _close;
         public Button GuideButton => _guide;
         public string GuideText => _guideLabel != null ? _guideLabel.text : string.Empty;
+        public Button EffectsButton => _effects;
+        public string EffectsText => _effectsLabel != null ? _effectsLabel.text : string.Empty;
+        public string EffectsValueText => _effectsValue != null ? _effectsValue.text : string.Empty;
+
+        /// <summary>The effects quality in use (the stored choice, else the device default).</summary>
+        public FacilityEffectsQuality EffectsQuality => EffectsSettings.Current;
+
+        FacilityEffectsSettings EffectsSettings => _effectsSettings ??= new FacilityEffectsSettings();
+
+        /// <summary>Uses <paramref name="settings"/> instead of the device's stored preference (tests).</summary>
+        internal void UseEffectsSettings(FacilityEffectsSettings settings)
+        {
+            _effectsSettings = settings;
+            PaintEffects();
+        }
+
+        /// <summary>Stores <paramref name="quality"/> as the effects level; the Facility picks it up within half a second.</summary>
+        public void ChooseEffects(FacilityEffectsQuality quality)
+        {
+            EffectsSettings.Set(quality);
+            PaintEffects();
+        }
+
+        /// <summary>The Effects quality row's tap: Low → Medium → High → Low.</summary>
+        public void CycleEffects()
+        {
+            ChooseEffects(FacilityEffectsLevels.Next(EffectsQuality));
+        }
 
         /// <summary>Closes Settings and opens the first-run guide on the same screen.</summary>
         public AppTutorial OpenGuide()
@@ -153,6 +203,12 @@ namespace LogistiCore.UI
 
         public RectTransform CardRect => _card;
 
+        internal RectTransform LanguageRow(int index) => index >= 0 && index < _rows.Length ? _rows[index] : null;
+        internal RectTransform GuideRow => _guide != null ? (RectTransform)_guide.transform : null;
+        internal RectTransform EffectsRow => _effects != null ? (RectTransform)_effects.transform : null;
+        internal Text EffectsLabel => _effectsLabel;
+        internal Text EffectsValue => _effectsValue;
+
         /// <summary>
         /// Sizes the card from the screen's touch target so every row and the close button stay at
         /// least one touch target and the text stays readable; shrinks to fit very short screens.
@@ -170,8 +226,8 @@ namespace LogistiCore.UI
             var canvasH = Mathf.Max(1f, screenHeight / scale);
             var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
             var row = Mathf.Max(touch, 48f);
-            // title row + section line + three language rows + the guide row + gaps and padding, in row units
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f;
+            // title row + section line + three language rows + the guide row + the effects row + gaps and padding, in row units
+            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f;
             if (row * units > canvasH * 0.94f)
                 row = canvasH * 0.94f / units;
             var pad = row * 0.45f;
@@ -225,6 +281,22 @@ namespace LogistiCore.UI
             var guideIcon = _guideIcon.rectTransform;
             guideIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
             guideIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+
+            // The effects row under the guide: label on the left, the current level on the right.
+            var effects = (RectTransform)_effects.transform;
+            effects.offsetMin = new Vector2(pad, 0f);
+            effects.offsetMax = new Vector2(-pad, 0f);
+            effects.sizeDelta = new Vector2(effects.sizeDelta.x, row);
+            effects.anchoredPosition = new Vector2(0f, -(rowsTop + _rows.Length * (row + gap) + gap + row + gap));
+            _effectsLabel.fontSize = label;
+            Pin(_effectsLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
+            _effectsValue.fontSize = label;
+            var value = _effectsValue.rectTransform;
+            value.sizeDelta = new Vector2(row * EffectsValueRows, row);
+            value.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
+            var effectsIcon = _effectsIcon.rectTransform;
+            effectsIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            effectsIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
         }
 
         void BuildIfNeeded()
@@ -331,11 +403,43 @@ namespace LogistiCore.UI
             _guideLabel = Label(guideRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
             Pin(_guideLabel.rectTransform, 64f, 0f, -20f, 64f, true);
 
+            var effectsRow = Box(card, EffectsName, Row);
+            effectsRow.anchorMin = new Vector2(0f, 1f);
+            effectsRow.anchorMax = new Vector2(1f, 1f);
+            effectsRow.pivot = new Vector2(0.5f, 1f);
+            effectsRow.offsetMin = new Vector2(24f, 0f);
+            effectsRow.offsetMax = new Vector2(-24f, 0f);
+            effectsRow.sizeDelta = new Vector2(effectsRow.sizeDelta.x, 64f);
+            effectsRow.anchoredPosition = new Vector2(0f, -136f - Codes.Length * 76f - 12f - 76f);
+            _effects = effectsRow.gameObject.AddComponent<Button>();
+            _effects.targetGraphic = effectsRow.GetComponent<Image>();
+            _effects.onClick.AddListener(CycleEffects);
+            _effectsIcon = Glyph(effectsRow, "Icon", UiIcons.Get(UiIcons.Settings), MapHudPalette.Accent);
+            var effectsIconRect = _effectsIcon.rectTransform;
+            effectsIconRect.anchorMin = new Vector2(0f, 0.5f);
+            effectsIconRect.anchorMax = new Vector2(0f, 0.5f);
+            effectsIconRect.pivot = new Vector2(0f, 0.5f);
+            effectsIconRect.sizeDelta = new Vector2(32f, 32f);
+            effectsIconRect.anchoredPosition = new Vector2(20f, 0f);
+            _effectsLabel = Label(effectsRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_effectsLabel.rectTransform, 64f, 0f, -160f, 64f, true);
+            _effectsValue = Label(effectsRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
+            _effectsValue.alignment = TextAnchor.MiddleRight;
+            var valueRect = _effectsValue.rectTransform;
+            valueRect.anchorMin = new Vector2(1f, 0.5f);
+            valueRect.anchorMax = new Vector2(1f, 0.5f);
+            valueRect.pivot = new Vector2(1f, 0.5f);
+            valueRect.sizeDelta = new Vector2(150f, 64f);
+            valueRect.anchoredPosition = new Vector2(-20f, 0f);
+
             _titleSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsTitle);
             _guideSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsGuide);
             _sectionSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsLanguage);
             for (var i = 0; i < CodeKeys.Length; i++)
                 _languageSources[i] = new LocalizedString(ShellContent.Table, CodeKeys[i]);
+            _effectsSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsEffects);
+            for (var i = 0; i < QualityKeys.Length; i++)
+                _qualitySources[i] = new LocalizedString(ShellContent.Table, QualityKeys[i]);
         }
 
         void Subscribe(bool on)
@@ -351,6 +455,10 @@ namespace LogistiCore.UI
                 _languageSources[1].StringChanged += OnTurkish;
                 _languageSources[2].StringChanged += OnGerman;
                 _guideSource.StringChanged += OnGuide;
+                _effectsSource.StringChanged += OnEffects;
+                _qualitySources[0].StringChanged += OnQualityLow;
+                _qualitySources[1].StringChanged += OnQualityMedium;
+                _qualitySources[2].StringChanged += OnQualityHigh;
             }
             else
             {
@@ -360,6 +468,10 @@ namespace LogistiCore.UI
                 _languageSources[1].StringChanged -= OnTurkish;
                 _languageSources[2].StringChanged -= OnGerman;
                 _guideSource.StringChanged -= OnGuide;
+                _effectsSource.StringChanged -= OnEffects;
+                _qualitySources[0].StringChanged -= OnQualityLow;
+                _qualitySources[1].StringChanged -= OnQualityMedium;
+                _qualitySources[2].StringChanged -= OnQualityHigh;
             }
         }
 
@@ -369,6 +481,23 @@ namespace LogistiCore.UI
         void OnTurkish(string value) => _languageLabels[1].text = value ?? string.Empty;
         void OnGerman(string value) => _languageLabels[2].text = value ?? string.Empty;
         void OnGuide(string value) => _guideLabel.text = value ?? string.Empty;
+        void OnEffects(string value) => _effectsLabel.text = value ?? string.Empty;
+        void OnQualityLow(string value) => OnQuality(FacilityEffectsQuality.Low, value);
+        void OnQualityMedium(string value) => OnQuality(FacilityEffectsQuality.Medium, value);
+        void OnQualityHigh(string value) => OnQuality(FacilityEffectsQuality.High, value);
+
+        void OnQuality(FacilityEffectsQuality quality, string value)
+        {
+            _qualityTexts[(int)quality] = value ?? string.Empty;
+            PaintEffects();
+        }
+
+        void PaintEffects()
+        {
+            if (_effectsValue == null)
+                return;
+            _effectsValue.text = _qualityTexts[(int)EffectsQuality];
+        }
 
         void Paint()
         {
@@ -383,6 +512,7 @@ namespace LogistiCore.UI
             }
 
             _painted = current;
+            PaintEffects();
         }
 
         static RectTransform Box(Transform parent, string name, Color color)
