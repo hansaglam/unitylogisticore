@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LogistiCore.Facility;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -39,6 +40,15 @@ namespace LogistiCore.Tests
             {
                 Has = false;
             }
+        }
+
+        sealed class MemoryAudioStore : IAudioPreferencesStore
+        {
+            readonly Dictionary<string, int> _values = new Dictionary<string, int>();
+
+            public bool TryRead(string key, out int value) => _values.TryGetValue(key, out value);
+            public void Write(string key, int value) => _values[key] = value;
+            public void Delete(string key) => _values.Remove(key);
         }
 
         readonly List<Object> _made = new List<Object>();
@@ -366,6 +376,41 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Preferences_SfxVolumeFollowsSettingsAndMutesAtZero()
+        {
+            var store = new MemoryAudioStore();
+            var preferences = new AudioPreferences(store);
+            _audio.UsePreferences(preferences);
+            Assert.AreEqual(1f, _audio.SfxVolume, "default 100 %");
+
+            var truck = Truck(Vector3.zero);
+            _audio.Rescan();
+            Drive(truck, 6f, 0.5f);
+            Assert.AreEqual(1, _audio.EnginesPlaying);
+
+            preferences.SetSfxVolume(0f);
+            Assert.AreEqual(0f, _audio.SfxVolume, "the change event applies at once");
+            Drive(truck, 6f, 0.1f);
+            Assert.IsTrue(_audio.Silenced, "muted at 0");
+            Assert.AreEqual(0, _audio.LoopVoicesInUse);
+
+            // Another instance (the Settings panel's) writes 50 %: seen on the next poll.
+            new AudioPreferences(store).SetSfxVolume(0.5f);
+            Drive(truck, 6f, AudioPreferences.PollSeconds + 0.1f);
+            Assert.AreEqual(0.5f, _audio.SfxVolume, 1e-4f);
+            Assert.AreEqual(1, _audio.EnginesPlaying, "plays again");
+        }
+
+        [Test]
+        public void Levels_AmbienceSitsUnderTheMusic()
+        {
+            var music = UiSoundMix.MusicVolume(AudioPreferences.DefaultMusicPercent / 100f, UiSoundMix.FacilityMusic, 1f, 1f);
+            var loudestAmbience = FacilityAudio.AmbienceVolume * (1f + FacilityAudio.AmbienceZoomBoost);
+            Assert.Less(loudestAmbience, music, "ambience under the music at the default volumes");
+            Assert.Less(FacilityAudio.EngineVolume * FacilityAudio.EngineIdleLevel, music, "idling engines stay under the music");
+        }
+
+        [Test]
         public void Tick_DoesNotAllocate()
         {
             var trucks = new List<FacilityTruckView>();
@@ -373,6 +418,7 @@ namespace LogistiCore.Tests
                 trucks.Add(Truck(new Vector3(-14f + i * 4f, 0f, 0f)));
             var forklift = Forklift(new Vector3(0f, 0f, 8f), out var pallet);
             var door = Door(new Vector3(3f, 0f, 0f));
+            _audio.UsePreferences(new AudioPreferences(new MemoryAudioStore()));
             var time = 0f;
 
             void Frame()

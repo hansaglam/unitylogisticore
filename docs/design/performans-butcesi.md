@@ -63,7 +63,8 @@ Tır motoru (rölantide alçak, hızlandıkça tiz ve yüksek), geri manevrada g
 | Konum | 2D ses (spatial blend 0), ekrandaki yere göre ses düzeyi ve sağ-sol | Kamera 80 m geride olduğu için gerçek 3D sönüm her şeyi susturur. Ekran ortası tam, kenarlara doğru azalır, ekran dışında susar; uzaklaştırınca biraz kısılır |
 | Fren | Her duruşta bir kez | Araç önce 0,9 m/sn üstünde gitmeli, sonra 0,35 sn boyunca durmalı; ileri ve geri arasında sıfırdan geçmek duruş sayılmaz |
 | Susma | Tesis etkin sahne değilken, uygulama duraklatılınca, efekt sesi 0 iken | Bu sırada olan duruş sonradan fren çaldırmaz |
-| Efekt sesi | `FacilityAudio.SetSfxVolume` (varsayılan 1) | Entegrasyonda Ayarlar'daki ses tercihine bağlanır |
+| Efekt sesi | Ayarlar → Efekt sesi (`AudioPreferences.SfxVolume`) | `FacilityAudio` kendi `AudioPreferences` örneğini izler: değişiklik olayında hemen, başka örneğin (Ayarlar paneli) yazdığını 0,5 sn içinde okur; 0'da her ses durur |
+| Müzikle denge | Ortam sesi müziğin altında | Varsayılan müzik Tesis'te 0,45 (0,75 × 0,6); ortam sesi 0,20–0,26, rölantideki motor 0,27, tam gazda motor 0,45 (ekran ortasında, en yakın zoom'da). Tek seferlik sesler 0,38–0,6 |
 | Her kare GC | 0 B | Araçlar saniyede bir yeniden kullanılan listelere taranır; `FacilityAudioTests.Tick_DoesNotAllocate` |
 | Düşük kalite | Daha az ses, ortam sesi yok | Ses açık kalır; yalnız kullanıcı efekt sesini kapatınca susar |
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -21,7 +22,8 @@ namespace LogistiCore.Facility
     /// Trucks, forklifts and dock doors are found by component in this scene once a second, into reused lists, like
     /// <see cref="FacilityEffects"/>; their speeds and states are read from the views, never changed. After the first
     /// frame nothing here allocates. Everything stops while the Facility is not the active scene or the app is paused,
-    /// and while the effects volume (<see cref="SetSfxVolume"/>, 1 by default) is 0. The effects quality (Settings) sets
+    /// and while the effects volume (Settings → Sound effects, <see cref="AudioPreferences.SfxVolume"/>, read through
+    /// <see cref="UsePreferences"/>) is 0. The effects quality (Settings) sets
     /// how many voices play: Low plays fewer and leaves out the ambience, but the yard still sounds.
     /// </para>
     /// </summary>
@@ -41,12 +43,12 @@ namespace LogistiCore.Facility
         /// <summary>Speed at which the engine reaches its driving pitch and level, m/s (the yard's forward speed).</summary>
         public const float EngineDriveSpeed = FacilityYardRoutes.DefaultForwardSpeed;
 
-        public const float EngineVolume = 0.55f;
+        public const float EngineVolume = 0.45f;
         public const float EngineIdleLevel = 0.6f;
         public const float EngineIdlePitch = 0.95f;
         public const float EngineDrivePitch = 1.4f;
-        public const float BeeperVolume = 0.5f;
-        public const float ForkliftVolume = 0.4f;
+        public const float BeeperVolume = 0.42f;
+        public const float ForkliftVolume = 0.32f;
         public const float ForkliftIdlePitch = 0.92f;
         public const float ForkliftDrivePitch = 1.15f;
         public const float ForkliftTopSpeed = 2.5f;
@@ -63,13 +65,13 @@ namespace LogistiCore.Facility
         public const float EngineWeight = 1f;
         public const float ForkliftWeight = 0.8f;
 
-        public const float BrakeVolume = 0.7f;
-        public const float PalletVolume = 0.6f;
-        public const float DoorVolume = 0.45f;
+        public const float BrakeVolume = 0.6f;
+        public const float PalletVolume = 0.5f;
+        public const float DoorVolume = 0.38f;
 
         /// <summary>Warehouse ambience level close in, and how much louder it gets zoomed out over the whole site.</summary>
-        public const float AmbienceVolume = 0.3f;
-        public const float AmbienceZoomBoost = 0.35f;
+        public const float AmbienceVolume = 0.2f;
+        public const float AmbienceZoomBoost = 0.3f;
 
         /// <summary>Level smoothing on the loop voices, and the fade of a voice that lost its sound, seconds.</summary>
         public const float LoopSmoothing = 0.08f;
@@ -114,6 +116,8 @@ namespace LogistiCore.Facility
         float _rescanIn;
         float _time;
         float _sfxVolume = 1f;
+        AudioPreferences _preferences;
+        float _preferencesPollIn;
         bool _paused;
         int _activeOverride = -1;
         bool _silenced = true;
@@ -244,12 +248,48 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// The effects volume seam, 0..1 (default 1). At integration the Settings audio preferences call this; this branch
-        /// keeps no reference to them. At 0 every voice stops.
+        /// The effects volume, 0..1 (default 1). At 0 every voice stops. With preferences in use
+        /// (<see cref="UsePreferences"/>), their next read replaces it.
         /// </summary>
         internal void SetSfxVolume(float volume)
         {
             _sfxVolume = float.IsNaN(volume) ? 1f : Mathf.Clamp01(volume);
+        }
+
+        /// <summary>The audio choices this layer follows (null in tests that set the volume directly).</summary>
+        internal AudioPreferences Preferences => _preferences;
+
+        /// <summary>
+        /// Follows <paramref name="preferences"/>' sound effects volume (Settings → Sound effects): read now, again on
+        /// every <see cref="AudioPreferences.Changed"/> of this instance, and every <see cref="AudioPreferences.PollSeconds"/>
+        /// for a change written by another instance (the Settings panel's). Null stops following them.
+        /// </summary>
+        internal void UsePreferences(AudioPreferences preferences)
+        {
+            if (_preferences == preferences)
+            {
+                ReadPreferences();
+                return;
+            }
+
+            if (_preferences != null)
+                _preferences.Changed -= OnPreferencesChanged;
+            _preferences = preferences;
+            if (_preferences != null)
+                _preferences.Changed += OnPreferencesChanged;
+            ReadPreferences();
+        }
+
+        void OnPreferencesChanged(AudioPreferences preferences)
+        {
+            ReadPreferences();
+        }
+
+        void ReadPreferences()
+        {
+            _preferencesPollIn = AudioPreferences.PollSeconds;
+            if (_preferences != null)
+                SetSfxVolume(_preferences.SfxVolume);
         }
 
         /// <summary>Overrides whether the Facility counts as the active screen (tests).</summary>
@@ -277,10 +317,16 @@ namespace LogistiCore.Facility
             _shotsPlayed = 0;
             _shotsDropped = 0;
             PollSettings();
+            var preferences = _preferences ?? new AudioPreferences();
+            _preferences = null;
+            UsePreferences(preferences);
         }
 
         void OnDisable()
         {
+            // Unsubscribed but kept: OnEnable subscribes the same instance again.
+            if (_preferences != null)
+                _preferences.Changed -= OnPreferencesChanged;
             Silence();
         }
 
@@ -302,6 +348,13 @@ namespace LogistiCore.Facility
             EnsureVoices();
 
             _pollIn -= deltaSeconds;
+            if (_preferences != null)
+            {
+                _preferencesPollIn -= deltaSeconds;
+                if (_preferencesPollIn <= 0f)
+                    ReadPreferences();
+            }
+
             if (_pollIn <= 0f || !_applied)
                 PollSettings();
 
