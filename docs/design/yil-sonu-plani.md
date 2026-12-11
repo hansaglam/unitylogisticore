@@ -18,6 +18,8 @@ Hedef: oyunun temelini kuran güncelleme yeni yıldan önce mağazada yayında o
 
 Gönderim 22 Aralık'tan sonraya kayarsa yıl sonu yayını riske girer.
 
+**Güncelleme (12 Aralık):** Artık gün gün değil, iş iş ilerliyoruz (aşağıda "İş listesi (12 Aralık'tan itibaren)"). İşlere gün atanmaz; bir iş bitince sıradakine geçilir, birbirine bağlı olmayan işler paralel yürür. Sabit tarihler yalnız şunlar: İ9 canlı geçiş 15–18 Aralık (sahibiyle birlikte), 19 Aralık kod dondurma, 22 Aralık gönderim. İ9'a gelindiğinde İ2–İ6'dan bitmeyen kısım Ocak güncellemesine kalır. Aşağıdaki gün tabloları geçmiş kaydı olarak duruyor.
+
 **Durum (8 Aralık akşamı):** Plandaki 1–4. günlerin işleri 8 Aralık'ta bitti ve main'e girdi. Takvimin yaklaşık 3 gün önündeyiz. 8 Aralık kararları (aşağıda) yaklaşık 3 ajan-günü paralel iş ekliyor. Bu iş öndeki 3 günü tüketiyor: geliştirme yine 18 Aralık'ta bitiyor, 22 Aralık gönderimi şu an risk altında değil, ama tampon kalmadı. Riskler: günlük Unity kontrolünün bir gün kayması, Firebase Analytics için paket/ayar değişikliği (kullanıcı onayı gerekir), ücretsiz model bulunamazsa yer tutucu modellerle gönderim.
 
 ## Temel kararlar
@@ -224,6 +226,37 @@ Bilerek ertelenenler:
 | 13 (13 Ara) | İnşaat bitince binanın belirme efekti, ikinci tur modeller (palet, süs araçlar, ağaçlar) | Ödül anları: paranın üst bara uçması ve sayarak artma, seviye kutlaması, buton ve ekran geçiş animasyonları, haritada çizilerek ilerleyen rotalar ve araç ikonları | — | 1 gün |
 | 14 (14 Ara) | Sesin sahnede yerleşimi (motor, geri vites uyarısı, forklift, palet, depo ortam sesi) | Arayüz sesleri, müzik, Ayarlar'da müzik/efekt düğmeleri ve titreşim; uygulama ikonu, açılış ekranı ve mağaza görüntüsü taslakları | — | 1 gün |
 | 15–18 (15–18 Ara) | Canlı geçiş: Android ve iOS build, cihaz testi, eski cihaz performansı | Canlı geçiş: Apple/Google ile giriş ekranı, LIVE_HOLD'un açılması, yazı boyutlarının cihazda kontrolü | Canlı geçiş: canlı Firebase bağlantısı, deploy (kullanıcıyla), eski kayıtların arşivi, denge ayarı | 4 gün |
+
+### İş listesi (12 Aralık'tan itibaren)
+
+Çalışma şekli:
+- İşlere gün atanmaz. Bir iş bitince sıradakine geçilir; bağımlı olmayan işler paralel yürür.
+- Her iş kendi dalında yapılır (ör. `feature/i2-turkiye-haritasi`), bitince `integration/v2-isler` dalına birleştirilir. `main`'e birleştirme sahibinin Unity testinden sonra.
+- Her iş bitince test listesine (`docs/test/unity-test-listesi.md`) kendi bölümü eklenir (İ2, İ3…) ve kısa rapor verilir.
+- Kurallar aynı: ajanlar Unity'yi açmaz, `main`'e birleştirme yok, deploy yok, LIVE_HOLD kapalı.
+
+| İş | Kapsam | Bağımlılık |
+| --- | --- | --- |
+| İ1 | 12–14 Aralık görsel ve ses odağı ile 15 Aralık ses geri bildirimi düzeltmeleri (bitti, `integration/v2-day15`) | — |
+| İ2 Türkiye haritası | 81 il merkezi kataloğu (id, ad tr/en/de, plaka, bölge, koordinat, nüfus kademesi, simge açıklaması) ve Türkiye karayolu ağı (otoyol ve devlet yolu koridorları). Mesafe, süre, yakıt ve kazanç backend'de bu ağdan hesaplanır. Haritada 81 şehir; yakınlaştırmaya göre küçük şehir adları gizlenir. Avrupa ülkeleri görünür ama kilitli ("Yakında"). Emulator seed'i güncellenir. Ayrıntı: "Harita genişlemesi" | — |
+| İ3 Alternatif rotalar ve olaylar | Her iş için 2–3 rota (en kısa, en hızlı, otoyolsuz). İstemci yalnız seçtiği rotanın kimliğini gönderir. Olaylar: yol çalışması, kaza, kar, dağ geçidinin kapanması. Olay süreyi uzatır; oyuncu yolda alternatif rotaya geçebilir, backend doğrular | İ2 |
+| İ4 Şehir merkezi ve iş kartı | Şehre dokununca panel: şehir adı, plaka, simge, depo durumu, bu şehirden çıkan işler. Sağdaki iş kartında simgeli akış: iş seç → rota seç (2–3 rota, renkli ve süreli) → araç ve sürücü ata → yola çıkar | İ2 (rota seçimi İ3) |
+| İ5 81 şehir simgesi | Önce 81 ilin listesi ve her il için seçilen yapı sahibine gösterilir (ör. Ankara Atakule, İstanbul Galata, İzmir Saat Kulesi; bilinen yapısı olmayan illerde tanınan bir bina ya da doğal güzellik). Onaydan sonra hepsi aynı sade, düz çizim tarzında ve aynı renk paletinde, kendi çizimimiz olarak yapılır. Fotoğraf ya da telifli görsel kullanılmaz | Liste: yok; çizim: sahibinin onayı |
+| İ6 Ekonomi dengesi | Kazanç, yakıt ve süreler 81 şehre göre ayarlanır; `docs/design/v2-ekonomi-tablosu.md` güncellenir | İ2, İ3 |
+| İ7 Giriş | Apple ve Google ile giriş ve hesap silme. Canlı geçişe kadar kapalı bir ayarın arkasında durur, emulatorle test edilir | — |
+| İ8 Build ve vitrin | Android ve iOS build ayarları ve adımları belgesi (paket adı ve bundle id canlı uygulamayla aynı; eski repodan kontrol). Canlı uygulamanın iPad desteği (`logisticoreyeni`, salt okunur). Unity 6 ücretsiz lisansta açılış logosunun kapatılabilmesi (resmi kaynak). İkon seçiminden sonra Google Play 1024×500 tanıtım görseli. Sahibinin yapacakları listesi: Firebase ayar dosyaları, Apple ve Google giriş ayarları, Android yükleme anahtarı, mağaza hesapları | Tanıtım görseli: ikon seçimi |
+| İ9 Canlı geçiş | 15–18 Aralık, sahibiyle birlikte (aşağıda "Canlı ortama geçiş") | Sabit tarih |
+
+**12 Aralık kararları:** İnşaattan sonraki seviye kutlaması için istemci üst bardaki son seviyeyi kullanır (sözleşme değişikliği yok). Seviye müziği (`ui_levelup_jingle_01`) ve `_gen_` sesler şimdilik kalır.
+
+### Harita genişlemesi
+
+- **v2.0 (İ2):** Türkiye'nin 81 il merkezi ve karayolu ağı (otoyol ve devlet yolu koridorları). Oyuncu yalnız Türkiye içinde karayoluyla iş alır. Mesafe, süre, yakıt ve kazanç backend'de bu ağdan hesaplanır; istemci yalnız gösterir.
+- **Şehir kataloğu alanları:** id, ad (tr/en/de), plaka, bölge, koordinat, nüfus kademesi, simge açıklaması (simgeler İ5'te çizilir).
+- **Haritada görünürlük:** 81 şehir görünür; yakınlaştırma azaldıkça küçük şehirlerin adları gizlenir, büyükler kalır.
+- **Avrupa:** Ülkeler haritada görünür ama kilitli ("Yakında"). Avrupa şehir ve yol verisi v2.0'a eklenmez; plan: önce komşu ve yakın ülkelerin büyük şehirleri ve otoyol koridorları, sınır kapıları ve gümrük süresi, sonra AB içi ağ. Yurt dışı işler demiryolu ve denizyolu ile açılır (CLAUDE.md ilk aşama kuralı).
+- **Demiryolu, liman ve havalimanı ağları:** Yalnız planlanır, haritada kilitli kalır. Demiryolu: ana hatlar ve yük istasyonları (mor, traversli çizgi). Denizyolu: büyük limanlar ve hatlar (açık mavi, kesik çizgi). Havayolu: kargo havalimanları (pembe, noktalı yay). Her mod kendi tesisini (istasyon, liman, kargo terminali) ve aracını ister; v2.3 ve sonrası.
+- **Veri kaynakları:** Natural Earth (kamu malı); gerekirse OpenStreetMap (ODbL, atıfla). Euro Truck Simulator 2'nin verisi ya da görselleri kullanılmaz. Her kaynak `docs/assets-lisanslar.md` dosyasına yazılır.
 
 ### Görsel ve ses odağı (12–14 Aralık)
 
