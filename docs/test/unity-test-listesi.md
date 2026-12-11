@@ -11,7 +11,8 @@ Dallar üst üste kurulur: `integration/v2-day7` → `integration/v2-day8` → `
 3. Menüleri bu sırayla çalıştır (Gün 8'den itibaren):
    1. **LogistiCore → Foundation → Setup** (çeviri tablolarına yeni anahtarlar girer)
    2. **LogistiCore → Map → Setup World Map**
-   3. **LogistiCore → Facility → Setup and Recreate Facility Scene** (sahne, malzemeler, model kiti yeniden üretilir)
+   3. (Gün 12'den itibaren, isteğe bağlı) **LogistiCore → Facility → Build Low-Poly Models** (kendi modellerimizi üretir ve Facility kurulumunu kendisi çalıştırır; atlanırsa basit modeller kullanılır)
+   4. **LogistiCore → Facility → Setup and Recreate Facility Scene** (sahne, malzemeler, model kiti ve efektler yeniden üretilir)
 4. **Window → General → Test Runner → EditMode → Run All**. Hepsi geçmeli. Ardından **PlayMode → Run All** (`AppShellPlayModeTests`).
 5. Emulatorsüz testler: `WorldMapVerticalSlice` sahnesini aç, Play.
 6. Emulatorlu testler: emulator açıkken (yönetici açar) `WorldMapVerticalSlice` sahnesini aç, Play, **LogistiCore → Dev → Emulator Auth Test** ile giriş yap.
@@ -163,3 +164,43 @@ Sıra: Dalı aç → Unity **ProBuilder 6.1.2** paketini içe aktarır → Conso
 | 12s.7 | EditMode: `FacilityArticulationTests`, `FacilityCameraFeelTests`, `FacilityCameraEasingTests`, `FacilityModelMotionTests`, `FacilityModelBlueprintTests`, `FacilityModelBuilderTests`, `FacilityYardTrafficTests`, `FacilityModelKitTests`, `FacilitySceneSetupTests`, `FacilityCameraRigTests`, `FacilityPerformanceTests` | Hepsi geçer | `feature/v2-day12-models-trucks` |
 | 12s.8 | Profiler, Tesis 10 sn boşta | GC Alloc karede 0 B; renderer/üçgen bütçesi içinde | `feature/v2-day12-models-trucks` |
 
+
+## Gün 12 — Canlı tesis — dal: `integration/v2-day12` (Gün 7–11'i de içerir)
+
+Sıra: Dalı aç → Unity **ProBuilder 6.1.2** paketini içe aktarır (`packages-lock.json`'ı Unity günceller, yönetici commit eder) → Console'u temizle → **Foundation Setup** → **Map Setup World Map** → **Facility → Build Low-Poly Models** → **Facility → Setup and Recreate Facility Scene** → testler → aşağıdakiler.
+
+### 12a. Kurulum ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 12a.1 | Dalı aç | Package Manager'da ProBuilder 6.1.2; derleme hatası yok | `integration/v2-day12` |
+| 12a.2 | **Map → Setup World Map** sonrası haritayı aç | Harita eskisi gibi (2D renderer, post-processing ve sis yok); `Company` sahnesi de aynı | `integration/v2-day12` |
+| 12a.3 | **Facility → Build Low-Poly Models** | Console: "Facility low-poly models written: 6 of 6…"; `Assets/Game/Facility/Models/` altında 6 prefab (WarehouseBase, Wing, RampDoor, TruckCab, Trailer, Forklift); Facility sahnesi yeni modellerle açılır | `integration/v2-day12` |
+| 12a.4 | **Facility → Setup and Recreate Facility Scene** | `Site/Effects` (Exhaust, Dust, DockGlow, FacilityPostVolume) oluşur; `Assets/Game/Facility/Effects/Generated/` dolar; süs tırlar diğer firmaların renklerini korur | `integration/v2-day12` |
+| 12a.5 | (İsteğe bağlı) Bir slotun prefabını sil (`Models/<Slot>.prefab`), 12a.4'ü tekrarla | O slot basit modele döner | `integration/v2-day12` |
+| 12a.6 | EditMode: `FacilityArticulationTests`, `FacilityCameraFeelTests`, `FacilityCameraEasingTests`, `FacilityCameraRigTests`, `FacilityModelMotionTests`, `FacilityModelBlueprintTests`, `FacilityModelBuilderTests`, `FacilityModelKitTests`, `FacilityYardTrafficTests`, `FacilityTruckYardTests`, `FacilityEffectsTests`, `FacilityEffectsSetupTests` (`GeneratedFacilityScene_HasTheEffectsWhenTheHookIsInstalled` artık atlanmaz), `FacilityEffectsSettingsTests`, `AppSettingsEffectsTests`, `AppSettingsPanelTests`, `AppTutorialTests`, `FacilityPerformanceTests` | Hepsi geçer | `integration/v2-day12` |
+
+### 12b. Görsel (Facility sahnesi → Play, emulatorsüz)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 12b.1 | Sahne görünümü | Yeni depo, kanatlar, rampa kapıları, tırlar ve forklift; sıcak güneş ışığı ve yumuşak gölgeler (bina, rampa, tır, forklift); ağaç, çit, palet ve çalışanlar gölge düşürmez; uzak kenarda hafif sis | `integration/v2-day12` |
+| 12b.2 | Play | Kamera ~1 sn'de yumuşakça yerine kayar | `integration/v2-day12` |
+| 12b.3 | Tırları izle | Yumuşak kalkış ve duruş; rampaya geri manevrada çekici dorseden ayrı döner, yanaşınca düzelir; tırlar iç içe geçmez; aynı anda tek tır yanaşır; çıkışta düzgün ayrılır | `integration/v2-day12` |
+| 12b.4 | Egzoz ve toz | Kabin bacasından gri duman (kalkışta yoğun, rölantide ince), dönen kabini izler; kalkış, frenleme ve virajda tekerlerde toz; forklift arkasında toz; ekran dışındaki araçlardan efekt yok | `integration/v2-day12` |
+| 12b.5 | Rampa ışığı | Kapı açıkken amber dock ışığı parlar, kapalıyken söner | `integration/v2-day12` |
+| 12b.6 | Fare tekerleği / trackpad ile yakınlaş, sürükleyip bırak | Yakınlaşma yumuşak ve imleç altında kalır; bırakınca kamera kayarak sınırlar içinde durur; dokununca hemen durur | `integration/v2-day12` |
+| 12b.7 | Forklift, kapı, çalışanlar | Forklift tekerleri döner, frenlemede gövde eğilir, paletle direk geriye yatar, sürüşte tepe lambası yanıp söner; kapı kapanınca hafif sekme; çalışanlar köşelerde yumuşak döner, kol ve bacak sallar | `integration/v2-day12` |
+
+### 12c. Efekt kalitesi (Ayarlar)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 12c.1 | Dişli → Ayarlar | Yeni satır "Efekt kalitesi" (eski cihazda Düşük, çoğu telefonda Orta, güçlü cihazda Yüksek); dil satırları ve Oyun rehberi aynı boyutta | `integration/v2-day12` |
+| 12c.2 | Tesis açıkken satıra art arda dokun | Düşük → Orta → Yüksek → Düşük; ~0,5 sn içinde: Düşük = parçacık yok, gölge yok, renk ayarı yok, forklift/çalışan ayrıntı hareketleri durur (tırlar ve kamera yine yumuşak); Orta = yarı parçacık, sert gölge; Yüksek = tam efekt, yumuşak gölge | `integration/v2-day12` |
+| 12c.3 | Dili Türkçe / Deutsch yap | "Efekt kalitesi" Düşük/Orta/Yüksek; "Effektqualität" Niedrig/Mittel/Hoch; metin sığar | `integration/v2-day12` |
+| 12c.4 | Play'i yeniden başlat | Seçilen seviye korunur | `integration/v2-day12` |
+
+### 12d. Uygulama içinde ve emulatorlu
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 12d.1 | `WorldMapVerticalSlice` → Play → Tesis sekmesi (emulatorsüz) | 12b–12c ile aynı; HUD boyutları değişmez | `integration/v2-day12` |
+| 12d.2 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**) → Tesis | Aynı efektler; okumalar eskisi gibi; komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day12` |
+| 12d.3 | Profiler, Tesis 10 sn boşta, Yüksek | Karede 0 B GC Alloc; renderer, gölge düşüren nesne ve üçgen sayısı `docs/design/performans-butcesi.md` bütçesinde; parçacıklar 3 draw call | `integration/v2-day12` |
