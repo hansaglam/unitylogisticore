@@ -382,3 +382,29 @@ Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle �
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
 | İ5c.1 | `docs/design/sehir-simgeleri.md` aç | 81 il plakaya göre; her ilde seçilen yapı/doğal güzellik, gerekçe ve alternatif. Onaylanan/değiştirilecek satırları yöneticiye söyle; çizim onaydan sonra | `feature/i5-sehir-listesi` |
+
+## İş listesi bölümleri — dal: `integration/v2-isler` (Gün 7–15'i de içerir)
+
+12 Aralık'tan itibaren işler gün yerine iş adıyla (İ2, İ3…) eklenir. Genel sıra aynı: dalı aç → Console'u temizle → Foundation Setup → Map Setup World Map → Facility → Build Low-Poly Models → Facility Setup → testler → bölüm adımları.
+
+### Karar: İnşaattan sonra seviye kutlaması (üst bardaki son seviye)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| K1.1 | EditMode: `FacilityBuildPanelAdapterTests` (`Claim_TakesTheTopBarLevelAsTheLevelBefore`, `Claim_WithoutATrustedTopBarLevel_ShowsNoLevelUp`, `TopBarLevel_IsUnknownWithoutATrustedPositiveLevel`), `FacilityCommandFailuresTests` | Hepsi geçer | `integration/v2-isler` |
+| K1.2 | **LogistiCore → UI → Demo Reward Popup / Demo Level-Up Screen (Play Mode)** | 13–14. günlerdeki gibi | `integration/v2-isler` |
+| K1.3 | Emulatorsüz: `Facility` → Play → biten bir inşaatı teslim al (demo) | Eskisi gibi; bozulma yok | `integration/v2-isler` |
+| K1.4 | Emulatorlu (**LogistiCore → Dev → Emulator Auth Test**): Tesis'te seviye atlatacak bir inşaatı teslim al | Şimdilik "Canlı komutlar kapalı" (LIVE_HOLD). LIVE_HOLD açılınca: "İnşaat tamamlandı", ardından **bir** seviye kutlaması; üst barda seviye yoksa yalnız "İnşaat tamamlandı" | `integration/v2-isler` |
+
+### İ5 (adım 1): 81 il simge listesi — onayını bekliyor
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ5.1 | `docs/design/sehir-simgeleri.md` oku (Unity gerekmez) | Plaka sırasıyla 81 satır: simge, neden, alternatif; "Sahibinin karar vermesi gerekenler" sorularını yanıtla. Çizim onaydan sonra | `integration/v2-isler` |
+
+### İ8: Build ve vitrin belgeleri
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ8.1 | `docs/release/build-ve-yayin.md` oku | Canlı uygulamayla karşılaştırma, iPad, açılış logosu, Player Settings değişiklik listesi, Android ve iOS build adımları | `integration/v2-isler` |
+| İ8.2 | `docs/release/sahibin-yapacaklari.md` oku | Onay kutulu yapılacaklar listesi; her zorunlulukta resmi bağlantı | `integration/v2-isler` |
+| İ8.3 | Firebase ayar dosyalarını `Assets/Firebase/` altına kopyala, `git status` | Dosyalar görünmez (yeni `.gitignore` kuralları) | `integration/v2-isler` |
+| İ8.4 | Unity: Edit → Project Settings → Player → Splash Image | "Show Unity Logo" Personal lisansla değiştirilebilir durumda (yalnız bak, değiştirme) | `integration/v2-isler` |
+| İ8.5 | Player → iOS → Target Device; Player → Android → Version / Bundle Version Code | Bugün "iPhone + iPad" ve 1.0 / 1. Kararından sonra sen değiştirirsin (öneri: yalnız iPhone; 2.0.0 / 200) | `integration/v2-isler` |
