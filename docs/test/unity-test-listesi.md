@@ -258,3 +258,69 @@ Sıra: Dalı aç (34 ses dosyası içe aktarılır) → Console'u temizle → **
 |---|---|---|---|
 | 13f.1 | Tesis sekmesi | Okumalar çalışır; sunucuda zaten teslim alınmış yapılar efektsiz görünür; Teslim al "Canlı komutlar kapalı (test modu)" (kart ve efekt yok) | `integration/v2-day13` |
 | 13f.2 | Not | Gerçek teslimat/günlük ödülde para uçuşu ve sayacın sunucu değerinde durması LIVE_HOLD açılınca (15–18 Aralık) test edilecek | `integration/v2-day13` |
+
+## Gün 14 — Ses ve vitrin — dal: `integration/v2-day14` (Gün 7–13'ü de içerir)
+
+Sıra: Dalı aç → Console'u temizle → **Foundation Setup** (7 yeni `shell.settings.*` anahtarı) → **Map Setup World Map** → **Facility → Build Low-Poly Models** → **Facility → Setup and Recreate Facility Scene** (`Site/Audio` oluşur) → testler → aşağıdakiler. Sesleri duymak için bilgisayarın sesini aç.
+
+### 14a. Kurulum ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14a.1 | Dalı aç | Derleme hatası yok; `Assets/Game/UI/Audio/Resources/UiSoundBank` seçilince tıklama, panel, sekme, para, sayaç ve Level Up Jingle (`ui_levelup_jingle_01`) alanları dolu. Banka içe aktarılamazsa: Create → LogistiCore → UI Sound Bank ile aynı yere `UiSoundBank` adıyla oluştur | `integration/v2-day14` |
+| 14a.2 | **Facility → Setup and Recreate Facility Scene** | `Site/Audio` altında `FacilityAudio`; motor, geri vites uyarısı, forklift, ortam, havalı fren, 5 palet ve 3 metal sesi ve kamera alanları dolu | `integration/v2-day14` |
+| 14a.3 | EditMode: `FacilityAudioMixTests`, `FacilityAudioTests`, `FacilityAudioSetupTests`, `AudioPreferencesTests`, `UiSoundTests`, `AppSettingsAudioTests`, `AppSettingsEffectsTests`, `AppSettingsPanelTests`, `AppTutorialTests`, `UiIconsTests`, `UiFeelTests`, `RewardFeelTests` (veya tam takım) | Hepsi geçer | `integration/v2-day14` |
+
+### 14b. Arayüz sesleri ve müzik (`WorldMapVerticalSlice` → Play, emulatorsüz)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14b.1 | Play | Sakin müzik ~0,6 sn'de yükselerek başlar; Console hatası yok | `integration/v2-day14` |
+| 14b.2 | Üst bar, alt menü ve harita paneli düğmelerine bas | Kısa tıklama; dişli Ayarlar'ı tek bir panel sesiyle açar (çift ses yok); X tek "geri" sesi; karanlık arka plana dokunmak panel kapanma sesi | `integration/v2-day14` |
+| 14b.3 | Harita → Tesis → Şirket → Harita | Her ekranda sekme sesi; müzik baştan başlamaz, kaldığı yerden devam eder; Tesis'te biraz daha yüksek | `integration/v2-day14` |
+| 14b.4 | **LogistiCore → UI → Demo Reward Popup** ve **Demo Level-Up Screen** (Play Mode) | Kart sesi, paralar inince para sesi, sayaçta tıkırtı; seviye müziğinde arka plan müziği belirgin kısılır, bitince ~0,6 sn sonra geri gelir | `integration/v2-day14` |
+| 14b.5 | Seviye müziğini değiştir: `UiSoundBank` → Level Up Jingle alanına `ui_levelup_jingle_02` sürükle, 14b.4'ü tekrarla | Yeni müzik çalar. (`UiSoundTests.ShippedBank_…` bilerek kırılır; seçimi yöneticiye söyle, varsayılan güncellenir) | `integration/v2-day14` |
+
+### 14c. Ayarlar: Ses ve titreşim
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14c.1 | Dişli → Ayarlar; Game view 2868×1320, 1920×1080, 932×430 | Sol sütun aynı (Dil, Oyun rehberi, Efekt kalitesi); sağda "Ses": Müzik %75, Ses efektleri %100, Titreşim Açık; tüm satırlar aynı yükseklikte, kart aynı boyutta | `integration/v2-day14` |
+| 14c.2 | Müzik satırına art arda dokun | %100 → Kapalı → %25 → %50 → %75; müzik hemen uyar; Kapalı'da sessiz, geri açınca kaldığı yerden | `integration/v2-day14` |
+| 14c.3 | Ses efektleri → Kapalı, sonra düğmelere bas | Hiç arayüz sesi yok; %100'e dönünce sesler geri gelir | `integration/v2-day14` |
+| 14c.4 | Dili Türkçe / Deutsch yap | "Ses / Müzik / Ses efektleri / Titreşim", `%75`, `Kapalı`, `Açık`; Almanca "Ton / Musik / Soundeffekte / Vibration", `75 %`, `Aus`, `An`; metin sığar | `integration/v2-day14` |
+| 14c.5 | Play'i durdurup yeniden başlat | Müzik, Ses efektleri ve Titreşim seçimleri korunur | `integration/v2-day14` |
+
+### 14d. Tesis sesleri (Tesis sekmesi, emulatorsüz; varsayılan müzik %75, efekt %100)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14d.1 | Tesis'i aç | Depo ortam sesi yükselerek gelir, müziğin altında kalır; rölantideki motorlar müziğin altında, geçen bir tır yaklaşık müzik kadar | `integration/v2-day14` |
+| 14d.2 | Rampaya geri manevra yapan bir tırı izle | Geri vites uyarısı yalnız geri giderken; yanaşınca susar | `integration/v2-day14` |
+| 14d.3 | Tır yanaşınca ve kapıda/kuyrukta durunca | Her duruşta bir kez havalı fren; beklerken tekrar etmez; ileri-geri dönüşün ortasında çıkmaz | `integration/v2-day14` |
+| 14d.4 | Forklift yüklemesi ve rampa kapısı | Forklift giderken motor uğultusu, durunca söner; her palet bırakışta ahşap sesi; kapı en üste ve yere değince hafif metal sesi | `integration/v2-day14` |
+| 14d.5 | Hareketli bir yeri ekranın sağına/soluna, sonra ekran dışına kaydır; uzaklaş | Ses ekran tarafına göre sağa/sola gider, kenarda azalır, ekran dışında susar; uzakta her şey biraz kısılır, ortam sesi biraz artar | `integration/v2-day14` |
+| 14d.6 | 4 rampa dolu (veya tam demo döngüsü) | Ses karmaşası yok: en fazla 6 döngü sesi; geri vites uyarısı motorlardan önce gelir | `integration/v2-day14` |
+| 14d.7 | Ayarlar → Ses efektleri Kapalı, sonra %50 | Kapalı: tüm tesis sesleri ~0,5 sn içinde susar, müzik devam eder; %50: yarı seviyede geri gelir | `integration/v2-day14` |
+| 14d.8 | Ayarlar → Müzik Kapalı | Müzik susar, tesis sesleri aynı kalır | `integration/v2-day14` |
+| 14d.9 | Efekt kalitesi Düşük | Ortam sesi söner, aynı anda daha az motor; ses yine açık; müzik etkilenmez | `integration/v2-day14` |
+| 14d.10 | Tesis'ten Harita'ya, sonra Şirket'e geç ve dön | Ayrılınca tesis sesleri hemen susar; dönünce ortam sesi yükselir, motorlar devam eder, yersiz fren sesi yok | `integration/v2-day14` |
+
+### 14e. Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14e.1 | Tesis sekmesi | 14d ile aynı, gerçek rampa sayısıyla; ses hiçbir backend çağrısı yapmaz | `integration/v2-day14` |
+| 14e.2 | LIVE_HOLD'a takılan bir komut (Teslim al veya günlük ödül) | "Canlı komutlar kapalı" için hata sesi **çalmaz**; gerçek bir hata (ör. emulator durdurulmuş, ağ hatası) bir kez hata sesi çalar | `integration/v2-day14` |
+| 14e.3 | Not | Gerçek ödülde para sesi, sayaç tıkırtısı ve seviye müziği LIVE_HOLD açılınca (15–18 Aralık) test edilecek | `integration/v2-day14` |
+
+### 14f. Yalnız cihazda (iOS/Android build)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14f.1 | Tesis açıkken uygulamayı arka plana al, bekle, geri dön | Arka planda müzik ve tesis sesleri susar; dönünce kaldığı yerden devam eder, yersiz fren sesi yok | `integration/v2-day14` |
+| 14f.2 | Titreşim Açık: günlük ödül al, ödül kartını topla, seviye atla | Her biri için bir kısa titreşim (0,6 sn'den sık değil); Titreşim Kapalı → hiç; Editörde hiç | `integration/v2-day14` |
+
+### 14g. Vitrin taslakları (Unity gerekmez; `docs/design/vitrin/`)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 14g.1 | `docs/design/vitrin/README.md` oku | Dosya listesi, ekran görüntüsü planı, App Store ve Google Play boyutları (resmi kaynak bağlantılarıyla), Unity'de ikon/açılış ekranı ayarlama adımları | `integration/v2-day14` |
+| 14g.2 | `icon/preview-small-sizes.png` | Üç ikon fikri, açık ve koyu zeminde, kare ve daire maskede; 60 ve 40 px'te tanınır | `integration/v2-day14` |
+| 14g.3 | `icon/concept-a-dock-1024.png`, `-512.png`, `icon/android-adaptive/preview-masks.png` | 1024×1024 (saydamlıksız) ve 512×512, köşeler kare; uyarlanabilir ikonda işaret güvenli dairenin içinde | `integration/v2-day14` |
+| 14g.4 | `splash/splash-2868x1320.png`, `splash-1920x1080.png` | İşaret + "LogistiCore" ("Core" mavi), koyu lacivert zeminde ortalı | `integration/v2-day14` |
+| 14g.5 | `screenshots/previews/frame-04-tr.png` (`-en`, `-de`), `screenshots/templates/frame-06-2752x2064.png` | Üstte açıklama metni, altta ekran görüntüsü yeri ve hangi ekranın çekileceği notu; iPad 4:3 çerçevesi | `integration/v2-day14` |
+| 14g.6 | (İsteğe bağlı) Seçtiğin ikon ve açılış görselini README'deki "Sahibin adımları"na göre Player Settings'e koy | ProjectSettings'teki cloud/org satırları commit edilmez | `integration/v2-day14` |
