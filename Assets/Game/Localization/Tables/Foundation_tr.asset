@@ -198,6 +198,34 @@ MonoBehaviour:
     m_Localized: "Y\xFCksek"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236329
+    m_Localized: "Ses"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236330
+    m_Localized: "M\xFCzik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236331
+    m_Localized: "Ses efektleri"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236332
+    m_Localized: "Titre\u015Fim"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236333
+    m_Localized: "A\xE7\u0131k"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236334
+    m_Localized: "Kapal\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236335
+    m_Localized: "%{0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

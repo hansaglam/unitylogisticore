@@ -64,6 +64,7 @@ namespace LogistiCore.Map
         MapTopHudMotion _balanceMotion;
         MapTopHudMotion _levelMotion;
         FacilityEffectsSettings _effects;
+        UiSoundPlayer _sound;
         string _countCurrency = "";
         int _countScale;
         string _countSeparator = ".";
@@ -557,9 +558,20 @@ namespace LogistiCore.Map
                 var text = balance ? _balanceText : _xpLabel;
                 if (text != null)
                     text.text = count.ShownText;
+                // A short tick while the LGC number counts (the player throttles it to a few per second).
+                if (balance)
+                    TickSound();
             }
 
             return count.Busy;
+        }
+
+        void TickSound()
+        {
+            if (_sound == null)
+                _sound = UiSoundPlayer.For(_balanceRoot);
+            if (_sound != null)
+                _sound.Play(UiSoundCue.CountTick);
         }
 
         /// <summary>

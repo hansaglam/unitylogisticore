@@ -16,6 +16,10 @@ namespace LogistiCore.UI
     /// moves them without allocating. Effects quality Low launches nothing (the number just changes);
     /// Medium sends about half the pieces.
     /// </para>
+    /// <para>
+    /// The coins' sound (<see cref="UiSoundCue.CoinsLand"/>) plays when the first coin lands, or at once when
+    /// nothing flies (Low, or the slot is off screen).
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RewardFly : MonoBehaviour
@@ -117,7 +121,11 @@ namespace LogistiCore.UI
             var coins = moneyTarget != null ? UiFeel.Coins(quality) : 0;
             var marks = xpTarget != null ? UiFeel.XpPieces(quality) : 0;
             if (source == null || coins + marks == 0)
+            {
+                if (money)
+                    UiSoundPlayer.Play(this, UiSoundCue.CoinsLand);
                 return 0;
+            }
 
             Stop();
             transform.SetAsLastSibling();
@@ -233,6 +241,7 @@ namespace LogistiCore.UI
             if (money && !_moneyLanded)
             {
                 _moneyLanded = true;
+                UiSoundPlayer.Play(this, UiSoundCue.CoinsLand);
                 if (_moneyMotion != null)
                     _moneyMotion.Land();
             }

@@ -191,6 +191,34 @@ MonoBehaviour:
     m_Key: shell.settings.effects_high
     m_Metadata:
       m_Items: []
+  - m_Id: 372236329
+    m_Key: shell.settings.sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236330
+    m_Key: shell.settings.music
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236331
+    m_Key: shell.settings.sfx
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236332
+    m_Key: shell.settings.vibration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236333
+    m_Key: shell.settings.on
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236334
+    m_Key: shell.settings.off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236335
+    m_Key: shell.settings.percent
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

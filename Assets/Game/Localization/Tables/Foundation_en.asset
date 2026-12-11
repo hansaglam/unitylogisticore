@@ -198,6 +198,34 @@ MonoBehaviour:
     m_Localized: "High"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236329
+    m_Localized: "Sound"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236330
+    m_Localized: "Music"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236331
+    m_Localized: "Sound effects"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236332
+    m_Localized: "Vibration"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236333
+    m_Localized: "On"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236334
+    m_Localized: "Off"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236335
+    m_Localized: "{0}%"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

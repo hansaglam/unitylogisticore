@@ -588,6 +588,7 @@ namespace LogistiCore.UI
                 }
                 else if (result.HasClaimReward)
                 {
+                    UiSoundPlayer.Pulse(this, UiHapticMoment.Claim);
                     ShowClaimReward(result);
                 }
             }
@@ -598,6 +599,9 @@ namespace LogistiCore.UI
                     SetMode(FacilityBuildPanelMode.Closed);
                 _errorKey = result.MessageKey;
                 _errorSeconds = MessageSeconds;
+                // The closed live switch is not the player's mistake: no error sound for it.
+                if (result.ErrorCode != "LIVE_HOLD")
+                    UiSoundPlayer.Play(this, UiSoundCue.Error);
             }
 
             Refresh();

@@ -63,6 +63,11 @@ namespace LogistiCore.UI
         /// <summary>Company Score (Şirket Puanı).</summary>
         public const string Score = "emoji_events";
 
+        /// <summary>Settings → Sound: music volume, sound effects volume and vibration.</summary>
+        public const string Music = "music_note";
+        public const string Volume = "volume_up";
+        public const string Vibration = "vibration";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

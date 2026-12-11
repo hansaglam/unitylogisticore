@@ -266,7 +266,15 @@ namespace LogistiCore.UI
             {
                 Refresh();
                 if (result.Ok && result.HasReward)
+                {
+                    UiSoundPlayer.Play(this, UiSoundCue.DailyClaim);
+                    UiSoundPlayer.Pulse(this, UiHapticMoment.Claim);
                     ShowReward(result.Reward);
+                }
+                else if (_messageIsError)
+                {
+                    UiSoundPlayer.Play(this, UiSoundCue.Error);
+                }
             }
         }
 
