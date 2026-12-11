@@ -41,6 +41,10 @@ namespace LogistiCore.Tests
                     return 8;
                 case FacilityModelShape.Cylinder:
                     return Math.Max(6, part.Sides) * 4;
+                case FacilityModelShape.Column:
+                    return Math.Max(FacilityModelPart.MinUprightSides, part.Sides) * 4;
+                case FacilityModelShape.Cone:
+                    return Math.Max(FacilityModelPart.MinUprightSides, part.Sides) * 2;
                 default:
                     return 12;
             }
@@ -70,8 +74,14 @@ namespace LogistiCore.Tests
         public void EveryBuiltSlot_HasABlueprint_AndTheRestDoNot()
         {
             CollectionAssert.AreEquivalent(
-                new[] { FacilityModelKit.WarehouseBase, FacilityModelKit.Wing, FacilityModelKit.RampDoor, FacilityModelKit.TruckCab, FacilityModelKit.Trailer, FacilityModelKit.Forklift },
+                new[]
+                {
+                    FacilityModelKit.WarehouseBase, FacilityModelKit.Wing, FacilityModelKit.RampDoor, FacilityModelKit.TruckCab, FacilityModelKit.Trailer, FacilityModelKit.Forklift,
+                    FacilityModelKit.Pallet, FacilityModelKit.CurtainTrailer, FacilityModelKit.Van, FacilityModelKit.TreeRound, FacilityModelKit.TreeConifer, FacilityModelKit.TreePoplar, FacilityModelKit.Booth
+                },
                 FacilityModelBlueprints.Slots);
+            CollectionAssert.AreEquivalent(new[] { FacilityModelKit.Worker, FacilityModelKit.ColdRoom, FacilityModelKit.Conveyor },
+                FacilityModelKit.Slots.Except(FacilityModelBlueprints.Slots), "the slots still on their primitive defaults");
             foreach (var slot in FacilityModelKit.Slots)
             {
                 var blueprint = FacilityModelBlueprints.For(slot);
@@ -252,6 +262,139 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, For(FacilityModelKit.WarehouseBase).Groups.Count);
             Assert.AreEqual(1, For(FacilityModelKit.Wing).Groups.Count);
             Assert.AreEqual(1, For(FacilityModelKit.RampDoor).Groups.Count);
+        }
+
+        // ----- Second round (13 December): pallet, parked vehicles, trees, booth -----
+
+        static readonly string[] Trees = { FacilityModelKit.TreeRound, FacilityModelKit.TreeConifer, FacilityModelKit.TreePoplar };
+
+        [Test]
+        public void SceneryModels_StandOnTheGround_InsideTheirSlotBoxes()
+        {
+            foreach (var slot in new[] { FacilityModelKit.Pallet, FacilityModelKit.Booth }.Concat(Trees))
+            {
+                var blueprint = For(slot);
+                var bounds = blueprint.Bounds;
+                var box = new Bounds(blueprint.BoxCenter, blueprint.BoxSize);
+                Assert.AreEqual(0f, bounds.min.y, Tolerance, slot + " on the ground");
+                // They fill their box, so a stretch (or uniform) fit places them at scale 1, like the primitive defaults.
+                Assert.AreEqual(box.max.y, bounds.max.y, 0.01f, slot + " up to the box top");
+                Assert.AreEqual(box.min.x, bounds.min.x, 0.01f, slot);
+                Assert.AreEqual(box.max.x, bounds.max.x, 0.01f, slot);
+                Assert.AreEqual(box.min.z, bounds.min.z, 0.01f, slot);
+                Assert.AreEqual(box.max.z, bounds.max.z, 0.01f, slot);
+                Assert.AreEqual(1, blueprint.Groups.Count, slot + ": one renderer");
+            }
+
+            Assert.AreEqual(FacilityModelFit.Stretch, For(FacilityModelKit.Pallet).Fit, "stretched from its authored box: the stacks at scale 1, the forks a little smaller");
+            var carried = FacilityModelSlot.StretchScale(FacilityModelKit.PalletSize, FacilityModelKit.CarriedPalletSize);
+            Assert.That(carried.y / carried.x, Is.InRange(0.9f, 1.1f), "on the forks it keeps its proportions closely");
+            foreach (var slot in Trees)
+                Assert.AreEqual(FacilityModelFit.Stretch, For(slot).Fit, slot);
+            Assert.AreEqual(FacilityModelFit.Stretch, For(FacilityModelKit.Booth).Fit);
+        }
+
+        [Test]
+        public void ParkedVehicles_AreAuthoredInTheirBoxes_WithWheelsOnTheGround()
+        {
+            foreach (var slot in new[] { FacilityModelKit.CurtainTrailer, FacilityModelKit.Van })
+            {
+                var blueprint = For(slot);
+                Assert.AreEqual(FacilityModelFit.AsAuthored, blueprint.Fit, slot);
+                var bounds = blueprint.Bounds;
+                var box = new Bounds(blueprint.BoxCenter, blueprint.BoxSize);
+                Assert.AreEqual(0f, bounds.min.y, Tolerance, slot + " on the ground");
+                Assert.LessOrEqual(bounds.max.y, box.max.y + Tolerance, slot);
+                Assert.GreaterOrEqual(bounds.min.z, box.min.z - Tolerance, slot + " front inside its box (local −Z)");
+                Assert.LessOrEqual(bounds.max.z, box.max.z + 0.1f, slot + " rear: bumper and lamps a little proud");
+                Assert.LessOrEqual(bounds.max.x, box.max.x + 0.1f, slot);
+                Assert.GreaterOrEqual(bounds.min.x, box.min.x - 0.1f, slot);
+                var wheels = blueprint.Groups.Where(g => g.Name.StartsWith("Wheel", StringComparison.Ordinal)).ToList();
+                Assert.AreEqual(4, wheels.Count, slot);
+                foreach (var wheel in wheels)
+                    Assert.AreEqual(wheel.Parts[0].Size.y * 0.5f, wheel.Pivot.y, Tolerance, slot + " " + wheel.Name + " on the ground");
+            }
+
+            Assert.AreEqual(6f, For(FacilityModelKit.CurtainTrailer).Bounds.max.z, Tolerance, "the curtain trailer's rear where the box trailer's is");
+            Assert.AreEqual(FacilityModelKit.TrailerSize, For(FacilityModelKit.CurtainTrailer).BoxSize, "the trailer's box");
+            Assert.AreEqual(FacilityYardDecor.VanHalfLength * 2f, FacilityModelKit.VanSize.z, Tolerance, "the van's model box is its decor footprint");
+            Assert.AreEqual(FacilityYardDecor.VanHalfWidth * 2f, FacilityModelKit.VanSize.x, Tolerance);
+        }
+
+        [Test]
+        public void SceneryModels_CarryThePaintTheSceneRecolours()
+        {
+            // FacilitySceneSetup repaints the player's cab paint (van) and trailer paint (curtain) in each company's colours,
+            // and half the trees' foliage dark: the parts in those materials must be the big ones.
+            Assert.AreEqual(FacilityModelBlueprints.Cab, Largest(FacilityModelKit.Van).Material, "the van's body is in the cab paint");
+            Assert.AreEqual(FacilityModelBlueprints.TrailerPaint, Largest(FacilityModelKit.CurtainTrailer).Material, "the curtain is in the trailer paint");
+            foreach (var slot in Trees)
+            {
+                Assert.IsTrue(For(slot).Groups.SelectMany(g => g.Parts).Any(p => p.Material == FacilityModelBlueprints.Foliage), slot);
+                Assert.IsTrue(For(slot).Groups.SelectMany(g => g.Parts).Any(p => p.Material == FacilityModelBlueprints.Wood), slot + " has a trunk");
+            }
+
+            Assert.IsTrue(For(FacilityModelKit.Pallet).Groups.SelectMany(g => g.Parts).Any(p => p.Material == FacilityModelBlueprints.Cargo && p.Size.y > 0.5f), "a carton load on the pallet");
+
+            FacilityModelPart Largest(string slot)
+            {
+                return For(slot).Groups.SelectMany(g => g.Parts).OrderByDescending(p => p.Size.x * p.Size.y * p.Size.z).First();
+            }
+        }
+
+        [Test]
+        public void TheBooth_KeepsItsWallsOnTheFootprintTrucksKeepClearOf_WindowToTheLanes()
+        {
+            var hx = FacilityYardScenery.BoothWidth * 0.5f;
+            var hz = FacilityYardScenery.BoothDepth * 0.5f;
+            var parts = For(FacilityModelKit.Booth).Groups.SelectMany(g => g.Parts).ToList();
+            foreach (var part in parts.Where(p => p.Material != FacilityModelBlueprints.Roof))
+            {
+                var b = part.Bounds;
+                Assert.GreaterOrEqual(b.min.x, -hx - Tolerance, part.Material);
+                Assert.LessOrEqual(b.max.x, hx + Tolerance, part.Material);
+                Assert.GreaterOrEqual(b.min.z, -hz - Tolerance, part.Material);
+                Assert.LessOrEqual(b.max.z, hz + Tolerance, part.Material);
+            }
+
+            var roof = parts.Single(p => p.Material == FacilityModelBlueprints.Roof);
+            Assert.GreaterOrEqual(roof.Bounds.min.y, 2.5f, "only the roof overhangs the footprint, above head height");
+            Assert.IsTrue(parts.Any(p => p.Material == FacilityModelBlueprints.Glass && Mathf.Abs(p.Bounds.max.z - hz) < Tolerance && p.Size.x > 1.5f), "a window band towards the lanes (+Z)");
+            Assert.IsTrue(parts.Any(p => p.Material == FacilityModelBlueprints.Dark && Mathf.Abs(p.Bounds.max.x - hx) < Tolerance), "the door on the east side (+X)");
+        }
+
+        [Test]
+        public void SceneryModels_StayInsideTheTriangleBudget()
+        {
+            Assert.LessOrEqual(Triangles(For(FacilityModelKit.Pallet)), 100);
+            Assert.LessOrEqual(Triangles(For(FacilityModelKit.Van)), 500);
+            Assert.LessOrEqual(Triangles(For(FacilityModelKit.CurtainTrailer)), 700);
+            Assert.LessOrEqual(Triangles(For(FacilityModelKit.Booth)), 100);
+            foreach (var slot in Trees)
+                Assert.LessOrEqual(Triangles(For(slot)), 50, slot + ": a tree is about as cheap as the primitive one");
+
+            // The whole decor with our models: every tree, every pallet layer, the parked vehicles and the booth.
+            var decor = Triangles(For(FacilityModelKit.Booth));
+            for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
+                decor += Triangles(For(FacilityYardDecor.Tree(i).Slot));
+            for (var i = 0; i < FacilityYardDecor.PalletStackCount; i++)
+                decor += FacilityYardDecor.PalletStack(i).Layers * Triangles(For(FacilityModelKit.Pallet));
+            for (var i = 0; i < FacilityYardDecor.VehicleCount; i++)
+            {
+                var vehicle = FacilityYardDecor.Vehicle(i);
+                if (vehicle.Kind == FacilityDecorVehicleKind.Van)
+                {
+                    decor += Triangles(For(FacilityModelKit.Van));
+                    continue;
+                }
+
+                decor += Triangles(For(vehicle.Curtain ? FacilityModelKit.CurtainTrailer : FacilityModelKit.Trailer));
+                if (vehicle.HasCab)
+                    decor += Triangles(For(FacilityModelKit.TruckCab));
+            }
+
+            // performans-butcesi.md: 20k for the whole scene; the decor keeps under half of it.
+            Assert.LessOrEqual(decor, 9500, "decor triangles");
         }
     }
 

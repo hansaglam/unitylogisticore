@@ -5,7 +5,8 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The facility's model slots (docs/design/model-slotlari.md): one prefab per slot for the trucks, the forklift, the
-    /// workers, the pallets, the buildings and the conveyor. The scene setup writes the asset
+    /// workers, the pallets, the buildings and the conveyor, and (13 December) the scenery: other companies' vans and
+    /// curtain-sided trailers, three trees and the gate booth. The scene setup writes the asset
     /// (<c>Assets/Game/Facility/Models/FacilityModelKit.asset</c>) with the generated primitive prefabs as defaults; to
     /// swap a model, drop another prefab or model file into its slot here (or into <c>Models/&lt;Slot&gt;.prefab|fbx|obj</c>).
     /// A model is fitted into its slot's fixed box (<see cref="Box"/>), so footprints, collision boxes and the traffic
@@ -46,9 +47,28 @@ namespace LogistiCore.Facility
         /// <summary>The belt conveyor beside every ramp door; renderers named "Belt…" scroll, "Roller…" spin.</summary>
         public const string Conveyor = "Conveyor";
 
+        /// <summary>A curtain-sided trailer of another company (parked scenery), rear towards local +Z; the trailer's box.</summary>
+        public const string CurtainTrailer = "CurtainTrailer";
+
+        /// <summary>A delivery van of another company (parked scenery), front towards local −Z.</summary>
+        public const string Van = "Van";
+
+        /// <summary>A broadleaf tree with a round crown, before the tree's own scale.</summary>
+        public const string TreeRound = "TreeRound";
+
+        /// <summary>A conifer, before the tree's own scale.</summary>
+        public const string TreeConifer = "TreeConifer";
+
+        /// <summary>A tall, narrow poplar, before the tree's own scale.</summary>
+        public const string TreePoplar = "TreePoplar";
+
+        /// <summary>The security booth inside the gate: window to the lanes (local +Z), door to the east (local +X).</summary>
+        public const string Booth = "Booth";
+
         public static readonly string[] Slots =
         {
-            TruckCab, Trailer, Forklift, Worker, Pallet, WarehouseBase, Wing, RampDoor, ColdRoom, Conveyor
+            TruckCab, Trailer, Forklift, Worker, Pallet, WarehouseBase, Wing, RampDoor, ColdRoom, Conveyor,
+            CurtainTrailer, Van, TreeRound, TreeConifer, TreePoplar, Booth
         };
 
         /// <summary>Name prefix of a placed model's root, so tests and the scene can tell it from loose primitives.</summary>
@@ -64,6 +84,12 @@ namespace LogistiCore.Facility
         [SerializeField] GameObject rampDoor;
         [SerializeField] GameObject coldRoom;
         [SerializeField] GameObject conveyor;
+        [SerializeField] GameObject curtainTrailer;
+        [SerializeField] GameObject van;
+        [SerializeField] GameObject treeRound;
+        [SerializeField] GameObject treeConifer;
+        [SerializeField] GameObject treePoplar;
+        [SerializeField] GameObject booth;
 
         /// <summary>True for a known slot name.</summary>
         public static bool IsSlot(string slot)
@@ -86,6 +112,12 @@ namespace LogistiCore.Facility
                 case RampDoor: return rampDoor;
                 case ColdRoom: return coldRoom;
                 case Conveyor: return conveyor;
+                case CurtainTrailer: return curtainTrailer;
+                case Van: return van;
+                case TreeRound: return treeRound;
+                case TreeConifer: return treeConifer;
+                case TreePoplar: return treePoplar;
+                case Booth: return booth;
                 default: return null;
             }
         }
@@ -105,6 +137,12 @@ namespace LogistiCore.Facility
                 case RampDoor: rampDoor = prefab; break;
                 case ColdRoom: coldRoom = prefab; break;
                 case Conveyor: conveyor = prefab; break;
+                case CurtainTrailer: curtainTrailer = prefab; break;
+                case Van: van = prefab; break;
+                case TreeRound: treeRound = prefab; break;
+                case TreeConifer: treeConifer = prefab; break;
+                case TreePoplar: treePoplar = prefab; break;
+                case Booth: booth = prefab; break;
                 default: throw new ArgumentException("Unknown model slot " + slot, nameof(slot));
             }
         }
@@ -116,9 +154,9 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// How a model without a <see cref="FacilityModelPrefab"/> marker fills its box: the buildings, the door and the
-        /// conveyor are stretched to fill it (a building fills its footprint); vehicles, workers and pallets keep their
-        /// proportions.
+        /// How a model without a <see cref="FacilityModelPrefab"/> marker fills its box: the buildings, the booth, the door
+        /// and the conveyor are stretched to fill it (a building fills its footprint); vehicles, workers, pallets and trees
+        /// keep their proportions.
         /// </summary>
         public static FacilityModelFit DefaultFit(string slot)
         {
@@ -129,6 +167,7 @@ namespace LogistiCore.Facility
                 case RampDoor:
                 case ColdRoom:
                 case Conveyor:
+                case Booth:
                     return FacilityModelFit.Stretch;
                 default:
                     return FacilityModelFit.Uniform;
@@ -173,6 +212,27 @@ namespace LogistiCore.Facility
         public static readonly Vector3 ConveyorCenter = new Vector3(0f, 0.4f, 0f);
         public static readonly Vector3 ConveyorSize = new Vector3(0.7f, 0.8f, 2.6f);
 
+        /// <summary>The box a van model fills, van-local (its root is the van's centre on the ground): 5.6 m long, 2.1 m wide.</summary>
+        public static readonly Vector3 VanCenter = new Vector3(0f, 1.3f, 0f);
+        public static readonly Vector3 VanSize = new Vector3(2.1f, 2.6f, 5.6f);
+
+        /// <summary>The boxes of the three trees at scale 1, standing on the ground (the decor scales each tree).</summary>
+        public static readonly Vector3 TreeRoundCenter = new Vector3(0f, 2.2f, 0f);
+        public static readonly Vector3 TreeRoundSize = new Vector3(3f, 4.4f, 3f);
+        public static readonly Vector3 TreeConiferCenter = new Vector3(0f, 2.45f, 0f);
+        public static readonly Vector3 TreeConiferSize = new Vector3(2.6f, 4.9f, 2.6f);
+        public static readonly Vector3 TreePoplarCenter = new Vector3(0f, 3.1f, 0f);
+        public static readonly Vector3 TreePoplarSize = new Vector3(1.8f, 6.2f, 1.8f);
+
+        /// <summary>
+        /// The booth's box, booth-local (centred on its footprint, FacilityYardScenery's booth box): the footprint with the
+        /// roof's 0.3 m overhang on every side, 2.9 m high.
+        /// </summary>
+        public static Vector3 BoothCenter => new Vector3(0f, BoothHeight * 0.5f, 0f);
+        public static Vector3 BoothSize => new Vector3(FacilityYardScenery.BoothWidth + 2f * BoothRoofOverhang, BoothHeight, FacilityYardScenery.BoothDepth + 2f * BoothRoofOverhang);
+        public const float BoothHeight = 2.9f;
+        public const float BoothRoofOverhang = 0.3f;
+
         /// <summary>Height of the cold room's box: the body, the roof and the refrigeration unit on it.</summary>
         public const float ColdRoomTop = FacilityStructureModels.ColdRoomHeight + 1.45f;
 
@@ -202,7 +262,8 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// The fixed box of a slot whose box does not depend on a footprint (vehicles, worker, pallet, door, conveyor).
+        /// The fixed box of a slot whose box does not depend on a footprint (vehicles, worker, pallet, door, conveyor,
+        /// trees, booth).
         /// False for the building slots (<see cref="BuildingBox"/>).
         /// </summary>
         public static bool TryGetBox(string slot, out Vector3 center, out Vector3 size)
@@ -216,6 +277,12 @@ namespace LogistiCore.Facility
                 case Pallet: center = PalletCenter; size = PalletSize; return true;
                 case RampDoor: center = RampDoorCenter; size = RampDoorSize; return true;
                 case Conveyor: center = ConveyorCenter; size = ConveyorSize; return true;
+                case CurtainTrailer: center = TrailerCenter; size = TrailerSize; return true;
+                case Van: center = VanCenter; size = VanSize; return true;
+                case TreeRound: center = TreeRoundCenter; size = TreeRoundSize; return true;
+                case TreeConifer: center = TreeConiferCenter; size = TreeConiferSize; return true;
+                case TreePoplar: center = TreePoplarCenter; size = TreePoplarSize; return true;
+                case Booth: center = BoothCenter; size = BoothSize; return true;
                 default: center = Vector3.zero; size = Vector3.zero; return false;
             }
         }

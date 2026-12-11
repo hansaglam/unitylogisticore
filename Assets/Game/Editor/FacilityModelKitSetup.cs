@@ -132,7 +132,7 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// How a slot's generated default fills its box: the vehicles and the worker as authored (their primitives are
+        /// How a slot's generated default fills its box: the vehicles (the parked van and curtain trailer too) and the worker as authored (their primitives are
         /// built in the anchor's space, wheels and mirrors a little outside the box), the rest stretched from the box they
         /// were built for (so they fill any footprint exactly; at the standard footprint the scale is 1).
         /// </summary>
@@ -142,6 +142,8 @@ namespace LogistiCore.EditorTools
             {
                 case FacilityModelKit.TruckCab:
                 case FacilityModelKit.Trailer:
+                case FacilityModelKit.CurtainTrailer:
+                case FacilityModelKit.Van:
                 case FacilityModelKit.Forklift:
                 case FacilityModelKit.Worker:
                     fit = FacilityModelFit.AsAuthored;

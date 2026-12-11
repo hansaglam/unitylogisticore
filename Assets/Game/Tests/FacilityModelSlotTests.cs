@@ -68,10 +68,14 @@ namespace LogistiCore.Tests
         // ----- Resolution -----
 
         [Test]
-        public void Slots_AreTheDocumentedTen_EachWithABox()
+        public void Slots_AreTheDocumentedSixteen_EachWithABox()
         {
             CollectionAssert.AreEqual(
-                new[] { "TruckCab", "Trailer", "Forklift", "Worker", "Pallet", "WarehouseBase", "Wing", "RampDoor", "ColdRoom", "Conveyor" },
+                new[]
+                {
+                    "TruckCab", "Trailer", "Forklift", "Worker", "Pallet", "WarehouseBase", "Wing", "RampDoor", "ColdRoom", "Conveyor",
+                    "CurtainTrailer", "Van", "TreeRound", "TreeConifer", "TreePoplar", "Booth"
+                },
                 FacilityModelKit.Slots);
             CollectionAssert.AllItemsAreUnique(FacilityModelKit.Slots);
             foreach (var slot in FacilityModelKit.Slots)

@@ -307,7 +307,19 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(fence, "Fence");
                 var booth = fence.transform.Find("Booth");
                 Assert.IsNotNull(booth);
-                Assert.Greater(booth.GetComponent<Renderer>().bounds.min.x, grid.MinXZ.x, "the booth stands inside the gate");
+                // The booth comes from its model slot (13 December): its renderers sit under the anchor.
+                var boothRenderers = booth.GetComponentsInChildren<Renderer>(true);
+                Assert.Greater(boothRenderers.Length, 0, "the booth model");
+                var boothBounds = boothRenderers[0].bounds;
+                foreach (var renderer in boothRenderers)
+                    boothBounds.Encapsulate(renderer.bounds);
+                Assert.Greater(boothBounds.min.x, grid.MinXZ.x, "the booth stands inside the gate");
+                var boothBox = FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, FacilityPlotLayout.DefaultCellSize);
+                var boothCenter = routes.ToWorld(boothBox.Center);
+                Assert.AreEqual(boothCenter.x, boothBounds.center.x, 0.05f, "on its footprint");
+                Assert.AreEqual(boothCenter.z, boothBounds.center.z, 0.05f);
+                Assert.AreEqual(FacilityModelKit.BoothSize.x, boothBounds.size.x, 0.05f, "the roof's overhang, no more");
+                Assert.AreEqual(FacilityModelKit.BoothHeight, boothBounds.max.y, 0.05f);
                 var exitBarrier = fence.transform.Find("ExitBarrierPost");
                 Assert.IsNotNull(exitBarrier, "the exit barrier beside the booth");
                 Assert.Less(Vector3.Distance(booth.position, exitBarrier.position), 3f);

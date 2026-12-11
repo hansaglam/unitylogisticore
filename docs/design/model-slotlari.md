@@ -28,6 +28,12 @@ Kutu: modelin sığdırıldığı sabit kutu (merkez · boyut, metre, slot çapa
 | `RampDoor` | Rampanın sarmal kapı kanadı | Birim kutu; kapı açıklığına gerilir | Kutuyu doldurur |
 | `ColdRoom` | Soğuk oda ve soğutma ünitesi | 8×12 m ayak izi, 7.95 m | Kutuyu doldurur |
 | `Conveyor` | Kapı yanındaki bantlı konveyör, +Z yönünde | (0, 0.4, 0) · 0.7×0.8×2.6 | Kutuyu doldurur |
+| `CurtainTrailer` | Başka firmanın tenteli dorsesi (park etmiş süs), arka +Z | `Trailer` ile aynı: (0, 2, 0) · 2.5×4×12 | Orantılı |
+| `Van` | Başka firmanın kamyoneti (park etmiş süs), ön −Z | (0, 1.3, 0) · 2.1×2.6×5.6 | Orantılı |
+| `TreeRound` | Yuvarlak taçlı ağaç (ağacın kendi ölçeğinden önce) | (0, 2.2, 0) · 3×4.4×3 | Orantılı |
+| `TreeConifer` | Kozalaklı ağaç | (0, 2.45, 0) · 2.6×4.9×2.6 | Orantılı |
+| `TreePoplar` | Uzun, ince kavak | (0, 3.1, 0) · 1.8×6.2×1.8 | Orantılı |
+| `Booth` | Kapı içindeki güvenlik kulübesi; pencere şeritlere (+Z), kapı doğuya (+X) | (0, 1.45, 0) · 3.2×2.9×2.2 (2.6×1.6 m ayak izi + 0.3 m çatı payı) | Kutuyu doldurur |
 
 "Orantılı": model oranı korunarak kutuya sığdırılır, kutunun tabanına oturur. "Kutuyu doldurur": her eksende kutu boyutuna gerilir. Prefab köküne `FacilityModelPrefab` bileşeni eklenerek bu davranış değiştirilebilir (Uniform / Stretch / AsAuthored).
 
@@ -40,7 +46,9 @@ Hareketli parçalar isimle bulunur, model ne olursa olsun çalışır:
 
 Menü: **LogistiCore → Facility → Build Low-Poly Models** (`FacilityModelBuilder`). Paket: `com.unity.probuilder` 6.1.2 (Unity 6000.3'ün doğruladığı sürüm).
 
-- Üretilenler: `WarehouseBase`, `Wing`, `RampDoor`, `TruckCab`, `Trailer`, `Forklift`. Palet, süs araçları ve ağaçlar 13 Aralık'ta.
+- Üretilenler (12 Aralık): `WarehouseBase`, `Wing`, `RampDoor`, `TruckCab`, `Trailer`, `Forklift`.
+- Üretilenler (13 Aralık, ikinci tur): `Pallet` (yüklü palet: üç kızak, tabla, iki farklı boy koli bloğu, çember), `CurtainTrailer` (tenteli dorse, yanlarda dikey kayışlar), `Van` (kamyonet: kasa, eğik ön cam, yan şerit, farlar), `TreeRound`, `TreeConifer`, `TreePoplar` (altı yüzlü gövde/taç ve koniler) ve `Booth` (kulübe: kaide, duvar, pencere şeridi, kapı, düz çatı). Çit modeli yapılmadı: uzun kenarlar boyunca tekrar eden panel üçgen bütçesini zorluyor, mevcut çit kalıyor.
+- Yeni şekiller: dik silindir (`Column`) ve koni (`Cone`); ağaçlar bunlarla, altı yüzle yapılır.
 - Şekiller veri olarak `FacilityModelBlueprints` içinde (kutu, kama, üçgen prizma çatı, çok yüzlü silindir tekerlek). ProBuilder şekilleri parça kutularına oturtulur, gruplar `CombineMeshes` ile birleştirilir. Pah yok, düz renk, tesisin ortak paleti (`Generated/Facility*.mat`); yeni malzeme yok.
 - Prefablar bırakma klasörüne yazılır: `Assets/Game/Facility/Models/<Slot>.prefab`, `LogistiCoreBuiltModel` etiketiyle. Kit bu slotları onlara bağlar; primitive varsayılanlar yedek olarak kalır.
 - ProBuilder bileşeni prefabda kalır, sahip modeli ProBuilder'da düzenlemeye devam edebilir. Elle değiştirilmiş (etiketsiz) bir dosyanın üstüne yazılmaz.
@@ -49,6 +57,8 @@ Menü: **LogistiCore → Facility → Build Low-Poly Models** (`FacilityModelBui
 - Dock yüzü rampa kapılarının önünde boş kalır: kaide bandı rampa yüksekliğinin altında, pencereler kanopinin üstünde, kapı önlerinde pilaster yok.
 - Hareketli parçalar ayrı gruplardır: tekerlekler (`Wheel…`, kabinde `WheelFront…`), forkliftte `Mast` ve `Beacon`.
 - Bütçe: tam bahçe (5 tır, 5 forklift, 5 kapı, depo, 3 kanat) yaklaşık 14 bin üçgenin altında. Her grup bir renderer'dır, primitive varsayılanlardan azdır. Collider yok.
+- Süs bütçesi (13 Aralık): palet 84, ağaç 48 (eski primitive ağaç 24–36), kamyonet 448, tenteli dorse 508, kulübe 84 üçgen. Bütün süs (65 ağaç, 20 palet katı, 3 tır, 2 kutu + 2 tenteli dorse, 1 kamyonet, kulübe) 9 068 üçgen; önceki hâli yaklaşık 6 400. Süsler statik birleştirildiği için renderer sayısı artmaz. Sahnenin tamamı için 20 bin sınırı `FacilityPerformanceTests` ile Unity'de doğrulanır.
+- Süs araçların renkleri: kamyonetin kasası oyuncunun kabin boyasıyla, tenteli dorsenin tentesi dorse boyasıyla yazılır; sahne kurulumu bunları her firmanın rengine boyar (5 firma, 5 renk çifti; kamyonet sarı). Ağaçların yarısı koyu yeşile boyanır. Dışarıdan gelen bir model kendi rengini korur.
 
 ## Model nasıl değiştirilir
 
@@ -57,6 +67,8 @@ Menü: **LogistiCore → Facility → Build Low-Poly Models** (`FacilityModelBui
    - Kit'i (`FacilityModelKit.asset`) seç, Inspector'da ilgili slota sürükle. **Ya da**
    - Dosyayı `Assets/Game/Facility/Models/<Slot>.fbx` (veya `.prefab`/`.obj`) adıyla bırak.
 3. Bitti. Play'de araçlar, işçiler, kapılar ve konveyörler yeni modeli kullanır. Editörde sahnede de görmek ve sabit sahne parçalarını (bina, park etmiş tırlar, palet yığınları) güncellemek için kurulum menüsünü bir kez çalıştır.
+
+Süs araçlar, ağaçlar ve palet yığınları birleştirilmiş statik sahnenin parçasıdır; kulübe çitin altında kendi slot çapasıyla durur. Bunlar oyun sırasında değişmez, yeni model için kurulum menüsünü çalıştırmak gerekir.
 
 Varsayılana dönmek için slotu boşalt (veya bırakılan dosyayı sil) ve kurulum menüsünü çalıştır. Modelin önü −Z'ye bakmalı (tır ve forklift). Park etmiş başka firma tırları varsayılan modelde ve kendi low-poly modellerimizde farklı renk alır; dışarıdan gelen bir model kendi rengini korur.
 
