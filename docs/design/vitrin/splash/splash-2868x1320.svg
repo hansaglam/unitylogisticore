@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2868" height="1320" viewBox="0 0 2868 1320">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C1622"/><stop offset="1" stop-color="#070E18"/></linearGradient></defs>
+<rect width="2868" height="1320" fill="#070E18"/>
+<rect x="0.0" y="0.0" width="2868.0" height="1320.0" rx="0.0" fill="url(#g0)"/>
+<rect x="774.0" y="778.7" width="445.1" height="24.6" rx="12.3" fill="#78C2D5" fill-opacity="0.35"/>
+<polygon points="804.8,611.4 996.6,500.8 1188.4,611.4 1188.4,778.7 804.8,778.7" fill="#78C2D5" fill-opacity="1.00"/>
+<polygon points="804.8,611.4 996.6,500.8 1188.4,611.4 1188.4,637.3 996.6,526.6 804.8,637.3" fill="#B4E0EB" fill-opacity="1.00"/>
+<rect x="892.1" y="629.9" width="209.0" height="148.8" rx="8.6" fill="#04090F" fill-opacity="1.00"/>
+<rect x="892.1" y="629.9" width="209.0" height="20.9" rx="6.1" fill="#4A93A8" fill-opacity="1.00"/>
+<rect x="922.8" y="664.3" width="147.6" height="131.6" rx="13.5" fill="#FF8F24" fill-opacity="1.00"/>
+<rect x="992.9" y="675.4" width="7.4" height="109.4" rx="3.7" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="935.1" y="768.8" width="123.0" height="11.1" rx="5.5" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="932.7" y="791.0" width="36.9" height="28.3" rx="7.4" fill="#04090F" fill-opacity="1.00"/>
+<rect x="1023.7" y="791.0" width="36.9" height="28.3" rx="7.4" fill="#04090F" fill-opacity="1.00"/>
+<circle cx="1149.1" cy="654.5" r="16.0" fill="#66CC85" fill-opacity="1.00"/>
+<text x="1273.8" y="660.0" font-family="'Noto Sans', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="145.2" text-anchor="start" dominant-baseline="central"><tspan fill="#E8F2F8">Logisti</tspan><tspan fill="#78C2D5">Core</tspan></text>
+</svg>

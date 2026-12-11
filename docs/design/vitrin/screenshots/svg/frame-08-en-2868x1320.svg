@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2868" height="1320" viewBox="0 0 2868 1320">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172835"/><stop offset="1" stop-color="#070E18"/></linearGradient></defs>
+<rect width="2868" height="1320" fill="#070E18"/>
+<rect x="0.0" y="0.0" width="2868.0" height="1320.0" rx="0.0" fill="url(#g0)"/>
+<circle cx="344.2" cy="132.0" r="660.0" fill="#78C2D5" fill-opacity="0.05"/>
+<rect x="725.6" y="206.4" width="130.9" height="7.2" rx="3.6" fill="#78C2D5" fill-opacity="0.35"/>
+<polygon points="734.6,157.2 791.0,124.7 847.4,157.2 847.4,206.4 734.6,206.4" fill="#78C2D5" fill-opacity="1.00"/>
+<polygon points="734.6,157.2 791.0,124.7 847.4,157.2 847.4,164.8 791.0,132.3 734.6,164.8" fill="#B4E0EB" fill-opacity="1.00"/>
+<rect x="760.3" y="162.6" width="61.5" height="43.8" rx="2.5" fill="#04090F" fill-opacity="1.00"/>
+<rect x="760.3" y="162.6" width="61.5" height="6.1" rx="1.8" fill="#4A93A8" fill-opacity="1.00"/>
+<rect x="769.3" y="172.8" width="43.4" height="38.7" rx="4.0" fill="#FF8F24" fill-opacity="1.00"/>
+<rect x="789.9" y="176.0" width="2.2" height="32.2" rx="1.1" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="772.9" y="203.5" width="36.2" height="3.3" rx="1.6" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="772.2" y="210.0" width="10.8" height="8.3" rx="2.2" fill="#04090F" fill-opacity="1.00"/>
+<rect x="799.0" y="210.0" width="10.8" height="8.3" rx="2.2" fill="#04090F" fill-opacity="1.00"/>
+<circle cx="835.9" cy="169.9" r="4.7" fill="#66CC85" fill-opacity="1.00"/>
+<text x="894.0" y="171.5" font-family="'Noto Sans', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="95.0" text-anchor="start" dominant-baseline="central"><tspan fill="#E8F2F8">Raise your Company Score</tspan></text>
+<rect x="379.8" y="269.8" width="2108.4" height="981.2" rx="53.3" fill="#78C2D5" fill-opacity="0.35"/>
+<rect x="389.8" y="279.8" width="2088.4" height="961.2" rx="43.3" fill="#04090F" fill-opacity="1.00"/>
+</svg>
