@@ -1,0 +1,654 @@
+using System;
+using System.Collections.Generic;
+using LogistiCore.Facility;
+using UnityEngine;
+
+namespace LogistiCore.EditorTools
+{
+    /// <summary>The shape of one part of a low-poly model (<see cref="FacilityModelPart"/>).</summary>
+    public enum FacilityModelShape
+    {
+        /// <summary>A box filling the part's size.</summary>
+        Box = 0,
+
+        /// <summary>A box whose top edge on the −Z side is pushed back by <see cref="FacilityModelPart.Taper"/> metres (raked windshield, roof fairing).</summary>
+        Wedge = 1,
+
+        /// <summary>A triangular prism, its ridge along the part's local Z, filling the size (a gable roof).</summary>
+        Gable = 2,
+
+        /// <summary>A cylinder with its axis along the part's local X, <see cref="FacilityModelPart.Sides"/> sides (a wheel or roller).</summary>
+        Cylinder = 3
+    }
+
+    /// <summary>
+    /// One part of a low-poly model: a shape filling a box of <see cref="Size"/> (part-local axes) centred on
+    /// <see cref="Center"/> (model space: the slot anchor's), turned <see cref="Yaw"/> degrees about Y, in one of the
+    /// facility's shared palette materials (<see cref="Material"/>, the generated material's name without the
+    /// "Facility" prefix).
+    /// </summary>
+    public readonly struct FacilityModelPart
+    {
+        public FacilityModelPart(FacilityModelShape shape, Vector3 center, Vector3 size, string material, float yaw = 0f, float taper = 0f, int sides = 10)
+        {
+            Shape = shape;
+            Center = center;
+            Size = size;
+            Material = material;
+            Yaw = yaw;
+            Taper = taper;
+            Sides = sides;
+        }
+
+        public FacilityModelShape Shape { get; }
+        public Vector3 Center { get; }
+        public Vector3 Size { get; }
+        public string Material { get; }
+        public float Yaw { get; }
+        public float Taper { get; }
+        public int Sides { get; }
+
+        /// <summary>The part's axis-aligned bounds in model space (exact for yaw 0, 90, 180 and 270, which is all the blueprints use).</summary>
+        public Bounds Bounds
+        {
+            get
+            {
+                var quarter = Mathf.RoundToInt(Yaw / 90f);
+                var across = (quarter & 1) != 0;
+                return new Bounds(Center, across ? new Vector3(Size.z, Size.y, Size.x) : Size);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A named group of parts that becomes one mesh object in the model (one renderer), with its pivot at
+    /// <see cref="Pivot"/> (model space). Moving parts are their own group, so the views can find them by name: wheels
+    /// ("Wheel…", front ones "WheelFront…"), the forklift's "Mast" and "Beacon".
+    /// </summary>
+    public sealed class FacilityModelGroup
+    {
+        readonly List<FacilityModelPart> _parts = new List<FacilityModelPart>();
+
+        public FacilityModelGroup(string name, Vector3 pivot)
+        {
+            Name = name;
+            Pivot = pivot;
+        }
+
+        public string Name { get; }
+        public Vector3 Pivot { get; }
+        public IReadOnlyList<FacilityModelPart> Parts => _parts;
+
+        internal FacilityModelGroup Add(FacilityModelPart part)
+        {
+            _parts.Add(part);
+            return this;
+        }
+
+        internal FacilityModelGroup Box(Vector3 min, Vector3 max, string material)
+        {
+            return Add(new FacilityModelPart(FacilityModelShape.Box, (min + max) * 0.5f, max - min, material));
+        }
+
+        internal FacilityModelGroup Wedge(Vector3 min, Vector3 max, float taper, string material)
+        {
+            return Add(new FacilityModelPart(FacilityModelShape.Wedge, (min + max) * 0.5f, max - min, material, taper: taper));
+        }
+    }
+
+    /// <summary>A model slot's low-poly model as data: its groups, how it fills its slot box, and the box it was authored for.</summary>
+    public sealed class FacilityModelBlueprint
+    {
+        readonly List<FacilityModelGroup> _groups = new List<FacilityModelGroup>();
+
+        public FacilityModelBlueprint(string slot, FacilityModelFit fit, Vector3 boxCenter, Vector3 boxSize)
+        {
+            Slot = slot;
+            Fit = fit;
+            BoxCenter = boxCenter;
+            BoxSize = boxSize;
+        }
+
+        public string Slot { get; }
+        public FacilityModelFit Fit { get; }
+        public Vector3 BoxCenter { get; }
+        public Vector3 BoxSize { get; }
+        public IReadOnlyList<FacilityModelGroup> Groups => _groups;
+
+        internal FacilityModelGroup Group(string name, Vector3 pivot)
+        {
+            var group = new FacilityModelGroup(name, pivot);
+            _groups.Add(group);
+            return group;
+        }
+
+        internal FacilityModelGroup Group(string name)
+        {
+            return Group(name, Vector3.zero);
+        }
+
+        public FacilityModelGroup Find(string name)
+        {
+            for (var i = 0; i < _groups.Count; i++)
+            {
+                if (_groups[i].Name == name)
+                    return _groups[i];
+            }
+
+            return null;
+        }
+
+        /// <summary>The bounds of every part, model space.</summary>
+        public Bounds Bounds
+        {
+            get
+            {
+                var any = false;
+                var bounds = default(Bounds);
+                foreach (var group in _groups)
+                {
+                    foreach (var part in group.Parts)
+                    {
+                        if (!any)
+                        {
+                            bounds = part.Bounds;
+                            any = true;
+                        }
+                        else
+                        {
+                            bounds.Encapsulate(part.Bounds);
+                        }
+                    }
+                }
+
+                return bounds;
+            }
+        }
+
+        public int PartCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var group in _groups)
+                    count += group.Parts.Count;
+                return count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The facility's own low-poly models (12 December, owner's decision: ProBuilder, not Kenney), as data that
+    /// <see cref="FacilityModelBuilder"/> turns into ProBuilder meshes: the base warehouse and the wing, the ramp's roll-up
+    /// door leaf, the truck's cab and trailer, and the forklift. Each is authored in its slot anchor's space and box
+    /// (docs/design/model-slotlari.md): vehicles as authored (wheels a little outside their box, like the primitive
+    /// defaults), buildings and the door stretched from the box at the standard footprint. Flat colours from the shared
+    /// palette materials, no bevels; the parts stay clear of the ramp door openings on the dock face. Pure data: tests
+    /// check it without the editor.
+    /// </summary>
+    public static class FacilityModelBlueprints
+    {
+        /// <summary>The slots built today; pallets, decor vehicles and trees follow on 13 December.</summary>
+        public static readonly string[] Slots =
+        {
+            FacilityModelKit.WarehouseBase,
+            FacilityModelKit.Wing,
+            FacilityModelKit.RampDoor,
+            FacilityModelKit.TruckCab,
+            FacilityModelKit.Trailer,
+            FacilityModelKit.Forklift
+        };
+
+        // Palette material names (FacilitySceneSetup writes Generated/Facility<name>.mat).
+        public const string Cab = "TruckCab";
+        public const string TrailerPaint = "TruckTrailer";
+        public const string Glass = "TruckGlass";
+        public const string Machine = "Machine";
+        public const string Rubber = "Rubber";
+        public const string Lamp = "DockLight";
+        public const string TailLamp = "Barrier";
+        public const string Safety = "SafetyYellow";
+        public const string Dark = "DockDoor";
+        public const string Wall = "WarehouseWall";
+        public const string Roof = "WarehouseRoof";
+        public const string Concrete = "Concrete";
+        public const string RollDoor = "RollDoor";
+        public const string Marking = "Marking";
+
+        public static readonly string[] Materials =
+        {
+            Cab, TrailerPaint, Glass, Machine, Rubber, Lamp, TailLamp, Safety, Dark, Wall, Roof, Concrete, RollDoor, Marking
+        };
+
+        /// <summary>The blueprint of a built slot, or null for a slot not built (yet).</summary>
+        public static FacilityModelBlueprint For(string slot)
+        {
+            switch (slot)
+            {
+                case FacilityModelKit.TruckCab: return TruckCab();
+                case FacilityModelKit.Trailer: return Trailer();
+                case FacilityModelKit.Forklift: return Forklift();
+                case FacilityModelKit.WarehouseBase: return Warehouse();
+                case FacilityModelKit.Wing: return Wing();
+                case FacilityModelKit.RampDoor: return RampDoor();
+                default: return null;
+            }
+        }
+
+        public static bool IsBuilt(string slot)
+        {
+            return Array.IndexOf(Slots, slot) >= 0;
+        }
+
+        // ----- Truck -----
+
+        /// <summary>Radius and width of a truck wheel (as the primitive default: 1 m tyre).</summary>
+        public const float TruckWheelRadius = FacilityTruckView.WheelRadius;
+        public const float TruckWheelWidth = 0.45f;
+
+        /// <summary>
+        /// The cab, cab-local (front −Z, face at −1.2 so the truck stays inside its footprint): a lower body, a raked
+        /// greenhouse with windshield and side windows, a roof fairing, grille, bumper, headlights, mirrors, steps, the
+        /// chassis rails running back under the trailer's nose, fifth wheel, fuel tank, exhaust stack and mudguards; four
+        /// wheels (front ones steer).
+        /// </summary>
+        static FacilityModelBlueprint TruckCab()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.TruckCab, FacilityModelFit.AsAuthored, FacilityModelKit.CabCenter, FacilityModelKit.CabSize);
+            var body = b.Group("Body");
+            body.Box(new Vector3(-1.25f, 0.9f, -1.12f), new Vector3(1.25f, 2.2f, 1.1f), Cab);
+            body.Wedge(new Vector3(-1.22f, 2.2f, -1.08f), new Vector3(1.22f, 3.3f, 1.1f), 0.42f, Cab);
+            // The windshield follows the greenhouse's rake, 2 cm proud of it (its back is hidden inside the cab).
+            body.Wedge(new Vector3(-1.05f, 2.35f, -1.043f), new Vector3(1.05f, 3.15f, -0.6f), 0.306f, Glass);
+            body.Box(new Vector3(-1.26f, 2.4f, -0.75f), new Vector3(-1.22f, 3.05f, 0.5f), Glass);
+            body.Box(new Vector3(1.22f, 2.4f, -0.75f), new Vector3(1.26f, 3.05f, 0.5f), Glass);
+            body.Wedge(new Vector3(-1.1f, 3.3f, -0.55f), new Vector3(1.1f, 3.7f, 1.05f), 0.75f, Cab);
+            body.Box(new Vector3(-0.78f, 1.0f, -1.18f), new Vector3(0.78f, 1.95f, -1.1f), Machine);
+            body.Box(new Vector3(-1.25f, 0.45f, -1.2f), new Vector3(1.25f, 0.78f, -1.04f), Rubber);
+            body.Box(new Vector3(-1.15f, 0.95f, -1.19f), new Vector3(-0.82f, 1.15f, -1.12f), Lamp);
+            body.Box(new Vector3(0.82f, 0.95f, -1.19f), new Vector3(1.15f, 1.15f, -1.12f), Lamp);
+            body.Box(new Vector3(-1.3f, 2.25f, -1.0f), new Vector3(-1.25f, 2.75f, -0.86f), Rubber);
+            body.Box(new Vector3(1.25f, 2.25f, -1.0f), new Vector3(1.3f, 2.75f, -0.86f), Rubber);
+            body.Box(new Vector3(-1.22f, 0.42f, -0.2f), new Vector3(-0.9f, 0.55f, 0.7f), Machine);
+            body.Box(new Vector3(0.9f, 0.42f, -0.2f), new Vector3(1.22f, 0.55f, 0.7f), Machine);
+            body.Box(new Vector3(-0.78f, 0.55f, -0.9f), new Vector3(0.78f, 0.85f, 3.8f), Rubber);
+            body.Box(new Vector3(-0.62f, 0.95f, 2.15f), new Vector3(0.62f, 1.05f, 3.05f), Machine);
+            body.Box(new Vector3(-1.2f, 0.5f, 1.2f), new Vector3(-0.8f, 1.0f, 2.0f), Machine);
+            body.Box(new Vector3(0.92f, 1.0f, 1.16f), new Vector3(1.08f, 3.45f, 1.32f), Machine);
+            body.Box(new Vector3(-1.3f, 1.05f, 2.0f), new Vector3(-0.85f, 1.15f, 3.2f), Rubber);
+            body.Box(new Vector3(0.85f, 1.05f, 2.0f), new Vector3(1.3f, 1.15f, 3.2f), Rubber);
+
+            Wheel(b, "WheelFrontLeft", new Vector3(-1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth, -1);
+            Wheel(b, "WheelFrontRight", new Vector3(1.05f, TruckWheelRadius, -0.4f), TruckWheelRadius, TruckWheelWidth, 1);
+            Wheel(b, "WheelDriveLeft", new Vector3(-1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth, -1);
+            Wheel(b, "WheelDriveRight", new Vector3(1.05f, TruckWheelRadius, 2.6f), TruckWheelRadius, TruckWheelWidth, 1);
+            return b;
+        }
+
+        /// <summary>
+        /// The box trailer, trailer-local (rear +Z at 6 m): the body (its sides carry the livery quads the scene adds just
+        /// outside them), roof rails, rear door frame, seam and hinge bars, tail lamps, underride bar, chassis, side skirts,
+        /// landing legs and mudflaps; two axles.
+        /// </summary>
+        static FacilityModelBlueprint Trailer()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.Trailer, FacilityModelFit.AsAuthored, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
+            var body = b.Group("Body");
+            body.Box(new Vector3(-1.25f, 1.25f, -6f), new Vector3(1.25f, 3.95f, 5.94f), TrailerPaint);
+            body.Box(new Vector3(-1.25f, 3.88f, -6f), new Vector3(-1.13f, 4f, 5.94f), Machine);
+            body.Box(new Vector3(1.13f, 3.88f, -6f), new Vector3(1.25f, 4f, 5.94f), Machine);
+            body.Box(new Vector3(-1.25f, 1.15f, -6f), new Vector3(1.25f, 1.27f, 5.94f), Machine);
+            body.Box(new Vector3(-1.25f, 1.15f, 5.94f), new Vector3(-1.12f, 4f, 6f), Machine);
+            body.Box(new Vector3(1.12f, 1.15f, 5.94f), new Vector3(1.25f, 4f, 6f), Machine);
+            body.Box(new Vector3(-1.12f, 3.86f, 5.94f), new Vector3(1.12f, 4f, 6f), Machine);
+            body.Box(new Vector3(-0.03f, 1.3f, 5.94f), new Vector3(0.03f, 3.85f, 5.99f), Machine);
+            body.Box(new Vector3(-0.62f, 1.3f, 5.94f), new Vector3(-0.56f, 3.85f, 5.99f), Machine);
+            body.Box(new Vector3(0.56f, 1.3f, 5.94f), new Vector3(0.62f, 3.85f, 5.99f), Machine);
+            body.Box(new Vector3(-1.1f, 0.9f, 5.9f), new Vector3(-0.78f, 1.08f, 6f), TailLamp);
+            body.Box(new Vector3(0.78f, 0.9f, 5.9f), new Vector3(1.1f, 1.08f, 6f), TailLamp);
+            body.Box(new Vector3(-1.15f, 0.5f, 5.75f), new Vector3(1.15f, 0.68f, 5.92f), Rubber);
+            body.Box(new Vector3(-0.55f, 0.95f, -5.8f), new Vector3(0.55f, 1.15f, 5.8f), Rubber);
+            body.Box(new Vector3(-1.24f, 0.7f, -3.9f), new Vector3(-1.19f, 1.15f, 2.1f), Machine);
+            body.Box(new Vector3(1.19f, 0.7f, -3.9f), new Vector3(1.24f, 1.15f, 2.1f), Machine);
+            body.Box(new Vector3(-0.98f, 0.3f, -3.5f), new Vector3(-0.84f, 1.0f, -3.36f), Machine);
+            body.Box(new Vector3(0.84f, 0.3f, -3.5f), new Vector3(0.98f, 1.0f, -3.36f), Machine);
+            body.Box(new Vector3(-1.2f, 0.3f, 5.0f), new Vector3(-0.85f, 0.95f, 5.05f), Rubber);
+            body.Box(new Vector3(0.85f, 0.3f, 5.0f), new Vector3(1.2f, 0.95f, 5.05f), Rubber);
+
+            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, -1);
+            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, 1);
+            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, -1);
+            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, 1);
+            return b;
+        }
+
+        /// <summary>A wheel group: a faceted tyre with its axis along X and a hub on the outer side (<paramref name="side"/> −1 left, +1 right).</summary>
+        static void Wheel(FacilityModelBlueprint b, string name, Vector3 center, float radius, float width, int side)
+        {
+            var wheel = b.Group(name, center);
+            wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(width, radius * 2f, radius * 2f), Rubber, sides: 10));
+            wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center + new Vector3(side * (width * 0.5f + 0.01f), 0f, 0f), new Vector3(0.04f, radius * 1.1f, radius * 1.1f), Machine, sides: 6));
+            // A lug block off-centre, so the spin reads from the camera.
+            wheel.Box(center + new Vector3(side * (width * 0.5f + 0.01f) - 0.03f, radius * 0.25f, -0.06f), center + new Vector3(side * (width * 0.5f + 0.01f) + 0.03f, radius * 0.45f, 0.06f), Rubber);
+        }
+
+        // ----- Forklift -----
+
+        /// <summary>Where the forklift's mast stands (body-local): its foot, the point it tilts back about while carrying.</summary>
+        public static readonly Vector3 MastPivot = new Vector3(0f, 0.2f, -0.45f);
+
+        public const float ForkliftFrontWheelRadius = 0.3f;
+        public const float ForkliftRearWheelRadius = 0.25f;
+
+        /// <summary>
+        /// The forklift body, body-local (forks towards −Z, the forks and the carried pallet stay animated scene parts):
+        /// chassis, counterweight, engine hood, seat, steering wheel, overhead guard, headlights; the mast as its own group
+        /// (it tilts back with the load), the beacon (it flashes while driving) and four wheels.
+        /// </summary>
+        static FacilityModelBlueprint Forklift()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.Forklift, FacilityModelFit.AsAuthored, FacilityModelKit.ForkliftCenter, FacilityModelKit.ForkliftSize);
+            var body = b.Group("Body");
+            body.Box(new Vector3(-0.55f, 0.25f, -0.28f), new Vector3(0.55f, 0.95f, 1.0f), Safety);
+            body.Box(new Vector3(-0.6f, 0.25f, 1.0f), new Vector3(0.6f, 1.15f, 1.3f), Dark);
+            body.Box(new Vector3(-0.45f, 0.95f, 0.55f), new Vector3(0.45f, 1.12f, 1.0f), Safety);
+            body.Box(new Vector3(-0.28f, 1.12f, 0.42f), new Vector3(0.28f, 1.28f, 0.8f), Rubber);
+            body.Box(new Vector3(-0.28f, 1.28f, 0.74f), new Vector3(0.28f, 1.75f, 0.84f), Rubber);
+            body.Box(new Vector3(-0.05f, 0.95f, -0.05f), new Vector3(0.05f, 1.42f, 0.05f), Rubber);
+            body.Box(new Vector3(-0.18f, 1.42f, -0.1f), new Vector3(0.18f, 1.47f, 0.18f), Rubber);
+            body.Box(new Vector3(-0.56f, 0.95f, -0.24f), new Vector3(-0.49f, 2.0f, -0.17f), Dark);
+            body.Box(new Vector3(0.49f, 0.95f, -0.24f), new Vector3(0.56f, 2.0f, -0.17f), Dark);
+            body.Box(new Vector3(-0.56f, 1.15f, 0.92f), new Vector3(-0.49f, 2.0f, 0.99f), Dark);
+            body.Box(new Vector3(0.49f, 1.15f, 0.92f), new Vector3(0.56f, 2.0f, 0.99f), Dark);
+            body.Box(new Vector3(-0.58f, 2.0f, -0.26f), new Vector3(0.58f, 2.07f, 1.02f), Dark);
+            body.Box(new Vector3(-0.5f, 1.78f, -0.27f), new Vector3(-0.36f, 1.9f, -0.24f), Lamp);
+            body.Box(new Vector3(0.36f, 1.78f, -0.27f), new Vector3(0.5f, 1.9f, -0.24f), Lamp);
+            body.Box(new Vector3(-0.5f, 0.25f, -0.3f), new Vector3(0.5f, 0.32f, -0.2f), Machine);
+
+            var mast = b.Group("Mast", MastPivot);
+            mast.Box(MastPivot + new Vector3(-0.43f, 0f, -0.06f), MastPivot + new Vector3(-0.34f, 1.95f, 0.06f), Rubber);
+            mast.Box(MastPivot + new Vector3(0.34f, 0f, -0.06f), MastPivot + new Vector3(0.43f, 1.95f, 0.06f), Rubber);
+            mast.Box(MastPivot + new Vector3(-0.43f, 1.87f, -0.06f), MastPivot + new Vector3(0.43f, 1.97f, 0.06f), Rubber);
+            mast.Box(MastPivot + new Vector3(-0.43f, 0.9f, -0.05f), MastPivot + new Vector3(0.43f, 0.98f, 0.05f), Rubber);
+            mast.Box(MastPivot + new Vector3(-0.05f, 0.05f, 0.04f), MastPivot + new Vector3(0.05f, 1.5f, 0.14f), Machine);
+
+            // The beacon on the guard, inside the slot's 2.2 m height.
+            var beacon = b.Group("Beacon", new Vector3(0f, 2.135f, 0.85f));
+            beacon.Box(new Vector3(-0.08f, 2.07f, 0.77f), new Vector3(0.08f, 2.2f, 0.93f), Lamp);
+
+            Wheel(b, "WheelFrontLeft", new Vector3(-0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f, -1);
+            Wheel(b, "WheelFrontRight", new Vector3(0.52f, ForkliftFrontWheelRadius, -0.12f), ForkliftFrontWheelRadius, 0.2f, 1);
+            Wheel(b, "WheelRearLeft", new Vector3(-0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f, -1);
+            Wheel(b, "WheelRearRight", new Vector3(0.52f, ForkliftRearWheelRadius, 0.95f), ForkliftRearWheelRadius, 0.18f, 1);
+            return b;
+        }
+
+        // ----- Buildings -----
+
+        /// <summary>Clear width either side of a ramp door's centre on a dock face: the door frame plus a little.</summary>
+        public static float DoorClearHalfWidth(float moduleWidth)
+        {
+            return (FacilityStructureModels.DoorWidth(moduleWidth) + 0.5f) * 0.5f + 0.25f;
+        }
+
+        /// <summary>Top of the walls' dark base band: just under the dock height.</summary>
+        public const float BandTop = FacilityStructureModels.DockHeight - 0.05f;
+
+        /// <summary>Height up to which the dock face stays clear in front of a door: the ramp's canopy and a little.</summary>
+        public const float DoorClearHeight = FacilityStructureModels.CanopyHeight + 0.3f;
+
+        /// <summary>The dock door centres (building-local x) on the base building's south wall: the starter ramps.</summary>
+        public static float[] BaseDoorCenters()
+        {
+            var layout = FacilityPlotLayout.Default;
+            var building = layout.RectCenter(FacilityV3Layout.Building);
+            var centers = new float[FacilityV3Layout.FixedRamps];
+            for (var slot = 1; slot <= FacilityV3Layout.FixedRamps; slot++)
+                centers[slot - 1] = layout.RectCenter(FacilityV3Layout.Ramp(slot)).x - building.x;
+            return centers;
+        }
+
+        /// <summary>The dock door centre (wing-local x) on a wing's south wall: its ramp.</summary>
+        public static float WingDoorCenter()
+        {
+            var layout = FacilityPlotLayout.Default;
+            var slot = FacilityV3Layout.FixedRamps + 1;
+            FacilityV3Layout.TryGetWing(slot, out var wing);
+            return layout.RectCenter(FacilityV3Layout.Ramp(slot)).x - layout.RectCenter(wing).x;
+        }
+
+        static float RampModuleWidth => FacilityV3Layout.Ramp(1).W * FacilityPlotLayout.DefaultCellSize;
+
+        /// <summary>
+        /// The base warehouse in its box at the standard footprint (24 × 16 m): plinth, walls with a dark base band and
+        /// pilasters, a high ribbon of windows, a cornice, a shallow gable roof with skylight strips and two roof units, corner
+        /// downpipes, a personnel door with its canopy and a blank sign panel on the dock face. The dock face (south, −Z)
+        /// stays clear in front of the starter ramps' doors.
+        /// </summary>
+        static FacilityModelBlueprint Warehouse()
+        {
+            var footprint = FacilityModelKitSetup.DefaultFootprint(FacilityModelKit.WarehouseBase);
+            FacilityModelKit.BuildingBox(FacilityModelKit.WarehouseBase, footprint.x, footprint.y, out var center, out var size);
+            var b = new FacilityModelBlueprint(FacilityModelKit.WarehouseBase, FacilityModelFit.Stretch, center, size);
+            Building(b, footprint.x, footprint.y, size, FacilityStructureModels.WarehouseHeight - 0.6f, BaseDoorCenters(), true);
+            return b;
+        }
+
+        /// <summary>The wing in its box at the standard wing footprint (8 × 12 m): the same style, a gable along its length, its ramp's door kept clear.</summary>
+        static FacilityModelBlueprint Wing()
+        {
+            var footprint = FacilityModelKitSetup.DefaultFootprint(FacilityModelKit.Wing);
+            FacilityModelKit.BuildingBox(FacilityModelKit.Wing, footprint.x, footprint.y, out var center, out var size);
+            var b = new FacilityModelBlueprint(FacilityModelKit.Wing, FacilityModelFit.Stretch, center, size);
+            Building(b, footprint.x, footprint.y, size, FacilityStructureModels.WingHeight - 0.7f, new[] { WingDoorCenter() }, false);
+            return b;
+        }
+
+        /// <summary>
+        /// A warehouse block on footprint <paramref name="lx"/> × <paramref name="lz"/> in box <paramref name="box"/> (centred
+        /// on the footprint, standing on the ground): walls up to <paramref name="eaves"/>, the gable roof filling the rest of
+        /// the box. <paramref name="doors"/> are the dock door centres on the south wall to keep clear.
+        /// </summary>
+        static void Building(FacilityModelBlueprint b, float lx, float lz, Vector3 box, float eaves, float[] doors, bool sign)
+        {
+            var g = b.Group("Building");
+            var hx = lx * 0.5f;
+            var hz = lz * 0.5f;
+            var bx = box.x * 0.5f;
+            var bz = box.z * 0.5f;
+            var clear = DoorClearHalfWidth(RampModuleWidth);
+            // What the box leaves around the walls (0.3 m for the base, 0.1 m on the wing's sides): plinth and pipes stay inside it.
+            var margin = Mathf.Min(bx - hx, bz - hz);
+            var plinth = Mathf.Min(0.12f, margin);
+
+            g.Box(new Vector3(-hx - plinth, 0f, -hz - plinth), new Vector3(hx + plinth, 0.5f, hz + plinth), Concrete);
+            g.Box(new Vector3(-hx, 0.5f, -hz), new Vector3(hx, eaves, hz), Wall);
+            // A dark base band, kept below the dock height so it never crosses a door opening.
+            g.Box(new Vector3(-hx - 0.03f, 0.5f, -hz - 0.03f), new Vector3(hx + 0.03f, BandTop, hz + 0.03f), Machine);
+            g.Box(new Vector3(-bx + 0.15f, eaves - 0.3f, -bz + 0.15f), new Vector3(bx - 0.15f, eaves + 0.1f, bz - 0.15f), Concrete);
+
+            // The gable: ridge along the longer side, eaves overhanging to the box's edge.
+            var roofHeight = box.y - (eaves + 0.1f);
+            var ridgeAlongX = lx >= lz;
+            g.Add(new FacilityModelPart(
+                FacilityModelShape.Gable,
+                new Vector3(0f, eaves + 0.1f + roofHeight * 0.5f, 0f),
+                ridgeAlongX ? new Vector3(box.z, roofHeight, box.x) : new Vector3(box.x, roofHeight, box.z),
+                Roof,
+                yaw: ridgeAlongX ? 90f : 0f));
+
+            // Skylight strips along the ridge, just above the roof's slopes near it.
+            var along = (ridgeAlongX ? lx : lz) * 0.8f;
+            var across = (ridgeAlongX ? box.z : box.x) * 0.5f;
+            var stripOffset = across * 0.35f;
+            var stripTop = eaves + 0.1f + roofHeight * (1f - stripOffset / across) + 0.06f;
+            for (var s = -1; s <= 1; s += 2)
+            {
+                var offset = s * stripOffset;
+                var stripSize = ridgeAlongX ? new Vector3(along, 0.08f, 0.9f) : new Vector3(0.9f, 0.08f, along);
+                var stripCenter = ridgeAlongX ? new Vector3(0f, stripTop - 0.04f, offset) : new Vector3(offset, stripTop - 0.04f, 0f);
+                g.Add(new FacilityModelPart(FacilityModelShape.Box, stripCenter, stripSize, Glass));
+            }
+
+            // Two roof units on the north slope, below the ridge.
+            var unitZ = ridgeAlongX ? bz * 0.55f : 0f;
+            var unitX = ridgeAlongX ? 0f : bx * 0.55f;
+            var slopeAt = eaves + 0.1f + roofHeight * (1f - 0.55f);
+            for (var u = 0; u < (sign ? 2 : 1); u++)
+            {
+                var ux = ridgeAlongX ? (u == 0 ? -hx * 0.45f : hx * 0.3f) : unitX;
+                var uz = ridgeAlongX ? unitZ : (u == 0 ? -hz * 0.3f : hz * 0.3f);
+                var top = Mathf.Min(box.y - 0.05f, slopeAt + 0.55f);
+                g.Box(new Vector3(ux - 0.8f, slopeAt - 0.2f, uz - 0.6f), new Vector3(ux + 0.8f, top, uz + 0.6f), Machine);
+            }
+
+            // Pilasters every ~6 m on every wall; on the dock face only where no door is.
+            Pilasters(g, -hx, hx, hz, eaves, true, null, clear);
+            Pilasters(g, -hx, hx, -hz, eaves, true, doors, clear);
+            Pilasters(g, -hz, hz, -hx, eaves, false, null, clear);
+            Pilasters(g, -hz, hz, hx, eaves, false, null, clear);
+
+            // A ribbon of windows high on each wall, above the ramp canopies (on the dock face, not behind the sign).
+            var signX = FreeSpot(-hx + 3f, hx - 3f, doors, 0f, 0f);
+            var signHalf = sign ? SignHalfWidth + 0.2f : 0f;
+            Windows(g, -hx, hx, -hz, true, eaves, signX - signHalf, signX + signHalf);
+            Windows(g, -hx, hx, hz, true, eaves);
+            Windows(g, -hz, hz, -hx, false, eaves);
+            Windows(g, -hz, hz, hx, false, eaves);
+
+            // Downpipes at the corners.
+            for (var i = 0; i < 4; i++)
+            {
+                var pipe = Mathf.Min(0.07f, margin * 0.5f);
+                var x = (i & 1) == 0 ? -hx - pipe : hx + pipe;
+                var z = (i & 2) == 0 ? -hz - pipe : hz + pipe;
+                g.Box(new Vector3(x - pipe, 0.5f, z - pipe), new Vector3(x + pipe, eaves, z + pipe), Machine);
+            }
+
+            if (!sign)
+                return;
+
+            // The personnel door and a blank sign panel on the dock face, clear of the ramp doors.
+            var doorX = FreeSpot(-hx + 1.6f, hx - 1.6f, doors, clear + 0.9f, -1f);
+            g.Box(new Vector3(doorX - 0.55f, 0.5f, -hz - 0.06f), new Vector3(doorX + 0.55f, 2.7f, -hz), Dark);
+            g.Box(new Vector3(doorX - 0.85f, 2.85f, -bz), new Vector3(doorX + 0.85f, 2.97f, -hz), Roof);
+            g.Box(new Vector3(signX - SignHalfWidth, eaves - 1.9f, -hz - 0.08f), new Vector3(signX + SignHalfWidth, eaves - 1.0f, -hz), RollDoor);
+            g.Box(new Vector3(signX - SignHalfWidth + 0.2f, eaves - 1.62f, -hz - 0.1f), new Vector3(signX + SignHalfWidth - 0.2f, eaves - 1.28f, -hz - 0.08f), Marking);
+        }
+
+        /// <summary>Pilasters along a wall from <paramref name="from"/> to <paramref name="to"/> at <paramref name="at"/> (z for a wall along x).</summary>
+        static void Pilasters(FacilityModelGroup g, float from, float to, float at, float eaves, bool alongX, float[] doors, float clear)
+        {
+            var length = to - from;
+            var count = Mathf.Max(1, Mathf.RoundToInt(length / 6f));
+            var outward = at < 0f ? -1f : 1f;
+            for (var i = 1; i < count; i++)
+            {
+                var p = from + length * i / count;
+                if (doors != null && NearDoor(p, doors, clear + 0.2f))
+                    continue;
+                var inner = at;
+                var outer = at + outward * 0.1f;
+                var lo = Mathf.Min(inner, outer);
+                var hi = Mathf.Max(inner, outer);
+                if (alongX)
+                    g.Box(new Vector3(p - 0.18f, BandTop, lo), new Vector3(p + 0.18f, eaves - 0.3f, hi), Concrete);
+                else
+                    g.Box(new Vector3(lo, BandTop, p - 0.18f), new Vector3(hi, eaves - 0.3f, p + 0.18f), Concrete);
+            }
+        }
+
+        /// <summary>Half the width of the blank sign panel on the base building's dock face.</summary>
+        public const float SignHalfWidth = 2.6f;
+
+        /// <summary>Windows 2 m wide every 3 m along a wall, 0.7 m tall, just under the cornice; none between <paramref name="skipFrom"/> and <paramref name="skipTo"/>.</summary>
+        static void Windows(FacilityModelGroup g, float from, float to, float at, bool alongX, float eaves, float skipFrom = 0f, float skipTo = 0f)
+        {
+            var bottom = Mathf.Max(DoorClearHeight + 0.2f, eaves - 1.9f);
+            var top = Mathf.Min(bottom + 0.7f, eaves - 0.5f);
+            if (top <= bottom)
+                return;
+            var outward = at < 0f ? -1f : 1f;
+            var inner = at;
+            var outer = at + outward * 0.04f;
+            var lo = Mathf.Min(inner, outer);
+            var hi = Mathf.Max(inner, outer);
+            var length = to - from;
+            var count = Mathf.Max(1, Mathf.FloorToInt((length - 1f) / 3f));
+            var start = from + (length - (count * 3f - 1f)) * 0.5f;
+            for (var i = 0; i < count; i++)
+            {
+                var a = start + i * 3f;
+                if (skipTo > skipFrom && a < skipTo && a + 2f > skipFrom)
+                    continue;
+                if (alongX)
+                    g.Box(new Vector3(a, bottom, lo), new Vector3(a + 2f, top, hi), Glass);
+                else
+                    g.Box(new Vector3(lo, bottom, a), new Vector3(hi, top, a + 2f), Glass);
+            }
+        }
+
+        static bool NearDoor(float x, float[] doors, float clear)
+        {
+            for (var i = 0; i < doors.Length; i++)
+            {
+                if (Mathf.Abs(x - doors[i]) < clear)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The spot between <paramref name="from"/> and <paramref name="to"/> farthest from every door, preferring the side of <paramref name="lean"/> (−1 west) on ties.</summary>
+        static float FreeSpot(float from, float to, float[] doors, float clear, float lean)
+        {
+            var best = from;
+            var bestGap = float.NegativeInfinity;
+            for (var i = 0; i <= 96; i++)
+            {
+                var x = Mathf.Lerp(from, to, i / 96f);
+                var gap = float.PositiveInfinity;
+                for (var d = 0; d < doors.Length; d++)
+                    gap = Mathf.Min(gap, Mathf.Abs(x - doors[d]));
+                gap += lean * x * 0.001f;
+                if (gap > bestGap + 1e-5f)
+                {
+                    bestGap = gap;
+                    best = x;
+                }
+            }
+
+            return best;
+        }
+
+        // ----- Ramp door -----
+
+        /// <summary>Horizontal ribs across the door leaf.</summary>
+        public const int DoorRibs = 6;
+
+        /// <summary>
+        /// The roll-up door leaf in its unit box (stretched to the opening; it rolls up by shrinking): the panel, raised ribs
+        /// on the yard side (−Z), a band of small windows and a dark bottom bar.
+        /// </summary>
+        static FacilityModelBlueprint RampDoor()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.RampDoor, FacilityModelFit.Stretch, FacilityModelKit.RampDoorCenter, FacilityModelKit.RampDoorSize);
+            var leaf = b.Group("Leaf");
+            leaf.Box(new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(0.5f, 0.5f, 0.5f), RollDoor);
+            for (var i = 1; i <= DoorRibs; i++)
+            {
+                var y = -0.5f + i / (DoorRibs + 1f);
+                leaf.Box(new Vector3(-0.48f, y - 0.012f, -0.85f), new Vector3(0.48f, y + 0.012f, -0.5f), Dark);
+            }
+
+            for (var w = 0; w < 4; w++)
+            {
+                var x = -0.33f + w * 0.22f;
+                leaf.Box(new Vector3(x - 0.07f, 0.12f, -0.7f), new Vector3(x + 0.07f, 0.22f, -0.5f), Glass);
+            }
+
+            leaf.Box(new Vector3(-0.5f, -0.5f, -0.95f), new Vector3(0.5f, -0.45f, -0.5f), Rubber);
+            return b;
+        }
+    }
+}

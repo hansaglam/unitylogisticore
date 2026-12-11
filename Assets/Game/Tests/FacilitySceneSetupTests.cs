@@ -10,6 +10,33 @@ namespace LogistiCore.Tests
 {
     public class FacilitySceneSetupTests
     {
+        // These tests check the primitive defaults' parts by name: they build the scene without any dropped model (not
+        // even the low-poly ones FacilityModelBuilder writes into the models folder) and set the scene up again with
+        // them afterwards.
+        const string NoModelsFolder = "Assets/Game/Facility/SceneSetupTestNoModels";
+
+        [SetUp]
+        public void UseThePrimitiveDefaults()
+        {
+            FacilityModelKitSetup.Folder = NoModelsFolder;
+        }
+
+        [TearDown]
+        public void RestoreTheDroppedModels()
+        {
+            FacilityModelKitSetup.Folder = null;
+            if (EditorApplication.isPlaying)
+                return;
+            foreach (var slot in FacilityModelKit.Slots)
+            {
+                if (FacilityModelKitSetup.HasOverride(slot))
+                {
+                    FacilitySceneSetup.EnsureAll(openScene: false);
+                    return;
+                }
+            }
+        }
+
         static void RequireEditorReady()
         {
             if (EditorApplication.isPlaying)

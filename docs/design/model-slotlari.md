@@ -1,6 +1,6 @@
 # Tesis model slotları
 
-Tesis sahnesindeki araç, bina ve konveyör görselleri **model slotlarından** gelir (9 Aralık kararı). Şimdilik her slotta primitive'lerden üretilmiş basit bir varsayılan prefab var; Kenney (CC0) ya da kendi low-poly modellerimiz hazır olunca yalnız slottaki model değişir, kod değişmez.
+Tesis sahnesindeki araç, bina ve konveyör görselleri **model slotlarından** gelir (9 Aralık kararı). Her slotta primitive'lerden üretilmiş basit bir varsayılan prefab var. 12 Aralık'ta sahibin kararıyla Kenney yerine **kendi low-poly modellerimiz** ProBuilder ile üretilmeye başlandı (aşağıda); bir model değişince yalnız slottaki prefab değişir, kod değişmez.
 
 ## Nerede
 
@@ -36,6 +36,20 @@ Hareketli parçalar isimle bulunur, model ne olursa olsun çalışır:
 - Konveyörde `Belt…` adlı renderer'ın dokusu kayar, `Roller…` döner, `Carton…` bant üzerinde ilerler.
 - Kapı, çalışan gövdesi, çatallar ve dorse giydirme yüzeyleri slot çapasında durur; modelle birlikte değişmez.
 
+## Kendi low-poly modellerimiz (ProBuilder, 12 Aralık)
+
+Menü: **LogistiCore → Facility → Build Low-Poly Models** (`FacilityModelBuilder`). Paket: `com.unity.probuilder` 6.1.2 (Unity 6000.3'ün doğruladığı sürüm).
+
+- Üretilenler: `WarehouseBase`, `Wing`, `RampDoor`, `TruckCab`, `Trailer`, `Forklift`. Palet, süs araçları ve ağaçlar 13 Aralık'ta.
+- Şekiller veri olarak `FacilityModelBlueprints` içinde (kutu, kama, üçgen prizma çatı, çok yüzlü silindir tekerlek). ProBuilder şekilleri parça kutularına oturtulur, gruplar `CombineMeshes` ile birleştirilir. Pah yok, düz renk, tesisin ortak paleti (`Generated/Facility*.mat`); yeni malzeme yok.
+- Prefablar bırakma klasörüne yazılır: `Assets/Game/Facility/Models/<Slot>.prefab`, `LogistiCoreBuiltModel` etiketiyle. Kit bu slotları onlara bağlar; primitive varsayılanlar yedek olarak kalır.
+- ProBuilder bileşeni prefabda kalır, sahip modeli ProBuilder'da düzenlemeye devam edebilir. Elle değiştirilmiş (etiketsiz) bir dosyanın üstüne yazılmaz.
+- Menü ardından tesis kurulumunu da çalıştırır; sahne yeni modellerle açılır. Modelleri silip kurulum menüsünü çalıştırınca primitive'lere dönülür.
+- Ölçü: araçlar slot kutularında olduğu gibi yazılır (AsAuthored). Kabin önü −1.2 m'de, dorse arkası +6 m'de. Binalar standart ayak izindeki kutuda yazılır ve ayak izine gerilir (Stretch). Kapı birim kutudadır.
+- Dock yüzü rampa kapılarının önünde boş kalır: kaide bandı rampa yüksekliğinin altında, pencereler kanopinin üstünde, kapı önlerinde pilaster yok.
+- Hareketli parçalar ayrı gruplardır: tekerlekler (`Wheel…`, kabinde `WheelFront…`), forkliftte `Mast` ve `Beacon`.
+- Bütçe: tam bahçe (5 tır, 5 forklift, 5 kapı, depo, 3 kanat) yaklaşık 14 bin üçgenin altında. Her grup bir renderer'dır, primitive varsayılanlardan azdır. Collider yok.
+
 ## Model nasıl değiştirilir
 
 1. Modeli projeye al (FBX/OBJ ya da prefab). Kaynağını ve lisansını `docs/assets-lisanslar.md`'ye yaz.
@@ -44,8 +58,25 @@ Hareketli parçalar isimle bulunur, model ne olursa olsun çalışır:
    - Dosyayı `Assets/Game/Facility/Models/<Slot>.fbx` (veya `.prefab`/`.obj`) adıyla bırak.
 3. Bitti. Play'de araçlar, işçiler, kapılar ve konveyörler yeni modeli kullanır. Editörde sahnede de görmek ve sabit sahne parçalarını (bina, park etmiş tırlar, palet yığınları) güncellemek için kurulum menüsünü bir kez çalıştır.
 
-Varsayılana dönmek için slotu boşalt (veya bırakılan dosyayı sil) ve kurulum menüsünü çalıştır. Modelin önü −Z'ye bakmalı (tır ve forklift). Park etmiş başka firma tırları yalnız varsayılan modelde farklı renk alır; özel modelde kendi rengini korur.
+Varsayılana dönmek için slotu boşalt (veya bırakılan dosyayı sil) ve kurulum menüsünü çalıştır. Modelin önü −Z'ye bakmalı (tır ve forklift). Park etmiş başka firma tırları varsayılan modelde ve kendi low-poly modellerimizde farklı renk alır; dışarıdan gelen bir model kendi rengini korur.
 
 ## Animasyon notları
 
-Tümü görsel, karede bellek ayırmaz: tır hızlanıp frenlerken kabin hafifçe eğilir, virajda ön tekerlekler döner ve gövde hafif yatar (tırın kökü, yani ayak izi, her zaman sahanın verdiği yerde kalır). Forklift paleti yumuşak kaldırıp indirir, taşırken direği geriye yatar. Rampa kapısı tır yanaşmadan 0,5 sn önce tam açılır, tır ayrıldıktan 0,8 sn sonra kapanır. Konveyör kapı açıkken çalışır. Çalışanlar yürürken zıplar, iki yana sallanır.
+Tümü görsel ve karede bellek ayırmaz.
+
+- Tır: hızlanıp frenlerken kabin hafifçe eğilir. Virajda ön tekerlekler döner, gövde hafif yatar. Tırın kökü, yani ayak izi, her zaman sahanın verdiği yerde kalır.
+- Tır mafsalı (12 Aralık): kabin dorseden ayrı döner, king pin'in (kökten 5 m önde) gittiği yöne bakar. Kazanç 0,65, en çok 34°, ±1,5 m'de yumuşatılır. Her hareketin iki ucunda 2,5 m içinde düzelir; park etmiş, beklemedeki ve yanaşmış tır düz durur.
+- Mafsal çarpışmaya katılır. Kapladığı alan dorse kutusuyla kabin kutusunun birleşimidir (kabin kutusu king pin'in 0,6 m arkasından kabin önüne). Bölge talepleri ve trafik testleri bu iki kutuyla yapılır; kurallar aynı kalır (iç içe geçme yok, aynı anda tek yanaşma).
+- Hızlanma ve yavaşlama yumuşaktır (yükseltilmiş kosinüs). Süre ve mesafe eskisiyle aynıdır.
+- Forklift: paleti yumuşak kaldırıp indirir, taşırken direği geriye yatar. Bizim modelde ayrıca tekerlekler gidilen yola göre döner, gövde kalkışta ve frende hafif eğilir (en çok 2,5°). Sürerken tepe lambası yanıp söner.
+- Rampa kapısı: tır yanaşmadan 0,5 sn önce tam açılır, tır ayrıldıktan 0,8 sn sonra kapanır. Kapanınca 4 cm hafifçe sekip oturur. Konveyör kapı açıkken çalışır.
+- Çalışanlar: yürürken zıplar, iki yana sallanır. Köşelerde yumuşak döner, kol ve bacaklarını sallar (`LegLeft/LegRight/ArmLeft/ArmRight` adlı parçalar).
+- Eski cihaz ayarı: `FacilityForkliftView.DetailMotion` ve `FacilityWorkers.DetailMotion` kapatılınca ek hareketler durur. Kameranın yumuşatma ve ataleti `FacilityCameraRig.ConfigureFeel(0, 0, 0, 0)` ile kapanır.
+
+## Kamera (12 Aralık)
+
+- Tekerlek zoomu 0,12 sn, pinch 0,05 sn ile yumuşatılır. Zoom noktası sabit kalır.
+- Pan ve pinch bırakılınca hız korunur ve 0,28 sn'lik sönümle durur. Sınıra değen eksen hemen durur.
+- Dokunuş, ataleti ve süzülmeyi keser.
+- Tesis açılınca görüş 1,3 kat geniş başlar, 0,9 sn'de başlangıç kadrajına süzülür.
+- Sınırlar ve kadraj değişmedi.

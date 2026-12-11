@@ -403,6 +403,13 @@ namespace LogistiCore.EditorTools
             };
         }
 
+        /// <summary>Writes the palette materials (and their textures) without building the scene: <see cref="FacilityModelBuilder"/> builds its models in them.</summary>
+        internal static void EnsureGeneratedMaterials()
+        {
+            EnsureMaterials();
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Path of the generated conveyor belt texture.</summary>
         public const string BeltTexturePath = GeneratedFolder + "/FacilityConveyorBelt.png";
 
@@ -1326,17 +1333,29 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// Gives a parked vehicle of another company its own colours: on a generated default model, renderers in the
-        /// player's paint (<paramref name="from"/>) take <paramref name="to"/>. A custom model keeps its own look.
+        /// Gives a parked vehicle of another company its own colours: on a generated default model or one of our own
+        /// low-poly models (<see cref="FacilityModelBuilder"/>, several materials per renderer), every material slot in the
+        /// player's paint (<paramref name="from"/>) takes <paramref name="to"/>. A model from elsewhere keeps its own look.
         /// </summary>
         static void Repaint(Transform model, GameObject prefab, Material from, Material to)
         {
-            if (model == null || from == to || !FacilityModelKitSetup.IsGenerated(prefab))
+            if (model == null || from == to || !(FacilityModelKitSetup.IsGenerated(prefab) || FacilityModelBuilder.IsBuilt(prefab)))
                 return;
             foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer.sharedMaterial == from)
-                    renderer.sharedMaterial = to;
+                var materials = renderer.sharedMaterials;
+                var changed = false;
+                for (var i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] == from)
+                    {
+                        materials[i] = to;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                    renderer.sharedMaterials = materials;
             }
         }
 
