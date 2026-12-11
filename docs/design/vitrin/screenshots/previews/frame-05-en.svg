@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172835"/><stop offset="1" stop-color="#070E18"/></linearGradient></defs>
+<rect width="1920" height="1080" fill="#070E18"/>
+<rect x="0.0" y="0.0" width="1920.0" height="1080.0" rx="0.0" fill="url(#g0)"/>
+<circle cx="230.4" cy="108.0" r="540.0" fill="#78C2D5" fill-opacity="0.05"/>
+<rect x="485.7" y="138.4" width="87.8" height="4.8" rx="2.4" fill="#78C2D5" fill-opacity="0.35"/>
+<polygon points="491.8,105.4 529.6,83.6 567.4,105.4 567.4,138.4 491.8,138.4" fill="#78C2D5" fill-opacity="1.00"/>
+<polygon points="491.8,105.4 529.6,83.6 567.4,105.4 567.4,110.5 529.6,88.7 491.8,110.5" fill="#B4E0EB" fill-opacity="1.00"/>
+<rect x="509.0" y="109.1" width="41.2" height="29.3" rx="1.7" fill="#04090F" fill-opacity="1.00"/>
+<rect x="509.0" y="109.1" width="41.2" height="4.1" rx="1.2" fill="#4A93A8" fill-opacity="1.00"/>
+<rect x="515.1" y="115.8" width="29.1" height="25.9" rx="2.7" fill="#FF8F24" fill-opacity="1.00"/>
+<rect x="528.9" y="118.0" width="1.5" height="21.6" rx="0.7" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="517.5" y="136.5" width="24.2" height="2.2" rx="1.1" fill="#C9661A" fill-opacity="1.00"/>
+<rect x="517.0" y="140.8" width="7.3" height="5.6" rx="1.5" fill="#04090F" fill-opacity="1.00"/>
+<rect x="534.9" y="140.8" width="7.3" height="5.6" rx="1.5" fill="#04090F" fill-opacity="1.00"/>
+<circle cx="559.7" cy="113.9" r="3.2" fill="#66CC85" fill-opacity="1.00"/>
+<text x="598.6" y="115.0" font-family="'Noto Sans', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="63.7" text-anchor="start" dominant-baseline="central"><tspan fill="#E8F2F8">Add ramps and cold rooms</tspan></text>
+<rect x="203.9" y="177.6" width="1512.3" height="859.4" rx="47.8" fill="#78C2D5" fill-opacity="0.35"/>
+<rect x="213.9" y="187.6" width="1492.3" height="839.4" rx="37.8" fill="#04090F" fill-opacity="1.00"/>
+<text x="960.0" y="540.1" font-family="'Noto Sans', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="42.0" text-anchor="middle" dominant-baseline="central"><tspan fill="#E8F2F8">#05  Facility build panel, extra ramp and cold room</tspan></text>
+<text x="960.0" y="649.3" font-family="'Noto Sans', 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="29.4" text-anchor="middle" dominant-baseline="central"><tspan fill="#E8F2F8">capture 1492 × 839 px area  ·  frame 1920 × 1080</tspan></text>
+<rect x="53.0" y="53.0" width="1814.0" height="974.0" rx="0.0" fill="none" fill-opacity="1.00" stroke="#FF8F24" stroke-width="3.0"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#172835"/><stop offset="1" stop-color="#070E18"/></linearGradient></defs>
+<rect width="1024" height="1024" fill="#070E18"/>
+<rect x="0.0" y="0.0" width="1024.0" height="1024.0" rx="0.0" fill="url(#g0)"/>
+<circle cx="512.0" cy="470.0" r="420.0" fill="#78C2D5" fill-opacity="0.06"/>
+<path d="M715.5,754.6 A316.7,316.7 0 1 1 715.5,269.4" fill="none" stroke="#78C2D5" stroke-opacity="1.00" stroke-width="124.6" stroke-linecap="round"/>
+<polyline points="414.9,341.0 414.9,647.1 816.0,647.1" fill="none" stroke="#FF8F24" stroke-opacity="1.00" stroke-width="124.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="414.9,364.2 414.9,410.7" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="414.9,450.8 414.9,497.2" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="414.9,537.3 414.9,583.8" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="414.9,623.9 414.9,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="414.9,647.1 438.1,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="478.2,647.1 524.7,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="564.8,647.1 611.2,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="651.3,647.1 697.8,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="737.9,647.1 784.3,647.1" fill="none" stroke="#070E18" stroke-opacity="1.00" stroke-width="16.9" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="816.0" cy="647.1" r="31.7" fill="#E8F2F8" fill-opacity="1.00"/>
+</svg>
