@@ -720,6 +720,8 @@ namespace LogistiCore.UI
             }
 
             _note = Line(_panel, "Note", FontStyle.Normal, ShellPalette.TextMuted);
+            // Opening fades the screen in (Effects quality Low: at once).
+            UiPanelFade.Attach(_panel.gameObject);
             _panel.gameObject.SetActive(false);
             _blocker.gameObject.SetActive(false);
         }

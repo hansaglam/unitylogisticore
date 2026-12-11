@@ -1,5 +1,7 @@
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -57,6 +59,36 @@ namespace LogistiCore.Map
         string _loadingCopy = "";
         string _unavailableCopy = "";
         string _reputationCopy = "";
+        MapHudCountUp _balanceCount;
+        MapHudCountUp _xpCount;
+        MapTopHudMotion _balanceMotion;
+        MapTopHudMotion _levelMotion;
+        FacilityEffectsSettings _effects;
+        string _countCurrency = "";
+        int _countScale;
+        string _countSeparator = ".";
+
+        /// <summary>Edit Mode tests let the numbers count without play mode (the count is display only).</summary>
+        internal bool CountUpForTests { get; set; }
+
+        /// <summary>Tests pick the Effects quality the count reads.</summary>
+        internal FacilityEffectsSettings EffectsSettings
+        {
+            get => _effects;
+            set => _effects = value;
+        }
+
+        internal MapHudCountUp BalanceCount => _balanceCount;
+        internal MapHudCountUp XpCount => _xpCount;
+
+        /// <summary>The LGC slot, where reward coins land.</summary>
+        public RectTransform BalanceSlot => _balanceRoot;
+
+        /// <summary>The level slot, where reward XP lands.</summary>
+        public RectTransform LevelSlot => _levelRoot;
+
+        public MapTopHudMotion BalanceMotion => _balanceMotion;
+        public MapTopHudMotion LevelMotion => _levelMotion;
 
         public Text BalanceText => _balanceText;
         public Text ProgressText => _xpLabel;
@@ -128,6 +160,10 @@ namespace LogistiCore.Map
             hud._settings = IconButton(header, SettingsName, MapHudIcons.Get(MapHudIcons.Gear), MapHudPalette.TextMuted);
             // The gear opens the settings overlay; language moved there from the editor's game-view menu.
             hud._settings.onClick.AddListener(() => LogistiCore.UI.AppSettingsPanel.Toggle(header));
+            hud._balanceCount = new MapHudCountUp(hud.FormatWholeCount);
+            hud._xpCount = new MapHudCountUp(hud.FormatXpCount);
+            hud._balanceMotion = MapTopHudMotion.Add(hud._balanceRoot.gameObject, hud, true);
+            hud._levelMotion = MapTopHudMotion.Add(hud._levelRoot.gameObject, hud, false);
             return hud;
         }
 
@@ -177,6 +213,8 @@ namespace LogistiCore.Map
             {
                 // No trusted read (loading, signed out or failed): the LGC icon with a dash, never a
                 // word such as "Unavailable" and never an invented amount.
+                _balanceCount?.Reset();
+                _xpCount?.Reset();
                 _balanceText.text = NoValue;
                 // No trusted read: the badge and bar keep their shape with a dash, never an invented level.
                 _levelValue.text = "–";
@@ -191,7 +229,7 @@ namespace LogistiCore.Map
             }
 
             var economy = MapCompanyStore.Economy;
-            _balanceText.text = FormatBalance(economy);
+            _balanceText.text = PresentBalance(economy);
             if (economy.Level > 0)
             {
                 _levelValue.text = economy.Level.ToString();
@@ -203,7 +241,7 @@ namespace LogistiCore.Map
                 _levelLabel.text = Join(FirstNonEmpty(_levelShortCopy, _levelCopy), NoValue);
             }
 
-            _xpLabel.text = Join(_xpCopy, economy.Xp.ToString());
+            _xpLabel.text = PresentXp(economy);
             // getMyEconomyState sends XP and level but not the next level's threshold, so the fill
             // stays at what SetXpProgress was given (0 until the backend sends progress).
             _xpFillImage.fillAmount = _xpProgress;
@@ -259,6 +297,8 @@ namespace LogistiCore.Map
                 return;
 
             Present();
+            // Measure with the final numbers so a running count never outgrows its slot.
+            var counting = ShowCountTargets();
             var headerW = header.rect.width;
             if (headerW < 8f)
                 headerW = metrics.Header.width / Mathf.Max(0.01f, scale);
@@ -372,6 +412,154 @@ namespace LogistiCore.Map
             }
             else
                 HideRule();
+
+            if (counting)
+                ShowCountFrames();
+        }
+
+        /// <summary>
+        /// The balance text for a trusted read: the backend's value, counting up to it when it rose (play mode,
+        /// Effects quality above Low). The count works in whole LGC, as the bar shows them; nothing is rounded up.
+        /// </summary>
+        string PresentBalance(ClientEconomyState economy)
+        {
+            var target = FormatBalance(economy);
+            if (_balanceCount == null)
+                return target;
+            var known = TryWholeBalance(economy, out var whole);
+            if (known)
+            {
+                _countCurrency = economy.Currency;
+                _countScale = economy.Scale;
+                _countSeparator = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
+            }
+
+            var text = _balanceCount.Present(economy.CompanyId, known, whole, target, CountUpAllowed());
+            WakeIfCounting(_balanceCount, _balanceMotion);
+            return text;
+        }
+
+        string PresentXp(ClientEconomyState economy)
+        {
+            var target = Join(_xpCopy, economy.Xp.ToString());
+            if (_xpCount == null)
+                return target;
+            var text = _xpCount.Present(economy.CompanyId, true, economy.Xp, target, CountUpAllowed());
+            WakeIfCounting(_xpCount, _levelMotion);
+            return text;
+        }
+
+        static void WakeIfCounting(MapHudCountUp count, MapTopHudMotion motion)
+        {
+            if (count.Busy && motion != null)
+                motion.Wake();
+        }
+
+        bool CountUpAllowed()
+        {
+            if (CountUpForTests)
+                return UiFeel.CountUp(_effects != null ? _effects.Current : FacilityEffectsQuality.High);
+            return Application.isPlaying && UiFeel.CountUp(UiFeel.Read(ref _effects));
+        }
+
+        /// <summary>The whole-LGC part of the backend's minor-unit balance, for the count. False when it is not a plain number.</summary>
+        static bool TryWholeBalance(ClientEconomyState economy, out long whole)
+        {
+            whole = 0;
+            if (!economy.HasBalance)
+                return false;
+            var digits = economy.Balance;
+            var scale = economy.Scale;
+            if (string.IsNullOrEmpty(digits) || scale < 0)
+                return false;
+            for (var i = 0; i < digits.Length; i++)
+            {
+                if (digits[i] < '0' || digits[i] > '9')
+                    return false;
+            }
+
+            if (digits.Length <= scale)
+                return true;
+            return long.TryParse(
+                digits.Substring(0, digits.Length - scale),
+                System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out whole);
+        }
+
+        /// <summary>One step of a balance count, formatted like the bar's own value.</summary>
+        string FormatWholeCount(long whole)
+        {
+            var minor = whole.ToString(System.Globalization.CultureInfo.InvariantCulture) + new string('0', Mathf.Max(0, _countScale));
+            return MapJobsMoney.TryFormatWhole(minor, _countCurrency, _countScale, _countSeparator, out var display)
+                ? display
+                : NoValue;
+        }
+
+        string FormatXpCount(long xp)
+        {
+            return Join(_xpCopy, xp.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        bool ShowCountTargets()
+        {
+            var counting = false;
+            if (_balanceCount != null && _balanceCount.Busy && MapCompanyStore.HasTrusted)
+            {
+                _balanceText.text = _balanceCount.TargetText;
+                counting = true;
+            }
+
+            if (_xpCount != null && _xpCount.Busy && MapCompanyStore.HasTrusted)
+            {
+                _xpLabel.text = _xpCount.TargetText;
+                counting = true;
+            }
+
+            return counting;
+        }
+
+        void ShowCountFrames()
+        {
+            if (_balanceCount != null && _balanceCount.Busy)
+                _balanceText.text = _balanceCount.ShownText;
+            if (_xpCount != null && _xpCount.Busy)
+                _xpLabel.text = _xpCount.ShownText;
+        }
+
+        internal void HoldCount(bool balance, float seconds)
+        {
+            var count = balance ? _balanceCount : _xpCount;
+            if (count != null && MapCompanyStore.HasTrusted && CountUpAllowed())
+                count.Hold(seconds);
+        }
+
+        internal void ReleaseCount(bool balance)
+        {
+            var count = balance ? _balanceCount : _xpCount;
+            count?.Release();
+        }
+
+        /// <summary>Advances one slot's count and writes its text; true while it still runs.</summary>
+        internal bool TickCount(bool balance, float seconds)
+        {
+            var count = balance ? _balanceCount : _xpCount;
+            if (count == null || !count.Busy)
+                return false;
+            if (!MapCompanyStore.HasTrusted)
+            {
+                count.Reset();
+                return false;
+            }
+
+            if (count.Tick(seconds))
+            {
+                var text = balance ? _balanceText : _xpLabel;
+                if (text != null)
+                    text.text = count.ShownText;
+            }
+
+            return count.Busy;
         }
 
         /// <summary>

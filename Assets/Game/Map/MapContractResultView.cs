@@ -258,9 +258,19 @@ namespace LogistiCore.Map
             return true;
         }
 
-        /// <summary>Closes the card and opens the next completed delivery, if one is waiting.</summary>
+        /// <summary>
+        /// Closes the card and opens the next completed delivery, if one is waiting. Collecting the result sends
+        /// its coins from the earnings line to the top bar's LGC slot (<see cref="RewardFly"/>, display only).
+        /// </summary>
         public void Continue()
         {
+            if (_open && _shown.IsValid && _headline != null && _headline.gameObject.activeInHierarchy)
+            {
+                var fly = RewardFly.For(this);
+                if (fly != null)
+                    fly.Launch(_headline.rectTransform, true, false);
+            }
+
             Hide();
             ShowNext();
         }

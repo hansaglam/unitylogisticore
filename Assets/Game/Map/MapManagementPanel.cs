@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -316,7 +317,19 @@ namespace LogistiCore.Map
             _jobs = MapJobsView.Attach(_panel);
             _warehouses = MapWarehouseView.Attach(_panel);
             _road = MapRoadDeliveryView.Attach(_panel);
+            // Opening the panel and switching between its tabs fade in (Effects quality Low: at once).
+            UiPanelFade.Attach(_panel.gameObject);
+            FadeModule(_fleet);
+            FadeModule(_jobs);
+            FadeModule(_warehouses);
+            FadeModule(_road);
             Hide();
+        }
+
+        static void FadeModule(Component module)
+        {
+            if (module != null)
+                UiPanelFade.Attach(module.gameObject);
         }
 
         void Hook()

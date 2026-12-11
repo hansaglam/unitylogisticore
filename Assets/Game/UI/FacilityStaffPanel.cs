@@ -715,6 +715,8 @@ namespace LogistiCore.UI
             // Under the screen: the frame takes touches so the facility does not pan behind it.
             _blocker = Fill(root, "StaffBlocker", Scrim, true).rectTransform;
             _panel = Fill(root, "StaffScreen", Surface, true).rectTransform;
+            // Opening fades the screen in (Effects quality Low: at once).
+            UiPanelFade.Attach(_panel.gameObject);
             var outline = _panel.gameObject.AddComponent<Outline>();
             outline.effectColor = ShellPalette.Border;
             outline.effectDistance = new Vector2(1f, -1f);
