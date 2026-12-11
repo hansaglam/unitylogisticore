@@ -15,13 +15,43 @@ namespace LogistiCore.Facility
     /// fixed curve (<see cref="FacilitySwing"/>), into or out of a bay or a waiting place. Runs of segments driven the
     /// same way form legs; a truck speeds up and slows down within each leg (constant acceleration over
     /// <see cref="EaseDistance"/>) and stands for <see cref="TurnPause"/> where it changes direction, so the path has a
-    /// duration in seconds. Sampling does not allocate.
+    /// duration in seconds. The speed ramps are raised-cosine (no jolt where the truck pulls away or stops); they cover
+    /// the same distance in the same time as constant acceleration would.
+    /// </para>
+    /// <para>
+    /// The pose is the trailer's. The cab turns separately about the kingpin (<see cref="KingpinAhead"/> in front of the
+    /// root) like a real tractor unit: it points the way the kingpin travels, smoothed over
+    /// <see cref="ArticulationSmoothing"/> metres, capped at <see cref="MaxArticulationDegrees"/> and back to straight at
+    /// the path's ends. It is worked out once per path into
+    /// a table by distance, so the view and the yard's collision sampling read the very same cab pose.
     /// </para>
     /// </summary>
     public sealed class FacilityYardPath
     {
         /// <summary>Distance over which a truck speeds up at the start of a leg and slows down at its end.</summary>
         public const float EaseDistance = 5f;
+
+        /// <summary>Distance from the truck root forward to the kingpin, where the cab's fifth wheel turns under the trailer.</summary>
+        public const float KingpinAhead = 5f;
+
+        /// <summary>The largest angle between cab and trailer, degrees.</summary>
+        public const float MaxArticulationDegrees = 34f;
+
+        /// <summary>
+        /// Share of the kinematic angle the cab shows. The yard's lanes are tighter than a real truck's swept path (its
+        /// trailer turns about its own centre at the gate), so the full angle would put the cab's corner into the
+        /// waiting places; this keeps the turn readable and inside the claimed zones.
+        /// </summary>
+        public const float ArticulationGain = 0.65f;
+
+        /// <summary>Metres of path either side over which the cab's angle is averaged.</summary>
+        public const float ArticulationSmoothing = 1.5f;
+
+        /// <summary>Metres at each end of a path over which the cab comes back in line (trucks start and park straight).</summary>
+        public const float ArticulationEndBlend = 2.5f;
+
+        /// <summary>Spacing of the articulation table, metres of path distance.</summary>
+        public const float ArticulationStep = 0.1f;
 
         /// <summary>Seconds a truck stands where it changes from forward to reverse or back.</summary>
         public const float TurnPause = 0.6f;
@@ -67,6 +97,7 @@ namespace LogistiCore.Facility
 
         readonly Segment[] _segments;
         readonly Leg[] _legs;
+        readonly float[] _articulation;
 
         FacilityYardPath(Segment[] segments, float forwardSpeed, float reverseSpeed)
         {
@@ -103,6 +134,7 @@ namespace LogistiCore.Facility
             _legs = legs.ToArray();
             Length = distance;
             Duration = time;
+            _articulation = BuildArticulation();
         }
 
         /// <summary>Total distance covered, in metres.</summary>
@@ -137,6 +169,42 @@ namespace LogistiCore.Facility
         /// <summary>Pose after <paramref name="seconds"/> (clamped to 0..<see cref="Duration"/>).</summary>
         public void SampleSeconds(float seconds, out Vector2 root, out Vector2 heading)
         {
+            var distance = DistanceAtSeconds(seconds, out var first, out var last);
+            EvaluateAt(distance, first, last, out root, out heading);
+        }
+
+        /// <summary>
+        /// Pose after <paramref name="seconds"/> with the cab's heading: the trailer's root and heading as
+        /// <see cref="SampleSeconds(float, out Vector2, out Vector2)"/>, and the cab turned about the kingpin.
+        /// </summary>
+        public void SampleSeconds(float seconds, out Vector2 root, out Vector2 heading, out Vector2 cabHeading)
+        {
+            var distance = DistanceAtSeconds(seconds, out var first, out var last);
+            EvaluateAt(distance, first, last, out root, out heading);
+            cabHeading = Rotate(heading, ArticulationAt(distance));
+        }
+
+        /// <summary>The cab's angle from the trailer after <paramref name="seconds"/>, radians (positive turns yard +x towards +y).</summary>
+        public float ArticulationAtSeconds(float seconds)
+        {
+            return ArticulationAt(DistanceAtSeconds(seconds, out _, out _));
+        }
+
+        /// <summary>The largest cab angle anywhere on the path, radians (absolute).</summary>
+        public float MaxArticulation
+        {
+            get
+            {
+                var max = 0f;
+                for (var i = 0; i < _articulation.Length; i++)
+                    max = Mathf.Max(max, Mathf.Abs(_articulation[i]));
+                return max;
+            }
+        }
+
+        /// <summary>Path distance after <paramref name="seconds"/>, and the segments of the leg it is on.</summary>
+        float DistanceAtSeconds(float seconds, out int first, out int last)
+        {
             if (!(seconds > 0f))
                 seconds = 0f;
             else if (seconds > Duration)
@@ -153,11 +221,16 @@ namespace LogistiCore.Facility
             }
 
             var leg = _legs[legIndex];
-            var along = DistanceAt(leg, seconds - leg.StartTime);
-            var distance = leg.StartDistance + along;
-            var last = leg.FirstSegment + leg.SegmentCount - 1;
+            first = leg.FirstSegment;
+            last = leg.FirstSegment + leg.SegmentCount - 1;
+            return leg.StartDistance + DistanceAt(leg, seconds - leg.StartTime);
+        }
+
+        /// <summary>Pose at path distance <paramref name="distance"/>, searched in segments <paramref name="first"/>..<paramref name="last"/>.</summary>
+        void EvaluateAt(float distance, int first, int last, out Vector2 root, out Vector2 heading)
+        {
             var index = last;
-            for (var i = leg.FirstSegment; i < last; i++)
+            for (var i = first; i < last; i++)
             {
                 if (distance < _segments[i].StartDistance + _segments[i].Length)
                 {
@@ -169,13 +242,115 @@ namespace LogistiCore.Facility
             Evaluate(index, Mathf.Clamp(distance - _segments[index].StartDistance, 0f, _segments[index].Length), out root, out heading);
         }
 
+        float ArticulationAt(float distance)
+        {
+            var count = _articulation.Length;
+            if (count == 0)
+                return 0f;
+            var x = distance / ArticulationStep;
+            if (!(x > 0f))
+                return _articulation[0];
+            var i = (int)x;
+            if (i >= count - 1)
+                return _articulation[count - 1];
+            return Mathf.Lerp(_articulation[i], _articulation[i + 1], x - i);
+        }
+
+        /// <summary><paramref name="v"/> turned by <paramref name="radians"/> (yard +x towards +y for positive angles).</summary>
+        public static Vector2 Rotate(Vector2 v, float radians)
+        {
+            if (radians == 0f)
+                return v;
+            var cos = Mathf.Cos(radians);
+            var sin = Mathf.Sin(radians);
+            return new Vector2(v.x * cos - v.y * sin, v.x * sin + v.y * cos);
+        }
+
+        /// <summary>
+        /// Walks the path in <see cref="ArticulationStep"/> steps. The cab's fifth wheel sits over its drive axle, so the cab
+        /// points the way the kingpin moves (against it when reversing): that angle to the trailer, capped, is smoothed
+        /// over <see cref="ArticulationSmoothing"/> metres either side (so it neither lags nor jumps where the trailer's
+        /// turn starts or stops) and both ends blend back to straight. Runs once per path (paths are built once).
+        /// </summary>
+        float[] BuildArticulation()
+        {
+            var count = Mathf.Max(2, Mathf.CeilToInt(Length / ArticulationStep) + 1);
+            var raw = new float[count];
+            var max = MaxArticulationDegrees * Mathf.Deg2Rad;
+            EvaluateAt(0f, 0, _segments.Length - 1, out var previousRoot, out var previousHeading);
+            var previousKingpin = previousRoot + previousHeading * KingpinAhead;
+            var angle = 0f;
+            for (var i = 1; i < count; i++)
+            {
+                var distance = Mathf.Min(Length, i * ArticulationStep);
+                EvaluateAt(distance, 0, _segments.Length - 1, out var root, out var heading);
+                var kingpin = root + heading * KingpinAhead;
+                var travel = kingpin - previousKingpin;
+                if (travel.sqrMagnitude > 1e-8f)
+                {
+                    var mid = previousHeading + heading;
+                    mid = mid.sqrMagnitude > 1e-8f ? mid.normalized : heading;
+                    // Signed angle from the trailer's heading to the kingpin's travel, folded into ±90° (reversing).
+                    var between = Mathf.Atan2(mid.x * travel.y - mid.y * travel.x, mid.x * travel.x + mid.y * travel.y);
+                    if (between > Mathf.PI * 0.5f)
+                        between -= Mathf.PI;
+                    else if (between < -Mathf.PI * 0.5f)
+                        between += Mathf.PI;
+                    between *= ArticulationGain;
+                    angle = between > max ? max : between < -max ? -max : between;
+                }
+
+                raw[i] = angle;
+                raw[i - 1] = i == 1 ? angle : raw[i - 1];
+                previousRoot = root;
+                previousHeading = heading;
+                previousKingpin = kingpin;
+            }
+
+            var half = Mathf.Max(1, Mathf.RoundToInt(ArticulationSmoothing / ArticulationStep));
+            var table = new float[count];
+            for (var i = 0; i < count; i++)
+            {
+                // Triangle-weighted mean over ±half samples.
+                var sum = 0f;
+                var weight = 0f;
+                for (var k = -half; k <= half; k++)
+                {
+                    var j = i + k;
+                    if (j < 0 || j >= count)
+                        continue;
+                    var w = half + 1 - Mathf.Abs(k);
+                    sum += raw[j] * w;
+                    weight += w;
+                }
+
+                table[i] = weight > 0f ? sum / weight : 0f;
+            }
+
+            for (var i = 0; i < count; i++)
+            {
+                var distance = Mathf.Min(Length, i * ArticulationStep);
+                var edge = Mathf.Min(distance, Length - distance);
+                if (edge < ArticulationEndBlend)
+                {
+                    var k = edge / ArticulationEndBlend;
+                    table[i] *= k * k * (3f - 2f * k);
+                }
+            }
+
+            return table;
+        }
+
         /// <summary>Pose at normalized time <paramref name="t"/> (0..1 of <see cref="Duration"/>).</summary>
         public void Sample(float t, out Vector2 root, out Vector2 heading)
         {
             SampleSeconds((t > 0f ? (t < 1f ? t : 1f) : 0f) * Duration, out root, out heading);
         }
 
-        /// <summary>Distance into a leg after <paramref name="seconds"/> of it: constant acceleration, cruise, constant braking.</summary>
+        /// <summary>
+        /// Distance into a leg after <paramref name="seconds"/> of it: a raised-cosine speed-up, cruise and a raised-cosine
+        /// stop. Each ramp lasts 2·ease/v and covers ease metres, like constant acceleration would, so durations are the same.
+        /// </summary>
         static float DistanceAt(Leg leg, float seconds)
         {
             if (!(seconds > 0f))
@@ -190,12 +365,19 @@ namespace LogistiCore.Facility
 
             var rampTime = 2f * ease / v;
             if (seconds < rampTime)
-                return v * v * seconds * seconds / (4f * ease);
+                return RampDistance(v, rampTime, seconds);
             var brakeStart = leg.MoveTime - rampTime;
             if (seconds <= brakeStart)
                 return ease + v * (seconds - rampTime);
             var left = leg.MoveTime - seconds;
-            return leg.Length - v * v * left * left / (4f * ease);
+            return leg.Length - RampDistance(v, rampTime, left);
+        }
+
+        /// <summary>Distance covered <paramref name="t"/> into a speed-up from rest to <paramref name="v"/> over <paramref name="rampTime"/>: speed v·(1 − cos(πt/T))/2.</summary>
+        static float RampDistance(float v, float rampTime, float t)
+        {
+            var w = Mathf.PI / rampTime;
+            return 0.5f * v * (t - Mathf.Sin(w * t) / w);
         }
 
         void Evaluate(int index, float along, out Vector2 root, out Vector2 heading)

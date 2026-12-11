@@ -11,7 +11,7 @@ Kurallar:
 
 ## Şu an kullanılanlar
 
-v2.0 tesis sahnesi şu an yalnız Unity'nin yerleşik primitive'lerinden (Cube, Plane, Quad, Cylinder) ve koddan üretilen ızgara mesh'inden oluşur. Dışarıdan alınan tek varlık, arayüzün ikon setidir (Google Material Symbols).
+v2.0 tesis sahnesi Unity'nin yerleşik primitive'lerinden (Cube, Plane, Quad, Cylinder), koddan üretilen mesh'lerden ve 12 Aralık'tan beri ProBuilder ile ürettiğimiz kendi low-poly modellerimizden oluşur. Dışarıdan alınan tek varlık, arayüzün ikon setidir (Google Material Symbols).
 
 | Varlık | Kaynak | URL | Lisans | Tarih | Not |
 | --- | --- | --- | --- | --- | --- |
@@ -20,6 +20,8 @@ v2.0 tesis sahnesi şu an yalnız Unity'nin yerleşik primitive'lerinden (Cube, 
 | Tesis çim dokusu (128×128, döşenebilir) | Kendi kodumuz (`FacilityGroundTextures`) | — | Proje kodu | 2026-12-10 | `FacilitySceneSetup` kurulum menüsü `Assets/Game/Facility/Generated/FacilityGrass.png` olarak üretir; dış varlık yok |
 | Tesis konveyör bandı dokusu (16×16, döşenebilir) | Kendi kodumuz (`FacilityGroundTextures.BeltPixels`) | — | Proje kodu | 2026-12-09 | `FacilitySceneSetup` kurulum menüsü `Assets/Game/Facility/Generated/FacilityConveyorBelt.png` olarak üretir; dış varlık yok |
 | Tesis süsleri (park etmiş tırlar/dorseler, palet yığınları, çalışanlar, ağaç grupları, rampa kapısı ve dock ışığı) | Unity yerleşik primitive'leri (Cube) | — | Unity Editor'ün parçası; ayrı varlık değil | 2026-12-10 | `FacilitySceneSetup` ve `FacilityStructureModels` ile koddan üretilir |
+| Tesis low-poly modelleri: depo binası, bina kanadı, rampa sarmal kapı kanadı, tır kabini, dorse, forklift | Kendi modellerimiz (`FacilityModelBlueprints` + `FacilityModelBuilder`, Unity ProBuilder ile üretilir) | — | Proje kodu ve varlığı | 2026-12-12 | **LogistiCore → Facility → Build Low-Poly Models** menüsü `Assets/Game/Facility/Models/<Slot>.prefab` olarak üretir; dış model/doku yok, tesisin ortak malzemeleri kullanılır |
+| ProBuilder paketi (`com.unity.probuilder` 6.1.2) | Unity Technologies, Unity Registry | https://docs.unity3d.com/Packages/com.unity.probuilder@6.1/manual/index.html | Unity Companion License (Unity paketleri) | 2026-12-12 | Modelleri üreten editör aracı (sahibin 12 Aralık kararı). Unity 6000.3'ün doğruladığı sürüm; `Packages/manifest.json` |
 | Arayüz ikonları (alt menü, üst bar, harita, paneller, personel, filo, duyuru, günlük ödüller, Şirket Puanı): 37 ikon | Google Material Symbols, Rounded stil, dolu (fill 1), 24 px kaynak | https://github.com/google/material-design-icons (`symbols/web/<ad>/materialsymbolsrounded/<ad>_fill1_24px.svg`); https://fonts.google.com/icons | Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0) | 2026-12-08 (badge, person_add, groups, build, my_location, campaign: 2026-12-10; paid: 2026-12-09, Altın yuvasında toll yerine; redeem, emoji_events: 2026-12-11) | `Assets/Game/UI/Resources/Icons/*.png`. SVG'ler beyaz dolgu ile 96×96 PNG'ye dönüştürüldü, başka değişiklik yok. Apache 2.0 ticari kullanıma izin verir; lisans metni ve bildirim, oyunun açık kaynak lisansları/künye ekranına eklenmeli. Kullanılan adlar `UiIcons` sınıfında. |
 
 ## Şablon

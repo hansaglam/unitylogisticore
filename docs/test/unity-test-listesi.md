@@ -147,3 +147,19 @@ Sıra: Dalı aç → Unity **Firebase Analytics 13.17.0** paketini içe aktarır
 | 11.7 | Tesis'te tırlar | Yeni tırlar bahçe adımına göre gelir; rampa değişince ani sıçrama yok; iç içe geçme yok | `integration/v2-day11` |
 | 11.8 | **LogistiCore → Facility → Setup and Recreate Facility Scene** sonrası | Statik süsler birleştirilmiş; `FacilityPerformanceTests` geçer (renderer bütçesi içinde) | `integration/v2-day11` |
 | 11.9 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**) | Okumalar eskisi gibi; komutlar "Canlı komutlar kapalı (test modu)" | `integration/v2-day11` |
+
+## Gün 12 — sim dalı: `feature/v2-day12-models-trucks` (modeller, tır mafsalı, kamera)
+
+Sıra: Dalı aç → Unity **ProBuilder 6.1.2** paketini içe aktarır → Console'u temizle → aşağıdakiler.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| 12s.1 | Package Manager | `ProBuilder` 6.1.2 kurulu, derleme hatası yok | `feature/v2-day12-models-trucks` |
+| 12s.2 | **LogistiCore → Facility → Setup and Recreate Facility Scene** (modeller üretilmeden) | Sahne primitive varsayılanlarla eskisi gibi kurulur | `feature/v2-day12-models-trucks` |
+| 12s.3 | **LogistiCore → Facility → Build Low-Poly Models** | Console: "Facility low-poly models written: 6 of 6"; `Assets/Game/Facility/Models/` altında 6 prefab; Facility sahnesi yeni modellerle açılır | `feature/v2-day12-models-trucks` |
+| 12s.4 | Facility sahnesi → Play | Kamera hafif geniş başlar, ~1 sn'de kadraja süzülür; tırlar yumuşak kalkıp durur, rampaya geri manevrada kabin dorseden ayrı döner, yanaşınca düzelir; iç içe geçme yok, aynı anda tek yanaşma | `feature/v2-day12-models-trucks` |
+| 12s.5 | Fare tekerleği / pinch, sürükleyip bırak | Zoom yumuşak; bırakınca kayıp yavaşça durur, sınır dışına çıkmaz; dokununca durur | `feature/v2-day12-models-trucks` |
+| 12s.6 | Forklift, kapı, çalışanlar | Tekerlekler döner, kalkışta gövde eğilir, sürerken tepe lambası yanıp söner; kapı kapanınca hafif seker; çalışanlar köşede yumuşak döner, kol/bacak sallar | `feature/v2-day12-models-trucks` |
+| 12s.7 | EditMode: `FacilityArticulationTests`, `FacilityCameraFeelTests`, `FacilityCameraEasingTests`, `FacilityModelMotionTests`, `FacilityModelBlueprintTests`, `FacilityModelBuilderTests`, `FacilityYardTrafficTests`, `FacilityModelKitTests`, `FacilitySceneSetupTests`, `FacilityCameraRigTests`, `FacilityPerformanceTests` | Hepsi geçer | `feature/v2-day12-models-trucks` |
+| 12s.8 | Profiler, Tesis 10 sn boşta | GC Alloc karede 0 B; renderer/üçgen bütçesi içinde | `feature/v2-day12-models-trucks` |
+

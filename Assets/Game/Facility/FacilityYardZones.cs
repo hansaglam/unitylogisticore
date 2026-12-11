@@ -5,8 +5,10 @@ using UnityEngine;
 namespace LogistiCore.Facility
 {
     /// <summary>
-    /// A truck's footprint in yard space (metres, x east, y south): an oriented box around the trailer and cab. Used for
-    /// the yard's claims and by tests that check trucks against each other and against structures.
+    /// A truck's footprint in yard space (metres, x east, y south): an oriented box around the trailer and cab
+    /// (<see cref="Truck"/>), or, for an articulated truck, one box for the trailer (<see cref="Trailer"/>) and one for
+    /// the cab turned about the kingpin (<see cref="Cab"/>); with the cab in line the two cover exactly the one box. Used
+    /// for the yard's claims and by tests that check trucks against each other and against structures.
     /// </summary>
     public readonly struct FacilityYardBox
     {
@@ -38,6 +40,47 @@ namespace LogistiCore.Facility
                 axis,
                 (FacilityYardRoutes.FrontOverhang + FacilityYardRoutes.RearOverhang) * 0.5f + inflate,
                 FacilityYardRoutes.HalfWidth + inflate);
+        }
+
+        /// <summary>How far the cab's box reaches behind the kingpin: over the drive axle under the trailer's nose.</summary>
+        public const float CabBehindKingpin = 0.6f;
+
+        /// <summary>Farthest corner of the cab's box from the kingpin.</summary>
+        public static float CabReach => Mathf.Sqrt(
+            (FacilityYardRoutes.FrontOverhang - FacilityYardPath.KingpinAhead) * (FacilityYardRoutes.FrontOverhang - FacilityYardPath.KingpinAhead)
+            + FacilityYardRoutes.HalfWidth * FacilityYardRoutes.HalfWidth);
+
+        /// <summary>The trailer's footprint: <see cref="FacilityYardRoutes.RearOverhang"/> behind the root to as far in front of it.</summary>
+        public static FacilityYardBox Trailer(Vector2 root, Vector2 heading, float inflate = 0f)
+        {
+            var axis = heading.sqrMagnitude > 1e-8f ? heading.normalized : Vector2.down;
+            return new FacilityYardBox(root, axis, FacilityYardRoutes.RearOverhang + inflate, FacilityYardRoutes.HalfWidth + inflate);
+        }
+
+        /// <summary>
+        /// The cab's footprint: from <see cref="CabBehindKingpin"/> behind the kingpin (<see cref="FacilityYardPath.KingpinAhead"/>
+        /// in front of the root along the trailer's <paramref name="heading"/>) to the cab's front, along <paramref name="cabHeading"/>.
+        /// </summary>
+        public static FacilityYardBox Cab(Vector2 root, Vector2 heading, Vector2 cabHeading, float inflate = 0f)
+        {
+            var axis = heading.sqrMagnitude > 1e-8f ? heading.normalized : Vector2.down;
+            var cabAxis = cabHeading.sqrMagnitude > 1e-8f ? cabHeading.normalized : axis;
+            var kingpin = root + axis * FacilityYardPath.KingpinAhead;
+            var front = FacilityYardRoutes.FrontOverhang - FacilityYardPath.KingpinAhead;
+            var center = kingpin + cabAxis * ((front - CabBehindKingpin) * 0.5f);
+            return new FacilityYardBox(center, cabAxis, (front + CabBehindKingpin) * 0.5f + inflate, FacilityYardRoutes.HalfWidth + inflate);
+        }
+
+        /// <summary>True when either box of an articulated truck overlaps <paramref name="other"/>.</summary>
+        public static bool TruckOverlaps(FacilityYardBox trailer, FacilityYardBox cab, FacilityYardBox other)
+        {
+            return trailer.Overlaps(other) || cab.Overlaps(other);
+        }
+
+        /// <summary>The least gap between either box of an articulated truck and <paramref name="other"/>.</summary>
+        public static float TruckGap(FacilityYardBox trailer, FacilityYardBox cab, FacilityYardBox other)
+        {
+            return Mathf.Min(trailer.Gap(other), cab.Gap(other));
         }
 
         /// <summary>An axis-aligned box over [min, max].</summary>
@@ -328,8 +371,8 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
-        /// Builds the claim of <paramref name="path"/>: its footprint, inflated by <paramref name="inflate"/> plus half the
-        /// distance any corner moves between two samples, marked at small time steps.
+        /// Builds the claim of <paramref name="path"/>: its articulated footprint (trailer and cab boxes), inflated by
+        /// <paramref name="inflate"/> plus the distance any corner moves between two samples, marked at small time steps.
         /// </summary>
         public static FacilityYardClaim Build(FacilityYardPath path, FacilityYardZones zones, float inflate, float samplesPerSecond = 80f)
         {
@@ -339,23 +382,34 @@ namespace LogistiCore.Facility
                 chunks[k] = zones.NewBits();
 
             var samples = Mathf.Max(Chunks * 8, Mathf.CeilToInt(path.Duration * samplesPerSecond));
-            path.SampleSeconds(0f, out var previousRoot, out var previousHeading);
+            path.SampleSeconds(0f, out var previousRoot, out var previousHeading, out var previousCab);
             for (var i = 0; i <= samples; i++)
             {
                 var t = i / (float)samples;
-                path.SampleSeconds(t * path.Duration, out var root, out var heading);
+                path.SampleSeconds(t * path.Duration, out var root, out var heading, out var cabHeading);
+                // Any point of the truck moves at most this far between two samples: the root's travel, plus the turn
+                // of the trailer times its reach, plus the cab's own turn times its reach from the kingpin.
                 var move = Vector2.Distance(root, previousRoot)
-                    + Vector2.Distance(heading, previousHeading) * FacilityYardRoutes.CornerReach;
-                var box = FacilityYardBox.Truck(root, heading, inflate + move);
-                zones.Mark(box, full);
+                    + Vector2.Distance(heading, previousHeading) * FacilityYardRoutes.CornerReach
+                    + Vector2.Distance(cabHeading, previousCab) * FacilityYardBox.CabReach;
+                var trailer = FacilityYardBox.Trailer(root, heading, inflate + move);
+                var cab = FacilityYardBox.Cab(root, heading, cabHeading, inflate + move);
+                zones.Mark(trailer, full);
+                zones.Mark(cab, full);
                 // A sample on a chunk boundary belongs to both chunks.
                 var chunk = ChunkAt(t);
-                zones.Mark(box, chunks[chunk]);
+                zones.Mark(trailer, chunks[chunk]);
+                zones.Mark(cab, chunks[chunk]);
                 var exact = t * Chunks;
                 if (chunk > 0 && Mathf.Abs(exact - chunk) < 1e-4f)
-                    zones.Mark(box, chunks[chunk - 1]);
+                {
+                    zones.Mark(trailer, chunks[chunk - 1]);
+                    zones.Mark(cab, chunks[chunk - 1]);
+                }
+
                 previousRoot = root;
                 previousHeading = heading;
+                previousCab = cabHeading;
             }
 
             return new FacilityYardClaim(full, chunks);

@@ -104,12 +104,18 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(kit, "the kit asset");
             foreach (var slot in FacilityModelKit.Slots)
             {
+                // The default is always written; the kit points at it unless a model was dropped in (or built by
+                // FacilityModelBuilder) for the slot.
+                var generated = AssetDatabase.LoadAssetAtPath<GameObject>(FacilityModelKitSetup.DefaultPath(slot));
+                Assert.IsNotNull(generated, slot);
+                Assert.IsTrue(FacilityModelKitSetup.IsGenerated(generated), slot + " is a generated default");
+                Assert.Greater(generated.GetComponentsInChildren<Renderer>(true).Length, 0, slot + " has primitives");
+                Assert.AreEqual(0, generated.GetComponentsInChildren<Collider>(true).Length, slot + " has no colliders");
+
                 var prefab = kit.Get(slot);
                 Assert.IsNotNull(prefab, slot);
-                Assert.AreEqual(FacilityModelKitSetup.DefaultPath(slot), AssetDatabase.GetAssetPath(prefab), slot);
-                Assert.IsTrue(FacilityModelKitSetup.IsGenerated(prefab), slot + " is a generated default");
-                Assert.Greater(prefab.GetComponentsInChildren<Renderer>(true).Length, 0, slot + " has primitives");
-                Assert.AreEqual(0, prefab.GetComponentsInChildren<Collider>(true).Length, slot + " has no colliders");
+                var dropped = FacilityModelKitSetup.LoadOverride(slot);
+                Assert.AreSame(dropped != null ? dropped : generated, prefab, slot);
             }
         }
 
@@ -157,10 +163,20 @@ namespace LogistiCore.Tests
             finally
             {
                 RemoveScratch();
-                FacilitySceneSetup.EnsureAll(openScene: false);
             }
 
-            AssertScene(withModels: false);
+            // Without any dropped model (not even the low-poly ones FacilityModelBuilder writes into the models folder).
+            FacilityModelKitSetup.Folder = ScratchFolder + "/Missing";
+            try
+            {
+                FacilitySceneSetup.EnsureAll(openScene: false);
+                AssertScene(withModels: false);
+            }
+            finally
+            {
+                FacilityModelKitSetup.Folder = null;
+                FacilitySceneSetup.EnsureAll(openScene: false);
+            }
         }
 
         static Transform Model(Transform anchor, string slot)

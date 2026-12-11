@@ -9,7 +9,8 @@
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime",
         "Firebase.Auth",
-        "Firebase.App"
+        "Firebase.App",
+        "Unity.ProBuilder"
     ],
     "includePlatforms": [
         "Editor"

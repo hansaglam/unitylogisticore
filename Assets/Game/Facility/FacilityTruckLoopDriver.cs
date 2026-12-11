@@ -381,8 +381,8 @@ namespace LogistiCore.Facility
 
                     if (show)
                     {
-                        _yard.TruckPose(i, out var position, out var heading);
-                        _trucks[i].Drive(position, FacilityTruckRoute.TruckRotation(heading), deltaSeconds, appeared);
+                        _yard.TruckPose(i, out var position, out var heading, out var cabHeading);
+                        _trucks[i].Drive(position, FacilityTruckRoute.TruckRotation(heading), FacilityTruckView.ArticulationDegrees(heading, cabHeading), deltaSeconds, appeared);
                     }
                 }
             }

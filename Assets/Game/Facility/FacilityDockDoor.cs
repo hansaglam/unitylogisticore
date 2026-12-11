@@ -44,6 +44,12 @@ namespace LogistiCore.Facility
 
         const float FindDriverEverySeconds = 1f;
 
+        /// <summary>How long the leaf rebounds after it lands shut, seconds.</summary>
+        public const float LandingSeconds = 0.3f;
+
+        /// <summary>How high the leaf rebounds after it lands shut, metres.</summary>
+        public const float LandingRebound = 0.04f;
+
         [SerializeField] Transform door;
         [SerializeField] Transform[] slats = Array.Empty<Transform>();
 
@@ -51,6 +57,7 @@ namespace LogistiCore.Facility
         float _sinceFind = FindDriverEverySeconds;
         int _ramp = -1;
         float _openness;
+        float _sinceLanded = LandingSeconds;
         float _closeHold;
         float _applied = -1f;
         float[] _slatHeights;
@@ -142,8 +149,25 @@ namespace LogistiCore.Facility
             var wanted = _driver != null && WantsOpen(_driver.Yard, _ramp);
             var open = HoldOpen(wanted, ref _closeHold, deltaSeconds);
 
+            var before = _openness;
             _openness = Step(_openness, open, deltaSeconds);
-            Apply(DisplayOpenness(_openness));
+            if (before > 0f && _openness <= 0f)
+                _sinceLanded = 0f;
+            else if (_sinceLanded < LandingSeconds)
+                _sinceLanded += deltaSeconds > 0f ? deltaSeconds : 0f;
+            Apply(DisplayOpenness(_openness) + LandingBounce(_sinceLanded));
+        }
+
+        /// <summary>
+        /// The small rebound of the leaf <paramref name="sinceLanded"/> seconds after it lands shut, as openness: up by
+        /// <see cref="LandingRebound"/> and down again within <see cref="LandingSeconds"/>; 0 outside that.
+        /// </summary>
+        public static float LandingBounce(float sinceLanded)
+        {
+            if (!(sinceLanded >= 0f) || sinceLanded >= LandingSeconds)
+                return 0f;
+            var travel = FacilityStructureModels.DoorHeight - FacilityStructureModels.DockHeight - RolledHeight;
+            return Mathf.Sin(Mathf.PI * sinceLanded / LandingSeconds) * LandingRebound / travel;
         }
 
         /// <summary>
@@ -164,7 +188,7 @@ namespace LogistiCore.Facility
             return true;
         }
 
-        /// <summary>The shown openness for the door's travel 0..1: it eases out of the stops instead of starting and stopping hard.</summary>
+        /// <summary>The shown openness for the door's travel 0..1: it eases out of the stops instead of starting and stopping hard (and rebounds a little on landing: <see cref="LandingBounce"/>).</summary>
         public static float DisplayOpenness(float openness)
         {
             var t = Mathf.Clamp01(openness);
