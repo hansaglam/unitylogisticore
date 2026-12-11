@@ -1,10 +1,45 @@
 # Ses adayları (14 Aralık hazırlığı)
 
-12 Aralık'ta hazırlandı. Bu belge yalnız aday listesidir; hiçbir ses repoya eklenmedi. Seçilen ses projeye girmeden önce `docs/assets-lisanslar.md` dosyasına satırı yazılır (URL, lisans, indirme tarihi).
+12 Aralık'ta hazırlandı; 13 Aralık planının ses hazırlığıyla seçilen sesler repoya eklendi (aşağıda "Repoya eklenen son liste"). Her dosyanın satırı `docs/assets-lisanslar.md` içinde (URL, lisans, tarih). Bu adımda yalnız ses dosyaları ve `.meta` ayarları eklendi; sesleri çalan kod 14 Aralık işidir.
+
+## Repoya eklenen son liste
+
+Klasör: `Assets/Game/Audio/`. Toplam 34 dosya, 3,8 MB. Adında `_gen_` geçenler bizim ürettiğimiz yer tutuculardır: freesound'daki seçimler giriş gerektirdiği için indirilemedi. Sahip freesound'dan indirirse aynı amaçla değiştirilebilirler (aşağıdaki tabloda "Yerine geçebilecek" sütunu). Değiştirirken dosya adı ve `.meta` GUID'i korunursa sahnelerdeki bağlantılar bozulmaz; yeni kaydın satırı `docs/assets-lisanslar.md` içinde güncellenir.
+
+| Dosya | Amaç | Kaynak | Yerine geçebilecek |
+| --- | --- | --- | --- |
+| `Sfx/sfx_engine_idle_gen_loop_01.wav` | Tır motoru rölanti döngüsü (sürüşte pitch 1,2–1,5) | Kendi üretimimiz | qubodup, Truck Engine Idle Loops (freesound 187564) |
+| `Sfx/sfx_air_brake_gen_01.wav` | Havalı fren, yanaşma bitince bir kez | Kendi üretimimiz | rabbydaw, air_brakes_loud_fade_out (freesound 504865) |
+| `Sfx/sfx_forklift_motor_gen_loop_01.wav` | Forklift elektrik motoru döngüsü | Kendi üretimimiz | be_a_hero_not_a_patriot, forklift lifting fork arm (freesound 460770) |
+| `Ambience/amb_warehouse_gen_loop_01.wav` | Depo ortam sesi döngüsü | Kendi üretimimiz | fimrod, Large Warehouse/Factory Ambience (freesound 278987) |
+| `Sfx/sfx_reverse_beeper_gen_loop_01.wav` | Geri vites uyarısı döngüsü | Kendi üretimimiz (12 Aralık) | Gerek yok; istenirse Disasteradio 197166 |
+| `Sfx/sfx_air_hiss_loop_01.ogg` | Fren tıslaması katmanı (isteğe bağlı) | OpenGameArt, 0new4y (CC0) | — |
+| `Sfx/sfx_pallet_drop_01…05.ogg` | Palet bırakma, rastgele seçilir | Kenney Impact Sounds `impactWood_heavy_000…004` | — |
+| `Sfx/sfx_metal_clank_01…03.ogg` | Rampa kapısı, çatal metal sesi | Kenney Impact Sounds `impactMetal_heavy_000…002` | — |
+| `Sfx/sfx_coins_01.ogg`, `sfx_coins_02.ogg` | Para ödülü, paranın üst bara uçuşu | Kenney RPG Audio `handleCoins`, `handleCoins2` | — |
+| `Sfx/sfx_counter_tick_01…03.ogg` | Sayı sayarak artarken kısa tık | Kenney Casino Audio `chips-stack-1…3` | — |
+| `Ui/ui_click_01…03.ogg` | Buton basma | Kenney Interface Sounds `click_001…003` | — |
+| `Ui/ui_select_01/02.ogg`, `ui_confirm_01`, `ui_back_01`, `ui_error_01` | Seçim, onay, geri, hata | Kenney Interface Sounds `select_001/002`, `confirmation_001`, `back_001`, `error_001` | — |
+| `Ui/ui_panel_open_01.ogg`, `ui_panel_close_01.ogg`, `ui_tab_switch_01.ogg` | Panel aç/kapa, sekme değişimi | Kenney Interface Sounds `open_001`, `close_001`, `switch_001` | — |
+| `Ui/ui_levelup_jingle_01…03.ogg` | Seviye atlama kutlaması; sahip dinleyip birini seçer | Kenney Music Jingles `jingles_STEEL01`, `STEEL02`, `PIZZI03` | — |
+| `Music/music_calm_01.ogg` | Arka plan müziği, sakin lofi döngü (1:37) | OpenGameArt, "Chill lofi inspired [loop edit]" (CC0) | — |
+
+Üretilen seslerin tarifi (Python stdlib, sabit tohumlu, 16 bit mono 44,1 kHz WAV; döngülerde her periyodik bileşen döngü süresine tam sayı kez sığar, gürültü sondan başa çapraz geçişlidir, olaylar döngü sonundan başa sarar):
+- Motor (2 sn): 36 Hz ateşleme frekansı ve 2/3/4/6/8/12. harmonikleri, ateşleme darbesiyle genliği değişen 450 Hz altı gürültü, hafif 1,5 Hz salınım.
+- Havalı fren (2,2 sn): 85 Hz valf tıkı, 1,8–7 kHz arası süzülmüş gürültü patlaması (0,18 sn sönüm) ve uzun tıslama kuyruğu (0,65 sn sönüm), sonda 0,25 sn kısılma.
+- Forklift (2 sn): 720 Hz motor vınlaması (3 Hz hafif titreşim, 2. ve 3. harmonik), 98 Hz dişli uğultusu, yumuşak teker gürültüsü.
+- Depo ortamı (6 sn): 260 Hz altı havalandırma uğultusu, çok hafif 50/100 Hz şebeke uğultusu, üç uzak metal tıkırtısı (alçak geçiren süzgeç ve iki yankıyla).
+
+Biçim notu: Bu makinede ffmpeg yok, bu yüzden dönüştürme yapılmadı. Kenney ve OpenGameArt dosyaları özgün OGG olarak kopyalandı (bazıları stereo, `handleCoins` 48 kHz); üretilen sesler WAV. Unity içe aktarırken hepsini aşağıdaki ayarlarla yeniden sıkıştırır, build boyutunu repo dosyası değil bu ayar belirler. Müzik 2 "Cozy Puzzle" (MintoDog) eklenmedi: 5,2 MB MP3, 6 MB sınırını aşıyordu ve küçültülemedi. Gerekirse sahip OGG'ye çevirip ekler.
+
+`.meta` içe aktarma ayarları (her dosyada ayrı, yeni GUID'li):
+- `Sfx/` ve `Ui/`: Decompress On Load, Vorbis kalite 0,5, Force To Mono açık, Preload Audio Data açık.
+- `Music/` ve `Ambience/`: Streaming, Vorbis kalite 0,4, Preload kapalı, Load In Background açık; müzik stereo kalır.
+- Hepsinde 3D kapalı (sahne konumlu sesler için `AudioSource.spatialBlend` kodda ayarlanır).
 
 Lisanslar kaynak sayfasında tek tek kontrol edildi (2026-12-12). Hepsi **CC0** (ya da kendi ürettiğimiz). CC-BY'a gerek kalmadı. Ajan sesleri dinleyemedi: süre ve biçim dosyadan ölçüldü, uygunluk açıklamaya göre değerlendirildi. Son seçimi sahip dinleyerek yapar.
 
-## Önerilen set
+## Önerilen set (12 Aralık araştırması)
 
 | Amaç | Dosya | Kaynak URL | Lisans | Süre / biçim | Not |
 | --- | --- | --- | --- | --- | --- |
