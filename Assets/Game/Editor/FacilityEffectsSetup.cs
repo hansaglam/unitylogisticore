@@ -99,7 +99,21 @@ namespace LogistiCore.EditorTools
 
             var effects = root.AddComponent<FacilityEffects>();
             effects.Configure(exhaust, dust, dockGlow, sun, volume, camera);
+            WireBuildMode(scene, effects);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The build mode's appear effect puts its dust and flash into these effects (13 December).</summary>
+        static void WireBuildMode(Scene scene, FacilityEffects effects)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                foreach (var buildMode in root.GetComponentsInChildren<FacilityBuildMode>(true))
+                {
+                    buildMode.ConfigureEffects(effects);
+                    EditorUtility.SetDirty(buildMode);
+                }
+            }
         }
 
         static void EnsureFolder(string path)
@@ -451,7 +465,7 @@ namespace LogistiCore.EditorTools
             main.startLifetime = 10f;
             main.startSpeed = 0f;
             main.startSize = FacilityEffects.GlowSize;
-            main.maxParticles = FacilityEffects.MaxDockLights;
+            main.maxParticles = FacilityEffects.MaxGlowParticles;
             main.cullingMode = ParticleSystemCullingMode.Automatic;
 
             var emission = system.emission;

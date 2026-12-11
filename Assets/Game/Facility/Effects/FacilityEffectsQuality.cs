@@ -37,7 +37,7 @@ namespace LogistiCore.Facility
     /// <summary>
     /// What each quality level turns on. Pure functions, no state:
     /// <list type="bullet">
-    /// <item>Low: no particles, no shadows, no colour grading (old devices).</item>
+    /// <item>Low: no particles, no shadows, no colour grading, no appear animation (old devices).</item>
     /// <item>Medium: half the particles, hard shadows, colour grading.</item>
     /// <item>High: every particle, soft shadows, colour grading.</item>
     /// </list>
@@ -112,6 +112,26 @@ namespace LogistiCore.Facility
         public static bool DetailMotion(FacilityEffectsQuality quality)
         {
             return quality != FacilityEffectsQuality.Low;
+        }
+
+        /// <summary>
+        /// A finished structure's appear effect (scaffold drop, rise with overshoot, dust and flash;
+        /// <see cref="FacilityStructureAppear"/>): off on Low, where the built structure replaces its site at once.
+        /// </summary>
+        public static bool AppearAnimation(FacilityEffectsQuality quality)
+        {
+            return quality != FacilityEffectsQuality.Low;
+        }
+
+        /// <summary>Sparkles around an appear flash: 6 on High, 3 on Medium, none on Low.</summary>
+        public static int AppearSparkles(FacilityEffectsQuality quality)
+        {
+            switch (quality)
+            {
+                case FacilityEffectsQuality.High: return FacilityEffects.AppearSparkles;
+                case FacilityEffectsQuality.Medium: return FacilityEffects.AppearSparkles / 2;
+                default: return 0;
+            }
         }
 
         /// <summary>The next level for a tap on the Settings row: Low → Medium → High → Low.</summary>

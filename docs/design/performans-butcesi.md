@@ -10,7 +10,7 @@
 | Her kare GC | **0 B** (sahne yüklendikten sonra) | Tesis animasyon, kamyon döngüsü, rampa kapısı, bariyer, inşa modu: 0 B | `Is.Not.AllocatingGCMemory` testleri |
 | Tesis sahnesindeki renderer | ≤ 600 | 463 (9 Aralık sahne dosyası) | `FacilityPerformanceTests` |
 | Gölge düşüren renderer | ≤ 300 | 235 | Aynı test |
-| Sahne üçgeni | ≤ 20 000 (gölge geçişiyle görünen ≤ 50 000) | Yaklaşık 7 000 (çoğu küp) | Aynı test |
+| Sahne üçgeni | ≤ 20 000 (gölge geçişiyle görünen ≤ 50 000) | Yaklaşık 7 000 (çoğu küp, 9 Aralık); 13 Aralık süs modelleriyle süs kısmı 9 068 (tahmin, Unity'de ölçülmedi) | Aynı test; süs tahmini `FacilityModelBlueprintTests.SceneryModels_StayInsideTheTriangleBudget` |
 | Collider | 0 (fizik kullanılmıyor, dokunuşlar düzlem raycast'i) | 0 (zemindeki gereksiz MeshCollider kaldırıldı) | Aynı test |
 | Batches (Frame Debugger) | ≤ 150 (ana + gölge geçişi) | Ölçülmedi | Cihazda okunur |
 | SetPass calls | ≤ 40 | Ölçülmedi; yaklaşık 40 malzeme var, hepsi asset ve SRP Batcher uyumlu (URP Simple Lit/Unlit) | Malzeme instance'ı yok: test sahnedeki her malzemenin asset olduğunu kontrol eder |
@@ -34,6 +34,19 @@ Egzoz dumanı, toz ve rampa ışığı parlaması (`Assets/Game/Facility/Effects
 | Her kare GC | 0 B | Araçlar saniyede bir yeniden kullanılan listelere taranır; `FacilityEffectsTests.Tick_DoesNotAllocate` |
 | Renk ayarı (post-processing) | Yalnız Tesis kamerası, Orta ve Yüksek'te | Tesis'in kendi Universal renderer'ı; bloom yok. Haritanın 2D renderer'ı ve pipeline asset'i değişmedi |
 | Gölge | Yalnız ana nesneler (bina, rampalar, tırlar, park etmiş tırlar, forklift) | Kurulum diğer süslerin gölgesini kapatır; Orta sert gölge, Düşük gölgesiz |
+
+### İnşaat bitince belirme efekti (13 Aralık)
+
+Tamamlanması alınan (claim) rampa/kanat veya soğuk odada: iskele yere çöker (0,35 sn), bina yerden hafif taşarak yükselir (0,1–0,75 sn, yaklaşık %6 taşma), kenarlarından toz halkası çıkar, tepede parlama ve kıvılcımlar görünür (`FacilityStructureAppear`, `FacilityEffects`). Yalnız inşaat alanından binaya geçişte oynar; sahne açılışında zaten bitmiş bir yapıda veya yeni bir okumada oynamaz.
+
+| Kalem | Değer | Not |
+|---|---|---|
+| Aynı anda oynayan | En fazla 4 yapı | Sabit dizi; dolunca en ilerideki hemen biter |
+| Toz | 28 parçacık (Orta 14) | Mevcut toz sistemi, ek draw call yok |
+| Parlama ve kıvılcım | En fazla 2 parlama × (1 + 6 kıvılcım), Orta'da 3 kıvılcım | Mevcut parlama (dock ışığı) sistemi; tavan 8 → 22 parçacık |
+| Ölçek | Yalnız yapının kendi model/iskele dönüşümleri | Kök, rampa kapısının eşleştiği rampa ve trafik değişmez |
+| Her kare GC | 0 B | `FacilityAppearEffectTests.Tick_WhilePlaying_DoesNotAllocate`, `FacilityEffectsTests.AppearFlash_…` |
+| Düşük kalite | Efekt yok, anında geçiş | Oynarken Düşük'e geçilirse 0,5 sn içinde bitmiş hâle gelir |
 
 Ayarlar → Efekt kalitesi (Düşük/Orta/Yüksek) cihazda yerel tercih olarak saklanır. Seçilmediyse cihazdan seçilir: 2,5 GB'tan az bellek veya OpenGL ES 3.0 altı GPU Düşük, 5,5 GB ve 6 çekirdek üstü Yüksek, gerisi Orta (`FacilityEffectsLevels.DefaultFor`).
 

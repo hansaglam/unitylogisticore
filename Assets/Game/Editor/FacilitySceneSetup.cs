@@ -518,6 +518,28 @@ namespace LogistiCore.EditorTools
                 case FacilityModelKit.Conveyor:
                     FacilityStructureModels.BuildConveyorPrimitives(root, materials);
                     return;
+                case FacilityModelKit.CurtainTrailer:
+                    TrailerBlocks(root, palette.Trailer, palette, isStatic: false);
+                    Wheel("WheelRearLeft", root, new Vector3(-1.1f, 0.5f, 3f), palette.Rubber);
+                    Wheel("WheelRearRight", root, new Vector3(1.1f, 0.5f, 3f), palette.Rubber);
+                    Wheel("WheelLastLeft", root, new Vector3(-1.1f, 0.5f, 4.4f), palette.Rubber);
+                    Wheel("WheelLastRight", root, new Vector3(1.1f, 0.5f, 4.4f), palette.Rubber);
+                    return;
+                case FacilityModelKit.Van:
+                    VanBlocks(root, palette.Cab, palette, isStatic: false);
+                    return;
+                case FacilityModelKit.TreeRound:
+                    TreeBlocks(root, FacilityTreeKind.Round, palette.Foliage, palette, isStatic: false);
+                    return;
+                case FacilityModelKit.TreeConifer:
+                    TreeBlocks(root, FacilityTreeKind.Conifer, palette.Foliage, palette, isStatic: false);
+                    return;
+                case FacilityModelKit.TreePoplar:
+                    TreeBlocks(root, FacilityTreeKind.Poplar, palette.Foliage, palette, isStatic: false);
+                    return;
+                case FacilityModelKit.Booth:
+                    BoothBlocks(root, palette, isStatic: false);
+                    return;
                 default:
                     throw new ArgumentException("No default model for slot " + slot, nameof(slot));
             }
@@ -1031,9 +1053,22 @@ namespace LogistiCore.EditorTools
             var root = new GameObject(FenceName).transform;
             var routes = Routes;
             var c = routes.Layout.CellSize;
+            var boothModel = false;
             for (var i = 0; i < FacilityYardScenery.Count; i++)
             {
                 Bounds(FacilityYardScenery.Box(i, c), out var min, out var max);
+                if (i == FacilityYardScenery.BoothIndex)
+                {
+                    // The booth from its model slot (13 December), standing on its footprint; primitives without a kit.
+                    var anchor = new GameObject(PieceName(i)).transform;
+                    anchor.SetParent(root, false);
+                    anchor.position = routes.ToWorld(FacilityYardScenery.Box(i, c).Center);
+                    boothModel = PlaceStatic(palette, FacilityModelKit.Booth, anchor, FacilityModelKit.BoothCenter, FacilityModelKit.BoothSize) != null;
+                    if (boothModel)
+                        continue;
+                    UnityEngine.Object.DestroyImmediate(anchor.gameObject);
+                }
+
                 var post = i == FacilityYardScenery.EntryBarrierIndex || i == FacilityYardScenery.ExitBarrierIndex;
                 var height = i == FacilityYardScenery.BoothIndex ? 2.6f : post ? 1.2f : 1.8f;
                 var material = i == FacilityYardScenery.BoothIndex ? palette.Wall : post ? palette.Safety : palette.Fence;
@@ -1050,14 +1085,17 @@ namespace LogistiCore.EditorTools
                 }
             }
 
-            // The booth: a window band facing the lanes, a door on its east side and an overhanging roof.
-            Bounds(FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, c), out var boothMin, out var boothMax);
-            Pad("BoothWindow", root, routes, boothMin.x + 0.2f, boothMin.y - 0.03f, boothMax.x - 0.2f, boothMin.y + 0.03f, 0f, palette.Glass);
-            Lift(root.Find("BoothWindow"), 1.75f, 0.8f);
-            Pad("BoothDoor", root, routes, boothMax.x - 0.03f, boothMin.y + 0.4f, boothMax.x + 0.03f, boothMax.y - 0.4f, 0f, palette.DockDoor);
-            Lift(root.Find("BoothDoor"), 1.05f, 2.1f);
-            Pad("BoothRoof", root, routes, boothMin.x - 0.3f, boothMin.y - 0.3f, boothMax.x + 0.3f, boothMax.y + 0.3f, 0f, palette.Roof);
-            Lift(root.Find("BoothRoof"), 2.75f, 0.3f);
+            if (!boothModel)
+            {
+                // The booth without a kit: a window band facing the lanes, a door on its east side and an overhanging roof.
+                Bounds(FacilityYardScenery.Box(FacilityYardScenery.BoothIndex, c), out var boothMin, out var boothMax);
+                Pad("BoothWindow", root, routes, boothMin.x + 0.2f, boothMin.y - 0.03f, boothMax.x - 0.2f, boothMin.y + 0.03f, 0f, palette.Glass);
+                Lift(root.Find("BoothWindow"), 1.75f, 0.8f);
+                Pad("BoothDoor", root, routes, boothMax.x - 0.03f, boothMin.y + 0.4f, boothMax.x + 0.03f, boothMax.y - 0.4f, 0f, palette.DockDoor);
+                Lift(root.Find("BoothDoor"), 1.05f, 2.1f);
+                Pad("BoothRoof", root, routes, boothMin.x - 0.3f, boothMin.y - 0.3f, boothMax.x + 0.3f, boothMax.y + 0.3f, 0f, palette.Roof);
+                Lift(root.Find("BoothRoof"), 2.75f, 0.3f);
+            }
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
             {
                 if (!IsUnder(child, entryArm) && !IsUnder(child, exitArm))
@@ -1259,7 +1297,10 @@ namespace LogistiCore.EditorTools
             }
         }
 
-        /// <summary>A low-poly tree: a trunk and either a two-tier conifer or a round crown, in one of two greens.</summary>
+        /// <summary>
+        /// A low-poly tree from its shape's model slot (round, conifer or poplar; 13 December), turned and scaled per tree,
+        /// in one of two greens: our own and the generated models are repainted dark, a model from elsewhere keeps its look.
+        /// </summary>
         static void Tree(Transform parent, FacilityYardRoutes routes, FacilityDecorTree data, Palette palette)
         {
             var tree = new GameObject("Tree").transform;
@@ -1267,32 +1308,88 @@ namespace LogistiCore.EditorTools
             tree.position = routes.ToWorld(data.Position);
             tree.localScale = Vector3.one * data.Scale;
             tree.rotation = Quaternion.Euler(0f, data.Position.x * 37f % 90f, 0f);
-            var foliage = data.Dark ? palette.FoliageDark : palette.Foliage;
-            Block("Trunk", PrimitiveType.Cube, tree, new Vector3(0f, 1f, 0f), new Vector3(0.4f, 2f, 0.4f), palette.Wood, castShadows: true);
-            if (data.Conifer)
+            var slot = data.Slot;
+            FacilityModelKit.TryGetBox(slot, out var center, out var size);
+            var model = PlaceStatic(palette, slot, tree, center, size);
+            if (model == null)
+                TreeBlocks(tree, data.Kind, data.Dark ? palette.FoliageDark : palette.Foliage, palette, isStatic: true);
+            else if (data.Dark)
+                Repaint(model, palette.Kit.Get(slot), palette.Foliage, palette.FoliageDark);
+        }
+
+        /// <summary>A tree's primitives standing on <paramref name="tree"/>: a trunk and a round crown, a two-tier conifer or a tall poplar.</summary>
+        static void TreeBlocks(Transform tree, FacilityTreeKind kind, Material foliage, Palette palette, bool isStatic)
+        {
+            switch (kind)
             {
-                Block("CrownLow", PrimitiveType.Cube, tree, new Vector3(0f, 2.6f, 0f), new Vector3(2.6f, 1.8f, 2.6f), foliage, castShadows: true);
-                Block("CrownHigh", PrimitiveType.Cube, tree, new Vector3(0f, 4.1f, 0f), new Vector3(1.6f, 1.6f, 1.6f), foliage, castShadows: true);
-            }
-            else
-            {
-                Block("Crown", PrimitiveType.Cube, tree, new Vector3(0f, 3.1f, 0f), new Vector3(3f, 2.6f, 3f), foliage, castShadows: true);
+                case FacilityTreeKind.Conifer:
+                    Block("Trunk", PrimitiveType.Cube, tree, new Vector3(0f, 1f, 0f), new Vector3(0.4f, 2f, 0.4f), palette.Wood, isStatic: isStatic, castShadows: true);
+                    Block("CrownLow", PrimitiveType.Cube, tree, new Vector3(0f, 2.6f, 0f), new Vector3(2.6f, 1.8f, 2.6f), foliage, isStatic: isStatic, castShadows: true);
+                    Block("CrownHigh", PrimitiveType.Cube, tree, new Vector3(0f, 4.1f, 0f), new Vector3(1.6f, 1.6f, 1.6f), foliage, isStatic: isStatic, castShadows: true);
+                    return;
+                case FacilityTreeKind.Poplar:
+                    Block("Trunk", PrimitiveType.Cube, tree, new Vector3(0f, 0.75f, 0f), new Vector3(0.3f, 1.5f, 0.3f), palette.Wood, isStatic: isStatic, castShadows: true);
+                    Block("Crown", PrimitiveType.Cube, tree, new Vector3(0f, 3.15f, 0f), new Vector3(1.6f, 3.7f, 1.6f), foliage, isStatic: isStatic, castShadows: true);
+                    Block("CrownTop", PrimitiveType.Cube, tree, new Vector3(0f, 5.55f, 0f), new Vector3(1f, 1.1f, 1f), foliage, isStatic: isStatic, castShadows: true);
+                    return;
+                default:
+                    Block("Trunk", PrimitiveType.Cube, tree, new Vector3(0f, 1f, 0f), new Vector3(0.4f, 2f, 0.4f), palette.Wood, isStatic: isStatic, castShadows: true);
+                    Block("Crown", PrimitiveType.Cube, tree, new Vector3(0f, 3.1f, 0f), new Vector3(3f, 2.6f, 3f), foliage, isStatic: isStatic, castShadows: true);
+                    return;
             }
         }
 
         /// <summary>
-        /// A parked truck or lone trailer of another company, low poly (boxes only), cab south like the yard's trucks
-        /// (its front is local −Z): the root is the trailer's centre.
+        /// The booth's primitives, booth-local (centred on its footprint): the walls, a window band facing the lanes (+Z),
+        /// a door on its east side (+X) and an overhanging roof.
+        /// </summary>
+        static void BoothBlocks(Transform booth, Palette palette, bool isStatic)
+        {
+            var w = FacilityYardScenery.BoothWidth;
+            var d = FacilityYardScenery.BoothDepth;
+            var o = FacilityModelKit.BoothRoofOverhang;
+            Block("Walls", PrimitiveType.Cube, booth, new Vector3(0f, 1.3f, 0f), new Vector3(w, 2.6f, d), palette.Wall, isStatic: isStatic, castShadows: true);
+            Block("Window", PrimitiveType.Cube, booth, new Vector3(0f, 1.75f, d * 0.5f), new Vector3(w - 0.4f, 0.8f, 0.06f), palette.Glass, isStatic: isStatic, castShadows: false);
+            Block("Door", PrimitiveType.Cube, booth, new Vector3(w * 0.5f, 1.05f, 0f), new Vector3(0.06f, 2.1f, d - 0.8f), palette.DockDoor, isStatic: isStatic, castShadows: false);
+            Block("Roof", PrimitiveType.Cube, booth, new Vector3(0f, FacilityModelKit.BoothHeight - 0.15f, 0f), new Vector3(w + 2f * o, 0.3f, d + 2f * o), palette.Roof, isStatic: isStatic, castShadows: true);
+        }
+
+        /// <summary>A van's primitives, van-local (front −Z): the box body in <paramref name="paint"/>, the nose, windshield and wheels.</summary>
+        static void VanBlocks(Transform van, Material paint, Palette palette, bool isStatic)
+        {
+            Block("Body", PrimitiveType.Cube, van, new Vector3(0f, 1.45f, 0.6f), new Vector3(2.1f, 2f, 4.4f), paint, isStatic: isStatic, castShadows: true);
+            Block("Nose", PrimitiveType.Cube, van, new Vector3(0f, 0.95f, -2.2f), new Vector3(2f, 1f, 1.2f), paint, isStatic: isStatic, castShadows: true);
+            Block("Windshield", PrimitiveType.Cube, van, new Vector3(0f, 1.9f, -1.63f), new Vector3(1.9f, 0.8f, 0.05f), palette.Glass, isStatic: isStatic, castShadows: false);
+            Block("Wheels", PrimitiveType.Cube, van, new Vector3(0f, 0.35f, 0.1f), new Vector3(2f, 0.7f, 3.9f), palette.Rubber, isStatic: isStatic, castShadows: false);
+        }
+
+        /// <summary>
+        /// A parked truck, lone trailer (box or curtain-sided) or van of another company, front south like the yard's trucks
+        /// (local −Z), from the model slots and repainted in the company's colours: the root is the trailer's (or van's)
+        /// centre.
         /// </summary>
         static void DecorVehicle(Transform parent, FacilityYardRoutes routes, FacilityDecorVehicle data, Palette palette)
         {
             DecorLivery(data.Livery, palette, out var cabMaterial, out var trailerMaterial);
-            var vehicle = new GameObject(data.HasCab ? "ParkedTruck" : "ParkedTrailer").transform;
+            var vehicle = new GameObject(VehicleName(data.Kind)).transform;
             vehicle.SetParent(parent, false);
             vehicle.position = routes.ToWorld(data.Root);
+            if (data.Kind == FacilityDecorVehicleKind.Van)
+            {
+                var van = new GameObject("Van").transform;
+                van.SetParent(vehicle, false);
+                var vanModel = PlaceStatic(palette, FacilityModelKit.Van, van, FacilityModelKit.VanCenter, FacilityModelKit.VanSize);
+                if (vanModel == null)
+                    VanBlocks(van, cabMaterial, palette, isStatic: true);
+                else
+                    Repaint(vanModel, palette.Kit.Get(FacilityModelKit.Van), palette.Cab, cabMaterial);
+                return;
+            }
+
             var trailer = new GameObject("Trailer").transform;
             trailer.SetParent(vehicle, false);
-            var trailerModel = PlaceStatic(palette, FacilityModelKit.Trailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
+            var trailerSlot = data.Curtain ? FacilityModelKit.CurtainTrailer : FacilityModelKit.Trailer;
+            var trailerModel = PlaceStatic(palette, trailerSlot, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
             if (trailerModel == null)
             {
                 TrailerBlocks(trailer, trailerMaterial, palette, isStatic: true);
@@ -1300,7 +1397,7 @@ namespace LogistiCore.EditorTools
             }
             else
             {
-                Repaint(trailerModel, palette.Kit.Get(FacilityModelKit.Trailer), palette.Trailer, trailerMaterial);
+                Repaint(trailerModel, palette.Kit.Get(trailerSlot), palette.Trailer, trailerMaterial);
             }
 
             if (data.HasCab)
@@ -1322,6 +1419,16 @@ namespace LogistiCore.EditorTools
             else
             {
                 Block("LandingLegs", PrimitiveType.Cube, vehicle, new Vector3(0f, 0.6f, -4.2f), new Vector3(2f, 1.2f, 0.2f), palette.Machine, castShadows: false);
+            }
+        }
+
+        static string VehicleName(FacilityDecorVehicleKind kind)
+        {
+            switch (kind)
+            {
+                case FacilityDecorVehicleKind.Truck: return "ParkedTruck";
+                case FacilityDecorVehicleKind.Van: return "ParkedVan";
+                default: return "ParkedTrailer";
             }
         }
 
@@ -1378,8 +1485,13 @@ namespace LogistiCore.EditorTools
                     cab = palette.Trailer;
                     trailer = palette.DecorBlue;
                     return;
-                default:
+                case 3:
                     cab = palette.DecorGreen;
+                    trailer = palette.DecorGrey;
+                    return;
+                default:
+                    // A courier's yellow van (its trailer colour is unused).
+                    cab = palette.Safety;
                     trailer = palette.DecorGrey;
                     return;
             }

@@ -18,7 +18,13 @@ namespace LogistiCore.EditorTools
         Gable = 2,
 
         /// <summary>A cylinder with its axis along the part's local X, <see cref="FacilityModelPart.Sides"/> sides (a wheel or roller).</summary>
-        Cylinder = 3
+        Cylinder = 3,
+
+        /// <summary>An upright cylinder (axis along Y), <see cref="FacilityModelPart.Sides"/> sides: a faceted trunk or tree crown.</summary>
+        Column = 4,
+
+        /// <summary>An upright cone, apex up, <see cref="FacilityModelPart.Sides"/> sides: a conifer tier or the top of a crown.</summary>
+        Cone = 5
     }
 
     /// <summary>
@@ -39,6 +45,9 @@ namespace LogistiCore.EditorTools
             Taper = taper;
             Sides = sides;
         }
+
+        /// <summary>The fewest sides an upright column or cone is built with.</summary>
+        public const int MinUprightSides = 5;
 
         public FacilityModelShape Shape { get; }
         public Vector3 Center { get; }
@@ -93,6 +102,18 @@ namespace LogistiCore.EditorTools
         internal FacilityModelGroup Wedge(Vector3 min, Vector3 max, float taper, string material)
         {
             return Add(new FacilityModelPart(FacilityModelShape.Wedge, (min + max) * 0.5f, max - min, material, taper: taper));
+        }
+
+        /// <summary>An upright column on the ground plan centre (x, z), <paramref name="diameter"/> wide from <paramref name="bottom"/> to <paramref name="top"/>.</summary>
+        internal FacilityModelGroup Column(float x, float z, float diameter, float bottom, float top, int sides, string material)
+        {
+            return Add(new FacilityModelPart(FacilityModelShape.Column, new Vector3(x, (bottom + top) * 0.5f, z), new Vector3(diameter, top - bottom, diameter), material, sides: sides));
+        }
+
+        /// <summary>An upright cone on the ground plan centre (x, z), base <paramref name="diameter"/> wide at <paramref name="bottom"/>, apex at <paramref name="top"/>.</summary>
+        internal FacilityModelGroup Cone(float x, float z, float diameter, float bottom, float top, int sides, string material)
+        {
+            return Add(new FacilityModelPart(FacilityModelShape.Cone, new Vector3(x, (bottom + top) * 0.5f, z), new Vector3(diameter, top - bottom, diameter), material, sides: sides));
         }
     }
 
@@ -180,7 +201,8 @@ namespace LogistiCore.EditorTools
     /// <summary>
     /// The facility's own low-poly models (12 December, owner's decision: ProBuilder, not Kenney), as data that
     /// <see cref="FacilityModelBuilder"/> turns into ProBuilder meshes: the base warehouse and the wing, the ramp's roll-up
-    /// door leaf, the truck's cab and trailer, and the forklift. Each is authored in its slot anchor's space and box
+    /// door leaf, the truck's cab and trailer, and the forklift; and (13 December) the loaded pallet, other companies'
+    /// van and curtain-sided trailer, three trees and the gate booth. Each is authored in its slot anchor's space and box
     /// (docs/design/model-slotlari.md): vehicles as authored (wheels a little outside their box, like the primitive
     /// defaults), buildings and the door stretched from the box at the standard footprint. Flat colours from the shared
     /// palette materials, no bevels; the parts stay clear of the ramp door openings on the dock face. Pure data: tests
@@ -188,7 +210,7 @@ namespace LogistiCore.EditorTools
     /// </summary>
     public static class FacilityModelBlueprints
     {
-        /// <summary>The slots built today; pallets, decor vehicles and trees follow on 13 December.</summary>
+        /// <summary>The built slots: the first round (12 December), then pallets, decor vehicles, trees and the booth (13 December).</summary>
         public static readonly string[] Slots =
         {
             FacilityModelKit.WarehouseBase,
@@ -196,7 +218,14 @@ namespace LogistiCore.EditorTools
             FacilityModelKit.RampDoor,
             FacilityModelKit.TruckCab,
             FacilityModelKit.Trailer,
-            FacilityModelKit.Forklift
+            FacilityModelKit.Forklift,
+            FacilityModelKit.Pallet,
+            FacilityModelKit.CurtainTrailer,
+            FacilityModelKit.Van,
+            FacilityModelKit.TreeRound,
+            FacilityModelKit.TreeConifer,
+            FacilityModelKit.TreePoplar,
+            FacilityModelKit.Booth
         };
 
         // Palette material names (FacilitySceneSetup writes Generated/Facility<name>.mat).
@@ -214,10 +243,14 @@ namespace LogistiCore.EditorTools
         public const string Concrete = "Concrete";
         public const string RollDoor = "RollDoor";
         public const string Marking = "Marking";
+        public const string Wood = "PalletWood";
+        public const string Cargo = "Cargo";
+        public const string Foliage = "Foliage";
 
         public static readonly string[] Materials =
         {
-            Cab, TrailerPaint, Glass, Machine, Rubber, Lamp, TailLamp, Safety, Dark, Wall, Roof, Concrete, RollDoor, Marking
+            Cab, TrailerPaint, Glass, Machine, Rubber, Lamp, TailLamp, Safety, Dark, Wall, Roof, Concrete, RollDoor, Marking,
+            Wood, Cargo, Foliage
         };
 
         /// <summary>The blueprint of a built slot, or null for a slot not built (yet).</summary>
@@ -231,6 +264,13 @@ namespace LogistiCore.EditorTools
                 case FacilityModelKit.WarehouseBase: return Warehouse();
                 case FacilityModelKit.Wing: return Wing();
                 case FacilityModelKit.RampDoor: return RampDoor();
+                case FacilityModelKit.Pallet: return Pallet();
+                case FacilityModelKit.CurtainTrailer: return CurtainTrailer();
+                case FacilityModelKit.Van: return Van();
+                case FacilityModelKit.TreeRound: return TreeRound();
+                case FacilityModelKit.TreeConifer: return TreeConifer();
+                case FacilityModelKit.TreePoplar: return TreePoplar();
+                case FacilityModelKit.Booth: return Booth();
                 default: return null;
             }
         }
@@ -648,6 +688,171 @@ namespace LogistiCore.EditorTools
             }
 
             leaf.Box(new Vector3(-0.5f, -0.5f, -0.95f), new Vector3(0.5f, -0.45f, -0.5f), Rubber);
+            return b;
+        }
+
+        // ----- Pallet (13 December) -----
+
+        /// <summary>
+        /// One loaded pallet filling its box (1.2 m square, 0.98 m high), stretched from that box (so the placement never
+        /// depends on the mesh's bounds) to the stacks' box at scale 1 and to the slightly smaller box on the forks: three
+        /// runners and a deck in pallet wood, two carton blocks of different heights and a strap. 84 triangles, one renderer.
+        /// </summary>
+        static FacilityModelBlueprint Pallet()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.Pallet, FacilityModelFit.Stretch, FacilityModelKit.PalletCenter, FacilityModelKit.PalletSize);
+            var h = FacilityModelKit.PalletSize.x * 0.5f;
+            var top = FacilityModelKit.PalletHeight;
+            var g = b.Group("Pallet");
+            for (var i = -1; i <= 1; i++)
+            {
+                var x = i * (h - 0.08f);
+                g.Box(new Vector3(x - 0.07f, 0f, -h), new Vector3(x + 0.07f, 0.1f, h), Wood);
+            }
+
+            g.Box(new Vector3(-h, 0.1f, -h), new Vector3(h, 0.14f, h), Wood);
+            g.Box(new Vector3(-h + 0.03f, 0.14f, -h + 0.05f), new Vector3(0f, top - 0.02f, h - 0.05f), Cargo);
+            g.Box(new Vector3(0.02f, 0.14f, -h + 0.05f), new Vector3(h - 0.03f, top - 0.18f, h - 0.05f), Cargo);
+            g.Box(new Vector3(-0.34f, 0.14f, -h + 0.04f), new Vector3(-0.26f, top, h - 0.04f), Machine);
+            return b;
+        }
+
+        // ----- Parked vehicles of other companies (13 December) -----
+
+        /// <summary>
+        /// A curtain-sided trailer, trailer-local (rear +Z at 6 m), for the parked scenery: the curtain body in the trailer
+        /// paint (the scene repaints it per company), roof and floor rails, a front bulkhead, vertical curtain straps along
+        /// both sides, the rear door frame and tail lamps, the chassis and landing legs; two axles.
+        /// </summary>
+        static FacilityModelBlueprint CurtainTrailer()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.CurtainTrailer, FacilityModelFit.AsAuthored, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
+            var body = b.Group("Body");
+            body.Box(new Vector3(-1.22f, 1.27f, -5.9f), new Vector3(1.22f, 3.86f, 5.9f), TrailerPaint);
+            body.Box(new Vector3(-1.25f, 3.86f, -6f), new Vector3(1.25f, 4f, 6f), Machine);
+            body.Box(new Vector3(-1.25f, 1.12f, -6f), new Vector3(1.25f, 1.27f, 6f), Machine);
+            body.Box(new Vector3(-1.25f, 1.27f, -6f), new Vector3(1.25f, 3.86f, -5.9f), Machine);
+            body.Box(new Vector3(-1.25f, 1.27f, 5.9f), new Vector3(1.25f, 3.86f, 6f), Machine);
+            for (var i = 0; i < CurtainStraps; i++)
+            {
+                var z = -5f + i * (10f / (CurtainStraps - 1));
+                body.Box(new Vector3(-1.25f, 1.3f, z - 0.04f), new Vector3(1.25f, 3.84f, z + 0.04f), Rubber);
+            }
+
+            body.Box(new Vector3(-1.1f, 0.9f, 5.9f), new Vector3(-0.78f, 1.08f, 6f), TailLamp);
+            body.Box(new Vector3(0.78f, 0.9f, 5.9f), new Vector3(1.1f, 1.08f, 6f), TailLamp);
+            body.Box(new Vector3(-1.15f, 0.5f, 5.75f), new Vector3(1.15f, 0.68f, 5.92f), Rubber);
+            body.Box(new Vector3(-0.55f, 0.95f, -5.8f), new Vector3(0.55f, 1.12f, 5.8f), Rubber);
+            body.Box(new Vector3(-0.98f, 0.3f, -3.5f), new Vector3(-0.84f, 1.0f, -3.36f), Machine);
+            body.Box(new Vector3(0.84f, 0.3f, -3.5f), new Vector3(0.98f, 1.0f, -3.36f), Machine);
+
+            Wheel(b, "WheelRearLeft", new Vector3(-1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, -1);
+            Wheel(b, "WheelRearRight", new Vector3(1.02f, TruckWheelRadius, 3f), TruckWheelRadius, 0.5f, 1);
+            Wheel(b, "WheelLastLeft", new Vector3(-1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, -1);
+            Wheel(b, "WheelLastRight", new Vector3(1.02f, TruckWheelRadius, 4.4f), TruckWheelRadius, 0.5f, 1);
+            return b;
+        }
+
+        /// <summary>Vertical straps along each side of the curtain trailer (they run across the roof, so one box each).</summary>
+        public const int CurtainStraps = 6;
+
+        /// <summary>Radius and width of a van wheel.</summary>
+        public const float VanWheelRadius = 0.38f;
+        public const float VanWheelWidth = 0.26f;
+
+        /// <summary>
+        /// A delivery van, van-local (front −Z at −2.8 m, rear +2.8 m, standing on the ground): the cargo box and the nose in
+        /// the cab paint (the scene repaints it per company), a raked windshield, side windows, a livery band, bumpers,
+        /// head and tail lamps, the rear door seam; four wheels.
+        /// </summary>
+        static FacilityModelBlueprint Van()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.Van, FacilityModelFit.AsAuthored, FacilityModelKit.VanCenter, FacilityModelKit.VanSize);
+            var body = b.Group("Body");
+            body.Box(new Vector3(-1.05f, 0.45f, -1.6f), new Vector3(1.05f, 2.5f, 2.8f), Cab);
+            body.Box(new Vector3(-1.0f, 0.45f, -2.72f), new Vector3(1.0f, 1.35f, -1.6f), Cab);
+            body.Wedge(new Vector3(-0.98f, 1.35f, -2.2f), new Vector3(0.98f, 2.4f, -1.6f), 0.45f, Glass);
+            body.Box(new Vector3(-1.07f, 1.55f, -1.55f), new Vector3(1.07f, 2.1f, -0.9f), Glass);
+            body.Box(new Vector3(-1.07f, 1.0f, -0.8f), new Vector3(1.07f, 1.16f, 2.7f), Marking);
+            body.Box(new Vector3(-1.05f, 0.32f, -2.8f), new Vector3(1.05f, 0.58f, -2.66f), Rubber);
+            body.Box(new Vector3(-1.05f, 0.32f, 2.74f), new Vector3(1.05f, 0.55f, 2.86f), Rubber);
+            body.Box(new Vector3(-0.95f, 0.95f, -2.76f), new Vector3(-0.62f, 1.15f, -2.7f), Lamp);
+            body.Box(new Vector3(0.62f, 0.95f, -2.76f), new Vector3(0.95f, 1.15f, -2.7f), Lamp);
+            body.Box(new Vector3(-1.02f, 1.2f, 2.8f), new Vector3(-0.86f, 1.6f, 2.84f), TailLamp);
+            body.Box(new Vector3(0.86f, 1.2f, 2.8f), new Vector3(1.02f, 1.6f, 2.84f), TailLamp);
+            body.Box(new Vector3(-0.02f, 0.5f, 2.8f), new Vector3(0.02f, 2.45f, 2.83f), Machine);
+
+            Wheel(b, "WheelFrontLeft", new Vector3(-0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth, -1);
+            Wheel(b, "WheelFrontRight", new Vector3(0.92f, VanWheelRadius, -1.85f), VanWheelRadius, VanWheelWidth, 1);
+            Wheel(b, "WheelRearLeft", new Vector3(-0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth, -1);
+            Wheel(b, "WheelRearRight", new Vector3(0.92f, VanWheelRadius, 1.9f), VanWheelRadius, VanWheelWidth, 1);
+            return b;
+        }
+
+        // ----- Trees (13 December) -----
+
+        /// <summary>Sides of the trees' faceted columns and cones: few, for the low-poly look and the triangle budget.</summary>
+        public const int TreeSides = 6;
+
+        /// <summary>
+        /// A broadleaf tree in its box (3 × 4.4 m at scale 1): a trunk, a six-sided crown and a low cone on top, in the
+        /// light foliage (the scene repaints half the trees dark). 48 triangles.
+        /// </summary>
+        static FacilityModelBlueprint TreeRound()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.TreeRound, FacilityModelFit.Stretch, FacilityModelKit.TreeRoundCenter, FacilityModelKit.TreeRoundSize);
+            var g = b.Group("Tree");
+            g.Box(new Vector3(-0.2f, 0f, -0.2f), new Vector3(0.2f, 2f, 0.2f), Wood);
+            g.Column(0f, 0f, 3f, 1.8f, 3.5f, TreeSides, Foliage);
+            g.Cone(0f, 0f, 3f, 3.5f, 4.4f, TreeSides, Foliage);
+            return b;
+        }
+
+        /// <summary>A conifer in its box (2.6 × 4.9 m at scale 1): a trunk and three stacked cones. 48 triangles.</summary>
+        static FacilityModelBlueprint TreeConifer()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.TreeConifer, FacilityModelFit.Stretch, FacilityModelKit.TreeConiferCenter, FacilityModelKit.TreeConiferSize);
+            var g = b.Group("Tree");
+            g.Box(new Vector3(-0.17f, 0f, -0.17f), new Vector3(0.17f, 1.2f, 0.17f), Wood);
+            g.Cone(0f, 0f, 2.6f, 0.9f, 3.0f, TreeSides, Foliage);
+            g.Cone(0f, 0f, 2.0f, 2.2f, 4.0f, TreeSides, Foliage);
+            g.Cone(0f, 0f, 1.3f, 3.3f, 4.9f, TreeSides, Foliage);
+            return b;
+        }
+
+        /// <summary>A poplar in its box (1.8 × 6.2 m at scale 1): a short trunk, a tall six-sided crown and a pointed top. 48 triangles.</summary>
+        static FacilityModelBlueprint TreePoplar()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.TreePoplar, FacilityModelFit.Stretch, FacilityModelKit.TreePoplarCenter, FacilityModelKit.TreePoplarSize);
+            var g = b.Group("Tree");
+            g.Box(new Vector3(-0.15f, 0f, -0.15f), new Vector3(0.15f, 1.4f, 0.15f), Wood);
+            g.Column(0f, 0f, 1.8f, 1.2f, 4.9f, TreeSides, Foliage);
+            g.Cone(0f, 0f, 1.8f, 4.9f, 6.2f, TreeSides, Foliage);
+            return b;
+        }
+
+        // ----- Gate booth (13 December) -----
+
+        /// <summary>
+        /// The security booth in its box (the 2.6 × 1.6 m footprint with a 0.3 m roof overhang, 2.9 m high), booth-local:
+        /// a plinth, the walls, a window band to the lanes (+Z) and one to the gate (−X), the door on the east side (+X), a
+        /// red band under the window and the flat roof. The walls stay inside the footprint the trucks keep clear of.
+        /// </summary>
+        static FacilityModelBlueprint Booth()
+        {
+            var b = new FacilityModelBlueprint(FacilityModelKit.Booth, FacilityModelFit.Stretch, FacilityModelKit.BoothCenter, FacilityModelKit.BoothSize);
+            var hx = FacilityYardScenery.BoothWidth * 0.5f;
+            var hz = FacilityYardScenery.BoothDepth * 0.5f;
+            var o = FacilityModelKit.BoothRoofOverhang;
+            var top = FacilityModelKit.BoothHeight;
+            var g = b.Group("Booth");
+            g.Box(new Vector3(-hx, 0f, -hz), new Vector3(hx, 0.15f, hz), Concrete);
+            g.Box(new Vector3(-hx + 0.03f, 0.15f, -hz + 0.03f), new Vector3(hx - 0.03f, top - 0.3f, hz - 0.03f), Wall);
+            g.Box(new Vector3(-hx + 0.2f, 1.35f, hz - 0.03f), new Vector3(hx - 0.2f, 2.15f, hz), Glass);
+            g.Box(new Vector3(-hx, 1.35f, -hz + 0.3f), new Vector3(-hx + 0.03f, 2.15f, hz - 0.3f), Glass);
+            g.Box(new Vector3(hx - 0.03f, 0.15f, -hz + 0.4f), new Vector3(hx, 2.25f, hz - 0.4f), Dark);
+            g.Box(new Vector3(-hx + 0.2f, 1.18f, hz - 0.03f), new Vector3(hx - 0.2f, 1.3f, hz), TailLamp);
+            g.Box(new Vector3(-hx - o, top - 0.3f, -hz - o), new Vector3(hx + o, top, hz + o), Roof);
             return b;
         }
     }

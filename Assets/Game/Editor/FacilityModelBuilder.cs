@@ -204,6 +204,14 @@ namespace LogistiCore.EditorTools
                     // The generated cylinder stands on Y; lay its axis along X.
                     turn *= Quaternion.Euler(0f, 0f, 90f);
                     break;
+                case FacilityModelShape.Column:
+                    // Stands on Y as generated: a faceted trunk or crown.
+                    mesh = ShapeGenerator.GenerateCylinder(PivotLocation.Center, Mathf.Max(FacilityModelPart.MinUprightSides, part.Sides), 0.5f, 1f, 0);
+                    break;
+                case FacilityModelShape.Cone:
+                    // Apex up, as generated: a conifer tier or a crown's top.
+                    mesh = ShapeGenerator.GenerateCone(PivotLocation.Center, 0.5f, 1f, Mathf.Max(FacilityModelPart.MinUprightSides, part.Sides));
+                    break;
                 default:
                     mesh = ShapeGenerator.GenerateCube(PivotLocation.Center, Vector3.one);
                     break;

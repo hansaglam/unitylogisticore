@@ -10,7 +10,7 @@ namespace LogistiCore.Tests
     /// <summary>
     /// The Facility effects (<see cref="FacilityEffects"/>): exhaust and dust follow the trucks' measured motion, forklifts
     /// raise dust, dock lights glow with their doors, nothing emits off screen, the quality level turns every effect
-    /// up, down or off, and a frame allocates nothing.
+    /// up, down or off, a finished structure's appear dust and flash follow it too, and a frame allocates nothing.
     /// </summary>
     public sealed class FacilityEffectsTests
     {
@@ -258,6 +258,62 @@ namespace LogistiCore.Tests
             Assert.AreEqual(2, _effects.Glow.particleCount);
             Assert.Less(FacilityEffects.GlowStrength(0f, 1f), FacilityEffects.GlowStrength(1f, 1f));
             Assert.Greater(FacilityEffects.GlowStrength(0f, 1f), 0f, "dim, not dark, with the door shut");
+        }
+
+        [Test]
+        public void AppearBursts_DustRingAndFlash_HalfOnMedium_NoneOnLow()
+        {
+            IFacilityAppearBursts bursts = _effects;
+            var start = _effects.EmittedCount;
+            bursts.AppearDust(new Vector3(4f, 0f, 2f), new Vector2(4f, 8f));
+            var high = _effects.EmittedCount - start;
+            Assert.AreEqual(FacilityEffects.AppearDustCount, high, "a ring of dust on High");
+
+            Door(Vector3.zero);
+            _effects.Rescan();
+            bursts.AppearFlash(new Vector3(4f, 9f, 2f), 8f);
+            Assert.AreEqual(1, _effects.FlashCount);
+            _effects.Tick(Step);
+            Assert.AreEqual(1 + 1 + FacilityEffects.AppearSparkles, _effects.GlowParticleCount, "the dock glow, the flash core and its sparkles");
+            Assert.LessOrEqual(_effects.GlowParticleCount, FacilityEffects.MaxGlowParticles);
+
+            _effects.Apply(FacilityEffectsQuality.Medium);
+            start = _effects.EmittedCount;
+            bursts.AppearDust(Vector3.zero, new Vector2(4f, 8f));
+            Assert.AreEqual(FacilityEffects.AppearDustCount / 2, _effects.EmittedCount - start, "half on Medium");
+            _effects.Tick(Step);
+            Assert.AreEqual(1 + 1 + FacilityEffects.AppearSparkles / 2, _effects.GlowParticleCount, "fewer sparkles on Medium");
+
+            _effects.Apply(FacilityEffectsQuality.Low);
+            Assert.AreEqual(0, _effects.FlashCount, "Low clears a flash");
+            start = _effects.EmittedCount;
+            bursts.AppearDust(Vector3.zero, new Vector2(4f, 8f));
+            bursts.AppearFlash(Vector3.up * 9f, 8f);
+            Assert.AreEqual(start, _effects.EmittedCount, "no dust on Low");
+            Assert.AreEqual(0, _effects.FlashCount, "no flash on Low");
+        }
+
+        [Test]
+        public void AppearFlash_TwinklesOut_AndAFrameWithItDoesNotAllocate()
+        {
+            Door(Vector3.zero);
+            _effects.Rescan();
+            _effects.Tick(Step);
+            _effects.StartFlash(new Vector3(0f, 9f, 0f), 8f);
+            _effects.StartFlash(new Vector3(8f, 9f, 0f), 8f);
+            _effects.StartFlash(new Vector3(16f, 9f, 0f), 8f);
+            Assert.AreEqual(FacilityEffects.MaxFlashes, _effects.FlashCount, "a newer flash replaces the oldest");
+
+            Assert.That(() =>
+            {
+                for (var i = 0; i < 30; i++)
+                    _effects.Tick(Step);
+            }, Is.Not.AllocatingGCMemory());
+
+            for (var i = 0; i < Mathf.CeilToInt(FacilityEffects.SparkleSeconds / Step) + 1; i++)
+                _effects.Tick(Step);
+            Assert.AreEqual(0, _effects.FlashCount, "gone after the sparkles");
+            Assert.AreEqual(1, _effects.GlowParticleCount, "only the dock glow is left");
         }
 
         [Test]

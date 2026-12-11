@@ -2,33 +2,63 @@ using UnityEngine;
 
 namespace LogistiCore.Facility
 {
-    /// <summary>A decorative vehicle parked "by another company": a whole truck or a lone trailer. No logic.</summary>
+    /// <summary>What a parked decor vehicle is.</summary>
+    public enum FacilityDecorVehicleKind
+    {
+        /// <summary>A cab with its trailer.</summary>
+        Truck = 0,
+
+        /// <summary>A lone trailer standing on its legs.</summary>
+        Trailer = 1,
+
+        /// <summary>A delivery van (13 December).</summary>
+        Van = 2
+    }
+
+    /// <summary>A decorative vehicle parked "by another company": a whole truck, a lone trailer or a van. No logic.</summary>
     public readonly struct FacilityDecorVehicle
     {
         public FacilityDecorVehicle(Vector2 root, bool hasCab, int livery)
+            : this(root, hasCab ? FacilityDecorVehicleKind.Truck : FacilityDecorVehicleKind.Trailer, livery, false)
         {
-            Root = root;
-            HasCab = hasCab;
-            Livery = livery;
         }
 
-        /// <summary>Yard position of the vehicle's root (the trailer's centre, as for the yard's trucks); the cab points south.</summary>
+        public FacilityDecorVehicle(Vector2 root, FacilityDecorVehicleKind kind, int livery, bool curtain)
+        {
+            Root = root;
+            Kind = kind;
+            Livery = livery;
+            Curtain = curtain && kind != FacilityDecorVehicleKind.Van;
+        }
+
+        /// <summary>Yard position of the vehicle's root (the trailer's centre, as for the yard's trucks, or the van's centre); the front points south.</summary>
         public Vector2 Root { get; }
 
-        /// <summary>False for a lone trailer standing on its legs.</summary>
-        public bool HasCab { get; }
+        public FacilityDecorVehicleKind Kind { get; }
 
-        /// <summary>Colour pair index, 0..<see cref="FacilityYardDecor.LiveryCount"/>−1 (cab colour and trailer colour).</summary>
+        /// <summary>True for a cab with its trailer; false for a lone trailer or a van.</summary>
+        public bool HasCab => Kind == FacilityDecorVehicleKind.Truck;
+
+        /// <summary>True when the trailer is curtain-sided (the CurtainTrailer model slot) instead of a box trailer.</summary>
+        public bool Curtain { get; }
+
+        /// <summary>Colour pair index, 0..<see cref="FacilityYardDecor.LiveryCount"/>−1 (cab or van colour and trailer colour).</summary>
         public int Livery { get; }
 
-        /// <summary>The footprint: a whole truck as the yard's trucks have it, or the trailer alone.</summary>
+        /// <summary>The footprint: a whole truck as the yard's trucks have it, the trailer alone, or the van.</summary>
         public FacilityYardBox Box
         {
             get
             {
-                return HasCab
-                    ? FacilityYardBox.Truck(Root, Vector2.up)
-                    : new FacilityYardBox(Root, Vector2.up, FacilityYardDecor.TrailerHalfLength, FacilityYardRoutes.HalfWidth);
+                switch (Kind)
+                {
+                    case FacilityDecorVehicleKind.Truck:
+                        return FacilityYardBox.Truck(Root, Vector2.up);
+                    case FacilityDecorVehicleKind.Van:
+                        return new FacilityYardBox(Root, Vector2.up, FacilityYardDecor.VanHalfLength, FacilityYardDecor.VanHalfWidth);
+                    default:
+                        return new FacilityYardBox(Root, Vector2.up, FacilityYardDecor.TrailerHalfLength, FacilityYardRoutes.HalfWidth);
+                }
             }
         }
     }
@@ -48,21 +78,49 @@ namespace LogistiCore.Facility
         public FacilityYardBox Box => new FacilityYardBox(Center, Vector2.right, FacilityYardDecor.PalletHalfSize, FacilityYardDecor.PalletHalfSize);
     }
 
-    /// <summary>A tree outside the plot: where, how big, and which of the two low-poly shapes.</summary>
+    /// <summary>The low-poly tree shapes (each its own model slot).</summary>
+    public enum FacilityTreeKind
+    {
+        Round = 0,
+        Conifer = 1,
+        Poplar = 2
+    }
+
+    /// <summary>A tree outside the plot: where, how big, which low-poly shape and which of the two greens.</summary>
     public readonly struct FacilityDecorTree
     {
         public FacilityDecorTree(Vector2 position, float scale, bool conifer, bool dark)
+            : this(position, scale, conifer ? FacilityTreeKind.Conifer : FacilityTreeKind.Round, dark)
+        {
+        }
+
+        public FacilityDecorTree(Vector2 position, float scale, FacilityTreeKind kind, bool dark)
         {
             Position = position;
             Scale = scale;
-            Conifer = conifer;
+            Kind = kind;
             Dark = dark;
         }
 
         public Vector2 Position { get; }
         public float Scale { get; }
-        public bool Conifer { get; }
+        public FacilityTreeKind Kind { get; }
+        public bool Conifer => Kind == FacilityTreeKind.Conifer;
         public bool Dark { get; }
+
+        /// <summary>The model slot of this tree's shape.</summary>
+        public string Slot
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case FacilityTreeKind.Conifer: return FacilityModelKit.TreeConifer;
+                    case FacilityTreeKind.Poplar: return FacilityModelKit.TreePoplar;
+                    default: return FacilityModelKit.TreeRound;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -84,8 +142,12 @@ namespace LogistiCore.Facility
         public const float PalletHalfSize = 0.6f;
         public const float PalletLayerHeight = 1f;
 
-        /// <summary>Cab and trailer colour pairs for the parked vehicles.</summary>
-        public const int LiveryCount = 4;
+        /// <summary>Cab (or van) and trailer colour pairs for the parked vehicles.</summary>
+        public const int LiveryCount = 5;
+
+        /// <summary>A parked van's footprint half size: 5.6 m long, 2.1 m wide (<see cref="FacilityModelKit.VanSize"/>).</summary>
+        public const float VanHalfLength = 2.8f;
+        public const float VanHalfWidth = 1.05f;
 
         /// <summary>The parking lot: places 4 m wide between white lines, from <see cref="LotWest"/> east.</summary>
         public const float LotWest = 4f;
@@ -104,11 +166,16 @@ namespace LogistiCore.Facility
 
         static readonly FacilityDecorVehicle[] Vehicles =
         {
-            new FacilityDecorVehicle(LotRoot(0), true, 0),
-            new FacilityDecorVehicle(LotRoot(1), false, 1),
-            new FacilityDecorVehicle(LotRoot(2), true, 2),
-            new FacilityDecorVehicle(LotRoot(4), true, 3)
+            new FacilityDecorVehicle(LotRoot(0), FacilityDecorVehicleKind.Truck, 0, false),
+            new FacilityDecorVehicle(LotRoot(1), FacilityDecorVehicleKind.Trailer, 1, true),
+            new FacilityDecorVehicle(LotRoot(2), FacilityDecorVehicleKind.Truck, 2, true),
+            new FacilityDecorVehicle(LotRoot(4), FacilityDecorVehicleKind.Truck, 3, false),
+            // A courier's van in the free place, in front of the pallets at its back.
+            new FacilityDecorVehicle(new Vector2(LotPlaceX(3), VanRootY), FacilityDecorVehicleKind.Van, 4, false)
         };
+
+        /// <summary>The van's centre: its rear 1.8 m clear of the pallets at the back of lot place 3.</summary>
+        const float VanRootY = 8.4f + VanHalfLength;
 
         static readonly FacilityPalletStack[] Pallets =
         {
@@ -226,12 +293,23 @@ namespace LogistiCore.Facility
                     var r = cluster.z * Mathf.Sqrt((i + 0.5f) / size);
                     var jitter = Hash(c * 31 + i);
                     var position = new Vector2(cluster.x + Mathf.Cos(angle) * r, cluster.y + Mathf.Sin(angle) * r);
-                    trees[n++] = new FacilityDecorTree(position, 0.8f + 0.5f * jitter, ((c + i) % 3) == 0, (i & 1) == 1);
+                    trees[n++] = new FacilityDecorTree(position, 0.8f + 0.5f * jitter, TreeKindOf(c, i), (i & 1) == 1);
                 }
             }
 
             _trees = trees;
             return trees;
+        }
+
+        /// <summary>
+        /// Which shape tree <paramref name="index"/> of cluster <paramref name="cluster"/> takes: every third a conifer (as
+        /// before), the rest mostly round with a poplar here and there.
+        /// </summary>
+        static FacilityTreeKind TreeKindOf(int cluster, int index)
+        {
+            if ((cluster + index) % 3 == 0)
+                return FacilityTreeKind.Conifer;
+            return (cluster * 7 + index) % 4 == 1 ? FacilityTreeKind.Poplar : FacilityTreeKind.Round;
         }
 
         /// <summary>A repeatable 0..1 value for an integer.</summary>

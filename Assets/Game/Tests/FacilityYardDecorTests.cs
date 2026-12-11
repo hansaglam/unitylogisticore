@@ -133,6 +133,60 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void ParkedVehicles_MixTrucksTrailersAndAVan_EachFromItsModelSlot()
+        {
+            var kinds = new HashSet<FacilityDecorVehicleKind>();
+            var curtains = 0;
+            for (var i = 0; i < FacilityYardDecor.VehicleCount; i++)
+            {
+                var vehicle = FacilityYardDecor.Vehicle(i);
+                kinds.Add(vehicle.Kind);
+                if (vehicle.Curtain)
+                    curtains++;
+                Assert.That(vehicle.Livery, Is.InRange(0, FacilityYardDecor.LiveryCount - 1), "vehicle " + i);
+                if (vehicle.Kind == FacilityDecorVehicleKind.Van)
+                {
+                    Assert.IsFalse(vehicle.Curtain, "a van has no trailer");
+                    Assert.IsFalse(vehicle.HasCab);
+                    var half = vehicle.Box.HalfExtents;
+                    Assert.AreEqual(FacilityYardDecor.VanHalfWidth, half.x, 1e-4f);
+                    Assert.AreEqual(FacilityYardDecor.VanHalfLength, half.y, 1e-4f);
+                }
+            }
+
+            CollectionAssert.AreEquivalent(
+                new[] { FacilityDecorVehicleKind.Truck, FacilityDecorVehicleKind.Trailer, FacilityDecorVehicleKind.Van }, kinds,
+                "trucks, a lone trailer and a van of other companies");
+            Assert.Greater(curtains, 0, "a curtain-sided trailer among them");
+            Assert.Less(curtains, FacilityYardDecor.VehicleCount, "and box trailers");
+            Assert.AreEqual(FacilityYardDecor.LiveryCount, FacilityYardDecor.VehicleCount, "one colour pair per company");
+
+            // The old constructor still means a truck or a lone box trailer.
+            Assert.AreEqual(FacilityDecorVehicleKind.Truck, new FacilityDecorVehicle(Vector2.zero, true, 0).Kind);
+            Assert.AreEqual(FacilityDecorVehicleKind.Trailer, new FacilityDecorVehicle(Vector2.zero, false, 0).Kind);
+            Assert.IsFalse(new FacilityDecorVehicle(Vector2.zero, FacilityDecorVehicleKind.Van, 0, true).Curtain);
+        }
+
+        [Test]
+        public void Trees_ComeInThreeShapes_EachFromItsModelSlot()
+        {
+            var counts = new Dictionary<FacilityTreeKind, int>();
+            for (var i = 0; i < FacilityYardDecor.TreeCount; i++)
+            {
+                var tree = FacilityYardDecor.Tree(i);
+                counts[tree.Kind] = counts.TryGetValue(tree.Kind, out var n) ? n + 1 : 1;
+                Assert.IsTrue(FacilityModelKit.IsSlot(tree.Slot), tree.Slot);
+                Assert.AreEqual(tree.Kind == FacilityTreeKind.Conifer, tree.Conifer);
+            }
+
+            Assert.AreEqual(3, counts.Count, "round, conifer and poplar");
+            Assert.Greater(counts[FacilityTreeKind.Round], counts[FacilityTreeKind.Poplar], "poplars here and there");
+            Assert.AreEqual(FacilityModelKit.TreeRound, new FacilityDecorTree(Vector2.zero, 1f, FacilityTreeKind.Round, false).Slot);
+            Assert.AreEqual(FacilityModelKit.TreeConifer, new FacilityDecorTree(Vector2.zero, 1f, true, false).Slot);
+            Assert.AreEqual(FacilityModelKit.TreePoplar, new FacilityDecorTree(Vector2.zero, 1f, FacilityTreeKind.Poplar, true).Slot);
+        }
+
+        [Test]
         public void PalletStacks_StayOffTheTrucksGround()
         {
             Assert.GreaterOrEqual(FacilityYardDecor.PalletStackCount, 3);

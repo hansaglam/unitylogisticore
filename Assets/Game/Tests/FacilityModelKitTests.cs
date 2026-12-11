@@ -208,6 +208,7 @@ namespace LogistiCore.Tests
                 FacilityBuildMode buildMode = null;
                 Transform warehouse = null;
                 Transform ramps = null;
+                Transform fence = null;
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     truck = truck != null ? truck : root.GetComponentInChildren<FacilityTruckView>(true);
@@ -219,6 +220,8 @@ namespace LogistiCore.Tests
                         warehouse = root.transform;
                     if (root.name == FacilitySceneSetup.StarterRampsName)
                         ramps = root.transform;
+                    if (root.name == FacilitySceneSetup.FenceName)
+                        fence = root.transform;
                 }
 
                 var what = withModels ? "with models" : "without models";
@@ -254,6 +257,11 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(conveyor.GetComponent<FacilityConveyor>(), what + ": the conveyor animator");
                     Assert.IsFalse(GameObjectUtility.AreStaticEditorFlagsSet(Model(conveyor, FacilityModelKit.Conveyor).gameObject, StaticEditorFlags.BatchingStatic), what + ": the belt moves");
                 }
+
+                // The booth (13 December) stands in the fence, not merged with the decor: its slot anchor stays.
+                Assert.IsNotNull(fence, what);
+                AssertModel(fence.Find("Booth"), FacilityModelKit.Booth, "Walls", withModels, what);
+                Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(Model(fence.Find("Booth"), FacilityModelKit.Booth).gameObject, StaticEditorFlags.BatchingStatic), what + ": the booth is batched");
 
                 Assert.IsNotNull(buildMode, what);
                 Assert.AreEqual(FacilityModelKitSetup.KitPath, AssetDatabase.GetAssetPath(buildMode.ModelKit), what + ": built structures use the kit");
