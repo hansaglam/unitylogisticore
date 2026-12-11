@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -14,6 +15,10 @@ namespace LogistiCore.UI
     /// It only presents values the client already parsed from backend results and reads.
     /// The card pops in over <see cref="AnimationSeconds"/> (unscaled time). A tap anywhere first finishes
     /// the animation, then moves to the next moment or closes; nothing waits for the player.
+    /// A level-up also celebrates (13 Dec): a confetti burst from the badge, the badge scaling in and the
+    /// unlocks appearing one by one over <see cref="CelebrationSeconds"/>; any tap skips it. Leaving a reward
+    /// sends its coins and XP to the top bar (<see cref="RewardFly"/>). Effects quality Low shows the level-up
+    /// at once without confetti and sends no coins; Medium uses half the confetti.
     /// Built lazily on the first <see cref="Show"/>, so a screen that never shows a reward adds no widgets.
     /// </summary>
     [DisallowMultipleComponent]
@@ -26,6 +31,24 @@ namespace LogistiCore.UI
 
         /// <summary>The most moments waiting at once; older ones beyond it are dropped.</summary>
         public const int MaxQueued = 4;
+
+        /// <summary>The whole level-up celebration (confetti fall, badge, unlock rows).</summary>
+        public const float CelebrationSeconds = 1.3f;
+        public const float BadgeDelaySeconds = 0.05f;
+        public const float BadgeSeconds = 0.45f;
+        public const float RowDelaySeconds = 0.3f;
+        public const float RowStaggerSeconds = 0.09f;
+        public const float RowSeconds = 0.22f;
+        public const int MaxConfetti = UiFeel.HighConfetti;
+
+        static readonly Color[] ConfettiInks =
+        {
+            new Color(0.24f, 0.78f, 0.86f, 1f),
+            new Color(0.96f, 0.78f, 0.34f, 1f),
+            new Color(0.98f, 0.45f, 0.72f, 1f),
+            new Color(0.62f, 0.42f, 0.92f, 1f),
+            new Color(0.55f, 0.88f, 0.52f, 1f)
+        };
 
         static readonly Color CardFace = new Color(0.035f, 0.075f, 0.11f, 0.98f);
         static readonly Color RowFace = new Color(0.07f, 0.13f, 0.18f, 1f);
@@ -56,7 +79,18 @@ namespace LogistiCore.UI
         readonly RectTransform[] _rows = new RectTransform[RewardOverlayLayout.UnlockRows];
         readonly Image[] _rowIcons = new Image[RewardOverlayLayout.UnlockRows];
         readonly Text[] _rowLabels = new Text[RewardOverlayLayout.UnlockRows];
+        readonly CanvasGroup[] _rowGroups = new CanvasGroup[RewardOverlayLayout.UnlockRows];
         RewardOverlayLayout.Metrics _metrics;
+        readonly RectTransform[] _confetti = new RectTransform[MaxConfetti];
+        readonly Vector2[] _confettiStart = new Vector2[MaxConfetti];
+        readonly Vector2[] _confettiVelocity = new Vector2[MaxConfetti];
+        readonly float[] _confettiSpin = new float[MaxConfetti];
+        bool _confettiBuilt;
+        int _confettiCount;
+        float _gravity;
+        bool _celebrating;
+        float _celebration;
+        FacilityEffectsSettings _effects;
 
         public bool IsOpen => _open;
         public bool Animating => _animating;
@@ -93,6 +127,31 @@ namespace LogistiCore.UI
         }
 
         internal RectTransform CardRect => _card;
+
+        /// <summary>True while the level-up celebration runs.</summary>
+        public bool Celebrating => _celebrating;
+
+        /// <summary>Confetti pieces of the running celebration (0 on Effects quality Low).</summary>
+        public int ConfettiCount => _celebrating ? _confettiCount : 0;
+
+        public float BadgeScale => _icon != null ? _icon.rectTransform.localScale.x : 0f;
+
+        internal float RowAlpha(int index)
+        {
+            return index >= 0 && index < _rowGroups.Length && _rowGroups[index] != null ? _rowGroups[index].alpha : 0f;
+        }
+
+        internal bool ConfettiVisible(int index)
+        {
+            return index >= 0 && index < MaxConfetti && _confetti[index] != null && _confetti[index].gameObject.activeSelf;
+        }
+
+        /// <summary>Tests pick the Effects quality.</summary>
+        internal FacilityEffectsSettings EffectsSettings
+        {
+            get => _effects;
+            set => _effects = value;
+        }
 
         /// <summary>True while a line still waits for its string table (tests poll <see cref="RefreshCopy"/>).</summary>
         internal bool CopyPending => _copyPending;
@@ -188,6 +247,8 @@ namespace LogistiCore.UI
                 return;
             }
 
+            // Collecting the reward: its coins and XP fly to the top bar.
+            CollectCurrent();
             if (_queue.Count > 0)
             {
                 var next = _queue[0];
@@ -203,6 +264,7 @@ namespace LogistiCore.UI
         {
             _open = false;
             _animating = false;
+            StopCelebration();
             _queue.Clear();
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
@@ -259,6 +321,8 @@ namespace LogistiCore.UI
         {
             if (!_open)
                 return;
+            if (!_built)
+                return;
 
             if (Application.isPlaying)
             {
@@ -274,9 +338,15 @@ namespace LogistiCore.UI
                 PresentCopy();
         }
 
-        /// <summary>Advances the pop-in by <paramref name="seconds"/> (tests drive it directly).</summary>
+        /// <summary>Advances the pop-in and the level-up celebration by <paramref name="seconds"/> (tests drive it directly).</summary>
         internal void Step(float seconds)
         {
+            if (_celebrating)
+            {
+                _celebration += Mathf.Max(0f, seconds);
+                ApplyCelebration();
+            }
+
             if (!_animating)
                 return;
 
@@ -293,7 +363,154 @@ namespace LogistiCore.UI
             if (_icon != null)
                 _icon.sprite = UiIcons.Get(moment.Icon);
             PresentCopy();
+            if (moment.Kind == RewardMomentKind.LevelUp)
+                StartCelebration(UiFeel.Read(ref _effects));
+            else
+                StopCelebration();
             ReportView(moment);
+        }
+
+        /// <summary>Sends the reward being left to the top bar: coins for LGC, marks for XP.</summary>
+        void CollectCurrent()
+        {
+            var moment = _current;
+            if (moment.Kind != RewardMomentKind.Reward || (!moment.HasMoney && !moment.HasXp) || _headline == null)
+                return;
+            var fly = RewardFly.For(this);
+            if (fly != null)
+                fly.Launch(_headline.rectTransform, moment.HasMoney, moment.HasXp);
+        }
+
+        /// <summary>
+        /// Starts the level-up celebration for <paramref name="quality"/>: confetti (none on Low), the badge
+        /// scaling in and the unlock rows appearing in turn. On Low everything shows at once.
+        /// </summary>
+        internal void StartCelebration(FacilityEffectsQuality quality)
+        {
+            if (!_built)
+                return;
+
+            if (!UiFeel.Celebration(quality))
+            {
+                StopCelebration();
+                return;
+            }
+
+            _confettiCount = Mathf.Min(MaxConfetti, UiFeel.Confetti(quality));
+            if (_confettiCount > 0)
+                BuildConfetti();
+            SeedConfetti();
+            _celebration = 0f;
+            _celebrating = true;
+            ApplyCelebration();
+        }
+
+        /// <summary>Ends the celebration in its final state: badge at full size, rows shown, confetti gone.</summary>
+        void StopCelebration()
+        {
+            _celebrating = false;
+            _celebration = CelebrationSeconds;
+            if (_icon != null)
+                _icon.rectTransform.localScale = Vector3.one;
+            for (var i = 0; i < _rowGroups.Length; i++)
+            {
+                if (_rowGroups[i] != null)
+                    _rowGroups[i].alpha = 1f;
+            }
+
+            for (var i = 0; i < MaxConfetti; i++)
+            {
+                if (_confetti[i] != null && _confetti[i].gameObject.activeSelf)
+                    _confetti[i].gameObject.SetActive(false);
+            }
+        }
+
+        void ApplyCelebration()
+        {
+            if (_celebration >= CelebrationSeconds)
+            {
+                StopCelebration();
+                return;
+            }
+
+            var badge = Mathf.Clamp01((_celebration - BadgeDelaySeconds) / BadgeSeconds);
+            var b = UiFeel.EaseOutBack(badge);
+            _icon.rectTransform.localScale = new Vector3(b, b, 1f);
+
+            for (var i = 0; i < _rowGroups.Length; i++)
+            {
+                if (_rowGroups[i] == null)
+                    continue;
+                var t = (_celebration - RowDelaySeconds - i * RowStaggerSeconds) / RowSeconds;
+                _rowGroups[i].alpha = UiFeel.EaseOutCubic(t);
+            }
+
+            var fade = Mathf.Clamp01((CelebrationSeconds - _celebration) / (CelebrationSeconds * 0.35f));
+            for (var i = 0; i < _confettiCount; i++)
+            {
+                var piece = _confetti[i];
+                var time = _celebration;
+                var position = _confettiStart[i] + _confettiVelocity[i] * time + new Vector2(0f, 0.5f * _gravity * time * time);
+                piece.anchoredPosition = position;
+                piece.localRotation = Quaternion.Euler(0f, 0f, _confettiSpin[i] * time);
+                var s = fade;
+                piece.localScale = new Vector3(s, s, 1f);
+            }
+        }
+
+        /// <summary>Places the confetti on the badge with deterministic fan-shaped velocities scaled to the card.</summary>
+        void SeedConfetti()
+        {
+            var root = (RectTransform)transform;
+            var badge = _icon.rectTransform;
+            var origin = (Vector2)root.InverseTransformPoint(badge.TransformPoint(badge.rect.center)) - root.rect.center;
+            var cardHeight = _card != null && _card.rect.height > 1f ? _card.rect.height : 300f;
+            _gravity = -cardHeight * 3.4f;
+            for (var i = 0; i < MaxConfetti; i++)
+            {
+                var piece = _confetti[i];
+                if (piece == null)
+                    continue;
+                var on = i < _confettiCount;
+                if (piece.gameObject.activeSelf != on)
+                    piece.gameObject.SetActive(on);
+                if (!on)
+                    continue;
+
+                // Golden-ratio spread: an upward fan, ±75° around straight up, with varied speeds.
+                var u = (i * 0.61803398f) % 1f;
+                var v = (i * 0.75487767f) % 1f;
+                var angle = (90f + (u * 2f - 1f) * 75f) * Mathf.Deg2Rad;
+                var speed = cardHeight * (1.3f + 1.1f * v);
+                _confettiStart[i] = origin;
+                _confettiVelocity[i] = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * speed;
+                _confettiSpin[i] = (v * 2f - 1f) * 720f;
+                // Sized from the card so the pieces read the same at every resolution.
+                var unit = cardHeight * 0.03f;
+                piece.sizeDelta = i % 3 == 0 ? new Vector2(unit, unit) : new Vector2(unit * 0.8f, unit * 1.5f);
+                piece.anchoredPosition = origin;
+            }
+        }
+
+        void BuildConfetti()
+        {
+            if (_confettiBuilt)
+                return;
+
+            _confettiBuilt = true;
+            var root = (RectTransform)transform;
+            var cardIndex = _card != null ? _card.GetSiblingIndex() : 0;
+            for (var i = 0; i < MaxConfetti; i++)
+            {
+                // Plain coloured quads (not icons), behind the card so the copy stays readable.
+                var face = OverlayWidgets.Image(root, "Confetti" + i, ConfettiInks[i % ConfettiInks.Length], false, false);
+                var rect = face.rectTransform;
+                rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+                rect.pivot = new Vector2(0.5f, 0.5f);
+                rect.SetSiblingIndex(cardIndex);
+                face.gameObject.SetActive(false);
+                _confetti[i] = rect;
+            }
         }
 
         static void ReportView(RewardMoment moment)
@@ -308,6 +525,7 @@ namespace LogistiCore.UI
         {
             _elapsed = AnimationSeconds;
             ApplyAnimation();
+            StopCelebration();
         }
 
         void ApplyAnimation()
@@ -437,6 +655,7 @@ namespace LogistiCore.UI
                 _rows[i] = face.rectTransform;
                 _rowIcons[i] = OverlayWidgets.Icon(face.transform, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
                 _rowLabels[i] = OverlayWidgets.Label(face.transform, "Name", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
+                _rowGroups[i] = face.gameObject.AddComponent<CanvasGroup>();
                 face.gameObject.SetActive(false);
             }
 

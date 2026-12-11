@@ -316,11 +316,15 @@ namespace LogistiCore.UI
             backdrop.raycastTarget = true;
             var dismiss = gameObject.AddComponent<Button>();
             dismiss.transition = Selectable.Transition.None;
+            // The backdrop and the card only route taps: they must not shrink when pressed.
+            UiPressFeel.Skip(dismiss);
             dismiss.targetGraphic = backdrop;
             dismiss.onClick.AddListener(() => SetOpen(false));
 
             var card = Box(transform, CardName, Card);
             _card = card;
+            // Opening fades the overlay in (Effects quality Low: at once).
+            UiPanelFade.Attach(gameObject);
             card.anchorMin = new Vector2(0.5f, 0.5f);
             card.anchorMax = new Vector2(0.5f, 0.5f);
             card.pivot = new Vector2(0.5f, 0.5f);
@@ -330,6 +334,7 @@ namespace LogistiCore.UI
             card.GetComponent<Image>().raycastTarget = true;
             var swallow = card.gameObject.AddComponent<Button>();
             swallow.transition = Selectable.Transition.None;
+            UiPressFeel.Skip(swallow);
             swallow.navigation = new Navigation { mode = Navigation.Mode.None };
             swallow.targetGraphic = card.GetComponent<Image>();
 

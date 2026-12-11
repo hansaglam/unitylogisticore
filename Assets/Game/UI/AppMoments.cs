@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using LogistiCore.Facility;
 using LogistiCore.Map;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace LogistiCore.UI
 {
@@ -9,14 +12,24 @@ namespace LogistiCore.UI
     /// - the first-run guide (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
     /// - a level-up popup (<see cref="RewardOverlay"/>) when a trusted getMyEconomyState read in this scene shows
     ///   the same company at a higher level than the previous read (the first read is only a baseline, so
-    ///   opening a screen never celebrates an old level). Claims that already showed the level are not repeated.
+    ///   opening a screen never celebrates an old level). Claims that already showed the level are not repeated;
+    /// - the screen transition (<see cref="UiScreenCurtain"/>) when the screen first shows after a tab switch;
+    /// - the button press feel (<see cref="UiPressFeel"/>): every <see cref="PressSweepSeconds"/> it gives the
+    ///   screen's buttons, including panels built later, the shared component (one hierarchy walk into a
+    ///   reused list, no allocation once warm).
     /// Play mode only; a few integer compares per frame, no allocation.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppMoments : MonoBehaviour
     {
+        /// <summary>How often new buttons on the screen get the press feel.</summary>
+        public const float PressSweepSeconds = 0.5f;
+
         AppTabBar _bar;
         bool _guideChecked;
+        readonly List<Button> _buttons = new List<Button>(64);
+        float _sweep;
+        FacilityEffectsSettings _effects;
         string _companyId;
         int _level;
 
@@ -34,11 +47,30 @@ namespace LogistiCore.UI
 
         RectTransform ScreenRoot => transform.parent as RectTransform;
 
+        void Start()
+        {
+            if (!Application.isPlaying)
+                return;
+            // A tab switch loaded this screen: fade in from the shell colour.
+            UiScreenCurtain.Open(ScreenRoot, UiFeel.Read(ref _effects));
+            SweepButtons();
+        }
+
+        /// <summary>Gives the screen's buttons the press feel; returns how many were new (tests call it).</summary>
+        internal int SweepButtons()
+        {
+            _sweep = 0f;
+            return UiPressFeel.AttachAll(ScreenRoot, _buttons);
+        }
+
         void LateUpdate()
         {
             if (!Application.isPlaying)
                 return;
 
+            _sweep += Time.unscaledDeltaTime;
+            if (_sweep >= PressSweepSeconds)
+                SweepButtons();
             CheckGuide();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
