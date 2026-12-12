@@ -7,8 +7,12 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Pooled sea and ocean names. Objects are created at runtime and are not
-    /// saved into the scene. Touches pass through. Placement is geographic.
+    /// Pooled sea and ocean names. Objects are created at runtime and are not saved into the scene. Touches pass
+    /// through. Placement is geographic (<see cref="MapWaterLabels"/>): big seas sit in the middle of the visible
+    /// sea, wide and letter-spaced (<see cref="MapTrackedText"/>); the Aegean and Marmara sit between the islands.
+    /// Names keep clear of country names, city markers and plates, route lines (deliveries and the route preview)
+    /// and road-event icons. Scene references are looked up once and cached, every buffer is made once, so a frame
+    /// allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(80)]
@@ -21,25 +25,61 @@ namespace LogistiCore.Map
             public readonly Vector2 Screen;
             public readonly Rect Bounds;
             public readonly bool Raycast;
+            public readonly int FontSize;
+            public readonly float Tracking;
+            public readonly int Place;
+            public readonly int Position;
 
             public Placed(string id, string text, Vector2 screen, Rect bounds, bool raycast)
+                : this(id, text, screen, bounds, raycast, 0, 0f, 0, 0)
+            {
+            }
+
+            public Placed(
+                string id,
+                string text,
+                Vector2 screen,
+                Rect bounds,
+                bool raycast,
+                int fontSize,
+                float tracking,
+                int place,
+                int position)
             {
                 Id = id;
                 Text = text;
                 Screen = screen;
                 Bounds = bounds;
                 Raycast = raycast;
+                FontSize = fontSize;
+                Tracking = tracking;
+                Place = place;
+                Position = position;
             }
         }
+
+        /// <summary>Route polylines the names avoid: every delivery slot plus the route preview's options.</summary>
+        const int LineSlots = MapRouteLayer.MaxRoutes + MapRoutePreview.MaxOptions;
+
+        /// <summary>Scene lookups for optional parts (routes, road events…) after the camera is found.</summary>
+        const int MaxSearches = 10;
+
+        /// <summary>Extra pixels around a road-event icon.</summary>
+        public const float EventPad = 4f;
 
         RectTransform _root;
         Canvas _canvas;
         Text[] _texts;
+        MapTrackedText[] _tracks;
         int[] _slotWater;
+        int[] _slotFont;
         Vector2[] _world;
         Vector2[] _screen;
+        Vector2[] _from;
+        Vector2[] _to;
         float[] _measured;
         string[] _names;
+        int[] _fonts;
         Text _measure;
         int _measuredFont = -1;
         float _measuredScale = -1f;
@@ -51,12 +91,30 @@ namespace LogistiCore.Map
         bool[] _cityTogether;
         int[] _cityParent;
         Rect[] _cityObstacles;
+        Rect[] _plates;
+        Vector2[] _lineWorld;
+        Vector2[] _lineScreen;
+        int[] _lineStart;
+        int[] _lineLength;
+        int[] _lineCount;
+        string[] _lineKey;
+        Rect[] _lineBounds;
+        int _previewVersion = -1;
         int _count;
         float _heldZoom = -1f;
         float _heldSize = -1f;
         string _locale = string.Empty;
-        int _fontSize = -1;
         bool _built;
+
+        Camera _camera;
+        MapCameraRig _rig;
+        MapCommandShell _shell;
+        MapMarkerLayer _markers;
+        MapRouteLayer _routes;
+        MapRoadEventLayer _events;
+        MapCountryLabelLayer _countries;
+        int _searchedFrame = -1000;
+        int _searches;
 
         public int VisibleCount => _count;
         public float Zoom => _heldZoom;
@@ -130,12 +188,18 @@ namespace LogistiCore.Map
             if (!Application.isPlaying || _canvas == null)
                 return;
 
-            var camera = Camera;
-            if (camera == null)
+            // A missing reference is looked for again at most once a second, and only a few times once the camera
+            // is found (a scene may lack an optional part), so frames do not allocate.
+            if (_camera == null || _routes == null || _markers == null || _events == null || _shell == null || _countries == null)
+            {
+                if ((_camera == null || _searches < MaxSearches) && Time.frameCount - _searchedFrame >= 60)
+                    FindSceneParts();
+            }
+
+            if (_camera == null)
                 return;
 
-            var shell = _canvas.GetComponentInChildren<MapCommandShell>(true);
-            Refresh(Screen.width, Screen.height, Screen.safeArea, LocaleService.CurrentCode, shell != null && shell.ContextOpen);
+            RefreshNow(Screen.width, Screen.height, Screen.safeArea, LocaleService.CurrentCode, _shell != null && _shell.ContextOpen);
         }
 
         public int CopyPlaced(Placed[] destination)
@@ -155,30 +219,38 @@ namespace LogistiCore.Map
                     text != null ? text.text : string.Empty,
                     water >= 0 && water < _screen.Length ? _screen[water] : Vector2.zero,
                     _occupied != null && i < _occupied.Length ? _occupied[i] : new Rect(),
-                    text != null && text.raycastTarget);
+                    text != null && text.raycastTarget,
+                    _slotFont[i],
+                    MapWaterLabels.TrackingOf(water),
+                    MapWaterLabels.PlaceOf(water),
+                    MapWaterLabels.PositionOf(water));
             }
 
             return count;
         }
 
+        /// <summary>
+        /// Places the names for a posed screen. Looks the scene's camera, shell, markers, routes and road events
+        /// up again (tests attach them in any order); the player's frame loop uses the cached ones.
+        /// </summary>
         public int Refresh(int width, int height, Rect safe, string locale, bool contextOpen)
         {
             Build();
-            if (_texts == null || width < 2 || height < 2)
+            FindSceneParts();
+            return RefreshNow(width, height, safe, locale, contextOpen);
+        }
+
+        int RefreshNow(int width, int height, Rect safe, string locale, bool contextOpen)
+        {
+            Build();
+            if (_texts == null || width < 2 || height < 2 || _camera == null)
             {
                 _count = 0;
                 HideAll();
                 return 0;
             }
 
-            var camera = Camera;
-            if (camera == null)
-            {
-                _count = 0;
-                HideAll();
-                return 0;
-            }
-
+            var camera = _camera;
             var aspect = width / (float)height;
             var size = camera.orthographicSize;
             var center = new Vector2(camera.transform.position.x, camera.transform.position.y);
@@ -192,24 +264,26 @@ namespace LogistiCore.Map
             var scale = MapHudLayout.CanvasScale(width, height);
             if (scale < 0.05f)
                 scale = 1f;
-            var fontSize = Mathf.Max(14, Mathf.RoundToInt(MapMarkerLayer.LabelFontSize(scale, false) * MapWaterLabels.FontScale));
+            var fontSize = BaseFontSize(scale);
             var canvasScale = _canvas != null && _canvas.scaleFactor > 0.05f ? _canvas.scaleFactor : scale;
             var glyph = fontSize * canvasScale * MapWaterLabels.GlyphFactor;
             var line = fontSize * canvasScale * MapWaterLabels.LineFactor;
             var units = MapMarkerLod.UnitsPerPixel(size, height);
             for (var i = 0; i < _world.Length; i++)
                 _screen[i] = MapMarkerLod.ToScreen(_world[i], center, units, width, height);
+            MapWaterLabels.ProjectPlaces(center, units, width, height, _from, _to);
 
             var language = string.IsNullOrEmpty(locale) ? LocaleCodes.English : locale;
             EnsureNames(language, fontSize, canvasScale);
-            var rig = camera.GetComponent<MapCameraRig>();
-            var scope = rig != null ? rig.Scope : MapScope.World;
-            var blockerCount = CollectBlockers(center, size, width, height, canvasScale, aspect);
+            var scope = _rig != null ? _rig.Scope : MapScope.World;
+            var blockerCount = CollectBlockers(center, size, width, height, canvasScale, aspect, units, safe);
+            var lines = CollectLines(center, units, width, height);
 
             _count = MapWaterLabels.Choose(
                 zoom,
                 scope,
-                _screen,
+                _from,
+                _to,
                 _names,
                 glyph,
                 _measured,
@@ -217,17 +291,15 @@ namespace LogistiCore.Map
                 metrics.Viewport,
                 _blockers,
                 blockerCount,
+                lines,
                 _chosen,
                 _occupied);
 
             var languageChanged = _locale != language;
-            var fontChanged = _fontSize != fontSize;
             _locale = language;
-            _fontSize = fontSize;
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera
                 ? _canvas.worldCamera
                 : null;
-            var waters = MapWaterCatalog.All;
             for (var slot = 0; slot < _texts.Length; slot++)
             {
                 var text = _texts[slot];
@@ -243,31 +315,42 @@ namespace LogistiCore.Map
                 }
 
                 var water = _chosen[slot];
-                var entry = waters[water];
                 if (!text.gameObject.activeSelf)
                     text.gameObject.SetActive(true);
-                if (fontChanged)
-                    text.fontSize = fontSize;
+                var entryFont = _fonts[water];
+                if (text.fontSize != entryFont)
+                    text.fontSize = entryFont;
+                _slotFont[slot] = entryFont;
                 if (languageChanged || _slotWater[slot] != water)
                 {
-                    text.text = _names != null && water < _names.Length ? _names[water] : MapWaterLabels.Name(entry, language);
+                    text.text = _names != null && water < _names.Length ? _names[water] : MapWaterLabels.Name(MapWaterCatalog.All[water], language);
                     _slotWater[slot] = water;
                 }
 
-                var textWidth = _measured != null && water < _measured.Length ? _measured[water] : line;
-                text.rectTransform.sizeDelta = new Vector2(textWidth / canvasScale, line / canvasScale);
-                var point = _occupied != null && slot < _occupied.Length ? _occupied[slot].center : _screen[water];
-                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, point, eventCamera, out var local))
+                if (_tracks[slot] != null)
+                    _tracks[slot].Spacing = MapWaterLabels.TrackingOf(water) / canvasScale;
+
+                var bounds = _occupied[slot];
+                var textWidth = bounds.width - MapCountryLabels.CollisionGapX * 2f;
+                var textHeight = bounds.height - MapCountryLabels.CollisionGapY * 2f;
+                text.rectTransform.sizeDelta = new Vector2(textWidth / canvasScale, textHeight / canvasScale);
+                if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, bounds.center, eventCamera, out var local))
                     text.rectTransform.anchoredPosition = local;
             }
 
             return _count;
         }
 
-        int CollectBlockers(Vector2 center, float size, int width, int height, float canvasScale, float aspect)
+        /// <summary>The base water font size in canvas units (the Aegean's; big seas and Marmara scale it).</summary>
+        public static int BaseFontSize(float canvasScale)
+        {
+            return Mathf.Max(14, Mathf.RoundToInt(MapMarkerLayer.LabelFontSize(canvasScale, false) * MapWaterLabels.FontScale));
+        }
+
+        int CollectBlockers(Vector2 center, float size, int width, int height, float canvasScale, float aspect, float units, Rect safe)
         {
             var count = 0;
-            var countries = _canvas != null ? _canvas.GetComponentInChildren<MapCountryLabelLayer>(true) : null;
+            var countries = _countries;
             if (countries != null && _countryPlaced != null)
             {
                 var placed = countries.CopyPlaced(_countryPlaced);
@@ -296,27 +379,184 @@ namespace LogistiCore.Map
                 count++;
             }
 
+            // The plates the marker layer really placed (any side of the marker), not only the estimate above.
+            if (_markers != null)
+            {
+                var plates = _markers.CopyLabelRects(width, height, _plates);
+                for (var i = 0; i < plates && count < _blockers.Length; i++)
+                {
+                    _blockers[count] = _plates[i];
+                    count++;
+                }
+            }
+
+            // The transport button (and its list while open) sits inside the map, bottom left.
+            var transport = _shell != null ? _shell.Transport : null;
+            if (transport != null && count + 2 <= _blockers.Length
+                && transport.TryScreenRects(safe, MapHudLayout.CanvasScale(width, height), out var button, out var list))
+            {
+                _blockers[count] = button;
+                count++;
+                if (list.width > 0f)
+                {
+                    _blockers[count] = list;
+                    count++;
+                }
+            }
+
+            if (_events != null)
+            {
+                for (var i = 0; i < _events.ShownCount && count < _blockers.Length; i++)
+                {
+                    var position = _events.PositionAt(i);
+                    var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), center, units, width, height);
+                    var pixels = MapRoadEventLayer.IconPixels * (_events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);
+                    _blockers[count] = EventRect(at, pixels);
+                    count++;
+                }
+            }
+
             return count;
         }
 
-        Camera Camera
+        /// <summary>The screen rectangle a road-event icon of <paramref name="pixels"/> covers, padded.</summary>
+        public static Rect EventRect(Vector2 screen, float pixels)
         {
-            get
-            {
-                var scene = gameObject.scene;
-                if (!scene.IsValid())
-                    return null;
+            var half = pixels * 0.5f + EventPad;
+            return new Rect(screen.x - half, screen.y - half, half * 2f, half * 2f);
+        }
 
-                var roots = scene.GetRootGameObjects();
-                for (var i = 0; i < roots.Length; i++)
+        /// <summary>Half the vehicle icon riding a route line, plus a margin, in screen pixels.</summary>
+        public static float RoutePad(float screenHeight)
+        {
+            var height = screenHeight < 1f ? 1f : screenHeight;
+            return MapRouteLayer.VehiclePixels * height / 1080f * 0.5f + 4f;
+        }
+
+        MapWaterLabels.Lines CollectLines(Vector2 center, float units, int width, int height)
+        {
+            var lines = new MapWaterLabels.Lines
+            {
+                Points = _lineScreen,
+                Start = _lineStart,
+                Length = _lineLength,
+                Bounds = _lineBounds,
+                Count = 0,
+                Pad = RoutePad(height)
+            };
+
+            if (_routes != null)
+            {
+                for (var slot = 0; slot < MapRouteLayer.MaxRoutes; slot++)
                 {
-                    var rig = roots[i].GetComponentInChildren<MapCameraRig>(true);
-                    if (rig != null)
-                        return rig.GetComponent<Camera>();
+                    var key = _routes.SlotKey(slot);
+                    var points = string.IsNullOrEmpty(key) ? 0 : _routes.SlotPointCount(slot);
+                    if (!ReferenceEquals(_lineKey[slot], key) || _lineCount[slot] != points)
+                    {
+                        _lineKey[slot] = key;
+                        _lineCount[slot] = points;
+                        var offset = slot * MapRouteMesh.MaxPoints;
+                        for (var p = 0; p < points && p < MapRouteMesh.MaxPoints; p++)
+                            _lineWorld[offset + p] = _routes.SlotPoint(slot, p);
+                    }
+                }
+            }
+            else
+            {
+                for (var slot = 0; slot < MapRouteLayer.MaxRoutes; slot++)
+                    _lineCount[slot] = 0;
+            }
+
+            if (_previewVersion != MapRoutePreview.Version)
+            {
+                _previewVersion = MapRoutePreview.Version;
+                for (var option = 0; option < MapRoutePreview.MaxOptions; option++)
+                {
+                    var slot = MapRouteLayer.MaxRoutes + option;
+                    var count = 0;
+                    if (option < MapRoutePreview.Count)
+                    {
+                        var route = MapRoutePreview.Route(option);
+                        if (route.HasEdges)
+                            count = MapRoadNetwork.AssembleWorldRoute(route.NodeIds, route.EdgeIds, _previewPoints);
+                        var offset = slot * MapRouteMesh.MaxPoints;
+                        for (var p = 0; p < count && p < MapRouteMesh.MaxPoints; p++)
+                            _lineWorld[offset + p] = _previewPoints[p];
+                    }
+
+                    _lineCount[slot] = count;
+                }
+            }
+
+            var used = 0;
+            for (var slot = 0; slot < LineSlots; slot++)
+            {
+                var points = _lineCount[slot];
+                if (points < 1)
+                    continue;
+
+                var offset = slot * MapRouteMesh.MaxPoints;
+                var minX = float.MaxValue;
+                var minY = float.MaxValue;
+                var maxX = float.MinValue;
+                var maxY = float.MinValue;
+                for (var p = 0; p < points && p < MapRouteMesh.MaxPoints; p++)
+                {
+                    var at = MapMarkerLod.ToScreen(_lineWorld[offset + p], center, units, width, height);
+                    _lineScreen[offset + p] = at;
+                    if (at.x < minX)
+                        minX = at.x;
+                    if (at.y < minY)
+                        minY = at.y;
+                    if (at.x > maxX)
+                        maxX = at.x;
+                    if (at.y > maxY)
+                        maxY = at.y;
                 }
 
-                return null;
+                _lineStart[used] = offset;
+                _lineLength[used] = points < MapRouteMesh.MaxPoints ? points : MapRouteMesh.MaxPoints;
+                _lineBounds[used] = new Rect(minX, minY, maxX - minX, maxY - minY);
+                used++;
             }
+
+            lines.Count = used;
+            return lines;
+        }
+
+        Vector2[] _previewPoints;
+
+        void FindSceneParts()
+        {
+            _searchedFrame = Time.frameCount;
+            if (_searches < int.MaxValue)
+                _searches++;
+            var scene = gameObject.scene;
+            if (!scene.IsValid())
+                return;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (_rig == null)
+                {
+                    _rig = roots[i].GetComponentInChildren<MapCameraRig>(true);
+                    if (_rig != null)
+                        _camera = _rig.GetComponent<Camera>();
+                }
+
+                if (_markers == null)
+                    _markers = roots[i].GetComponentInChildren<MapMarkerLayer>(true);
+                if (_routes == null)
+                    _routes = roots[i].GetComponentInChildren<MapRouteLayer>(true);
+                if (_events == null)
+                    _events = roots[i].GetComponentInChildren<MapRoadEventLayer>(true);
+            }
+
+            if (_shell == null && _canvas != null)
+                _shell = _canvas.GetComponentInChildren<MapCommandShell>(true);
+            if (_countries == null && _canvas != null)
+                _countries = _canvas.GetComponentInChildren<MapCountryLabelLayer>(true);
         }
 
         void Build()
@@ -338,8 +578,11 @@ namespace LogistiCore.Map
             var waters = MapWaterCatalog.All;
             _world = new Vector2[waters.Length];
             _screen = new Vector2[waters.Length];
+            _from = new Vector2[waters.Length * MapWaterLabels.PlaceSlots];
+            _to = new Vector2[waters.Length * MapWaterLabels.PlaceSlots];
             _measured = new float[waters.Length];
             _names = new string[waters.Length];
+            _fonts = new int[waters.Length];
             for (var i = 0; i < waters.Length; i++)
             {
                 if (!MapProjection.TryProject(waters[i].Latitude, waters[i].Longitude, out _world[i]))
@@ -357,14 +600,25 @@ namespace LogistiCore.Map
             _measure.color = new Color(0f, 0f, 0f, 0f);
             measureObject.SetActive(false);
             _texts = new Text[MapWaterLabels.Capacity];
+            _tracks = new MapTrackedText[MapWaterLabels.Capacity];
             _slotWater = new int[MapWaterLabels.Capacity];
+            _slotFont = new int[MapWaterLabels.Capacity];
             _chosen = new int[MapWaterLabels.Capacity];
             _occupied = new Rect[MapWaterLabels.Capacity];
             _countryPlaced = new MapCountryLabelLayer.Placed[MapCountryLabels.Capacity];
             _cityObstacles = new Rect[MapCities.All.Length * 2];
             _cityTogether = new bool[MapCities.All.Length * MapCities.All.Length];
             _cityParent = new int[MapCities.All.Length];
-            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length];
+            _plates = new Rect[MapCities.All.Length];
+            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 2 + MapRoadEventLayer.MaxIcons];
+            _lineWorld = new Vector2[LineSlots * MapRouteMesh.MaxPoints];
+            _lineScreen = new Vector2[LineSlots * MapRouteMesh.MaxPoints];
+            _previewPoints = new Vector2[MapRouteMesh.MaxPoints];
+            _lineStart = new int[LineSlots];
+            _lineLength = new int[LineSlots];
+            _lineCount = new int[LineSlots];
+            _lineKey = new string[LineSlots];
+            _lineBounds = new Rect[LineSlots];
             var ink = new Color(0.60f, 0.74f, 0.82f, 0.90f);
             for (var i = 0; i < _texts.Length; i++)
             {
@@ -385,6 +639,8 @@ namespace LogistiCore.Map
                 text.verticalOverflow = VerticalWrapMode.Overflow;
                 text.raycastTarget = false;
                 text.supportRichText = false;
+                // The spacing runs before the shadow so the shadow copies the spaced glyphs.
+                _tracks[i] = item.AddComponent<MapTrackedText>();
                 var shadow = item.AddComponent<Shadow>();
                 shadow.effectColor = new Color(0.02f, 0.05f, 0.08f, 0.55f);
                 shadow.effectDistance = new Vector2(1f, -1f);
@@ -404,18 +660,20 @@ namespace LogistiCore.Map
                 return;
 
             _measure.gameObject.SetActive(true);
-            _measure.fontSize = fontSize;
             var waters = MapWaterCatalog.All;
             for (var i = 0; i < waters.Length; i++)
             {
+                var entryFont = MapWaterLabels.FontSize(fontSize, waters[i].Size);
+                _fonts[i] = entryFont;
+                _measure.fontSize = entryFont;
                 var name = MapWaterLabels.Name(waters[i], language);
                 _names[i] = name;
                 _measure.text = name;
                 if (_measure.font != null && !string.IsNullOrEmpty(name))
-                    _measure.font.RequestCharactersInTexture(name, fontSize, _measure.fontStyle);
+                    _measure.font.RequestCharactersInTexture(name, entryFont, _measure.fontStyle);
                 var width = _measure.preferredWidth * canvasScale + MapWaterLabels.LabelPad;
                 if (width < 8f)
-                    width = MapWaterLabels.Width(name, fontSize * canvasScale * MapWaterLabels.GlyphFactor);
+                    width = MapWaterLabels.Width(name, entryFont * canvasScale * MapWaterLabels.GlyphFactor);
                 _measured[i] = width;
             }
 

@@ -1760,7 +1760,7 @@ namespace LogistiCore.EditorTools
                 Shot("turkey-fit-tr-2868", 1, 2868, 1320, Phone(), false, false, false, "tr"),
                 Shot("turkey-fit-en-2868", 1, 2868, 1320, Phone(), false, false, false, "en"),
                 Shot("turkey-fit-de-2868", 1, 2868, 1320, Phone(), false, false, false, "de"),
-                FocusShot("turkey-close-marmara-2868", 1, 2868, 1320, Phone(), 40.70f, 27.65f, 0.55f),
+                FocusShot("turkey-close-marmara-2868", 1, 2868, 1320, Phone(), 40.74f, 28.2f, 0.55f),
                 Shot("world-2868", 0, 2868, 1320, Phone(), false, false, false, "tr"),
                 Shot("europe-2868", 2, 2868, 1320, Phone(), false, false, false, "tr"),
                 Shot("asia-2868", 3, 2868, 1320, Phone(), false, false, false, "tr"),
