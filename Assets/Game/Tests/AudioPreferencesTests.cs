@@ -233,14 +233,18 @@ namespace LogistiCore.Tests
             store.Values[AudioPreferences.MusicKey] = 50;
             var preferences = new AudioPreferences(store);
             Assert.AreEqual(0.5f, preferences.MusicVolume, 0.0001f);
-            Assert.That(() =>
+            TestDelegate read = () =>
             {
                 for (var i = 0; i < 100; i++)
                 {
                     if (preferences.MusicVolume + preferences.SfxVolume < 0f || !preferences.HapticsEnabled)
                         Assert.Fail("changed");
                 }
-            }, Is.Not.AllocatingGCMemory());
+            };
+            // Run the measured code once first: its first run JIT-compiles the loop and loads its string literals,
+            // one-time runtime work that is not a read. The check is that reading again allocates nothing.
+            read();
+            Assert.That(read, Is.Not.AllocatingGCMemory());
         }
     }
 }

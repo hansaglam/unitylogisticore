@@ -6,6 +6,7 @@ using LogistiCore.Localization;
 using LogistiCore.Map;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using Object = UnityEngine.Object;
 
 namespace LogistiCore.Tests
@@ -105,32 +106,45 @@ namespace LogistiCore.Tests
         [Test]
         public void RouteCard_RunningDeliveryAndReroutesShowCountdownsWithTurkeyTimeAndNoRawDate()
         {
-            MapDispatchCard.Resolve = Copy("tr");
-            MapDispatchDemo.Begin();
-            var card = Card();
-            MapDispatch.ChooseRoute(MapDispatchDemo.JobYalova, "rt-06-77-shortest");
-            Assert.IsTrue(MapDispatch.TryAccept(MapDispatchDemo.JobYalova));
-            var accepted = Job(MapDispatchDemo.JobYalova);
-            MapJobsEquipmentSelection.Sync(accepted, MapDispatch.Jobs, MapDispatch.Fleet);
-            card.Present(accepted, MapDispatch.Road, true);
-            Assert.IsTrue(card.TapDepart());
-            card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
-
-            var arrival = card.ArrivalText;
-            StringAssert.IsMatch(@"^Varışa .+ \(\d{2}:\d{2}\)$", arrival);
-            Assert.IsFalse(IsoLike.IsMatch(arrival), arrival);
-
-            _now = Server.AddSeconds(MapDispatchDemo.DelayAfterSeconds + 1d);
-            MapDispatchDemo.Advance();
-            card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
-            Assert.IsTrue(card.TapChangeRoute());
-            card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
-            Assert.Greater(card.RerouteOptionCount, 0);
-            for (var i = 0; i < card.RerouteOptionCount; i++)
+            // The card formats with the selected language's culture and reads its lines through Resolve: both Turkish
+            // here, or the Editor's language (English: "3 min (5:33 PM)") would mix into the Turkish lines.
+            var previous = LocalizationSettings.SelectedLocale;
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish), "the Turkish locale is available");
+            Assert.AreEqual(LocaleCodes.Turkish, LocaleService.CurrentCode);
+            try
             {
-                var title = card.RerouteTitle(i);
-                StringAssert.IsMatch(@"Varışa .+ \(\d{2}:\d{2}\)$", title);
-                Assert.IsFalse(IsoLike.IsMatch(title), title);
+                MapDispatchCard.Resolve = Copy("tr");
+                MapDispatchDemo.Begin();
+                var card = Card();
+                MapDispatch.ChooseRoute(MapDispatchDemo.JobYalova, "rt-06-77-shortest");
+                Assert.IsTrue(MapDispatch.TryAccept(MapDispatchDemo.JobYalova));
+                var accepted = Job(MapDispatchDemo.JobYalova);
+                MapJobsEquipmentSelection.Sync(accepted, MapDispatch.Jobs, MapDispatch.Fleet);
+                card.Present(accepted, MapDispatch.Road, true);
+                Assert.IsTrue(card.TapDepart());
+                card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
+
+                var arrival = card.ArrivalText;
+                StringAssert.IsMatch(@"^Varışa .+ \(\d{2}:\d{2}\)$", arrival);
+                Assert.IsFalse(IsoLike.IsMatch(arrival), arrival);
+
+                _now = Server.AddSeconds(MapDispatchDemo.DelayAfterSeconds + 1d);
+                MapDispatchDemo.Advance();
+                card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
+                Assert.IsTrue(card.TapChangeRoute());
+                card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
+                Assert.Greater(card.RerouteOptionCount, 0);
+                for (var i = 0; i < card.RerouteOptionCount; i++)
+                {
+                    var title = card.RerouteTitle(i);
+                    StringAssert.IsMatch(@"Varışa .+ \(\d{2}:\d{2}\)$", title);
+                    Assert.IsFalse(IsoLike.IsMatch(title), title);
+                }
+            }
+            finally
+            {
+                if (previous != null)
+                    LocalizationSettings.SelectedLocale = previous;
             }
         }
 

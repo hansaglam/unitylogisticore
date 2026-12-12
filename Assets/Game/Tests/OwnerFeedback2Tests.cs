@@ -313,6 +313,76 @@ namespace LogistiCore.Tests
             Assert.AreEqual(before, view.DetailScrollY, 0.01f, "the detail does not move");
         }
 
+        // --- Owner decision 1 (fb6): the step tabs stay at the top of the detail while it scrolls -----------------
+
+        [Test]
+        public void StepTabs_StayAtTheTopOfTheScrolledDetailAndTakeTaps()
+        {
+            MapDispatchDemo.Begin();
+            // A short landscape screen: the detail scrolls.
+            var view = JobsView(420f);
+            view.Select(MapDispatchDemo.JobYalova);
+            Canvas.ForceUpdateCanvases();
+            var card = view.RouteCard;
+            Assert.IsTrue(card.StepsShown);
+            Assert.IsTrue(view.DetailScrollEnabled, "the detail scrolls on this screen");
+            Assert.AreEqual(0f, view.DetailScrollY, 0.01f);
+            Assert.IsFalse(card.StepsPinned, "unscrolled, the tabs sit in their place in the card");
+            var natural = view.StepsViewportY;
+            Assert.Greater(natural, 0f, "below the job's name and facts");
+            Assert.Greater(
+                card.StepsRow.parent.GetSiblingIndex(),
+                view.DetailContent.GetSiblingIndex(),
+                "the tabs are drawn after the scrolled content, so nothing in it covers them");
+
+            // The accept scrolls the detail to the truck & driver picker, past the tabs' place: they stay on top.
+            Assert.IsTrue(view.TryAccept());
+            Canvas.ForceUpdateCanvases();
+            Assert.Greater(view.DetailScrollY, natural, "the detail scrolled past the tabs' place");
+            Assert.IsTrue(card.StepsPinned);
+            Assert.AreEqual(0f, view.StepsViewportY, 0.01f, "the tabs are at the top of the detail");
+            AssertTabsInside(card, view.DetailViewport);
+            Assert.GreaterOrEqual(
+                view.EquipmentTop - view.DetailScrollY,
+                card.StepsHeight,
+                "the picker the detail scrolled to starts below the pinned tabs");
+
+            // Pinned, they still take taps.
+            var tapped = view.DetailScrollY;
+            card.StepButton(0).onClick.Invoke();
+            Assert.Less(view.DetailScrollY, tapped, "the route tab scrolled back to the route options");
+            Assert.IsFalse(card.StepsPinned, "back at the route section the tabs are in their place again");
+
+            // A drag (the scroll rect reports it) pins them again.
+            var content = view.DetailContent;
+            var room = Mathf.Max(0f, content.sizeDelta.y - view.DetailViewport.rect.height);
+            content.anchoredPosition = new Vector2(0f, room);
+            view.DetailScrollRect.onValueChanged.Invoke(Vector2.zero);
+            Assert.IsTrue(card.StepsPinned);
+            Assert.AreEqual(0f, view.StepsViewportY, 0.01f);
+            AssertTabsInside(card, view.DetailViewport);
+            card.StepButton(1).onClick.Invoke();
+            Assert.GreaterOrEqual(
+                view.EquipmentTop - view.DetailScrollY,
+                card.StepsHeight + 8f - 0.01f,
+                "the truck & driver tab brought the picker in under the pinned tabs");
+        }
+
+        static void AssertTabsInside(MapDispatchCard card, RectTransform viewport)
+        {
+            var outer = new Vector3[4];
+            var inner = new Vector3[4];
+            viewport.GetWorldCorners(outer);
+            for (var i = 0; i < 3; i++)
+            {
+                var button = card.StepButton(i);
+                Assert.IsTrue(button.IsActive() && button.interactable, "step " + i);
+                ((RectTransform)button.transform).GetWorldCorners(inner);
+                Assert.GreaterOrEqual(inner[0].y, outer[0].y - 0.01f, "step " + i + " is inside the viewport");
+                Assert.LessOrEqual(inner[2].y, outer[2].y + 0.01f, "step " + i + " is inside the viewport");
+            }
+        }
+
         [Test]
         public void JobDetail_NoRaycastGraphicSitsAboveAControl()
         {
@@ -369,10 +439,10 @@ namespace LogistiCore.Tests
                 Walk(node.GetChild(i), order);
         }
 
-        MapJobsView JobsView()
+        MapJobsView JobsView(float height = 720f)
         {
             _root = new GameObject("JobsRoot", typeof(RectTransform), typeof(Canvas));
-            ((RectTransform)_root.transform).sizeDelta = new Vector2(1280f, 720f);
+            ((RectTransform)_root.transform).sizeDelta = new Vector2(1280f, height);
             var view = MapJobsView.Attach((RectTransform)_root.transform);
             view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
             return view;

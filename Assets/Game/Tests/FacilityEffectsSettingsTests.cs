@@ -124,14 +124,18 @@ namespace LogistiCore.Tests
         {
             var settings = new FacilityEffectsSettings(new MemoryPreferences { Has = true, Value = 1 }, MidPhone);
             Assert.AreEqual(FacilityEffectsQuality.Medium, settings.Current);
-            Assert.That(() =>
+            TestDelegate read = () =>
             {
                 for (var i = 0; i < 100; i++)
                 {
                     if (settings.Current != FacilityEffectsQuality.Medium)
                         Assert.Fail("changed");
                 }
-            }, Is.Not.AllocatingGCMemory());
+            };
+            // Run the measured code once first: its first run JIT-compiles the loop and loads its string literals,
+            // one-time runtime work that is not a read. The check is that reading again allocates nothing.
+            read();
+            Assert.That(read, Is.Not.AllocatingGCMemory());
         }
 
         [Test]
