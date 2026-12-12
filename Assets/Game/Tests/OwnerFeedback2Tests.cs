@@ -264,6 +264,55 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, view.DetailScrollY, 0.01f, "the route section is at the top");
         }
 
+        // --- Owner decision a (fb3): a successful accept moves the card to the truck & driver step ------------
+
+        [Test]
+        public void Accept_DemoSuccessMovesTheCardToTheTruckAndDriverStep()
+        {
+            MapDispatchDemo.Begin();
+            var view = JobsView();
+            view.Select(MapDispatchDemo.JobYalova);
+            Assert.IsTrue(view.RouteCard.StepCurrent(0), "an offer starts on the route step");
+            Assert.AreEqual(0f, view.DetailScrollY, 0.01f);
+
+            Assert.IsTrue(view.TryAccept(), "the demo accept is sent");
+            Assert.AreEqual(MapJobContractStatus.Accepted, Job(MapDispatchDemo.JobYalova).ContractStatus);
+            Assert.IsNull(view.AcceptFollow, "the move happened");
+            Assert.IsTrue(view.RouteCard.StepCurrent(1), "the truck & driver step is current");
+            Assert.IsFalse(view.RouteCard.StepCurrent(0));
+            Assert.GreaterOrEqual(view.EquipmentTop, 0f, "the picker is shown");
+            var moved = view.DetailScrollY;
+
+            // The same place the player reaches by tapping the step tab.
+            view.OnStepTapped(0);
+            view.OnStepTapped(1);
+            Assert.AreEqual(view.DetailScrollY, moved, 0.01f, "the detail scrolled to the truck & driver picker");
+        }
+
+        [Test]
+        public void Accept_UnderLiveHoldLeavesTheCardOnTheRouteStep()
+        {
+            MapDispatchDemo.End();
+            ClientConnectionAuthorization.ApproveForTests();
+            _settings = ValidLocal();
+            var read = new ClientReadSession();
+            read.SetInvoker((_, __) => Envelope("2026-12-12T12:06:00.000Z", Page(Offered())));
+            ClientJobsRuntime.BindForTests(ReadyStatus(), read, _settings);
+            ClientJobsRuntime.SetCommandAsyncInvokerForTests(ClientFunctionsCommandInvoker.Invoke);
+            ClientJobsRuntime.NotifyAuth("uid-a");
+            var view = JobsView();
+            view.Select(OfferId);
+            var before = view.DetailScrollY;
+
+            Assert.IsFalse(view.TryAccept(), "LIVE_HOLD refuses the accept");
+            Assert.AreEqual(OpsContent.ErrorLiveHold, MapJobsAccept.MessageKey);
+            Assert.IsNull(view.AcceptFollow, "nothing to follow");
+            Assert.IsTrue(MapJobsStore.Current.TryGet(OfferId, out var item));
+            Assert.AreEqual(MapJobContractStatus.Offered, item.ContractStatus);
+            Assert.IsTrue(view.RouteCard.StepCurrent(0), "the card stays on the route step");
+            Assert.AreEqual(before, view.DetailScrollY, 0.01f, "the detail does not move");
+        }
+
         [Test]
         public void JobDetail_NoRaycastGraphicSitsAboveAControl()
         {
