@@ -8,7 +8,7 @@ import { FakeFirestore } from './fakeFirestore.mjs';
 import {
   assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
   PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, START_CITY_ID,
-  needsColdDelivery, FACILITY_SPEND_MINOR,
+  needsColdDelivery, FACILITY_SPEND_MINOR, waitForArrival, claimWhenArrived, ARRIVAL_MARGIN_MS,
 } from '../scripts/seed-emulator-player.mjs';
 
 const OK_ENV = { FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' };
@@ -81,6 +81,53 @@ test('pure picks: step status, contract choice, entitlement', () => {
   assert.equal(needsColdDelivery(1500000, { terms: { settlement: { netReward: 349999 } } }), true); // no warehouse block (legacy)
 });
 
+test('arrival wait: follows the backend arrival a road event extends after the start, then stops when ready', async () => {
+  const t0 = Date.parse('2026-12-12T01:31:31.428Z'), clock = { now: t0 }, stored = Date.parse('2026-12-12T01:35:36.228Z');
+  const truth = stored + 36800; // the seen emulator case: road_works +46 drive min (36.8 s) applied after startDelivery
+  // Backend view: before the event is known the shown arrival is the stored one; afterwards it is the extended one.
+  const view = () => ({ status: 'active', arrivalReady: clock.now >= truth,
+    expectedArrivalAt: new Date(clock.now < t0 + 52800 ? stored : truth).toISOString() });
+  const lines = [], waits = [];
+  const deps = { now: () => clock.now, sleep: async ms => { waits.push(ms); clock.now += ms; }, log: (...a) => lines.push(a.join(' ')), label: 'cold' };
+  const rounds = await waitForArrival(async () => view(), deps);
+  assert.equal(rounds, 3);
+  assert.deepEqual(waits, [stored - t0 + ARRIVAL_MARGIN_MS, 36800]); // second wait: max(truth - now + margin, 1 s)
+  assert.ok(clock.now >= truth);
+  assert.ok(lines.every(l => l.startsWith('waiting cold')), lines.join('\n'));
+  // Ready, completed or missing: no wait at all.
+  for (const v of [{ status: 'active', arrivalReady: true, expectedArrivalAt: new Date(truth).toISOString() }, { status: 'completed' }, null]) {
+    waits.length = 0; assert.equal(await waitForArrival(async () => v, deps), 1); assert.deepEqual(waits, []);
+  }
+});
+
+test('arrival wait: capped by rounds and total wait; never a busy loop', async () => {
+  const clock = { now: 60000 }, waits = [];
+  const deps = { now: () => clock.now, sleep: async ms => { waits.push(ms); clock.now += ms; }, log: () => {}, label: 'x' };
+  // A view that never becomes ready and keeps reporting a past arrival: each round waits the 1 s floor, then the round cap throws.
+  await assert.rejects(waitForArrival(async () => ({ status: 'active', arrivalReady: false, expectedArrivalAt: new Date(0).toISOString() }),
+    { ...deps, maxRounds: 4 }), /x: the delivery has not arrived/);
+  assert.deepEqual(waits, [1000, 1000, 1000, 1000]);
+  // An arrival beyond the total cap is refused before sleeping.
+  waits.length = 0;
+  await assert.rejects(waitForArrival(async () => ({ status: 'active', arrivalReady: false, expectedArrivalAt: new Date(clock.now + 3600000).toISOString() }),
+    { ...deps, maxWaitMs: 60000 }), /has not arrived after 0 s/);
+  assert.deepEqual(waits, []);
+});
+
+test('claim after arrival: DELIVERY_NOT_ARRIVED re-waits and claims again with a cap; other errors pass through', async () => {
+  const notArrived = Object.assign(new Error('DELIVERY_NOT_ARRIVED'), { details: { code: 'DELIVERY_NOT_ARRIVED' } });
+  let waits = 0, claims = 0;
+  const result = await claimWhenArrived(async () => { if (++claims < 2) throw notArrived; return { result: 'ok' }; }, async () => { waits++; });
+  assert.deepEqual([result.result, claims, waits], ['ok', 2, 2]);
+  claims = 0; waits = 0;
+  await assert.rejects(claimWhenArrived(async () => { claims++; throw notArrived; }, async () => { waits++; }, 3), /DELIVERY_NOT_ARRIVED/);
+  assert.deepEqual([claims, waits], [3, 3]);
+  claims = 0;
+  const other = Object.assign(new Error('DELIVERY_STATE_INVALID'), { details: { code: 'DELIVERY_STATE_INVALID' } });
+  await assert.rejects(claimWhenArrived(async () => { claims++; throw other; }, async () => {}), /DELIVERY_STATE_INVALID/);
+  assert.equal(claims, 1);
+});
+
 test('flow on the real dev world: real commands, bonus on the delivery, rerun replays without charging twice', async () => {
   const saved = { ...process.env };
   Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
@@ -143,6 +190,38 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 313349); assert.equal(third.xp, 321);
     assert.equal(third.companyScore, 1450 + 995); // + extra ramp #1 (15500 LGC) asset points
     assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');
+  } finally {
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  }
+});
+
+test('flow regression: a road event extends the cold delivery after its start; the seed waits for the backend arrival and claims', async () => {
+  const saved = { ...process.env };
+  Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
+  try {
+    const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
+    // The failing emulator run (12 Dec): Ankara–Kayseri cold starts with a 247 s arrival, then road_works (+46 drive min,
+    // 36.8 s) is applied on an edge entered after the start. Road events depend only on time, so this start reproduces it.
+    const clock = { now: Date.parse('2026-12-12T01:20:00Z') };
+    const db = new FakeFirestore(() => clock.now);
+    for (const { path, data } of devWorldDocuments()) db.seed(path, data);
+    const lines = [];
+    const deps = { log: (...a) => lines.push(a.join(' ')), clock: () => clock.now, now: () => clock.now,
+      sleep: async ms => { clock.now += ms; }, read: async p => db.get(p), create: async (p, d) => db.seed(p, d) };
+    const first = await runPlayerSeed(db, deps);
+    assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
+    const coldWaits = lines.filter(l => l.startsWith('waiting') && l.includes('cold delivery arrival'));
+    assert.equal(coldWaits.length, 2, lines.join('\n'));
+    assert.ok(coldWaits[0].includes('2026-12-12T01:26:51.100Z') && coldWaits[1].includes('2026-12-12T01:27:27.900Z'), coldWaits.join('\n'));
+    assert.ok(lines.some(l => l.startsWith('done') && l.includes('start delivery tr-06-ankara-tr-38-kayseri')), lines.join('\n'));
+    const root = `v2Companies/${first.companyId}`;
+    const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
+    assert.equal(cold.status, 'completed');
+    lines.length = 0;
+    const second = await runPlayerSeed(db, deps);
+    assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));
+    assert.equal(second.balance, first.balance); assert.ok(!lines.some(l => l.startsWith('waiting')));
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
     Object.assign(process.env, saved);
