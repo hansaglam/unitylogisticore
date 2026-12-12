@@ -80,10 +80,24 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapDispatch.Jobs.TryGet(job, out item));
             Assert.AreEqual(MapJobContractStatus.Accepted, item.ContractStatus, "the accept handler ran");
 
-            // Owner decision (fb6 1): the accept scrolled the detail to the picker; the step tabs stayed at its top
-            // and every one of them still takes the tap.
+            // Owner decision (13 Dec, "kabul → yola çık"; it replaces fb3 a): the demo truck and driver were picked, so
+            // the accept went straight to the depart step and scrolled the detail to it: the summary, its "Change"
+            // and Depart take the tap. Owner decision (fb6 1): the step tabs stayed at its top and still take the tap.
+            Assert.IsTrue(card.StepCurrent(2), "the depart step is current after the accept");
+            Assert.IsTrue(card.CrewVisible, "the depart step shows the picked truck and driver");
             for (var i = 0; i < 3; i++)
                 AssertTopmost(card.StepButton(i), "step " + i + " after the accept");
+            AssertTopmost(card.CrewChangeButton, "change truck & driver");
+            AssertTopmost(card.DepartButton, "depart after the accept");
+
+            // Change: back to the truck & driver step, the picker in view; nothing is sent.
+            var intent = MapDispatchDemo.LastIntent;
+            Click(card.CrewChangeButton);
+            yield return Settle();
+            Assert.IsTrue(card.StepCurrent(1), "Change went back to the truck & driver step");
+            Assert.IsFalse(card.CrewVisible);
+            Assert.AreEqual(intent, MapDispatchDemo.LastIntent, "Change sends nothing");
+            AssertTopmost(jobs.EquipmentSelectButton(0), "equipment select 0 after Change");
 
             // Truck & driver: the tab brings the picker into view and its buttons take taps.
             Click(card.StepButton(1));
