@@ -739,3 +739,19 @@ Karar (sahip): şehir paneli kartında tek rotalı iş, "2 rota" ile aynı küç
 | FB4u.2 | Emülatörsüz: Play → Ankara'ya dokun → panelde **Rota demosunu dene** | Çankırı kartında (tek rotalı demo işi) küçük "Tek rota" etiketi, "2 rota" ile aynı boy ve stil; ödül · süre kesilmeden | `fix/fb4-tek-rota` |
 | FB4u.3 | Dil en / de; 844×390, 1920×1080, 2532×1170 | "Single route" / "Eine Route"; etiket kartın içinde, yazısı tam; yalnız şehir adı "…" alabilir | `fix/fb4-tek-rota` |
 | FB4u.4 | Emülatörlü (`npm run seed:emulator-offers`): Ankara'ya dokun | Tek rotalı tekliflerde "Tek rota", çok rotalılarda "N rota" | `fix/fb4-tek-rota` |
+
+#### FB5 (ui). Sahibin tam Unity koşusundaki 22 kırmızı ui testi (koşu 2a38cb3 üzerindeydi) — dal: `fix/fb5-kirmizi-ui` → `integration/v2-isler`
+
+Ortak neden: Edit Mode'da Unity, `[ExecuteAlways]` olmayan bileşenlerde `OnEnable`/`OnDisable` çağırmaz. `OnEnable`'da bağlanan `LocalizedString.StringChanged` ve store olayları testlerde hiç gelmez, metin boş kalır ("Sound" → ""). Ayarlar paneli artık açılışta ve dil değişince metni yüklü tablodan doğrudan yazar (hesap satırları gibi); `SetOpen(false)` sürgüdeki kaydedilmemiş sesi kaydeder. Şehir paneli rota seçimini paneli gösterirken de dinler; yol olayı katmanı store sürümüne bakar. Oyundaki (Play mode) davranış değişmez. Karadeniz etiketi 81 il plakalarına çarpmasın diye Trabzon–Rize kuzeyine (39.5° D, 41.95° K) taşındı.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB5u.1 | Test Runner (EditMode): `AppSettingsAudioTests`, `AppSettingsEffectsTests`, `AppShellTests`, `MapCommandShellTests`, `MapRouteChoiceViewTests`, `MapCityPanelFeedbackTests`, `MapCityCardsAndJobsTypeTests`, `MapIos04aTests`, `MapWaterLabelTests`, `UiFeelTests` | Hepsi geçer | `fix/fb5-kirmizi-ui` |
+| FB5u.2 | EditMode: `MapTopHudTests.ProtectedFiles_UnchangedAndNoFakeChrome` | Ana klasördeki `ProjectSettings/ProjectSettings.asset` değişikliği (cloudProjectId, projectName, organizationId) geri alınınca geçer; değişiklik dururken kırmızı kalması doğru | ortam |
+| FB5u.3 | EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Game görünümü açık ve en az 200×200 piksel iken geçer (koşuda `Screen.height` 72 idi) | ortam |
+| FB5u.4 | EditMode: `RewardFeelTests` | `PressFeel_…` geçer. `Fly_EndsOnTheLgcSlotAtAllThreeResolutions` açık karar (rapora bak) | `fix/fb5-kirmizi-ui` |
+| FB5u.5 | PlayMode: `AppShellPlayModeTests.MapAndCompany_TenCyclesKeepOneEventSystemAndTheRequestedLayout` | Geçer (Marketplace / Pazar / Marktplatz; b5565e7'den beri) | `integration/v2-isler` |
+| FB5u.6 | Emülatörsüz: Play → Ayarlar → dili tr / de yap | Ses, Müzik, Ses efektleri, Titreşim, Efekt kalitesi ve Açık/Kapalı hemen yeni dilde | `fix/fb5-kirmizi-ui` |
+| FB5u.7 | Ayarlar'da müzik sürgüsünü sürüklerken paneli kapat, tekrar aç | Son değer kalır | `fix/fb5-kirmizi-ui` |
+| FB5u.8 | Play → Türkiye görünümü (2868×1320 ve 1920×1080) | "Karadeniz" Trabzon–Rize'nin kuzeyinde, hiçbir şehir plakasının üstünde değil | `fix/fb5-kirmizi-ui` |
+| FB5u.9 | Play → Ankara → **Rota demosunu dene** → Yalova → Kabul Et → Yola çık | Kart teslimat görünümüne geçer ve "Yola çıktı" mesajını gösterir | `fix/fb5-kirmizi-ui` |
