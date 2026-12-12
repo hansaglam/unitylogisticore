@@ -4,7 +4,8 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Warehouse read model. Unity does not call getMyWarehouseState in this phase.
+    /// Warehouse read model. Unity does not call getMyWarehouseState in this phase; the trusted snapshot is the player's
+    /// facility from getMyFacilityState (MapFacilityWarehouseRead), the warehouse the backend's bonus reads.
     /// </summary>
     public static class MapWarehouseStore
     {

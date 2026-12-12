@@ -146,6 +146,8 @@ namespace LogistiCore.Map
         {
             MapJobsContractsRead.Applied -= Repaint;
             MapJobsContractsRead.Applied += Repaint;
+            MapFacilityWarehouseRead.Applied -= Repaint;
+            MapFacilityWarehouseRead.Applied += Repaint;
             MapDispatchDemo.Changed -= Repaint;
             MapDispatchDemo.Changed += Repaint;
         }
@@ -153,6 +155,7 @@ namespace LogistiCore.Map
         void OnDisable()
         {
             MapJobsContractsRead.Applied -= Repaint;
+            MapFacilityWarehouseRead.Applied -= Repaint;
             MapDispatchDemo.Changed -= Repaint;
         }
 

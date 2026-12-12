@@ -49,6 +49,7 @@ namespace LogistiCore.Backend
             Map.MapFleetStateRead.BeginPlaySession();
             Map.MapRoadDeliveriesRead.BeginPlaySession();
             Map.MapCompanyEconomyRead.BeginPlaySession();
+            Map.MapFacilityWarehouseRead.BeginPlaySession();
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
@@ -86,6 +87,7 @@ namespace LogistiCore.Backend
             Map.MapFleetStateRead.ResetForTests();
             Map.MapRoadDeliveriesRead.ResetForTests();
             Map.MapCompanyEconomyRead.ResetForTests();
+            Map.MapFacilityWarehouseRead.ResetForTests();
             Map.MapJobsAccept.ResetForTests();
         }
 
@@ -153,6 +155,7 @@ namespace LogistiCore.Backend
                 Map.MapFleetStateRead.SignOut();
                 Map.MapRoadDeliveriesRead.SignOut();
                 Map.MapCompanyEconomyRead.SignOut();
+                Map.MapFacilityWarehouseRead.SignOut();
                 Map.MapJobsAccept.SignOut();
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
@@ -165,6 +168,7 @@ namespace LogistiCore.Backend
             Map.MapFleetStateRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapRoadDeliveriesRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
+            Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
             Map.MapJobsAccept.HandleAuth(uid ?? "", _status, _commands);
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
@@ -189,6 +193,7 @@ namespace LogistiCore.Backend
                     Map.MapFleetStateRead.SignOut();
                     Map.MapRoadDeliveriesRead.SignOut();
                     Map.MapCompanyEconomyRead.SignOut();
+                    Map.MapFacilityWarehouseRead.SignOut();
                     Map.MapJobsAccept.SignOut();
                     Map.MapRoadEventsRead.SignOut();
                     Map.MapDispatch.SignOut();
