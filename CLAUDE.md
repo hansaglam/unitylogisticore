@@ -95,6 +95,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 ### Testler
 - Unity: EditMode testleri `Assets/Game/Tests`, PlayMode testleri `Assets/Game/Tests/PlayMode`. Editörde `LogistiCore/Foundation/Run Edit Mode Tests` menüsü veya Test Runner. `Client*LiveTests` emulator gerektirir ve `ClientLiveTestGuard` ile korunur.
 - Komut satırı (editör kapalıyken): `Unity -batchmode -projectPath . -runTests -testPlatform EditMode -testResults <scratch>/results.xml`.
+- Derleme kontrolünün parçası: ajanlar Roslyn derlemesinin yanında `python3 -I tools/check-unity-messages.py` çalıştırır; sıfır bulgu beklenir (bulgu varsa çıkış kodu 1). Betik MonoBehaviour/ScriptableObject sınıflarında Unity mesaj adını (Start, Update, OnApplicationPause…) yanlış imzayla kullanan metodları bulur; Unity bunlar için "Script error (X): Start() can not take parameters." yazar. Aynı tabloyu EditMode testi `UnityMessageSignatureTests` derlenmiş assembly'ler üzerinde yansımayla denetler. Yardımcı metoda mesaj adı verme (ör. `Start(slot)` yerine `BeginRoute(slot)`).
 
 ### Git
 - Ana dal `main`; iş dalları `feature/...`, `fix/...`, `integration/...`. Commit mesajları Conventional Commits: `feat(unity-map): ...`, `fix(unity): ...`, `feat(backend): ...`, `docs(backend): ...`.
