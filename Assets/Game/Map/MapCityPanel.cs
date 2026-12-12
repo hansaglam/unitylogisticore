@@ -640,6 +640,16 @@ namespace LogistiCore.Map
 
             meta.fontSize = metaSize;
             meta.text = shown;
+
+            // FB7: the tag stays small wherever it goes. Beside reward · duration line 2 kept the card's size; on
+            // line 1 or its own line, line 2 may have stepped down, so the tag steps down with it (its text whole).
+            if (tagOn && !tagBeside && tagSize > metaSize)
+            {
+                tagSize = metaSize;
+                tagH = tagSize * 1.35f;
+                tagLabel.fontSize = tagSize;
+                tagW = MapTextFit.Width(tagLabel, _rowRoutes[i]) + tagSize;
+            }
             var label = _rowDuration[i];
             var durationSize = _rowDurationBelow[i] ? Fit(label, duration, small, metaMin, width) : small;
             var extraH = _rowDurationBelow[i] ? durationSize * 1.3f : 0f;

@@ -44,6 +44,13 @@ namespace LogistiCore.Map
         float[] _shown;
         Canvas _canvas;
         Sprite _iconSprite;
+
+        /// <summary>
+        /// Test seam: the safe area the labels keep inside instead of <see cref="Screen.safeArea"/>, which in Edit mode
+        /// belongs to whichever Editor view drew last. Null (the default, always in the player) reads the screen.
+        /// </summary>
+        internal Rect? PosedSafeArea { get; set; }
+
         Vector2[] _labelCenter;
         Vector2[] _labelHalf;
         bool[] _labelOpen;
@@ -810,7 +817,7 @@ namespace LogistiCore.Map
             EnsureLabelCache();
             RefreshPlates();
             RefreshOrder();
-            var viewport = LabelViewport(width, height, Screen.safeArea, ContextOpen());
+            var viewport = LabelViewport(width, height, PosedSafeArea ?? Screen.safeArea, ContextOpen());
             if (_canvas == null && labelRoot != null)
                 _canvas = labelRoot.GetComponentInParent<Canvas>();
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera
