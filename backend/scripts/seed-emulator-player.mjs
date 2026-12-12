@@ -1,8 +1,9 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ2: lc_dev_contract_v2, routes on the 81-province road
-// network), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
-// with a settlement breakdown, one warehouse worker and one extra ramp. The delivery claim and the ramp completion claim
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ3: lc_dev_contract_v3, 2–3 routes per offer on the 81-province
+// road network), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
+// with a settlement breakdown (two when the first job's net cannot pay for the worker and the ramp), one warehouse worker
+// and one extra ramp. The delivery claim and the ramp completion claim
 // write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score. The same commands move today's
 // daily quests (DAILY_QUESTS_CONTRACT §10): the easy delivery quest shows in progress; the login reward is left claimable.
 // Run after seed:emulator. Usage:
@@ -25,7 +26,7 @@ export const PASSWORD_FILE_ENV = 'LOGISTICORE_EMU_AUTH_FILE';
 export const COMPANY_NAME = 'LogistiCore Dev';
 export const ENTITLEMENT_ID = 'dev_player_level3_v1';
 export const START_CITY = 'ankara';
-/** İ2: offers from lc_dev_contract_v2 name the start city by its network id; the facility keeps the legacy id. */
+/** İ2/İ3: network offers (lc_dev_contract_v2/v3) name the start city by its network id; the facility keeps the legacy id. */
 export const START_CITY_ID = 'tr-06-ankara';
 export const DELIVER_TEMPLATE = 'lc_tr_job_regional_ankara_v1';
 export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v1';
