@@ -25,6 +25,7 @@ const costsV2 = validateCostCatalog(world['v2OperatingCostCatalog/lc_dev_operati
 const costsV3 = validateCostCatalog(world['v2OperatingCostCatalog/lc_dev_operating_cost_v3'], 'lc_dev_operating_cost_v3', logistics, economy);
 const v3 = validateAnyContractConfig(world['v2ContractCatalog/lc_dev_contract_v3'], 'lc_dev_contract_v3', logistics, economy);
 const v4 = validateAnyContractConfig(world['v2ContractCatalog/lc_dev_contract_v4'], 'lc_dev_contract_v4', logistics, economy);
+const v5 = validateAnyContractConfig(world['v2ContractCatalog/lc_dev_contract_v5'], 'lc_dev_contract_v5', logistics, economy);
 const assets = [{ assetId: 'lc_starter_driver', kind: 'driver' }, { assetId: 'lc_starter_truck', kind: 'truck' }];
 const facility = { facilityCityId: 'ankara', loadingDocks: 2, coldRoom: false };
 const road = (companyId, epoch) => ({ companyId, epoch, network, networkHash: trRoadNetworkDigest() });
@@ -120,4 +121,29 @@ test('lc_dev_contract_v4 candidate pairs: slot 0 covers every Ankara destination
   const regional = rate(1), long = rate(2);
   assert.ok(long.perMinute > regional.perMinute && long.perMinute < regional.perMinute * 1.3, JSON.stringify({ regional, long }));
   assert.ok(long.perJob > 2 * regional.perJob);
+});
+
+test('lc_dev_contract_v5 (İ6b, owner APPROVED): same pairs as v4, 1.30/1.10 LGC per km, lower XP, long jobs 400–900 km and ≈ 2× a near job', () => {
+  const perKm = { 0: 1300, 1: 1300, 2: 1100, 3: 1300, 4: 1100 }, xpBase = { 0: 10, 1: 10, 2: 12, 3: 10, 4: 12 };
+  const net = { near: [], long: [] };
+  for (let c = 0; c < 80; c++) {
+    for (let slot = 0; slot < 5; slot++) {
+      const t5 = offer(v5, costsV3, slot, `co_${c}`, 3), t4 = offer(v4, costsV3, slot, `co_${c}`, 3);
+      assert.equal(t5.configVersion, 'lc_dev_contract_v5'); assert.equal(t5.templateId, v5.templates[slot].id);
+      assert.equal(t5.routeChoice.minRouteOptions, v4.templates[slot].minRouteOptions);
+      const km = t5.route.distance;
+      assert.equal(t5.routing.xp, xpBase[slot] + Math.floor(km * 2 / 100), `${slot} ${km}`);
+      // Gross pays per job km: within one minor unit per unit of cargo of the approved rate.
+      assert.ok(Math.abs(t5.reward - Math.round(t5.quantity * km * perKm[slot] / 1000)) <= t5.quantity, `${slot} ${t5.reward} ${km}`);
+      if (slot === 2 || slot === 4) { assert.ok(km >= 400 && km <= 900, `${slot} ${km}`); net.long.push(t5.settlement.netReward + t5.warehouse.bonus); }
+      else {
+        // Near and regional slots keep the v4 ranges, so the same company and epoch get the same destination at a lower pay and XP.
+        assert.equal(t5.route.destinationCityId, t4.route.destinationCityId); assert.ok(t5.reward < t4.reward); assert.ok(t5.routing.xp < t4.routing.xp);
+        if (slot === 0) net.near.push(t5.settlement.netReward + t5.warehouse.bonus);
+      }
+    }
+  }
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length, ratio = avg(net.long) / avg(net.near);
+  // Owner goal: a long job earns about 2× a near job (İ6b simulation: 2.02×), not 3.5× as in v4.
+  assert.ok(ratio > 1.6 && ratio < 2.4, String(ratio));
 });

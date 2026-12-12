@@ -19,6 +19,10 @@ const world = devWorldDocuments(), byPath = Object.fromEntries(world.map(d => [d
 const economy = validateConfig(byPath['v2WorldConfig/lc_dev_economy_v1'], 'lc_dev_economy_v1');
 const rulesDoc = () => structuredClone(devDailyQuestRulesDocument(economy));
 const RULES = M.validateDailyQuestRules(rulesDoc(), D.LOCAL_DEV_DAILY_QUEST_RULES_VERSION, economy);
+/** İ6b: the active rules of the seeded dev world (quest XP 10 / 20 / 40). */
+const rulesV2Doc = () => structuredClone(devDailyQuestRulesDocument(economy, D.LOCAL_DEV_DAILY_QUEST_RULES_V2));
+const RULES_V2 = M.validateDailyQuestRules(rulesV2Doc(), D.LOCAL_DEV_DAILY_QUEST_RULES_V2, economy);
+const V1_PATH = 'v2DailyQuestRules/lc_dev_daily_quests_v1', V2_PATH = 'v2DailyQuestRules/lc_dev_daily_quests_v2';
 const code = c => e => e.details?.code === c;
 
 test('day: UTC+3 calendar day, boundary at 21:00Z, previous day across months and years', () => {
@@ -37,6 +41,12 @@ test('rules: dev catalog validates; fixed UTC+3, grace 0, 7 LGC login days, ever
   assert.deepEqual(RULES.quests.filter(q => q.difficulty === 'easy').map(q => [q.rewardMinor, q.rewardXp])[0], [50000, 20]);
   assert.deepEqual(RULES.quests.filter(q => q.difficulty === 'medium').map(q => [q.rewardMinor, q.rewardXp])[0], [150000, 40]);
   assert.deepEqual(RULES.quests.filter(q => q.difficulty === 'hard').map(q => [q.rewardMinor, q.rewardXp])[0], [300000, 80]);
+  // İ6b v2: the same quests, targets, levels, LGC and login table; only the quest XP is 10 / 20 / 40.
+  const xpOf = { easy: 10, medium: 20, hard: 40 };
+  assert.deepEqual(RULES_V2.quests.map(q => ({ ...q, rewardXp: undefined })), RULES.quests.map(q => ({ ...q, rewardXp: undefined })));
+  assert.ok(RULES_V2.quests.every(q => q.rewardXp === xpOf[q.difficulty]));
+  assert.deepEqual(RULES_V2.loginRewards, RULES.loginRewards);
+  assert.deepEqual(byPath[V2_PATH], rulesV2Doc()); assert.deepEqual(byPath[V1_PATH], rulesDoc());
   const bad = [
     d => { d.dayOffsetMs = 0; }, d => { d.streakGraceDays = 1; }, d => { d.loginRewards.pop(); }, d => { d.loginRewards[6].altin = 1; },
     d => { d.loginRewards[0].rewardXp = 5; }, d => { d.loginRewards[1].day = 3; }, d => { d.economyHash = '0'.repeat(64); },
@@ -110,10 +120,10 @@ test('payloads: strict allowlists', () => {
     assert.throws(() => M.questPayload(p), code('INVALID_ARGUMENT'), JSON.stringify(p));
 });
 
-async function seeded() {
+async function seeded(without = []) {
   const H = 3600000, clock = { now: Math.floor(1_800_000_000_000 / H) * H + 60000 };
   const db = new FakeFirestore(() => clock.now);
-  for (const { path, data } of world) db.seed(path, data);
+  for (const { path, data } of world) if (!without.includes(path)) db.seed(path, data);
   const deps = { log: () => {}, clock: () => clock.now, now: () => clock.now, sleep: async ms => { clock.now += ms; },
     read: async p => db.get(p), create: async (p, d) => db.seed(p, d) };
   const seed = await runPlayerSeed(db, deps);
@@ -131,17 +141,17 @@ test('read: today\'s quests from the seed commands (delivery, hire), level pinne
   const x = await seeded(), state = await x.read();
   const window = M.dayWindow(x.clock.now);
   assert.equal(state.dayKey, window.dayKey); assert.equal(state.nextResetAt, new Date(window.endsAt).toISOString());
-  assert.equal(state.rulesVersion, 'lc_dev_daily_quests_v1'); assert.equal(state.level, 3); assert.equal(state.currency, 'LGC'); assert.equal(state.scale, 2);
+  assert.equal(state.rulesVersion, 'lc_dev_daily_quests_v2'); assert.equal(state.level, 3); assert.equal(state.currency, 'LGC'); assert.equal(state.scale, 2);
   // Expected progress = the model applied to the seed's progress events: its completed deliveries (one, or two when the first job's
   // net cannot pay for the worker and the ramp, İ3), then the worker hire.
-  let expected = M.freshDay(RULES, x.cid, state.dayKey, 3);
+  let expected = M.freshDay(RULES_V2, x.cid, state.dayKey, 3);
   for (const id of [x.seed.contracts.deliver, x.seed.contracts.cold]) {
     const c = x.db.get(`${x.root}/contracts/${id}`);
     if (c.status !== 'completed') continue;
-    expected = M.applyQuestEvent(RULES, expected, { kind: 'delivery', distanceKm: c.terms.route.distance, originCityId: c.terms.route.originCityId,
+    expected = M.applyQuestEvent(RULES_V2, expected, { kind: 'delivery', distanceKm: c.terms.route.distance, originCityId: c.terms.route.originCityId,
       destinationCityId: c.terms.route.destinationCityId });
   }
-  expected = M.applyQuestEvent(RULES, expected, { kind: 'staff' });
+  expected = M.applyQuestEvent(RULES_V2, expected, { kind: 'staff' });
   assert.deepEqual(state.quests.map(q => [q.slot, q.questId, q.progress]), expected.slots.map(s => [s.slot, s.questId, s.progress]));
   for (const q of state.quests) {
     assert.equal(q.completed, q.progress >= q.target); assert.equal(q.claimable, q.completed && !q.claimed); assert.equal(typeof q.rewardMinor, 'string');
@@ -150,7 +160,7 @@ test('read: today\'s quests from the seed commands (delivery, hire), level pinne
   assert.equal(state.login.claimableToday, true); assert.equal(state.login.rewards.length, 7);
   const before = x.db.commits; await x.read(); assert.equal(x.db.commits, before);
   const stored = x.db.get(`${x.root}/dailyQuests/${state.dayKey}`);
-  assert.equal(stored.level, 3); assert.equal(stored.rulesHash, M.dailyRulesHash(RULES)); assert.ok(stored.createdAt instanceof Timestamp);
+  assert.equal(stored.level, 3); assert.equal(stored.rulesVersion, 'lc_dev_daily_quests_v2'); assert.equal(stored.rulesHash, M.dailyRulesHash(RULES_V2)); assert.ok(stored.createdAt instanceof Timestamp);
 });
 
 test('login reward: 1000 LGC day 1, idempotent replay, one per day, stale day, ad deferred, streak and 7-day cycle', async () => {
@@ -198,8 +208,8 @@ test('quest reward: not complete, claim once with reward and XP, pinned level, e
   x.db.seed(path, { ...stored, slots: stored.slots.map(s => (s.slot === 'easy' ? { ...s, progress: easy.target } : s)) });
   const start = x.balance(), xp = x.xp();
   const r = await x.quest({ dayKey, slot: 'easy' }, 'quest_easy');
-  assert.equal(r.result.questId, easy.questId); assert.equal(r.result.rewardMinor, '50000'); assert.equal(r.result.rewardXp, 20);
-  assert.equal(r.result.balance, String(start + 50000)); assert.equal(r.result.xp, xp + 20);
+  assert.equal(r.result.questId, easy.questId); assert.equal(r.result.rewardMinor, '50000'); assert.equal(r.result.rewardXp, 10);
+  assert.equal(r.result.balance, String(start + 50000)); assert.equal(r.result.xp, xp + 10);
   assert.equal(x.db.get(`${x.root}/ledger/${operationId(x.cid, `daily_quest_${dayKey}_easy`)}`).reason, 'daily_quest_reward');
   assert.deepEqual(await x.quest({ dayKey, slot: 'easy' }, 'quest_easy'), r);
   await assert.rejects(x.quest({ dayKey, slot: 'easy' }), code('QUEST_ALREADY_CLAIMED'));
@@ -223,20 +233,68 @@ test('quest reward: not complete, claim once with reward and XP, pinned level, e
 });
 
 test('not ready: without rules (or rules for another economy) reads report dailyReady false, claims refuse, hooks write nothing', async () => {
-  const x = await seeded(), rulesPath = 'v2DailyQuestRules/lc_dev_daily_quests_v1', { dayKey } = M.dayWindow(x.clock.now);
-  for (const variant of [undefined, { ...rulesDoc(), economyVersion: 'other_economy' }]) {
-    if (variant === undefined) x.db.docs.delete(rulesPath); else x.db.seed(rulesPath, variant);
+  const x = await seeded(), { dayKey } = M.dayWindow(x.clock.now);
+  // The seed opened today under v2; a missing day is what "not ready" is about, so move to tomorrow.
+  x.clock.now += M.DAY_MS;
+  const tomorrow = M.dayWindow(x.clock.now).dayKey;
+  for (const variant of [undefined, 'other_economy']) {
+    for (const [path, doc] of [[V1_PATH, rulesDoc], [V2_PATH, rulesV2Doc]]) {
+      if (variant === undefined) x.db.docs.delete(path); else x.db.seed(path, { ...doc(), economyVersion: variant });
+    }
     assert.deepEqual(await x.read(), { hasCompany: true, economyReady: true, dailyReady: false });
-    await assert.rejects(x.login({ dayKey }), code('DAILY_QUESTS_NOT_READY'));
-    await assert.rejects(x.quest({ dayKey, slot: 'easy' }), code('DAILY_QUESTS_NOT_READY'));
+    await assert.rejects(x.login({ dayKey: tomorrow }), code('DAILY_QUESTS_NOT_READY'));
+    await assert.rejects(x.quest({ dayKey: tomorrow, slot: 'easy' }), code('DAILY_QUESTS_NOT_READY'));
     const prep = await x.db.runTransaction(async tx => {
       const { readFoundation } = await import('../functions/lib/company.js');
       return D.prepareDailyQuestProgress(tx, x.db, await readFoundation(tx, x.db, PLAYER_UID), x.clock.now);
     });
     assert.equal(prep.apply({ kind: 'staff' }), undefined);
   }
-  // Rules for this economy that drifted fail closed (the command stops rather than skipping progress).
-  x.db.seed(rulesPath, { ...rulesDoc(), economyHash: '0'.repeat(64) });
+  assert.notEqual(dayKey, tomorrow);
+  // Rules for this economy that drifted fail closed (the command stops rather than skipping progress): the active v2 ...
+  x.db.seed(V2_PATH, { ...rulesV2Doc(), economyHash: '0'.repeat(64) });
+  await assert.rejects(x.read(), code('FAILED_PRECONDITION'));
+  // ... and the v1 fallback when v2 is not seeded.
+  x.db.docs.delete(V2_PATH); x.db.seed(V1_PATH, { ...rulesDoc(), economyHash: '0'.repeat(64) });
+  await assert.rejects(x.read(), code('FAILED_PRECONDITION'));
+});
+
+test('İ6b version switch: a day opened under v1 finishes under v1 (20 XP); the next day opens under v2 (10 XP); v1 is the fallback', async () => {
+  // An emulator seeded before İ6b: only v1, so today opens under v1.
+  const x = await seeded([V2_PATH]), first = await x.read(), { dayKey } = first;
+  assert.equal(first.rulesVersion, 'lc_dev_daily_quests_v1');
+  assert.ok(first.quests.every(q => q.rewardXp === { easy: 20, medium: 40, hard: 80 }[q.slot]));
+  const path = `${x.root}/dailyQuests/${dayKey}`;
+  assert.equal(x.db.get(path).rulesVersion, 'lc_dev_daily_quests_v1');
+  // The İ6b seed adds v2. Today keeps v1: read, progress and the quest claim.
+  x.db.seed(V2_PATH, rulesV2Doc());
+  const same = await x.read();
+  assert.equal(same.rulesVersion, 'lc_dev_daily_quests_v1'); assert.deepEqual(same.quests, first.quests);
+  const prep = await x.db.runTransaction(async tx => {
+    const { readFoundation } = await import('../functions/lib/company.js');
+    const p = await D.prepareDailyQuestProgress(tx, x.db, await readFoundation(tx, x.db, PLAYER_UID), x.clock.now);
+    p.apply({ kind: 'staff' }); return p;
+  });
+  assert.ok(prep);
+  const stored = x.db.get(path);
+  assert.equal(stored.rulesVersion, 'lc_dev_daily_quests_v1'); assert.equal(stored.rulesHash, M.dailyRulesHash(RULES));
+  const easy = first.quests.find(q => q.slot === 'easy');
+  x.db.seed(path, { ...stored, slots: stored.slots.map(s => (s.slot === 'easy' ? { ...s, progress: easy.target } : s)) });
+  const xp = x.xp(), claimed = await x.quest({ dayKey, slot: 'easy' });
+  assert.equal(claimed.result.rewardXp, 20); assert.equal(claimed.result.xp, xp + 20);
+  // The next day opens under v2.
+  x.clock.now += M.DAY_MS;
+  const next = await x.read();
+  assert.equal(next.rulesVersion, 'lc_dev_daily_quests_v2');
+  assert.ok(next.quests.every(q => q.rewardXp === { easy: 10, medium: 20, hard: 40 }[q.slot]));
+  // A day pinned to an unknown, missing or other-economy version fails closed.
+  const good = x.db.get(path);
+  x.clock.now -= M.DAY_MS;
+  for (const bad of [{ ...good, rulesVersion: 'lc_dev_daily_quests_v9' }, { ...good, rulesVersion: 'lc_dev_daily_quests_v2' }]) {
+    x.db.seed(path, bad);
+    await assert.rejects(x.read(), code('FAILED_PRECONDITION'));
+  }
+  x.db.seed(path, good); x.db.docs.delete(V1_PATH);
   await assert.rejects(x.read(), code('FAILED_PRECONDITION'));
 });
 
@@ -249,7 +307,7 @@ test('build hook: the extra ramp completion claim advances build progress in the
   const rerun = await runPlayerSeed(x.db, deps);
   assert.equal(rerun.statuses.devseed_complete_extra_ramp_1, 'run');
   const pinned = { level: before.level, createdAt: null, slots: before.quests.map(q => ({ slot: q.slot, questId: q.questId, progress: q.progress, claimed: q.claimed })) };
-  const expected = M.applyQuestEvent(RULES, pinned, { kind: 'build' });
+  const expected = M.applyQuestEvent(RULES_V2, pinned, { kind: 'build' });
   assert.deepEqual((await x.read()).quests.map(q => q.progress), expected.slots.map(s => s.progress));
   assert.equal(rerun.daily.level, 3); // the ramp's XP does not reshuffle today's quests
 });

@@ -485,11 +485,19 @@ Okuma:
 1. **Slot 0 tek rotalı teklif** (§İ6.7) — "her işe 2–3 rota" kuralına istisna. Öneri: kabul.
 2. **Hız primi** (§İ6.5) — oran (3 kat, en çok %15) ve kartta "Hız primi" satırı (ui işi). Planlanan süreye bağlı; gerçek varışa bağlamak ("zamanında teslim") v2.1 önerisi.
 3. **20 dakikalık havuz ve 800 ms/sürüş dk** (§İ6.4) — ilk günün hızını belirler (§10 soru 1'in güncel hali).
-4. 2.–4. tır fiyatları hâlâ aday (dev ticaret kataloğu yok); simülasyon §8 adaylarını kullanır.
+4. 2.–4. tır fiyatları hâlâ aday (dev ticaret kataloğu yok); simülasyon §8 adaylarını kullanır. **12 Aralık İ6b:** 80.000 / 120.000 / 170.000 onaylandı, `lc_dev_commerce_v1`.
 
-## İ6b aday ayar — PROPOSED (12 Aralık 2026, owner onayı bekliyor)
+## İ6b aday ayar — APPROVED (12 Aralık 2026)
 
-**PROPOSED, oyuna uygulanmadı.** Tohum kataloglar (`lc_dev_contract_v4`, `lc_dev_daily_quests_v1`) ve politikalar değişmedi; aday değerler yalnız `backend/tools/i6-sim/i6b-candidate.json` içinde ve simülasyonda bellekte uygulanıyor. Onaylanırsa yeni katalog sürümü (ör. `lc_dev_contract_v5`) olarak, önce `docs/api-contracts/` güncellenerek gelir.
+**APPROVED (12 Aralık 2026), oyuna uygulandı.** Owner ana adayı onayladı (alternatif B değil); sayılar aşağıdaki tablodaki gibidir. Uygulama (yalnız emülatör, önce sözleşmeler güncellendi):
+
+| Ne | Nerede | Sözleşme |
+| --- | --- | --- |
+| Kazanç, XP, uzun iş 400–900 km | `v2ContractCatalog/lc_dev_contract_v5` (+ `v2DeliveryRules/lc_dev_contract_v5`); dev üretici yeni havuzları bununla açar | ROUTE_CHOICE_CONTRACT "İ6b eki" |
+| Görev XP 10 / 20 / 40 | `v2DailyQuestRules/lc_dev_daily_quests_v2`; v1 ile açılmış gün v1 ile biter | DAILY_QUESTS_CONTRACT "İ6b eki" |
+| 2.–4. tır + şoför 80.000 / 120.000 / 170.000 | `v2CommerceCatalog/lc_dev_commerce_v1` (ilk dev ticaret kataloğu): tır 75.000 / 115.000 / 165.000 + şoför 5.000, seviye 3 | COMMERCE_CONTRACT "İ6b eki" |
+
+Eski sürümler (`lc_dev_contract_v1`–`v4`, `lc_dev_daily_quests_v1`) değişmez; onlardan çıkmış teklif, sözleşme, teslimat ve görev günleri kendi pinlenmiş değerleriyle okunur ve ödenir. Simülasyonun varsayılan çalıştırması (`node tools/i6-sim/run.mjs --days 14 --summary`) artık bu onaylı dünyayı kullanır ve aşağıdaki "aday" satırlarını birebir verir; "şimdi" satırları `--before` ile alınır. `i6b-candidate.json` geçmiş kaydı olarak kalır (`--candidate` aynı sonucu verir). Açık kalan: teklif yayıncısı yok (hangi şirkete hangi tır kalemi sunulacağı), 5. tır ve sonrası fiyatı.
 
 Owner hedefi (ortalama oyuncu, 2 × 20 dk/gün): 3. rampa 2. gün, 2. tır 3.–4. gün, seviye 8 ikinci hafta (8.–14. gün); uzun işin iş başına kazancı yakın işin ≈ 2 katını geçmesin (şu an ≈ 3,5 kat).
 
@@ -509,7 +517,7 @@ Owner hedefi (ortalama oyuncu, 2 × 20 dk/gün): 3. rampa 2. gün, 2. tır 3.–
 
 ### Önce / sonra (14 gün, 22 Aralık kış başlangıcı)
 
-Komutlar (`backend/` içinde, `npm run build` sonrası): önce `node tools/i6-sim/run.mjs --days 14 --summary`, sonra aynısı `--candidate tools/i6-sim/i6b-candidate.json` ile. `--summary` olmadan gün gün tablolar ve teklif analizi de basılır.
+Komutlar (`backend/` içinde, `npm run build` sonrası): önce (İ6b öncesi) `node tools/i6-sim/run.mjs --days 14 --summary --before`, sonra (onaylı İ6b) aynısı `--before` olmadan (12 Aralık onayına kadar: `--candidate tools/i6-sim/i6b-candidate.json`; sonuç aynı). `--summary` olmadan gün gün tablolar ve teklif analizi de basılır.
 
 | Oyuncu | Durum | 3. rampa | 2. tır | Soğuk oda | Seviye 5 | Seviye 8 | Kasa gün 1 | Kasa gün 7 | Kasa gün 14 | Seviye gün 7 / 14 | Aktif LGC/saat |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -540,7 +548,9 @@ Okuma:
 - **Yan etkiler:** Ankara çıkışlı uzun slotun varış ili 13 → 10, herhangi-çıkışlı uzun soğuk slotun 74 → 68. Brüt düştüğü için hız primi (brütün yüzdesi) otoyol ücretini daha az karşılar: Ankara uzun slotta "en hızlı rota toplamda ≥ para" %86 → %17 (dakika başına daha iyi %90 → %65); bölgesel soğuk slotta (1) %67 → %0, diğerlerinde %50–56. Rota seçiminin anlamı kalıyor ama uzun işte en hızlı rota artık çoğunlukla "zaman için para ödemek". Strateji tablosunda 3 günlük açgözlü "en iyi LGC/dk" seçimi "hep en kısa"nın biraz gerisine düştü (99.946'ya karşı 107.401): kısa işleri önce alıp havuzun uzun işlerini oturum sonuna bırakıyor; simülasyon oyuncu davranışı, kural sorunu değil.
 - 1. gün kasası adayla daha yüksek (40.395): oyuncu 1. gün seviye 3'e ulaşmadığı için rampa ve operatör alamaz; para 2. gün harcanır (2. gün sonu 33.652).
 
-### Açık kararlar (owner)
+### Açık kararlar (owner) — 12 Aralık'ta karara bağlandı
+
+Owner 12 Aralık'ta ana adayı olduğu gibi onayladı (1–4 kabul, alternatif B reddedildi). Aşağıdaki liste karar kaydıdır.
 
 1. Aday değerlerin tamamı (yukarıdaki tablo): onay, değişiklik veya ret.
 2. Uzun işin dakika başına yakın işten ≈ %28 düşük kalması (iş başına 2× sınırının sonucu) ve uzun mesafenin 900 km'de kesilmesi.

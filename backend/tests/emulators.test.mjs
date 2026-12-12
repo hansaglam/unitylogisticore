@@ -655,3 +655,5 @@ await import('./roadContracts.emulators.test.mjs');
 await import('./routeChoice.emulators.test.mjs');
 // İ6: economy tuning (lc_dev_contract_v4, speed premium, single-route slot 0).
 await import('./economyI6.emulators.test.mjs');
+// İ6b: approved economy (lc_dev_contract_v5 beside v4, lc_dev_commerce_v1 truck + driver prices).
+await import('./economyI6b.emulators.test.mjs');

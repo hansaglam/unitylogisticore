@@ -497,6 +497,33 @@ Backend işi; sayılar aday, gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6".
 | İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `integration/v2-isler` |
 | İ6c.3 | 20 dakika sonra `backend/` içinde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers`, sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer. İstemci havuzu kendisi açmaz (FB1) | `integration/v2-isler` |
 | İ6c.4 | ui rota seçimi işiyle birlikte: "en hızlı" rotalı bir teklif seç | Kartta hız primi (ör. "+%12,6"); ödülde net prim kadar yüksek | ui + `integration/v2-isler` |
+### İ6b uygulama: Onaylı ekonomi (backend) — dal: `feat/i6b-ekonomi-uygula`
+
+Owner 12 Aralık'ta İ6b ana adayını onayladı; gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6b". Yeni teklifler `lc_dev_contract_v5`'ten gelir (yakın/bölgesel 1,30 LGC/km, XP 10 + 2/100 km; uzun 400–900 km, 1,10 LGC/km, XP 12 + 2/100 km), yeni görev günleri `lc_dev_daily_quests_v2`'den (görev XP 10/20/40, LGC aynı), 2.–4. tır + şoför fiyatları `lc_dev_commerce_v1`'den (80.000 / 120.000 / 170.000). İstemci kodu değişmedi.
+
+#### İ6bA. Komut satırı (Unity gerekmez, `backend/` içinde)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6bA.1 | `npm run check` | Build, typecheck ve 265 birim testi geçer | `feat/i6b-ekonomi-uygula` |
+| İ6bA.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | Bütün testler geçer; "İ6b on the emulator" dahil | `feat/i6b-ekonomi-uygula` |
+| İ6bA.3 | `npm run build`, sonra `node tools/i6-sim/run.mjs --days 14 --summary` | Ortalama oyuncu: 3. rampa gün 2 09:05, 2. tır gün 3 20:07, seviye 8 gün 10 20:20; uzun iş yakın işin 2,02× (ekonomi belgesi "İ6b" aday satırları) | `feat/i6b-ekonomi-uygula` |
+| İ6bA.4 | Aynısı `--before` ile | İ6b öncesi "şimdi" satırları (ortalama: 2. tır gün 2 09:07, seviye 8 gün 6) | `feat/i6b-ekonomi-uygula` |
+| İ6bA.5 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | İ6 satırlarına ek `created v2ContractCatalog/lc_dev_contract_v5`, `v2DeliveryRules/lc_dev_contract_v5`, `v2CommerceCatalog/lc_dev_commerce_v1`, `v2DailyQuestRules/lc_dev_daily_quests_v2`; eski emülatörde tekrar çalıştırınca eskiler `unchanged`, yeniler `created` | `feat/i6b-ekonomi-uygula` |
+| İ6bA.6 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept` satırları `_v5` şablonlarıyla; özet `wallet` ≈ 2141.99 LGC, XP 281, seviye 3 (varış şehri saate göre değişebilir); `daily` satırında kolay görev 2/2 | `feat/i6b-ekonomi-uygula` |
+| İ6bA.7 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers` | Yeni havuz `lc_dev_contract_v5`, 5 teklif | `feat/i6b-ekonomi-uygula` |
+
+#### İ6bB. Unity, emülatörsüz (sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6bB.1 | Günlük panelini aç (demo) | Demo görevleri eski XP'yi (20/40/80) gösterir: demo verisi istemcide sabit, backend'den gelmez (beklenen; ayrı iş) | `feat/i6b-ekonomi-uygula` |
+
+#### İ6bC. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play; İ6bA.5–İ6bA.7'den sonra)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6bC.1 | Sözleşmeler sekmesini aç | 5 teklif; yakın iş (241 km gibi) ödülü v4'tekinden ≈ %10 düşük; uzun işler en çok 900 km | `feat/i6b-ekonomi-uygula` |
+| İ6bC.2 | Bir işi kabul et, teslim et, ödülü al | XP artışı 10 + 2/100 km (uzun işte 12 + 2/100 km); net pozitif | `feat/i6b-ekonomi-uygula` |
+| İ6bC.3 | Günlük paneli | Görevler `lc_dev_daily_quests_v2`: kolay +10 XP, orta +20, zor +40; LGC ödülleri aynı (500/1500/3000) | `feat/i6b-ekonomi-uygula` |
+
 ### İ6-ui: Hız primi satırı ve tek rotalı iş (istemci) — dal: `integration/v2-isler`
 
 Yalnız gösterim: prim ve net backend'den gelir, istemci hesaplamaz ve toplamaz. Eski (İ3) sözleşmelerde prim alanları yoktur, satır görünmez. Önce menü: **LogistiCore → Map → Setup World Map** (yeni 4 anahtar tablolara yazılır; sahne değişmez). Ayrıca `Ops Shared Data` ve `Map Shared Data` tablolarında İ2/İ4'ten kalan iki bozuk girinti düzeltildi: Unity açılışında yerelleştirme tablosu hatası görülmemeli.
