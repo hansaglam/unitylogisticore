@@ -822,3 +822,18 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB7u.2 | Game sekmesi kapalı ya da küçükken EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Geçer (görünüm boyundan bağımsız) | `fix/fb7-kirmizi-ui` |
 | FB7u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene**, dil en/tr/de | Rota etiketi ("3 routes" / "3 rota" / "3 Routen") hiçbir kartta ödül · süre yazısından büyük değil; metni tam | `fix/fb7-kirmizi-ui` |
 | FB7u.4 | Play, 1920×1080 → Türkiye görünümü, kaydır ve yakınlaştır | Şehir adları işaretlerinin yanında kalır | `fix/fb7-kirmizi-ui` |
+
+#### Kabul → Yola çık (sim). Sahibin 13 Aralık kararı — dal: `feat/kabul-yola-cik` → `integration/v2-isler`
+
+Kabul başarılı olunca seçici oyuncunun boştaki tırını **ve** sürücüsünü bulduysa kart doğrudan "Yola çık" adımına geçer: adım geçerli olur, ayrıntı bu adıma kayar. Adımda seçilen ikili tek satırda görünür, yanında **Değiştir** düğmesi vardır. Bu karar fb3 a'nın yerini alır (fb3 a: kabulden sonra "Araç ve sürücü" adımı geçerli kalıyordu). Filo okuma modelinde plaka ya da kişi adı yok; bu yüzden satır, Filo panelindeki adları kullanır ("Kamyon 1 · Sürücü 1" / "Truck 1 · Driver 1" / "Lkw 1 · Fahrer 1"). İş dorse istiyorsa dorse de satıra eklenir. **Değiştir** ("Change", "Ändern") kartı "Araç ve sürücü" adımına döndürür ve seçiciye kaydırır; komut göndermez. Oyuncu bir araç seçince, "Yola çık" sekmesine dokununca ya da yola çıkınca kart yeniden "Yola çık" adımına geçer. Seçici ikisini birden bulamazsa kart eskisi gibi "Araç ve sürücü" adımında kalır. LIVE_HOLD'un reddettiği kabulde kart Rota adımında kalır.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| KY.1 | Test Runner (EditMode): `OwnerFeedback2Tests`, `AcceptToDepartTests`, `MapRouteChoiceViewTests`, `MapCityPanelFeedbackTests` | Hepsi geçer. Yeniler: `Accept_DemoSuccessWithTruckAndDriverPickedGoesStraightToTheDepartStep`, `Accept_DemoSuccessWithoutAFreeTruckAndDriverStaysOnTheTruckAndDriverStep`, `AcceptToDepartTests.*` (3 çözünürlük × en/tr/de) | `feat/kabul-yola-cik` |
+| KY.2 | PlayMode: `MapJobDetailButtonsPlayModeTests` | Geçer. Kabulden sonra "Yola çık" geçerli adımdır; üç sekme, Değiştir ve Yola çık en üstteki isabettir. Değiştir'e tıklayınca "Araç ve sürücü" adımı geçerli olur ve seçici en üstteki isabettir | `feat/kabul-yola-cik` |
+| KY.3 | Emülatörsüz: Play → Ankara → **Rota demosunu dene** → Yalova → Kabul Et | Kart "Yola çık" adımına geçer, ayrıntı bu adıma kayar. "Kamyon 1 · Sürücü 1" satırı, yanında Değiştir, altında Yola çık görünür | `feat/kabul-yola-cik` |
+| KY.4 | Aynı kartta Değiştir | "Araç ve sürücü" geçerli adım olur, ayrıntı seçiciye kayar, özet satırı kaybolur; hiçbir komut gönderilmez | `feat/kabul-yola-cik` |
+| KY.5 | Seçicide bir tır ya da sürücü seç (ya da "Yola çık" sekmesine dokun) | Kart yeniden "Yola çık" adımına geçer, özet satırı görünür | `feat/kabul-yola-cik` |
+| KY.6 | Yalova ve Kayseri'yi yola çıkar, sonra Antalya → Kabul Et | Boş tır ya da sürücü yok: kart "Araç ve sürücü" adımında kalır, ayrıntı seçiciye kayar, özet satırı yok | `feat/kabul-yola-cik` |
+| KY.7 | 844×390, 1920×1080 ve 2532×1170'te dili en/tr/de yap, KY.3'ü tekrarla | Özet tek satır; gerekirse yalnız adların sonu "…" olur. Değiştir tam okunur ve Yola çık ile aynı yükseklikte | `feat/kabul-yola-cik` |
+| KY.8 | Emülatörlü, canlı komutlar bekletmede (LIVE_HOLD): bir teklif → Kabul Et | Bekletme satırı görünür; kart Rota adımında kalır, ayrıntı kaymaz | `feat/kabul-yola-cik` |
