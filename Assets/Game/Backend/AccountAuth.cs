@@ -42,27 +42,33 @@ namespace LogistiCore.Backend
     /// <summary>What a provider's native flow hands back: the OpenID ID token (and Apple's raw nonce).</summary>
     internal readonly struct ProviderToken
     {
+        // Backing fields so default(ProviderToken), which a source hands back for "no token", reads as empty strings
+        // instead of null (HasToken threw a NullReferenceException on it).
+        readonly string _idToken;
+        readonly string _rawNonce;
+        readonly string _accessToken;
+
         public ProviderToken(string idToken, string rawNonce, string accessToken)
         {
-            IdToken = idToken ?? "";
-            RawNonce = rawNonce ?? "";
-            AccessToken = accessToken ?? "";
+            _idToken = idToken ?? "";
+            _rawNonce = rawNonce ?? "";
+            _accessToken = accessToken ?? "";
             Cancelled = false;
         }
 
         ProviderToken(bool cancelled)
         {
-            IdToken = "";
-            RawNonce = "";
-            AccessToken = "";
+            _idToken = "";
+            _rawNonce = "";
+            _accessToken = "";
             Cancelled = cancelled;
         }
 
         public static ProviderToken Cancel => new ProviderToken(true);
 
-        public string IdToken { get; }
-        public string RawNonce { get; }
-        public string AccessToken { get; }
+        public string IdToken => _idToken ?? "";
+        public string RawNonce => _rawNonce ?? "";
+        public string AccessToken => _accessToken ?? "";
         public bool Cancelled { get; }
         public bool HasToken => !Cancelled && IdToken.Length > 0;
     }

@@ -31,6 +31,8 @@ namespace LogistiCore.Facility
         public const float DefaultPinchSmoothing = 0.05f;
         public const float DefaultInertiaDamping = 0.28f;
         public const float DefaultIntroSeconds = 0.9f;
+        /// <summary>How far short of its length (seconds) a glide's summed frame time may be and still count as arrived.</summary>
+        const float GlideEndTolerance = 1e-4f;
         public const float DefaultIntroZoomOut = 1.3f;
 
         /// <summary>Fastest zoom inertia, in e-folds of size per second, and fastest pan inertia, in screen heights per second.</summary>
@@ -272,11 +274,14 @@ namespace LogistiCore.Facility
             if (_gliding)
             {
                 _glideElapsed += deltaSeconds;
-                var k = GlideEase(_glideElapsed / _glideSeconds);
+                // Frame steps summed in float fall a hair short of the length (54 × 1/60 s is 0.8999998 s, not 0.9 s),
+                // which kept the glide going one frame too long; within the tolerance it has arrived.
+                var arrived = _glideElapsed >= _glideSeconds - GlideEndTolerance;
+                var k = arrived ? 1f : GlideEase(_glideElapsed / _glideSeconds);
                 _focus = Vector2.Lerp(_glideFromFocus, _glideToFocus, k);
                 _size = Mathf.Exp(Mathf.Lerp(Mathf.Log(_glideFromSize), Mathf.Log(_glideToSize), k));
                 _targetSize = _size;
-                if (_glideElapsed >= _glideSeconds)
+                if (arrived)
                     _gliding = false;
                 ApplyView();
                 return;
