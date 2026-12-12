@@ -330,7 +330,8 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(panel.TapDemo(), label);
                     shell.ShowCity("tr-06-ankara");
                     Assert.AreEqual("tr-06-ankara", panel.CityId, label);
-                    Assert.AreEqual(3, panel.OfferRowCount, label + " only jobs leaving Ankara");
+                    // Yalova, Kayseri, Antalya and the İ6 single-route Çankırı (5082f4f); İstanbul–İzmir is not listed.
+                    Assert.AreEqual(4, panel.OfferRowCount, label + " only jobs leaving Ankara");
                     Assert.IsTrue(panel.DemoMarkVisible, label);
                     var scale = MapHudLayout.CanvasScale(Screens[s].x, Screens[s].y);
                     var context = MapManagementLayout.HitRect((RectTransform)panel.transform.parent, scale);
