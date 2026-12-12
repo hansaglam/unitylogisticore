@@ -470,3 +470,29 @@ Backend işi; rota seçim ekranı ve olayların haritada çizimi ui ajanının �
 | İ3c.3 | Teslimat sürerken Sözleşmeler/teslimat panelini yenile | Varış zamanı ya aynı kalır ya ileri kayar (yol olayı); geri gitmez | `integration/v2-isler` |
 | İ3c.4 | Varışta ödülü al | Ödül alınır; erken basılırsa "henüz varmadı" hatası | `integration/v2-isler` |
 | İ3c.5 | ui İ3/İ4 işiyle birlikte: bir işte 2–3 rota seç, yolda rota değiştir, haritada olayları gör | Rotalar renkli ve süreli; seçilen rota `routeId` ile gider; rota değiştirme en çok 2 kez; olaylar `getMyRoadEvents`'ten | ui İ3/İ4 + `integration/v2-isler` |
+
+### İ6: Ekonomi dengesi (backend) — dal: `feature/i6-ekonomi` → `integration/v2-isler`
+
+Backend işi; sayılar aday, gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6". Yeni teklifler `lc_dev_contract_v4`'ten gelir: havuz 20 dakikada bir yenilenir, işler biraz daha uzun sürer (1 sürüş saati = 48 sn), "yakın iş" slotu tek rotalı olabilir, hızlı rotada hız primi var. Bugünkü istemci rota göndermez: her şey en kısa rotayla çalışır, prim alanları (`speedPremiumBps`, `speedPremium`) okunmadan geçilir. Eski (İ3) teklif ve teslimatlar aynen biter.
+
+#### İ6a. Komut satırı (Unity gerekmez, `backend/` içinde)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 256 birim testi geçer (İ6: `economyI6.unit.test.mjs`) | `feature/i6-ekonomi` |
+| İ6a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 172 test geçer; "İ6 economy on the emulator" dahil | `feature/i6-ekonomi` |
+| İ6a.3 | `node tools/i6-sim/run.mjs --days 7` (önce `npm run build`) | Üç oyuncu tablosu, rota stratejisi ve teklif analizi; ekonomi belgesindeki §İ6.9 ile aynı | `feature/i6-ekonomi` |
+| İ6a.4 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | İ3 satırlarına ek `created v2OperatingCostCatalog/lc_dev_operating_cost_v3`, `v2ContractCatalog/lc_dev_contract_v4`, `v2DeliveryRules/lc_dev_contract_v4`. Eski seed'li emülatörde yalnız bu üçü `created` | `feature/i6-ekonomi` |
+| İ6a.5 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept tr-06-ankara-…` satırları (yakın iş ve soğuk iş, `_v4` şablonları); ilk teslimat birkaç dakikada biter; sonra işçi ve rampa. İkinci çalıştırmada hepsi `replayed`/`exists` | `feature/i6-ekonomi` |
+
+#### İ6b. Unity, emülatörsüz (sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6b.1 | Sahneyi aç, haritada gez | Değişiklik yok (İ6 istemciye dokunmaz) | `feature/i6-ekonomi` |
+
+#### İ6c. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ6c.1 | İ6a.4–İ6a.5'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; 5 teklif; Ankara çıkışlı ilk teklif 80–300 km'lik bir il (Kırıkkale, Eskişehir, Bolu…) | `feature/i6-ekonomi` |
+| İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `feature/i6-ekonomi` |
+| İ6c.3 | 20 dakika sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer | `feature/i6-ekonomi` |
+| İ6c.4 | ui rota seçimi işiyle birlikte: "en hızlı" rotalı bir teklif seç | Kartta hız primi (ör. "+%12,6"); ödülde net prim kadar yüksek | ui + `integration/v2-isler` |

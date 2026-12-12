@@ -224,3 +224,265 @@ Yaklaşık oran: bir ek rampa ≈ 5 R1 teslimatı, bir seviye ≈ 2–3 teslimat
 9. Personel seviye 2–3 fiyat/maaş/verim adayları ve işten çıkarmada iade/tazminat olmaması (STAFF_CONTRACT §2/§7).
 
 **Production/deploy BLOCK devam eder.** Bu tablo onaylanmadan hiçbir sayı `v2WorldConfig`, katalog veya istemciye konmaz.
+
+## İ6 — 81 il ağına göre ekonomi ayarı (12 Aralık 2026)
+
+**CANDIDATE.** Bütün sayılar yalnız emülatör dev dünyasındadır (`synthetic_emulator_only`); production/deploy BLOCK sürer. Sözleşmeler: [ROUTE_CHOICE_CONTRACT](../api-contracts/ROUTE_CHOICE_CONTRACT.md) "İ6 eki", [OPERATING_COST_CONTRACT](../api-contracts/OPERATING_COST_CONTRACT.md) "İ6 eki". Yeni belgeler (eskiler değişmez, onlardan çıkmış sözleşme ve teslimatlar çalışmaya devam eder):
+
+| Belge | Ne değişti |
+| --- | --- |
+| `v2OperatingCostCatalog/lc_dev_operating_cost_v3` | Yakıt, bakım, otoyol ücreti, sürücü oranları |
+| `v2ContractCatalog/lc_dev_contract_v4` | Slotlar, kazanç, XP, 20 dk havuz, 800 ms/sürüş dk, `route_choice_v2`, `road_events_v2` |
+| `v2DeliveryRules/lc_dev_contract_v4` | v3 ile aynı biçim |
+| Kod politikası `route_choice_v2` | Hız primi, %150 sapma sınırı, slot başına `minRouteOptions` |
+| Kod politikası `road_events_v2` | Daha hafif kış (kar, geçit kapanması), daha az yol çalışması |
+
+Değişmeyenler: depo bonusu (`warehouse_bonus_v1`: +%15, 2'nin üstündeki her rampa +%2, en çok %21; soğuk yükte soğuk oda yoksa %5, varsa %15), Şirket Puanı v2 (işin mesafesinden; rota seçimi ve hız primi puana girmez), yapı/personel fiyatları, XP eşikleri, giriş ödülleri ve görevler, başlangıç bakiyesi 15000 LGC, 3100 LGC fiyat birimi.
+
+### İ6.1 Hedefler ve sonuç
+
+| Hedef | Nasıl | Sonuç (simülasyon, §İ6.9) |
+| --- | --- | --- |
+| Yeni Ankara oyuncusunun ilk işleri açıkça kârlı ve kısa | Slot 0 "Ankara yakın iş" 80–300 km; 800 ms/sürüş dk | İlk teslimat ilk oturumun 3.–6. dakikası; yakın iş ortalama 2,5 dk, ≈ 2.780 LGC (bonus dahil) |
+| Uzun yol iş başına çok, saat başına ölçülü fazla kazandırır | Bölgesel 1,45, uzun 1,60 LGC/km (kg birimi başına milli 1450/1600); gider km ve saatle doğrusal | Uzun iş ≈ 3,5 kat net/iş, ≈ 1,13–1,3 kat net/dk |
+| "En hızlı" rotanın gerçek bir nedeni | Hız primi: standart süreden kazanılan payın 3 katı, en çok brütün %15'i | En hızlı rota tekliflerin %67–100'ünde dakika başına, %60–86'sında toplamda da daha çok kazandırır |
+| "Otoyolsuz" rota gerçek bir takas | Otoyol ücreti 0,60 → 1,80 LGC/km; %150'den uzun sapmalar sunulmaz | Otoyolsuz rota ücret ödemez; kısa sapmalarda daha çok para, ama daha uzun sürer (ve biraz daha XP) |
+| Depo bonusu ve Şirket Puanı v2 aynı | Dokunulmadı | — |
+| 450 LGC (1. gün kasası) ve seviye hızı korunur | 20 dk havuz + 800 ms/dk: bir tır bir havuzu ≈ 26 dk'da bitirir | §İ6.9 tablosu |
+| Teklif çeşitliliği (Ankara bölgesel 25 ilin 10'u) | Slot 0 tek rotalı teklife izin verir (owner kararı); soğuk slot 100–480 km | Slot 0: 13 ilin hepsi |
+
+### İ6.2 Kazanç ve XP (şablonlar)
+
+`reward = 1000 × floor(milli × enKısaKm / 1000)` minor (yani `milli/1000` LGC/km). Kazanç işe bağlıdır, rotaya değil (İ3 kuralı). XP = taban + floor(rotaKm × /100 km / 100).
+
+| Slot | Şablon | Çıkış | km | Soğuk | Rota | LGC/km | XP taban + /100 km |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `lc_tr_job_near_ankara_v4` | Ankara | 80–300 | — | 1–3 | 1,45 | 12 + 3 |
+| 1 | `lc_tr_job_regional_ankara_cold_v4` | Ankara | 100–480 | evet | 2–3 | 1,45 | 12 + 3 |
+| 2 | `lc_tr_job_long_ankara_v4` | Ankara | 400–1300 | — | 2–3 | 1,60 | 15 + 4 |
+| 3 | `lc_tr_job_regional_any_v4` | herhangi | 100–400 | — | 2–3 | 1,45 | 12 + 3 |
+| 4 | `lc_tr_job_long_any_cold_v4` | herhangi | 400–1300 | evet | 2–3 | 1,60 | 15 + 4 |
+
+Gerekçe: v3'te bölgesel 1,50, uzun 2,00 LGC/km idi; uzun iş dakika başına ≈ 1,5 kat kazandırıyordu ve saatlik havuzda (5 iş/saat) iş başına kazanç belirleyici olduğu için uzun slot ilk günü domine ediyordu. 1,60/1,45 ile uzun iş dakika başına ≈ %10–15 fazla (yolda geçen zamanın ve tek işe bağlanmanın karşılığı), iş başına ≈ 3,5 kat. Bölgesel ortalama net (bonussuz) ≈ 3.100–3.250 LGC: 3100 LGC fiyat birimi ve yapı fiyatları geçerli kalır. XP tabanı 10 → 12: bölgesel iş ≈ 19–22 XP, eski R1'in 20 XP'siyle aynı; 1. gün seviye 3 hedefi korunur.
+
+### İ6.3 Giderler (`lc_dev_operating_cost_v3`)
+
+| Oran | v2 (İ2/İ3) | v3 (İ6) | Neden |
+| --- | --- | --- | --- |
+| Yakıt | 2,30 LGC/km | 1,70 LGC/km | Kazanç düşürüldüğü için marjı koru (net/brüt ≈ %70–76) |
+| Bakım | 0,65 LGC/km | 0,50 LGC/km | aynı |
+| Otoyol ücreti | 0,60 LGC/otoyol km | 1,80 LGC/otoyol km | Otoyolsuz rotaya gerçek bir para avantajı ver; otoyolun bedeli zamanla (hız primi) ödensin |
+| Sürücü | 100 LGC/sürüş saati | 90 LGC/sürüş saati | Küçük düzeltme; zamanın değeri asıl hız priminde |
+
+Kural aynı: bir rota seçeneği ancak brüt > gider ise sunulur (simülasyonda bütün slotlarda kârlı teklif payı %100).
+
+### İ6.4 Süreler
+
+| Ayar | v3 | v4 | Neden |
+| --- | --- | --- | --- |
+| `msPerDriveMinute` | 600 (1 sürüş saati = 36 sn) | 800 (48 sn) | 20 dk havuzla bir tırın bir oturumda kazandığı, 1. gün tablosundaki (≈ 13 R1 ≈ 45.000 LGC / 40 dk) düzeyde kalsın |
+| `minDurationMs` / `maxDurationMs` | 30 sn / 30 dk | aynı | Pencere dışındaki rota seçenek olmaz (kırpma yok); 1300 km ≈ 15 dk |
+| Havuz | 60 dk, 5 teklif, 5 kabul | **20 dk**, 5 teklif, 5 kabul | Saatlik havuzda tır 15 dk çalışıp 45 dk bekliyordu ve zamanın değeri yoktu (en hızlı rotanın anlamı kalmıyordu). 20 dk'da bir oturum (15–25 dk) en az bir taze havuz görür, tek tır dolu çalışır |
+| Yolda rota değiştirme | 2 | 2 | Yeterli; değişiklik gerekmedi |
+
+Örnek süreler (800 ms): Ankara–Kırıkkale/Çankırı ≈ 1,5 dk, Ankara–Eskişehir 2 dk 46 sn, Ankara–Nevşehir 3 dk 10 sn, Ankara–Gaziantep 8 dk 9 sn, Ankara–Van ≈ 14 dk.
+
+### İ6.5 Rota seçimi teşvikleri (`route_choice_v2`)
+
+**Hız primi.** İşin standart süresi en kısa rotanın sürüş dakikasıdır. Daha kısa sürede teslim eden rota için müşteri `min(%15, 3 × kazanılan süre payı)` × brüt öder (BigInt, aşağı yuvarlama). Yalnız planlanan sürüş dakikası sayılır: yol olayı gecikmesi primi düşürmez, böylece prim kartta seçim anında kesin gösterilir. Yolda rota değiştirmede birleşik rotanın dakikası kullanılır. Prim depo bonusuna girmez; ödenen nete eklenir (tek ledger satırı).
+
+Neden prim, neden 3 kat: v3'te en hızlı rota otoyol ücreti öderken kazandırdığı süre (ör. Nevşehir'de 10 sürüş dk = 6 sn) hiçbir şey kazandırmıyordu; 15 Ankara teklifinin hiçbirinde dakika başına daha iyi değildi. Prim katsayısı 1 ve 2 denendi: 1'de en hızlı rota bölgesel işlerde hâlâ kaybettiriyordu, 2'de yarısında. 3 ile en hızlı rota tekliflerin çoğunda dakika başına, yarıdan fazlasında toplamda da daha çok kazandırır; %15 tavanı çok farklı yollarda primin kazancı ikiye katlamasını önler. Gerçekçi karşılığı: müşteri hızlı teslimata ekspres ücreti öder.
+
+**Sapma sınırı.** En kısa rotanın %150'sinden uzun seçenek sunulmaz (ör. Ankara–Düzce otoyolsuz 618 km'ye karşı 235 km; Ankara–Karabük otoyolsuz 350'ye karşı 220). Bunlar hem daha yavaş hem daha az kazandıran, gerçek bir seçim olmayan rotalardı.
+
+Örnekler (bonussuz, `lc_dev_operating_cost_v3`, 800 ms):
+
+| İş | Rota | km | Otoyol km | Sürüş dk | Oyun süresi | Brüt | Yakıt + bakım | Otoyol | Sürücü | Hız primi | **Ödenen net** | LGC/dk | XP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ankara–eskisehir | shortest | 241 | 0 | 207 | 2 dk 46 sn | 3.490,00 | 530,20 | 0,00 | 310,50 | 0,00 (0 bps) | **2.649,30** | 959,89 | 19 |
+| Ankara–nevsehir | shortest | 275 | 0 | 237 | 3 dk 10 sn | 3.980,00 | 605,00 | 0,00 | 355,50 | 0,00 (0 bps) | **3.019,50** | 955,54 | 20 |
+| Ankara–nevsehir | fastest | 304 | 229 | 227 | 3 dk 2 sn | 3.980,00 | 668,80 | 412,20 | 340,50 | 502,67 (1263 bps) | **3.061,17** | 1.011,40 | 21 |
+| Ankara–nigde | shortest | 340 | 229 | 258 | 3 dk 26 sn | 4.930,00 | 748,00 | 412,20 | 387,00 | 0,00 (0 bps) | **3.382,80** | 983,37 | 22 |
+| Ankara–nigde | nomotorway | 355 | 0 | 306 | 4 dk 5 sn | 4.930,00 | 781,00 | 0,00 | 459,00 | 0,00 (0 bps) | **3.690,00** | 904,41 | 22 |
+| Ankara–karabuk | shortest | 220 | 139 | 169 | 2 dk 15 sn | 3.190,00 | 484,00 | 250,20 | 253,50 | 0,00 (0 bps) | **2.202,30** | 977,35 | 18 |
+| Ankara–karabuk | nomotorway (sunulmaz: sapma) | 350 | 0 | 326 | 4 dk 21 sn | 3.190,00 | 770,00 | 0,00 | 489,00 | 0,00 (0 bps) | **1.931,00** | 444,25 | 22 |
+| Ankara–kocaeli | shortest | 365 | 365 | 276 | 3 dk 41 sn | 5.290,00 | 803,00 | 657,00 | 414,00 | 0,00 (0 bps) | **3.416,00** | 928,26 | 22 |
+| Ankara–kocaeli | nomotorway | 521 | 0 | 449 | 5 dk 59 sn | 5.290,00 | 1.146,20 | 0,00 | 673,50 | 0,00 (0 bps) | **3.470,30** | 579,67 | 27 |
+| Ankara–yalova | shortest | 433 | 365 | 335 | 4 dk 28 sn | 6.270,00 | 952,60 | 657,00 | 502,50 | 0,00 (0 bps) | **4.157,90** | 930,87 | 24 |
+| Ankara–yalova | fastest | 444 | 444 | 333 | 4 dk 26 sn | 6.270,00 | 976,80 | 799,20 | 499,50 | 110,97 (177 bps) | **4.105,47** | 924,66 | 25 |
+| Ankara–yalova | nomotorway | 453 | 0 | 390 | 5 dk 12 sn | 6.270,00 | 996,60 | 0,00 | 585,00 | 0,00 (0 bps) | **4.688,40** | 901,62 | 25 |
+| Ankara–gaziantep | shortest | 709 | 0 | 611 | 8 dk 9 sn | 11.340,00 | 1.559,80 | 0,00 | 916,50 | 0,00 (0 bps) | **8.863,70** | 1.088,02 | 43 |
+| Ankara–gaziantep | fastest | 718 | 718 | 547 | 7 dk 18 sn | 11.340,00 | 1.579,60 | 1.292,40 | 820,50 | 1.701,00 (1500 bps) | **9.348,50** | 1.281,79 | 43 |
+| Ankara–hatay | shortest | 714 | 593 | 562 | 7 dk 30 sn | 11.420,00 | 1.570,80 | 1.067,40 | 843,00 | 0,00 (0 bps) | **7.938,80** | 1.059,45 | 43 |
+| Ankara–hatay | nomotorway | 861 | 0 | 741 | 9 dk 53 sn | 11.420,00 | 1.894,20 | 0,00 | 1.111,50 | 0,00 (0 bps) | **8.414,30** | 851,65 | 49 |
+| Ankara–sanliurfa | shortest | 841 | 0 | 725 | 9 dk 40 sn | 13.450,00 | 1.850,20 | 0,00 | 1.087,50 | 0,00 (0 bps) | **10.512,30** | 1.087,48 | 48 |
+| Ankara–sanliurfa | fastest | 865 | 865 | 651 | 8 dk 41 sn | 13.450,00 | 1.903,00 | 1.557,00 | 976,50 | 2.017,50 (1500 bps) | **11.031,00** | 1.270,85 | 49 |
+
+Okuma: Nevşehir ve Şanlıurfa/Gaziantep'te en hızlı rota hem daha çabuk hem daha kârlı (otoyol ücretini prim öder); Yalova'da en hızlı rota yalnız 2 dk kazandırdığı için prim küçük, en kısa rota biraz daha iyi. Niğde, Kocaeli, Yalova ve Hatay'da otoyolsuz rota daha çok para bırakır ama dakikası daha az kazandırır: zamanı olan (tır boşta bekleyecek, oyundan çıkacak) oyuncunun seçimi. Karabük'ün otoyolsuz rotası sapma sınırına takılır.
+
+### İ6.6 Yol olayları (`road_events_v2`)
+
+| Tür | v1 olasılık (bps/saat) / ek sürüş dk | v2 |
+| --- | --- | --- |
+| Geçit kapanması (yalnız kış, geçit) | 300 / 180–240 | 200 / 120–180 |
+| Kar (yalnız kış, geçit) | 1200 / 60–120 | 800 / 45–90 |
+| Kaza | 40 / 20–45 | aynı |
+| Yol çalışması | 150 / 30–60 | 120 / 30–60 |
+
+Neden: v2.0 kışın (22 Aralık) çıkıyor; v1 ile 12 geçit kenarının yaklaşık üçte birinde sürekli kar vardı ve bir geçit kapanması kısa bir işi iki katına çıkarıyordu. v2 ile olay yine sık görülür (haritada canlılık, rota değiştirme anlamlı) ama kısa işleri cezalandırmaz. Ek dakikalar 800 ms ile oyun süresine çevrilir (kar 45–90 dk = 36–72 sn).
+
+### İ6.7 Teklif çeşitliliği: Ankara'dan 25 bölgesel ilin 10'u — **owner kararı**
+
+Sorun: `lc_tr_roads_v1` seyrek bir ağ; "her işte 2–3 rota" kuralıyla Ankara'dan 100–400 km'deki 25 ilin yalnız 10'u teklif edilebiliyordu (sapma sınırıyla daha da azalır). Yeni oyuncu hep aynı birkaç şehri görüyordu.
+
+Seçilen çözüm (uygulandı, geri alınabilir): **slot 0 "Ankara yakın iş" (80–300 km) haritada alternatifi olmayan ile tek rotayla da iş verir** (`minRouteOptions: 1`); alternatifi varsa yine 2–3 rota gösterilir. Diğer dört slot kurala uyar (`minRouteOptions: 2`). Sonuç: slot 0'da 13 ilin hepsi (Kırıkkale, Çankırı, Kırşehir, Bolu, Yozgat, Karabük, Aksaray, Kastamonu, Çorum, Eskişehir, Düzce, Konya, Afyonkarahisar, Nevşehir…); soğuk slot 100–480 km'de 8 il; uzun ve "herhangi il" slotları zaten çeşitli.
+
+Neden: (1) yeni oyuncunun ilk işleri bu slottan gelir; kısa, anlaşılır, kârlı ve hep farklı şehirler olmalı; (2) rota seçimini öğretmek için kısa işte iki rota şart değil, diğer slotlarda her zaman var; (3) tek rotalı işte de yol olayları ve yoldan rota değiştirme çalışır (kavşaktan başka yol varsa). Bu, sahibin "her işe 2–3 rota" kuralına bilinçli bir istisnadır: **karar gerekiyor.** Reddedilirse: yeni katalogda slot 0 `minRouteOptions: 2` (kod değişmez; slot 0 Nevşehir dışında teklif veremez, 100–480 km'ye genişletilmesi gerekir). Uzun vadeli çözüm: ağa yeni devlet yolu koridorları (İ2 devamı) ya da k-en-kısa "alternatif" rota türü (v2.1; sözleşme ve istemci değişikliği ister).
+
+### İ6.8 Seviye ve 1. gün
+
+XP eşikleri, giriş ödülleri, görevler, yapı ve personel fiyatları değişmedi. Simülasyonda ortalama oyuncu (2 × 20 dk) 1. gün sonunda seviye 3'e ulaşır ve ilk ek rampayı kurar; 2. tır 2. gün sabah gelir (§İ6.9). 10 Aralık'ta kabul edilen 450 LGC kasası 13 R1'e göre hesaplanmıştı; v4'te iş sayısı daha az ama iş başına kazanç benzer (uzun iş ve hız primi dahil).
+
+### İ6.9 Simülasyon
+
+Araç: `backend/tools/i6-sim/run.mjs` (Node 22, bağımlılıksız; derlenmiş backend kodunu kullanır: seed belgeleri, `makeTerms`, `road_events_v2` programı, çevrimdışı kazanç). Çalıştırma: `backend/` içinde `npm run build`, sonra `node tools/i6-sim/run.mjs --days 7`. Varsayımlar: oturum saatleri (hafif 1 × 15 dk, ortalama 2 × 20 dk, yoğun 3 × 25 dk), oyuncu her boş tıra havuzdaki en yüksek LGC/dk teklifini ve rotasını verir, oturum sonunda yoldaki işler sonraki oturumda alınır, görevler (hafif yalnız kolay) ve giriş ödülü alınır, satın alma sırası: ek rampa → işçi/operatör → 2./3./4. tır (50000/65000/85000 LGC, sv. 3, ekonomi tablosu §8 adayı; dev ticaret kataloğu yok) → soğuk oda → ek rampalar → müdür. Başlangıç 22 Aralık 2026 (kış).
+
+`node tools/i6-sim/run.mjs --days 7` çıktısı (değişmeden):
+
+İ6 ekonomi simülasyonu — 7 gün, başlangıç 2026-12-22 (kış, road_events_v2), katalog lc_dev_contract_v4, gider lc_dev_operating_cost_v3, 800 ms/sürüş dk, havuz 20 dk × 5.
+
+#### Oyuncu: light (20:00 15 dk)
+
+| Gün | Teslimat | Net (gider sonrası) | Depo bonusu | Hız primi | Görev + giriş | Çevrimdışı | Harcama | Aktif LGC/saat | Gün sonu kasa | Seviye (XP) | Tır | Rampa | Soğuk oda | İşçi/Op./Müdür |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2 | 8.728 | 1.309 | 246 | 1.500 | 0 | 0 | 41.135 | 26.784 | 1 (76) | 1 | 2 | — | 0/0 |
+| 2 | 2 | 21.297 | 0 | 2.829 | 2.000 | 0 | 6.000 | 96.504 | 46.910 | 2 (201) | 1 | 2 | — | 2/0 |
+| 3 | 5 | 18.763 | 2.476 | 0 | 2.500 | 0 | 30.500 | 84.955 | 40.149 | 3 (377) | 1 | 3 | — | 3/3 |
+| 4 | 5 | 40.547 | 2.884 | 4.436 | 3.000 | 8.806 | 74.800 | 191.469 | 25.022 | 4 (630) | 2 | 3 | var | 3/3 |
+| 5 | 6 | 24.573 | 2.328 | 246 | 3.500 | 9.000 | 0 | 108.589 | 64.669 | 4 (804) | 2 | 3 | var | 3/3 |
+| 6 | 5 | 24.295 | 1.910 | 599 | 4.500 | 9.000 | 65.000 | 107.218 | 39.974 | 5 (970) | 3 | 3 | var | 3/3 |
+| 7 | 5 | 20.900 | 2.041 | 205 | 10.500 | 9.000 | 0 | 92.584 | 82.620 | 5 (1123) | 3 | 3 | var | 3/3 |
+
+| Kilometre taşı | Ne zaman |
+| --- | --- |
+| ilk teslimat | gün 1 20:06 |
+| işçi 1 | gün 2 20:00 |
+| işçi 2 | gün 2 20:00 |
+| operatör 1 | gün 3 20:04 |
+| operatör 2 | gün 3 20:04 |
+| rampa 3 | gün 3 20:07 |
+| işçi 3 | gün 3 20:08 |
+| operatör 3 | gün 3 20:08 |
+| 2. tır | gün 4 20:00 |
+| soğuk oda | gün 4 20:33 |
+| 3. tır | gün 6 20:00 |
+
+#### Oyuncu: average (09:00 20 dk, 20:00 20 dk)
+
+| Gün | Teslimat | Net (gider sonrası) | Depo bonusu | Hız primi | Görev + giriş | Çevrimdışı | Harcama | Aktif LGC/saat | Gün sonu kasa | Seviye (XP) | Tır | Rampa | Soğuk oda | İşçi/Op./Müdür |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 7 | 36.079 | 3.680 | 2.113 | 6.000 | 0 | 29.500 | 62.808 | 33.372 | 3 (383) | 1 | 3 | — | 2/2 |
+| 2 | 11 | 63.292 | 4.121 | 1.221 | 6.500 | 18.617 | 81.800 | 102.951 | 45.323 | 5 (903) | 2 | 3 | var | 3/3 |
+| 3 | 10 | 56.520 | 5.052 | 1.436 | 7.000 | 18.000 | 96.000 | 94.511 | 37.330 | 6 (1389) | 3 | 4 | var | 3/3 |
+| 4 | 10 | 47.374 | 5.443 | 0 | 7.500 | 30.925 | 107.000 | 79.224 | 21.571 | 6 (1809) | 4 | 4 | var | 4/4/M |
+| 5 | 10 | 46.031 | 5.427 | 503 | 8.000 | 33.600 | 0 | 77.942 | 115.132 | 7 (2227) | 4 | 4 | var | 4/4/M |
+| 6 | 10 | 52.143 | 4.798 | 2.495 | 9.000 | 33.600 | 0 | 89.153 | 217.168 | 8 (2673) | 4 | 4 | var | 4/4/M |
+| 7 | 10 | 57.839 | 5.095 | 5.682 | 15.000 | 33.600 | 0 | 102.923 | 334.383 | 8 (3135) | 4 | 4 | var | 4/4/M |
+
+| Kilometre taşı | Ne zaman |
+| --- | --- |
+| ilk teslimat | gün 1 09:04 |
+| işçi 1 | gün 1 20:00 |
+| işçi 2 | gün 1 20:00 |
+| operatör 1 | gün 1 20:20 |
+| operatör 2 | gün 1 20:20 |
+| rampa 3 | gün 1 20:23 |
+| işçi 3 | gün 2 09:00 |
+| operatör 3 | gün 2 09:00 |
+| 2. tır | gün 2 09:07 |
+| soğuk oda | gün 2 09:38 |
+| 3. tır | gün 3 09:08 |
+| rampa 4 | gün 3 20:35 |
+| işçi 4 | gün 4 09:00 |
+| operatör 4 | gün 4 09:00 |
+| depo müdürü | gün 4 09:00 |
+| 4. tır | gün 4 20:04 |
+
+#### Oyuncu: heavy (08:00 25 dk, 13:00 25 dk, 21:00 25 dk)
+
+| Gün | Teslimat | Net (gider sonrası) | Depo bonusu | Hız primi | Görev + giriş | Çevrimdışı | Harcama | Aktif LGC/saat | Gün sonu kasa | Seviye (XP) | Tır | Rampa | Soğuk oda | İşçi/Op./Müdür |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 16 | 101.973 | 8.304 | 6.279 | 6.000 | 8.465 | 111.300 | 93.245 | 34.721 | 4 (748) | 2 | 3 | var | 3/3 |
+| 2 | 29 | 156.905 | 16.084 | 7.133 | 6.500 | 32.044 | 203.000 | 144.098 | 50.387 | 6 (1816) | 4 | 4 | var | 4/4/M |
+| 3 | 30 | 166.420 | 17.472 | 6.358 | 7.000 | 44.100 | 0 | 152.200 | 291.736 | 8 (2897) | 4 | 4 | var | 4/4/M |
+| 4 | 29 | 147.369 | 14.352 | 10.251 | 7.500 | 44.100 | 46.500 | 137.578 | 468.809 | 9 (3934) | 4 | 5 | var | 4/4/M |
+| 5 | 30 | 159.152 | 17.263 | 12.941 | 8.000 | 64.725 | 7.000 | 151.484 | 723.889 | 10 (4996) | 4 | 5 | var | 5/5/M |
+| 6 | 30 | 160.185 | 17.648 | 11.618 | 9.000 | 59.850 | 0 | 151.561 | 982.191 | 10 (6049) | 4 | 5 | var | 5/5/M |
+| 7 | 31 | 156.397 | 19.303 | 11.597 | 15.000 | 59.850 | 0 | 149.838 | 1.244.338 | 10 (7108) | 4 | 5 | var | 5/5/M |
+
+| Kilometre taşı | Ne zaman |
+| --- | --- |
+| ilk teslimat | gün 1 08:03 |
+| işçi 1 | gün 1 08:23 |
+| işçi 2 | gün 1 08:23 |
+| operatör 1 | gün 1 13:18 |
+| operatör 2 | gün 1 13:18 |
+| rampa 3 | gün 1 13:21 |
+| işçi 3 | gün 1 13:25 |
+| operatör 3 | gün 1 13:25 |
+| 2. tır | gün 1 21:00 |
+| soğuk oda | gün 1 21:38 |
+| 3. tır | gün 2 08:04 |
+| rampa 4 | gün 2 13:38 |
+| işçi 4 | gün 2 21:00 |
+| operatör 4 | gün 2 21:00 |
+| depo müdürü | gün 2 21:00 |
+| 4. tır | gün 2 21:00 |
+| rampa 5 | gün 4 21:45 |
+| işçi 5 | gün 5 08:00 |
+| operatör 5 | gün 5 08:00 |
+
+#### Rota stratejisi (ortalama oyuncu, ilk 3 gün)
+
+| Strateji | Teslimat | Net + bonus + prim | Aktif LGC/saat | 3. gün sonu kasa |
+| --- | --- | --- | --- | --- |
+| en iyi LGC/dk | 28 | 173.513 | 86.757 | 37.330 |
+| hep shortest (yoksa en kısa) | 27 | 163.820 | 81.910 | 27.636 |
+| hep fastest (yoksa en kısa) | 28 | 169.047 | 84.523 | 32.864 |
+| hep nomotorway (yoksa en kısa) | 28 | 169.556 | 84.778 | 33.372 |
+
+#### Teklif analizi — yeni oyuncu (Ankara, 2 rampa, soğuk oda yok), 400 havuz
+
+| Slot | Şablon | Varış ili | Kârlı (bütün rotalar net > 0) | Ort. net (en kısa, bonus dahil) | Ort. süre dk | LGC/dk | Ort. rota | Tek rota | Fastest var | Fastest daha iyi LGC/dk | Fastest ≥ para | Otoyolsuz var | Otoyolsuz daha çok para |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | lc_tr_job_near_ankara_v4 | 13 | %100 | 2.783 | 2.5 | 1.093 | 1.03 | %97 | %3 | %100 | %0 | %0 | — |
+| 1 | lc_tr_job_regional_ankara_cold_v4 | 8 | %100 | 3.649 | 3.7 | 987 | 2.12 | %0 | %37 | %67 | %67 | %75 | %66 |
+| 2 | lc_tr_job_long_ankara_v4 | 13 | %100 | 9.865 | 8.0 | 1.233 | 2.04 | %0 | %75 | %90 | %86 | %29 | %100 |
+| 3 | lc_tr_job_regional_any_v4 | 42 | %100 | 3.130 | 3.3 | 949 | 2.03 | %0 | %51 | %74 | %60 | %52 | %50 |
+| 4 | lc_tr_job_long_any_cold_v4 | 74 | %100 | 9.967 | 9.3 | 1.070 | 2.20 | %0 | %58 | %90 | %83 | %62 | %62 |
+
+#### Teklif analizi — gelişmiş tesis (5 rampa, soğuk oda), 400 havuz
+
+| Slot | Şablon | Varış ili | Kârlı (bütün rotalar net > 0) | Ort. net (en kısa, bonus dahil) | Ort. süre dk | LGC/dk | Ort. rota | Tek rota | Fastest var | Fastest daha iyi LGC/dk | Fastest ≥ para | Otoyolsuz var | Otoyolsuz daha çok para |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | lc_tr_job_near_ankara_v4 | 13 | %100 | 2.928 | 2.5 | 1.150 | 1.03 | %97 | %3 | %100 | %0 | %0 | — |
+| 1 | lc_tr_job_regional_ankara_cold_v4 | 8 | %100 | 4.205 | 3.7 | 1.137 | 2.12 | %0 | %37 | %67 | %0 | %75 | %66 |
+| 2 | lc_tr_job_long_ankara_v4 | 13 | %100 | 10.379 | 8.0 | 1.297 | 2.04 | %0 | %75 | %90 | %71 | %29 | %100 |
+| 3 | lc_tr_job_regional_any_v4 | 42 | %100 | 3.153 | 3.3 | 956 | 2.03 | %0 | %51 | %74 | %60 | %52 | %50 |
+| 4 | lc_tr_job_long_any_cold_v4 | 74 | %100 | 10.000 | 9.3 | 1.073 | 2.20 | %0 | %58 | %90 | %82 | %62 | %62 |
+
+Okuma:
+- **İlk işler:** ilk teslimat ilk oturumun 3.–6. dakikasında alınır; yakın işin ortalaması 2,5 dk ve ≈ 2.780 LGC (bonus dahil). Bütün slotlarda teklif edilen her rota kârlı (%100).
+- **Uzun yol:** iş başına ≈ 3,5 kat (9.865'e karşı 2.783), dakika başına yakın işin ≈ 1,13, bölgesel işlerin ≈ 1,25–1,3 katı. Uzun işler süre olarak da uzun (8–9 dk) olduğu için oturumu kısa olan oyuncu yine kısa işleri seçer.
+- **En hızlı rota:** sunulduğu tekliflerin %67–100'ünde dakika başına, %60–86'sında toplamda da daha çok kazandırır (yeni oyuncu). Tam soğuk depo bonuslu tesiste bölgesel soğuk işte toplam para en kısa rotada kalır (bonus cost net'ten hesaplanır), dakika başına yine en hızlı önde.
+- **Otoyolsuz rota:** sunulduğu tekliflerin %50–100'ünde daha çok para bırakır, hemen her zaman daha yavaştır. Strateji tablosunda "hep otoyolsuz" ile "hep en hızlı" birbirine yakın, ikisi de "hep en kısa"dan iyi, en iyisi ikisini duruma göre seçmek: üç rota türünün de bir rolü var.
+- **İlerleme:** ortalama oyuncu 1. gün seviye 3, ilk ek rampa; 2. gün 2. tır ve soğuk oda; 4. gün 4 tır ve müdür. Hafif oyuncu 2. tırı 4. gün alır. Yoğun oyuncu 5. gün seviye 10'a ve 5 rampaya ulaşır ve sonra parayı harcayacak yer kalmaz (≈ 1,2 M LGC 7. gün): v2.0 için kabul edilebilir, v2.1'de yeni para çıkışı (ör. araç yükseltmeleri, yeni şehirde tesis) gerekir.
+- **450 LGC kararı:** 10 Aralık'taki 450 LGC, oyuncunun 1. gün kazandığı neredeyse her şeyi (2. tır dahil) harcadığı senaryoydu. Simülasyonda ortalama oyuncu 1. gün ≈ 39.700 LGC net + bonus kazanır (tablo: 13 R1 ≈ 40.300) ve 2. tırı 2. gün sabah alır; kasa harcamadan sonra yine düşer (4. gün 21.571). Kazanç düzeyi korundu, sayı birebir aynı değil.
+- "Aktif LGC/saat" oturum süresine bölünür; oturum sonunda yolda kalan işler sonraki oturumda ödendiği için günden güne oynar.
+
+### İ6.10 Açık kararlar (owner)
+
+1. **Slot 0 tek rotalı teklif** (§İ6.7) — "her işe 2–3 rota" kuralına istisna. Öneri: kabul.
+2. **Hız primi** (§İ6.5) — oran (3 kat, en çok %15) ve kartta "Hız primi" satırı (ui işi). Planlanan süreye bağlı; gerçek varışa bağlamak ("zamanında teslim") v2.1 önerisi.
+3. **20 dakikalık havuz ve 800 ms/sürüş dk** (§İ6.4) — ilk günün hızını belirler (§10 soru 1'in güncel hali).
+4. 2.–4. tır fiyatları hâlâ aday (dev ticaret kataloğu yok); simülasyon §8 adaylarını kullanır.
