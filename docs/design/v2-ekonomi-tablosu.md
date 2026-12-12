@@ -486,3 +486,64 @@ Okuma:
 2. **Hız primi** (§İ6.5) — oran (3 kat, en çok %15) ve kartta "Hız primi" satırı (ui işi). Planlanan süreye bağlı; gerçek varışa bağlamak ("zamanında teslim") v2.1 önerisi.
 3. **20 dakikalık havuz ve 800 ms/sürüş dk** (§İ6.4) — ilk günün hızını belirler (§10 soru 1'in güncel hali).
 4. 2.–4. tır fiyatları hâlâ aday (dev ticaret kataloğu yok); simülasyon §8 adaylarını kullanır.
+
+## İ6b aday ayar — PROPOSED (12 Aralık 2026, owner onayı bekliyor)
+
+**PROPOSED, oyuna uygulanmadı.** Tohum kataloglar (`lc_dev_contract_v4`, `lc_dev_daily_quests_v1`) ve politikalar değişmedi; aday değerler yalnız `backend/tools/i6-sim/i6b-candidate.json` içinde ve simülasyonda bellekte uygulanıyor. Onaylanırsa yeni katalog sürümü (ör. `lc_dev_contract_v5`) olarak, önce `docs/api-contracts/` güncellenerek gelir.
+
+Owner hedefi (ortalama oyuncu, 2 × 20 dk/gün): 3. rampa 2. gün, 2. tır 3.–4. gün, seviye 8 ikinci hafta (8.–14. gün); uzun işin iş başına kazancı yakın işin ≈ 2 katını geçmesin (şu an ≈ 3,5 kat).
+
+### Aday değerler
+
+| Ayar | Şimdi (v4 / görev v1) | Aday | Neden |
+| --- | --- | --- | --- |
+| Yakın + bölgesel kazanç (slot 0, 1, 3) | 1,45 LGC/km | **1,30** | Genel kazancı ≈ %15 düşür |
+| Uzun kazanç (slot 2, 4) | 1,60 LGC/km | **1,10** | İş başına uzun/yakın ≈ 2,0× |
+| Uzun mesafe aralığı (slot 2, 4) | 400–1300 km | **400–900 km** | 1300 km'de kalınca oran 2× için km fiyatı 1,00'e iner ve uzun iş dakikada yakın işin ≈ %62'sine düşer (aşağıda alternatif B) |
+| Teslimat XP (yakın/bölgesel; uzun) | 12 + 3/100 km; 15 + 4/100 km | **10 + 2/100 km; 12 + 2/100 km** | Seviye 3 (3. rampa şartı) 1. gün değil 2. gün sabah gelsin |
+| Görev XP (kolay / orta / zor) | 20 / 40 / 80 | **10 / 20 / 40** | Seviye 8 ikinci haftaya kaysın; görev LGC ödülleri aynı |
+| 2. / 3. / 4. tır + şoför | 50.000 / 65.000 / 85.000 | **80.000 / 120.000 / 170.000** | 2. tır 3.–4. gün; 3. ve 4. tır ikinci haftaya yayılır |
+| Değişmeyen | — | XP eşikleri (owner onaylı), giderler `lc_dev_operating_cost_v3`, yapı/personel fiyatları, depo bonusu, hız primi, çevrimdışı kazanç, giriş ödülleri, başlangıç 15.000 LGC, 20 dk havuz, 800 ms/sürüş dk | — |
+
+**XP eşikleri değişmedi (owner onaylı); yalnız kazanılan XP azaltıldı.** Ölçüm: ortalama oyuncu şimdi günde ≈ 450 XP alır (L8 = 2600 XP 6. gün); adayla ≈ 265 XP (teslimat ≈ 160–180 + görev 70 + inşaat). 1. gün aday XP'si 223 (L3 eşiği 250: bir teslimatlık pay). Eşiklere dokunmadan iki hedef için teslimat XP'si de görev XP'si de düşmek zorunda; yalnız biri düşerse (diğer aday değerler aynı) iki durumda da L3 ve 3. rampa 1. gün akşam, L8 8. gün gelir.
+
+### Önce / sonra (14 gün, 22 Aralık kış başlangıcı)
+
+Komutlar (`backend/` içinde, `npm run build` sonrası): önce `node tools/i6-sim/run.mjs --days 14 --summary`, sonra aynısı `--candidate tools/i6-sim/i6b-candidate.json` ile. `--summary` olmadan gün gün tablolar ve teklif analizi de basılır.
+
+| Oyuncu | Durum | 3. rampa | 2. tır | Soğuk oda | Seviye 5 | Seviye 8 | Kasa gün 1 | Kasa gün 7 | Kasa gün 14 | Seviye gün 7 / 14 | Aktif LGC/saat |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hafif (1 × 15 dk) | şimdi | gün 3 20:07 | gün 4 20:00 | gün 4 20:33 | gün 6 | — | 26.784 | 82.620 | 309.524 | 5 / 7 | 117.362 |
+| | **aday** | gün 4 20:03 | gün 6 20:00 | gün 7 20:20 | gün 9 | — | 24.154 | 31.896 | 98.175 | 4 / 6 | 70.636 |
+| **ortalama (2 × 20 dk)** | şimdi | gün 1 20:23 | gün 2 09:07 | gün 2 09:38 | gün 2 | gün 6 | 33.372 | 334.383 | 1.113.464 | 8 / 10 | 93.037 |
+| | **aday** | **gün 2 09:05** | **gün 3 20:07** | gün 2 20:40 | gün 4 | **gün 10** | 40.395 | 112.858 | 460.767 | 6 / 9 | 53.847 |
+| yoğun (3 × 25 dk) | şimdi | gün 1 13:21 | gün 1 21:00 | gün 1 21:38 | gün 2 | gün 3 | 34.721 | 1.244.338 | 3.059.816 | 10 / 10 | 146.430 |
+| | **aday** | gün 1 21:08 | gün 2 21:00 | gün 2 08:44 | gün 2 | gün 5 | 43.320 | 479.874 | 1.763.234 | 9 / 10 | 86.116 |
+
+İş başına (yeni Ankara oyuncusu, 2 rampa, en kısa rota, depo bonusu dahil, 400 havuz):
+
+| İş | Durum | Ort. km | Ort. süre dk | LGC/iş | Yakına oran | LGC/dk | XP/iş |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| yakın (slot 0) | şimdi | 232 | 2,5 | 2.783 | 1,00× | 1.093 | 18,5 |
+| | aday | 232 | 2,5 | 2.383 | 1,00× | 936 | 14,0 |
+| bölgesel (slot 1, 3) | şimdi | 324 | 3,5 | 3.389 | 1,22× | 968 | 21,2 |
+| | aday | 324 | 3,5 | 2.886 | 1,21× | 824 | 16,1 |
+| uzun (slot 2, 4) | şimdi | 769 | 8,7 | 9.916 | 3,56× | 1.151 | 45,2 |
+| | aday | 644 | 7,2 | 4.813 | **2,02×** | 670 | 24,4 |
+
+Okuma:
+- **Ortalama oyuncu üç hedefi de tutturur:** 3. rampa 2. gün sabah, 2. tır 3. gün akşam, seviye 8 10. gün. 3. tır 5. gün, 4. tır 8. gün; 14. gün 4 tır, 5 rampa, ≈ 460.000 LGC kasa (şimdi ≈ 1,1 M). Aktif kazanç saatte ≈ 54.000 LGC (şimdi ≈ 93.000, %42 düşük; fark tır sayısının geç artmasından da gelir).
+- **Hafif oyuncu (günde 15 dk, yalnız kolay görev):** 2. tır 6. gün, seviye 5 9. gün, 14 günde seviye 6 ve 3 tır; seviye 8'e ilk iki haftada ulaşmaz. Yavaş ama her gün bir şey alır; daha hızlı istenirse tek kaldıraç görev/giriş ödülü olur (hafif oyuncunun gelirinin büyük payı).
+- **Yoğun oyuncu (günde 75 dk):** 2. tır 2. gün, seviye 8 5. gün, 14. gün seviye 10 ve ≈ 1,76 M LGC. Şimdiye göre yarı hızda; v2.1'de para çıkışı ihtiyacı (§İ6.9) azalır ama kalkmaz.
+- **Uzun iş artık dakika başına yakın işin ≈ %72'si.** İş başına 2× sınırı ve uzun işin daha uzun sürmesi (7,2'ye karşı 2,5 dk) birlikte bunu zorunlu kılar. Uzun işin karşılığı: bir tırı oturum boyunca (ve oturum sonrası) meşgul tutar, "450 km+" görevlerini açar, XP/iş en yüksek. **Owner kararı:** bu kabul mü?
+- **Alternatif B** (aynı araçla denendi, diğer aday değerler aynı): 400–1300 km'yi koruyup uzun 1,00 LGC/km → oran 2,09×, uzun iş 4.985 LGC / 8,7 dk, dakikada yakın işin %62'si; varış illeri aynı kalır (13 / 74). Ortalama oyuncu hedefleri aynı tutar (3. rampa gün 2 09:05, 2. tır gün 3 20:07, seviye 8 gün 10; kasa gün 14 ≈ 486.000). Seçim: çeşitlilik (B) mi, uzun işin dakika değeri ve 2× sınırına yakınlık (aday) mı. Öneri: aday (900 km), çünkü 1000+ km işler 10–15 dk tırı bağlayıp daha az kazandırınca seçilmeye değmez.
+- **Yan etkiler:** Ankara çıkışlı uzun slotun varış ili 13 → 10, herhangi-çıkışlı uzun soğuk slotun 74 → 68. Brüt düştüğü için hız primi (brütün yüzdesi) otoyol ücretini daha az karşılar: Ankara uzun slotta "en hızlı rota toplamda ≥ para" %86 → %17 (dakika başına daha iyi %90 → %65); bölgesel soğuk slotta (1) %67 → %0, diğerlerinde %50–56. Rota seçiminin anlamı kalıyor ama uzun işte en hızlı rota artık çoğunlukla "zaman için para ödemek". Strateji tablosunda 3 günlük açgözlü "en iyi LGC/dk" seçimi "hep en kısa"nın biraz gerisine düştü (99.946'ya karşı 107.401): kısa işleri önce alıp havuzun uzun işlerini oturum sonuna bırakıyor; simülasyon oyuncu davranışı, kural sorunu değil.
+- 1. gün kasası adayla daha yüksek (40.395): oyuncu 1. gün seviye 3'e ulaşmadığı için rampa ve operatör alamaz; para 2. gün harcanır (2. gün sonu 33.652).
+
+### Açık kararlar (owner)
+
+1. Aday değerlerin tamamı (yukarıdaki tablo): onay, değişiklik veya ret.
+2. Uzun işin dakika başına yakın işten ≈ %28 düşük kalması (iş başına 2× sınırının sonucu) ve uzun mesafenin 900 km'de kesilmesi.
+3. XP: eşikler aynı kalır, teslimat ve görev XP'si düşer (eşikleri değiştirmek de bir yoldur; owner onaylı oldukları için önerilmedi).
+4. Tır fiyatları 80.000 / 120.000 / 170.000 (tır + şoför; dev ticaret kataloğu hâlâ yok).
+5. Simülasyon varsayımı: oyuncu 2. tırı ilk ek rampadan sonra, 3. ve 4. tırı her yeni yapıdan sonra alır (aynı satın alma sırası, §İ6.9).

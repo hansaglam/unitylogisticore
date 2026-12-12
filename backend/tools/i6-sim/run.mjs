@@ -4,8 +4,11 @@
 // schedule (road_events_v2, server time), the offline earnings accrual and the level thresholds. Only the player's choices
 // and the purchase prices that have no dev catalog yet (2nd–4th truck + driver: ECONOMY table §8 candidates) are assumptions.
 //
-// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22]
+// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--candidate tools/i6-sim/i6b-candidate.json] [--summary]
 // Prints income per hour, days to each milestone and the offer analysis per slot. All numbers are UNAPPROVED CANDIDATES.
+// --candidate applies a PROPOSAL file in memory only (template pay/km/XP, quest XP, truck prices; see i6b-candidate.json): the
+// seeded catalogs are not changed. --summary prints only the compact milestone/balance/pay table (İ6b before/after).
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 const lib = new URL('../../functions/lib/', import.meta.url);
@@ -21,14 +24,35 @@ const { speedPremiumOf } = await load('speedPremium.js');
 const { validateFacilityCatalog } = await load('facilityModel.js');
 const { validateStaffCatalog } = await load('staffModel.js');
 const { validateOfflineRules, computeOfflineAccrual } = await load('offlineEarningsModel.js');
+const { assertRoadConfigOnNetwork } = await load('roadContractModel.js');
 
-const { values: args } = parseArgs({ options: { days: { type: 'string', default: '7' }, start: { type: 'string', default: '2026-12-22' } } });
+const { values: args } = parseArgs({ options: { days: { type: 'string', default: '7' }, start: { type: 'string', default: '2026-12-22' },
+  candidate: { type: 'string' }, summary: { type: 'boolean', default: false } } });
+const candidate = args.candidate ? JSON.parse(readFileSync(args.candidate, 'utf8')) : null;
 const DAYS = Number(args.days);
 const START = Date.parse(`${args.start}T00:00:00+03:00`); // Türkiye midnight (the daily-quest day boundary)
 if (!Number.isInteger(DAYS) || DAYS < 1 || DAYS > 60 || !Number.isFinite(START)) throw new Error('--days 1..60, --start YYYY-MM-DD');
 
 // ---- The seeded dev world (same validation the callables use) -------------------------------------------------------------
 const world = Object.fromEntries(devWorldDocuments().map(d => [d.path, d.data]));
+// Candidate overrides (in memory): the contract document is re-validated with the same validator the callables use.
+const pick_ = (o, keys) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
+if (candidate) {
+  const doc = structuredClone(world['v2ContractCatalog/lc_dev_contract_v4']);
+  for (const [id, o] of Object.entries(candidate.templates ?? {})) {
+    const t = doc.templates.find(x => x.id === id);
+    if (!t) throw new Error(`candidate: unknown template ${id}`);
+    Object.assign(t, pick_(o, ['minKm', 'maxKm', 'rewardPerUnitPerKmMilli', 'xpBase', 'xpPer100Km']));
+  }
+  world['v2ContractCatalog/lc_dev_contract_v4'] = doc;
+  const q = structuredClone(world['v2DailyQuestRules/lc_dev_daily_quests_v1']);
+  for (const [id, o] of Object.entries(candidate.quests ?? {})) {
+    const x = q.quests.find(y => y.questId === id);
+    if (!x) throw new Error(`candidate: unknown quest ${id}`);
+    Object.assign(x, pick_(o, ['rewardMinor', 'rewardXp']));
+  }
+  world['v2DailyQuestRules/lc_dev_daily_quests_v1'] = q;
+}
 const economy = validateConfig(world['v2WorldConfig/lc_dev_economy_v1'], 'lc_dev_economy_v1');
 const logistics = validateCatalog(world['v2LogisticsCatalog/lc_dev_fleet_v2'], 'lc_dev_fleet_v2');
 const costs = validateCostCatalog(world['v2OperatingCostCatalog/lc_dev_operating_cost_v3'], 'lc_dev_operating_cost_v3', logistics, economy);
@@ -38,6 +62,7 @@ const staffCatalog = validateStaffCatalog(world['v2StaffCatalog/lc_dev_staff_v3'
 const offlineRules = validateOfflineRules(world['v2OfflineEarningsRules/lc_dev_offline_v5'], 'lc_dev_offline_v5', economy, facilityCatalog);
 const quests = world['v2DailyQuestRules/lc_dev_daily_quests_v1'];
 const network = trRoadNetwork();
+assertRoadConfigOnNetwork(config, network, costs, economy.maxXp);
 const assets = [{ assetId: 'lc_starter_driver', kind: 'driver' }, { assetId: 'lc_starter_truck', kind: 'truck' }];
 const MIN = 60000, H = 3600000, LGC = 100;
 const level = xp => economy.thresholds.filter(t => xp >= t).length;
@@ -46,7 +71,7 @@ const role = r => staffCatalog.roles.find(x => x.role === r).levels[0];
 
 // ---- Assumptions (player behaviour and prices without a dev catalog) -----------------------------------------------------
 /** Truck + driver (ECONOMY table §8 candidates: 45000/60000/80000 + driver 5000), opened at level 3. */
-const TRUCK_PRICES = [5000000, 6500000, 8500000];
+const TRUCK_PRICES = candidate?.truckPricesMinor ?? [5000000, 6500000, 8500000];
 const PROFILES = {
   light: { sessions: [[20 * 60, 15]], quests: ['easy'] },
   average: { sessions: [[9 * 60, 20], [20 * 60, 20]], quests: ['easy', 'medium', 'hard'] },
@@ -89,6 +114,7 @@ function simulate(profileName, strategy = 'best') {
   const shop = now => {
     finishBuild(now);
     const lv = level(s.xp), extra = s.ramps - 2;
+    for (let l = 2; l <= lv; l++) mark(`seviye ${l}`, now);
     for (let again = true; again;) {
       again = false;
       // Build queue: one structure at a time (ramp #1 → cold room → ramp #2 → ramp #3).
@@ -186,13 +212,13 @@ function simulate(profileName, strategy = 'best') {
 // ---- Offer analysis per slot ---------------------------------------------------------------------------------------------
 function offerAnalysis(warehouse, samples = 400) {
   return config.templates.map((t, slot) => {
-    const acc = { offers: 0, positive: 0, net: 0, minutes: 0, options: 0, single: 0, fastest: 0, fastestBetterPerMin: 0, fastestMoreMoney: 0,
+    const acc = { offers: 0, positive: 0, net: 0, minutes: 0, km: 0, xp: 0, options: 0, single: 0, fastest: 0, fastestBetterPerMin: 0, fastestMoreMoney: 0,
       nomotorway: 0, nomotorwayCheaper: 0, dests: new Set() };
     for (let i = 0; i < samples; i++) {
       const terms = makeTerms(config, slot, assets, economy, costs, undefined, undefined, undefined, undefined, warehouse,
         { companyId: `analysis_${i}`, epoch: 1000 + i, network, networkHash: trRoadNetworkDigest() });
       const opts = terms.routeChoice.options, base = optionTerms(terms, opts[0]), basePaid = paidNetReward(base);
-      acc.offers++; acc.net += basePaid; acc.minutes += opts[0].durationMs / MIN; acc.options += opts.length; acc.dests.add(terms.route.destinationCityId);
+      acc.offers++; acc.net += basePaid; acc.minutes += opts[0].durationMs / MIN; acc.km += terms.route.distance; acc.xp += opts[0].xp; acc.options += opts.length; acc.dests.add(terms.route.destinationCityId);
       if (opts.every(o => paidNetReward(optionTerms(terms, o)) > 0)) acc.positive++;
       if (opts.length === 1) acc.single++;
       for (const o of opts.slice(1)) {
@@ -212,6 +238,31 @@ const out = [];
 const table = (head, rows) => { out.push(`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.join(' | ')} |`), ''); };
 out.push(`İ6 ekonomi simülasyonu — ${DAYS} gün, başlangıç ${args.start} (kış, road_events_v2), katalog ${config.version}, gider ${costs.version}, ` +
   `${config.roadNetwork.msPerDriveMinute} ms/sürüş dk, havuz ${config.epochDurationMs / MIN} dk × ${config.maxOffers}.`, '');
+if (candidate) out.push(`Aday: ${candidate.label} (yalnız bellek içi; tohum kataloglar değişmedi). 2.–4. tır: ${TRUCK_PRICES.map(lgc).join(' / ')} LGC.`, '');
+
+if (args.summary) {
+  const when = t => t === undefined ? '—' : (() => { const m = Math.floor((t - START) / MIN); return `gün ${Math.floor(m / 1440) + 1} ${String(Math.floor(m % 1440 / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; })();
+  const bal = (s, d) => s.days[d - 1] ? lgc(s.days[d - 1].balance) : '—';
+  table(['Oyuncu', '3. rampa', '2. tır', 'Soğuk oda', 'Seviye 5', 'Seviye 8', 'Kasa gün 1', 'Kasa gün 7', `Kasa gün ${DAYS}`, `Seviye gün 7 / ${DAYS}`, 'Tır/rampa son gün', 'Aktif LGC/saat'],
+    Object.keys(PROFILES).map(name => {
+      const s = simulate(name), m = s.milestones, last = s.days.at(-1);
+      const earned = s.days.reduce((a, d) => a + d.net + d.bonus + d.premium, 0), ms = s.days.reduce((a, d) => a + d.sessionMs, 0);
+      return [name, when(m['rampa 3']), when(m['2. tır']), when(m['soğuk oda']), when(m['seviye 5']), when(m['seviye 8']), bal(s, 1), bal(s, 7), bal(s, DAYS),
+        `${s.days[Math.min(6, DAYS - 1)].level} / ${last.level}`, `${last.trucks} / ${String(last.ramps)}`, lgc(earned / (ms / H))];
+    }));
+  const a = offerAnalysis({ facilityCityId: 'ankara', loadingDocks: 2, coldRoom: false });
+  const avg = slots => slots.reduce((x, i) => x + a[i].net / a[i].offers, 0) / slots.length;
+  const perMin = slots => slots.reduce((x, i) => x + a[i].net / a[i].minutes, 0) / slots.length;
+  const mins = slots => slots.reduce((x, i) => x + a[i].minutes / a[i].offers, 0) / slots.length;
+  const xp = slots => slots.reduce((x, i) => x + a[i].xp / a[i].offers, 0) / slots.length;
+  const km = slots => slots.reduce((x, i) => x + a[i].km / a[i].offers, 0) / slots.length;
+  const near = avg([0]);
+  table(['İş (yeni oyuncu, en kısa rota, bonus dahil, 400 havuz)', 'Ort. km', 'Ort. süre dk', 'LGC/iş', 'Yakın işe oran', 'LGC/dk', 'XP/iş'],
+    [['yakın (slot 0)', [0]], ['bölgesel (slot 1, 3)', [1, 3]], ['uzun (slot 2, 4)', [2, 4]]].map(([n, sl]) =>
+      [n, km(sl).toFixed(0), mins(sl).toFixed(1), lgc(avg(sl)), `${(avg(sl) / near).toFixed(2)}×`, lgc(perMin(sl)), xp(sl).toFixed(1)]));
+  console.log(out.join('\n'));
+  process.exit(0);
+}
 
 for (const name of Object.keys(PROFILES)) {
   const s = simulate(name);
