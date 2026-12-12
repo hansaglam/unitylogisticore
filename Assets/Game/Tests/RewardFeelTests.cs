@@ -103,7 +103,11 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < pieces; i++)
                 {
                     Assert.IsFalse(fly.PieceVisible(i), label);
-                    Assert.AreEqual(ends[i], fly.PiecePosition(i), label + " piece " + i + " stopped on its slot");
+                    // Owner decision FB6 2: within 0.001 canvas units. The position read back from the RectTransform
+                    // differs from the set value below print precision (both sides printed "(315.00, 225.21)").
+                    var at = fly.PiecePosition(i);
+                    Assert.AreEqual(ends[i].x, at.x, 0.001f, label + " piece " + i + " stopped on its slot (x)");
+                    Assert.AreEqual(ends[i].y, at.y, 0.001f, label + " piece " + i + " stopped on its slot (y)");
                 }
 
                 Object.DestroyImmediate(source.gameObject);

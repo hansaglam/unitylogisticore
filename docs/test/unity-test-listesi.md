@@ -792,3 +792,14 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB6s.4 | Aynı kartta ayrıntıyı parmakla aşağı/yukarı kaydır, sonra sırayla Rota / Araç ve sürücü / Yola çık sekmelerine dokun | Sekmeler kaydırırken üstte kalır, altından içerik görünmez; her sekme kendi bölümüne kaydırır, bölüm sekmelerin altında görünür | `fix/fb6-kirmizi-sim` |
 | FB6s.5 | Seçicide başka bir tır ya da sürücü seç | "Yola çık" geçerli adım olur | `fix/fb6-kirmizi-sim` |
 | FB6s.6 | Emülatörlü, canlı komutlar bekletmede (LIVE_HOLD): bir teklifte Kabul Et | Bekletme satırı görünür; kart Rota adımında kalır, ayrıntı kaymaz | `fix/fb6-kirmizi-sim` |
+#### FB6 (ui). Sahibin c2a30b0 koşusundaki 10 kırmızı ui testi — dal: `fix/fb6-kirmizi-ui` → `integration/v2-isler`
+
+Şehir kartında rota etiketi ("3 routes") ve kar tanesi, 2532×1170'te (sağ güvenli alan payı paneli daraltıyor) varış yerine yalnız "→…" bırakıyordu. Etiket artık 1. satıra ancak varış yeri "→ " ve ilk üç harfini sığdırabiliyorsa çıkar; sığmıyorsa 2. satırın altında kendi kısa satırına, sağa geçer. Diğerleri eski test (Almanca yüzdede bölünmez boşluk U+00A0, Ankara'dan 4 demo iş), ortam (Editör görünüm boyu) ya da sahibin kararları (ödül parçası 0.001 tolerans, Karadeniz yeni yerinde kalır).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB6u.1 | Test Runner (EditMode): `AppSettingsAudioTests`, `MapCityCardsAndJobsTypeTests`, `MapCityPanelFeedbackTests`, `MapRouteChoiceViewTests`, `MapCountryLabelTests`, `MapWaterLabelTests`, `RewardFeelTests` | Hepsi geçer | `fix/fb6-kirmizi-ui` |
+| FB6u.2 | Önce Game sekmesini görünür yap, çözünürlüğü Full HD (1920×1080) seç, bir kez tıkla; sonra EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Geçer. Görünüm 200 pikselden kısaysa mesaj ne açılacağını söyler (koşuda `Screen.height` 72 idi) | ortam |
+| FB6u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene** | 4 kart (Yalova, Kayseri, Antalya, Çankırı). Hiçbir kartta varış yeri yalnız "→…" değil. Etiket 1. satıra sığmazsa 2. satırın altında sağda | `fix/fb6-kirmizi-ui` |
+| FB6u.4 | Aynı ekranda dili de yap → Ayarlar → Müzik sürgüsü | Değer "50 %" (yüzde işareti sayıdan ayrı satıra düşmez) | `fix/fb6-kirmizi-ui` |
+| FB6u.5 | Play → Türkiye görünümü, 932×430 | "Karadeniz" gösterilmez (kıyı plakalarına yer veriyor); 1920×1080 ve 2868×1320'de Trabzon–Rize kuzeyinde görünür | `fix/fb6-kirmizi-ui` |

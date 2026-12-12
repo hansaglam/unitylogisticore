@@ -158,6 +158,7 @@ namespace LogistiCore.Map
         readonly Image[] _rowTag = new Image[MaxOfferRows];
         readonly Text[] _rowTagLabel = new Text[MaxOfferRows];
         readonly bool[] _rowTagOnTitle = new bool[MaxOfferRows];
+        readonly bool[] _rowTagBelow = new bool[MaxOfferRows];
         readonly bool[] _rowDurationBelow = new bool[MaxOfferRows];
         Image _frame;
         Image _icon;
@@ -228,6 +229,9 @@ namespace LogistiCore.Map
         public string OfferRoutes(int index) => index >= 0 && index < _rowCount && _rowTag[index].gameObject.activeSelf ? _rowTagLabel[index].text : "";
         /// <summary>True when the route tag sits on line 1 (line 2 had no room beside reward · duration).</summary>
         public bool OfferRoutesOnTitleLine(int index) => index >= 0 && index < _rowCount && _rowTagOnTitle[index];
+
+        /// <summary>True when the route tag sits on a line of its own under reward · duration (see <see cref="LayoutCard"/>).</summary>
+        public bool OfferRoutesOnOwnLine(int index) => index >= 0 && index < _rowCount && _rowTagBelow[index];
         internal RectTransform OfferRoutesRect(int index) => index >= 0 && index < MaxOfferRows && _rowTag[index] != null ? _rowTag[index].rectTransform : null;
         internal Text OfferRoutesLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTagLabel[index] : null;
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
@@ -569,7 +573,9 @@ namespace LogistiCore.Map
         /// cut, stepping down to <paramref name="metaMin"/> when needed; only when even that does not fit (a very long
         /// duration on the narrowest panel) the duration takes a third line of its own rather than being cut. The
         /// route count is a small tag at the right of line 2 when it fits beside reward · duration, else at the right
-        /// of line 1 (the destination gives way). Returns the card height.
+        /// of line 1 (the destination gives way), but only while the destination keeps room for "→ " and its first
+        /// letters: when the tag and the cold icon would leave it only "→…" (FB6: 2532×1170, right safe inset), the
+        /// tag takes a short line of its own at the right under line 2. Returns the card height.
         /// </summary>
         float LayoutCard(int i, float top, int font, int small, int min, int metaMin, float touch)
         {
@@ -637,9 +643,15 @@ namespace LogistiCore.Map
             var label = _rowDuration[i];
             var durationSize = _rowDurationBelow[i] ? Fit(label, duration, small, metaMin, width) : small;
             var extraH = _rowDurationBelow[i] ? durationSize * 1.3f : 0f;
-            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + pad);
+
+            // Line 1's room: the card's width less the truck icon, the cold icon and (when it moves up) the tag.
+            var iconSize = font * 1.1f;
+            var coldW = _rowCold[i].gameObject.activeSelf ? iconSize + 6f : 0f;
+            _rowTagBelow[i] = tagOn && !tagBeside && width - iconSize - 6f - coldW - tagW - tagGap < MinTitleWidth(i, min);
+            var tagLineH = _rowTagBelow[i] ? tagH + 4f : 0f;
+            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + tagLineH + pad);
             row.sizeDelta = new Vector2(0f, rowH);
-            var textTop = (rowH - titleH - metaH - extraH) * 0.5f;
+            var textTop = (rowH - titleH - metaH - extraH - tagLineH) * 0.5f;
             Place(meta.rectTransform, pad, textTop + titleH, metaH, tagBeside ? pad + tagW + tagGap : pad);
             label.gameObject.SetActive(_rowDurationBelow[i]);
             if (_rowDurationBelow[i])
@@ -651,7 +663,6 @@ namespace LogistiCore.Map
             }
 
             // Line 1: icon, destination, (route tag,) cold icon at the end.
-            var iconSize = font * 1.1f;
             var iconTop = textTop + (titleH - iconSize) * 0.5f;
             PlaceIcon(_rowIcon[i], pad, iconTop, iconSize);
             var titleRight = pad;
@@ -666,7 +677,7 @@ namespace LogistiCore.Map
                 titleRight += iconSize + 6f;
             }
 
-            _rowTagOnTitle[i] = tagOn && !tagBeside;
+            _rowTagOnTitle[i] = tagOn && !tagBeside && !_rowTagBelow[i];
             if (tagOn)
             {
                 var tag = _rowTag[i].rectTransform;
@@ -676,6 +687,8 @@ namespace LogistiCore.Map
                 tag.sizeDelta = new Vector2(tagW, tagH);
                 if (tagBeside)
                     tag.anchoredPosition = new Vector2(-pad, -(textTop + titleH + (metaH - tagH) * 0.5f));
+                else if (_rowTagBelow[i])
+                    tag.anchoredPosition = new Vector2(-pad, -(textTop + titleH + metaH + extraH + 4f));
                 else
                 {
                     tag.anchoredPosition = new Vector2(-titleRight, -(textTop + (titleH - tagH) * 0.5f));
@@ -687,6 +700,21 @@ namespace LogistiCore.Map
             Style(_rowTitle[i], font, FontStyle.Bold, Ink);
             MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
             return rowH;
+        }
+
+        /// <summary>
+        /// The least room line 1 keeps for the destination: "→ ", its first three letters and "…" at the smallest
+        /// title size, so a card never shows a bare "→…".
+        /// </summary>
+        float MinTitleWidth(int i, int min)
+        {
+            var full = _rowTitleFull[i] ?? "";
+            if (full.Length == 0)
+                return 0f;
+            var title = _rowTitle[i];
+            Style(title, min, FontStyle.Bold, Ink);
+            var head = full.Length > 5 ? full.Substring(0, 5) + "…" : full;
+            return MapTextFit.Width(title, head);
         }
 
         /// <summary>The largest size from <paramref name="size"/> down to <paramref name="min"/> at which the text fits one line.</summary>

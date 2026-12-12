@@ -140,7 +140,8 @@ namespace LogistiCore.Tests
         static void AssertCards(MapCommandShell shell, Vector2 screen, string label)
         {
             var panel = shell.CityPanel;
-            Assert.AreEqual(3, panel.OfferRowCount, label + " the jobs leaving Ankara are cards");
+            // Four demo jobs leave Ankara since 5082f4f (İ6): Yalova, Kayseri, Antalya and the single-route Çankırı.
+            Assert.AreEqual(4, panel.OfferRowCount, label + " the jobs leaving Ankara are cards");
             var scale = MapHudLayout.CanvasScale(screen.x, screen.y);
             // Positions in world space (y up); HitRect only gives sizes (it always starts at 0,0).
             var context = WorldRect((RectTransform)panel.transform.parent);
