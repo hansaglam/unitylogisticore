@@ -449,6 +449,15 @@ namespace LogistiCore.Localization
         public const string CityOfferRoutes = "ops.city.offer.routes";
         public const string RoadEventChip = "ops.route.event.chip";
 
+        // Owner feedback 2 (fb2): countdowns instead of raw times, step tabs
+        public const string CountdownOfferEnds = "ops.countdown.offer_ends";
+        public const string CountdownUnderMinute = "ops.countdown.under_minute";
+        public const string CountdownExpired = "ops.countdown.expired";
+        public const string CountdownArrival = "ops.countdown.arrival";
+        public const string CountdownArrivalDue = "ops.countdown.arrival_due";
+        public const string RouteStepAssignLocked = "ops.route.step.assign_locked";
+        public const string RouteStepDepartLocked = "ops.route.step.depart_locked";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -849,7 +858,14 @@ namespace LogistiCore.Localization
             JunctionTosya,
             JunctionMerzifon,
             CityOfferRoutes,
-            RoadEventChip
+            RoadEventChip,
+            CountdownOfferEnds,
+            CountdownUnderMinute,
+            CountdownExpired,
+            CountdownArrival,
+            CountdownArrivalDue,
+            RouteStepAssignLocked,
+            RouteStepDepartLocked
         };
 
         public readonly struct Line
@@ -1268,7 +1284,14 @@ namespace LogistiCore.Localization
             new Line(JunctionTosya, "Tosya", "Tosya", "Tosya"),
             new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon"),
             new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
-            new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}")
+            new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
+            new Line(CountdownOfferEnds, "Offer ends in {0}", "Teklif bitişine {0}", "Angebot endet in {0}"),
+            new Line(CountdownUnderMinute, "less than {0}", "{0}'dan az", "weniger als {0}"),
+            new Line(CountdownExpired, "Expired", "Süresi doldu", "Abgelaufen"),
+            new Line(CountdownArrival, "Arrives in {0}", "Varışa {0}", "Ankunft in {0}"),
+            new Line(CountdownArrivalDue, "Arriving now", "Varmak üzere", "Kommt gleich an"),
+            new Line(RouteStepAssignLocked, "Truck and driver are picked once the contract is accepted.", "Araç ve sürücü, sözleşme kabul edilince seçilir.", "Lkw und Fahrer wählst du, sobald der Auftrag angenommen ist."),
+            new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer.")
         };
 
         public static string CommandErrorKey(string detailsCode)

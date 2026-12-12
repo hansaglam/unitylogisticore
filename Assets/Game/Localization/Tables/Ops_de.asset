@@ -1634,6 +1634,34 @@ MonoBehaviour:
     m_Localized: "{0} \xB7 +{1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309200
+    m_Localized: "Angebot endet in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309201
+    m_Localized: "weniger als {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309202
+    m_Localized: "Abgelaufen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309203
+    m_Localized: "Ankunft in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309204
+    m_Localized: "Kommt gleich an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309205
+    m_Localized: "Lkw und Fahrer w\xE4hlst du, sobald der Auftrag angenommen ist."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309206
+    m_Localized: "Nimm zuerst den Auftrag an und w\xE4hle Lkw und Fahrer."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

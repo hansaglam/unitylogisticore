@@ -1634,6 +1634,34 @@ MonoBehaviour:
     m_Localized: "{0} \xB7 +{1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309200
+    m_Localized: "Teklif biti\u015Fine {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309201
+    m_Localized: "{0}'dan az"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309202
+    m_Localized: "S\xFCresi doldu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309203
+    m_Localized: "Var\u0131\u015Fa {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309204
+    m_Localized: "Varmak \xFCzere"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309205
+    m_Localized: "Ara\xE7 ve s\xFCr\xFCc\xFC, s\xF6zle\u015Fme kabul edilince se\xE7ilir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309206
+    m_Localized: "\xD6nce s\xF6zle\u015Fmeyi kabul et, sonra ara\xE7 ve s\xFCr\xFCc\xFC se\xE7."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

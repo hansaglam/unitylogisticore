@@ -173,6 +173,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
+            ClientServerClock.Observe(envelope.ServerTime);
             completed(new ClientReadOutcome(ClientCallableFault.None, envelope, _invokes));
         }
 
