@@ -185,9 +185,12 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void BlackSea_SitsNorthOfTheTurkishCoastAndYieldsToCities()
+        public void BlackSea_SitsInTheMiddleOfTheSeaAndYieldsToCities()
         {
+            // Owner decision 13 Dec: the name sits in the middle of the sea, between Sinop and Crimea (44.39N),
+            // not at the coastal anchor north of Trabzon and Rize that FB6 pinned.
             Assert.Greater(Water("black_sea").Latitude, 41.75f);
+            Assert.Less(Water("black_sea").Latitude, 44.39f);
             Assert.IsTrue(MapCities.TryGet("istanbul", out var istanbul));
             Assert.IsTrue(MapCities.TryGet("trabzon", out var trabzon));
             Assert.Greater(Water("black_sea").Latitude, (float)istanbul.Latitude);
@@ -217,8 +220,18 @@ namespace LogistiCore.Tests
                 layer.Refresh(2868, 1320, Phone(), "tr", false);
                 var placed = new MapWaterLabelLayer.Placed[MapWaterLabels.Capacity];
                 var copied = layer.CopyPlaced(placed);
-                AssertPlaced(placed, copied, "black_sea", "Karadeniz");
+                // The 2868 Türkiye frame cuts the Black Sea under the top bar: the middle of the sea is not on screen,
+                // so the name is hidden there rather than drawn on the coast.
+                AssertMissing(placed, copied, "black_sea");
                 AssertPlaced(placed, copied, "aegean_sea", "Ege Denizi");
+                AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
+
+                // One step out the middle of the sea is on screen: the name shows there, clear of the city plates.
+                camera.orthographicSize *= 1.6f;
+                countries.Refresh(2868, 1320, Phone(), "tr", false);
+                layer.Refresh(2868, 1320, Phone(), "tr", false);
+                copied = layer.CopyPlaced(placed);
+                AssertPlaced(placed, copied, "black_sea", "Karadeniz");
                 AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
                 AssertWaterClearOfCities(placed, copied, camera, 2868, 1320, Phone(), "black_sea");
             }
@@ -332,6 +345,12 @@ namespace LogistiCore.Tests
                 for (var o = 0; o < obstacleCount; o++)
                     Assert.IsFalse(MapCountryLabels.Overlaps(placed[i].Bounds, obstacles[o]), id + " overlapped a city plate.");
             }
+        }
+
+        static void AssertMissing(MapWaterLabelLayer.Placed[] placed, int count, string id)
+        {
+            for (var i = 0; i < count; i++)
+                Assert.AreNotEqual(id, placed[i].Id, id + " should be hidden");
         }
 
         static void AssertPlaced(MapWaterLabelLayer.Placed[] placed, int count, string id, string text)
