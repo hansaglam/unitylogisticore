@@ -258,6 +258,8 @@ Bilerek ertelenenler:
 - Varış her yerde geri sayımdır ("Varışa 12 dk"); detay ekranında yanında Türkiye saati "(17:42)". Ham UTC tarihi hiçbir yerde görünmez.
 - Ekonomi hedefi (ortalama oyuncu, günde 2 × 20 dk): 2. tır 3.–4. gün, 3. rampa 2. gün, seviye 8 ikinci hafta. Uzun işin iş başına kazancı yakın işin ~2 katını geçmez; 2.–4. tır fiyatları artar. Yeni değerler simülasyonla önerilir, sahip onaylamadan uygulanmaz (İ6b).
 
+**12 Aralık kararları (dördüncü):** İ6b ana önerisi onaylandı (alternatif B değil): yakın/bölgesel 1,30 LGC/km, uzun 1,10 LGC/km ve 400–900 km, teslimat ve görev XP'si düşer (eşikler aynı), 2./3./4. tır 80.000 / 120.000 / 170.000 LGC. Filo PlayMode testi kendi başına oturumsuz başlar. İngilizce saat 12 saatlik kalır ("5:42 PM"). Tek rotalı işin şehir kartında "Tek rota" etiketi görünür.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
