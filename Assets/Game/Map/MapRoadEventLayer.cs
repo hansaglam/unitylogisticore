@@ -38,6 +38,7 @@ namespace LogistiCore.Map
         Camera _camera;
         bool _built;
         bool _dirty = true;
+        int _version = -1;
         int _shown;
         float _lastOrtho = -1f;
         float _lastHeight = -1f;
@@ -188,9 +189,12 @@ namespace LogistiCore.Map
         internal void Tick(float orthographicSize, float screenHeight)
         {
             Build();
-            if (_dirty)
+            // The Changed event is heard from OnEnable, which Unity skips in Edit mode: the store's version catches
+            // a change either way.
+            if (_dirty || _version != MapRoadEventsStore.Version)
             {
                 _dirty = false;
+                _version = MapRoadEventsStore.Version;
                 Sync(MapRoadEventsStore.Current);
                 _lastOrtho = -1f;
             }

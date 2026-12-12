@@ -4,6 +4,7 @@ using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace LogistiCore.UI
@@ -320,6 +321,11 @@ namespace LogistiCore.UI
                 Fit(Screen.width, Screen.height);
                 Paint();
             }
+
+            // Closed in the middle of a drag: keep what was chosen. Saved here as well as in OnDisable, which
+            // Unity skips in Edit mode; SaveVolume writes only an unsaved value, so it never saves twice.
+            if (!open)
+                SaveVolume();
 
             if (gameObject.activeSelf != open)
                 gameObject.SetActive(open);
@@ -1029,9 +1035,61 @@ namespace LogistiCore.UI
             }
 
             _painted = current;
+            PaintCopy();
             PaintEffects();
             PaintAudio();
             PaintAccount();
+        }
+
+        /// <summary>
+        /// Writes the panel's copy in the current language from the loaded table, as the account rows do. The
+        /// StringChanged handlers bound in OnEnable only run in play mode and may arrive a frame later; this makes an
+        /// opened (or re-languaged) panel show its copy at once. An empty entry keeps the text the label has.
+        /// </summary>
+        void PaintCopy()
+        {
+            if (!LocaleService.IsReady)
+                return;
+            // The panel opens or changes language on a tap: finish loading the Foundation table now (a no-op once
+            // it is loaded) so the copy below is the new language's, not the last one's.
+            var database = LocalizationSettings.StringDatabase;
+            if (database == null)
+                return;
+            var table = database.GetTableAsync(ShellContent.Table);
+            if (!table.IsDone)
+                table.WaitForCompletion();
+
+            Copy(_title, ShellContent.SettingsTitle);
+            Copy(_section, ShellContent.SettingsLanguage);
+            for (var i = 0; i < CodeKeys.Length; i++)
+                Copy(_languageLabels[i], CodeKeys[i]);
+            Copy(_guideLabel, ShellContent.SettingsGuide);
+            Copy(_effectsLabel, ShellContent.SettingsEffects);
+            for (var i = 0; i < QualityKeys.Length; i++)
+            {
+                var quality = FacilityHud.Lookup(ShellContent.Table, QualityKeys[i]);
+                if (quality.Length > 0)
+                    _qualityTexts[i] = quality;
+            }
+
+            Copy(_soundSection, ShellContent.SettingsSound);
+            for (var i = 0; i < AudioRowCount; i++)
+                Copy(_audioLabels[i], AudioKeys[i]);
+            var on = FacilityHud.Lookup(ShellContent.Table, ShellContent.SettingsOn);
+            if (on.Length > 0)
+                _onText = on;
+            var off = FacilityHud.Lookup(ShellContent.Table, ShellContent.SettingsOff);
+            if (off.Length > 0)
+                _offText = off;
+        }
+
+        static void Copy(Text label, string key)
+        {
+            if (label == null)
+                return;
+            var text = FacilityHud.Lookup(ShellContent.Table, key);
+            if (text.Length > 0)
+                label.text = text;
         }
 
         static RectTransform Box(Transform parent, string name, Color color)
