@@ -322,11 +322,15 @@ namespace LogistiCore.Tests
         // --- display helpers -----------------------------------------------------------------------------------
 
         [Test]
-        public void Copy_GivesEachKindItsColourAndEachEventItsIcon()
+        public void Copy_ColoursTheSelectedRouteOrangeTheOthersGreyAndGivesEachEventItsIcon()
         {
-            Assert.AreNotEqual(MapDispatchCopy.KindColor(MapRouteKind.Shortest), MapDispatchCopy.KindColor(MapRouteKind.Fastest));
-            Assert.AreNotEqual(MapDispatchCopy.KindColor(MapRouteKind.Fastest), MapDispatchCopy.KindColor(MapRouteKind.NoMotorway));
-            Assert.AreNotEqual(MapDispatchCopy.KindColor(MapRouteKind.Shortest), MapDispatchCopy.KindColor(MapRouteKind.NoMotorway));
+            Assert.AreEqual(MapTransportStyles.RoadOrange, MapDispatchCopy.RouteColor(true));
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapDispatchCopy.RouteColor(false));
+            var grey = MapDispatchCopy.OtherRouteColor;
+            Assert.Less(Mathf.Max(Mathf.Abs(grey.r - grey.g), Mathf.Abs(grey.g - grey.b), Mathf.Abs(grey.r - grey.b)), 0.1f, "grey, not a hue");
+            Assert.AreEqual(OpsContent.RouteKindShortest, MapDispatchCopy.KindKey(MapRouteKind.Shortest));
+            Assert.AreEqual(OpsContent.RouteKindFastest, MapDispatchCopy.KindKey(MapRouteKind.Fastest));
+            Assert.AreEqual(OpsContent.RouteKindNoMotorway, MapDispatchCopy.KindKey(MapRouteKind.NoMotorway));
             Assert.AreEqual("car_crash", MapDispatchCopy.EventIcon(MapRoadEventType.Accident));
             Assert.AreEqual("construction", MapDispatchCopy.EventIcon(MapRoadEventType.RoadWorks));
             Assert.AreEqual("weather_snowy", MapDispatchCopy.EventIcon(MapRoadEventType.Snow));
@@ -399,9 +403,13 @@ namespace LogistiCore.Tests
             Assert.Greater(shown, before);
             MapRoutePreview.Show(item.ContractId, item.RouteOptions, -1);
             Assert.AreEqual(shown, MapRoutePreview.Version, "same request, no rebuild");
+            for (var i = 0; i < 3; i++)
+                Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(i), "nothing picked: all grey");
             MapRoutePreview.Show(item.ContractId, item.RouteOptions, 1);
             Assert.AreEqual(1, MapRoutePreview.Picked);
-            Assert.AreEqual(MapDispatchCopy.FastestColor, MapRoutePreview.ColorOf(1));
+            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, MapRoutePreview.ColorOf(1));
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(0));
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(2));
             MapRoutePreview.Clear();
             Assert.AreEqual(0, MapRoutePreview.Count);
         }

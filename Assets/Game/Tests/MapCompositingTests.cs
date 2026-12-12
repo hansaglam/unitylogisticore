@@ -49,7 +49,7 @@ namespace LogistiCore.Tests
                 shell.ShowCity("ankara");
                 Assert.IsTrue(shell.ContextOpen);
                 Assert.AreEqual(MapCommandShell.PanelState.City, shell.State);
-                Assert.IsTrue(shell.CoordinatesVisible);
+                Assert.IsFalse(shell.CoordinatesVisible, "coordinates are never shown");
 
                 var openWidth = shell.Viewport.width;
                 shell.CloseContext();
