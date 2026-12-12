@@ -21,9 +21,9 @@ Dallar üst üste kurulur: `integration/v2-day7` → `integration/v2-day8` → `
 
 ## Emulator durumu (yönetici her yeniden kurulumda günceller)
 
-Son kurulum: 12 Aralık 2026 (04:50 TSİ), `integration/v2-isler` koduyla (`5df069e`; İ2, İ3, İ6 dahil). Test hesabı: Ankara, kasa **2.563,96 LGC**, seviye 3 (XP 291), Şirket Puanı **1.413** (2026-W50 haftası 1.413), 1 depo işçisi. Teslim edilen işler: Ankara → Düzce (2.511,60 LGC) ve soğuk yük Ankara → Zonguldak (3.552,36 LGC). Ek rampa R3 şantiyesi 04:53 TSİ'de biter (teslim alınmadı; LIVE_HOLD yüzünden istemciden teslim alınamaz).
-Günlük (12 Aralık): 1. gün giriş ödülü alınabilir; görevler kolay "2 teslimat" **2/2**, orta "inşaat bitir" **0/1**, zor "2 uzun teslimat" **0/2**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
-Not: Yol olayları (İ3) varışı geciktirebilir; seed artık backend'in gerçek varışını bekliyor.
+Son kurulum: 12 Aralık 2026 (13:00 TSİ), `integration/v2-isler` koduyla (`beef5e5`). Test hesabı: Ankara (depo Ankara'da), kasa **3.142,89 LGC**, seviye 3 (XP 290), Şirket Puanı **1.394** (2026-W50), 1 depo işçisi, ek rampa R3 şantiyesi 13:03 TSİ'de biter (teslim alınmadı). Seed'deki iki teslimat tamamlandı, aktif operasyon yok.
+Günlük (12 Aralık): 1. gün giriş ödülü alınabilir; görevler kolay **2/2**, orta **0/1**, zor **0/2**. Gün 00:00'da (UTC+3) değişir.
+**Teklifler 20 dakikada sona erer** ve istemci LIVE_HOLD yüzünden yeni havuz açamaz. Unity testinden hemen önce yöneticiden yeni teklif iste ya da `backend/` içinde: `npm run build && FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers` (çıktının son satırı tekliflerin açık kalacağı saati yazar).
 
 ## Gün 7 — dal: `integration/v2-day7`
 
