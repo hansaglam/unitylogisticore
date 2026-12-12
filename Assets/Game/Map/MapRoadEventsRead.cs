@@ -24,6 +24,9 @@ namespace LogistiCore.Map
 
         public static event Action Changed;
 
+        /// <summary>Moves on every <see cref="Changed"/>; a layer that cannot hear the event (Edit mode) compares it.</summary>
+        public static int Version { get; private set; }
+
         public static MapRoadEventsSnapshot Current
         {
             get
@@ -72,6 +75,7 @@ namespace LogistiCore.Map
 
         static void Notify()
         {
+            Version++;
             Changed?.Invoke();
         }
     }

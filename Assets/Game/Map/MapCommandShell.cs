@@ -699,6 +699,13 @@ namespace LogistiCore.Map
             var known = city && !string.IsNullOrEmpty(_shownCity) && MapCities.TryGet(_shownCity, out _);
             string localized = null;
             var named = known && _markers != null && _markers.TryGetLocalizedName(_shownCity, out localized) && !string.IsNullOrEmpty(localized);
+            if (known && !named && MapCities.TryGet(_shownCity, out var shownCity))
+            {
+                // The marker's name binds in play mode and may still be loading (and never binds in Edit mode): the
+                // city's own name in the current language, as the city panel's job cards write it.
+                localized = MapCities.Name(shownCity, LocaleService.CurrentCode);
+                named = !string.IsNullOrEmpty(localized);
+            }
 
             if (_section != null)
             {

@@ -332,7 +332,9 @@ namespace LogistiCore.Tests
                         jobs.Select(MapDispatchDemo.JobYalova);
                         Assert.IsTrue(jobs.DetailVisible, label);
 
-                        var metrics = MapCommandLayout.Evaluate(w, h, Safes[s], shell.ContextOpen);
+                        // The shell lays out above the tab bar (2f2d3ef, 8 Dec), so its context font, the token
+                        // the city panel and Fleet use, comes from that area, not the whole safe area.
+                        var metrics = MapCommandLayout.Evaluate(w, h, AppTabBarLayout.Above(w, h, Safes[s]), shell.ContextOpen);
                         var body = metrics.CanvasFont;
                         var name = Mathf.Max(metrics.CanvasTitle, body);
                         var small = Mathf.RoundToInt(body * 0.92f);

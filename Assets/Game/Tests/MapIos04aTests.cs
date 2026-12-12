@@ -208,6 +208,11 @@ namespace LogistiCore.Tests
                 shell.Apply(2868f, 1320f, Phone());
                 Assert.IsTrue(shell.SelectRegion(1));
                 PoseTurkey(camera, 2868, 1320, Phone());
+                // The layers measure on the map canvas, whose scale follows the Editor's Game view: give it the posed
+                // screen's scale, as MapWaterLabelTests does, so the check matches a device and not the window.
+                var canvas = layer.GetComponentInParent<Canvas>();
+                if (canvas != null)
+                    canvas.scaleFactor = MapHudLayout.CanvasScale(2868, 1320);
                 countries.Refresh(2868, 1320, Phone(), "tr", false);
                 layer.Refresh(2868, 1320, Phone(), "tr", false);
                 var placed = new MapWaterLabelLayer.Placed[MapWaterLabels.Capacity];

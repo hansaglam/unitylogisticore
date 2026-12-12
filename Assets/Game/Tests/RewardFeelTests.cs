@@ -333,7 +333,7 @@ namespace LogistiCore.Tests
 
             feel.Press(true);
             feel.Step(0.01f);
-            Assert.That(() => feel.Step(0.004f), Is.Not.AllocatingGCMemory());
+            Assert.That(() => { feel.Step(0.004f); }, Is.Not.AllocatingGCMemory());
         }
 
         [Test]

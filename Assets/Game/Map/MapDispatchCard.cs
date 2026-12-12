@@ -448,7 +448,12 @@ namespace LogistiCore.Map
                 _reroute[i].interactable = !MapDispatch.Busy;
             }
 
-            _message.text = Line(MapDispatch.MessageFor(_deliveryId));
+            // "Departed" is the start command's message, kept under the contract id the command was sent for; a
+            // reroute's message is under the delivery id.
+            var message = MapDispatch.MessageFor(_deliveryId);
+            if (string.IsNullOrEmpty(message))
+                message = MapDispatch.MessageFor(_contractId);
+            _message.text = Line(message);
             if (_rerouteOpen && _rerouteCount > 0)
                 MapRoutePreview.Show(_deliveryId + "/reroute", _reroutes, -1);
             else
@@ -787,7 +792,9 @@ namespace LogistiCore.Map
             _title = Label(root, "Title", font);
             for (var i = 0; i < 3; i++)
             {
-                var chip = new GameObject("Step" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                // Named like the card's other tappable parts (ManagementJobsRoute…), which the map shell's
+                // raycast list allows; a bare "Step0" read as a stray blocker.
+                var chip = new GameObject("ManagementJobsRouteStep" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 chip.hideFlags = HideFlags.DontSave;
                 chip.transform.SetParent(root, false);
                 _stepChip[i] = chip.GetComponent<Image>();

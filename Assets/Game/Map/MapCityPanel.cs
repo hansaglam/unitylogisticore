@@ -256,6 +256,15 @@ namespace LogistiCore.Map
 
         void OnEnable()
         {
+            Listen();
+        }
+
+        /// <summary>
+        /// Hears the reads, the demo and route picks that change the open panel. Also called when the panel is shown:
+        /// Unity skips OnEnable in Edit mode, and the -=/+= pairs keep one handler each.
+        /// </summary>
+        void Listen()
+        {
             MapJobsContractsRead.Applied -= Repaint;
             MapJobsContractsRead.Applied += Repaint;
             MapFacilityWarehouseRead.Applied -= Repaint;
@@ -318,6 +327,8 @@ namespace LogistiCore.Map
             var opened = !gameObject.activeSelf || _cityId != cityId;
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
+            if (opened)
+                Listen();
             _cityId = cityId;
             var culture = LocaleService.CurrentCulture;
             var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);

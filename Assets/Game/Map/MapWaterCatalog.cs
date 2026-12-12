@@ -67,7 +67,9 @@ namespace LogistiCore.Map
                 ScopeAsia | ScopeOceania),
             Sea("arabian_sea", MapContent.WaterArabian, 65f, 16f, 2.55f, 8.5f, 1,
                 ScopeAsia | ScopeAfrica),
-            Sea("black_sea", MapContent.WaterBlackSea, 33.8f, 41.95f, 3.6f, 11.2f, 2,
+            // North of Trabzon and Rize: since the 81-province map (4f60667) the new coastal provinces' plates fill
+            // the strip between the central coast and the top bar at the Türkiye framing.
+            Sea("black_sea", MapContent.WaterBlackSea, 39.5f, 41.95f, 3.6f, 11.2f, 2,
                 ScopeTurkey | ScopeEurope | ScopeAsia),
             Sea("aegean_sea", MapContent.WaterAegean, 26.55f, 36.82f, 3.6f, 11.2f, 2,
                 ScopeTurkey | ScopeEurope),

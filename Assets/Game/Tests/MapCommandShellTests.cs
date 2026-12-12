@@ -181,9 +181,11 @@ namespace LogistiCore.Tests
             for (var i = 0; i < Value(collection, "de", MapContent.ModuleUnavailable).Length; i++)
                 Assert.IsFalse(char.IsDigit(Value(collection, "de", MapContent.ModuleUnavailable)[i]));
             Assert.AreNotEqual(Value(collection, "en", MapContent.ModeFleet), Value(collection, "de", MapContent.ModeFleet));
-            Assert.AreEqual("İzmir", Value(collection, "tr", "cities.izmir"));
-            Assert.AreEqual("İstanbul", Value(collection, "tr", "cities.istanbul"));
-            Assert.AreEqual("Diyarbakır", Value(collection, "tr", "cities.diyarbakir"));
+            // City keys follow the 81-province ids since 4f60667 (İ2): cities.tr-35-izmir, not cities.izmir.
+            Assert.AreEqual("cities.tr-35-izmir", MapContent.CityKey("izmir"));
+            Assert.AreEqual("İzmir", Value(collection, "tr", MapContent.CityKey("tr-35-izmir")));
+            Assert.AreEqual("İstanbul", Value(collection, "tr", MapContent.CityKey("tr-34-istanbul")));
+            Assert.AreEqual("Diyarbakır", Value(collection, "tr", MapContent.CityKey("tr-21-diyarbakir")));
         }
 
         [Test]

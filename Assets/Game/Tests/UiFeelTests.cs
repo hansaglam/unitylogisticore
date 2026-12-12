@@ -212,9 +212,9 @@ namespace LogistiCore.Tests
             count.Present("co", true, 1, "1", true);
             count.Present("co", true, 1000000, "1000000", true);
             count.Tick(0.001f);
-            Assert.That(() => count.Tick(0.001f), Is.Not.AllocatingGCMemory());
-            Assert.That(() => UiFeel.CountValue(5, 900000, 0.3f), Is.Not.AllocatingGCMemory());
-            Assert.That(() => UiFeel.Bezier(Vector2.zero, Vector2.one, Vector2.right, 0.4f), Is.Not.AllocatingGCMemory());
+            Assert.That(() => { count.Tick(0.001f); }, Is.Not.AllocatingGCMemory());
+            Assert.That(() => { UiFeel.CountValue(5, 900000, 0.3f); }, Is.Not.AllocatingGCMemory());
+            Assert.That(() => { UiFeel.Bezier(Vector2.zero, Vector2.one, Vector2.right, 0.4f); }, Is.Not.AllocatingGCMemory());
         }
 
         [Test]
