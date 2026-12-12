@@ -66,3 +66,7 @@ Yeni katalog `v2OperatingCostCatalog/lc_dev_operating_cost_v2`, `schemaVersion:2
 ```
 
 Gider = `fuelCost: fuelPerKm × distanceKm`, `maintenanceCost: maintenancePerKm × distanceKm`, `tollCost: tollPerMotorwayKm × motorwayKm`, `driverCost: floor(driverPerDriveHour × driveMinutes / 60)` (girdiler `terms.routing`'ten). Cost quote (`terms.settlement`) biçimi ve `settlementVersion:2` değişmez; settlement, ledger ve DTO aynı kalır. Gross gideri aşmazsa üretim bütün havuzu reddeder (dev oranlarıyla 100 km üstü her çift pozitif net; birim testi bütün çiftleri dener). Değerler aday; İ6 ayarlar. `schemaVersion:1` katalogları değişmez.
+
+## İ3 eki — Rotaya bağlı gider (12 Aralık 2026)
+
+Gider girdisi `distanceKm` artık `terms.routing.distanceKm` varsa ondan (seçilen ya da birleşik rotanın km'si), yoksa `terms.route.distance`'tan alınır. Oranlar ve biçim aynı. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) §2.
