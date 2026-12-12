@@ -12,8 +12,8 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// Owner decision (13 Dec, "kabul → yola çık"): after a successful accept with a truck and a driver picked for the
-    /// player, the job card's depart step shows them on one line ("Kamyon 1 · Sürücü 1": the fleet panel's names, as
-    /// the fleet read model has no plate or person name) with "Değiştir" / "Change" / "Ändern", a full touch button
+    /// player, the job card's depart step shows them on one line ("06 LX 001 · Murat K.": the backend's plate and
+    /// driver name from the fleet read, else the fleet panel's names "Kamyon 1 · Sürücü 1") with "Değiştir" / "Change" / "Ändern", a full touch button
     /// that goes back to the truck &amp; driver picker. The text fits at 844×390, 1920×1080 and 2532×1170 in en/tr/de:
     /// no word is cut, only the names may end with "…".
     /// </summary>
@@ -131,7 +131,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(view.TryAccept());
             Assert.AreEqual(MapDispatchDemo.TruckB, MapJobsEquipmentSelection.TruckId);
             Assert.AreEqual(MapDispatchDemo.DriverB, MapJobsEquipmentSelection.DriverId);
-            Assert.AreEqual("Kamyon 2 · Sürücü 2", view.RouteCard.CrewLine);
+            Assert.AreEqual(MapDispatchDemo.PlateB + " · " + MapDispatchDemo.DriverNameB, view.RouteCard.CrewLine);
             Assert.AreEqual(view.RouteCard.CrewLine, view.RouteCard.CrewText, "the line fits whole on this card");
             Canvas.ForceUpdateCanvases();
             Assert.IsFalse(view.RouteCard.StepsPinned);
@@ -157,7 +157,8 @@ namespace LogistiCore.Tests
                 foreach (var locale in Locales)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
-                    var pair = locale == LocaleCodes.Turkish ? "Kamyon 1 · Sürücü 1" : locale == LocaleCodes.German ? "Lkw 1 · Fahrer 1" : "Truck 1 · Driver 1";
+                    // Owner decision (13 Dec): the backend's plate and driver name, the same in every locale.
+                    var pair = MapDispatchDemo.PlateA + " · " + MapDispatchDemo.DriverNameA;
                     var change = locale == LocaleCodes.Turkish ? "Değiştir" : locale == LocaleCodes.German ? "Ändern" : "Change";
                     for (var s = 0; s < Screens.Length; s++)
                     {
@@ -192,6 +193,17 @@ namespace LogistiCore.Tests
                         {
                             StringAssert.EndsWith("…", shown, label + " only the names may be cut");
                             StringAssert.StartsWith(shown.Substring(0, shown.Length - 1), pair, label);
+                        }
+
+                        // The picker rows show the same plate and name, on one line; only a name may end with "…".
+                        for (var r = 0; r < jobs.EquipmentRowCount; r++)
+                        {
+                            var nameLabel = jobs.EquipmentNameLabel(r);
+                            var whole = jobs.EquipmentNameLine(r);
+                            Assert.IsTrue(whole == MapDispatchDemo.PlateA || whole == MapDispatchDemo.DriverNameA, label + " picker row " + whole);
+                            Assert.LessOrEqual(MapTextFit.Width(nameLabel, nameLabel.text), nameLabel.rectTransform.rect.width + 0.5f, label + " picker row fits");
+                            if (whole == MapDispatchDemo.PlateA)
+                                Assert.AreEqual(whole, nameLabel.text, label + " the plate is whole");
                         }
 
                         var changeLabel = card.CrewChangeLabel;
