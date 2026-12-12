@@ -94,3 +94,7 @@ Owner onaylı İ6b: 2., 3. ve 4. tır **şoförüyle birlikte** 80.000 / 120.000
 - Bölünme (tır = toplam − 5.000 şoför) ekonomi tablosu §8'in "tır + şoför 5000" varsayımıyla aynıdır; toplamlar owner onaylıdır. Seviye 3: §8 ve İ6 simülasyonuyla aynı açılış.
 - `expectedLevel` 0. Kalem kimliği tırın kaçıncı olduğunu söyler; **hangi kalemin hangi şirkete teklif edileceğine** (tır sayısına göre) teklif yayıncısı karar verir. Yayıncı hâlâ yoktur (yukarıda PROPOSED); bu ek yalnız fiyatı kataloğa koyar, teklif üretmez. 5. tır ve sonrası için kalem yoktur.
 - İstemci fiyat hesaplamaz: `getMyAcquisitionOffers` `price` (minor string) + `scale` gösterilir.
+
+## Plaka eki (13 Aralık 2026)
+
+`buyVehicle` ile oluşan tır belgesine aynı transaction'da `plate` yazılır (`06 LX NNN`, şirket içinde kullanılmayan en küçük numara; okuma yazmadan önce yapılır). Sonuç DTO'su değişmez; plaka `getMyFleetState` item'ında `plate` olarak okunur. `hireDriver` belgesi değişmez, sürücü adı okumada türetilir (`driverName`). Ayrıntı: [FLEET_CONTRACT](FLEET_CONTRACT.md) "Plaka ve sürücü adı eki".
