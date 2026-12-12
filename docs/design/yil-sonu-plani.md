@@ -251,6 +251,15 @@ Bilerek ertelenenler:
 
 **12 Aralık kararları (İ4 ikinci test):** İş açılınca en kısa rota baştan seçili ve turuncu gelir. Depo bonusu satırı şehir panelinde işlerin altına küçük bir satır olarak döner. İ5 simge alanı (panel genişliği × ~0,42) onaylandı; çizimler bu ölçüye göre yapılır. Süreler hiçbir ekranda ham tarih olarak gösterilmez; geri sayım kullanılır ("Teklif bitişine 14 dk").
 
+**12 Aralık kararları (İ4 üçüncü test):**
+- Tır ve sürücü için sözleşme değişikliği yok; Kabul Et'ten sonra ekran kendiliğinden "Araç ve sürücü" adımına geçer.
+- LGC oyuncunun gördüğü her yerde küsuratsızdır (kartlar, iş detayı, ödül, rota satırları).
+- Şehir paneli genişlemez. İş kartında "Soğuk yük" yazısı yerine yalnız kar tanesi simgesi, rota sayısı için küçük "2 rota" etiketi.
+- Varış her yerde geri sayımdır ("Varışa 12 dk"); detay ekranında yanında Türkiye saati "(17:42)". Ham UTC tarihi hiçbir yerde görünmez.
+- Ekonomi hedefi (ortalama oyuncu, günde 2 × 20 dk): 2. tır 3.–4. gün, 3. rampa 2. gün, seviye 8 ikinci hafta. Uzun işin iş başına kazancı yakın işin ~2 katını geçmez; 2.–4. tır fiyatları artar. Yeni değerler simülasyonla önerilir, sahip onaylamadan uygulanmaz (İ6b).
+
+**v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
+
 ### Harita genişlemesi
 
 - **v2.0 (İ2):** Türkiye'nin 81 il merkezi ve karayolu ağı (otoyol ve devlet yolu koridorları). Oyuncu yalnız Türkiye içinde karayoluyla iş alır. Mesafe, süre, yakıt ve kazanç backend'de bu ağdan hesaplanır; istemci yalnız gösterir.
