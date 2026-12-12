@@ -69,13 +69,13 @@ namespace LogistiCore.Tests
         [Test]
         public void Labels_StayAboveTheirMarkers_AcrossPanAndZoom()
         {
-            // This test measures the real Editor screen: in Edit mode Screen is the size of the Editor view that last
-            // drew, and the marker layer also reads Screen.safeArea, so a posed size cannot stand in for it.
-            var width = Screen.width;
-            var height = Screen.height;
-            const string View = "Edit mode Screen is the Editor's view: show the Game view (Full HD 1920x1080), click it once, then run this test";
-            Assert.Greater(width, 200, View);
-            Assert.Greater(height, 200, View);
+            // FB7: the test poses its own screen. In Edit mode Screen (and Screen.safeArea) is whichever Editor view
+            // drew last, 72 px high on the owner's machine, so it no longer reads them: the camera aspect, the layer's
+            // viewport, its safe area (PosedSafeArea) and the canvas scale all come from the posed 1920x1080. Where a
+            // plate lands is screen point -> labelRoot local -> world -> screen, which does not depend on the size the
+            // Editor gives the overlay canvas, so the assertions below stay exactly as strict.
+            const int width = 1920;
+            const int height = 1080;
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try
@@ -91,7 +91,9 @@ namespace LogistiCore.Tests
                 camera.transform.position = new Vector3(center.x, center.y, MapCameraRig.CameraZ);
 
                 var layer = FindInScene<MapMarkerLayer>(scene);
+                layer.PosedSafeArea = new Rect(0f, 0f, width, height);
                 var canvas = FindInScene<Canvas>(scene);
+                canvas.scaleFactor = MapHudLayout.CanvasScale(width, height);
                 Canvas.ForceUpdateCanvases();
                 Assert.AreEqual(RenderMode.ScreenSpaceOverlay, canvas.renderMode);
 
