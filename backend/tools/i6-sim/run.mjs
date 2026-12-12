@@ -1,19 +1,22 @@
 // İ6 economy simulation (docs/design/v2-ekonomi-tablosu.md "İ6"). Offline, deterministic, no Firebase, no network.
 // It runs the REAL backend formulas from functions/lib (build first: `npm run build` in backend/): the seeded dev world
-// documents, makeTerms for the lc_dev_contract_v4 pools (routes, costs, warehouse bonus, speed premium), the road event
-// schedule (road_events_v2, server time), the offline earnings accrual and the level thresholds. Only the player's choices
-// and the purchase prices that have no dev catalog yet (2nd–4th truck + driver: ECONOMY table §8 candidates) are assumptions.
+// documents, makeTerms for the contract pools (routes, costs, warehouse bonus, speed premium), the road event
+// schedule (road_events_v2, server time), the offline earnings accrual, the level thresholds and the 2nd–4th truck + driver
+// prices of the commerce catalog. Only the player's choices are assumptions.
 //
-// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--candidate tools/i6-sim/i6b-candidate.json] [--summary]
-// Prints income per hour, days to each milestone and the offer analysis per slot. All numbers are UNAPPROVED CANDIDATES.
-// --candidate applies a PROPOSAL file in memory only (template pay/km/XP, quest XP, truck prices; see i6b-candidate.json): the
-// seeded catalogs are not changed. --summary prints only the compact milestone/balance/pay table (İ6b before/after).
+// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--before | --candidate <file>] [--summary]
+// Default: the owner-APPROVED İ6b world (12 Dec 2026): lc_dev_contract_v5, lc_dev_daily_quests_v2, lc_dev_commerce_v1 truck +
+// driver prices. --before: the İ6 world before İ6b (lc_dev_contract_v4, lc_dev_daily_quests_v1, ECONOMY table §8 truck
+// candidates 50000/65000/85000 LGC). --candidate applies a PROPOSAL file in memory on top of --before (template pay/km/XP, quest
+// XP, truck prices; i6b-candidate.json is the İ6b proposal, kept as history: it gives the same numbers as the default).
+// --summary prints only the compact milestone/balance/pay table.
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 const lib = new URL('../../functions/lib/', import.meta.url);
 const load = name => import(new URL(name, lib).href);
-const { devWorldDocuments, DEV_ROAD_JOBS_V4 } = await load('devWorld.js');
+const { devWorldDocuments } = await load('devWorld.js');
+const { DEV_TRUCK_WITH_DRIVER_PRICES } = await load('devCommerceCatalog.js');
 const { validateConfig } = await load('economyModel.js');
 const { validateCatalog } = await load('logisticsModel.js');
 const { validateCostCatalog, paidNetReward } = await load('operatingCosts.js');
@@ -27,8 +30,12 @@ const { validateOfflineRules, computeOfflineAccrual } = await load('offlineEarni
 const { assertRoadConfigOnNetwork } = await load('roadContractModel.js');
 
 const { values: args } = parseArgs({ options: { days: { type: 'string', default: '7' }, start: { type: 'string', default: '2026-12-22' },
-  candidate: { type: 'string' }, summary: { type: 'boolean', default: false } } });
+  candidate: { type: 'string' }, before: { type: 'boolean', default: false }, summary: { type: 'boolean', default: false } } });
 const candidate = args.candidate ? JSON.parse(readFileSync(args.candidate, 'utf8')) : null;
+/** Catalog versions the run uses: the approved İ6b world, or the İ6 world before it (--before, and under --candidate). */
+const BEFORE = args.before || candidate !== null;
+const CONTRACT = BEFORE ? 'lc_dev_contract_v4' : 'lc_dev_contract_v5';
+const QUESTS = BEFORE ? 'lc_dev_daily_quests_v1' : 'lc_dev_daily_quests_v2';
 const DAYS = Number(args.days);
 const START = Date.parse(`${args.start}T00:00:00+03:00`); // Türkiye midnight (the daily-quest day boundary)
 if (!Number.isInteger(DAYS) || DAYS < 1 || DAYS > 60 || !Number.isFinite(START)) throw new Error('--days 1..60, --start YYYY-MM-DD');
@@ -38,29 +45,29 @@ const world = Object.fromEntries(devWorldDocuments().map(d => [d.path, d.data]))
 // Candidate overrides (in memory): the contract document is re-validated with the same validator the callables use.
 const pick_ = (o, keys) => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]]));
 if (candidate) {
-  const doc = structuredClone(world['v2ContractCatalog/lc_dev_contract_v4']);
+  const doc = structuredClone(world[`v2ContractCatalog/${CONTRACT}`]);
   for (const [id, o] of Object.entries(candidate.templates ?? {})) {
     const t = doc.templates.find(x => x.id === id);
     if (!t) throw new Error(`candidate: unknown template ${id}`);
     Object.assign(t, pick_(o, ['minKm', 'maxKm', 'rewardPerUnitPerKmMilli', 'xpBase', 'xpPer100Km']));
   }
-  world['v2ContractCatalog/lc_dev_contract_v4'] = doc;
-  const q = structuredClone(world['v2DailyQuestRules/lc_dev_daily_quests_v1']);
+  world[`v2ContractCatalog/${CONTRACT}`] = doc;
+  const q = structuredClone(world[`v2DailyQuestRules/${QUESTS}`]);
   for (const [id, o] of Object.entries(candidate.quests ?? {})) {
     const x = q.quests.find(y => y.questId === id);
     if (!x) throw new Error(`candidate: unknown quest ${id}`);
     Object.assign(x, pick_(o, ['rewardMinor', 'rewardXp']));
   }
-  world['v2DailyQuestRules/lc_dev_daily_quests_v1'] = q;
+  world[`v2DailyQuestRules/${QUESTS}`] = q;
 }
 const economy = validateConfig(world['v2WorldConfig/lc_dev_economy_v1'], 'lc_dev_economy_v1');
 const logistics = validateCatalog(world['v2LogisticsCatalog/lc_dev_fleet_v2'], 'lc_dev_fleet_v2');
 const costs = validateCostCatalog(world['v2OperatingCostCatalog/lc_dev_operating_cost_v3'], 'lc_dev_operating_cost_v3', logistics, economy);
-const config = validateAnyContractConfig(world['v2ContractCatalog/lc_dev_contract_v4'], 'lc_dev_contract_v4', logistics, economy);
+const config = validateAnyContractConfig(world[`v2ContractCatalog/${CONTRACT}`], CONTRACT, logistics, economy);
 const facilityCatalog = validateFacilityCatalog(world['v2FacilityCatalog/lc_dev_facility_v4'], 'lc_dev_facility_v4', economy);
 const staffCatalog = validateStaffCatalog(world['v2StaffCatalog/lc_dev_staff_v3'], 'lc_dev_staff_v3', economy, facilityCatalog);
 const offlineRules = validateOfflineRules(world['v2OfflineEarningsRules/lc_dev_offline_v5'], 'lc_dev_offline_v5', economy, facilityCatalog);
-const quests = world['v2DailyQuestRules/lc_dev_daily_quests_v1'];
+const quests = world[`v2DailyQuestRules/${QUESTS}`];
 const network = trRoadNetwork();
 assertRoadConfigOnNetwork(config, network, costs, economy.maxXp);
 const assets = [{ assetId: 'lc_starter_driver', kind: 'driver' }, { assetId: 'lc_starter_truck', kind: 'truck' }];
@@ -70,8 +77,9 @@ const structure = type => facilityCatalog.structures.find(s => s.type === type);
 const role = r => staffCatalog.roles.find(x => x.role === r).levels[0];
 
 // ---- Assumptions (player behaviour and prices without a dev catalog) -----------------------------------------------------
-/** Truck + driver (ECONOMY table §8 candidates: 45000/60000/80000 + driver 5000), opened at level 3. */
-const TRUCK_PRICES = candidate?.truckPricesMinor ?? [5000000, 6500000, 8500000];
+/** 2nd–4th truck + driver, opened at level 3: lc_dev_commerce_v1 (approved İ6b) or, before İ6b, the ECONOMY table §8
+ * candidates (45000/60000/80000 + driver 5000). */
+const TRUCK_PRICES = candidate?.truckPricesMinor ?? (BEFORE ? [5000000, 6500000, 8500000] : [...DEV_TRUCK_WITH_DRIVER_PRICES]);
 const PROFILES = {
   light: { sessions: [[20 * 60, 15]], quests: ['easy'] },
   average: { sessions: [[9 * 60, 20], [20 * 60, 20]], quests: ['easy', 'medium', 'hard'] },
@@ -238,6 +246,7 @@ const out = [];
 const table = (head, rows) => { out.push(`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map(r => `| ${r.join(' | ')} |`), ''); };
 out.push(`İ6 ekonomi simülasyonu — ${DAYS} gün, başlangıç ${args.start} (kış, road_events_v2), katalog ${config.version}, gider ${costs.version}, ` +
   `${config.roadNetwork.msPerDriveMinute} ms/sürüş dk, havuz ${config.epochDurationMs / MIN} dk × ${config.maxOffers}.`, '');
+if (!BEFORE) out.push(`Onaylı İ6b (12 Aralık): görevler ${QUESTS}, 2.–4. tır + şoför (lc_dev_commerce_v1): ${TRUCK_PRICES.map(lgc).join(' / ')} LGC.`, '');
 if (candidate) out.push(`Aday: ${candidate.label} (yalnız bellek içi; tohum kataloglar değişmedi). 2.–4. tır: ${TRUCK_PRICES.map(lgc).join(' / ')} LGC.`, '');
 
 if (args.summary) {

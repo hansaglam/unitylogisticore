@@ -14,16 +14,28 @@ import {
 
 /** DAILY_QUESTS_CONTRACT §3: the active rules version is server-owned. */
 export const LOCAL_DEV_DAILY_QUEST_RULES_VERSION = "lc_dev_daily_quests_v1";
+/** İ6b (owner APPROVED 12 Dec 2026): quest XP 10 / 20 / 40. Active when seeded; v1 stays readable (§3.2). */
+export const LOCAL_DEV_DAILY_QUEST_RULES_V2 = "lc_dev_daily_quests_v2";
+/** Newest first: the first seeded version is active; a day pinned to any of them keeps its own rules (§3.2). */
+export const DEV_DAILY_QUEST_RULES_VERSIONS = [LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION] as const;
 export const DAILY_QUEST_RULES_COLLECTION = "v2DailyQuestRules";
 
-/** Rules, or null when not ready: not seeded, or seeded for another economy version (they never apply across economies).
+/** One rules version, or null when not seeded or seeded for another economy version (rules never apply across economies).
  * Rules for the company's economy version that are corrupt or hash-drifted fail closed. Read phase only.
  */
+async function readRulesVersion(tx: Transaction, db: Firestore, state: CompanyState, version: string): Promise<DailyQuestRules | null> {
+  const raw = (await tx.get(db.collection(DAILY_QUEST_RULES_COLLECTION).doc(version))).data();
+  if (raw === undefined || raw.economyVersion !== state.economy!.config.version) return null;
+  return validateDailyQuestRules(raw, version, state.economy!.config);
+}
+/** The active rules (§3.2: v2 when seeded, else v1), or null when not ready. Read phase only. */
 export async function readDailyRules(tx: Transaction, db: Firestore, state: CompanyState): Promise<DailyQuestRules | null> {
   if (!state.economy) return null;
-  const raw = (await tx.get(db.collection(DAILY_QUEST_RULES_COLLECTION).doc(LOCAL_DEV_DAILY_QUEST_RULES_VERSION))).data();
-  if (raw === undefined || raw.economyVersion !== state.economy.config.version) return null;
-  return validateDailyQuestRules(raw, LOCAL_DEV_DAILY_QUEST_RULES_VERSION, state.economy.config);
+  for (const version of DEV_DAILY_QUEST_RULES_VERSIONS) {
+    const rules = await readRulesVersion(tx, db, state, version);
+    if (rules) return rules;
+  }
+  return null;
 }
 /** Ledger uniqueness of a reward source (same check as facility.assertSourceUnused; kept local to avoid an import cycle). */
 async function assertSourceUnused(tx: Transaction, state: CompanyState, source: string) {
@@ -33,10 +45,18 @@ async function assertSourceUnused(tx: Transaction, state: CompanyState, source: 
 function dayRef(state: CompanyState, dayKey: string) { return state.companyRef.collection("dailyQuests").doc(dayKey); }
 function loginRef(state: CompanyState) { return state.companyRef.collection("state").doc("loginStreak"); }
 
-async function readDay(tx: Transaction, state: CompanyState, rules: DailyQuestRules, dayKey: string) {
-  const stored = validateDayDoc((await tx.get(dayRef(state, dayKey))).data(), state.companyId, dayKey, rules);
+/** The day and the rules it runs on. §3.2: a stored day keeps the rules version it was opened with (a day opened under v1
+ * finishes under v1); a missing day uses the active rules. Read phase only. */
+async function readDay(tx: Transaction, db: Firestore, state: CompanyState, active: DailyQuestRules, dayKey: string) {
+  const raw = (await tx.get(dayRef(state, dayKey))).data();
+  let rules = active;
+  if (raw !== undefined && raw.rulesVersion !== active.version) {
+    if (!(DEV_DAILY_QUEST_RULES_VERSIONS as readonly unknown[]).includes(raw.rulesVersion)) invalid();
+    rules = await readRulesVersion(tx, db, state, raw.rulesVersion as string) ?? invalid();
+  }
+  const stored = validateDayDoc(raw, state.companyId, dayKey, rules);
   // §4: a missing day uses the current (pre-event) level; it is pinned when the document is written.
-  return stored ?? freshDay(rules, state.companyId, dayKey, state.economy!.level);
+  return { rules, day: stored ?? freshDay(rules, state.companyId, dayKey, state.economy!.level) };
 }
 function writeDay(tx: Transaction, state: CompanyState, rules: DailyQuestRules, dayKey: string, day: DayState) {
   const time = FieldValue.serverTimestamp();
@@ -52,8 +72,8 @@ export async function prepareDailyQuestProgress(tx: Transaction, db: Firestore, 
   assertLocalEnvironment(process.env, true);
   const rules = await readDailyRules(tx, db, state);
   if (rules === null) return { apply(_event: QuestEvent) { /* not ready: no progress */ } };
-  const { dayKey } = dayWindow(nowMs), day = await readDay(tx, state, rules, dayKey);
-  return { apply(event: QuestEvent) { writeDay(tx, state, rules, dayKey, applyQuestEvent(rules, day, event)); } };
+  const { dayKey } = dayWindow(nowMs), { rules: dayRules, day } = await readDay(tx, db, state, rules, dayKey);
+  return { apply(event: QuestEvent) { writeDay(tx, state, dayRules, dayKey, applyQuestEvent(dayRules, day, event)); } };
 }
 
 function dailyCommand<P extends { [key: string]: Json } & { dayKey: string }>(db: Firestore, auth: { uid: string } | undefined, data: unknown, name: string,
@@ -102,8 +122,8 @@ export function claimLoginRewardCommand(db: Firestore, auth: { uid: string } | u
 
 /** §6.2 */
 export function claimQuestRewardCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock) {
-  return dailyCommand(db, auth, data, "claimQuestReward", questPayload, clock, async (tx, state, rules, { dayKey, slot }) => {
-    const source = `daily_quest_${dayKey}_${slot}`, day = await readDay(tx, state, rules, dayKey);
+  return dailyCommand(db, auth, data, "claimQuestReward", questPayload, clock, async (tx, state, active, { dayKey, slot }) => {
+    const source = `daily_quest_${dayKey}_${slot}`, { rules, day } = await readDay(tx, db, state, active, dayKey);
     const index = day.slots.findIndex(s => s.slot === slot), entry = day.slots[index]!;
     const quest = rules.quests.find(q => q.questId === entry.questId)!;
     if (entry.claimed) throw new CommandError("QUEST_ALREADY_CLAIMED");
@@ -125,16 +145,16 @@ export async function readMyDailyState(db: Firestore, auth: { uid: string } | un
   try {
     return await db.runTransaction(async tx => {
       const state = await readFoundation(tx, db, uid);
-      const rules = await readDailyRules(tx, db, state);
+      const active = await readDailyRules(tx, db, state);
       const now = clockTime(clock), serverTime = new Date(now).toISOString();
-      if (!rules) return { protocolVersion: 1, serverTime, result: { hasCompany: !!state.companyData, economyReady: !!state.economy, dailyReady: false } };
-      const window = dayWindow(now), day = await readDay(tx, state, rules, window.dayKey);
+      if (!active) return { protocolVersion: 1, serverTime, result: { hasCompany: !!state.companyData, economyReady: !!state.economy, dailyReady: false } };
+      const window = dayWindow(now), { rules, day } = await readDay(tx, db, state, active, window.dayKey);
       const login = validateLoginDoc((await tx.get(loginRef(state))).data(), state.companyId);
       const { currency, scale } = state.economy!.config;
       return { protocolVersion: 1, serverTime, result: {
         hasCompany: true, economyReady: true, dailyReady: true, dayKey: window.dayKey,
         dayStartsAt: new Date(window.startsAt).toISOString(), nextResetAt: new Date(window.endsAt).toISOString(),
-        rulesVersion: rules.version, level: day.level, quests: questView(rules, day), login: loginView(rules, login, window.dayKey), currency, scale } };
+        rulesVersion: rules.version, level: day.level, quests: questView(rules, day), login: loginView(active, login, window.dayKey), currency, scale } };
     }, { readOnly: true });
   } catch (error) {
     if (error instanceof CommandError) throw error;

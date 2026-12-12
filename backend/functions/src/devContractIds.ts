@@ -7,6 +7,9 @@ export const LOCAL_DEV_CONTRACT_V3 = "lc_dev_contract_v3";
 /** İ6: economy-tuned catalog (route_choice_v2 speed premium and detour cap, road_events_v2, lc_dev_operating_cost_v3, 20-minute
  * pools). New pools use it; v1, v2 and v3 stay readable and their contracts and deliveries keep working. */
 export const LOCAL_DEV_CONTRACT_V4 = "lc_dev_contract_v4";
+/** İ6b (owner APPROVED 12 Dec): same rules as v4 with the approved pay, XP and the 400–900 km long range. New pools use it;
+ * v1–v4 stay readable and their contracts and deliveries keep working. Same 20-minute pools (DEV_CONTRACT_V4_POOL). */
+export const LOCAL_DEV_CONTRACT_V5 = "lc_dev_contract_v5";
 /** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
 export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;
 

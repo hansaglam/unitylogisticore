@@ -2,8 +2,10 @@
 // economy, logistics catalogs (fleet v1 + v2), route network v2, operating cost catalog, contract catalog (warehouse bonus,
 // cold chain), delivery rules, the İ2 Türkiye road network with its v2 cost/contract/delivery documents (lc_dev_contract_v2),
 // the İ3 route-choice catalog and its delivery rules (lc_dev_contract_v3), the İ6 economy catalog
-// (lc_dev_operating_cost_v3, lc_dev_contract_v4 and its delivery rules),
-// facility v3.1 catalog (lc_dev_facility_v4, ankara), staff catalog and offline earnings rules.
+// (lc_dev_operating_cost_v3, lc_dev_contract_v4 and its delivery rules), the owner-approved İ6b catalog (lc_dev_contract_v5 and
+// its delivery rules), the first commerce catalog (lc_dev_commerce_v1: 2nd–4th truck and driver prices),
+// facility v3.1 catalog (lc_dev_facility_v4, ankara), staff catalog, offline earnings rules and the daily quest rules
+// (lc_dev_daily_quests_v1 and the İ6b lc_dev_daily_quests_v2).
 // Usage (emulator already running): FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 // Refuses any project other than demo-logisticore-local, any credential variable and a missing/non-local emulator host.
 // Versions are immutable: an existing document with different content is never overwritten (conflict, nothing written).
