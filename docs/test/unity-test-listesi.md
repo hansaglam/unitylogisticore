@@ -690,3 +690,15 @@ Kararlar (sahip): tır/sürücü için sözleşme değişikliği yok, Kabul Et't
 | FB3u.6 | Ekrandaki bütün paralar: şehir kartları, iş detayı ödülü, rota satırları, üst bar, teslimat sonucu, günlük ödüller, tesis ve personel fiyatları | Yalnız tam LGC: "9.920 LGC" (tr/de), "9,920 LGC" (en). ",00" yok; 9.920,99 → 9.920 | `fix/fb3-testler-ui` |
 | FB3u.7 | Demo iş → Kabul Et | "Araç ve sürücü" adımı vurgulanır, detay kendiliğinden tır/sürücü seçimine kayar | `fix/fb3-testler-ui` |
 | FB3u.8 | Emülatörlü, LIVE_HOLD kapalı: teklif → Kabul Et | "Canlı komutlar kapalı" satırı; kart rota adımında kalır, kaymaz, hiçbir şey gönderilmez | `fix/fb3-testler-ui` |
+
+#### FB4 (sim). Filo PlayMode testi her makinede oturumsuz başlar — dal: `fix/fb4-filo-testi` → `integration/v2-isler`
+
+Karar (sahip): `MapFleetPlayModeTests.Fleet_ShowsTheDemoWithoutTouchingTheStore` kendi başına **oturumsuz** başlar; editörde emülatör girişi ya da `LocalClientEnvironment` olsa da yeşildir. Beklentiler gevşetilmedi. Test seam'i: `ClientJobsRuntime.HoldNoSessionForTests()` backend'i test süresince Unconfigured/çevrimdışı gösterir (SDK hazır sayılmaz, okumalar oturumdan çıkar), `ReleaseNoSessionForTests()` gerçek durumu geri getirir (emülatör oturumu varsa yeniden bağlanır ve okur). Aynı seam'i "oturum yok" varsayan diğer testler de kullanır: PlayMode `MapWarehousePlayModeTests`, `MapJobsPlayModeTests`, `MapOperationPlayModeTests`; EditMode `MapFleetPanelTests`, `MapFleetLandscapeTests`, `MapRouteChoiceTests`, `MapIos04cTests`, `MapWarehousePanelTests`, `MapJobsPanelTests`, `MapOperationHudTests`, `CompanyDailyTests`. İngilizce saat 12 saatlik kalır ("5:42 PM").
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB4s.1 | Test Runner (EditMode): `ClientJobsRuntimeTests` (yeni: `HoldNoSession_*` üç test) | Hepsi geçer | `fix/fb4-filo-testi` |
+| FB4s.2 | Test Runner (EditMode): `MapFleetPanelTests`, `MapFleetLandscapeTests`, `MapRouteChoiceTests`, `MapIos04cTests`, `MapWarehousePanelTests`, `MapJobsPanelTests`, `MapOperationHudTests`, `CompanyDailyTests` | Hepsi geçer | `fix/fb4-filo-testi` |
+| FB4s.3 | Emülatörsüz, `LocalClientEnvironment` yokken: PlayMode `MapFleetPlayModeTests`, `MapWarehousePlayModeTests`, `MapJobsPlayModeTests`, `MapOperationPlayModeTests` | Hepsi geçer | `fix/fb4-filo-testi` |
+| FB4s.4 | Emülatörlü: **LogistiCore → Dev → Emulator Auth Test** ile giriş yap (editör emülatöre bağlı, `LocalClientEnvironment` var), sonra aynı dört PlayMode testi | Hepsi geçer (FB3s.3'teki kırmızı artık yok) | `fix/fb4-filo-testi` |
+| FB4s.5 | FB4s.4'ten sonra `WorldMapVerticalSlice` → Play → Filo | Gerçek filo (demo etiketi yok): test bittikten sonra oturum geri gelir | `fix/fb4-filo-testi` |

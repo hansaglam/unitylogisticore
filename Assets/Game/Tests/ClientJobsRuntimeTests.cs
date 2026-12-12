@@ -321,6 +321,88 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapJobsStore.Current.TryGet(CompletedId, out _));
         }
 
+        // --- the "no session" test seam (fb4) ----------------------------------------------------------------
+
+        [Test]
+        public void HoldNoSession_LooksUnconfiguredOverALiveEmulatorSessionAndRestores()
+        {
+            _settings = ValidLocal();
+            var names = new List<string>();
+            PrepareReplay(names);
+            ClientJobsRuntime.InstallForTests();
+            MockReadyStart();
+            ClientJobsRuntime.NotifyAuth(Uid);
+            Assert.IsTrue(ClientJobsRuntime.LiveAttached);
+            Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
+            var reads = names.Count;
+
+            ClientJobsRuntime.HoldNoSessionForTests();
+            Assert.IsTrue(FirebaseClient.HeldOfflineForTests);
+            Assert.AreEqual(ClientBackendEnvironment.Unconfigured, FirebaseClient.Current.Environment);
+            Assert.AreEqual(ClientConnectionDecision.StayOffline, FirebaseClient.Current.Decision);
+            Assert.AreEqual(ClientBackendPhase.Offline, FirebaseClient.Current.Phase);
+            Assert.IsFalse(FirebaseClient.SdkAppReady);
+            Assert.IsFalse(ClientJobsRuntime.LiveAttached);
+            Assert.IsNull(ClientJobsRuntime.Session);
+            Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status, "the trusted read is signed out");
+            Assert.AreEqual(MapFleetStatus.Unconfigured, MapFleetStore.Current.Status);
+            Assert.AreEqual(MapWarehouseStatus.Unconfigured, MapWarehouseStore.Current.Status);
+            Assert.AreEqual(MapRoadDeliveryStatus.Unconfigured, MapRoadDeliveryStore.Current.Status);
+            Assert.IsFalse(ClientFacilityFunctionsInvoker.SessionReady());
+            ClientJobsRuntime.NotifyAuth(Uid);
+            Assert.AreEqual(reads, names.Count, "a sign-in while held reads nothing");
+            Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status);
+
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+            Assert.IsFalse(FirebaseClient.HeldOfflineForTests);
+            Assert.AreEqual(ClientBackendPhase.Ready, FirebaseClient.Current.Phase);
+            Assert.AreEqual(ClientConnectionDecision.ConnectToEmulator, FirebaseClient.Current.Decision);
+            Assert.IsTrue(ClientJobsRuntime.LiveAttached, "the real status attaches again");
+            ClientJobsRuntime.NotifyAuth(Uid);
+            Assert.Greater(names.Count, reads);
+            Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
+        }
+
+        [Test]
+        public void HoldNoSession_StartupFinishingMeanwhileIsKeptButNotAnnounced()
+        {
+            _settings = ValidLocal();
+            var names = new List<string>();
+            PrepareReplay(names);
+            ClientJobsRuntime.InstallForTests();
+            Action<FirebaseClient.ClientSdkResult> finish = null;
+            FirebaseClient.Connect = (settings, decision, completed) => finish = completed;
+            FirebaseClient.Start(_settings);
+            Assert.AreEqual(ClientBackendPhase.Starting, FirebaseClient.Current.Phase);
+
+            ClientJobsRuntime.HoldNoSessionForTests();
+            var events = ClientJobsRuntime.StatusEvents;
+            finish(FirebaseClient.ClientSdkResult.Ready);
+            Assert.AreEqual(ClientBackendPhase.Offline, FirebaseClient.Current.Phase);
+            Assert.AreEqual(events, ClientJobsRuntime.StatusEvents, "the finished startup is not announced while held");
+            Assert.IsFalse(ClientJobsRuntime.LiveAttached);
+            Assert.AreEqual(MapFleetStatus.Unconfigured, MapFleetStore.Current.Status);
+
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+            Assert.AreEqual(ClientBackendPhase.Ready, FirebaseClient.Current.Phase);
+            Assert.IsTrue(ClientJobsRuntime.LiveAttached);
+            Assert.AreEqual(1, FirebaseClient.ConnectAttempts);
+            Assert.AreEqual(0, names.Count, "no sign-in, no read");
+        }
+
+        [Test]
+        public void HoldNoSession_ReleaseWithoutHoldAndResetAreSafe()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+            Assert.IsFalse(FirebaseClient.HeldOfflineForTests);
+            ClientJobsRuntime.HoldNoSessionForTests();
+            FirebaseClient.ResetForTests();
+            Assert.IsFalse(FirebaseClient.HeldOfflineForTests, "a reset drops the hold");
+            Assert.AreEqual(ClientBackendPhase.Idle, FirebaseClient.Current.Phase);
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+            Assert.AreEqual(ClientBackendPhase.Idle, FirebaseClient.Current.Phase);
+        }
+
         [Test]
         public void Replay_DoesNotAttachWhenStayOffline()
         {

@@ -74,6 +74,22 @@ namespace LogistiCore.Tests
 
         Scene _company;
 
+        /// <summary>
+        /// These checks are about the "no session" screens: the backend is held Unconfigured/offline for each test,
+        /// whatever this editor's LocalClientEnvironment or emulator sign-in is, and restored afterwards.
+        /// </summary>
+        [SetUp]
+        public void HoldNoSession()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+        }
+
+        [TearDown]
+        public void ReleaseNoSession()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
         [TearDown]
         public void TearDown()
         {

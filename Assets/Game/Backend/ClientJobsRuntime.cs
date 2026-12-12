@@ -186,20 +186,7 @@ namespace LogistiCore.Backend
             if (!ClientLocalEmulatorSecurity.AllowsLiveReads(_settings, status))
             {
                 if (_liveAttached)
-                {
-                    _liveAttached = false;
-                    UnhookAuth();
-                    _session = null;
-                    _commands = null;
-                    Map.MapJobsContractsRead.SignOut();
-                    Map.MapFleetStateRead.SignOut();
-                    Map.MapRoadDeliveriesRead.SignOut();
-                    Map.MapCompanyEconomyRead.SignOut();
-                    Map.MapFacilityWarehouseRead.SignOut();
-                    Map.MapJobsAccept.SignOut();
-                    Map.MapRoadEventsRead.SignOut();
-                    Map.MapDispatch.SignOut();
-                }
+                    Detach();
 
                 return;
             }
@@ -219,6 +206,40 @@ namespace LogistiCore.Backend
 
             _liveAttached = true;
             HookAuth();
+        }
+
+        static void Detach()
+        {
+            _liveAttached = false;
+            UnhookAuth();
+            _session = null;
+            _commands = null;
+            Map.MapJobsContractsRead.SignOut();
+            Map.MapFleetStateRead.SignOut();
+            Map.MapRoadDeliveriesRead.SignOut();
+            Map.MapCompanyEconomyRead.SignOut();
+            Map.MapFacilityWarehouseRead.SignOut();
+            Map.MapJobsAccept.SignOut();
+            Map.MapRoadEventsRead.SignOut();
+            Map.MapDispatch.SignOut();
+        }
+
+        /// <summary>
+        /// Test seam for tests that check the "no session" screens: the backend looks Unconfigured/offline and
+        /// every read is signed out, so the result is the same on a machine with a LocalClientEnvironment asset
+        /// or an emulator sign-in as on a fresh one. Pair with <see cref="ReleaseNoSessionForTests"/>, which
+        /// replays the real backend status (an approved emulator session attaches and reads again).
+        /// </summary>
+        internal static void HoldNoSessionForTests()
+        {
+            FirebaseClient.HoldOfflineForTests();
+            Detach();
+        }
+
+        internal static void ReleaseNoSessionForTests()
+        {
+            // The real status is raised again; when this runtime listens (Play Mode) it attaches as at startup.
+            FirebaseClient.ReleaseOfflineForTests();
         }
 
         static void HookAuth()

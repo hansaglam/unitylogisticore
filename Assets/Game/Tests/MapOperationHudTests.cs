@@ -21,6 +21,22 @@ namespace LogistiCore.Tests
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
 
+        /// <summary>
+        /// These checks are about the "no session" screens: the backend is held Unconfigured/offline for each test,
+        /// whatever this editor's LocalClientEnvironment or emulator sign-in is, and restored afterwards.
+        /// </summary>
+        [SetUp]
+        public void HoldNoSession()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+        }
+
+        [TearDown]
+        public void ReleaseNoSession()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
         [TearDown]
         public void ClearStrip()
         {
