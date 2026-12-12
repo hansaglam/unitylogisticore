@@ -249,6 +249,8 @@ Bilerek ertelenenler:
 
 **12 Aralık kararları:** İnşaattan sonraki seviye kutlaması için istemci üst bardaki son seviyeyi kullanır (sözleşme değişikliği yok). Seviye müziği (`ui_levelup_jingle_01`) ve `_gen_` sesler şimdilik kalır.
 
+**12 Aralık kararları (İ4 ikinci test):** İş açılınca en kısa rota baştan seçili ve turuncu gelir. Depo bonusu satırı şehir panelinde işlerin altına küçük bir satır olarak döner. İ5 simge alanı (panel genişliği × ~0,42) onaylandı; çizimler bu ölçüye göre yapılır. Süreler hiçbir ekranda ham tarih olarak gösterilmez; geri sayım kullanılır ("Teklif bitişine 14 dk").
+
 ### Harita genişlemesi
 
 - **v2.0 (İ2):** Türkiye'nin 81 il merkezi ve karayolu ağı (otoyol ve devlet yolu koridorları). Oyuncu yalnız Türkiye içinde karayoluyla iş alır. Mesafe, süre, yakıt ve kazanç backend'de bu ağdan hesaplanır; istemci yalnız gösterir.
