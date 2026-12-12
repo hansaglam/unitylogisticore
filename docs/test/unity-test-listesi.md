@@ -496,32 +496,32 @@ Backend işi; sayılar aday, gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6".
 | İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `integration/v2-isler` |
 | İ6c.3 | 20 dakika sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer | `integration/v2-isler` |
 | İ6c.4 | ui rota seçimi işiyle birlikte: "en hızlı" rotalı bir teklif seç | Kartta hız primi (ör. "+%12,6"); ödülde net prim kadar yüksek | ui + `integration/v2-isler` |
-### İ6-ui: Hız primi satırı ve tek rotalı iş (istemci) — dal: `feature/i6-hiz-primi-istemci`
+### İ6-ui: Hız primi satırı ve tek rotalı iş (istemci) — dal: `integration/v2-isler`
 
 Yalnız gösterim: prim ve net backend'den gelir, istemci hesaplamaz ve toplamaz. Eski (İ3) sözleşmelerde prim alanları yoktur, satır görünmez. Önce menü: **LogistiCore → Map → Setup World Map** (yeni 4 anahtar tablolara yazılır; sahne değişmez). Ayrıca `Ops Shared Data` ve `Map Shared Data` tablolarında İ2/İ4'ten kalan iki bozuk girinti düzeltildi: Unity açılışında yerelleştirme tablosu hatası görülmemeli.
 
 #### İ6-ui-a. Testler (Unity Test Runner, EditMode)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6u.a1 | `MapSpeedPremiumTests` | 11 test geçer (Unity dışında da çalıştırıldı: 11/11) | `feature/i6-hiz-primi-istemci` |
-| İ6u.a2 | `MapSpeedPremiumViewTests` | 4 test geçer (yalnız derlendi, Unity'de çalıştırılmadı) | `feature/i6-hiz-primi-istemci` |
-| İ6u.a3 | `MapRouteChoiceTests`, `ColdChainWarehouseBonusTests`, EditMode tam takım ve PlayMode | Hepsi geçer (demo artık 5 iş; Ankara'da 4 teklif) | `feature/i6-hiz-primi-istemci` |
+| İ6u.a1 | `MapSpeedPremiumTests` | 11 test geçer (Unity dışında da çalıştırıldı: 11/11) | `integration/v2-isler` |
+| İ6u.a2 | `MapSpeedPremiumViewTests` | 4 test geçer (yalnız derlendi, Unity'de çalıştırılmadı) | `integration/v2-isler` |
+| İ6u.a3 | `MapRouteChoiceTests`, `ColdChainWarehouseBonusTests`, EditMode tam takım ve PlayMode | Hepsi geçer (demo artık 5 iş; Ankara'da 4 teklif) | `integration/v2-isler` |
 
 #### İ6-ui-b. Emülatörsüz (`WorldMapVerticalSlice` → Play, **Rota demosunu dene**)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6u.b1 | Ankara'ya dokun | 4 iş: Yalova, Kayseri, Antalya, Çankırı | `feature/i6-hiz-primi-istemci` |
-| İ6u.b2 | Kayseri işini aç | En kısa: "Net 1.530,00 LGC", prim satırı yok. En hızlı: "Net 1.298,44 LGC · Hız primi +291,44 LGC" | `feature/i6-hiz-primi-istemci` |
-| İ6u.b3 | Çankırı işini aç | Tek rota (En kısa, 132 km), "Tek rota" işaretli ve vurgulu, haritada tek çizgi; boş durum ya da "Önce bir rota seç." yok | `feature/i6-hiz-primi-istemci` |
-| İ6u.b4 | Rotaya dokunmadan **Kabul et**, sonra tır/sürücü ile **Yola çık** | Kabul olur; iş Aktif; yola çıkınca "Rotayı değiştir" görünmez (başka rota yok) | `feature/i6-hiz-primi-istemci` |
-| İ6u.b5 | Dili en / de yap | "Speed premium +291.44 LGC", "Only route" / "Tempoprämie …", "Einzige Route" | `feature/i6-hiz-primi-istemci` |
+| İ6u.b1 | Ankara'ya dokun | 4 iş: Yalova, Kayseri, Antalya, Çankırı | `integration/v2-isler` |
+| İ6u.b2 | Kayseri işini aç | En kısa: "Net 1.530,00 LGC", prim satırı yok. En hızlı: "Net 1.298,44 LGC · Hız primi +291,44 LGC" | `integration/v2-isler` |
+| İ6u.b3 | Çankırı işini aç | Tek rota (En kısa, 132 km), "Tek rota" işaretli ve vurgulu, haritada tek çizgi; boş durum ya da "Önce bir rota seç." yok | `integration/v2-isler` |
+| İ6u.b4 | Rotaya dokunmadan **Kabul et**, sonra tır/sürücü ile **Yola çık** | Kabul olur; iş Aktif; yola çıkınca "Rotayı değiştir" görünmez (başka rota yok) | `integration/v2-isler` |
+| İ6u.b5 | Dili en / de yap | "Speed premium +291.44 LGC", "Only route" / "Tempoprämie …", "Einzige Route" | `integration/v2-isler` |
 
 #### İ6-ui-c. Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; İ6a.4–İ6a.5 seed'iyle)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6u.c1 | Sözleşmeler'de `_v4` teklifleri | En hızlı rotada "Hız primi +X" (backend'in tutarı); en kısa rotada prim yok; netler backend'in | `feature/i6-hiz-primi-istemci` |
-| İ6u.c2 | Yakın iş (slot 0) tek rotalıysa | Tek rota önceden seçili, "Tek rota"; Kabul et LIVE_HOLD mesajını gösterir (komut gönderilmez, tekrar denenmez) | `feature/i6-hiz-primi-istemci` |
-| İ6u.c3 | Primli bir teslimatın sonuç kartı (seed'de yoksa atla) | Kırılımda "Hız primi +%X" satırı ve tutarı; manşet backend'in neti; 844×390'da kart ekrana sığar | `feature/i6-hiz-primi-istemci` |
+| İ6u.c1 | Sözleşmeler'de `_v4` teklifleri | En hızlı rotada "Hız primi +X" (backend'in tutarı); en kısa rotada prim yok; netler backend'in | `integration/v2-isler` |
+| İ6u.c2 | Yakın iş (slot 0) tek rotalıysa | Tek rota önceden seçili, "Tek rota"; Kabul et LIVE_HOLD mesajını gösterir (komut gönderilmez, tekrar denenmez) | `integration/v2-isler` |
+| İ6u.c3 | Primli bir teslimatın sonuç kartı (seed'de yoksa atla) | Kırılımda "Hız primi +%X" satırı ve tutarı; manşet backend'in neti; 844×390'da kart ekrana sığar | `integration/v2-isler` |
 
 ### İ4: Şehir paneli ve iş kartı (İ3'ün istemci kısmı dahil) — dal: `integration/v2-isler`
 
