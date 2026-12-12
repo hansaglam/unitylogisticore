@@ -1,4 +1,5 @@
 using System.Collections;
+using LogistiCore.Backend;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
@@ -11,6 +12,22 @@ namespace LogistiCore.Tests
 {
     public sealed class MapFleetPlayModeTests
     {
+        /// <summary>
+        /// Starts without a session on any machine: the backend is held Unconfigured/offline for the test, whatever
+        /// this editor's LocalClientEnvironment or emulator sign-in is, and the real state comes back afterwards.
+        /// </summary>
+        [SetUp]
+        public void HoldNoSession()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+        }
+
+        [TearDown]
+        public void ReleaseNoSession()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
         [UnityTest]
         public IEnumerator Fleet_ShowsTheDemoWithoutTouchingTheStore()
         {
@@ -18,6 +35,8 @@ namespace LogistiCore.Tests
             yield return null;
             yield return null;
             MapFleetStore.ClearOverride();
+            Assert.IsTrue(FirebaseClient.HeldOfflineForTests, "the test runs without a session");
+            Assert.IsFalse(ClientJobsRuntime.LiveAttached);
             var scene = SceneManager.GetActiveScene();
             var shell = MapCommandShell.Attach(scene);
             Assert.IsNotNull(shell);

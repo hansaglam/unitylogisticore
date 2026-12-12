@@ -60,6 +60,8 @@ namespace LogistiCore.Backend
         static bool _sdkAppReady;
         static ClientBackendPhase _phase = ClientBackendPhase.Idle;
         static ClientBackendStatus _status;
+        static bool _heldOffline;
+        static ClientBackendStatus _heldStatus;
 
         internal static event Action<ClientBackendStatus> StatusChanged;
 
@@ -70,7 +72,17 @@ namespace LogistiCore.Backend
             get
             {
                 lock (Sync)
-                    return _status;
+                    return _heldOffline ? _heldStatus : _status;
+            }
+        }
+
+        /// <summary>True while a test holds the client in the "no session" state (see <see cref="HoldOfflineForTests"/>).</summary>
+        internal static bool HeldOfflineForTests
+        {
+            get
+            {
+                lock (Sync)
+                    return _heldOffline;
             }
         }
 
@@ -88,7 +100,7 @@ namespace LogistiCore.Backend
             get
             {
                 lock (Sync)
-                    return _sdkAppReady;
+                    return _sdkAppReady && !_heldOffline;
             }
         }
 
@@ -171,9 +183,15 @@ namespace LogistiCore.Backend
                 else if (logError)
                     GameLog.Error("Firebase", logDetail);
                 ClientBackendStatus offline;
+                bool held;
                 lock (Sync)
+                {
                     offline = _status;
-                RaiseStatus(offline);
+                    held = _heldOffline;
+                }
+
+                if (!held)
+                    RaiseStatus(offline);
                 return offline;
             }
 
@@ -212,8 +230,52 @@ namespace LogistiCore.Backend
                 _sdkAppReady = false;
                 _phase = ClientBackendPhase.Idle;
                 _status = default;
+                _heldOffline = false;
+                _heldStatus = default;
                 Connect = SdkConnect;
             }
+        }
+
+        /// <summary>
+        /// Test seam: makes the client look like a machine with no backend session (Unconfigured, stay offline,
+        /// no SDK app) whatever the editor's environment asset or emulator sign-in is. The real startup state is
+        /// kept untouched underneath: a startup that finishes meanwhile is recorded but not announced.
+        /// <see cref="ReleaseOfflineForTests"/> brings the real state back. Listeners get the change.
+        /// </summary>
+        internal static void HoldOfflineForTests()
+        {
+            ClientBackendStatus held;
+            lock (Sync)
+            {
+                var request = ClientConnectionRequest.Unconfigured;
+                var decision = ClientConnectionPolicy.Decide(request);
+                _heldStatus = new ClientBackendStatus(
+                    request.Environment,
+                    decision,
+                    ClientBackendPhase.Offline,
+                    ClientConnectionPolicy.Describe(request.Environment, decision));
+                _heldOffline = true;
+                held = _heldStatus;
+            }
+
+            RaiseStatus(held);
+        }
+
+        /// <summary>Ends <see cref="HoldOfflineForTests"/>; returns false when nothing was held.</summary>
+        internal static bool ReleaseOfflineForTests()
+        {
+            ClientBackendStatus real;
+            lock (Sync)
+            {
+                if (!_heldOffline)
+                    return false;
+                _heldOffline = false;
+                _heldStatus = default;
+                real = _status;
+            }
+
+            RaiseStatus(real);
+            return true;
         }
 
         static void Finish(ClientSdkResult result)
@@ -234,11 +296,20 @@ namespace LogistiCore.Backend
                 _status = new ClientBackendStatus(_status.Environment, _status.Decision, _phase, detail);
             }
 
+            ClientBackendStatus finished;
+            bool held;
+            lock (Sync)
+            {
+                finished = _status;
+                held = _heldOffline;
+            }
+
             if (failed)
                 GameLog.Error("Firebase", detail);
             else
                 GameLog.Info("Firebase", detail);
-            RaiseStatus(_status);
+            if (!held)
+                RaiseStatus(finished);
         }
 
         static void RaiseStatus(ClientBackendStatus status)

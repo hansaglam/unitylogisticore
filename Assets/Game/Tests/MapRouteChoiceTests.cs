@@ -18,6 +18,22 @@ namespace LogistiCore.Tests
         static readonly DateTime Start = new DateTime(2026, 12, 12, 9, 0, 0, DateTimeKind.Utc);
         DateTime _now;
 
+        /// <summary>
+        /// These checks are about the "no session" screens: the backend is held Unconfigured/offline for each test,
+        /// whatever this editor's LocalClientEnvironment or emulator sign-in is, and restored afterwards.
+        /// </summary>
+        [SetUp]
+        public void HoldNoSession()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+        }
+
+        [TearDown]
+        public void ReleaseNoSession()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
         [SetUp]
         public void SetUp()
         {

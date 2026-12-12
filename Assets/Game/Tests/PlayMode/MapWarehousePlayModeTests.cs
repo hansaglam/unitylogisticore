@@ -1,4 +1,5 @@
 using System.Collections;
+using LogistiCore.Backend;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
@@ -11,6 +12,22 @@ namespace LogistiCore.Tests
 {
     public sealed class MapWarehousePlayModeTests
     {
+        /// <summary>
+        /// Starts without a session on any machine: the backend is held Unconfigured/offline for the test, whatever
+        /// this editor's LocalClientEnvironment or emulator sign-in is, and the real state comes back afterwards.
+        /// </summary>
+        [SetUp]
+        public void HoldNoSession()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+        }
+
+        [TearDown]
+        public void ReleaseNoSession()
+        {
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
         [UnityTest]
         public IEnumerator Warehouses_StayUnconfiguredWithoutFakeOwnership()
         {
