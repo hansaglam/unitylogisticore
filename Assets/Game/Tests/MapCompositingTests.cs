@@ -69,10 +69,13 @@ namespace LogistiCore.Tests
         [Test]
         public void Labels_StayAboveTheirMarkers_AcrossPanAndZoom()
         {
+            // This test measures the real Editor screen: in Edit mode Screen is the size of the Editor view that last
+            // drew, and the marker layer also reads Screen.safeArea, so a posed size cannot stand in for it.
             var width = Screen.width;
             var height = Screen.height;
-            Assert.Greater(width, 200);
-            Assert.Greater(height, 200);
+            const string View = "Edit mode Screen is the Editor's view: show the Game view (Full HD 1920x1080), click it once, then run this test";
+            Assert.Greater(width, 200, View);
+            Assert.Greater(height, 200, View);
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try

@@ -344,6 +344,13 @@ namespace LogistiCore.Tests
                 Assert.AreSame(layer, again);
                 Assert.AreEqual(HideFlags.DontSave, layer.gameObject.hideFlags);
 
+                // The layer measures with the canvas's scale factor, which in Edit mode comes from the Editor view's
+                // size (FB6: a 72 px high view dropped France). Pose the canvas for 1920x1080, as the rest of this
+                // test (AssertClearOfCities at scale 1) and MapWaterLabelTests.MatchCanvas already do.
+                var labelCanvas = layer.GetComponentInParent<Canvas>();
+                Assert.IsNotNull(labelCanvas);
+                labelCanvas.scaleFactor = MapHudLayout.CanvasScale(1920f, 1080f);
+
                 var visible = layer.Refresh(1920, 1080, new Rect(0f, 0f, 1920f, 1080f), "tr", false);
                 var pooled = layer.GetComponentsInChildren<UnityEngine.UI.Text>(true).Length;
                 var placed = new MapCountryLabelLayer.Placed[MapCountryLabels.Capacity];
