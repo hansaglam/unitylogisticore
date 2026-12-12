@@ -53,6 +53,7 @@ namespace LogistiCore.Backend
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
+            ClientServerClock.Reset();
             _session = null;
             _commands = null;
             ListenAndReplay();
@@ -77,6 +78,7 @@ namespace LogistiCore.Backend
             _testAsyncInvoker = null;
             _testCommandAsync = null;
             ClientFunctionsCommandInvoker.ResetForTests();
+            ClientServerClock.ResetForTests();
             _status = default;
             _session = null;
             _commands = null;

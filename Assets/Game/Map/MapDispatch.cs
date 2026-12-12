@@ -345,6 +345,17 @@ namespace LogistiCore.Map
             return !string.IsNullOrEmpty(target) && target == _target ? _messageKey : "";
         }
 
+        /// <summary>
+        /// A note on the card for <paramref name="target"/> (a step tab whose part is not open yet). Nothing is
+        /// sent; a command on its way keeps its own message.
+        /// </summary>
+        public static void ShowHint(string target, string key)
+        {
+            if (Busy || _phase == MapDispatchPhase.Uncertain || string.IsNullOrEmpty(target) || string.IsNullOrEmpty(key))
+                return;
+            Fail(MapDispatchAction.None, target, "", key);
+        }
+
         /// <summary>Clears a finished message (Done or Failed); a busy or uncertain command stays.</summary>
         public static void Dismiss()
         {

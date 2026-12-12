@@ -104,6 +104,30 @@ namespace LogistiCore.Map
             return IsOpenOffer(item);
         }
 
+        /// <summary>
+        /// True when the accept button takes a tap: the offer is shown and no accept is on its way. It does not ask
+        /// whether a command could be sent: a tap while live commands are held answers with the hold line
+        /// (<see cref="TryBegin(string, string)"/>) instead of a grey button that swallows the tap (owner feedback 2).
+        /// </summary>
+        public static bool CanPress(MapJobsItem item, MapJobsSnapshot snapshot)
+        {
+            if (!CanShow(item, snapshot))
+                return false;
+            return !_inFlight && _phase != MapJobsAcceptPhase.Busy && _phase != MapJobsAcceptPhase.Uncertain;
+        }
+
+        /// <summary>True when no command can go out now: no command invoker, or the connection gate holds commands.</summary>
+        static bool CommandsHeld()
+        {
+            if (_session == null || !_session.HasInvoker)
+                return true;
+            var gate = ClientConnectionGate.Inspect(
+                _status,
+                true,
+                ClientCommandAuthorization.IsApproved(_status));
+            return gate == ClientCallableFault.ConnectionHold;
+        }
+
         public static bool CanInteract(MapJobsItem item, MapJobsSnapshot snapshot)
         {
             if (!CanShow(item, snapshot))
@@ -169,8 +193,9 @@ namespace LogistiCore.Map
 
             if (!CanInteract(item, snapshot))
             {
-                if (!_session.HasInvoker)
-                    Fail("", OpsContent.JobsAcceptUnavailable);
+                // Nothing is sent. Held live commands get their own line, not the generic one.
+                if (CommandsHeld())
+                    Fail("LIVE_HOLD", OpsContent.ErrorLiveHold);
                 else
                     Fail("", OpsContent.JobsAcceptUnavailable);
                 return false;

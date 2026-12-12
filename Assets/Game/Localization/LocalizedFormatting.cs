@@ -129,6 +129,58 @@ namespace LogistiCore.Localization
         }
 
         /// <summary>
+        /// The state of a countdown: <see cref="CountdownState.Expired"/> at or below zero,
+        /// <see cref="CountdownState.UnderMinute"/> under one minute, else <see cref="CountdownState.Running"/>.
+        /// </summary>
+        public static CountdownState CountdownStateOf(TimeSpan remaining)
+        {
+            if (remaining <= TimeSpan.Zero)
+                return CountdownState.Expired;
+            return remaining < TimeSpan.FromMinutes(1) ? CountdownState.UnderMinute : CountdownState.Running;
+        }
+
+        /// <summary>
+        /// Whole minutes left in a running countdown (minutes not yet fully passed are not counted, so 14:59 shows
+        /// 14); 0 when under a minute or expired. Callers compare it to repaint only when the shown value changes.
+        /// </summary>
+        public static long CountdownMinutes(TimeSpan remaining)
+        {
+            return CountdownStateOf(remaining) == CountdownState.Running ? (long)Math.Floor(remaining.TotalMinutes) : 0L;
+        }
+
+        /// <summary>
+        /// The time left of a running countdown in the language's short units: "14 dk", "1 sa 5 dk" (tr),
+        /// "14 min", "1 h 5 min" (en), "14 Min.", "1 Std. 5 Min." (de). Hours from 60 minutes on, days and hours
+        /// from 24 hours on ("1 g 2 sa"); whole minutes, no seconds. Empty under one minute or once expired: the caller shows its own
+        /// "less than a minute" / "expired" copy for those (<see cref="CountdownStateOf"/>).
+        /// </summary>
+        public static string Countdown(TimeSpan remaining, CultureInfo culture)
+        {
+            if (culture == null)
+                throw new ArgumentNullException(nameof(culture));
+            var minutes = CountdownMinutes(remaining);
+            if (minutes <= 0L)
+                return string.Empty;
+
+            var units = CountdownUnitsFor(culture);
+            var hours = minutes / 60L;
+            var rest = minutes % 60L;
+            if (hours == 0L)
+                return minutes.ToString(culture) + " " + units.Minute;
+            if (hours >= 24L)
+            {
+                // A day or more: days and hours, the minutes no longer matter.
+                var days = hours / 24L;
+                var dayHours = hours % 24L;
+                var dayText = days.ToString(culture) + " " + units.Day;
+                return dayHours == 0L ? dayText : dayText + " " + dayHours.ToString(culture) + " " + units.Hour;
+            }
+
+            var text = hours.ToString(culture) + " " + units.Hour;
+            return rest == 0L ? text : text + " " + rest.ToString(culture) + " " + units.Minute;
+        }
+
+        /// <summary>
         /// Formats the offset's own clock time. It does not convert to the device time zone.
         /// </summary>
         public static string DateAndTime(DateTimeOffset value, CultureInfo culture)
@@ -189,6 +241,19 @@ namespace LogistiCore.Localization
             }
         }
 
+        static DurationUnits CountdownUnitsFor(CultureInfo culture)
+        {
+            switch (culture.TwoLetterISOLanguageName)
+            {
+                case LocaleCodes.Turkish:
+                    return new DurationUnits("g", "sa", "dk", "sn");
+                case LocaleCodes.German:
+                    return new DurationUnits("T.", "Std.", "Min.", "Sek.");
+                default:
+                    return new DurationUnits("d", "h", "min", "s");
+            }
+        }
+
         readonly struct DurationUnits
         {
             public readonly string Day;
@@ -204,5 +269,13 @@ namespace LogistiCore.Localization
                 Second = second;
             }
         }
+    }
+
+    /// <summary>A countdown's state for display (<see cref="LocalizedFormatting.CountdownStateOf"/>).</summary>
+    public enum CountdownState
+    {
+        Expired,
+        UnderMinute,
+        Running
     }
 }
