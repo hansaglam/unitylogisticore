@@ -660,3 +660,18 @@ Neden küçüktü: Sözleşmeler (İşler) paneli yazı boylarını eski üst s�
 | fb2c.2 | Kartların altı (Ankara'da depon var) | "Depo bonusu: net kâra +%15" (soğuk yüklü iş ve soğuk oda yoksa "+%5–+%15"). Değer backend'in teklif settlement'ındaki `warehouseBonusBps`; istemci hesaplamaz | `integration/v2-isler` |
 | fb2c.3 | Depo olmayan bir ilin paneli | Bonus satırı genel açıklamayı gösterir | `integration/v2-isler` |
 | fb2c.4 | Bir kartı aç, rotaya dokunmadan **Kabul Et** | En kısa rotanın kimliğiyle gider; LIVE_HOLD mesajı, hiçbir şey gönderilmez, tekrar denenmez. (Kabul Et düğmesinin tıklanması sim ajanının dalında düzeltiliyor) | `integration/v2-isler` |
+
+#### FB3 (sim). Kırmızı testler ve varış geri sayımı + Türkiye saati (sahibin 3. testi, 2a38cb3) — dal: `fix/fb3-testler-sim` → `integration/v2-isler`
+
+Karar (sahip): varış her yerde geri sayımdır ("Varışa 12 dk"); detay ekranlarında yanına Türkiye saati eklenir ("Varışa 12 dk (17:42)"). Türkiye saati backend'in UTC değerinden sabit UTC+3; cihaz saat dilimi kullanılmaz. Oyuncuya ham UTC/ISO tarih gösterilmez.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB3s.1 | Unity Test Runner (EditMode): `OwnerFeedback3Tests`, `OwnerFeedback2Tests`, `MapRouteChoiceViewTests`, `MapRouteChoiceTests`, `LocalizedFormattingTests`, `MapJobsPanelTests` | Hepsi geçer | `fix/fb3-testler-sim` |
+| FB3s.2 | Unity Test Runner (PlayMode): `MapJobDetailButtonsPlayModeTests` | Geçer. Kalırsa hata mesajı dokunuş noktasını, düğmenin, panelin ve görünüm alanının ekran dikdörtgenlerini, alfa değerlerini ve tüm isabetleri yazar: bu mesajı ilet | `fix/fb3-testler-sim` |
+| FB3s.3 | PlayMode: `MapFleetPlayModeTests` | Emülatörde oturum açıkken (Emulator Auth Test ile giriş yapılmış) kırmızı kalır: oturum varken demo filo gösterilmez (doğru davranış). Oturumu kapatıp ya da `LocalClientEnvironment` olmadan çalıştırınca geçer | `fix/fb3-testler-sim` |
+| FB3s.4 | Emülatörsüz: `WorldMapVerticalSlice` → Play → Sözleşmeler → **Rota demosunu dene** → genişlet → Yalova → Kabul Et → Yola çık | Kartta "Varışa 1 sa 5 dk (17:42)" biçimi; tarih ya da "Z" yok. Dakika geçince sayı kendiliğinden azalır | `fix/fb3-testler-sim` |
+| FB3s.5 | Aynı kartta **Rotayı değiştir** | Her seçenekte "… · Varışa … (SS:dd)"; ham tarih yok | `fix/fb3-testler-sim` |
+| FB3s.6 | Dili en / de yap, FB3s.4 | "Arrives in 1 h 5 min (5:42 PM)" / "Ankunft in 1 Std. 5 Min. (17:42)" | `fix/fb3-testler-sim` |
+| FB3s.7 | Mac'in saat dilimini değiştir (ör. Berlin), FB3s.4 | Parantezdeki saat değişmez (Türkiye saati) | `fix/fb3-testler-sim` |
+| FB3s.8 | Emülatörlü: teslimatı süren bir iş → Sözleşmeler ayrıntısı ve Teslimatlar ayrıntısı | İkisinde de "Varışa … (SS:dd)" | `fix/fb3-testler-sim` |

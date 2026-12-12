@@ -458,9 +458,10 @@ namespace LogistiCore.Map
             else
                 text += "\n" + Line(OpsContent.RoadTruckUnknown);
             text += "\n" + RouteCopy(item);
-            // Owner feedback 2: a countdown by the backend clock, never the raw ISO time.
+            // Owner feedback 2: a countdown by the backend clock, never the raw ISO time; owner decision (fb3): the
+            // detail adds the Türkiye clock time, "Varışa 12 dk (17:42)".
             if (item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out var arrival))
-                text += "\n" + MapCountdownCopy.Arrival(ClientServerClock.Until(arrival), LocaleService.CurrentCulture, Line);
+                text += "\n" + MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line);
             else
                 text += "\n" + Line(OpsContent.RoadArrivalUnknown);
             if (!item.HasOriginCity)

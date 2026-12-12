@@ -351,7 +351,8 @@ namespace LogistiCore.Tests
             var culture = System.Globalization.CultureInfo.InvariantCulture;
             Assert.AreEqual("", MapDispatchCopy.Duration(-1, culture), "an absent duration shows nothing");
             Assert.AreEqual("", MapDispatchCopy.Money("", "LGC", 2, culture));
-            Assert.AreEqual("", MapDispatchCopy.Time("not a time", culture));
+            // Owner decision (fb3): no raw date is shown; an unreadable time gives no arrival line at all.
+            Assert.IsFalse(MapCountdownCopy.TryUtc("not a time", out _));
             Assert.IsTrue(MapDispatchCopy.IsLater("2026-12-12T10:00:00.000Z", "2026-12-12T09:00:00.000Z"));
             Assert.IsFalse(MapDispatchCopy.IsLater("2026-12-12T09:00:00.000Z", "2026-12-12T09:00:00.000Z"));
             Assert.IsFalse(MapDispatchCopy.IsLater("x", "2026-12-12T09:00:00.000Z"));

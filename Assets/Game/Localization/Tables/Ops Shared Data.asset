@@ -1663,6 +1663,10 @@ MonoBehaviour:
     m_Key: ops.route.step.depart_locked
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309400
+    m_Key: ops.countdown.arrival_clock
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

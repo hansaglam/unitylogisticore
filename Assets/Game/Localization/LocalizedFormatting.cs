@@ -197,6 +197,25 @@ namespace LogistiCore.Localization
         }
 
         /// <summary>
+        /// The game's time zone in v2.0: Türkiye, UTC+3 all year (Europe/Istanbul has had no daylight saving time
+        /// since 2016). Fixed, so neither the device time zone nor its rules move a shown clock time.
+        /// </summary>
+        public static readonly TimeSpan GameUtcOffset = TimeSpan.FromHours(3);
+
+        /// <summary>
+        /// The clock time of a backend UTC instant in Türkiye (<see cref="GameUtcOffset"/>), in the language's short
+        /// time pattern: "17:42" (tr, de), "5:42 PM" (en). The device time zone is never used.
+        /// </summary>
+        public static string GameClockTime(DateTime utc, CultureInfo culture)
+        {
+            if (culture == null)
+                throw new ArgumentNullException(nameof(culture));
+
+            var instant = new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
+            return instant.ToOffset(GameUtcOffset).ToString("t", culture);
+        }
+
+        /// <summary>
         /// Formats the offset's own clock time. It does not convert to the device time zone.
         /// </summary>
         public static string DateAndTime(DateTimeOffset value, CultureInfo culture)

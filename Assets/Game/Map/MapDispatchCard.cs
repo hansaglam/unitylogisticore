@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -86,6 +87,12 @@ namespace LogistiCore.Map
         bool _rerouteOpen;
         bool _departShown;
         float _demoPoll;
+        float _countdownPoll;
+        // The shown arrival countdowns (the running delivery's and its reroute options'), so Update compares
+        // numbers and the card repaints only when a shown minute changes.
+        readonly DateTime[] _countdownUtc = new DateTime[MaxOptions + 1];
+        readonly long[] _countdownBucket = new long[MaxOptions + 1];
+        int _countdownCount;
         Action _changed;
         Action<int> _stepTapped;
 
@@ -204,7 +211,17 @@ namespace LogistiCore.Map
 
         void Update()
         {
-            if (!Application.isPlaying || !MapDispatchDemo.Active || _mode != CardMode.Delivery)
+            if (!Application.isPlaying || _mode != CardMode.Delivery)
+                return;
+            _countdownPoll += Time.unscaledDeltaTime;
+            if (_countdownPoll >= 1f)
+            {
+                _countdownPoll = 0f;
+                if (CountdownChanged())
+                    _changed?.Invoke();
+            }
+
+            if (!MapDispatchDemo.Active)
                 return;
             _demoPoll += Time.unscaledDeltaTime;
             if (_demoPoll < DemoPollSeconds)
@@ -214,12 +231,43 @@ namespace LogistiCore.Map
             MapDispatchDemo.Advance();
         }
 
+        /// <summary>True when a shown arrival countdown would read differently now (tests drive it with a set clock).</summary>
+        internal bool CountdownChanged()
+        {
+            for (var i = 0; i < _countdownCount; i++)
+            {
+                if (MapCountdownCopy.Bucket(ClientServerClock.Until(_countdownUtc[i])) != _countdownBucket[i])
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// "Varışa 12 dk (17:42)" for a backend arrival time, remembered for the minute tick; empty when there is no
+        /// readable time (and then nothing is tracked).
+        /// </summary>
+        string TrackArrival(string iso, System.Globalization.CultureInfo culture)
+        {
+            if (!MapCountdownCopy.TryUtc(iso, out var utc))
+                return "";
+            if (_countdownCount < _countdownUtc.Length)
+            {
+                _countdownUtc[_countdownCount] = utc;
+                _countdownBucket[_countdownCount] = MapCountdownCopy.Bucket(ClientServerClock.Until(utc));
+                _countdownCount++;
+            }
+
+            return MapCountdownCopy.ArrivalWithClock(utc, culture, Line);
+        }
+
         /// <summary>Hides the card and drops its map preview.</summary>
         public void Hide()
         {
             if (_mode != CardMode.Hidden)
                 MapRoutePreview.Clear();
             _mode = CardMode.Hidden;
+            _countdownCount = 0;
             _contractId = "";
             _deliveryId = "";
             _rerouteOpen = false;
@@ -262,6 +310,7 @@ namespace LogistiCore.Map
         void PresentChoice(MapJobsItem item, System.Globalization.CultureInfo culture)
         {
             _mode = CardMode.Choose;
+            _countdownCount = 0;
             _deliveryId = "";
             _rerouteOpen = false;
             _options = item.RouteOptions;
@@ -324,10 +373,12 @@ namespace LogistiCore.Map
             _depart.gameObject.SetActive(false);
 
             var plan = delivery.Plan;
-            var arrival = MapDispatchCopy.Time(delivery.ExpectedArrivalAt, culture);
+            // Owner decision (fb3): a countdown with the Türkiye clock time, never the raw backend time.
+            _countdownCount = 0;
+            var arrival = TrackArrival(delivery.ExpectedArrivalAt, culture);
             _arrival.text = delivery.ArrivalReady
                 ? Line(OpsContent.RouteArrivalReady)
-                : arrival.Length > 0 ? MapDispatchCopy.Format(Line(OpsContent.RouteArrival), arrival, culture) : "";
+                : arrival;
             _arrivalIcon.gameObject.SetActive(_arrival.text.Length > 0);
             if (!_firstArrival.TryGetValue(delivery.DeliveryId, out var first) && delivery.HasArrival)
                 _firstArrival[delivery.DeliveryId] = delivery.ExpectedArrivalAt;
@@ -379,7 +430,6 @@ namespace LogistiCore.Map
             var toll = Line(OpsContent.RouteToll);
             var net = Line(OpsContent.RouteNet);
             var mountain = Line(OpsContent.RouteMountain);
-            var arrivalFormat = Line(OpsContent.RouteArrival);
             var premium = Line(OpsContent.RouteSpeedPremium);
             for (var i = 0; i < MaxOptions; i++)
             {
@@ -390,9 +440,9 @@ namespace LogistiCore.Map
                 var option = _reroutes[i];
                 _rerouteSwatch[i].color = MapDispatchCopy.RouteColor(false);
                 var title = MapDispatchCopy.Join(Line(MapDispatchCopy.KindKey(option.Kind)), MapDispatchCopy.Minutes(option.DriveMinutes, culture));
-                var at = MapDispatchCopy.Time(option.ExpectedArrivalAt, culture);
+                var at = TrackArrival(option.ExpectedArrivalAt, culture);
                 if (at.Length > 0)
-                    title = MapDispatchCopy.Join(title, MapDispatchCopy.Format(arrivalFormat, at, culture));
+                    title = MapDispatchCopy.Join(title, at);
                 _rerouteTitle[i].text = title;
                 _rerouteFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false, premium);
                 _reroute[i].interactable = !MapDispatch.Busy;

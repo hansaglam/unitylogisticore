@@ -461,6 +461,9 @@ namespace LogistiCore.Localization
         public const string RouteStepAssignLocked = "ops.route.step.assign_locked";
         public const string RouteStepDepartLocked = "ops.route.step.depart_locked";
 
+        // Owner decision (fb3): arrival countdown with the Türkiye clock time in detail screens
+        public const string CountdownArrivalClock = "ops.countdown.arrival_clock";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -869,7 +872,8 @@ namespace LogistiCore.Localization
             CountdownArrival,
             CountdownArrivalDue,
             RouteStepAssignLocked,
-            RouteStepDepartLocked
+            RouteStepDepartLocked,
+            CountdownArrivalClock
         };
 
         public readonly struct Line
@@ -1296,7 +1300,8 @@ namespace LogistiCore.Localization
             new Line(CountdownArrival, "Arrives in {0}", "Varışa {0}", "Ankunft in {0}"),
             new Line(CountdownArrivalDue, "Arriving now", "Varmak üzere", "Kommt gleich an"),
             new Line(RouteStepAssignLocked, "Truck and driver are picked once the contract is accepted.", "Araç ve sürücü, sözleşme kabul edilince seçilir.", "Lkw und Fahrer wählst du, sobald der Auftrag angenommen ist."),
-            new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer.")
+            new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer."),
+            new Line(CountdownArrivalClock, "{0} ({1})", "{0} ({1})", "{0} ({1})")
         };
 
         public static string CommandErrorKey(string detailsCode)
