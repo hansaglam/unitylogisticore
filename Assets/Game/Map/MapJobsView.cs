@@ -85,6 +85,7 @@ namespace LogistiCore.Map
         AsyncOperationHandle _localizationInit;
         bool _detailOpen;
         bool _detailDismissed;
+        string _acceptFollow;
         bool _placed;
         bool _expanded;
         float _scale = 1f;
@@ -488,8 +489,46 @@ namespace LogistiCore.Map
             BuildIfNeeded();
             Present(Jobs);
             if (_placed)
+            {
                 Layout();
+                FollowAccept();
+            }
         }
+
+        /// <summary>
+        /// Owner decision (12 Dec): after an accept this view sent succeeds, the card moves on to the truck &amp; driver
+        /// step by itself: the step chip is already current (the card follows the contract status) and the detail
+        /// scrolls to the picker. A failed accept (LIVE_HOLD, a backend error) leaves the card where it was.
+        /// </summary>
+        void FollowAccept()
+        {
+            if (string.IsNullOrEmpty(_acceptFollow))
+                return;
+            var snapshot = Jobs;
+            if (snapshot.SelectedId != _acceptFollow || !snapshot.TryGet(_acceptFollow, out var item))
+            {
+                _acceptFollow = null;
+                return;
+            }
+
+            if (item.ContractStatus == MapJobContractStatus.Accepted)
+            {
+                if (_equip == null || !_equip.gameObject.activeSelf || _equipTop < 0f)
+                    return;
+                _acceptFollow = null;
+                ScrollDetailTo(_equipTop);
+                return;
+            }
+
+            var failed = MapDispatchDemo.Active
+                ? !MapDispatch.Busy
+                : MapJobsAccept.Phase == MapJobsAcceptPhase.Failed;
+            if (failed)
+                _acceptFollow = null;
+        }
+
+        /// <summary>The contract whose accept the card is waiting on to move to the truck &amp; driver step (tests read it).</summary>
+        internal string AcceptFollow => _acceptFollow;
 
         public void Select(string contractId)
         {
@@ -542,6 +581,9 @@ namespace LogistiCore.Map
             var sent = MapDispatchDemo.Active
                 ? MapDispatch.TryAccept(snapshot.SelectedId)
                 : MapJobsAccept.TryBegin(snapshot.SelectedId, found ? MapDispatch.ChosenRoute(item) : "");
+            _acceptFollow = sent ? snapshot.SelectedId : null;
+            if (sent)
+                Refresh();
             if (MapDispatchDemo.Active)
                 return sent;
             if (found)
@@ -1793,8 +1835,7 @@ namespace LogistiCore.Map
 
         string RewardCopy(MapJobsItem item)
         {
-            var sep = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
-            return MapJobsMoney.TryFormat(item.Reward, item.Currency, item.Scale, sep, out var text) ? text : "";
+            return MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, LocaleService.CurrentCulture, out var text) ? text : "";
         }
 
         string QuantityCopy(MapJobsItem item)

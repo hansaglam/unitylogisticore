@@ -320,7 +320,7 @@ namespace LogistiCore.UI
         {
             if (culture == null || !MapDeliveryResult.TryAmount(minor, scale, out var amount))
                 return LocalizedFormatting.Missing;
-            return amount == decimal.Truncate(amount) ? amount.ToString("N0", culture) : amount.ToString("N2", culture);
+            return LocalizedFormatting.WholeAmount(amount, culture);
         }
 
         /// <summary>Quest progress as a 0..1 fill from the backend's progress and target.</summary>

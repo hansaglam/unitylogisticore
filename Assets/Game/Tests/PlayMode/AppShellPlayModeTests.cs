@@ -188,7 +188,7 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(company.TopBar);
                     Assert.AreEqual("LogistiCore", company.TopBar.BrandText);
                     Assert.IsTrue(company.TopBar.RegionChip.interactable);
-                    yield return WaitForLabel(company.MarketButton, "Market", "Pazar", "Markt");
+                    yield return WaitForLabel(company.MarketButton, "Marketplace", "Pazar", "Marktplatz");
                     var ready = 0f;
                     while (ready < 8f && string.IsNullOrEmpty(company.Body))
                     {
@@ -384,7 +384,7 @@ namespace LogistiCore.Tests
                         yield return null;
                     }
 
-                    Assert.IsNotNull(city, "No Turkish city name was drawn at the Turkey frame.");
+                    Assert.IsNotNull(city, "No Turkish city name was drawn at the Turkey frame. " + CityLabelReport(rig, markers));
                 }
             }
 
@@ -490,6 +490,47 @@ namespace LogistiCore.Tests
             }
 
             return null;
+        }
+
+        /// <summary>What the city labels looked like when a name was expected (failure message only).</summary>
+        static string CityLabelReport(MapCameraRig rig, MapMarkerLayer markers)
+        {
+            var camera = rig.GetComponent<Camera>();
+            MapFrames.Turkey(out var min, out var max);
+            MapViewMath.Fit(min, max, camera.aspect, MapFrames.TurkeyFocusPadding, out _, out var frame);
+            var report = new System.Text.StringBuilder();
+            report.Append("screen=").Append(Screen.width).Append('x').Append(Screen.height)
+                .Append(" safe=").Append(Screen.safeArea)
+                .Append(" size=").Append(camera.orthographicSize.ToString("F3"))
+                .Append(" turkeyFrame=").Append(frame.ToString("F3"))
+                .Append(" markers=").Append(markers.MarkerCount)
+                .Append(" individual=").Append(markers.IndividualCount)
+                .Append(" selected=").Append(markers.SelectedId ?? "-");
+            var scene = SceneManager.GetActiveScene();
+            var roots = scene.GetRootGameObjects();
+            Transform labels = null;
+            for (var i = 0; i < roots.Length && labels == null; i++)
+                labels = roots[i].transform.Find("CityLabels");
+            if (labels == null)
+                return report.Append(" CityLabels=missing").ToString();
+
+            report.Append(" CityLabels.active=").Append(labels.gameObject.activeInHierarchy);
+            var open = 0;
+            var shown = new System.Text.StringBuilder();
+            var texts = labels.GetComponentsInChildren<Text>(true);
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var name = texts[i].name;
+                if (name == "Label_istanbul" || name == "Label_ankara" || name == "Label_tr-34-istanbul" || name == "Label_tr-06-ankara")
+                    report.Append(' ').Append(name).Append("=\"").Append(texts[i].text).Append("\" active=").Append(texts[i].gameObject.activeInHierarchy);
+                if (!texts[i].gameObject.activeInHierarchy)
+                    continue;
+                open++;
+                if (open <= 6)
+                    shown.Append(" \"").Append(texts[i].text).Append('"');
+            }
+
+            return report.Append(" openLabels=").Append(open).Append(shown).ToString();
         }
 
         static Transform FindSceneText(string value)

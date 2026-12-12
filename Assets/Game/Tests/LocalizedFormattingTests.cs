@@ -40,6 +40,24 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Money_IsWholeUnitsTowardZeroInEachLanguage()
+        {
+            // Owner decision 12 Dec (fb3 b): LGC without decimals wherever the player sees it; the 10 Dec reward
+            // screen rule drops the fraction toward zero, so a shown amount is never more than the backend's.
+            Assert.AreEqual("9,920 LGC", LocalizedFormatting.Money(9920.00m, "LGC", English));
+            Assert.AreEqual("9.920 LGC", LocalizedFormatting.Money(9920.00m, "LGC", Turkish));
+            Assert.AreEqual("9.920 LGC", LocalizedFormatting.Money(9920.00m, "lgc", German));
+            Assert.AreEqual("9,920 LGC", LocalizedFormatting.Money(9920.99m, "LGC", English), "never rounded up");
+            Assert.AreEqual("1,500,000 LGC", LocalizedFormatting.Money(1500000.50m, "LGC", English));
+            Assert.AreEqual("0 LGC", LocalizedFormatting.Money(0.99m, "LGC", English));
+            Assert.AreEqual("0 LGC", LocalizedFormatting.Money(-0.5m, "LGC", English), "no \"-0\"");
+            Assert.AreEqual("-12 LGC", LocalizedFormatting.Money(-12.75m, "LGC", English), "toward zero for a negative too");
+            Assert.AreEqual(LocalizedFormatting.Missing, LocalizedFormatting.Money(1m, "LG", English));
+            Assert.AreEqual("10.000", LocalizedFormatting.WholeAmount(10000.5m, Turkish));
+            Assert.That(LocalizedFormatting.Money(1234.5m, "LGC", English), Does.Not.Contain("."));
+        }
+
+        [Test]
         public void Currency_RejectsInvalidCodesAndKeepsNegativeAmounts()
         {
             Assert.AreEqual(LocalizedFormatting.Missing, LocalizedFormatting.Currency(1m, "", English));

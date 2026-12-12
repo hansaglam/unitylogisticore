@@ -268,7 +268,8 @@ namespace LogistiCore.Tests
                 StringAssert.DoesNotContain("istanbul", shell.Management.Jobs.DetailName);
                 StringAssert.Contains("→", shell.Management.Jobs.DetailName);
                 var rewardBody = shell.Management.Jobs.DetailBody;
-                Assert.IsTrue(rewardBody.Contains("0.06 TST") || rewardBody.Contains("0,06 TST"), rewardBody);
+                StringAssert.Contains("0 TST", rewardBody, "whole units, the fraction dropped (12 Dec)");
+                Assert.IsFalse(rewardBody.Contains("0.06") || rewardBody.Contains("0,06"), rewardBody);
                 StringAssert.DoesNotContain("Prämie 6 ", rewardBody);
                 Assert.IsFalse(shell.Management.Jobs.DetailBody.Contains("ETA"));
                 Assert.IsTrue(shell.Management.Jobs.OriginActive);

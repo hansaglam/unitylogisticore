@@ -145,18 +145,6 @@ namespace LogistiCore.Map
             return text == LocalizedFormatting.Missing ? "" : text;
         }
 
-        /// <summary>
-        /// The backend's minor units without the decimals when they are zero ("9.920 LGC"), for the city panel's
-        /// narrow job cards; a fraction keeps both decimals. Empty when the amount is not valid. Display only.
-        /// </summary>
-        public static string MoneyCompact(string minorUnits, string currency, int scale, CultureInfo culture)
-        {
-            if (culture == null || !MapDeliveryResult.TryAmount(minorUnits, scale, out var amount))
-                return "";
-            var text = LocalizedFormatting.CurrencyCompact(amount, currency, culture);
-            return text == LocalizedFormatting.Missing ? "" : text;
-        }
-
         /// <summary>True when <paramref name="next"/> is a later time than <paramref name="previous"/> (both backend ISO times).</summary>
         public static bool IsLater(string next, string previous)
         {

@@ -145,8 +145,8 @@ namespace LogistiCore.Tests
             var en = CultureInfo.GetCultureInfo("en-US");
             var with = RouteOption(new MapDeliverySettlement("298000", "86500", "46000", "19000", "45800", "197300", "129844", "LGC", 2, 0, "", 978, "29144"));
             var facts = MapDispatchCopy.OptionFacts(with, en, "Toll {0}", "Net {0}", "Pass", false, "Speed premium {0}");
-            StringAssert.EndsWith("\nSpeed premium +291.44 LGC", facts, "the premium has its own line");
-            StringAssert.Contains("Net 1,298.44 LGC", facts, "the net is the backend's, premium included");
+            StringAssert.EndsWith("\nSpeed premium +291 LGC", facts, "the premium has its own line");
+            StringAssert.Contains("Net 1,298 LGC", facts, "the net is the backend's, premium included");
 
             var without = RouteOption(new MapDeliverySettlement("298000", "80000", "47500", "17500", "0", "145000", "153000", "LGC", 2));
             StringAssert.DoesNotContain("Speed premium", MapDispatchCopy.OptionFacts(without, en, "Toll {0}", "Net {0}", "Pass", false, "Speed premium {0}"));
@@ -160,7 +160,7 @@ namespace LogistiCore.Tests
             var tr = CultureInfo.GetCultureInfo("tr-TR");
             var with = Result("d1", 978, "29144");
             Assert.IsTrue(with.HasSpeedPremium);
-            Assert.AreEqual("+291.44 LGC", with.SpeedPremiumText(en));
+            Assert.AreEqual("+291 LGC", with.SpeedPremiumText(en));
             Assert.AreEqual("+9.8%", with.SpeedPremiumShareText(en));
             Assert.AreEqual("+%9,8", with.SpeedPremiumShareText(tr));
             Assert.AreEqual("+15%", Result("d1", 1500, "1").SpeedPremiumShareText(en));

@@ -502,7 +502,7 @@ namespace LogistiCore.Tests
             var culture = LocaleService.CurrentCulture;
             Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(0));
             Assert.AreEqual(string.Empty, panel.CardFootprint(0), "no footprint in v3");
-            Assert.AreEqual(LocalizedFormatting.Currency(24800.00m, "LGC", culture), panel.CardPrice(0));
+            Assert.AreEqual(LocalizedFormatting.Money(24800.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
                 FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(30), culture)),
                 panel.CardTime(0));
@@ -604,7 +604,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(Copy(OpsContent.BuildDemo, 0), panel.DemoText);
             var culture = LocaleService.CurrentCulture;
             Assert.AreEqual(Copy(OpsContent.BuildStructureExtraRamp, 0), panel.CardName(0));
-            Assert.AreEqual(LocalizedFormatting.Currency(15500.00m, "LGC", culture), panel.CardPrice(0));
+            Assert.AreEqual(LocalizedFormatting.Money(15500.00m, "LGC", culture), panel.CardPrice(0));
             Assert.AreEqual(
                 FacilityBuildPanel.Format(Copy(OpsContent.BuildTime, 0), LocalizedFormatting.Duration(TimeSpan.FromMinutes(3), culture)),
                 panel.CardTime(0));
@@ -612,7 +612,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("+1 waiting spot", panel.CardEffect(0, 1));
             Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(0));
             Assert.AreEqual(Copy(OpsContent.BuildStructureColdRoom, 0), panel.CardName(1));
-            Assert.AreEqual(LocalizedFormatting.Currency(24800.00m, "LGC", culture), panel.CardPrice(1));
+            Assert.AreEqual(LocalizedFormatting.Money(24800.00m, "LGC", culture), panel.CardPrice(1));
             Assert.AreEqual(Copy(OpsContent.BuildEffectColdRoom, 0), panel.CardEffect(1, 0));
             Assert.AreEqual(Copy(OpsContent.BuildDemoValue, 0), panel.CardStatus(1));
             Assert.IsTrue(panel.CardInteractable(0));
@@ -940,7 +940,7 @@ namespace LogistiCore.Tests
             source.Construction = new FacilityBuildConstruction("S-1", FacilityBuildTypes.ExtraRamp, 59001, false, "775000", "LGC", 2);
             panel.Refresh();
             Assert.IsTrue(panel.OpenCancelConfirm());
-            StringAssert.Contains(LocalizedFormatting.Currency(7750.00m, "LGC", culture), panel.ConfirmBodyText);
+            StringAssert.Contains(LocalizedFormatting.Money(7750.00m, "LGC", culture), panel.ConfirmBodyText);
             Assert.IsTrue(panel.KeepBuilding());
             AssertNoRawKeys(panel);
         }

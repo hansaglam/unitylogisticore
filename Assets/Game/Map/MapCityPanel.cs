@@ -122,9 +122,10 @@ namespace LogistiCore.Map
     /// card on the right. No coordinates are shown. While there is no backend session it offers the route demo,
     /// like the Contracts panel. Text never breaks inside a word (<see cref="MapTextFit"/>).
     /// After the owner's 2nd İ4 test each card is two lines: "→ destination" (the only text that may end with
-    /// "…", a cold-cargo icon at its end), then reward · duration, which are never cut; the route count and the
-    /// cold-cargo word follow only when they fit. A small line under the list explains the warehouse bonus, with the
-    /// backend's own percentage when the offers carry one.
+    /// "…", a cold-cargo icon at its end), then reward · duration, which are never cut. After the 3rd test (12 Dec)
+    /// cold cargo is the snowflake icon only (no word) and the route count is a small "2 routes" tag. The panel keeps
+    /// its width. A small line under the list explains the warehouse bonus, with the backend's own percentage when the
+    /// offers carry one.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -153,8 +154,10 @@ namespace LogistiCore.Map
         readonly Text[] _rowDuration = new Text[MaxOfferRows];
         readonly string[] _rowReward = new string[MaxOfferRows];
         readonly string[] _rowDurationFull = new string[MaxOfferRows];
-        readonly string[] _rowColdWord = new string[MaxOfferRows];
         readonly string[] _rowRoutes = new string[MaxOfferRows];
+        readonly Image[] _rowTag = new Image[MaxOfferRows];
+        readonly Text[] _rowTagLabel = new Text[MaxOfferRows];
+        readonly bool[] _rowTagOnTitle = new bool[MaxOfferRows];
         readonly bool[] _rowDurationBelow = new bool[MaxOfferRows];
         Image _frame;
         Image _icon;
@@ -221,6 +224,12 @@ namespace LogistiCore.Map
         /// <summary>The card's reward as shown (never cut).</summary>
         public string OfferReward(int index) => index >= 0 && index < _rowCount ? _rowReward[index] ?? "" : "";
         public bool OfferColdVisible(int index) => index >= 0 && index < _rowCount && _rowCold[index].gameObject.activeSelf;
+        /// <summary>The card's route-count tag ("2 routes") when shown; empty for one route.</summary>
+        public string OfferRoutes(int index) => index >= 0 && index < _rowCount && _rowTag[index].gameObject.activeSelf ? _rowTagLabel[index].text : "";
+        /// <summary>True when the route tag sits on line 1 (line 2 had no room beside reward · duration).</summary>
+        public bool OfferRoutesOnTitleLine(int index) => index >= 0 && index < _rowCount && _rowTagOnTitle[index];
+        internal RectTransform OfferRoutesRect(int index) => index >= 0 && index < MaxOfferRows && _rowTag[index] != null ? _rowTag[index].rectTransform : null;
+        internal Text OfferRoutesLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTagLabel[index] : null;
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
         internal RectTransform Viewport => _viewport;
         internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;
@@ -346,25 +355,24 @@ namespace LogistiCore.Map
                     _rowMetaFull[i] = "";
                     _rowReward[i] = "";
                     _rowDurationFull[i] = "";
-                    _rowColdWord[i] = "";
                     _rowRoutes[i] = "";
                     _rowCold[i].gameObject.SetActive(false);
+                    _rowTag[i].gameObject.SetActive(false);
                     continue;
                 }
 
-                // Line 1: the destination. Line 2: reward · duration (never cut), then the cold word and the
-                // route count when they fit (Layout decides). The cold icon on line 1 always marks cold cargo.
+                // Line 1: the destination, the cold icon at its end. Line 2: reward · duration (never cut). The
+                // route count is a small tag (Layout puts it beside reward · duration, or on line 1 when that is full).
                 var offer = offers[i];
                 _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
-                _rowReward[i] = MapDispatchCopy.MoneyCompact(offer.Reward, offer.Currency, offer.Scale, culture);
+                _rowReward[i] = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
                 _rowDurationFull[i] = offer.HasDuration ? MapDispatchCopy.Duration(offer.DurationMs, culture) : "";
-                _rowColdWord[i] = offer.Cold ? Line(OpsContent.ColdChain) : "";
                 _rowRoutes[i] = offer.OptionCount > 1
                     ? MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), offer.OptionCount.ToString(culture), culture)
-                    : offer.OptionCount == 1 ? Line(OpsContent.RouteOnly) : "";
-                _rowMetaFull[i] = MapDispatchCopy.Join(
-                    MapDispatchCopy.Join(MapDispatchCopy.Join(_rowReward[i], _rowDurationFull[i]), _rowColdWord[i]), _rowRoutes[i]);
+                    : "";
+                _rowMetaFull[i] = MapDispatchCopy.Join(_rowReward[i], _rowDurationFull[i]);
                 _rowCold[i].gameObject.SetActive(offer.Cold && _rowCold[i].sprite != null);
+                _rowTag[i].gameObject.SetActive(_rowRoutes[i].Length > 0);
             }
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
@@ -398,6 +406,7 @@ namespace LogistiCore.Map
                 _rowTitle[i].text = _rowTitleFull[i] ?? "";
                 _rowMeta[i].text = _rowMetaFull[i] ?? "";
                 _rowDuration[i].text = "";
+                _rowTagLabel[i].text = _rowRoutes[i] ?? "";
             }
         }
 
@@ -536,16 +545,18 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// One job card at <paramref name="top"/>, two lines (owner feedback on the 2nd İ4 test). Line 1: truck icon,
-        /// "→ destination" (may step down to <paramref name="min"/>, then "…": the only text a card may shorten) and the
-        /// cold-cargo icon at its end. Line 2 from the card's left edge: reward · duration, never cut; the cold word and
-        /// the route count follow only when they fit at <paramref name="small"/>, else reward · duration steps down to
-        /// <paramref name="metaMin"/>. Only when even that does not fit (a very long duration on the narrowest panel)
-        /// the duration takes a third line of its own rather than being cut. Returns the card height.
+        /// One job card at <paramref name="top"/>, two lines (owner feedback on the 2nd and 3rd İ4 tests). Line 1: truck
+        /// icon, "→ destination" (may step down to <paramref name="min"/>, then "…": the only text a card may shorten)
+        /// and the cold-cargo icon at its end (no cold word). Line 2 from the card's left edge: reward · duration, never
+        /// cut, stepping down to <paramref name="metaMin"/> when needed; only when even that does not fit (a very long
+        /// duration on the narrowest panel) the duration takes a third line of its own rather than being cut. The
+        /// route count is a small tag at the right of line 2 when it fits beside reward · duration, else at the right
+        /// of line 1 (the destination gives way). Returns the card height.
         /// </summary>
         float LayoutCard(int i, float top, int font, int small, int min, int metaMin, float touch)
         {
             const float pad = 8f;
+            const float tagGap = 6f;
             var titleH = font * 1.3f;
             var metaH = small * 1.3f;
             var row = (RectTransform)_rows[i].transform;
@@ -555,7 +566,24 @@ namespace LogistiCore.Map
             row.anchoredPosition = new Vector2(0f, -top);
             row.sizeDelta = new Vector2(0f, row.sizeDelta.y);
 
-            // Line 2: the longest copy that fits at the card's size, else reward · duration stepped down.
+            // The route tag: a small chip, its text whole.
+            var tagOn = _rowTag[i].gameObject.activeSelf && !string.IsNullOrEmpty(_rowRoutes[i]);
+            var tagLabel = _rowTagLabel[i];
+            var tagSize = Mathf.Max(metaMin, small - 2);
+            var tagW = 0f;
+            var tagH = tagSize * 1.35f;
+            if (tagOn)
+            {
+                Style(tagLabel, tagSize, FontStyle.Bold, InkMuted);
+                tagLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+                tagLabel.verticalOverflow = VerticalWrapMode.Overflow;
+                tagLabel.alignment = TextAnchor.MiddleCenter;
+                tagLabel.text = _rowRoutes[i];
+                tagW = MapTextFit.Width(tagLabel, _rowRoutes[i]) + tagSize;
+            }
+
+            // Line 2: reward · duration whole at the card's size (with the tag beside it when there is room), else
+            // stepped down.
             var meta = _rowMeta[i];
             Style(meta, small, FontStyle.Normal, InkMuted);
             Place(meta.rectTransform, pad, 0f, metaH, pad);
@@ -564,10 +592,9 @@ namespace LogistiCore.Map
             var reward = _rowReward[i] ?? "";
             var duration = _rowDurationFull[i] ?? "";
             var basic = MapDispatchCopy.Join(reward, duration);
-            var withCold = MapDispatchCopy.Join(basic, _rowColdWord[i]);
-            var shown = basic.Length == 0
-                ? ""
-                : FirstFit(meta, small, width, MapDispatchCopy.Join(withCold, _rowRoutes[i]), withCold, MapDispatchCopy.Join(basic, _rowRoutes[i]), basic);
+            meta.fontSize = small;
+            var tagBeside = tagOn && basic.Length > 0 && MapTextFit.Width(meta, basic) + tagGap + tagW <= width;
+            var shown = basic.Length == 0 ? "" : (MapTextFit.Width(meta, basic) <= width ? basic : null);
             var metaSize = small;
             for (var size = small - 1; shown == null && size >= metaMin; size--)
             {
@@ -595,7 +622,7 @@ namespace LogistiCore.Map
             var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + pad);
             row.sizeDelta = new Vector2(0f, rowH);
             var textTop = (rowH - titleH - metaH - extraH) * 0.5f;
-            Place(meta.rectTransform, pad, textTop + titleH, metaH, pad);
+            Place(meta.rectTransform, pad, textTop + titleH, metaH, tagBeside ? pad + tagW + tagGap : pad);
             label.gameObject.SetActive(_rowDurationBelow[i]);
             if (_rowDurationBelow[i])
             {
@@ -605,7 +632,7 @@ namespace LogistiCore.Map
                 Place(label.rectTransform, pad, textTop + titleH + metaH, extraH, pad);
             }
 
-            // Line 1: icon, destination, cold icon at the end.
+            // Line 1: icon, destination, (route tag,) cold icon at the end.
             var iconSize = font * 1.1f;
             var iconTop = textTop + (titleH - iconSize) * 0.5f;
             PlaceIcon(_rowIcon[i], pad, iconTop, iconSize);
@@ -621,6 +648,23 @@ namespace LogistiCore.Map
                 titleRight += iconSize + 6f;
             }
 
+            _rowTagOnTitle[i] = tagOn && !tagBeside;
+            if (tagOn)
+            {
+                var tag = _rowTag[i].rectTransform;
+                tag.anchorMin = new Vector2(1f, 1f);
+                tag.anchorMax = new Vector2(1f, 1f);
+                tag.pivot = new Vector2(1f, 1f);
+                tag.sizeDelta = new Vector2(tagW, tagH);
+                if (tagBeside)
+                    tag.anchoredPosition = new Vector2(-pad, -(textTop + titleH + (metaH - tagH) * 0.5f));
+                else
+                {
+                    tag.anchoredPosition = new Vector2(-titleRight, -(textTop + (titleH - tagH) * 0.5f));
+                    titleRight += tagW + tagGap;
+                }
+            }
+
             Place(_rowTitle[i].rectTransform, pad + iconSize + 6f, textTop, titleH, titleRight);
             Style(_rowTitle[i], font, FontStyle.Bold, Ink);
             MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
@@ -634,18 +678,6 @@ namespace LogistiCore.Map
             while (size > min && MapTextFit.Width(label, text) > width)
                 label.fontSize = --size;
             return size;
-        }
-
-        static string FirstFit(Text label, int size, float width, params string[] candidates)
-        {
-            label.fontSize = size;
-            for (var c = 0; c < candidates.Length; c++)
-            {
-                if (!string.IsNullOrEmpty(candidates[c]) && MapTextFit.Width(label, candidates[c]) <= width)
-                    return candidates[c];
-            }
-
-            return null;
         }
 
         /// <summary>One line (no wrap) at <paramref name="y"/>: steps down to <paramref name="min"/>, then "…".</summary>
@@ -760,6 +792,19 @@ namespace LogistiCore.Map
                 _rowDuration[i].gameObject.SetActive(false);
                 _rowCold[i] = Icon(row.transform, "Cold", UiIcons.ColdChain, MapJobsView.ColdInk);
                 _rowCold[i].gameObject.SetActive(false);
+                var tag = new GameObject("Routes", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                tag.hideFlags = HideFlags.DontSave;
+                tag.transform.SetParent(row.transform, false);
+                _rowTag[i] = tag.GetComponent<Image>();
+                _rowTag[i].color = Frame;
+                _rowTag[i].raycastTarget = false;
+                _rowTagLabel[i] = Label(tag.transform, "Label", font);
+                var tagText = _rowTagLabel[i].rectTransform;
+                tagText.anchorMin = Vector2.zero;
+                tagText.anchorMax = Vector2.one;
+                tagText.offsetMin = Vector2.zero;
+                tagText.offsetMax = Vector2.zero;
+                tag.SetActive(false);
                 _rowIds[i] = "";
                 _rowTitleFull[i] = "";
                 _rowMetaFull[i] = "";

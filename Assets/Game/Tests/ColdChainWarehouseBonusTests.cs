@@ -188,7 +188,7 @@ namespace LogistiCore.Tests
             var tr = CultureInfo.GetCultureInfo("tr-TR");
             var withBonus = Result("d1", 1500, "17700");
             Assert.IsTrue(withBonus.HasWarehouseBonus);
-            Assert.AreEqual("+177.00 LGC", withBonus.WarehouseBonusText(en));
+            Assert.AreEqual("+177 LGC", withBonus.WarehouseBonusText(en));
             Assert.AreEqual("+15%", withBonus.WarehouseBonusShareText(en));
             Assert.AreEqual("+%15", withBonus.WarehouseBonusShareText(tr));
             Assert.AreEqual("+15\u00A0%", withBonus.WarehouseBonusShareText(CultureInfo.GetCultureInfo("de-DE")));
