@@ -72,6 +72,32 @@ namespace LogistiCore.Map
 
         public bool Intact => _root != null && _button != null && _list != null && _rows[Road] != null;
 
+        /// <summary>
+        /// The button's screen rectangle and, while the list is open, the list's, for the laid-out screen whose safe
+        /// area is <paramref name="origin"/> and canvas scale <paramref name="scale"/> (map labels keep clear of
+        /// them). False when the menu is hidden. No allocation.
+        /// </summary>
+        public bool TryScreenRects(Rect origin, float scale, out Rect button, out Rect list)
+        {
+            button = default;
+            list = default;
+            if (!Intact || !_root.gameObject.activeInHierarchy)
+                return false;
+
+            scale = Mathf.Max(0.0001f, scale);
+            var root = _root.anchoredPosition;
+            var buttonRect = (RectTransform)_button.transform;
+            button = ToScreen(origin, scale, root + buttonRect.anchoredPosition, buttonRect.sizeDelta);
+            if (_open)
+                list = ToScreen(origin, scale, root + _list.anchoredPosition, _list.sizeDelta);
+            return true;
+        }
+
+        static Rect ToScreen(Rect origin, float scale, Vector2 position, Vector2 size)
+        {
+            return new Rect(origin.xMin + position.x * scale, origin.yMin + position.y * scale, size.x * scale, size.y * scale);
+        }
+
         public static MapTransportMenu Build(RectTransform parent, Font font, Action openRoad)
         {
             var menu = new MapTransportMenu { _openRoad = openRoad };

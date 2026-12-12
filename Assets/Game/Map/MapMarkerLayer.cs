@@ -797,6 +797,32 @@ namespace LogistiCore.Map
             return true;
         }
 
+        /// <summary>
+        /// Copies the screen rectangles of the city name plates placed by the last viewport pass (sea names keep
+        /// clear of them). Nothing is copied when that pass was for another screen size. No allocation.
+        /// </summary>
+        internal int CopyLabelRects(int width, int height, Rect[] destination)
+        {
+            if (destination == null || _labelOpen == null || _labelCenter == null || _labelHalf == null)
+                return 0;
+            if (width != _lastWidth || height != _lastHeight)
+                return 0;
+
+            var count = 0;
+            for (var i = 0; i < _labelOpen.Length && count < destination.Length; i++)
+            {
+                if (!_labelOpen[i])
+                    continue;
+
+                var center = _labelCenter[i];
+                var half = _labelHalf[i];
+                destination[count] = new Rect(center.x - half.x, center.y - half.y, half.x * 2f, half.y * 2f);
+                count++;
+            }
+
+            return count;
+        }
+
         internal static float GlowVisualScale(float authoredScale, bool selected)
         {
             var tight = authoredScale < MapMarkerLod.FullGlowScale - 0.05f;

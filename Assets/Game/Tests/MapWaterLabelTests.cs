@@ -24,23 +24,26 @@ namespace LogistiCore.Tests
             Assert.AreEqual(21, MapWaterCatalog.All.Length);
             Assert.AreEqual(21, MapContent.WaterKeys.Length);
             Assert.AreEqual(MapContent.WaterBlackSea, Water("black_sea").Key);
-            // Moved east from 33.8 when the 81 provinces' plates took the central coast (4f60667): open water north
-            // of Trabzon and Rize, west of Georgia's coast.
-            Assert.AreEqual(39.5f, Water("black_sea").Longitude, 0.08f);
-            Assert.AreEqual(41.95f, Water("black_sea").Latitude, 0.05f);
-            Assert.Greater(Water("black_sea").Latitude, 41.75f);
-            Assert.Less(Water("black_sea").Latitude, 42.3f);
-            Assert.Less(Water("aegean_sea").Longitude, 27.1f);
-            Assert.Greater(Water("aegean_sea").Longitude, 26.2f);
-            Assert.Greater(Water("aegean_sea").Latitude, 36.4f);
-            Assert.Less(Water("aegean_sea").Latitude, 37.2f);
+            // Owner decision 13 Dec: the Black Sea's name sits in the middle of the sea (lane through 43.2N, between
+            // Sinop and Crimea), no longer at the coastal anchor 39.5E 41.95N north of Trabzon and Rize (FB6).
+            Assert.Greater(Water("black_sea").Latitude, 42.6f);
+            Assert.Less(Water("black_sea").Latitude, 44.0f);
+            Assert.Greater(Water("black_sea").Longitude, 33f);
+            Assert.Less(Water("black_sea").Longitude, 36f);
+            // The Aegean's first spot is the Icarian Sea between Ikaria, Patmos and Naxos (same decision; was
+            // 26.55E 36.82N between Kos and Astypalaia, now its last alternative).
+            Assert.Less(Water("aegean_sea").Longitude, 26.6f);
+            Assert.Greater(Water("aegean_sea").Longitude, 25.8f);
+            Assert.Greater(Water("aegean_sea").Latitude, 36.9f);
+            Assert.Less(Water("aegean_sea").Latitude, 37.4f);
             Assert.Less(Water("atlantic").Longitude, -20f);
             Assert.Greater(Water("atlantic").Longitude, -50f);
-            Assert.Greater(Water("mediterranean_sea").Latitude, 35.7f);
-            Assert.Less(Water("mediterranean_sea").Latitude, 36.4f);
+            // The Mediterranean's middle lane runs south of Crete and Cyprus (same decision; was 36.08N off Anamur).
+            Assert.Greater(Water("mediterranean_sea").Latitude, 33.8f);
+            Assert.Less(Water("mediterranean_sea").Latitude, 34.8f);
             Assert.Greater(Water("marmara_sea").Longitude, 27.2f);
-            Assert.Less(Water("marmara_sea").Longitude, 28.4f);
-            Assert.AreEqual(40.70f, Water("marmara_sea").Latitude, 0.08f);
+            Assert.Less(Water("marmara_sea").Longitude, 28.6f);
+            Assert.AreEqual(40.74f, Water("marmara_sea").Latitude, 0.08f);
             Assert.Less(Water("caspian_sea").Longitude, 54f);
             Assert.Greater(Water("caspian_sea").Longitude, 48f);
             Assert.Less(Mathf.Abs(Water("pacific").Longitude), 180f);
@@ -122,71 +125,29 @@ namespace LogistiCore.Tests
         [Test]
         public void Collision_YieldsToCitiesAndKeepsTheHigherRank()
         {
-            var waters = MapWaterCatalog.All;
-            var screen = new Vector2[waters.Length];
-            var names = new string[waters.Length];
-            var measured = new float[waters.Length];
-            for (var i = 0; i < waters.Length; i++)
-            {
-                screen[i] = new Vector2(-4000f, -4000f);
-                names[i] = waters[i].Id;
-                measured[i] = 80f;
-            }
-
+            var places = Places();
             var black = MapWaterCatalog.IndexOf("black_sea");
             var aegean = MapWaterCatalog.IndexOf("aegean_sea");
-            screen[black] = new Vector2(640f, 400f);
-            screen[aegean] = new Vector2(640f, 400f);
+            Lane(places, black, new Vector2(400f, 400f), new Vector2(880f, 400f));
+            Spot(places, aegean, new Vector2(640f, 400f));
+            var names = Names();
             var viewport = new Rect(100f, 80f, 1600f, 900f);
             var chosen = new int[MapWaterLabels.Capacity];
             var occupied = new Rect[MapWaterLabels.Capacity];
+            var none = new MapWaterLabels.Lines();
             var zoom = 5.1f;
-            var count = MapWaterLabels.Choose(
-                zoom,
-                MapScope.Turkey,
-                screen,
-                names,
-                10f,
-                measured,
-                18f,
-                viewport,
-                null,
-                0,
-                chosen,
-                occupied);
+            var count = MapWaterLabels.Choose(zoom, MapScope.Turkey, places.From, places.To, names, 10f, null, 18f, viewport, null, 0, none, chosen, occupied);
             Assert.AreEqual(1, count);
-            Assert.AreEqual(black, chosen[0]);
+            Assert.AreEqual(black, chosen[0], "the big sea outranks the Aegean");
+            Assert.AreEqual(MapWaterLabels.Reject.Occupied, MapWaterLabels.ReasonOf(aegean));
 
-            var istanbul = new Rect(600f, 380f, 80f, 40f);
-            count = MapWaterLabels.Choose(
-                zoom,
-                MapScope.Turkey,
-                screen,
-                names,
-                10f,
-                measured,
-                18f,
-                viewport,
-                new[] { istanbul },
-                1,
-                chosen,
-                occupied);
+            var istanbul = new Rect(380f, 380f, 520f, 40f);
+            count = MapWaterLabels.Choose(zoom, MapScope.Turkey, places.From, places.To, names, 10f, null, 18f, viewport, new[] { istanbul }, 1, none, chosen, occupied);
             Assert.AreEqual(0, count);
+            Assert.AreEqual(MapWaterLabels.Reject.Blocker, MapWaterLabels.ReasonOf(black));
 
-            screen[aegean] = new Vector2(900f, 500f);
-            count = MapWaterLabels.Choose(
-                zoom,
-                MapScope.Turkey,
-                screen,
-                names,
-                10f,
-                measured,
-                18f,
-                viewport,
-                new[] { istanbul },
-                1,
-                chosen,
-                occupied);
+            Spot(places, aegean, new Vector2(900f, 500f));
+            count = MapWaterLabels.Choose(zoom, MapScope.Turkey, places.From, places.To, names, 10f, null, 18f, viewport, new[] { istanbul }, 1, none, chosen, occupied);
             Assert.AreEqual(1, count);
             Assert.AreEqual(aegean, chosen[0]);
             Assert.IsFalse(MapCountryLabels.Overlaps(occupied[0], istanbul));
@@ -196,48 +157,18 @@ namespace LogistiCore.Tests
         [Test]
         public void SafeArea_HidesLabelsThatLeaveTheViewport()
         {
-            var waters = MapWaterCatalog.All;
-            var screen = new Vector2[waters.Length];
-            var names = new string[waters.Length];
-            for (var i = 0; i < waters.Length; i++)
-            {
-                screen[i] = new Vector2(-4000f, -4000f);
-                names[i] = waters[i].Id;
-            }
-
+            var places = Places();
             var atlantic = MapWaterCatalog.IndexOf("atlantic");
-            screen[atlantic] = new Vector2(40f, 400f);
+            Spot(places, atlantic, new Vector2(40f, 400f));
+            var names = Names();
             var viewport = new Rect(120f, 80f, 1600f, 900f);
             var chosen = new int[MapWaterLabels.Capacity];
             var occupied = new Rect[MapWaterLabels.Capacity];
-            var count = MapWaterLabels.Choose(
-                2.1f,
-                MapScope.World,
-                screen,
-                names,
-                10f,
-                null,
-                18f,
-                viewport,
-                null,
-                0,
-                chosen,
-                occupied);
+            var none = new MapWaterLabels.Lines();
+            var count = MapWaterLabels.Choose(2.1f, MapScope.World, places.From, places.To, names, 10f, null, 18f, viewport, null, 0, none, chosen, occupied);
             Assert.AreEqual(0, count);
-            screen[atlantic] = new Vector2(800f, 500f);
-            count = MapWaterLabels.Choose(
-                2.1f,
-                MapScope.World,
-                screen,
-                names,
-                10f,
-                null,
-                18f,
-                viewport,
-                null,
-                0,
-                chosen,
-                occupied);
+            Spot(places, atlantic, new Vector2(800f, 500f));
+            count = MapWaterLabels.Choose(2.1f, MapScope.World, places.From, places.To, names, 10f, null, 18f, viewport, null, 0, none, chosen, occupied);
             Assert.AreEqual(1, count);
             Assert.AreEqual(atlantic, chosen[0]);
         }
@@ -245,29 +176,28 @@ namespace LogistiCore.Tests
         [Test]
         public void Placement_IsDeterministicAndBounded()
         {
-            var waters = MapWaterCatalog.All;
-            var screen = new Vector2[waters.Length];
-            var names = new string[waters.Length];
-            for (var i = 0; i < waters.Length; i++)
-            {
-                screen[i] = new Vector2(400f + (i % 5) * 120f, 300f + (i / 5) * 80f);
-                names[i] = waters[i].Id;
-            }
-
+            var places = Places();
+            var aspect = 1920f / 1080f;
+            MapFrames.WorldPresentation(out var min, out var max);
+            MapViewMath.Fit(min, max, aspect, MapFrames.WorldFocusPadding, out var center, out var size);
+            MapWaterLabels.ProjectPlaces(center, MapMarkerLod.UnitsPerPixel(size, 1080f), 1920f, 1080f, places.From, places.To);
+            var names = Names();
             var viewport = new Rect(80f, 60f, 1800f, 1000f);
             var chosen = new int[MapWaterLabels.Capacity];
             var occupied = new Rect[MapWaterLabels.Capacity];
-            var first = MapWaterLabels.Choose(2.2f, MapScope.World, screen, names, 9f, null, 16f, viewport, null, 0, chosen, occupied);
+            var none = new MapWaterLabels.Lines();
+            var first = MapWaterLabels.Choose(2.2f, MapScope.World, places.From, places.To, names, 9f, null, 16f, viewport, null, 0, none, chosen, occupied);
             var firstIds = Snapshot(chosen, first);
-            var second = MapWaterLabels.Choose(2.2f, MapScope.World, screen, names, 9f, null, 16f, viewport, null, 0, chosen, occupied);
+            var second = MapWaterLabels.Choose(2.2f, MapScope.World, places.From, places.To, names, 9f, null, 16f, viewport, null, 0, none, chosen, occupied);
             Assert.AreEqual(first, second);
             CollectionAssert.AreEqual(firstIds, Snapshot(chosen, second));
             Assert.LessOrEqual(first, MapWaterLabels.Capacity);
+            Assert.Greater(first, 0);
 
             var watch = Stopwatch.StartNew();
             var last = 0;
             for (var i = 0; i < 200; i++)
-                last = MapWaterLabels.Choose(2.2f, MapScope.World, screen, names, 9f, null, 16f, viewport, null, 0, chosen, occupied);
+                last = MapWaterLabels.Choose(2.2f, MapScope.World, places.From, places.To, names, 9f, null, 16f, viewport, null, 0, none, chosen, occupied);
             watch.Stop();
             TestContext.WriteLine("MAP03A choose200=" + watch.Elapsed.TotalMilliseconds.ToString("0.00") + "ms visible=" + last);
             Assert.Less(watch.Elapsed.TotalMilliseconds, 50d);
@@ -303,7 +233,10 @@ namespace LogistiCore.Tests
                     + " black=" + MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("black_sea"))
                     + " med=" + MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("mediterranean_sea"))
                     + " zoom=" + layer.Zoom);
-                AssertPlaced(placed, copied, "black_sea", "Karadeniz");
+                // Owner decision 13 Dec: Karadeniz sits in the middle of the sea. The 2868 Türkiye frame cuts the
+                // Black Sea just north of the coast, under the top bar, so the name waits for a step out (see
+                // MapSeaNameTests.OneStepOut_ShowsKaradenizInTheMiddleOfTheSea) instead of the old coastal anchor.
+                AssertMissing(placed, copied, "black_sea");
                 AssertPlaced(placed, copied, "aegean_sea", "Ege Denizi");
                 AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
                 AssertClearOfIzmir(placed, copied, camera, 2868, 1320, safe);
@@ -349,14 +282,13 @@ namespace LogistiCore.Tests
                 copied = layer.CopyPlaced(placed);
                 TestContext.WriteLine("932 turkey water=" + Ids(placed, copied));
                 AssertPlaced(placed, copied, "aegean_sea", "Ege Denizi");
-                // Since the 81-province map (4f60667) the coastal plates fill the strip above the Black Sea coast on a
-                // compact phone, at the old anchor (33.8E) and at the new one (39.5E 41.95N, owner decision FB6 3)
-                // alike. The label yields to the plates there: hidden because of them, never drawn over them.
+                // Owner decision 13 Dec (replaces the FB6 coastal anchor): the compact phone's Türkiye frame shows no
+                // open middle of the Black Sea, so its name is hidden there, never drawn on the coastal plates.
                 AssertMissing(placed, copied, "black_sea");
-                Assert.AreEqual(
-                    MapWaterLabels.Reject.Blocker,
+                Assert.AreNotEqual(
+                    MapWaterLabels.Reject.Zoom,
                     MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("black_sea")),
-                    "932 the Black Sea yields to the city plates");
+                    "932 the Black Sea is in its zoom window");
                 AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
             }
             finally
@@ -574,6 +506,44 @@ namespace LogistiCore.Tests
             var index = MapWaterCatalog.IndexOf(id);
             Assert.GreaterOrEqual(index, 0, id);
             return MapWaterCatalog.All[index];
+        }
+
+        sealed class PlaceArrays
+        {
+            public Vector2[] From;
+            public Vector2[] To;
+        }
+
+        static PlaceArrays Places()
+        {
+            var slots = MapWaterCatalog.All.Length * MapWaterLabels.PlaceSlots;
+            var places = new PlaceArrays { From = new Vector2[slots], To = new Vector2[slots] };
+            for (var i = 0; i < slots; i++)
+            {
+                places.From[i] = new Vector2(float.NaN, float.NaN);
+                places.To[i] = places.From[i];
+            }
+
+            return places;
+        }
+
+        static void Lane(PlaceArrays places, int water, Vector2 from, Vector2 to)
+        {
+            places.From[water * MapWaterLabels.PlaceSlots] = from;
+            places.To[water * MapWaterLabels.PlaceSlots] = to;
+        }
+
+        static void Spot(PlaceArrays places, int water, Vector2 at)
+        {
+            Lane(places, water, at, at);
+        }
+
+        static string[] Names()
+        {
+            var names = new string[MapWaterCatalog.All.Length];
+            for (var i = 0; i < names.Length; i++)
+                names[i] = MapWaterCatalog.All[i].Id;
+            return names;
         }
 
         static string[] Snapshot(int[] chosen, int count)
