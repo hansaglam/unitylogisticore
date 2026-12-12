@@ -802,7 +802,7 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB6u.2 | Önce Game sekmesini görünür yap, çözünürlüğü Full HD (1920×1080) seç, bir kez tıkla; sonra EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Geçer. Görünüm 200 pikselden kısaysa mesaj ne açılacağını söyler (koşuda `Screen.height` 72 idi) | ortam |
 | FB6u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene** | 4 kart (Yalova, Kayseri, Antalya, Çankırı). Hiçbir kartta varış yeri yalnız "→…" değil. Etiket 1. satıra sığmazsa 2. satırın altında sağda | `fix/fb6-kirmizi-ui` |
 | FB6u.4 | Aynı ekranda dili de yap → Ayarlar → Müzik sürgüsü | Değer "50 %" (yüzde işareti sayıdan ayrı satıra düşmez) | `fix/fb6-kirmizi-ui` |
-| FB6u.5 | Play → Türkiye görünümü, 932×430 | "Karadeniz" gösterilmez (kıyı plakalarına yer veriyor); 1920×1080 ve 2868×1320'de Trabzon–Rize kuzeyinde görünür | `fix/fb6-kirmizi-ui` |
+| FB6u.5 | Play → Türkiye görünümü, 932×430 | "Karadeniz" gösterilmez (kıyı plakalarına yer veriyor); 1920×1080 ve 2868×1320'de Trabzon–Rize kuzeyinde görünür. **13 Aralık kararıyla değişti:** bkz. "Deniz adları" (DA.4–DA.6) | `fix/fb6-kirmizi-ui` |
 #### FB7 (sim). Sahibin 41f8050 koşusundaki 1 kırmızı sim testi — dal: `fix/fb7-kirmizi-sim` → `integration/v2-isler`
 
 `OwnerFeedback2Tests.Accept_UnderLiveHoldLeavesTheCardOnTheRouteStep` (sınıf b, test verisi): FB6'dan sonra kabul doğru reddediliyor. Ancak testin canlı teklifinde `routeOptions` yoktu. Rota seçeneği olmayan (v1/v2) sözleşmede iş kartı tasarım gereği hiç gösterilmez; bu yüzden kart kabulden önce de Rota adımında değildi. FB6'nın sabit sekme ve `FocusAssignStep` değişiklikleri sebep değil: reddedilen kabul odak koymaz ve kartın adımını değiştirmez. Testin teklifi artık v4 sözleşmesi gibi tek rota seçeneği taşıyor (`rt-06-16-shortest`). Test kabulden önce de kartın gösterildiğini ve Rota adımında olduğunu doğruluyor. Ürün kodu değişmedi.
@@ -822,3 +822,19 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB7u.2 | Game sekmesi kapalı ya da küçükken EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Geçer (görünüm boyundan bağımsız) | `fix/fb7-kirmizi-ui` |
 | FB7u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene**, dil en/tr/de | Rota etiketi ("3 routes" / "3 rota" / "3 Routen") hiçbir kartta ödül · süre yazısından büyük değil; metni tam | `fix/fb7-kirmizi-ui` |
 | FB7u.4 | Play, 1920×1080 → Türkiye görünümü, kaydır ve yakınlaştır | Şehir adları işaretlerinin yanında kalır | `fix/fb7-kirmizi-ui` |
+
+#### Deniz adları (ui). Sahibin 13 Aralık kararı — dal: `feat/deniz-isimleri` → `integration/v2-isler`
+
+Haritadaki her denizin adı var: Karadeniz, Akdeniz, Ege Denizi, Marmara Denizi (en Black Sea, Mediterranean Sea, Aegean Sea, Sea of Marmara; de Schwarzes Meer, Mittelmeer, Ägäisches Meer, Marmarameer). Karadeniz ve Akdeniz denizin ortasından geçen şeritlerde, denizin ekranda görünen kısmının ortasında durur; harfler aralıklı, ad şeridin yaklaşık %60'ını kaplar (kıyıya yapışmaz; 39,5°D kıyı yeri kaldırıldı). Ege orta boy, önce İkarya–Patmos–Nakşa arasındaki boşlukta. Marmara küçük, yalnız Türkiye görünümünden daha yakında. Büyük denizler daha uzaktan, Ege Türkiye görünümünden önce, Marmara en son görünür. Hiçbir ad şehir işaretinin ya da plakasının, rota çizgisinin (teslimatlar ve rota önizlemesi), yol olayı simgesinin ya da sol alttaki ulaşım düğmesinin üstüne gelmez; çakışırsa sıradaki yere geçer, yer yoksa o yakınlıkta gizlenir. Telefonlarda (844×390, 932×430, 2868×1320) Türkiye görünümü Karadeniz'i üst barın altında kestiği için "Karadeniz" orada gizli, bir adım uzaklaşınca denizin ortasında görünür.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| DA.1 | Test Runner (EditMode): `MapSeaNameTests`, `MapWaterLabelTests`, `MapIos04aTests.BlackSea_SitsInTheMiddleOfTheSeaAndYieldsToCities` | Hepsi geçer | `feat/deniz-isimleri` |
+| DA.2 | PlayMode: `MapWaterLabelPlayModeTests` | Geçer; deniz adları dokunuşu engellemez | `feat/deniz-isimleri` |
+| DA.3 | Emülatörsüz: Play, 1920×1080 → Türkiye görünümü, dil tr / en / de | "Karadeniz" Kırım ile Sinop arasında denizin ortasında, harfleri aralıklı ve geniş; "Akdeniz" Girit ve Kıbrıs'ın güneyinde, ortada, geniş; "Ege Denizi" adalar arasında daha küçük; "Marmara Denizi" görünmez. Hiçbiri şehir adına, plakasına ya da sol alttaki ulaşım düğmesine değmez | `feat/deniz-isimleri` |
+| DA.4 | Aynı, 2868×1320 ve 932×430 | "Akdeniz" Rodos–Kıbrıs arasındaki şeritte, "Ege Denizi" adalar arasında; "Karadeniz" gizli (üst barın altında kalıyor) | `feat/deniz-isimleri` |
+| DA.5 | Aynı, 844×390 | tr'de "Akdeniz" ve "Ege Denizi" görünür; en/de'de uzun ad sığmazsa gizlenir, hiçbir şeyin üstüne binmez | `feat/deniz-isimleri` |
+| DA.6 | Telefon çözünürlüklerinde Türkiye görünümünden bir adım uzaklaş (iki parmakla küçült) | "Karadeniz" denizin ortasında belirir, Akdeniz de görünür kalır | `feat/deniz-isimleri` |
+| DA.7 | İstanbul'a en yakına kadar yaklaş (844×390, 1920×1080, 2868×1320) | "Marmara Denizi" küçük harflerle denizin içinde, İstanbul, Yalova, Bursa ve Tekirdağ plakalarına değmez | `feat/deniz-isimleri` |
+| DA.8 | Ankara → **Rota demosunu dene** → bir iş aç, rotalar görünürken haritaya bak; Avrupa ve Dünya görünümlerine geç | Rota çizgileri ve yol olayı simgeleri üstünde deniz adı yok; Avrupa'da Akdeniz/Karadeniz, Dünya'da okyanus adları önceki gibi | `feat/deniz-isimleri` |
+| DA.9 | Emülatörlü (Emulator Auth Test girişi): Play → aktif teslimatı olan hesap | Teslimat rota çizgisi ve araç ikonu deniz adlarıyla çakışmaz | `feat/deniz-isimleri` |
