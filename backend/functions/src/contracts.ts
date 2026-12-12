@@ -11,7 +11,7 @@ import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { acceptPayload, clockTime, contractDto, contractIdFor, epochFor, expired, makeTerms, ServerClock, serverClock, validateContract } from "./contractModel";
 import { readContractConfig, requireContractEligibility } from "./contractEligibility";
-import { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { LOCAL_DEV_FLEET_V2, validateDevFleetV2 } from "./devFleetCatalog";
 import { LOCAL_DEV_ROUTE_NETWORK_V2, devRouteNetworkV2Digest } from "./devRouteNetworkV2";
 import { readPinnedCosts, settlementDto } from "./operatingCosts";
@@ -21,15 +21,17 @@ import { warehouseInputsOf } from "./warehouseBonus";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
+import type { CostCatalog } from "./operatingCosts";
+import { eventIdsOnRoute, optionFor, optionTerms } from "./routePlanModel";
 
 /** İ2: the pinned road network the catalog names, checked against the source copy (reads only). */
-async function roadContext(tx: Transaction, db: Firestore, config: RoadContractConfig, companyId: string, epoch: number): Promise<RoadContext> {
+async function roadContext(tx: Transaction, db: Firestore, config: RoadContractConfig, companyId: string, epoch: number,
+  costs: CostCatalog | undefined, maxXp: number): Promise<RoadContext> {
   const network = requireRoadNetwork((await tx.get(db.collection(ROAD_NETWORK_COLLECTION).doc(config.roadNetwork.version))).data(),
     config.roadNetwork.version, config.roadNetwork.hash);
-  assertRoadConfigOnNetwork(config, network);
+  assertRoadConfigOnNetwork(config, network, costs, maxXp);
   return { companyId, epoch, network, networkHash: config.roadNetwork.hash };
 }
-
 const poolRef = (state: CompanyState, epoch: number) => state.companyRef.collection("contractPools").doc(`epoch_${safe(epoch)}`);
 /** Validate the entire bounded pool, including aggregate quota, without repricing snapshots. */
 export async function readPool(tx: Transaction, state: CompanyState, epoch: number) {
@@ -69,7 +71,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
     validate(payload){exact(payload as DocumentData,"");return {configVersion:version,epoch,assets};},
     async resolveCompany(tx,uid){
       const state=await readFoundation(tx,db,uid);if(!state.economy) invalid();
-      if(version===LOCAL_DEV_CONTRACT_VERSION||version===LOCAL_DEV_CONTRACT_V2) await assertLogisticsRepinComplete(tx,db,state);
+      if(version===LOCAL_DEV_CONTRACT_VERSION||version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3) await assertLogisticsRepinComplete(tx,db,state);
       if(!await readPool(tx,state,epoch)) {
         const remnants=await tx.getAll(state.playerRef.collection("commands").doc(key),
           ...Array.from({length:5},(_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot))));
@@ -82,8 +84,8 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,version);
       let road:RoadContext|undefined;
       if("roadNetwork" in config){
-        road=await roadContext(tx,db,config,state.companyId,epoch);
-        if(version===LOCAL_DEV_CONTRACT_V2 && (config.logisticsVersion!==LOCAL_DEV_FLEET_V2 || config.logisticsHash!==digest(validateDevFleetV2()) ||
+        road=await roadContext(tx,db,config,state.companyId,epoch,costs,state.economy!.config.maxXp);
+        if((version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3) && (config.logisticsVersion!==LOCAL_DEV_FLEET_V2 || config.logisticsHash!==digest(validateDevFleetV2()) ||
            config.epochDurationMs!==DEV_FIRST_CONTRACT_CANDIDATES.epochDurationMs || config.offerTtlMs!==DEV_FIRST_CONTRACT_CANDIDATES.offerTtlMs)) invalid();
       }else if(version===LOCAL_DEV_CONTRACT_VERSION){
         const network=requireRouteNetwork(
@@ -136,16 +138,21 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
       const pool=await readPool(tx,state,contract.epoch);if(!pool) invalid();
       if(contract.status!=="offered") throw new CommandError("CONTRACT_NOT_OFFERED");
       const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,contract.terms.configVersion);
-      const road="roadNetwork" in config?await roadContext(tx,db,config,state.companyId,contract.epoch):undefined;
+      const road="roadNetwork" in config?await roadContext(tx,db,config,state.companyId,contract.epoch,costs,state.economy!.config.maxXp):undefined;
       if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt,
         contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road))!==digest(contract.terms)) invalid();
       await requireContractEligibility(tx,db,state,contract.terms);
       const now=clockTime(clock);
       if(now<contract.createdAt.toMillis() || expired(contract.status,contract.expiresAt.toMillis(),now)) throw new CommandError("OFFER_EXPIRED");
       if(pool.marker.acceptedCount>=pool.marker.maxAcceptedPerEpoch) throw new CommandError("CONTRACT_QUOTA_REACHED");
-      tx.update(ref,{status:"accepted",acceptedAt:Timestamp.fromMillis(now)});
+      // İ3 (ROUTE_CHOICE_CONTRACT §5): default shortest; a route of another contract or a dropped kind is ROUTE_NOT_AVAILABLE.
+      const routeId=payload.routeId??contract.terms.route.id;
+      const option=contract.terms.routeChoice?optionFor(contract.terms,routeId):undefined;
+      if(!option&&routeId!==contract.terms.route.id) throw new CommandError("ROUTE_NOT_AVAILABLE");
+      const chosen=option?optionTerms(contract.terms,option):contract.terms;
+      tx.update(ref,{status:"accepted",acceptedAt:Timestamp.fromMillis(now),...(option?{selectedRouteId:option.routeId}:{})});
       tx.update(pool.ref,{acceptedCount:pool.marker.acceptedCount+1});
-      return {...settlementDto(contract.terms),contractId:payload.contractId,coldChain:contract.terms.coldChain??false,status:"accepted",acceptedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
+      return {...settlementDto(chosen),contractId:payload.contractId,routeId,coldChain:contract.terms.coldChain??false,status:"accepted",acceptedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
         scale:contract.terms.scale,equipmentReserved:false};
     }
   });
@@ -166,7 +173,7 @@ export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,d
         await readPinnedCosts(tx,db,state,contract.terms);
       }
       const now=clockTime(clock);
-      return {items:contracts.map(c=>contractDto(c,now)),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
+      return {items:contracts.map(c=>contractDto(c,now,eventIdsOnRoute(c.terms,now))),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyContracts");}

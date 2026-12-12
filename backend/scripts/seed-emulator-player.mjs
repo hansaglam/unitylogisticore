@@ -40,7 +40,16 @@ export const KEYS = {
   facility: 'devseed_starter_facility', level: 'devseed_level3_entitlement', offers: 'devseed_contract_offers',
   acceptDeliver: 'devseed_accept_ankara_bursa', acceptCold: 'devseed_accept_ankara_antalya_cold', start: 'devseed_start_delivery',
   claim: 'devseed_claim_delivery', hire: 'devseed_hire_worker', place: 'devseed_place_extra_ramp_1', complete: 'devseed_complete_extra_ramp_1',
+  startCold: 'devseed_start_cold_delivery', claimCold: 'devseed_claim_cold_delivery',
 };
+/** Worker (3000 LGC) + extra ramp #1 (15500 LGC), in minor units: what the seed spends after its deliveries. */
+export const FACILITY_SPEND_MINOR = 1850000;
+/** Pure: İ3 offers can be short (the pair needs 2+ routes), so when the first job's pinned paid net cannot cover the worker and
+ * the ramp, the cold-chain offer is delivered too. Decided from the pinned terms, so a rerun takes the same branch. */
+export function needsColdDelivery(startingBalance, deliver) {
+  const paid = deliver.terms.settlement.netReward + (deliver.terms.warehouse?.bonus ?? 0);
+  return startingBalance + paid < FACILITY_SPEND_MINOR;
+}
 
 /** Throws unless this process can only reach the local emulators of the demo project. No arguments. */
 export function assertPlayerSeedEnvironment(env, argv = []) {
@@ -232,7 +241,21 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
     out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps), ` +
       `company score +${out.companyScore.delta}`);
 
-  // Worker first: after the delivery the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
+  if (needsColdDelivery(economy.startingBalance, deliver)) {
+    const coldId = deliveryIdFor(cid, cold.contractId), coldPath = `${root}/deliveries/${coldId}`;
+    await step(`start delivery ${leg(cold)} (cold chain)`, KEYS.startCold, () => has(coldPath),
+      r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: cold.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
+      out => `arrives ${out.expectedArrivalAt}`);
+    const coldDelivery = await read(coldPath);
+    if (coldDelivery?.status === 'active' && !(await has(`v2Players/${PLAYER_UID}/commands/${KEYS.claimCold}`))) {
+      const wait = coldDelivery.expectedArrivalAt.toMillis() - now() + 1500;
+      if (wait > 0) { log('waiting', 'cold delivery arrival', `${Math.ceil(wait / 1000)} s`); await sleep(wait); }
+    }
+    await step('claim cold delivery', KEYS.claimCold, async () => (await read(coldPath))?.status === 'completed',
+      r => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId: coldId } }, clock),
+      out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
+  }
+  // Worker first: after the deliveries the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
   const staff = await read(`${root}/staff/state`);
   await step('hire warehouse worker', KEYS.hire, async () => (staff?.employees ?? []).some(e => e.role === 'warehouse_worker'),
     r => hireStaffCommand(db, auth, { ...r, payload: { role: 'warehouse_worker', level: 1, staffSeq: 0 } }, clock), out => `${out.staffId}, ${lgc(out.hirePrice)} LGC`);

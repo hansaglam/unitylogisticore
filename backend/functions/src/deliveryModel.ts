@@ -1,6 +1,7 @@
 import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { CommandError } from "./commands";
-import { ContractTerms } from "./contractModel";
+import { ContractTerms, routeIdPayload } from "./contractModel";
+import { REROUTE_ROUTE_ID } from "./routePlanModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import { assignmentId, Selection, validateSelection } from "./fleet";
 import { digest } from "./logisticsModel";
@@ -45,14 +46,24 @@ export function startPayload(value:unknown) {
   try {
     if (!value || typeof value !== "object" || Array.isArray(value)) invalid();
     const raw=value as DocumentData;
-    exact(raw,"contractId,truckId,driverId"+(Object.hasOwn(raw,"trailerId")?",trailerId":""));
+    exact(raw,"contractId,truckId,driverId"+(Object.hasOwn(raw,"trailerId")?",trailerId":"")+(Object.hasOwn(raw,"routeId")?",routeId":""));
     const result={contractId:versionId(raw.contractId),truckId:versionId(raw.truckId),driverId:versionId(raw.driverId)};
-    return Object.hasOwn(raw,"trailerId")?{...result,trailerId:versionId(raw.trailerId)}:result;
+    // İ3: optional routeId (ROUTE_CHOICE_CONTRACT §5).
+    const route=Object.hasOwn(raw,"routeId")?{routeId:routeIdPayload(raw.routeId)}:{};
+    return Object.hasOwn(raw,"trailerId")?{...result,...route,trailerId:versionId(raw.trailerId)}:{...result,...route};
   } catch {throw new CommandError("INVALID_ARGUMENT");}
 }
 export function startSelection(payload:ReturnType<typeof startPayload>):Selection {
   return validateSelection([{assetId:payload.truckId,kind:"truck"},{assetId:payload.driverId,kind:"driver"},
     ...("trailerId" in payload ? [{assetId:payload.trailerId,kind:"trailer" as const}]:[])]);
+}
+/** İ3 rerouteDelivery payload: the delivery and a route id from the delivery's rerouteOptions. */
+export function reroutePayload(value:unknown) {
+  try {
+    exact(value as DocumentData,"deliveryId,routeId");const raw=value as DocumentData;
+    if(typeof raw.routeId!=="string"||!REROUTE_ROUTE_ID.test(raw.routeId))invalid();
+    return {deliveryId:versionId(raw.deliveryId),routeId:raw.routeId as string};
+  } catch {throw new CommandError("INVALID_ARGUMENT");}
 }
 export function claimPayload(value:unknown) {
   try {exact(value as DocumentData,"deliveryId");return {deliveryId:versionId((value as DocumentData).deliveryId)};}
@@ -61,7 +72,7 @@ export function claimPayload(value:unknown) {
 export function validateDelivery(raw:DocumentData|undefined,id:string,companyId:string,terms:ContractTerms) {
   if(!raw)invalid();
   exact(raw,"schemaVersion,deliveryId,companyId,contractId,status,assignmentId,assets,termsHash,routeId,cargoId,startedAt,expectedArrivalAt,deliveryRulesVersion,deliveryRulesHash,rewardState"+
-    (raw.status==="completed"?",completedAt":"")+(terms.settlement?",settlement":""));
+    (raw.status==="completed"?",completedAt":"")+(terms.settlement?",settlement":"")+(terms.routeChoice?",plan":""));
   if(raw.schemaVersion!==(terms.liveOps?5:terms.market?4:terms.bankPolicy?3:terms.settlement?2:1) || (terms.settlement && digest(raw.settlement)!==digest(terms.settlement)) || raw.companyId!==companyId || raw.deliveryId!==id || id!==deliveryIdFor(companyId,raw.contractId) ||
     raw.assignmentId!==assignmentId(companyId,id) || !["active","completed"].includes(raw.status) ||
     raw.termsHash!==digest(terms) || raw.routeId!==terms.route.id || raw.cargoId!==terms.cargo.id ||

@@ -132,9 +132,15 @@ test('read: today\'s quests from the seed commands (delivery, hire), level pinne
   const window = M.dayWindow(x.clock.now);
   assert.equal(state.dayKey, window.dayKey); assert.equal(state.nextResetAt, new Date(window.endsAt).toISOString());
   assert.equal(state.rulesVersion, 'lc_dev_daily_quests_v1'); assert.equal(state.level, 3); assert.equal(state.currency, 'LGC'); assert.equal(state.scale, 2);
-  // Expected progress = the model applied to the seed's two progress events (Ankara-Bursa delivery, worker hire).
+  // Expected progress = the model applied to the seed's progress events: its completed deliveries (one, or two when the first job's
+  // net cannot pay for the worker and the ramp, İ3), then the worker hire.
   let expected = M.freshDay(RULES, x.cid, state.dayKey, 3);
-  expected = M.applyQuestEvent(RULES, expected, { kind: 'delivery', distanceKm: 385, originCityId: 'ankara', destinationCityId: 'bursa' });
+  for (const id of [x.seed.contracts.deliver, x.seed.contracts.cold]) {
+    const c = x.db.get(`${x.root}/contracts/${id}`);
+    if (c.status !== 'completed') continue;
+    expected = M.applyQuestEvent(RULES, expected, { kind: 'delivery', distanceKm: c.terms.route.distance, originCityId: c.terms.route.originCityId,
+      destinationCityId: c.terms.route.destinationCityId });
+  }
   expected = M.applyQuestEvent(RULES, expected, { kind: 'staff' });
   assert.deepEqual(state.quests.map(q => [q.slot, q.questId, q.progress]), expected.slots.map(s => [s.slot, s.questId, s.progress]));
   for (const q of state.quests) {
@@ -185,7 +191,8 @@ test('login reward: 1000 LGC day 1, idempotent replay, one per day, stale day, a
 test('quest reward: not complete, claim once with reward and XP, pinned level, expires at the day boundary, tamper fails closed', async () => {
   const x = await seeded(), state = await x.read(), { dayKey } = state;
   const easy = state.quests.find(q => q.slot === 'easy');
-  await assert.rejects(x.quest({ dayKey, slot: 'easy' }), code('QUEST_NOT_COMPLETE'));
+  const open = state.quests.find(q => !q.completed);
+  await assert.rejects(x.quest({ dayKey, slot: open.slot }), code('QUEST_NOT_COMPLETE'));
   // Two more Bursa-like deliveries are what the client would do; here the stored progress is set to the target directly.
   const path = `${x.root}/dailyQuests/${dayKey}`, stored = x.db.get(path);
   x.db.seed(path, { ...stored, slots: stored.slots.map(s => (s.slot === 'easy' ? { ...s, progress: easy.target } : s)) });

@@ -8,6 +8,7 @@ import { FakeFirestore } from './fakeFirestore.mjs';
 import {
   assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
   PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, START_CITY_ID,
+  needsColdDelivery, FACILITY_SPEND_MINOR,
 } from '../scripts/seed-emulator-player.mjs';
 
 const OK_ENV = { FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' };
@@ -69,6 +70,12 @@ test('pure picks: step status, contract choice, entitlement', () => {
   assert.throws(() => assertCurrentFacility(undefined, 'lc_dev_facility_v4'), /missing/);
   const e = entitlementDocument('co', { version: 'v', currency: 'LGC', scale: 2, thresholds: [0, 100, 250] }, 'h');
   assert.equal(e.delta, 0); assert.equal(e.xpDelta, 250); assert.equal(e.reason, 'synthetic_reward'); assert.equal(e.ownerUid, PLAYER_UID);
+  // İ3: the cold offer is delivered too only when the first job's pinned paid net cannot pay for the worker and the ramp.
+  const job = (net, bonus) => ({ terms: { settlement: { netReward: net }, warehouse: { bonus } } });
+  assert.equal(FACILITY_SPEND_MINOR, 1850000);
+  assert.equal(needsColdDelivery(1500000, job(300000, 50000)), false); // exactly enough
+  assert.equal(needsColdDelivery(1500000, job(300000, 49999)), true);
+  assert.equal(needsColdDelivery(1500000, { terms: { settlement: { netReward: 349999 } } }), true); // no warehouse block (legacy)
 });
 
 test('flow on the real dev world: real commands, bonus on the delivery, rerun replays without charging twice', async () => {
@@ -86,44 +93,49 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     const first = await runPlayerSeed(db, deps);
     assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
     const root = `v2Companies/${first.companyId}`;
-    // İ2 network contract for this company/epoch: Ankara–Amasya 329 km (via Kırıkkale, Çorum), gross 1000 × floor(1.5 × 329).
-    // 15000 start + (3486.12 net + 522.91 bonus) - 3000 worker - 15500 ramp = 509.03 LGC; XP 250 (entitlement) + 19 (10 + 329×3/100).
-    assert.equal(first.balance, 50903); assert.equal(first.xp, 269);
-    assert.equal(first.companyScore, 831);
-    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('company score +831')), lines.join('\n'));
+    // İ3 route-choice contract (lc_dev_contract_v3) for this company/epoch: Ankara–Karabük 220 km via Gerede, 2 routes (shortest,
+    // nomotorway 350 km). Its paid net (2628.83 LGC incl. 342.89 bonus) cannot pay worker + ramp, so the cold Ankara–Kayseri (355 km,
+    // 3950.88 LGC incl. 188.13 bonus) is delivered too: 15000 + 2628.83 + 3950.88 - 3000 - 15500 = 3079.71 LGC.
+    // XP 250 (entitlement) + 16 (10 + 220×3/100) + 20 (10 + 355×3/100).
+    assert.equal(first.balance, 307971); assert.equal(first.xp, 286);
+    assert.equal(first.companyScore, 1423);
+    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('company score +712')), lines.join('\n'));
     const deliverTerms = db.get(`${root}/contracts/${first.contracts.deliver}`).terms;
-    assert.equal(deliverTerms.route.id, 'rt-06-05-shortest'); assert.equal(deliverTerms.route.distance, 329);
-    assert.deepEqual(deliverTerms.routing.nodeIds, ['tr-06-ankara', 'tr-71-kirikkale', 'tr-19-corum', 'tr-05-amasya']);
+    assert.equal(deliverTerms.configVersion, 'lc_dev_contract_v3');
+    assert.equal(deliverTerms.route.id, 'rt-06-78-shortest'); assert.equal(deliverTerms.route.distance, 220);
+    assert.deepEqual(deliverTerms.routing.nodeIds, ['tr-06-ankara', 'tr-j-gerede', 'tr-78-karabuk']);
+    assert.deepEqual(deliverTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-78-shortest', 220], ['rt-06-78-nomotorway', 350]]);
     assert.equal(deliverTerms.warehouse.facilityCityId, 'tr-06-ankara');
     const delivery = db.get(`${root}/deliveries/${first.deliveryId}`);
-    assert.equal(delivery.status, 'completed');
+    assert.equal(delivery.status, 'completed'); assert.equal(delivery.plan.legs[0].routeId, 'rt-06-78-shortest');
     const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
-    assert.equal(cold.status, 'accepted'); assert.equal(cold.terms.coldChain, true); assert.equal(cold.terms.warehouse.bonusBps, 500);
+    assert.equal(cold.status, 'completed'); assert.equal(cold.terms.coldChain, true); assert.equal(cold.terms.warehouse.bonusBps, 500);
+    assert.ok(lines.some(l => l.includes('claim cold delivery') && l.includes('warehouse bonus 188.13 LGC (500 bps)')), lines.join('\n'));
     assert.equal(db.get(`${root}/contracts/${first.contracts.deliver}`).terms.warehouse.bonusBps, 1500);
     assert.equal(db.get(`${root}/provisioning/logisticsCatalogRepin`).toVersion, 'lc_dev_fleet_v2');
     assert.equal(db.get(`${root}/facility/state`).facilityCityId, 'ankara');
     assert.equal(db.get(`${root}/facility/state`).structures[0].status, 'under_construction');
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
     assert.ok(lines.some(l => l.startsWith('pending') && l.includes('extra ramp #1')));
-    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('warehouse bonus 522.91 LGC (1500 bps)')), lines.join('\n'));
-    // DAILY_QUESTS_CONTRACT §10: the login reward is claimable and the easy delivery quest is in progress after the seed.
+    assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('warehouse bonus 342.89 LGC (1500 bps)')), lines.join('\n'));
+    // DAILY_QUESTS_CONTRACT §10: the login reward is claimable; the easy delivery quest (deliver 2) is complete after two deliveries.
     assert.equal(first.daily.dailyReady, true); assert.equal(first.daily.level, 3);
     assert.equal(first.daily.login.claimableToday, true); assert.equal(first.daily.login.todayDay, 1); assert.equal(first.daily.login.todayRewardMinor, '100000');
     const easy = first.daily.quests.find(q => q.slot === 'easy');
-    assert.equal(easy.type, 'delivery'); assert.equal(easy.progress, 1); assert.ok(easy.progress < easy.target && !easy.claimable);
+    assert.equal(easy.type, 'delivery'); assert.equal(easy.progress, 2); assert.ok(easy.completed && easy.claimable);
     assert.ok(db.get(`${root}/dailyQuests/${first.daily.dayKey}`)); assert.equal(db.get(`${root}/state/loginStreak`), undefined);
     assert.ok(lines.some(l => l.startsWith('summary') && l.includes('login day 1 claimable')), lines.join('\n'));
 
     lines.length = 0;
     const second = await runPlayerSeed(db, deps);
     assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));
-    assert.equal(second.balance, 50903); assert.equal(second.xp, 269); assert.equal(second.companyScore, 831);
+    assert.equal(second.balance, 307971); assert.equal(second.xp, 286); assert.equal(second.companyScore, 1423);
     assert.ok(!lines.some(l => l.startsWith('waiting')));
 
     clock.now += 4 * 60000; // past the 3 min build (extra ramp tier 1)
     const third = await runPlayerSeed(db, deps);
-    assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 50903); assert.equal(third.xp, 299);
-    assert.equal(third.companyScore, 831 + 995); // + extra ramp #1 (15500 LGC) asset points
+    assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 307971); assert.equal(third.xp, 316);
+    assert.equal(third.companyScore, 1423 + 995); // + extra ramp #1 (15500 LGC) asset points
     assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
