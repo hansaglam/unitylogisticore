@@ -91,11 +91,11 @@ Olaylar saklanmaz; **sunucu saatinden** ve kenar kimliğinden hesaplanır (aynı
 
 ```json
 {"protocolVersion":1,"serverTime":"...","result":{"networkVersion":"lc_tr_roads_v1","eventPolicy":"road_events_v1","winter":true,
-  "events":[{"eventId":"ev-493000-e-08-75","edgeId":"e-08-75","type":"snow","extraMinutes":90,"extraMs":54000,"startsAt":"...","endsAt":"..."}],
+  "events":[{"eventId":"ev-493000-e-08-75","edgeId":"e-08-75","type":"snow","extraMinutes":90,"startsAt":"...","endsAt":"..."}],
   "onMyRoutes":[{"eventId":"ev-493000-e-08-75","deliveryIds":["<id>"]}]}}
 ```
 
-- `events`: şu an etkin bütün olaylar (dünya özeti, haritada kenar renklendirme için), kenar kimliği sırasıyla; kenar başına en fazla bir olay.
+- `events`: şu an etkin bütün olaylar (dünya özeti, haritada kenar renklendirme için), kenar kimliği sırasıyla; kenar başına en fazla bir olay. `extraMinutes` sürüş dakikasıdır; oyun süresine çevrimi (`× msPerDriveMinute`) sözleşmeye bağlıdır ve teslimatın `plan.delays[].extraMs` alanında verilir.
 - `onMyRoutes`: oyuncunun etkin teslimatlarının **henüz girilmemiş** kenarlarındaki etkin olaylar (en fazla 20 etkin teslimat okunur). Sözleşme seçeneklerindeki olaylar `getMyContracts.routeOptions[].activeEventIds`'tedir.
 - Hiçbir şey yazılmaz; oyuncu başına olay belgesi yoktur.
 
@@ -135,10 +135,11 @@ Payload `{"deliveryId","routeId"}`; idempotency anahtarı diğer komutlarla ayn�
 ### `getMyDeliveries` item ek alanları (v3 teslimatlar)
 
 - `routeId`, `routing`: geçerli (birleşik) rota; `routing.kind` son ayağın türü.
-- `plan`: `{"policy":"route_plan_v1","rerouteCount":0,"maxReroutes":2,"passedNodeIndex":3,"nodeTimes":["ISO", ...],"delays":[{"eventId","edgeId","type","extraMinutes","appliedAt"}],"eventsAhead":["ev-..."],"rerouteOptions":[{"routeId":"rt-gerede-34-nomotorway","kind":"nomotorway","fromNodeId":"tr-j-gerede","nodeIds":[...],"edgeIds":[...],"distanceKm":..,"driveMinutes":..,"settlement":{...}}]}`.
+- `plan`: `{"policy":"route_plan_v1","rerouteCount":0,"maxReroutes":2,"passedNodeIndex":3,"nodeTimes":["ISO", ...],"delays":[{"eventId","edgeId","type","extraMinutes","extraMs","appliedAt"}],"eventsAhead":["ev-..."],"rerouteOptions":[{"routeId":"rt-gerede-34-nomotorway","kind":"nomotorway","fromNodeId":"tr-j-gerede","nodeIds":[...],"edgeIds":[...],"distanceKm":..,"motorwayKm":..,"driveMinutes":..,"xp":..,"expectedArrivalAt":"ISO","settlement":{...}}]}`. `expectedArrivalAt` (item) etkin teslimatta `now`'a kadar bilinen gecikmelerle hesaplanır; `arrivalReady` tam programın varışına göredir.
   - `nodeTimes`: her düğüme varış zamanı (bilinen gecikmelerle). İstemci aracı bunlarla çizer, hesaplamaz.
   - `delays`: `now`'a kadar girilmiş kenarlarda uygulanmış gecikmeler.
-  - `rerouteOptions`: şu anki ilerleme noktasından geçerli seçenekler (rota değiştirme hakkı bittiyse boş). `settlement` birleşik rotanın tamamının gideridir.
+  - `rerouteOptions`: şu anki ilerleme noktasından geçerli seçenekler (rota değiştirme hakkı bittiyse, araç varmışsa ya da ayak bu milisaniyede başladıysa boş). `nodeIds`/`edgeIds` kalan yoldur (son geçilen düğümden varışa); `distanceKm`, `settlement` ve `xp` birleşik rotanın tamamınındır; `expectedArrivalAt` şimdi seçilirse bilinen olaylarla varış.
+  - Aynı milisaniyede ikinci ayak açılamaz (`ROUTE_NOT_AVAILABLE`).
 
 ## 6. Hata kodları (yeni)
 

@@ -1,6 +1,8 @@
 // İ2 Türkiye road network against the real Firestore emulator: the full dev world (v1 + network v2 documents), a fresh
 // company in Ankara, network-built offers (81 provinces, ROAD, domestic), accept/start/claim timed and paid from the pinned
 // routing, reads expose distanceKm + routing, a pre-İ2 v1 pool keeps working beside it, and a drifted network fails closed.
+// İ3: the dev generator now issues lc_dev_contract_v3 (route choice); without a routeId everything defaults to the shortest route,
+// so this İ2 flow is unchanged apart from road events, which may lengthen the drive (the claim waits for the true arrival).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -47,7 +49,7 @@ test('İ2 network contracts on the emulator: offers, accept, timed delivery, cla
     const contracts = await Promise.all(offers.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
     contracts.forEach((c, slot) => {
       const t = c.terms;
-      assert.equal(t.configVersion, 'lc_dev_contract_v2'); assert.equal(c.slot, slot);
+      assert.equal(t.configVersion, 'lc_dev_contract_v3'); assert.equal(c.slot, slot);
       assert.match(t.route.originCityId, /^tr-\d{2}-[a-z]+$/); assert.match(t.route.destinationCityId, /^tr-\d{2}-[a-z]+$/);
       assert.equal(t.route.verification, 'tr_road_network'); assert.equal(t.routing.networkVersion, TR_ROAD_NETWORK_VERSION);
       if (slot < 3) assert.equal(t.route.originCityId, 'tr-06-ankara');
@@ -70,11 +72,13 @@ test('İ2 network contracts on the emulator: offers, accept, timed delivery, cla
     const before = (await root.collection('state').doc('finance').get()).data().balance;
     const xpBefore = (await root.collection('state').doc('progression').get()).data().xp;
     const started = (await startDeliveryCommand(db, auth, req('start', { contractId: job.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER }), tick)).result;
-    assert.equal(Date.parse(started.expectedArrivalAt) - Date.parse(started.startedAt), job.terms.routing.durationMs);
+    // Road events (İ3) can only lengthen the pinned drive time.
+    assert.ok(Date.parse(started.expectedArrivalAt) - Date.parse(started.startedAt) >= job.terms.routing.durationMs);
     const active = (await readMyDeliveries(db, auth, { protocolVersion: 1 }, tick)).result.items;
     assert.equal(active.length, 1); assert.equal(active[0].distanceKm, job.terms.route.distance); assert.deepEqual(active[0].routing.nodeIds, job.terms.routing.nodeIds);
     await assert.rejects(claimDeliveryRewardCommand(db, auth, req('early', { deliveryId: started.deliveryId }), tick), code('DELIVERY_NOT_ARRIVED'));
     clock.now = Date.parse(started.expectedArrivalAt);
+    for (let item; !(item = (await readMyDeliveries(db, auth, { protocolVersion: 1 }, tick)).result.items[0]).arrivalReady;) clock.now = Date.parse(item.expectedArrivalAt);
     const claimed = (await claimDeliveryRewardCommand(db, auth, req('claim', { deliveryId: started.deliveryId }), tick)).result;
     const paid = job.terms.settlement.netReward + job.terms.warehouse.bonus;
     assert.equal(claimed.settlement.netReward, String(paid));

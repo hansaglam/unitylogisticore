@@ -649,3 +649,5 @@ await import('./dailyQuests.emulators.test.mjs');
 
 // İ2: Türkiye road network contracts (ROAD_NETWORK_CONTRACT) on the real emulator.
 await import('./roadContracts.emulators.test.mjs');
+// İ3: route choice, road events and reroutes (ROUTE_CHOICE_CONTRACT).
+await import('./routeChoice.emulators.test.mjs');
