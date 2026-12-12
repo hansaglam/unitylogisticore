@@ -264,29 +264,84 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, view.DetailScrollY, 0.01f, "the route section is at the top");
         }
 
-        // --- Owner decision a (fb3): a successful accept moves the card to the truck & driver step ------------
+        // --- Owner decision 13 Dec ("kabul → yola çık", replaces fb3 a): with its truck and driver picked, a successful
+        // accept goes straight to the depart step; without both it stays on the truck & driver step -----------------
 
         [Test]
-        public void Accept_DemoSuccessMovesTheCardToTheTruckAndDriverStep()
+        public void Accept_DemoSuccessWithTruckAndDriverPickedGoesStraightToTheDepartStep()
         {
+            MapDispatchCard.Resolve = Copy("tr");
             MapDispatchDemo.Begin();
-            var view = JobsView();
+            var view = JobsView(420f);
             view.Select(MapDispatchDemo.JobYalova);
-            Assert.IsTrue(view.RouteCard.StepCurrent(0), "an offer starts on the route step");
+            var card = view.RouteCard;
+            Assert.IsTrue(card.StepCurrent(0), "an offer starts on the route step");
+            Assert.IsFalse(card.CrewVisible, "an offer has no truck & driver summary");
             Assert.AreEqual(0f, view.DetailScrollY, 0.01f);
 
             Assert.IsTrue(view.TryAccept(), "the demo accept is sent");
             Assert.AreEqual(MapJobContractStatus.Accepted, Job(MapDispatchDemo.JobYalova).ContractStatus);
             Assert.IsNull(view.AcceptFollow, "the move happened");
-            Assert.IsTrue(view.RouteCard.StepCurrent(1), "the truck & driver step is current");
-            Assert.IsFalse(view.RouteCard.StepCurrent(0));
+            Assert.AreEqual(MapDispatchDemo.TruckA, MapJobsEquipmentSelection.TruckId, "the picker chose the free truck");
+            Assert.AreEqual(MapDispatchDemo.DriverA, MapJobsEquipmentSelection.DriverId, "and the free driver");
+            Assert.IsTrue(card.StepCurrent(2), "the depart step is current");
+            Assert.IsFalse(card.StepCurrent(1));
+            Assert.IsFalse(card.StepCurrent(0));
+            Assert.IsTrue(card.CrewVisible, "the depart step shows the picked truck and driver");
+            Assert.AreEqual("Kamyon 1 · Sürücü 1", card.CrewLine, "the fleet panel's names, nothing made up");
+            Assert.AreEqual("Değiştir", card.CrewChangeLabel.text);
+            Assert.IsTrue(card.DepartInteractable);
+            var moved = view.DetailScrollY;
+            Assert.Greater(moved, 0f, "the detail scrolled to the depart step");
+            Assert.GreaterOrEqual(
+                view.EquipmentTop,
+                0f,
+                "the picker stays in the card for a later change");
+
+            // The same place the player reaches by tapping the depart tab.
+            view.OnStepTapped(0);
+            view.OnStepTapped(2);
+            Assert.AreEqual(moved, view.DetailScrollY, 0.01f, "the detail scrolled to the depart step");
+        }
+
+        [Test]
+        public void Accept_DemoSuccessWithoutAFreeTruckAndDriverStaysOnTheTruckAndDriverStep()
+        {
+            MapDispatchDemo.Begin();
+            // Both demo trucks and drivers are on the road, so the picker finds neither for the next job.
+            Depart(MapDispatchDemo.JobKayseri);
+            Depart(MapDispatchDemo.JobAntalya);
+            var view = JobsView(420f);
+            view.Select(MapDispatchDemo.JobYalova);
+            var card = view.RouteCard;
+            Assert.IsTrue(card.StepCurrent(0));
+
+            Assert.IsTrue(view.TryAccept(), "the demo accept is sent");
+            Assert.AreEqual(MapJobContractStatus.Accepted, Job(MapDispatchDemo.JobYalova).ContractStatus);
+            Assert.IsEmpty(MapJobsEquipmentSelection.TruckId, "no free truck to pick");
+            Assert.IsNull(view.AcceptFollow, "the move happened");
+            Assert.IsTrue(card.StepCurrent(1), "the truck & driver step is current");
+            Assert.IsFalse(card.StepCurrent(2));
+            Assert.IsFalse(card.CrewVisible, "no summary without a picked truck and driver");
             Assert.GreaterOrEqual(view.EquipmentTop, 0f, "the picker is shown");
             var moved = view.DetailScrollY;
 
             // The same place the player reaches by tapping the step tab.
             view.OnStepTapped(0);
             view.OnStepTapped(1);
-            Assert.AreEqual(view.DetailScrollY, moved, 0.01f, "the detail scrolled to the truck & driver picker");
+            Assert.AreEqual(moved, view.DetailScrollY, 0.01f, "the detail scrolled to the truck & driver picker");
+        }
+
+        /// <summary>Accepts and departs a demo job with the truck and driver the picker chooses.</summary>
+        internal static void Depart(string contractId)
+        {
+            Assert.IsTrue(MapDispatch.Jobs.TryGet(contractId, out var offer), contractId);
+            MapDispatch.ChooseRoute(contractId, offer.RouteOptions[0].RouteId);
+            Assert.IsTrue(MapDispatch.TryAccept(contractId), contractId);
+            var accepted = Job(contractId);
+            MapJobsEquipmentSelection.Sync(accepted, MapDispatch.Jobs, MapDispatch.Fleet);
+            Assert.IsTrue(MapDispatch.TryStart(contractId), contractId);
+            MapJobsEquipmentSelection.Clear();
         }
 
         [Test]
@@ -338,7 +393,7 @@ namespace LogistiCore.Tests
                 view.DetailContent.GetSiblingIndex(),
                 "the tabs are drawn after the scrolled content, so nothing in it covers them");
 
-            // The accept scrolls the detail to the truck & driver picker, past the tabs' place: they stay on top.
+            // The accept scrolls the detail to the depart step (13 Dec), past the tabs' place: they stay on top.
             Assert.IsTrue(view.TryAccept());
             Canvas.ForceUpdateCanvases();
             Assert.Greater(view.DetailScrollY, natural, "the detail scrolled past the tabs' place");
@@ -346,9 +401,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, view.StepsViewportY, 0.01f, "the tabs are at the top of the detail");
             AssertTabsInside(card, view.DetailViewport);
             Assert.GreaterOrEqual(
-                view.EquipmentTop - view.DetailScrollY,
+                view.DepartStepTop - view.DetailScrollY,
                 card.StepsHeight,
-                "the picker the detail scrolled to starts below the pinned tabs");
+                "the depart step the detail scrolled to starts below the pinned tabs");
 
             // Pinned, they still take taps.
             var tapped = view.DetailScrollY;

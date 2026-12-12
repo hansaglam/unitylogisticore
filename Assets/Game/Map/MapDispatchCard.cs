@@ -52,9 +52,17 @@ namespace LogistiCore.Map
         Image _stepsBack;
         float _stepsTop = -1f;
         float _stepsHeight;
-        // Owner decision (fb3 a): the contract whose accept the job card sent; once accepted, its truck & driver
-        // step stays current (even with a truck and driver picked for the player) until the player moves on.
+        // Owner decision (13 Dec, "kabul → yola çık"): an accepted contract with its truck and driver picked goes
+        // straight to the depart step. "Change" sets this to the contract: truck & driver is current again until the
+        // player picks equipment, taps the depart tab or departs.
         string _assignFocus = "";
+        // The depart step's one-line summary of the picked truck and driver ("Kamyon 1 · Sürücü 1") and its
+        // "Change" button, which goes back to the truck & driver picker.
+        RectTransform _crew;
+        Text _crewText;
+        Button _crewChange;
+        Text _crewChangeLabel;
+        string _crewLine = "";
         readonly Button[] _option = new Button[MaxOptions];
         readonly Image[] _optionSwatch = new Image[MaxOptions];
         readonly Text[] _optionTitle = new Text[MaxOptions];
@@ -153,6 +161,34 @@ namespace LogistiCore.Map
         internal Button OptionButton(int index) => index >= 0 && index < MaxOptions ? _option[index] : null;
         internal Button DepartButton => _depart;
 
+        /// <summary>True while the depart step shows the picked truck and driver with its "Change" button.</summary>
+        public bool CrewVisible => _mode == CardMode.Choose && _crew != null && _crew.gameObject.activeSelf;
+
+        /// <summary>The summary as shown (names may end with "…" on a narrow card).</summary>
+        public string CrewText => CrewVisible ? _crewText.text : "";
+
+        /// <summary>The whole summary before fitting ("Kamyon 1 · Sürücü 1").</summary>
+        public string CrewLine => CrewVisible ? _crewLine : "";
+
+        internal Button CrewChangeButton => _crewChange;
+        internal Text CrewLabel => _crewText;
+        internal Text CrewChangeLabel => _crewChangeLabel;
+        internal RectTransform CrewRect => _crew;
+
+        /// <summary>
+        /// Where the depart step starts, from the card's top in canvas units: the truck &amp; driver summary when it is
+        /// shown, else the depart button; −1 when neither is shown.
+        /// </summary>
+        internal float DepartSectionTop
+        {
+            get
+            {
+                if (CrewVisible)
+                    return -_crew.anchoredPosition.y;
+                return DepartVisible ? -((RectTransform)_depart.transform).anchoredPosition.y : -1f;
+            }
+        }
+
         public static MapDispatchCard Create(Transform parent, Font font, Action changed)
         {
             return Create(parent, font, changed, null);
@@ -199,8 +235,24 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Owner decision (fb3 a): the job card sent the accept of <paramref name="contractId"/>; once it is accepted the
-        /// truck &amp; driver step is current until the player picks equipment, taps the depart tab or departs.
+        /// "Change" on the depart step (owner decision 13 Dec): truck &amp; driver is current again and the job card
+        /// scrolls to its picker (the step tab's own move). Navigation only: nothing is sent.
+        /// </summary>
+        public bool TapChangeCrew()
+        {
+            if (!CrewVisible || !_crewChange.interactable)
+                return false;
+            FocusAssignStep(_contractId);
+            if (_stepTapped != null)
+                _stepTapped(1);
+            else
+                _changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// Truck &amp; driver of <paramref name="contractId"/> is current (even with a truck and driver picked) until the
+        /// player picks equipment, taps the depart tab or departs.
         /// </summary>
         internal void FocusAssignStep(string contractId)
         {
@@ -339,6 +391,7 @@ namespace LogistiCore.Map
             // A docked row lives outside the card, so it is hidden with it.
             if (_steps != null && _steps.gameObject.activeSelf)
                 _steps.gameObject.SetActive(false);
+            HideCrew();
             _countdownCount = 0;
             _contractId = "";
             _deliveryId = "";
@@ -391,8 +444,8 @@ namespace LogistiCore.Map
             _optionCount = Mathf.Min(_options.Length, MaxOptions);
             var picked = MapDispatch.ChosenIndex(item);
             var accepted = item.ContractStatus == MapJobContractStatus.Accepted;
-            // Owner decision (fb3 a): right after the accept the job card sent, truck & driver is current even though the
-            // picker already chose the player's free truck and driver; depart is current once the player moves on.
+            // Owner decision (13 Dec): an accepted contract with its truck and driver picked (the picker chooses the
+            // player's free ones) is on the depart step; after "Change" truck & driver is current until the player moves on.
             var focused = _assignFocus.Length > 0 && _assignFocus == item.ContractId;
             var step = !accepted ? 0 : (!focused && MapDispatch.EquipmentReady(item) ? 2 : 1);
             _title.text = Line(OpsContent.RouteTitle);
@@ -432,6 +485,7 @@ namespace LogistiCore.Map
             _depart.gameObject.SetActive(accepted);
             _depart.interactable = accepted && !MapDispatch.Busy;
             _departLabel.text = Line(OpsContent.RouteDepart);
+            PresentCrew(step == 2 ? CrewSummary(item, culture) : "");
             _message.text = Line(MapDispatch.MessageFor(_contractId));
             HideDelivery();
             MapRoutePreview.Show(_contractId, _options, picked);
@@ -448,6 +502,7 @@ namespace LogistiCore.Map
                 _option[i].gameObject.SetActive(false);
             _departShown = false;
             _depart.gameObject.SetActive(false);
+            HideCrew();
 
             var plan = delivery.Plan;
             // Owner decision (fb3): a countdown with the Türkiye clock time, never the raw backend time.
@@ -573,6 +628,54 @@ namespace LogistiCore.Map
             }
         }
 
+        void PresentCrew(string line)
+        {
+            _crewLine = line ?? "";
+            var show = _crewLine.Length > 0;
+            if (_crew.gameObject.activeSelf != show)
+                _crew.gameObject.SetActive(show);
+            _crewText.text = _crewLine;
+            _crewChangeLabel.text = show ? Line(OpsContent.RouteCrewChange) : "";
+            _crewChange.interactable = show && !MapDispatch.Busy;
+        }
+
+        void HideCrew()
+        {
+            _crewLine = "";
+            if (_crew != null && _crew.gameObject.activeSelf)
+                _crew.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// "Kamyon 1 · Sürücü 1" for the picked truck and driver (and trailer when the job needs one), with the names
+        /// the fleet panel shows: the fleet read model carries no plate or person name, so nothing else is made up.
+        /// Empty unless the picked equipment is ready.
+        /// </summary>
+        static string CrewSummary(MapJobsItem item, System.Globalization.CultureInfo culture)
+        {
+            if (!MapDispatch.EquipmentReady(item))
+                return "";
+            var fleet = MapDispatch.Fleet;
+            var text = AssetName(fleet, MapFleetKind.Truck, MapJobsEquipmentSelection.TruckId, culture);
+            text = MapDispatchCopy.Join(text, AssetName(fleet, MapFleetKind.Driver, MapJobsEquipmentSelection.DriverId, culture));
+            if (item.RequiresTrailer)
+                text = MapDispatchCopy.Join(text, AssetName(fleet, MapFleetKind.Trailer, MapJobsEquipmentSelection.TrailerId, culture));
+            return text;
+        }
+
+        /// <summary>The fleet panel's name of an asset: its kind and its number among that kind ("Sürücü 2").</summary>
+        internal static string AssetName(MapFleetSnapshot fleet, MapFleetKind kind, string assetId, System.Globalization.CultureInfo culture)
+        {
+            var key = kind == MapFleetKind.Truck
+                ? OpsContent.FleetKindTruck
+                : kind == MapFleetKind.Driver ? OpsContent.FleetKindDriver : OpsContent.FleetKindTrailer;
+            var name = Line(key);
+            if (!fleet.TryGet(assetId, out var asset) || asset.Kind != kind)
+                return name;
+            var number = MapFleetDuties.Number(fleet, asset);
+            return number > 0 ? name + " " + number.ToString("N0", culture) : name;
+        }
+
         static string EventNames(string[] ids, MapRoadEventsSnapshot events)
         {
             var text = "";
@@ -695,6 +798,8 @@ namespace LogistiCore.Map
             if (!Visible)
                 return 0f;
             var y = top;
+            if (CrewVisible)
+                y = LayoutCrew(y + 8f, valueSize, tabSize, touch);
             if (_depart.gameObject.activeSelf)
             {
                 PlaceButton(_depart, y + 8f, touch);
@@ -738,6 +843,43 @@ namespace LogistiCore.Map
             var rect = (RectTransform)transform;
             rect.sizeDelta = new Vector2(rect.sizeDelta.x, y + 4f);
             return y + 4f;
+        }
+
+        /// <summary>
+        /// The truck &amp; driver summary on one line, "Change" at its right a full touch target. The button is as wide
+        /// as its word; only the names may end with "…".
+        /// </summary>
+        float LayoutCrew(float y, int valueSize, int tabSize, float touch)
+        {
+            var row = _crew;
+            row.anchorMin = new Vector2(0f, 1f);
+            row.anchorMax = new Vector2(1f, 1f);
+            row.pivot = new Vector2(0f, 1f);
+            row.anchoredPosition = new Vector2(10f, -y);
+            row.sizeDelta = new Vector2(-20f, touch);
+            var label = _crewChangeLabel;
+            label.fontSize = tabSize;
+            label.fontStyle = FontStyle.Bold;
+            var changeW = Mathf.Max(
+                MapManagementLayout.ControlWidth(label.text, tabSize, touch * 1.6f, 12f),
+                MapTextFit.Width(label, label.text) + 2f * 12f + 4f);
+            var change = (RectTransform)_crewChange.transform;
+            change.anchorMin = new Vector2(1f, 0.5f);
+            change.anchorMax = new Vector2(1f, 0.5f);
+            change.pivot = new Vector2(1f, 0.5f);
+            change.sizeDelta = new Vector2(changeW, touch);
+            change.anchoredPosition = Vector2.zero;
+            var text = _crewText.rectTransform;
+            text.anchorMin = new Vector2(0f, 0f);
+            text.anchorMax = new Vector2(1f, 1f);
+            text.pivot = new Vector2(0f, 0.5f);
+            text.offsetMin = new Vector2(0f, 0f);
+            text.offsetMax = new Vector2(-(changeW + 8f), 0f);
+            _crewText.fontStyle = FontStyle.Bold;
+            _crewText.color = Ink;
+            _crewText.alignment = TextAnchor.MiddleLeft;
+            MapTextFit.Line(_crewText, _crewLine, valueSize, valueSize - 3);
+            return y + touch;
         }
 
         /// <summary>Lines of a facts text (the İ6 speed premium has its own line).</summary>
@@ -918,6 +1060,18 @@ namespace LogistiCore.Map
                 _option[i].gameObject.SetActive(false);
             }
 
+            var crew = new GameObject("ManagementJobsRouteCrew", typeof(RectTransform));
+            crew.hideFlags = HideFlags.DontSave;
+            crew.transform.SetParent(root, false);
+            _crew = (RectTransform)crew.transform;
+            _crewText = Label(_crew, "Summary", font);
+            _crewChange = Action(_crew, "ManagementJobsRouteCrewChange", font, Row, out _crewChangeLabel);
+            _crewChange.onClick.AddListener(() => TapChangeCrew());
+            var changeLabel = _crewChangeLabel.rectTransform;
+            changeLabel.offsetMin = new Vector2(12f, 0f);
+            changeLabel.offsetMax = new Vector2(-12f, 0f);
+            _crewChangeLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+            crew.SetActive(false);
             _depart = Action(root, "ManagementJobsRouteDepart", font, Primary, out _departLabel);
             _depart.onClick.AddListener(() => TapDepart());
             _arrivalIcon = Icon(root, "ArrivalIcon", UiIcons.Duration, Ink);
@@ -965,6 +1119,8 @@ namespace LogistiCore.Map
 
             if (_depart != null)
                 _depart.onClick.RemoveAllListeners();
+            if (_crewChange != null)
+                _crewChange.onClick.RemoveAllListeners();
             for (var i = 0; i < 3; i++)
             {
                 if (_stepButton[i] != null)
