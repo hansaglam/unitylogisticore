@@ -285,6 +285,12 @@ namespace LogistiCore.Tests
                             var title = MapCityPanelFeedbackTests.WorldRect(panel.OfferTitleLabel(i).rectTransform);
                             Assert.IsFalse(tag.Overlaps(meta), where + " the tag leaves reward · duration alone");
                             Assert.IsFalse(tag.Overlaps(title), where + " the tag leaves the destination alone");
+                            if (panel.OfferRoutesOnOwnLine(i))
+                            {
+                                // FB6: rather than cut the destination to "→…", the tag takes a line under line 2.
+                                Assert.IsFalse(panel.OfferRoutesOnTitleLine(i), where);
+                                Assert.LessOrEqual(tag.yMax, meta.yMin + 0.01f, where + " the tag's own line is under line 2");
+                            }
                             var metaLabel = panel.OfferMetaLabel(i);
                             Assert.LessOrEqual(MapTextFit.Width(metaLabel, metaLabel.text), metaLabel.rectTransform.rect.width + 0.5f, where + " line 2 fits beside the tag");
                         }
