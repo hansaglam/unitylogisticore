@@ -619,8 +619,7 @@ namespace LogistiCore.UI
         /// </summary>
         static string WholeMoney(RewardMoment moment, System.Globalization.CultureInfo culture)
         {
-            var decimalSeparator = culture != null ? culture.NumberFormat.NumberDecimalSeparator : ".";
-            return MapJobsMoney.TryFormatWhole(moment.RewardMinor, moment.Currency, moment.Scale, decimalSeparator, out var display)
+            return MapJobsMoney.TryFormatWhole(moment.RewardMinor, moment.Currency, moment.Scale, culture ?? System.Globalization.CultureInfo.InvariantCulture, out var display)
                 ? display
                 : LocalizedFormatting.Missing;
         }

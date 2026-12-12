@@ -142,7 +142,9 @@ namespace LogistiCore.Tests
 
                         Assert.IsTrue(panel.OfferColdVisible(0), label + " the cold job carries the cold icon");
                         Assert.IsFalse(panel.OfferColdVisible(1), label);
-                        StringAssert.EndsWith("50 LGC", panel.OfferReward(1), label + " a fraction keeps its decimals");
+                        // 9920.50: whole LGC, the fraction dropped toward zero (12 Dec, fb3 b).
+                        StringAssert.EndsWith("920 LGC", panel.OfferReward(1), label + " whole LGC");
+                        StringAssert.DoesNotContain("50", panel.OfferReward(1), label + " no decimals");
                         StringAssert.DoesNotContain(",00", panel.OfferReward(2), label + " whole LGC without zero decimals");
                         StringAssert.DoesNotContain(".00", panel.OfferReward(2), label);
 
@@ -384,14 +386,15 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void MoneyCompact_DropsOnlyZeroDecimals()
+        public void CityCardMoney_IsWholeLgcWithoutDecimals()
         {
+            // Owner decision 12 Dec (fb3 b): no decimals anywhere; the fraction is dropped toward zero (10 Dec rule).
             var tr = CultureInfo.GetCultureInfo("tr-TR");
             var en = CultureInfo.GetCultureInfo("en-US");
-            Assert.AreEqual("9.920 LGC", MapDispatchCopy.MoneyCompact("992000", "LGC", 2, tr));
-            Assert.AreEqual("9,920 LGC", MapDispatchCopy.MoneyCompact("992000", "LGC", 2, en));
-            Assert.AreEqual("9.920,50 LGC", MapDispatchCopy.MoneyCompact("992050", "LGC", 2, tr), "a fraction keeps both decimals");
-            Assert.AreEqual("", MapDispatchCopy.MoneyCompact("12.5", "LGC", 2, tr));
+            Assert.AreEqual("9.920 LGC", MapDispatchCopy.Money("992000", "LGC", 2, tr));
+            Assert.AreEqual("9,920 LGC", MapDispatchCopy.Money("992000", "LGC", 2, en));
+            Assert.AreEqual("9.920 LGC", MapDispatchCopy.Money("992099", "LGC", 2, tr), "the fraction is dropped, never rounded up");
+            Assert.AreEqual("", MapDispatchCopy.Money("12.5", "LGC", 2, tr));
         }
     }
 }

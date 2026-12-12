@@ -67,7 +67,7 @@ namespace LogistiCore.Map
         UiSoundPlayer _sound;
         string _countCurrency = "";
         int _countScale;
-        string _countSeparator = ".";
+        System.Globalization.CultureInfo _countCulture = System.Globalization.CultureInfo.InvariantCulture;
 
         /// <summary>Edit Mode tests let the numbers count without play mode (the count is display only).</summary>
         internal bool CountUpForTests { get; set; }
@@ -432,7 +432,7 @@ namespace LogistiCore.Map
             {
                 _countCurrency = economy.Currency;
                 _countScale = economy.Scale;
-                _countSeparator = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
+                _countCulture = LocaleService.CurrentCulture;
             }
 
             var text = _balanceCount.Present(economy.CompanyId, known, whole, target, CountUpAllowed());
@@ -492,7 +492,7 @@ namespace LogistiCore.Map
         string FormatWholeCount(long whole)
         {
             var minor = whole.ToString(System.Globalization.CultureInfo.InvariantCulture) + new string('0', Mathf.Max(0, _countScale));
-            return MapJobsMoney.TryFormatWhole(minor, _countCurrency, _countScale, _countSeparator, out var display)
+            return MapJobsMoney.TryFormatWhole(minor, _countCurrency, _countScale, _countCulture, out var display)
                 ? display
                 : NoValue;
         }
@@ -907,10 +907,9 @@ namespace LogistiCore.Map
         {
             if (!economy.HasBalance)
                 return "—";
-            var sep = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
             string display;
-            // The top bar shows whole LGC ("65 LGC"); exact amounts stay on result cards and rows.
-            if (!MapJobsMoney.TryFormatWhole(economy.Balance, economy.Currency, economy.Scale, sep, out display))
+            // The top bar shows whole LGC ("65 LGC") like every other money line (12 Dec).
+            if (!MapJobsMoney.TryFormatWhole(economy.Balance, economy.Currency, economy.Scale, LocaleService.CurrentCulture, out display))
                 return "—";
             return display;
         }

@@ -129,7 +129,7 @@ namespace LogistiCore.Map
     /// </summary>
     public readonly struct MapDeliveryResult
     {
-        /// <summary>Highest scale shown exactly by <see cref="LocalizedFormatting.Currency"/> (two places).</summary>
+        /// <summary>Highest backend scale accepted for display (two places; <see cref="LocalizedFormatting.Money"/> shows whole units).</summary>
         public const int MaxShownScale = 2;
 
         /// <summary>Minus sign shown in front of a cost (display only).</summary>
@@ -315,14 +315,14 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Backend minor units through <see cref="LocalizedFormatting.Currency"/> with the backend's
-        /// currency; "—" when the amount, currency or scale is not valid.
+        /// Backend minor units through <see cref="LocalizedFormatting.Money"/> (whole LGC, 12 Dec) with the
+        /// backend's currency; "—" when the amount, currency or scale is not valid.
         /// </summary>
         public static string MoneyText(string minorUnits, string currency, int scale, CultureInfo culture)
         {
             if (culture == null || !TryAmount(minorUnits, scale, out var amount))
                 return LocalizedFormatting.Missing;
-            return LocalizedFormatting.Currency(amount, currency, culture);
+            return LocalizedFormatting.Money(amount, currency, culture);
         }
 
         /// <summary>

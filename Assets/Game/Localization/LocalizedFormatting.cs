@@ -50,10 +50,13 @@ namespace LogistiCore.Localization
         }
 
         /// <summary>
-        /// Like <see cref="Currency(decimal, string, CultureInfo)"/>, without the decimals when the amount is whole
-        /// ("9.920 LGC" for 9920.00). An amount with a fraction keeps both decimals; nothing is rounded.
+        /// Game money as the player sees it everywhere (city cards, job detail, route options, reward screen, top
+        /// bar, fleet and facility prices): whole units only, grouped per the language, then the ISO code
+        /// ("9,920 LGC", "9.920 LGC"). Owner decision 12 Dec (fb3 b), with the 10 Dec reward screen rule: the
+        /// fraction is dropped, rounding toward zero, never up, so a shown amount is never more than the backend's.
+        /// Display only: the backend value stays in minor units.
         /// </summary>
-        public static string CurrencyCompact(decimal amount, string currencyCode, CultureInfo culture)
+        public static string Money(decimal amount, string currencyCode, CultureInfo culture)
         {
             if (culture == null)
                 throw new ArgumentNullException(nameof(culture));
@@ -62,7 +65,18 @@ namespace LogistiCore.Localization
             if (code == null)
                 return Missing;
 
-            return amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", culture) + " " + code;
+            return WholeAmount(amount, culture) + " " + code;
+        }
+
+        /// <summary>The number part of <see cref="Money"/> without the currency code ("10,000"; toward zero).</summary>
+        public static string WholeAmount(decimal amount, CultureInfo culture)
+        {
+            if (culture == null)
+                throw new ArgumentNullException(nameof(culture));
+
+            var whole = decimal.Truncate(amount);
+            // A fraction under one (either sign) shows as a plain 0, never "-0".
+            return (whole == 0m ? 0m : whole).ToString("N0", culture);
         }
 
         /// <summary>

@@ -119,7 +119,9 @@ namespace LogistiCore.Tests
             Assert.IsFalse(_view.DetailBlocksOverlap());
             StringAssert.DoesNotContain("ops.jobs", _view.DetailBody);
             StringAssert.DoesNotContain("lc_dev_general_freight_v1", _view.DetailBody);
-            Assert.IsTrue(_view.DetailBody.Contains("10,00 LGC") || _view.DetailBody.Contains("10.00 LGC"), _view.DetailBody);
+            StringAssert.Contains("10 LGC", _view.DetailBody, "whole LGC (12 Dec)");
+            StringAssert.DoesNotContain("10,00", _view.DetailBody);
+            StringAssert.DoesNotContain("10.00", _view.DetailBody);
             Assert.IsTrue(
                 _view.DetailBody.Contains("General Freight")
                 || _view.DetailBody.Contains("Genel Yük")
@@ -191,7 +193,8 @@ namespace LogistiCore.Tests
                 _view.Refresh();
                 StringAssert.Contains("Genel Yük", _view.DetailBody);
                 StringAssert.Contains("1.000 kg", _view.DetailBody);
-                StringAssert.Contains("10,00 LGC", _view.DetailBody);
+                StringAssert.Contains("10 LGC", _view.DetailBody);
+                StringAssert.DoesNotContain("10,00", _view.DetailBody);
                 StringAssert.DoesNotContain("ops.jobs", _view.DetailBody);
                 StringAssert.DoesNotContain("lc_dev_general_freight_v1", _view.RowMetaText(0));
 
@@ -199,7 +202,8 @@ namespace LogistiCore.Tests
                 _view.Refresh();
                 StringAssert.Contains("General Freight", _view.DetailBody);
                 StringAssert.Contains("1,000 kg", _view.DetailBody);
-                StringAssert.Contains("10.00 LGC", _view.DetailBody);
+                StringAssert.Contains("10 LGC", _view.DetailBody);
+                StringAssert.DoesNotContain("10.00", _view.DetailBody);
 
                 Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.German));
                 _view.Refresh();

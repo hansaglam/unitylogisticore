@@ -77,16 +77,16 @@ namespace LogistiCore.Tests
             var result = Done(DoneDelivery, "150000", "LGC", 2, "2026-10-20T12:00:00.000Z", "2026-10-20T14:30:00.000Z");
             Assert.IsTrue(result.TryRewardAmount(out var amount));
             Assert.AreEqual(1500.00m, amount, "minor units moved two places, nothing else");
-            Assert.AreEqual(LocalizedFormatting.Currency(1500.00m, "LGC", culture), result.RewardText(culture));
-            Assert.AreEqual("1,500.00 LGC", result.RewardText(culture));
+            Assert.AreEqual(LocalizedFormatting.Money(1500.00m, "LGC", culture), result.RewardText(culture));
+            Assert.AreEqual("1,500 LGC", result.RewardText(culture), "whole LGC, no decimals (12 Dec)");
             Assert.IsTrue(result.TryTripTime(out var trip));
             Assert.AreEqual(TimeSpan.FromMinutes(150), trip);
             Assert.AreEqual(LocalizedFormatting.Duration(TimeSpan.FromMinutes(150), culture), result.TripTimeText(culture));
-            Assert.AreEqual("1.500,00 LGC", result.RewardText(CultureInfo.GetCultureInfo("tr-TR")));
+            Assert.AreEqual("1.500 LGC", result.RewardText(CultureInfo.GetCultureInfo("tr-TR")));
 
             // The currency is the backend's, never the locale's.
             var synthetic = Done(DoneDelivery, "8", "TST", 2, "", "");
-            Assert.AreEqual("0.08 TST", synthetic.RewardText(culture));
+            Assert.AreEqual("0 TST", synthetic.RewardText(culture), "a fraction is dropped toward zero");
         }
 
         [Test]
@@ -126,20 +126,20 @@ namespace LogistiCore.Tests
             var culture = CultureInfo.GetCultureInfo("en-US");
             var result = Net(DoneDelivery);
             Assert.IsTrue(result.HasSettlement);
-            Assert.AreEqual("1,180.00 LGC", result.HeadlineText(culture), "the headline is the backend's net reward");
-            Assert.AreEqual(LocalizedFormatting.Currency(1180.00m, "LGC", culture), result.HeadlineText(culture));
-            Assert.AreEqual("1,500.00 LGC", result.GrossText(culture));
-            Assert.AreEqual("\u2212200.00 LGC", result.CostText(MapDeliveryCost.Fuel, culture));
-            Assert.AreEqual("\u221280.00 LGC", result.CostText(MapDeliveryCost.Driver, culture));
-            Assert.AreEqual("\u221225.00 LGC", result.CostText(MapDeliveryCost.Maintenance, culture));
-            Assert.AreEqual("0.00 LGC", result.CostText(MapDeliveryCost.Toll, culture), "a zero cost has no minus sign");
-            Assert.AreEqual("1.180,00 LGC", result.HeadlineText(CultureInfo.GetCultureInfo("tr-TR")));
+            Assert.AreEqual("1,180 LGC", result.HeadlineText(culture), "the headline is the backend's net reward");
+            Assert.AreEqual(LocalizedFormatting.Money(1180.00m, "LGC", culture), result.HeadlineText(culture));
+            Assert.AreEqual("1,500 LGC", result.GrossText(culture));
+            Assert.AreEqual("\u2212200 LGC", result.CostText(MapDeliveryCost.Fuel, culture));
+            Assert.AreEqual("\u221280 LGC", result.CostText(MapDeliveryCost.Driver, culture));
+            Assert.AreEqual("\u221225 LGC", result.CostText(MapDeliveryCost.Maintenance, culture));
+            Assert.AreEqual("0 LGC", result.CostText(MapDeliveryCost.Toll, culture), "a zero cost has no minus sign");
+            Assert.AreEqual("1.180 LGC", result.HeadlineText(CultureInfo.GetCultureInfo("tr-TR")));
 
             // The client shows the backend's amounts; it does not recompute net from gross and costs.
             var odd = new MapDeliveryResult(
                 DoneDelivery, "c", "antalya", "adana", "timber", "150000", "LGC", 2, "", "", "",
                 new MapDeliverySettlement("150000", "1", "1", "1", "1", "4", "99", "LGC", 2));
-            Assert.AreEqual("0.99 LGC", odd.HeadlineText(culture));
+            Assert.AreEqual("0 LGC", odd.HeadlineText(culture), "0.99 shows as 0: never rounded up");
 
             // Amounts that cannot be shown appear as the dash, never as a guess.
             var broken = new MapDeliveryResult(

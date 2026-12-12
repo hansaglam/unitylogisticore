@@ -356,7 +356,7 @@ namespace LogistiCore.Map
                 // route count when they fit (Layout decides). The cold icon on line 1 always marks cold cargo.
                 var offer = offers[i];
                 _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
-                _rowReward[i] = MapDispatchCopy.MoneyCompact(offer.Reward, offer.Currency, offer.Scale, culture);
+                _rowReward[i] = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
                 _rowDurationFull[i] = offer.HasDuration ? MapDispatchCopy.Duration(offer.DurationMs, culture) : "";
                 _rowColdWord[i] = offer.Cold ? Line(OpsContent.ColdChain) : "";
                 _rowRoutes[i] = offer.OptionCount > 1

@@ -1834,8 +1834,7 @@ namespace LogistiCore.Map
 
         string RewardCopy(MapJobsItem item)
         {
-            var sep = LocaleService.CurrentCode == LocaleCodes.English ? "." : ",";
-            return MapJobsMoney.TryFormat(item.Reward, item.Currency, item.Scale, sep, out var text) ? text : "";
+            return MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, LocaleService.CurrentCulture, out var text) ? text : "";
         }
 
         string QuantityCopy(MapJobsItem item)

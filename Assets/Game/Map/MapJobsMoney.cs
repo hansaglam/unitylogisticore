@@ -1,3 +1,6 @@
+using System.Globalization;
+using LogistiCore.Localization;
+
 namespace LogistiCore.Map
 {
     /// <summary>
@@ -42,21 +45,31 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Whole currency units only ("65 LGC", "15.010 LGC"): minor units divided by 10^scale, rounded
-        /// toward zero, grouped per <paramref name="decimalSeparator"/> (the other mark groups thousands).
-        /// Display only (the top bar); the amount itself stays the backend's minor-unit string.
+        /// Whole currency units only ("65 LGC", "15.010 LGC") through <see cref="LocalizedFormatting.Money"/>, the
+        /// one money formatter (12 Dec): minor units divided by 10^scale, rounded toward zero, grouped per
+        /// <paramref name="culture"/>. Display only; the amount itself stays the backend's minor-unit string.
+        /// </summary>
+        public static bool TryFormatWhole(string minorUnits, string currency, int scale, CultureInfo culture, out string display)
+        {
+            display = "";
+            if (culture == null || !TryFormat(minorUnits, currency, scale, ".", out _))
+                return false;
+            if (minorUnits.Length > 28 || !decimal.TryParse(minorUnits, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
+                return false;
+            for (var i = 0; i < scale; i++)
+                amount /= 10m;
+            display = LocalizedFormatting.Money(amount, currency, culture);
+            return display != LocalizedFormatting.Missing;
+        }
+
+        /// <summary>
+        /// As above, grouped by a decimal mark instead of a culture: "," groups thousands with "." (tr, de) and "."
+        /// with "," (en).
         /// </summary>
         public static bool TryFormatWhole(string minorUnits, string currency, int scale, string decimalSeparator, out string display)
         {
-            display = "";
-            if (!TryFormat(minorUnits, currency, scale, decimalSeparator, out _))
-                return false;
-
-            var digits = TrimLeadingZeros(minorUnits);
-            var whole = digits.Length > scale ? digits.Substring(0, digits.Length - scale) : "0";
-            var sep = string.IsNullOrEmpty(decimalSeparator) ? "." : decimalSeparator;
-            display = Group(whole, sep) + " " + currency.ToUpperInvariant();
-            return true;
+            var culture = LocalizedFormatting.CultureForLocale(decimalSeparator == "," ? LocaleCodes.German : LocaleCodes.English);
+            return TryFormatWhole(minorUnits, currency, scale, culture, out display);
         }
 
         public static bool TryGroupDigits(string digits, string thousandsSeparator, out string grouped)
