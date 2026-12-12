@@ -68,6 +68,29 @@ namespace LogistiCore.Localization
         /// </summary>
         public const string SettingsPercent = "shell.settings.percent";
 
+        // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Shown only while
+        // AccountFeatures.SignIn is on (off until the live launch).
+        public const string AccountSection = "shell.account.section";
+        public const string AccountSignIn = "shell.account.sign_in";
+        public const string AccountSignOut = "shell.account.sign_out";
+        public const string AccountDelete = "shell.account.delete";
+        public const string SignInTitle = "shell.account.sign_in_title";
+        public const string SignInBody = "shell.account.sign_in_body";
+        public const string SignInApple = "shell.account.sign_in_apple";
+        public const string SignInGoogle = "shell.account.sign_in_google";
+        public const string SignInBusy = "shell.account.sign_in_busy";
+        public const string SignInFailed = "shell.account.sign_in_failed";
+        public const string DeleteTitle = "shell.account.delete_title";
+        public const string DeleteBody = "shell.account.delete_body";
+        public const string DeletePrompt = "shell.account.delete_prompt";
+        public const string DeleteWord = "shell.account.delete_word";
+        public const string DeleteConfirm = "shell.account.delete_confirm";
+        public const string DeleteCancel = "shell.account.delete_cancel";
+        public const string DeleteBusy = "shell.account.delete_busy";
+        public const string DeleteFailed = "shell.account.delete_failed";
+        public const string DeleteDone = "shell.account.delete_done";
+        public const string DeleteWeb = "shell.account.delete_web";
+
         public static readonly string[] Keys =
         {
             Brand,
@@ -103,7 +126,27 @@ namespace LogistiCore.Localization
             SettingsVibration,
             SettingsOn,
             SettingsOff,
-            SettingsPercent
+            SettingsPercent,
+            AccountSection,
+            AccountSignIn,
+            AccountSignOut,
+            AccountDelete,
+            SignInTitle,
+            SignInBody,
+            SignInApple,
+            SignInGoogle,
+            SignInBusy,
+            SignInFailed,
+            DeleteTitle,
+            DeleteBody,
+            DeletePrompt,
+            DeleteWord,
+            DeleteConfirm,
+            DeleteCancel,
+            DeleteBusy,
+            DeleteFailed,
+            DeleteDone,
+            DeleteWeb
         };
 
         public readonly struct Line
@@ -165,7 +208,27 @@ namespace LogistiCore.Localization
             new Line(SettingsVibration, "Vibration", "Titreşim", "Vibration"),
             new Line(SettingsOn, "On", "Açık", "An"),
             new Line(SettingsOff, "Off", "Kapalı", "Aus"),
-            new Line(SettingsPercent, "{0}%", "%{0}", "{0} %")
+            new Line(SettingsPercent, "{0}%", "%{0}", "{0} %"),
+            new Line(AccountSection, "Account", "Hesap", "Konto"),
+            new Line(AccountSignIn, "Sign in", "Giriş yap", "Anmelden"),
+            new Line(AccountSignOut, "Sign out", "Çıkış yap", "Abmelden"),
+            new Line(AccountDelete, "Delete account", "Hesabı sil", "Konto löschen"),
+            new Line(SignInTitle, "Keep your company", "Şirketini koru", "Unternehmen sichern"),
+            new Line(SignInBody, "Sign in to keep your company on every device.", "Şirketini her cihazda sürdürmek için giriş yap.", "Melde dich an, um dein Unternehmen auf jedem Gerät weiterzuführen."),
+            new Line(SignInApple, "Sign in with Apple", "Apple ile giriş", "Mit Apple anmelden"),
+            new Line(SignInGoogle, "Sign in with Google", "Google ile giriş", "Mit Google anmelden"),
+            new Line(SignInBusy, "Signing in…", "Giriş yapılıyor…", "Anmeldung läuft…"),
+            new Line(SignInFailed, "Sign-in did not work. Try again.", "Giriş yapılamadı. Tekrar dene.", "Anmeldung fehlgeschlagen. Versuche es erneut."),
+            new Line(DeleteTitle, "Delete account?", "Hesap silinsin mi?", "Konto löschen?"),
+            new Line(DeleteBody, "Your company, fleet, facility, deliveries, money and score are deleted for good. This cannot be undone.", "Şirketin, filon, tesisin, teslimatların, paran ve puanın kalıcı olarak silinir. Bu işlem geri alınamaz.", "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld und Punkte werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden."),
+            new Line(DeletePrompt, "Type {0} to confirm", "Onaylamak için {0} yaz", "Zur Bestätigung {0} eingeben"),
+            new Line(DeleteWord, "DELETE", "SİL", "LÖSCHEN"),
+            new Line(DeleteConfirm, "Delete for good", "Kalıcı olarak sil", "Endgültig löschen"),
+            new Line(DeleteCancel, "Cancel", "Vazgeç", "Abbrechen"),
+            new Line(DeleteBusy, "Deleting…", "Siliniyor…", "Wird gelöscht…"),
+            new Line(DeleteFailed, "Deletion did not finish. Try again.", "Silme tamamlanmadı. Tekrar dene.", "Löschen nicht abgeschlossen. Versuche es erneut."),
+            new Line(DeleteDone, "Your account was deleted.", "Hesabın silindi.", "Dein Konto wurde gelöscht."),
+            new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}")
         };
     }
 }

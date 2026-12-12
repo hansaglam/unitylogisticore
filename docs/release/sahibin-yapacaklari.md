@@ -19,7 +19,8 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] **Keys** > Sign in with Apple yetkili bir anahtar (`.p8`) var mı? Yoksa oluşturulur. `.p8` bir kez indirilir, parola yöneticisi veya şifreli yedekte saklanır, repoya konmaz. Key ID ve Team ID not edilir.
 - [ ] **Services ID**: Firebase sayfası kurulumda bir Service ID istiyor (dönüş URL'si `https://<proje>.firebaseapp.com/__/auth/handler`). Eski repoda `docs/release-audit/APPLE_SIGNIN_SECRET_*.md` raporları var; mevcut değerler oradan kontrol edilebilir.
 - [ ] Firebase Console > Authentication > Sign-in method > **Apple** etkin: "specify your Apple Team ID and the private key and key ID you created in the previous section." — aynı Firebase sayfası.
-- [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. Bu İ7'nin işidir.
+- [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. İ7'de yöntem yazıldı, kod İ9'da: `.p8` anahtarının sunucuda (Secret Manager) tutulmasına karar ver (`docs/release/giris.md` bölüm 6).
+- [ ] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (öneri) ya da `lupidan/apple-signin-unity` (MIT). Karar: `docs/release/giris.md` bölüm 2.
 - [ ] Xcode'da `Unity-iPhone` hedefine **Sign in with Apple** capability (build belgesi, iOS adım 6).
 
 ## 3. Google ile giriş
@@ -32,6 +33,7 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
   - Eski repoda `android/FIREBASE_SHA_CHECKLIST.md` aynı adımları ve yükleme anahtarının parmak izlerini içeriyor. O dosyaya göre yükleme anahtarı parmak izi eski `google-services.json`'da **yoktu**; kontrol edin.
   - Yerel anahtarın parmak izi: `keytool -list -v -keystore <dosya> -alias <alias>`.
 - [ ] Firebase Console > Authentication > Sign-in method > **Google** etkin, destek e-postası seçili.
+- [ ] Google girişini cihazda alma yöntemi: Firebase'in önerdiği `siwg-mobile-unity-plugin` (öneri; paket ve yerel bağımlılık ekler, onayın gerekir). Karar: `docs/release/giris.md` bölüm 3.
 - [ ] OAuth onay ekranı (Google Cloud Console > OAuth consent screen): uygulama adı, gizlilik politikası URL'si, yayın durumu "In production".
 
 ## 4. Android yükleme anahtarı
@@ -56,7 +58,7 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] Play Console'da mevcut uygulama (`com.ethemsincar.logisticore`) üzerinden yeni sürüm. Geliştirici hesabı doğrulamaları güncel.
 - [ ] **Veri güvenliği formu (Data safety)**: "must complete this form and provide a link to their privacy policy." — https://support.google.com/googleplay/android-developer/answer/10787469. Reklam ve veri toplama v2.0'a göre güncellenir.
 - [ ] **Gizlilik politikası URL'si**: "All apps must post a privacy policy link in the designated field within Play Console" — https://support.google.com/googleplay/android-developer/answer/13316080. Eski repoda `logisticore-legal/` klasörü ve `LEGAL_PAGES_RESULTS.md` var; mevcut URL'ler kullanılabilir, metin v2.0'a göre güncellenmeli (piyasa kalktı, reklam gizli).
-- [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de. Web sayfası (oyunu kurmadan silme isteği) sahibinin yayınlayacağı bir sayfa; URL Data safety bölümüne girilir.
+- [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de yapıldı (Ayarlar → Hesabı sil). Web sayfası (oyunu kurmadan silme isteği) sahibinin yayınlayacağı bir sayfa; URL Data safety bölümüne girilir ve oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (boşken oyunda web satırı görünmez).
 - [ ] **İçerik derecelendirmesi (IARC anketi)**: Play Console > Policy > App content > Content rating. Oyun değiştiği için anket yeniden doldurulur (simülasyon/tycoon, şiddet yok, kullanıcılar arası etkileşim yok, satın alma v2.0'da yok).
 - [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": v2.0'da reklam yoksa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
 - [ ] Hedef API: yeni güncellemeler API 36 hedeflemeli (build belgesi bölüm 4, satır 7).

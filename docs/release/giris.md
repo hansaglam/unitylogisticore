@@ -1,0 +1,95 @@
+# Giriş (Apple, Google) ve hesap silme — İ7
+
+12 Aralık 2026. Dal: `feature/i7-giris`. Kaynaklar 12 Aralık 2026'da okundu. Hesap silme sözleşmesi: `docs/api-contracts/ACCOUNT_CONTRACT.md`. Sahibin konsol işleri: `docs/release/sahibin-yapacaklari.md` bölüm 2–3.
+
+## Kısa özet
+
+- **Paket eklenmedi.** Firebase Unity SDK 13.17.0 Auth, Apple ve Google kimlik bilgisiyle girişi zaten yapabiliyor. Eksik olan tek şey, cihazda Apple'dan ve Google'dan **ID token'ı almak**. Bunun için ya kendi yerel (native) kodumuz ya da bir eklenti gerekiyor. Bu seçim sahibin onayına bağlı (aşağıda "Karar").
+- Paket gerektirmeyen her şey yapıldı: `deleteMyAccount` backend komutu, istemcide giriş arayüzü (seam), giriş paneli, Ayarlar → Hesap satırları, yazarak onaylanan silme penceresi, emulatorle uçtan uca test.
+- Hepsi **kapalı bir ayarın** arkasında: `AccountFeatures.SignIn` (varsayılan `false`). Kapalıyken oyun bugünküyle birebir aynı. Backend'de `deleteMyAccount` canlı listede kapalı (`LIVE_CLOSED_CALLABLES`). İkisi de İ9'da birlikte açılır.
+
+## 1. Paket eklemeden neler mümkün
+
+Kurulu `Firebase.Auth.dll` (13.17.0) içinde doğrulandı (sembol listesi ve Roslyn derlemesi):
+
+| API | Ne işe yarar |
+|---|---|
+| `GoogleAuthProvider.GetCredential(idToken, accessToken)` | Google ID token'ından Firebase kimlik bilgisi |
+| `OAuthProvider.GetCredential("apple.com", idToken, rawNonce, accessToken)` | Apple ID token'ı + ham nonce'tan kimlik bilgisi |
+| `FirebaseAuth.SignInAndRetrieveDataWithCredentialAsync` | Kimlik bilgisiyle giriş |
+| `FirebaseUser.LinkWithCredentialAsync` | Anonim hesaba bağlama (UID ve şirket korunur) |
+| `FederatedOAuthProvider` + `SignInWithProviderAsync` | Web görünümüyle OAuth girişi (Firebase'in Android için Apple yöntemi) |
+| `FirebaseUser.DeleteAsync`, `ReauthenticateAsync` | İstemci tarafı silme/yeniden doğrulama (bizde silme backend'de) |
+
+Firebase'in Unity belgeleri ne diyor:
+- Apple: "Install a third party plugin to handle Apple sign in nonce and token generation, such as the Unity's Sign In With Apple Asset Storage Package" ve kimlik bilgisi `Firebase.Auth.OAuthProvider.GetCredential("apple.com", appleIdToken, rawNonce, appleAuthorizationCode)`. Android'de: "authenticate your users with Firebase by integrating web-based generic OAuth Login", `ProviderId = "apple.com"`, `FederatedOAuthProvider`, `SignInWithProviderAsync`. — https://firebase.google.com/docs/auth/unity/apple
+- Google: "Download GoogleSignInNative.unitypackage" (https://github.com/googlesamples/siwg-mobile-unity-plugin), yerel bağımlılıklar "googleid" ve "androidx Credential Manager"; kimlik bilgisi `GoogleAuthProvider.GetCredential(idToken, null)`. Web client ID token'ın `aud` değeridir ve "is required for both Android and iOS". — https://firebase.google.com/docs/auth/unity/google-signin
+- Emulator: Auth emulator Google ve Apple için imzasız JSON token kabul eder: "use a literal JSON string in place of the token for `signInWithCredential`", örnek `'{"sub": "abc123", "email": "foo@example.com", "email_verified": true}'`; bu token'lar "will be rejected by production Firebase services". — https://firebase.google.com/docs/emulator-suite/connect_auth
+
+Sonuç: Kimlik bilgisini Firebase'e verme ve hesap bağlama kodu hazır. Token'ı getiren parça (`IProviderTokenSource`) seçilen yönteme göre yazılacak.
+
+## 2. Apple ile giriş seçenekleri
+
+| Seçenek | Ne | Artı | Eksi | Lisans |
+|---|---|---|---|---|
+| **A. Kendi iOS köprümüz** | `Assets/Plugins/iOS/` altında küçük bir `.mm` (AuthenticationServices: `ASAuthorizationAppleIDProvider`, nonce'ın SHA-256'sı isteğe, dönüşte `identityToken` + `authorizationCode`) ve C# `DllImport` | Paket yok, üçüncü taraf yok, kod ~150 satır ve tamamen bizde; Apple'ın kendi çerçevesi | Objective-C bakımı bizde; cihazda test şart | Yok (kendi kodumuz) |
+| B. `lupidan/apple-signin-unity` | Hazır Unity eklentisi, sürüm 1.5.0; nonce destekler ve Firebase örneği var ("Supports setting custom Nonce") | Hızlı, yaygın (≈750 yıldız) | Üçüncü taraf paket (onay gerekir), yalnız iOS ("only supports native Sign In With Apple on iOS") | MIT |
+| C. Asset Store "Sign In With Apple" paketi | Firebase belgesinin örnek verdiği paket | — | Asset Store lisansı ve bakım durumu ayrıca incelenmeli | Asset Store EULA |
+| D. Android'de Apple | `FederatedOAuthProvider("apple.com")` web akışı | SDK içinde, paket yok | Web görünümü açılır; Apple konsolunda Services ID ve dönüş adresi gerekir | — |
+
+**Öneri:** iOS'ta **A** (kendi köprümüz), Android'de **D** (Apple girişi Android'de istenirse). Gerekçe: paket eklemeden yapılabiliyor, kod küçük ve Apple'ın resmi çerçevesi. B, A'nın yetişmeme riskine karşı yedek.
+
+## 3. Google ile giriş seçenekleri
+
+| Seçenek | Ne | Artı | Eksi | Lisans |
+|---|---|---|---|---|
+| **A. Firebase'in önerdiği eklenti** (`googlesamples/siwg-mobile-unity-plugin`, `GoogleSignInNative.unitypackage`) | Android'de Credential Manager + `googleid`, iOS'ta GoogleSignIn SDK; ID token döner | Firebase belgesinin bugünkü yolu; Android'deki yeni Credential Manager'ı kullanır | Paket ve yerel bağımlılıklar (EDM4U ile Gradle/CocoaPods'a girer) → onay gerekir | Doğrulanmadı; kurulumdan önce LICENSE okunmalı |
+| B. Eski `googlesamples/google-signin-unity` | Eski eklenti | — | "This repository was archived by the owner on Apr 19, 2026" — bakımı yok, önerilmez | — |
+| C. Kendi köprümüz | Android: `.androidlib` içinde Kotlin/Java ile Credential Manager (`androidx.credentials`, `googleid`); iOS: GoogleSignIn pod'u | Kod bizde | A ile aynı yerel bağımlılıkları ekler (yine onay gerekir), daha çok iş | Bağımlılıklar Apache 2.0 |
+| D. `FederatedOAuthProvider("google.com")` | Web akışı | Paket yok | Firebase'in Unity Google sayfası bu yolu anlatmıyor; mobilde Google için desteklendiği doğrulanmadı. Önerilmez | — |
+
+**Öneri:** **A**. Google girişi her yolda yeni yerel bağımlılık istiyor; o zaman Firebase'in bugünkü önerdiği ve bakımı süren eklenti en az riskli yol. Kurulumdan önce lisansı okunur ve `docs/assets-lisanslar.md`'ye satır eklenir.
+
+**Apple 4.8 kuralı:** iOS'ta Google girişi sunulursa Apple girişi de sunulmalı (sahibin listesi bölüm 2). Yani iOS'ta ikisi birlikte açılır.
+
+## 4. Akış (istemci)
+
+- **Bugün:** Oyun cihazda hiç giriş yapmıyor; canlı komutlar kapalı (LIVE_HOLD). Emulator testinde editördeki **LogistiCore → Dev → Emulator Auth Test** e-posta/parola ile giriyor. Bu yol artık `FirebaseAccountAuthenticator.SignInWithEmulatorPassword` üzerinden geçiyor (davranış aynı).
+- **Arayüz (seam):** `IAccountAuthenticator` (`IsAvailable`, `SignIn`, `IsSignedIn`, `SignOut`) ve sağlayıcı başına `IProviderTokenSource`. Firebase uygulaması: token kaynağından ID token alır, kimlik bilgisi kurar; oturumda **anonim** kullanıcı varsa hesaba **bağlar** (UID ve şirket korunur, IDENTITY_CONTRACT), yoksa giriş yapar. Sağlayıcı hesabı başka bir kullanıcıya aitse "Collision" döner; birleştirme yapılmaz.
+- **Giriş paneli:** başlık, bir satır açıklama, "Apple ile giriş", "Google ile giriş", durum satırı. Bir düğme yalnız ayar açıksa **ve** o sağlayıcının token kaynağı varsa görünür. Bugün oyunda token kaynağı olmadığı için ayar açılsa bile düğme çıkmaz.
+- **Ayarlar → Hesap:** Ses sütununda Titreşim'in altında iki satır (soldaki Oyun rehberi ve Efekt kalitesi ile aynı hizada): "Giriş yap" / "Çıkış yap" ve yalnız girişliyken "Hesabı sil". Ayar kapalıyken iki satır da gizli; panel bugünküyle aynı.
+- **Hesabı sil penceresi:** kaybedilenler, "Onaylamak için SİL yaz" (dile göre DELETE / SİL / LÖSCHEN; büyük-küçük harf ve Türkçe i/ı fark etmez), metin kutusu, Vazgeç ve "Kalıcı olarak sil". Bir dokunuş = bir `deleteMyAccount` çağrısı; **otomatik yeniden deneme yok**. Başarıda yerel oturum kapanır (okuma cache'leri Auth StateChanged ile temizlenir) ve "Hesabın silindi" görünür. Oyun içindeki çağrı LIVE_HOLD kalkana kadar reddedilir.
+- **Web silme adresi (Google Play şartı):** `AccountFeatures.DeletionWebUrl` sabiti. Bugün boş; boşken pencerede web satırı görünmez. Sahibi sayfayı yayınlayınca adres buraya yazılır, aynı adres Play Console → Data safety'ye girilir.
+- **Simgeler:** Material Symbols Rounded `login`, `logout`, `delete_forever` (Apache 2.0). Apple ve Google'ın resmi düğme görselleri (logo) Material setinde yok; markaların kendi düğme kuralları var. Bkz. açık kararlar.
+
+## 5. Ayar (bayrak)
+
+| Ayar | Yer | Varsayılan | İ9'da |
+|---|---|---|---|
+| `AccountFeatures.SignIn` | `Assets/Game/Backend/AccountAuth.cs` | `false` (her Play başında sıfırlanır) | Token kaynakları eklenince açılır (ör. açılışta `AccountFeatures.SignIn = true;` ve `AccountProviders.Register(...)`) |
+| `AccountFeatures.DeletionWebUrl` | aynı dosya | `""` | Sahibin yayınladığı silme sayfası |
+| `deleteMyAccount` | `backend/functions/src/liveCallables.ts` | `LIVE_CLOSED_CALLABLES` | `LIVE_CALLABLES`'a taşınır (`tests/liveLaunch.unit.test.mjs` güncellenir) |
+| LIVE_HOLD | `ClientCommandAuthorization.AllowsLiveFunctions` | `false` | Canlı geçişte sahibiyle birlikte |
+
+`AnalyticsUpload.Enabled` ve `UiFeatures.RewardedAds` ile aynı kalıp. Testler açar ve kapatır.
+
+## 6. Hesap silme (backend)
+
+Ayrıntı `ACCOUNT_CONTRACT.md`. Özet: kimlik yalnız doğrulanmış Auth bağlamından; istek `{protocolVersion: 1, confirmation: "DELETE_MY_ACCOUNT"}`. Önce oyuncu `deleting` olarak işaretlenir (o andan sonra her komut reddedilir), sonra şirket ağacı, eski oyunun kaydı (`users/{uid}`), taşıma işareti ve oyuncu ağacı silinir, en son Firebase Auth kullanıcısı Admin SDK ile silinir. İdempotent (yarıda kalırsa elle tekrar çağrı tamamlar), komut hız sınırına tabi. Hiçbir şey saklanmaz: v2.0'da başka oyunculara görünen ortak kayıt yok (haftalık sıralama v2.1'de; o zaman satırlar anonimleştirilecek, sözleşmede yazılı).
+
+**Apple token iptali (DEFERRED, İ9):** Apple girişli hesap silinirken Apple token'ı da iptal edilmeli. Yöntem: silmeden önce Apple ile yeniden giriş → yeni `authorizationCode` → backend `.p8` anahtarıyla imzalı `client_secret` ile token'a çevirip Apple'ın revoke ucunu çağırır. `.p8` Secret Manager'da durur. Apple'ın bu konudaki sayfası 12 Aralık'ta okunamadı ("Token revocation" sayfası içeriksiz döndü); İ9'da tarayıcıda bir kez bakılmalı: https://developer.apple.com/documentation/sign_in_with_apple/revoke_tokens
+
+## 7. Emulator testi
+
+- Backend: `npm run test:emulators` içinde `tests/account.emulators.test.mjs`: Google ve Apple JSON token'larıyla `accounts:signInWithIdp`, `ensurePlayerIdentity`, `deleteMyAccount` ile şirket ağacı + eski kayıt + kimlik + Auth kullanıcısının silinmesi, eski token'la ikinci çağrı, yanlış onay, başka oyuncunun etkilenmemesi, `deleting` durumunda komut reddi.
+- Unity: **LogistiCore → Dev → Account Emulator Test** (Play Mode, yalnız `demo-logisticore-local` emulator). "Flag on + emulator token sources" ayarı yalnız o Play oturumu için açar; Google/Apple emulator girişi, `ensurePlayerIdentity`, `DELETE_MY_ACCOUNT` yazıp silme, çıkış. Pencere UID, e-posta veya token göstermez.
+
+## Karar bekleyenler (sahip)
+
+1. **Apple:** kendi iOS köprümüz (öneri) mi, `lupidan/apple-signin-unity` (MIT) mi?
+2. **Google:** Firebase'in önerdiği `siwg-mobile-unity-plugin` (öneri; paket + yerel bağımlılık eklenir) kurulsun mu? Android'de Apple girişi de olsun mu (web akışı)?
+3. **Düğme görselleri:** Apple ve Google'ın resmi düğme/logo görselleri kullanılsın mı? Material Symbols kuralının istisnası olur ve `docs/assets-lisanslar.md`'ye marka kullanım koşullarıyla satır girer. Kullanılmazsa düğmeler bugünkü gibi `login` simgesiyle kalır (mağaza incelemesi için riskli olabilir).
+4. **İlk açılış akışı (İ9):** Oyuncu anonim başlayıp sonra Ayarlar'dan mı bağlar, yoksa ilk açılışta giriş paneli mi çıkar? Kod iki yolu da destekliyor (anonimse bağlar).
+5. **Web silme sayfası** adresi (Google Play şartı).
+6. **Apple token iptali** için `.p8` anahtarının sunucuda (Secret Manager) tutulması.
+7. **Eski oyunun kayıtları:** silmede `users/{uid}` ağacı ve `v2MigrationRecords/{uid}` silinir. Canlı projede eski şemanın başka koleksiyonları (ör. eski sıralama satırları) varsa İ9 keşfinde listelenip sözleşmeye eklenmeli.

@@ -307,7 +307,9 @@ namespace LogistiCore.EditorTools
             _status = "Signing in…";
             try
             {
-                _pending = auth.SignInWithEmailAndPasswordAsync(
+                // İ7 seam: today's e-mail/password path (synthetic emulator user only) lives in the account authenticator.
+                _pending = FirebaseAccountAuthenticator.SignInWithEmulatorPassword(
+                    auth,
                     ClientEmulatorAuthCredentials.Email,
                     password);
             }

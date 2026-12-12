@@ -1,0 +1,75 @@
+# LogistiCore — Account Contract (hesap silme)
+
+Durum: İ7 (12 Aralık 2026), yalnız LOCAL/EMULATOR. Canlıda kapalı: `LIVE_CLOSED_CALLABLES` içinde durur ve İ9'da istemcideki giriş ayarıyla (`AccountFeatures.SignIn`) birlikte `LIVE_CALLABLES`'a taşınır. App Store 5.1.1(v) ve Google Play hesap silme kuralı gönderimde uygulama içi silme yolu ister. Giriş seçenekleri ve kararlar: `docs/release/giris.md`.
+
+## IMPLEMENTED — deleteMyAccount
+
+Gen 2 callable; bölge `us-central1`. HTTP test adresi:
+`http://127.0.0.1:5001/demo-logisticore-local/us-central1/deleteMyAccount`.
+
+İstek (Unity Callable SDK payload'ı):
+
+```json
+{ "protocolVersion": 1, "confirmation": "DELETE_MY_ACCOUNT" }
+```
+
+- Yalnız bu iki alan kabul edilir; `confirmation` tam olarak `DELETE_MY_ACCOUNT` olmalıdır (yanlışlıkla yapılan çağrıya karşı sunucu tarafı onay). UID, şirket kimliği veya başka alan reddedilir (`INVALID_ARGUMENT`).
+- Kimlik yalnız doğrulanmış `request.auth.uid`'dir. Payload'dan UID alınmaz.
+- `idempotencyKey` yoktur: komut receipt'leri oyuncuyla birlikte silindiği için receipt tekrar oynatması anlamsızdır. İşlem kendisi idempotenttir (aşağıda).
+
+Başarılı cevap:
+
+```json
+{ "protocolVersion": 1, "serverTime": "2026-12-12T12:00:00.000Z", "result": { "deleted": true } }
+```
+
+### Sıra
+
+1. Transaction: `v2Players/{uid}` varsa `identityStatus: "deleting"` yazılır. Kimlik kontrolü `active` istediği için bu andan sonra her komut ve okuma `FAILED_PRECONDITION`/`IDENTITY_CONFLICT` ile reddedilir; o sırada oyuncu belgesini okumuş bir transaction çakışır ve aynı hataya düşer. Böylece silme sürerken yeni veri yazılmaz.
+2. Aşağıdaki belgeler alt koleksiyonlarıyla birlikte silinir (`recursiveDelete`), oyuncu belgesi en son.
+3. Firebase Auth kullanıcısı Admin SDK ile silinir (`deleteUser`). Kullanıcı zaten yoksa başarılı sayılır.
+
+### Silinen veri
+
+| Yol | İçerik |
+|---|---|
+| `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims, settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
+| `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa |
+| `v2MigrationRecords/{uid}` | Taşıma işareti, varsa |
+| `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`) |
+| Firebase Auth kullanıcısı | Giriş kaydı (e-posta, sağlayıcı bağlantıları) |
+
+Ortak kataloglar (`v2WorldConfig`, `v2*Catalog`, `v2*Rules`) oyuncu verisi taşımaz, dokunulmaz.
+
+### Saklanan veri
+
+Hiçbir şey saklanmaz; silme makbuzu da yazılmaz. Gerekçe: v2.0'da başka oyunculara görünen ortak bir kayıt yok (haftalık sıralama tablosu v2.1'de). Şirket Puanı ve haftalık puanlar şirketin altında durduğu için şirketle birlikte silinir. Loglar yalnız sabit olay adı (`account_deleted`, `account_auth_delete_failed`) ve hata sınıfı taşır; UID, e-posta veya token yazılmaz.
+
+v2.1 kuralı: haftalık sıralama geçmişi şirket dışında bir koleksiyona kopyalanırsa, silinen oyuncunun satırı silinmez ama anonimleştirilir (şirket adı "Silinmiş şirket", kimlik tek yönlü ve tuzlu bir özetle değiştirilir); sıralama ve ödül geçmişi bu sayede bozulmaz. Bu sözleşme o koleksiyon eklenince güncellenir.
+
+### İdempotentlik ve yeniden deneme
+
+- Her adım zaten silinmiş veriyi kabul eder; yarıda kalan silme (ör. veri silindi, Auth silinemedi) aynı çağrı yeniden yapılınca tamamlanır.
+- Auth kullanıcısı silindikten sonra eski token ile yapılan çağrı Functions tarafında hâlâ geçerli sayılabilir (token süresi dolana kadar); bu durumda yine `deleted: true` döner ve hiçbir şey kalmamıştır.
+- İstemci bu komutu **asla otomatik yeniden denemez**. Oyuncu hatayı görür ve isterse elle tekrar dener.
+- Hız sınırı: komutlarla aynı UID başına pencere (`COMMAND_RATE_LIMITED`, COMMAND_CONTRACT).
+
+### Hatalar
+
+| Callable code | details.code | details.messageKey | Anlamı |
+|---|---|---|---|
+| unauthenticated | UNAUTHENTICATED | errors.unauthenticated | Oturum yok |
+| invalid-argument | INVALID_ARGUMENT | errors.invalid_argument | Payload veya onay kelimesi yanlış |
+| resource-exhausted | COMMAND_RATE_LIMITED | errors.command_rate_limited | Çok hızlı |
+| unavailable | RETRY_LATER | errors.retry_later | Geçici Firestore hatası ya da veri silindi ama Auth kullanıcısı silinemedi; elle tekrar dene |
+| internal | INTERNAL | errors.internal | Beklenmeyen hata |
+
+### İstemci akışı
+
+Ayarlar → "Hesabı sil" → onay penceresi (oyuncu `SIL`/`DELETE`/`LÖSCHEN` yazar) → `deleteMyAccount` → başarıda yerel oturum kapatılır (`FirebaseAuth.SignOut`) ve okuma cache'leri temizlenir. Uygulamayı kurmadan silme isteği için web adresi Ayarlar'da gösterilir (Google Play şartı; adresi sahibi doldurur).
+
+## DEFERRED
+
+- **Apple token iptali.** Apple ile girişte hesap silinirken Apple'ın `auth/revoke` ucu çağrılmalıdır. Bunun için istemci silmeden hemen önce Apple ile yeniden giriş yapıp yeni `authorizationCode` alır; backend kodu `.p8` anahtarıyla imzalı `client_secret` kullanarak token'a çevirip iptal eder. Anahtar Secret Manager'da durur. İ9'da, Apple girişi açılırken eklenir; o zaman isteğe isteğe bağlı `appleAuthorizationCode` alanı eklenir ve bu sözleşme önce güncellenir.
+- **Son giriş zamanı.** Firebase istemci SDK'sı `requires-recent-login` ister; bu backend silmesinde gerekmez (Admin SDK), ama Apple iptali için yeniden giriş zaten yapılır.
+- Canlıda açılış (İ9) ve Firestore TTL gerekmez (silme makbuzu yok).

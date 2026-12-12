@@ -226,6 +226,86 @@ MonoBehaviour:
     m_Localized: "%{0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236336
+    m_Localized: "Hesap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236337
+    m_Localized: "Giri\u015F yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236338
+    m_Localized: "\u00C7\u0131k\u0131\u015F yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236339
+    m_Localized: "Hesab\u0131 sil"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236340
+    m_Localized: "\u015Eirketini koru"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236341
+    m_Localized: "\u015Eirketini her cihazda s\u00FCrd\u00FCrmek i\u00E7in giri\u015F yap."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236342
+    m_Localized: "Apple ile giri\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236343
+    m_Localized: "Google ile giri\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236344
+    m_Localized: "Giri\u015F yap\u0131l\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236345
+    m_Localized: "Giri\u015F yap\u0131lamad\u0131. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236346
+    m_Localized: "Hesap silinsin mi?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236347
+    m_Localized: "\u015Eirketin, filon, tesisin, teslimatlar\u0131n, paran ve puan\u0131n kal\u0131c\u0131 olarak silinir. Bu i\u015Flem geri al\u0131namaz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236348
+    m_Localized: "Onaylamak i\u00E7in {0} yaz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236349
+    m_Localized: "S\u0130L"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236350
+    m_Localized: "Kal\u0131c\u0131 olarak sil"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236351
+    m_Localized: "Vazge\u00E7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236352
+    m_Localized: "Siliniyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236353
+    m_Localized: "Silme tamamlanmad\u0131. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236354
+    m_Localized: "Hesab\u0131n silindi."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236355
+    m_Localized: "Silme iste\u011Fini web'den de g\u00F6nderebilirsin: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
