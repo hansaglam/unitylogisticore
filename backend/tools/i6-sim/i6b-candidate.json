@@ -1,0 +1,67 @@
+{
+  "_comment": "İ6b PROPOSED candidate (docs/design/v2-ekonomi-tablosu.md 'İ6b aday ayar'). Applied in memory by run.mjs --candidate only; the seeded catalogs (lc_dev_contract_v4, lc_dev_daily_quests_v1) are unchanged. Awaiting owner approval.",
+  "label": "i6b-aday-1",
+  "templates": {
+    "lc_tr_job_near_ankara_v4": {
+      "rewardPerUnitPerKmMilli": 1300,
+      "xpBase": 10,
+      "xpPer100Km": 2
+    },
+    "lc_tr_job_regional_ankara_cold_v4": {
+      "rewardPerUnitPerKmMilli": 1300,
+      "xpBase": 10,
+      "xpPer100Km": 2
+    },
+    "lc_tr_job_regional_any_v4": {
+      "rewardPerUnitPerKmMilli": 1300,
+      "xpBase": 10,
+      "xpPer100Km": 2
+    },
+    "lc_tr_job_long_ankara_v4": {
+      "rewardPerUnitPerKmMilli": 1100,
+      "maxKm": 900,
+      "xpBase": 12,
+      "xpPer100Km": 2
+    },
+    "lc_tr_job_long_any_cold_v4": {
+      "rewardPerUnitPerKmMilli": 1100,
+      "maxKm": 900,
+      "xpBase": 12,
+      "xpPer100Km": 2
+    }
+  },
+  "quests": {
+    "dq_easy_deliver_2": {
+      "rewardXp": 10
+    },
+    "dq_easy_deliver_3": {
+      "rewardXp": 10
+    },
+    "dq_medium_city_istanbul": {
+      "rewardXp": 20
+    },
+    "dq_medium_long_1": {
+      "rewardXp": 20
+    },
+    "dq_medium_staff_1": {
+      "rewardXp": 20
+    },
+    "dq_medium_build_1": {
+      "rewardXp": 20
+    },
+    "dq_hard_deliver_5": {
+      "rewardXp": 40
+    },
+    "dq_hard_long_2": {
+      "rewardXp": 40
+    },
+    "dq_hard_fleet_1": {
+      "rewardXp": 40
+    }
+  },
+  "truckPricesMinor": [
+    8000000,
+    12000000,
+    17000000
+  ]
+}
