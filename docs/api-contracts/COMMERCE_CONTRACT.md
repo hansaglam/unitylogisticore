@@ -79,3 +79,18 @@ IMPLEMENTED: synthetic vertical slice, atomic spending, strict pinned offers, co
 ## Gün 6 eki — Şirket Puanı (10 Aralık)
 
 `buyVehicle` ve `acquireTrailer` aynı transaction'da Şirket Puanı filo değerine fiyatı ekler ve sonuca `companyScore` koyar. `hireDriver`, `openWarehouse`, `upgradeWarehouse` puan vermez. Ayrıntı: [COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.3.
+
+## İ6b eki — Tır ve şoför fiyatları: `lc_dev_commerce_v1` (12 Aralık 2026, APPROVED)
+
+Owner onaylı İ6b: 2., 3. ve 4. tır **şoförüyle birlikte** 80.000 / 120.000 / 170.000 LGC. Bu fiyatların zorlandığı yer ticaret kataloğudur: `buyVehicle`/`hireDriver` teklifin pinlediği `price`'ı (= katalog kalemi) düşer, başka fiyat kaynağı yoktur. Bugüne kadar dev dünyasında ticaret kataloğu yoktu (yalnız testlerin sentetik belgeleri); `npm run seed:emulator` artık `v2CommerceCatalog/lc_dev_commerce_v1`'i yazar (yukarıdaki strict şema, `lc_dev_economy_v1` ve `lc_dev_fleet_v2`'ye bağlı):
+
+| `id` | `kind` | `catalogId` | `price` (minor) | LGC | `requiredLevel` | Not |
+|---|---|---|---|---|---|---|
+| `lc_dev_truck_2` | buyVehicle | `lc_starter_truck` | 7500000 | 75.000 | 3 | 2. tır (+ şoför = 80.000) |
+| `lc_dev_truck_3` | buyVehicle | `lc_starter_truck` | 11500000 | 115.000 | 3 | 3. tır (+ şoför = 120.000) |
+| `lc_dev_truck_4` | buyVehicle | `lc_starter_truck` | 16500000 | 165.000 | 3 | 4. tır (+ şoför = 170.000) |
+| `lc_dev_driver` | hireDriver | `lc_starter_driver` | 500000 | 5.000 | 3 | Her yeni tırın şoförü (ekonomi tablosu §4, ECONOMY-00 adayı) |
+
+- Bölünme (tır = toplam − 5.000 şoför) ekonomi tablosu §8'in "tır + şoför 5000" varsayımıyla aynıdır; toplamlar owner onaylıdır. Seviye 3: §8 ve İ6 simülasyonuyla aynı açılış.
+- `expectedLevel` 0. Kalem kimliği tırın kaçıncı olduğunu söyler; **hangi kalemin hangi şirkete teklif edileceğine** (tır sayısına göre) teklif yayıncısı karar verir. Yayıncı hâlâ yoktur (yukarıda PROPOSED); bu ek yalnız fiyatı kataloğa koyar, teklif üretmez. 5. tır ve sonrası için kalem yoktur.
+- İstemci fiyat hesaplamaz: `getMyAcquisitionOffers` `price` (minor string) + `scale` gösterilir.

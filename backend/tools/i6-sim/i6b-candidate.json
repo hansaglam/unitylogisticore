@@ -1,5 +1,5 @@
 {
-  "_comment": "İ6b PROPOSED candidate (docs/design/v2-ekonomi-tablosu.md 'İ6b aday ayar'). Applied in memory by run.mjs --candidate only; the seeded catalogs (lc_dev_contract_v4, lc_dev_daily_quests_v1) are unchanged. Awaiting owner approval.",
+  "_comment": "İ6b candidate (docs/design/v2-ekonomi-tablosu.md 'İ6b'), kept as history. Owner APPROVED it on 12 Dec 2026 and it is applied as lc_dev_contract_v5, lc_dev_daily_quests_v2 and lc_dev_commerce_v1; the default run of run.mjs now gives the same numbers. --candidate still applies this file in memory on top of the pre-İ6b catalogs (lc_dev_contract_v4, lc_dev_daily_quests_v1).",
   "label": "i6b-aday-1",
   "templates": {
     "lc_tr_job_near_ankara_v4": {

@@ -80,3 +80,7 @@ Yeni rate katalog belgesi, şema `schemaVersion:2` aynı (İ2 eki); `lc_dev_cont
 ```
 
 Gerekçe (aday): otoyol ücreti 0,60 → 1,80 LGC/km, km gideri 2,95 → 2,20 LGC/km, sürücü 100 → 90 LGC/saat. Otoyolsuz rota ücret ödemediği için kısa sapmalarda daha ucuzdur; en hızlı rota ücretini `route_choice_v2` hız primiyle (ROUTE_CHOICE_CONTRACT "İ6 eki") geri kazanır. Cost quote biçimi ve formül aynı; hız primi gider değildir, ödenen nete ayrıca eklenir.
+
+## İ6b eki (12 Aralık 2026)
+
+`lc_dev_contract_v5` de `lc_dev_operating_cost_v3`'ü sabitler; gider oranları değişmedi.

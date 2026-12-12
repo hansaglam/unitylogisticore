@@ -16,14 +16,16 @@ import { validateOfflineRules } from '../functions/lib/offlineEarningsModel.js';
 import { canonicalJson } from '../functions/lib/commands.js';
 import { validateDailyQuestRules } from '../functions/lib/dailyQuestsModel.js';
 import { roadEventPolicyHash } from '../functions/lib/roadEventsModel.js';
+import { validateCommerceCatalog } from '../functions/lib/commerceModel.js';
 
 const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fleet_v1', 'v2LogisticsCatalog/lc_dev_fleet_v2',
   'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
   'v2DeliveryRules/lc_dev_contract_v1', 'v2RoadNetworkCatalog/lc_tr_roads_v1', 'v2OperatingCostCatalog/lc_dev_operating_cost_v2',
   'v2ContractCatalog/lc_dev_contract_v2', 'v2DeliveryRules/lc_dev_contract_v2', 'v2ContractCatalog/lc_dev_contract_v3', 'v2DeliveryRules/lc_dev_contract_v3',
   'v2OperatingCostCatalog/lc_dev_operating_cost_v3', 'v2ContractCatalog/lc_dev_contract_v4', 'v2DeliveryRules/lc_dev_contract_v4',
+  'v2ContractCatalog/lc_dev_contract_v5', 'v2DeliveryRules/lc_dev_contract_v5', 'v2CommerceCatalog/lc_dev_commerce_v1',
   'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
-  'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1'];
+  'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1', 'v2DailyQuestRules/lc_dev_daily_quests_v2'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -86,13 +88,38 @@ test('builds the full dev world in dependency order; every pin matches the model
   assert.ok(configV4.templates.every(t => t.minLevel === 1));
   validateRoutingDeliveryRules(byId[PATHS[15]], { configVersion: 'lc_dev_contract_v4', configHash: digest(configV4),
     logisticsHash: configV4.logisticsHash, economyHash: configV4.economyHash });
-  const facility = validateFacilityCatalog(byId[PATHS[16]], 'lc_dev_facility_v4', economy);
+  // İ6b (owner APPROVED): v4 rules with the approved pay, XP and the 400–900 km long range; v4 stays as it was.
+  const configV5 = validateAnyContractConfig(byId[PATHS[16]], 'lc_dev_contract_v5', logistics, economy);
+  assertRoadConfigOnNetwork(configV5, road, costsV3, economy.maxXp);
+  const strip = c => ({ ...c, version: undefined, templates: undefined });
+  assert.deepEqual(strip(configV5), strip(configV4));
+  assert.deepEqual(configV5.templates.map(t => [t.id, t.minKm, t.maxKm, t.rewardPerUnitPerKmMilli, t.xpBase, t.xpPer100Km]), [
+    ['lc_tr_job_near_ankara_v5', 80, 300, 1300, 10, 2], ['lc_tr_job_regional_ankara_cold_v5', 100, 480, 1300, 10, 2],
+    ['lc_tr_job_long_ankara_v5', 400, 900, 1100, 12, 2], ['lc_tr_job_regional_any_v5', 100, 400, 1300, 10, 2],
+    ['lc_tr_job_long_any_cold_v5', 400, 900, 1100, 12, 2]]);
+  const keep = t => ({ ...t, id: undefined, maxKm: undefined, rewardPerUnitPerKmMilli: undefined, xpBase: undefined, xpPer100Km: undefined });
+  assert.deepEqual(configV5.templates.map(keep), configV4.templates.map(keep));
+  assert.deepEqual(configV4.templates.map(t => [t.rewardPerUnitPerKmMilli, t.maxKm]), [[1450, 300], [1450, 480], [1600, 1300], [1450, 400], [1600, 1300]]);
+  validateRoutingDeliveryRules(byId[PATHS[17]], { configVersion: 'lc_dev_contract_v5', configHash: digest(configV5),
+    logisticsHash: configV5.logisticsHash, economyHash: configV5.economyHash });
+  // COMMERCE_CONTRACT "İ6b eki": 2nd–4th truck + driver = 80,000 / 120,000 / 170,000 LGC, level 3.
+  const commerce = validateCommerceCatalog(byId[PATHS[18]], 'lc_dev_commerce_v1', logistics, economy);
+  assert.deepEqual(commerce.items.map(i => [i.id, i.kind, i.catalogId, i.price, i.requiredLevel, i.expectedLevel]), [
+    ['lc_dev_truck_2', 'buyVehicle', 'lc_starter_truck', 7500000, 3, 0], ['lc_dev_truck_3', 'buyVehicle', 'lc_starter_truck', 11500000, 3, 0],
+    ['lc_dev_truck_4', 'buyVehicle', 'lc_starter_truck', 16500000, 3, 0], ['lc_dev_driver', 'hireDriver', 'lc_starter_driver', 500000, 3, 0]]);
+  const driver = commerce.items.find(i => i.kind === 'hireDriver').price;
+  assert.deepEqual(commerce.items.filter(i => i.kind === 'buyVehicle').map(i => i.price + driver), [8000000, 12000000, 17000000]);
+  const facility = validateFacilityCatalog(byId[PATHS[19]], 'lc_dev_facility_v4', economy);
   assert.equal(facility.starterCityId, 'ankara');
-  const staff = validateStaffCatalog(byId[PATHS[17]], 'lc_dev_staff_v3', economy, facility);
-  const v4 = validateOfflineRules(byId[PATHS[18]], 'lc_dev_offline_v5', economy, facility);
+  const staff = validateStaffCatalog(byId[PATHS[20]], 'lc_dev_staff_v3', economy, facility);
+  const v4 = validateOfflineRules(byId[PATHS[21]], 'lc_dev_offline_v5', economy, facility);
   assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v3'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
   // DAILY_QUESTS_CONTRACT §3.1: the dev world includes the quest catalog and the 9 December login table.
-  const daily = validateDailyQuestRules(byId[PATHS[19]], 'lc_dev_daily_quests_v1', economy);
+  const daily = validateDailyQuestRules(byId[PATHS[22]], 'lc_dev_daily_quests_v1', economy);
+  // İ6b: v2 is the same catalog with quest XP 10 / 20 / 40 (v1: 20 / 40 / 80).
+  const dailyV2 = validateDailyQuestRules(byId[PATHS[23]], 'lc_dev_daily_quests_v2', economy);
+  assert.deepEqual(dailyV2.quests.map(q => [q.questId, q.rewardMinor, q.rewardXp * 2]), daily.quests.map(q => [q.questId, q.rewardMinor, q.rewardXp]));
+  assert.deepEqual(dailyV2.loginRewards, daily.loginRewards);
   assert.deepEqual(daily.loginRewards.map(r => r.rewardMinor), [100000, 150000, 200000, 250000, 300000, 400000, 1000000]);
   assert.equal(daily.dayOffsetMs, 10800000);
   assert.deepEqual([...new Set(daily.quests.map(q => q.type))].sort(), ['build', 'city', 'delivery', 'fleet', 'staff']);

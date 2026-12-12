@@ -26,7 +26,7 @@ Günlük ödüller ve görev ödülleri **Şirket Puanı vermez** (COMPANY_SCORE
 
 ## 3. Kurallar belgesi
 
-`v2DailyQuestRules/{version}` (dev: `lc_dev_daily_quests_v1`; aktif sürüm server sabitidir, istemci seçemez). Strict şema, emülatör seed'iyle yazılır, her okumada doğrulanır:
+`v2DailyQuestRules/{version}` (dev: `lc_dev_daily_quests_v2`, İ6b; önce `lc_dev_daily_quests_v1`. Aktif sürüm server sabitidir, istemci seçemez; sürüm geçişi §3.2). Strict şema, emülatör seed'iyle yazılır, her okumada doğrulanır:
 
 ```text
 schemaVersion:1, version, approval:"synthetic_emulator_only", economyVersion, economyHash
@@ -162,7 +162,7 @@ Genel kodlar (`INVALID_ARGUMENT`, `FAILED_PRECONDITION`, `IDEMPOTENCY_CONFLICT`,
 
 ## 10. Seed
 
-- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1`'i yazar.
+- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1` ve `lc_dev_daily_quests_v2`'yi yazar (v1 değişmez; yeni günler v2 ile açılır, §3.2).
 - `npm run seed:emulator-player` gerçek komutlarla oynar (teslimat, işe alım, rampa): bugünün görev belgesi oluşur, kolay slot (her zaman çok adımlı teslimat görevi) **devam eden** (1/2 veya 1/3) görünür; giriş ödülü claim edilmez, **alınabilir** görünür. Gün UTC+3 21:00Z'de döndüğü için ertesi gün görevler yeniden 0'dan başlar.
 
 ## 11. Durum
@@ -178,3 +178,14 @@ IMPLEMENTED (emülatör, 11 Aralık): kurallar seed'i, gün/seri modeli, ilerlem
 ## 13. PROPOSED taslaktan farklar
 
 `getMyDailyQuests` → **`getMyDailyState`**; `claimDailyQuest` → **`claimQuestReward`**; `slots[].slot` adları `easy|medium|hard`; `login.adDouble` → `{status:"deferred"}`; `login.todayDay`, `login.todayRewardMinor`, `login.claimedToday` eklendi; `nextRewardMinor` kaldırıldı. İlk inşa ödülüne ait hiçbir alan/kod yoktur.
+
+## İ6b eki — `lc_dev_daily_quests_v2` (12 Aralık 2026, APPROVED)
+
+### 3.2 Dev kataloğu v2 ve sürüm geçişi
+
+Owner onaylı İ6b ([v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "İ6b"): görev XP'si kolay **10**, orta **20**, zor **40**. Görev listesi, hedefler, seviye şartları, LGC ödülleri (500 / 1500 / 3000) ve giriş ödülü tablosu v1 ile aynı; şema değişmez.
+
+- **Aktif sürüm:** `lc_dev_daily_quests_v2`. Seed edilmemişse (İ6b'den önce seed edilmiş emülatör) `lc_dev_daily_quests_v1` aktiftir; ikisi de yoksa sistem hazır değildir (§3).
+- **Gün pinlemesi:** gün belgesi kendi `rulesVersion`/`rulesHash`'ini taşır. Bir gün v1 ile açıldıysa (belge yazıldıysa) o gün sonuna kadar **v1 kurallarıyla** sürer: seçim, ilerleme, claim ödülü (20/40/80 XP) ve `getMyDailyState` (`rulesVersion: "lc_dev_daily_quests_v1"`, `quests[].rewardXp` v1). Belgesi olmayan gün aktif sürümle açılır. Pinli sürüm yalnız bilinen dev sürümlerinden (`v1`, `v2`) biri olabilir ve aynı ekonomiye bağlı olmalıdır; aksi halde FAILED_PRECONDITION.
+- **Giriş ödülü** her zaman aktif sürümün tablosundan ödenir (iki sürümde aynı).
+- İstemci için yeni alan yok: `rulesVersion` ve `rewardXp` zaten okunur; değerler sunucudan gelir.

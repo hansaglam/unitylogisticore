@@ -124,3 +124,7 @@ Yeni dev katalog **`lc_dev_contract_v3`**: İ2 şeması + `roadNetwork.routePoli
 ## İ6 — Ekonomi ayarı eki (12 Aralık 2026)
 
 Dev üretici `lc_dev_contract_v4` kullanır: 20 dakikalık havuz (5 teklif, 5 kabul), `msPerDriveMinute` 800, `route_choice_v2` (hız primi, %150 sapma sınırı, şablon başına `minRouteOptions`), `road_events_v2`, gider kataloğu `lc_dev_operating_cost_v3`. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6 eki". Slot 0 haritada alternatifi olmayan çiftte tek rotalı teklif verebilir (owner kararı bekliyor); `routeOptions` o zaman tek elemanlıdır. Okuma DTO'sunun diğer alanları değişmez.
+
+## İ6b — Onaylı ekonomi ayarı eki (12 Aralık 2026)
+
+Dev üretici yeni havuzlar için `lc_dev_contract_v5` kullanır (owner onaylı İ6b): yakın ve bölgesel işler 1,30 LGC/km, XP 10 + 2/100 km; uzun işler 400–900 km, 1,10 LGC/km, XP 12 + 2/100 km. Havuz, rota, gider ve olay kuralları v4 ile aynı. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6b eki". `lc_dev_contract_v1`–`v4` ve onlardan çıkmış kayıtlar okunmaya devam eder. DTO değişmez.

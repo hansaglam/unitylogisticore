@@ -111,3 +111,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## İ6 eki — Hız primi ve `road_events_v2` (12 Aralık 2026)
 
 `lc_dev_contract_v4` teslimatlarında süre `driveMinutes × 800` ms (+ `road_events_v2` gecikmeleri), ödeme ve DTO `settlement`'ı hız primini içerir (`speedPremiumBps`, `speedPremium`; ROUTE_CHOICE_CONTRACT "İ6 eki"). v3 teslimatları `road_events_v1` ve primsiz ödemeyle aynen devam eder.
+
+## İ6b eki — `lc_dev_contract_v5` (12 Aralık 2026)
+
+`lc_dev_contract_v5` teslimatları v4 ile aynı kuralla çalışır (800 ms/sürüş dk, `road_events_v2`, hız primi); yalnız sözleşmede pinlenen kazanç ve XP farklıdır (ROUTE_CHOICE_CONTRACT "İ6b eki"). v4 teslimatları değişmeden devam eder.

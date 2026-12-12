@@ -8,7 +8,7 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
@@ -22,7 +22,9 @@ import { validateStaffCatalog } from "./staffModel";
 import { validateOfflineRules } from "./offlineEarningsModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION } from "./facility";
 import { devDailyQuestRulesDocument } from "./devDailyQuests";
-import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
+import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
+import { devCommerceCatalogDocument, LOCAL_DEV_COMMERCE_VERSION } from "./devCommerceCatalog";
+import { validateCommerceCatalog } from "./commerceModel";
 import { validateDailyQuestRules } from "./dailyQuestsModel";
 
 /** Full emulator dev world (seed + tests). UNAPPROVED CANDIDATE numbers from docs/design/v2-ekonomi-tablosu.md
@@ -109,6 +111,17 @@ export const DEV_ROAD_JOBS_V4 = [
   { id: "lc_tr_job_regional_any_v4", originCityId: "any", tier: "regionalAny", coldChain: false, minRouteOptions: 2 },
   { id: "lc_tr_job_long_any_cold_v4", originCityId: "any", tier: "long", coldChain: true, minRouteOptions: 2 },
 ] as const;
+
+/** İ6b (owner APPROVED 12 Dec 2026, docs/design/v2-ekonomi-tablosu.md "İ6b"): near/regional 1.30 LGC/km, XP 10 + 2/100 km;
+ * long 400–900 km, 1.10 LGC/km, XP 12 + 2/100 km. Everything else as lc_dev_contract_v4. */
+export const ROAD_TIERS_V5 = {
+  near: { minKm: 80, maxKm: 300, rewardPerUnitPerKmMilli: 1300, xpBase: 10, xpPer100Km: 2 },
+  regional: { minKm: 100, maxKm: 480, rewardPerUnitPerKmMilli: 1300, xpBase: 10, xpPer100Km: 2 },
+  regionalAny: { minKm: 100, maxKm: 400, rewardPerUnitPerKmMilli: 1300, xpBase: 10, xpPer100Km: 2 },
+  long: { minKm: 400, maxKm: 900, rewardPerUnitPerKmMilli: 1100, xpBase: 12, xpPer100Km: 2 },
+} as const;
+/** Pool slots of lc_dev_contract_v5: the v4 slots under new template ids. */
+export const DEV_ROAD_JOBS_V5 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.replace(/_v4$/, "_v5") }));
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
@@ -205,6 +218,18 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV4, road, costsV3, economy.maxXp);
   const rulesV4Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V4, contractConfigHash: digest(configV4) };
   validateRoutingDeliveryRules(rulesV4Doc, { configVersion: configV4.version, configHash: digest(configV4), logisticsHash: configV4.logisticsHash, economyHash: configV4.economyHash });
+  // İ6b: the approved economy catalog. Same rules, costs and pools as v4; pay, XP and the long range change.
+  const contractV5Doc = { ...contractV4Doc, version: LOCAL_DEV_CONTRACT_V5,
+    templates: DEV_ROAD_JOBS_V5.map(j => ({ id: j.id, originCityId: j.originCityId, ...ROAD_TIERS_V5[j.tier], cargoId: cargo.id, quantity: C.quantity,
+      minLevel: 1, truckCapability: C.truckCapability, driverCapability: C.driverCapability, trailerCapability: null, coldChain: j.coldChain,
+      minRouteOptions: j.minRouteOptions })) };
+  const configV5 = validateRoadContractConfig(contractV5Doc, LOCAL_DEV_CONTRACT_V5, logistics, economy);
+  assertRoadConfigOnNetwork(configV5, road, costsV3, economy.maxXp);
+  const rulesV5Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V5, contractConfigHash: digest(configV5) };
+  validateRoutingDeliveryRules(rulesV5Doc, { configVersion: configV5.version, configHash: digest(configV5), logisticsHash: configV5.logisticsHash, economyHash: configV5.economyHash });
+  // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
+  const commerceDoc = devCommerceCatalogDocument(economy, logistics);
+  validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
   const facilityDoc = devFacilityCatalogDocument(economy);
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
@@ -213,6 +238,8 @@ export function devWorldDocuments(): SeedDocument[] {
   validateOfflineRules(offlineDoc, LOCAL_DEV_OFFLINE_RULES_VERSION, economy, facility);
   const dailyDoc = devDailyQuestRulesDocument(economy);
   validateDailyQuestRules(dailyDoc, LOCAL_DEV_DAILY_QUEST_RULES_VERSION, economy);
+  const dailyV2Doc = devDailyQuestRulesDocument(economy, LOCAL_DEV_DAILY_QUEST_RULES_V2);
+  validateDailyQuestRules(dailyV2Doc, LOCAL_DEV_DAILY_QUEST_RULES_V2, economy);
   return [
     { path: `v2WorldConfig/${LOCAL_DEV_ECONOMY_VERSION}`, data: economyDoc },
     { path: `v2LogisticsCatalog/${LOCAL_DEV_FLEET_VERSION}`, data: fleetV1 },
@@ -230,9 +257,13 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2OperatingCostCatalog/${LOCAL_DEV_COST_CATALOG_V3}`, data: costV3Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V4}`, data: contractV4Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V4}`, data: rulesV4Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V5}`, data: contractV5Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V5}`, data: rulesV5Doc },
+    { path: `v2CommerceCatalog/${LOCAL_DEV_COMMERCE_VERSION}`, data: commerceDoc },
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
     { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: offlineDoc },
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_VERSION}`, data: dailyDoc },
+    { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V2}`, data: dailyV2Doc },
   ];
 }
