@@ -3,6 +3,7 @@ import { exact, invalid, versionId } from "./economyModel";
 import { catalogReader, CompanyState, logisticsCommand } from "./logisticsContext";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { AssetKind, assetKind, digest, validateAsset } from "./logisticsModel";
+import { effectivePlate, formatPlate, MAX_PLATE_NUMBER, nextPlate } from "./fleetIdentity";
 
 export const STARTER_TRUCK = "starter_truck";
 export const STARTER_DRIVER = "starter_driver";
@@ -49,7 +50,8 @@ export function provisionStarterFleet(db: Firestore, auth: { uid: string } | und
     const timestamp = FieldValue.serverTimestamp();
     for (const [ref, kind, catalogId] of [[starter.truckRef, "truck", catalog.starter.truck], [starter.driverRef, "driver", catalog.starter.driver]] as const) {
       tx.create(ref, { schemaVersion: 1, assetId: ref.id, kind, companyId: state.companyId, catalogId,
-        catalogVersion: version, catalogHash: digest(catalog), status: "operational", assignmentId: null, acquiredAt: timestamp });
+        catalogVersion: version, catalogHash: digest(catalog), status: "operational", assignmentId: null, acquiredAt: timestamp,
+        ...(kind === "truck" ? { plate: formatPlate(1) } : {}) });
     }
     tx.create(starter.markerRef, { schemaVersion: 1, companyId: state.companyId, packageVersion: catalog.starter.packageVersion,
       catalogVersion: version, catalogHash: digest(catalog), truckId: STARTER_TRUCK, driverId: STARTER_DRIVER, committedAt: timestamp });
@@ -115,4 +117,12 @@ export function assignmentCommand(db: Firestore, auth: { uid: string } | undefin
 export async function writeAssignment(tx: Transaction, db: Firestore, state: CompanyState, selection: Selection,
   source: string, action: "reserve" | "release") {
   return (await prepareAssignment(tx, db, state, selection, source, action)).apply();
+}
+/**
+ * FLEET_CONTRACT "Plaka ve sürücü adı eki": the plate for a new truck. Read-only; call before any write of the transaction.
+ * Legacy trucks without a stored plate count with their derived plate, so a new plate never repeats one the player sees.
+ */
+export async function nextTruckPlate(tx: Transaction, state: CompanyState): Promise<string> {
+  const trucks = await tx.get(state.companyRef.collection("assets").where("kind", "==", "truck").limit(MAX_PLATE_NUMBER + 1));
+  return nextPlate(trucks.docs.map(doc => effectivePlate(state.companyId, doc.id, doc.data().plate)));
 }

@@ -67,6 +67,14 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
    const original=await buy('buy_vehicle','vehicle');const before=await snapshot([...refs.values()]);assert.deepEqual(await buy('buy_vehicle','vehicle'),original);assert.deepEqual(await snapshot([...refs.values()]),before);
    await unchangedReject('again','vehicle');await offer('vehicle2');await assert.rejects(buy('buy_vehicle','vehicle2'),e=>e.details.code==='IDEMPOTENCY_CONFLICT');await buy('second','vehicle2');
    assert.notEqual(issued.get('vehicle').target.id,issued.get('vehicle2').target.id);
+   // FLEET_CONTRACT "Plaka ve sürücü adı eki": bought trucks get the smallest free plate, stored; drivers get a derived name.
+   assert.equal((await truck.get()).data().plate,'06 LX 001');
+   assert.equal((await issued.get('vehicle').target.get()).data().plate,'06 LX 002');assert.equal((await issued.get('vehicle2').target.get()).data().plate,'06 LX 003');
+   assert.equal(Object.hasOwn((await issued.get('recruit').target.get()).data(),'plate'),false);
+   const fleet=(await readMyFleetState(db,auth,{protocolVersion:1})).result.items;
+   assert.deepEqual(fleet.filter(a=>a.kind==='truck').map(a=>a.plate).sort(),['06 LX 001','06 LX 002','06 LX 003']);
+   for(const a of fleet){assert.equal(Object.hasOwn(a,'plate'),a.kind==='truck');assert.equal(Object.hasOwn(a,'driverName'),a.kind==='driver');}
+   assert.ok(fleet.filter(a=>a.kind==='driver').every(a=>/^\p{Lu}\p{Ll}+ \p{Lu}\.$/u.test(a.driverName)));
    await buy('buy_depot','depot'); // Historical opening replay after upgrade.
    const saved=(await issued.get('vehicle').target.get()).data();await issued.get('vehicle').target.delete();await unchangedReject('missing_asset','vehicle');await assert.rejects(buy('buy_vehicle','vehicle'));await issued.get('vehicle').target.set({...saved,companyId:'foreign'});await unchangedReject('corrupt_asset','vehicle');await issued.get('vehicle').target.set(saved);
   });
