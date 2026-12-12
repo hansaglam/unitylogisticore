@@ -288,7 +288,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(card.StepCurrent(1));
             Assert.IsFalse(card.StepCurrent(0));
             Assert.IsTrue(card.CrewVisible, "the depart step shows the picked truck and driver");
-            Assert.AreEqual("Kamyon 1 · Sürücü 1", card.CrewLine, "the fleet panel's names, nothing made up");
+            Assert.AreEqual("06 LX 001 · Murat K.", card.CrewLine, "the backend's plate and driver name (demo values), nothing made up");
             Assert.AreEqual("Değiştir", card.CrewChangeLabel.text);
             Assert.IsTrue(card.DepartInteractable);
             var moved = view.DetailScrollY;

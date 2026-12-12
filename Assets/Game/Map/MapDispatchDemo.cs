@@ -269,7 +269,26 @@ namespace LogistiCore.Map
             }
 
             var available = assignment.Length == 0;
-            return new MapFleetAsset(id, kind, "", MapFleetAssetStatus.Operational, available, assignment, "", HomeCity, false, 0d, false, 0d);
+            return new MapFleetAsset(
+                id, kind, "", MapFleetAssetStatus.Operational, available, assignment, "", HomeCity, false, 0d, false, 0d,
+                DemoPlate(id), DemoDriverName(id));
+        }
+
+        /// <summary>Fictional demo plates in the backend's format (FLEET_CONTRACT "Plaka ve sürücü adı eki").</summary>
+        public const string PlateA = "06 LX 001";
+        public const string PlateB = "06 LX 002";
+        /// <summary>Fictional demo driver names in the backend's format.</summary>
+        public const string DriverNameA = "Murat K.";
+        public const string DriverNameB = "Zeynep A.";
+
+        static string DemoPlate(string id)
+        {
+            return id == TruckA ? PlateA : id == TruckB ? PlateB : "";
+        }
+
+        static string DemoDriverName(string id)
+        {
+            return id == DriverA ? DriverNameA : id == DriverB ? DriverNameB : "";
         }
 
         /// <summary>

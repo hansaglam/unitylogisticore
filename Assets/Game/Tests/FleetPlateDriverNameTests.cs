@@ -1,0 +1,205 @@
+using System.Collections.Generic;
+using LogistiCore.Backend;
+using LogistiCore.EditorTools;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using NUnit.Framework;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner decision (13 Dec): the job card shows the picked truck and driver as "06 LX 001 · Murat K.", the backend's
+    /// optional getMyFleetState fields <c>plate</c> (trucks) and <c>driverName</c> (drivers), FLEET_CONTRACT "Plaka ve
+    /// sürücü adı eki". Absent or malformed fields fall back to the generic label; the client never derives them.
+    /// </summary>
+    public sealed class FleetPlateDriverNameTests
+    {
+        System.Func<string, string> _resolve;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _resolve = MapDispatchCard.Resolve;
+            MapDispatchCard.Resolve = key => key == OpsContent.FleetKindTruck ? "Kamyon" : key == OpsContent.FleetKindDriver ? "Sürücü" : key == OpsContent.FleetKindTrailer ? "Dorse" : key;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            MapDispatchCard.Resolve = _resolve;
+        }
+
+        [Test]
+        public void Parser_ReadsPlateAndDriverName()
+        {
+            var truck = Row("starter_truck", "truck");
+            truck["plate"] = "06 LX 001";
+            var driver = Row("starter_driver", "driver");
+            driver["driverName"] = "Murat K.";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(truck, driver, Row("starter_trailer", "trailer")), out var state));
+            Assert.AreEqual("06 LX 001", state.Items[0].Plate);
+            Assert.AreEqual("", state.Items[0].DriverName);
+            Assert.AreEqual("Murat K.", state.Items[1].DriverName);
+            Assert.AreEqual("", state.Items[1].Plate);
+            Assert.AreEqual("", state.Items[2].Plate);
+            Assert.AreEqual("", state.Items[2].DriverName);
+
+            var fleet = ClientStoreBridge.Fleet(state);
+            Assert.AreEqual("06 LX 001", fleet.Assets[0].Plate);
+            Assert.AreEqual("06 LX 001", fleet.Assets[0].Identity);
+            Assert.AreEqual("Murat K.", fleet.Assets[1].DriverName);
+            Assert.AreEqual("Murat K.", fleet.Assets[1].Identity);
+            Assert.AreEqual("", fleet.Assets[2].Identity);
+        }
+
+        [Test]
+        public void Parser_ToleratesAbsentFields()
+        {
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(Row("starter_truck", "truck"), Row("starter_driver", "driver")), out var state));
+            Assert.AreEqual(2, state.Items.Length);
+            Assert.AreEqual("", state.Items[0].Plate);
+            Assert.AreEqual("", state.Items[1].DriverName);
+            var fleet = ClientStoreBridge.Fleet(state);
+            Assert.AreEqual("", fleet.Assets[0].Identity);
+            Assert.AreEqual("", fleet.Assets[1].Identity);
+        }
+
+        [Test]
+        public void Parser_DropsMalformedOrMisplacedValues_WithoutFailingTheRead()
+        {
+            var badPlates = new object[] { "06 LX 000", "06 LX 01", "34 LX 001", "06 lx 001", "06 LX 0011", "06 LX 0A1", 1, null, "" };
+            foreach (var bad in badPlates)
+            {
+                var truck = Row("t", "truck");
+                truck["plate"] = bad;
+                Assert.IsTrue(ClientReadParser.TryFleet(Page(truck), out var state), "" + bad);
+                Assert.AreEqual("", state.Items[0].Plate, "" + bad);
+            }
+
+            var badNames = new object[] { "", "   ", new string('A', ClientReadParser.MaxDriverNameLength + 1), "Murat\nK.", 7, null };
+            foreach (var bad in badNames)
+            {
+                var driver = Row("d", "driver");
+                driver["driverName"] = bad;
+                Assert.IsTrue(ClientReadParser.TryFleet(Page(driver), out var state), "" + bad);
+                Assert.AreEqual("", state.Items[0].DriverName, "" + bad);
+            }
+
+            // A plate on a driver and a name on a truck are not shown.
+            var misplacedDriver = Row("d", "driver");
+            misplacedDriver["plate"] = "06 LX 001";
+            var misplacedTruck = Row("t", "truck");
+            misplacedTruck["driverName"] = "Murat K.";
+            Assert.IsTrue(ClientReadParser.TryFleet(Page(misplacedDriver, misplacedTruck), out var mixed));
+            Assert.AreEqual("", mixed.Items[0].Plate);
+            Assert.AreEqual("", mixed.Items[1].DriverName);
+            var map = ClientStoreBridge.Fleet(mixed);
+            Assert.AreEqual("", map.Assets[0].Identity);
+            Assert.AreEqual("", map.Assets[1].Identity);
+        }
+
+        [Test]
+        public void MapAsset_KeepsOnlyTheFieldOfItsKind()
+        {
+            var trailer = new MapFleetAsset("x", MapFleetKind.Trailer, "", MapFleetAssetStatus.Operational, true, "", "", "", false, 0d, false, 0d, "06 LX 001", "Murat K.");
+            Assert.AreEqual("", trailer.Plate);
+            Assert.AreEqual("", trailer.DriverName);
+            Assert.AreEqual("", trailer.Identity);
+        }
+
+        [Test]
+        public void Summary_ShowsPlateAndName_FallsBackPerMissingField()
+        {
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            var named = Fleet("06 LX 001", "Murat K.");
+            Assert.AreEqual("06 LX 001", MapDispatchCard.AssetName(named, MapFleetKind.Truck, "truck_a", culture));
+            Assert.AreEqual("Murat K.", MapDispatchCard.AssetName(named, MapFleetKind.Driver, "driver_a", culture));
+
+            var plateOnly = Fleet("06 LX 001", "");
+            Assert.AreEqual("06 LX 001", MapDispatchCard.AssetName(plateOnly, MapFleetKind.Truck, "truck_a", culture));
+            Assert.AreEqual("Sürücü 1", MapDispatchCard.AssetName(plateOnly, MapFleetKind.Driver, "driver_a", culture));
+
+            var none = Fleet("", "");
+            Assert.AreEqual("Kamyon 1", MapDispatchCard.AssetName(none, MapFleetKind.Truck, "truck_a", culture));
+            Assert.AreEqual("Sürücü 1", MapDispatchCard.AssetName(none, MapFleetKind.Driver, "driver_a", culture));
+
+            // Unknown asset or kind mismatch: the bare kind, never another asset's plate.
+            Assert.AreEqual("Kamyon", MapDispatchCard.AssetName(named, MapFleetKind.Truck, "missing", culture));
+            Assert.AreEqual("Kamyon", MapDispatchCard.AssetName(named, MapFleetKind.Truck, "driver_a", culture));
+        }
+
+        [Test]
+        public void DemoData_UsesTheBackendFormats()
+        {
+            foreach (var plate in new[] { MapDispatchDemo.PlateA, MapDispatchDemo.PlateB })
+                Assert.AreEqual(plate, ClientReadParser.FleetPlate(plate), plate);
+            foreach (var name in new[] { MapDispatchDemo.DriverNameA, MapDispatchDemo.DriverNameB })
+            {
+                Assert.AreEqual(name, ClientReadParser.FleetDriverName(name), name);
+                StringAssert.IsMatch(@"^\p{Lu}\p{Ll}+ \p{Lu}\.$", name);
+            }
+
+            var fleet = MapFleetDemo.Fleet();
+            var trucks = 0;
+            var drivers = 0;
+            for (var i = 0; i < fleet.Assets.Length; i++)
+            {
+                var asset = fleet.Assets[i];
+                if (asset.Kind == MapFleetKind.Truck)
+                {
+                    trucks++;
+                    StringAssert.IsMatch(@"^06 LX [0-9]{3}$", asset.Plate, asset.AssetId);
+                }
+                else if (asset.Kind == MapFleetKind.Driver)
+                {
+                    drivers++;
+                    StringAssert.IsMatch(@"^\p{Lu}\p{Ll}+ \p{Lu}\.$", asset.DriverName, asset.AssetId);
+                }
+                else
+                {
+                    Assert.AreEqual("", asset.Identity, asset.AssetId);
+                }
+            }
+
+            Assert.Greater(trucks, 0);
+            Assert.Greater(drivers, 0);
+        }
+
+        static MapFleetSnapshot Fleet(string plate, string driverName)
+        {
+            return MapFleetSnapshot.Fixture(
+                MapFleetStatus.Ready,
+                new[]
+                {
+                    MapFleetFixtures.Truck("truck_a", "", true, false, MapFleetAssetStatus.Operational, plate: plate),
+                    MapFleetFixtures.Driver("driver_a", "", true, false, driverName: driverName)
+                });
+        }
+
+        static Dictionary<string, object> Page(params Dictionary<string, object>[] items)
+        {
+            return new Dictionary<string, object>
+            {
+                { "hasCompany", true },
+                { "economyReady", true },
+                { "starterFleetReady", true },
+                { "items", new List<object>(items) },
+                { "nextCursor", null }
+            };
+        }
+
+        static Dictionary<string, object> Row(string id, string kind)
+        {
+            return new Dictionary<string, object>
+            {
+                { "assetId", id },
+                { "kind", kind },
+                { "catalogId", "lc_starter_" + kind },
+                { "catalogVersion", "lc_dev_fleet_v2" },
+                { "status", "operational" },
+                { "assignmentId", null },
+                { "available", true }
+            };
+        }
+    }
+}

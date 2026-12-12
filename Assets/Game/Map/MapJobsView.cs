@@ -70,6 +70,8 @@ namespace LogistiCore.Map
         Text _equipTitle;
         readonly Text[] _equipKind = new Text[3];
         readonly Text[] _equipMeta = new Text[3];
+        // The whole row name before fitting: the backend's plate or driver name, else the kind ("Kamyon").
+        readonly string[] _equipNames = { "", "", "" };
         readonly Button[] _equipSelect = new Button[3];
         readonly Text[] _equipSelectLabel = new Text[3];
         readonly MapFleetKind[] _equipKinds = new MapFleetKind[3];
@@ -217,6 +219,14 @@ namespace LogistiCore.Map
             return EquipmentVisible && index >= 0 && index < _equipCount && _equipKind[index] != null
                 ? _equipKind[index].text
                 : string.Empty;
+        }
+
+        internal Text EquipmentNameLabel(int index) => index >= 0 && index < _equipKind.Length ? _equipKind[index] : null;
+
+        /// <summary>The row's whole name before fitting ("06 LX 001", "Murat K.", else "Kamyon").</summary>
+        public string EquipmentNameLine(int index)
+        {
+            return EquipmentVisible && index >= 0 && index < _equipCount ? _equipNames[index] : string.Empty;
         }
 
         public string EquipmentMetaText(int index)
@@ -1270,7 +1280,8 @@ namespace LogistiCore.Map
                 }
 
                 PlaceTop(_equipKind[i].rectTransform, 0f, 0f, type.Value * 1.2f, selectW + 8f);
-                _equipKind[i].fontSize = type.Value;
+                // One line; only a long driver name may end with "…".
+                MapTextFit.Line(_equipKind[i], _equipNames[i], type.Value, type.Value);
                 PlaceTop(_equipMeta[i].rectTransform, 0f, type.Value * 1.2f, type.Support * 1.2f, selectW + 8f);
                 _equipMeta[i].fontSize = type.Support;
                 if (_equipSelect[i] != null)
@@ -1635,6 +1646,7 @@ namespace LogistiCore.Map
                     if (row != null)
                         row.SetActive(false);
                     _equipIds[i] = "";
+                    _equipNames[i] = "";
                     continue;
                 }
 
@@ -1642,7 +1654,8 @@ namespace LogistiCore.Map
                 row.SetActive(true);
                 _equipKinds[i] = slot.Kind;
                 _equipIds[i] = slot.AssetId;
-                _equipKind[i].text = KindCopy(slot.Kind);
+                _equipNames[i] = SlotName(slot, MapDispatch.Fleet);
+                _equipKind[i].text = _equipNames[i];
                 _equipMeta[i].text = SlotMeta(slot);
                 var selectedSlot = MapJobsEquipmentSelection.IsSelected(slot.Kind, slot.AssetId);
                 _equipSelect[i].gameObject.SetActive(true);
@@ -1660,6 +1673,17 @@ namespace LogistiCore.Map
             if (kind == MapFleetKind.Trailer)
                 return Line(OpsContent.FleetKindTrailer);
             return "";
+        }
+
+        /// <summary>
+        /// The backend's plate of the truck or name of the driver (owner decision 13 Dec, "06 LX 001", "Murat K."),
+        /// else the generic kind label. Display only: nothing is derived on the client.
+        /// </summary>
+        string SlotName(MapJobsCandidateSlot slot, MapFleetSnapshot fleet)
+        {
+            if (slot.InFleet && slot.KindMatches && fleet.TryGet(slot.AssetId, out var asset) && asset.Identity.Length > 0)
+                return asset.Identity;
+            return KindCopy(slot.Kind);
         }
 
         string SlotMeta(MapJobsCandidateSlot slot)

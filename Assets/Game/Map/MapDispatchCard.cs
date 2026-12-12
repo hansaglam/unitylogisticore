@@ -56,7 +56,7 @@ namespace LogistiCore.Map
         // straight to the depart step. "Change" sets this to the contract: truck & driver is current again until the
         // player picks equipment, taps the depart tab or departs.
         string _assignFocus = "";
-        // The depart step's one-line summary of the picked truck and driver ("Kamyon 1 · Sürücü 1") and its
+        // The depart step's one-line summary of the picked truck and driver ("06 LX 001 · Murat K.", else "Kamyon 1 · Sürücü 1") and its
         // "Change" button, which goes back to the truck & driver picker.
         RectTransform _crew;
         Text _crewText;
@@ -167,7 +167,7 @@ namespace LogistiCore.Map
         /// <summary>The summary as shown (names may end with "…" on a narrow card).</summary>
         public string CrewText => CrewVisible ? _crewText.text : "";
 
-        /// <summary>The whole summary before fitting ("Kamyon 1 · Sürücü 1").</summary>
+        /// <summary>The whole summary before fitting ("06 LX 001 · Murat K.").</summary>
         public string CrewLine => CrewVisible ? _crewLine : "";
 
         internal Button CrewChangeButton => _crewChange;
@@ -647,9 +647,9 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// "Kamyon 1 · Sürücü 1" for the picked truck and driver (and trailer when the job needs one), with the names
-        /// the fleet panel shows: the fleet read model carries no plate or person name, so nothing else is made up.
-        /// Empty unless the picked equipment is ready.
+        /// "06 LX 001 · Murat K." for the picked truck and driver (and trailer when the job needs one): the backend's
+        /// plate and driver name from the fleet read (owner decision 13 Dec). A missing field falls back to the fleet
+        /// panel's name ("Kamyon 1 · Sürücü 1"); nothing is made up. Empty unless the picked equipment is ready.
         /// </summary>
         static string CrewSummary(MapJobsItem item, System.Globalization.CultureInfo culture)
         {
@@ -663,7 +663,10 @@ namespace LogistiCore.Map
             return text;
         }
 
-        /// <summary>The fleet panel's name of an asset: its kind and its number among that kind ("Sürücü 2").</summary>
+        /// <summary>
+        /// The backend's plate or driver name of an asset ("06 LX 001", "Murat K."); without one, the fleet panel's name:
+        /// its kind and its number among that kind ("Sürücü 2").
+        /// </summary>
         internal static string AssetName(MapFleetSnapshot fleet, MapFleetKind kind, string assetId, System.Globalization.CultureInfo culture)
         {
             var key = kind == MapFleetKind.Truck
@@ -672,6 +675,8 @@ namespace LogistiCore.Map
             var name = Line(key);
             if (!fleet.TryGet(assetId, out var asset) || asset.Kind != kind)
                 return name;
+            if (asset.Identity.Length > 0)
+                return asset.Identity;
             var number = MapFleetDuties.Number(fleet, asset);
             return number > 0 ? name + " " + number.ToString("N0", culture) : name;
         }

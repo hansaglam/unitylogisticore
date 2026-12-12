@@ -18,7 +18,9 @@ namespace LogistiCore.Map
             bool hasLatitude,
             double latitude,
             bool hasLongitude,
-            double longitude)
+            double longitude,
+            string plate = "",
+            string driverName = "")
         {
             AssetId = assetId ?? "";
             Kind = kind;
@@ -32,6 +34,8 @@ namespace LogistiCore.Map
             Latitude = latitude;
             HasLongitude = hasLongitude;
             Longitude = longitude;
+            Plate = kind == MapFleetKind.Truck ? plate ?? "" : "";
+            DriverName = kind == MapFleetKind.Driver ? driverName ?? "" : "";
         }
 
         public string AssetId { get; }
@@ -46,6 +50,18 @@ namespace LogistiCore.Map
         public double Latitude { get; }
         public bool HasLongitude { get; }
         public double Longitude { get; }
+
+        /// <summary>The backend's fictional plate of a truck ("06 LX 001"); empty when the read has none.</summary>
+        public string Plate { get; }
+
+        /// <summary>The backend's fictional name of a driver ("Murat K."); empty when the read has none.</summary>
+        public string DriverName { get; }
+
+        /// <summary>
+        /// The plate of a truck or the name of a driver as the backend sent it, else empty (the caller keeps its generic
+        /// label). Never derived on the client.
+        /// </summary>
+        public string Identity => Kind == MapFleetKind.Truck ? Plate : Kind == MapFleetKind.Driver ? DriverName : "";
 
         public string DisplayName => string.IsNullOrEmpty(CatalogId) ? AssetId : CatalogId;
         public bool IsVehicle => Kind == MapFleetKind.Truck;

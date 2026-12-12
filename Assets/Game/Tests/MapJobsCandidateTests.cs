@@ -323,6 +323,84 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Picker_ShowsTheBackendPlateAndDriverName_InEveryLocale()
+        {
+            MapSceneSetup.EnsureLocalization();
+            _previousLocale = LocaleService.CurrentCode;
+            AttachView();
+            MapFleetStore.Override(NamedFleet("06 LX 001", "Murat K."));
+            MapJobsStore.Override(AcceptedSnapshot());
+            _view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            _view.SetCategory(MapJobCategory.Active);
+            _view.Select(AcceptedId);
+            foreach (var locale in new[] { LocaleCodes.Turkish, LocaleCodes.English, LocaleCodes.German })
+            {
+                Assert.IsTrue(LocaleService.TrySelect(locale));
+                _view.Refresh();
+                Assert.AreEqual(2, _view.EquipmentRowCount, locale);
+                Assert.AreEqual("06 LX 001", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "06 LX 001"), locale);
+                Assert.AreEqual("Murat K.", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Murat K."), locale);
+                Assert.IsFalse(Contains(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "do-not-show"), locale);
+            }
+        }
+
+        [Test]
+        public void Picker_FallsBackToTheKindPerMissingField()
+        {
+            MapSceneSetup.EnsureLocalization();
+            _previousLocale = LocaleService.CurrentCode;
+            AttachView();
+            MapFleetStore.Override(NamedFleet("06 LX 007", ""));
+            MapJobsStore.Override(AcceptedSnapshot());
+            _view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+            _view.SetCategory(MapJobCategory.Active);
+            _view.Select(AcceptedId);
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
+            _view.Refresh();
+            Assert.AreEqual("06 LX 007", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "06 LX 007"));
+            Assert.AreEqual("Sürücü", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Sürücü"));
+        }
+
+        [Test]
+        public void Picker_ALongDriverNameEndsWithEllipsis_ThePlateStaysWhole()
+        {
+            MapSceneSetup.EnsureLocalization();
+            _previousLocale = LocaleService.CurrentCode;
+            const string longName = "Abdurrahmanşehmus Kılıçarslanoğ.";
+            Assert.LessOrEqual(longName.Length, ClientReadParser.MaxDriverNameLength);
+            foreach (var width in new[] { 844f, 1920f, 2532f })
+            {
+                AttachView();
+                ((RectTransform)_root.transform).sizeDelta = new Vector2(width * 0.42f, 720f);
+                MapFleetStore.Override(NamedFleet("06 LX 001", longName));
+                MapJobsStore.Override(AcceptedSnapshot());
+                _view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
+                _view.SetCategory(MapJobCategory.Active);
+                _view.Select(AcceptedId);
+                _view.Refresh();
+                for (var i = 0; i < _view.EquipmentRowCount; i++)
+                {
+                    var label = _view.EquipmentNameLabel(i);
+                    var whole = _view.EquipmentNameLine(i);
+                    var shown = label.text;
+                    Assert.AreEqual(HorizontalWrapMode.Overflow, label.horizontalOverflow, width + " one line");
+                    Assert.LessOrEqual(MapTextFit.Width(label, shown), label.rectTransform.rect.width + 0.5f, width + " fits: " + shown);
+                    if (whole == "06 LX 001")
+                        Assert.AreEqual(whole, shown, width + " the plate is whole");
+                    else if (shown != whole)
+                    {
+                        Assert.AreEqual(longName, whole);
+                        StringAssert.EndsWith("…", shown, width + " only the name may be cut");
+                        StringAssert.StartsWith(shown.Substring(0, shown.Length - 1), whole, "" + width);
+                    }
+                }
+
+                Object.DestroyImmediate(_root);
+                _root = null;
+            }
+        }
+
+        [Test]
         public void NoLiveCommandInvocation()
         {
             var names = new List<string>();
@@ -388,6 +466,17 @@ namespace LogistiCore.Tests
                 {
                     MapFleetFixtures.Truck(TruckId, "do-not-show", true, false, MapFleetAssetStatus.Operational),
                     MapFleetFixtures.Driver(DriverId, "do-not-show", true, false)
+                });
+        }
+
+        static MapFleetSnapshot NamedFleet(string plate, string driverName)
+        {
+            return MapFleetSnapshot.Fixture(
+                MapFleetStatus.Ready,
+                new[]
+                {
+                    MapFleetFixtures.Truck(TruckId, "do-not-show", true, false, MapFleetAssetStatus.Operational, plate: plate),
+                    MapFleetFixtures.Driver(DriverId, "do-not-show", true, false, driverName: driverName)
                 });
         }
 
