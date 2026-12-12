@@ -214,3 +214,18 @@ Biçim ve hesap §4 ile aynıdır; zar özeti `sha256("road_events_v2|<ağ>|<ken
 
 - Her sözleşme ve teslimat kendi `eventPolicy`'sini kullanır (v3: `road_events_v1`, v4: `road_events_v2`).
 - `getMyRoadEvents.eventPolicy` artık `road_events_v2`; `events` (dünya özeti) bu politikadır. `onMyRoutes` her teslimatın kendi politikasıyla hesaplanır; bu yüzden eski (v3) bir teslimatın `onMyRoutes` olayı `events` listesinde olmayabilir (yalnız geçiş dönemi).
+
+## İ6b eki — Onaylı ekonomi ayarı: `lc_dev_contract_v5` (12 Aralık 2026, APPROVED)
+
+Owner İ6b ana adayını onayladı (alternatif B değil); gerekçe ve simülasyon [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "İ6b". `generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v5` ile üretir. Şema, havuz (20 dk, 5 teklif, 5 kabul), `roadNetwork` bloğu (`msPerDriveMinute` 800, `route_choice_v2`, `road_events_v2`, `maxReroutes` 2), gider kataloğu (`lc_dev_operating_cost_v3`), depo bonusu, hız primi ve `minRouteOptions` **v4 ile aynıdır**; yalnız şablon kimlikleri, kazanç, XP ve uzun işin üst mesafesi değişir. Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v5` (v4 ile aynı biçim).
+
+| Slot | Şablon | Çıkış | km | Soğuk | `minRouteOptions` | `rewardPerUnitPerKmMilli` | XP (taban + /100 km) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `lc_tr_job_near_ankara_v5` | Ankara | 80–300 | hayır | 1 | 1300 | 10 + 2 |
+| 1 | `lc_tr_job_regional_ankara_cold_v5` | Ankara | 100–480 | evet | 2 | 1300 | 10 + 2 |
+| 2 | `lc_tr_job_long_ankara_v5` | Ankara | 400–**900** | hayır | 2 | 1100 | 12 + 2 |
+| 3 | `lc_tr_job_regional_any_v5` | herhangi | 100–400 | hayır | 2 | 1300 | 10 + 2 |
+| 4 | `lc_tr_job_long_any_cold_v5` | herhangi | 400–**900** | evet | 2 | 1100 | 12 + 2 |
+
+- `lc_dev_contract_v1`–`v4` belgeleri değişmez. v4'ten çıkmış teklifler epoch sonuna kadar kabul edilir; v4 sözleşme ve teslimatları kendi pinlenmiş kazancı, XP'si ve kurallarıyla rota değiştirir ve ödenir.
+- Okuma DTO'sunda yeni alan yoktur; istemci yalnız sunucunun hesapladığı kazanç, `xp` ve `settlement` değerlerini gösterir.
