@@ -265,8 +265,7 @@ Bilerek ertelenenler:
 **13 Aralık kararları:**
 - Kabulden sonra tır ve sürücü otomatik seçildiyse kart doğrudan "Yola çık" adımına geçer; seçilen tır ve sürücü özet olarak görünür ("VK-21 · Murat K.") ve yanında "Değiştir" düğmesi olur. Otomatik seçim ikisini de bulamazsa kart "Araç ve sürücü" adımında kalır.
 - Haritadaki bütün denizlerin adı vardır: Karadeniz, Akdeniz, Ege Denizi, Marmara Denizi (en/de karşılıklarıyla). Büyük denizlerin adı denizin ortasında, boydan boya geniş ve harf aralıklı sade yazıdır (kıyıya bağlı değil; 12 Aralık'taki Trabzon–Rize konumunun yerini alır). Ege orta boyda adaların arasındaki boşlukta, Marmara küçük ve yalnız yakınlaşınca görünür. Büyük denizler daha uzaktan, küçükler daha yakından görünür. Deniz adı şehir adı, plaka, rota ya da yol olayı simgesinin üstüne binmez; çakışırsa yer değiştirir ya da o seviyede gizlenir.
-- Ek (13 Aralık): Telefonların Türkiye görünümünde Karadeniz adı gizli kalır, kıyıya yedek yer yok. Gri karayolu ağı da deniz adlarını engeller. Özetteki plaka ve sürücü adını backend verir (kurgusal plaka ve ad; sözleşmeye eklenir).
-- Deniz adları açık noktaları (13 Aralık): Karadeniz telefonun Türkiye görünümünde gizli kalır, kıyı yedeği yok. Haritadaki gri karayolu ağı da deniz adlarını engeller (rota payıyla; çakışırsa ad kayar ya da gizlenir). en/de uzun adlar en küçük telefonda gizlenebilir.
+- Ek (13 Aralık): Telefonların Türkiye görünümünde Karadeniz adı gizli kalır, kıyıya yedek yer yok. Gri karayolu ağı da deniz adlarını engeller; en/de uzun adlar en küçük telefonda gizlenebilir. Özetteki plaka ve sürücü adını backend verir (kurgusal plaka ve ad; sözleşmeye eklenir).
 
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
