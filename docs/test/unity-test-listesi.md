@@ -675,3 +675,18 @@ Karar (sahip): varış her yerde geri sayımdır ("Varışa 12 dk"); detay ekran
 | FB3s.6 | Dili en / de yap, FB3s.4 | "Arrives in 1 h 5 min (5:42 PM)" / "Ankunft in 1 Std. 5 Min. (17:42)" | `fix/fb3-testler-sim` |
 | FB3s.7 | Mac'in saat dilimini değiştir (ör. Berlin), FB3s.4 | Parantezdeki saat değişmez (Türkiye saati) | `fix/fb3-testler-sim` |
 | FB3s.8 | Emülatörlü: teslimatı süren bir iş → Sözleşmeler ayrıntısı ve Teslimatlar ayrıntısı | İkisinde de "Varışa … (SS:dd)" | `fix/fb3-testler-sim` |
+
+#### FB3 (ui). Kırmızı AppShell testleri, kabulden sonra "Araç ve sürücü", küsuratsız LGC, kar tanesi ve "2 rota" etiketi — dal: `fix/fb3-testler-ui` → `integration/v2-isler`
+
+Kararlar (sahip): tır/sürücü için sözleşme değişikliği yok, Kabul Et'ten sonra kart kendiliğinden "Araç ve sürücü" adımına geçer. LGC her yerde küsuratsız (küsurat atılır, yukarı yuvarlanmaz). Şehir paneli genişlemez; kartta "Soğuk yük" yazısı yok, yalnız kar tanesi; rota sayısı küçük "2 rota" etiketi.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB3u.1 | Test Runner (EditMode): `LocalizedFormattingTests`, `OwnerFeedback2Tests`, `MapCityCardsAndJobsTypeTests`, `MapContractResultTests`, `MapSpeedPremiumTests`, `ColdChainWarehouseBonusTests`, `MapJobsViewLifecycleTests`, `MapJobsPanelTests`, `FacilityBuildPanelTests` | Hepsi geçer | `fix/fb3-testler-ui` |
+| FB3u.2 | PlayMode: `AppShellPlayModeTests.MapAndCompany_TenCyclesKeepOneEventSystemAndTheRequestedLayout` | Geçer (Marketplace / Pazar / Marktplatz) | `fix/fb3-testler-ui` |
+| FB3u.3 | PlayMode: `AppShellPlayModeTests.RegionNavigation_RendersLocalesAndFocusesEveryPreset` | Geçer; kalırsa uzun tanı mesajı (screen=… turkeyFrame=… Label_istanbul=… openLabels=…) çıkar: bu mesajı ilet | `fix/fb3-testler-ui` |
+| FB3u.4 | Emülatörsüz: Play → Ankara'ya dokun | Panel eskisi kadar geniş. Kart 1. satır "→ şehir" (soğuk işte kar tanesi, "Soğuk yük" yazısı yok); 2. satır "ödül · süre" kesilmeden, yanında küçük "2 rota" etiketi (dar ekranda 1. satırda). Tek rotalı işte etiket yok | `fix/fb3-testler-ui` |
+| FB3u.5 | Dil en / de | "2 routes" / "2 Routen"; ödül · süre "…" ile bitmez | `fix/fb3-testler-ui` |
+| FB3u.6 | Ekrandaki bütün paralar: şehir kartları, iş detayı ödülü, rota satırları, üst bar, teslimat sonucu, günlük ödüller, tesis ve personel fiyatları | Yalnız tam LGC: "9.920 LGC" (tr/de), "9,920 LGC" (en). ",00" yok; 9.920,99 → 9.920 | `fix/fb3-testler-ui` |
+| FB3u.7 | Demo iş → Kabul Et | "Araç ve sürücü" adımı vurgulanır, detay kendiliğinden tır/sürücü seçimine kayar | `fix/fb3-testler-ui` |
+| FB3u.8 | Emülatörlü, LIVE_HOLD kapalı: teklif → Kabul Et | "Canlı komutlar kapalı" satırı; kart rota adımında kalır, kaymaz, hiçbir şey gönderilmez | `fix/fb3-testler-ui` |
