@@ -21,6 +21,7 @@ const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fle
   'v2RouteNetworkCatalog/lc_dev_route_network_v2', 'v2OperatingCostCatalog/lc_dev_operating_cost_v1', 'v2ContractCatalog/lc_dev_contract_v1',
   'v2DeliveryRules/lc_dev_contract_v1', 'v2RoadNetworkCatalog/lc_tr_roads_v1', 'v2OperatingCostCatalog/lc_dev_operating_cost_v2',
   'v2ContractCatalog/lc_dev_contract_v2', 'v2DeliveryRules/lc_dev_contract_v2', 'v2ContractCatalog/lc_dev_contract_v3', 'v2DeliveryRules/lc_dev_contract_v3',
+  'v2OperatingCostCatalog/lc_dev_operating_cost_v3', 'v2ContractCatalog/lc_dev_contract_v4', 'v2DeliveryRules/lc_dev_contract_v4',
   'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
   'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1'];
 
@@ -67,17 +68,31 @@ test('builds the full dev world in dependency order; every pin matches the model
   const configV3 = validateAnyContractConfig(byId[PATHS[11]], 'lc_dev_contract_v3', logistics, economy);
   assertRoadConfigOnNetwork(configV3, road, costsV2, economy.maxXp);
   assert.deepEqual({ ...configV3.roadNetwork }, { ...configV2.roadNetwork, routePolicy: 'route_choice_v1', eventPolicy: 'road_events_v1',
-    eventPolicyHash: roadEventPolicyHash(), maxReroutes: 2 });
+    eventPolicyHash: roadEventPolicyHash('road_events_v1'), maxReroutes: 2 });
   assert.deepEqual(configV3.templates, configV2.templates);
   validateRoutingDeliveryRules(byId[PATHS[12]], { configVersion: 'lc_dev_contract_v3', configHash: digest(configV3),
     logisticsHash: configV3.logisticsHash, economyHash: configV3.economyHash });
-  const facility = validateFacilityCatalog(byId[PATHS[13]], 'lc_dev_facility_v4', economy);
+  // İ6 economy catalog: its own rate catalog, route_choice_v2 + road_events_v2, 20-minute pools, slot 0 may offer one route.
+  const costsV3 = validateCostCatalog(byId[PATHS[13]], 'lc_dev_operating_cost_v3', logistics, economy);
+  assert.deepEqual(costsV3.rates, { fuelPerKm: 170, maintenancePerKm: 50, tollPerMotorwayKm: 180, driverPerDriveHour: 9000 });
+  const configV4 = validateAnyContractConfig(byId[PATHS[14]], 'lc_dev_contract_v4', logistics, economy);
+  assertRoadConfigOnNetwork(configV4, road, costsV3, economy.maxXp);
+  assert.deepEqual({ ...configV4.roadNetwork }, { ...configV2.roadNetwork, msPerDriveMinute: 800, routePolicy: 'route_choice_v2', eventPolicy: 'road_events_v2',
+    eventPolicyHash: roadEventPolicyHash('road_events_v2'), maxReroutes: 2 });
+  assert.equal(configV4.costCatalogHash, digest(costsV3));
+  assert.deepEqual([configV4.epochDurationMs, configV4.offerTtlMs, configV4.maxOffers, configV4.maxAcceptedPerEpoch], [1200000, 1200000, 5, 5]);
+  assert.deepEqual(configV4.templates.map(t => [t.originCityId, t.coldChain, t.minRouteOptions]), [['tr-06-ankara', false, 1],
+    ['tr-06-ankara', true, 2], ['tr-06-ankara', false, 2], ['any', false, 2], ['any', true, 2]]);
+  assert.ok(configV4.templates.every(t => t.minLevel === 1));
+  validateRoutingDeliveryRules(byId[PATHS[15]], { configVersion: 'lc_dev_contract_v4', configHash: digest(configV4),
+    logisticsHash: configV4.logisticsHash, economyHash: configV4.economyHash });
+  const facility = validateFacilityCatalog(byId[PATHS[16]], 'lc_dev_facility_v4', economy);
   assert.equal(facility.starterCityId, 'ankara');
-  const staff = validateStaffCatalog(byId[PATHS[14]], 'lc_dev_staff_v3', economy, facility);
-  const v4 = validateOfflineRules(byId[PATHS[15]], 'lc_dev_offline_v5', economy, facility);
+  const staff = validateStaffCatalog(byId[PATHS[17]], 'lc_dev_staff_v3', economy, facility);
+  const v4 = validateOfflineRules(byId[PATHS[18]], 'lc_dev_offline_v5', economy, facility);
   assert.equal(v4.staffCatalogVersion, 'lc_dev_staff_v3'); assert.equal(v4.staffCatalogHash, staffCatalogHash(staff));
   // DAILY_QUESTS_CONTRACT §3.1: the dev world includes the quest catalog and the 9 December login table.
-  const daily = validateDailyQuestRules(byId[PATHS[16]], 'lc_dev_daily_quests_v1', economy);
+  const daily = validateDailyQuestRules(byId[PATHS[19]], 'lc_dev_daily_quests_v1', economy);
   assert.deepEqual(daily.loginRewards.map(r => r.rewardMinor), [100000, 150000, 200000, 250000, 300000, 400000, 1000000]);
   assert.equal(daily.dayOffsetMs, 10800000);
   assert.deepEqual([...new Set(daily.quests.map(q => q.type))].sort(), ['build', 'city', 'delivery', 'fleet', 'staff']);

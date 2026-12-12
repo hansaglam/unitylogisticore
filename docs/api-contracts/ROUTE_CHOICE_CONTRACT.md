@@ -153,3 +153,64 @@ Payload `{"deliveryId","routeId"}`; idempotency anahtarı diğer komutlarla ayn�
 ## 7. Canlı ortam
 
 `rerouteDelivery` ve `getMyRoadEvents` `LIVE_CLOSED_CALLABLES` listesindedir; İ9'da istemci rota seçimini kullanınca açılır. `acceptContract` ve `startDelivery` canlı listede kalır; `routeId` alanı geriye uyumludur.
+
+## İ6 eki — Ekonomi ayarı: `lc_dev_contract_v4`, `route_choice_v2`, `road_events_v2` (12 Aralık 2026)
+
+Sayılar adaydır (UNAPPROVED CANDIDATE); gerekçe ve tablolar [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "İ6". Eski kataloglar (`lc_dev_contract_v1`–`v3`, `lc_dev_operating_cost_v1`–`v2`, `road_events_v1`) değişmez; onlardan çıkmış teklif, sözleşme ve teslimatlar eskisi gibi okunur, kabul edilir, rota değiştirilir ve ödenir.
+
+### Katalog
+
+`generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v4` ile üretir. Şema v3 ile aynıdır, şu farklarla:
+
+```json
+"epochDurationMs":1200000,"offerTtlMs":1200000,"maxOffers":5,"maxAcceptedPerEpoch":5,
+"roadNetwork":{"version":"lc_tr_roads_v1","hash":"<sha256>","routeKind":"shortest","msPerDriveMinute":800,"minDurationMs":30000,"maxDurationMs":1800000,
+  "routePolicy":"route_choice_v2","eventPolicy":"road_events_v2","eventPolicyHash":"<sha256>","maxReroutes":2},
+"costCatalogVersion":"lc_dev_operating_cost_v3"
+```
+
+- Havuz her **20 dakikada** bir yenilenir (v3: 60 dk); teklif bütün epoch boyunca geçerlidir. Havuz belgesi `epochDurationMs` taşıdığı için eski saatlik havuzlar aynen okunur.
+- `msPerDriveMinute` **800** (bir sürüş saati 48 sn oyun süresi; v3: 600).
+- `route_choice_v2` kataloğunda her şablona bir alan eklenir: `"minRouteOptions": 1 | 2`. 2: İ3 kuralı (en az iki rota). 1: o slot, haritada alternatifi olmayan il çiftini **tek rotayla** da sunabilir (alternatifi olan çiftte yine 2–3 rota gösterilir). Dev kataloğunda yalnız slot 0 ("Ankara yakın iş", 80–300 km) 1'dir. **Owner kararı bekliyor** (sahibin kuralı "her işte 2–3 rota"); reddedilirse yeni katalogda 2 yapılır, kod değişmez.
+- Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v4` (v3 ile aynı biçim, `terms_routing_v1`).
+
+Dev slotları (`lc_dev_contract_v4`):
+
+| Slot | Şablon | Çıkış | km | Soğuk | `minRouteOptions` | `rewardPerUnitPerKmMilli` | XP (taban + /100 km) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | `lc_tr_job_near_ankara_v4` | Ankara | 80–300 | hayır | 1 | 1450 | 12 + 3 |
+| 1 | `lc_tr_job_regional_ankara_cold_v4` | Ankara | 100–480 | evet | 2 | 1450 | 12 + 3 |
+| 2 | `lc_tr_job_long_ankara_v4` | Ankara | 400–1300 | hayır | 2 | 1600 | 15 + 4 |
+| 3 | `lc_tr_job_regional_any_v4` | herhangi | 100–400 | hayır | 2 | 1450 | 12 + 3 |
+| 4 | `lc_tr_job_long_any_cold_v4` | herhangi | 400–1300 | evet | 2 | 1600 | 15 + 4 |
+
+### `route_choice_v2` kuralları
+
+Kurallar kod sabitidir (politika kimliğiyle sabitlenir; değişiklik yeni kimlik ister): `premiumPerSavedPct:300`, `maxPremiumBps:1500`, `maxDetourPct:150`.
+
+1. **Sapma sınırı:** rota uzunluğu en kısa rotanın %150'sini aşan seçenek sunulmaz (ör. Ankara–Düzce otoyolsuz 618 km'ye karşı 235 km). Diğer koşullar (süre penceresi, brüt > gider, kenar dizisi farklı) v1 ile aynı.
+2. **Hız primi** (`speedPremium`): işin **standart süresi** en kısa rotanın (`options[0]`) `driveMinutes`'idir. Teslim edilen rotanın planlanan `driveMinutes`'i standarttan kısaysa müşteri prim öder:
+   - `savedBps = floor((standart − rota) × 10000 / standart)`
+   - `speedPremiumBps = min(1500, floor(savedBps × 300 / 100))` (kazanılan sürenin 3 katı, en çok brütün %15'i)
+   - `speedPremium = floor(reward × speedPremiumBps / 10000)` (BigInt)
+   - Yalnız planlanan sürüş dakikası sayılır: yol olayı gecikmesi primi düşürmez; tutar rota seçilirken bilinir. Yolda rota değiştirmede birleşik rotanın dakikası kullanılır (kazanç ve standart değişmez). En kısa rotada prim 0'dır.
+3. `routeChoice` bloğu `route_choice_v2`'de `minRouteOptions` alanını da taşır; seçenek sayısı `minRouteOptions`–3. Okumada yapı kontrol edilir, kabulde bütün terms yeniden hesaplanır (fark `FAILED_PRECONDITION`).
+
+### Ödeme ve DTO
+
+- Ödenen net = cost quote `netReward` + depo bonusu + **hız primi** (tek ledger satırı `delivery_net_reward`, aynı settlement journal). Depo bonusu hâlâ cost quote net'inden hesaplanır (prim bonusa girmez).
+- `settlement` DTO'su (`getMyContracts` `settlement` ve `routeOptions[].settlement`, `acceptContract`, `getMyDeliveries` ve `rerouteOptions[].settlement`, `rerouteDelivery`, `claimDeliveryReward`) yalnız `route_choice_v2` terms'inde iki alan ekler: `"speedPremiumBps": <int>`, `"speedPremium": "<minor>"`. `netReward` primi içerir. Eski sözleşmelerin DTO'su bayt bayt aynıdır. İstemci bilinmeyen alanı tolere eder; kart "Hız primi +X" gösterebilir (ui işi).
+
+### `road_events_v2`
+
+Biçim ve hesap §4 ile aynıdır; zar özeti `sha256("road_events_v2|<ağ>|<kenar>|<dilim>")`. Değişen satırlar:
+
+| Tür | v1 olasılık / ek dk | v2 olasılık / ek dk |
+| --- | --- | --- |
+| `pass_closure` | 300 bps / 180–240 | 200 bps / 120–180 |
+| `snow` | 1200 bps / 60–120 | 800 bps / 45–90 |
+| `accident` | 40 / 20–45 | aynı |
+| `road_works` | 150 bps / 30–60 | 120 bps / 30–60 |
+
+- Her sözleşme ve teslimat kendi `eventPolicy`'sini kullanır (v3: `road_events_v1`, v4: `road_events_v2`).
+- `getMyRoadEvents.eventPolicy` artık `road_events_v2`; `events` (dünya özeti) bu politikadır. `onMyRoutes` her teslimatın kendi politikasıyla hesaplanır; bu yüzden eski (v3) bir teslimatın `onMyRoutes` olayı `events` listesinde olmayabilir (yalnız geçiş dönemi).

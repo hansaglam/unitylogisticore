@@ -120,3 +120,7 @@ DTO (`getMyContracts` item, ek alanlar; protocolVersion 1 aynı):
 ## İ3 — Rota seçimi eki (12 Aralık 2026)
 
 Yeni dev katalog **`lc_dev_contract_v3`**: İ2 şeması + `roadNetwork.routePolicy/eventPolicy/eventPolicyHash/maxReroutes`. Her teklifte 2–3 rota (`shortest`, `fastest`, `nomotorway`), terms'te `routeChoice` bloğu, `acceptContract` payload'ında isteğe bağlı `routeId`, kabul edilen belgede `selectedRouteId`, DTO'da `routeOptions` ve `selectedRouteId`. Kazanç işe (en kısa km) bağlıdır; gider, süre ve XP rotaya. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md). `lc_dev_contract_v1`/`v2` değişmez.
+
+## İ6 — Ekonomi ayarı eki (12 Aralık 2026)
+
+Dev üretici `lc_dev_contract_v4` kullanır: 20 dakikalık havuz (5 teklif, 5 kabul), `msPerDriveMinute` 800, `route_choice_v2` (hız primi, %150 sapma sınırı, şablon başına `minRouteOptions`), `road_events_v2`, gider kataloğu `lc_dev_operating_cost_v3`. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6 eki". Slot 0 haritada alternatifi olmayan çiftte tek rotalı teklif verebilir (owner kararı bekliyor); `routeOptions` o zaman tek elemanlıdır. Okuma DTO'sunun diğer alanları değişmez.

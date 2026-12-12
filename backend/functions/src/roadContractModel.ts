@@ -4,9 +4,10 @@ import { Selection, validateSelection } from "./fleet";
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import type { CostCatalog } from "./operatingCosts";
 import { makeCostQuote } from "./operatingCosts";
-import { canonicalCityId, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
-import { requireRoadEventPolicy } from "./roadEventsModel";
-import { ChoiceParams, distinctPaths, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, offerablePaths, ROUTE_CHOICE_PICK_DOMAIN, ROUTE_CHOICE_POLICY, RouteChoice } from "./routePlanModel";
+import { canonicalCityId, pathByKind, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
+import { RoadEventPolicy, requireRoadEventPolicy } from "./roadEventsModel";
+import { ChoiceParams, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, offerablePaths, ROUTE_CHOICE_PICK_DOMAIN, ROUTE_CHOICE_POLICIES,
+  ROUTE_CHOICE_POLICY_V2, RouteChoice, RouteChoicePolicy } from "./routePlanModel";
 import { WAREHOUSE_BONUS_POLICY, WarehouseInputs, warehouseQuote } from "./warehouseBonus";
 
 /**
@@ -36,20 +37,24 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
   if (typeof r.hash !== "string" || !/^[a-f0-9]{64}$/.test(r.hash) || r.routeKind !== ROAD_ROUTE_KIND ||
       safe(r.msPerDriveMinute, 3600000) < 1 || safe(r.minDurationMs, 604800000) < 1 || safe(r.maxDurationMs, 604800000) < r.minDurationMs) invalid();
   if (choice) {
-    if (r.routePolicy !== ROUTE_CHOICE_POLICY) invalid();
+    if (!ROUTE_CHOICE_POLICIES.includes(r.routePolicy)) invalid();
     requireRoadEventPolicy(r.eventPolicy, r.eventPolicyHash); safe(r.maxReroutes, MAX_REROUTES_LIMIT);
   }
+  // İ6 (ROUTE_CHOICE_CONTRACT "İ6 eki"): a route_choice_v2 catalog's templates carry minRouteOptions (1 or 2).
+  const v2 = choice && r.routePolicy === ROUTE_CHOICE_POLICY_V2;
   const roadNetwork = { version: versionId(r.version), hash: r.hash as string, routeKind: ROAD_ROUTE_KIND,
     msPerDriveMinute: r.msPerDriveMinute as number, minDurationMs: r.minDurationMs as number, maxDurationMs: r.maxDurationMs as number,
-    ...(choice ? { routePolicy: ROUTE_CHOICE_POLICY, eventPolicy: r.eventPolicy as string, eventPolicyHash: r.eventPolicyHash as string,
+    ...(choice ? { routePolicy: r.routePolicy as RouteChoicePolicy, eventPolicy: r.eventPolicy as RoadEventPolicy, eventPolicyHash: r.eventPolicyHash as string,
       maxReroutes: r.maxReroutes as number } : {}) } as { version: string; hash: string; routeKind: typeof ROAD_ROUTE_KIND; msPerDriveMinute: number;
-      minDurationMs: number; maxDurationMs: number; routePolicy?: typeof ROUTE_CHOICE_POLICY; eventPolicy?: string; eventPolicyHash?: string; maxReroutes?: number };
+      minDurationMs: number; maxDurationMs: number; routePolicy?: RouteChoicePolicy; eventPolicy?: RoadEventPolicy; eventPolicyHash?: string; maxReroutes?: number };
   for (const list of [data.cargo, data.templates]) if (!Array.isArray(list) || list.length < 1 || list.length > 5) invalid();
   const cargo = (data.cargo as DocumentData[]).map(c => {
     exact(c, "id,unit,capability"); return { id: versionId(c.id), unit: versionId(c.unit), capability: versionId(c.capability) };
   });
   const templates = (data.templates as DocumentData[]).map(t => {
-    exact(t, "id,originCityId,minKm,maxKm,cargoId,quantity,rewardPerUnitPerKmMilli,xpBase,xpPer100Km,minLevel,truckCapability,driverCapability,trailerCapability,coldChain");
+    exact(t, "id,originCityId,minKm,maxKm,cargoId,quantity,rewardPerUnitPerKmMilli,xpBase,xpPer100Km,minLevel,truckCapability,driverCapability,trailerCapability,coldChain" +
+      (v2 ? ",minRouteOptions" : ""));
+    if (v2 && t.minRouteOptions !== 1 && t.minRouteOptions !== 2) invalid();
     if (!cargo.some(c => c.id === t.cargoId) || safe(t.quantity) < 1 || safe(t.minLevel, economy.thresholds.length) < 1 ||
         safe(t.minKm, 5000) < 1 || safe(t.maxKm, 5000) < t.minKm || safe(t.rewardPerUnitPerKmMilli, 1000000) < 1 ||
         typeof t.coldChain !== "boolean") invalid();
@@ -59,7 +64,10 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
       cargoId: t.cargoId as string, quantity: t.quantity as number, rewardPerUnitPerKmMilli: t.rewardPerUnitPerKmMilli as number,
       xpBase: t.xpBase as number, xpPer100Km: t.xpPer100Km as number, minLevel: t.minLevel as number,
       truckCapability: versionId(t.truckCapability), driverCapability: versionId(t.driverCapability),
-      trailerCapability: t.trailerCapability === null ? null : versionId(t.trailerCapability), coldChain: t.coldChain as boolean };
+      trailerCapability: t.trailerCapability === null ? null : versionId(t.trailerCapability), coldChain: t.coldChain as boolean,
+      ...(v2 ? { minRouteOptions: t.minRouteOptions as number } : {}) } as { id: string; originCityId: string; minKm: number; maxKm: number;
+      cargoId: string; quantity: number; rewardPerUnitPerKmMilli: number; xpBase: number; xpPer100Km: number; minLevel: number;
+      truckCapability: string; driverCapability: string; trailerCapability: string | null; coldChain: boolean; minRouteOptions?: number };
   });
   if (templates.length > data.maxOffers) invalid();
   for (const list of [cargo, templates]) if (new Set(list.map(e => e.id)).size !== list.length) invalid();
@@ -87,19 +95,25 @@ export function assertRoadConfigOnNetwork(config: RoadContractConfig, network: R
 function choiceParams(config: RoadContractConfig, slot: number, maxXp: number): ChoiceParams | undefined {
   const n = config.roadNetwork, t = config.templates[slot]!;
   return n.routePolicy ? { msPerDriveMinute: n.msPerDriveMinute, minDurationMs: n.minDurationMs, maxDurationMs: n.maxDurationMs,
-    maxReroutes: n.maxReroutes!, xpBase: t.xpBase, xpPer100Km: t.xpPer100Km, maxXp } : undefined;
+    maxReroutes: n.maxReroutes!, xpBase: t.xpBase, xpPer100Km: t.xpPer100Km, maxXp, routePolicy: n.routePolicy, eventPolicy: n.eventPolicy!,
+    minOptions: t.minRouteOptions ?? 2 } : undefined;
 }
-/** İ3 candidate rule: a pair is offered only when it has at least two valid route options for this template's reward. */
+/** İ3 candidate rule: a pair is offered only when it has at least two valid route options for this template's reward
+ * (İ6: at least the template's minRouteOptions). */
 function choiceFilter(config: RoadContractConfig, slot: number, network: RoadNetwork, costs: CostCatalog | undefined, maxXp: number) {
   const params = choiceParams(config, slot, maxXp), t = config.templates[slot]!;
   if (!params) return undefined;
   if (!costs) invalid();
   return { domain: ROUTE_CHOICE_PICK_DOMAIN, accept: (o: string, d: string) => {
-    const paths = distinctPaths(network, o, d);
-    if (paths.length < 2) return false;
-    const reward = rewardFor(t.quantity, t.rewardPerUnitPerKmMilli, paths[0]!.distanceKm, Number.MAX_SAFE_INTEGER);
-    return offerablePaths(network, o, d, params, costs, reward).length >= 2;
+    const reward = rewardFor(t.quantity, t.rewardPerUnitPerKmMilli, shortestKm(network, o, d), Number.MAX_SAFE_INTEGER);
+    return offerablePaths(network, o, d, params, costs, reward).length > 0;
   } };
+}
+
+function shortestKm(network: RoadNetwork, o: string, d: string): number {
+  const path = pathByKind(network, o, d, "shortest");
+  if (!path) invalid();
+  return path.distanceKm;
 }
 
 export type RoadContext = { companyId: string; epoch: number; network: RoadNetwork; networkHash: string };

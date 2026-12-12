@@ -107,3 +107,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 - `startDelivery` payload'ına isteğe bağlı `routeId`; v3 teslimat belgesine `plan` (`route_plan_v1`, ayaklar). Belgedeki `routeId`, `settlement`, `termsHash` geçerli rotanındır.
 - Süre, yol olaylarıyla (`road_events_v1`) uzayabilir; `claimDeliveryReward` tam programın varışını bekler. Yeni komut `rerouteDelivery`, yeni okuma `getMyRoadEvents`; `getMyDeliveries` item'ına `plan` eklenir.
 - Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md). v1/v2 teslimatlar değişmez.
+
+## İ6 eki — Hız primi ve `road_events_v2` (12 Aralık 2026)
+
+`lc_dev_contract_v4` teslimatlarında süre `driveMinutes × 800` ms (+ `road_events_v2` gecikmeleri), ödeme ve DTO `settlement`'ı hız primini içerir (`speedPremiumBps`, `speedPremium`; ROUTE_CHOICE_CONTRACT "İ6 eki"). v3 teslimatları `road_events_v1` ve primsiz ödemeyle aynen devam eder.

@@ -124,3 +124,7 @@ warehouse: { policy:"warehouse_bonus_v1", facilityCityId:string|null, loadingDoc
 ```
 
 `warehouseBonusBps` integer, `warehouseBonus` decimal minor-unit string. Politikasız (eski) sözleşmelerde `0` / `"0"` ve `netReward` eskisiyle aynıdır. İstemci bonus veya net hesaplamaz.
+
+## İ6 eki — Hız primi (12 Aralık 2026)
+
+`route_choice_v2` sözleşmelerinde ödenen net = `settlement.netReward` + `warehouse.bonus` + hız primi ([ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6 eki"). Prim terms'ten (seçenekler + geçerli rota) saf olarak türetilir, ayrıca saklanmaz; journal `quote` alanı değişmez, ledger `delta` ve `balanceAfter` primi içerir. Banka geri ödemesi (BANK-01) aynı ödenen net üzerinden çalışır. DTO'ya yalnız v2 terms'te `speedPremiumBps`, `speedPremium` eklenir.

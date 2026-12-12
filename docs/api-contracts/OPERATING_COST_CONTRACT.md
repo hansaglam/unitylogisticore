@@ -70,3 +70,13 @@ Gider = `fuelCost: fuelPerKm × distanceKm`, `maintenanceCost: maintenancePerKm 
 ## İ3 eki — Rotaya bağlı gider (12 Aralık 2026)
 
 Gider girdisi `distanceKm` artık `terms.routing.distanceKm` varsa ondan (seçilen ya da birleşik rotanın km'si), yoksa `terms.route.distance`'tan alınır. Oranlar ve biçim aynı. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) §2.
+
+## İ6 eki — `lc_dev_operating_cost_v3` (12 Aralık 2026)
+
+Yeni rate katalog belgesi, şema `schemaVersion:2` aynı (İ2 eki); `lc_dev_contract_v4` sabitler. `lc_dev_operating_cost_v2` değişmez.
+
+```json
+"rates":{"fuelPerKm":170,"maintenancePerKm":50,"tollPerMotorwayKm":180,"driverPerDriveHour":9000}
+```
+
+Gerekçe (aday): otoyol ücreti 0,60 → 1,80 LGC/km, km gideri 2,95 → 2,20 LGC/km, sürücü 100 → 90 LGC/saat. Otoyolsuz rota ücret ödemediği için kısa sapmalarda daha ucuzdur; en hızlı rota ücretini `route_choice_v2` hız primiyle (ROUTE_CHOICE_CONTRACT "İ6 eki") geri kazanır. Cost quote biçimi ve formül aynı; hız primi gider değildir, ödenen nete ayrıca eklenir.

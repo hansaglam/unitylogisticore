@@ -4,6 +4,11 @@ export const LOCAL_DEV_CONTRACT_VERSION = "lc_dev_contract_v1";
 export const LOCAL_DEV_CONTRACT_V2 = "lc_dev_contract_v2";
 /** İ3: route-choice catalog (2–3 routes per offer, road events, reroutes). New pools use it; v1 and v2 stay readable. */
 export const LOCAL_DEV_CONTRACT_V3 = "lc_dev_contract_v3";
+/** İ6: economy-tuned catalog (route_choice_v2 speed premium and detour cap, road_events_v2, lc_dev_operating_cost_v3, 20-minute
+ * pools). New pools use it; v1, v2 and v3 stay readable and their contracts and deliveries keep working. */
+export const LOCAL_DEV_CONTRACT_V4 = "lc_dev_contract_v4";
+/** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
+export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;
 
 /** Emulator-only candidates. Not production defaults. Route distance/unit remain OWNER HOLD. */
 export const DEV_FIRST_CONTRACT_CANDIDATES = {

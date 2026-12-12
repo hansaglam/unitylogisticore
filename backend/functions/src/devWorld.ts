@@ -8,9 +8,9 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
-import { ROAD_EVENT_POLICY, roadEventPolicyHash } from "./roadEventsModel";
-import { ROUTE_CHOICE_POLICY } from "./routePlanModel";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, roadEventPolicyHash } from "./roadEventsModel";
+import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
 import { ROUTING_RULES_POLICY, validateRoutingDeliveryRules } from "./deliveryModel";
@@ -85,6 +85,31 @@ export const DEV_ROAD_JOBS = [
   { id: "lc_tr_job_long_any_cold_v1", originCityId: "any", tier: "long", coldChain: true },
 ] as const;
 
+/** İ6 economy tuning (docs/design/v2-ekonomi-tablosu.md "İ6"). UNAPPROVED CANDIDATE numbers, minor units.
+ * Costs: tolls up so the no-motorway route saves money, driver per hour slightly down; with the route_choice_v2 speed premium
+ * the fastest route pays for its tolls with time. */
+export const LOCAL_DEV_COST_CATALOG_V3 = "lc_dev_operating_cost_v3";
+export const ROAD_RATES_V3 = { fuelPerKm: 170, maintenancePerKm: 50, tollPerMotorwayKm: 180, driverPerDriveHour: 9000 } as const;
+export const ROUTE_CHOICE_LIMITS_V4 = { maxReroutes: 2 } as const;
+/** İ6: one drive hour = 48 s of game time (was 36 s): a 20-minute pool of 5 keeps one truck busy (~26 min), so a session earns
+ * what the Day-1 table expects; the shortest near-Ankara job takes 1.5 min, a 1300 km haul about 15 min. */
+export const ROAD_TIMING_V4 = { msPerDriveMinute: 800, minDurationMs: 30000, maxDurationMs: 1800000 } as const;
+const ROAD_TIERS_V4 = {
+  near: { minKm: 80, maxKm: 300, rewardPerUnitPerKmMilli: 1450, xpBase: 12, xpPer100Km: 3 },
+  regional: { minKm: 100, maxKm: 480, rewardPerUnitPerKmMilli: 1450, xpBase: 12, xpPer100Km: 3 },
+  regionalAny: { minKm: 100, maxKm: 400, rewardPerUnitPerKmMilli: 1450, xpBase: 12, xpPer100Km: 3 },
+  long: { minKm: 400, maxKm: 1300, rewardPerUnitPerKmMilli: 1600, xpBase: 15, xpPer100Km: 4 },
+} as const;
+/** Pool slots of lc_dev_contract_v4. Slot 0 (near Ankara) may offer a single route when the map has no alternative
+ * (OWNER DECISION pending, ROUTE_CHOICE_CONTRACT "İ6 eki"); every other slot keeps the 2–3 route rule. */
+export const DEV_ROAD_JOBS_V4 = [
+  { id: "lc_tr_job_near_ankara_v4", originCityId: START_CITY_ID, tier: "near", coldChain: false, minRouteOptions: 1 },
+  { id: "lc_tr_job_regional_ankara_cold_v4", originCityId: START_CITY_ID, tier: "regional", coldChain: true, minRouteOptions: 2 },
+  { id: "lc_tr_job_long_ankara_v4", originCityId: START_CITY_ID, tier: "long", coldChain: false, minRouteOptions: 2 },
+  { id: "lc_tr_job_regional_any_v4", originCityId: "any", tier: "regionalAny", coldChain: false, minRouteOptions: 2 },
+  { id: "lc_tr_job_long_any_cold_v4", originCityId: "any", tier: "long", coldChain: true, minRouteOptions: 2 },
+] as const;
+
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
 /** Builds and validates every dev-world document. Order = write order. */
@@ -153,12 +178,33 @@ export function devWorldDocuments(): SeedDocument[] {
   validateRoutingDeliveryRules(rulesV2Doc, { configVersion: configV2.version, configHash: digest(configV2), logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash });
   // İ3: route-choice catalog on the same network and cost catalog; same templates as v2.
   const contractV3Doc = { ...contractV2Doc, version: LOCAL_DEV_CONTRACT_V3,
-    roadNetwork: { ...contractV2Doc.roadNetwork, routePolicy: ROUTE_CHOICE_POLICY, eventPolicy: ROAD_EVENT_POLICY, eventPolicyHash: roadEventPolicyHash(),
+    roadNetwork: { ...contractV2Doc.roadNetwork, routePolicy: ROUTE_CHOICE_POLICY, eventPolicy: ROAD_EVENT_POLICY_V1, eventPolicyHash: roadEventPolicyHash(ROAD_EVENT_POLICY_V1),
       maxReroutes: ROUTE_CHOICE_LIMITS.maxReroutes } };
   const configV3 = validateRoadContractConfig(contractV3Doc, LOCAL_DEV_CONTRACT_V3, logistics, economy);
   assertRoadConfigOnNetwork(configV3, road, costsV2, economy.maxXp);
   const rulesV3Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V3, contractConfigHash: digest(configV3) };
   validateRoutingDeliveryRules(rulesV3Doc, { configVersion: configV3.version, configHash: digest(configV3), logisticsHash: configV3.logisticsHash, economyHash: configV3.economyHash });
+  // İ6: economy-tuned route-choice catalog on its own cost catalog; v1–v3 documents stay unchanged.
+  const costV3Doc = { ...costV2Doc, version: LOCAL_DEV_COST_CATALOG_V3, rates: { ...ROAD_RATES_V3 } };
+  const costsV3 = validateCostCatalog(costV3Doc, LOCAL_DEV_COST_CATALOG_V3, logistics, economy);
+  const contractV4Doc = {
+    schemaVersion: 2, version: LOCAL_DEV_CONTRACT_V4, approval: "synthetic_emulator_only",
+    logisticsVersion: logistics.version, logisticsHash: digest(logistics), economyVersion: economy.version, economyHash: configHash(economy),
+    epochDurationMs: DEV_CONTRACT_V4_POOL.epochDurationMs, offerTtlMs: DEV_CONTRACT_V4_POOL.offerTtlMs,
+    maxOffers: DEV_ROAD_JOBS_V4.length, maxAcceptedPerEpoch: DEV_ROAD_JOBS_V4.length,
+    roadNetwork: { version: TR_ROAD_NETWORK_VERSION, hash: trRoadNetworkDigest(), routeKind: "shortest", ...ROAD_TIMING_V4,
+      routePolicy: ROUTE_CHOICE_POLICY_V2, eventPolicy: ROAD_EVENT_POLICY_V2, eventPolicyHash: roadEventPolicyHash(ROAD_EVENT_POLICY_V2),
+      maxReroutes: ROUTE_CHOICE_LIMITS_V4.maxReroutes },
+    cargo: [cargo],
+    templates: DEV_ROAD_JOBS_V4.map(j => ({ id: j.id, originCityId: j.originCityId, ...ROAD_TIERS_V4[j.tier], cargoId: cargo.id, quantity: C.quantity,
+      minLevel: 1, truckCapability: C.truckCapability, driverCapability: C.driverCapability, trailerCapability: null, coldChain: j.coldChain,
+      minRouteOptions: j.minRouteOptions })),
+    costCatalogVersion: costsV3.version, costCatalogHash: digest(costsV3), warehouseBonusPolicy: WAREHOUSE_BONUS_POLICY,
+  };
+  const configV4 = validateRoadContractConfig(contractV4Doc, LOCAL_DEV_CONTRACT_V4, logistics, economy);
+  assertRoadConfigOnNetwork(configV4, road, costsV3, economy.maxXp);
+  const rulesV4Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V4, contractConfigHash: digest(configV4) };
+  validateRoutingDeliveryRules(rulesV4Doc, { configVersion: configV4.version, configHash: digest(configV4), logisticsHash: configV4.logisticsHash, economyHash: configV4.economyHash });
   const facilityDoc = devFacilityCatalogDocument(economy);
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
@@ -181,6 +227,9 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V2}`, data: rulesV2Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V3}`, data: contractV3Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V3}`, data: rulesV3Doc },
+    { path: `v2OperatingCostCatalog/${LOCAL_DEV_COST_CATALOG_V3}`, data: costV3Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V4}`, data: contractV4Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V4}`, data: rulesV4Doc },
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
     { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: offlineDoc },

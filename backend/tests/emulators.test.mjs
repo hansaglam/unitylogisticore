@@ -653,3 +653,5 @@ await import('./account.emulators.test.mjs');
 await import('./roadContracts.emulators.test.mjs');
 // İ3: route choice, road events and reroutes (ROUTE_CHOICE_CONTRACT).
 await import('./routeChoice.emulators.test.mjs');
+// İ6: economy tuning (lc_dev_contract_v4, speed premium, single-route slot 0).
+await import('./economyI6.emulators.test.mjs');
