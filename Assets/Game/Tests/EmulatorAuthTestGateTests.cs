@@ -238,7 +238,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status);
 
             ClientJobsRuntime.NotifyAuth(EmulatorAuthTestGate.ExpectedUid);
-            Assert.AreEqual(4, invokes);
+            Assert.AreEqual(5, invokes);
             Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
             Assert.IsTrue(MapJobsStore.Current.TryGet(CompletedId, out var job));
             Assert.IsTrue(job.InCategory(MapJobCategory.History));
@@ -294,7 +294,7 @@ namespace LogistiCore.Tests
                 true,
                 ClientValue.ReadRequest());
             Assert.AreEqual(ClientCallableFault.NonRetryableCommand, command.Fault);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             CollectionAssert.Contains(names, ClientCallableCatalog.GetMyContracts);
         }
 

@@ -102,7 +102,7 @@ namespace LogistiCore.Tests
             });
             ClientJobsRuntime.BindForTests(ReadyStatus(), session, _settings);
             ClientJobsRuntime.NotifyAuth(Uid);
-            Assert.AreEqual(4, session.InvokeCount);
+            Assert.AreEqual(5, session.InvokeCount, "contracts, fleet, deliveries, economy and road events");
             Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
             Assert.IsTrue(MapJobsStore.Current.TryGet(CompletedId, out var item));
             Assert.IsTrue(item.InCategory(MapJobCategory.History));
@@ -217,7 +217,7 @@ namespace LogistiCore.Tests
             ClientJobsRuntime.NotifyAuth(Uid);
             MapJobsContractsRead.TryRefresh();
             MapJobsContractsRead.TryRefresh();
-            Assert.AreEqual(4, session.InvokeCount);
+            Assert.AreEqual(5, session.InvokeCount);
         }
 
         [Test]
@@ -233,7 +233,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ClientJobsRuntime.LiveAttached);
             Assert.IsNotNull(ClientJobsRuntime.Session);
             ClientJobsRuntime.NotifyAuth(Uid);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyContracts));
         }
 
@@ -247,7 +247,7 @@ namespace LogistiCore.Tests
             MockReadyStart();
             Assert.AreEqual(1, FirebaseClient.ConnectAttempts);
             ClientJobsRuntime.NotifyAuth(Uid);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             for (var play = 2; play <= 3; play++)
             {
                 ClientJobsRuntime.OverrideSettingsForTests(_settings);
@@ -257,7 +257,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(1, FirebaseClient.ConnectAttempts, "play " + play);
                 Assert.IsTrue(ClientJobsRuntime.LiveAttached, "play " + play);
                 ClientJobsRuntime.NotifyAuth(Uid);
-                Assert.AreEqual(play * 4, names.Count, "play " + play);
+                Assert.AreEqual(play * 5, names.Count, "play " + play);
                 Assert.AreEqual(play, CountName(names, ClientCallableCatalog.GetMyContracts), "play " + play);
             }
         }
@@ -277,7 +277,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status);
             ClientJobsRuntime.NotifyAuth(Uid);
             Assert.AreEqual(hooks, ClientJobsRuntime.AuthSubscriptions);
-            Assert.AreEqual(8, names.Count);
+            Assert.AreEqual(10, names.Count);
             Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
         }
 
@@ -444,7 +444,7 @@ namespace LogistiCore.Tests
             ClientJobsRuntime.InstallForTests();
             Assert.IsTrue(ClientJobsRuntime.LiveAttached);
             ClientJobsRuntime.NotifyAuth(Uid);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             Assert.AreEqual(MapJobsStatus.Ready, MapJobsStore.Current.Status);
         }
 
@@ -459,7 +459,7 @@ namespace LogistiCore.Tests
             var session = ClientJobsRuntime.Session;
             ClientJobsRuntime.NotifyAuth(Uid);
             Assert.AreSame(session, ClientJobsRuntime.Session);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
         }
 
         [Test]
@@ -475,7 +475,7 @@ namespace LogistiCore.Tests
             ClientJobsRuntime.OnBackendStatus(FirebaseClient.Current);
             ClientJobsRuntime.OnBackendStatus(FirebaseClient.Current);
             Assert.AreEqual(hooks, ClientJobsRuntime.AuthSubscriptions);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             Assert.AreSame(ClientJobsRuntime.Session, ClientJobsRuntime.Session);
         }
 
@@ -498,11 +498,12 @@ namespace LogistiCore.Tests
                 true,
                 ClientValue.ReadRequest());
             Assert.AreEqual(ClientCallableFault.NonRetryableCommand, command.Fault);
-            Assert.AreEqual(4, names.Count);
+            Assert.AreEqual(5, names.Count);
             Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyContracts));
             Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyFleetState));
             Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyDeliveries));
             Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyEconomyState));
+            Assert.AreEqual(1, CountName(names, ClientCallableCatalog.GetMyRoadEvents));
         }
 
         void AssertNoRemoteCall()
