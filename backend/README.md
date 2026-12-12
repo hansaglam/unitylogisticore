@@ -168,6 +168,18 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:909
 - Unity'nin bu veriyi görmesi için Functions emülatörünün bu daldan derlenmiş `lib` ile çalışması gerekir (facility v3.1, depo bonusu).
 - Akış emülatörsüz `tests/seedEmulatorPlayer.unit.test.mjs` içinde gerçek komutlarla ve gerçek dev dünyasıyla sınanır.
 
+### Emülatörde taze teklif havuzu (Unity testinden hemen önce)
+
+İ6 havuzları (`lc_dev_contract_v4`) 20 dakikalık bir dönem sürer; istemci havuz üretmez (`generateCompanyContractOffers` istemci kataloğunda yok, istemci komutları LIVE_HOLD). Bu yüzden `seed:emulator-player`'dan birkaç dakika sonra şehir paneli ve Sözleşmeler "açık iş yok" der. Unity testinden hemen önce:
+
+```bash
+FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers
+```
+
+- Gerçek dev komutunu (`generateCompanyContractOffersCommand`) test hesabı için şimdiki döneme çalıştırır: 5 teklif, ilk üçü Ankara çıkışlı. Dönemin bitmesine 5 dakikadan az kaldıysa önce sonraki dönemi bekler (en çok ~5 dk), böylece teklifler en az 5 dakika açık kalır. Son satır tekliflerin açık kaldığı saati (UTC) yazar.
+- Idempotency key dönemi içerir (`devseed_offers_e<dönem>`): aynı dönemde ikinci çalıştırma `replayed` der, ikinci havuz açmaz; dönemde zaten havuz varsa (ör. `seed:emulator-player`'ınki) yalnız raporlar. Cüzdana dokunmaz; parola gerekmez (hesap `seed:emulator-player` ile oluşmuş olmalı).
+- Guard `seed:emulator-player` ile aynı. Akış emülatörsüz `tests/seedEmulatorOffers.unit.test.mjs` içinde gerçek komutla sınanır.
+
 ## İ6 ekonomi simülasyonu
 
 `tools/i6-sim/run.mjs` gerçek backend formülleriyle (derlenmiş `functions/lib`, seed belgeleri, `makeTerms`, olay programı, çevrimdışı kazanç) N oyun günü oynar: Ankara'dan başlayan hafif/ortalama/yoğun oyuncu, ilk rampalar, personel, soğuk oda, ek tırlar. Firebase, ağ ve kimlik bilgisi kullanmaz. `backend/` içinden: `npm run build`, sonra `node tools/i6-sim/run.mjs --days 7`. Çıktı ve gerekçe: `docs/design/v2-ekonomi-tablosu.md` "İ6".

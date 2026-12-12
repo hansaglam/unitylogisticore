@@ -495,7 +495,7 @@ Backend işi; sayılar aday, gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6".
 |---|---|---|---|
 | İ6c.1 | İ6a.4–İ6a.5'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; 5 teklif; Ankara çıkışlı ilk teklif 80–300 km'lik bir il (Kırıkkale, Eskişehir, Bolu…) | `integration/v2-isler` |
 | İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `integration/v2-isler` |
-| İ6c.3 | 20 dakika sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer | `integration/v2-isler` |
+| İ6c.3 | 20 dakika sonra `backend/` içinde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers`, sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer. İstemci havuzu kendisi açmaz (FB1) | `integration/v2-isler` |
 | İ6c.4 | ui rota seçimi işiyle birlikte: "en hızlı" rotalı bir teklif seç | Kartta hız primi (ör. "+%12,6"); ödülde net prim kadar yüksek | ui + `integration/v2-isler` |
 ### İ6-ui: Hız primi satırı ve tek rotalı iş (istemci) — dal: `integration/v2-isler`
 
@@ -559,3 +559,21 @@ Yalnız gösterim: prim ve net backend'den gelir, istemci hesaplamaz ve toplamaz
 | İ4c.2 | Rota seç, Kabul et | LIVE_HOLD mesajı (canlı komutlar kapalı); hiçbir şey gönderilmez, tekrar denenmez | `integration/v2-isler` |
 | İ4c.3 | Seed'deki aktif teslimatı seç | Varış zamanı `expectedArrivalAt`'tan; olay varsa "Varış ertelendi" ve gecikme satırı; `getMyRoadEvents` olayları haritada | `integration/v2-isler` |
 | İ4c.4 | Ankara'ya dokun | Depo durumu depo okumasından ("Burada deponuz var" ya da "Burada deponuz yok"); Ankara çıkışlı teklifler listelenir | `integration/v2-isler` |
+
+#### FB1. Ankara şehir paneli: depo ve açık işler (sahibin 12 Aralık testi) — dal: `fix/i4-ankara-veri`
+
+Bulgu: emülatörlü testte Ankara paneli "Depo durumu yüklenmedi" ve "Şu an bu şehirden çıkan açık iş yok" dedi. İki ayrı neden vardı: (1) haritanın depo deposu (`MapWarehouseStore`) girişten sonra hiç doldurulmuyordu, satır her zaman "yüklenmedi" kalıyordu; artık tesis okuması (`getMyFacilityState`, `facilityCityId`) depoyu verir. (2) Seed'in teklif havuzu 20 dakikalıktı (02:00 UTC'de bitti) ve istemci yeni havuz açamaz (bilerek); artık `npm run seed:emulator-offers` taze havuz açar. "Aktif operasyon yok" doğrudur: seed'in iki teslimatı da tamamlanıp ödülü alınmış.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB1.1 | Unity Test Runner (EditMode): `MapFacilityWarehouseReadTests` | 5 test geçer (Unity dışında derlendi ve çalıştırıldı) | `fix/i4-ankara-veri` |
+| FB1.2 | `backend/` içinde `npm run check` | Build, typecheck, birim testleri geçer (`seedEmulatorOffers.unit.test.mjs` dahil) | `fix/i4-ankara-veri` |
+| FB1.3 | Emülatörsüz: `WorldMapVerticalSlice` → Play, Ankara'ya dokun | Önceki gibi: "Depo durumu yüklenmedi", "İşler yüklenmedi.", **Rota demosunu dene** | `fix/i4-ankara-veri` |
+| FB1.4 | Emülatör çalışırken, `backend/` içinde: `npm run build`, sonra `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-offers` | `done contract offers: epoch …, 5 offers`, 5 `offer slot …` satırı (ilk üçü `tr-06-ankara ->`), son satır `offers open until <saat UTC>`. Saat 5 dakikadan yakınsa önce `waiting` satırı | `fix/i4-ankara-veri` |
+| FB1.5 | **LogistiCore → Dev → Emulator Auth Test** ile gir; `WorldMapVerticalSlice` → Play | Üst bar 2.563 LGC ve seviye 3 (değişmedi) | `fix/i4-ankara-veri` |
+| FB1.6 | Ankara'ya dokun | "Burada deponuz var" (vurgulu renk); "Bu şehirden çıkan işler" altında Ankara çıkışlı 3 (ya da 4) iş, her satırda "→ <il>" ve ödül; soğuk zincirli olanda "Soğuk zincir"; demo düğmesi yok | `fix/i4-ankara-veri` |
+| FB1.7 | İstanbul'a (ya da depo olmayan bir ile) dokun | "Burada deponuz yok"; o ilden çıkan iş yoksa "Şu an bu şehirden çıkan açık iş yok." | `fix/i4-ankara-veri` |
+| FB1.8 | Ankara panelinde bir iş satırına dokun | Sözleşmeler paneli o işle açılır; iş kartında backend'in rotaları (yakın işte tek rota olabilir: "Tek rota"), her birinde süre, km, ücret, net, hız primi varsa prim satırı; haritada rota çizgileri | `fix/i4-ankara-veri` |
+| FB1.9 | Bir rota seç, **Kabul et** | Canlı komutlar kapalı mesajı (LIVE_HOLD); hiçbir şey gönderilmez | `fix/i4-ankara-veri` |
+| FB1.10 | Alttaki operasyon şeridi | "Aktif operasyon yok." (seed'in teslimatları bitti) | `fix/i4-ankara-veri` |
+| FB1.11 | FB1.4'teki saatten sonra Ankara'ya yeniden dokun (ya da Sözleşmeler'i yenile) | İşler süresi dolduğu için kaybolur ("açık iş yok"); FB1.4'ü yeniden çalıştırıp yenileyince yeni işler gelir | `fix/i4-ankara-veri` |
