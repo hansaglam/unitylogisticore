@@ -300,6 +300,9 @@ namespace LogistiCore.Tests
         [Test]
         public void CityPanel_ShowsTheCityAndItsJobsAtThreeResolutions()
         {
+            // The key-only resolver of SetUp drops the plate number: "ops.city.plate" is a "{0}" pattern (dfaa95d), so
+            // the plate key keeps its placeholder here and the number must still reach the line.
+            MapDispatchCard.Resolve = key => key == OpsContent.CityPlate ? key + " {0}" : key;
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
             try

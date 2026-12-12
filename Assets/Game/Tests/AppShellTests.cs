@@ -192,7 +192,11 @@ namespace LogistiCore.Tests
                     continue;
 
                 Assert.AreNotEqual(line.English, line.Turkish, line.Key);
-                Assert.AreNotEqual(line.English, line.German, line.Key);
+                // "Vibration" (day 14, 881069b) is the German word too, as on iOS and Android; every other line differs.
+                if (line.Key == ShellContent.SettingsVibration)
+                    Assert.AreEqual("Vibration", line.German, line.Key);
+                else
+                    Assert.AreNotEqual(line.English, line.German, line.Key);
             }
 
             var map = LocalizationEditorSettings.GetStringTableCollection(MapContent.Table);

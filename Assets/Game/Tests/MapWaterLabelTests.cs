@@ -24,7 +24,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(21, MapWaterCatalog.All.Length);
             Assert.AreEqual(21, MapContent.WaterKeys.Length);
             Assert.AreEqual(MapContent.WaterBlackSea, Water("black_sea").Key);
-            Assert.AreEqual(33.8f, Water("black_sea").Longitude, 0.08f);
+            // Moved east from 33.8 when the 81 provinces' plates took the central coast (4f60667): open water north
+            // of Trabzon and Rize, west of Georgia's coast.
+            Assert.AreEqual(39.5f, Water("black_sea").Longitude, 0.08f);
             Assert.AreEqual(41.95f, Water("black_sea").Latitude, 0.05f);
             Assert.Greater(Water("black_sea").Latitude, 41.75f);
             Assert.Less(Water("black_sea").Latitude, 42.3f);
