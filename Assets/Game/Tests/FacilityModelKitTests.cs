@@ -123,6 +123,10 @@ namespace LogistiCore.Tests
         public void HandReplacedDefault_IsKept_UntilItIsRemoved()
         {
             RequireEditorReady();
+            // A model dropped in (or built by FacilityModelBuilder, which writes Models/Pallet.prefab since cbc91a0)
+            // rightly wins the slot over the default, so this checks the default rule with no dropped model, as the
+            // scene test below does.
+            FacilityModelKitSetup.Folder = ScratchFolder + "/Missing";
             FacilitySceneSetup.EnsureAll(openScene: false);
             var path = FacilityModelKitSetup.DefaultPath(FacilityModelKit.Pallet);
             var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -142,6 +146,9 @@ namespace LogistiCore.Tests
             }
 
             Assert.IsTrue(FacilityModelKitSetup.IsGenerated(AssetDatabase.LoadAssetAtPath<GameObject>(path)), "regenerated once removed");
+            // Point the kit back at the real models folder (built models included).
+            FacilityModelKitSetup.Folder = null;
+            FacilitySceneSetup.EnsureAll(openScene: false);
         }
 
         [Test]

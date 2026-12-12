@@ -91,6 +91,9 @@ namespace LogistiCore.Backend
             Map.MapCompanyEconomyRead.ResetForTests();
             Map.MapFacilityWarehouseRead.ResetForTests();
             Map.MapJobsAccept.ResetForTests();
+            // NotifyAuth also reads getMyRoadEvents (dfaa95d); without this reset its uid and
+            // 60 s refresh clock leaked from the previous test, so the read count depended on test order.
+            Map.MapRoadEventsRead.ResetForTests();
         }
 
         internal static void OverrideSettingsForTests(ClientEnvironmentSettings settings)

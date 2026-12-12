@@ -182,7 +182,7 @@ namespace LogistiCore.Tests
 
                 shell.Management.Fleet.Select("starter_truck");
                 Assert.IsTrue(shell.TryFocusFleetLocation());
-                Assert.AreEqual("izmir", shell.ShownCity);
+                Assert.AreEqual("tr-35-izmir", shell.ShownCity);
 
                 Pose(shell, MapFleetFixtures.ReadyGps());
                 shell.SetManagementExpanded(true);

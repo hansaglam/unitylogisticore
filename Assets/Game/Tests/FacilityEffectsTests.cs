@@ -394,10 +394,14 @@ namespace LogistiCore.Tests
             Drive(truck, 5f, 240);
             var high = _effects.EmittedCount;
 
+            // Chosen as the player does: the effects poll the setting every SettingsPollSeconds, so an Apply alone
+            // went back to the stored High after half a second and "medium" ran mostly at High.
+            _settings.Set(FacilityEffectsQuality.Medium);
             _effects.Apply(FacilityEffectsQuality.Medium);
             var start = _effects.EmittedCount;
             Drive(truck, 5f, 240);
             var medium = _effects.EmittedCount - start;
+            Assert.AreEqual(FacilityEffectsQuality.Medium, _effects.Quality, "medium for the whole drive");
             Assert.Greater(medium, 0);
             Assert.Less(medium, high * 0.7f);
         }

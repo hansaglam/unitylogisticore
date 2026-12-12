@@ -448,7 +448,7 @@ namespace LogistiCore.Tests
                 Screen.width,
                 Screen.height);
             Assert.IsTrue(markers.TrySelect(point, out var selected));
-            Assert.AreEqual("ankara", selected);
+            Assert.AreEqual("tr-06-ankara", selected);
             yield return null;
             Assert.AreEqual(MapCommandShell.PanelState.City, shell.State);
             Assert.AreEqual(1, shell.RegionIndex);

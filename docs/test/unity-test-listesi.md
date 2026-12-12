@@ -739,3 +739,23 @@ Karar (sahip): şehir paneli kartında tek rotalı iş, "2 rota" ile aynı küç
 | FB4u.2 | Emülatörsüz: Play → Ankara'ya dokun → panelde **Rota demosunu dene** | Çankırı kartında (tek rotalı demo işi) küçük "Tek rota" etiketi, "2 rota" ile aynı boy ve stil; ödül · süre kesilmeden | `fix/fb4-tek-rota` |
 | FB4u.3 | Dil en / de; 844×390, 1920×1080, 2532×1170 | "Single route" / "Eine Route"; etiket kartın içinde, yazısı tam; yalnız şehir adı "…" alabilir | `fix/fb4-tek-rota` |
 | FB4u.4 | Emülatörlü (`npm run seed:emulator-offers`): Ankara'ya dokun | Tek rotalı tekliflerde "Tek rota", çok rotalılarda "N rota" | `fix/fb4-tek-rota` |
+
+#### FB5 (sim). Sahibin tam Unity koşusundaki 19 kırmızı (sahibin klasörü 2a38cb3'teydi) — dal: `fix/fb5-kirmizi-sim` → `integration/v2-isler`
+
+Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
+- **İ2 il kimlikleri (4f60667):** odaklanma ve işaretçi seçimi artık kanonik `tr-35-izmir` / `tr-06-ankara` verir; eski `izmir` kimliği aynı ile eşlenir. `MapFleetPanelTests`, `MapJobsPanelTests`, `MapWarehousePanelTests`, `FacilityHudAdapterTests.CargoAndCityKeys_MapToTheTables`, PlayMode `AppShellPlayModeTests.RegionNavigation…` beklentileri İ2 kimliğine çekildi.
+- **Okuma sayıları:** oturum açılınca beş okuma gider (dfaa95d'den beri `getMyRoadEvents` da). `ClientJobsRuntime.ResetForTests` yol olayları okumasını sıfırlamıyordu, sayı test sırasına bağlıydı (4 ya da 5). Sıfırlama eklendi, sayılar 5 (ve `getMyRoadEvents` bir kez).
+- **Silinmiş harita kabuğu:** `MapCommandShell` kurulurken de ekonomi olayına abone olur; edit modda `DestroyImmediate` OnDisable çalıştırmaz, silinmiş kabuk olayda kalıyordu (MissingReferenceException, "Initialization failed"). İşleyici artık silinmişse kendini çıkarır.
+- **Giriş belirteci:** `default(ProviderToken)` (emülatör hazır değilken) `HasToken`'da NullReferenceException veriyordu; alanlar boşsa "" okunur.
+- **Tesis kamerası:** 54 × 1/60 sn float toplamı 0,8999998 sn; açılış kayması bir kare uzun sürüyordu. Küçük toleransla biter.
+- **Efekt kalitesi:** test Medium'u doğrudan uyguluyordu, efektler 0,5 sn'de bir ayarı okuyup High'a dönüyordu; test Medium'u oyuncu gibi ayardan seçer.
+- **Model seti:** "Build Low-Poly Models" (cbc91a0) `Models/Pallet.prefab`, `Models/WarehouseBase.prefab` yazar; set bunları, testler başka klasöre baksa da "tasarımcı seçimi" sayıp tutuyordu. Modeller klasöründeki yuva adlı dosya artık bırakılmış model sayılır; testler yine ilkel varsayılanlarla kurar, sonra gerçek modelleri geri koyar.
+- **Açık karar:** `MapJobDetailButtonsPlayModeTests` — adım sekmeleri kaydırılan ayrıntının içinde; "Araç ve sürücü" sekmesi ayrıntıyı seçiciye kaydırınca sekmeler görünümün üstünde kalıyor, "Yola çık" sekmesine dokunulamıyor. Öneri: adım sekmeleri kaydırınca ayrıntının üstünde sabit kalsın. Hata mesajı artık dokunuş noktası, kaydırma ve geometriyi yazar.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB5s.1 | Test Runner (EditMode): `ClientJobsRuntimeTests`, `EmulatorAuthTestGateTests`, `ClientApiFoundationTests`, `OwnerFeedback2Tests`, `AccountTests` | Hepsi geçer, tek tek ya da tümü birlikte çalıştırılınca da | `fix/fb5-kirmizi-sim` |
+| FB5s.2 | EditMode: `MapFleetPanelTests`, `MapJobsPanelTests`, `MapWarehousePanelTests`, `FacilityHudAdapterTests` | Hepsi geçer | `fix/fb5-kirmizi-sim` |
+| FB5s.3 | EditMode: `FacilityCameraFeelTests`, `FacilityEffectsTests`, `FacilityModelKitTests`, `FacilitySceneSetupTests` (Low-Poly modeller kurulu olsa da) | Hepsi geçer; sonra Facility sahnesi yine kurulu modellerle açılır | `fix/fb5-kirmizi-sim` |
+| FB5s.4 | PlayMode: `AppShellPlayModeTests` | Geçer | `fix/fb5-kirmizi-sim` |
+| FB5s.5 | PlayMode: `MapJobDetailButtonsPlayModeTests` | Açık karar: kalırsa mesajdaki "detail scrolled to …" ve geometri satırını ilet | `fix/fb5-kirmizi-sim` |

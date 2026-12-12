@@ -1249,6 +1249,14 @@ namespace LogistiCore.Map
 
         void PresentEconomy()
         {
+            // Build subscribes too, and in edit mode DestroyImmediate runs no OnDisable for this script, so a destroyed
+            // shell can still be on the static event (as OnLocale and Binding guard against): it leaves it here.
+            if (this == null)
+            {
+                MapCompanyEconomyRead.Applied -= PresentEconomy;
+                return;
+            }
+
             if (_hud == null)
                 return;
 

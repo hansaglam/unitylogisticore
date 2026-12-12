@@ -316,7 +316,7 @@ namespace LogistiCore.Tests
                 shell.Management.Jobs.Select("offer_izmir_istanbul");
                 var before = rig.TargetCenter;
                 Assert.IsTrue(shell.TryFocusJobOrigin());
-                Assert.AreEqual("izmir", shell.ShownCity);
+                Assert.AreEqual("tr-35-izmir", shell.ShownCity);
                 Assert.Greater(Vector2.Distance(before, rig.TargetCenter), 0.01f);
                 var afterFocus = rig.TargetCenter;
 
@@ -338,7 +338,7 @@ namespace LogistiCore.Tests
 
                 shell.CloseContext();
                 Assert.AreEqual(1, shell.RegionIndex);
-                Assert.AreEqual("izmir", shell.ShownCity);
+                Assert.AreEqual("tr-35-izmir", shell.ShownCity);
                 Assert.AreEqual(afterFocus, rig.TargetCenter);
                 Assert.AreEqual(mapId, FindNamed(scene, "Map").GetInstanceID());
                 Assert.AreEqual(1, Count<EventSystem>(scene));

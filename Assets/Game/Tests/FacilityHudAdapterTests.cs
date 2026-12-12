@@ -255,8 +255,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey("cargo.unknown"));
             Assert.AreEqual(string.Empty, FacilityHudAdapter.OpsCargoKey(null));
 
-            Assert.AreEqual("cities.izmir", FacilityHudAdapter.CityKey("izmir"));
-            Assert.AreEqual("cities.ankara", FacilityHudAdapter.CityKey("ankara"));
+            // İ2 (4f60667): an old id maps to its tr-NN city, so both give the İ2 key.
+            Assert.AreEqual("cities.tr-35-izmir", FacilityHudAdapter.CityKey("izmir"));
+            Assert.AreEqual("cities.tr-06-ankara", FacilityHudAdapter.CityKey("ankara"));
+            Assert.AreEqual("cities.tr-35-izmir", FacilityHudAdapter.CityKey("tr-35-izmir"));
+            Assert.AreEqual("cities.tr-06-ankara", FacilityHudAdapter.CityKey("tr-06-ankara"));
             Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("İzmir"), "ids are exact, never display names");
             Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("Izmir"));
             Assert.AreEqual(string.Empty, FacilityHudAdapter.CityKey("hamburg"), "not a map city");

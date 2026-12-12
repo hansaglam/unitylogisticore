@@ -212,7 +212,11 @@ namespace LogistiCore.Tests
             var top = TopHit(screen, button.name);
             var data = new PointerEventData(EventSystem.current) { position = screen, button = PointerEventData.InputButton.Left };
             var handler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(top);
-            Assert.AreEqual(button.gameObject, handler, button.name + ": the click goes to " + (handler != null ? handler.name : "nothing"));
+            Assert.AreEqual(
+                button.gameObject,
+                handler,
+                button.name + ": the click goes to " + (handler != null ? handler.name : "nothing")
+                    + " (top hit " + Path(top.transform) + ", detail scrolled to " + DetailScrollY(button) + "). " + Geometry(button, screen));
             ExecuteEvents.Execute(handler, data, ExecuteEvents.pointerClickHandler);
         }
 
@@ -222,6 +226,13 @@ namespace LogistiCore.Tests
             var canvas = button.GetComponentInParent<Canvas>().rootCanvas;
             var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
             return RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+        }
+
+        /// <summary>How far the job detail is scrolled (content y), or "-" outside it: a step tab sits in the scrolled detail.</summary>
+        static string DetailScrollY(Button button)
+        {
+            var view = button.GetComponentInParent<MapJobsView>();
+            return view != null ? view.DetailScrollY.ToString("0") : "-";
         }
 
         static string Path(Transform node)
