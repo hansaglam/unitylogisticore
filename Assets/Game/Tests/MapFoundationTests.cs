@@ -154,19 +154,28 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Cities_AreTheEightTurkishPresentationMarkers()
+        public void Cities_AreThe81TurkishProvinceCentres()
         {
-            var expected = new HashSet<string>
+            var legacy = new HashSet<string>
             {
                 "izmir", "istanbul", "ankara", "bursa", "antalya", "adana", "diyarbakir", "trabzon"
             };
-            Assert.AreEqual(8, MapCities.All.Length);
+            Assert.AreEqual(81, MapCities.All.Length);
             var seen = new HashSet<string>();
+            var legacySeen = 0;
             for (var i = 0; i < MapCities.All.Length; i++)
             {
                 var city = MapCities.All[i];
                 Assert.IsTrue(seen.Add(city.Id));
-                Assert.IsTrue(expected.Contains(city.Id));
+                Assert.AreEqual((i + 1).ToString("00"), city.Plate, city.Id);
+                Assert.IsTrue(city.Id.StartsWith("tr-" + city.Plate + "-"), city.Id);
+                Assert.That(city.Tier, Is.InRange(1, 4), city.Id);
+                if (city.LegacyId.Length > 0)
+                {
+                    Assert.IsTrue(legacy.Contains(city.LegacyId), city.Id);
+                    legacySeen++;
+                }
+
                 Assert.Greater(city.Latitude, MapFrames.TurkeyMinLatitude);
                 Assert.Less(city.Latitude, MapFrames.TurkeyMaxLatitude);
                 Assert.Greater(city.Longitude, MapFrames.TurkeyMinLongitude);
@@ -175,7 +184,8 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(float.IsFinite(world.x) && float.IsFinite(world.y));
             }
 
-            Assert.AreEqual(8, seen.Count);
+            Assert.AreEqual(81, seen.Count);
+            Assert.AreEqual(8, legacySeen);
         }
 
         [Test]
@@ -226,9 +236,14 @@ namespace LogistiCore.Tests
             Assert.AreEqual("COMING SOON", Value(collection, "en", MapContent.ModeSoon));
             Assert.AreEqual("YAKINDA", Value(collection, "tr", MapContent.ModeSoon));
             Assert.AreEqual("DEMNÄCHST", Value(collection, "de", MapContent.ModeSoon));
-            Assert.AreEqual("İzmir", Value(collection, "tr", "cities.izmir"));
-            Assert.AreEqual("İstanbul", Value(collection, "tr", "cities.istanbul"));
-            Assert.AreEqual("Diyarbakır", Value(collection, "tr", "cities.diyarbakir"));
+            Assert.AreEqual("İzmir", Value(collection, "tr", MapContent.CityKey("izmir")));
+            Assert.AreEqual("İstanbul", Value(collection, "tr", "cities.tr-34-istanbul"));
+            Assert.AreEqual("Istanbul", Value(collection, "en", "cities.tr-34-istanbul"));
+            Assert.AreEqual("Diyarbakır", Value(collection, "tr", "cities.tr-21-diyarbakir"));
+            Assert.AreEqual("Kahramanmaraş", Value(collection, "de", "cities.tr-46-kahramanmaras"));
+            Assert.AreEqual("Coming soon", Value(collection, "en", MapContent.LockedSoon));
+            Assert.AreEqual("Yakında", Value(collection, "tr", MapContent.LockedSoon));
+            Assert.AreEqual("Demnächst", Value(collection, "de", MapContent.LockedSoon));
             Assert.AreEqual("Stadt auswählen", Value(collection, "de", MapContent.SelectCity));
             Assert.AreNotEqual(
                 Value(collection, "en", MapContent.SelectCity),

@@ -40,7 +40,9 @@ namespace LogistiCore.Map
             string requirementTrailer = "",
             MapJobCandidate[] candidates = null,
             bool candidatesPresent = false,
-            bool coldChain = false)
+            bool coldChain = false,
+            int distanceKm = NoDistance,
+            MapRouteRef route = default)
         {
             ContractId = contractId ?? "";
             ContractStatus = contractStatus;
@@ -64,7 +66,11 @@ namespace LogistiCore.Map
             Candidates = candidates ?? new MapJobCandidate[0];
             CandidatesPresent = candidatesPresent;
             ColdChain = coldChain;
+            DistanceKm = distanceKm < 0 ? NoDistance : distanceKm;
+            Route = route;
         }
+
+        public const int NoDistance = -1;
 
         public string ContractId { get; }
         public MapJobContractStatus ContractStatus { get; }
@@ -90,6 +96,14 @@ namespace LogistiCore.Map
 
         /// <summary>Cold cargo (soğuk yük), the backend's contract flag. Shown as a label only.</summary>
         public bool ColdChain { get; }
+
+        /// <summary>The backend's route length in km, shown as it is; <see cref="NoDistance"/> when absent.</summary>
+        public int DistanceKm { get; }
+        public bool HasDistance => DistanceKm >= 0;
+
+        /// <summary>The pinned corridors to draw (İ2 network contracts only).</summary>
+        public MapRouteRef Route { get; }
+
         public bool RequiresTrailer
         {
             get
@@ -198,7 +212,9 @@ namespace LogistiCore.Map
                 RequirementTrailer,
                 Candidates,
                 CandidatesPresent,
-                ColdChain);
+                ColdChain,
+                DistanceKm,
+                Route);
         }
 
         public bool TryCandidate(MapFleetKind kind, out MapJobCandidate candidate)

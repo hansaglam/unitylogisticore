@@ -18,6 +18,11 @@ Request allowlist: `{protocolVersion:1}` plus optional `limit`/`after` where the
 
 Financial commands are never auto-retried.
 
+## Türkiye road network (İ2, `docs/api-contracts/ROAD_NETWORK_CONTRACT.md`)
+
+- City ids are `tr-NN-<slug>` (81 provinces). The eight old ids (`ankara`, `istanbul`, …) still resolve through `legacyId` (`MapCities.TryGet` / `Canonical`), so old saved contracts, deliveries, the warehouse and the daily city quest keep showing.
+- `getMyContracts` / `getMyDeliveries` rows may carry `distanceKm` and `routing` (`nodeIds`, `edgeIds`, …). Both are optional and read tolerantly (`ClientRouteFields`). The client only displays them: the route line is the pinned corridors joined in order (`MapRoadNetwork.AssembleRoute`, reversing edges against `nodeIds`); a row without `routing` keeps the straight line. The client never computes price, time or distance.
+
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.

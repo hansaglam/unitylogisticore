@@ -320,11 +320,20 @@ namespace LogistiCore.Map
             var east = 0f;
             var south = 0f;
             var north = 0f;
-            for (var i = 0; i < MapCities.All.Length; i++)
+            var minX = float.MaxValue;
+            var maxX = float.MinValue;
+            var minY = float.MaxValue;
+            var maxY = float.MinValue;
+            var framing = MapCities.Framing;
+            for (var i = 0; i < framing.Length; i++)
             {
-                var city = MapCities.All[i];
+                var city = framing[i];
                 var world = MapProjection.Project(city.Latitude, city.Longitude);
                 var screen = MapMarkerLod.ToScreen(world, center, units, screenWidth, screenHeight);
+                minX = Mathf.Min(minX, screen.x);
+                maxX = Mathf.Max(maxX, screen.x);
+                minY = Mathf.Min(minY, screen.y);
+                maxY = Mathf.Max(maxY, screen.y);
                 if (screen.x < hole.xMin)
                     west = Mathf.Max(west, hole.xMin - screen.x);
                 else if (screen.x > hole.xMax)
@@ -336,7 +345,10 @@ namespace LogistiCore.Map
                     north = Mathf.Max(north, screen.y - hole.yMax);
             }
 
-            var overflow = (west > 0.5f && east > 0.5f) || (south > 0.5f && north > 0.5f);
+            // The cities' spread wider (or taller) than the hole can't be fixed by a shift: a shift that clears
+            // one edge would push the other edge out, and the next step would shift back (81 cities, İ2).
+            var overflow = (west > 0.5f && east > 0.5f) || (south > 0.5f && north > 0.5f)
+                || maxX - minX > hole.width + 0.5f || maxY - minY > hole.height + 0.5f;
             var shifted = false;
             if (west > 0.5f && east <= 0.5f)
             {

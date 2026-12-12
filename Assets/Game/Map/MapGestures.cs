@@ -205,7 +205,11 @@ namespace LogistiCore.Map
                 return;
 
             if (!layer.TrySelect(screen, out _))
+            {
                 layer.ClearSelection();
+                // Europe is visible but locked in v2.0: a tap there shows the "Yakında" tag.
+                MapLockedHint.TapAt(screen);
+            }
         }
 
         bool OverUi(Vector2 screen, int pointerId)

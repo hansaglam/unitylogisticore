@@ -70,6 +70,9 @@ namespace LogistiCore.Map
         public const string OceanArctic = "map.ocean.arctic";
         public const string OceanSouthern = "map.ocean.southern";
 
+        /// <summary>Short tag on a locked region (Europe in v2.0): "Coming soon" / "Yakında" / "Demnächst".</summary>
+        public const string LockedSoon = "map.locked.soon";
+
         /// <summary>
         /// Rows of the bottom-left transport menu, top to bottom: Road, Rail, Sea, Air.
         /// </summary>
@@ -118,7 +121,8 @@ namespace LogistiCore.Map
             ViewOceania
         };
 
-        public static readonly string[] Keys =
+        /// <summary>Every Map table key: the UI wording below, then one <c>cities.&lt;id&gt;</c> per catalog city.</summary>
+        public static readonly string[] Keys = WithCityKeys(new[]
         {
             Title,
             ViewWorld,
@@ -164,14 +168,7 @@ namespace LogistiCore.Map
             RailSea,
             RailAir,
             TransportTitle,
-            "cities.izmir",
-            "cities.istanbul",
-            "cities.ankara",
-            "cities.bursa",
-            "cities.antalya",
-            "cities.adana",
-            "cities.diyarbakir",
-            "cities.trabzon",
+            LockedSoon,
             WaterBlackSea,
             WaterAegean,
             WaterMediterranean,
@@ -193,7 +190,7 @@ namespace LogistiCore.Map
             OceanIndian,
             OceanArctic,
             OceanSouthern
-        };
+        });
 
         public static readonly string[] WaterKeys =
         {
@@ -220,9 +217,24 @@ namespace LogistiCore.Map
             OceanSouthern
         };
 
+        /// <summary>
+        /// The Map table key of a city's name. An old id (<c>ankara</c>) maps to the İ2 id's key
+        /// (<c>cities.tr-06-ankara</c>); the names themselves are seeded from the city catalog.
+        /// </summary>
         public static string CityKey(string cityId)
         {
-            return "cities." + cityId;
+            return "cities." + MapCities.Canonical(cityId);
+        }
+
+        static string[] WithCityKeys(string[] wording)
+        {
+            var cities = MapCities.All;
+            var keys = new string[wording.Length + cities.Length];
+            for (var i = 0; i < wording.Length; i++)
+                keys[i] = wording[i];
+            for (var i = 0; i < cities.Length; i++)
+                keys[wording.Length + i] = "cities." + cities[i].Id;
+            return keys;
         }
     }
 }
