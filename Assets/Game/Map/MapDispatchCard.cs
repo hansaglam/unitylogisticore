@@ -11,8 +11,8 @@ namespace LogistiCore.Map
 {
     /// <summary>
     /// The route part of the job card (İ4, İ3 client): for an offer or an accepted contract, the step chips
-    /// (route → truck &amp; driver → depart), the 2–3 route options in their own colours with the backend's game time,
-    /// km, mountain pass, toll, net and İ6 speed premium (each option's own settlement) and its active road events (a
+    /// (route → truck &amp; driver → depart), the 2–3 route options (selected orange, the others grey) with the
+    /// backend's game time, km, mountain pass, toll, net and İ6 speed premium (each option's own settlement) and its active road events (a
     /// single-route job shows its one route preselected, marked "Only route"), and the depart
     /// button; for a running delivery, the arrival time (marked when it moved later), the delays, the events ahead,
     /// the last passed node and "Change route" with the plan's reroute options. It shows DTO values only, formatted
@@ -257,7 +257,7 @@ namespace LogistiCore.Map
                 if (!show)
                     continue;
                 var option = _options[i];
-                _optionSwatch[i].color = MapDispatchCopy.OptionColor(option, i);
+                _optionSwatch[i].color = MapDispatchCopy.RouteColor(i == picked);
                 var title = Line(MapDispatchCopy.KindKey(option.Kind));
                 title = MapDispatchCopy.Join(title, MapDispatchCopy.Duration(option.DurationMs, culture));
                 if (single)
@@ -359,7 +359,7 @@ namespace LogistiCore.Map
                 if (!show)
                     continue;
                 var option = _reroutes[i];
-                _rerouteSwatch[i].color = MapDispatchCopy.OptionColor(option, i);
+                _rerouteSwatch[i].color = MapDispatchCopy.RouteColor(false);
                 var title = MapDispatchCopy.Join(Line(MapDispatchCopy.KindKey(option.Kind)), MapDispatchCopy.Minutes(option.DriveMinutes, culture));
                 var at = MapDispatchCopy.Time(option.ExpectedArrivalAt, culture);
                 if (at.Length > 0)
@@ -470,6 +470,19 @@ namespace LogistiCore.Map
         {
             if (!Visible)
                 return 0f;
+            var head = LayoutHead(width, titleSize, valueSize, supportSize, tabSize, touch);
+            return LayoutTail(head, valueSize, supportSize, tabSize, touch);
+        }
+
+        /// <summary>
+        /// The route section (demo mark, title, step chips, route options) from the card's top; returns its height.
+        /// The job card puts truck &amp; driver under it and then calls <see cref="LayoutTail"/> below them, so the
+        /// order reads route → truck &amp; driver → depart.
+        /// </summary>
+        public float LayoutHead(float width, int titleSize, int valueSize, int supportSize, int tabSize, float touch)
+        {
+            if (!Visible)
+                return 0f;
             var y = 0f;
             y = Stack(_demo, supportSize, FontStyle.Bold, MapHudPalette.Accent, y, 2.6f, 0f);
             y = Stack(_title, valueSize, FontStyle.Bold, Ink, y + (y > 0f ? 4f : 0f), 1.5f, 0f);
@@ -500,6 +513,18 @@ namespace LogistiCore.Map
                     y = LayoutOption(_option[i], _optionSwatch[i], _optionTitle[i], _optionFacts[i], _optionEvents[i], _optionEventIcon[i], y + 6f, valueSize, supportSize, touch);
             }
 
+            return y;
+        }
+
+        /// <summary>
+        /// The rest of the card (depart, arrival, delays, reroute, message) from <paramref name="top"/> in the card's
+        /// own units; sets the card's height and returns it.
+        /// </summary>
+        public float LayoutTail(float top, int valueSize, int supportSize, int tabSize, float touch)
+        {
+            if (!Visible)
+                return 0f;
+            var y = top;
             if (_depart.gameObject.activeSelf)
             {
                 PlaceButton(_depart, y + 8f, touch);

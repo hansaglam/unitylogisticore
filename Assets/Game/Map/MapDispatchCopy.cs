@@ -16,44 +16,21 @@ namespace LogistiCore.Map
     {
         public const string Separator = " · ";
 
-        /// <summary>Shortest keeps the ROAD orange of the day-13 lines; the others get their own clear colours.</summary>
-        public static readonly Color ShortestColor = MapTransportStyles.RoadOrange;
-        public static readonly Color FastestColor = new Color(0.30f, 0.80f, 0.98f, 1f);
-        public static readonly Color NoMotorwayColor = new Color(0.52f, 0.88f, 0.42f, 1f);
-        public static readonly Color UnknownColor = new Color(0.78f, 0.80f, 0.84f, 1f);
+        /// <summary>
+        /// The selected route is the ROAD orange of the day-13 lines; every other option is grey (owner feedback on
+        /// İ4: one orange line, the alternatives grey). The kind is told by its label (Shortest, Fastest, No motorway),
+        /// not by a colour.
+        /// </summary>
+        public static readonly Color SelectedRouteColor = MapTransportStyles.RoadOrange;
+        public static readonly Color OtherRouteColor = new Color(0.62f, 0.65f, 0.70f, 1f);
 
         /// <summary>The warm warning tone of road events and a later arrival.</summary>
         public static readonly Color EventColor = new Color(1f, 0.78f, 0.30f, 1f);
 
-        public static Color KindColor(MapRouteKind kind)
+        /// <summary>Orange for the selected option, grey for the others (also before any option is picked).</summary>
+        public static Color RouteColor(bool selected)
         {
-            switch (kind)
-            {
-                case MapRouteKind.Shortest:
-                    return ShortestColor;
-                case MapRouteKind.Fastest:
-                    return FastestColor;
-                case MapRouteKind.NoMotorway:
-                    return NoMotorwayColor;
-                default:
-                    return UnknownColor;
-            }
-        }
-
-        /// <summary>The colour of option <paramref name="index"/>: its kind's, or a fixed fallback by position.</summary>
-        public static Color OptionColor(MapRouteOption option, int index)
-        {
-            if (option.Kind != MapRouteKind.Unknown)
-                return KindColor(option.Kind);
-            switch (index)
-            {
-                case 0:
-                    return ShortestColor;
-                case 1:
-                    return FastestColor;
-                default:
-                    return NoMotorwayColor;
-            }
+            return selected ? SelectedRouteColor : OtherRouteColor;
         }
 
         public static string KindKey(MapRouteKind kind)

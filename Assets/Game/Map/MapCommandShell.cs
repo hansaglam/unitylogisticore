@@ -73,13 +73,13 @@ namespace LogistiCore.Map
         Text _section;
         Text _prompt;
         Text _cityName;
+        string _cityNameFull = string.Empty;
+        int _cityTitleSize;
         MapCityPanel _cityPanel;
         float _cityTop;
         float _cityRight;
         int _cityFont;
         float _cityTouch;
-        Text _coordinateLabel;
-        Text _coordinateValue;
         Text _summaryText;
         Text _summaryAction;
         Button _summaryButton;
@@ -179,9 +179,9 @@ namespace LogistiCore.Map
             && _moduleButtons[MapModuleIds.FirstTransport] != null
             && _moduleButtons[MapModuleIds.FirstTransport].gameObject.activeSelf;
         public bool ContextOpen => _state != PanelState.Closed && _metrics.ContextOpen;
-        public bool CoordinatesVisible => _state == PanelState.City && _coordinateValue != null && _coordinateValue.gameObject.activeSelf;
+        /// <summary>Coordinates are never shown to the player (owner feedback on İ4); kept for the tests that check it.</summary>
+        public bool CoordinatesVisible => false;
         public string SummaryText => _summaryText != null ? _summaryText.text : string.Empty;
-        public string CoordinateText => _state == PanelState.City && _coordinateValue != null ? _coordinateValue.text : string.Empty;
         public string CityText => _state == PanelState.City && _cityName != null && _cityName.enabled ? _cityName.text : string.Empty;
         public string PromptText => _state != PanelState.Closed && _prompt != null && _prompt.enabled ? _prompt.text : string.Empty;
         public string ModuleBody => ModuleCopy();
@@ -717,25 +717,8 @@ namespace LogistiCore.Map
             if (_cityName != null)
             {
                 _cityName.enabled = city && named;
-                _cityName.text = city && named ? localized : string.Empty;
-            }
-
-            if (_coordinateLabel != null)
-                _coordinateLabel.gameObject.SetActive(known);
-            if (_coordinateValue != null)
-            {
-                _coordinateValue.gameObject.SetActive(known);
-                if (known && MapCities.TryGet(_shownCity, out var located))
-                {
-                    var culture = LocaleService.CurrentCulture;
-                    _coordinateValue.text =
-                        LocalizedFormatting.Number(located.Latitude, culture, 2) + ", " +
-                        LocalizedFormatting.Number(located.Longitude, culture, 2);
-                }
-                else
-                {
-                    _coordinateValue.text = string.Empty;
-                }
+                _cityNameFull = city && named ? localized : string.Empty;
+                FitCityName();
             }
 
             if (_cityPanel != null)
@@ -757,8 +740,11 @@ namespace LogistiCore.Map
             PresentStrip(MapOperationStrip.Current);
         }
 
-        /// <summary>The city panel under the name and coordinates (İ4).</summary>
+        /// <summary>The city panel under the city name (İ4).</summary>
         internal MapCityPanel CityPanel => _cityPanel;
+
+        /// <summary>The city name label of the context panel (tests check it fits).</summary>
+        internal Text CityNameLabel => _cityName;
 
         /// <summary>A city panel offer opens its job card in the Contracts panel.</summary>
         internal void OpenCityOffer(string contractId)
@@ -940,13 +926,13 @@ namespace LogistiCore.Map
             SetFont(_summaryText, metrics.CanvasFont);
             SetFont(_prompt, metrics.CanvasFont);
             SetFont(_cityName, metrics.CanvasTitle);
-            SetFont(_coordinateLabel, metrics.CanvasFont);
-            SetFont(_coordinateValue, metrics.CanvasFont);
+            _cityTitleSize = metrics.CanvasTitle;
+            FitCityName();
             var texts = GetComponentsInChildren<Text>(true);
             for (var i = 0; i < texts.Length; i++)
             {
                 var text = texts[i];
-                if (text == _cityName || text == _summaryText || text == _prompt || text == _coordinateLabel || text == _coordinateValue)
+                if (text == _cityName || text == _summaryText || text == _prompt)
                     continue;
                 if (text == _brandLead || text == _brandTail)
                     SetFont(text, metrics.CanvasTitle);
@@ -1037,8 +1023,6 @@ namespace LogistiCore.Map
             var section = Line(_context, "Section", font, FontStyle.Bold, MapHudPalette.Accent);
             _prompt = Line(_context, "Prompt", font, FontStyle.Normal, MapHudPalette.Text);
             _cityName = Line(_context, "CityName", font, FontStyle.Bold, MapHudPalette.Text);
-            _coordinateLabel = Line(_context, "CoordinateLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            _coordinateValue = Line(_context, "CoordinateValue", font, FontStyle.Normal, MapHudPalette.Accent);
             _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer);
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
@@ -1082,8 +1066,6 @@ namespace LogistiCore.Map
             TopBand(_section, 16f, 28f, 0f);
             TopBand(_prompt, 52f, 64f, 0f);
             TopBand(_cityName, 52f, 40f, 0f);
-            TopBand(_coordinateLabel, 100f, 24f, 0f);
-            TopBand(_coordinateValue, 126f, 32f, 0f);
             Quiet(_close);
             Stroke((RectTransform)_close.transform);
             for (var i = 0; i < MapContent.RegionViews.Length; i++)
@@ -1144,7 +1126,6 @@ namespace LogistiCore.Map
                 RefreshCopy();
             });
             Track(MapContent.Table, MapContent.Close, closeLabel);
-            Track(MapContent.Table, MapContent.InspectorCoordinates, _coordinateLabel);
             TrackQuiet(MapContent.Table, MapContent.SummaryUnconnected, value =>
             {
                 _stripUnconfigured = value;
@@ -1505,6 +1486,18 @@ namespace LogistiCore.Map
             return child.GetComponentInChildren<Text>(true);
         }
 
+        /// <summary>
+        /// The city name on one line: long names (Afyonkarahisar, Kahramanmaraş) step down a little and end with "…"
+        /// only if they still do not fit; never broken inside the word.
+        /// </summary>
+        void FitCityName()
+        {
+            if (_cityName == null)
+                return;
+            var size = _cityTitleSize > 0 ? _cityTitleSize : _cityName.fontSize;
+            MapTextFit.Line(_cityName, _cityNameFull, size, Mathf.Max(12, size - 6));
+        }
+
         static void SetFont(Text text, int size)
         {
             if (text == null || size < 1)
@@ -1711,10 +1704,8 @@ namespace LogistiCore.Map
             TopBand(_section, 18f, Mathf.Max(24f, metrics.CanvasFont * 1.3f), rightPad + closeSide);
             TopBand(_prompt, 18f + metrics.CanvasFont * 1.6f, metrics.CanvasFont * 2.4f, rightPad + closeSide);
             TopBand(_cityName, 18f + metrics.CanvasFont * 1.6f, metrics.CanvasFont * 1.8f, rightPad + closeSide);
-            var coordinateTop = 18f + metrics.CanvasFont * 3.8f;
-            TopBand(_coordinateLabel, coordinateTop, metrics.CanvasFont * 1.3f, rightPad + closeSide);
-            TopBand(_coordinateValue, coordinateTop + metrics.CanvasFont * 1.4f, metrics.CanvasFont * 1.5f, rightPad + closeSide);
-            _cityTop = coordinateTop + metrics.CanvasFont * 3.2f;
+            // No coordinates (owner feedback on İ4): the city panel starts right under the city name.
+            _cityTop = 18f + metrics.CanvasFont * 1.6f + metrics.CanvasFont * 1.8f + 6f;
             _cityRight = rightPad;
             _cityFont = metrics.CanvasFont;
             _cityTouch = MapCommandLayout.MinTouchPixels / Mathf.Max(0.01f, scale);

@@ -197,6 +197,10 @@ namespace LogistiCore.Map
 
         void SelectAt(Vector2 screen)
         {
+            // A road event icon first: it is the small target the player aimed at (a short chip, display only).
+            if (MapRoadEventChip.TapAt(screen))
+                return;
+
             var layer = GetComponent<MapMarkerLayer>();
             if (layer == null)
                 layer = FindAnyObjectByType<MapMarkerLayer>();

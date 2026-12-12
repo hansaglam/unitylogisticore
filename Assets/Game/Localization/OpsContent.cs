@@ -445,6 +445,10 @@ namespace LogistiCore.Localization
         public const string JunctionTosya = "ops.junction.tosya";
         public const string JunctionMerzifon = "ops.junction.merzifon";
 
+        // Owner feedback on İ4 (city cards, road event chip)
+        public const string CityOfferRoutes = "ops.city.offer.routes";
+        public const string RoadEventChip = "ops.route.event.chip";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -843,7 +847,9 @@ namespace LogistiCore.Localization
             JunctionBozuyuk,
             JunctionGerede,
             JunctionTosya,
-            JunctionMerzifon
+            JunctionMerzifon,
+            CityOfferRoutes,
+            RoadEventChip
         };
 
         public readonly struct Line
@@ -1260,7 +1266,9 @@ namespace LogistiCore.Localization
             new Line(JunctionBozuyuk, "Bozüyük", "Bozüyük", "Bozüyük"),
             new Line(JunctionGerede, "Gerede", "Gerede", "Gerede"),
             new Line(JunctionTosya, "Tosya", "Tosya", "Tosya"),
-            new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon")
+            new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon"),
+            new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
+            new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}")
         };
 
         public static string CommandErrorKey(string detailsCode)

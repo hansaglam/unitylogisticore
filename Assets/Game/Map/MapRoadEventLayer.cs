@@ -9,7 +9,9 @@ namespace LogistiCore.Map
     /// the middle of each affected corridor (edge), in the warning tone; an event on the player's own route is drawn
     /// a little bigger. Icons are pooled; positions are rebuilt only when <see cref="MapRoadEventsStore"/> changes and
     /// a frame only rescales them when the camera zoom changes, so it allocates nothing. It also asks
-    /// <see cref="MapRoadEventsRead"/> to refresh (it reads at most once a minute).
+    /// <see cref="MapRoadEventsRead"/> to refresh (it reads at most once a minute). A tap on an icon (within
+    /// <see cref="HitRadiusPixels"/>, a full touch target) shows <see cref="MapRoadEventChip"/> with the event's name
+    /// and extra time from the DTO.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapRoadEventLayer : MonoBehaviour
@@ -23,9 +25,16 @@ namespace LogistiCore.Map
         public const float OnRouteMultiplier = 1.3f;
         public const float RefreshPollSeconds = 5f;
 
+        /// <summary>Screen pixels around an icon's centre that count as a tap on it: a 52 px circle (≥ 44 px touch).</summary>
+        public const float HitRadiusPixels = 26f;
+
+        static MapRoadEventLayer _current;
+
         readonly SpriteRenderer[] _icons = new SpriteRenderer[MaxIcons];
         readonly bool[] _onRoute = new bool[MaxIcons];
         readonly string[] _eventIds = new string[MaxIcons];
+        readonly MapRoadEventType[] _types = new MapRoadEventType[MaxIcons];
+        readonly int[] _minutes = new int[MaxIcons];
         Camera _camera;
         bool _built;
         bool _dirty = true;
@@ -39,11 +48,43 @@ namespace LogistiCore.Map
         internal Vector3 PositionAt(int index) => index >= 0 && index < _shown ? _icons[index].transform.localPosition : Vector3.zero;
         internal Sprite SpriteAt(int index) => index >= 0 && index < _shown ? _icons[index].sprite : null;
         internal bool OnRouteAt(int index) => index >= 0 && index < _shown && _onRoute[index];
+        internal MapRoadEventType TypeAt(int index) => index >= 0 && index < _shown ? _types[index] : MapRoadEventType.Unknown;
+        internal int MinutesAt(int index) => index >= 0 && index < _shown ? _minutes[index] : -1;
+        internal Camera Camera => _camera;
+
+        /// <summary>The map scene's event layer while it is enabled.</summary>
+        internal static MapRoadEventLayer Current => _current;
+
+        /// <summary>
+        /// The shown icon nearest to <paramref name="screen"/> within <see cref="HitRadiusPixels"/> (the larger
+        /// on-route icon a little more), or −1. Pure screen maths: the camera's centre, size and the screen.
+        /// </summary>
+        internal int HitAt(Vector2 screen, Vector2 cameraCenter, float orthographicSize, float screenWidth, float screenHeight)
+        {
+            var unitsPerPixel = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
+            var best = -1;
+            var bestDistance = float.MaxValue;
+            for (var i = 0; i < _shown; i++)
+            {
+                var position = _icons[i].transform.localPosition;
+                var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), cameraCenter, unitsPerPixel, screenWidth, screenHeight);
+                var radius = Mathf.Max(HitRadiusPixels, IconPixels * (_onRoute[i] ? OnRouteMultiplier : 1f) * 0.5f + 8f);
+                var distance = (at - screen).sqrMagnitude;
+                if (distance <= radius * radius && distance < bestDistance)
+                {
+                    best = i;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetHook()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            _current = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -111,12 +152,15 @@ namespace LogistiCore.Map
 
         void OnEnable()
         {
+            _current = this;
             MapRoadEventsStore.Changed += MarkDirty;
             _dirty = true;
         }
 
         void OnDisable()
         {
+            if (_current == this)
+                _current = null;
             MapRoadEventsStore.Changed -= MarkDirty;
         }
 
@@ -183,6 +227,8 @@ namespace LogistiCore.Map
                     icon.gameObject.SetActive(true);
                     _onRoute[_shown] = events[i].OnMyRoute;
                     _eventIds[_shown] = events[i].EventId;
+                    _types[_shown] = events[i].Type;
+                    _minutes[_shown] = events[i].ExtraMinutes;
                     _shown++;
                 }
             }
@@ -192,6 +238,7 @@ namespace LogistiCore.Map
                 _icons[i].gameObject.SetActive(false);
                 _onRoute[i] = false;
                 _eventIds[i] = "";
+                _minutes[i] = -1;
             }
         }
 
