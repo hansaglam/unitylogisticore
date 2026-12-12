@@ -73,6 +73,11 @@ namespace LogistiCore.Map
         Text _section;
         Text _prompt;
         Text _cityName;
+        MapCityPanel _cityPanel;
+        float _cityTop;
+        float _cityRight;
+        int _cityFont;
+        float _cityTouch;
         Text _coordinateLabel;
         Text _coordinateValue;
         Text _summaryText;
@@ -733,8 +738,46 @@ namespace LogistiCore.Map
                 }
             }
 
+            if (_cityPanel != null)
+            {
+                if (known)
+                {
+                    // One panel-open cue when a city's panel opens; repaints stay quiet.
+                    if (_cityPanel.Present(_shownCity) && Application.isPlaying)
+                        UiSoundPlayer.Play(this, UiSoundCue.PanelOpen);
+                    LayoutCityPanel();
+                }
+                else
+                {
+                    _cityPanel.Hide();
+                }
+            }
+
             PaintRows();
             PresentStrip(MapOperationStrip.Current);
+        }
+
+        /// <summary>The city panel under the name and coordinates (İ4).</summary>
+        internal MapCityPanel CityPanel => _cityPanel;
+
+        /// <summary>A city panel offer opens its job card in the Contracts panel.</summary>
+        internal void OpenCityOffer(string contractId)
+        {
+            if (string.IsNullOrEmpty(contractId))
+                return;
+            OpenManagement(MapModule.Jobs);
+            if (_management == null || _management.Jobs == null)
+                return;
+            if (_management.Jobs.Category != MapJobCategory.Available)
+                _management.Jobs.SetCategory(MapJobCategory.Available);
+            _management.Jobs.Select(contractId);
+        }
+
+        void LayoutCityPanel()
+        {
+            if (_cityPanel == null || _cityFont <= 0)
+                return;
+            _cityPanel.Layout(_cityTop, 16f, 16f + _cityRight, _cityFont, _cityFont, _cityTouch);
         }
 
         string ModuleName(int index)
@@ -996,6 +1039,7 @@ namespace LogistiCore.Map
             _cityName = Line(_context, "CityName", font, FontStyle.Bold, MapHudPalette.Text);
             _coordinateLabel = Line(_context, "CoordinateLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
             _coordinateValue = Line(_context, "CoordinateValue", font, FontStyle.Normal, MapHudPalette.Accent);
+            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer);
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);
@@ -1670,6 +1714,11 @@ namespace LogistiCore.Map
             var coordinateTop = 18f + metrics.CanvasFont * 3.8f;
             TopBand(_coordinateLabel, coordinateTop, metrics.CanvasFont * 1.3f, rightPad + closeSide);
             TopBand(_coordinateValue, coordinateTop + metrics.CanvasFont * 1.4f, metrics.CanvasFont * 1.5f, rightPad + closeSide);
+            _cityTop = coordinateTop + metrics.CanvasFont * 3.2f;
+            _cityRight = rightPad;
+            _cityFont = metrics.CanvasFont;
+            _cityTouch = MapCommandLayout.MinTouchPixels / Mathf.Max(0.01f, scale);
+            LayoutCityPanel();
         }
 
         float PlaceBrand(float leftPad, float topPad, int titleSize)

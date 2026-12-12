@@ -73,6 +73,20 @@ namespace LogistiCore.UI
         public const string SignOut = "logout";
         public const string DeleteAccount = "delete_forever";
 
+        /// <summary>İ4 city panel: the neutral city icon until the İ5 city drawings land.</summary>
+        public const string City = "location_city";
+
+        /// <summary>İ3/İ4 route choice and road events: change route, a road event on a route, duration.</summary>
+        public const string Reroute = "alt_route";
+        public const string RoadEvent = "warning";
+        public const string Duration = "schedule";
+
+        /// <summary>İ3 road event types on the map and the delivery card.</summary>
+        public const string EventAccident = "car_crash";
+        public const string EventRoadWorks = "construction";
+        public const string EventSnow = "weather_snowy";
+        public const string EventPassClosure = "block";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

@@ -1,0 +1,838 @@
+using System;
+using System.Collections.Generic;
+using LogistiCore.Localization;
+using LogistiCore.UI;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
+using UnityEngine.UI;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// The route part of the job card (İ4, İ3 client): for an offer or an accepted contract, the step chips
+    /// (route → truck &amp; driver → depart), the 2–3 route options in their own colours with the backend's game time,
+    /// km, mountain pass, toll and net (each option's own settlement) and its active road events, and the depart
+    /// button; for a running delivery, the arrival time (marked when it moved later), the delays, the events ahead,
+    /// the last passed node and "Change route" with the plan's reroute options. It shows DTO values only, formatted
+    /// for display, and sends only ids (<see cref="MapDispatch"/>). The options also go to the map preview.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MapDispatchCard : MonoBehaviour
+    {
+        public const int MaxOptions = MapRoutePreview.MaxOptions;
+        public const float DemoPollSeconds = 0.5f;
+
+        static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.22f);
+        static readonly Color RowSelected = new Color(0.090f, 0.210f, 0.255f, 0.62f);
+        static readonly Color ChipOn = new Color(0.090f, 0.210f, 0.255f, 0.70f);
+        static readonly Color ChipOff = new Color(0.045f, 0.086f, 0.125f, 0.18f);
+        static readonly Color Primary = new Color(0.82f, 0.42f, 0.12f, 0.92f);
+        static readonly Color Ink = MapHudPalette.Text;
+        static readonly Color InkMuted = MapHudPalette.TextMuted;
+
+        /// <summary>Copy lookup (tests swap it to see keys).</summary>
+        internal static Func<string, string> Resolve = DefaultLine;
+
+        enum CardMode
+        {
+            Hidden,
+            Choose,
+            Delivery
+        }
+
+        readonly Image[] _stepChip = new Image[3];
+        readonly Text[] _stepLabel = new Text[3];
+        readonly Button[] _option = new Button[MaxOptions];
+        readonly Image[] _optionSwatch = new Image[MaxOptions];
+        readonly Text[] _optionTitle = new Text[MaxOptions];
+        readonly Text[] _optionFacts = new Text[MaxOptions];
+        readonly Image[] _optionEventIcon = new Image[MaxOptions];
+        readonly Text[] _optionEvents = new Text[MaxOptions];
+        readonly Button[] _reroute = new Button[MaxOptions];
+        readonly Image[] _rerouteSwatch = new Image[MaxOptions];
+        readonly Text[] _rerouteTitle = new Text[MaxOptions];
+        readonly Text[] _rerouteFacts = new Text[MaxOptions];
+        readonly Dictionary<string, string> _firstArrival = new Dictionary<string, string>();
+
+        Text _title;
+        Text _demo;
+        Button _depart;
+        Text _departLabel;
+        Text _message;
+        Image _arrivalIcon;
+        Text _arrival;
+        Text _arrivalLater;
+        Text _delays;
+        Image _aheadIcon;
+        Text _ahead;
+        Text _passed;
+        Button _change;
+        Text _changeLabel;
+        Text _used;
+        Text _rerouteHeader;
+        Text _rerouteNote;
+        Button _rerouteCancel;
+        Text _rerouteCancelLabel;
+        CardMode _mode;
+        string _contractId = "";
+        string _deliveryId = "";
+        MapRouteOption[] _options = new MapRouteOption[0];
+        MapRouteOption[] _reroutes = new MapRouteOption[0];
+        int _optionCount;
+        int _rerouteCount;
+        bool _rerouteOpen;
+        bool _departShown;
+        float _demoPoll;
+        Action _changed;
+
+        public bool Visible => _mode != CardMode.Hidden && gameObject.activeSelf;
+        public int OptionCount => _mode == CardMode.Choose ? _optionCount : 0;
+        public bool DepartVisible => _depart != null && _depart.gameObject.activeSelf;
+        public bool DepartInteractable => DepartVisible && _depart.interactable;
+        public string MessageText => Shown(_message);
+        public string ArrivalText => Shown(_arrival);
+        public bool ArrivalLaterVisible => _arrivalLater != null && _arrivalLater.gameObject.activeSelf;
+        public string DelaysText => Shown(_delays);
+        public string AheadText => Shown(_ahead);
+        public string PassedText => Shown(_passed);
+        public bool ChangeRouteVisible => _change != null && _change.gameObject.activeSelf;
+        public bool ChangeRouteInteractable => ChangeRouteVisible && _change.interactable;
+        public string UsedText => Shown(_used);
+        public bool RerouteOpen => _rerouteOpen && _mode == CardMode.Delivery;
+        public int RerouteOptionCount => RerouteOpen ? _rerouteCount : 0;
+        public bool DemoMarkVisible => _demo != null && _demo.gameObject.activeSelf;
+        public string StepText(int index) => index >= 0 && index < 3 ? Shown(_stepLabel[index]) : "";
+        public bool StepCurrent(int index) => index >= 0 && index < 3 && _stepChip[index] != null && _stepChip[index].color == ChipOn;
+        public string OptionTitle(int index) => index >= 0 && index < OptionCount ? Shown(_optionTitle[index]) : "";
+        public string OptionFacts(int index) => index >= 0 && index < OptionCount ? Shown(_optionFacts[index]) : "";
+        public string OptionEvents(int index) => index >= 0 && index < OptionCount ? Shown(_optionEvents[index]) : "";
+        public Color OptionColor(int index) => index >= 0 && index < OptionCount ? _optionSwatch[index].color : Color.clear;
+        public bool OptionSelected(int index) => index >= 0 && index < OptionCount && _option[index].GetComponent<Image>().color == RowSelected;
+        public string RerouteTitle(int index) => index >= 0 && index < RerouteOptionCount ? Shown(_rerouteTitle[index]) : "";
+        public string RerouteFacts(int index) => index >= 0 && index < RerouteOptionCount ? Shown(_rerouteFacts[index]) : "";
+        internal RectTransform OptionRect(int index) => index >= 0 && index < MaxOptions && _option[index] != null ? (RectTransform)_option[index].transform : null;
+        internal RectTransform DepartRect => _depart != null ? (RectTransform)_depart.transform : null;
+
+        public static MapDispatchCard Create(Transform parent, Font font, Action changed)
+        {
+            var item = new GameObject("ManagementJobsRouteCard", typeof(RectTransform));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var card = item.AddComponent<MapDispatchCard>();
+            card._changed = changed;
+            card.Build(font);
+            item.SetActive(false);
+            return card;
+        }
+
+        public bool TapOption(int index)
+        {
+            if (_mode != CardMode.Choose || index < 0 || index >= _optionCount)
+                return false;
+            var ok = MapDispatch.ChooseRoute(_contractId, _options[index].RouteId);
+            _changed?.Invoke();
+            return ok;
+        }
+
+        public bool TapDepart()
+        {
+            if (!DepartVisible)
+                return false;
+            var sent = MapDispatch.TryStart(_contractId);
+            _changed?.Invoke();
+            return sent;
+        }
+
+        public bool TapChangeRoute()
+        {
+            if (_mode != CardMode.Delivery || !ChangeRouteVisible)
+                return false;
+            _rerouteOpen = !_rerouteOpen;
+            if (_rerouteOpen)
+                MapDispatch.Dismiss();
+            _changed?.Invoke();
+            return true;
+        }
+
+        public bool TapReroute(int index)
+        {
+            if (!RerouteOpen || index < 0 || index >= _rerouteCount)
+                return false;
+            var sent = MapDispatch.TryReroute(_deliveryId, _reroutes[index].RouteId);
+            _changed?.Invoke();
+            return sent;
+        }
+
+        public void CloseReroute()
+        {
+            if (!_rerouteOpen)
+                return;
+            _rerouteOpen = false;
+            _changed?.Invoke();
+        }
+
+        void Update()
+        {
+            if (!Application.isPlaying || !MapDispatchDemo.Active || _mode != CardMode.Delivery)
+                return;
+            _demoPoll += Time.unscaledDeltaTime;
+            if (_demoPoll < DemoPollSeconds)
+                return;
+            _demoPoll = 0f;
+            // The demo plays the server: a delay lands or the truck arrives, then the card reads again.
+            MapDispatchDemo.Advance();
+        }
+
+        /// <summary>Hides the card and drops its map preview.</summary>
+        public void Hide()
+        {
+            if (_mode != CardMode.Hidden)
+                MapRoutePreview.Clear();
+            _mode = CardMode.Hidden;
+            _contractId = "";
+            _deliveryId = "";
+            _rerouteOpen = false;
+            if (gameObject.activeSelf)
+                gameObject.SetActive(false);
+        }
+
+        /// <summary>Fills the card for <paramref name="item"/> (the selected contract) from the DTO-backed snapshots.</summary>
+        public void Present(MapJobsItem item, MapRoadDeliverySnapshot road, bool demo)
+        {
+            var culture = LocaleService.CurrentCulture;
+            var delivering = item.DeliveryStatus == MapJobDeliveryStatus.Active
+                && road.TryGet(item.DeliveryId, out var delivery)
+                && delivery.Lifecycle == MapRoadLifecycle.Active;
+            var choosing = !delivering
+                && item.HasRouteChoice
+                && !item.Expired
+                && (item.ContractStatus == MapJobContractStatus.Offered || item.ContractStatus == MapJobContractStatus.Accepted);
+            if (!delivering && !choosing)
+            {
+                Hide();
+                return;
+            }
+
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+            if (item.ContractId != _contractId)
+                _rerouteOpen = false;
+            _contractId = item.ContractId;
+            _demo.text = demo ? Line(OpsContent.RouteDemo) : "";
+            if (choosing)
+                PresentChoice(item, culture);
+            else
+            {
+                road.TryGet(item.DeliveryId, out delivery);
+                PresentDelivery(delivery, culture);
+            }
+        }
+
+        void PresentChoice(MapJobsItem item, System.Globalization.CultureInfo culture)
+        {
+            _mode = CardMode.Choose;
+            _deliveryId = "";
+            _rerouteOpen = false;
+            _options = item.RouteOptions;
+            _optionCount = Mathf.Min(_options.Length, MaxOptions);
+            var picked = MapDispatch.ChosenIndex(item);
+            var accepted = item.ContractStatus == MapJobContractStatus.Accepted;
+            var step = !accepted ? 0 : (MapDispatch.EquipmentReady(item) ? 2 : 1);
+            _title.text = Line(OpsContent.RouteTitle);
+            SetSteps(step);
+            var toll = Line(OpsContent.RouteToll);
+            var net = Line(OpsContent.RouteNet);
+            var mountain = Line(OpsContent.RouteMountain);
+            var eventsFormat = Line(OpsContent.RouteEvents);
+            var selectedMark = Line(OpsContent.RouteSelected);
+            var events = MapRoadEventsStore.Current;
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                var show = i < _optionCount;
+                _option[i].gameObject.SetActive(show);
+                if (!show)
+                    continue;
+                var option = _options[i];
+                _optionSwatch[i].color = MapDispatchCopy.OptionColor(option, i);
+                var title = Line(MapDispatchCopy.KindKey(option.Kind));
+                title = MapDispatchCopy.Join(title, MapDispatchCopy.Duration(option.DurationMs, culture));
+                if (i == picked)
+                    title = MapDispatchCopy.Join(title, selectedMark);
+                _optionTitle[i].text = title;
+                _optionFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false);
+                var eventsText = option.HasEvents ? EventNames(option.ActiveEventIds, events) : "";
+                _optionEvents[i].text = eventsText.Length > 0 ? MapDispatchCopy.Format(eventsFormat, eventsText, culture) : "";
+                _optionEventIcon[i].gameObject.SetActive(eventsText.Length > 0);
+                _option[i].GetComponent<Image>().color = i == picked ? RowSelected : Row;
+                _option[i].interactable = !MapDispatch.Busy;
+            }
+
+            _departShown = accepted;
+            _depart.gameObject.SetActive(accepted);
+            _depart.interactable = accepted && !MapDispatch.Busy;
+            _departLabel.text = Line(OpsContent.RouteDepart);
+            _message.text = Line(MapDispatch.MessageFor(_contractId));
+            HideDelivery();
+            MapRoutePreview.Show(_contractId, _options, picked);
+        }
+
+        void PresentDelivery(MapRoadDeliveryItem delivery, System.Globalization.CultureInfo culture)
+        {
+            _mode = CardMode.Delivery;
+            _deliveryId = delivery.DeliveryId;
+            _optionCount = 0;
+            _title.text = "";
+            SetSteps(-1);
+            for (var i = 0; i < MaxOptions; i++)
+                _option[i].gameObject.SetActive(false);
+            _departShown = false;
+            _depart.gameObject.SetActive(false);
+
+            var plan = delivery.Plan;
+            var arrival = MapDispatchCopy.Time(delivery.ExpectedArrivalAt, culture);
+            _arrival.text = delivery.ArrivalReady
+                ? Line(OpsContent.RouteArrivalReady)
+                : arrival.Length > 0 ? MapDispatchCopy.Format(Line(OpsContent.RouteArrival), arrival, culture) : "";
+            _arrivalIcon.gameObject.SetActive(_arrival.text.Length > 0);
+            if (!_firstArrival.TryGetValue(delivery.DeliveryId, out var first) && delivery.HasArrival)
+                _firstArrival[delivery.DeliveryId] = delivery.ExpectedArrivalAt;
+            var later = !delivery.ArrivalReady
+                && ((plan.Present && plan.Delays.Length > 0) || MapDispatchCopy.IsLater(delivery.ExpectedArrivalAt, first));
+            _arrivalLater.text = later ? Line(OpsContent.RouteArrivalLater) : "";
+            _arrivalLater.gameObject.SetActive(later);
+
+            var events = MapRoadEventsStore.Current;
+            var delays = "";
+            if (plan.Present)
+            {
+                var format = Line(OpsContent.RouteDelay);
+                for (var i = 0; i < plan.Delays.Length; i++)
+                {
+                    var delay = plan.Delays[i];
+                    var line = MapDispatchCopy.Format(format, Line(MapDispatchCopy.EventKey(delay.Type)), MapDispatchCopy.Minutes(delay.ExtraMinutes, culture), culture);
+                    delays = delays.Length == 0 ? line : delays + "\n" + line;
+                }
+            }
+
+            _delays.text = delays;
+            var ahead = AheadNames(delivery, plan, events);
+            _ahead.text = ahead.Length > 0 ? Line(OpsContent.RouteAhead) + ": " + ahead : "";
+            _aheadIcon.gameObject.SetActive(ahead.Length > 0);
+            _passed.text = PassedCopy(delivery, plan, culture);
+
+            var canChange = MapDispatch.CanReroute(delivery);
+            var showChange = plan.Present && !delivery.ArrivalReady && (plan.RerouteOptions.Length > 0 || plan.RerouteLimitReached);
+            _change.gameObject.SetActive(showChange);
+            _change.interactable = canChange || plan.RerouteLimitReached;
+            _changeLabel.text = Line(OpsContent.RouteReroute);
+            _used.text = plan.Present && plan.MaxReroutes > 0
+                ? MapDispatchCopy.Format(Line(OpsContent.RouteRerouteUsed), plan.RerouteCount.ToString(culture), plan.MaxReroutes.ToString(culture), culture)
+                : "";
+            if (!showChange)
+                _rerouteOpen = false;
+            if (MapDispatch.Phase == MapDispatchPhase.Done && MapDispatch.Action == MapDispatchAction.Reroute && MapDispatch.Target == _deliveryId)
+                _rerouteOpen = false;
+
+            _reroutes = plan.Present ? plan.RerouteOptions : new MapRouteOption[0];
+            _rerouteCount = _rerouteOpen ? Mathf.Min(_reroutes.Length, MaxOptions) : 0;
+            _rerouteHeader.text = _rerouteOpen
+                ? MapDispatchCopy.Format(Line(OpsContent.RouteRerouteTitle), NodeName(_reroutes.Length > 0 ? _reroutes[0].FromNodeId : ""), culture)
+                : "";
+            _rerouteNote.text = !_rerouteOpen ? "" : _rerouteCount > 0 ? Line(OpsContent.RouteRerouteLost) : Line(OpsContent.RouteRerouteNone);
+            _rerouteCancel.gameObject.SetActive(_rerouteOpen);
+            _rerouteCancelLabel.text = Line(OpsContent.RouteRerouteCancel);
+            var toll = Line(OpsContent.RouteToll);
+            var net = Line(OpsContent.RouteNet);
+            var mountain = Line(OpsContent.RouteMountain);
+            var arrivalFormat = Line(OpsContent.RouteArrival);
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                var show = i < _rerouteCount;
+                _reroute[i].gameObject.SetActive(show);
+                if (!show)
+                    continue;
+                var option = _reroutes[i];
+                _rerouteSwatch[i].color = MapDispatchCopy.OptionColor(option, i);
+                var title = MapDispatchCopy.Join(Line(MapDispatchCopy.KindKey(option.Kind)), MapDispatchCopy.Minutes(option.DriveMinutes, culture));
+                var at = MapDispatchCopy.Time(option.ExpectedArrivalAt, culture);
+                if (at.Length > 0)
+                    title = MapDispatchCopy.Join(title, MapDispatchCopy.Format(arrivalFormat, at, culture));
+                _rerouteTitle[i].text = title;
+                _rerouteFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false);
+                _reroute[i].interactable = !MapDispatch.Busy;
+            }
+
+            _message.text = Line(MapDispatch.MessageFor(_deliveryId));
+            if (_rerouteOpen && _rerouteCount > 0)
+                MapRoutePreview.Show(_deliveryId + "/reroute", _reroutes, -1);
+            else
+                MapRoutePreview.Clear();
+        }
+
+        void HideDelivery()
+        {
+            _arrival.text = "";
+            _arrivalIcon.gameObject.SetActive(false);
+            _arrivalLater.text = "";
+            _arrivalLater.gameObject.SetActive(false);
+            _delays.text = "";
+            _ahead.text = "";
+            _aheadIcon.gameObject.SetActive(false);
+            _passed.text = "";
+            _used.text = "";
+            _change.gameObject.SetActive(false);
+            _rerouteHeader.text = "";
+            _rerouteNote.text = "";
+            _rerouteCancel.gameObject.SetActive(false);
+            _rerouteCount = 0;
+            for (var i = 0; i < MaxOptions; i++)
+                _reroute[i].gameObject.SetActive(false);
+        }
+
+        void SetSteps(int current)
+        {
+            var keys = new[] { OpsContent.RouteStepRoute, OpsContent.RouteStepAssign, OpsContent.RouteStepDepart };
+            for (var i = 0; i < 3; i++)
+            {
+                var show = current >= 0;
+                _stepChip[i].gameObject.SetActive(show);
+                _stepLabel[i].text = show ? Line(keys[i]) : "";
+                _stepChip[i].color = i == current ? ChipOn : ChipOff;
+                _stepLabel[i].color = i <= current ? Ink : InkMuted;
+            }
+        }
+
+        static string EventNames(string[] ids, MapRoadEventsSnapshot events)
+        {
+            var text = "";
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var name = events.TryGet(ids[i], out var roadEvent)
+                    ? Line(MapDispatchCopy.EventKey(roadEvent.Type))
+                    : Line(OpsContent.RouteEventUnknown);
+                text = MapDispatchCopy.Join(text, name);
+            }
+
+            return text;
+        }
+
+        /// <summary>The plan's events ahead, plus the world summary's events listed on this delivery (onMyRoutes).</summary>
+        static string AheadNames(MapRoadDeliveryItem delivery, MapDeliveryPlan plan, MapRoadEventsSnapshot events)
+        {
+            var text = plan.Present ? EventNames(plan.EventsAhead, events) : "";
+            if (events.Status != MapRoadEventsStatus.Ready)
+                return text;
+            for (var i = 0; i < events.Events.Length; i++)
+            {
+                var roadEvent = events.Events[i];
+                if (!roadEvent.OnMyRoute || !events.OnDelivery(roadEvent.EventId, delivery.DeliveryId))
+                    continue;
+                if (plan.Present && Array.IndexOf(plan.EventsAhead, roadEvent.EventId) >= 0)
+                    continue;
+                text = MapDispatchCopy.Join(text, Line(MapDispatchCopy.EventKey(roadEvent.Type)));
+            }
+
+            return text;
+        }
+
+        static string PassedCopy(MapRoadDeliveryItem delivery, MapDeliveryPlan plan, System.Globalization.CultureInfo culture)
+        {
+            var nodes = delivery.Route.NodeIds;
+            if (!plan.Present || nodes == null || plan.PassedNodeIndex < 0 || plan.PassedNodeIndex >= nodes.Length)
+                return "";
+            var name = NodeName(nodes[plan.PassedNodeIndex]);
+            return name.Length > 0 ? MapDispatchCopy.Format(Line(OpsContent.RoutePassed), name, culture) : "";
+        }
+
+        /// <summary>A route node's name: a city from the Map table, a junction from the Ops table.</summary>
+        internal static string NodeName(string nodeId)
+        {
+            if (string.IsNullOrEmpty(nodeId))
+                return "";
+            if (MapCities.TryGet(nodeId, out _))
+                return LineIn(MapContent.Table, MapContent.CityKey(nodeId));
+            var key = MapDispatchCopy.JunctionKey(nodeId);
+            return key.Length > 0 ? Line(key) : "";
+        }
+
+        /// <summary>
+        /// Places the card's rows from its top and returns its height. Sizes are the job card's type sizes in canvas
+        /// units; every button is at least one touch target high.
+        /// </summary>
+        public float Layout(float width, int titleSize, int valueSize, int supportSize, int tabSize, float touch)
+        {
+            if (!Visible)
+                return 0f;
+            var y = 0f;
+            y = Stack(_demo, supportSize, FontStyle.Bold, MapHudPalette.Accent, y, 2.6f, 0f);
+            y = Stack(_title, valueSize, FontStyle.Bold, Ink, y + (y > 0f ? 4f : 0f), 1.5f, 0f);
+            if (_stepChip[0].gameObject.activeSelf)
+            {
+                var gap = 4f;
+                var chipW = (width - 20f - gap * 2f) / 3f;
+                var chipH = Mathf.Max(supportSize * 1.6f, touch * 0.55f);
+                for (var i = 0; i < 3; i++)
+                {
+                    var chip = _stepChip[i].rectTransform;
+                    chip.anchorMin = new Vector2(0f, 1f);
+                    chip.anchorMax = new Vector2(0f, 1f);
+                    chip.pivot = new Vector2(0f, 1f);
+                    chip.sizeDelta = new Vector2(Mathf.Max(8f, chipW), chipH);
+                    chip.anchoredPosition = new Vector2(10f + i * (chipW + gap), -(y + 4f));
+                    _stepLabel[i].fontSize = supportSize;
+                    if (_stepLabel[i].rectTransform.rect.width > 8f)
+                        MapManagementLayout.ClipLabel(_stepLabel[i]);
+                }
+
+                y += 4f + chipH;
+            }
+
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                if (_option[i].gameObject.activeSelf)
+                    y = LayoutOption(_option[i], _optionSwatch[i], _optionTitle[i], _optionFacts[i], _optionEvents[i], _optionEventIcon[i], y + 6f, valueSize, supportSize, touch);
+            }
+
+            if (_depart.gameObject.activeSelf)
+            {
+                PlaceButton(_depart, y + 8f, touch);
+                _departLabel.fontSize = tabSize;
+                y += 8f + touch;
+            }
+
+            var arrivalTop = y + 6f;
+            y = Stack(_arrival, valueSize, FontStyle.Bold, Ink, arrivalTop, 1.5f, 0f, valueSize * 1.2f + 6f);
+            PlaceIcon(_arrivalIcon, arrivalTop, valueSize);
+            y = Stack(_arrivalLater, supportSize, FontStyle.Bold, MapDispatchCopy.EventColor, y + 2f, 1.4f, 0f);
+            y = Stack(_delays, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor, y + 2f, 4.8f, 0f);
+            var aheadTop = y + 4f;
+            y = Stack(_ahead, supportSize, FontStyle.Normal, Ink, aheadTop, 2.6f, 0f, supportSize * 1.2f + 6f);
+            PlaceIcon(_aheadIcon, aheadTop, supportSize);
+            y = Stack(_passed, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f);
+            y = Stack(_used, supportSize, FontStyle.Normal, InkMuted, y + 2f, 1.4f, 0f);
+            if (_change.gameObject.activeSelf)
+            {
+                PlaceButton(_change, y + 6f, touch);
+                _changeLabel.fontSize = tabSize;
+                y += 6f + touch;
+            }
+
+            y = Stack(_rerouteHeader, valueSize, FontStyle.Bold, Ink, y + 6f, 1.5f, 0f);
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                if (_reroute[i].gameObject.activeSelf)
+                    y = LayoutOption(_reroute[i], _rerouteSwatch[i], _rerouteTitle[i], _rerouteFacts[i], null, null, y + 6f, valueSize, supportSize, touch);
+            }
+
+            y = Stack(_rerouteNote, supportSize, FontStyle.Normal, InkMuted, y + 4f, 2.6f, 0f);
+            if (_rerouteCancel.gameObject.activeSelf)
+            {
+                PlaceButton(_rerouteCancel, y + 6f, touch);
+                _rerouteCancelLabel.fontSize = tabSize;
+                y += 6f + touch;
+            }
+
+            y = Stack(_message, supportSize, FontStyle.Bold, MapHudPalette.Accent, y + 6f, 3.6f, 0f);
+            var rect = (RectTransform)transform;
+            rect.sizeDelta = new Vector2(rect.sizeDelta.x, y + 4f);
+            return y + 4f;
+        }
+
+        float LayoutOption(Button button, Image swatch, Text title, Text facts, Text events, Image eventIcon, float y, int valueSize, int supportSize, float touch)
+        {
+            var pad = 6f;
+            var titleH = valueSize * 1.25f;
+            var factsH = string.IsNullOrEmpty(facts.text) ? 0f : supportSize * 1.25f;
+            var eventsH = events != null && !string.IsNullOrEmpty(events.text) ? supportSize * 1.25f : 0f;
+            var height = Mathf.Max(touch, pad + titleH + factsH + eventsH + pad);
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(10f, -y);
+            rect.sizeDelta = new Vector2(-20f, height);
+            var bar = swatch.rectTransform;
+            bar.anchorMin = new Vector2(0f, 0f);
+            bar.anchorMax = new Vector2(0f, 1f);
+            bar.pivot = new Vector2(0f, 0.5f);
+            bar.sizeDelta = new Vector2(6f, -8f);
+            bar.anchoredPosition = new Vector2(4f, 0f);
+            Text(title, valueSize, FontStyle.Bold, Ink);
+            PlaceTop(title.rectTransform, 16f, pad, titleH, 8f);
+            Text(facts, supportSize, FontStyle.Normal, InkMuted);
+            PlaceTop(facts.rectTransform, 16f, pad + titleH, factsH, 8f);
+            facts.gameObject.SetActive(factsH > 0f);
+            if (events != null)
+            {
+                Text(events, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor);
+                var iconSize = supportSize * 1.1f;
+                PlaceTop(events.rectTransform, 16f + iconSize + 4f, pad + titleH + factsH, eventsH, 8f);
+                events.gameObject.SetActive(eventsH > 0f);
+                if (eventIcon != null)
+                {
+                    var icon = eventIcon.rectTransform;
+                    icon.anchorMin = new Vector2(0f, 1f);
+                    icon.anchorMax = new Vector2(0f, 1f);
+                    icon.pivot = new Vector2(0f, 1f);
+                    icon.sizeDelta = new Vector2(iconSize, iconSize);
+                    icon.anchoredPosition = new Vector2(16f, -(pad + titleH + factsH));
+                }
+            }
+
+            return y + height;
+        }
+
+        static void Text(Text label, int size, FontStyle style, Color color)
+        {
+            label.fontSize = size;
+            label.fontStyle = style;
+            label.color = color;
+            label.alignment = TextAnchor.UpperLeft;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+
+        static void PlaceButton(Button button, float y, float touch)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(10f, -y);
+            rect.sizeDelta = new Vector2(-20f, touch);
+        }
+
+        static void PlaceIcon(Image icon, float y, int size)
+        {
+            var rect = icon.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(size * 1.2f, size * 1.2f);
+            rect.anchoredPosition = new Vector2(10f, -y);
+        }
+
+        static float Stack(Text label, int size, FontStyle style, Color color, float y, float lines, float rightReserve, float leftInset = 0f)
+        {
+            var show = !string.IsNullOrEmpty(label.text);
+            label.gameObject.SetActive(show);
+            if (!show)
+                return y;
+            Text(label, size, style, color);
+            var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
+            PlaceTop(label.rectTransform, 10f + leftInset, y, height, rightReserve);
+            return y + height;
+        }
+
+        static void PlaceTop(RectTransform rect, float pad, float y, float height, float rightReserve)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(pad, -y);
+            rect.sizeDelta = new Vector2(-(pad + 10f + rightReserve), height);
+        }
+
+        void Build(Font font)
+        {
+            var root = (RectTransform)transform;
+            root.anchorMin = new Vector2(0f, 1f);
+            root.anchorMax = new Vector2(1f, 1f);
+            root.pivot = new Vector2(0.5f, 1f);
+            _demo = Label(root, "Demo", font);
+            _title = Label(root, "Title", font);
+            for (var i = 0; i < 3; i++)
+            {
+                var chip = new GameObject("Step" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                chip.hideFlags = HideFlags.DontSave;
+                chip.transform.SetParent(root, false);
+                _stepChip[i] = chip.GetComponent<Image>();
+                _stepChip[i].raycastTarget = false;
+                _stepLabel[i] = Label(chip.transform, "Label", font);
+                _stepLabel[i].alignment = TextAnchor.MiddleCenter;
+                var label = _stepLabel[i].rectTransform;
+                label.anchorMin = Vector2.zero;
+                label.anchorMax = Vector2.one;
+                label.offsetMin = new Vector2(4f, 0f);
+                label.offsetMax = new Vector2(-4f, 0f);
+            }
+
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                var slot = i;
+                _option[i] = Option(root, "ManagementJobsRouteOption" + i, font, out _optionSwatch[i], out _optionTitle[i], out _optionFacts[i]);
+                _optionEvents[i] = Label(_option[i].transform, "Events", font);
+                _optionEventIcon[i] = Icon(_option[i].transform, "EventIcon", UiIcons.RoadEvent, MapDispatchCopy.EventColor);
+                _option[i].onClick.AddListener(() => TapOption(slot));
+                _option[i].gameObject.SetActive(false);
+            }
+
+            _depart = Action(root, "ManagementJobsRouteDepart", font, Primary, out _departLabel);
+            _depart.onClick.AddListener(() => TapDepart());
+            _arrivalIcon = Icon(root, "ArrivalIcon", UiIcons.Duration, Ink);
+            _arrival = Label(root, "Arrival", font);
+            _arrivalLater = Label(root, "ArrivalLater", font);
+            _delays = Label(root, "Delays", font);
+            _aheadIcon = Icon(root, "AheadIcon", UiIcons.RoadEvent, MapDispatchCopy.EventColor);
+            _ahead = Label(root, "Ahead", font);
+            _passed = Label(root, "Passed", font);
+            _used = Label(root, "Used", font);
+            _change = Action(root, "ManagementJobsRouteChange", font, Row, out _changeLabel);
+            _change.onClick.AddListener(() => TapChangeRoute());
+            var changeIcon = Icon(_change.transform, "Icon", UiIcons.Reroute, Ink);
+            var changeIconRect = changeIcon.rectTransform;
+            changeIconRect.anchorMin = new Vector2(0f, 0.5f);
+            changeIconRect.anchorMax = new Vector2(0f, 0.5f);
+            changeIconRect.pivot = new Vector2(0f, 0.5f);
+            changeIconRect.sizeDelta = new Vector2(22f, 22f);
+            changeIconRect.anchoredPosition = new Vector2(10f, 0f);
+            _rerouteHeader = Label(root, "RerouteHeader", font);
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                var slot = i;
+                _reroute[i] = Option(root, "ManagementJobsRouteReroute" + i, font, out _rerouteSwatch[i], out _rerouteTitle[i], out _rerouteFacts[i]);
+                _reroute[i].onClick.AddListener(() => TapReroute(slot));
+                _reroute[i].gameObject.SetActive(false);
+            }
+
+            _rerouteNote = Label(root, "RerouteNote", font);
+            _rerouteCancel = Action(root, "ManagementJobsRouteRerouteCancel", font, Row, out _rerouteCancelLabel);
+            _rerouteCancel.onClick.AddListener(CloseReroute);
+            _message = Label(root, "Message", font);
+            HideDelivery();
+        }
+
+        void OnDestroy()
+        {
+            for (var i = 0; i < MaxOptions; i++)
+            {
+                if (_option[i] != null)
+                    _option[i].onClick.RemoveAllListeners();
+                if (_reroute[i] != null)
+                    _reroute[i].onClick.RemoveAllListeners();
+            }
+
+            if (_depart != null)
+                _depart.onClick.RemoveAllListeners();
+            if (_change != null)
+                _change.onClick.RemoveAllListeners();
+            if (_rerouteCancel != null)
+                _rerouteCancel.onClick.RemoveAllListeners();
+            if (_mode != CardMode.Hidden)
+                MapRoutePreview.Clear();
+        }
+
+        static Button Option(Transform parent, string name, Font font, out Image swatch, out Text title, out Text facts)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = Row;
+            image.raycastTarget = true;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = image;
+            var bar = new GameObject("Swatch", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            bar.hideFlags = HideFlags.DontSave;
+            bar.transform.SetParent(item.transform, false);
+            swatch = bar.GetComponent<Image>();
+            swatch.raycastTarget = false;
+            title = Label(item.transform, "Title", font);
+            facts = Label(item.transform, "Facts", font);
+            return button;
+        }
+
+        static Button Action(Transform parent, string name, Font font, Color color, out Text label)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.color = color;
+            image.raycastTarget = true;
+            var button = item.GetComponent<Button>();
+            button.targetGraphic = image;
+            label = Label(item.transform, "Label", font);
+            label.fontStyle = FontStyle.Bold;
+            label.color = Ink;
+            label.alignment = TextAnchor.MiddleCenter;
+            var rect = label.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(36f, 0f);
+            rect.offsetMax = new Vector2(-36f, 0f);
+            return button;
+        }
+
+        static Image Icon(Transform parent, string name, string icon, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var image = item.GetComponent<Image>();
+            image.sprite = UiIcons.Get(icon);
+            image.color = color;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+            item.SetActive(false);
+            return image;
+        }
+
+        static Text Label(Transform parent, string name, Font font)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(parent, false);
+            var text = item.GetComponent<Text>();
+            text.font = font;
+            text.color = Ink;
+            text.raycastTarget = false;
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            return text;
+        }
+
+        static string Shown(Text label)
+        {
+            return label != null && label.gameObject.activeSelf ? label.text : "";
+        }
+
+        static string Line(string key)
+        {
+            return string.IsNullOrEmpty(key) ? "" : Resolve(key) ?? "";
+        }
+
+        static string LineIn(string table, string key)
+        {
+            if (table == OpsContent.Table)
+                return Line(key);
+            return Resolve == DefaultLine ? TableLine(table, key) : Resolve(key) ?? "";
+        }
+
+        static string DefaultLine(string key)
+        {
+            return TableLine(OpsContent.Table, key);
+        }
+
+        static string TableLine(string tableName, string key)
+        {
+            if (!LocaleService.IsReady)
+                return string.Empty;
+            var database = LocalizationSettings.StringDatabase;
+            var locale = LocalizationSettings.SelectedLocale;
+            if (database == null || locale == null)
+                return string.Empty;
+            var handle = database.GetTableAsync(tableName, locale);
+            if (!handle.IsDone)
+                return string.Empty;
+            var table = handle.Result as StringTable;
+            var entry = table != null ? table.GetEntry(key) : null;
+            var text = entry != null ? entry.GetLocalizedString() : "";
+            if (string.IsNullOrWhiteSpace(text) || text.StartsWith("ops.", StringComparison.Ordinal) || text.StartsWith("errors.", StringComparison.Ordinal))
+                return string.Empty;
+            return text;
+        }
+    }
+}

@@ -365,6 +365,76 @@ namespace LogistiCore.Localization
         public const string TutorialCompanyTitle = "ops.tutorial.company.title";
         public const string TutorialCompanyBody = "ops.tutorial.company.body";
 
+        // İ4 city panel and job card route flow; İ3 route choice, road events and reroute.
+        public const string CityPlate = "ops.city.plate";
+        public const string CityRegionMarmara = "ops.city.region.marmara";
+        public const string CityRegionEge = "ops.city.region.ege";
+        public const string CityRegionAkdeniz = "ops.city.region.akdeniz";
+        public const string CityRegionIcAnadolu = "ops.city.region.ic_anadolu";
+        public const string CityRegionKaradeniz = "ops.city.region.karadeniz";
+        public const string CityRegionDoguAnadolu = "ops.city.region.dogu_anadolu";
+        public const string CityRegionGuneydoguAnadolu = "ops.city.region.guneydogu_anadolu";
+        public const string CityWarehouseYes = "ops.city.warehouse.yes";
+        public const string CityWarehouseNo = "ops.city.warehouse.no";
+        public const string CityWarehouseUnknown = "ops.city.warehouse.unknown";
+        public const string CityWarehouseHint = "ops.city.warehouse.hint";
+        public const string CityOffers = "ops.city.offers";
+        public const string CityOffersEmpty = "ops.city.offers.empty";
+        public const string CityOffersUnavailable = "ops.city.offers.unavailable";
+        public const string CityOffersMore = "ops.city.offers.more";
+        public const string RouteTitle = "ops.route.title";
+        public const string RouteStepRoute = "ops.route.step.route";
+        public const string RouteStepAssign = "ops.route.step.assign";
+        public const string RouteStepDepart = "ops.route.step.depart";
+        public const string RouteKindShortest = "ops.route.kind.shortest";
+        public const string RouteKindFastest = "ops.route.kind.fastest";
+        public const string RouteKindNoMotorway = "ops.route.kind.nomotorway";
+        public const string RouteKindUnknown = "ops.route.kind.unknown";
+        public const string RouteToll = "ops.route.toll";
+        public const string RouteNet = "ops.route.net";
+        public const string RouteXp = "ops.route.xp";
+        public const string RouteMountain = "ops.route.mountain";
+        public const string RouteEvents = "ops.route.events";
+        public const string RouteSelected = "ops.route.selected";
+        public const string RouteChooseFirst = "ops.route.choose_first";
+        public const string RouteNeedEquipment = "ops.route.need_equipment";
+        public const string RouteDepart = "ops.route.depart";
+        public const string RouteSending = "ops.route.sending";
+        public const string RouteDeparted = "ops.route.departed";
+        public const string RouteUncertain = "ops.route.uncertain";
+        public const string RouteDemo = "ops.route.demo";
+        public const string RouteDemoOpen = "ops.route.demo.open";
+        public const string RouteDemoClose = "ops.route.demo.close";
+        public const string RouteArrival = "ops.route.arrival";
+        public const string RouteArrivalLater = "ops.route.arrival_later";
+        public const string RouteArrivalReady = "ops.route.arrival_ready";
+        public const string RouteDelay = "ops.route.delay";
+        public const string RoutePassed = "ops.route.passed";
+        public const string RouteAhead = "ops.route.ahead";
+        public const string RouteEventRoadWorks = "ops.route.event.road_works";
+        public const string RouteEventAccident = "ops.route.event.accident";
+        public const string RouteEventSnow = "ops.route.event.snow";
+        public const string RouteEventPassClosure = "ops.route.event.pass_closure";
+        public const string RouteEventUnknown = "ops.route.event.unknown";
+        public const string RouteReroute = "ops.route.reroute";
+        public const string RouteRerouteTitle = "ops.route.reroute.title";
+        public const string RouteRerouteUsed = "ops.route.reroute.used";
+        public const string RouteRerouteNone = "ops.route.reroute.none";
+        public const string RouteRerouteLost = "ops.route.reroute.lost";
+        public const string RouteRerouteCancel = "ops.route.reroute.cancel";
+        public const string RouteRerouted = "ops.route.rerouted";
+        public const string ErrorRouteNotAvailable = "errors.route_not_available";
+        public const string ErrorRerouteLimitReached = "errors.reroute_limit_reached";
+
+        // İ4 road junction names (route nodes that are not cities).
+        public const string JunctionGebze = "ops.junction.gebze";
+        public const string JunctionPozanti = "ops.junction.pozanti";
+        public const string JunctionSivrihisar = "ops.junction.sivrihisar";
+        public const string JunctionBozuyuk = "ops.junction.bozuyuk";
+        public const string JunctionGerede = "ops.junction.gerede";
+        public const string JunctionTosya = "ops.junction.tosya";
+        public const string JunctionMerzifon = "ops.junction.merzifon";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -693,7 +763,73 @@ namespace LogistiCore.Localization
             TutorialFleetTitle,
             TutorialFleetBody,
             TutorialCompanyTitle,
-            TutorialCompanyBody
+            TutorialCompanyBody,
+            CityPlate,
+            CityRegionMarmara,
+            CityRegionEge,
+            CityRegionAkdeniz,
+            CityRegionIcAnadolu,
+            CityRegionKaradeniz,
+            CityRegionDoguAnadolu,
+            CityRegionGuneydoguAnadolu,
+            CityWarehouseYes,
+            CityWarehouseNo,
+            CityWarehouseUnknown,
+            CityWarehouseHint,
+            CityOffers,
+            CityOffersEmpty,
+            CityOffersUnavailable,
+            CityOffersMore,
+            RouteTitle,
+            RouteStepRoute,
+            RouteStepAssign,
+            RouteStepDepart,
+            RouteKindShortest,
+            RouteKindFastest,
+            RouteKindNoMotorway,
+            RouteKindUnknown,
+            RouteToll,
+            RouteNet,
+            RouteXp,
+            RouteMountain,
+            RouteEvents,
+            RouteSelected,
+            RouteChooseFirst,
+            RouteNeedEquipment,
+            RouteDepart,
+            RouteSending,
+            RouteDeparted,
+            RouteUncertain,
+            RouteDemo,
+            RouteDemoOpen,
+            RouteDemoClose,
+            RouteArrival,
+            RouteArrivalLater,
+            RouteArrivalReady,
+            RouteDelay,
+            RoutePassed,
+            RouteAhead,
+            RouteEventRoadWorks,
+            RouteEventAccident,
+            RouteEventSnow,
+            RouteEventPassClosure,
+            RouteEventUnknown,
+            RouteReroute,
+            RouteRerouteTitle,
+            RouteRerouteUsed,
+            RouteRerouteNone,
+            RouteRerouteLost,
+            RouteRerouteCancel,
+            RouteRerouted,
+            ErrorRouteNotAvailable,
+            ErrorRerouteLimitReached,
+            JunctionGebze,
+            JunctionPozanti,
+            JunctionSivrihisar,
+            JunctionBozuyuk,
+            JunctionGerede,
+            JunctionTosya,
+            JunctionMerzifon
         };
 
         public readonly struct Line
@@ -1040,7 +1176,73 @@ namespace LogistiCore.Localization
             new Line(TutorialFleetTitle, "Fleet", "Filo", "Flotte"),
             new Line(TutorialFleetBody, "See your trucks and drivers and follow each delivery on the map.", "Tırlarını ve sürücülerini gör, her teslimatı haritada takip et.", "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."),
             new Line(TutorialCompanyTitle, "Company and daily rewards", "Şirket ve günlük ödüller", "Firma und Tagesbelohnungen"),
-            new Line(TutorialCompanyBody, "Claim your daily reward, finish daily quests and grow your Company Score.", "Günlük ödülünü al, günlük görevleri bitir ve Şirket Puanını büyüt.", "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte.")
+            new Line(TutorialCompanyBody, "Claim your daily reward, finish daily quests and grow your Company Score.", "Günlük ödülünü al, günlük görevleri bitir ve Şirket Puanını büyüt.", "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."),
+            new Line(CityPlate, "Plate {0}", "Plaka {0}", "Kennzeichen {0}"),
+            new Line(CityRegionMarmara, "Marmara Region", "Marmara Bölgesi", "Marmararegion"),
+            new Line(CityRegionEge, "Aegean Region", "Ege Bölgesi", "Ägäisregion"),
+            new Line(CityRegionAkdeniz, "Mediterranean Region", "Akdeniz Bölgesi", "Mittelmeerregion"),
+            new Line(CityRegionIcAnadolu, "Central Anatolia", "İç Anadolu Bölgesi", "Zentralanatolien"),
+            new Line(CityRegionKaradeniz, "Black Sea Region", "Karadeniz Bölgesi", "Schwarzmeerregion"),
+            new Line(CityRegionDoguAnadolu, "Eastern Anatolia", "Doğu Anadolu Bölgesi", "Ostanatolien"),
+            new Line(CityRegionGuneydoguAnadolu, "Southeastern Anatolia", "Güneydoğu Anadolu Bölgesi", "Südostanatolien"),
+            new Line(CityWarehouseYes, "Your warehouse is here", "Burada deponuz var", "Hier ist dein Lager"),
+            new Line(CityWarehouseNo, "No warehouse here", "Burada deponuz yok", "Hier hast du kein Lager"),
+            new Line(CityWarehouseUnknown, "Warehouse status isn't loaded", "Depo durumu yüklenmedi", "Lagerstatus nicht geladen"),
+            new Line(CityWarehouseHint, "Jobs leaving a city with your warehouse earn a bonus.", "Deponuzun olduğu şehirden çıkan işler bonus kazandırır.", "Aufträge ab einer Stadt mit deinem Lager bringen einen Bonus."),
+            new Line(CityOffers, "Jobs from this city", "Bu şehirden çıkan işler", "Aufträge aus dieser Stadt"),
+            new Line(CityOffersEmpty, "No open jobs from this city right now.", "Şu an bu şehirden çıkan açık iş yok.", "Gerade gibt es keine offenen Aufträge aus dieser Stadt."),
+            new Line(CityOffersUnavailable, "Jobs aren't loaded.", "İşler yüklenmedi.", "Aufträge sind nicht geladen."),
+            new Line(CityOffersMore, "+{0} more in Contracts", "+{0} iş daha Sözleşmeler'de", "+{0} weitere unter Aufträge"),
+            new Line(RouteTitle, "Choose a route", "Rota seç", "Route wählen"),
+            new Line(RouteStepRoute, "Route", "Rota", "Route"),
+            new Line(RouteStepAssign, "Truck & driver", "Araç ve sürücü", "Lkw & Fahrer"),
+            new Line(RouteStepDepart, "Depart", "Yola çık", "Losfahren"),
+            new Line(RouteKindShortest, "Shortest", "En kısa", "Kürzeste"),
+            new Line(RouteKindFastest, "Fastest", "En hızlı", "Schnellste"),
+            new Line(RouteKindNoMotorway, "No motorway", "Otoyolsuz", "Ohne Autobahn"),
+            new Line(RouteKindUnknown, "Route", "Rota", "Route"),
+            new Line(RouteToll, "Toll {0}", "Otoyol ücreti {0}", "Maut {0}"),
+            new Line(RouteNet, "Net {0}", "Net {0}", "Netto {0}"),
+            new Line(RouteXp, "{0} XP", "{0} XP", "{0} XP"),
+            new Line(RouteMountain, "Mountain pass", "Dağ geçidi", "Bergpass"),
+            new Line(RouteEvents, "Road events on this route: {0}", "Bu rotadaki yol olayları: {0}", "Ereignisse auf dieser Route: {0}"),
+            new Line(RouteSelected, "Selected", "Seçildi", "Gewählt"),
+            new Line(RouteChooseFirst, "Choose a route first.", "Önce bir rota seç.", "Wähle zuerst eine Route."),
+            new Line(RouteNeedEquipment, "Pick a truck and a driver.", "Bir tır ve sürücü seç.", "Wähle einen Lkw und einen Fahrer."),
+            new Line(RouteDepart, "Depart", "Yola çık", "Losfahren"),
+            new Line(RouteSending, "Sending…", "Gönderiliyor…", "Wird gesendet…"),
+            new Line(RouteDeparted, "On the way.", "Yola çıktı.", "Unterwegs."),
+            new Line(RouteUncertain, "No answer yet. Check the list before you try again.", "Henüz yanıt yok. Tekrar denemeden önce listeye bak.", "Noch keine Antwort. Prüfe die Liste, bevor du es erneut versuchst."),
+            new Line(RouteDemo, "Demo · sample data, nothing is sent", "Demo · örnek veri, sunucuya bir şey gönderilmez", "Demo · Beispieldaten, nichts wird gesendet"),
+            new Line(RouteDemoOpen, "Try the route demo", "Rota demosunu dene", "Routen-Demo testen"),
+            new Line(RouteDemoClose, "End demo", "Demoyu bitir", "Demo beenden"),
+            new Line(RouteArrival, "Arrival {0}", "Varış {0}", "Ankunft {0}"),
+            new Line(RouteArrivalLater, "Arrival moved later", "Varış ertelendi", "Ankunft verschoben"),
+            new Line(RouteArrivalReady, "Arrived", "Vardı", "Angekommen"),
+            new Line(RouteDelay, "{0}: +{1}", "{0}: +{1}", "{0}: +{1}"),
+            new Line(RoutePassed, "Last passed: {0}", "Son geçilen: {0}", "Zuletzt passiert: {0}"),
+            new Line(RouteAhead, "Ahead on your route", "Rotanda ileride", "Vor dir auf der Route"),
+            new Line(RouteEventRoadWorks, "Road works", "Yol çalışması", "Baustelle"),
+            new Line(RouteEventAccident, "Accident", "Kaza", "Unfall"),
+            new Line(RouteEventSnow, "Snow", "Kar", "Schnee"),
+            new Line(RouteEventPassClosure, "Pass closed", "Geçit kapalı", "Pass gesperrt"),
+            new Line(RouteEventUnknown, "Road event", "Yol olayı", "Straßenereignis"),
+            new Line(RouteReroute, "Change route", "Rotayı değiştir", "Route ändern"),
+            new Line(RouteRerouteTitle, "Routes from {0}", "{0} çıkışlı rotalar", "Routen ab {0}"),
+            new Line(RouteRerouteUsed, "Route changes used: {0} / {1}", "Kullanılan rota değişikliği: {0} / {1}", "Genutzte Routenwechsel: {0} / {1}"),
+            new Line(RouteRerouteNone, "No other route from here right now.", "Şu an buradan başka rota yok.", "Von hier gibt es gerade keine andere Route."),
+            new Line(RouteRerouteLost, "Progress on the current road is lost.", "Bulunduğun yoldaki ilerleme kaybolur.", "Der Fortschritt auf der aktuellen Straße geht verloren."),
+            new Line(RouteRerouteCancel, "Cancel", "Vazgeç", "Abbrechen"),
+            new Line(RouteRerouted, "Route changed.", "Rota değişti.", "Route geändert."),
+            new Line(ErrorRouteNotAvailable, "This route isn't available any more. Pick another one.", "Bu rota artık kullanılamıyor. Başka bir rota seç.", "Diese Route ist nicht mehr verfügbar. Wähle eine andere."),
+            new Line(ErrorRerouteLimitReached, "You've used every route change for this delivery.", "Bu teslimat için tüm rota değiştirme haklarını kullandın.", "Du hast alle Routenwechsel für diese Lieferung genutzt."),
+            new Line(JunctionGebze, "Gebze", "Gebze", "Gebze"),
+            new Line(JunctionPozanti, "Pozantı", "Pozantı", "Pozantı"),
+            new Line(JunctionSivrihisar, "Sivrihisar", "Sivrihisar", "Sivrihisar"),
+            new Line(JunctionBozuyuk, "Bozüyük", "Bozüyük", "Bozüyük"),
+            new Line(JunctionGerede, "Gerede", "Gerede", "Gerede"),
+            new Line(JunctionTosya, "Tosya", "Tosya", "Tosya"),
+            new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon")
         };
 
         public static string CommandErrorKey(string detailsCode)
@@ -1070,6 +1272,10 @@ namespace LogistiCore.Localization
                     return ErrorLiveHold;
                 case "COMMAND_RATE_LIMITED":
                     return ErrorCommandRateLimited;
+                case "ROUTE_NOT_AVAILABLE":
+                    return ErrorRouteNotAvailable;
+                case "REROUTE_LIMIT_REACHED":
+                    return ErrorRerouteLimitReached;
                 default:
                     return JobsAcceptUnavailable;
             }

@@ -471,28 +471,63 @@ Backend işi; rota seçim ekranı ve olayların haritada çizimi ui ajanının �
 | İ3c.4 | Varışta ödülü al | Ödül alınır; erken basılırsa "henüz varmadı" hatası | `integration/v2-isler` |
 | İ3c.5 | ui İ3/İ4 işiyle birlikte: bir işte 2–3 rota seç, yolda rota değiştir, haritada olayları gör | Rotalar renkli ve süreli; seçilen rota `routeId` ile gider; rota değiştirme en çok 2 kez; olaylar `getMyRoadEvents`'ten | ui İ3/İ4 + `integration/v2-isler` |
 
-### İ6: Ekonomi dengesi (backend) — dal: `feature/i6-ekonomi` → `integration/v2-isler`
+### İ6: Ekonomi dengesi (backend) — dal: `integration/v2-isler`
 
 Backend işi; sayılar aday, gerekçe `docs/design/v2-ekonomi-tablosu.md` "İ6". Yeni teklifler `lc_dev_contract_v4`'ten gelir: havuz 20 dakikada bir yenilenir, işler biraz daha uzun sürer (1 sürüş saati = 48 sn), "yakın iş" slotu tek rotalı olabilir, hızlı rotada hız primi var. Bugünkü istemci rota göndermez: her şey en kısa rotayla çalışır, prim alanları (`speedPremiumBps`, `speedPremium`) okunmadan geçilir. Eski (İ3) teklif ve teslimatlar aynen biter.
 
 #### İ6a. Komut satırı (Unity gerekmez, `backend/` içinde)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 256 birim testi geçer (İ6: `economyI6.unit.test.mjs`) | `feature/i6-ekonomi` |
-| İ6a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 172 test geçer; "İ6 economy on the emulator" dahil | `feature/i6-ekonomi` |
-| İ6a.3 | `node tools/i6-sim/run.mjs --days 7` (önce `npm run build`) | Üç oyuncu tablosu, rota stratejisi ve teklif analizi; ekonomi belgesindeki §İ6.9 ile aynı | `feature/i6-ekonomi` |
-| İ6a.4 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | İ3 satırlarına ek `created v2OperatingCostCatalog/lc_dev_operating_cost_v3`, `v2ContractCatalog/lc_dev_contract_v4`, `v2DeliveryRules/lc_dev_contract_v4`. Eski seed'li emülatörde yalnız bu üçü `created` | `feature/i6-ekonomi` |
-| İ6a.5 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept tr-06-ankara-…` satırları (yakın iş ve soğuk iş, `_v4` şablonları); ilk teslimat birkaç dakikada biter; sonra işçi ve rampa. İkinci çalıştırmada hepsi `replayed`/`exists` | `feature/i6-ekonomi` |
+| İ6a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 256 birim testi geçer (İ6: `economyI6.unit.test.mjs`) | `integration/v2-isler` |
+| İ6a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 172 test geçer; "İ6 economy on the emulator" dahil | `integration/v2-isler` |
+| İ6a.3 | `node tools/i6-sim/run.mjs --days 7` (önce `npm run build`) | Üç oyuncu tablosu, rota stratejisi ve teklif analizi; ekonomi belgesindeki §İ6.9 ile aynı | `integration/v2-isler` |
+| İ6a.4 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | İ3 satırlarına ek `created v2OperatingCostCatalog/lc_dev_operating_cost_v3`, `v2ContractCatalog/lc_dev_contract_v4`, `v2DeliveryRules/lc_dev_contract_v4`. Eski seed'li emülatörde yalnız bu üçü `created` | `integration/v2-isler` |
+| İ6a.5 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept tr-06-ankara-…` satırları (yakın iş ve soğuk iş, `_v4` şablonları); ilk teslimat birkaç dakikada biter; sonra işçi ve rampa. İkinci çalıştırmada hepsi `replayed`/`exists` | `integration/v2-isler` |
 
 #### İ6b. Unity, emülatörsüz (sahne `WorldMapVerticalSlice` → Play)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6b.1 | Sahneyi aç, haritada gez | Değişiklik yok (İ6 istemciye dokunmaz) | `feature/i6-ekonomi` |
+| İ6b.1 | Sahneyi aç, haritada gez | Değişiklik yok (İ6 istemciye dokunmaz) | `integration/v2-isler` |
 
 #### İ6c. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play)
 | # | Adım | Beklenen | Dal |
 |---|---|---|---|
-| İ6c.1 | İ6a.4–İ6a.5'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; 5 teklif; Ankara çıkışlı ilk teklif 80–300 km'lik bir il (Kırıkkale, Eskişehir, Bolu…) | `feature/i6-ekonomi` |
-| İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `feature/i6-ekonomi` |
-| İ6c.3 | 20 dakika sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer | `feature/i6-ekonomi` |
+| İ6c.1 | İ6a.4–İ6a.5'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; 5 teklif; Ankara çıkışlı ilk teklif 80–300 km'lik bir il (Kırıkkale, Eskişehir, Bolu…) | `integration/v2-isler` |
+| İ6c.2 | Yakın işi kabul et, yola çıkar | Hatasız; süre 1,5–4 dk; ödülde net kâr pozitif | `integration/v2-isler` |
+| İ6c.3 | 20 dakika sonra Sözleşmeler'i yenile | Yeni bir havuz (farklı iller); eski kabul edilmiş işler sürer | `integration/v2-isler` |
 | İ6c.4 | ui rota seçimi işiyle birlikte: "en hızlı" rotalı bir teklif seç | Kartta hız primi (ör. "+%12,6"); ödülde net prim kadar yüksek | ui + `integration/v2-isler` |
+### İ4: Şehir paneli ve iş kartı (İ3'ün istemci kısmı dahil) — dal: `integration/v2-isler`
+
+Önce menü: **LogistiCore → Map → Setup World Map** (sahne değişmez). İstemci yalnız rota kimliğini gönderir; sayıların hepsi backend'den (demoda örnek sabitlerden) gelir. Komutlar LIVE_HOLD arkasında: emülatörde de kabul/başlat/rota değiştir "canlı komutlar kapalı" mesajını gösterir. Emülatörsüz yol için Sözleşmeler ya da şehir panelinde **Rota demosunu dene** düğmesi var (yalnız oturum yokken).
+
+#### İ4a. Testler (Unity Test Runner, EditMode)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4a.1 | `MapRouteChoiceTests` | 16 test geçer (ayrıca Unity dışında derlenip çalıştırıldı: 16/16) | `integration/v2-isler` |
+| İ4a.2 | `MapRouteChoiceViewTests` | 9 test geçer (yalnız derlendi, Unity'de çalıştırılmadı) | `integration/v2-isler` |
+| İ4a.3 | EditMode tam takım ve PlayMode | Hepsi geçer; `MapCommandShellTests` raycast listesi `City…` adlarını kabul eder | `integration/v2-isler` |
+
+#### İ4b. Emülatörsüz (`WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4b.1 | Haritada İstanbul'a dokun | Sağ panel: şehir adı, ikon, "Plaka 34 · Marmara Bölgesi", "Depo durumu yüklenmedi", bonus ipucu, "İşler yüklenmedi.", **Rota demosunu dene**; panel açılış sesi bir kez | `integration/v2-isler` |
+| İ4b.2 | **Rota demosunu dene**, sonra Ankara'ya dokun | "Demo · örnek veri" etiketi; yalnız Ankara çıkışlı 3 iş (Yalova, Kayseri, Antalya); haritada kar/yol çalışması/kaza ikonları koridorların ortasında | `integration/v2-isler` |
+| İ4b.3 | Yalova satırına dokun | Sözleşmeler paneli açılır, iş kartında 3 rota: En kısa (turuncu), En hızlı (mavi), Otoyolsuz (yeşil); her birinde süre, km, dağ geçidi, otoyol ücreti, net; en kısa ve en hızlıda "Bu rotadaki yol olayları: Kar"; haritada üç renkli çizgi | `integration/v2-isler` |
+| İ4b.4 | Rota seçmeden Kabul et | "Önce bir rota seç." | `integration/v2-isler` |
+| İ4b.5 | En kısa rotaya dokun, Kabul et | Seçilen çizgi kalınlaşıp ilerleyerek çizilir (Efektler Düşük: hemen); iş Aktif'e geçer; adım çipi "Araç ve sürücü" | `integration/v2-isler` |
+| İ4b.6 | Tır ve sürücü seçili; **Yola çık** | "Yola çıktı."; kartta varış zamanı, "Rotanda ileride: Kar", "Rotayı değiştir", "Kullanılan rota değişikliği: 0 / 2" | `integration/v2-isler` |
+| İ4b.7 | ~12 sn bekle | "Varış ertelendi" ve "Kar: +<90 dakikalık süre>" satırı; varış saati ileri kayar | `integration/v2-isler` |
+| İ4b.8 | **Rotayı değiştir** → listeden Otoyolsuz | Liste iki rota gösterir (varış saatiyle), haritada çizilir; seçince "Rota değişti.", sayaç 1 / 2 | `integration/v2-isler` |
+| İ4b.9 | Bir kez daha değiştir, sonra tekrar dene | Sayaç 2 / 2; üçüncüde "Bu teslimat için tüm rota değiştirme haklarını kullandın." | `integration/v2-isler` |
+| İ4b.10 | Kayseri işi (2 rota) ve İstanbul → İzmir | 2 seçenek; olaylar: yol çalışması (en hızlı), kaza (en kısa) | `integration/v2-isler` |
+| İ4b.11 | Dili en / de yap | "Change route" / "Route ändern"; bölge ve olay adları dile göre | `integration/v2-isler` |
+| İ4b.12 | Game view 844×390, 1920×1080, 2532×1170 | Şehir paneli ve kart ekran içinde, satırlar parmak boyunda, üst bar ve alt menü boyu değişmez | `integration/v2-isler` |
+| İ4b.13 | **Demoyu bitir** | Örnek işler, olay ikonları ve çizgiler kaybolur; Sözleşmeler "yapılandırılmadı" durumuna döner | `integration/v2-isler` |
+
+#### İ4c. Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; İ3a.3–İ3a.4 seed'iyle)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4c.1 | Sözleşmeler'de bir `tr-06-ankara` teklifi | İş kartında backend'in 2–3 rotası, her biri kendi süre/km/ücret/netiyle; demo düğmesi yok | `integration/v2-isler` |
+| İ4c.2 | Rota seç, Kabul et | LIVE_HOLD mesajı (canlı komutlar kapalı); hiçbir şey gönderilmez, tekrar denenmez | `integration/v2-isler` |
+| İ4c.3 | Seed'deki aktif teslimatı seç | Varış zamanı `expectedArrivalAt`'tan; olay varsa "Varış ertelendi" ve gecikme satırı; `getMyRoadEvents` olayları haritada | `integration/v2-isler` |
+| İ4c.4 | Ankara'ya dokun | Depo durumu depo okumasından ("Burada deponuz var" ya da "Burada deponuz yok"); Ankara çıkışlı teklifler listelenir | `integration/v2-isler` |

@@ -7,7 +7,8 @@ using Firebase.Functions;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// acceptContract Functions adapter. CallAsync is behind AllowsLiveFunctions, which stays false.
+    /// Map command Functions adapter (acceptContract, startDelivery, rerouteDelivery). CallAsync is behind
+    /// AllowsLiveFunctions, which stays false (LIVE_HOLD).
     /// </summary>
     public static class ClientFunctionsCommandInvoker
     {
@@ -38,7 +39,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientValue.TryValidateAcceptContractRequest(payload))
+            if (!ClientValue.TryValidateCommandRequest(callable, payload))
             {
                 failed(new ClientCommandException("INVALID_ARGUMENT"));
                 return;

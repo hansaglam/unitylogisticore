@@ -1,0 +1,406 @@
+using System;
+using LogistiCore.Backend;
+using UnityEngine;
+
+namespace LogistiCore.Map
+{
+    /// <summary>The İ3 route kinds (ROUTE_CHOICE_CONTRACT §2). Unknown is a kind this client does not know yet.</summary>
+    public enum MapRouteKind
+    {
+        Unknown = 0,
+        Shortest = 1,
+        Fastest = 2,
+        NoMotorway = 3
+    }
+
+    /// <summary>The İ3 road event types (ROUTE_CHOICE_CONTRACT §4). Unknown keeps a neutral warning icon.</summary>
+    public enum MapRoadEventType
+    {
+        Unknown = 0,
+        RoadWorks = 1,
+        Accident = 2,
+        Snow = 3,
+        PassClosure = 4
+    }
+
+    /// <summary>
+    /// One route option on a job card or in a reroute list: display values exactly as the backend sent them
+    /// (km, minutes, game time, XP, the option's cost quote). The card formats them; it never computes one from
+    /// another. <see cref="Route"/> is what the map draws.
+    /// </summary>
+    public readonly struct MapRouteOption
+    {
+        public MapRouteOption(
+            string routeId,
+            MapRouteKind kind,
+            MapRouteRef route,
+            int distanceKm,
+            int motorwayKm,
+            bool mountainPass,
+            int driveMinutes,
+            long durationMs,
+            int xp,
+            MapDeliverySettlement settlement,
+            string[] activeEventIds,
+            string fromNodeId = "",
+            string expectedArrivalAt = "")
+        {
+            RouteId = routeId ?? "";
+            Kind = kind;
+            Route = route;
+            DistanceKm = distanceKm < 0 ? MapJobsItem.NoDistance : distanceKm;
+            MotorwayKm = motorwayKm < 0 ? MapJobsItem.NoDistance : motorwayKm;
+            MountainPass = mountainPass;
+            DriveMinutes = driveMinutes < 0 ? -1 : driveMinutes;
+            DurationMs = durationMs < 0 ? -1 : durationMs;
+            Xp = xp < 0 ? -1 : xp;
+            Settlement = settlement;
+            ActiveEventIds = activeEventIds ?? new string[0];
+            FromNodeId = fromNodeId ?? "";
+            ExpectedArrivalAt = expectedArrivalAt ?? "";
+        }
+
+        public string RouteId { get; }
+        public MapRouteKind Kind { get; }
+        public MapRouteRef Route { get; }
+        public int DistanceKm { get; }
+        public int MotorwayKm { get; }
+        public bool MountainPass { get; }
+        public int DriveMinutes { get; }
+        public long DurationMs { get; }
+        public int Xp { get; }
+        public MapDeliverySettlement Settlement { get; }
+        public string[] ActiveEventIds { get; }
+        public string FromNodeId { get; }
+        public string ExpectedArrivalAt { get; }
+
+        public bool HasEvents => ActiveEventIds.Length > 0;
+        public bool HasDuration => DurationMs >= 0;
+        public bool HasDriveMinutes => DriveMinutes >= 0;
+        public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);
+        public bool IsValid => !string.IsNullOrEmpty(RouteId);
+
+        public static MapRouteKind ParseKind(string kind)
+        {
+            switch (kind)
+            {
+                case ClientRouteIds.Shortest:
+                    return MapRouteKind.Shortest;
+                case ClientRouteIds.Fastest:
+                    return MapRouteKind.Fastest;
+                case ClientRouteIds.NoMotorway:
+                    return MapRouteKind.NoMotorway;
+                default:
+                    return MapRouteKind.Unknown;
+            }
+        }
+
+        /// <summary>The kind from an id like <c>rt-06-34-fastest</c> when the row had no kind field.</summary>
+        public static MapRouteKind KindFromId(string routeId)
+        {
+            if (string.IsNullOrEmpty(routeId))
+                return MapRouteKind.Unknown;
+            var dash = routeId.LastIndexOf('-');
+            return dash < 0 ? MapRouteKind.Unknown : ParseKind(routeId.Substring(dash + 1));
+        }
+    }
+
+    /// <summary>A delay a road event already added to a running delivery (<c>plan.delays[]</c>).</summary>
+    public readonly struct MapRouteDelay
+    {
+        public MapRouteDelay(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, long extraMs)
+        {
+            EventId = eventId ?? "";
+            EdgeId = edgeId ?? "";
+            Type = type;
+            ExtraMinutes = extraMinutes;
+            ExtraMs = extraMs;
+        }
+
+        public string EventId { get; }
+        public string EdgeId { get; }
+        public MapRoadEventType Type { get; }
+
+        /// <summary>The event's extra driving minutes (backend value).</summary>
+        public int ExtraMinutes { get; }
+
+        /// <summary>The game time the event added to this delivery in ms (backend value); −1 when absent.</summary>
+        public long ExtraMs { get; }
+    }
+
+    /// <summary>
+    /// A v3 delivery's plan (ROUTE_CHOICE_CONTRACT §5): reroutes used and allowed, the passed node, the node arrival
+    /// times (with the delays known so far), the delays, the events ahead and the reroute options. Display only.
+    /// </summary>
+    public readonly struct MapDeliveryPlan
+    {
+        public MapDeliveryPlan(
+            int rerouteCount,
+            int maxReroutes,
+            int passedNodeIndex,
+            string[] nodeTimes,
+            MapRouteDelay[] delays,
+            string[] eventsAhead,
+            MapRouteOption[] rerouteOptions,
+            MapRouteKind kind = MapRouteKind.Unknown)
+        {
+            Present = true;
+            RerouteCount = rerouteCount < 0 ? 0 : rerouteCount;
+            MaxReroutes = maxReroutes < 0 ? 0 : maxReroutes;
+            PassedNodeIndex = passedNodeIndex;
+            NodeTimes = nodeTimes ?? new string[0];
+            Delays = delays ?? new MapRouteDelay[0];
+            EventsAhead = eventsAhead ?? new string[0];
+            RerouteOptions = rerouteOptions ?? new MapRouteOption[0];
+            Kind = kind;
+        }
+
+        public bool Present { get; }
+        public int RerouteCount { get; }
+        public int MaxReroutes { get; }
+        public int PassedNodeIndex { get; }
+        public string[] NodeTimes { get; }
+        public MapRouteDelay[] Delays { get; }
+        public string[] EventsAhead { get; }
+        public MapRouteOption[] RerouteOptions { get; }
+
+        /// <summary>The current (last leg's) route kind, from the delivery's routing.</summary>
+        public MapRouteKind Kind { get; }
+
+        /// <summary>The backend has reroute options for now and the delivery has reroutes left.</summary>
+        public bool CanReroute => Present && RerouteOptions.Length > 0 && RerouteCount < MaxReroutes;
+
+        /// <summary>Every allowed reroute has been used (the backend would answer REROUTE_LIMIT_REACHED).</summary>
+        public bool RerouteLimitReached => Present && MaxReroutes > 0 && RerouteCount >= MaxReroutes;
+
+        public bool TryReroute(string routeId, out MapRouteOption option)
+        {
+            for (var i = 0; i < RerouteOptions.Length; i++)
+            {
+                if (RerouteOptions[i].RouteId == routeId)
+                {
+                    option = RerouteOptions[i];
+                    return true;
+                }
+            }
+
+            option = default;
+            return false;
+        }
+    }
+
+    /// <summary>One active road event of the world summary, placed on its corridor.</summary>
+    public readonly struct MapRoadEvent
+    {
+        public MapRoadEvent(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, string endsAt, bool onMyRoute, string[] deliveryIds = null)
+        {
+            DeliveryIds = deliveryIds ?? new string[0];
+            EventId = eventId ?? "";
+            EdgeId = edgeId ?? "";
+            Type = type;
+            ExtraMinutes = extraMinutes;
+            EndsAt = endsAt ?? "";
+            OnMyRoute = onMyRoute;
+        }
+
+        public string EventId { get; }
+        public string EdgeId { get; }
+        public MapRoadEventType Type { get; }
+        public int ExtraMinutes { get; }
+        public string EndsAt { get; }
+
+        /// <summary>The event is on an edge one of the player's running deliveries has not entered yet.</summary>
+        public bool OnMyRoute { get; }
+
+        /// <summary>The player's deliveries the backend lists the event on (onMyRoutes[].deliveryIds).</summary>
+        public string[] DeliveryIds { get; }
+
+        public static MapRoadEventType ParseType(string type)
+        {
+            switch (type)
+            {
+                case "road_works":
+                    return MapRoadEventType.RoadWorks;
+                case "accident":
+                    return MapRoadEventType.Accident;
+                case "snow":
+                    return MapRoadEventType.Snow;
+                case "pass_closure":
+                    return MapRoadEventType.PassClosure;
+                default:
+                    return MapRoadEventType.Unknown;
+            }
+        }
+    }
+
+    public enum MapRoadEventsStatus
+    {
+        Unconfigured = 0,
+        Ready = 1,
+        Error = 2
+    }
+
+    /// <summary>The world's active road events and which of them lie ahead on the player's deliveries.</summary>
+    public readonly struct MapRoadEventsSnapshot
+    {
+        public MapRoadEventsSnapshot(MapRoadEventsStatus status, MapRoadEvent[] events, bool winter, bool synthetic)
+        {
+            Status = status;
+            Events = events ?? new MapRoadEvent[0];
+            Winter = winter;
+            Synthetic = synthetic;
+        }
+
+        public MapRoadEventsStatus Status { get; }
+        public MapRoadEvent[] Events { get; }
+        public bool Winter { get; }
+        public bool Synthetic { get; }
+
+        public bool TryGet(string eventId, out MapRoadEvent roadEvent)
+        {
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Events[i].EventId == eventId)
+                {
+                    roadEvent = Events[i];
+                    return true;
+                }
+            }
+
+            roadEvent = default;
+            return false;
+        }
+
+        /// <summary>True when the backend lists <paramref name="eventId"/> on <paramref name="deliveryId"/>'s route (onMyRoutes).</summary>
+        public bool OnDelivery(string eventId, string deliveryId)
+        {
+            if (string.IsNullOrEmpty(deliveryId) || !TryGet(eventId, out var roadEvent))
+                return false;
+            return System.Array.IndexOf(roadEvent.DeliveryIds, deliveryId) >= 0;
+        }
+
+        /// <summary>How many of <paramref name="eventsAhead"/> are active in the world summary.</summary>
+        public int CountOnRoute(string[] eventsAhead)
+        {
+            if (eventsAhead == null)
+                return 0;
+            var count = 0;
+            for (var i = 0; i < eventsAhead.Length; i++)
+            {
+                if (TryGet(eventsAhead[i], out _))
+                    count++;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>Client DTO → map display model for the İ3 fields. Values are copied, never derived.</summary>
+    public static class MapRouteChoiceBridge
+    {
+        public static MapRouteOption[] Options(ClientRouteOption[] options)
+        {
+            if (options == null || options.Length == 0)
+                return new MapRouteOption[0];
+            var mapped = new MapRouteOption[options.Length];
+            for (var i = 0; i < options.Length; i++)
+                mapped[i] = Option(options[i]);
+            return mapped;
+        }
+
+        public static MapRouteOption Option(ClientRouteOption option)
+        {
+            var kind = MapRouteOption.ParseKind(option.Kind);
+            if (kind == MapRouteKind.Unknown)
+                kind = MapRouteOption.KindFromId(option.RouteId);
+            return new MapRouteOption(
+                option.RouteId,
+                kind,
+                new MapRouteRef(option.NodeIds, option.EdgeIds),
+                option.DistanceKm,
+                option.MotorwayKm,
+                option.MountainPass,
+                option.DriveMinutes,
+                option.DurationMs,
+                option.Xp,
+                Settlement(option.Settlement),
+                option.ActiveEventIds,
+                option.FromNodeId,
+                option.ExpectedArrivalAt);
+        }
+
+        public static MapDeliveryPlan Plan(ClientDeliveryPlan plan, string routingKind)
+        {
+            if (!plan.Present)
+                return default;
+            var delays = new MapRouteDelay[plan.Delays.Length];
+            for (var i = 0; i < delays.Length; i++)
+            {
+                var d = plan.Delays[i];
+                delays[i] = new MapRouteDelay(d.EventId, d.EdgeId, MapRoadEvent.ParseType(d.Type), d.ExtraMinutes, d.ExtraMs);
+            }
+
+            return new MapDeliveryPlan(
+                plan.RerouteCount,
+                plan.MaxReroutes,
+                plan.PassedNodeIndex,
+                plan.NodeTimes,
+                delays,
+                plan.EventsAhead,
+                Options(plan.RerouteOptions),
+                MapRouteOption.ParseKind(routingKind));
+        }
+
+        public static MapRoadEventsSnapshot Events(ClientRoadEventsState state)
+        {
+            var events = new MapRoadEvent[state.Events.Length];
+            for (var i = 0; i < events.Length; i++)
+            {
+                var e = state.Events[i];
+                events[i] = new MapRoadEvent(e.EventId, e.EdgeId, MapRoadEvent.ParseType(e.Type), e.ExtraMinutes, e.EndsAt, OnRoute(state, e.EventId), Deliveries(state, e.EventId));
+            }
+
+            return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, state.Winter, false);
+        }
+
+        static bool OnRoute(ClientRoadEventsState state, string eventId)
+        {
+            for (var i = 0; i < state.OnMyRoutes.Length; i++)
+            {
+                if (state.OnMyRoutes[i].EventId == eventId)
+                    return true;
+            }
+
+            return false;
+        }
+
+        static string[] Deliveries(ClientRoadEventsState state, string eventId)
+        {
+            for (var i = 0; i < state.OnMyRoutes.Length; i++)
+            {
+                if (state.OnMyRoutes[i].EventId == eventId)
+                    return state.OnMyRoutes[i].DeliveryIds;
+            }
+
+            return new string[0];
+        }
+
+        static MapDeliverySettlement Settlement(ClientSettlement settlement)
+        {
+            if (!settlement.Present)
+                return default;
+            return new MapDeliverySettlement(
+                settlement.GrossReward,
+                settlement.FuelCost,
+                settlement.DriverCost,
+                settlement.MaintenanceCost,
+                settlement.TollCost,
+                settlement.TotalOperatingCosts,
+                settlement.NetReward,
+                settlement.Currency,
+                settlement.Scale,
+                settlement.WarehouseBonusBps,
+                settlement.WarehouseBonus);
+        }
+    }
+}

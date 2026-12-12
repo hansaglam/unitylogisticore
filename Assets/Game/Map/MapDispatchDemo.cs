@@ -1,0 +1,736 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// The route-choice demo for the path without a backend (İ4). Opt-in: the Contracts panel and the city panel
+    /// offer "Try the route demo" while there is no session; nothing runs on its own, so the stores keep the rule
+    /// that runtime never invents contracts. Every screen marks the demo ("Demo · sample data").
+    /// <para>
+    /// It stands in for the backend the way <c>FacilityDemoBuildSource</c> does for the build panel: four sample
+    /// offers on real İ2 corridors (two from Ankara with three and two routes, one cold job, one from İstanbul), each
+    /// option with its own placeholder numbers copied in as constants (km, drive minutes, game time, XP, tolls, net),
+    /// three road events (snow on Bolu Dağı, road works near Aksaray, an accident near Balıkesir), two trucks and two
+    /// drivers in Ankara. Accept records the route id; start makes a running delivery whose arrival moves later once
+    /// the snow is reached; reroute switches to another option until the two allowed changes are used
+    /// (REROUTE_LIMIT_REACHED after that). It talks to no backend and moves no money. The arithmetic below (arrival
+    /// times) is the demo playing the server, never the client's view of a real delivery.
+    /// </para>
+    /// </summary>
+    public static class MapDispatchDemo
+    {
+        public const string Currency = "LGC";
+        public const int Scale = 2;
+        public const int MaxReroutes = 2;
+        public const string Cargo = "lc_dev_general_freight_v1";
+        public const string TruckA = "demo_route_truck_1";
+        public const string TruckB = "demo_route_truck_2";
+        public const string DriverA = "demo_route_driver_1";
+        public const string DriverB = "demo_route_driver_2";
+        public const string HomeCity = "tr-06-ankara";
+        public const string JobYalova = "demo_job_yalova";
+        public const string JobKayseri = "demo_job_kayseri";
+        public const string JobIzmir = "demo_job_izmir";
+        public const string JobAntalya = "demo_job_antalya";
+        public const string EventSnow = "ev-demo-e-81-14";
+        public const string EventWorks = "ev-demo-e-68-50";
+        public const string EventAccident = "ev-demo-e-16-10";
+
+        /// <summary>Seconds of demo time before the truck "reaches" a snow or works edge and the delay applies.</summary>
+        public const double DelayAfterSeconds = 12d;
+
+        static readonly DemoRoute[] YalovaRoutes =
+        {
+            new DemoRoute("rt-06-77-shortest", MapRouteKind.Shortest,
+                new[] { "tr-06-ankara", "tr-j-gerede", "tr-14-bolu", "tr-81-duzce", "tr-54-sakarya", "tr-41-kocaeli", "tr-77-yalova" },
+                new[] { "e-gerede-06", "e-14-gerede", "e-81-14", "e-54-81", "e-41-54", "e-41-77" },
+                433, 365, true, 335, 201000, 22, "98000", "52000", "21000", "73000", "244000", "168500", EventSnow),
+            new DemoRoute("rt-06-77-fastest", MapRouteKind.Fastest,
+                new[] { "tr-06-ankara", "tr-j-gerede", "tr-14-bolu", "tr-81-duzce", "tr-54-sakarya", "tr-41-kocaeli", "tr-j-gebze", "tr-77-yalova" },
+                new[] { "e-gerede-06", "e-14-gerede", "e-81-14", "e-54-81", "e-41-54", "e-gebze-41", "e-gebze-77" },
+                444, 444, true, 333, 199800, 23, "100500", "51700", "21500", "88800", "262500", "150000", EventSnow),
+            new DemoRoute("rt-06-77-nomotorway", MapRouteKind.NoMotorway,
+                new[] { "tr-06-ankara", "tr-j-sivrihisar", "tr-26-eskisehir", "tr-j-bozuyuk", "tr-16-bursa", "tr-77-yalova" },
+                new[] { "e-06-sivrihisar", "e-sivrihisar-26", "e-bozuyuk-26", "e-bozuyuk-16", "e-77-16" },
+                453, 0, false, 390, 234000, 23, "102500", "60500", "22000", "0", "185000", "227500", "")
+        };
+
+        static readonly DemoRoute[] KayseriRoutes =
+        {
+            new DemoRoute("rt-06-38-shortest", MapRouteKind.Shortest,
+                new[] { "tr-06-ankara", "tr-71-kirikkale", "tr-40-kirsehir", "tr-50-nevsehir", "tr-38-kayseri" },
+                new[] { "e-06-71", "e-71-40", "e-50-40", "e-50-38" },
+                355, 0, false, 306, 183600, 20, "80000", "47500", "17500", "0", "145000", "153000", ""),
+            new DemoRoute("rt-06-38-fastest", MapRouteKind.Fastest,
+                new[] { "tr-06-ankara", "tr-68-aksaray", "tr-50-nevsehir", "tr-38-kayseri" },
+                new[] { "e-06-68", "e-68-50", "e-50-38" },
+                384, 229, false, 296, 177600, 21, "86500", "46000", "19000", "45800", "197300", "100700", EventWorks)
+        };
+
+        static readonly DemoRoute[] IzmirRoutes =
+        {
+            new DemoRoute("rt-34-35-shortest", MapRouteKind.Shortest,
+                new[] { "tr-34-istanbul", "tr-j-gebze", "tr-16-bursa", "tr-10-balikesir", "tr-45-manisa", "tr-35-izmir" },
+                new[] { "e-34-gebze", "e-gebze-16", "e-16-10", "e-10-45", "e-45-35" },
+                486, 486, false, 346, 207600, 24, "110000", "53500", "24000", "97200", "284700", "80300", EventAccident),
+            new DemoRoute("rt-34-35-nomotorway", MapRouteKind.NoMotorway,
+                new[] { "tr-34-istanbul", "tr-59-tekirdag", "tr-17-canakkale", "tr-35-izmir" },
+                new[] { "e-59-34", "e-59-17", "e-17-35" },
+                621, 0, false, 534, 320400, 28, "140000", "82500", "30500", "0", "253000", "112000", "")
+        };
+
+        static readonly DemoRoute[] AntalyaRoutes =
+        {
+            new DemoRoute("rt-06-07-shortest", MapRouteKind.Shortest,
+                new[] { "tr-06-ankara", "tr-42-konya", "tr-07-antalya" },
+                new[] { "e-06-42", "e-42-07" },
+                503, 0, true, 488, 292800, 25, "113000", "75500", "25000", "0", "213500", "175500", ""),
+            new DemoRoute("rt-06-07-fastest", MapRouteKind.Fastest,
+                new[] { "tr-06-ankara", "tr-j-sivrihisar", "tr-03-afyonkarahisar", "tr-32-isparta", "tr-15-burdur", "tr-07-antalya" },
+                new[] { "e-06-sivrihisar", "e-sivrihisar-03", "e-03-32", "e-32-15", "e-15-07" },
+                562, 0, false, 483, 289800, 26, "126500", "74500", "28000", "0", "229000", "160000", "")
+        };
+
+        static readonly DemoJob[] Catalog =
+        {
+            new DemoJob(JobYalova, "tr-06-ankara", "tr-77-yalova", "18", "412500", false, YalovaRoutes),
+            new DemoJob(JobKayseri, "tr-06-ankara", "tr-38-kayseri", "12", "298000", true, KayseriRoutes),
+            new DemoJob(JobIzmir, "tr-34-istanbul", "tr-35-izmir", "20", "365000", false, IzmirRoutes),
+            new DemoJob(JobAntalya, "tr-06-ankara", "tr-07-antalya", "16", "389000", false, AntalyaRoutes)
+        };
+
+        static readonly DemoEvent[] Events =
+        {
+            new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000),
+            new DemoEvent(EventWorks, "e-68-50", MapRoadEventType.RoadWorks, 45, 27000),
+            new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000)
+        };
+
+        static readonly DemoSource SourceInstance = new DemoSource();
+        static readonly List<DemoState> States = new List<DemoState>();
+        static bool _active;
+        static string _selected = "";
+        static MapJobCategory _category = MapJobCategory.Available;
+        static int _serial;
+        static Func<DateTime> _clock = () => DateTime.UtcNow;
+
+        public static event Action Changed;
+
+        public static bool Active => _active;
+        public static IMapDispatchSource Source => SourceInstance;
+
+        /// <summary>Accept, start and reroute calls the demo answered (tests).</summary>
+        public static int Calls { get; private set; }
+
+        /// <summary>The last payload the demo saw, as "callable:id:routeId" (tests check only ids travel).</summary>
+        public static string LastIntent { get; private set; } = "";
+
+        internal static void UseClockForTests(Func<DateTime> clock)
+        {
+            _clock = clock ?? (() => DateTime.UtcNow);
+        }
+
+        /// <summary>Starts the demo with fresh sample offers (nothing accepted, no delivery).</summary>
+        public static void Begin()
+        {
+            States.Clear();
+            for (var i = 0; i < Catalog.Length; i++)
+                States.Add(new DemoState(Catalog[i]));
+            _selected = "";
+            _category = MapJobCategory.Available;
+            _serial = 0;
+            Calls = 0;
+            LastIntent = "";
+            _active = true;
+            MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+            Changed?.Invoke();
+        }
+
+        public static void End()
+        {
+            if (!_active)
+                return;
+            _active = false;
+            States.Clear();
+            _selected = "";
+            MapRoadEventsStore.ClearDemo();
+            Changed?.Invoke();
+        }
+
+        public static void Select(string contractId)
+        {
+            _selected = contractId ?? "";
+            if (Jobs.SelectedId != _selected)
+                _selected = "";
+        }
+
+        public static void SetCategory(MapJobCategory category)
+        {
+            _category = category;
+            if (!string.IsNullOrEmpty(_selected) && (!Jobs.TryGet(_selected, out var item) || !item.InCategory(category)))
+                _selected = "";
+        }
+
+        public static MapJobsSnapshot Jobs
+        {
+            get
+            {
+                if (!_active)
+                    return MapJobsSnapshot.Unconfigured();
+                Tick();
+                var items = new MapJobsItem[States.Count];
+                for (var i = 0; i < States.Count; i++)
+                    items[i] = States[i].Item();
+                return new MapJobsSnapshot(MapJobsStatus.Ready, items, _selected, _category, true);
+            }
+        }
+
+        public static MapRoadDeliverySnapshot Road
+        {
+            get
+            {
+                if (!_active)
+                    return MapRoadDeliverySnapshot.Unconfigured();
+                Tick();
+                var items = new List<MapRoadDeliveryItem>();
+                for (var i = 0; i < States.Count; i++)
+                {
+                    if (States[i].Started)
+                        items.Add(States[i].Delivery(_clock()));
+                }
+
+                return MapRoadDeliverySnapshot.Fixture(MapRoadDeliveryStatus.Ready, items.ToArray());
+            }
+        }
+
+        public static MapFleetSnapshot Fleet
+        {
+            get
+            {
+                var assets = new[]
+                {
+                    Asset(TruckA, MapFleetKind.Truck), Asset(TruckB, MapFleetKind.Truck),
+                    Asset(DriverA, MapFleetKind.Driver), Asset(DriverB, MapFleetKind.Driver)
+                };
+                return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, assets);
+            }
+        }
+
+        public static MapRoadEventsSnapshot EventsSnapshot()
+        {
+            var events = new MapRoadEvent[Events.Length];
+            for (var i = 0; i < Events.Length; i++)
+                {
+                var deliveries = RunningDeliveries(Events[i].Id);
+                events[i] = new MapRoadEvent(Events[i].Id, Events[i].Edge, Events[i].Type, Events[i].Minutes, "", deliveries.Length > 0, deliveries);
+            }
+
+            return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, true, true);
+        }
+
+        static string[] RunningDeliveries(string eventId)
+        {
+            var ids = new List<string>();
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Started && !States[i].DelayApplied && States[i].Route.EventId == eventId)
+                    ids.Add(States[i].DeliveryId);
+            }
+
+            return ids.ToArray();
+        }
+
+        static MapFleetAsset Asset(string id, MapFleetKind kind)
+        {
+            var assignment = "";
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Started && (States[i].Truck == id || States[i].Driver == id))
+                    assignment = "demo_assignment_" + States[i].Job.Id;
+            }
+
+            var available = assignment.Length == 0;
+            return new MapFleetAsset(id, kind, "", MapFleetAssetStatus.Operational, available, assignment, "", HomeCity, false, 0d, false, 0d);
+        }
+
+        /// <summary>
+        /// Plays the server's clock for the demo: applies an event delay once a running delivery has been on the road
+        /// for <see cref="DelayAfterSeconds"/> and notices an arrival. Fires <see cref="Changed"/> only when something
+        /// changed; allocates nothing otherwise. Returns true when it changed.
+        /// </summary>
+        public static bool Advance()
+        {
+            if (!_active)
+                return false;
+            var arrived = false;
+            var now = _clock();
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Started && !States[i].ArrivalSeen && now >= States[i].ArrivalAt)
+                {
+                    States[i].ArrivalSeen = true;
+                    arrived = true;
+                }
+            }
+
+            var changed = Tick() || arrived;
+            if (changed)
+                Changed?.Invoke();
+            return changed;
+        }
+
+        static bool Tick()
+        {
+            var now = _clock();
+            var changed = false;
+            for (var i = 0; i < States.Count; i++)
+            {
+                var state = States[i];
+                if (!state.Started || state.DelayApplied || state.Route.EventId.Length == 0)
+                    continue;
+                if ((now - state.LegStarted).TotalSeconds < DelayAfterSeconds)
+                    continue;
+                state.DelayApplied = true;
+                changed = true;
+            }
+
+            if (changed)
+                MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+            return changed;
+        }
+
+        static DemoState Find(string contractId)
+        {
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Job.Id == contractId)
+                    return States[i];
+            }
+
+            return null;
+        }
+
+        static DemoState FindDelivery(string deliveryId)
+        {
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Started && States[i].DeliveryId == deliveryId)
+                    return States[i];
+            }
+
+            return null;
+        }
+
+        static bool AssetBusy(string id)
+        {
+            for (var i = 0; i < States.Count; i++)
+            {
+                if (States[i].Started && (States[i].Truck == id || States[i].Driver == id))
+                    return true;
+            }
+
+            return false;
+        }
+
+        static string Iso(DateTime utc)
+        {
+            return utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+        }
+
+        static MapDeliverySettlement Settlement(DemoJob job, DemoRoute route)
+        {
+            return new MapDeliverySettlement(
+                job.Gross, route.Fuel, route.Driver, route.Maintenance, route.Toll, route.Total, route.Net, Currency, Scale);
+        }
+
+        static MapRouteOption Option(DemoJob job, DemoRoute route, bool reroute, DateTime now)
+        {
+            var events = route.EventId.Length > 0 ? new[] { route.EventId } : new string[0];
+            return new MapRouteOption(
+                route.Id,
+                route.Kind,
+                new MapRouteRef(route.Nodes, route.Edges),
+                route.Km,
+                route.MotorwayKm,
+                route.Pass,
+                route.DriveMinutes,
+                reroute ? -1 : route.DurationMs,
+                route.Xp,
+                Settlement(job, route),
+                reroute ? new string[0] : events,
+                reroute ? route.Nodes[0] : "",
+                reroute ? Iso(now.AddMilliseconds(route.DurationMs)) : "");
+        }
+
+        sealed class DemoSource : IMapDispatchSource
+        {
+            public bool IsDemo => true;
+
+            public void Accept(string contractId, string routeId, Action<MapDispatchResult> done)
+            {
+                Calls++;
+                LastIntent = "acceptContract:" + contractId + ":" + routeId;
+                var state = Find(contractId);
+                if (state == null || state.Accepted)
+                {
+                    done(MapDispatchResult.Failure("CONTRACT_NOT_OFFERED"));
+                    return;
+                }
+
+                if (!state.TryRoute(routeId, out var route))
+                {
+                    done(MapDispatchResult.Failure("ROUTE_NOT_AVAILABLE"));
+                    return;
+                }
+
+                state.Accepted = true;
+                state.Route = route;
+                _category = MapJobCategory.Active;
+                Changed?.Invoke();
+                done(MapDispatchResult.Success());
+            }
+
+            public void Start(string contractId, string truckId, string driverId, string trailerId, string routeId, Action<MapDispatchResult> done)
+            {
+                Calls++;
+                LastIntent = "startDelivery:" + contractId + ":" + routeId;
+                var state = Find(contractId);
+                if (state == null || !state.Accepted || state.Started)
+                {
+                    done(MapDispatchResult.Failure("CONTRACT_NOT_ACCEPTED"));
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(routeId) && !state.TryRoute(routeId, out _))
+                {
+                    done(MapDispatchResult.Failure("ROUTE_NOT_AVAILABLE"));
+                    return;
+                }
+
+                if (AssetBusy(truckId) || AssetBusy(driverId))
+                {
+                    done(MapDispatchResult.Failure("ASSET_UNAVAILABLE"));
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(routeId))
+                    state.TryRoute(routeId, out state.Route);
+                state.Started = true;
+                state.Truck = truckId;
+                state.Driver = driverId;
+                state.DeliveryId = "demo_route_delivery_" + (++_serial).ToString(CultureInfo.InvariantCulture);
+                state.LegStarted = _clock();
+                state.DelayApplied = false;
+                state.ArrivalSeen = false;
+                state.Reroutes = 0;
+                MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+                Changed?.Invoke();
+                done(MapDispatchResult.Success());
+            }
+
+            public void Reroute(string deliveryId, string routeId, Action<MapDispatchResult> done)
+            {
+                Calls++;
+                LastIntent = "rerouteDelivery:" + deliveryId + ":" + routeId;
+                var state = FindDelivery(deliveryId);
+                if (state == null)
+                {
+                    done(MapDispatchResult.Failure("DELIVERY_STATE_INVALID"));
+                    return;
+                }
+
+                if (state.Reroutes >= MaxReroutes)
+                {
+                    done(MapDispatchResult.Failure("REROUTE_LIMIT_REACHED"));
+                    return;
+                }
+
+                if (!state.TryRoute(routeId, out var route) || route.Id == state.Route.Id)
+                {
+                    done(MapDispatchResult.Failure("ROUTE_NOT_AVAILABLE"));
+                    return;
+                }
+
+                state.Route = route;
+                state.Reroutes++;
+                state.LegStarted = _clock();
+                state.DelayApplied = false;
+                MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+                Changed?.Invoke();
+                done(MapDispatchResult.Success());
+            }
+        }
+
+        sealed class DemoState
+        {
+            public readonly DemoJob Job;
+            public bool Accepted;
+            public bool Started;
+            public DemoRoute Route;
+            public string Truck = "";
+            public string Driver = "";
+            public string DeliveryId = "";
+            public DateTime LegStarted;
+            public bool DelayApplied;
+            public bool ArrivalSeen;
+            public int Reroutes;
+
+            public DateTime ArrivalAt => ArrivalTime();
+
+            public DemoState(DemoJob job)
+            {
+                Job = job;
+                Route = job.Routes[0];
+            }
+
+            public bool TryRoute(string routeId, out DemoRoute route)
+            {
+                for (var i = 0; i < Job.Routes.Length; i++)
+                {
+                    if (Job.Routes[i].Id == routeId)
+                    {
+                        route = Job.Routes[i];
+                        return true;
+                    }
+                }
+
+                route = default;
+                return false;
+            }
+
+            public MapJobsItem Item()
+            {
+                var now = _clock();
+                var options = new MapRouteOption[Job.Routes.Length];
+                for (var i = 0; i < options.Length; i++)
+                    options[i] = Option(Job, Job.Routes[i], false, now);
+                var status = Started ? MapJobContractStatus.InProgress : Accepted ? MapJobContractStatus.Accepted : MapJobContractStatus.Offered;
+                var candidates = new[]
+                {
+                    new MapJobCandidate(Truck.Length > 0 ? Truck : FreeTruck(), MapFleetKind.Truck),
+                    new MapJobCandidate(Driver.Length > 0 ? Driver : FreeDriver(), MapFleetKind.Driver)
+                };
+                return new MapJobsItem(
+                    Job.Id,
+                    status,
+                    false,
+                    Job.Origin,
+                    Job.Destination,
+                    Cargo,
+                    Job.Quantity,
+                    "t",
+                    Job.Gross,
+                    Currency,
+                    Scale,
+                    Started ? DeliveryId : "",
+                    Started ? MapJobDeliveryStatus.Active : MapJobDeliveryStatus.None,
+                    Started ? Arrival(now) : "",
+                    Started ? Truck : "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    candidates,
+                    true,
+                    Job.Cold,
+                    Job.Routes[0].Km,
+                    new MapRouteRef(Job.Routes[0].Nodes, Job.Routes[0].Edges),
+                    options,
+                    Accepted ? Route.Id : "");
+            }
+
+            public MapRoadDeliveryItem Delivery(DateTime now)
+            {
+                var arrival = ArrivalTime();
+                var ready = now >= arrival;
+                var count = Route.Nodes.Length;
+                var times = new string[count];
+                for (var i = 0; i < count; i++)
+                {
+                    var share = count > 1 ? (double)i / (count - 1) : 1d;
+                    times[i] = Iso(LegStarted.AddMilliseconds((arrival - LegStarted).TotalMilliseconds * share));
+                }
+
+                var delays = DelayApplied && Route.EventId.Length > 0
+                    ? new[] { new MapRouteDelay(Route.EventId, EventEdge(Route.EventId), EventType(Route.EventId), EventMinutes(Route.EventId), EventMs(Route.EventId)) }
+                    : new MapRouteDelay[0];
+                var ahead = !DelayApplied && Route.EventId.Length > 0 ? new[] { Route.EventId } : new string[0];
+                var reroutes = new List<MapRouteOption>();
+                if (Reroutes < MaxReroutes && !ready)
+                {
+                    for (var i = 0; i < Job.Routes.Length; i++)
+                    {
+                        if (Job.Routes[i].Id != Route.Id)
+                            reroutes.Add(Option(Job, Job.Routes[i], true, now));
+                    }
+                }
+
+                var plan = new MapDeliveryPlan(Reroutes, MaxReroutes, 0, times, delays, ahead, reroutes.ToArray(), Route.Kind);
+                return new MapRoadDeliveryItem(
+                    DeliveryId,
+                    Job.Id,
+                    MapRoadLifecycle.Active,
+                    Job.Origin,
+                    Job.Destination,
+                    Truck,
+                    Iso(arrival),
+                    ready,
+                    Route.Km,
+                    new MapRouteRef(Route.Nodes, Route.Edges),
+                    plan,
+                    Route.Id);
+            }
+
+            string Arrival(DateTime now)
+            {
+                return Iso(ArrivalTime());
+            }
+
+            DateTime ArrivalTime()
+            {
+                var arrival = LegStarted.AddMilliseconds(Route.DurationMs);
+                return DelayApplied && Route.EventId.Length > 0 ? arrival.AddMilliseconds(EventMs(Route.EventId)) : arrival;
+            }
+
+            static string FreeTruck()
+            {
+                return AssetBusy(TruckA) ? TruckB : TruckA;
+            }
+
+            static string FreeDriver()
+            {
+                return AssetBusy(DriverA) ? DriverB : DriverA;
+            }
+        }
+
+        static string EventEdge(string id)
+        {
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Events[i].Id == id)
+                    return Events[i].Edge;
+            }
+
+            return "";
+        }
+
+        static MapRoadEventType EventType(string id)
+        {
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Events[i].Id == id)
+                    return Events[i].Type;
+            }
+
+            return MapRoadEventType.Unknown;
+        }
+
+        static int EventMinutes(string id)
+        {
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Events[i].Id == id)
+                    return Events[i].Minutes;
+            }
+
+            return 0;
+        }
+
+        static long EventMs(string id)
+        {
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Events[i].Id == id)
+                    return Events[i].ExtraMs;
+            }
+
+            return 0;
+        }
+
+        readonly struct DemoRoute
+        {
+            public DemoRoute(
+                string id, MapRouteKind kind, string[] nodes, string[] edges, int km, int motorwayKm, bool pass, int driveMinutes,
+                long durationMs, int xp, string fuel, string driver, string maintenance, string toll, string total, string net, string eventId)
+            {
+                Id = id;
+                Kind = kind;
+                Nodes = nodes;
+                Edges = edges;
+                Km = km;
+                MotorwayKm = motorwayKm;
+                Pass = pass;
+                DriveMinutes = driveMinutes;
+                DurationMs = durationMs;
+                Xp = xp;
+                Fuel = fuel;
+                Driver = driver;
+                Maintenance = maintenance;
+                Toll = toll;
+                Total = total;
+                Net = net;
+                EventId = eventId ?? "";
+            }
+
+            public string Id { get; }
+            public MapRouteKind Kind { get; }
+            public string[] Nodes { get; }
+            public string[] Edges { get; }
+            public int Km { get; }
+            public int MotorwayKm { get; }
+            public bool Pass { get; }
+            public int DriveMinutes { get; }
+            public long DurationMs { get; }
+            public int Xp { get; }
+            public string Fuel { get; }
+            public string Driver { get; }
+            public string Maintenance { get; }
+            public string Toll { get; }
+            public string Total { get; }
+            public string Net { get; }
+            public string EventId { get; }
+        }
+
+        readonly struct DemoJob
+        {
+            public DemoJob(string id, string origin, string destination, string quantity, string gross, bool cold, DemoRoute[] routes)
+            {
+                Id = id;
+                Origin = origin;
+                Destination = destination;
+                Quantity = quantity;
+                Gross = gross;
+                Cold = cold;
+                Routes = routes;
+            }
+
+            public string Id { get; }
+            public string Origin { get; }
+            public string Destination { get; }
+            public string Quantity { get; }
+            public string Gross { get; }
+            public bool Cold { get; }
+            public DemoRoute[] Routes { get; }
+        }
+
+        readonly struct DemoEvent
+        {
+            public DemoEvent(string id, string edge, MapRoadEventType type, int minutes, long extraMs)
+            {
+                Id = id;
+                Edge = edge;
+                Type = type;
+                Minutes = minutes;
+                ExtraMs = extraMs;
+            }
+
+            public string Id { get; }
+            public string Edge { get; }
+            public MapRoadEventType Type { get; }
+            public int Minutes { get; }
+            public long ExtraMs { get; }
+        }
+    }
+}

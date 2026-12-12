@@ -365,12 +365,18 @@ namespace LogistiCore.Backend
         public const string GetMyAcquisitionOffers = "getMyAcquisitionOffers";
         public const string GetMyWorldEvents = "getMyWorldEvents";
         public const string GetMyBankState = "getMyBankState";
+
+        /// <summary>İ3 world road events and the ones on the player's routes (read; emulator only until İ9).</summary>
+        public const string GetMyRoadEvents = "getMyRoadEvents";
         public const string CreateCompany = "createCompany";
         public const string InitializeCompanyEconomy = "initializeCompanyEconomy";
         public const string ProvisionCompanyStarterFleet = "provisionCompanyStarterFleet";
         public const string AcceptContract = "acceptContract";
         public const string StartDelivery = "startDelivery";
         public const string ClaimDeliveryReward = "claimDeliveryReward";
+
+        /// <summary>İ3 reroute of a running delivery (command; never retried).</summary>
+        public const string RerouteDelivery = "rerouteDelivery";
         public const string BuyVehicle = "buyVehicle";
         public const string HireDriver = "hireDriver";
         public const string AcquireTrailer = "acquireTrailer";
@@ -385,14 +391,14 @@ namespace LogistiCore.Backend
         {
             LocalHealth, GetMyCompanyState, GetMyEconomyState, GetMyFleetState, GetMyWarehouseState,
             GetMyContracts, GetMyDeliveries, GetMyMarketState, GetMyAcquisitionOffers, GetMyWorldEvents,
-            GetMyBankState
+            GetMyBankState, GetMyRoadEvents
         };
 
         static readonly string[] Commands =
         {
             EnsurePlayerIdentity, CreateCompany, InitializeCompanyEconomy, ProvisionCompanyStarterFleet, AcceptContract, StartDelivery, ClaimDeliveryReward,
             BuyVehicle, HireDriver, AcquireTrailer, OpenWarehouse, UpgradeWarehouse,
-            QuoteCompanyLoan, CancelCompanyLoanQuote, TakeCompanyLoan, RepayCompanyLoan
+            QuoteCompanyLoan, CancelCompanyLoanQuote, TakeCompanyLoan, RepayCompanyLoan, RerouteDelivery
         };
 
         public static IReadOnlyList<string> ReadNames => Reads;
@@ -432,9 +438,13 @@ namespace LogistiCore.Backend
             return TryKind(name, out var kind) && kind == ClientCallableKind.Command;
         }
 
+        /// <summary>
+        /// The player commands the map client may send: acceptContract, and since İ4 startDelivery and
+        /// rerouteDelivery (route choice). All stay behind LIVE_HOLD until the live launch.
+        /// </summary>
         public static bool IsSupportedPlayerCommand(string name)
         {
-            return name == AcceptContract;
+            return name == AcceptContract || name == StartDelivery || name == RerouteDelivery;
         }
     }
 

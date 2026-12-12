@@ -296,7 +296,9 @@ namespace LogistiCore.Backend
             bool candidateAssetsPresent = false,
             bool coldChain = false,
             int distanceKm = ClientRouteFields.NoDistance,
-            ClientRouting routing = default)
+            ClientRouting routing = default,
+            ClientRouteOption[] routeOptions = null,
+            string selectedRouteId = "")
         {
             ContractId = contractId ?? "";
             Status = status ?? "";
@@ -317,6 +319,8 @@ namespace LogistiCore.Backend
             ColdChain = coldChain;
             DistanceKm = distanceKm < 0 ? ClientRouteFields.NoDistance : distanceKm;
             Routing = routing;
+            RouteOptions = routeOptions ?? new ClientRouteOption[0];
+            SelectedRouteId = selectedRouteId ?? "";
         }
 
         public string ContractId { get; }
@@ -343,6 +347,12 @@ namespace LogistiCore.Backend
         public int DistanceKm { get; }
 
         public ClientRouting Routing { get; }
+
+        /// <summary>İ3 <c>routeOptions</c> (v3 contracts only; 2–3 rows); empty for v1/v2 or when malformed.</summary>
+        public ClientRouteOption[] RouteOptions { get; }
+
+        /// <summary>İ3 <c>selectedRouteId</c> of an accepted v3 contract; empty on an offer or older contract.</summary>
+        public string SelectedRouteId { get; }
     }
 
     public readonly struct ClientContractPage
@@ -456,7 +466,8 @@ namespace LogistiCore.Backend
             bool coldChain = false,
             int companyScoreDelta = ClientCompanyScore.NoDelta,
             int distanceKm = ClientRouteFields.NoDistance,
-            ClientRouting routing = default)
+            ClientRouting routing = default,
+            ClientDeliveryPlan plan = default)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -478,6 +489,7 @@ namespace LogistiCore.Backend
             CompanyScoreDelta = companyScoreDelta < 0 ? ClientCompanyScore.NoDelta : companyScoreDelta;
             DistanceKm = distanceKm < 0 ? ClientRouteFields.NoDistance : distanceKm;
             Routing = routing;
+            Plan = plan;
         }
 
         public string DeliveryId { get; }
@@ -514,6 +526,9 @@ namespace LogistiCore.Backend
         public int DistanceKm { get; }
 
         public ClientRouting Routing { get; }
+
+        /// <summary>İ3 <c>plan</c> of a v3 delivery; <c>Present</c> false for older deliveries.</summary>
+        public ClientDeliveryPlan Plan { get; }
     }
 
     public readonly struct ClientDeliveryPage
@@ -848,7 +863,9 @@ namespace LogistiCore.Backend
                 items[i] = new ClientContractRow(
                     id, status, expired, origin, dest, route, cargo, quantity, unit, reward, currency, scale, expires, accepted,
                     candidates, candidatesPresent, cold,
-                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")));
+                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")),
+                    ClientRouteChoiceParser.RouteOptions(ClientValue.Get(row, "routeOptions")),
+                    ClientValue.Get(row, "selectedRouteId") as string ?? "");
             }
 
             parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -889,7 +906,8 @@ namespace LogistiCore.Backend
                 items[i] = new ClientDeliveryRow(
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
                     reward, currency, scale, settlement, cold, scoreDelta,
-                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")));
+                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")),
+                    ClientRouteChoiceParser.Plan(ClientValue.Get(row, "plan")));
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");

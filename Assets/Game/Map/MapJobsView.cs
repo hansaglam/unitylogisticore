@@ -91,10 +91,49 @@ namespace LogistiCore.Map
         float _title;
         float _touch;
         MapJobsSnapshot _shown;
+        MapDispatchCard _card;
+        Button _demoToggle;
+        Text _demoToggleLabel;
 
-        public MapJobsStatus Status => MapJobsStore.Current.Status;
-        public MapJobCategory Category => MapJobsStore.Current.Category;
-        public string SelectedId => MapJobsStore.Current.SelectedId;
+        /// <summary>The contracts the panel shows: the trusted store, or the opt-in route demo's sample offers.</summary>
+        static MapJobsSnapshot Jobs => MapDispatch.Jobs;
+
+        /// <summary>The route part of the card (route options, depart, delivery events and reroute).</summary>
+        internal MapDispatchCard RouteCard => _card;
+        public bool DemoToggleVisible => _demoToggle != null && _demoToggle.gameObject.activeInHierarchy;
+        public string DemoToggleText => DemoToggleVisible ? _demoToggleLabel.text : string.Empty;
+        internal RectTransform DemoToggleRect => _demoToggle != null ? (RectTransform)_demoToggle.transform : null;
+
+        /// <summary>
+        /// Starts or ends the route demo. It is offered only while there is no backend session (the trusted store is
+        /// Unconfigured), so sample offers never sit next to real ones.
+        /// </summary>
+        public bool ToggleDemo()
+        {
+            if (MapDispatchDemo.Active)
+            {
+                MapDispatchDemo.End();
+                MapDispatch.Dismiss();
+                _detailOpen = false;
+                Refresh();
+                return true;
+            }
+
+            if (!DemoOffered())
+                return false;
+            MapDispatchDemo.Begin();
+            Refresh();
+            return true;
+        }
+
+        static bool DemoOffered()
+        {
+            return MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
+        }
+
+        public MapJobsStatus Status => Jobs.Status;
+        public MapJobCategory Category => Jobs.Category;
+        public string SelectedId => Jobs.SelectedId;
         public string StatusText => _statusText != null ? _statusText.text : string.Empty;
         public string DetailName => _detailName != null && _detail.gameObject.activeInHierarchy ? _detailName.text : string.Empty;
         public string DetailBody
@@ -131,7 +170,7 @@ namespace LogistiCore.Map
         /// <summary>Opens the delivery result card for the selected completed contract.</summary>
         public bool TryShowResult()
         {
-            var snapshot = MapJobsStore.Current;
+            var snapshot = Jobs;
             if (!snapshot.TryGet(snapshot.SelectedId, out var selected) || !HasResult(selected))
                 return false;
             var shell = GetComponentInParent<MapCommandShell>();
@@ -176,10 +215,10 @@ namespace LogistiCore.Map
         {
             if (!EquipmentVisible || index < 0 || index >= _equipCount)
                 return false;
-            var snapshot = MapJobsStore.Current;
+            var snapshot = Jobs;
             if (!snapshot.TryGet(snapshot.SelectedId, out var item))
                 return false;
-            if (!MapJobsEquipmentSelection.TrySelect(item, MapFleetStore.Current, _equipKinds[index], _equipIds[index]))
+            if (!MapJobsEquipmentSelection.TrySelect(item, MapDispatch.Fleet, _equipKinds[index], _equipIds[index]))
                 return false;
             Refresh();
             return true;
@@ -379,6 +418,13 @@ namespace LogistiCore.Map
             MapFleetStateRead.Applied += OnJobsApplied;
             MapRoadDeliveriesRead.Applied -= OnJobsApplied;
             MapRoadDeliveriesRead.Applied += OnJobsApplied;
+            MapDispatch.Changed -= OnJobsApplied;
+            MapDispatch.Changed += OnJobsApplied;
+            MapDispatchDemo.Changed -= OnJobsApplied;
+            MapDispatchDemo.Changed += OnJobsApplied;
+            MapRoadEventsStore.Changed -= OnJobsApplied;
+            MapRoadEventsStore.Changed += OnJobsApplied;
+            MapDispatch.SoundAnchor = this;
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
             WatchLocalization();
@@ -392,6 +438,13 @@ namespace LogistiCore.Map
             MapJobsAccept.Changed -= OnJobsApplied;
             MapFleetStateRead.Applied -= OnJobsApplied;
             MapRoadDeliveriesRead.Applied -= OnJobsApplied;
+            MapDispatch.Changed -= OnJobsApplied;
+            MapDispatchDemo.Changed -= OnJobsApplied;
+            MapRoadEventsStore.Changed -= OnJobsApplied;
+            if (MapDispatch.SoundAnchor == this)
+                MapDispatch.SoundAnchor = null;
+            if (_card != null)
+                _card.Hide();
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             StopWatchingLocalization();
         }
@@ -406,14 +459,17 @@ namespace LogistiCore.Map
         public void Refresh()
         {
             BuildIfNeeded();
-            Present(MapJobsStore.Current);
+            Present(Jobs);
             if (_placed)
                 Layout();
         }
 
         public void Select(string contractId)
         {
-            MapJobsStore.Select(contractId);
+            if (MapDispatchDemo.Active)
+                MapDispatchDemo.Select(contractId);
+            else
+                MapJobsStore.Select(contractId);
             if (!string.IsNullOrEmpty(contractId))
             {
                 _detailOpen = true;
@@ -424,7 +480,10 @@ namespace LogistiCore.Map
 
         public void SetCategory(MapJobCategory category)
         {
-            MapJobsStore.SetCategory(category);
+            if (MapDispatchDemo.Active)
+                MapDispatchDemo.SetCategory(category);
+            else
+                MapJobsStore.SetCategory(category);
             _detailOpen = false;
             _detailDismissed = false;
             Refresh();
@@ -448,11 +507,17 @@ namespace LogistiCore.Map
 
         public bool TryAccept()
         {
-            var snapshot = MapJobsStore.Current;
+            var snapshot = Jobs;
             if (!DetailWanted() || string.IsNullOrEmpty(snapshot.SelectedId))
                 return false;
-            var sent = MapJobsAccept.TryBegin(snapshot.SelectedId);
-            if (snapshot.TryGet(snapshot.SelectedId, out var item))
+            var found = snapshot.TryGet(snapshot.SelectedId, out var item);
+            // Only the picked route's id travels with the accept (İ3); the demo answers locally.
+            var sent = MapDispatchDemo.Active
+                ? MapDispatch.TryAccept(snapshot.SelectedId)
+                : MapJobsAccept.TryBegin(snapshot.SelectedId, found ? MapDispatch.ChosenRoute(item) : "");
+            if (MapDispatchDemo.Active)
+                return sent;
+            if (found)
                 AppAnalytics.Events.ContractAcceptIntent(item.CargoId, item.ColdChain, item.Reward, sent);
             else
                 AppAnalytics.Events.ContractAcceptIntent(string.Empty, false, string.Empty, sent);
@@ -514,7 +579,7 @@ namespace LogistiCore.Map
             _scale = scale < 0.0001f ? 1f : scale;
             _expanded = expanded;
             _placed = true;
-            Present(MapJobsStore.Current);
+            Present(Jobs);
             Layout();
         }
 
@@ -575,6 +640,22 @@ namespace LogistiCore.Map
             _status.anchoredPosition = Vector2.zero;
             _status.sizeDelta = new Vector2(0f, statusH);
             _fixtureMark.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
+
+            if (_demoToggle.gameObject.activeSelf)
+            {
+                var demoRect = (RectTransform)_demoToggle.transform;
+                demoRect.anchorMin = new Vector2(0f, 1f);
+                demoRect.anchorMax = new Vector2(0f, 1f);
+                demoRect.pivot = new Vector2(0f, 1f);
+                demoRect.sizeDelta = new Vector2(
+                    Mathf.Min(root.rect.width, Mathf.Max(_touch * 3f, MapManagementLayout.ControlWidth(_demoToggleLabel.text, type.Tab, _touch, 16f))),
+                    _touch);
+                demoRect.anchoredPosition = new Vector2(0f, -(statusH + 4f));
+                _demoToggleLabel.fontSize = type.Tab;
+                if (_demoToggleLabel.rectTransform.rect.width > 8f)
+                    MapManagementLayout.ClipLabel(_demoToggleLabel);
+                statusH += _touch + 8f;
+            }
 
             var showCats = _expanded && _shown.Status == MapJobsStatus.Ready;
             _cats.gameObject.SetActive(showCats);
@@ -930,7 +1011,17 @@ namespace LogistiCore.Map
                     y += 8f + extra;
             }
 
-            return LayoutEquipment(type, y + 8f);
+            y = LayoutEquipment(type, y + 8f);
+            if (_card == null || !_card.Visible)
+                return y;
+            var card = (RectTransform)_card.transform;
+            card.anchorMin = new Vector2(0f, 1f);
+            card.anchorMax = new Vector2(1f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.anchoredPosition = new Vector2(0f, -(y + 8f));
+            card.sizeDelta = new Vector2(0f, card.sizeDelta.y);
+            var width = Mathf.Max(1f, _detailContent.rect.width);
+            return y + 8f + _card.Layout(width, type.Route, type.Value, type.Support, type.Tab, _touch);
         }
 
         float LayoutEquipment(JobsType type, float y)
@@ -1154,6 +1245,10 @@ namespace LogistiCore.Map
                 row.gameObject.SetActive(false);
             }
             _equip.gameObject.SetActive(false);
+            _card = MapDispatchCard.Create(_detailContent, font, Refresh);
+            _demoToggle = Action(root, "ManagementJobsRouteDemo", font, out _demoToggleLabel);
+            _demoToggle.onClick.AddListener(() => ToggleDemo());
+            _demoToggle.gameObject.SetActive(false);
             _back = Action(root, "ManagementJobsBack", font, out _backLabel);
             _back.onClick.AddListener(ShowList);
             _back.gameObject.SetActive(false);
@@ -1185,6 +1280,9 @@ namespace LogistiCore.Map
                 return;
             _shown = snapshot;
             _statusText.text = StatusCopy(snapshot);
+            var demoOffered = DemoOffered();
+            _demoToggle.gameObject.SetActive(demoOffered);
+            _demoToggleLabel.text = Line(MapDispatchDemo.Active ? OpsContent.RouteDemoClose : OpsContent.RouteDemoOpen);
             if (_fixtureMark != null)
                 _fixtureMark.gameObject.SetActive(false);
             var cats = new[] { OpsContent.JobsAvailable, OpsContent.JobsActive, OpsContent.JobsHistory };
@@ -1257,11 +1355,14 @@ namespace LogistiCore.Map
             _originLabel.text = Line(OpsContent.JobsShowOrigin);
             _destinationLabel.text = Line(OpsContent.JobsShowDestination);
             _backLabel.text = Line(OpsContent.JobsBack);
-            var showAccept = MapJobsAccept.CanShow(selected, snapshot);
+            var demo = MapDispatchDemo.Active;
+            var showAccept = demo
+                ? selected.ContractStatus == MapJobContractStatus.Offered && !selected.Expired
+                : MapJobsAccept.CanShow(selected, snapshot);
             if (_accept != null)
             {
                 _accept.gameObject.SetActive(showAccept);
-                _accept.interactable = showAccept && MapJobsAccept.CanInteract(selected, snapshot);
+                _accept.interactable = showAccept && (demo ? !MapDispatch.Busy : MapJobsAccept.CanInteract(selected, snapshot));
                 _acceptLabel.text = Line(OpsContent.JobsAccept);
             }
 
@@ -1280,6 +1381,8 @@ namespace LogistiCore.Map
             }
 
             PresentEquipment(selected, snapshot);
+            if (_card != null)
+                _card.Present(selected, MapDispatch.Road, demo);
         }
 
         void PresentEquipment(MapJobsItem selected, MapJobsSnapshot snapshot)
@@ -1291,9 +1394,9 @@ namespace LogistiCore.Map
             _equipCount = 0;
             if (!show)
                 return;
-            MapJobsEquipmentSelection.Sync(selected, snapshot, MapFleetStore.Current);
+            MapJobsEquipmentSelection.Sync(selected, snapshot, MapDispatch.Fleet);
             _equipTitle.text = Line(OpsContent.JobsEquipment);
-            if (!MapJobsCandidateJoin.TryResolve(selected, MapFleetStore.Current, out var slots))
+            if (!MapJobsCandidateJoin.TryResolve(selected, MapDispatch.Fleet, out var slots))
             {
                 _equip.gameObject.SetActive(false);
                 return;
@@ -1398,7 +1501,7 @@ namespace LogistiCore.Map
                 && snapshot.TryGet(snapshot.SelectedId, out var selected)
                 && selected.InCategory(snapshot.Category))
                 text += "\n" + RouteCopy(selected);
-            if (snapshot.Synthetic)
+            if (snapshot.Synthetic && !MapDispatchDemo.Active)
                 text = "FIXTURE\n" + text;
             if (!string.IsNullOrEmpty(MapJobsAccept.MessageKey))
             {
@@ -1497,7 +1600,7 @@ namespace LogistiCore.Map
 
         bool FocusCity(bool origin)
         {
-            var snapshot = MapJobsStore.Current;
+            var snapshot = Jobs;
             if (!snapshot.TryGet(snapshot.SelectedId, out var item) || !item.InCategory(snapshot.Category))
                 return false;
             var id = origin ? item.OriginCityId : item.DestinationCityId;
@@ -1608,6 +1711,8 @@ namespace LogistiCore.Map
             if (_equip != null)
                 _equip.gameObject.SetActive(false);
             _equipCount = 0;
+            if (_card != null)
+                _card.Hide();
         }
 
         void OnLocaleChanged(Locale locale)
@@ -1658,7 +1763,7 @@ namespace LogistiCore.Map
                 || !Alive(_accept) || !Alive(_acceptLabel)
                 || !Alive(_result) || !Alive(_resultLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
-                || !Alive(_equip) || !Alive(_equipTitle)
+                || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent)
                 || !Alive(_scroll))
                 return false;
@@ -1732,7 +1837,13 @@ namespace LogistiCore.Map
             Release(_cats != null ? _cats.gameObject : null);
             Release(_list != null ? _list.gameObject : null);
             Release(_detail != null ? _detail.gameObject : null);
+            if (_demoToggle != null)
+                _demoToggle.onClick.RemoveAllListeners();
             Release(_back != null ? _back.gameObject : null);
+            Release(_demoToggle != null ? _demoToggle.gameObject : null);
+            _card = null;
+            _demoToggle = null;
+            _demoToggleLabel = null;
             _status = null;
             _statusText = null;
             _fixtureMark = null;
