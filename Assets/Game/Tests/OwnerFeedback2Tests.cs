@@ -296,12 +296,15 @@ namespace LogistiCore.Tests
             ClientConnectionAuthorization.ApproveForTests();
             _settings = ValidLocal();
             var read = new ClientReadSession();
-            read.SetInvoker((_, __) => Envelope("2026-12-12T12:06:00.000Z", Page(Offered())));
+            // A v4 offer carries its route options; without them the job card (and its step tabs) is not shown.
+            read.SetInvoker((_, __) => Envelope("2026-12-12T12:06:00.000Z", Page(OfferedWithRoute())));
             ClientJobsRuntime.BindForTests(ReadyStatus(), read, _settings);
             ClientJobsRuntime.SetCommandAsyncInvokerForTests(ClientFunctionsCommandInvoker.Invoke);
             ClientJobsRuntime.NotifyAuth("uid-a");
             var view = JobsView();
             view.Select(OfferId);
+            Assert.IsTrue(view.RouteCard.StepsShown, "the live offer shows the job card's step tabs");
+            Assert.IsTrue(view.RouteCard.StepCurrent(0), "an offer starts on the route step");
             var before = view.DetailScrollY;
 
             Assert.IsFalse(view.TryAccept(), "LIVE_HOLD refuses the accept");
@@ -536,6 +539,30 @@ namespace LogistiCore.Tests
                 { "expiresAt", "2099-01-01T00:00:00.000Z" },
                 { "acceptedAt", null }
             };
+        }
+
+        /// <summary>The same offer as a v4 contract with its single route option (ROUTE_CHOICE_CONTRACT İ6).</summary>
+        static Dictionary<string, object> OfferedWithRoute()
+        {
+            var offer = Offered();
+            offer["routeOptions"] = new List<object>
+            {
+                new Dictionary<string, object>
+                {
+                    { "routeId", "rt-06-16-shortest" },
+                    { "kind", "shortest" },
+                    { "nodeIds", new List<object> { "tr-06-ankara", "tr-16-bursa" } },
+                    { "edgeIds", new List<object> { "e-06-16" } },
+                    { "distanceKm", 385 },
+                    { "motorwayKm", 300 },
+                    { "mountainPass", false },
+                    { "driveMinutes", 290 },
+                    { "durationMs", 232000 },
+                    { "xp", 20 },
+                    { "activeEventIds", new List<object>() }
+                }
+            };
+            return offer;
         }
     }
 }

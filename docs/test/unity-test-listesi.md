@@ -803,3 +803,11 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB6u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene** | 4 kart (Yalova, Kayseri, Antalya, Çankırı). Hiçbir kartta varış yeri yalnız "→…" değil. Etiket 1. satıra sığmazsa 2. satırın altında sağda | `fix/fb6-kirmizi-ui` |
 | FB6u.4 | Aynı ekranda dili de yap → Ayarlar → Müzik sürgüsü | Değer "50 %" (yüzde işareti sayıdan ayrı satıra düşmez) | `fix/fb6-kirmizi-ui` |
 | FB6u.5 | Play → Türkiye görünümü, 932×430 | "Karadeniz" gösterilmez (kıyı plakalarına yer veriyor); 1920×1080 ve 2868×1320'de Trabzon–Rize kuzeyinde görünür | `fix/fb6-kirmizi-ui` |
+#### FB7 (sim). Sahibin 41f8050 koşusundaki 1 kırmızı sim testi — dal: `fix/fb7-kirmizi-sim` → `integration/v2-isler`
+
+`OwnerFeedback2Tests.Accept_UnderLiveHoldLeavesTheCardOnTheRouteStep` (sınıf b, test verisi): FB6'dan sonra kabul doğru reddediliyor. Ancak testin canlı teklifinde `routeOptions` yoktu. Rota seçeneği olmayan (v1/v2) sözleşmede iş kartı tasarım gereği hiç gösterilmez; bu yüzden kart kabulden önce de Rota adımında değildi. FB6'nın sabit sekme ve `FocusAssignStep` değişiklikleri sebep değil: reddedilen kabul odak koymaz ve kartın adımını değiştirmez. Testin teklifi artık v4 sözleşmesi gibi tek rota seçeneği taşıyor (`rt-06-16-shortest`). Test kabulden önce de kartın gösterildiğini ve Rota adımında olduğunu doğruluyor. Ürün kodu değişmedi.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB7s.1 | Test Runner (EditMode): `OwnerFeedback2Tests` | Hepsi geçer, `Accept_UnderLiveHoldLeavesTheCardOnTheRouteStep` dahil | `fix/fb7-kirmizi-sim` |
+| FB7s.2 | Emülatörlü, canlı komutlar bekletmede (LIVE_HOLD): bir teklif aç → Kabul Et | Bekletme satırı görünür; kart Rota adımında kalır, ayrıntı kaymaz | `fix/fb7-kirmizi-sim` |
