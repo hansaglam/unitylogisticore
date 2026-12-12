@@ -95,6 +95,24 @@ namespace LogistiCore.Map
             Notify();
         }
 
+        /// <summary>
+        /// Reads getMyDeliveries again after a delivery command (start, reroute) or when a running delivery's card is
+        /// opened, so its plan (arrival, delays, reroute options) is the backend's latest. Not a retry: one read.
+        /// </summary>
+        public static void RequestTrustedRefresh()
+        {
+            if (string.IsNullOrEmpty(_uid) || _session == null)
+                return;
+            _settled = false;
+            if (_inFlight)
+            {
+                _queued = true;
+                return;
+            }
+
+            TryLoad(true);
+        }
+
         public static void TryRefresh()
         {
             TryLoad(MapRoadDeliveryStore.Current.Status == MapRoadDeliveryStatus.Error);

@@ -1346,6 +1346,270 @@ MonoBehaviour:
     m_Localized: "Too many requests. Try again in a moment."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309003
+    m_Localized: "Plate {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309004
+    m_Localized: Marmara Region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309005
+    m_Localized: Aegean Region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309006
+    m_Localized: Mediterranean Region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309007
+    m_Localized: Central Anatolia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309008
+    m_Localized: Black Sea Region
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309009
+    m_Localized: Eastern Anatolia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309010
+    m_Localized: Southeastern Anatolia
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309011
+    m_Localized: Your warehouse is here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309012
+    m_Localized: No warehouse here
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309013
+    m_Localized: Warehouse status isn't loaded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309014
+    m_Localized: Jobs leaving a city with your warehouse earn a bonus.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309015
+    m_Localized: Jobs from this city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309016
+    m_Localized: No open jobs from this city right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309017
+    m_Localized: Jobs aren't loaded.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309018
+    m_Localized: "+{0} more in Contracts"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309019
+    m_Localized: Choose a route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309020
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309021
+    m_Localized: Truck & driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309022
+    m_Localized: Depart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309023
+    m_Localized: Shortest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309024
+    m_Localized: Fastest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309025
+    m_Localized: No motorway
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309026
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309027
+    m_Localized: "Toll {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309028
+    m_Localized: "Net {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309029
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309030
+    m_Localized: Mountain pass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309031
+    m_Localized: "Road events on this route: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309032
+    m_Localized: Selected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309033
+    m_Localized: Choose a route first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309034
+    m_Localized: Pick a truck and a driver.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309035
+    m_Localized: Depart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309036
+    m_Localized: "Sending\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309037
+    m_Localized: On the way.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309038
+    m_Localized: No answer yet. Check the list before you try again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309039
+    m_Localized: "Demo \xB7 sample data, nothing is sent"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309040
+    m_Localized: Try the route demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309041
+    m_Localized: End demo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309042
+    m_Localized: "Arrival {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309043
+    m_Localized: Arrival moved later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309044
+    m_Localized: Arrived
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309045
+    m_Localized: "{0}: +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309046
+    m_Localized: "Last passed: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309047
+    m_Localized: Ahead on your route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309048
+    m_Localized: Road works
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309049
+    m_Localized: Accident
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309050
+    m_Localized: Snow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309051
+    m_Localized: Pass closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309052
+    m_Localized: Road event
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309053
+    m_Localized: Change route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309054
+    m_Localized: "Routes from {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309055
+    m_Localized: "Route changes used: {0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309056
+    m_Localized: No other route from here right now.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309057
+    m_Localized: Progress on the current road is lost.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309058
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309059
+    m_Localized: Route changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309060
+    m_Localized: This route isn't available any more. Pick another one.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309061
+    m_Localized: You've used every route change for this delivery.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309062
+    m_Localized: Gebze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309063
+    m_Localized: "Pozant\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309064
+    m_Localized: Sivrihisar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309065
+    m_Localized: "Boz\xFCy\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309066
+    m_Localized: Gerede
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309067
+    m_Localized: Tosya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309068
+    m_Localized: Merzifon
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

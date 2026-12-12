@@ -123,6 +123,16 @@ namespace LogistiCore.Map
 
         public static bool TryBegin(string contractId)
         {
+            return TryBegin(contractId, "");
+        }
+
+        /// <summary>
+        /// acceptContract with the route the player picked (İ3/İ4). Only the option's id travels; a v3 offer with
+        /// route options and no picked route is refused locally ("choose a route first").
+        /// </summary>
+        public static bool TryBegin(string contractId, string routeId)
+        {
+            routeId = routeId ?? "";
             if (_inFlight)
                 return false;
             if (string.IsNullOrEmpty(_uid) || _session == null)
@@ -172,8 +182,16 @@ namespace LogistiCore.Map
                 return false;
             }
 
+            if (item.HasRouteChoice && !item.TryRouteOption(routeId, out _))
+            {
+                Fail("", OpsContent.RouteChooseFirst);
+                return false;
+            }
+
+            if (!item.HasRouteChoice)
+                routeId = "";
             var key = ClientValue.NewIdempotencyKey();
-            var request = ClientValue.CommandRequest(key, ClientValue.AcceptContractPayload(contractId));
+            var request = ClientValue.CommandRequest(key, ClientValue.AcceptContractPayload(contractId, routeId));
             var gen = _generation;
             _inFlight = true;
             _phase = MapJobsAcceptPhase.Busy;
@@ -218,7 +236,7 @@ namespace LogistiCore.Map
                     return;
                 }
 
-                Fail(outcome.DetailsCode, OpsContent.CommandErrorKey(outcome.DetailsCode));
+                Fail(outcome.DetailsCode, MapDispatch.ErrorKey(outcome.DetailsCode));
                 return;
             }
 

@@ -88,7 +88,9 @@ namespace LogistiCore.Map
                     row.CandidateAssetsPresent,
                     row.ColdChain,
                     row.DistanceKm,
-                    Route(row.Routing));
+                    Route(row.Routing),
+                    MapRouteChoiceBridge.Options(row.RouteOptions),
+                    row.SelectedRouteId);
             }
 
             var status = items.Length == 0 ? MapJobsStatus.Empty : MapJobsStatus.Ready;
@@ -190,7 +192,9 @@ namespace LogistiCore.Map
                     row.ExpectedArrivalAt,
                     row.ArrivalReady,
                     row.DistanceKm,
-                    Route(row.Routing));
+                    Route(row.Routing),
+                    MapRouteChoiceBridge.Plan(row.Plan, row.Routing.Kind),
+                    row.RouteId);
                 count++;
             }
 

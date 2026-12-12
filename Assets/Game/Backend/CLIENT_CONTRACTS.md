@@ -14,7 +14,7 @@ Request allowlist: `{protocolVersion:1}` plus optional `limit`/`after` where the
 
 ## Command callables (documented, not invoked in CLIENT-API-01)
 
-`ensurePlayerIdentity`, `createCompany`, `acceptContract`, `startDelivery`, `claimDeliveryReward`, `buyVehicle`, `hireDriver`, `acquireTrailer`, `openWarehouse`, `upgradeWarehouse`, bank loan commands.
+`ensurePlayerIdentity`, `createCompany`, `acceptContract`, `startDelivery`, `rerouteDelivery`, `claimDeliveryReward`, `buyVehicle`, `hireDriver`, `acquireTrailer`, `openWarehouse`, `upgradeWarehouse`, bank loan commands.
 
 Financial commands are never auto-retried.
 
@@ -22,6 +22,12 @@ Financial commands are never auto-retried.
 
 - City ids are `tr-NN-<slug>` (81 provinces). The eight old ids (`ankara`, `istanbul`, …) still resolve through `legacyId` (`MapCities.TryGet` / `Canonical`), so old saved contracts, deliveries, the warehouse and the daily city quest keep showing.
 - `getMyContracts` / `getMyDeliveries` rows may carry `distanceKm` and `routing` (`nodeIds`, `edgeIds`, …). Both are optional and read tolerantly (`ClientRouteFields`). The client only displays them: the route line is the pinned corridors joined in order (`MapRoadNetwork.AssembleRoute`, reversing edges against `nodeIds`); a row without `routing` keeps the straight line. The client never computes price, time or distance.
+
+## Route choice and road events (İ3 contract, İ4 client; `docs/api-contracts/ROUTE_CHOICE_CONTRACT.md`)
+
+- Reads: `getMyContracts` rows may carry `routeOptions[]` (2–3) and `selectedRouteId`; `getMyDeliveries` rows may carry `plan` (`rerouteCount`, `maxReroutes`, `passedNodeIndex`, `nodeTimes`, `delays`, `eventsAhead`, `rerouteOptions`); `getMyRoadEvents` gives the world summary and `onMyRoutes`. All optional, parsed by `ClientRouteChoiceParser`; a malformed list is dropped whole.
+- Commands send ids only: `acceptContract {contractId, routeId?}`, `startDelivery {contractId, truckId, driverId, trailerId?, routeId?}`, `rerouteDelivery {deliveryId, routeId}` (`ClientValue.TryValidateCommandPayload` refuses any other field). Never auto-retried; `ROUTE_NOT_AVAILABLE` → `errors.route_not_available`, `REROUTE_LIMIT_REACHED` → `errors.reroute_limit_reached`.
+- The card shows each option's own numbers (game time, km, toll and net from its `settlement`) and the plan's arrival as given; it never computes them. Commands stay behind LIVE_HOLD. Without a session the Contracts and city panels offer an opt-in demo (`MapDispatchDemo`) that plays the server locally with sample data and never enters the trusted stores.
 
 ## Holds
 

@@ -45,7 +45,7 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// Auth-gated command session. Separate from ClientReadSession. Default invoker is null.
-    /// Only acceptContract is dispatched in this ticket. Commands never auto-retry.
+    /// acceptContract, startDelivery and rerouteDelivery are dispatched (İ4). Commands never auto-retry.
     /// </summary>
     public sealed class ClientCommandSession
     {
@@ -114,7 +114,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!TryValidateRequest(request, out var fault))
+            if (!TryValidateRequest(callable, request, out var fault))
             {
                 completed(Fail(fault, fault == ClientCallableFault.ProtocolMismatch ? "UNSUPPORTED_PROTOCOL" : "INVALID_ARGUMENT"));
                 return;
@@ -173,7 +173,7 @@ namespace LogistiCore.Backend
             Deliver(value, completed);
         }
 
-        static bool TryValidateRequest(IReadOnlyDictionary<string, object> request, out ClientCallableFault fault)
+        static bool TryValidateRequest(string callable, IReadOnlyDictionary<string, object> request, out ClientCallableFault fault)
         {
             fault = ClientCallableFault.MalformedResponse;
             if (request == null || request.Count != 3)
@@ -205,14 +205,7 @@ namespace LogistiCore.Backend
 
             if (!request.TryGetValue("payload", out var payloadRaw)
                 || !ClientValue.TryMap(payloadRaw, out var payload)
-                || payload.Count != 1)
-            {
-                fault = ClientCallableFault.NonRetryableCommand;
-                return false;
-            }
-
-            if (!ClientValue.TryString(ClientValue.Get(payload, "contractId"), out var contractId)
-                || !ClientValue.IsSafeContractId(contractId))
+                || !ClientValue.TryValidateCommandPayload(callable, payload))
             {
                 fault = ClientCallableFault.NonRetryableCommand;
                 return false;

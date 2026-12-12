@@ -42,7 +42,9 @@ namespace LogistiCore.Map
             bool candidatesPresent = false,
             bool coldChain = false,
             int distanceKm = NoDistance,
-            MapRouteRef route = default)
+            MapRouteRef route = default,
+            MapRouteOption[] routeOptions = null,
+            string selectedRouteId = "")
         {
             ContractId = contractId ?? "";
             ContractStatus = contractStatus;
@@ -68,6 +70,8 @@ namespace LogistiCore.Map
             ColdChain = coldChain;
             DistanceKm = distanceKm < 0 ? NoDistance : distanceKm;
             Route = route;
+            RouteOptions = routeOptions ?? new MapRouteOption[0];
+            SelectedRouteId = selectedRouteId ?? "";
         }
 
         public const int NoDistance = -1;
@@ -103,6 +107,30 @@ namespace LogistiCore.Map
 
         /// <summary>The pinned corridors to draw (İ2 network contracts only).</summary>
         public MapRouteRef Route { get; }
+
+        /// <summary>İ3 route options of a v3 contract (2–3), backend order; empty for older contracts.</summary>
+        public MapRouteOption[] RouteOptions { get; }
+
+        /// <summary>The route the backend recorded at accept (v3); empty on an offer.</summary>
+        public string SelectedRouteId { get; }
+
+        /// <summary>The contract offers a route choice (v3, at least two options).</summary>
+        public bool HasRouteChoice => RouteOptions.Length >= 2;
+
+        public bool TryRouteOption(string routeId, out MapRouteOption option)
+        {
+            for (var i = 0; i < RouteOptions.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(routeId) && RouteOptions[i].RouteId == routeId)
+                {
+                    option = RouteOptions[i];
+                    return true;
+                }
+            }
+
+            option = default;
+            return false;
+        }
 
         public bool RequiresTrailer
         {
@@ -214,7 +242,9 @@ namespace LogistiCore.Map
                 CandidatesPresent,
                 ColdChain,
                 DistanceKm,
-                Route);
+                Route,
+                RouteOptions,
+                SelectedRouteId);
         }
 
         public bool TryCandidate(MapFleetKind kind, out MapJobCandidate candidate)

@@ -1346,6 +1346,270 @@ MonoBehaviour:
     m_Localized: "Zu viele Anfragen. Versuche es gleich noch einmal."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309003
+    m_Localized: "Kennzeichen {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309004
+    m_Localized: Marmararegion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309005
+    m_Localized: "\xC4g\xE4isregion"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309006
+    m_Localized: Mittelmeerregion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309007
+    m_Localized: Zentralanatolien
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309008
+    m_Localized: Schwarzmeerregion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309009
+    m_Localized: Ostanatolien
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309010
+    m_Localized: "S\xFCdostanatolien"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309011
+    m_Localized: Hier ist dein Lager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309012
+    m_Localized: Hier hast du kein Lager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309013
+    m_Localized: Lagerstatus nicht geladen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309014
+    m_Localized: "Auftr\xE4ge ab einer Stadt mit deinem Lager bringen einen Bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309015
+    m_Localized: "Auftr\xE4ge aus dieser Stadt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309016
+    m_Localized: "Gerade gibt es keine offenen Auftr\xE4ge aus dieser Stadt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309017
+    m_Localized: "Auftr\xE4ge sind nicht geladen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309018
+    m_Localized: "+{0} weitere unter Auftr\xE4ge"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309019
+    m_Localized: "Route w\xE4hlen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309020
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309021
+    m_Localized: Lkw & Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309022
+    m_Localized: Losfahren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309023
+    m_Localized: "K\xFCrzeste"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309024
+    m_Localized: Schnellste
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309025
+    m_Localized: Ohne Autobahn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309026
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309027
+    m_Localized: "Maut {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309028
+    m_Localized: "Netto {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309029
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309030
+    m_Localized: Bergpass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309031
+    m_Localized: "Ereignisse auf dieser Route: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309032
+    m_Localized: "Gew\xE4hlt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309033
+    m_Localized: "W\xE4hle zuerst eine Route."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309034
+    m_Localized: "W\xE4hle einen Lkw und einen Fahrer."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309035
+    m_Localized: Losfahren
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309036
+    m_Localized: "Wird gesendet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309037
+    m_Localized: Unterwegs.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309038
+    m_Localized: "Noch keine Antwort. Pr\xFCfe die Liste, bevor du es erneut versuchst."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309039
+    m_Localized: "Demo \xB7 Beispieldaten, nichts wird gesendet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309040
+    m_Localized: Routen-Demo testen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309041
+    m_Localized: Demo beenden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309042
+    m_Localized: "Ankunft {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309043
+    m_Localized: Ankunft verschoben
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309044
+    m_Localized: Angekommen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309045
+    m_Localized: "{0}: +{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309046
+    m_Localized: "Zuletzt passiert: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309047
+    m_Localized: Vor dir auf der Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309048
+    m_Localized: Baustelle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309049
+    m_Localized: Unfall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309050
+    m_Localized: Schnee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309051
+    m_Localized: Pass gesperrt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309052
+    m_Localized: "Stra\xDFenereignis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309053
+    m_Localized: "Route \xE4ndern"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309054
+    m_Localized: "Routen ab {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309055
+    m_Localized: "Genutzte Routenwechsel: {0} / {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309056
+    m_Localized: Von hier gibt es gerade keine andere Route.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309057
+    m_Localized: "Der Fortschritt auf der aktuellen Stra\xDFe geht verloren."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309058
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309059
+    m_Localized: "Route ge\xE4ndert."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309060
+    m_Localized: "Diese Route ist nicht mehr verf\xFCgbar. W\xE4hle eine andere."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309061
+    m_Localized: "Du hast alle Routenwechsel f\xFCr diese Lieferung genutzt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309062
+    m_Localized: Gebze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309063
+    m_Localized: "Pozant\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309064
+    m_Localized: Sivrihisar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309065
+    m_Localized: "Boz\xFCy\xFCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309066
+    m_Localized: Gerede
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309067
+    m_Localized: Tosya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309068
+    m_Localized: Merzifon
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

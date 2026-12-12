@@ -113,6 +113,101 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "contractId", contractId } };
         }
 
+        /// <summary>
+        /// İ3 acceptContract: the contract and the chosen option's id only (ROUTE_CHOICE_CONTRACT §5). No route
+        /// data (km, nodes, money) is ever sent; an empty <paramref name="routeId"/> leaves the field out.
+        /// </summary>
+        public static Dictionary<string, object> AcceptContractPayload(string contractId, string routeId)
+        {
+            var payload = AcceptContractPayload(contractId);
+            if (!string.IsNullOrEmpty(routeId))
+                payload["routeId"] = routeId;
+            return payload;
+        }
+
+        /// <summary>startDelivery: contract, truck, driver, the trailer when the job needs one, and the route id.</summary>
+        public static Dictionary<string, object> StartDeliveryPayload(
+            string contractId,
+            string truckId,
+            string driverId,
+            string trailerId,
+            string routeId)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                { "contractId", contractId },
+                { "truckId", truckId },
+                { "driverId", driverId }
+            };
+            if (!string.IsNullOrEmpty(trailerId))
+                payload["trailerId"] = trailerId;
+            if (!string.IsNullOrEmpty(routeId))
+                payload["routeId"] = routeId;
+            return payload;
+        }
+
+        /// <summary>rerouteDelivery: the delivery and a route id from its <c>plan.rerouteOptions</c>.</summary>
+        public static Dictionary<string, object> ReroutePayload(string deliveryId, string routeId)
+        {
+            return new Dictionary<string, object> { { "deliveryId", deliveryId }, { "routeId", routeId } };
+        }
+
+        /// <summary>
+        /// The command payload shape for <paramref name="callable"/>: exactly the contract's fields, every id a safe
+        /// id. Used by the command session and the Functions adapter before anything is sent.
+        /// </summary>
+        public static bool TryValidateCommandPayload(string callable, IDictionary payload)
+        {
+            if (payload == null)
+                return false;
+            switch (callable)
+            {
+                case ClientCallableCatalog.AcceptContract:
+                    if (payload.Count == 1)
+                        return SafeId(payload, "contractId");
+                    return payload.Count == 2 && SafeId(payload, "contractId") && OptionRoute(payload);
+                case ClientCallableCatalog.StartDelivery:
+                {
+                    var expected = 3;
+                    if (payload.Contains("trailerId"))
+                    {
+                        if (!SafeId(payload, "trailerId"))
+                            return false;
+                        expected++;
+                    }
+
+                    if (payload.Contains("routeId"))
+                    {
+                        if (!OptionRoute(payload))
+                            return false;
+                        expected++;
+                    }
+
+                    return payload.Count == expected
+                        && SafeId(payload, "contractId")
+                        && SafeId(payload, "truckId")
+                        && SafeId(payload, "driverId");
+                }
+                case ClientCallableCatalog.RerouteDelivery:
+                    return payload.Count == 2
+                        && SafeId(payload, "deliveryId")
+                        && TryString(Get(payload, "routeId"), out var reroute)
+                        && ClientRouteIds.IsRerouteRouteId(reroute);
+                default:
+                    return false;
+            }
+        }
+
+        static bool SafeId(IDictionary payload, string key)
+        {
+            return TryString(Get(payload, key), out var id) && IsSafeContractId(id);
+        }
+
+        static bool OptionRoute(IDictionary payload)
+        {
+            return TryString(Get(payload, "routeId"), out var routeId) && ClientRouteIds.IsOptionRouteId(routeId);
+        }
+
         public static Dictionary<string, object> CommandRequest(string idempotencyKey, IReadOnlyDictionary<string, object> payload)
         {
             return new Dictionary<string, object>
@@ -136,10 +231,27 @@ namespace LogistiCore.Backend
                 || !IsSafeIdempotencyKey(key))
                 return false;
             if (!request.TryGetValue("payload", out var payloadRaw)
-                || !TryMap(payloadRaw, out var payload)
-                || payload.Count != 1)
+                || !TryMap(payloadRaw, out var payload))
                 return false;
-            return TryString(Get(payload, "contractId"), out var contractId) && IsSafeContractId(contractId);
+            return TryValidateCommandPayload(ClientCallableCatalog.AcceptContract, payload);
+        }
+
+        /// <summary>The full command request (protocol, idempotency key, payload) for <paramref name="callable"/>.</summary>
+        public static bool TryValidateCommandRequest(string callable, IReadOnlyDictionary<string, object> request)
+        {
+            if (request == null || request.Count != 3)
+                return false;
+            if (!request.TryGetValue("protocolVersion", out var versionRaw)
+                || !TryInt(versionRaw, out var version)
+                || !ClientProtocol.IsSupportedVersion(version))
+                return false;
+            if (!request.TryGetValue("idempotencyKey", out var keyRaw)
+                || !TryString(keyRaw, out var key)
+                || !IsSafeIdempotencyKey(key))
+                return false;
+            return request.TryGetValue("payload", out var payloadRaw)
+                && TryMap(payloadRaw, out var payload)
+                && TryValidateCommandPayload(callable, payload);
         }
     }
 
