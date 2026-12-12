@@ -469,7 +469,7 @@ namespace LogistiCore.Tests
             var points = new Vector2[MapRoadNetwork.MaxRoutePoints];
             var cumulative = new float[MapRoadNetwork.MaxRoutePoints];
             MapRoadNetwork.AssembleWorldRoute(IstanbulNodes, IstanbulEdges, points);
-            Assert.That(() =>
+            TestDelegate lookUp = () =>
             {
                 for (var i = 0; i < 20; i++)
                 {
@@ -479,7 +479,11 @@ namespace LogistiCore.Tests
                     MapCities.TryGet("istanbul", out _);
                     MapCities.Canonical("ankara");
                 }
-            }, Is.Not.AllocatingGCMemory());
+            };
+            // Run the measured code once first: its first run JIT-compiles the loop and the route helpers and loads
+            // the city id literals, one-time runtime work. The check is that assembling and looking up again allocate nothing.
+            lookUp();
+            Assert.That(lookUp, Is.Not.AllocatingGCMemory());
         }
 
         // ---- Europe ----

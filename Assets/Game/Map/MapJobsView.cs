@@ -37,6 +37,8 @@ namespace LogistiCore.Map
         RectTransform _detailScroll;
         ScrollRect _detailScrollRect;
         RectTransform _detailContent;
+        // Owner decision (fb6 1): the job card's step tabs are docked here, over the scrolled detail.
+        RectTransform _detailSteps;
         string _detailLaidOutId = "";
         bool _split;
         float _listFraction = MapJobsLayout.ListShare;
@@ -240,6 +242,9 @@ namespace LogistiCore.Map
                 return false;
             if (!MapJobsEquipmentSelection.TrySelect(item, MapDispatch.Fleet, _equipKinds[index], _equipIds[index]))
                 return false;
+            // The player chose: the card moves on to depart when truck, driver (and trailer) are ready.
+            if (_card != null)
+                _card.ReleaseAssignStep();
             Refresh();
             return true;
         }
@@ -491,6 +496,7 @@ namespace LogistiCore.Map
             if (_placed)
             {
                 Layout();
+                PinSteps();
                 FollowAccept();
             }
         }
@@ -581,7 +587,12 @@ namespace LogistiCore.Map
             var sent = MapDispatchDemo.Active
                 ? MapDispatch.TryAccept(snapshot.SelectedId)
                 : MapJobsAccept.TryBegin(snapshot.SelectedId, found ? MapDispatch.ChosenRoute(item) : "");
+            // A command refused before it left (LIVE_HOLD in the command adapter answers at once) was not sent.
+            if (sent && !MapDispatchDemo.Active && MapJobsAccept.Phase == MapJobsAcceptPhase.Failed)
+                sent = false;
             _acceptFollow = sent ? snapshot.SelectedId : null;
+            if (sent && _card != null)
+                _card.FocusAssignStep(snapshot.SelectedId);
             if (sent)
                 Refresh();
             if (MapDispatchDemo.Active)
@@ -650,6 +661,7 @@ namespace LogistiCore.Map
             _placed = true;
             Present(Jobs);
             Layout();
+            PinSteps();
         }
 
         public void SimulateStaleRuntimeUi()
@@ -1163,8 +1175,49 @@ namespace LogistiCore.Map
             var room = Mathf.Max(0f, _detailContent.sizeDelta.y - _detailScroll.rect.height);
             if (_detailScrollRect != null)
                 _detailScrollRect.StopMovement();
-            _detailContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(top - 8f, 0f, room));
+            // Below the step tabs' own place the tabs are pinned over the viewport's top: keep the target under them.
+            var steps = StepsContentTop();
+            var reserve = steps >= 0f && top > steps ? _card.StepsHeight : 0f;
+            _detailContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(top - 8f - reserve, 0f, room));
+            PinSteps();
         }
+
+        /// <summary>Content y of the step tabs' row in the detail, or −1 when the card shows no tabs.</summary>
+        float StepsContentTop()
+        {
+            if (_card == null || !_card.StepsShown || _cardTop < 0f || _card.StepsTop < 0f)
+                return -1f;
+            return _cardTop + _card.StepsTop;
+        }
+
+        /// <summary>
+        /// Owner decision (fb6 1): the job card's step tabs stay at the top of the detail while it scrolls and are
+        /// always tappable. The row sits at its own place in the card until the detail scrolls past it; from there it
+        /// is pinned at the viewport's top with a backdrop, drawn after the scrolled content so it takes the taps.
+        /// </summary>
+        void PinSteps()
+        {
+            if (_card == null || _detailSteps == null || _detailContent == null)
+                return;
+            var steps = StepsContentTop();
+            if (steps < 0f)
+                return;
+            var scrolled = _detailContent.anchoredPosition.y;
+            _card.PlaceSteps(Mathf.Max(0f, steps - scrolled), scrolled > steps + 0.5f);
+        }
+
+        void OnDetailScrolled(Vector2 _)
+        {
+            PinSteps();
+        }
+
+        /// <summary>The detail's scroll viewport and scroll rect (tests read them).</summary>
+        internal RectTransform DetailViewport => _detailContent != null ? (RectTransform)_detailContent.parent : null;
+        internal RectTransform DetailContent => _detailContent;
+        internal ScrollRect DetailScrollRect => _detailScrollRect;
+
+        /// <summary>Step row y from the detail viewport's top (tests read it).</summary>
+        internal float StepsViewportY => _card != null && _card.StepsRow != null ? -_card.StepsRow.anchoredPosition.y : -1f;
 
         /// <summary>Content y the detail is scrolled to (tests read it).</summary>
         internal float DetailScrollY => _detailContent != null ? _detailContent.anchoredPosition.y : 0f;
@@ -1395,6 +1448,12 @@ namespace LogistiCore.Map
             }
             _equip.gameObject.SetActive(false);
             _card = MapDispatchCard.Create(_detailContent, font, Refresh, OnStepTapped);
+            // Last in the viewport: drawn over the scrolled content and clipped by the viewport's mask.
+            _detailSteps = Host("ManagementJobsDetailSteps", (RectTransform)_detailContent.parent);
+            Inset(_detailSteps, 0f, 0f, 0f, 0f);
+            _detailSteps.SetAsLastSibling();
+            _card.DockSteps(_detailSteps);
+            _detailScrollRect.onValueChanged.AddListener(OnDetailScrolled);
             _demoToggle = Action(root, "ManagementJobsRouteDemo", font, out _demoToggleLabel);
             _demoToggle.onClick.AddListener(() => ToggleDemo());
             _demoToggle.gameObject.SetActive(false);
@@ -1958,7 +2017,7 @@ namespace LogistiCore.Map
                 || !Alive(_result) || !Alive(_resultLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
                 || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
-                || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent)
+                || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent) || !Alive(_detailSteps)
                 || !Alive(_scroll))
                 return false;
             for (var i = 0; i < _equipKind.Length; i++)
@@ -2046,9 +2105,12 @@ namespace LogistiCore.Map
             _scroll = null;
             _content = null;
             _detail = null;
+            if (_detailScrollRect != null)
+                _detailScrollRect.onValueChanged.RemoveListener(OnDetailScrolled);
             _detailScroll = null;
             _detailScrollRect = null;
             _detailContent = null;
+            _detailSteps = null;
             _detailLaidOutId = "";
             _detailName = null;
             _detailStatus = null;

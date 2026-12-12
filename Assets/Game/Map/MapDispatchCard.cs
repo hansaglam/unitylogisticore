@@ -46,6 +46,15 @@ namespace LogistiCore.Map
         readonly Image[] _stepChip = new Image[3];
         readonly Button[] _stepButton = new Button[3];
         readonly Text[] _stepLabel = new Text[3];
+        // The step tabs' row. Owner decision (fb6 1): the job card docks it in a host over its scrolled detail
+        // (DockSteps) so the tabs stay at the top while the detail scrolls; on its own the row stays in the card.
+        RectTransform _steps;
+        Image _stepsBack;
+        float _stepsTop = -1f;
+        float _stepsHeight;
+        // Owner decision (fb3 a): the contract whose accept the job card sent; once accepted, its truck & driver
+        // step stays current (even with a truck and driver picked for the player) until the player moves on.
+        string _assignFocus = "";
         readonly Button[] _option = new Button[MaxOptions];
         readonly Image[] _optionSwatch = new Image[MaxOptions];
         readonly Text[] _optionTitle = new Text[MaxOptions];
@@ -126,6 +135,21 @@ namespace LogistiCore.Map
         internal Text OptionTitleLabel(int index) => index >= 0 && index < MaxOptions ? _optionTitle[index] : null;
         internal Text OptionFactsLabel(int index) => index >= 0 && index < MaxOptions ? _optionFacts[index] : null;
         internal Button StepButton(int index) => index >= 0 && index < 3 ? _stepButton[index] : null;
+
+        /// <summary>The step tabs' row (in the card, or in the host given to <see cref="DockSteps"/>).</summary>
+        internal RectTransform StepsRow => _steps;
+
+        /// <summary>True while the step tabs are shown (an offer or an accepted contract before departure).</summary>
+        public bool StepsShown => Visible && _steps != null && _steps.gameObject.activeSelf;
+
+        /// <summary>Where the step row starts, from the card's top in canvas units (−1 until laid out with tabs).</summary>
+        public float StepsTop => StepsShown ? _stepsTop : -1f;
+
+        /// <summary>The step row's height with its padding: the band it covers when pinned.</summary>
+        public float StepsHeight => StepsShown ? _stepsHeight : 0f;
+
+        /// <summary>True while the row is pinned over scrolled content (its backdrop is drawn and takes taps).</summary>
+        public bool StepsPinned => _stepsBack != null && _stepsBack.enabled;
         internal Button OptionButton(int index) => index >= 0 && index < MaxOptions ? _option[index] : null;
         internal Button DepartButton => _depart;
 
@@ -168,14 +192,58 @@ namespace LogistiCore.Map
         {
             if (_mode != CardMode.Choose || index < 0 || index >= 3 || _stepChip[index] == null || !_stepChip[index].gameObject.activeSelf)
                 return false;
+            if (index == 2)
+                _assignFocus = "";
             _stepTapped?.Invoke(index);
             return true;
+        }
+
+        /// <summary>
+        /// Owner decision (fb3 a): the job card sent the accept of <paramref name="contractId"/>; once it is accepted the
+        /// truck &amp; driver step is current until the player picks equipment, taps the depart tab or departs.
+        /// </summary>
+        internal void FocusAssignStep(string contractId)
+        {
+            _assignFocus = contractId ?? "";
+        }
+
+        /// <summary>The player picked a truck, driver or trailer: the card moves on to depart when all are ready.</summary>
+        internal void ReleaseAssignStep()
+        {
+            _assignFocus = "";
+        }
+
+        /// <summary>
+        /// Owner decision (fb6 1): the step row moves into <paramref name="host"/> (over the job card's scrolled
+        /// detail, drawn after it) so the job card can keep the tabs at the top while the detail scrolls.
+        /// </summary>
+        internal void DockSteps(RectTransform host)
+        {
+            if (_steps == null || host == null || _steps.parent == host)
+                return;
+            _steps.SetParent(host, false);
+            _steps.SetAsLastSibling();
+        }
+
+        /// <summary>Places the step row in its host: <paramref name="y"/> below the host's top; pinned rows get their backdrop.</summary>
+        internal void PlaceSteps(float y, bool pinned)
+        {
+            if (_steps == null)
+                return;
+            _steps.anchorMin = new Vector2(0f, 1f);
+            _steps.anchorMax = new Vector2(1f, 1f);
+            _steps.pivot = new Vector2(0.5f, 1f);
+            _steps.sizeDelta = new Vector2(0f, _stepsHeight);
+            _steps.anchoredPosition = new Vector2(0f, -y);
+            if (_stepsBack != null && _stepsBack.enabled != pinned)
+                _stepsBack.enabled = pinned;
         }
 
         public bool TapDepart()
         {
             if (!DepartVisible)
                 return false;
+            _assignFocus = "";
             var sent = MapDispatch.TryStart(_contractId);
             _changed?.Invoke();
             return sent;
@@ -267,6 +335,10 @@ namespace LogistiCore.Map
             if (_mode != CardMode.Hidden)
                 MapRoutePreview.Clear();
             _mode = CardMode.Hidden;
+            _assignFocus = "";
+            // A docked row lives outside the card, so it is hidden with it.
+            if (_steps != null && _steps.gameObject.activeSelf)
+                _steps.gameObject.SetActive(false);
             _countdownCount = 0;
             _contractId = "";
             _deliveryId = "";
@@ -296,6 +368,8 @@ namespace LogistiCore.Map
                 gameObject.SetActive(true);
             if (item.ContractId != _contractId)
                 _rerouteOpen = false;
+            if (_assignFocus.Length > 0 && item.ContractId != _assignFocus)
+                _assignFocus = "";
             _contractId = item.ContractId;
             _demo.text = demo ? Line(OpsContent.RouteDemo) : "";
             if (choosing)
@@ -317,7 +391,10 @@ namespace LogistiCore.Map
             _optionCount = Mathf.Min(_options.Length, MaxOptions);
             var picked = MapDispatch.ChosenIndex(item);
             var accepted = item.ContractStatus == MapJobContractStatus.Accepted;
-            var step = !accepted ? 0 : (MapDispatch.EquipmentReady(item) ? 2 : 1);
+            // Owner decision (fb3 a): right after the accept the job card sent, truck & driver is current even though the
+            // picker already chose the player's free truck and driver; depart is current once the player moves on.
+            var focused = _assignFocus.Length > 0 && _assignFocus == item.ContractId;
+            var step = !accepted ? 0 : (!focused && MapDispatch.EquipmentReady(item) ? 2 : 1);
             _title.text = Line(OpsContent.RouteTitle);
             SetSteps(step);
             var toll = Line(OpsContent.RouteToll);
@@ -483,9 +560,12 @@ namespace LogistiCore.Map
         void SetSteps(int current)
         {
             var keys = new[] { OpsContent.RouteStepRoute, OpsContent.RouteStepAssign, OpsContent.RouteStepDepart };
+            var shown = current >= 0;
+            if (_steps.gameObject.activeSelf != shown)
+                _steps.gameObject.SetActive(shown);
             for (var i = 0; i < 3; i++)
             {
-                var show = current >= 0;
+                var show = shown;
                 _stepChip[i].gameObject.SetActive(show);
                 _stepLabel[i].text = show ? Line(keys[i]) : "";
                 _stepChip[i].color = i == current ? ChipOn : ChipOff;
@@ -570,11 +650,17 @@ namespace LogistiCore.Map
             var y = 0f;
             y = Stack(_demo, supportSize, FontStyle.Bold, MapHudPalette.Accent, y, 2.6f, 0f);
             y = Stack(_title, valueSize, FontStyle.Bold, Ink, y + (y > 0f ? 4f : 0f), 1.5f, 0f);
-            if (_stepChip[0].gameObject.activeSelf)
+            _stepsTop = -1f;
+            if (_steps.gameObject.activeSelf)
             {
                 var gap = 4f;
                 var chipW = (width - 20f - gap * 2f) / 3f;
                 var chipH = Mathf.Max(supportSize * 1.6f, touch * 0.55f);
+                // The row: 4 above the tabs and 4 below, so a pinned row's backdrop frames them.
+                _stepsTop = y;
+                _stepsHeight = 4f + chipH + 4f;
+                if (_steps.parent == transform)
+                    PlaceSteps(y, false);
                 for (var i = 0; i < 3; i++)
                 {
                     var chip = _stepChip[i].rectTransform;
@@ -582,7 +668,7 @@ namespace LogistiCore.Map
                     chip.anchorMax = new Vector2(0f, 1f);
                     chip.pivot = new Vector2(0f, 1f);
                     chip.sizeDelta = new Vector2(Mathf.Max(8f, chipW), chipH);
-                    chip.anchoredPosition = new Vector2(10f + i * (chipW + gap), -(y + 4f));
+                    chip.anchoredPosition = new Vector2(10f + i * (chipW + gap), -4f);
                     _stepLabel[i].fontSize = supportSize;
                     if (_stepLabel[i].rectTransform.rect.width > 8f)
                         MapManagementLayout.ClipLabel(_stepLabel[i]);
@@ -790,13 +876,22 @@ namespace LogistiCore.Map
             root.pivot = new Vector2(0.5f, 1f);
             _demo = Label(root, "Demo", font);
             _title = Label(root, "Title", font);
+            var steps = new GameObject("ManagementJobsRouteSteps", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            steps.hideFlags = HideFlags.DontSave;
+            steps.transform.SetParent(root, false);
+            _steps = (RectTransform)steps.transform;
+            // Drawn only while pinned over scrolled content: it hides what passes under the tabs and takes those taps.
+            _stepsBack = steps.GetComponent<Image>();
+            _stepsBack.color = MapHudPalette.Panel;
+            _stepsBack.raycastTarget = true;
+            _stepsBack.enabled = false;
             for (var i = 0; i < 3; i++)
             {
                 // Named like the card's other tappable parts (ManagementJobsRoute…), which the map shell's
                 // raycast list allows; a bare "Step0" read as a stray blocker.
                 var chip = new GameObject("ManagementJobsRouteStep" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 chip.hideFlags = HideFlags.DontSave;
-                chip.transform.SetParent(root, false);
+                chip.transform.SetParent(_steps, false);
                 _stepChip[i] = chip.GetComponent<Image>();
                 // A tab takes taps (it was a picture with raycastTarget off and no Button).
                 _stepChip[i].raycastTarget = true;
@@ -882,6 +977,9 @@ namespace LogistiCore.Map
                 _rerouteCancel.onClick.RemoveAllListeners();
             if (_mode != CardMode.Hidden)
                 MapRoutePreview.Clear();
+            // A row docked in the job card's host goes with the card (in the Editor the host's owner removes it).
+            if (Application.isPlaying && _steps != null && _steps.parent != transform)
+                Destroy(_steps.gameObject);
         }
 
         static Button Option(Transform parent, string name, Font font, out Image swatch, out Text title, out Text facts)

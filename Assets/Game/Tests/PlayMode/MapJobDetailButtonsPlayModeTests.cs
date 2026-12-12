@@ -80,6 +80,11 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapDispatch.Jobs.TryGet(job, out item));
             Assert.AreEqual(MapJobContractStatus.Accepted, item.ContractStatus, "the accept handler ran");
 
+            // Owner decision (fb6 1): the accept scrolled the detail to the picker; the step tabs stayed at its top
+            // and every one of them still takes the tap.
+            for (var i = 0; i < 3; i++)
+                AssertTopmost(card.StepButton(i), "step " + i + " after the accept");
+
             // Truck & driver: the tab brings the picker into view and its buttons take taps.
             Click(card.StepButton(1));
             yield return Settle();
