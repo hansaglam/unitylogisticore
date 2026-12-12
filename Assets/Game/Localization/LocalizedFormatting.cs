@@ -50,6 +50,22 @@ namespace LogistiCore.Localization
         }
 
         /// <summary>
+        /// Like <see cref="Currency(decimal, string, CultureInfo)"/>, without the decimals when the amount is whole
+        /// ("9.920 LGC" for 9920.00). An amount with a fraction keeps both decimals; nothing is rounded.
+        /// </summary>
+        public static string CurrencyCompact(decimal amount, string currencyCode, CultureInfo culture)
+        {
+            if (culture == null)
+                throw new ArgumentNullException(nameof(culture));
+
+            var code = NormalizeCurrencyCode(currencyCode);
+            if (code == null)
+                return Missing;
+
+            return amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", culture) + " " + code;
+        }
+
+        /// <summary>
         /// A ratio as a percent in the game's pattern per language: en "15%", tr "%15", de "15 %"
         /// (10 Dec decision). The runtime's own percent patterns differ between Mono, IL2CPP and
         /// .NET, so only the number comes from the culture; the sign placement is fixed here.

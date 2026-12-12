@@ -1634,6 +1634,10 @@ MonoBehaviour:
     m_Localized: "{0} \xB7 +{1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309075
+    m_Localized: "Lagerbonus: {0} auf den Nettogewinn"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

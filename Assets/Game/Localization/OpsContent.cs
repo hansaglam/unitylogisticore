@@ -449,6 +449,9 @@ namespace LogistiCore.Localization
         public const string CityOfferRoutes = "ops.city.offer.routes";
         public const string RoadEventChip = "ops.route.event.chip";
 
+        // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
+        public const string CityWarehouseBonus = "ops.city.warehouse.bonus";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -849,7 +852,8 @@ namespace LogistiCore.Localization
             JunctionTosya,
             JunctionMerzifon,
             CityOfferRoutes,
-            RoadEventChip
+            RoadEventChip,
+            CityWarehouseBonus
         };
 
         public readonly struct Line
@@ -1268,7 +1272,8 @@ namespace LogistiCore.Localization
             new Line(JunctionTosya, "Tosya", "Tosya", "Tosya"),
             new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon"),
             new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
-            new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}")
+            new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
+            new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn")
         };
 
         public static string CommandErrorKey(string detailsCode)
