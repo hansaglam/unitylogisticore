@@ -38,10 +38,10 @@ namespace LogistiCore.Tests
         };
 
         [Test]
-        public void EightCityHits_StayInsideTheCommandViewport()
+        public void FramingCityHits_StayInsideTheCommandViewportAndAllCitiesOnScreen()
         {
             Assert.AreEqual(0.46f, MapFrames.ClosestRelativeToTurkeyFrame, 0.0001f);
-            Assert.AreEqual(8, MapCities.All.Length);
+            Assert.AreEqual(81, MapCities.All.Length);
             for (var i = 0; i < Frames.Length; i++)
             {
                 var screen = Screens[i];
@@ -76,9 +76,17 @@ namespace LogistiCore.Tests
                 }
                 var units = MapMarkerLod.UnitsPerPixel(framedSize, screen.y);
                 var pad = MapMarkerLod.MarkerHitPixels;
+                Assert.AreEqual(framedSize, size, 0.0001f, "The opening frame stays at country scale (no badge). " + screen);
                 for (var c = 0; c < MapCities.All.Length; c++)
                 {
-                    var city = MapCities.All[c];
+                    var any = MapCities.All[c];
+                    var at = MapMarkerLod.ToScreen(MapProjection.Project(any.Latitude, any.Longitude), framedCenter, units, screen.x, screen.y);
+                    Assert.IsTrue(at.x > 0f && at.x < screen.x && at.y > 0f && at.y < screen.y, any.Id + " on screen " + screen);
+                }
+
+                for (var c = 0; c < MapCities.Framing.Length; c++)
+                {
+                    var city = MapCities.Framing[c];
                     var world = MapProjection.Project(city.Latitude, city.Longitude);
                     var point = MapMarkerLod.ToScreen(world, framedCenter, units, screen.x, screen.y);
                     Assert.GreaterOrEqual(point.x - pad, metrics.Viewport.xMin, city.Id + " " + screen);
@@ -341,8 +349,9 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(932f, 32f + (rightBleed.anchoredPosition.x + rightBleed.sizeDelta.x) * scale, 1f);
                 Assert.GreaterOrEqual(rightBleed.sizeDelta.y * scale, shell.Viewport.height - 0.5f);
                 AssertTransport(shell, 932f, 430f, compact);
-                Assert.AreEqual("izmir", MapCities.All[0].Id);
-                Assert.AreEqual(38.438096d, MapCities.All[0].Latitude, 0.0000001d);
+                Assert.IsTrue(MapCities.TryGet("izmir", out var izmir));
+                Assert.AreEqual("tr-35-izmir", izmir.Id);
+                Assert.AreEqual(38.4381d, izmir.Latitude, 0.0000001d);
             }
             finally
             {

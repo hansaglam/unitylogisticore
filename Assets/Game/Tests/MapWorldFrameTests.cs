@@ -132,10 +132,10 @@ namespace LogistiCore.Tests
                 Object.DestroyImmediate(cameraObject);
             }
 
-            Assert.AreEqual(8, MapCities.All.Length);
-            Assert.AreEqual("ankara", MapCities.All[2].Id);
-            Assert.AreEqual(39.929184d, MapCities.All[2].Latitude, 0.0000001d);
-            Assert.AreEqual(32.862446d, MapCities.All[2].Longitude, 0.0000001d);
+            Assert.AreEqual(81, MapCities.All.Length);
+            Assert.IsTrue(MapCities.TryGet("ankara", out var ankara));
+            Assert.AreEqual(39.92918d, ankara.Latitude, 0.0000001d);
+            Assert.AreEqual(32.86245d, ankara.Longitude, 0.0000001d);
         }
 
         [Test]
@@ -162,7 +162,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void WorldPresentation_StillClustersTheEightCities()
+        public void WorldPresentation_StillClustersAllCities()
         {
             ExpectOneCluster(1920, 1080);
             ExpectOneCluster(844, 390);
@@ -243,7 +243,7 @@ namespace LogistiCore.Tests
             }
 
             Assert.AreEqual(1, roots);
-            Assert.AreEqual(8, MapMarkerLod.ClusterSize(parent, parent.Length, 0));
+            Assert.AreEqual(MapCities.All.Length, MapMarkerLod.ClusterSize(parent, parent.Length, 0));
         }
 
         static bool Sees(Vector2 center, float size, float aspect, double latitude, double longitude)

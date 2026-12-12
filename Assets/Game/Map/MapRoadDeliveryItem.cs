@@ -13,7 +13,9 @@ namespace LogistiCore.Map
             string destinationCityId,
             string truckId,
             string expectedArrivalAt,
-            bool arrivalReady)
+            bool arrivalReady,
+            int distanceKm = MapJobsItem.NoDistance,
+            MapRouteRef route = default)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -23,6 +25,8 @@ namespace LogistiCore.Map
             TruckId = truckId ?? "";
             ExpectedArrivalAt = expectedArrivalAt ?? "";
             ArrivalReady = arrivalReady;
+            DistanceKm = distanceKm < 0 ? MapJobsItem.NoDistance : distanceKm;
+            Route = route;
         }
 
         public string DeliveryId { get; }
@@ -33,6 +37,12 @@ namespace LogistiCore.Map
         public string TruckId { get; }
         public string ExpectedArrivalAt { get; }
         public bool ArrivalReady { get; }
+
+        /// <summary>The backend's route length in km, shown as it is; −1 when absent.</summary>
+        public int DistanceKm { get; }
+
+        /// <summary>The pinned corridors to draw (İ2 network contracts only).</summary>
+        public MapRouteRef Route { get; }
 
         public bool HasTruck => !string.IsNullOrEmpty(TruckId);
         public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);

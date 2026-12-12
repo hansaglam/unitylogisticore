@@ -229,6 +229,52 @@ namespace LogistiCore.Backend
         public string NextCursor { get; }
     }
 
+    /// <summary>
+    /// A network contract's pinned route (CONTRACT_CONTRACT İ2 appendix, <c>routing</c>): the corridors to draw
+    /// (<see cref="EdgeIds"/> in order, <see cref="NodeIds"/> for direction) and the backend's numbers, shown as
+    /// they are. <see cref="Present"/> is false for contracts made before İ2.
+    /// </summary>
+    public readonly struct ClientRouting
+    {
+        public ClientRouting(
+            string routeId,
+            string kind,
+            string networkVersion,
+            string[] nodeIds,
+            string[] edgeIds,
+            int distanceKm,
+            int motorwayKm,
+            bool mountainPass,
+            int driveMinutes,
+            long durationMs)
+        {
+            Present = true;
+            RouteId = routeId ?? "";
+            Kind = kind ?? "";
+            NetworkVersion = networkVersion ?? "";
+            NodeIds = nodeIds ?? new string[0];
+            EdgeIds = edgeIds ?? new string[0];
+            DistanceKm = distanceKm;
+            MotorwayKm = motorwayKm;
+            MountainPass = mountainPass;
+            DriveMinutes = driveMinutes;
+            DurationMs = durationMs;
+        }
+
+        public bool Present { get; }
+        public string RouteId { get; }
+        public string Kind { get; }
+        public string NetworkVersion { get; }
+        public string[] NodeIds { get; }
+        public string[] EdgeIds { get; }
+        public int DistanceKm { get; }
+        public int MotorwayKm { get; }
+        public bool MountainPass { get; }
+        public int DriveMinutes { get; }
+        public long DurationMs { get; }
+        public bool HasEdges => Present && EdgeIds != null && EdgeIds.Length > 0;
+    }
+
     public readonly struct ClientContractRow
     {
         public ClientContractRow(
@@ -248,7 +294,9 @@ namespace LogistiCore.Backend
             string acceptedAt,
             ClientDeliveryAsset[] candidateAssets = null,
             bool candidateAssetsPresent = false,
-            bool coldChain = false)
+            bool coldChain = false,
+            int distanceKm = ClientRouteFields.NoDistance,
+            ClientRouting routing = default)
         {
             ContractId = contractId ?? "";
             Status = status ?? "";
@@ -267,6 +315,8 @@ namespace LogistiCore.Backend
             CandidateAssets = candidateAssets ?? new ClientDeliveryAsset[0];
             CandidateAssetsPresent = candidateAssetsPresent;
             ColdChain = coldChain;
+            DistanceKm = distanceKm < 0 ? ClientRouteFields.NoDistance : distanceKm;
+            Routing = routing;
         }
 
         public string ContractId { get; }
@@ -288,6 +338,11 @@ namespace LogistiCore.Backend
 
         /// <summary>Cold cargo (soğuk yük), as the backend flags it; false when the field is absent.</summary>
         public bool ColdChain { get; }
+
+        /// <summary>The backend's route length in km (display only); <see cref="ClientRouteFields.NoDistance"/> when absent.</summary>
+        public int DistanceKm { get; }
+
+        public ClientRouting Routing { get; }
     }
 
     public readonly struct ClientContractPage
@@ -399,7 +454,9 @@ namespace LogistiCore.Backend
             int scale,
             ClientSettlement settlement = default,
             bool coldChain = false,
-            int companyScoreDelta = ClientCompanyScore.NoDelta)
+            int companyScoreDelta = ClientCompanyScore.NoDelta,
+            int distanceKm = ClientRouteFields.NoDistance,
+            ClientRouting routing = default)
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -419,6 +476,8 @@ namespace LogistiCore.Backend
             Settlement = settlement;
             ColdChain = coldChain;
             CompanyScoreDelta = companyScoreDelta < 0 ? ClientCompanyScore.NoDelta : companyScoreDelta;
+            DistanceKm = distanceKm < 0 ? ClientRouteFields.NoDistance : distanceKm;
+            Routing = routing;
         }
 
         public string DeliveryId { get; }
@@ -450,6 +509,11 @@ namespace LogistiCore.Backend
         public int CompanyScoreDelta { get; }
         public bool HasCompanyScoreDelta => CompanyScoreDelta >= 0;
         public bool HasTransportMode => false;
+
+        /// <summary>The backend's route length in km (display only); <see cref="ClientRouteFields.NoDistance"/> when absent.</summary>
+        public int DistanceKm { get; }
+
+        public ClientRouting Routing { get; }
     }
 
     public readonly struct ClientDeliveryPage
@@ -783,7 +847,8 @@ namespace LogistiCore.Backend
                 var cold = ColdChain(row);
                 items[i] = new ClientContractRow(
                     id, status, expired, origin, dest, route, cargo, quantity, unit, reward, currency, scale, expires, accepted,
-                    candidates, candidatesPresent, cold);
+                    candidates, candidatesPresent, cold,
+                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")));
             }
 
             parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -823,7 +888,8 @@ namespace LogistiCore.Backend
                 var scoreDelta = CompanyScoreDelta(ClientValue.Get(row, "companyScoreDelta"));
                 items[i] = new ClientDeliveryRow(
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
-                    reward, currency, scale, settlement, cold, scoreDelta);
+                    reward, currency, scale, settlement, cold, scoreDelta,
+                    ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")));
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -1014,6 +1080,67 @@ namespace LogistiCore.Backend
             if (value is long l)
                 return l.ToString();
             return "";
+        }
+    }
+
+    /// <summary>
+    /// Reads the İ2 route fields of a contract or delivery row: <c>distanceKm</c> and the optional <c>routing</c>
+    /// block. Both are display data; a missing or malformed value is simply absent, never a failed read.
+    /// </summary>
+    public static class ClientRouteFields
+    {
+        public const int NoDistance = -1;
+
+        public static int DistanceKm(IDictionary row)
+        {
+            return Km(ClientValue.Get(row, "distanceKm"));
+        }
+
+        public static ClientRouting Routing(object value)
+        {
+            if (!ClientValue.TryMap(value, out var map))
+                return default;
+            var edges = Ids(ClientValue.Get(map, "edgeIds"));
+            if (edges == null || edges.Length == 0)
+                return default;
+            var nodes = Ids(ClientValue.Get(map, "nodeIds"));
+            ClientValue.TryString(ClientValue.Get(map, "routeId"), out var routeId);
+            ClientValue.TryString(ClientValue.Get(map, "kind"), out var kind);
+            ClientValue.TryString(ClientValue.Get(map, "networkVersion"), out var version);
+            ClientValue.TryBool(ClientValue.Get(map, "mountainPass"), out var pass);
+            var duration = ClientValue.Get(map, "durationMs");
+            long durationMs = duration is int di ? di : duration is long dl ? dl : duration is double dd && dd >= 0d && dd < 9e15 ? (long)dd : 0L;
+            return new ClientRouting(
+                routeId, kind, version, nodes, edges,
+                Km(ClientValue.Get(map, "distanceKm")),
+                Km(ClientValue.Get(map, "motorwayKm")),
+                pass,
+                Km(ClientValue.Get(map, "driveMinutes")),
+                durationMs);
+        }
+
+        static int Km(object value)
+        {
+            if (ClientValue.TryInt(value, out var whole))
+                return whole >= 0 ? whole : NoDistance;
+            if (value is double real && real >= 0d && real < int.MaxValue)
+                return (int)System.Math.Round(real);
+            return NoDistance;
+        }
+
+        static string[] Ids(object value)
+        {
+            if (!ClientValue.TryList(value, out var list))
+                return null;
+            var ids = new string[list.Count];
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (!ClientValue.TryString(list[i], out var id) || id.Length == 0)
+                    return null;
+                ids[i] = id;
+            }
+
+            return ids;
         }
     }
 

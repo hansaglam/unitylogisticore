@@ -1,5 +1,7 @@
 /** Server-owned contract catalog id for a future 04C seed. Distance/unit are not frozen in source. */
 export const LOCAL_DEV_CONTRACT_VERSION = "lc_dev_contract_v1";
+/** İ2: network-driven catalog (81 provinces, ROAD, domestic). New pools use it; v1 stays readable. */
+export const LOCAL_DEV_CONTRACT_V2 = "lc_dev_contract_v2";
 
 /** Emulator-only candidates. Not production defaults. Route distance/unit remain OWNER HOLD. */
 export const DEV_FIRST_CONTRACT_CANDIDATES = {

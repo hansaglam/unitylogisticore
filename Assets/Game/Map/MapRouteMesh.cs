@@ -23,7 +23,28 @@ namespace LogistiCore.Map
         /// <summary>Points of a straight path (road, rail); a few so the fill head and the vehicle stay smooth.</summary>
         public const int StraightPoints = 2;
 
-        public const int MaxPoints = CurvedPoints;
+        /// <summary>Points a route slot holds: the longest İ2 network route (corridor polylines joined).</summary>
+        public const int MaxPoints = MapRoadNetwork.MaxRoutePoints;
+
+        /// <summary>
+        /// Fills <paramref name="cumulative"/> with the distance reached at each of the first <paramref name="count"/>
+        /// points of an already built path (a network route). Returns the total length.
+        /// </summary>
+        public static float Measure(Vector2[] points, float[] cumulative, int count)
+        {
+            if (points == null || cumulative == null || count < 1 || points.Length < count || cumulative.Length < count)
+                return 0f;
+
+            var total = 0f;
+            cumulative[0] = 0f;
+            for (var i = 1; i < count; i++)
+            {
+                total += Vector2.Distance(points[i - 1], points[i]);
+                cumulative[i] = total;
+            }
+
+            return total;
+        }
 
         public static int PointCount(float arc)
         {
@@ -73,9 +94,19 @@ namespace LogistiCore.Map
                 return points[0];
 
             var target = Mathf.Clamp01(share) * total;
-            var i = 1;
-            while (i < count - 1 && cumulative[i] < target)
-                i++;
+            // First point at or past the target (binary search: a network route has hundreds of points).
+            var low = 1;
+            var high = count - 1;
+            while (low < high)
+            {
+                var mid = (low + high) >> 1;
+                if (cumulative[mid] < target)
+                    low = mid + 1;
+                else
+                    high = mid;
+            }
+
+            var i = low;
             var a = points[i - 1];
             var b = points[i];
             var segment = cumulative[i] - cumulative[i - 1];
@@ -110,9 +141,30 @@ namespace LogistiCore.Map
             uv1.Clear();
             uv2.Clear();
             triangles.Clear();
+            Append(points, cumulative, count, z, vertices, uv0, uv1, uv2, triangles);
+            Apply(mesh, z, vertices, uv0, uv1, uv2, triangles);
+        }
+
+        /// <summary>
+        /// Adds one more strip to the lists (not cleared), so several separate lines can share a mesh — the road
+        /// network's corridors. Strips don't connect: each has its own triangles.
+        /// </summary>
+        public static void Append(
+            Vector2[] points,
+            float[] cumulative,
+            int count,
+            float z,
+            List<Vector3> vertices,
+            List<Vector2> uv0,
+            List<Vector2> uv1,
+            List<Vector2> uv2,
+            List<int> triangles)
+        {
+            if (points == null || cumulative == null || count < 2)
+                return;
+
             var total = cumulative[count - 1];
-            var min = points[0];
-            var max = points[0];
+            var start = vertices.Count;
             for (var i = 0; i < count; i++)
             {
                 var p = points[i];
@@ -129,12 +181,10 @@ namespace LogistiCore.Map
                     uv2.Add(new Vector2(share, 0f));
                 }
 
-                min = Vector2.Min(min, p);
-                max = Vector2.Max(max, p);
                 if (i == 0)
                     continue;
-                var a = (i - 1) * 2;
-                var b = i * 2;
+                var a = start + (i - 1) * 2;
+                var b = start + i * 2;
                 triangles.Add(a);
                 triangles.Add(b);
                 triangles.Add(a + 1);
@@ -142,8 +192,33 @@ namespace LogistiCore.Map
                 triangles.Add(b);
                 triangles.Add(b + 1);
             }
+        }
+
+        /// <summary>Puts the lists into <paramref name="mesh"/> with bounds padded for the screen-space width.</summary>
+        public static void Apply(
+            Mesh mesh,
+            float z,
+            List<Vector3> vertices,
+            List<Vector2> uv0,
+            List<Vector2> uv1,
+            List<Vector2> uv2,
+            List<int> triangles)
+        {
+            if (mesh == null || vertices.Count == 0)
+                return;
+
+            var min = new Vector2(vertices[0].x, vertices[0].y);
+            var max = min;
+            for (var i = 1; i < vertices.Count; i++)
+            {
+                var v = vertices[i];
+                min = Vector2.Min(min, new Vector2(v.x, v.y));
+                max = Vector2.Max(max, new Vector2(v.x, v.y));
+            }
 
             mesh.Clear();
+            if (vertices.Count > 65535)
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(vertices);
             mesh.SetUVs(0, uv0);
             mesh.SetUVs(1, uv1);

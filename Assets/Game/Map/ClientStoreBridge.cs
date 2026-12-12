@@ -86,7 +86,9 @@ namespace LogistiCore.Map
                     "",
                     MapCandidates(row.CandidateAssets),
                     row.CandidateAssetsPresent,
-                    row.ColdChain);
+                    row.ColdChain,
+                    row.DistanceKm,
+                    Route(row.Routing));
             }
 
             var status = items.Length == 0 ? MapJobsStatus.Empty : MapJobsStatus.Ready;
@@ -186,7 +188,9 @@ namespace LogistiCore.Map
                     row.DestinationCityId,
                     MapRoadDeliveryItem.TruckFromAssets(kinds, ids),
                     row.ExpectedArrivalAt,
-                    row.ArrivalReady);
+                    row.ArrivalReady,
+                    row.DistanceKm,
+                    Route(row.Routing));
                 count++;
             }
 
@@ -202,6 +206,12 @@ namespace LogistiCore.Map
             return new MapRoadDeliverySnapshot(status, items, "", false, CompletedResults(page));
         }
 
+        static MapRouteRef Route(ClientRouting routing)
+        {
+            return routing.HasEdges ? new MapRouteRef(routing.NodeIds, routing.EdgeIds) : default;
+        }
+
+        /// <summary>True for a catalog city, by its İ2 id or its old id.</summary>
         public static bool CityKnown(string cityId)
         {
             return MapCities.TryGet(cityId, out _);

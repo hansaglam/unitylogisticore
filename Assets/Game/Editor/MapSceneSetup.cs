@@ -52,6 +52,7 @@ namespace LogistiCore.EditorTools
             FoundationSetup.EnsureLocalization();
             EnsureLocalization();
             MapGeographyBaker.EnsureBaked();
+            MapTurkeyNetworkMenu.EnsureBaked();
             EnsureScene();
             AddSceneToBuildSettings();
             AssetDatabase.SaveAssets();
@@ -111,6 +112,33 @@ namespace LogistiCore.EditorTools
             TryPreload(turkishTable);
             TryPreload(germanTable);
             EnsureOpsLocalization();
+        }
+
+        /// <summary>
+        /// Writes the catalog's city names (tr/en/de, proper nouns from data/geo) into the Map tables as
+        /// <c>cities.&lt;id&gt;</c>. The bake menu calls it straight from the files, before the new catalog compiles.
+        /// </summary>
+        public static void SeedCityNames(MapTurkeyNetworkBake.Network network)
+        {
+            FoundationSetup.EnsureLocalization();
+            var english = LocalizationEditorSettings.GetLocale(LocaleCodes.English);
+            var turkish = LocalizationEditorSettings.GetLocale(LocaleCodes.Turkish);
+            var german = LocalizationEditorSettings.GetLocale(LocaleCodes.German);
+            var collection = LocalizationEditorSettings.GetStringTableCollection(MapContent.Table);
+            if (english == null || turkish == null || german == null || collection == null)
+                throw new InvalidOperationException("City names need the Map table in English, Turkish, and German.");
+
+            var englishTable = RequireTable(collection, english);
+            var turkishTable = RequireTable(collection, turkish);
+            var germanTable = RequireTable(collection, german);
+            for (var i = 0; i < network.Cities.Count; i++)
+            {
+                var city = network.Cities[i];
+                var key = "cities." + city.Id;
+                SetEntry(englishTable, key, city.NameEn);
+                SetEntry(turkishTable, key, city.NameTr);
+                SetEntry(germanTable, key, city.NameDe);
+            }
         }
 
         public static void EnsureOpsLocalization()
@@ -886,6 +914,19 @@ namespace LogistiCore.EditorTools
 
         static Dictionary<string, SeedRow> BuildSeed()
         {
+            var seed = BuildWordingSeed();
+            // City names are proper nouns from the İ2 catalog (data/geo/tr-cities.json), not hand-written rows.
+            for (var i = 0; i < MapCities.All.Length; i++)
+            {
+                var city = MapCities.All[i];
+                seed[MapContent.CityKey(city.Id)] = Row(city.NameEn, city.NameTr, city.NameDe);
+            }
+
+            return seed;
+        }
+
+        static Dictionary<string, SeedRow> BuildWordingSeed()
+        {
             return new Dictionary<string, SeedRow>
             {
                 { MapContent.Title, Row("Map", "Harita", "Karte") },
@@ -932,14 +973,7 @@ namespace LogistiCore.EditorTools
                 { MapContent.RailSea, Row("Sea", "Denizyolu", "See") },
                 { MapContent.RailAir, Row("Air", "Havayolu", "Luft") },
                 { MapContent.TransportTitle, Row("Transport", "Ulaşım", "Verkehr") },
-                { "cities.izmir", Row("Izmir", "İzmir", "Izmir") },
-                { "cities.istanbul", Row("Istanbul", "İstanbul", "Istanbul") },
-                { "cities.ankara", Row("Ankara", "Ankara", "Ankara") },
-                { "cities.bursa", Row("Bursa", "Bursa", "Bursa") },
-                { "cities.antalya", Row("Antalya", "Antalya", "Antalya") },
-                { "cities.adana", Row("Adana", "Adana", "Adana") },
-                { "cities.diyarbakir", Row("Diyarbakir", "Diyarbakır", "Diyarbakir") },
-                { "cities.trabzon", Row("Trabzon", "Trabzon", "Trabzon") },
+                { MapContent.LockedSoon, Row("Coming soon", "Yakında", "Demnächst") },
                 { MapContent.WaterBlackSea, Row("Black Sea", "Karadeniz", "Schwarzes Meer") },
                 { MapContent.WaterAegean, Row("Aegean Sea", "Ege Denizi", "Ägäisches Meer") },
                 { MapContent.WaterMediterranean, Row("Mediterranean Sea", "Akdeniz", "Mittelmeer") },

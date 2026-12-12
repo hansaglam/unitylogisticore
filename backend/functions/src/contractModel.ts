@@ -8,6 +8,7 @@ import { Selection, validateSelection } from "./fleet";
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import { CostCatalog, CostQuote, makeCostQuote, settlementDto, validateCostQuote } from "./operatingCosts";
 import { validateWarehouseQuote, WAREHOUSE_BONUS_POLICY, WarehouseInputs, WarehouseQuote, warehouseQuote } from "./warehouseBonus";
+import { makeRoadTerms, RoadContext, RoadContractConfig, routeDto, Routing, validateRoadContractConfig, validateRouting } from "./roadContractModel";
 
 export const CONTRACT_STATUSES = ["offered", "accepted", "in_progress", "completed", "failed"] as const;
 export type ContractStatus = typeof CONTRACT_STATUSES[number];
@@ -33,7 +34,7 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
         (r.verification !== "synthetic_fixture" && r.verification !== "kgm_ilmesafe") || safe(r.distance) < 1) invalid();
     return { id: versionId(r.id), originCityId: versionId(r.originCityId), destinationCityId: versionId(r.destinationCityId),
       distance: r.distance as number, unit: versionId(r.unit),
-      verification: r.verification as "synthetic_fixture" | "kgm_ilmesafe" };
+      verification: r.verification as "synthetic_fixture" | "kgm_ilmesafe" | "tr_road_network" };
   });
   const cargo = (data.cargo as DocumentData[]).map(c => {
     exact(c, "id,unit,capability");return { id: versionId(c.id), unit: versionId(c.unit), capability: versionId(c.capability) };
@@ -63,10 +64,21 @@ export function validateContractConfig(data: DocumentData | undefined, version: 
     routes, cargo, templates };
 }
 export type ContractConfig = ReturnType<typeof validateContractConfig>;
+export type AnyContractConfig = ContractConfig | RoadContractConfig;
+/** Route-table catalogs (v1) or İ2 network catalogs (`roadNetwork` present). */
+export function validateAnyContractConfig(data: DocumentData | undefined, version: string, logistics: LogisticsCatalog, economy: EconomyConfig): AnyContractConfig {
+  return data && Object.hasOwn(data, "roadNetwork") ? validateRoadContractConfig(data, version, logistics, economy)
+    : validateContractConfig(data, version, logistics, economy);
+}
 export function epochFor(now: number, duration: number) { safe(now); if (safe(duration,604800000) < 1) invalid();return Math.floor(now / duration); }
 export function contractIdFor(companyId: string, epoch: number, slot: number) { safe(epoch);safe(slot,4);return digest({companyId,epoch,slot}); }
 /** warehouse: facility facts read at offer time (or the pinned ones on accept); required iff the catalog has a warehouse bonus policy. */
-export function makeTerms(config: ContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs) {
+export function makeTerms(config: AnyContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs, road?:RoadContext): ContractTerms {
+  if ("roadNetwork" in config) return makeRoadTerms(config, slot, assets, economy, costs, warehouse, road);
+  if (road) invalid();
+  return makeTableTerms(config, slot, assets, economy, costs, market, marketEpoch, liveOps, selectedAt, warehouse);
+}
+function makeTableTerms(config: ContractConfig, slot: number, assets: Selection, economy: EconomyConfig, costs?:CostCatalog, market?:MarketCatalog, marketEpoch?:number, liveOps?:LiveOpsCatalog, selectedAt?:number, warehouse?:WarehouseInputs) {
   const template = config.templates[slot];if (!template) invalid();
   const extension:{settlement?:CostQuote;bankPolicy?:ReturnType<typeof bankPolicy>;market?:MarketQuote;liveOps?:LiveOpsQuote}={};
   let reward=rewardAmount(template.quantity,template.rewardPerUnit,economy.maxBalance);
@@ -96,7 +108,8 @@ export function makeTerms(config: ContractConfig, slot: number, assets: Selectio
     candidateAssets: validateSelection(assets), configVersion: config.version, configHash: digest(config),
     logisticsVersion: config.logisticsVersion, logisticsHash: config.logisticsHash, economyVersion: config.economyVersion, economyHash: config.economyHash };
 }
-export type ContractTerms = ReturnType<typeof makeTerms>;
+/** Table terms, plus the İ2 network block on network-built contracts. */
+export type ContractTerms = ReturnType<typeof makeTableTerms> & { routing?: Routing };
 /** Snapshot validation does not consult mutable current config: accepted terms never reprice. */
 export function validateContract(data: DocumentData | undefined, id: string, companyId: string) {
   if (!data) invalid();
@@ -107,7 +120,7 @@ export function validateContract(data: DocumentData | undefined, id: string, com
       !(data.createdAt instanceof Timestamp) || !(data.expiresAt instanceof Timestamp) || data.createdAt.toMillis() >= data.expiresAt.toMillis() ||
       (accepted && (!(data.acceptedAt instanceof Timestamp) || data.acceptedAt.toMillis() < data.createdAt.toMillis() || data.acceptedAt.toMillis() >= data.expiresAt.toMillis()))) invalid();
   const t = data.terms;
-  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":"")+(t&&Object.hasOwn(t,"warehouse")?",coldChain,warehouse":""));
+  exact(t, "templateId,route,cargo,quantity,reward,currency,scale,minLevel,requirements,candidateAssets,configVersion,configHash,logisticsVersion,logisticsHash,economyVersion,economyHash"+(data.schemaVersion>=2?",settlement":"")+(data.schemaVersion>=3?",bankPolicy":"")+(data.schemaVersion>=4?",market":"")+(data.schemaVersion===5?",liveOps":"")+(t&&Object.hasOwn(t,"warehouse")?",coldChain,warehouse":"")+(t&&Object.hasOwn(t,"routing")?",routing":""));
   if(data.schemaVersion>=3)validateBankPolicy(t.bankPolicy);
   if(data.schemaVersion>=4){validateMarketQuote(t.market,data.schemaVersion===5?t.market?.adjustedGrossReward:t.reward,t.route?.destinationCityId,t.cargo?.id);
     if(data.createdAt.toMillis()<t.market.snapshot.startsAt||data.createdAt.toMillis()>=t.market.snapshot.endsAt)invalid();}
@@ -118,8 +131,9 @@ export function validateContract(data: DocumentData | undefined, id: string, com
   for (const value of [t.templateId,t.route.id,t.route.originCityId,t.route.destinationCityId,t.route.unit,t.cargo.id,t.cargo.unit,t.cargo.capability,
     t.requirements.truck,t.requirements.driver,t.configVersion,t.logisticsVersion,t.economyVersion]) versionId(value);
   if (t.requirements.trailer !== null) versionId(t.requirements.trailer);
+  if (Object.hasOwn(t,"routing")) { if (data.schemaVersion !== 2 || !Object.hasOwn(t,"warehouse")) invalid(); validateRouting(t.routing, t.route); }
   if (t.route.originCityId === t.route.destinationCityId ||
-      (t.route.verification !== "synthetic_fixture" && t.route.verification !== "kgm_ilmesafe") || safe(t.route.distance) < 1 ||
+      (!Object.hasOwn(t,"routing") && t.route.verification !== "synthetic_fixture" && t.route.verification !== "kgm_ilmesafe") || safe(t.route.distance) < 1 ||
       safe(t.quantity) < 1 || safe(t.minLevel,1000) < 1 || !/^[A-Z]{3}$/.test(t.currency)) invalid();
   safe(t.reward);safe(t.scale,6);validateSelection(t.candidateAssets);
   for (const hash of [t.configHash,t.logisticsHash,t.economyHash,data.termsHash]) if (typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash)) invalid();
@@ -141,7 +155,7 @@ export function acceptPayload(data: unknown): { contractId: string } {
 export function contractDto(data: ReturnType<typeof validateContract>, now: number) {
   const t = data.terms;
   return { ...settlementDto(t), ...(t.market?{market:marketDto(t.market)}:{}), contractId: data.contractId as string, status: data.status, expired: expired(data.status,data.expiresAt.toMillis(),now),
-    originCityId:t.route.originCityId,destinationCityId:t.route.destinationCityId,routeId:t.route.id,cargoId:t.cargo.id,coldChain:t.coldChain??false,
+    originCityId:t.route.originCityId,destinationCityId:t.route.destinationCityId,routeId:t.route.id,...routeDto(t),cargoId:t.cargo.id,coldChain:t.coldChain??false,
     quantity:String(t.quantity),unit:t.cargo.unit,reward:String(t.reward),currency:t.currency,scale:t.scale,requirements:t.requirements,
     candidateAssets:candidateAssetsDto(t.candidateAssets),
     minLevel:t.minLevel,configVersion:t.configVersion,logisticsVersion:t.logisticsVersion,economyVersion:t.economyVersion,

@@ -87,3 +87,32 @@ V2 accept ve getMyContracts DTO'larına settlement breakdown eklenir; mevcut rew
 - Politikalı katalogdan üretilen teklifin terms'i `coldChain` ve `warehouse` bloğunu taşır ([SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) Gün 5 eki). Teklif üretimi şirket tesisini read-only okur (`facility/state` + `provisioning/starterFacility` + katalog; ~3 ek point read). Bozuk tesis belgesi teklif üretimini `FAILED_PRECONDITION` ile reddeder; tesis yoksa bonus 0.
 - `getMyContracts` ve `acceptContract` yanıtı: her item'da **`coldChain`** (bool; politikasız sözleşmede `false`) ve `settlement.warehouseBonusBps` / `settlement.warehouseBonus`; `settlement.netReward` bonus dahildir.
 - Dev katalog `lc_dev_contract_v1` (emülatör seed'i, [backend/README.md](../../backend/README.md)) politikalıdır; bazı template'ler soğuk yüktür (`coldChain:true`).
+
+## İ2 — Türkiye karayolu ağı eki (12 Aralık 2026)
+
+Yeni dev katalog **`lc_dev_contract_v2`** (`schemaVersion:2`, settlement'lı, `warehouseBonusPolicy:"warehouse_bonus_v1"`). Rotalar artık katalogda sabit satır değildir; [ROAD_NETWORK_CONTRACT](ROAD_NETWORK_CONTRACT.md) ağından üretilir. `lc_dev_contract_v1` ve onun belgeleri değişmez ve seed'de kalır: eski teklif, sözleşme ve teslimatlar aynı şekilde okunur, kabul edilir ve tamamlanır. `generateCompanyContractOffers` yeni havuzları `lc_dev_contract_v2` ile üretir.
+
+Katalog şeması (`routes` yerine `roadNetwork`):
+
+```json
+{"schemaVersion":2,"version":"lc_dev_contract_v2","approval":"synthetic_emulator_only","logisticsVersion":"lc_dev_fleet_v2","logisticsHash":"<sha256>",
+ "economyVersion":"...","economyHash":"<sha256>","epochDurationMs":3600000,"offerTtlMs":3600000,"maxOffers":5,"maxAcceptedPerEpoch":5,
+ "roadNetwork":{"version":"lc_tr_roads_v1","hash":"<sha256>","routeKind":"shortest","msPerDriveMinute":600,"minDurationMs":30000,"maxDurationMs":1800000},
+ "cargo":[{"id":"lc_dev_general_freight_v1","unit":"kg","capability":"road_freight"}],
+ "templates":[{"id":"lc_tr_job_regional_ankara_v1","originCityId":"tr-06-ankara","minKm":100,"maxKm":400,"cargoId":"lc_dev_general_freight_v1","quantity":1000,
+   "rewardPerUnitPerKmMilli":1500,"xpBase":10,"xpPer100Km":3,"minLevel":1,"truckCapability":"road_freight","driverCapability":"road_driver","trailerCapability":null,"coldChain":false}],
+ "costCatalogVersion":"lc_dev_operating_cost_v2","costCatalogHash":"<sha256>","warehouseBonusPolicy":"warehouse_bonus_v1"}
+```
+
+- Template `originCityId` bir il kimliği ya da `"any"`dir. Her slot için çıkış/varış çifti sunucuda seçilir: aday çiftler, en kısa yol uzunluğu `[minKm, maxKm]` aralığındaki il çiftleridir (kavşak hariç, çıkış ≠ varış); ağırlık `(5 − çıkış kademesi) × (5 − varış kademesi)` (büyük şehirler daha sık); seçim `sha256({domain:"road_route_pick_v1",companyId,epoch,slot})` ile deterministiktir. Kabulde aynı seçim ve tüm sayılar yeniden hesaplanır; fark `FAILED_PRECONDITION`.
+- Dev slotları: 0 Ankara çıkışlı bölgesel (100–400 km), 1 Ankara çıkışlı bölgesel soğuk yük, 2 Ankara çıkışlı uzun yol (400–1300 km), 3 herhangi bir ilden bölgesel, 4 herhangi bir ilden uzun yol soğuk yük. Hepsi yurt içi ve ROAD.
+- Kazanç formülünün biçimi aynı: `reward = quantity × rewardPerUnit`; yalnız girdi değişti: `rewardPerUnit = floor(rewardPerUnitPerKmMilli × distanceKm / 1000)`. Dev oranları: bölgesel 1500, uzun yol 2000 (aday; İ6 yeniden ayarlar).
+- Sürüş süresi: rota kenarlarının `driveMinutes` toplamı (otoyol 85, devlet yolu 70, dağ geçidi 55 km/sa). Oyun süresi `durationMs = clamp(driveMinutes × msPerDriveMinute, minDurationMs, maxDurationMs)`. XP `xpBase + floor(distanceKm × xpPer100Km / 100)`.
+- Teklifin `terms.route` alanları aynı kalır (`id`, `originCityId`, `destinationCityId`, `distance`, `unit:"km"`), `verification:"tr_road_network"` olur ve terms'e `routing` bloğu eklenir: `{networkVersion, networkHash, kind:"shortest", nodeIds, edgeIds, motorwayKm, mountainPass, driveMinutes, durationMs, xp}`.
+- Depo bonusu: tesisin `facilityCityId` değeri (`"ankara"`) teklif üretiminde katalogdaki `legacyId` ile `tr-06-ankara`'ya çevrilir; pinlenen `terms.warehouse.facilityCityId` yeni kimliktir.
+
+DTO (`getMyContracts` item, ek alanlar; protocolVersion 1 aynı):
+
+- **`distanceKm`** (number): her sözleşmede `terms.route.distance` (eski sözleşmelerde de).
+- **`routing`** (yalnız ağdan üretilmiş sözleşmede; eskilerde alan yok): `{"routeId":"rt-06-34-shortest","kind":"shortest","networkVersion":"lc_tr_roads_v1","nodeIds":["tr-06-ankara","tr-j-gerede",...],"edgeIds":["e-06-gerede",...],"distanceKm":478,"motorwayKm":478,"mountainPass":true,"driveMinutes":350,"durationMs":210000}`. İstemci çizgiyi `data/geo/tr-roads.json` kenarlarından kurar; süreyi gösterir, hesaplamaz.
+- `originCityId` / `destinationCityId` yeni sözleşmelerde `tr-NN-ad` kimlikleridir.

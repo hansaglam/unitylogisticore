@@ -362,27 +362,6 @@ Sıra: Dalı aç (`UiVolumeSlider.cs` içe aktarılır) → Console'u temizle �
 | 15d.2 | Not | Günlük ödülde (tek ödül sesi, tıklamayı keser) ve seviye müziğinde üst üste binme olmaması LIVE_HOLD açılınca test edilecek | `integration/v2-day15` |
 | 15d.3 | Cihaz build'i (iOS): 15c.1 ve 15b.2–15b.5'i parmakla tekrarla | Dokunuş başına tek sekme sesi; çubuklar satırın her yerinden kolay tutulur; örnek ses yalnız bırakınca | `integration/v2-day15` |
 
-## İ5 dalı — İnşaat sonrası seviye kutlaması ve şehir simgesi listesi — dal: `feature/i5-sehir-listesi`
-
-12 Aralık kararı: inşaat teslim alınınca "seviye önce" olarak üst bardaki son seviye kullanılır (sözleşme değişikliği yok). Üst barda güvenilir seviye yoksa kutlama yok.
-
-### İ5a. Testler
-| # | Adım | Beklenen | Dal |
-|---|---|---|---|
-| İ5a.1 | **LogistiCore → Foundation → Run Edit Mode Tests** (veya Test Runner → EditMode) | Hepsi geçer; yeni: `FacilityBuildPanelAdapterTests.Claim_TakesTheTopBarLevelAsTheLevelBefore`, `Claim_WithoutATrustedTopBarLevel_ShowsNoLevelUp`, `TopBarLevel_IsUnknownWithoutATrustedPositiveLevel`, `RewardMomentTests.LevelWatch_DoesNotRepeatALevelTheClaimPopupShowed` | `feature/i5-sehir-listesi` |
-
-### İ5b. Tesis (`Facility` sahnesi)
-| # | Adım | Beklenen | Dal |
-|---|---|---|---|
-| İ5b.1 | Emulatorsüz: Tesis → biten inşaatı teslim al (demo kaynak) | Davranış değişmez | `feature/i5-sehir-listesi` |
-| İ5b.2 | Emulatorlu (giriş: **LogistiCore → Dev → Emulator Auth Test**), seviyeyi yükseltecek bir inşaatı teslim al | Komutlar LIVE_HOLD ile kapalı olduğu için şimdilik "canlı komutlar kapalı" mesajı. LIVE_HOLD açılınca (15–18 Aralık): "İnşaat tamamlandı", ardından **bir kez** seviye ekranı (açılan yapılarla); üst bar yeni seviyeyi okuyunca ikinci kutlama yok | `feature/i5-sehir-listesi` |
-| İ5b.3 | Not | Üst bar seviyeyi okumadan (ör. ekonomi okuması başarısız) teslim alınırsa yalnız "İnşaat tamamlandı" görünür | `feature/i5-sehir-listesi` |
-
-### İ5c. Şehir simgesi listesi (Unity gerekmez)
-| # | Adım | Beklenen | Dal |
-|---|---|---|---|
-| İ5c.1 | `docs/design/sehir-simgeleri.md` aç | 81 il plakaya göre; her ilde seçilen yapı/doğal güzellik, gerekçe ve alternatif. Onaylanan/değiştirilecek satırları yöneticiye söyle; çizim onaydan sonra | `feature/i5-sehir-listesi` |
-
 ## İş listesi bölümleri — dal: `integration/v2-isler` (Gün 7–15'i de içerir)
 
 12 Aralık'tan itibaren işler gün yerine iş adıyla (İ2, İ3…) eklenir. Genel sıra aynı: dalı aç → Console'u temizle → Foundation Setup → Map Setup World Map → Facility → Build Low-Poly Models → Facility Setup → testler → bölüm adımları.
@@ -429,3 +408,38 @@ Ayar (`AccountFeatures.SignIn`) kapalı geliyor: ayarı açmadan oyunda hiçbir 
 | İ7.13 | Önce **LogistiCore → Dev → Emulator Auth Test** ile parolayla gir | Eskisi gibi "Signed in" (giriş artık seam üzerinden; davranış aynı) | `integration/v2-isler` |
 | İ7.14 | Play'i durdurup yeniden başlat → Ayarlar | Hesap satırları yine gizli (ayar her Play başında kapanır) | `integration/v2-isler` |
 | İ7.15 | Game görünümünde 2868×1320, 1920×1080, 932×430 | Giriş paneli ve silme penceresi safe area içinde, yazılar okunur, düğmeler parmakla basılacak boyutta | `integration/v2-isler` |
+### İ2: Türkiye haritası — dal: `integration/v2-isler`
+
+Backend (81 il kataloğu, yol ağı, ağdan hesaplanan sözleşmeler) ve harita (81 şehir, yollar, kilitli Avrupa) birlikte birleştirildi. Önce menü: **LogistiCore → Map → Bake Türkiye Network**, sonra **Map → Setup World Map**. Emulator, İ2 seed'iyle yeniden kurulmalı (İ2a.3–İ2a.4).
+
+#### İ2a. Komut satırı (Unity gerekmez, `backend/` içinde)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ2a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 235 birim testi geçer (yeni: `roadNetwork.unit.test.mjs`) | `integration/v2-isler` |
+| İ2a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 162 test geçer; yeni "İ2 network contracts on the emulator" testi dahil | `integration/v2-isler` |
+| İ2a.3 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | `created v2RoadNetworkCatalog/lc_tr_roads_v1`, `v2OperatingCostCatalog/lc_dev_operating_cost_v2`, `v2ContractCatalog/lc_dev_contract_v2`, `v2DeliveryRules/lc_dev_contract_v2` satırları; eski v1 belgeleri de oluşturulur | `integration/v2-isler` |
+| İ2a.4 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | `accept tr-06-ankara-tr-..` iki satırı (biri `(cold chain)`), teslimat için en çok birkaç dakika bekler, `claim delivery ... warehouse bonus ... (1500 bps)` | `integration/v2-isler` |
+| İ2a.5 | Aynı komutu ikinci kez çalıştır | Hepsi `replayed`/`exists`; bakiye değişmez | `integration/v2-isler` |
+| İ2a.6 | `data/geo/tr-cities.json` ve `data/geo/tr-roads.json` dosyalarına bak | 81 şehir (plaka sırası), 7 bölge; 152 koridor, her birinde `polyline` | `integration/v2-isler` |
+
+#### İ2b. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ2b.1 | İ2a.3–İ2a.4'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; yeni `tr-..` teklifleri listede ve haritada görünür. Eski seed'li bir emülatörde v1 teklifleri görünür | `integration/v2-isler` |
+| İ2b.2 | ui İ2 işiyle birlikte: Sözleşmeler'de bir Ankara işi seç | Varış şehri 81 ilden biri; mesafe (`distanceKm`) ve süre backend'den gelir; rota çizgisi `routing.edgeIds` koridorlarından | ui İ2 + `integration/v2-isler` |
+
+#### İ2c. Harita (`WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ2c.1 | **LogistiCore → Map → Bake Türkiye Network** | Hata yok; `MapTurkeyCatalog.cs` değişmez (git diff boş) | `integration/v2-isler` |
+| İ2c.2 | **Map → Setup World Map** | Map tablosunda 147 anahtar (il adları en/tr/de); sahne dosyası değişmez | `integration/v2-isler` |
+| İ2c.3 | EditMode tam takım (`MapTurkeyNetworkTests`, `MapCityLabelLodTests` dahil) ve PlayMode | Hepsi geçer (Unity'de hiç çalıştırılmadı, yalnız derlendi) | `integration/v2-isler` |
+| İ2c.4 | Emulatorsüz Play | Açılış Türkiye çerçevesi; 81 il noktası; yalnız büyük il adları (İstanbul, Ankara, İzmir, Bursa, Adana, Gaziantep ve 2. kademe) | `integration/v2-isler` |
+| İ2c.5 | Yakınlaş (~%75), sonra en yakın zoom | Önce 3. kademe, sonra 4. kademe adlar belirir; çakışma yok; pinch sırasında adlar yanıp sönmez; tesis şehri (Ankara) her zoom'da görünür | `integration/v2-isler` |
+| İ2c.6 | Ülke ölçeğinde bak, sonra dünya ölçeğine uzaklaş | Soluk otoyol (kum rengi) ve devlet yolu (mavi) çizgileri; dünya ölçeğinde gizli. Renk ve kalınlık cihazda göz kararı ayarlanacak | `integration/v2-isler` |
+| İ2c.7 | Bulgaristan/Yunanistan'a dokun; kamerayı Avrupa'ya kaydır | Kilit + "Yakında" çipi ~2,6 sn; ortadaki ülkede kilit; Türkiye'ye dönünce kaybolur; Edirne/Ankara'ya dokununca çıkmaz | `integration/v2-isler` |
+| İ2c.8 | Dili en / de yap | Çip "Coming soon" / "Demnächst"; il adları dile göre (Istanbul / İstanbul) | `integration/v2-isler` |
+| İ2c.9 | Game view 844×390 ve 2532×1170 | Adlar ekran içinde, çakışmasız; büyük şehirler panelin altında kalmaz (844×390'da Hatay/Kilis sağ panel altına düşebilir: bildir) | `integration/v2-isler` |
+| İ2c.10 | Emulatorlu: Sözleşmeler | `tr-NN-…` şehirli işler görünür; başlıkta ör. "Ankara → Amasya · 329 km" | `integration/v2-isler` |
+| İ2c.11 | Emulatorlu: kabul et, teslimatı başlat (komutlar LIVE_HOLD'a takılırsa seed'deki aktif teslimata bak) | Rota çizgisi yol koridorlarını izler (düz değil), turuncu çizgi ilerleyerek çizilir, tır çizgi boyunca gider; Ankara→İstanbul gibi ters kayıtlı koridorda çizgi kesintisiz | `integration/v2-isler` |
+| İ2c.12 | Emulatorlu: eski kimlikli (routing'siz) sözleşme/teslimat, Ankara tesisi, günlük şehir görevi | Eski kayıt görünür, düz çizgiyle; tesis ve görev şehir adları doğru | `integration/v2-isler` |

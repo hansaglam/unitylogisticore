@@ -14,7 +14,22 @@ export function costTotal(costs: {fuelCost:number;driverCost:number;maintenanceC
   const total=Object.values(costs).reduce((sum,n)=>sum+BigInt(safe(n,maximum)),0n);
   if(total>BigInt(maximum))invalid();return Number(total);
 }
+/** İ2: schemaVersion 2 carries per-km/per-hour rates instead of per-template entries (OPERATING_COST_CONTRACT İ2 eki). */
+function validateRateCostCatalog(raw:DocumentData,version:string,logistics:LogisticsCatalog,economy:EconomyConfig) {
+  exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,policy,currency,scale,maxCost,rates");
+  if(raw.version!==versionId(version) || raw.approval!=="synthetic_emulator_only" ||
+    raw.economyVersion!==economy.version || raw.economyHash!==configHash(economy) ||
+    raw.logisticsVersion!==logistics.version || raw.logisticsHash!==digest(logistics) || logistics.schemaVersion!==2 ||
+    raw.policy!==NET_POLICY || raw.currency!==economy.currency || raw.scale!==economy.scale)invalid();
+  const maxCost=safe(raw.maxCost,economy.maxBalance);
+  exact(raw.rates,"fuelPerKm,maintenancePerKm,tollPerMotorwayKm,driverPerDriveHour");
+  const rates={fuelPerKm:safe(raw.rates.fuelPerKm,maxCost),maintenancePerKm:safe(raw.rates.maintenancePerKm,maxCost),
+    tollPerMotorwayKm:safe(raw.rates.tollPerMotorwayKm,maxCost),driverPerDriveHour:safe(raw.rates.driverPerDriveHour,maxCost)};
+  return {schemaVersion:2 as const,version,approval:"synthetic_emulator_only",economyVersion:economy.version,economyHash:configHash(economy),
+    logisticsVersion:logistics.version,logisticsHash:digest(logistics),policy:NET_POLICY,currency:economy.currency,scale:economy.scale,maxCost,rates};
+}
 export function validateCostCatalog(raw:DocumentData|undefined,version:string,logistics:LogisticsCatalog,economy:EconomyConfig) {
+  if(raw?.schemaVersion===2)return validateRateCostCatalog(raw,version,logistics,economy);
   exact(raw,"schemaVersion,version,approval,economyVersion,economyHash,logisticsVersion,logisticsHash,policy,currency,scale,maxCost,entries");
   if(raw.schemaVersion!==1 || raw.version!==versionId(version) || raw.approval!=="synthetic_emulator_only" ||
     raw.economyVersion!==economy.version || raw.economyHash!==configHash(economy) ||
@@ -28,16 +43,27 @@ export function validateCostCatalog(raw:DocumentData|undefined,version:string,lo
       costs:{fuelCost:e.costs.fuelCost as number,driverCost:e.costs.driverCost as number,maintenanceCost:e.costs.maintenanceCost as number,tollCost:e.costs.tollCost as number}};
   });
   if(new Set(entries.map(e=>e.templateId)).size!==entries.length)invalid();
-  return {schemaVersion:1,version,approval:"synthetic_emulator_only",economyVersion:economy.version,economyHash:configHash(economy),
+  return {schemaVersion:1 as const,version,approval:"synthetic_emulator_only",economyVersion:economy.version,economyHash:configHash(economy),
     logisticsVersion:logistics.version,logisticsHash:digest(logistics),policy:NET_POLICY,currency:economy.currency,scale:economy.scale,maxCost,entries};
 }
 export type CostCatalog=ReturnType<typeof validateCostCatalog>;
-export function makeCostQuote(c:CostCatalog,templateId:string,routeId:string,cargoId:string,grossReward:number) {
-  const entry=c.entries.find(e=>e.templateId===templateId&&e.routeId===routeId&&e.cargoId===cargoId);if(!entry)invalid();
-  const totalOperatingCosts=costTotal(entry.costs,c.maxCost);safe(grossReward);
+/** route: network facts (İ2) — required by a rate catalog, refused by an entry catalog. */
+export function makeCostQuote(c:CostCatalog,templateId:string,routeId:string,cargoId:string,grossReward:number,
+  route?:{distanceKm:number;motorwayKm:number;driveMinutes:number}) {
+  let costs:{fuelCost:number;driverCost:number;maintenanceCost:number;tollCost:number};
+  if(c.schemaVersion===2){
+    if(!route)invalid();const r=c.rates,km=safe(route.distanceKm),motorwayKm=safe(route.motorwayKm,km),minutes=safe(route.driveMinutes);
+    costs={fuelCost:safe(r.fuelPerKm*km,c.maxCost),driverCost:safe(Math.floor(r.driverPerDriveHour*minutes/60),c.maxCost),
+      maintenanceCost:safe(r.maintenancePerKm*km,c.maxCost),tollCost:safe(r.tollPerMotorwayKm*motorwayKm,c.maxCost)};
+  }else{
+    if(route)invalid();
+    const entry=c.entries.find(e=>e.templateId===templateId&&e.routeId===routeId&&e.cargoId===cargoId);if(!entry)invalid();
+    costs=entry.costs;
+  }
+  const totalOperatingCosts=costTotal(costs,c.maxCost);safe(grossReward);
   if(grossReward<=totalOperatingCosts)invalid();
   return {settlementVersion:2,costCatalogVersion:c.version,costCatalogHash:digest(c),policy:c.policy,
-    grossReward,...entry.costs,totalOperatingCosts,netReward:grossReward-totalOperatingCosts};
+    grossReward,...costs,totalOperatingCosts,netReward:grossReward-totalOperatingCosts};
 }
 export type CostQuote=ReturnType<typeof makeCostQuote>;
 export function validateCostQuote(q:DocumentData|undefined,gross:number):asserts q is CostQuote {
@@ -46,6 +72,10 @@ export function validateCostQuote(q:DocumentData|undefined,gross:number):asserts
   if(q.settlementVersion!==2 || q.policy!==NET_POLICY || typeof q.costCatalogHash!=="string" || !/^[a-f0-9]{64}$/.test(q.costCatalogHash) || q.grossReward!==gross)invalid();
   const total=costTotal({fuelCost:q.fuelCost,driverCost:q.driverCost,maintenanceCost:q.maintenanceCost,tollCost:q.tollCost});
   if(safe(gross)<=total || q.totalOperatingCosts!==total || q.netReward!==gross-total)invalid();
+}
+/** Network facts a rate catalog prices (İ2); undefined for route-table contracts. */
+export function routeCostInputs(terms:{route:{distance:number};routing?:{motorwayKm:number;driveMinutes:number}}) {
+  return terms.routing?{distanceKm:terms.route.distance,motorwayKm:terms.routing.motorwayKm,driveMinutes:terms.routing.driveMinutes}:undefined;
 }
 /** Re-read the pinned immutable version, never a latest catalog pointer. Drift rejects; it never reprices. */
 export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyState,terms:ContractTerms) {
@@ -56,7 +86,7 @@ export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyS
   const q=terms.settlement, logistics=await catalogReader(tx,db)(terms.logisticsVersion);
   const catalog=validateCostCatalog((await tx.get(db.collection("v2OperatingCostCatalog").doc(q.costCatalogVersion))).data(),q.costCatalogVersion,logistics,state.economy.config);
   if(terms.economyHash!==catalog.economyHash || terms.logisticsHash!==catalog.logisticsHash || terms.currency!==catalog.currency || terms.scale!==catalog.scale ||
-    digest(makeCostQuote(catalog,terms.templateId,terms.route.id,terms.cargo.id,terms.reward))!==digest(q))invalid();
+    digest(makeCostQuote(catalog,terms.templateId,terms.route.id,terms.cargo.id,terms.reward,routeCostInputs(terms)))!==digest(q))invalid();
 }
 /** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5). */
 export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse">):number {

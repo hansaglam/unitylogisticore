@@ -12,6 +12,7 @@ namespace LogistiCore.Map
         static MapWarehouseSnapshot _override;
         static bool _hasTrusted;
         static MapWarehouseSnapshot _trusted;
+        static int _version;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -21,6 +22,16 @@ namespace LogistiCore.Map
         }
 
         public static bool HasOverride => _hasOverride;
+
+        /// <summary>Changes whenever the held snapshot changes, so a view can skip re-reading an unchanged store.</summary>
+        public static int Version => _version;
+
+        /// <summary>The override or trusted snapshot, without the backend fallback (no allocation).</summary>
+        public static bool TryHeld(out MapWarehouseSnapshot snapshot)
+        {
+            snapshot = _hasOverride ? _override : _trusted;
+            return _hasOverride || _hasTrusted;
+        }
 
         public static MapWarehouseSnapshot Current
         {
@@ -54,6 +65,7 @@ namespace LogistiCore.Map
                 return;
             _override = snapshot;
             _hasOverride = true;
+            _version++;
 #endif
         }
 
@@ -63,6 +75,7 @@ namespace LogistiCore.Map
                 return false;
             _trusted = snapshot;
             _hasTrusted = true;
+            _version++;
             return true;
         }
 
@@ -82,12 +95,14 @@ namespace LogistiCore.Map
         {
             _hasOverride = false;
             _override = default;
+            _version++;
         }
 
         public static void ClearTrusted()
         {
             _hasTrusted = false;
             _trusted = default;
+            _version++;
         }
     }
 }

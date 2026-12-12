@@ -3,6 +3,7 @@ import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
+import { canonicalCityId } from "./roadNetworkModel";
 
 /** DAILY_QUESTS_CONTRACT v1 pure model. Deterministic: no Firestore, clock or randomness. */
 export const DAY_MS = 86400000;
@@ -121,7 +122,8 @@ export type QuestEvent =
 export function questMatches(q: QuestDef, e: QuestEvent): boolean {
   switch (q.type) {
     case "delivery": return e.kind === "delivery" && e.distanceKm >= q.params.minDistanceKm!;
-    case "city": return e.kind === "delivery" && (e.originCityId === q.params.cityId || e.destinationCityId === q.params.cityId);
+    // İ2: legacy dev ids ("istanbul") and network ids ("tr-34-istanbul") name the same city.
+    case "city": return e.kind === "delivery" && [e.originCityId, e.destinationCityId].some(id => canonicalCityId(id) === canonicalCityId(q.params.cityId!));
     default: return e.kind === q.type;
   }
 }

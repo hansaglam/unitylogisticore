@@ -648,3 +648,6 @@ await import('./companyScore.emulators.test.mjs');
 await import('./dailyQuests.emulators.test.mjs');
 // ACCOUNT_CONTRACT (İ7): provider sign-in with emulator JSON tokens and deleteMyAccount.
 await import('./account.emulators.test.mjs');
+
+// İ2: Türkiye road network contracts (ROAD_NETWORK_CONTRACT) on the real emulator.
+await import('./roadContracts.emulators.test.mjs');

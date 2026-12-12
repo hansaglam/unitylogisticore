@@ -17,7 +17,303 @@ MonoBehaviour:
   m_Entries:
   - m_Id: 107995136
     m_Key: map.title
+    - m_Id: 120578119
+    m_Key: map.locked.soon
     m_Metadata:
+      m_Items: []
+  - m_Id: 120578120
+    m_Key: cities.tr-02-adiyaman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578121
+    m_Key: cities.tr-03-afyonkarahisar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578122
+    m_Key: cities.tr-04-agri
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578123
+    m_Key: cities.tr-05-amasya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578124
+    m_Key: cities.tr-08-artvin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578125
+    m_Key: cities.tr-09-aydin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578126
+    m_Key: cities.tr-10-balikesir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578127
+    m_Key: cities.tr-11-bilecik
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578128
+    m_Key: cities.tr-12-bingol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578129
+    m_Key: cities.tr-13-bitlis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578130
+    m_Key: cities.tr-14-bolu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578131
+    m_Key: cities.tr-15-burdur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578132
+    m_Key: cities.tr-17-canakkale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578133
+    m_Key: cities.tr-18-cankiri
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578134
+    m_Key: cities.tr-19-corum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578135
+    m_Key: cities.tr-20-denizli
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578136
+    m_Key: cities.tr-22-edirne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578137
+    m_Key: cities.tr-23-elazig
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578138
+    m_Key: cities.tr-24-erzincan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578139
+    m_Key: cities.tr-25-erzurum
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578140
+    m_Key: cities.tr-26-eskisehir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578141
+    m_Key: cities.tr-27-gaziantep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578142
+    m_Key: cities.tr-28-giresun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578143
+    m_Key: cities.tr-29-gumushane
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578144
+    m_Key: cities.tr-30-hakkari
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578145
+    m_Key: cities.tr-31-hatay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578146
+    m_Key: cities.tr-32-isparta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578147
+    m_Key: cities.tr-33-mersin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578148
+    m_Key: cities.tr-36-kars
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578149
+    m_Key: cities.tr-37-kastamonu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578150
+    m_Key: cities.tr-38-kayseri
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578151
+    m_Key: cities.tr-39-kirklareli
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578152
+    m_Key: cities.tr-40-kirsehir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578153
+    m_Key: cities.tr-41-kocaeli
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578154
+    m_Key: cities.tr-42-konya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578155
+    m_Key: cities.tr-43-kutahya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578156
+    m_Key: cities.tr-44-malatya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578157
+    m_Key: cities.tr-45-manisa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578158
+    m_Key: cities.tr-46-kahramanmaras
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578159
+    m_Key: cities.tr-47-mardin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578160
+    m_Key: cities.tr-48-mugla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578161
+    m_Key: cities.tr-49-mus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578162
+    m_Key: cities.tr-50-nevsehir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578163
+    m_Key: cities.tr-51-nigde
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578164
+    m_Key: cities.tr-52-ordu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578165
+    m_Key: cities.tr-53-rize
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578166
+    m_Key: cities.tr-54-sakarya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578167
+    m_Key: cities.tr-55-samsun
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578168
+    m_Key: cities.tr-56-siirt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578169
+    m_Key: cities.tr-57-sinop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578170
+    m_Key: cities.tr-58-sivas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578171
+    m_Key: cities.tr-59-tekirdag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578172
+    m_Key: cities.tr-60-tokat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578173
+    m_Key: cities.tr-62-tunceli
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578174
+    m_Key: cities.tr-63-sanliurfa
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578175
+    m_Key: cities.tr-64-usak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578176
+    m_Key: cities.tr-65-van
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578177
+    m_Key: cities.tr-66-yozgat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578178
+    m_Key: cities.tr-67-zonguldak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578179
+    m_Key: cities.tr-68-aksaray
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578180
+    m_Key: cities.tr-69-bayburt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578181
+    m_Key: cities.tr-70-karaman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578182
+    m_Key: cities.tr-71-kirikkale
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578183
+    m_Key: cities.tr-72-batman
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578184
+    m_Key: cities.tr-73-sirnak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578185
+    m_Key: cities.tr-74-bartin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578186
+    m_Key: cities.tr-75-ardahan
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578187
+    m_Key: cities.tr-76-igdir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578188
+    m_Key: cities.tr-77-yalova
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578189
+    m_Key: cities.tr-78-karabuk
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578190
+    m_Key: cities.tr-79-kilis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578191
+    m_Key: cities.tr-80-osmaniye
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578192
+    m_Key: cities.tr-81-duzce
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
       m_Items: []
   - m_Id: 116383744
     m_Key: map.view.world
@@ -76,35 +372,35 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 120578061
-    m_Key: cities.izmir
+    m_Key: cities.tr-35-izmir
     m_Metadata:
       m_Items: []
   - m_Id: 120578062
-    m_Key: cities.istanbul
+    m_Key: cities.tr-34-istanbul
     m_Metadata:
       m_Items: []
   - m_Id: 120578063
-    m_Key: cities.ankara
+    m_Key: cities.tr-06-ankara
     m_Metadata:
       m_Items: []
   - m_Id: 120578064
-    m_Key: cities.bursa
+    m_Key: cities.tr-16-bursa
     m_Metadata:
       m_Items: []
   - m_Id: 120578065
-    m_Key: cities.antalya
+    m_Key: cities.tr-07-antalya
     m_Metadata:
       m_Items: []
   - m_Id: 120578066
-    m_Key: cities.adana
+    m_Key: cities.tr-01-adana
     m_Metadata:
       m_Items: []
   - m_Id: 120578067
-    m_Key: cities.diyarbakir
+    m_Key: cities.tr-21-diyarbakir
     m_Metadata:
       m_Items: []
   - m_Id: 120578068
-    m_Key: cities.trabzon
+    m_Key: cities.tr-61-trabzon
     m_Metadata:
       m_Items: []
   - m_Id: 120578069

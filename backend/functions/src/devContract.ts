@@ -2,15 +2,16 @@ import { Firestore } from "firebase-admin/firestore";
 import { parseCommandRequest } from "./commands";
 import { clockTime, epochFor, ServerClock, serverClock } from "./contractModel";
 import { generateContractOffers } from "./contracts";
-import { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { STARTER_DRIVER, STARTER_TRUCK, validateSelection } from "./fleet";
 import { assertLocalEnvironment } from "./localEnvironment";
 
-export { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_VERSION };
+export { DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_VERSION };
 
 /**
  * Narrow LOCAL callable. Empty client payload. Reuses generateContractOffers.
  * Epoch uses the approved candidate duration so it must match a future catalog seed.
+ * İ2: pools come from the network catalog lc_dev_contract_v2; v1 contracts already issued keep working.
  */
 export function generateCompanyContractOffersCommand(
   db: Firestore, auth: { uid: string } | undefined, data: unknown, clock: ServerClock = serverClock,
@@ -18,7 +19,7 @@ export function generateCompanyContractOffersCommand(
   assertLocalEnvironment(process.env, true);
   parseCommandRequest(data);
   return generateContractOffers(db, auth, data, {
-    configVersion: LOCAL_DEV_CONTRACT_VERSION,
+    configVersion: LOCAL_DEV_CONTRACT_V2,
     epoch: epochFor(clockTime(clock), DEV_FIRST_CONTRACT_CANDIDATES.epochDurationMs),
     assets: validateSelection([
       { assetId: STARTER_TRUCK, kind: "truck" },

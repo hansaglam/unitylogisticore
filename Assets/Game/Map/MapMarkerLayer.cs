@@ -7,9 +7,16 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Eight city markers. At world scale they collapse into count badges.
-    /// Labels stay a constant screen size and hide at world framing.
+    /// The 81 province markers (İ2). At world scale they collapse into count badges.
+    /// Labels stay a constant screen size and hide at world framing; inside the country, names follow the zoom
+    /// by population tier (<see cref="MapCityLabelLod"/>): tiers 1–2 and the facility city at the Türkiye framing,
+    /// smaller cities as you zoom in, never two plates on top of each other.
     /// Positions update while the camera moves. They do not rebuild geometry.
+    /// <para>
+    /// A scene made before İ2 holds eight markers with the old ids: in play mode the layer renames them to their
+    /// İ2 ids and adds the missing cities once, as copies of the first marker and plate, so the scene file does not
+    /// have to change. A scene made by today's setup already holds all 81.
+    /// </para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapMarkerLayer : MonoBehaviour
@@ -19,7 +26,7 @@ namespace LogistiCore.Map
         [SerializeField] MapCityMarker[] markers;
         [SerializeField] Text[] labels;
 
-        readonly List<Binding> _bindings = new List<Binding>(8);
+        readonly List<Binding> _bindings = new List<Binding>(81);
         readonly List<GroupMark> _groups = new List<GroupMark>(4);
         string _selectedId;
         Vector3 _lastCameraPosition;
@@ -48,6 +55,13 @@ namespace LogistiCore.Map
         int[] _labelSide;
         MapCommandShell _shell;
         bool _shellSearched;
+        bool[] _eligible;
+        int[] _order;
+        int[] _tier;
+        int _maxTier = 2;
+        string _facilityCityId;
+        bool _orderReady;
+        int _storeVersion;
 
         public string SelectedId => _selectedId;
         public int MarkerCount => markers == null ? 0 : markers.Length;
@@ -138,6 +152,7 @@ namespace LogistiCore.Map
             if (mapCamera == null)
                 mapCamera = Camera.main;
 
+            CompleteCities();
             Subscribe();
             ApplyViewport(Screen.width, Screen.height, snap: true);
         }
@@ -157,6 +172,82 @@ namespace LogistiCore.Map
         void LateUpdate()
         {
             ApplyViewport(Screen.width, Screen.height, snap: false);
+        }
+
+        /// <summary>
+        /// Gives every catalog city a marker and a label: old-id markers take their İ2 id, missing cities get a
+        /// copy of the first marker (and its plate) at their position. Runs once, when the layer is first enabled.
+        /// </summary>
+        internal void CompleteCities()
+        {
+            if (markers == null || markers.Length == 0 || markers[0] == null)
+                return;
+
+            var cities = MapCities.All;
+            var byCity = new MapCityMarker[cities.Length];
+            var labelByCity = new Text[cities.Length];
+            for (var i = 0; i < markers.Length; i++)
+            {
+                var marker = markers[i];
+                var index = marker != null ? MapCities.IndexOf(marker.CityId) : -1;
+                if (index < 0 || byCity[index] != null)
+                    continue;
+                if (marker.CityId != cities[index].Id)
+                    marker.Assign(cities[index].Id);
+                var at = MapProjection.Project(cities[index].Latitude, cities[index].Longitude);
+                marker.transform.position = new Vector3(at.x, at.y, marker.transform.position.z);
+                byCity[index] = marker;
+                labelByCity[index] = labels != null && i < labels.Length ? labels[i] : null;
+            }
+
+            var complete = markers.Length == cities.Length;
+            for (var i = 0; complete && i < cities.Length; i++)
+                complete = byCity[i] != null && markers[i] == byCity[i];
+            if (complete)
+                return;
+
+            var template = markers[0];
+            var templateLabel = labels != null && labels.Length > 0 ? labels[0] : null;
+            var templatePlate = templateLabel != null ? templateLabel.transform.parent : null;
+            if (templatePlate == labelRoot)
+                templatePlate = null;
+            for (var i = 0; i < cities.Length; i++)
+            {
+                if (byCity[i] != null)
+                    continue;
+                var city = cities[i];
+                var world = MapProjection.Project(city.Latitude, city.Longitude);
+                var copy = Instantiate(template, template.transform.parent);
+                copy.name = "City_" + city.Id;
+                copy.transform.position = new Vector3(world.x, world.y, template.transform.position.z);
+                copy.Assign(city.Id);
+                byCity[i] = copy;
+                if (templatePlate != null)
+                {
+                    var plate = Instantiate(templatePlate.gameObject, templatePlate.parent);
+                    plate.name = "Plate_" + city.Id;
+                    plate.SetActive(false);
+                    labelByCity[i] = plate.GetComponentInChildren<Text>(true);
+                    if (labelByCity[i] != null)
+                    {
+                        labelByCity[i].name = "Label_" + city.Id;
+                        labelByCity[i].text = string.Empty;
+                    }
+                }
+                else if (templateLabel != null)
+                {
+                    labelByCity[i] = Instantiate(templateLabel, templateLabel.transform.parent);
+                    labelByCity[i].name = "Label_" + city.Id;
+                    labelByCity[i].text = string.Empty;
+                    labelByCity[i].gameObject.SetActive(false);
+                }
+            }
+
+            markers = byCity;
+            labels = labelByCity;
+            _views = null;
+            _labelOpen = null;
+            _orderReady = false;
         }
 
         public bool TrySelect(Vector2 screen, out string cityId)
@@ -333,7 +424,7 @@ namespace LogistiCore.Map
                 ApplyGroupFade(group);
             }
 
-            PlaceLabels(count, width, height, size <= turkeyFrame * 1.35f);
+            PlaceLabels(count, width, height, size <= turkeyFrame * 1.35f, size, turkeyFrame);
         }
 
         void SetSelected(string cityId)
@@ -636,9 +727,9 @@ namespace LogistiCore.Map
 
         internal const float LabelScreenPixels = 14f;
         internal const float SelectedLabelScreenPixels = 16f;
-        internal const float LabelClearRadius = 21f;
-        internal const float LabelMarkerGap = 6f;
-        internal const float LabelStackComfort = 10f;
+        internal const float LabelClearRadius = MapCityLabelLod.ClearRadius;
+        internal const float LabelMarkerGap = MapCityLabelLod.MarkerGap;
+        internal const float LabelStackComfort = MapCityLabelLod.StackComfort;
 
         /// <summary>
         /// Canvas font size for a city plate. At the 1920×1080 reference and below,
@@ -684,13 +775,7 @@ namespace LogistiCore.Map
 
         internal static Vector2 PlateAnchor(Vector2 marker, Vector2 half, int side)
         {
-            if (side == 1)
-                return new Vector2(marker.x + half.x + LabelClearRadius + LabelMarkerGap, marker.y);
-            if (side == 2)
-                return new Vector2(marker.x - half.x - LabelClearRadius - LabelMarkerGap, marker.y);
-            if (side == 3)
-                return new Vector2(marker.x, marker.y - half.y - LabelClearRadius - LabelMarkerGap);
-            return new Vector2(marker.x, marker.y + 16f + half.y + 6f);
+            return MapCityLabelLod.Anchor(marker, half, side);
         }
 
         internal bool TryLabelCenter(int index, out Vector2 screen)
@@ -714,7 +799,7 @@ namespace LogistiCore.Map
             return authoredScale * factor;
         }
 
-        void PlaceLabels(int count, int width, int height, bool countryVisible)
+        void PlaceLabels(int count, int width, int height, bool countryVisible, float size, float turkeyFrame)
         {
             if (labels == null)
                 return;
@@ -724,6 +809,7 @@ namespace LogistiCore.Map
                 scale = 1f;
             EnsureLabelCache();
             RefreshPlates();
+            RefreshOrder();
             var viewport = LabelViewport(width, height, Screen.safeArea, ContextOpen());
             if (_canvas == null && labelRoot != null)
                 _canvas = labelRoot.GetComponentInParent<Canvas>();
@@ -731,11 +817,36 @@ namespace LogistiCore.Map
                 ? _canvas.worldCamera
                 : null;
 
+            _maxTier = MapCityLabelLod.MaxTier(size, turkeyFrame, _maxTier);
+            var selected = -1;
+            var n = labels.Length < count ? labels.Length : count;
             for (var i = 0; i < labels.Length; i++)
-                _labelOpen[i] = false;
+            {
+                _eligible[i] = false;
+                var label = labels[i];
+                if (label == null || i >= n || markers[i] == null)
+                    continue;
 
-            PlaceOne(count, scale, viewport, countryVisible, selectedOnly: true);
-            PlaceOne(count, scale, viewport, countryVisible, selectedOnly: false);
+                var isSelected = markers[i].CityId == _selectedId;
+                if (isSelected)
+                    selected = i;
+                if (!countryVisible || !_individual[i] || !ShowsLabel(i, count))
+                    continue;
+                if (!isSelected && !MapCityLabelLod.TierShows(_tier[i], markers[i].CityId == _facilityCityId, _maxTier))
+                    continue;
+
+                var fontSize = LabelFontSize(scale, isSelected);
+                var plateWidth = FitLabel(i, label, fontSize, isSelected);
+                _labelHalf[i] = new Vector2(plateWidth * scale * 0.5f, (fontSize + 10f) * scale * 0.5f);
+                label.color = isSelected
+                    ? new Color(0.82f, 0.97f, 1f, 1f)
+                    : new Color(0.96f, 0.98f, 1f, 1f);
+                _eligible[i] = true;
+            }
+
+            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter);
+            for (var i = n; i < labels.Length; i++)
+                _labelOpen[i] = false;
 
             for (var i = 0; i < labels.Length; i++)
             {
@@ -758,163 +869,75 @@ namespace LogistiCore.Map
             }
         }
 
-        void PlaceOne(int count, float scale, Rect viewport, bool countryVisible, bool selectedOnly)
+        /// <summary>Re-sorts the label priority when the facility city changes (not per frame).</summary>
+        void RefreshOrder()
         {
-            for (var i = 0; i < labels.Length; i++)
+            if (_orderReady && _storeVersion == MapWarehouseStore.Version)
+                return;
+
+            _storeVersion = MapWarehouseStore.Version;
+            var facility = FacilityCityId();
+            _facilityCityId = facility;
+            _orderReady = true;
+            var cities = MapCities.All;
+            var count = labels.Length;
+            for (var i = 0; i < count; i++)
             {
-                var label = labels[i];
-                if (label == null || i >= count || markers[i] == null)
-                    continue;
+                var index = markers != null && i < markers.Length && markers[i] != null ? MapCities.IndexOf(markers[i].CityId) : -1;
+                _tier[i] = index >= 0 ? cities[index].Tier : 4;
+            }
 
-                var selected = markers[i].CityId == _selectedId;
-                if (selected != selectedOnly)
-                    continue;
-                if (!countryVisible || !_individual[i] || !ShowsLabel(i, count))
-                    continue;
+            if (count == cities.Length && MarkersInCatalogOrder())
+            {
+                MapCityLabelLod.PriorityOrder(cities, facility, _order);
+                return;
+            }
 
-                var fontSize = LabelFontSize(scale, selected);
-                var plateWidth = FitLabel(i, label, fontSize, selected);
-                var half = new Vector2(plateWidth * scale * 0.5f, (fontSize + 10f) * scale * 0.5f);
-                label.color = selected
-                    ? new Color(0.82f, 0.97f, 1f, 1f)
-                    : new Color(0.96f, 0.98f, 1f, 1f);
-
-                var held = _labelSide != null && i < _labelSide.Length ? _labelSide[i] : -1;
-                var placed = false;
-                var center = _screen[i];
-                var above = PlateAnchor(_screen[i], half, 0);
-                var aboveClear = PlateClear(i, above, half, viewport);
-                var aboveStacked = aboveClear && StackedAgainstNeighbor(i, above, half);
-                if (held >= 0 && held < 4)
+            // A partial scene (tests, a scene made before İ2 outside play mode): rank what is there by tier.
+            for (var i = 0; i < count; i++)
+                _order[i] = i;
+            for (var i = 1; i < count; i++)
+            {
+                var item = _order[i];
+                var j = i - 1;
+                while (j >= 0 && _tier[_order[j]] > _tier[item])
                 {
-                    var heldCenter = PlateAnchor(_screen[i], half, held);
-                    var heldStacked = held == 0 && StackedAgainstNeighbor(i, heldCenter, half);
-                    if (!heldStacked && PlateClear(i, heldCenter, half, viewport))
-                    {
-                        center = heldCenter;
-                        placed = true;
-                    }
+                    _order[j + 1] = _order[j];
+                    j--;
                 }
 
-                if (!placed && aboveClear && !aboveStacked)
-                {
-                    center = above;
-                    held = 0;
-                    placed = true;
-                }
-
-                if (!placed && Inside(above, half, viewport))
-                {
-                    for (var side = 1; side < 4; side++)
-                    {
-                        var candidate = PlateAnchor(_screen[i], half, side);
-                        if (!PlateClear(i, candidate, half, viewport))
-                            continue;
-                        center = candidate;
-                        held = side;
-                        placed = true;
-                        break;
-                    }
-                }
-
-                if (!placed && aboveClear)
-                {
-                    center = above;
-                    held = 0;
-                    placed = true;
-                }
-
-                if (!placed && selected)
-                {
-                    center = PlateAnchor(_screen[i], half, 0);
-                    center.x = Mathf.Clamp(center.x, viewport.xMin + half.x, viewport.xMax - half.x);
-                    center.y = Mathf.Clamp(center.y, viewport.yMin + half.y, viewport.yMax - half.y);
-                    held = 0;
-                    placed = true;
-                }
-
-                if (!placed)
-                {
-                    if (_labelSide != null && i < _labelSide.Length)
-                        _labelSide[i] = -1;
-                    continue;
-                }
-
-                if (_labelSide != null && i < _labelSide.Length)
-                    _labelSide[i] = held;
-                _labelOpen[i] = true;
-                _labelCenter[i] = center;
-                _labelHalf[i] = half;
+                _order[j + 1] = item;
             }
         }
 
-        static bool Inside(Vector2 center, Vector2 half, Rect viewport)
+        bool MarkersInCatalogOrder()
         {
-            return center.x - half.x >= viewport.xMin && center.y - half.y >= viewport.yMin &&
-                   center.x + half.x <= viewport.xMax && center.y + half.y <= viewport.yMax;
-        }
-
-        bool PlateClear(int index, Vector2 center, Vector2 half, Rect viewport)
-        {
-            var plate = new Rect(center.x - half.x, center.y - half.y, half.x * 2f, half.y * 2f);
-            if (plate.xMin < viewport.xMin || plate.yMin < viewport.yMin || plate.xMax > viewport.xMax || plate.yMax > viewport.yMax)
-                return false;
-
-            var limit = _screen == null ? 0 : _screen.Length;
-            for (var i = 0; i < limit; i++)
+            var cities = MapCities.All;
+            for (var i = 0; i < cities.Length; i++)
             {
-                if (i == index || _individual == null || !_individual[i])
-                    continue;
-                if (RectHitsCircle(plate, _screen[i], LabelClearRadius))
-                    return false;
-            }
-
-            if (_labelOpen == null)
-                return true;
-
-            for (var i = 0; i < _labelOpen.Length; i++)
-            {
-                if (!_labelOpen[i])
-                    continue;
-                var delta = center - _labelCenter[i];
-                if (Mathf.Abs(delta.x) < half.x + _labelHalf[i].x + 6f &&
-                    Mathf.Abs(delta.y) < half.y + _labelHalf[i].y + 4f)
+                if (markers[i] == null || markers[i].CityId != cities[i].Id)
                     return false;
             }
 
             return true;
         }
 
-        bool StackedAgainstNeighbor(int index, Vector2 center, Vector2 half)
+        /// <summary>The player's facility (warehouse) city, canonical; its name shows at every country zoom.</summary>
+        static string FacilityCityId()
         {
-            var plateTop = center.y + half.y;
-            var plateBottom = center.y - half.y;
-            var comfort = half.y + half.y + LabelStackComfort;
-            var limit = _screen == null ? 0 : _screen.Length;
-            for (var i = 0; i < limit; i++)
+            if (!MapWarehouseStore.TryHeld(out var snapshot))
+                return null;
+            var items = snapshot.Items;
+            if (items == null)
+                return null;
+            for (var i = 0; i < items.Length; i++)
             {
-                if (i == index || _individual == null || !_individual[i])
-                    continue;
-
-                var marker = _screen[i];
-                if (marker.x < center.x - half.x - 12f || marker.x > center.x + half.x + 12f)
-                    continue;
-
-                var gap = marker.y > plateTop ? marker.y - plateTop : (marker.y < plateBottom ? plateBottom - marker.y : 0f);
-                if (gap < comfort)
-                    return true;
+                var index = MapCities.IndexOf(items[i].CityId);
+                if (index >= 0)
+                    return MapCities.All[index].Id;
             }
 
-            return false;
-        }
-
-        static bool RectHitsCircle(Rect rect, Vector2 center, float radius)
-        {
-            var x = center.x < rect.xMin ? rect.xMin : (center.x > rect.xMax ? rect.xMax : center.x);
-            var y = center.y < rect.yMin ? rect.yMin : (center.y > rect.yMax ? rect.yMax : center.y);
-            var dx = center.x - x;
-            var dy = center.y - y;
-            return dx * dx + dy * dy < radius * radius;
+            return null;
         }
 
         bool ContextOpen()
@@ -955,6 +978,10 @@ namespace LogistiCore.Map
             _plates = new Image[count];
             _accents = new Outline[count];
             _labelSide = new int[count];
+            _eligible = new bool[count];
+            _order = new int[count];
+            _tier = new int[count];
+            _orderReady = false;
             for (var i = 0; i < count; i++)
                 _labelSide[i] = -1;
         }

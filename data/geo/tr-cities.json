@@ -1,0 +1,1869 @@
+{
+ "schemaVersion": 1,
+ "version": "lc_tr_cities_v1",
+ "generator": "backend/tools/geo/generate_tr_geo.py",
+ "attribution": {
+  "naturalEarth": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com (public domain).",
+  "openStreetMap": "© OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright)."
+ },
+ "populationTiers": [
+  {
+   "tier": 1,
+   "minPopulation": 1000000
+  },
+  {
+   "tier": 2,
+   "minPopulation": 300000
+  },
+  {
+   "tier": 3,
+   "minPopulation": 100000
+  },
+  {
+   "tier": 4,
+   "minPopulation": 0
+  }
+ ],
+ "regions": [
+  {
+   "id": "marmara",
+   "name": {
+    "tr": "Marmara",
+    "en": "Marmara",
+    "de": "Marmararegion"
+   }
+  },
+  {
+   "id": "ege",
+   "name": {
+    "tr": "Ege",
+    "en": "Aegean",
+    "de": "Ägäisregion"
+   }
+  },
+  {
+   "id": "akdeniz",
+   "name": {
+    "tr": "Akdeniz",
+    "en": "Mediterranean",
+    "de": "Mittelmeerregion"
+   }
+  },
+  {
+   "id": "ic_anadolu",
+   "name": {
+    "tr": "İç Anadolu",
+    "en": "Central Anatolia",
+    "de": "Zentralanatolien"
+   }
+  },
+  {
+   "id": "karadeniz",
+   "name": {
+    "tr": "Karadeniz",
+    "en": "Black Sea",
+    "de": "Schwarzmeerregion"
+   }
+  },
+  {
+   "id": "dogu_anadolu",
+   "name": {
+    "tr": "Doğu Anadolu",
+    "en": "Eastern Anatolia",
+    "de": "Ostanatolien"
+   }
+  },
+  {
+   "id": "guneydogu_anadolu",
+   "name": {
+    "tr": "Güneydoğu Anadolu",
+    "en": "Southeastern Anatolia",
+    "de": "Südostanatolien"
+   }
+  }
+ ],
+ "cities": [
+  {
+   "id": "tr-01-adana",
+   "plate": "01",
+   "name": {
+    "tr": "Adana",
+    "en": "Adana",
+    "de": "Adana"
+   },
+   "centre": "Adana",
+   "region": "akdeniz",
+   "lat": 36.99694,
+   "lon": 35.31806,
+   "populationTier": 1,
+   "population": 1293000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Adana/Adana"
+   },
+   "iconDescription": "Placeholder: landmark of Adana (chosen in İ5)",
+   "legacyId": "adana"
+  },
+  {
+   "id": "tr-02-adiyaman",
+   "plate": "02",
+   "name": {
+    "tr": "Adıyaman",
+    "en": "Adıyaman",
+    "de": "Adıyaman"
+   },
+   "centre": "Adıyaman",
+   "region": "guneydogu_anadolu",
+   "lat": 37.77039,
+   "lon": 38.27993,
+   "populationTier": 3,
+   "population": 223744,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Adıyaman/Adiyaman"
+   },
+   "iconDescription": "Placeholder: landmark of Adıyaman (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-03-afyonkarahisar",
+   "plate": "03",
+   "name": {
+    "tr": "Afyonkarahisar",
+    "en": "Afyonkarahisar",
+    "de": "Afyonkarahisar"
+   },
+   "centre": "Afyonkarahisar",
+   "region": "ege",
+   "lat": 38.75039,
+   "lon": 30.55001,
+   "populationTier": 3,
+   "population": 156992,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Afyon/Afyon"
+   },
+   "iconDescription": "Placeholder: landmark of Afyonkarahisar (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-04-agri",
+   "plate": "04",
+   "name": {
+    "tr": "Ağrı",
+    "en": "Ağrı",
+    "de": "Ağrı"
+   },
+   "centre": "Ağrı",
+   "region": "dogu_anadolu",
+   "lat": 39.71984,
+   "lon": 43.05132,
+   "populationTier": 4,
+   "population": 87854,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Ağrı/Agri"
+   },
+   "iconDescription": "Placeholder: landmark of Ağrı (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-05-amasya",
+   "plate": "05",
+   "name": {
+    "tr": "Amasya",
+    "en": "Amasya",
+    "de": "Amasya"
+   },
+   "centre": "Amasya",
+   "region": "karadeniz",
+   "lat": 40.65368,
+   "lon": 35.83305,
+   "populationTier": 4,
+   "population": 82896,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Amasya/Amasya"
+   },
+   "iconDescription": "Placeholder: landmark of Amasya (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-06-ankara",
+   "plate": "06",
+   "name": {
+    "tr": "Ankara",
+    "en": "Ankara",
+    "de": "Ankara"
+   },
+   "centre": "Ankara",
+   "region": "ic_anadolu",
+   "lat": 39.92918,
+   "lon": 32.86245,
+   "populationTier": 1,
+   "population": 3716000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Ankara/Ankara"
+   },
+   "iconDescription": "Placeholder: landmark of Ankara (chosen in İ5)",
+   "legacyId": "ankara"
+  },
+  {
+   "id": "tr-07-antalya",
+   "plate": "07",
+   "name": {
+    "tr": "Antalya",
+    "en": "Antalya",
+    "de": "Antalya"
+   },
+   "centre": "Antalya",
+   "region": "akdeniz",
+   "lat": 36.89193,
+   "lon": 30.69803,
+   "populationTier": 2,
+   "population": 783000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Antalya/Antalya"
+   },
+   "iconDescription": "Placeholder: landmark of Antalya (chosen in İ5)",
+   "legacyId": "antalya"
+  },
+  {
+   "id": "tr-08-artvin",
+   "plate": "08",
+   "name": {
+    "tr": "Artvin",
+    "en": "Artvin",
+    "de": "Artvin"
+   },
+   "centre": "Artvin",
+   "region": "karadeniz",
+   "lat": 41.183,
+   "lon": 41.818,
+   "populationTier": 4,
+   "population": 32272,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Artvin/Artvin"
+   },
+   "iconDescription": "Placeholder: landmark of Artvin (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-09-aydin",
+   "plate": "09",
+   "name": {
+    "tr": "Aydın",
+    "en": "Aydın",
+    "de": "Aydın"
+   },
+   "centre": "Aydın",
+   "region": "ege",
+   "lat": 37.84998,
+   "lon": 27.85002,
+   "populationTier": 3,
+   "population": 198857,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Aydın/Aydin"
+   },
+   "iconDescription": "Placeholder: landmark of Aydın (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-10-balikesir",
+   "plate": "10",
+   "name": {
+    "tr": "Balıkesir",
+    "en": "Balıkesir",
+    "de": "Balıkesir"
+   },
+   "centre": "Balıkesir",
+   "region": "marmara",
+   "lat": 39.65038,
+   "lon": 27.89002,
+   "populationTier": 3,
+   "population": 261516,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Balıkesir/Balikesir"
+   },
+   "iconDescription": "Placeholder: landmark of Balıkesir (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-11-bilecik",
+   "plate": "11",
+   "name": {
+    "tr": "Bilecik",
+    "en": "Bilecik",
+    "de": "Bilecik"
+   },
+   "centre": "Bilecik",
+   "region": "marmara",
+   "lat": 40.15,
+   "lon": 29.983,
+   "populationTier": 4,
+   "population": 40285,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Bilecik/Bilecik"
+   },
+   "iconDescription": "Placeholder: landmark of Bilecik (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-12-bingol",
+   "plate": "12",
+   "name": {
+    "tr": "Bingöl",
+    "en": "Bingöl",
+    "de": "Bingöl"
+   },
+   "centre": "Bingöl",
+   "region": "dogu_anadolu",
+   "lat": 38.885,
+   "lon": 40.498,
+   "populationTier": 4,
+   "population": 80568,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Bingöl/Bingöl"
+   },
+   "iconDescription": "Placeholder: landmark of Bingöl (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-13-bitlis",
+   "plate": "13",
+   "name": {
+    "tr": "Bitlis",
+    "en": "Bitlis",
+    "de": "Bitlis"
+   },
+   "centre": "Bitlis",
+   "region": "dogu_anadolu",
+   "lat": 38.394,
+   "lon": 42.123,
+   "populationTier": 4,
+   "population": 62811,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Bitlis/Bitlis"
+   },
+   "iconDescription": "Placeholder: landmark of Bitlis (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-14-bolu",
+   "plate": "14",
+   "name": {
+    "tr": "Bolu",
+    "en": "Bolu",
+    "de": "Bolu"
+   },
+   "centre": "Bolu",
+   "region": "karadeniz",
+   "lat": 40.73626,
+   "lon": 31.60612,
+   "populationTier": 4,
+   "population": 96629,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Bolu/Bolu"
+   },
+   "iconDescription": "Placeholder: landmark of Bolu (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-15-burdur",
+   "plate": "15",
+   "name": {
+    "tr": "Burdur",
+    "en": "Burdur",
+    "de": "Burdur"
+   },
+   "centre": "Burdur",
+   "region": "akdeniz",
+   "lat": 37.71666,
+   "lon": 30.28334,
+   "populationTier": 4,
+   "population": 66158,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Burdur/Burdur"
+   },
+   "iconDescription": "Placeholder: landmark of Burdur (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-16-bursa",
+   "plate": "16",
+   "name": {
+    "tr": "Bursa",
+    "en": "Bursa",
+    "de": "Bursa"
+   },
+   "centre": "Bursa",
+   "region": "marmara",
+   "lat": 40.20193,
+   "lon": 29.06805,
+   "populationTier": 1,
+   "population": 1492000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Bursa/Bursa"
+   },
+   "iconDescription": "Placeholder: landmark of Bursa (chosen in İ5)",
+   "legacyId": "bursa"
+  },
+  {
+   "id": "tr-17-canakkale",
+   "plate": "17",
+   "name": {
+    "tr": "Çanakkale",
+    "en": "Çanakkale",
+    "de": "Çanakkale"
+   },
+   "centre": "Çanakkale",
+   "region": "marmara",
+   "lat": 40.14593,
+   "lon": 26.40639,
+   "populationTier": 4,
+   "population": 87791,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Çanakkale/Çanakkale"
+   },
+   "iconDescription": "Placeholder: landmark of Çanakkale (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-18-cankiri",
+   "plate": "18",
+   "name": {
+    "tr": "Çankırı",
+    "en": "Çankırı",
+    "de": "Çankırı"
+   },
+   "centre": "Çankırı",
+   "region": "ic_anadolu",
+   "lat": 40.607,
+   "lon": 33.621,
+   "populationTier": 4,
+   "population": 71379,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Çankırı/Çankiri"
+   },
+   "iconDescription": "Placeholder: landmark of Çankırı (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-19-corum",
+   "plate": "19",
+   "name": {
+    "tr": "Çorum",
+    "en": "Çorum",
+    "de": "Çorum"
+   },
+   "centre": "Çorum",
+   "region": "karadeniz",
+   "lat": 40.51999,
+   "lon": 34.95,
+   "populationTier": 3,
+   "population": 183418,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Corum/Çorum"
+   },
+   "iconDescription": "Placeholder: landmark of Çorum (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-20-denizli",
+   "plate": "20",
+   "name": {
+    "tr": "Denizli",
+    "en": "Denizli",
+    "de": "Denizli"
+   },
+   "centre": "Denizli",
+   "region": "ege",
+   "lat": 37.77039,
+   "lon": 29.08002,
+   "populationTier": 2,
+   "population": 372344,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Denizli/Denizli"
+   },
+   "iconDescription": "Placeholder: landmark of Denizli (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-21-diyarbakir",
+   "plate": "21",
+   "name": {
+    "tr": "Diyarbakır",
+    "en": "Diyarbakır",
+    "de": "Diyarbakır"
+   },
+   "centre": "Diyarbakır",
+   "region": "guneydogu_anadolu",
+   "lat": 37.92044,
+   "lon": 40.23004,
+   "populationTier": 2,
+   "population": 644763,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Diyarbakır/Diyarbakir"
+   },
+   "iconDescription": "Placeholder: landmark of Diyarbakır (chosen in İ5)",
+   "legacyId": "diyarbakir"
+  },
+  {
+   "id": "tr-22-edirne",
+   "plate": "22",
+   "name": {
+    "tr": "Edirne",
+    "en": "Edirne",
+    "de": "Edirne"
+   },
+   "centre": "Edirne",
+   "region": "marmara",
+   "lat": 41.67044,
+   "lon": 26.57,
+   "populationTier": 3,
+   "population": 126470,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Edirne/Edirne"
+   },
+   "iconDescription": "Placeholder: landmark of Edirne (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-23-elazig",
+   "plate": "23",
+   "name": {
+    "tr": "Elazığ",
+    "en": "Elazığ",
+    "de": "Elazığ"
+   },
+   "centre": "Elazığ",
+   "region": "dogu_anadolu",
+   "lat": 38.67998,
+   "lon": 39.23,
+   "populationTier": 3,
+   "population": 271492,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Elâzığ/Elazig"
+   },
+   "iconDescription": "Placeholder: landmark of Elazığ (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-24-erzincan",
+   "plate": "24",
+   "name": {
+    "tr": "Erzincan",
+    "en": "Erzincan",
+    "de": "Erzincan"
+   },
+   "centre": "Erzincan",
+   "region": "dogu_anadolu",
+   "lat": 39.75265,
+   "lon": 39.49277,
+   "populationTier": 3,
+   "population": 129407,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Erzincan/Erzincan"
+   },
+   "iconDescription": "Placeholder: landmark of Erzincan (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-25-erzurum",
+   "plate": "25",
+   "name": {
+    "tr": "Erzurum",
+    "en": "Erzurum",
+    "de": "Erzurum"
+   },
+   "centre": "Erzurum",
+   "region": "dogu_anadolu",
+   "lat": 39.92039,
+   "lon": 41.29003,
+   "populationTier": 2,
+   "population": 420691,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Erzurum/Erzurum"
+   },
+   "iconDescription": "Placeholder: landmark of Erzurum (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-26-eskisehir",
+   "plate": "26",
+   "name": {
+    "tr": "Eskişehir",
+    "en": "Eskişehir",
+    "de": "Eskişehir"
+   },
+   "centre": "Eskişehir",
+   "region": "ic_anadolu",
+   "lat": 39.795,
+   "lon": 30.52996,
+   "populationTier": 2,
+   "population": 514869,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Eskişehir/Eskisehir"
+   },
+   "iconDescription": "Placeholder: landmark of Eskişehir (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-27-gaziantep",
+   "plate": "27",
+   "name": {
+    "tr": "Gaziantep",
+    "en": "Gaziantep",
+    "de": "Gaziantep"
+   },
+   "centre": "Gaziantep",
+   "region": "guneydogu_anadolu",
+   "lat": 37.07693,
+   "lon": 37.38305,
+   "populationTier": 1,
+   "population": 1044000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Gaziantep/Gaziantep"
+   },
+   "iconDescription": "Placeholder: landmark of Gaziantep (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-28-giresun",
+   "plate": "28",
+   "name": {
+    "tr": "Giresun",
+    "en": "Giresun",
+    "de": "Giresun"
+   },
+   "centre": "Giresun",
+   "region": "karadeniz",
+   "lat": 40.913,
+   "lon": 38.39001,
+   "populationTier": 4,
+   "population": 98864,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Giresun/Giresun"
+   },
+   "iconDescription": "Placeholder: landmark of Giresun (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-29-gumushane",
+   "plate": "29",
+   "name": {
+    "tr": "Gümüşhane",
+    "en": "Gümüşhane",
+    "de": "Gümüşhane"
+   },
+   "centre": "Gümüşhane",
+   "region": "karadeniz",
+   "lat": 40.464,
+   "lon": 39.484,
+   "populationTier": 4,
+   "population": 32250,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Gümüşhane/Gümüshane"
+   },
+   "iconDescription": "Placeholder: landmark of Gümüşhane (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-30-hakkari",
+   "plate": "30",
+   "name": {
+    "tr": "Hakkâri",
+    "en": "Hakkâri",
+    "de": "Hakkâri"
+   },
+   "centre": "Hakkâri",
+   "region": "dogu_anadolu",
+   "lat": 37.57444,
+   "lon": 43.74083,
+   "populationTier": 4,
+   "population": 77699,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Hakkâri/Hakkari"
+   },
+   "iconDescription": "Placeholder: landmark of Hakkâri (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-31-hatay",
+   "plate": "31",
+   "name": {
+    "tr": "Hatay",
+    "en": "Hatay",
+    "de": "Hatay"
+   },
+   "centre": "Antakya",
+   "region": "akdeniz",
+   "lat": 36.23333,
+   "lon": 36.11668,
+   "populationTier": 3,
+   "population": 154803,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Antakya/Hatay"
+   },
+   "iconDescription": "Placeholder: landmark of Hatay (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-32-isparta",
+   "plate": "32",
+   "name": {
+    "tr": "Isparta",
+    "en": "Isparta",
+    "de": "Isparta"
+   },
+   "centre": "Isparta",
+   "region": "akdeniz",
+   "lat": 37.76998,
+   "lon": 30.52996,
+   "populationTier": 3,
+   "population": 172334,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Isparta/Isparta"
+   },
+   "iconDescription": "Placeholder: landmark of Isparta (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-33-mersin",
+   "plate": "33",
+   "name": {
+    "tr": "Mersin",
+    "en": "Mersin",
+    "de": "Mersin"
+   },
+   "centre": "Mersin",
+   "region": "akdeniz",
+   "lat": 36.79999,
+   "lon": 34.62,
+   "populationTier": 2,
+   "population": 616990,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Icel/Mersin"
+   },
+   "iconDescription": "Placeholder: landmark of Mersin (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-34-istanbul",
+   "plate": "34",
+   "name": {
+    "tr": "İstanbul",
+    "en": "Istanbul",
+    "de": "Istanbul"
+   },
+   "centre": "İstanbul",
+   "region": "marmara",
+   "lat": 41.10694,
+   "lon": 29.00806,
+   "populationTier": 1,
+   "population": 10061000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Istanbul/Istanbul"
+   },
+   "iconDescription": "Placeholder: landmark of İstanbul (chosen in İ5)",
+   "legacyId": "istanbul"
+  },
+  {
+   "id": "tr-35-izmir",
+   "plate": "35",
+   "name": {
+    "tr": "İzmir",
+    "en": "İzmir",
+    "de": "İzmir"
+   },
+   "centre": "İzmir",
+   "region": "ege",
+   "lat": 38.4381,
+   "lon": 27.14985,
+   "populationTier": 1,
+   "population": 2587000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "İzmir/Izmir"
+   },
+   "iconDescription": "Placeholder: landmark of İzmir (chosen in İ5)",
+   "legacyId": "izmir"
+  },
+  {
+   "id": "tr-36-kars",
+   "plate": "36",
+   "name": {
+    "tr": "Kars",
+    "en": "Kars",
+    "de": "Kars"
+   },
+   "centre": "Kars",
+   "region": "dogu_anadolu",
+   "lat": 40.60846,
+   "lon": 43.09746,
+   "populationTier": 4,
+   "population": 77486,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kars/Kars"
+   },
+   "iconDescription": "Placeholder: landmark of Kars (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-37-kastamonu",
+   "plate": "37",
+   "name": {
+    "tr": "Kastamonu",
+    "en": "Kastamonu",
+    "de": "Kastamonu"
+   },
+   "centre": "Kastamonu",
+   "region": "karadeniz",
+   "lat": 41.389,
+   "lon": 33.783,
+   "populationTier": 4,
+   "population": 70402,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kastamonu/Kastamonu"
+   },
+   "iconDescription": "Placeholder: landmark of Kastamonu (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-38-kayseri",
+   "plate": "38",
+   "name": {
+    "tr": "Kayseri",
+    "en": "Kayseri",
+    "de": "Kayseri"
+   },
+   "centre": "Kayseri",
+   "region": "ic_anadolu",
+   "lat": 38.73496,
+   "lon": 35.49002,
+   "populationTier": 2,
+   "population": 592840,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kayseri/Kayseri"
+   },
+   "iconDescription": "Placeholder: landmark of Kayseri (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-39-kirklareli",
+   "plate": "39",
+   "name": {
+    "tr": "Kırklareli",
+    "en": "Kırklareli",
+    "de": "Kırklareli"
+   },
+   "centre": "Kırklareli",
+   "region": "marmara",
+   "lat": 41.743,
+   "lon": 27.226,
+   "populationTier": 4,
+   "population": 58223,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kırklareli/Kirklareli"
+   },
+   "iconDescription": "Placeholder: landmark of Kırklareli (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-40-kirsehir",
+   "plate": "40",
+   "name": {
+    "tr": "Kırşehir",
+    "en": "Kırşehir",
+    "de": "Kırşehir"
+   },
+   "centre": "Kırşehir",
+   "region": "ic_anadolu",
+   "lat": 39.142,
+   "lon": 34.171,
+   "populationTier": 4,
+   "population": 94336,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kırşehir/Kirsehir"
+   },
+   "iconDescription": "Placeholder: landmark of Kırşehir (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-41-kocaeli",
+   "plate": "41",
+   "name": {
+    "tr": "Kocaeli",
+    "en": "Kocaeli",
+    "de": "Kocaeli"
+   },
+   "centre": "İzmit",
+   "region": "marmara",
+   "lat": 40.77602,
+   "lon": 29.93062,
+   "populationTier": 2,
+   "population": 466504,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "İzmit/Kocaeli"
+   },
+   "iconDescription": "Placeholder: landmark of Kocaeli (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-42-konya",
+   "plate": "42",
+   "name": {
+    "tr": "Konya",
+    "en": "Konya",
+    "de": "Konya"
+   },
+   "centre": "Konya",
+   "region": "ic_anadolu",
+   "lat": 37.87696,
+   "lon": 32.47306,
+   "populationTier": 2,
+   "population": 919000,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Konya/Konya"
+   },
+   "iconDescription": "Placeholder: landmark of Konya (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-43-kutahya",
+   "plate": "43",
+   "name": {
+    "tr": "Kütahya",
+    "en": "Kütahya",
+    "de": "Kütahya"
+   },
+   "centre": "Kütahya",
+   "region": "ege",
+   "lat": 39.42001,
+   "lon": 29.93,
+   "populationTier": 3,
+   "population": 185008,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kütahya/Kütahya"
+   },
+   "iconDescription": "Placeholder: landmark of Kütahya (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-44-malatya",
+   "plate": "44",
+   "name": {
+    "tr": "Malatya",
+    "en": "Malatya",
+    "de": "Malatya"
+   },
+   "centre": "Malatya",
+   "region": "dogu_anadolu",
+   "lat": 38.37043,
+   "lon": 38.30003,
+   "populationTier": 2,
+   "population": 461574,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Malatya/Malatya"
+   },
+   "iconDescription": "Placeholder: landmark of Malatya (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-45-manisa",
+   "plate": "45",
+   "name": {
+    "tr": "Manisa",
+    "en": "Manisa",
+    "de": "Manisa"
+   },
+   "centre": "Manisa",
+   "region": "ege",
+   "lat": 38.63039,
+   "lon": 27.43997,
+   "populationTier": 3,
+   "population": 243971,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Manisa/Manisa"
+   },
+   "iconDescription": "Placeholder: landmark of Manisa (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-46-kahramanmaras",
+   "plate": "46",
+   "name": {
+    "tr": "Kahramanmaraş",
+    "en": "Kahramanmaraş",
+    "de": "Kahramanmaraş"
+   },
+   "centre": "Kahramanmaraş",
+   "region": "akdeniz",
+   "lat": 37.60999,
+   "lon": 36.94502,
+   "populationTier": 2,
+   "population": 376045,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kahramanmaraş/K. Maras"
+   },
+   "iconDescription": "Placeholder: landmark of Kahramanmaraş (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-47-mardin",
+   "plate": "47",
+   "name": {
+    "tr": "Mardin",
+    "en": "Mardin",
+    "de": "Mardin"
+   },
+   "centre": "Mardin",
+   "region": "guneydogu_anadolu",
+   "lat": 37.31151,
+   "lon": 40.74272,
+   "populationTier": 4,
+   "population": 71373,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Mardin/Mardin"
+   },
+   "iconDescription": "Placeholder: landmark of Mardin (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-48-mugla",
+   "plate": "48",
+   "name": {
+    "tr": "Muğla",
+    "en": "Muğla",
+    "de": "Muğla"
+   },
+   "centre": "Muğla",
+   "region": "ege",
+   "lat": 37.21637,
+   "lon": 28.36389,
+   "populationTier": 4,
+   "population": 48183,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Muğla/Mugla"
+   },
+   "iconDescription": "Placeholder: landmark of Muğla (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-49-mus",
+   "plate": "49",
+   "name": {
+    "tr": "Muş",
+    "en": "Muş",
+    "de": "Muş"
+   },
+   "centre": "Muş",
+   "region": "dogu_anadolu",
+   "lat": 38.74902,
+   "lon": 41.49694,
+   "populationTier": 4,
+   "population": 82536,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Muş/Mus"
+   },
+   "iconDescription": "Placeholder: landmark of Muş (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-50-nevsehir",
+   "plate": "50",
+   "name": {
+    "tr": "Nevşehir",
+    "en": "Nevşehir",
+    "de": "Nevşehir"
+   },
+   "centre": "Nevşehir",
+   "region": "ic_anadolu",
+   "lat": 38.624,
+   "lon": 34.724,
+   "populationTier": 4,
+   "population": 75527,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Nevşehir/Nevsehir"
+   },
+   "iconDescription": "Placeholder: landmark of Nevşehir (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-51-nigde",
+   "plate": "51",
+   "name": {
+    "tr": "Niğde",
+    "en": "Niğde",
+    "de": "Niğde"
+   },
+   "centre": "Niğde",
+   "region": "ic_anadolu",
+   "lat": 37.976,
+   "lon": 34.694,
+   "populationTier": 4,
+   "population": 91039,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Niğde/Nigde"
+   },
+   "iconDescription": "Placeholder: landmark of Niğde (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-52-ordu",
+   "plate": "52",
+   "name": {
+    "tr": "Ordu",
+    "en": "Ordu",
+    "de": "Ordu"
+   },
+   "centre": "Ordu",
+   "region": "karadeniz",
+   "lat": 41.00043,
+   "lon": 37.86993,
+   "populationTier": 3,
+   "population": 155117,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Ordu/Ordu"
+   },
+   "iconDescription": "Placeholder: landmark of Ordu (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-53-rize",
+   "plate": "53",
+   "name": {
+    "tr": "Rize",
+    "en": "Rize",
+    "de": "Rize"
+   },
+   "centre": "Rize",
+   "region": "karadeniz",
+   "lat": 41.02084,
+   "lon": 40.52186,
+   "populationTier": 3,
+   "population": 279450,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Rize/Rize"
+   },
+   "iconDescription": "Placeholder: landmark of Rize (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-54-sakarya",
+   "plate": "54",
+   "name": {
+    "tr": "Sakarya",
+    "en": "Sakarya",
+    "de": "Sakarya"
+   },
+   "centre": "Adapazarı",
+   "region": "marmara",
+   "lat": 40.79998,
+   "lon": 30.41503,
+   "populationTier": 3,
+   "population": 260109,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Adapazarı/Sakarya"
+   },
+   "iconDescription": "Placeholder: landmark of Sakarya (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-55-samsun",
+   "plate": "55",
+   "name": {
+    "tr": "Samsun",
+    "en": "Samsun",
+    "de": "Samsun"
+   },
+   "centre": "Samsun",
+   "region": "karadeniz",
+   "lat": 41.28,
+   "lon": 36.34366,
+   "populationTier": 2,
+   "population": 609339,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Samsun/Samsun"
+   },
+   "iconDescription": "Placeholder: landmark of Samsun (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-56-siirt",
+   "plate": "56",
+   "name": {
+    "tr": "Siirt",
+    "en": "Siirt",
+    "de": "Siirt"
+   },
+   "centre": "Siirt",
+   "region": "guneydogu_anadolu",
+   "lat": 37.944,
+   "lon": 41.933,
+   "populationTier": 3,
+   "population": 114034,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Siirt/Siirt"
+   },
+   "iconDescription": "Placeholder: landmark of Siirt (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-57-sinop",
+   "plate": "57",
+   "name": {
+    "tr": "Sinop",
+    "en": "Sinop",
+    "de": "Sinop"
+   },
+   "centre": "Sinop",
+   "region": "karadeniz",
+   "lat": 42.023,
+   "lon": 35.153,
+   "populationTier": 4,
+   "population": 34834,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Sinop/Sinop"
+   },
+   "iconDescription": "Placeholder: landmark of Sinop (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-58-sivas",
+   "plate": "58",
+   "name": {
+    "tr": "Sivas",
+    "en": "Sivas",
+    "de": "Sivas"
+   },
+   "centre": "Sivas",
+   "region": "ic_anadolu",
+   "lat": 39.74542,
+   "lon": 37.03499,
+   "populationTier": 3,
+   "population": 264022,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Sivas/Sivas"
+   },
+   "iconDescription": "Placeholder: landmark of Sivas (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-59-tekirdag",
+   "plate": "59",
+   "name": {
+    "tr": "Tekirdağ",
+    "en": "Tekirdağ",
+    "de": "Tekirdağ"
+   },
+   "centre": "Tekirdağ",
+   "region": "marmara",
+   "lat": 40.99087,
+   "lon": 27.50999,
+   "populationTier": 3,
+   "population": 122287,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Tekirdağ/Tekirdag"
+   },
+   "iconDescription": "Placeholder: landmark of Tekirdağ (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-60-tokat",
+   "plate": "60",
+   "name": {
+    "tr": "Tokat",
+    "en": "Tokat",
+    "de": "Tokat"
+   },
+   "centre": "Tokat",
+   "region": "karadeniz",
+   "lat": 40.306,
+   "lon": 36.563,
+   "populationTier": 3,
+   "population": 129702,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Tokat/Tokat"
+   },
+   "iconDescription": "Placeholder: landmark of Tokat (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-61-trabzon",
+   "plate": "61",
+   "name": {
+    "tr": "Trabzon",
+    "en": "Trabzon",
+    "de": "Trabzon"
+   },
+   "centre": "Trabzon",
+   "region": "karadeniz",
+   "lat": 40.97999,
+   "lon": 39.71999,
+   "populationTier": 2,
+   "population": 764714,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Trabzon/Trabzon"
+   },
+   "iconDescription": "Placeholder: landmark of Trabzon (chosen in İ5)",
+   "legacyId": "trabzon"
+  },
+  {
+   "id": "tr-62-tunceli",
+   "plate": "62",
+   "name": {
+    "tr": "Tunceli",
+    "en": "Tunceli",
+    "de": "Tunceli"
+   },
+   "centre": "Tunceli",
+   "region": "dogu_anadolu",
+   "lat": 39.1167,
+   "lon": 39.5333,
+   "populationTier": 4,
+   "population": 29062,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Tunceli/Tunceli"
+   },
+   "iconDescription": "Placeholder: landmark of Tunceli (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-63-sanliurfa",
+   "plate": "63",
+   "name": {
+    "tr": "Şanlıurfa",
+    "en": "Şanlıurfa",
+    "de": "Şanlıurfa"
+   },
+   "centre": "Şanlıurfa",
+   "region": "guneydogu_anadolu",
+   "lat": 37.16999,
+   "lon": 38.79499,
+   "populationTier": 2,
+   "population": 449549,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Şanlıurfa/Sanliurfa"
+   },
+   "iconDescription": "Placeholder: landmark of Şanlıurfa (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-64-usak",
+   "plate": "64",
+   "name": {
+    "tr": "Uşak",
+    "en": "Uşak",
+    "de": "Uşak"
+   },
+   "centre": "Uşak",
+   "region": "ege",
+   "lat": 38.68036,
+   "lon": 29.42,
+   "populationTier": 3,
+   "population": 152862,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Uşak/Usak"
+   },
+   "iconDescription": "Placeholder: landmark of Uşak (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-65-van",
+   "plate": "65",
+   "name": {
+    "tr": "Van",
+    "en": "Van",
+    "de": "Van"
+   },
+   "centre": "Van",
+   "region": "dogu_anadolu",
+   "lat": 38.49544,
+   "lon": 43.39998,
+   "populationTier": 2,
+   "population": 371713,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Van/Van"
+   },
+   "iconDescription": "Placeholder: landmark of Van (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-66-yozgat",
+   "plate": "66",
+   "name": {
+    "tr": "Yozgat",
+    "en": "Yozgat",
+    "de": "Yozgat"
+   },
+   "centre": "Yozgat",
+   "region": "ic_anadolu",
+   "lat": 39.818,
+   "lon": 34.815,
+   "populationTier": 4,
+   "population": 87881,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Yozgat/Yozgat"
+   },
+   "iconDescription": "Placeholder: landmark of Yozgat (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-67-zonguldak",
+   "plate": "67",
+   "name": {
+    "tr": "Zonguldak",
+    "en": "Zonguldak",
+    "de": "Zonguldak"
+   },
+   "centre": "Zonguldak",
+   "region": "karadeniz",
+   "lat": 41.43038,
+   "lon": 31.78001,
+   "populationTier": 3,
+   "population": 156918,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Zonguldak/Zinguldak"
+   },
+   "iconDescription": "Placeholder: landmark of Zonguldak (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-68-aksaray",
+   "plate": "68",
+   "name": {
+    "tr": "Aksaray",
+    "en": "Aksaray",
+    "de": "Aksaray"
+   },
+   "centre": "Aksaray",
+   "region": "ic_anadolu",
+   "lat": 38.37054,
+   "lon": 34.02691,
+   "populationTier": 2,
+   "population": 423011,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26482228"
+   },
+   "iconDescription": "Placeholder: landmark of Aksaray (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-69-bayburt",
+   "plate": "69",
+   "name": {
+    "tr": "Bayburt",
+    "en": "Bayburt",
+    "de": "Bayburt"
+   },
+   "centre": "Bayburt",
+   "region": "karadeniz",
+   "lat": 40.25516,
+   "lon": 40.2205,
+   "populationTier": 4,
+   "population": 90154,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26483234"
+   },
+   "iconDescription": "Placeholder: landmark of Bayburt (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-70-karaman",
+   "plate": "70",
+   "name": {
+    "tr": "Karaman",
+    "en": "Karaman",
+    "de": "Karaman"
+   },
+   "centre": "Karaman",
+   "region": "ic_anadolu",
+   "lat": 37.18154,
+   "lon": 33.21502,
+   "populationTier": 3,
+   "population": 120399,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Karaman/Karaman"
+   },
+   "iconDescription": "Placeholder: landmark of Karaman (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-71-kirikkale",
+   "plate": "71",
+   "name": {
+    "tr": "Kırıkkale",
+    "en": "Kırıkkale",
+    "de": "Kırıkkale"
+   },
+   "centre": "Kırıkkale",
+   "region": "ic_anadolu",
+   "lat": 39.85037,
+   "lon": 33.52998,
+   "populationTier": 3,
+   "population": 211138,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kırıkkale/Kinkkale"
+   },
+   "iconDescription": "Placeholder: landmark of Kırıkkale (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-72-batman",
+   "plate": "72",
+   "name": {
+    "tr": "Batman",
+    "en": "Batman",
+    "de": "Batman"
+   },
+   "centre": "Batman",
+   "region": "guneydogu_anadolu",
+   "lat": 37.89041,
+   "lon": 41.14001,
+   "populationTier": 2,
+   "population": 302074,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Batman/Batman"
+   },
+   "iconDescription": "Placeholder: landmark of Batman (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-73-sirnak",
+   "plate": "73",
+   "name": {
+    "tr": "Şırnak",
+    "en": "Şırnak",
+    "de": "Şırnak"
+   },
+   "centre": "Şırnak",
+   "region": "guneydogu_anadolu",
+   "lat": 37.52196,
+   "lon": 42.45703,
+   "populationTier": 4,
+   "population": 69338,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26487882"
+   },
+   "iconDescription": "Placeholder: landmark of Şırnak (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-74-bartin",
+   "plate": "74",
+   "name": {
+    "tr": "Bartın",
+    "en": "Bartın",
+    "de": "Bartın"
+   },
+   "centre": "Bartın",
+   "region": "karadeniz",
+   "lat": 41.63505,
+   "lon": 32.33662,
+   "populationTier": 3,
+   "population": 207634,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26483113"
+   },
+   "iconDescription": "Placeholder: landmark of Bartın (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-75-ardahan",
+   "plate": "75",
+   "name": {
+    "tr": "Ardahan",
+    "en": "Ardahan",
+    "de": "Ardahan"
+   },
+   "centre": "Ardahan",
+   "region": "dogu_anadolu",
+   "lat": 41.1103,
+   "lon": 42.70356,
+   "populationTier": 4,
+   "population": 96161,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26486338"
+   },
+   "iconDescription": "Placeholder: landmark of Ardahan (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-76-igdir",
+   "plate": "76",
+   "name": {
+    "tr": "Iğdır",
+    "en": "Iğdır",
+    "de": "Iğdır"
+   },
+   "centre": "Iğdır",
+   "region": "dogu_anadolu",
+   "lat": 39.92188,
+   "lon": 44.0468,
+   "populationTier": 3,
+   "population": 192785,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26480597"
+   },
+   "iconDescription": "Placeholder: landmark of Iğdır (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-77-yalova",
+   "plate": "77",
+   "name": {
+    "tr": "Yalova",
+    "en": "Yalova",
+    "de": "Yalova"
+   },
+   "centre": "Yalova",
+   "region": "marmara",
+   "lat": 40.65825,
+   "lon": 29.26999,
+   "populationTier": 3,
+   "population": 241665,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/25869857"
+   },
+   "iconDescription": "Placeholder: landmark of Yalova (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-78-karabuk",
+   "plate": "78",
+   "name": {
+    "tr": "Karabük",
+    "en": "Karabük",
+    "de": "Karabük"
+   },
+   "centre": "Karabük",
+   "region": "karadeniz",
+   "lat": 41.2,
+   "lon": 32.60001,
+   "populationTier": 3,
+   "population": 128564,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Karabük/Zinguldak"
+   },
+   "iconDescription": "Placeholder: landmark of Karabük (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-79-kilis",
+   "plate": "79",
+   "name": {
+    "tr": "Kilis",
+    "en": "Kilis",
+    "de": "Kilis"
+   },
+   "centre": "Kilis",
+   "region": "guneydogu_anadolu",
+   "lat": 36.72041,
+   "lon": 37.12,
+   "populationTier": 4,
+   "population": 82301,
+   "source": {
+    "coordinates": "natural_earth_10m_populated_places",
+    "population": "natural_earth_pop_max",
+    "ref": "Kilis/Gaziantep"
+   },
+   "iconDescription": "Placeholder: landmark of Kilis (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-80-osmaniye",
+   "plate": "80",
+   "name": {
+    "tr": "Osmaniye",
+    "en": "Osmaniye",
+    "de": "Osmaniye"
+   },
+   "centre": "Osmaniye",
+   "region": "akdeniz",
+   "lat": 37.07336,
+   "lon": 36.25077,
+   "populationTier": 3,
+   "population": 246720,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/26481742"
+   },
+   "iconDescription": "Placeholder: landmark of Osmaniye (chosen in İ5)",
+   "legacyId": null
+  },
+  {
+   "id": "tr-81-duzce",
+   "plate": "81",
+   "name": {
+    "tr": "Düzce",
+    "en": "Düzce",
+    "de": "Düzce"
+   },
+   "centre": "Düzce",
+   "region": "karadeniz",
+   "lat": 40.83915,
+   "lon": 31.15954,
+   "populationTier": 2,
+   "population": 370371,
+   "source": {
+    "coordinates": "openstreetmap_place_node",
+    "population": "openstreetmap_population_tag",
+    "ref": "node/25869768"
+   },
+   "iconDescription": "Placeholder: landmark of Düzce (chosen in İ5)",
+   "legacyId": null
+  }
+ ]
+}

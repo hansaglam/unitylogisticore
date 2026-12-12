@@ -257,6 +257,7 @@ Bilerek ertelenenler:
 - **Avrupa:** Ülkeler haritada görünür ama kilitli ("Yakında"). Avrupa şehir ve yol verisi v2.0'a eklenmez; plan: önce komşu ve yakın ülkelerin büyük şehirleri ve otoyol koridorları, sınır kapıları ve gümrük süresi, sonra AB içi ağ. Yurt dışı işler demiryolu ve denizyolu ile açılır (CLAUDE.md ilk aşama kuralı).
 - **Demiryolu, liman ve havalimanı ağları:** Yalnız planlanır, haritada kilitli kalır. Demiryolu: ana hatlar ve yük istasyonları (mor, traversli çizgi). Denizyolu: büyük limanlar ve hatlar (açık mavi, kesik çizgi). Havayolu: kargo havalimanları (pembe, noktalı yay). Her mod kendi tesisini (istasyon, liman, kargo terminali) ve aracını ister; v2.3 ve sonrası.
 - **Veri kaynakları:** Natural Earth (kamu malı); gerekirse OpenStreetMap (ODbL, atıfla). Euro Truck Simulator 2'nin verisi ya da görselleri kullanılmaz. Her kaynak `docs/assets-lisanslar.md` dosyasına yazılır.
+- **Ayrıntılı plan (12 Aralık, İ2):** Avrupa, demiryolu, liman ve havalimanı ağlarının ayrıntısı [harita-genisleme.md](harita-genisleme.md) içinde. İ2 verisi ve sözleşmesi: [ROAD_NETWORK_CONTRACT](../api-contracts/ROAD_NETWORK_CONTRACT.md), rapor [I2_TURKIYE_HARITASI](../backend/I2_TURKIYE_HARITASI.md).
 
 ### Görsel ve ses odağı (12–14 Aralık)
 
