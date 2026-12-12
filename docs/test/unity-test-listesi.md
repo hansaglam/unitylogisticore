@@ -21,8 +21,9 @@ Dallar üst üste kurulur: `integration/v2-day7` → `integration/v2-day8` → `
 
 ## Emulator durumu (yönetici her yeniden kurulumda günceller)
 
-Son kurulum: 11 Aralık 2026, `integration/v2-day11` koduyla. Test hesabı: Ankara, kasa **65 LGC**, seviye 3, Şirket Puanı **856** (bu hafta 856), 1 depo işçisi, R3 şantiyesi 23:54'te biter (teslim alınmadı).
-Günlük (11 Aralık): 1. gün giriş ödülü **1.000 LGC** alınabilir; görevler kolay "2 teslimat" **1/2**, orta "inşaat bitir" **0/1**, zor "2 uzun teslimat" **0/2**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
+Son kurulum: 12 Aralık 2026 (04:50 TSİ), `integration/v2-isler` koduyla (`5df069e`; İ2, İ3, İ6 dahil). Test hesabı: Ankara, kasa **2.563,96 LGC**, seviye 3 (XP 291), Şirket Puanı **1.413** (2026-W50 haftası 1.413), 1 depo işçisi. Teslim edilen işler: Ankara → Düzce (2.511,60 LGC) ve soğuk yük Ankara → Zonguldak (3.552,36 LGC). Ek rampa R3 şantiyesi 04:53 TSİ'de biter (teslim alınmadı; LIVE_HOLD yüzünden istemciden teslim alınamaz).
+Günlük (12 Aralık): 1. gün giriş ödülü alınabilir; görevler kolay "2 teslimat" **2/2**, orta "inşaat bitir" **0/1**, zor "2 uzun teslimat" **0/2**. Gün 00:00'da (UTC+3) değişir; test günü farklıysa yöneticiden güncel değerleri iste.
+Not: Yol olayları (İ3) varışı geciktirebilir; seed artık backend'in gerçek varışını bekliyor.
 
 ## Gün 7 — dal: `integration/v2-day7`
 
