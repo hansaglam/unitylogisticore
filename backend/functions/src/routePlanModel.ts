@@ -4,7 +4,8 @@ import type { ContractTerms } from "./contractModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
 import { makeCostQuote, routeProfitable, validateCostQuote } from "./operatingCosts";
-import { activeEventAt, RoadEvent, requireRoadEventPolicy, ROAD_EVENT_POLICY, roadEventPolicyHash } from "./roadEventsModel";
+import { activeEventAt, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
+import { ROUTE_CHOICE_POLICY_V2, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
   trRoadNetworkDigest } from "./roadNetworkModel";
 import { warehouseInputsOf, warehouseQuote } from "./warehouseBonus";
@@ -16,6 +17,9 @@ import { warehouseInputsOf, warehouseQuote } from "./warehouseBonus";
  *   timing are re-derived from the contract terms, the legs and the network on every read and command.
  */
 export const ROUTE_CHOICE_POLICY = "route_choice_v1";
+export { ROUTE_CHOICE_POLICY_V2 };
+export type RouteChoicePolicy = typeof ROUTE_CHOICE_POLICY | typeof ROUTE_CHOICE_POLICY_V2;
+export const ROUTE_CHOICE_POLICIES: readonly string[] = [ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2];
 export const ROUTE_PLAN_POLICY = "route_plan_v1";
 export const ROUTE_CHOICE_PICK_DOMAIN = "route_choice_pick_v1";
 export const MAX_ROUTE_NODES = 128;
@@ -40,8 +44,10 @@ export function distinctPaths(network: RoadNetwork, from: string, to: string): P
   return out;
 }
 
+/** routePolicy/eventPolicy come from the catalog (v3: route_choice_v1 + road_events_v1; v4: route_choice_v2 + road_events_v2).
+ * minOptions: 2 everywhere except a route_choice_v2 template that allows a single route (İ6). */
 export type ChoiceParams = { msPerDriveMinute: number; minDurationMs: number; maxDurationMs: number; maxReroutes: number;
-  xpBase: number; xpPer100Km: number; maxXp: number };
+  xpBase: number; xpPer100Km: number; maxXp: number; routePolicy: RouteChoicePolicy; eventPolicy: RoadEventPolicy; minOptions: number };
 export function routeXp(p: { xpBase: number; xpPer100Km: number }, distanceKm: number, maxXp = Number.MAX_SAFE_INTEGER): number {
   return safe(p.xpBase + Math.floor(safe(distanceKm) * p.xpPer100Km / 100), maxXp);
 }
@@ -49,21 +55,24 @@ function validPath(p: ChoiceParams, costs: CostCatalog, reward: number, path: Ro
   const durationMs = path.driveMinutes * p.msPerDriveMinute;
   return durationMs >= p.minDurationMs && durationMs <= p.maxDurationMs && path.nodeIds.length <= MAX_ROUTE_NODES && routeProfitable(costs, reward, path);
 }
-/** Options a pair can offer: distinct paths that fit the duration window and earn more than they cost, shortest first. */
+/** Options a pair can offer: distinct paths that fit the duration window and earn more than they cost, shortest first.
+ * route_choice_v2 also drops options longer than the detour cap. Fewer than p.minOptions: none. */
 export function offerablePaths(network: RoadNetwork, originCityId: string, destinationCityId: string, p: ChoiceParams, costs: CostCatalog, reward: number): Path[] {
-  const paths = distinctPaths(network, originCityId, destinationCityId).filter(path => validPath(p, costs, reward, path));
-  return paths.length >= 2 && paths[0]!.kind === "shortest" ? paths : [];
+  let paths = distinctPaths(network, originCityId, destinationCityId).filter(path => validPath(p, costs, reward, path));
+  if (!paths.length || paths[0]!.kind !== "shortest") return [];
+  if (p.routePolicy === ROUTE_CHOICE_POLICY_V2) { const km = paths[0]!.distanceKm; paths = paths.filter(path => withinDetourCap(km, path.distanceKm)); }
+  return paths.length >= Math.max(1, p.minOptions) ? paths : [];
 }
 
 export type RouteOption = { routeId: string; kind: RouteKind; nodeIds: string[]; edgeIds: string[]; distanceKm: number; motorwayKm: number;
   mountainPass: boolean; driveMinutes: number; durationMs: number; xp: number; settlement: CostQuote };
-export type RouteChoice = { policy: typeof ROUTE_CHOICE_POLICY; eventPolicy: typeof ROAD_EVENT_POLICY; eventPolicyHash: string;
-  msPerDriveMinute: number; maxReroutes: number; xpBase: number; xpPer100Km: number; options: RouteOption[] };
+export type RouteChoice = { policy: RouteChoicePolicy; eventPolicy: RoadEventPolicy; eventPolicyHash: string;
+  msPerDriveMinute: number; maxReroutes: number; xpBase: number; xpPer100Km: number; minRouteOptions?: number; options: RouteOption[] };
 
 export function makeRouteChoice(network: RoadNetwork, originCityId: string, destinationCityId: string, p: ChoiceParams, costs: CostCatalog,
   pins: { templateId: string; cargoId: string; reward: number }): RouteChoice {
   const paths = offerablePaths(network, originCityId, destinationCityId, p, costs, pins.reward);
-  if (paths.length < 2) invalid();
+  if (paths.length < Math.max(1, p.minOptions)) invalid();
   const origin = nodeKey(network, originCityId), destination = nodeKey(network, destinationCityId);
   const options = paths.map(path => {
     const routeId = `rt-${origin}-${destination}-${path.kind}`;
@@ -71,16 +80,20 @@ export function makeRouteChoice(network: RoadNetwork, originCityId: string, dest
       mountainPass: path.mountainPass, driveMinutes: path.driveMinutes, durationMs: path.driveMinutes * p.msPerDriveMinute,
       xp: routeXp(p, path.distanceKm, p.maxXp), settlement: makeCostQuote(costs, pins.templateId, routeId, pins.cargoId, pins.reward, path) };
   });
-  return { policy: ROUTE_CHOICE_POLICY, eventPolicy: ROAD_EVENT_POLICY, eventPolicyHash: roadEventPolicyHash(), msPerDriveMinute: p.msPerDriveMinute,
-    maxReroutes: p.maxReroutes, xpBase: p.xpBase, xpPer100Km: p.xpPer100Km, options };
+  // İ6: route_choice_v2 records the template's minimum option count (1 or 2) so a read can check it structurally.
+  return { policy: p.routePolicy, eventPolicy: p.eventPolicy, eventPolicyHash: roadEventPolicyHash(p.eventPolicy), msPerDriveMinute: p.msPerDriveMinute,
+    maxReroutes: p.maxReroutes, xpBase: p.xpBase, xpPer100Km: p.xpPer100Km,
+    ...(p.routePolicy === ROUTE_CHOICE_POLICY_V2 ? { minRouteOptions: p.minOptions } : {}), options };
 }
 
 /** Structural check of a pinned routeChoice block; options[0] must equal the terms' top-level (shortest) route. Full re-derivation runs on accept. */
 export function validateRouteChoice(value: DocumentData | undefined, terms: DocumentData): RouteChoice {
-  exact(value, "policy,eventPolicy,eventPolicyHash,msPerDriveMinute,maxReroutes,xpBase,xpPer100Km,options");
-  if (value.policy !== ROUTE_CHOICE_POLICY || typeof value.eventPolicyHash !== "string" || !/^[a-f0-9]{64}$/.test(value.eventPolicyHash) ||
-      value.eventPolicy !== ROAD_EVENT_POLICY || safe(value.msPerDriveMinute, 3600000) < 1 || safe(value.maxReroutes, MAX_REROUTES_LIMIT) < 0 ||
-      !Array.isArray(value.options) || value.options.length < 2 || value.options.length > ROUTE_KINDS.length) invalid();
+  const v2 = value?.policy === ROUTE_CHOICE_POLICY_V2;
+  exact(value, "policy,eventPolicy,eventPolicyHash,msPerDriveMinute,maxReroutes,xpBase,xpPer100Km," + (v2 ? "minRouteOptions," : "") + "options");
+  const minOptions = v2 ? safe(value.minRouteOptions, 2) : 2;
+  if (!ROUTE_CHOICE_POLICIES.includes(value.policy) || minOptions < 1 || safe(value.msPerDriveMinute, 3600000) < 1 || safe(value.maxReroutes, MAX_REROUTES_LIMIT) < 0 ||
+      !Array.isArray(value.options) || value.options.length < minOptions || value.options.length > ROUTE_KINDS.length) invalid();
+  requireRoadEventPolicy(value.eventPolicy, value.eventPolicyHash);
   safe(value.xpBase); safe(value.xpPer100Km);
   const route = terms.route, routing = terms.routing;
   const kinds = new Set<string>();
@@ -91,7 +104,8 @@ export function validateRouteChoice(value: DocumentData | undefined, terms: Docu
         !Array.isArray(o.nodeIds) || o.nodeIds.length < 2 || o.nodeIds.length > MAX_ROUTE_NODES || !Array.isArray(o.edgeIds) ||
         o.edgeIds.length !== o.nodeIds.length - 1 || o.nodeIds[0] !== route.originCityId || o.nodeIds[o.nodeIds.length - 1] !== route.destinationCityId ||
         typeof o.mountainPass !== "boolean" || safe(o.motorwayKm) > safe(o.distanceKm) || safe(o.driveMinutes) < 1 ||
-        o.durationMs !== o.driveMinutes * value.msPerDriveMinute || safe(o.xp) !== value.xpBase + Math.floor(o.distanceKm * value.xpPer100Km / 100)) invalid();
+        o.durationMs !== o.driveMinutes * value.msPerDriveMinute || safe(o.xp) !== value.xpBase + Math.floor(o.distanceKm * value.xpPer100Km / 100) ||
+        (v2 && !withinDetourCap(route.distance, o.distanceKm))) invalid();
     for (const id of [...o.nodeIds, ...o.edgeIds]) versionId(id);
     validateCostQuote(o.settlement, terms.reward);
     kinds.add(o.kind);
@@ -137,7 +151,8 @@ export type Delay = { edgeIndex: number; event: RoadEvent; appliedAt: number; ex
 export type Schedule = { nodeTimes: number[]; delays: Delay[]; arrival: number };
 /** Timing of a node sequence driven in legs. Each edge takes driveMinutes × msPerDriveMinute, plus the extra minutes of the event
  * active on it at the server time the vehicle enters it. Events on edges entered after `knownAt` are not applied (not known yet). */
-export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: string[], legs: PlanLeg[], msPerDriveMinute: number, knownAt: number): Schedule {
+export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: string[], legs: PlanLeg[], msPerDriveMinute: number, knownAt: number,
+  eventPolicy: RoadEventPolicy = "road_events_v1"): Schedule {
   const byId = edgeIndexOf(network), nodeTimes = new Array<number>(nodeIds.length).fill(0), delays: Delay[] = [];
   legs.forEach((leg, k) => {
     const end = k + 1 < legs.length ? legs[k + 1]!.fromNodeIndex : nodeIds.length - 1;
@@ -146,7 +161,7 @@ export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: strin
     for (let i = leg.fromNodeIndex; i < end; i++) {
       const edge = byId.get(edgeIds[i]!);
       if (!edge) invalid();
-      const event = t <= knownAt ? activeEventAt(network.version, edge, t) : null;
+      const event = t <= knownAt ? activeEventAt(network.version, edge, t, eventPolicy) : null;
       const extraMs = event ? event.extraMinutes * msPerDriveMinute : 0;
       if (event) delays.push({ edgeIndex: i, event, appliedAt: t, extraMs });
       t = safe(t + edge.driveMinutes * msPerDriveMinute + extraMs, 253402300799999);
@@ -185,7 +200,7 @@ export function reroutePath(network: RoadNetwork, current: { nodeIds: string[]; 
 /** Re-derive the current route from the pinned options and the legs. Every reroute leg is re-validated against the schedule the
  * vehicle had at that leg's server time (last passed node, not yet arrived, a different path). Corrupt history fails closed. */
 export function currentRoute(choice: RouteChoice, plan: Plan, network: RoadNetwork): CurrentRoute {
-  requireRoadEventPolicy(choice.eventPolicy, choice.eventPolicyHash);
+  const eventPolicy = requireRoadEventPolicy(choice.eventPolicy, choice.eventPolicyHash);
   if (plan.legs.length - 1 > choice.maxReroutes) invalid();
   const option = choice.options.find(o => o.routeId === plan.legs[0]!.routeId);
   if (!option) invalid();
@@ -194,7 +209,7 @@ export function currentRoute(choice: RouteChoice, plan: Plan, network: RoadNetwo
   for (let k = 1; k < plan.legs.length; k++) {
     const leg = plan.legs[k]!, previous = plan.legs.slice(0, k);
     if (leg.startedAtMs <= previous[k - 1]!.startedAtMs) invalid();
-    const s = schedule(network, nodeIds, edgeIds, previous, choice.msPerDriveMinute, leg.startedAtMs);
+    const s = schedule(network, nodeIds, edgeIds, previous, choice.msPerDriveMinute, leg.startedAtMs, eventPolicy);
     if (leg.startedAtMs >= s.arrival || passedNodeIndex(s, previous[k - 1]!.fromNodeIndex, leg.startedAtMs) !== leg.fromNodeIndex) invalid();
     const next = reroutePath(network, { nodeIds, edgeIds }, leg.fromNodeIndex, leg.routeId);
     if (!next) invalid();
@@ -236,7 +251,7 @@ export function rerouteQuote(costs: CostCatalog, terms: ContractTerms, routeId: 
 export function eventIdsOnRoute(terms: ContractTerms, now: number): ((edgeIds: string[]) => string[]) | undefined {
   if (!terms.routeChoice) return undefined;
   if (terms.routing?.networkVersion !== TR_ROAD_NETWORK_VERSION || terms.routing.networkHash !== trRoadNetworkDigest()) invalid();
-  const network = trRoadNetwork(), edges = new Map(network.edges.map(e => [e.id, e]));
-  return edgeIds => edgeIds.flatMap(id => { const edge = edges.get(id); if (!edge) invalid(); const e = activeEventAt(network.version, edge, now); return e ? [e.eventId] : []; });
+  const network = trRoadNetwork(), edges = new Map(network.edges.map(e => [e.id, e])), policy = terms.routeChoice.eventPolicy;
+  return edgeIds => edgeIds.flatMap(id => { const edge = edges.get(id); if (!edge) invalid(); const e = activeEventAt(network.version, edge, now, policy); return e ? [e.eventId] : []; });
 }
 

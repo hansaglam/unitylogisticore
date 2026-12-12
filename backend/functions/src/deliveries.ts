@@ -20,7 +20,7 @@ import { arrivalTime, claimPayload, deliveryIdFor, MAX_TIMESTAMP, reroutePayload
 import { ContractTerms } from "./contractModel";
 import { CostCatalog } from "./operatingCosts";
 import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUTE_KINDS, trRoadNetwork } from "./roadNetworkModel";
-import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, roadEventDto } from "./roadEventsModel";
+import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadEventDto } from "./roadEventsModel";
 import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY, reroutePath,
   rerouteQuote, schedule, Schedule, validatePlan } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
@@ -34,9 +34,9 @@ async function pinnedNetwork(tx:Transaction,db:Firestore,terms:ContractTerms):Pr
   const network=requireRoadNetwork((await tx.get(db.collection(ROAD_NETWORK_COLLECTION).doc(versionId(r.networkVersion)))).data(),r.networkVersion,r.networkHash);
   cache.set(key,network);return network;
 }
-type Road = { network: RoadNetwork; route: CurrentRoute; ms: number; maxReroutes: number };
+type Road = { network: RoadNetwork; route: CurrentRoute; ms: number; maxReroutes: number; eventPolicy: RoadEventPolicy };
 /** Timing of the current route with the events known at `knownAt` (MAX_TIMESTAMP: every event, the true arrival). */
-function timing(road:Road,knownAt:number):Schedule { return schedule(road.network,road.route.nodeIds,road.route.edgeIds,road.route.legs,road.ms,knownAt); }
+function timing(road:Road,knownAt:number):Schedule { return schedule(road.network,road.route.nodeIds,road.route.edgeIds,road.route.legs,road.ms,knownAt,road.eventPolicy); }
 
 async function contractState(tx:Transaction,state:CompanyState,id:string) {
   const ref=state.companyRef.collection("contracts").doc(versionId(id));
@@ -55,7 +55,7 @@ async function deliveryState(tx:Transaction,db:Firestore,state:CompanyState,id:s
     const network=await pinnedNetwork(tx,db,contract.terms);
     const route=currentRoute(choice,validatePlan(raw?.plan,choice.maxReroutes),network);
     terms=effectiveTerms(contract.terms,route,route.rerouteCount===0?route.option.settlement:raw?.settlement);
-    road={network,route,ms:choice.msPerDriveMinute,maxReroutes:choice.maxReroutes};
+    road={network,route,ms:choice.msPerDriveMinute,maxReroutes:choice.maxReroutes,eventPolicy:choice.eventPolicy};
   }
   const delivery=validateDelivery(raw,id,state.companyId,terms);
   const costs=await readPinnedCosts(tx,db,state,terms);
@@ -100,7 +100,7 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
       if(option&&network&&choice){
         plan=firstLeg(option.routeId,now);
         const route=currentRoute(choice,plan,network);
-        arrival=arrivalTime(now,schedule(network,route.nodeIds,route.edgeIds,plan.legs,choice.msPerDriveMinute,now).arrival-now);
+        arrival=arrivalTime(now,schedule(network,route.nodeIds,route.edgeIds,plan.legs,choice.msPerDriveMinute,now,choice.eventPolicy).arrival-now);
       }else arrival=arrivalTime(now,rules.rule.durationMs);
       assignment.apply();
       tx.create(ref,{schemaVersion:contract.schemaVersion,...(terms.settlement?{settlement:terms.settlement}:{}),deliveryId:id,companyId:state.companyId,contractId:payload.contractId,status:"active",assignmentId:assignment.assignmentId,
@@ -183,7 +183,7 @@ function rerouteChoices(road:Road,terms:ContractTerms,costs:CostCatalog|undefine
     const next=reroutePath(road.network,road.route,passed,routeId);if(!next)return [];
     const quote=rerouteQuote(costs,terms,routeId,next.facts);if(!quote)return [];
     const newLegs=[...legs,{routeId,fromNodeIndex:passed,startedAtMs:now}];
-    const arrival=schedule(road.network,next.nodeIds,next.edgeIds,newLegs,road.ms,now).arrival;
+    const arrival=schedule(road.network,next.nodeIds,next.edgeIds,newLegs,road.ms,now,road.eventPolicy).arrival;
     const effective=effectiveTerms(terms,{routeId,kind,facts:next.facts},quote);
     return [{routeId,kind,fromNodeId:from,nodeIds:next.nodeIds.slice(passed),edgeIds:next.edgeIds.slice(passed),distanceKm:next.facts.distanceKm,
       motorwayKm:next.facts.motorwayKm,driveMinutes:next.facts.driveMinutes,xp:effective.routing!.xp,expectedArrivalAt:new Date(arrival).toISOString(),
@@ -194,7 +194,7 @@ function planDto(road:Road,terms:ContractTerms,costs:CostCatalog|undefined,activ
   const known=timing(road,active?now:MAX_TIMESTAMP),legs=road.route.legs;
   const passed=active?passedNodeIndex(known,legs[legs.length-1]!.fromNodeIndex,now):road.route.nodeIds.length-1;
   const ahead=active?road.route.edgeIds.slice(passed).flatMap(id=>{const edge=road.network.edges.find(e=>e.id===id)!;
-    const e=activeEventAt(road.network.version,edge,now);return e?[e.eventId]:[];}):[];
+    const e=activeEventAt(road.network.version,edge,now,road.eventPolicy);return e?[e.eventId]:[];}):[];
   return {policy:ROUTE_PLAN_POLICY,rerouteCount:road.route.rerouteCount,maxReroutes:road.maxReroutes,passedNodeIndex:passed,
     nodeTimes:known.nodeTimes.map(t=>new Date(t).toISOString()),
     delays:known.delays.filter(d=>d.appliedAt<=now).map(d=>({eventId:d.event.eventId,edgeId:d.event.edgeId,type:d.event.type,extraMinutes:d.event.extraMinutes,
@@ -226,7 +226,7 @@ export function rerouteDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,
       const terms=effectiveTerms(contract.terms,route,quote);
       validateDeliveryRules((await tx.get(db.collection("v2DeliveryRules").doc(contract.terms.configVersion))).data(),terms);
       safe(terms.routing!.xp,state.economy!.config.maxXp);
-      const arrival=arrivalTime(delivery.startedAt.toMillis(),schedule(road.network,route.nodeIds,route.edgeIds,plan.legs,road.ms,now).arrival-delivery.startedAt.toMillis());
+      const arrival=arrivalTime(delivery.startedAt.toMillis(),schedule(road.network,route.nodeIds,route.edgeIds,plan.legs,road.ms,now,road.eventPolicy).arrival-delivery.startedAt.toMillis());
       tx.update(loaded.ref,{plan,routeId:terms.route.id,settlement:quote,termsHash:digest(terms),expectedArrivalAt:Timestamp.fromMillis(arrival)});
       return {...settlementDto(terms),deliveryId:delivery.deliveryId,routeId:terms.route.id,kind:route.kind,rerouteCount:route.rerouteCount,
         maxReroutes:road.maxReroutes,expectedArrivalAt:new Date(arrival).toISOString()};
@@ -245,16 +245,18 @@ export async function readMyRoadEvents(db:Firestore,auth:{uid:string}|undefined,
       const docs=await tx.get(state.companyRef.collection("deliveries").where("status","==","active").limit(MAX_EVENT_DELIVERIES));
       if(!state.economy&&!docs.empty)invalid();
       const loaded=[];for(const doc of docs.docs)loaded.push(await deliveryState(tx,db,state,doc.id));
-      const now=clockTime(clock),network=trRoadNetwork(),events=activeEvents(network,now);
+      const now=clockTime(clock),network=trRoadNetwork(),events=activeEvents(network,now,ROAD_EVENT_POLICY);
       const onMyRoutes=new Map<string,string[]>();
       for(const {delivery,road} of loaded){
         if(!road||delivery.status!=="active")continue;
         const known=timing(road,now),legs=road.route.legs;
         if(now>=known.arrival)continue;
         const ahead=new Set(road.route.edgeIds.slice(passedNodeIndex(known,legs[legs.length-1]!.fromNodeIndex,now)));
-        for(const e of events)if(ahead.has(e.edgeId))onMyRoutes.set(e.eventId,[...(onMyRoutes.get(e.eventId)??[]),delivery.deliveryId]);
+        // İ6: each delivery sees the events of the policy its contract pinned (a v3 delivery keeps road_events_v1).
+        const own=road.eventPolicy===ROAD_EVENT_POLICY?events:activeEvents(network,now,road.eventPolicy);
+        for(const e of own)if(ahead.has(e.edgeId))onMyRoutes.set(e.eventId,[...(onMyRoutes.get(e.eventId)??[]),delivery.deliveryId]);
       }
-      return {serverTime:new Date(now).toISOString(),result:{networkVersion:network.version,eventPolicy:ROAD_EVENT_POLICY,winter:isWinter(now),
+      return {serverTime:new Date(now).toISOString(),result:{networkVersion:network.version,eventPolicy:ROAD_EVENT_POLICY,winter:isWinter(now,ROAD_EVENT_POLICY),
         events:events.map(roadEventDto),onMyRoutes:[...onMyRoutes].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([eventId,deliveryIds])=>({eventId,deliveryIds:deliveryIds.sort()}))}};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:result.result};

@@ -7,6 +7,7 @@ import { digest, LogisticsCatalog } from "./logisticsModel";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import type { ContractTerms } from "./contractModel";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { speedPremiumOf } from "./speedPremium";
 
 export const NET_POLICY = "synthetic_net_claim_v1";
 export function costTotal(costs: {fuelCost:number;driverCost:number;maintenanceCost:number;tollCost:number}, maximum=Number.MAX_SAFE_INTEGER) {
@@ -99,14 +100,20 @@ export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyS
     digest(makeCostQuote(catalog,terms.templateId,terms.route.id,terms.cargo.id,terms.reward,routeCostInputs(terms)))!==digest(q))invalid();
   return catalog;
 }
-/** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5). */
-export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse">):number {
+/** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5), plus the İ6 speed premium of a
+ * route_choice_v2 route (derived from the pinned options and the current route; ROUTE_CHOICE_CONTRACT "İ6 eki"). */
+export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse"|"reward"|"routing"|"routeChoice">):number {
   if(!terms.settlement)invalid();
-  return safe(terms.settlement.netReward+(terms.warehouse?.bonus??0));
+  return safe(terms.settlement.netReward+(terms.warehouse?.bonus??0)+(speedPremiumOf(terms)?.amount??0));
 }
 export function settlementDto(terms:ContractTerms) {
   const q=terms.settlement;
   return q?{...(terms.liveOps?{liveOps:liveOpsDto(terms.liveOps)}:{}),...(terms.market?{market:marketDto(terms.market)}:{}),settlement:{settlementVersion:terms.bankPolicy?3:2,policy:terms.bankPolicy?.policy??q.policy,grossReward:String(q.grossReward),fuelCost:String(q.fuelCost),driverCost:String(q.driverCost),
     maintenanceCost:String(q.maintenanceCost),tollCost:String(q.tollCost),totalOperatingCosts:String(q.totalOperatingCosts),
-    warehouseBonusBps:terms.warehouse?.bonusBps??0,warehouseBonus:String(terms.warehouse?.bonus??0),netReward:String(paidNetReward(terms)),currency:terms.currency,scale:terms.scale}}:{};
+    warehouseBonusBps:terms.warehouse?.bonusBps??0,warehouseBonus:String(terms.warehouse?.bonus??0),...speedPremiumDto(terms),netReward:String(paidNetReward(terms)),currency:terms.currency,scale:terms.scale}}:{};
+}
+/** İ6: only route_choice_v2 terms carry the two premium fields (older DTOs stay byte-identical). */
+function speedPremiumDto(terms:ContractTerms) {
+  const p=speedPremiumOf(terms);
+  return p?{speedPremiumBps:p.bps,speedPremium:String(p.amount)}:{};
 }

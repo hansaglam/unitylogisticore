@@ -1,7 +1,7 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ3: lc_dev_contract_v3, 2–3 routes per offer on the 81-province
-// road network), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ6: lc_dev_contract_v4, 20-minute pools, 2–3 routes per offer on
+// the 81-province road network, the near-Ankara slot may show one route), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
 // with a settlement breakdown (two when the first job's net cannot pay for the worker and the ramp), one warehouse worker
 // and one extra ramp. The delivery claim and the ramp completion claim
 // write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score. The same commands move today's
@@ -28,8 +28,11 @@ export const ENTITLEMENT_ID = 'dev_player_level3_v1';
 export const START_CITY = 'ankara';
 /** İ2/İ3: network offers (lc_dev_contract_v2/v3) name the start city by its network id; the facility keeps the legacy id. */
 export const START_CITY_ID = 'tr-06-ankara';
-export const DELIVER_TEMPLATE = 'lc_tr_job_regional_ankara_v1';
-export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v1';
+/** İ6: lc_dev_contract_v4 slots (near Ankara, Ankara cold). */
+export const DELIVER_TEMPLATE = 'lc_tr_job_near_ankara_v4';
+export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v4';
+/** An emulator seeded before İ6 replays its lc_dev_contract_v2/v3 offers (same idempotency key): accept those too. */
+export const NETWORK_V1_TEMPLATES = { deliver: 'lc_tr_job_regional_ankara_v1', cold: 'lc_tr_job_regional_ankara_cold_v1', city: START_CITY_ID };
 /** An emulator seeded before İ2 replays its lc_dev_contract_v1 offers (same idempotency key): accept those too. */
 export const LEGACY_TEMPLATES = { deliver: 'lc_dev_job_ankara_bursa_v1', cold: 'lc_dev_job_ankara_antalya_cold_v1', city: 'ankara' };
 const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -87,9 +90,10 @@ export function stepStatus(receiptExists, effectExists) {
 
 /** Pure: picks the delivery contract (plain R1 from the start city) and the cold-chain contract from the offered pool. */
 export function chooseContracts(contracts) {
-  const legacy = contracts.some(c => c.terms?.templateId === LEGACY_TEMPLATES.deliver);
-  const [deliverId, coldId, city] = legacy ? [LEGACY_TEMPLATES.deliver, LEGACY_TEMPLATES.cold, LEGACY_TEMPLATES.city]
-    : [DELIVER_TEMPLATE, COLD_TEMPLATE, START_CITY_ID];
+  const has = id => contracts.some(c => c.terms?.templateId === id);
+  const set = has(LEGACY_TEMPLATES.deliver) ? LEGACY_TEMPLATES : has(NETWORK_V1_TEMPLATES.deliver) ? NETWORK_V1_TEMPLATES
+    : { deliver: DELIVER_TEMPLATE, cold: COLD_TEMPLATE, city: START_CITY_ID };
+  const [deliverId, coldId, city] = [set.deliver, set.cold, set.city];
   const pick = templateId => {
     const found = contracts.filter(c => c.terms?.templateId === templateId);
     if (found.length !== 1) throw new Error(`Expected exactly one offer for ${templateId}; is the dev world seeded (npm run seed:emulator)?`);
