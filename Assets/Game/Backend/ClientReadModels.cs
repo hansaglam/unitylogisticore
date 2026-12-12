@@ -132,7 +132,9 @@ namespace LogistiCore.Backend
             string catalogVersion,
             string status,
             string assignmentId,
-            bool available)
+            bool available,
+            string plate = "",
+            string driverName = "")
         {
             AssetId = assetId ?? "";
             Kind = kind ?? "";
@@ -141,6 +143,8 @@ namespace LogistiCore.Backend
             Status = status ?? "";
             AssignmentId = assignmentId ?? "";
             Available = available;
+            Plate = plate ?? "";
+            DriverName = driverName ?? "";
         }
 
         public string AssetId { get; }
@@ -150,6 +154,12 @@ namespace LogistiCore.Backend
         public string Status { get; }
         public string AssignmentId { get; }
         public bool Available { get; }
+
+        /// <summary>FLEET_CONTRACT "Plaka ve sürücü adı eki": the truck's fictional plate ("06 LX 001"); empty when absent.</summary>
+        public string Plate { get; }
+
+        /// <summary>The driver's fictional display name ("Murat K."); empty when absent.</summary>
+        public string DriverName { get; }
     }
 
     public readonly struct ClientFleetState
@@ -807,7 +817,9 @@ namespace LogistiCore.Backend
                 bool available;
                 if (!ClientValue.TryBool(ClientValue.Get(row, "available"), out available))
                     available = status == "operational" && string.IsNullOrEmpty(assignmentId);
-                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available);
+                var plate = kind == "truck" ? FleetPlate(ClientValue.Get(row, "plate")) : "";
+                var driverName = kind == "driver" ? FleetDriverName(ClientValue.Get(row, "driverName")) : "";
+                items[i] = new ClientFleetAsset(assetId, kind, catalogId, catalogVersion, status, assignmentId, available, plate, driverName);
             }
 
             ClientValue.TryBool(ClientValue.Get(map, "hasCompany"), out var hasCompany);
@@ -817,6 +829,42 @@ namespace LogistiCore.Backend
             parsed = new ClientFleetState(hasCompany, economyReady, starter, items, cursor);
             return true;
         }
+
+        /// <summary>
+        /// The optional truck plate (FLEET_CONTRACT "Plaka ve sürücü adı eki", <c>^06 LX [0-9]{3}$</c>, not 000).
+        /// Display only: an absent or malformed value is dropped and the client shows its generic label.
+        /// </summary>
+        internal static string FleetPlate(object value)
+        {
+            if (!ClientValue.TryString(value, out var plate) || plate.Length != 9 || !plate.StartsWith("06 LX ", System.StringComparison.Ordinal))
+                return "";
+            for (var i = 6; i < 9; i++)
+            {
+                if (plate[i] < '0' || plate[i] > '9')
+                    return "";
+            }
+
+            return plate == "06 LX 000" ? "" : plate;
+        }
+
+        /// <summary>The optional driver display name ("Murat K."); dropped when empty, too long or carrying control characters.</summary>
+        internal static string FleetDriverName(object value)
+        {
+            if (!ClientValue.TryString(value, out var name))
+                return "";
+            name = name.Trim();
+            if (name.Length == 0 || name.Length > MaxDriverNameLength)
+                return "";
+            for (var i = 0; i < name.Length; i++)
+            {
+                if (char.IsControl(name[i]))
+                    return "";
+            }
+
+            return name;
+        }
+
+        internal const int MaxDriverNameLength = 32;
 
         public static bool TryWarehouse(object result, out ClientWarehouseState parsed)
         {

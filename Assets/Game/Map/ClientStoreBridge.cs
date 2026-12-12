@@ -22,7 +22,9 @@ namespace LogistiCore.Map
                     false,
                     0d,
                     false,
-                    0d);
+                    0d,
+                    row.Plate,
+                    row.DriverName);
             }
 
             var status = MapFleetStatus.Ready;

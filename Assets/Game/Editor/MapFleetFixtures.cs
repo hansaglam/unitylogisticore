@@ -12,7 +12,8 @@ namespace LogistiCore.EditorTools
             string catalog,
             bool available,
             bool assigned,
-            MapFleetAssetStatus status = MapFleetAssetStatus.Operational)
+            MapFleetAssetStatus status = MapFleetAssetStatus.Operational,
+            string driverName = "")
         {
             return new MapFleetAsset(
                 id,
@@ -26,7 +27,9 @@ namespace LogistiCore.EditorTools
                 false,
                 0d,
                 false,
-                0d);
+                0d,
+                "",
+                driverName);
         }
 
         public static MapFleetAsset Trailer(
@@ -61,7 +64,8 @@ namespace LogistiCore.EditorTools
             bool gps = false,
             double lat = 0d,
             double lon = 0d,
-            string capacity = "")
+            string capacity = "",
+            string plate = "")
         {
             return new MapFleetAsset(
                 id,
@@ -75,7 +79,8 @@ namespace LogistiCore.EditorTools
                 gps,
                 lat,
                 gps,
-                lon);
+                lon,
+                plate);
         }
 
         public static MapFleetSnapshot ReadyThree()

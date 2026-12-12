@@ -30,13 +30,13 @@ namespace LogistiCore.Map
 
         static readonly MapFleetAsset[] Assets =
         {
-            Asset(TruckOnDelivery, MapFleetKind.Truck, MapFleetAssetStatus.Operational, DeliveryAssignment, "", true, 40.10d, 31.20d),
-            Asset(TruckLoading, MapFleetKind.Truck, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity),
-            Asset(TruckIdle, MapFleetKind.Truck, MapFleetAssetStatus.Operational, "", HomeCity),
-            Asset(TruckMaintenance, MapFleetKind.Truck, MapFleetAssetStatus.OutOfService, "", HomeCity),
-            Asset(DriverOnDelivery, MapFleetKind.Driver, MapFleetAssetStatus.Operational, DeliveryAssignment, ""),
-            Asset(DriverLoading, MapFleetKind.Driver, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity),
-            Asset(DriverIdle, MapFleetKind.Driver, MapFleetAssetStatus.Operational, "", HomeCity),
+            Asset(TruckOnDelivery, MapFleetKind.Truck, MapFleetAssetStatus.Operational, DeliveryAssignment, "", true, 40.10d, 31.20d, "06 LX 001"),
+            Asset(TruckLoading, MapFleetKind.Truck, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity, identity: "06 LX 002"),
+            Asset(TruckIdle, MapFleetKind.Truck, MapFleetAssetStatus.Operational, "", HomeCity, identity: "06 LX 003"),
+            Asset(TruckMaintenance, MapFleetKind.Truck, MapFleetAssetStatus.OutOfService, "", HomeCity, identity: "06 LX 004"),
+            Asset(DriverOnDelivery, MapFleetKind.Driver, MapFleetAssetStatus.Operational, DeliveryAssignment, "", identity: "Murat K."),
+            Asset(DriverLoading, MapFleetKind.Driver, MapFleetAssetStatus.Operational, LoadingAssignment, HomeCity, identity: "Zeynep A."),
+            Asset(DriverIdle, MapFleetKind.Driver, MapFleetAssetStatus.Operational, "", HomeCity, identity: "Kerem T."),
             Asset(Trailer, MapFleetKind.Trailer, MapFleetAssetStatus.Operational, DeliveryAssignment, "")
         };
 
@@ -65,10 +65,12 @@ namespace LogistiCore.Map
             string city,
             bool gps = false,
             double latitude = 0d,
-            double longitude = 0d)
+            double longitude = 0d,
+            string identity = "")
         {
+            // identity: a fictional plate (truck) or driver name (driver) in the backend's format; demo only.
             var available = status == MapFleetAssetStatus.Operational && string.IsNullOrEmpty(assignment);
-            return new MapFleetAsset(id, kind, "", status, available, assignment, "", city, gps, latitude, gps, longitude);
+            return new MapFleetAsset(id, kind, "", status, available, assignment, "", city, gps, latitude, gps, longitude, identity, identity);
         }
     }
 }
