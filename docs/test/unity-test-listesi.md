@@ -774,3 +774,21 @@ Ortak neden: Edit Mode'da Unity, `[ExecuteAlways]` olmayan bileşenlerde `OnEnab
 | FB5u.7 | Ayarlar'da müzik sürgüsünü sürüklerken paneli kapat, tekrar aç | Son değer kalır | `fix/fb5-kirmizi-ui` |
 | FB5u.8 | Play → Türkiye görünümü (2868×1320 ve 1920×1080) | "Karadeniz" Trabzon–Rize'nin kuzeyinde, hiçbir şehir plakasının üstünde değil | `fix/fb5-kirmizi-ui` |
 | FB5u.9 | Play → Ankara → **Rota demosunu dene** → Yalova → Kabul Et → Yola çık | Kart teslimat görünümüne geçer ve "Yola çıktı" mesajını gösterir | `fix/fb5-kirmizi-ui` |
+
+#### FB6 (sim). Sahibin c2a30b0 koşusundaki 7 kırmızı ve sabit adım sekmeleri — dal: `fix/fb6-kirmizi-sim` → `integration/v2-isler`
+
+Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
+- **Ayırma testleri (3):** `AudioPreferencesTests`, `FacilityEffectsSettingsTests`, `MapTurkeyNetworkTests.Route_…` ölçülen kodu ilk kez ölçüm içinde çalıştırıyordu. Bu üç testin ölçülen bloğu sabit metin içeren tek bloklar; ilk çalıştırmada JIT derlemesi ve metin yüklemesi bir kez bellek ayırır, okuma ayırmaz. Ölçülen blok bir kez önceden çalıştırılır, sonra aynı blok ölçülür; her okuma hâlâ sıfır ayırmalı.
+- **Kabulden sonra "Araç ve sürücü" (sahibin fb3 a kararı):** seçici oyuncunun boş tırını ve sürücüsünü kendisi seçtiği için kart hemen "Yola çık" adımına geçiyordu. İş kartının gönderdiği kabul başarılı olunca "Araç ve sürücü" geçerli kalır; oyuncu seçici düğmesine, "Yola çık" sekmesine ya da Yola çık'a dokununca ilerler.
+- **LIVE_HOLD altında kabul:** komut, Functions çağrısından önce bekletmede reddediliyordu ama iş kartı "gönderildi" diyordu (analitik de). Hemen reddedilen kabul artık gönderilmiş sayılmaz.
+- **Varış satırı:** test Türkçe metinleri editörün dilinin (İngilizce) saat biçimiyle karıştırıyordu ("Varışa 3 min (5:33 PM)"). Test o adım için Türkçe dili seçip geri alır.
+- **Sahibin kararı 1 (sabit adım sekmeleri):** iş kartının adım sekmeleri ayrıntı kaydırılınca üstte sabit kalır ve her zaman dokunulur. Sekme satırı ayrıntının görünümünde, kaydırılan içerikten sonra çizilir; yerine kadar kart içindeki yerinde durur, geçince üstte arka planıyla sabitlenir. Sekmeyle kaydırılan seçici ve Yola çık düğmesi sekmelerin altına gelir.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB6s.1 | Test Runner (EditMode): `AudioPreferencesTests`, `FacilityEffectsSettingsTests`, `MapTurkeyNetworkTests`, `OwnerFeedback2Tests`, `OwnerFeedback3Tests`, `MapRouteChoiceViewTests` | Hepsi geçer (yeni: `OwnerFeedback2Tests.StepTabs_StayAtTheTopOfTheScrolledDetailAndTakeTaps`) | `fix/fb6-kirmizi-sim` |
+| FB6s.2 | PlayMode: `MapJobDetailButtonsPlayModeTests` | Geçer; kabulden sonra üç sekme de en üstteki isabet | `fix/fb6-kirmizi-sim` |
+| FB6s.3 | Emülatörsüz: Play → Ankara → **Rota demosunu dene** → Yalova → Kabul Et | Ayrıntı seçiciye kayar; sekmeler üstte sabit, "Araç ve sürücü" geçerli | `fix/fb6-kirmizi-sim` |
+| FB6s.4 | Aynı kartta ayrıntıyı parmakla aşağı/yukarı kaydır, sonra sırayla Rota / Araç ve sürücü / Yola çık sekmelerine dokun | Sekmeler kaydırırken üstte kalır, altından içerik görünmez; her sekme kendi bölümüne kaydırır, bölüm sekmelerin altında görünür | `fix/fb6-kirmizi-sim` |
+| FB6s.5 | Seçicide başka bir tır ya da sürücü seç | "Yola çık" geçerli adım olur | `fix/fb6-kirmizi-sim` |
+| FB6s.6 | Emülatörlü, canlı komutlar bekletmede (LIVE_HOLD): bir teklifte Kabul Et | Bekletme satırı görünür; kart Rota adımında kalır, ayrıntı kaymaz | `fix/fb6-kirmizi-sim` |
