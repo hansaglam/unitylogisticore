@@ -803,3 +803,14 @@ Beklentiler gevşetilmedi, test silinmedi/atlanmadı. Nedenler:
 | FB6u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene** | 4 kart (Yalova, Kayseri, Antalya, Çankırı). Hiçbir kartta varış yeri yalnız "→…" değil. Etiket 1. satıra sığmazsa 2. satırın altında sağda | `fix/fb6-kirmizi-ui` |
 | FB6u.4 | Aynı ekranda dili de yap → Ayarlar → Müzik sürgüsü | Değer "50 %" (yüzde işareti sayıdan ayrı satıra düşmez) | `fix/fb6-kirmizi-ui` |
 | FB6u.5 | Play → Türkiye görünümü, 932×430 | "Karadeniz" gösterilmez (kıyı plakalarına yer veriyor); 1920×1080 ve 2868×1320'de Trabzon–Rize kuzeyinde görünür | `fix/fb6-kirmizi-ui` |
+
+#### FB7 (ui). Sahibin 41f8050 koşusundaki 2 kırmızı ui testi — dal: `fix/fb7-kirmizi-ui` → `integration/v2-isler`
+
+Şehir kartında rota etiketi 1. satıra ya da kendi satırına geçince "reward · duration" küçülebiliyordu, ama etiket kartın küçük boyunda (29) kalıyordu. Artık etiket bu durumda 2. satırla birlikte küçülür; her yerde 2. satırdan büyük değildir, metni yine tamdır. `MapCompositingTests` artık Editör görünümüne bakmaz: 1920×1080'i kendisi kurar (kamera, katman görünümü, güvenli alan `PosedSafeArea`, tuval ölçeği). Etiketlerin işaretlerin üstünde kalma doğrulamaları aynen sıkıdır.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB7u.1 | Test Runner (EditMode): `MapCityCardsAndJobsTypeTests.CityCards_ColdIsOnlyTheIconAndRoutesAreASmallTag_ThreeResolutionsEnTrDe` | Geçer | `fix/fb7-kirmizi-ui` |
+| FB7u.2 | Game sekmesi kapalı ya da küçükken EditMode: `MapCompositingTests.Labels_StayAboveTheirMarkers_AcrossPanAndZoom` | Geçer (görünüm boyundan bağımsız) | `fix/fb7-kirmizi-ui` |
+| FB7u.3 | Emülatörsüz: Play, 2532×1170 → Ankara → **Rota demosunu dene**, dil en/tr/de | Rota etiketi ("3 routes" / "3 rota" / "3 Routen") hiçbir kartta ödül · süre yazısından büyük değil; metni tam | `fix/fb7-kirmizi-ui` |
+| FB7u.4 | Play, 1920×1080 → Türkiye görünümü, kaydır ve yakınlaştır | Şehir adları işaretlerinin yanında kalır | `fix/fb7-kirmizi-ui` |
