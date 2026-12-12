@@ -262,6 +262,10 @@ Bilerek ertelenenler:
 
 **12 Aralık kararları (beşinci):** İş kartındaki adım sekmeleri kart kaydırılırken üstte sabit kalır. Ödül uçuşu testi konumu çok küçük bir toleransla (0,001 tuval birimi) karşılaştırır. Karadeniz etiketi yeni yerinde (Trabzon–Rize'nin kuzeyi) kalır.
 
+**13 Aralık kararları:**
+- Kabulden sonra tır ve sürücü otomatik seçildiyse kart doğrudan "Yola çık" adımına geçer; seçilen tır ve sürücü özet olarak görünür ("VK-21 · Murat K.") ve yanında "Değiştir" düğmesi olur. Otomatik seçim ikisini de bulamazsa kart "Araç ve sürücü" adımında kalır.
+- Haritadaki bütün denizlerin adı vardır: Karadeniz, Akdeniz, Ege Denizi, Marmara Denizi (en/de karşılıklarıyla). Büyük denizlerin adı denizin ortasında, boydan boya geniş ve harf aralıklı sade yazıdır (kıyıya bağlı değil; 12 Aralık'taki Trabzon–Rize konumunun yerini alır). Ege orta boyda adaların arasındaki boşlukta, Marmara küçük ve yalnız yakınlaşınca görünür. Büyük denizler daha uzaktan, küçükler daha yakından görünür. Deniz adı şehir adı, plaka, rota ya da yol olayı simgesinin üstüne binmez; çakışırsa yer değiştirir ya da o seviyede gizlenir.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
