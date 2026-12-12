@@ -15,7 +15,7 @@
 - Şehir: `tr-<plaka 2 hane>-<ascii ad>` (ör. `tr-06-ankara`, `tr-34-istanbul`, `tr-46-kahramanmaras`). Kalıcıdır; ad değişse de kimlik değişmez.
 - Kavşak: `tr-j-<ad>` (ör. `tr-j-gebze`). Kavşaklar sözleşme çıkışı/varışı olamaz, yalnız yol üstündedir.
 - Koridor (kenar): `e-<uç>-<uç>`; uç = il plakası ya da kavşak adı (ör. `e-06-71`, `e-34-gebze`). Yönsüzdür.
-- Rota: `rt-<çıkış plakası>-<varış plakası>-shortest` (ör. `rt-06-34-shortest`). İ3 alternatif rotaları aynı kalıpla `-fastest`, `-nomotorway` ekleyecek.
+- Rota: `rt-<çıkış plakası>-<varış plakası>-shortest` (ör. `rt-06-34-shortest`). İ3 alternatif rotaları aynı kalıpla `-fastest`, `-nomotorway` ekler; yolda rota değiştirmede `<çıkış>` yerine son geçilen düğüm (il plakası ya da kavşak adı) gelir: `rt-gerede-34-fastest`. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md).
 - Eski 8 şehir kimliği (`ankara`, `istanbul`, `izmir`, `bursa`, `antalya`, `adana`, `diyarbakir`, `trabzon`) katalogda `legacyId` olarak durur. Eski sözleşme ve teslimatlar eski kimliklerle okunmaya devam eder; yeni sözleşmeler yalnız yeni kimlikleri kullanır. Tesis kaydı (`facility/state.facilityCityId:"ankara"`) değişmez; depo bonusu ve günlük görevlerin şehir eşleşmesi `legacyId` üzerinden yeni kimliğe çevrilerek yapılır.
 
 ## İstemci kopyası (repo kökü `data/geo/`)

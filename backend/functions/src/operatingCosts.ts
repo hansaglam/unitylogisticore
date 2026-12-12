@@ -47,14 +47,23 @@ export function validateCostCatalog(raw:DocumentData|undefined,version:string,lo
     logisticsVersion:logistics.version,logisticsHash:digest(logistics),policy:NET_POLICY,currency:economy.currency,scale:economy.scale,maxCost,entries};
 }
 export type CostCatalog=ReturnType<typeof validateCostCatalog>;
+/** İ2 rate formula (OPERATING_COST_CONTRACT İ2 eki): the four costs of one road route. */
+export function rateCosts(c:CostCatalog,route:{distanceKm:number;motorwayKm:number;driveMinutes:number}) {
+  if(c.schemaVersion!==2)invalid();
+  const r=c.rates,km=safe(route.distanceKm),motorwayKm=safe(route.motorwayKm,km),minutes=safe(route.driveMinutes);
+  return {fuelCost:safe(r.fuelPerKm*km,c.maxCost),driverCost:safe(Math.floor(r.driverPerDriveHour*minutes/60),c.maxCost),
+    maintenanceCost:safe(r.maintenancePerKm*km,c.maxCost),tollCost:safe(r.tollPerMotorwayKm*motorwayKm,c.maxCost)};
+}
+/** İ3: true when a road route still earns more than it costs (a route option or a reroute is offered only then). */
+export function routeProfitable(c:CostCatalog,grossReward:number,route:{distanceKm:number;motorwayKm:number;driveMinutes:number}):boolean {
+  return safe(grossReward)>costTotal(rateCosts(c,route),c.maxCost);
+}
 /** route: network facts (İ2) — required by a rate catalog, refused by an entry catalog. */
 export function makeCostQuote(c:CostCatalog,templateId:string,routeId:string,cargoId:string,grossReward:number,
   route?:{distanceKm:number;motorwayKm:number;driveMinutes:number}) {
   let costs:{fuelCost:number;driverCost:number;maintenanceCost:number;tollCost:number};
   if(c.schemaVersion===2){
-    if(!route)invalid();const r=c.rates,km=safe(route.distanceKm),motorwayKm=safe(route.motorwayKm,km),minutes=safe(route.driveMinutes);
-    costs={fuelCost:safe(r.fuelPerKm*km,c.maxCost),driverCost:safe(Math.floor(r.driverPerDriveHour*minutes/60),c.maxCost),
-      maintenanceCost:safe(r.maintenancePerKm*km,c.maxCost),tollCost:safe(r.tollPerMotorwayKm*motorwayKm,c.maxCost)};
+    if(!route)invalid();costs=rateCosts(c,route);
   }else{
     if(route)invalid();
     const entry=c.entries.find(e=>e.templateId===templateId&&e.routeId===routeId&&e.cargoId===cargoId);if(!entry)invalid();
@@ -74,19 +83,21 @@ export function validateCostQuote(q:DocumentData|undefined,gross:number):asserts
   if(safe(gross)<=total || q.totalOperatingCosts!==total || q.netReward!==gross-total)invalid();
 }
 /** Network facts a rate catalog prices (İ2); undefined for route-table contracts. */
-export function routeCostInputs(terms:{route:{distance:number};routing?:{motorwayKm:number;driveMinutes:number}}) {
-  return terms.routing?{distanceKm:terms.route.distance,motorwayKm:terms.routing.motorwayKm,driveMinutes:terms.routing.driveMinutes}:undefined;
+export function routeCostInputs(terms:{route:{distance:number};routing?:{motorwayKm:number;driveMinutes:number;distanceKm?:number}}) {
+  // İ3: the chosen (or rerouted) route's km when the routing block carries it; İ2 routing uses the job distance.
+  return terms.routing?{distanceKm:terms.routing.distanceKm??terms.route.distance,motorwayKm:terms.routing.motorwayKm,driveMinutes:terms.routing.driveMinutes}:undefined;
 }
 /** Re-read the pinned immutable version, never a latest catalog pointer. Drift rejects; it never reprices. */
-export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyState,terms:ContractTerms) {
+export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyState,terms:ContractTerms):Promise<CostCatalog|undefined> {
   assertLocalEnvironment(process.env,true);
-  if(!terms.settlement)return;
+  if(!terms.settlement)return undefined;
   await readPinnedMarket(tx,db,state,terms);
   if(!state.economy)invalid();
   const q=terms.settlement, logistics=await catalogReader(tx,db)(terms.logisticsVersion);
   const catalog=validateCostCatalog((await tx.get(db.collection("v2OperatingCostCatalog").doc(q.costCatalogVersion))).data(),q.costCatalogVersion,logistics,state.economy.config);
   if(terms.economyHash!==catalog.economyHash || terms.logisticsHash!==catalog.logisticsHash || terms.currency!==catalog.currency || terms.scale!==catalog.scale ||
     digest(makeCostQuote(catalog,terms.templateId,terms.route.id,terms.cargo.id,terms.reward,routeCostInputs(terms)))!==digest(q))invalid();
+  return catalog;
 }
 /** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5). */
 export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse">):number {

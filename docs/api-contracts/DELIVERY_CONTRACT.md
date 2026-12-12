@@ -101,3 +101,9 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 - `v2DeliveryRules/lc_dev_contract_v2` yeni şema: `{schemaVersion:2,version,approval:"synthetic_emulator_only",contractConfigHash,logisticsHash,economyHash,policy:"terms_routing_v1"}`. Rota satırı yoktur: süre ve XP kabul edilen terms'teki `routing.durationMs` / `routing.xp` değerleridir (teklifte ağdan hesaplanıp pinlenir). `schemaVersion:1` kuralları ve onlara bağlı eski teslimatlar değişmez.
 - `getMyDeliveries` item'ına `distanceKm` (her teslimatta) ve ağdan üretilmiş sözleşmenin teslimatında `routing` (CONTRACT_CONTRACT İ2 eki ile aynı biçim) eklenir.
 - Şirket Puanı (`deliveryPoints`) ve günlük görevlerin mesafe şartı `terms.route.distance` (ağ km'si) kullanır. Şehir görevi (`dq_medium_city_istanbul`, `cityId:"istanbul"`) yeni kimlikle (`tr-34-istanbul`) de eşleşir: karşılaştırma `legacyId` eşlemesiyle yapılır.
+
+## İ3 eki — Rota seçimi, yol olayları, yolda rota değiştirme (12 Aralık 2026)
+
+- `startDelivery` payload'ına isteğe bağlı `routeId`; v3 teslimat belgesine `plan` (`route_plan_v1`, ayaklar). Belgedeki `routeId`, `settlement`, `termsHash` geçerli rotanındır.
+- Süre, yol olaylarıyla (`road_events_v1`) uzayabilir; `claimDeliveryReward` tam programın varışını bekler. Yeni komut `rerouteDelivery`, yeni okuma `getMyRoadEvents`; `getMyDeliveries` item'ına `plan` eklenir.
+- Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md). v1/v2 teslimatlar değişmez.

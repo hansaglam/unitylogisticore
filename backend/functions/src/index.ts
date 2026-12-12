@@ -6,7 +6,7 @@ import { fireStaffCommand, hireStaffCommand, readMyStaff, readStaffHiringOptions
 import { readMyMarketState } from "./market";
 import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
 import { bankCommand, readMyBankState } from "./bank";
-import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } from "./deliveries";
+import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, readMyRoadEvents, rerouteDeliveryCommand } from "./deliveries";
 import { initializeApp } from "firebase-admin/app";
 import { Firestore } from "firebase-admin/firestore";
 import { CallableOptions, HttpsError, onCall } from "firebase-functions/v2/https";
@@ -119,6 +119,8 @@ export const getMyContracts = read("getMyContracts", (db, auth, data) => readMyC
 export const startDelivery = command((db, auth, data) => startDeliveryCommand(db, auth, data));
 export const claimDeliveryReward = command((db, auth, data) => claimDeliveryRewardCommand(db, auth, data));
 export const getMyDeliveries = read("getMyDeliveries", (db, auth, data) => readMyDeliveries(db, auth, data));
+export const rerouteDelivery = command((db, auth, data) => rerouteDeliveryCommand(db, auth, data));
+export const getMyRoadEvents = read("getMyRoadEvents", (db, auth, data) => readMyRoadEvents(db, auth, data));
 
 export const buyVehicle = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyVehicle"));
 export const hireDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "hireDriver"));

@@ -12,7 +12,7 @@ import {
  */
 export const ROAD_NETWORK_COLLECTION = "v2RoadNetworkCatalog";
 export const ROAD_ROUTE_VERIFICATION = "tr_road_network";
-export const ROAD_ROUTE_KIND = "shortest";
+export const ROAD_ROUTE_KIND = "shortest" as const;
 export { TR_CITY_CATALOG_VERSION, TR_ROAD_NETWORK_VERSION };
 
 const CITY_ID = /^tr-(\d{2})-[a-z]+$/;
@@ -117,16 +117,27 @@ export type RoadRoute = {
   distanceKm: number; motorwayKm: number; mountainPass: boolean; driveMinutes: number;
 };
 
-const treeCache = new WeakMap<RoadNetwork, Map<string, Map<string, { km: number; via: Step | null }>>>();
-/** Shortest-distance tree from one node. Deterministic: ties go to the smaller node id, then the first relaxation. */
-function treeFrom(network: RoadNetwork, source: string) {
+/** İ3 route kinds (ROUTE_CHOICE_CONTRACT §2): shortest by km, fastest by drive minutes (then km), nomotorway by km without motorways. */
+export const ROUTE_KINDS = ["shortest", "fastest", "nomotorway"] as const;
+export type RouteKind = typeof ROUTE_KINDS[number];
+/** fastest: minutes first, km second (km < 100000 on any route). */
+function weightOf(kind: RouteKind, edge: RoadEdge): number | null {
+  if (kind === "nomotorway" && edge.roadClass === "motorway") return null;
+  return kind === "fastest" ? edge.driveMinutes * 100000 + edge.km : edge.km;
+}
+
+type Tree = Map<string, { km: number; via: Step | null }>;
+const treeCache = new WeakMap<RoadNetwork, Map<string, Tree>>();
+/** Least-weight tree from one node for a route kind. Deterministic: ties go to the smaller node id, then the first relaxation.
+ * (`km` holds the kind's weight; for shortest it is the distance.) */
+function treeFrom(network: RoadNetwork, source: string, kind: RouteKind = "shortest"): Tree {
   let trees = treeCache.get(network);
   if (!trees) { trees = new Map(); treeCache.set(network, trees); }
-  const cached = trees.get(source);
+  const key = `${kind}|${source}`, cached = trees.get(key);
   if (cached) return cached;
   const adjacency = adjacencyOf(network);
   if (!adjacency.has(source)) invalid();
-  const best = new Map<string, { km: number; via: Step | null }>([[source, { km: 0, via: null }]]);
+  const best: Tree = new Map([[source, { km: 0, via: null }]]);
   const done = new Set<string>();
   for (;;) {
     let current: string | null = null;
@@ -138,37 +149,71 @@ function treeFrom(network: RoadNetwork, source: string) {
     done.add(current);
     const base = best.get(current)!.km;
     for (const step of adjacency.get(current)!) {
-      const km = base + step.edge.km, known = best.get(step.to);
+      const weight = weightOf(kind, step.edge);
+      if (weight === null) continue;
+      const km = base + weight, known = best.get(step.to);
       if (!done.has(step.to) && (!known || km < known.km)) best.set(step.to, { km, via: { to: current, edge: step.edge } });
     }
   }
-  trees.set(source, best);
+  trees.set(key, best);
   return best;
 }
 
-export function routeIdFor(network: RoadNetwork, originCityId: string, destinationCityId: string): string {
+/** Route id part for a node: the plate of a province centre ("06"), the name of a junction ("gerede"). */
+export function nodeKey(network: RoadNetwork, nodeId: string): string {
+  const city = network.cities.find(c => c.id === nodeId);
+  if (city) return city.plate;
+  if (!network.junctions.some(j => j.id === nodeId)) invalid();
+  return nodeId.slice("tr-j-".length);
+}
+
+export type RoadPath = { nodeIds: string[]; edgeIds: string[]; distanceKm: number; motorwayKm: number; mountainPass: boolean; driveMinutes: number };
+/** Facts of an edge sequence (sums over the network's edges). */
+export function pathFacts(network: RoadNetwork, nodeIds: string[], edgeIds: string[]): RoadPath {
+  const byId = edgeIndexOf(network);
+  if (nodeIds.length < 2 || edgeIds.length !== nodeIds.length - 1) invalid();
+  const edges = edgeIds.map((id, i) => {
+    const edge = byId.get(id);
+    if (!edge || !((edge.a === nodeIds[i] && edge.b === nodeIds[i + 1]) || (edge.b === nodeIds[i] && edge.a === nodeIds[i + 1]))) invalid();
+    return edge;
+  });
+  return { nodeIds: [...nodeIds], edgeIds: [...edgeIds], distanceKm: edges.reduce((sum, e) => sum + e.km, 0),
+    motorwayKm: edges.reduce((sum, e) => sum + (e.roadClass === "motorway" ? e.km : 0), 0),
+    mountainPass: edges.some(e => e.mountainPass), driveMinutes: edges.reduce((sum, e) => sum + e.driveMinutes, 0) };
+}
+const edgeIndexCache = new WeakMap<RoadNetwork, Map<string, RoadEdge>>();
+export function edgeIndexOf(network: RoadNetwork): Map<string, RoadEdge> {
+  let index = edgeIndexCache.get(network);
+  if (!index) { index = new Map(network.edges.map(e => [e.id, e])); edgeIndexCache.set(network, index); }
+  return index;
+}
+
+/** Least-weight path of a kind from any node to any other node; null when unreachable (a no-motorway path may not exist). */
+export function pathByKind(network: RoadNetwork, from: string, to: string, kind: RouteKind): RoadPath | null {
+  if (from === to) invalid();
+  const tree = treeFrom(network, from, kind);
+  if (!adjacencyOf(network).has(to)) invalid();
+  if (!tree.has(to)) return null;
+  const nodeIds = [to], edgeIds: string[] = [];
+  for (let node = to; node !== from;) {
+    const entry = tree.get(node)!;
+    edgeIds.push(entry.via!.edge.id); node = entry.via!.to; nodeIds.push(node);
+  }
+  return pathFacts(network, nodeIds.reverse(), edgeIds.reverse());
+}
+
+export function routeIdFor(network: RoadNetwork, originCityId: string, destinationCityId: string, kind: RouteKind = ROAD_ROUTE_KIND): string {
   const origin = network.cities.find(c => c.id === originCityId), destination = network.cities.find(c => c.id === destinationCityId);
   if (!origin || !destination || origin === destination) invalid();
-  return `rt-${origin.plate}-${destination.plate}-${ROAD_ROUTE_KIND}`;
+  return `rt-${origin.plate}-${destination.plate}-${kind}`;
 }
 
 /** Shortest road route between two province centres (junctions may be on the way, never at the ends). */
 export function shortestRoute(network: RoadNetwork, originCityId: string, destinationCityId: string): RoadRoute {
   const routeId = routeIdFor(network, originCityId, destinationCityId);
-  const tree = treeFrom(network, originCityId);
-  const nodeIds = [destinationCityId], edges: RoadEdge[] = [];
-  for (let node = destinationCityId; node !== originCityId;) {
-    const entry = tree.get(node);
-    if (!entry?.via) invalid();
-    edges.push(entry.via.edge); node = entry.via.to; nodeIds.push(node);
-  }
-  nodeIds.reverse(); edges.reverse();
-  return {
-    routeId, originCityId, destinationCityId, nodeIds, edgeIds: edges.map(e => e.id),
-    distanceKm: edges.reduce((sum, e) => sum + e.km, 0),
-    motorwayKm: edges.reduce((sum, e) => sum + (e.roadClass === "motorway" ? e.km : 0), 0),
-    mountainPass: edges.some(e => e.mountainPass), driveMinutes: edges.reduce((sum, e) => sum + e.driveMinutes, 0),
-  };
+  const path = pathByKind(network, originCityId, destinationCityId, "shortest");
+  if (!path) invalid();
+  return { routeId, originCityId, destinationCityId, ...path };
 }
 
 /** Province-centre pairs whose shortest route length is within [minKm, maxKm], in (origin, destination) id order. */
@@ -188,12 +233,15 @@ export function routeCandidates(network: RoadNetwork, origin: string, minKm: num
   return out;
 }
 
-/** Deterministic weighted pick for one pool slot: sha256({domain, companyId, epoch, slot}). */
-export function pickRoute(network: RoadNetwork, origin: string, minKm: number, maxKm: number, companyId: string, epoch: number, slot: number): RoadRoute {
-  const candidates = routeCandidates(network, origin, minKm, maxKm);
+/** Deterministic weighted pick for one pool slot: sha256({domain, companyId, epoch, slot}).
+ * İ3: `filter` keeps only the pairs a route-choice catalog can offer (at least two route options), with its own domain. */
+export function pickRoute(network: RoadNetwork, origin: string, minKm: number, maxKm: number, companyId: string, epoch: number, slot: number,
+  filter?: { domain: string; accept(originCityId: string, destinationCityId: string): boolean }): RoadRoute {
+  const all = routeCandidates(network, origin, minKm, maxKm);
+  const candidates = filter ? all.filter(c => filter.accept(c.originCityId, c.destinationCityId)) : all;
   if (candidates.length < 1) invalid();
   const total = candidates.reduce((sum, c) => sum + c.weight, 0);
-  let ticket = Number(BigInt(`0x${digest({ domain: "road_route_pick_v1", companyId, epoch: safe(epoch), slot: safe(slot, 4) }).slice(0, 13)}`) % BigInt(total));
+  let ticket = Number(BigInt(`0x${digest({ domain: filter?.domain ?? "road_route_pick_v1", companyId, epoch: safe(epoch), slot: safe(slot, 4) }).slice(0, 13)}`) % BigInt(total));
   for (const c of candidates) {
     if (ticket < c.weight) return shortestRoute(network, c.originCityId, c.destinationCityId);
     ticket -= c.weight;

@@ -1,6 +1,7 @@
 // Seeds the full v2.0 dev world into the LOCAL Firestore emulator only, so a fresh emulator is playable from Unity:
 // economy, logistics catalogs (fleet v1 + v2), route network v2, operating cost catalog, contract catalog (warehouse bonus,
 // cold chain), delivery rules, the İ2 Türkiye road network with its v2 cost/contract/delivery documents (lc_dev_contract_v2),
+// the İ3 route-choice catalog and its delivery rules (lc_dev_contract_v3),
 // facility v3.1 catalog (lc_dev_facility_v4, ankara), staff catalog and offline earnings rules.
 // Usage (emulator already running): FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 // Refuses any project other than demo-logisticore-local, any credential variable and a missing/non-local emulator host.

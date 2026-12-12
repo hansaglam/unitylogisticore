@@ -443,3 +443,30 @@ Backend (81 il kataloğu, yol ağı, ağdan hesaplanan sözleşmeler) ve harita 
 | İ2c.10 | Emulatorlu: Sözleşmeler | `tr-NN-…` şehirli işler görünür; başlıkta ör. "Ankara → Amasya · 329 km" | `integration/v2-isler` |
 | İ2c.11 | Emulatorlu: kabul et, teslimatı başlat (komutlar LIVE_HOLD'a takılırsa seed'deki aktif teslimata bak) | Rota çizgisi yol koridorlarını izler (düz değil), turuncu çizgi ilerleyerek çizilir, tır çizgi boyunca gider; Ankara→İstanbul gibi ters kayıtlı koridorda çizgi kesintisiz | `integration/v2-isler` |
 | İ2c.12 | Emulatorlu: eski kimlikli (routing'siz) sözleşme/teslimat, Ankara tesisi, günlük şehir görevi | Eski kayıt görünür, düz çizgiyle; tesis ve görev şehir adları doğru | `integration/v2-isler` |
+
+### İ3: Alternatif rotalar ve yol olayları (backend) — dal: `integration/v2-isler`
+
+Backend işi; rota seçim ekranı ve olayların haritada çizimi ui ajanının İ3/İ4 işinde gelir. Bugünkü istemci `routeId` göndermez: her şey en kısa rotayla eskisi gibi çalışır; yeni alanlar (`routeOptions`, `selectedRouteId`, `plan`) okunmadan geçilir. Yol olayı teslimat süresini uzatabilir: varış zamanı okumada ileri kayabilir. `rerouteDelivery` ve `getMyRoadEvents` canlıda kapalı (İ9).
+
+#### İ3a. Komut satırı (Unity gerekmez, `backend/` içinde)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ3a.1 | `npm ci --ignore-scripts --no-fund --no-audit`, sonra `npm run check` | Build, typecheck ve 252 birim testi geçer (İ3: `routeChoice.unit.test.mjs`) | `integration/v2-isler` |
+| İ3a.2 | `npm run test:emulators` (8080/9099/5001/4400 boş) | 171 test geçer; "İ3 route choice on the emulator" testi dahil | `integration/v2-isler` |
+| İ3a.3 | Taze emülatör: `npm run emulators`; başka terminalde `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator` | İ2 satırlarına ek `created v2ContractCatalog/lc_dev_contract_v3` ve `v2DeliveryRules/lc_dev_contract_v3`. İ2 ile seed'lenmiş emülatörde yalnız bu ikisi `created`, gerisi `exists` | `integration/v2-isler` |
+| İ3a.4 | `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player` | İki `accept tr-06-ankara-tr-..` satırı; `claim delivery ... (1500 bps)`. İlk işin neti işçi + rampaya yetmezse ek `start delivery ... (cold chain)` ve `claim cold delivery ... (500 bps)` satırları; sonra işçi ve rampa | `integration/v2-isler` |
+| İ3a.5 | Aynı komutu ikinci kez çalıştır | Hepsi `replayed`/`exists`; bakiye değişmez | `integration/v2-isler` |
+
+#### İ3b. Unity, emülatörsüz (sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ3b.1 | Sahneyi aç, haritada gez | İ3'ten değişiklik yok (İ3 istemciye dokunmaz; harita İ2c gibi) | `integration/v2-isler` |
+
+#### İ3c. Unity, emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**, sahne `WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ3c.1 | İ3a.3–İ3a.4'ten sonra Sözleşmeler sekmesini aç | Okuma hatasız; `tr-NN-…` şehirli teklifler listelenir (İ2c.10 gibi) | `integration/v2-isler` |
+| İ3c.2 | Bir teklifi kabul et, araçla yola çıkar (istemci rota göndermez) | Kabul ve başlatma hatasız; teslimat en kısa rotada; varış süresi gösterilir | `integration/v2-isler` |
+| İ3c.3 | Teslimat sürerken Sözleşmeler/teslimat panelini yenile | Varış zamanı ya aynı kalır ya ileri kayar (yol olayı); geri gitmez | `integration/v2-isler` |
+| İ3c.4 | Varışta ödülü al | Ödül alınır; erken basılırsa "henüz varmadı" hatası | `integration/v2-isler` |
+| İ3c.5 | ui İ3/İ4 işiyle birlikte: bir işte 2–3 rota seç, yolda rota değiştir, haritada olayları gör | Rotalar renkli ve süreli; seçilen rota `routeId` ile gider; rota değiştirme en çok 2 kez; olaylar `getMyRoadEvents`'ten | ui İ3/İ4 + `integration/v2-isler` |

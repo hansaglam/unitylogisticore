@@ -116,3 +116,7 @@ DTO (`getMyContracts` item, ek alanlar; protocolVersion 1 aynı):
 - **`distanceKm`** (number): her sözleşmede `terms.route.distance` (eski sözleşmelerde de).
 - **`routing`** (yalnız ağdan üretilmiş sözleşmede; eskilerde alan yok): `{"routeId":"rt-06-34-shortest","kind":"shortest","networkVersion":"lc_tr_roads_v1","nodeIds":["tr-06-ankara","tr-j-gerede",...],"edgeIds":["e-06-gerede",...],"distanceKm":478,"motorwayKm":478,"mountainPass":true,"driveMinutes":350,"durationMs":210000}`. İstemci çizgiyi `data/geo/tr-roads.json` kenarlarından kurar; süreyi gösterir, hesaplamaz.
 - `originCityId` / `destinationCityId` yeni sözleşmelerde `tr-NN-ad` kimlikleridir.
+
+## İ3 — Rota seçimi eki (12 Aralık 2026)
+
+Yeni dev katalog **`lc_dev_contract_v3`**: İ2 şeması + `roadNetwork.routePolicy/eventPolicy/eventPolicyHash/maxReroutes`. Her teklifte 2–3 rota (`shortest`, `fastest`, `nomotorway`), terms'te `routeChoice` bloğu, `acceptContract` payload'ında isteğe bağlı `routeId`, kabul edilen belgede `selectedRouteId`, DTO'da `routeOptions` ve `selectedRouteId`. Kazanç işe (en kısa km) bağlıdır; gider, süre ve XP rotaya. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md). `lc_dev_contract_v1`/`v2` değişmez.

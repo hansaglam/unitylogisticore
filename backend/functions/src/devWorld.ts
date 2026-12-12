@@ -8,7 +8,9 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { ROAD_EVENT_POLICY, roadEventPolicyHash } from "./roadEventsModel";
+import { ROUTE_CHOICE_POLICY } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
 import { ROUTING_RULES_POLICY, validateRoutingDeliveryRules } from "./deliveryModel";
@@ -67,6 +69,8 @@ export const DEV_WORLD_JOBS = [
 export const LOCAL_DEV_COST_CATALOG_V2 = "lc_dev_operating_cost_v2";
 export const ROAD_RATES = { fuelPerKm: 230, maintenancePerKm: 65, tollPerMotorwayKm: 60, driverPerDriveHour: 10000 } as const;
 export const ROAD_TIMING = { msPerDriveMinute: 600, minDurationMs: 30000, maxDurationMs: 1800000 } as const;
+/** İ3 route choice (lc_dev_contract_v3): at most two reroutes per delivery (candidate; İ6 tunes it). */
+export const ROUTE_CHOICE_LIMITS = { maxReroutes: 2 } as const;
 const ROAD_TIERS = {
   regional: { minKm: 100, maxKm: 400, rewardPerUnitPerKmMilli: 1500, xpBase: 10, xpPer100Km: 3 },
   long: { minKm: 400, maxKm: 1300, rewardPerUnitPerKmMilli: 2000, xpBase: 15, xpPer100Km: 4 },
@@ -147,6 +151,14 @@ export function devWorldDocuments(): SeedDocument[] {
     logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash, policy: ROUTING_RULES_POLICY,
   };
   validateRoutingDeliveryRules(rulesV2Doc, { configVersion: configV2.version, configHash: digest(configV2), logisticsHash: configV2.logisticsHash, economyHash: configV2.economyHash });
+  // İ3: route-choice catalog on the same network and cost catalog; same templates as v2.
+  const contractV3Doc = { ...contractV2Doc, version: LOCAL_DEV_CONTRACT_V3,
+    roadNetwork: { ...contractV2Doc.roadNetwork, routePolicy: ROUTE_CHOICE_POLICY, eventPolicy: ROAD_EVENT_POLICY, eventPolicyHash: roadEventPolicyHash(),
+      maxReroutes: ROUTE_CHOICE_LIMITS.maxReroutes } };
+  const configV3 = validateRoadContractConfig(contractV3Doc, LOCAL_DEV_CONTRACT_V3, logistics, economy);
+  assertRoadConfigOnNetwork(configV3, road, costsV2, economy.maxXp);
+  const rulesV3Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V3, contractConfigHash: digest(configV3) };
+  validateRoutingDeliveryRules(rulesV3Doc, { configVersion: configV3.version, configHash: digest(configV3), logisticsHash: configV3.logisticsHash, economyHash: configV3.economyHash });
   const facilityDoc = devFacilityCatalogDocument(economy);
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
@@ -167,6 +179,8 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2OperatingCostCatalog/${LOCAL_DEV_COST_CATALOG_V2}`, data: costV2Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V2}`, data: contractV2Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V2}`, data: rulesV2Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V3}`, data: contractV3Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V3}`, data: rulesV3Doc },
     { path: `v2FacilityCatalog/${LOCAL_DEV_FACILITY_VERSION}`, data: facilityDoc },
     { path: `v2StaffCatalog/${LOCAL_DEV_STAFF_VERSION}`, data: staffDoc },
     { path: `v2OfflineEarningsRules/${LOCAL_DEV_OFFLINE_RULES_VERSION}`, data: offlineDoc },
