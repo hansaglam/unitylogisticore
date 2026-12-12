@@ -260,6 +260,8 @@ Bilerek ertelenenler:
 
 **12 Aralık kararları (dördüncü):** İ6b ana önerisi onaylandı (alternatif B değil): yakın/bölgesel 1,30 LGC/km, uzun 1,10 LGC/km ve 400–900 km, teslimat ve görev XP'si düşer (eşikler aynı), 2./3./4. tır 80.000 / 120.000 / 170.000 LGC. Filo PlayMode testi kendi başına oturumsuz başlar. İngilizce saat 12 saatlik kalır ("5:42 PM"). Tek rotalı işin şehir kartında "Tek rota" etiketi görünür.
 
+**12 Aralık kararları (beşinci):** İş kartındaki adım sekmeleri kart kaydırılırken üstte sabit kalır. Ödül uçuşu testi konumu çok küçük bir toleransla (0,001 tuval birimi) karşılaştırır. Karadeniz etiketi yeni yerinde (Trabzon–Rize'nin kuzeyi) kalır.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
