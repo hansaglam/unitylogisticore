@@ -1,7 +1,8 @@
 // Minimal in-memory Firestore for unit-testing command flows without Java or the emulator.
-// Supports document refs only (no queries). Transactions enforce "all reads before the first write",
+// Supports document refs and one query shape: a collection ordered by document id with limit/startAfter
+// (getMyDeliveries paging). Transactions enforce "all reads before the first write",
 // buffer writes, and resolve FieldValue.serverTimestamp() at commit. Not a production substitute.
-import { FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const SERVER_TS = FieldValue.serverTimestamp();
 function clone(value, now) {
@@ -22,6 +23,22 @@ class DocRef {
 class CollRef {
   constructor(db, path) { this.db = db; this.path = path; }
   doc(id) { return new DocRef(this.db, `${this.path}/${id}`); }
+  orderBy(field) {
+    if (!(field instanceof FieldPath) || !field.isEqual(FieldPath.documentId())) throw Error('fake orders by document id only');
+    return new Query(this.db, this.path);
+  }
+}
+class Query {
+  constructor(db, path, max = Infinity, after = null) { this.db = db; this.path = path; this.max = max; this.after = after; }
+  limit(n) { return new Query(this.db, this.path, n, this.after); }
+  startAfter(id) { return new Query(this.db, this.path, this.max, id); }
+  run() {
+    const prefix = `${this.path}/`;
+    const ids = [...this.db.docs.keys()].filter(k => k.startsWith(prefix) && !k.slice(prefix.length).includes('/'))
+      .map(k => k.slice(prefix.length)).sort().filter(id => this.after === null || id > this.after).slice(0, this.max);
+    const docs = ids.map(id => this.db.snapshot(`${prefix}${id}`));
+    return { docs, size: docs.length, empty: docs.length === 0 };
+  }
 }
 
 export class FakeFirestore {
@@ -38,7 +55,8 @@ export class FakeFirestore {
     let wrote = false;
     const read = ref => {
       if (wrote) throw Error('read after write in transaction');
-      if (!(ref instanceof DocRef)) throw Error('fake supports document reads only');
+      if (ref instanceof Query) return ref.run();
+      if (!(ref instanceof DocRef)) throw Error('fake supports document reads and document-id queries only');
       return this.snapshot(ref.path);
     };
     const write = (kind, ref, data) => {

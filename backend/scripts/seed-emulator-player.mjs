@@ -55,6 +55,36 @@ export function needsColdDelivery(startingBalance, deliver) {
   return startingBalance + paid < FACILITY_SPEND_MINOR;
 }
 
+/** Pure: İ3/İ6 road events can extend an active delivery after startDelivery, so the arrival it returned (and the stored
+ * expectedArrivalAt) is only a lower bound. Waits on the backend's own view (getMyDeliveries: expectedArrivalAt with the
+ * events known now, arrivalReady once the full arrival has passed), re-reading after each wait until the delivery is
+ * ready or no longer active. Capped: throws after maxRounds reads or maxWaitMs of waiting. Returns the rounds used. */
+export const ARRIVAL_MARGIN_MS = 1500;
+export const ARRIVAL_MAX_ROUNDS = 12;
+export const ARRIVAL_MAX_WAIT_MS = 20 * 60000;
+export async function waitForArrival(readView, { now, sleep, log, label, marginMs = ARRIVAL_MARGIN_MS, maxRounds = ARRIVAL_MAX_ROUNDS,
+  maxWaitMs = ARRIVAL_MAX_WAIT_MS }) {
+  let waited = 0;
+  for (let round = 1; round <= maxRounds; round++) {
+    const view = await readView();
+    if (!view || view.status !== 'active' || view.arrivalReady) return round;
+    const wait = Math.max(Date.parse(view.expectedArrivalAt) - now() + marginMs, 1000);
+    if (waited + wait > maxWaitMs) break;
+    log('waiting', label, `${Math.ceil(wait / 1000)} s (backend arrival ${view.expectedArrivalAt})`);
+    await sleep(wait); waited += wait;
+  }
+  throw new Error(`${label}: the delivery has not arrived after ${Math.ceil(waited / 1000)} s of waiting; rerun the seed later.`);
+}
+/** Claims after waitForArrival; a DELIVERY_NOT_ARRIVED refusal writes nothing (no receipt), so the same fixed key is safe
+ * to send again after re-reading the backend arrival. At most maxAttempts claims. */
+export async function claimWhenArrived(claim, wait, maxAttempts = 3) {
+  for (let attempt = 1; ; attempt++) {
+    await wait();
+    try { return await claim(); }
+    catch (error) { if (error?.details?.code !== 'DELIVERY_NOT_ARRIVED' || attempt >= maxAttempts) throw error; }
+  }
+}
+
 /** Throws unless this process can only reach the local emulators of the demo project. No arguments. */
 export function assertPlayerSeedEnvironment(env, argv = []) {
   if (argv.length !== 0) throw new Error('seed-emulator-player takes no arguments.');
@@ -165,7 +195,8 @@ async function main() {
 
 /**
  * The account flow with the real command code. `db` is the Firestore the commands use; read/create are plain document
- * accessors; clock (optional) is passed to every command that accepts one, now/sleep drive the arrival wait.
+ * accessors; clock (optional) is passed to every command that accepts one, now/sleep drive the arrival wait (on the backend's
+ * getMyDeliveries view, so road events that extend a delivery after its start are waited for too).
  */
 export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }) {
   const { initializeIdentity } = await import('../functions/lib/identity.js');
@@ -177,7 +208,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   const F = await import('../functions/lib/facility.js');
   const { generateCompanyContractOffersCommand } = await import('../functions/lib/devContract.js');
   const { acceptContractCommand } = await import('../functions/lib/contracts.js');
-  const { startDeliveryCommand, claimDeliveryRewardCommand } = await import('../functions/lib/deliveries.js');
+  const { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } = await import('../functions/lib/deliveries.js');
   const { deliveryIdFor } = await import('../functions/lib/deliveryModel.js');
   const { hireStaffCommand } = await import('../functions/lib/staff.js');
   const { readMyDailyState } = await import('../functions/lib/dailyQuests.js');
@@ -232,17 +263,22 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   await step(`accept ${leg(cold)} (cold chain)`, KEYS.acceptCold, accepted(cold),
     r => acceptContractCommand(db, auth, { ...r, payload: { contractId: cold.contractId } }, clock), describeAccept);
 
+  /** The backend's current view of one delivery (getMyDeliveries, paged), or null. */
+  async function deliveryView(id) {
+    for (let after; ;) {
+      const page = (await readMyDeliveries(db, auth, { protocolVersion: 1, ...(after ? { after } : {}) }, clock)).result;
+      const found = page.items.find(d => d.deliveryId === id);
+      if (found || !page.nextCursor) return found ?? null;
+      after = page.nextCursor;
+    }
+  }
+  const arrival = (id, label) => waitForArrival(() => deliveryView(id), { now, sleep, log, label });
   const deliveryId = deliveryIdFor(cid, deliver.contractId), deliveryPath = `${root}/deliveries/${deliveryId}`;
   await step(`start delivery ${leg(deliver)}`, KEYS.start, () => has(deliveryPath),
     r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: deliver.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
     out => `arrives ${out.expectedArrivalAt}`);
-  const delivery = await read(deliveryPath);
-  if (delivery?.status === 'active' && !(await has(`v2Players/${PLAYER_UID}/commands/${KEYS.claim}`))) {
-    const wait = delivery.expectedArrivalAt.toMillis() - now() + 1500;
-    if (wait > 0) { log('waiting', 'delivery arrival', `${Math.ceil(wait / 1000)} s`); await sleep(wait); }
-  }
   await step('claim delivery', KEYS.claim, async () => (await read(deliveryPath))?.status === 'completed',
-    r => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId } }, clock),
+    r => claimWhenArrived(() => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId } }, clock), () => arrival(deliveryId, 'delivery arrival')),
     out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps), ` +
       `company score +${out.companyScore.delta}`);
 
@@ -251,13 +287,9 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
     await step(`start delivery ${leg(cold)} (cold chain)`, KEYS.startCold, () => has(coldPath),
       r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: cold.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
       out => `arrives ${out.expectedArrivalAt}`);
-    const coldDelivery = await read(coldPath);
-    if (coldDelivery?.status === 'active' && !(await has(`v2Players/${PLAYER_UID}/commands/${KEYS.claimCold}`))) {
-      const wait = coldDelivery.expectedArrivalAt.toMillis() - now() + 1500;
-      if (wait > 0) { log('waiting', 'cold delivery arrival', `${Math.ceil(wait / 1000)} s`); await sleep(wait); }
-    }
     await step('claim cold delivery', KEYS.claimCold, async () => (await read(coldPath))?.status === 'completed',
-      r => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId: coldId } }, clock),
+      r => claimWhenArrived(() => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId: coldId } }, clock),
+        () => arrival(coldId, 'cold delivery arrival')),
       out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
   }
   // Worker first: after the deliveries the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
