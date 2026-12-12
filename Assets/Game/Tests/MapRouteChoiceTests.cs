@@ -240,7 +240,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapDispatch.Jobs.Status);
             MapDispatchDemo.Begin();
             Assert.IsTrue(MapDispatch.Demo);
-            Assert.AreEqual(4, MapDispatch.Jobs.Items.Length);
+            Assert.AreEqual(5, MapDispatch.Jobs.Items.Length, "four 2–3 route jobs and the İ6 single-route job");
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status, "the trusted store stays empty");
             Assert.AreEqual(3, MapRoadEventsStore.Current.Events.Length);
             Assert.IsTrue(MapRoadEventsStore.ShowingDemo);
@@ -413,7 +413,7 @@ namespace LogistiCore.Tests
         {
             MapDispatchDemo.Begin();
             var ankara = MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara");
-            Assert.AreEqual(3, ankara.Count);
+            Assert.AreEqual(4, ankara.Count, "Yalova, Kayseri, Antalya and the single-route Çankırı job");
             Assert.AreEqual(MapDispatchDemo.JobYalova, ankara[0].ContractId);
             Assert.AreEqual(3, ankara[0].OptionCount);
             var istanbul = MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-34-istanbul");
@@ -423,7 +423,7 @@ namespace LogistiCore.Tests
 
             MapDispatch.ChooseRoute(MapDispatchDemo.JobYalova, "rt-06-77-shortest");
             MapDispatch.TryAccept(MapDispatchDemo.JobYalova);
-            Assert.AreEqual(2, MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara").Count, "an accepted job is no longer an offer");
+            Assert.AreEqual(3, MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara").Count, "an accepted job is no longer an offer");
             Assert.AreEqual(0, MapCityPanelModel.Offers(MapJobsSnapshot.Unconfigured(), "tr-06-ankara").Count);
         }
 
