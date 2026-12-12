@@ -79,15 +79,17 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Card_ShowsThreeGreyOptionsWithTheirKindLabelsAndTheBackendNumbers()
+        public void Card_ShowsThreeOptionsShortestPreselectedWithTheirKindLabelsAndTheBackendNumbers()
         {
             MapDispatchDemo.Begin();
             var card = Card();
             card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
             Assert.IsTrue(card.Visible);
             Assert.AreEqual(3, card.OptionCount);
-            for (var i = 0; i < 3; i++)
-                Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), "nothing picked yet: grey");
+            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), "the shortest is preselected: orange");
+            Assert.IsTrue(card.OptionSelected(0));
+            for (var i = 1; i < 3; i++)
+                Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), "the others grey");
             StringAssert.StartsWith(OpsContent.RouteKindShortest, card.OptionTitle(0));
             StringAssert.StartsWith(OpsContent.RouteKindFastest, card.OptionTitle(1));
             StringAssert.StartsWith(OpsContent.RouteKindNoMotorway, card.OptionTitle(2));
@@ -99,7 +101,9 @@ namespace LogistiCore.Tests
             Assert.IsFalse(card.DepartVisible, "an offer is accepted with the panel's accept button");
             Assert.IsTrue(card.StepCurrent(0));
             Assert.AreEqual(3, MapRoutePreview.Count, "the options go to the map");
-            Assert.AreEqual(-1, MapRoutePreview.Picked);
+            Assert.AreEqual(0, MapRoutePreview.Picked, "the map draws the shortest orange from the start");
+            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, MapRoutePreview.ColorOf(0));
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(1));
         }
 
         [Test]
@@ -277,14 +281,15 @@ namespace LogistiCore.Tests
                 {
                     var hit = MapManagementLayout.HitRect(card.OptionRect(i), scale);
                     Assert.GreaterOrEqual(hit.height, MapCommandLayout.MinTouchPixels - 0.5f, label + " option " + i);
-                    Assert.LessOrEqual(hit.yMax, previousBottom + 0.5f, label + " options do not overlap");
-                    previousBottom = hit.yMin;
+                    var world = MapCityPanelFeedbackTests.WorldRect(card.OptionRect(i));
+                    Assert.LessOrEqual(world.yMax, previousBottom + 0.01f, label + " options do not overlap");
+                    previousBottom = world.yMin;
                 }
 
                 var toggle = MapManagementLayout.HitRect(view.DemoToggleRect, scale);
                 Assert.GreaterOrEqual(toggle.height, MapCommandLayout.MinTouchPixels - 0.5f, label);
-                Assert.IsTrue(view.TryAccept() == false, label + " no route picked yet");
-                Assert.AreEqual(OpsContent.RouteChooseFirst, MapDispatch.MessageFor(MapDispatchDemo.JobYalova), label);
+                Assert.IsTrue(card.OptionSelected(0), label + " the shortest route is preselected");
+                Assert.AreEqual(0, MapRoutePreview.Picked, label);
             }
         }
 

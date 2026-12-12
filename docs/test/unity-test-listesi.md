@@ -626,3 +626,37 @@ Bulgu: iş kartında "Kalkışı göster", "Varışı göster", "Kabul Et" ve ü
 | FB2.7 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; önce `npm run seed:emulator-offers`): Ankara → bir iş → genişlet | Ayrıntıda "Teklif bitişine 14 dk" gibi geri sayım; ham ISO saat yok; dakika değişince kendiliğinden güncellenir; 1 dakikanın altında "Teklif bitişine 1 dk'dan az", süre bitince "Süresi doldu" | `fix/i4-fb2-butonlar` |
 | FB2.8 | Aynı işte **Kabul Et** | Düğme basılır; panelin üst satırında "Canlı komutlar kapalı (test modu)"; hiçbir şey gönderilmez | `fix/i4-fb2-butonlar` |
 | FB2.9 | Dili en / de yap | "Offer ends in 14 min" / "Angebot endet in 14 Min."; 60 dakikadan fazlasında "1 sa 5 dk" / "1 h 5 min" / "1 Std. 5 Min." | `fix/i4-fb2-butonlar` |
+
+### İ4-fb2-ui: Sahibinin 2. İ4 testi — büyük İşler paneli yazı boyu, iki satırlı şehir kartları, en kısa rota seçili, depo bonusu satırı — dal: `integration/v2-isler`
+
+Neden küçüktü: Sözleşmeler (İşler) paneli yazı boylarını eski üst sınırlarla tutuyordu (gövde ≤ 19, başlık ≤ 24, etiket ≤ 16 tuval birimi). 844×390'da sorun yoktu, ama 1920×1080 ve 2532×1170'te şehir paneli ve Filo 33–37 birimle yazarken İşler yarı boyda kalıyordu. Artık İşler, Filo ve şehir paneliyle aynı boyları kullanır (gövde ve düğmeler `CanvasFont`, adlar ve ödül `CanvasTitle`, etiketler gövdenin %92'si). Panel ve kart genişlikleri değişmedi. Satırlar uzayınca liste ve ayrıntı kaydırılır. Satır başlığı en çok 3 birim küçülür, sonra "…" alır. Rota seçeneklerinin bilgi satırı sözcük sınırında alt satıra geçer ve seçenek kutusu metnin tamamını gösterecek kadar uzar.
+
+#### İ4-fb2a. Menü ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb2a.1 | Terminal: `python3 -I tools/check-unity-messages.py` | `check-unity-messages: 0 finding(s)` | `integration/v2-isler` |
+| fb2a.2 | **LogistiCore → Map → Setup World Map** | Çalışır, sahne değişmez | `integration/v2-isler` |
+| fb2a.3 | Test Runner (EditMode): `MapCityCardsModelTests` | 3 test geçer (Unity dışında da çalıştı: 3/3) | `integration/v2-isler` |
+| fb2a.4 | Test Runner: `MapCityCardsAndJobsTypeTests` | 2 test geçer: kartlar 3 çözünürlük × en/tr/de, Kahramanmaraş/Afyonkarahisar; büyük İşler paneli yazı boyu. Yalnız derlendi, Unity motoru gerekir | `integration/v2-isler` |
+| fb2a.5 | Test Runner: `MapCityPanelFeedbackTests`, `MapRouteChoiceTests`, `MapRouteChoiceViewTests`, `MapJobsLandscapeTests`, sonra EditMode tam takım | Hepsi geçer. Sıra testleri artık dünya koordinatıyla ölçülüyor; `HitRect` yalnız boyut verir ve her zaman 0,0'dan başlar | `integration/v2-isler` |
+
+#### İ4-fb2b. Emülatörsüz (`WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb2b.1 | Game view 2532×1170: **Sözleşmeler**'i aç (büyük görünüm), **Rota demosunu dene** | Liste ve ayrıntı yazıları şehir paneli ve Filo ile aynı boyda, telefonda okunur. Panel genişliği ve liste/ayrıntı bölünmesi aynı | `integration/v2-isler` |
+| fb2b.2 | Aynısını 1920×1080 ve 844×390'da yap | 1920'de büyür; 844'te önceki gibi kalır (zaten okunuyordu). Kesik sözcük yok; "Kalkışı göster / Varışı göster / Kabul Et" sığar (gerekirse biraz küçülür) | `integration/v2-isler` |
+| fb2b.3 | Ankara → Yalova işini aç | **En kısa** seçili gelir: kartta turuncu ve "Seçildi"; haritada turuncu kalın çizgi, diğerleri gri. Tek rotalı işte o rota seçili | `integration/v2-isler` |
+| fb2b.4 | **En hızlı**'ya dokun | Turuncu En hızlı'ya geçer; harita çizgisi de geçer | `integration/v2-isler` |
+| fb2b.5 | Rota seçeneklerindeki bilgi satırı (km · otoyol ücreti · net, hız primi) | Tamamı görünür; gerekirse sözcük sınırında ikinci satıra geçer, hiçbir satır gizlenmez | `integration/v2-isler` |
+| fb2b.6 | Ankara'ya dokun (demo açıkken) | Her kart iki satır: 1. satır "→ Yalova" (Kayseri'nin sonunda kar tanesi ikonu), 2. satır "4.125 LGC · 3dk 21sn" gibi ödül · süre; ikisi asla kesilmez. Rota sayısı ya da "Soğuk yük" yalnız sığarsa eklenir (2532 ve 1920'de genelde sığmaz) | `integration/v2-isler` |
+| fb2b.7 | Kartların altı | Küçük satır: "Deponuzun olduğu şehirden çıkan işler bonus kazandırır." (demoda backend bonusu yok) | `integration/v2-isler` |
+| fb2b.8 | Dili en, sonra de yap; 844×390, 1920×1080, 2532×1170 | Kartlar aynı kurala uyar; yalnız şehir adı "…" alabilir | `integration/v2-isler` |
+| fb2b.9 | Kayseri kartına dokun, işte En hızlı'yı seç, Ankara panelini tekrar aç | Kayseri kartındaki süre seçilen rotanın süresine döner | `integration/v2-isler` |
+
+#### İ4-fb2c. Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; önce `npm run seed:emulator-offers`)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb2c.1 | Ankara'ya dokun | Kartlar "→ <il>" / "9.920 LGC · <süre>" (küsurat sıfırsa yazılmaz; küsuratlı ödül "9.920,50 LGC" kalır). Uzun adlarda (Kahramanmaraş, Afyonkarahisar) yalnız ad "…" alabilir | `integration/v2-isler` |
+| fb2c.2 | Kartların altı (Ankara'da depon var) | "Depo bonusu: net kâra +%15" (soğuk yüklü iş ve soğuk oda yoksa "+%5–+%15"). Değer backend'in teklif settlement'ındaki `warehouseBonusBps`; istemci hesaplamaz | `integration/v2-isler` |
+| fb2c.3 | Depo olmayan bir ilin paneli | Bonus satırı genel açıklamayı gösterir | `integration/v2-isler` |
+| fb2c.4 | Bir kartı aç, rotaya dokunmadan **Kabul Et** | En kısa rotanın kimliğiyle gider; LIVE_HOLD mesajı, hiçbir şey gönderilmez, tekrar denenmez. (Kabul Et düğmesinin tıklanması sim ajanının dalında düzeltiliyor) | `integration/v2-isler` |

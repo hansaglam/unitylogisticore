@@ -142,21 +142,32 @@ namespace LogistiCore.Tests
             var panel = shell.CityPanel;
             Assert.AreEqual(3, panel.OfferRowCount, label + " the jobs leaving Ankara are cards");
             var scale = MapHudLayout.CanvasScale(screen.x, screen.y);
-            var context = MapManagementLayout.HitRect((RectTransform)panel.transform.parent, scale);
-            var title = MapManagementLayout.HitRect(panel.OffersTitleLabel.rectTransform, scale);
+            // Positions in world space (y up); HitRect only gives sizes (it always starts at 0,0).
+            var context = WorldRect((RectTransform)panel.transform.parent);
+            var title = WorldRect(panel.OffersTitleLabel.rectTransform);
             var above = title.yMin;
             for (var i = 0; i < panel.OfferRowCount; i++)
             {
                 var hit = MapManagementLayout.HitRect(panel.OfferRect(i), scale);
                 Assert.GreaterOrEqual(hit.height, MapCommandLayout.MinTouchPixels - 0.5f, label + " card " + i);
-                Assert.GreaterOrEqual(hit.xMin, context.xMin - 0.5f, label);
-                Assert.LessOrEqual(hit.xMax, context.xMax + 0.5f, label);
-                Assert.LessOrEqual(hit.yMax, above + 0.5f, label + " cards follow the title in order");
-                above = hit.yMin;
+                var card = WorldRect(panel.OfferRect(i));
+                Assert.GreaterOrEqual(card.xMin, context.xMin - 0.01f, label);
+                Assert.LessOrEqual(card.xMax, context.xMax + 0.01f, label);
+                Assert.LessOrEqual(card.yMax, above + 0.01f, label + " cards follow the title in order");
+                above = card.yMin;
                 AssertFits(panel.OfferTitleLabel(i), label + " card title " + i);
                 AssertFits(panel.OfferMetaLabel(i), label + " card meta " + i);
                 StringAssert.StartsWith("→ ", panel.OfferTitle(i), label);
             }
+        }
+
+        /// <summary>The rect in world space (y up): positions to compare, unlike HitRect, which only gives sizes.</summary>
+        internal static Rect WorldRect(RectTransform rect)
+        {
+            Assert.IsNotNull(rect);
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         static void AssertFits(Text text, string label)
@@ -268,11 +279,11 @@ namespace LogistiCore.Tests
 
                 var lowestOption = float.PositiveInfinity;
                 for (var i = 0; i < card.OptionCount; i++)
-                    lowestOption = Mathf.Min(lowestOption, MapManagementLayout.HitRect(card.OptionRect(i), scale).yMin);
-                var equipment = MapManagementLayout.HitRect(view.EquipmentRect, scale);
-                var depart = MapManagementLayout.HitRect(card.DepartRect, scale);
-                Assert.GreaterOrEqual(lowestOption, equipment.yMax - 0.5f, label + " routes above truck & driver");
-                Assert.GreaterOrEqual(equipment.yMin, depart.yMax - 0.5f, label + " depart below truck & driver");
+                    lowestOption = Mathf.Min(lowestOption, WorldRect(card.OptionRect(i)).yMin);
+                var equipment = WorldRect(view.EquipmentRect);
+                var depart = WorldRect(card.DepartRect);
+                Assert.GreaterOrEqual(lowestOption, equipment.yMax - 0.01f, label + " routes above truck & driver");
+                Assert.GreaterOrEqual(equipment.yMin, depart.yMax - 0.01f, label + " depart below truck & driver");
                 Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), label + " picked route orange");
                 for (var i = 1; i < card.OptionCount; i++)
                     Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), label + " other routes grey");

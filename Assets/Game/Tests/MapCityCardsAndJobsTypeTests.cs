@@ -1,0 +1,397 @@
+using System.Globalization;
+using LogistiCore.EditorTools;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// The owner's 2nd Unity test on İ4 (12 Dec): a job opens with the shortest route picked (one orange line from
+    /// the start); the city panel's job cards are two lines, "→ destination" (the only text that may end with "…")
+    /// over reward · duration, which are never cut, in en/tr/de at three resolutions with long names
+    /// (Kahramanmaraş, Afyonkarahisar); a small warehouse bonus line under the jobs shows the backend's own
+    /// percentage; the expanded Contracts panel uses the same type sizes as the city and Fleet panels, and its text
+    /// stays whole.
+    /// </summary>
+    public sealed class MapCityCardsAndJobsTypeTests
+    {
+        static readonly Vector2[] Screens =
+        {
+            new Vector2(2532f, 1170f),
+            new Vector2(1920f, 1080f),
+            new Vector2(844f, 390f)
+        };
+
+        static readonly Rect[] Safes =
+        {
+            new Rect(141f, 63f, 2250f, 1107f),
+            new Rect(0f, 0f, 1920f, 1080f),
+            new Rect(47f, 21f, 750f, 369f)
+        };
+
+        static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
+
+        [SetUp]
+        public void SetUp()
+        {
+            MapDispatch.ResetForTests();
+            MapJobsEquipmentSelection.Clear();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            MapDispatchDemo.End();
+            MapDispatch.ResetForTests();
+            MapJobsEquipmentSelection.Clear();
+            MapJobsStore.ClearOverride();
+            MapJobsStore.ClearTrusted();
+            MapRoutePreview.Clear();
+            LocaleService.TrySelect(LocaleCodes.English);
+            AppNavigation.BlockSceneLoad = false;
+            AppNavigation.SceneAvailableOverride = null;
+            AppNavigation.ClearMapRequest();
+        }
+
+        // --- city panel cards (engine) -------------------------------------------------------------------------
+
+        [Test]
+        public void CityCards_TwoLinesRewardAndDurationNeverCut_ThreeResolutionsEnTrDeLongNames()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[]
+                {
+                    Offer("c-kahramanmaras", "tr-46-kahramanmaras", "2992000", true, new[]
+                    {
+                        Option("rt-06-46-shortest", MapRouteKind.Shortest, 9945000, 500),
+                        Option("rt-06-46-fastest", MapRouteKind.Fastest, 9000000, 500),
+                        Option("rt-06-46-nomotorway", MapRouteKind.NoMotorway, 11000000, 500)
+                    }),
+                    Offer("c-afyon", "tr-03-afyonkarahisar", "992050", false, new[]
+                    {
+                        Option("rt-06-03-shortest", MapRouteKind.Shortest, 201000, 1500),
+                        Option("rt-06-03-fastest", MapRouteKind.Fastest, 199800, 1500)
+                    }),
+                    Offer("c-yalova", "tr-77-yalova", "412500", false, new[]
+                    {
+                        Option("rt-06-77-shortest", MapRouteKind.Shortest, 201000, 1500)
+                    })
+                }));
+
+                foreach (var locale in Locales)
+                {
+                    Assert.IsTrue(LocaleService.TrySelect(locale), locale);
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
+                        shell.CloseContext();
+                        shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                        shell.ShowCity("tr-06-ankara");
+                        var panel = shell.CityPanel;
+                        Assert.IsTrue(panel.gameObject.activeInHierarchy, label);
+                        Assert.AreEqual(3, panel.OfferRowCount, label);
+                        var scale = MapHudLayout.CanvasScale(Screens[s].x, Screens[s].y);
+                        var readable = MapJobsLayout.MinReadablePoints / scale - 0.5f;
+                        for (var i = 0; i < panel.OfferRowCount; i++)
+                        {
+                            var where = label + " card " + i;
+                            var title = panel.OfferTitleLabel(i);
+                            var meta = panel.OfferMetaLabel(i);
+                            Assert.AreEqual(HorizontalWrapMode.Overflow, title.horizontalOverflow, where + " line 1 is one line");
+                            Assert.AreEqual(HorizontalWrapMode.Overflow, meta.horizontalOverflow, where + " line 2 is one line");
+                            var cardRect = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
+                            var titleRect = MapCityPanelFeedbackTests.WorldRect(title.rectTransform);
+                            var metaRect = MapCityPanelFeedbackTests.WorldRect(meta.rectTransform);
+                            Assert.LessOrEqual(metaRect.yMax, titleRect.yMin + 0.01f, where + " line 2 under line 1");
+                            Assert.GreaterOrEqual(metaRect.yMin, cardRect.yMin - 0.01f, where + " inside the card");
+                            Assert.LessOrEqual(titleRect.yMax, cardRect.yMax + 0.01f, where + " inside the card");
+                            AssertFits(title, where + " title");
+                            AssertFits(meta, where + " meta");
+                            StringAssert.StartsWith("→ ", panel.OfferTitle(i), where);
+
+                            // Reward and duration are whole; only the city name may end with "…".
+                            var reward = panel.OfferReward(i);
+                            var duration = panel.OfferDuration(i);
+                            Assert.IsFalse(string.IsNullOrEmpty(reward), where);
+                            Assert.IsFalse(string.IsNullOrEmpty(duration), where + " the picked route's game time");
+                            StringAssert.Contains(reward, panel.OfferMeta(i), where + " reward on line 2");
+                            if (panel.OfferDurationBelow(i).Length > 0)
+                            {
+                                Assert.AreEqual(duration, panel.OfferDurationBelow(i), where + " duration on its own line, whole");
+                                AssertFits(panel.OfferDurationLabel(i), where + " duration line");
+                            }
+                            else
+                                StringAssert.Contains(duration, panel.OfferMeta(i), where + " duration on line 2");
+                            StringAssert.DoesNotContain("…", panel.OfferMeta(i), where);
+                            Assert.GreaterOrEqual(meta.fontSize, readable, where + " at least 12 pt");
+                            var hit = MapManagementLayout.HitRect(panel.OfferRect(i), scale);
+                            Assert.GreaterOrEqual(hit.height, MapCommandLayout.MinTouchPixels - 0.5f, where);
+                        }
+
+                        Assert.IsTrue(panel.OfferColdVisible(0), label + " the cold job carries the cold icon");
+                        Assert.IsFalse(panel.OfferColdVisible(1), label);
+                        StringAssert.EndsWith("50 LGC", panel.OfferReward(1), label + " a fraction keeps its decimals");
+                        StringAssert.DoesNotContain(",00", panel.OfferReward(2), label + " whole LGC without zero decimals");
+                        StringAssert.DoesNotContain(".00", panel.OfferReward(2), label);
+
+                        // Bonus line under the jobs: the backend's lowest–highest percentage.
+                        Assert.IsTrue(panel.BonusFromBackend, label);
+                        StringAssert.Contains("5", panel.BonusText, label);
+                        StringAssert.Contains("15", panel.BonusText, label);
+                        StringAssert.Contains("–", panel.BonusText, label);
+                        var bonus = panel.BonusLabel;
+                        AssertFits(bonus, label + " bonus line");
+                        var lastCard = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(panel.OfferRowCount - 1));
+                        var bonusRect = MapCityPanelFeedbackTests.WorldRect(bonus.rectTransform);
+                        Assert.LessOrEqual(bonusRect.yMax, lastCard.yMin + 0.01f, label + " under the jobs");
+                        var font = MapCommandLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], true).CanvasFont;
+                        Assert.Less(bonus.fontSize, font, label + " a small line");
+                    }
+                }
+
+                // A route pick repaints the open panel: the card shows that route's time and is fitted again.
+                Assert.IsTrue(MapDispatch.ChooseRoute("c-afyon", "rt-06-03-fastest"));
+                var picked = shell.CityPanel;
+                Assert.AreEqual(MapDispatchCopy.Duration(199800, LocaleService.CurrentCulture), picked.OfferDuration(1));
+                AssertFits(picked.OfferMetaLabel(1), "after a route pick");
+                AssertFits(picked.OfferTitleLabel(0), "after a route pick");
+
+                // Without a backend bonus the line explains the warehouse bonus instead.
+                LocaleService.TrySelect(LocaleCodes.Turkish);
+                MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[]
+                {
+                    Offer("c-yalova", "tr-77-yalova", "412500", false, new[] { Option("rt-06-77-shortest", MapRouteKind.Shortest, 201000, 0) })
+                }));
+                shell.ShowCity("tr-06-ankara");
+                Assert.IsFalse(shell.CityPanel.BonusFromBackend);
+                Assert.AreEqual(MapDispatchCard.Resolve(OpsContent.CityWarehouseHint), shell.CityPanel.BonusText);
+            }
+            finally
+            {
+                LocaleService.TrySelect(LocaleCodes.English);
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        // --- expanded Contracts panel type (engine) -------------------------------------------------------------
+
+        [Test]
+        public void JobsPanel_ExpandedUsesTheContextPanelTypeAndKeepsItsTextWhole_ThreeResolutions()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                var canvas = shell.GetComponentInParent<Canvas>();
+                var bar = shell.AttachTabBar(canvas.transform as RectTransform);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                MapDispatchDemo.Begin();
+                foreach (var locale in Locales)
+                {
+                    Assert.IsTrue(LocaleService.TrySelect(locale), locale);
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        var w = Screens[s].x;
+                        var h = Screens[s].y;
+                        var label = locale + " " + w + "x" + h;
+                        shell.Apply(w, h, Safes[s]);
+                        bar.Apply(w, h, Safes[s]);
+                        bar.TabButton(AppTab.Contracts).onClick.Invoke();
+                        Assert.IsTrue(shell.Management.Expanded, label);
+                        var jobs = shell.Management.Jobs;
+                        jobs.SetCategory(MapJobCategory.Available);
+                        jobs.Select(MapDispatchDemo.JobYalova);
+                        Assert.IsTrue(jobs.DetailVisible, label);
+
+                        var metrics = MapCommandLayout.Evaluate(w, h, Safes[s], shell.ContextOpen);
+                        var body = metrics.CanvasFont;
+                        var name = Mathf.Max(metrics.CanvasTitle, body);
+                        var small = Mathf.RoundToInt(body * 0.92f);
+
+                        // The same tokens as the city panel and Fleet (the old caps kept it near half on 2532×1170).
+                        Assert.GreaterOrEqual(jobs.RowTitleLabel(0).fontSize, name - 3, label + " row title");
+                        Assert.GreaterOrEqual(jobs.RowMetaLabel(0).fontSize, small, label + " row meta");
+                        Assert.GreaterOrEqual(jobs.DetailNameLabel.fontSize, name, label + " detail name");
+                        Assert.GreaterOrEqual(jobs.DetailRewardLabel.fontSize, name, label + " reward");
+                        AssertFits(jobs.RowTitleLabel(0), label + " row title");
+                        AssertFits(jobs.RowMetaLabel(0), label + " row meta");
+                        AssertFits(jobs.OriginLabel, label + " show origin");
+                        AssertFits(jobs.DestinationLabel, label + " show destination");
+                        AssertFits(jobs.AcceptLabel, label + " accept");
+                        Assert.GreaterOrEqual(jobs.AcceptLabel.fontSize, small, label + " accept");
+
+                        var card = jobs.RouteCard;
+                        Assert.AreEqual(3, card.OptionCount, label);
+                        Assert.IsTrue(card.OptionSelected(0), label + " the shortest is preselected");
+                        Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), label);
+                        Assert.AreEqual(0, MapRoutePreview.Picked, label + " its map line is orange");
+                        for (var i = 0; i < card.OptionCount; i++)
+                        {
+                            var title = card.OptionTitleLabel(i);
+                            var facts = card.OptionFactsLabel(i);
+                            Assert.GreaterOrEqual(title.fontSize, body - 3, label + " option title " + i);
+                            Assert.GreaterOrEqual(facts.fontSize, small - 2, label + " option facts " + i);
+                            AssertFits(title, label + " option title " + i);
+                            AssertFits(facts, label + " option facts " + i);
+                            Assert.LessOrEqual(facts.preferredHeight, facts.rectTransform.rect.height + 1f,
+                                label + " option facts " + i + " every line shows: \"" + facts.text + "\"");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                MapDispatchDemo.End();
+                LocaleService.TrySelect(LocaleCodes.English);
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        // --- helpers -------------------------------------------------------------------------------------------
+
+        static void AssertFits(Text text, string label)
+        {
+            if (text == null || !text.gameObject.activeInHierarchy || string.IsNullOrEmpty(text.text))
+                return;
+            Assert.IsTrue(MapTextFit.WordsFit(text), label + ": \"" + text.text + "\" breaks inside a word or overflows at size " + text.fontSize);
+        }
+
+        internal static MapRouteOption Option(string id, MapRouteKind kind, long durationMs, int bonusBps)
+        {
+            var settlement = new MapDeliverySettlement(
+                "500000", "90000", "50000", "20000", "70000", "230000", "270000", "LGC", 2,
+                bonusBps, bonusBps > 0 ? "40500" : "");
+            return new MapRouteOption(id, kind, default, 433, 365, false, 335, durationMs, 22, settlement, new string[0]);
+        }
+
+        internal static MapJobsItem Offer(string id, string destination, string reward, bool cold, MapRouteOption[] options)
+        {
+            return new MapJobsItem(
+                id,
+                MapJobContractStatus.Offered,
+                false,
+                "tr-06-ankara",
+                destination,
+                "general_freight",
+                "18",
+                "t",
+                reward,
+                "LGC",
+                2,
+                "",
+                MapJobDeliveryStatus.None,
+                "",
+                "",
+                coldChain: cold,
+                routeOptions: options);
+        }
+    }
+
+    /// <summary>The engine-free half of <see cref="MapCityCardsAndJobsTypeTests"/>: preselect, card values, compact money.</summary>
+    public sealed class MapCityCardsModelTests
+    {
+        [SetUp]
+        public void SetUp()
+        {
+            MapDispatch.ResetForTests();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            MapDispatch.ResetForTests();
+            MapJobsStore.ClearOverride();
+        }
+
+        // --- shortest route preselected (engine-free) ---------------------------------------------------------
+
+        [Test]
+        public void Preselect_IsTheBackendsShortestRouteAndThePlayersPickWins()
+        {
+            var options = new[]
+            {
+                MapCityCardsAndJobsTypeTests.Option("rt-06-46-fastest", MapRouteKind.Fastest, 180000, 1500),
+                MapCityCardsAndJobsTypeTests.Option("rt-06-46-shortest", MapRouteKind.Shortest, 201000, 1500),
+                MapCityCardsAndJobsTypeTests.Option("rt-06-46-nomotorway", MapRouteKind.NoMotorway, 240000, 1500)
+            };
+            var item = MapCityCardsAndJobsTypeTests.Offer("c1", "tr-46-kahramanmaras", "992000", false, options);
+            MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[] { item }));
+
+            Assert.AreEqual(1, MapDispatch.PreselectedIndex(item), "the option the backend calls shortest, wherever it is");
+            Assert.AreEqual("rt-06-46-shortest", MapDispatch.ChosenRoute(item));
+            Assert.AreEqual(1, MapDispatch.ChosenIndex(item));
+            Assert.IsTrue(MapDispatch.RouteReady(item), "accept needs no extra tap");
+
+            Assert.IsTrue(MapDispatch.ChooseRoute("c1", "rt-06-46-fastest"));
+            Assert.AreEqual(0, MapDispatch.ChosenIndex(item), "the player's pick wins");
+
+            var noKind = MapCityCardsAndJobsTypeTests.Offer("c2", "tr-03-afyonkarahisar", "100", false, new[]
+            {
+                MapCityCardsAndJobsTypeTests.Option("rt-a", MapRouteKind.Unknown, 1000, 0),
+                MapCityCardsAndJobsTypeTests.Option("rt-b", MapRouteKind.Fastest, 900, 0)
+            });
+            Assert.AreEqual(0, MapDispatch.PreselectedIndex(noKind), "without a shortest kind: the backend's first");
+            var none = MapCityCardsAndJobsTypeTests.Offer("c3", "tr-34-istanbul", "100", false, new MapRouteOption[0]);
+            Assert.AreEqual(-1, MapDispatch.PreselectedIndex(none));
+            Assert.AreEqual("", MapDispatch.ChosenRoute(none), "an older contract has nothing to pick");
+            Assert.IsTrue(MapDispatch.RouteReady(none));
+        }
+
+        [Test]
+        public void CityOffers_CarryThePickedRoutesDurationAndBackendBonus()
+        {
+            var item = MapCityCardsAndJobsTypeTests.Offer("c1", "tr-46-kahramanmaras", "992000", true, new[]
+            {
+                MapCityCardsAndJobsTypeTests.Option("rt-06-46-shortest", MapRouteKind.Shortest, 201000, 500),
+                MapCityCardsAndJobsTypeTests.Option("rt-06-46-fastest", MapRouteKind.Fastest, 180000, 700)
+            });
+            MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[] { item }));
+
+            var offers = MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara");
+            Assert.AreEqual(1, offers.Count);
+            Assert.AreEqual(201000, offers[0].DurationMs, "the shortest route's game time");
+            Assert.AreEqual(500, offers[0].WarehouseBonusBps, "the backend's pinned bonus, not a client value");
+            Assert.IsTrue(offers[0].Cold);
+            Assert.AreEqual(2, offers[0].OptionCount);
+
+            Assert.IsTrue(MapDispatch.ChooseRoute("c1", "rt-06-46-fastest"));
+            offers = MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara");
+            Assert.AreEqual(180000, offers[0].DurationMs, "follows the player's pick");
+            Assert.AreEqual(700, offers[0].WarehouseBonusBps);
+
+            var old = MapCityCardsAndJobsTypeTests.Offer("c2", "tr-34-istanbul", "100", false, new MapRouteOption[0]);
+            MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[] { old }));
+            offers = MapCityPanelModel.Offers(MapDispatch.Jobs, "tr-06-ankara");
+            Assert.IsFalse(offers[0].HasDuration, "no route options: no duration");
+            Assert.AreEqual(0, offers[0].WarehouseBonusBps);
+        }
+
+        [Test]
+        public void MoneyCompact_DropsOnlyZeroDecimals()
+        {
+            var tr = CultureInfo.GetCultureInfo("tr-TR");
+            var en = CultureInfo.GetCultureInfo("en-US");
+            Assert.AreEqual("9.920 LGC", MapDispatchCopy.MoneyCompact("992000", "LGC", 2, tr));
+            Assert.AreEqual("9,920 LGC", MapDispatchCopy.MoneyCompact("992000", "LGC", 2, en));
+            Assert.AreEqual("9.920,50 LGC", MapDispatchCopy.MoneyCompact("992050", "LGC", 2, tr), "a fraction keeps both decimals");
+            Assert.AreEqual("", MapDispatchCopy.MoneyCompact("12.5", "LGC", 2, tr));
+        }
+    }
+}

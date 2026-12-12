@@ -1631,6 +1631,10 @@ MonoBehaviour:
     m_Key: ops.route.event.chip
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309075
+    m_Key: ops.city.warehouse.bonus
+    m_Metadata:
+      m_Items: []
   - m_Id: 1855768067309200
     m_Key: ops.countdown.offer_ends
     m_Metadata:

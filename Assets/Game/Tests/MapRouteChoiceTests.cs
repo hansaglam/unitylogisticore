@@ -196,9 +196,11 @@ namespace LogistiCore.Tests
             var source = new RecordingSource();
             MapDispatch.UseSourceForTests(source);
 
-            Assert.IsFalse(MapDispatch.TryAccept(MapDispatchDemo.JobYalova), "no route picked yet");
-            Assert.AreEqual(OpsContent.RouteChooseFirst, MapDispatch.MessageFor(MapDispatchDemo.JobYalova));
-            Assert.AreEqual(0, source.Calls);
+            // Owner decision (2nd İ4 test): the shortest route is preselected, so the job is ready at once.
+            Assert.IsTrue(MapDispatch.Jobs.TryGet(MapDispatchDemo.JobYalova, out var offer));
+            Assert.AreEqual("rt-06-77-shortest", MapDispatch.ChosenRoute(offer), "the shortest route is preselected");
+            Assert.IsTrue(MapDispatch.RouteReady(offer));
+            Assert.AreEqual(0, source.Calls, "preselecting sends nothing");
 
             Assert.IsTrue(MapDispatch.ChooseRoute(MapDispatchDemo.JobYalova, "rt-06-77-fastest"));
             Assert.IsFalse(MapDispatch.ChooseRoute(MapDispatchDemo.JobYalova, "rt-06-38-fastest"), "an id the job does not offer");

@@ -11,6 +11,20 @@ namespace LogistiCore.Map
     public readonly struct MapCityOffer
     {
         public MapCityOffer(string contractId, string destinationCityId, string reward, string currency, int scale, bool cold, int optionCount)
+            : this(contractId, destinationCityId, reward, currency, scale, cold, optionCount, -1, 0)
+        {
+        }
+
+        public MapCityOffer(
+            string contractId,
+            string destinationCityId,
+            string reward,
+            string currency,
+            int scale,
+            bool cold,
+            int optionCount,
+            long durationMs,
+            int warehouseBonusBps)
         {
             ContractId = contractId ?? "";
             DestinationCityId = destinationCityId ?? "";
@@ -19,6 +33,8 @@ namespace LogistiCore.Map
             Scale = scale;
             Cold = cold;
             OptionCount = optionCount;
+            DurationMs = durationMs < 0 ? -1 : durationMs;
+            WarehouseBonusBps = warehouseBonusBps < 0 ? 0 : warehouseBonusBps;
         }
 
         public string ContractId { get; }
@@ -28,6 +44,14 @@ namespace LogistiCore.Map
         public int Scale { get; }
         public bool Cold { get; }
         public int OptionCount { get; }
+
+        /// <summary>The picked route's game time (the shortest until the player picks another); −1 when unknown.</summary>
+        public long DurationMs { get; }
+
+        /// <summary>The backend's pinned warehouse bonus on the picked route's settlement, in basis points; 0 when none.</summary>
+        public int WarehouseBonusBps { get; }
+
+        public bool HasDuration => DurationMs >= 0;
     }
 
     /// <summary>What the city panel knows about the player's warehouse in the city.</summary>
@@ -40,7 +64,9 @@ namespace LogistiCore.Map
 
     /// <summary>
     /// Pure reads of the city panel (İ4): the player's warehouse in a city from the warehouse store, and the open
-    /// offers whose origin is the city from the contracts snapshot. Nothing is computed; no bonus is derived.
+    /// offers whose origin is the city from the contracts snapshot. Nothing is computed; no bonus is derived: the
+    /// duration and the warehouse bonus are the backend's values on the picked route (the shortest until the player
+    /// picks another, <see cref="MapDispatch.ChosenIndex"/>).
     /// </summary>
     public static class MapCityPanelModel
     {
@@ -68,8 +94,19 @@ namespace LogistiCore.Map
                 var item = snapshot.Items[i];
                 if (!item.InCategory(MapJobCategory.Available) || !MapCities.Same(item.OriginCityId, cityId))
                     continue;
+                var picked = MapDispatch.ChosenIndex(item);
+                var duration = -1L;
+                var bonusBps = 0;
+                if (picked >= 0)
+                {
+                    var option = item.RouteOptions[picked];
+                    duration = option.HasDuration ? option.DurationMs : -1L;
+                    bonusBps = option.Settlement.Present ? option.Settlement.WarehouseBonusBps : 0;
+                }
+
                 offers.Add(new MapCityOffer(
-                    item.ContractId, item.DestinationCityId, item.Reward, item.Currency, item.Scale, item.ColdChain, item.RouteOptions.Length));
+                    item.ContractId, item.DestinationCityId, item.Reward, item.Currency, item.Scale, item.ColdChain,
+                    item.RouteOptions.Length, duration, bonusBps));
             }
 
             return offers;
@@ -84,6 +121,10 @@ namespace LogistiCore.Map
     /// the player's warehouse status, and the open jobs leaving the city as a list of cards. A card opens the job
     /// card on the right. No coordinates are shown. While there is no backend session it offers the route demo,
     /// like the Contracts panel. Text never breaks inside a word (<see cref="MapTextFit"/>).
+    /// After the owner's 2nd İ4 test each card is two lines: "→ destination" (the only text that may end with
+    /// "…", a cold-cargo icon at its end), then reward · duration, which are never cut; the route count and the
+    /// cold-cargo word follow only when they fit. A small line under the list explains the warehouse bonus, with the
+    /// backend's own percentage when the offers carry one.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -108,6 +149,13 @@ namespace LogistiCore.Map
         readonly string[] _rowIds = new string[MaxOfferRows];
         readonly string[] _rowTitleFull = new string[MaxOfferRows];
         readonly string[] _rowMetaFull = new string[MaxOfferRows];
+        readonly Image[] _rowCold = new Image[MaxOfferRows];
+        readonly Text[] _rowDuration = new Text[MaxOfferRows];
+        readonly string[] _rowReward = new string[MaxOfferRows];
+        readonly string[] _rowDurationFull = new string[MaxOfferRows];
+        readonly string[] _rowColdWord = new string[MaxOfferRows];
+        readonly string[] _rowRoutes = new string[MaxOfferRows];
+        readonly bool[] _rowDurationBelow = new bool[MaxOfferRows];
         Image _frame;
         Image _icon;
         Sprite _placeholder;
@@ -118,6 +166,7 @@ namespace LogistiCore.Map
         Text _offersTitle;
         Text _empty;
         Text _more;
+        Text _bonus;
         Button _demo;
         Text _demoLabel;
         Text _demoMark;
@@ -129,10 +178,19 @@ namespace LogistiCore.Map
         string _offersTitleFull = "";
         string _emptyFull = "";
         string _moreFull = "";
+        string _bonusFull = "";
+        bool _bonusFromBackend;
         string _demoLabelFull = "";
         string _demoMarkFull = "";
         string _cityId = "";
         int _rowCount;
+        bool _laidOut;
+        float _layoutTop;
+        float _layoutLeft;
+        float _layoutRight;
+        int _layoutFont;
+        int _layoutTitle;
+        float _layoutTouch;
         Action<string> _openOffer;
 
         public string CityId => _cityId;
@@ -146,12 +204,23 @@ namespace LogistiCore.Map
         public string OffersTitle => Shown(_offersTitle);
         public string EmptyText => Shown(_empty);
         public string MoreText => Shown(_more);
+        /// <summary>The warehouse bonus line under the jobs (the backend's percentage, or the general hint).</summary>
+        public string BonusText => Shown(_bonus);
+        /// <summary>The bonus line shows the backend's pinned percentage (not the general hint).</summary>
+        public bool BonusFromBackend => _bonusFromBackend && BonusText.Length > 0;
         public int OfferRowCount => _rowCount;
         public bool DemoVisible => _demo != null && _demo.gameObject.activeSelf;
         public bool DemoMarkVisible => _demoMark != null && _demoMark.gameObject.activeSelf;
         public string OfferId(int index) => index >= 0 && index < _rowCount ? _rowIds[index] : "";
         public string OfferTitle(int index) => index >= 0 && index < _rowCount ? _rowTitle[index].text : "";
         public string OfferMeta(int index) => index >= 0 && index < _rowCount ? _rowMeta[index].text : "";
+        /// <summary>The card's duration when it needed a line of its own (a very narrow panel); else empty.</summary>
+        public string OfferDurationBelow(int index) => index >= 0 && index < _rowCount && _rowDurationBelow[index] ? _rowDuration[index].text : "";
+        /// <summary>The card's duration as the backend gave it (wherever it is shown); empty when unknown.</summary>
+        public string OfferDuration(int index) => index >= 0 && index < _rowCount ? _rowDurationFull[index] ?? "" : "";
+        /// <summary>The card's reward as shown (never cut).</summary>
+        public string OfferReward(int index) => index >= 0 && index < _rowCount ? _rowReward[index] ?? "" : "";
+        public bool OfferColdVisible(int index) => index >= 0 && index < _rowCount && _rowCold[index].gameObject.activeSelf;
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
         internal RectTransform Viewport => _viewport;
         internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;
@@ -161,6 +230,8 @@ namespace LogistiCore.Map
         internal Text EmptyLabel => _empty;
         internal Text OfferTitleLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTitle[index] : null;
         internal Text OfferMetaLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowMeta[index] : null;
+        internal Text OfferDurationLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowDuration[index] : null;
+        internal Text BonusLabel => _bonus;
 
         public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer)
         {
@@ -182,6 +253,9 @@ namespace LogistiCore.Map
             MapFacilityWarehouseRead.Applied += Repaint;
             MapDispatchDemo.Changed -= Repaint;
             MapDispatchDemo.Changed += Repaint;
+            // A route pick changes the card's duration (the picked route's game time).
+            MapDispatch.Changed -= Repaint;
+            MapDispatch.Changed += Repaint;
         }
 
         void OnDisable()
@@ -189,6 +263,7 @@ namespace LogistiCore.Map
             MapJobsContractsRead.Applied -= Repaint;
             MapFacilityWarehouseRead.Applied -= Repaint;
             MapDispatchDemo.Changed -= Repaint;
+            MapDispatch.Changed -= Repaint;
         }
 
         void Repaint()
@@ -196,6 +271,9 @@ namespace LogistiCore.Map
             if (this == null || !isActiveAndEnabled || string.IsNullOrEmpty(_cityId))
                 return;
             Present(_cityId);
+            // New data can add or drop cards: place and fit them again with the shell's last layout.
+            if (_laidOut)
+                Layout(_layoutTop, _layoutLeft, _layoutRight, _layoutFont, _layoutTitle, _layoutTouch);
         }
 
         public void Hide()
@@ -261,23 +339,32 @@ namespace LogistiCore.Map
                 var show = i < _rowCount;
                 _rows[i].gameObject.SetActive(show);
                 _rowIds[i] = show ? offers[i].ContractId : "";
+                _rowDurationBelow[i] = false;
                 if (!show)
                 {
                     _rowTitleFull[i] = "";
                     _rowMetaFull[i] = "";
+                    _rowReward[i] = "";
+                    _rowDurationFull[i] = "";
+                    _rowColdWord[i] = "";
+                    _rowRoutes[i] = "";
+                    _rowCold[i].gameObject.SetActive(false);
                     continue;
                 }
 
+                // Line 1: the destination. Line 2: reward · duration (never cut), then the cold word and the
+                // route count when they fit (Layout decides). The cold icon on line 1 always marks cold cargo.
                 var offer = offers[i];
                 _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
-                var meta = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
-                if (offer.Cold)
-                    meta = MapDispatchCopy.Join(meta, Line(OpsContent.ColdChain));
-                if (offer.OptionCount > 1)
-                    meta = MapDispatchCopy.Join(meta, MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), offer.OptionCount.ToString(culture), culture));
-                else if (offer.OptionCount == 1)
-                    meta = MapDispatchCopy.Join(meta, Line(OpsContent.RouteOnly));
-                _rowMetaFull[i] = meta;
+                _rowReward[i] = MapDispatchCopy.MoneyCompact(offer.Reward, offer.Currency, offer.Scale, culture);
+                _rowDurationFull[i] = offer.HasDuration ? MapDispatchCopy.Duration(offer.DurationMs, culture) : "";
+                _rowColdWord[i] = offer.Cold ? Line(OpsContent.ColdChain) : "";
+                _rowRoutes[i] = offer.OptionCount > 1
+                    ? MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), offer.OptionCount.ToString(culture), culture)
+                    : offer.OptionCount == 1 ? Line(OpsContent.RouteOnly) : "";
+                _rowMetaFull[i] = MapDispatchCopy.Join(
+                    MapDispatchCopy.Join(MapDispatchCopy.Join(_rowReward[i], _rowDurationFull[i]), _rowColdWord[i]), _rowRoutes[i]);
+                _rowCold[i].gameObject.SetActive(offer.Cold && _rowCold[i].sprite != null);
             }
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
@@ -285,6 +372,8 @@ namespace LogistiCore.Map
             _moreFull = offers.Count > MaxOfferRows
                 ? MapDispatchCopy.Format(Line(OpsContent.CityOffersMore), (offers.Count - MaxOfferRows).ToString(culture), culture)
                 : "";
+            _bonusFull = BonusCopy(offers, culture, out _bonusFromBackend);
+            _bonus.color = _bonusFromBackend ? MapHudPalette.Accent : InkMuted;
             var demoOffered = MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
             _demo.gameObject.SetActive(demoOffered && !MapDispatchDemo.Active);
             _demoLabelFull = Line(OpsContent.RouteDemoOpen);
@@ -301,13 +390,50 @@ namespace LogistiCore.Map
             _offersTitle.text = _offersTitleFull;
             _empty.text = _emptyFull;
             _more.text = _moreFull;
+            _bonus.text = _bonusFull;
             _demoLabel.text = _demoLabelFull;
             _demoMark.text = _demoMarkFull;
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 _rowTitle[i].text = _rowTitleFull[i] ?? "";
                 _rowMeta[i].text = _rowMetaFull[i] ?? "";
+                _rowDuration[i].text = "";
             }
+        }
+
+        /// <summary>
+        /// The bonus line (owner decision on the 2nd İ4 test): the backend's pinned warehouse bonus of the offers
+        /// leaving the city, as one percentage or the lowest–highest when they differ (cold jobs without a cold room
+        /// get less); without one the general hint. Display only: the value is the settlement's
+        /// <c>warehouseBonusBps</c>, nothing is computed.
+        /// </summary>
+        static string BonusCopy(List<MapCityOffer> offers, System.Globalization.CultureInfo culture, out bool fromBackend)
+        {
+            fromBackend = false;
+            var low = int.MaxValue;
+            var high = 0;
+            for (var i = 0; i < offers.Count; i++)
+            {
+                var bps = offers[i].WarehouseBonusBps;
+                if (bps <= 0)
+                    continue;
+                low = Mathf.Min(low, bps);
+                high = Mathf.Max(high, bps);
+            }
+
+            if (high <= 0)
+                return Line(OpsContent.CityWarehouseHint);
+            fromBackend = true;
+            var share = Share(high, culture);
+            if (low < high)
+                share = Share(low, culture) + "–" + share;
+            return MapDispatchCopy.Format(Line(OpsContent.CityWarehouseBonus), share, culture);
+        }
+
+        static string Share(int bps, System.Globalization.CultureInfo culture)
+        {
+            bps = Mathf.Min(bps, 100000);
+            return LocalizedFormatting.SignedPercent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 1);
         }
 
         public bool TapOffer(int index)
@@ -338,6 +464,13 @@ namespace LogistiCore.Map
             rect.anchorMax = Vector2.one;
             rect.offsetMin = new Vector2(left, 8f);
             rect.offsetMax = new Vector2(-right, -top);
+            _laidOut = true;
+            _layoutTop = top;
+            _layoutLeft = left;
+            _layoutRight = right;
+            _layoutFont = font;
+            _layoutTitle = title;
+            _layoutTouch = touch;
             if (!gameObject.activeSelf)
                 return;
             ApplyFullText();
@@ -368,35 +501,19 @@ namespace LogistiCore.Map
             y = LineAt(_warehouse, _warehouseFull, small, min, FontStyle.Normal, _warehouse.color, warehouseTop, iconSize + 6f);
             y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
             y = LineAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f, 0f);
+            // The card's second line may step down further than the other lines (never under 12 pt), so the
+            // reward and the duration are never cut on a narrow landscape phone.
+            var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 if (!_rows[i].gameObject.activeSelf)
                     continue;
-                const float pad = 8f;
-                var titleH = font * 1.3f;
-                var metaH = small * 1.3f;
-                var rowH = Mathf.Max(touch, pad + titleH + metaH + pad);
-                var row = (RectTransform)_rows[i].transform;
-                row.anchorMin = new Vector2(0f, 1f);
-                row.anchorMax = new Vector2(1f, 1f);
-                row.pivot = new Vector2(0f, 1f);
-                row.anchoredPosition = new Vector2(0f, -(y + 6f));
-                row.sizeDelta = new Vector2(0f, rowH);
-                var cardIcon = Mathf.Min(rowH - pad * 2f, font * 1.6f);
-                PlaceIcon(_rowIcon[i], pad, (rowH - cardIcon) * 0.5f, cardIcon);
-                var textLeft = pad + cardIcon + 8f;
-                var textTop = (rowH - titleH - metaH) * 0.5f;
-                Place(_rowTitle[i].rectTransform, textLeft, textTop, titleH, pad);
-                Style(_rowTitle[i], font, FontStyle.Bold, Ink);
-                MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
-                Place(_rowMeta[i].rectTransform, textLeft, textTop + titleH, metaH, pad);
-                Style(_rowMeta[i], small, FontStyle.Normal, InkMuted);
-                MapTextFit.Line(_rowMeta[i], _rowMetaFull[i], small, min);
-                y += 6f + rowH;
+                y += 6f + LayoutCard(i, y + 6f, font, small, min, metaMin, touch);
             }
 
             y = WordsAt(_empty, _emptyFull, font, min, FontStyle.Normal, InkMuted, y + 6f);
             y = LineAt(_more, _moreFull, small, min, FontStyle.Normal, InkMuted, y + 4f, 0f);
+            y = WordsAt(_bonus, _bonusFull, small, min, FontStyle.Normal, _bonus.color, y + 6f);
             if (_demo.gameObject.activeSelf)
             {
                 var demo = (RectTransform)_demo.transform;
@@ -416,6 +533,119 @@ namespace LogistiCore.Map
             _scroll.vertical = scrolls;
             if (!scrolls)
                 _content.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>
+        /// One job card at <paramref name="top"/>, two lines (owner feedback on the 2nd İ4 test). Line 1: truck icon,
+        /// "→ destination" (may step down to <paramref name="min"/>, then "…": the only text a card may shorten) and the
+        /// cold-cargo icon at its end. Line 2 from the card's left edge: reward · duration, never cut; the cold word and
+        /// the route count follow only when they fit at <paramref name="small"/>, else reward · duration steps down to
+        /// <paramref name="metaMin"/>. Only when even that does not fit (a very long duration on the narrowest panel)
+        /// the duration takes a third line of its own rather than being cut. Returns the card height.
+        /// </summary>
+        float LayoutCard(int i, float top, int font, int small, int min, int metaMin, float touch)
+        {
+            const float pad = 8f;
+            var titleH = font * 1.3f;
+            var metaH = small * 1.3f;
+            var row = (RectTransform)_rows[i].transform;
+            row.anchorMin = new Vector2(0f, 1f);
+            row.anchorMax = new Vector2(1f, 1f);
+            row.pivot = new Vector2(0f, 1f);
+            row.anchoredPosition = new Vector2(0f, -top);
+            row.sizeDelta = new Vector2(0f, row.sizeDelta.y);
+
+            // Line 2: the longest copy that fits at the card's size, else reward · duration stepped down.
+            var meta = _rowMeta[i];
+            Style(meta, small, FontStyle.Normal, InkMuted);
+            Place(meta.rectTransform, pad, 0f, metaH, pad);
+            meta.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var width = meta.rectTransform.rect.width;
+            var reward = _rowReward[i] ?? "";
+            var duration = _rowDurationFull[i] ?? "";
+            var basic = MapDispatchCopy.Join(reward, duration);
+            var withCold = MapDispatchCopy.Join(basic, _rowColdWord[i]);
+            var shown = basic.Length == 0
+                ? ""
+                : FirstFit(meta, small, width, MapDispatchCopy.Join(withCold, _rowRoutes[i]), withCold, MapDispatchCopy.Join(basic, _rowRoutes[i]), basic);
+            var metaSize = small;
+            for (var size = small - 1; shown == null && size >= metaMin; size--)
+            {
+                meta.fontSize = size;
+                if (MapTextFit.Width(meta, basic) <= width)
+                {
+                    shown = basic;
+                    metaSize = size;
+                }
+            }
+
+            _rowDurationBelow[i] = shown == null && duration.Length > 0;
+            if (shown == null)
+            {
+                // Very narrow: the reward alone on line 2 and the duration whole on a line of its own.
+                shown = reward;
+                metaSize = Fit(meta, reward, small, metaMin, width);
+            }
+
+            meta.fontSize = metaSize;
+            meta.text = shown;
+            var label = _rowDuration[i];
+            var durationSize = _rowDurationBelow[i] ? Fit(label, duration, small, metaMin, width) : small;
+            var extraH = _rowDurationBelow[i] ? durationSize * 1.3f : 0f;
+            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + pad);
+            row.sizeDelta = new Vector2(0f, rowH);
+            var textTop = (rowH - titleH - metaH - extraH) * 0.5f;
+            Place(meta.rectTransform, pad, textTop + titleH, metaH, pad);
+            label.gameObject.SetActive(_rowDurationBelow[i]);
+            if (_rowDurationBelow[i])
+            {
+                Style(label, durationSize, FontStyle.Normal, InkMuted);
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.text = duration;
+                Place(label.rectTransform, pad, textTop + titleH + metaH, extraH, pad);
+            }
+
+            // Line 1: icon, destination, cold icon at the end.
+            var iconSize = font * 1.1f;
+            var iconTop = textTop + (titleH - iconSize) * 0.5f;
+            PlaceIcon(_rowIcon[i], pad, iconTop, iconSize);
+            var titleRight = pad;
+            if (_rowCold[i].gameObject.activeSelf)
+            {
+                var rect = _rowCold[i].rectTransform;
+                rect.anchorMin = new Vector2(1f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.sizeDelta = new Vector2(iconSize, iconSize);
+                rect.anchoredPosition = new Vector2(-pad, -iconTop);
+                titleRight += iconSize + 6f;
+            }
+
+            Place(_rowTitle[i].rectTransform, pad + iconSize + 6f, textTop, titleH, titleRight);
+            Style(_rowTitle[i], font, FontStyle.Bold, Ink);
+            MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
+            return rowH;
+        }
+
+        /// <summary>The largest size from <paramref name="size"/> down to <paramref name="min"/> at which the text fits one line.</summary>
+        static int Fit(Text label, string text, int size, int min, float width)
+        {
+            label.fontSize = size;
+            while (size > min && MapTextFit.Width(label, text) > width)
+                label.fontSize = --size;
+            return size;
+        }
+
+        static string FirstFit(Text label, int size, float width, params string[] candidates)
+        {
+            label.fontSize = size;
+            for (var c = 0; c < candidates.Length; c++)
+            {
+                if (!string.IsNullOrEmpty(candidates[c]) && MapTextFit.Width(label, candidates[c]) <= width)
+                    return candidates[c];
+            }
+
+            return null;
         }
 
         /// <summary>One line (no wrap) at <paramref name="y"/>: steps down to <paramref name="min"/>, then "…".</summary>
@@ -526,6 +756,10 @@ namespace LogistiCore.Map
                 _rowIcon[i] = Icon(row.transform, "Icon", UiIcons.Truck, MapHudPalette.Accent);
                 _rowTitle[i] = Label(row.transform, "Title", font);
                 _rowMeta[i] = Label(row.transform, "Meta", font);
+                _rowDuration[i] = Label(row.transform, "DurationLine", font);
+                _rowDuration[i].gameObject.SetActive(false);
+                _rowCold[i] = Icon(row.transform, "Cold", UiIcons.ColdChain, MapJobsView.ColdInk);
+                _rowCold[i].gameObject.SetActive(false);
                 _rowIds[i] = "";
                 _rowTitleFull[i] = "";
                 _rowMetaFull[i] = "";
@@ -534,6 +768,7 @@ namespace LogistiCore.Map
 
             _empty = Label(_content, "Empty", font);
             _more = Label(_content, "More", font);
+            _bonus = Label(_content, "WarehouseBonus", font);
             var demo = new GameObject("CityRouteDemo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             demo.hideFlags = HideFlags.DontSave;
             demo.transform.SetParent(_content, false);

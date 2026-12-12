@@ -449,6 +449,9 @@ namespace LogistiCore.Localization
         public const string CityOfferRoutes = "ops.city.offer.routes";
         public const string RoadEventChip = "ops.route.event.chip";
 
+        // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
+        public const string CityWarehouseBonus = "ops.city.warehouse.bonus";
+
         // Owner feedback 2 (fb2): countdowns instead of raw times, step tabs
         public const string CountdownOfferEnds = "ops.countdown.offer_ends";
         public const string CountdownUnderMinute = "ops.countdown.under_minute";
@@ -859,6 +862,7 @@ namespace LogistiCore.Localization
             JunctionMerzifon,
             CityOfferRoutes,
             RoadEventChip,
+            CityWarehouseBonus,
             CountdownOfferEnds,
             CountdownUnderMinute,
             CountdownExpired,
@@ -1285,6 +1289,7 @@ namespace LogistiCore.Localization
             new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon"),
             new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
+            new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
             new Line(CountdownOfferEnds, "Offer ends in {0}", "Teklif bitişine {0}", "Angebot endet in {0}"),
             new Line(CountdownUnderMinute, "less than {0}", "{0}'dan az", "weniger als {0}"),
             new Line(CountdownExpired, "Expired", "Süresi doldu", "Abgelaufen"),

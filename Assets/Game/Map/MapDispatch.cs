@@ -199,8 +199,9 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// The route the card shows as picked: the player's tap, else the one the backend recorded at accept, else a
-        /// single-route offer's only route (İ6); empty when nothing is picked yet (a 2–3 route offer starts with none).
+        /// The route the card shows as picked: the player's tap, else the one the backend recorded at accept, else
+        /// the preselected route (<see cref="PreselectedIndex"/>: the shortest, or a single-route offer's only route);
+        /// empty only for a contract without route options.
         /// </summary>
         public static string ChosenRoute(MapJobsItem item)
         {
@@ -208,10 +209,32 @@ namespace LogistiCore.Map
                 return routeId;
             if (item.ContractStatus != MapJobContractStatus.Offered && item.TryRouteOption(item.SelectedRouteId, out _))
                 return item.SelectedRouteId;
-            // İ6: a single-route offer has nothing to pick; its one route is preselected.
-            if (item.HasSingleRoute)
-                return item.RouteOptions[0].RouteId;
-            return "";
+            var preselected = PreselectedIndex(item);
+            return preselected >= 0 ? item.RouteOptions[preselected].RouteId : "";
+        }
+
+        /// <summary>
+        /// Owner decision (2nd İ4 test): a job opens with the shortest route picked, so one orange line shows from
+        /// the start. The backend's own kind decides which option is the shortest (<see cref="MapRouteKind.Shortest"/>);
+        /// without that kind the backend's first option (its default, the shortest in İ3 order) is taken. A
+        /// single-route offer (İ6) has its one route. −1 without route options. Nothing is computed.
+        /// </summary>
+        public static int PreselectedIndex(MapJobsItem item)
+        {
+            var options = item.RouteOptions;
+            for (var i = 0; i < options.Length; i++)
+            {
+                if (options[i].Kind == MapRouteKind.Shortest && options[i].IsValid)
+                    return i;
+            }
+
+            for (var i = 0; i < options.Length; i++)
+            {
+                if (options[i].IsValid)
+                    return i;
+            }
+
+            return -1;
         }
 
         /// <summary>Index of the picked option in <c>item.RouteOptions</c>, or −1.</summary>
