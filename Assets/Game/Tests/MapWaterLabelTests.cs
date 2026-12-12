@@ -349,7 +349,14 @@ namespace LogistiCore.Tests
                 copied = layer.CopyPlaced(placed);
                 TestContext.WriteLine("932 turkey water=" + Ids(placed, copied));
                 AssertPlaced(placed, copied, "aegean_sea", "Ege Denizi");
-                AssertPlaced(placed, copied, "black_sea", "Karadeniz");
+                // Since the 81-province map (4f60667) the coastal plates fill the strip above the Black Sea coast on a
+                // compact phone, at the old anchor (33.8E) and at the new one (39.5E 41.95N, owner decision FB6 3)
+                // alike. The label yields to the plates there: hidden because of them, never drawn over them.
+                AssertMissing(placed, copied, "black_sea");
+                Assert.AreEqual(
+                    MapWaterLabels.Reject.Blocker,
+                    MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("black_sea")),
+                    "932 the Black Sea yields to the city plates");
                 AssertPlaced(placed, copied, "mediterranean_sea", "Akdeniz");
             }
             finally
