@@ -278,7 +278,9 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(4, shell.Management.Jobs.ActiveRowCount);
                 Assert.AreEqual("active_ankara_bursa", shell.Management.Jobs.SelectedId);
                 shell.Management.Jobs.Select("active_ankara_bursa");
-                StringAssert.Contains("2026-11-05T20:00:00.000Z", shell.Management.Jobs.DetailBody);
+                // Owner feedback 2: the arrival is a countdown, never the raw ISO time.
+                StringAssert.DoesNotContain("2026-11-05T20:00", shell.Management.Jobs.DetailBody);
+                StringAssert.DoesNotContain("ops.countdown", shell.Management.Jobs.DetailBody);
 
                 shell.Management.Jobs.SetCategory(MapJobCategory.History);
                 Assert.AreEqual(2, shell.Management.Jobs.ActiveRowCount);

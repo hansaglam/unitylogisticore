@@ -43,6 +43,7 @@ namespace LogistiCore.Map
         }
 
         readonly Image[] _stepChip = new Image[3];
+        readonly Button[] _stepButton = new Button[3];
         readonly Text[] _stepLabel = new Text[3];
         readonly Button[] _option = new Button[MaxOptions];
         readonly Image[] _optionSwatch = new Image[MaxOptions];
@@ -86,6 +87,7 @@ namespace LogistiCore.Map
         bool _departShown;
         float _demoPoll;
         Action _changed;
+        Action<int> _stepTapped;
 
         public bool Visible => _mode != CardMode.Hidden && gameObject.activeSelf;
         public int OptionCount => _mode == CardMode.Choose ? _optionCount : 0;
@@ -116,14 +118,27 @@ namespace LogistiCore.Map
         internal RectTransform DepartRect => _depart != null ? (RectTransform)_depart.transform : null;
         internal Text OptionTitleLabel(int index) => index >= 0 && index < MaxOptions ? _optionTitle[index] : null;
         internal Text OptionFactsLabel(int index) => index >= 0 && index < MaxOptions ? _optionFacts[index] : null;
+        internal Button StepButton(int index) => index >= 0 && index < 3 ? _stepButton[index] : null;
+        internal Button OptionButton(int index) => index >= 0 && index < MaxOptions ? _option[index] : null;
+        internal Button DepartButton => _depart;
 
         public static MapDispatchCard Create(Transform parent, Font font, Action changed)
+        {
+            return Create(parent, font, changed, null);
+        }
+
+        /// <summary>
+        /// As above; <paramref name="stepTapped"/> gets the step tab the player tapped (0 route, 1 truck &amp; driver,
+        /// 2 depart). The job card scrolls to that part or says why it is not open yet.
+        /// </summary>
+        public static MapDispatchCard Create(Transform parent, Font font, Action changed, Action<int> stepTapped)
         {
             var item = new GameObject("ManagementJobsRouteCard", typeof(RectTransform));
             item.hideFlags = HideFlags.DontSave;
             item.transform.SetParent(parent, false);
             var card = item.AddComponent<MapDispatchCard>();
             card._changed = changed;
+            card._stepTapped = stepTapped;
             card.Build(font);
             item.SetActive(false);
             return card;
@@ -136,6 +151,18 @@ namespace LogistiCore.Map
             var ok = MapDispatch.ChooseRoute(_contractId, _options[index].RouteId);
             _changed?.Invoke();
             return ok;
+        }
+
+        /// <summary>
+        /// A tap on a step tab (owner feedback 2: they looked like tabs but were pictures). Navigation only: it
+        /// never sends a command. True when a shown tab was tapped.
+        /// </summary>
+        public bool TapStep(int index)
+        {
+            if (_mode != CardMode.Choose || index < 0 || index >= 3 || _stepChip[index] == null || !_stepChip[index].gameObject.activeSelf)
+                return false;
+            _stepTapped?.Invoke(index);
+            return true;
         }
 
         public bool TapDepart()
@@ -714,7 +741,12 @@ namespace LogistiCore.Map
                 chip.hideFlags = HideFlags.DontSave;
                 chip.transform.SetParent(root, false);
                 _stepChip[i] = chip.GetComponent<Image>();
-                _stepChip[i].raycastTarget = false;
+                // A tab takes taps (it was a picture with raycastTarget off and no Button).
+                _stepChip[i].raycastTarget = true;
+                _stepButton[i] = chip.AddComponent<Button>();
+                _stepButton[i].targetGraphic = _stepChip[i];
+                var step = i;
+                _stepButton[i].onClick.AddListener(() => TapStep(step));
                 _stepLabel[i] = Label(chip.transform, "Label", font);
                 _stepLabel[i].alignment = TextAnchor.MiddleCenter;
                 var label = _stepLabel[i].rectTransform;
@@ -781,6 +813,12 @@ namespace LogistiCore.Map
 
             if (_depart != null)
                 _depart.onClick.RemoveAllListeners();
+            for (var i = 0; i < 3; i++)
+            {
+                if (_stepButton[i] != null)
+                    _stepButton[i].onClick.RemoveAllListeners();
+            }
+
             if (_change != null)
                 _change.onClick.RemoveAllListeners();
             if (_rerouteCancel != null)

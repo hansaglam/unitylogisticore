@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
@@ -45,6 +46,10 @@ namespace LogistiCore.Map
         float _title;
         float _touch;
         MapRoadDeliverySnapshot _shown;
+        float _countdownPoll;
+        long _arrivalBucket = MapCountdownCopy.NoBucket;
+        System.DateTime _arrivalUtc;
+        bool _hasArrivalUtc;
 
         public MapRoadDeliveryStatus Status => MapRoadDeliveryStore.Current.Status;
         public string SelectedId => MapRoadDeliveryStore.Current.SelectedId;
@@ -387,6 +392,8 @@ namespace LogistiCore.Map
                     : string.Empty;
             if (_detailBody != null)
                 _detailBody.text = has ? DetailCopy(selected) : string.Empty;
+            _hasArrivalUtc = has && selected.HasArrival && MapCountdownCopy.TryUtc(selected.ExpectedArrivalAt, out _arrivalUtc);
+            _arrivalBucket = _hasArrivalUtc ? MapCountdownCopy.Bucket(ClientServerClock.Until(_arrivalUtc)) : MapCountdownCopy.NoBucket;
             if (_origin != null)
                 _origin.interactable = has && selected.HasOriginCity;
             if (_destination != null)
@@ -423,6 +430,26 @@ namespace LogistiCore.Map
             return status + " · " + Line(OpsContent.RoadTruckUnknown);
         }
 
+        /// <summary>At most once a second: repaints when the shown arrival countdown's minute changed (no allocation otherwise).</summary>
+        void Update()
+        {
+            if (!_hasArrivalUtc)
+                return;
+            _countdownPoll += Time.unscaledDeltaTime;
+            if (_countdownPoll < 1f)
+                return;
+            _countdownPoll = 0f;
+            if (CountdownChanged())
+                Refresh();
+        }
+
+        internal bool CountdownChanged()
+        {
+            if (!_hasArrivalUtc || _detail == null || !_detail.gameObject.activeInHierarchy)
+                return false;
+            return MapCountdownCopy.Bucket(ClientServerClock.Until(_arrivalUtc)) != _arrivalBucket;
+        }
+
         string DetailCopy(MapRoadDeliveryItem item)
         {
             var text = LifecycleCopy(item.Lifecycle);
@@ -431,8 +458,9 @@ namespace LogistiCore.Map
             else
                 text += "\n" + Line(OpsContent.RoadTruckUnknown);
             text += "\n" + RouteCopy(item);
-            if (item.HasArrival)
-                text += "\n" + item.ExpectedArrivalAt;
+            // Owner feedback 2: a countdown by the backend clock, never the raw ISO time.
+            if (item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out var arrival))
+                text += "\n" + MapCountdownCopy.Arrival(ClientServerClock.Until(arrival), LocaleService.CurrentCulture, Line);
             else
                 text += "\n" + Line(OpsContent.RoadArrivalUnknown);
             if (!item.HasOriginCity)
@@ -463,6 +491,10 @@ namespace LogistiCore.Map
             var rig = shell != null ? FindRig(shell) : null;
             if (rig == null)
                 return false;
+            // The expanded panel covers the whole map, so the camera move was not seen (owner feedback 2).
+            // Fold it first, as the Fleet tab does, then centre the city.
+            if (_expanded && shell != null)
+                shell.SetManagementExpanded(false);
             if (shell != null)
                 shell.ShowCity(city.Id);
             rig.FocusWorldPoint(MapProjection.Project(city.Latitude, city.Longitude));

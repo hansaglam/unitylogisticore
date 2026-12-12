@@ -269,7 +269,11 @@ namespace LogistiCore.Tests
                 _view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
                 _view.Select("offer_ankara_bursa");
                 Assert.IsTrue(_view.AcceptVisible);
-                Assert.IsFalse(_view.AcceptInteractable);
+                // Owner feedback 2: a shown accept takes the tap even without a session; the refusal is a message.
+                Assert.IsTrue(_view.AcceptInteractable);
+                Assert.IsFalse(_view.TryAccept());
+                Assert.IsFalse(string.IsNullOrEmpty(MapJobsAccept.MessageKey), "the refusal is said, not swallowed");
+                MapJobsAccept.ResetForTests();
 
                 Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
                 _view.Refresh();

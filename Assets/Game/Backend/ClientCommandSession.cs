@@ -223,6 +223,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
+            ClientServerClock.Observe(envelope.ServerTime);
             completed(new ClientCommandOutcome(ClientCallableFault.None, envelope, "", _invokes));
         }
 

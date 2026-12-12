@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -95,9 +96,18 @@ namespace LogistiCore.Map
         MapJobsSnapshot _shown;
         MapDispatchCard _card;
         float _routeBottom = -1f;
+        float _cardTop = -1f;
         float _equipTop = -1f;
         Button _demoToggle;
         Text _demoToggleLabel;
+        float _countdownPoll;
+        long _offerBucket = MapCountdownCopy.NoBucket;
+        long _arrivalBucket = MapCountdownCopy.NoBucket;
+        string _countdownId = "";
+        System.DateTime _offerUtc;
+        System.DateTime _arrivalUtc;
+        bool _hasOfferUtc;
+        bool _hasArrivalUtc;
 
         /// <summary>The contracts the panel shows: the trusted store, or the opt-in route demo's sample offers.</summary>
         static MapJobsSnapshot Jobs => MapDispatch.Jobs;
@@ -107,6 +117,10 @@ namespace LogistiCore.Map
         public bool DemoToggleVisible => _demoToggle != null && _demoToggle.gameObject.activeInHierarchy;
         public string DemoToggleText => DemoToggleVisible ? _demoToggleLabel.text : string.Empty;
         internal RectTransform EquipmentRect => _equip;
+        internal Button OriginButton => _origin;
+        internal Button DestinationButton => _destination;
+        internal Button AcceptButton => _accept;
+        internal Button EquipmentSelectButton(int index) => index >= 0 && index < _equipSelect.Length ? _equipSelect[index] : null;
         internal RectTransform DemoToggleRect => _demoToggle != null ? (RectTransform)_demoToggle.transform : null;
 
         /// <summary>
@@ -1045,6 +1059,7 @@ namespace LogistiCore.Map
             }
 
             var cardTop = y + 8f;
+            _cardTop = cardTop;
             var card = (RectTransform)_card.transform;
             card.anchorMin = new Vector2(0f, 1f);
             card.anchorMax = new Vector2(1f, 1f);
@@ -1058,6 +1073,59 @@ namespace LogistiCore.Map
             y = _equipTop >= 0f ? LayoutEquipment(type, _equipTop) : _routeBottom;
             return cardTop + _card.LayoutTail(y - cardTop, type.Value, type.Support, type.Tab, _touch);
         }
+
+        /// <summary>
+        /// A step tab of the job card (owner feedback 2). Route: scrolls to the route options. Truck &amp; driver:
+        /// scrolls to the truck/driver picker when the contract is accepted, else says it opens after accepting.
+        /// Depart: scrolls to the depart button when it is shown, else says what is missing. Nothing is sent.
+        /// </summary>
+        internal void OnStepTapped(int step)
+        {
+            var snapshot = Jobs;
+            if (!snapshot.TryGet(snapshot.SelectedId, out var item))
+                return;
+            var contractId = item.ContractId ?? "";
+            var accepted = item.ContractStatus == MapJobContractStatus.Accepted;
+            switch (step)
+            {
+                case 0:
+                    ScrollDetailTo(_cardTop);
+                    break;
+                case 1:
+                    if (_equip != null && _equip.gameObject.activeSelf && _equipTop >= 0f)
+                        ScrollDetailTo(_equipTop);
+                    else
+                        MapDispatch.ShowHint(contractId, accepted ? OpsContent.RouteNeedEquipment : OpsContent.RouteStepAssignLocked);
+                    break;
+                case 2:
+                    if (!accepted || _card == null || !_card.DepartVisible || _cardTop < 0f)
+                    {
+                        MapDispatch.ShowHint(contractId, OpsContent.RouteStepDepartLocked);
+                        break;
+                    }
+
+                    ScrollDetailTo(_cardTop - _card.DepartRect.anchoredPosition.y);
+                    if (!MapDispatch.EquipmentReady(item))
+                        MapDispatch.ShowHint(contractId, OpsContent.RouteNeedEquipment);
+                    break;
+            }
+
+            Refresh();
+        }
+
+        /// <summary>Scrolls the detail so canvas y <paramref name="top"/> (from the content's top) is at the viewport's top.</summary>
+        void ScrollDetailTo(float top)
+        {
+            if (_detailContent == null || _detailScroll == null || top < 0f)
+                return;
+            var room = Mathf.Max(0f, _detailContent.sizeDelta.y - _detailScroll.rect.height);
+            if (_detailScrollRect != null)
+                _detailScrollRect.StopMovement();
+            _detailContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(top - 8f, 0f, room));
+        }
+
+        /// <summary>Content y the detail is scrolled to (tests read it).</summary>
+        internal float DetailScrollY => _detailContent != null ? _detailContent.anchoredPosition.y : 0f;
 
         /// <summary>Top-down canvas y of the route section's bottom and of the equipment block's top (−1: not shown).</summary>
         internal float RouteSectionBottom => _card != null && _card.Visible ? _routeBottom : -1f;
@@ -1284,7 +1352,7 @@ namespace LogistiCore.Map
                 row.gameObject.SetActive(false);
             }
             _equip.gameObject.SetActive(false);
-            _card = MapDispatchCard.Create(_detailContent, font, Refresh);
+            _card = MapDispatchCard.Create(_detailContent, font, Refresh, OnStepTapped);
             _demoToggle = Action(root, "ManagementJobsRouteDemo", font, out _demoToggleLabel);
             _demoToggle.onClick.AddListener(() => ToggleDemo());
             _demoToggle.gameObject.SetActive(false);
@@ -1389,6 +1457,7 @@ namespace LogistiCore.Map
             }
 
             _detailBody.text = DetailCopy(selected);
+            TrackCountdown(selected);
             _origin.gameObject.SetActive(selected.HasOriginCity);
             _origin.interactable = selected.HasOriginCity;
             _destination.gameObject.SetActive(selected.HasDestinationCity);
@@ -1403,7 +1472,8 @@ namespace LogistiCore.Map
             if (_accept != null)
             {
                 _accept.gameObject.SetActive(showAccept);
-                _accept.interactable = showAccept && (demo ? !MapDispatch.Busy : MapJobsAccept.CanInteract(selected, snapshot));
+                // Owner feedback 2: a shown accept always takes the tap; held live commands answer with the hold line.
+                _accept.interactable = showAccept && (demo ? !MapDispatch.Busy : MapJobsAccept.CanPress(selected, snapshot));
                 _acceptLabel.text = Line(OpsContent.JobsAccept);
             }
 
@@ -1579,13 +1649,50 @@ namespace LogistiCore.Map
             return ContractCopy(item);
         }
 
+        /// <summary>Remembers the shown item's countdown times so <see cref="Update"/> needs no parsing.</summary>
+        void TrackCountdown(MapJobsItem item)
+        {
+            _countdownId = item.ContractId ?? "";
+            _hasOfferUtc = item.HasOfferExpiry && !item.Expired && MapCountdownCopy.TryUtc(item.ExpiresAt, out _offerUtc);
+            _hasArrivalUtc = item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out _arrivalUtc);
+            _offerBucket = _hasOfferUtc ? MapCountdownCopy.Bucket(ClientServerClock.Until(_offerUtc)) : MapCountdownCopy.NoBucket;
+            _arrivalBucket = _hasArrivalUtc ? MapCountdownCopy.Bucket(ClientServerClock.Until(_arrivalUtc)) : MapCountdownCopy.NoBucket;
+        }
+
+        /// <summary>
+        /// At most once a second: repaints the detail when a shown countdown's minute (or state) changed. Comparing
+        /// two numbers allocates nothing; the text is rebuilt only on a change (about once a minute).
+        /// </summary>
+        void Update()
+        {
+            if (!_hasOfferUtc && !_hasArrivalUtc)
+                return;
+            _countdownPoll += Time.unscaledDeltaTime;
+            if (_countdownPoll < 1f)
+                return;
+            _countdownPoll = 0f;
+            if (CountdownChanged())
+                Refresh();
+        }
+
+        /// <summary>True when the shown countdowns would read differently now (tests drive it with a set clock).</summary>
+        internal bool CountdownChanged()
+        {
+            if (_detail == null || !_detail.gameObject.activeInHierarchy || _countdownId.Length == 0)
+                return false;
+            var offer = _hasOfferUtc ? MapCountdownCopy.Bucket(ClientServerClock.Until(_offerUtc)) : MapCountdownCopy.NoBucket;
+            var arrival = _hasArrivalUtc ? MapCountdownCopy.Bucket(ClientServerClock.Until(_arrivalUtc)) : MapCountdownCopy.NoBucket;
+            return offer != _offerBucket || arrival != _arrivalBucket;
+        }
+
         string DetailCopy(MapJobsItem item)
         {
             var text = "";
             if (item.Expired)
                 text = AppendLine(text, Line(OpsContent.JobsExpired));
-            if (item.HasOfferExpiry)
-                text = AppendLine(text, item.ExpiresAt);
+            // Owner feedback 2: a countdown by the backend clock, never the raw ISO time.
+            if (item.HasOfferExpiry && !item.Expired && MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires))
+                text = AppendLine(text, MapCountdownCopy.Offer(ClientServerClock.Until(expires), LocaleService.CurrentCulture, Line));
             if (item.HasRequirements)
             {
                 var req = Line(OpsContent.JobsRequirements);
@@ -1600,8 +1707,8 @@ namespace LogistiCore.Map
 
             if (item.DeliveryStatus != MapJobDeliveryStatus.None)
                 text = AppendLine(text, DeliveryCopy(item.DeliveryStatus));
-            if (item.HasArrival)
-                text = AppendLine(text, item.ExpectedArrivalAt);
+            if (item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out var arrival))
+                text = AppendLine(text, MapCountdownCopy.Arrival(ClientServerClock.Until(arrival), LocaleService.CurrentCulture, Line));
             if (item.HasVehicle)
                 text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + item.AssignedVehicleId);
             if (!item.HasOriginCity)
@@ -1651,6 +1758,10 @@ namespace LogistiCore.Map
             var rig = shell != null ? FindRig(shell) : null;
             if (rig == null)
                 return false;
+            // The expanded panel covers the whole map, so the camera move was not seen (owner feedback 2).
+            // Fold it first, as the Fleet tab does, then centre the city.
+            if (_expanded && shell != null)
+                shell.SetManagementExpanded(false);
             if (shell != null)
                 shell.ShowCity(city.Id);
             rig.FocusWorldPoint(MapProjection.Project(city.Latitude, city.Longitude));

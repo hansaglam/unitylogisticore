@@ -611,6 +611,21 @@ Bulgu: emülatörlü testte Ankara paneli "Depo durumu yüklenmedi" ve "Şu an b
 | FB1.9 | Bir rota seç, **Kabul et** | Canlı komutlar kapalı mesajı (LIVE_HOLD); hiçbir şey gönderilmez | `integration/v2-isler` |
 | FB1.10 | Alttaki operasyon şeridi | "Aktif operasyon yok." (seed'in teslimatları bitti) | `integration/v2-isler` |
 | FB1.11 | FB1.4'teki saatten sonra Ankara'ya yeniden dokun (ya da Sözleşmeler'i yenile) | İşler süresi dolduğu için kaybolur ("açık iş yok"); FB1.4'ü yeniden çalıştırıp yenileyince yeni işler gelir | `integration/v2-isler` |
+#### FB2. İş kartı düğmeleri ve geri sayımlar (sahibin 2. testi, 49ab031) — dal: `fix/i4-fb2-butonlar` → `integration/v2-isler`
+
+Bulgu: iş kartında "Kalkışı göster", "Varışı göster", "Kabul Et" ve üstteki adım sekmeleri ("Araç ve sürücü", "Yola çık") dokunuşa tepki vermedi; teklif bitişi ham ISO saat olarak ("2026-12-12T12:20:00.000Z") göründü. Nedenler: adım sekmeleri düğme değil süs resmiydi (`raycastTarget` kapalı, `Button` yok); "Kabul Et" canlı komut gönderilemediğinde gri ve dokunulmaz yapılıyordu, mesaj da çıkmıyordu; "Kalkışı/Varışı göster" kamerayı kaydırıyordu ama genişletilmiş panel haritanın tamamını örttüğü için kayma görünmüyordu (Filo sekmesi paneli önce küçültüyordu, İşler ve Teslimatlar küçültmüyordu).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB2.1 | Unity Test Runner (EditMode): `OwnerFeedback2Tests`, `MapJobsViewLifecycleTests`, `MapJobsPanelTests`, `MapRouteChoiceViewTests` | Hepsi geçer | `fix/i4-fb2-butonlar` |
+| FB2.2 | Unity Test Runner (PlayMode): `MapJobDetailButtonsPlayModeTests` | Geçer: her düğme kendi merkezinde en üstteki ışın hedefi ve tıklama kendi işini yapar | `fix/i4-fb2-butonlar` |
+| FB2.3 | Emülatörsüz: `WorldMapVerticalSlice` → Play → Sözleşmeler → **Rota demosunu dene** → genişlet → Yalova işini seç | Adım sekmeleri basılınca hafifçe kararır; "Araç ve sürücü" → "Araç ve sürücü, sözleşme kabul edilince seçilir."; "Yola çık" → "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç." | `fix/i4-fb2-butonlar` |
+| FB2.4 | Aynı işte **Kabul Et** | Demo kabul eder; kartta Araç ve sürücü seçimi ve **Yola çık** çıkar | `fix/i4-fb2-butonlar` |
+| FB2.5 | "Araç ve sürücü" sekmesi, sonra "Yola çık" sekmesi | Kart araç/sürücü seçimine, sonra Yola çık düğmesine kayar (kısa ekranda); seçim düğmeleri çalışır | `fix/i4-fb2-butonlar` |
+| FB2.6 | **Kalkışı göster** | Panel küçülür, harita görünür, kamera Ankara'ya gider; genişlet düğmesiyle kart geri gelir. **Varışı göster** aynı şekilde Yalova'ya | `fix/i4-fb2-butonlar` |
+| FB2.7 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; önce `npm run seed:emulator-offers`): Ankara → bir iş → genişlet | Ayrıntıda "Teklif bitişine 14 dk" gibi geri sayım; ham ISO saat yok; dakika değişince kendiliğinden güncellenir; 1 dakikanın altında "Teklif bitişine 1 dk'dan az", süre bitince "Süresi doldu" | `fix/i4-fb2-butonlar` |
+| FB2.8 | Aynı işte **Kabul Et** | Düğme basılır; panelin üst satırında "Canlı komutlar kapalı (test modu)"; hiçbir şey gönderilmez | `fix/i4-fb2-butonlar` |
+| FB2.9 | Dili en / de yap | "Offer ends in 14 min" / "Angebot endet in 14 Min."; 60 dakikadan fazlasında "1 sa 5 dk" / "1 h 5 min" / "1 Std. 5 Min." | `fix/i4-fb2-butonlar` |
 
 ### İ4-fb2-ui: Sahibinin 2. İ4 testi — büyük İşler paneli yazı boyu, iki satırlı şehir kartları, en kısa rota seçili, depo bonusu satırı — dal: `integration/v2-isler`
 

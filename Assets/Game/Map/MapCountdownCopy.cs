@@ -1,0 +1,75 @@
+using System;
+using System.Globalization;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// Countdowns the player reads instead of a raw backend timestamp (owner feedback 2): "Teklif bitişine 14 dk",
+    /// "Varışa 1 sa 5 dk", "… 1 dk'dan az", "Süresi doldu". The time left is the backend's ISO time minus the
+    /// backend clock (<see cref="ClientServerClock"/>, from the envelopes' serverTime), so neither the device clock
+    /// nor its time zone moves it. Display only: whether an offer is still open is the backend's <c>expired</c> flag.
+    /// </summary>
+    public static class MapCountdownCopy
+    {
+        /// <summary>No countdown (no time, or one that cannot be read).</summary>
+        public const long NoBucket = long.MinValue;
+
+        static readonly TimeSpan OneMinute = TimeSpan.FromMinutes(1);
+
+        /// <summary>A backend ISO time as UTC; false for an empty or unreadable value (then nothing is shown).</summary>
+        public static bool TryUtc(string iso, out DateTime utc)
+        {
+            utc = default;
+            return !string.IsNullOrEmpty(iso) && ClientIsoTime.TryParse(iso, out utc);
+        }
+
+        /// <summary>
+        /// A value that changes exactly when the shown text changes: −1 expired, 0 under a minute, else the whole
+        /// minutes left. Callers poll it (at most once a second) and repaint only on a change.
+        /// </summary>
+        public static long Bucket(TimeSpan remaining)
+        {
+            switch (LocalizedFormatting.CountdownStateOf(remaining))
+            {
+                case CountdownState.Expired:
+                    return -1L;
+                case CountdownState.UnderMinute:
+                    return 0L;
+                default:
+                    return LocalizedFormatting.CountdownMinutes(remaining);
+            }
+        }
+
+        /// <summary>"Teklif bitişine 14 dk" / "Offer ends in 1 h 5 min" / "Süresi doldu".</summary>
+        public static string Offer(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
+        {
+            return Phrase(remaining, culture, line, OpsContent.CountdownOfferEnds, OpsContent.CountdownExpired);
+        }
+
+        /// <summary>"Varışa 14 dk" / "Arrives in 1 h 5 min" / "Varmak üzere".</summary>
+        public static string Arrival(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
+        {
+            return Phrase(remaining, culture, line, OpsContent.CountdownArrival, OpsContent.CountdownArrivalDue);
+        }
+
+        static string Phrase(TimeSpan remaining, CultureInfo culture, Func<string, string> line, string formatKey, string doneKey)
+        {
+            if (line == null)
+                return "";
+            culture = culture ?? CultureInfo.InvariantCulture;
+            switch (LocalizedFormatting.CountdownStateOf(remaining))
+            {
+                case CountdownState.Expired:
+                    return line(doneKey) ?? "";
+                case CountdownState.UnderMinute:
+                    // "{0}'dan az" with {0} = "1 dk": the copy holds no digits, the number is formatted.
+                    var underMinute = MapDispatchCopy.Format(line(OpsContent.CountdownUnderMinute), LocalizedFormatting.Countdown(OneMinute, culture), culture);
+                    return MapDispatchCopy.Format(line(formatKey), underMinute, culture);
+                default:
+                    return MapDispatchCopy.Format(line(formatKey), LocalizedFormatting.Countdown(remaining, culture), culture);
+            }
+        }
+    }
+}

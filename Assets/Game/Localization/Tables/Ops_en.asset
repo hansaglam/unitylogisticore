@@ -1638,6 +1638,34 @@ MonoBehaviour:
     m_Localized: "Warehouse bonus: {0} on net profit"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309200
+    m_Localized: "Offer ends in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309201
+    m_Localized: "less than {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309202
+    m_Localized: "Expired"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309203
+    m_Localized: "Arrives in {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309204
+    m_Localized: "Arriving now"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309205
+    m_Localized: "Truck and driver are picked once the contract is accepted."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309206
+    m_Localized: "Accept the contract and pick a truck and driver first."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
