@@ -702,3 +702,13 @@ Karar (sahip): `MapFleetPlayModeTests.Fleet_ShowsTheDemoWithoutTouchingTheStore`
 | FB4s.3 | Emülatörsüz, `LocalClientEnvironment` yokken: PlayMode `MapFleetPlayModeTests`, `MapWarehousePlayModeTests`, `MapJobsPlayModeTests`, `MapOperationPlayModeTests` | Hepsi geçer | `fix/fb4-filo-testi` |
 | FB4s.4 | Emülatörlü: **LogistiCore → Dev → Emulator Auth Test** ile giriş yap (editör emülatöre bağlı, `LocalClientEnvironment` var), sonra aynı dört PlayMode testi | Hepsi geçer (FB3s.3'teki kırmızı artık yok) | `fix/fb4-filo-testi` |
 | FB4s.5 | FB4s.4'ten sonra `WorldMapVerticalSlice` → Play → Filo | Gerçek filo (demo etiketi yok): test bittikten sonra oturum geri gelir | `fix/fb4-filo-testi` |
+#### FB4 (ui). Tek rotalı işte "Tek rota" etiketi — dal: `fix/fb4-tek-rota` → `integration/v2-isler`
+
+Karar (sahip): şehir paneli kartında tek rotalı iş, "2 rota" ile aynı küçük etiketi alır: "Tek rota" (en "Single route", de "Eine Route"; yeni anahtar `ops.city.offer.single_route`). Yerleşim aynı: sığarsa ödül · süre yanında, sığmazsa 1. satırın sağında. Ödül · süre hiç kesilmez; "…" yalnız şehir adına gelir. Rota seçeneği hiç olmayan (eski) işte etiket yok.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB4u.1 | Test Runner (EditMode): `MapCityCardsAndJobsTypeTests` (3 çözünürlük × en/tr/de), `MapSpeedPremiumTests`, `MapSpeedPremiumViewTests` | Hepsi geçer | `fix/fb4-tek-rota` |
+| FB4u.2 | Emülatörsüz: Play → Ankara'ya dokun → panelde **Rota demosunu dene** | Çankırı kartında (tek rotalı demo işi) küçük "Tek rota" etiketi, "2 rota" ile aynı boy ve stil; ödül · süre kesilmeden | `fix/fb4-tek-rota` |
+| FB4u.3 | Dil en / de; 844×390, 1920×1080, 2532×1170 | "Single route" / "Eine Route"; etiket kartın içinde, yazısı tam; yalnız şehir adı "…" alabilir | `fix/fb4-tek-rota` |
+| FB4u.4 | Emülatörlü (`npm run seed:emulator-offers`): Ankara'ya dokun | Tek rotalı tekliflerde "Tek rota", çok rotalılarda "N rota" | `fix/fb4-tek-rota` |
