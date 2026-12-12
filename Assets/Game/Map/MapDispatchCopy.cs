@@ -157,14 +157,6 @@ namespace LogistiCore.Map
             return text == LocalizedFormatting.Missing ? "" : text;
         }
 
-        /// <summary>The backend's ISO time as date and clock time (its own offset, no device shift); empty when not a time.</summary>
-        public static string Time(string iso, CultureInfo culture)
-        {
-            if (culture == null || !TryTime(iso, out var value))
-                return "";
-            return LocalizedFormatting.DateAndTime(value, culture);
-        }
-
         /// <summary>True when <paramref name="next"/> is a later time than <paramref name="previous"/> (both backend ISO times).</summary>
         public static bool IsLater(string next, string previous)
         {

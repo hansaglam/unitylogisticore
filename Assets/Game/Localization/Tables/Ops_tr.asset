@@ -1666,6 +1666,10 @@ MonoBehaviour:
     m_Localized: "\xD6nce s\xF6zle\u015Fmeyi kabul et, sonra ara\xE7 ve s\xFCr\xFCc\xFC se\xE7."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309400
+    m_Localized: "{0} ({1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

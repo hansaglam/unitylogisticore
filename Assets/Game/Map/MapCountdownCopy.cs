@@ -9,7 +9,7 @@ namespace LogistiCore.Map
     /// Countdowns the player reads instead of a raw backend timestamp (owner feedback 2): "Teklif bitişine 14 dk",
     /// "Varışa 1 sa 5 dk", "… 1 dk'dan az", "Süresi doldu". The time left is the backend's ISO time minus the
     /// backend clock (<see cref="ClientServerClock"/>, from the envelopes' serverTime), so neither the device clock
-    /// nor its time zone moves it. Display only: whether an offer is still open is the backend's <c>expired</c> flag.
+    /// nor its time zone moves it. Detail screens add the Türkiye clock time (<see cref="ArrivalWithClock"/>). Display only: whether an offer is still open is the backend's <c>expired</c> flag.
     /// </summary>
     public static class MapCountdownCopy
     {
@@ -52,6 +52,24 @@ namespace LogistiCore.Map
         public static string Arrival(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
         {
             return Phrase(remaining, culture, line, OpsContent.CountdownArrival, OpsContent.CountdownArrivalDue);
+        }
+
+        /// <summary>
+        /// The arrival countdown with the Türkiye clock time of the backend's UTC arrival, for detail screens
+        /// (owner decision, fb3): "Varışa 12 dk (17:42)", "Arrives in 12 min (5:42 PM)". Once due only
+        /// "Varmak üzere" shows. The clock time is UTC+3 (<see cref="LocalizedFormatting.GameUtcOffset"/>), never the
+        /// device time zone.
+        /// </summary>
+        public static string ArrivalWithClock(DateTime arrivalUtc, CultureInfo culture, Func<string, string> line)
+        {
+            if (line == null)
+                return "";
+            culture = culture ?? CultureInfo.InvariantCulture;
+            var remaining = ClientServerClock.Until(arrivalUtc);
+            var text = Arrival(remaining, culture, line);
+            if (text.Length == 0 || LocalizedFormatting.CountdownStateOf(remaining) == CountdownState.Expired)
+                return text;
+            return MapDispatchCopy.Format(line(OpsContent.CountdownArrivalClock), text, LocalizedFormatting.GameClockTime(arrivalUtc, culture), culture);
         }
 
         static string Phrase(TimeSpan remaining, CultureInfo culture, Func<string, string> line, string formatKey, string doneKey)

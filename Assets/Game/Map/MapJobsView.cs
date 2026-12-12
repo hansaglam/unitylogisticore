@@ -1707,8 +1707,9 @@ namespace LogistiCore.Map
 
             if (item.DeliveryStatus != MapJobDeliveryStatus.None)
                 text = AppendLine(text, DeliveryCopy(item.DeliveryStatus));
+            // Owner decision (fb3): the detail adds the Türkiye clock time, "Varışa 12 dk (17:42)".
             if (item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out var arrival))
-                text = AppendLine(text, MapCountdownCopy.Arrival(ClientServerClock.Until(arrival), LocaleService.CurrentCulture, Line));
+                text = AppendLine(text, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line));
             if (item.HasVehicle)
                 text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + item.AssignedVehicleId);
             if (!item.HasOriginCity)

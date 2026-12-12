@@ -1,4 +1,5 @@
 using System;
+using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Facility;
 using LogistiCore.Localization;
@@ -46,6 +47,7 @@ namespace LogistiCore.Tests
             MapDispatchCard.Resolve = key => key;
             _now = Start;
             MapDispatchDemo.UseClockForTests(() => _now);
+            ClientServerClock.DeviceUtc = () => _now;
         }
 
         [TearDown]
@@ -55,6 +57,7 @@ namespace LogistiCore.Tests
                 Object.DestroyImmediate(_root);
             MapDispatch.ResetForTests();
             MapDispatchDemo.UseClockForTests(null);
+            ClientServerClock.ResetForTests();
             MapDispatchCard.Resolve = _resolve;
             MapJobsEquipmentSelection.Clear();
             MapRoutePreview.Clear();
@@ -145,7 +148,8 @@ namespace LogistiCore.Tests
             card.Present(running, MapDispatch.Road, true);
             Assert.AreEqual(0, card.OptionCount);
             Assert.IsFalse(card.DepartVisible);
-            StringAssert.StartsWith(OpsContent.RouteArrival, card.ArrivalText);
+            // Owner decision (fb3): a countdown with the Türkiye clock time ("{0} ({1})"), never a raw date.
+            Assert.AreEqual(OpsContent.CountdownArrivalClock, card.ArrivalText);
             Assert.IsFalse(card.ArrivalLaterVisible);
             StringAssert.Contains(OpsContent.RouteEventSnow, card.AheadText, "the snow is ahead");
             Assert.IsTrue(card.ChangeRouteVisible);

@@ -1666,6 +1666,10 @@ MonoBehaviour:
     m_Localized: "Nimm zuerst den Auftrag an und w\xE4hle Lkw und Fahrer."
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309400
+    m_Localized: "{0} ({1})"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
