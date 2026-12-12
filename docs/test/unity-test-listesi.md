@@ -470,3 +470,39 @@ Backend işi; rota seçim ekranı ve olayların haritada çizimi ui ajanının �
 | İ3c.3 | Teslimat sürerken Sözleşmeler/teslimat panelini yenile | Varış zamanı ya aynı kalır ya ileri kayar (yol olayı); geri gitmez | `integration/v2-isler` |
 | İ3c.4 | Varışta ödülü al | Ödül alınır; erken basılırsa "henüz varmadı" hatası | `integration/v2-isler` |
 | İ3c.5 | ui İ3/İ4 işiyle birlikte: bir işte 2–3 rota seç, yolda rota değiştir, haritada olayları gör | Rotalar renkli ve süreli; seçilen rota `routeId` ile gider; rota değiştirme en çok 2 kez; olaylar `getMyRoadEvents`'ten | ui İ3/İ4 + `integration/v2-isler` |
+
+### İ4: Şehir paneli ve iş kartı (İ3'ün istemci kısmı dahil) — dal: `feature/i4-sehir-is-karti`
+
+Önce menü: **LogistiCore → Map → Setup World Map** (sahne değişmez). İstemci yalnız rota kimliğini gönderir; sayıların hepsi backend'den (demoda örnek sabitlerden) gelir. Komutlar LIVE_HOLD arkasında: emülatörde de kabul/başlat/rota değiştir "canlı komutlar kapalı" mesajını gösterir. Emülatörsüz yol için Sözleşmeler ya da şehir panelinde **Rota demosunu dene** düğmesi var (yalnız oturum yokken).
+
+#### İ4a. Testler (Unity Test Runner, EditMode)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4a.1 | `MapRouteChoiceTests` | 16 test geçer (ayrıca Unity dışında derlenip çalıştırıldı: 16/16) | `feature/i4-sehir-is-karti` |
+| İ4a.2 | `MapRouteChoiceViewTests` | 9 test geçer (yalnız derlendi, Unity'de çalıştırılmadı) | `feature/i4-sehir-is-karti` |
+| İ4a.3 | EditMode tam takım ve PlayMode | Hepsi geçer; `MapCommandShellTests` raycast listesi `City…` adlarını kabul eder | `feature/i4-sehir-is-karti` |
+
+#### İ4b. Emülatörsüz (`WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4b.1 | Haritada İstanbul'a dokun | Sağ panel: şehir adı, ikon, "Plaka 34 · Marmara Bölgesi", "Depo durumu yüklenmedi", bonus ipucu, "İşler yüklenmedi.", **Rota demosunu dene**; panel açılış sesi bir kez | `feature/i4-sehir-is-karti` |
+| İ4b.2 | **Rota demosunu dene**, sonra Ankara'ya dokun | "Demo · örnek veri" etiketi; yalnız Ankara çıkışlı 3 iş (Yalova, Kayseri, Antalya); haritada kar/yol çalışması/kaza ikonları koridorların ortasında | `feature/i4-sehir-is-karti` |
+| İ4b.3 | Yalova satırına dokun | Sözleşmeler paneli açılır, iş kartında 3 rota: En kısa (turuncu), En hızlı (mavi), Otoyolsuz (yeşil); her birinde süre, km, dağ geçidi, otoyol ücreti, net; en kısa ve en hızlıda "Bu rotadaki yol olayları: Kar"; haritada üç renkli çizgi | `feature/i4-sehir-is-karti` |
+| İ4b.4 | Rota seçmeden Kabul et | "Önce bir rota seç." | `feature/i4-sehir-is-karti` |
+| İ4b.5 | En kısa rotaya dokun, Kabul et | Seçilen çizgi kalınlaşıp ilerleyerek çizilir (Efektler Düşük: hemen); iş Aktif'e geçer; adım çipi "Araç ve sürücü" | `feature/i4-sehir-is-karti` |
+| İ4b.6 | Tır ve sürücü seçili; **Yola çık** | "Yola çıktı."; kartta varış zamanı, "Rotanda ileride: Kar", "Rotayı değiştir", "Kullanılan rota değişikliği: 0 / 2" | `feature/i4-sehir-is-karti` |
+| İ4b.7 | ~12 sn bekle | "Varış ertelendi" ve "Kar: +<90 dakikalık süre>" satırı; varış saati ileri kayar | `feature/i4-sehir-is-karti` |
+| İ4b.8 | **Rotayı değiştir** → listeden Otoyolsuz | Liste iki rota gösterir (varış saatiyle), haritada çizilir; seçince "Rota değişti.", sayaç 1 / 2 | `feature/i4-sehir-is-karti` |
+| İ4b.9 | Bir kez daha değiştir, sonra tekrar dene | Sayaç 2 / 2; üçüncüde "Bu teslimat için tüm rota değiştirme haklarını kullandın." | `feature/i4-sehir-is-karti` |
+| İ4b.10 | Kayseri işi (2 rota) ve İstanbul → İzmir | 2 seçenek; olaylar: yol çalışması (en hızlı), kaza (en kısa) | `feature/i4-sehir-is-karti` |
+| İ4b.11 | Dili en / de yap | "Change route" / "Route ändern"; bölge ve olay adları dile göre | `feature/i4-sehir-is-karti` |
+| İ4b.12 | Game view 844×390, 1920×1080, 2532×1170 | Şehir paneli ve kart ekran içinde, satırlar parmak boyunda, üst bar ve alt menü boyu değişmez | `feature/i4-sehir-is-karti` |
+| İ4b.13 | **Demoyu bitir** | Örnek işler, olay ikonları ve çizgiler kaybolur; Sözleşmeler "yapılandırılmadı" durumuna döner | `feature/i4-sehir-is-karti` |
+
+#### İ4c. Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; İ3a.3–İ3a.4 seed'iyle)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ4c.1 | Sözleşmeler'de bir `tr-06-ankara` teklifi | İş kartında backend'in 2–3 rotası, her biri kendi süre/km/ücret/netiyle; demo düğmesi yok | `feature/i4-sehir-is-karti` |
+| İ4c.2 | Rota seç, Kabul et | LIVE_HOLD mesajı (canlı komutlar kapalı); hiçbir şey gönderilmez, tekrar denenmez | `feature/i4-sehir-is-karti` |
+| İ4c.3 | Seed'deki aktif teslimatı seç | Varış zamanı `expectedArrivalAt`'tan; olay varsa "Varış ertelendi" ve gecikme satırı; `getMyRoadEvents` olayları haritada | `feature/i4-sehir-is-karti` |
+| İ4c.4 | Ankara'ya dokun | Depo durumu depo okumasından ("Burada deponuz var" ya da "Burada deponuz yok"); Ankara çıkışlı teklifler listelenir | `feature/i4-sehir-is-karti` |
