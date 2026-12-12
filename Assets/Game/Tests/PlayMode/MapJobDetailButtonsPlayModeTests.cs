@@ -58,6 +58,9 @@ namespace LogistiCore.Tests
             var card = jobs.RouteCard;
             Assert.IsTrue(card.Visible);
 
+            // A player taps what is on screen: the panel and the Contracts tab have finished fading in.
+            yield return WaitForOpenTransition(shell);
+
             // Step tabs on an offer: they take the tap and say what opens later.
             jobs.OnStepTapped(0);
             yield return Settle();
@@ -118,6 +121,32 @@ namespace LogistiCore.Tests
             Assert.Greater(Vector2.Distance(before, rig.TargetCenter), 0.01f, "the camera moved to the destination");
         }
 
+        /// <summary>
+        /// Waits (at most two seconds) until every fade under the management panel has finished: the panel and its
+        /// tabs fade in from alpha 0 (<see cref="UiPanelFade"/>), and graphics drawn at alpha 0 are not drawn, so
+        /// they take no raycasts while the dim blocker beside them (not faded) does.
+        /// </summary>
+        static IEnumerator WaitForOpenTransition(MapCommandShell shell)
+        {
+            var start = Time.realtimeSinceStartup;
+            while (Fading(shell) && Time.realtimeSinceStartup - start < 2f)
+                yield return null;
+            Assert.IsFalse(Fading(shell), "the management panel finished opening");
+            yield return Settle();
+        }
+
+        static bool Fading(MapCommandShell shell)
+        {
+            var fades = shell.Management.GetComponentsInChildren<UiPanelFade>(false);
+            for (var i = 0; i < fades.Length; i++)
+            {
+                if (fades[i].Running || fades[i].Alpha < 1f)
+                    return true;
+            }
+
+            return false;
+        }
+
         static IEnumerator Settle()
         {
             yield return null;
@@ -130,10 +159,41 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(button, what);
             Assert.IsTrue(button.gameObject.activeInHierarchy, what + " is shown");
             Assert.IsTrue(button.IsInteractable(), what + " is interactable");
-            var top = TopHit(Centre(button), what);
+            var centre = Centre(button);
+            var top = TopHit(centre, what);
             Assert.IsTrue(
                 top.transform == button.transform || top.transform.IsChildOf(button.transform),
-                what + ": the tap lands on " + Path(top.transform) + ", not on the button");
+                what + ": the tap lands on " + Path(top.transform) + ", not on the button. " + Geometry(button, centre));
+        }
+
+        /// <summary>Where the button, its panel and its scroll viewport are on screen, and every hit under the tap.</summary>
+        string Geometry(Button button, Vector2 centre)
+        {
+            var text = new System.Text.StringBuilder();
+            text.Append("tap ").Append(centre).Append(", button ").Append(ScreenRect(button.transform));
+            var panel = button.GetComponentInParent<MapManagementPanel>();
+            if (panel != null)
+                text.Append(", panel frame ").Append(panel.PlacedScreenFrame);
+            var mask = button.GetComponentInParent<RectMask2D>();
+            if (mask != null)
+                text.Append(", viewport ").Append(ScreenRect(mask.transform));
+            var groups = button.GetComponentsInParent<CanvasGroup>();
+            for (var i = 0; i < groups.Length; i++)
+                text.Append(", alpha ").Append(groups[i].name).Append('=').Append(groups[i].alpha.ToString("0.00"));
+            text.Append(", hits:");
+            for (var i = 0; i < _hits.Count; i++)
+                text.Append(' ').Append(_hits[i].gameObject.name).Append('(').Append(_hits[i].depth).Append(')');
+            return text.ToString();
+        }
+
+        static Rect ScreenRect(Transform node)
+        {
+            var rect = (RectTransform)node;
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var min = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+            var max = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         }
 
         GameObject TopHit(Vector2 screen, string what)
