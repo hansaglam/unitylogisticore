@@ -12,7 +12,8 @@ namespace LogistiCore.EditorTools
     /// <para>
     /// A slot's prefab is, in order: a model file dropped at <c>&lt;Folder&gt;/&lt;slot&gt;.prefab</c>, <c>.fbx</c> or
     /// <c>.obj</c> (formats Unity 6.3 imports with no extra package; every file added is listed in
-    /// docs/assets-lisanslar.md); else whatever prefab a designer put into the slot in the kit's Inspector; else the
+    /// docs/assets-lisanslar.md); else whatever prefab a designer put into the slot in the kit's Inspector (a file in the
+    /// models folder named for the slot counts as dropped, not picked); else the
     /// generated default. Default prefabs carry a <see cref="FacilityModelPrefab"/> marker with
     /// <see cref="FacilityModelPrefab.Generated"/> set and are rewritten on every run; a file at a default's path without
     /// that marker (replaced by hand) is kept.
@@ -62,6 +63,25 @@ namespace LogistiCore.EditorTools
             return LoadOverride(slot) != null;
         }
 
+        /// <summary>
+        /// True when <paramref name="prefab"/> is the slot's file in the models folder (dropped there or written by
+        /// FacilityModelBuilder). The kit holds it because it was the dropped model, not because a designer picked it, so
+        /// when it is no longer the dropped model (the tests look in another folder) the slot goes back to its default.
+        /// </summary>
+        static bool IsDropFile(GameObject prefab, string slot)
+        {
+            var path = AssetDatabase.GetAssetPath(prefab);
+            if (string.IsNullOrEmpty(path))
+                return false;
+            for (var i = 0; i < Extensions.Length; i++)
+            {
+                if (string.Equals(path, DefaultFolder + "/" + slot + Extensions[i], StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
+
         /// <summary>True for a prefab the setup generated (it carries the marker with Generated set).</summary>
         public static bool IsGenerated(GameObject prefab)
         {
@@ -93,7 +113,7 @@ namespace LogistiCore.EditorTools
                 var current = kit.Get(slot);
                 if (dropped != null)
                     kit.Set(slot, dropped);
-                else if (current == null || current == defaultPrefab || IsGenerated(current))
+                else if (current == null || current == defaultPrefab || IsGenerated(current) || IsDropFile(current, slot))
                     kit.Set(slot, defaultPrefab);
             }
 
