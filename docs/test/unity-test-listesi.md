@@ -579,7 +579,7 @@ Sahibinin 12 Aralık Unity testindeki geri bildirim. İ4b'deki renkler değişti
 |---|---|---|---|
 | fb1b.1 | Kahramanmaraş'a dokun | Koordinat yok. Üstte görsel alanı (şehir ikonu yer tutucusu), altında tek satır "Plaka 46 · Akdeniz Bölgesi", altında kısa depo satırı; şehir adı tek satırda, kelime ortasından bölünmez | `fix/i4-panel-ve-derleme` |
 | fb1b.2 | Afyonkarahisar'a dokun; dili de, sonra en yap | Ad ve satırlar panele sığar; çok uzunsa "…" ile biter, kelime bölünmez; yazı boyları önceki panelle aynı | `fix/i4-panel-ve-derleme` |
-| fb1b.3 | **Rota demosunu dene** → Ankara | "Bu şehirden çıkan işler" altında kartlar: "→ Yalova", altında "ödül · 3 rota" (Kayseri: "· Soğuk zincir"); her kart parmak boyunda | `fix/i4-panel-ve-derleme` |
+| fb1b.3 | **Rota demosunu dene** → Ankara | "Bu şehirden çıkan işler" altında kartlar: "→ Yalova", altında "ödül · 3 rota" (Kayseri: "· Soğuk yük"); her kart parmak boyunda | `fix/i4-panel-ve-derleme` |
 | fb1b.4 | Yalova kartına dokun | Sağda iş kartı: sırayla Rota seç (En kısa / En hızlı / Otoyolsuz, hepsi gri) → Araç ve sürücü → Yola çık; haritada üç gri çizgi | `fix/i4-panel-ve-derleme` |
 | fb1b.5 | En kısa rotaya dokun | Kartta seçili rota turuncu, diğerleri gri; haritada seçilen çizgi turuncu ve kalın, diğerleri gri ve ince | `fix/i4-panel-ve-derleme` |
 | fb1b.6 | Kabul et | Rota bölümü üstte kalır; altında Araç ve sürücü seçimi; en altta **Yola çık** | `fix/i4-panel-ve-derleme` |
