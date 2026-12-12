@@ -226,6 +226,86 @@ MonoBehaviour:
     m_Localized: "{0} %"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236336
+    m_Localized: "Konto"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236337
+    m_Localized: "Anmelden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236338
+    m_Localized: "Abmelden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236339
+    m_Localized: "Konto l\u00F6schen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236340
+    m_Localized: "Unternehmen sichern"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236341
+    m_Localized: "Melde dich an, um dein Unternehmen auf jedem Ger\u00E4t weiterzuf\u00FChren."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236342
+    m_Localized: "Mit Apple anmelden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236343
+    m_Localized: "Mit Google anmelden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236344
+    m_Localized: "Anmeldung l\u00E4uft\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236345
+    m_Localized: "Anmeldung fehlgeschlagen. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236346
+    m_Localized: "Konto l\u00F6schen?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236347
+    m_Localized: "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld und Punkte werden endg\u00FCltig gel\u00F6scht. Das kann nicht r\u00FCckg\u00E4ngig gemacht werden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236348
+    m_Localized: "Zur Best\u00E4tigung {0} eingeben"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236349
+    m_Localized: "L\u00D6SCHEN"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236350
+    m_Localized: "Endg\u00FCltig l\u00F6schen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236351
+    m_Localized: "Abbrechen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236352
+    m_Localized: "Wird gel\u00F6scht\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236353
+    m_Localized: "L\u00F6schen nicht abgeschlossen. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236354
+    m_Localized: "Dein Konto wurde gel\u00F6scht."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236355
+    m_Localized: "Du kannst die L\u00F6schung auch im Web anfordern: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

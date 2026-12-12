@@ -341,11 +341,17 @@ namespace LogistiCore.Map
                     continue;
                 MapCities.TryGet(item.OriginCityId, out var origin);
                 MapCities.TryGet(item.DestinationCityId, out var destination);
-                var slot = Show(
-                    item.DeliveryId,
-                    MapTransportMode.Road,
-                    MapProjection.Project(origin.Latitude, origin.Longitude),
-                    MapProjection.Project(destination.Latitude, destination.Longitude));
+                var slot = item.Route.HasEdges ? ShowNetwork(item.DeliveryId, item.Route) : -1;
+                if (slot < 0)
+                {
+                    // Contracts made before İ2 have no routing: today's straight line.
+                    slot = Show(
+                        item.DeliveryId,
+                        MapTransportMode.Road,
+                        MapProjection.Project(origin.Latitude, origin.Longitude),
+                        MapProjection.Project(destination.Latitude, destination.Longitude));
+                }
+
                 if (slot >= 0)
                     _slots[slot].Arrived = item.ArrivalReady;
             }
@@ -354,7 +360,7 @@ namespace LogistiCore.Map
         static bool Drawable(MapRoadDeliveryItem item)
         {
             return item.Lifecycle == MapRoadLifecycle.Active
-                && item.OriginCityId != item.DestinationCityId
+                && !MapCities.Same(item.OriginCityId, item.DestinationCityId)
                 && item.HasOriginCity
                 && item.HasDestinationCity;
         }
@@ -369,27 +375,58 @@ namespace LogistiCore.Map
             if ((destination - origin).sqrMagnitude < 1e-6f)
                 return -1;
 
-            var index = -1;
-            for (var i = 0; i < _slots.Length; i++)
-            {
-                if (!_slots[i].Used)
-                {
-                    index = i;
-                    break;
-                }
-            }
-
+            var index = FreeSlot();
             if (index < 0)
                 return -1;
 
             var slot = _slots[index];
             var style = MapTransportStyles.Get(mode);
+            slot.Count = MapRouteMesh.PointCount(style.Arc);
+            MapRouteMesh.Path(origin, destination, style.Arc, slot.Points, slot.Cumulative, slot.Count);
+            Start(slot, key, mode);
+            return index;
+        }
+
+        /// <summary>
+        /// Puts an İ2 network route in a free slot: the pinned corridors joined in order along the road (ROAD
+        /// orange, drawn in progressively like any route). Returns the slot, or −1 when the pool is full or the
+        /// corridors can't be joined (the caller then falls back to the straight line).
+        /// </summary>
+        internal int ShowNetwork(string key, MapRouteRef route)
+        {
+            Build();
+            var index = FreeSlot();
+            if (index < 0)
+                return -1;
+
+            var slot = _slots[index];
+            var count = MapRoadNetwork.AssembleWorldRoute(route.NodeIds, route.EdgeIds, slot.Points);
+            if (count < 2 || MapRouteMesh.Measure(slot.Points, slot.Cumulative, count) < 1e-3f)
+                return -1;
+
+            slot.Count = count;
+            Start(slot, key, MapTransportMode.Road);
+            return index;
+        }
+
+        int FreeSlot()
+        {
+            for (var i = 0; i < _slots.Length; i++)
+            {
+                if (!_slots[i].Used)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        void Start(Slot slot, string key, MapTransportMode mode)
+        {
+            var style = MapTransportStyles.Get(mode);
             slot.Key = key ?? string.Empty;
             slot.Mode = mode;
             slot.Used = true;
             slot.Arrived = false;
-            slot.Count = MapRouteMesh.PointCount(style.Arc);
-            MapRouteMesh.Path(origin, destination, style.Arc, slot.Points, slot.Cumulative, slot.Count);
             MapRouteMesh.Fill(slot.Mesh, slot.Points, slot.Cumulative, slot.Count, 0f, _vertices, _uv0, _uv1, _uv2, _triangles);
             slot.Renderer.sharedMaterial = MaterialFor(mode);
             var sprite = UiIcons.Get(style.Icon);
@@ -402,7 +439,6 @@ namespace LogistiCore.Map
             slot.Line.SetActive(true);
             slot.Vehicle.gameObject.SetActive(true);
             ApplySlot(slot, 0f);
-            return index;
         }
 
         /// <summary>Shows one route of every mode between real cities (Play Mode demo; no delivery behind it).</summary>

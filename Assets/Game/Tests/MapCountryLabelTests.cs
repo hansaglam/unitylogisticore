@@ -528,7 +528,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TurkeyScale_StillHidesCountryNamesAndKeepsEightCities()
+        public void TurkeyScale_StillHidesCountryNamesAndKeepsAllCities()
         {
             var aspect = 1920f / 1080f;
             var world = MapFrames.MaximumOrthographicSize(aspect);
@@ -540,7 +540,7 @@ namespace LogistiCore.Tests
             Assert.GreaterOrEqual(obstacles.Count, 8);
             var placed = Place(view, "tr", obstacles.Rects, obstacles.Count, null);
             Assert.AreEqual(0, placed.Count);
-            Assert.AreEqual(8, MapCities.All.Length);
+            Assert.AreEqual(81, MapCities.All.Length);
             Assert.AreEqual(0.46f, MapFrames.ClosestRelativeToTurkeyFrame, 0.0001f);
             var cluster = ClusterOf(view);
             Assert.IsFalse(cluster.Full);

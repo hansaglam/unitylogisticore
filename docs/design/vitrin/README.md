@@ -48,7 +48,7 @@ v2.0'da olmayan şeyler gösterilmez: haftalık sıralama, reklamlı ödüller, 
 **App Store**, kaynak: [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications)
 - Sayfa artık inç yerine cihaz grubu adlarını kullanıyor. "iPhone with Dynamic Island (large display)" grubunun yatay boyutları 2868×1320, 2796×1290 ve 2736×1260. Bu grup yoksa "iPhone with Face ID (large display)" (6,5") zorunlu olur: 2778×1284 veya 2688×1242. Daha küçük cihazlar için App Store Connect büyük görüntüleri kendisi küçültür. Hangi alanın zorunlu olduğunu yükleme ekranında doğrulayın: sayfanın bu kısmı özetten okundu.
 - Her boyut için 1–10 görüntü. Biçim .png, .jpg veya .jpeg. **Alfa kanalı ve saydamlık olamaz.** Bu klasördeki çerçeveler ve `compose` çıktısı RGB'dir.
-- **iPad:** projede `targetDevice: 2` (iPhone + iPad) ayarlı. Bu durumda 13" iPad görüntüleri de istenir (yatay 2752×2064 veya 2732×2048). Ya iPad'de çekim yapılır ya da Player Settings'te yalnız iPhone seçilir. Karar sahibindir.
+- **iPad:** projede `targetDevice: 2` (iPhone + iPad) ayarlı. Bu durumda 13" iPad görüntüleri de istenir (yatay 2752×2064 veya 2732×2048). Ya iPad'de çekim yapılır ya da Player Settings'te yalnız iPhone seçilir. Karar sahibindir. Canlı uygulama yalnız iPhone'dur (`docs/release/build-ve-yayin.md` bölüm 2); öneri v2.0'da yalnız iPhone.
 - İkon: 1024×1024, saydamlık yok, köşeler düz (Apple yuvarlar). Kaynak: [HIG App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons), [Add an app icon](https://developer.apple.com/help/app-store-connect/manage-app-information/add-an-app-icon). HIG sayfası otomatik okunamadı, ölçüler bilinen kurala göre yazıldı. Tarayıcıda bir kez bakın.
 
 **Google Play**, kaynaklar: [Add preview assets](https://support.google.com/googleplay/android-developer/answer/9866151), [Icon design specifications](https://developer.android.com/distribute/google-play/resources/icon-design-specifications)
@@ -75,3 +75,11 @@ v2.0'da olmayan şeyler gösterilmez: haftalık sıralama, reklamlı ödüller, 
    - Görüntüyü yerleştirmek için: `python3 docs/design/vitrin/tools/vitrin_gen.py compose --frame 01 --lang tr --size 2868x1320 --shot cekim.png --out cikti/01-tr.png`. iPhone için 2868x1320 veya 2796x1290, iPad için 2752x2064, Play için 1920x1080 kullanın.
    - Çekim, en/boy oranı korunarak koyu alanı dolduracak kadar büyütülür, taşan kenarları ortadan kırpılır. Çerçeve oranındaki bir cihazdan çekmek kırpmayı önler.
 7. Yüklemeden önce: PNG'lerde alfa yok (App Store), Play dosyaları 8 MB altında, ikon 1024 KB altında.
+
+## Google Play tanıtım görseli (1024×500), plan
+
+Henüz üretilmedi: sahibinin ikon seçimini bekliyor (İ8). İkon seçilince:
+1. `tools/vitrin_gen.py`'deki `FAVOURITE` seçilen konsepte ayarlanır.
+2. Betiğe bir `feature` çıktısı eklenir: 1024×500, RGB (alfa yok), 24-bit PNG ve JPEG. Zemin oyunun arka plan rengi (`#070E18`) ve hafif harita dokusu. Solda işaret ve "LogistiCore" yazısı (lockup), sağda yolda turuncu tır silueti. Yazı yalnız marka adı, böylece tek görsel üç dilde de kullanılabilir.
+3. Önemli içerik ortadaki güvenli alanda tutulur, kenarlara küçük yazı konmaz (Play görseli bazı yerlerde kırpar ve üstüne oynat düğmesi koyabilir).
+4. Çıktı `feature/feature-1024x500.png` olarak bu klasöre yazılır, kaynak SVG yanında durur. Dış görsel kullanılmaz; yeni bir varlık girerse `docs/assets-lisanslar.md`'ye satır eklenir.

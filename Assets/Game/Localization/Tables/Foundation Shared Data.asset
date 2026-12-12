@@ -219,6 +219,86 @@ MonoBehaviour:
     m_Key: shell.settings.percent
     m_Metadata:
       m_Items: []
+  - m_Id: 372236336
+    m_Key: shell.account.section
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236337
+    m_Key: shell.account.sign_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236338
+    m_Key: shell.account.sign_out
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236339
+    m_Key: shell.account.delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236340
+    m_Key: shell.account.sign_in_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236341
+    m_Key: shell.account.sign_in_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236342
+    m_Key: shell.account.sign_in_apple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236343
+    m_Key: shell.account.sign_in_google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236344
+    m_Key: shell.account.sign_in_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236345
+    m_Key: shell.account.sign_in_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236346
+    m_Key: shell.account.delete_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236347
+    m_Key: shell.account.delete_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236348
+    m_Key: shell.account.delete_prompt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236349
+    m_Key: shell.account.delete_word
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236350
+    m_Key: shell.account.delete_confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236351
+    m_Key: shell.account.delete_cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236352
+    m_Key: shell.account.delete_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236353
+    m_Key: shell.account.delete_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236354
+    m_Key: shell.account.delete_done
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236355
+    m_Key: shell.account.delete_web
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

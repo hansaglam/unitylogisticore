@@ -26,6 +26,7 @@ namespace LogistiCore.Tests
         {
             if (_scene.IsValid() && _scene.isLoaded)
                 EditorSceneManager.CloseScene(_scene, true);
+            LogistiCore.Map.MapCompanyStore.ClearTrusted();
         }
 
         // ----- Read mapping -----
@@ -340,6 +341,48 @@ namespace LogistiCore.Tests
             Assert.AreEqual(F.ColdRoomId, ((Dictionary<string, object>)backend.Requests[0]["payload"])["structureId"]);
             Assert.AreEqual(1, results.Count);
             Assert.IsTrue(results[0].Ok);
+        }
+
+        [Test]
+        public void Claim_TakesTheTopBarLevelAsTheLevelBefore()
+        {
+            // 12 Dec decision: the level before is the top bar's last getMyEconomyState level, taken when the claim is sent.
+            var state = F.ReadyState();
+            state["structures"] = F.Items(F.ColdRoomCompleted());
+            var adapter = Adapter(state, out _, out var backend);
+            backend.CommandReply = (callable, request) => F.CommandOk(F.ClaimResult(F.ColdRoomId));
+            LogistiCore.Map.MapCompanyStore.TryApplyTrusted(new ClientEconomyState(true, true, "co_a", "100000", "LGC", 2, 40, 2, "cfg", "rules"));
+            var results = new List<FacilityBuildResult>();
+            adapter.ClaimCompletion(results.Add);
+            Assert.AreEqual(1, results.Count);
+            Assert.IsTrue(results[0].HasClaimReward);
+            Assert.AreEqual(2, results[0].LevelBefore, "the top bar's level");
+            Assert.AreEqual(3, results[0].LevelAfter, "the claim result's level");
+            Assert.IsTrue(RewardMoments.LeveledUp(results[0].LevelBefore, results[0].LevelAfter), "the popup celebrates");
+        }
+
+        [Test]
+        public void Claim_WithoutATrustedTopBarLevel_ShowsNoLevelUp()
+        {
+            var state = F.ReadyState();
+            state["structures"] = F.Items(F.ColdRoomCompleted());
+            var adapter = Adapter(state, out _, out var backend);
+            backend.CommandReply = (callable, request) => F.CommandOk(F.ClaimResult(F.ColdRoomId));
+            LogistiCore.Map.MapCompanyStore.ClearTrusted();
+            var results = new List<FacilityBuildResult>();
+            adapter.ClaimCompletion(results.Add);
+            Assert.AreEqual(1, results.Count);
+            Assert.IsTrue(results[0].HasClaimReward, "construction complete still shows");
+            Assert.AreEqual(FacilityBuildPanelAdapter.UnknownLevel, results[0].LevelBefore);
+            Assert.IsFalse(RewardMoments.LeveledUp(results[0].LevelBefore, results[0].LevelAfter));
+        }
+
+        [Test]
+        public void TopBarLevel_IsUnknownWithoutATrustedPositiveLevel()
+        {
+            Assert.AreEqual(4, FacilityBuildPanelAdapter.TopBarLevel(true, 4));
+            Assert.AreEqual(FacilityBuildPanelAdapter.UnknownLevel, FacilityBuildPanelAdapter.TopBarLevel(false, 4), "no trusted read");
+            Assert.AreEqual(FacilityBuildPanelAdapter.UnknownLevel, FacilityBuildPanelAdapter.TopBarLevel(true, 0), "economy not ready");
         }
 
         [Test]

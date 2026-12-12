@@ -68,6 +68,11 @@ namespace LogistiCore.UI
         public const string Volume = "volume_up";
         public const string Vibration = "vibration";
 
+        /// <summary>Settings → Account and the sign-in panel: sign in, sign out, delete account.</summary>
+        public const string SignIn = "login";
+        public const string SignOut = "logout";
+        public const string DeleteAccount = "delete_forever";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

@@ -226,6 +226,86 @@ MonoBehaviour:
     m_Localized: "{0}%"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236336
+    m_Localized: "Account"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236337
+    m_Localized: "Sign in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236338
+    m_Localized: "Sign out"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236339
+    m_Localized: "Delete account"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236340
+    m_Localized: "Keep your company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236341
+    m_Localized: "Sign in to keep your company on every device."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236342
+    m_Localized: "Sign in with Apple"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236343
+    m_Localized: "Sign in with Google"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236344
+    m_Localized: "Signing in\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236345
+    m_Localized: "Sign-in did not work. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236346
+    m_Localized: "Delete account?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236347
+    m_Localized: "Your company, fleet, facility, deliveries, money and score are deleted for good. This cannot be undone."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236348
+    m_Localized: "Type {0} to confirm"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236349
+    m_Localized: "DELETE"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236350
+    m_Localized: "Delete for good"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236351
+    m_Localized: "Cancel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236352
+    m_Localized: "Deleting\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236353
+    m_Localized: "Deletion did not finish. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236354
+    m_Localized: "Your account was deleted."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236355
+    m_Localized: "You can also ask for deletion on the web: {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

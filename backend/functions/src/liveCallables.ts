@@ -25,6 +25,7 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   getMyMarketState: "10 Dec decision: the market stays closed in live (market arrives in v2.3).",
   getMyWorldEvents: "10 Dec decision: opened only if the client uses it; the Unity client never invokes it.",
   localHealth: "Emulator health check only.",
+  deleteMyAccount: "İ7: opens at İ9 together with the client sign-in flag (AccountFeatures.SignIn). Both stores require it at launch.",
   rerouteDelivery: "İ3 reroute (ROUTE_CHOICE_CONTRACT §5): opens at İ9 once the client offers route changes.",
   getMyRoadEvents: "İ3 road events (ROUTE_CHOICE_CONTRACT §4): opens at İ9 once the client draws road events.",
 });

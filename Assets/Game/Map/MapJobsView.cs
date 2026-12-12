@@ -1224,7 +1224,7 @@ namespace LogistiCore.Map
                 return;
             }
 
-            _detailName.text = RouteCopy(selected);
+            _detailName.text = MapRouteDistance.WithDistance(RouteCopy(selected), selected.DistanceKm, LocaleService.CurrentCulture);
             var statusLabel = Line(OpsContent.JobsStatusField);
             var statusValue = ContractCopy(selected);
             _detailStatus.text = statusLabel.Length > 0 && statusValue.Length > 0

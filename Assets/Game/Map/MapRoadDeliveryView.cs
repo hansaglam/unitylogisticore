@@ -382,7 +382,9 @@ namespace LogistiCore.Map
             MapRoadDeliveryItem selected = default;
             var has = ready && snapshot.TryGet(snapshot.SelectedId, out selected);
             if (_detailName != null)
-                _detailName.text = has ? RouteCopy(selected) : string.Empty;
+                _detailName.text = has
+                    ? MapRouteDistance.WithDistance(RouteCopy(selected), selected.DistanceKm, LocaleService.CurrentCulture)
+                    : string.Empty;
             if (_detailBody != null)
                 _detailBody.text = has ? DetailCopy(selected) : string.Empty;
             if (_origin != null)

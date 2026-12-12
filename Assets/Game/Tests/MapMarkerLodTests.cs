@@ -12,6 +12,23 @@ namespace LogistiCore.Tests
 {
     public sealed class MapMarkerLodTests
     {
+        /// <summary>The eight markers of the committed scene (made before İ2): old ids in the old order.</summary>
+        static readonly string[] SceneIds =
+        {
+            "izmir", "istanbul", "ankara", "bursa", "antalya", "adana", "diyarbakir", "trabzon"
+        };
+
+        /// <summary>The scene's eight cities from the İ2 catalog (positions and tiers from data/geo).</summary>
+        static readonly MapCity[] SceneCities = SceneCatalog();
+
+        static MapCity[] SceneCatalog()
+        {
+            var cities = new MapCity[SceneIds.Length];
+            for (var i = 0; i < SceneIds.Length; i++)
+                Assert.IsTrue(MapCities.TryGet(SceneIds[i], out cities[i]), SceneIds[i]);
+            return cities;
+        }
+
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha256 = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
         const string ReliefSha256 = "803d2e945c4afef11b38ef1264896fd42d1c3dde80eedd852be6323188f2faa8";
@@ -217,11 +234,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(34f, MapMarkerLod.CoreScreenPixels);
             Assert.AreEqual(18f, MapCameraRig.CityClearancePixels, 0.01f);
             Assert.AreEqual(0.46f, MapFrames.ClosestRelativeToTurkeyFrame);
-            Assert.AreEqual(38.438096d, MapCities.All[0].Latitude, 0.0000001d);
-            Assert.AreEqual(27.149848d, MapCities.All[0].Longitude, 0.0000001d);
-            Assert.AreEqual("izmir", MapCities.All[0].Id);
-            Assert.AreEqual("ankara", MapCities.All[2].Id);
-            Assert.AreEqual("adana", MapCities.All[5].Id);
+            Assert.AreEqual(38.4381d, SceneCities[0].Latitude, 0.0000001d);
+            Assert.AreEqual(27.14985d, SceneCities[0].Longitude, 0.0000001d);
+            Assert.AreEqual("tr-35-izmir", SceneCities[0].Id);
+            Assert.AreEqual("tr-06-ankara", SceneCities[2].Id);
+            Assert.AreEqual("tr-01-adana", SceneCities[5].Id);
 
             var viewports = new[]
             {
@@ -263,11 +280,11 @@ namespace LogistiCore.Tests
                 var izmir = harness.ScreenOf(0);
                 Assert.IsFalse(Contains(restore, izmir));
                 Assert.IsFalse(Contains(buttons[3], izmir), "Zoom out must not own İzmir’s tap.");
-                for (var i = 0; i < MapCities.All.Length; i++)
+                for (var i = 0; i < SceneCities.Length; i++)
                 {
                     var point = harness.ScreenOf(i);
                     for (var b = 0; b < buttons.Length; b++)
-                        Assert.IsFalse(Contains(buttons[b], point), MapCities.All[i].Id);
+                        Assert.IsFalse(Contains(buttons[b], point), SceneCities[i].Id);
                 }
 
                 var before = camera.transform.position;
@@ -286,7 +303,7 @@ namespace LogistiCore.Tests
 
                 var unshiftedUnits = MapMarkerLod.UnitsPerPixel(size, phone.Height);
                 var unshiftedIzmir = MapMarkerLod.ToScreen(
-                    MapProjection.Project(MapCities.All[0].Latitude, MapCities.All[0].Longitude),
+                    MapProjection.Project(SceneCities[0].Latitude, SceneCities[0].Longitude),
                     fitted,
                     unshiftedUnits,
                     phone.Width,
@@ -456,13 +473,13 @@ namespace LogistiCore.Tests
             Assert.AreEqual(group.localScale.x, group.localScale.y, 0.0001f);
 
             var sum = Vector2.zero;
-            for (var i = 0; i < MapCities.All.Length; i++)
+            for (var i = 0; i < SceneCities.Length; i++)
             {
-                var city = MapCities.All[i];
+                var city = SceneCities[i];
                 sum += MapProjection.Project(city.Latitude, city.Longitude);
             }
 
-            var centroid = sum / MapCities.All.Length;
+            var centroid = sum / SceneCities.Length;
             Assert.AreEqual(centroid.x, group.position.x, 0.001f);
             Assert.AreEqual(centroid.y, group.position.y, 0.001f);
 
@@ -480,7 +497,7 @@ namespace LogistiCore.Tests
         {
             var nearest = float.MaxValue;
             var origin = harness.ScreenOf(index);
-            for (var i = 0; i < MapCities.All.Length; i++)
+            for (var i = 0; i < SceneCities.Length; i++)
             {
                 if (i == index)
                     continue;
@@ -583,10 +600,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(ReliefSha256, Sha256("Assets/Game/Map/Resources/MapReliefRegion.png"));
             Assert.AreEqual(2048, MapRegionalRelief.Width);
             Assert.AreEqual(725, MapRegionalRelief.Height);
-            Assert.AreEqual(8, MapCities.All.Length);
-            Assert.AreEqual("ankara", MapCities.All[2].Id);
-            Assert.AreEqual(39.929184d, MapCities.All[2].Latitude, 0.0000001d);
-            Assert.AreEqual(32.862446d, MapCities.All[2].Longitude, 0.0000001d);
+            Assert.AreEqual(81, MapCities.All.Length);
+            Assert.IsTrue(MapCities.TryGet("ankara", out var ankara));
+            Assert.AreEqual("tr-06-ankara", ankara.Id);
+            Assert.AreEqual(39.92918d, ankara.Latitude, 0.0000001d);
+            Assert.AreEqual(32.86245d, ankara.Longitude, 0.0000001d);
         }
 
         static void ExpectAggregate(int width, int height)
@@ -625,10 +643,10 @@ namespace LogistiCore.Tests
             MapFrames.Turkey(out var turkeyMin, out var turkeyMax);
             MapViewMath.Fit(turkeyMin, turkeyMax, aspect, MapFrames.TurkeyFocusPadding, out _, out turkeyFrame);
             var units = MapMarkerLod.UnitsPerPixel(size, height);
-            var screen = new Vector2[MapCities.All.Length];
-            for (var i = 0; i < MapCities.All.Length; i++)
+            var screen = new Vector2[SceneCities.Length];
+            for (var i = 0; i < SceneCities.Length; i++)
             {
-                var city = MapCities.All[i];
+                var city = SceneCities[i];
                 var world = MapProjection.Project(city.Latitude, city.Longitude);
                 screen[i] = MapMarkerLod.ToScreen(world, center, units, width, height);
             }
@@ -815,12 +833,12 @@ namespace LogistiCore.Tests
         [Test]
         public void CityLabels_SeparateIstanbulFromBursaWithoutMovingTheMarkers()
         {
-            var longitudes = new double[MapCities.All.Length];
-            var latitudes = new double[MapCities.All.Length];
-            for (var i = 0; i < MapCities.All.Length; i++)
+            var longitudes = new double[SceneCities.Length];
+            var latitudes = new double[SceneCities.Length];
+            for (var i = 0; i < SceneCities.Length; i++)
             {
-                longitudes[i] = MapCities.All[i].Longitude;
-                latitudes[i] = MapCities.All[i].Latitude;
+                longitudes[i] = SceneCities[i].Longitude;
+                latitudes[i] = SceneCities[i].Latitude;
             }
 
             var names = new[]
@@ -907,10 +925,10 @@ namespace LogistiCore.Tests
                 }
             }
 
-            for (var i = 0; i < MapCities.All.Length; i++)
+            for (var i = 0; i < SceneCities.Length; i++)
             {
-                Assert.AreEqual(longitudes[i], MapCities.All[i].Longitude, 0.0000001d);
-                Assert.AreEqual(latitudes[i], MapCities.All[i].Latitude, 0.0000001d);
+                Assert.AreEqual(longitudes[i], SceneCities[i].Longitude, 0.0000001d);
+                Assert.AreEqual(latitudes[i], SceneCities[i].Latitude, 0.0000001d);
             }
         }
 
@@ -981,23 +999,24 @@ namespace LogistiCore.Tests
 
                 _layerObject = new GameObject("lod-markers");
                 Layer = _layerObject.AddComponent<MapMarkerLayer>();
-                var markers = new MapCityMarker[MapCities.All.Length];
+                var markers = new MapCityMarker[SceneCities.Length];
                 _markers = markers;
-                var labels = new Text[MapCities.All.Length];
-                Cores = new SpriteRenderer[MapCities.All.Length];
-                Glows = new SpriteRenderer[MapCities.All.Length];
-                Plates = new GameObject[MapCities.All.Length];
+                var labels = new Text[SceneCities.Length];
+                Cores = new SpriteRenderer[SceneCities.Length];
+                Glows = new SpriteRenderer[SceneCities.Length];
+                Plates = new GameObject[SceneCities.Length];
 
-                for (var i = 0; i < MapCities.All.Length; i++)
+                for (var i = 0; i < SceneCities.Length; i++)
                 {
-                    var city = MapCities.All[i];
+                    var city = SceneCities[i];
                     var markerObject = new GameObject("City_" + city.Id);
                     markerObject.transform.SetParent(_layerObject.transform, false);
                     var world = MapProjection.Project(city.Latitude, city.Longitude);
                     markerObject.transform.position = new Vector3(world.x, world.y, 0f);
                     var marker = markerObject.AddComponent<MapCityMarker>();
                     var serialized = new SerializedObject(marker);
-                    serialized.FindProperty("cityId").stringValue = city.Id;
+                    // The committed scene's markers carry the old ids (made before İ2).
+                    serialized.FindProperty("cityId").stringValue = SceneIds[i];
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                     markers[i] = marker;
 

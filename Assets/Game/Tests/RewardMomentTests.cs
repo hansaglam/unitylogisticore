@@ -305,6 +305,20 @@ namespace LogistiCore.Tests
             Assert.IsFalse(moments.WatchLevel(true, "co_b", 10));
         }
 
+        [Test]
+        public void LevelWatch_DoesNotRepeatALevelTheClaimPopupShowed()
+        {
+            var bar = AppTabBar.Attach((RectTransform)_rootTransform());
+            var moments = AppMoments.Attach(bar);
+            moments.NoteLevelShown(5);
+            Assert.IsFalse(moments.WatchLevel(true, "co_a", 3), "before a baseline the note changes nothing: first read is the baseline");
+            moments.NoteLevelShown(4);
+            Assert.IsFalse(moments.WatchLevel(true, "co_a", 4), "the Facility claim already celebrated level 4");
+            Assert.IsNull(_root.transform.Find(RewardOverlay.ObjectName), "no second popup");
+            moments.NoteLevelShown(2);
+            Assert.IsTrue(moments.WatchLevel(true, "co_a", 5), "a later rise still celebrates");
+        }
+
         // ---- Daily screen ----
 
         [UnityTest]

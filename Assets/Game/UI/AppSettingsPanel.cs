@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
@@ -21,6 +22,10 @@ namespace LogistiCore.UI
     /// per language. The column sits beside the existing rows: every row keeps its size and the card keeps its
     /// height; only the card gets wider. Each slider fills its whole row as the hit area.
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
+    /// İ7: with <see cref="AccountFeatures.SignIn"/> on, the Sound column gets two account rows level with the guide
+    /// and effects rows: "Sign in" (opens <see cref="AccountSignInPanel"/>) or "Sign out", and "Delete account" (opens
+    /// <see cref="AccountDeletePanel"/>; only while signed in). With the flag off both rows stay inactive and the
+    /// panel looks and works exactly as before.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -33,6 +38,13 @@ namespace LogistiCore.UI
         public const string MusicName = "SettingsMusic";
         public const string SfxName = "SettingsSfx";
         public const string VibrationName = "SettingsVibration";
+        public const string AccountSignInName = "SettingsAccountSignIn";
+        public const string AccountDeleteName = "SettingsAccountDelete";
+
+        /// <summary>The account rows (İ7), in the Sound column under Vibration.</summary>
+        public const int AccountSignInRow = 0;
+        public const int AccountDeleteRow = 1;
+        public const int AccountRowCount = 2;
 
         /// <summary>The Sound column's rows, top to bottom.</summary>
         public const int AudioMusic = 0;
@@ -126,6 +138,11 @@ namespace LogistiCore.UI
         string _onText = string.Empty;
         string _offText = string.Empty;
         AudioPreferences _audioPreferences;
+        readonly Button[] _account = new Button[AccountRowCount];
+        readonly Text[] _accountLabels = new Text[AccountRowCount];
+        readonly Image[] _accountIcons = new Image[AccountRowCount];
+        IAccountAuthenticator _authenticator;
+        ClientCommandAsyncInvoker _deleteInvoker;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
@@ -339,6 +356,82 @@ namespace LogistiCore.UI
                 Fit(Screen.width, Screen.height);
         }
 
+        /// <summary>An account row's button (İ7); inactive while <see cref="AccountFeatures.SignIn"/> is off.</summary>
+        public Button AccountButton(int row) => row >= 0 && row < AccountRowCount ? _account[row] : null;
+        public string AccountText(int row) => row >= 0 && row < AccountRowCount && _accountLabels[row] != null ? _accountLabels[row].text : string.Empty;
+        internal RectTransform AccountRow(int row) => row >= 0 && row < AccountRowCount && _account[row] != null ? (RectTransform)_account[row].transform : null;
+
+        IAccountAuthenticator Authenticator => _authenticator ??= new FirebaseAccountAuthenticator();
+
+        /// <summary>Uses <paramref name="authenticator"/> and the delete <paramref name="invoker"/> instead of Firebase (tests).</summary>
+        internal void UseAccount(IAccountAuthenticator authenticator, ClientCommandAsyncInvoker invoker)
+        {
+            _authenticator = authenticator;
+            _deleteInvoker = invoker;
+            PaintAccount();
+        }
+
+        /// <summary>The sign-in row's tap: signs out when signed in, else opens the sign-in panel.</summary>
+        public AccountSignInPanel AccountSignIn()
+        {
+            if (!AccountFeatures.SignIn)
+                return null;
+            if (Authenticator.IsSignedIn)
+            {
+                Authenticator.SignOut();
+                PaintAccount();
+                return null;
+            }
+
+            var panel = AccountOverlay.FindOrCreate<AccountSignInPanel>(transform, AccountSignInPanel.ObjectName);
+            if (panel == null)
+                return null;
+            panel.UseAuthenticator(Authenticator);
+            panel.SignedIn -= PaintAccount;
+            panel.SignedIn += PaintAccount;
+            panel.SetOpen(true);
+            return panel;
+        }
+
+        /// <summary>The delete row's tap: opens the typed-confirmation dialog above Settings.</summary>
+        public AccountDeletePanel AccountDelete()
+        {
+            if (!AccountFeatures.SignIn || !Authenticator.IsSignedIn)
+                return null;
+            var panel = AccountOverlay.FindOrCreate<AccountDeletePanel>(transform, AccountDeletePanel.ObjectName);
+            if (panel == null)
+                return null;
+            var authenticator = Authenticator;
+            panel.Use(_deleteInvoker, () =>
+            {
+                authenticator.SignOut();
+                PaintAccount();
+            });
+            panel.SetOpen(true);
+            return panel;
+        }
+
+        void PaintAccount()
+        {
+            if (_account[0] == null)
+                return;
+            var on = AccountFeatures.SignIn;
+            var signedIn = on && Authenticator.IsSignedIn;
+            SetActive(_account[AccountSignInRow].gameObject, on);
+            SetActive(_account[AccountDeleteRow].gameObject, signedIn);
+            if (!on)
+                return;
+            _accountLabels[AccountSignInRow].text = FacilityHud.Lookup(ShellContent.Table, signedIn ? ShellContent.AccountSignOut : ShellContent.AccountSignIn);
+            _accountIcons[AccountSignInRow].sprite = UiIcons.Get(signedIn ? UiIcons.SignOut : UiIcons.SignIn);
+            _accountLabels[AccountDeleteRow].text = FacilityHud.Lookup(ShellContent.Table, ShellContent.AccountDelete);
+        }
+
+        static void SetActive(GameObject item, bool active)
+        {
+            if (item.activeSelf != active)
+                item.SetActive(active);
+        }
+
         public RectTransform CardRect => _card;
 
         internal RectTransform LanguageRow(int index) => index >= 0 && index < _rows.Length ? _rows[index] : null;
@@ -473,6 +566,18 @@ namespace LogistiCore.UI
                 audioIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
                 if (slider)
                     FitSlider(i, row, pad + row * 0.6f, pad * 0.6f);
+            }
+
+            // İ7 account rows: level with the guide and effects rows in the left column.
+            for (var i = 0; i < AccountRowCount; i++)
+            {
+                var account = (RectTransform)_account[i].transform;
+                Place(account, rightLeft, pad, rowsTop + _rows.Length * (row + gap) + gap + i * (row + gap), row);
+                _accountLabels[i].fontSize = label;
+                Pin(_accountLabels[i].rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
+                var accountIcon = _accountIcons[i].rectTransform;
+                accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+                accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
             }
         }
 
@@ -686,6 +791,30 @@ namespace LogistiCore.UI
                 audioValueRect.pivot = new Vector2(1f, 0.5f);
                 audioValueRect.sizeDelta = new Vector2(150f, 64f);
                 audioValueRect.anchoredPosition = new Vector2(-20f, 0f);
+            }
+
+            for (var i = 0; i < AccountRowCount; i++)
+            {
+                var accountRow = Box(card, i == AccountSignInRow ? AccountSignInName : AccountDeleteName, Row);
+                Place(accountRow, 24f, 24f, 136f + (AudioRowCount + i) * 76f + 12f, 64f);
+                var button = accountRow.gameObject.AddComponent<Button>();
+                button.targetGraphic = accountRow.GetComponent<Image>();
+                if (i == AccountSignInRow)
+                    button.onClick.AddListener(() => AccountSignIn());
+                else
+                    button.onClick.AddListener(() => AccountDelete());
+                _account[i] = button;
+                _accountIcons[i] = Glyph(accountRow, "Icon", UiIcons.Get(i == AccountSignInRow ? UiIcons.SignIn : UiIcons.DeleteAccount),
+                    i == AccountSignInRow ? MapHudPalette.Accent : AccountOverlay.Danger);
+                var iconRect = _accountIcons[i].rectTransform;
+                iconRect.anchorMin = new Vector2(0f, 0.5f);
+                iconRect.anchorMax = new Vector2(0f, 0.5f);
+                iconRect.pivot = new Vector2(0f, 0.5f);
+                iconRect.sizeDelta = new Vector2(32f, 32f);
+                iconRect.anchoredPosition = new Vector2(20f, 0f);
+                _accountLabels[i] = Label(accountRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+                Pin(_accountLabels[i].rectTransform, 64f, 0f, -20f, 64f, true);
+                accountRow.gameObject.SetActive(false);
             }
 
             _soundSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsSound);
@@ -902,6 +1031,7 @@ namespace LogistiCore.UI
             _painted = current;
             PaintEffects();
             PaintAudio();
+            PaintAccount();
         }
 
         static RectTransform Box(Transform parent, string name, Color color)

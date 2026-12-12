@@ -20,6 +20,7 @@ import { initializeCompanyEconomyCommand, readMyEconomyState } from "./economy";
 import { createCompanyCommand, readMyCompanyState } from "./company";
 import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateLimit";
 import { unexpectedReadError } from "./commands";
+import { deleteMyAccountCommand } from "./account";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -78,6 +79,9 @@ export const takeCompanyLoan = command((db, auth, data) => bankCommand(db, auth,
 export const repayCompanyLoan = command((db, auth, data) => bankCommand(db, auth, data, "repayCompanyLoan"));
 // Identity bootstrap is an idempotent read-like call without an idempotency key; it is not rate-counted.
 export const ensurePlayerIdentity = read("ensurePlayerIdentity", initializeIdentity);
+
+// ACCOUNT_CONTRACT: rate-counted like a command; it carries no idempotency key (its receipts are deleted with the player).
+export const deleteMyAccount = command((db, auth, data) => deleteMyAccountCommand(db, auth, data));
 
 export const createCompany = command(createCompanyCommand);
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));

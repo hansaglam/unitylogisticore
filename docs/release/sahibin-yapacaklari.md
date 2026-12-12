@@ -1,0 +1,69 @@
+# Sahibin yapacakları (mağaza ve canlı geçiş öncesi)
+
+12 Aralık 2026. Bu adımlar hesap, anahtar veya konsol yetkisi istediği için ajanlar yapamaz. Kaynaklar 12 Aralık 2026'da okundu. "[özet]" işaretli olanlar sayfanın otomatik özetinden alındı; tarayıcıda bir kez bakın. Build adımları: `docs/release/build-ve-yayin.md`.
+
+## 1. Firebase ayar dosyaları
+
+- [ ] Firebase Console > Project settings > Your apps: canlı projede Android (`com.ethemsincar.logisticore`) ve iOS (`com.ethemsincar.logisticore`) uygulamaları kayıtlı mı? Eski uygulama aynı id'leri kullandığı için büyük olasılıkla kayıtlı.
+- [ ] `google-services.json` (Android) ve `GoogleService-Info.plist` (iOS) indirilir. Giriş sağlayıcıları ve SHA parmak izleri eklendikten **sonra** indirilmeli (OAuth istemcileri dosyanın içine yazılır).
+- [ ] Yerel konum: Unity projesinin `Assets/` klasörü altında (ör. `Assets/Firebase/`). Firebase Unity SDK dosyayı orada bulur ve Android için `Assets/Plugins/Android/FirebaseApp.androidlib/` altına bir kopya üretir. Kaynak: https://firebase.google.com/docs/unity/setup [özet]
+- [ ] **Asla commit edilmez.** Bu dalda `.gitignore`'a eklendi: `google-services.json`, `GoogleService-Info.plist` (ve `.meta`'ları), `google-services-desktop.json`, `Assets/Plugins/Android/FirebaseApp.androidlib/`. Kopyaladıktan sonra `git status`'ta görünmediğini kontrol edin.
+- [ ] Eski repoda (`logisticoreyeni/`) iki dosya da kökte duruyor. Aynı canlı projeye aitlerse bu dosyalar kullanılabilir, ama giriş ayarlarından sonra yenisini indirmek daha güvenli.
+- [ ] `LocalClientEnvironment.asset` canlı ayarı İ9'da birlikte yapılır. İstemci şu an production'ı reddediyor; bu bilinçli.
+
+## 2. Apple ile giriş (Sign in with Apple)
+
+Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir. "Apps that use a third-party or social login service (such as ... Google Sign-In ...) to set up or authenticate the user's primary account with the app must also offer as an equivalent option another login service with the following features:" — https://developer.apple.com/app-store/review/guidelines/#login-services. Eski uygulamada da açıktı (`app.config.js` `usesAppleSignIn: true`).
+
+- [ ] developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > `com.ethemsincar.logisticore` App ID'de **Sign In with Apple** yeteneği açık mı? (Eski uygulama için açılmış olmalı.) Firebase: "Enable Sign In with Apple for your app on the Certificates, Identifiers & Profiles page of Apple's developer site." — https://firebase.google.com/docs/auth/ios/apple
+- [ ] **Keys** > Sign in with Apple yetkili bir anahtar (`.p8`) var mı? Yoksa oluşturulur. `.p8` bir kez indirilir, parola yöneticisi veya şifreli yedekte saklanır, repoya konmaz. Key ID ve Team ID not edilir.
+- [ ] **Services ID**: Firebase sayfası kurulumda bir Service ID istiyor (dönüş URL'si `https://<proje>.firebaseapp.com/__/auth/handler`). Eski repoda `docs/release-audit/APPLE_SIGNIN_SECRET_*.md` raporları var; mevcut değerler oradan kontrol edilebilir.
+- [ ] Firebase Console > Authentication > Sign-in method > **Apple** etkin: "specify your Apple Team ID and the private key and key ID you created in the previous section." — aynı Firebase sayfası.
+- [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. İ7'de yöntem yazıldı, kod İ9'da: `.p8` anahtarının sunucuda (Secret Manager) tutulmasına karar ver (`docs/release/giris.md` bölüm 6).
+- [ ] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (öneri) ya da `lupidan/apple-signin-unity` (MIT). Karar: `docs/release/giris.md` bölüm 2.
+- [ ] Xcode'da `Unity-iPhone` hedefine **Sign in with Apple** capability (build belgesi, iOS adım 6).
+
+## 3. Google ile giriş
+
+- [ ] Google Cloud / Firebase'de OAuth istemcileri: **Web client** (Firebase'in otomatik oluşturduğu, Android'de `requestIdToken` için gerekir), **iOS client** (bundle id `com.ethemsincar.logisticore`; ters istemci kimliği URL scheme olur; eski uygulamada `com.googleusercontent.apps.363783837598-...`, `app.config.js`'te), **Android client** (paket adı + SHA-1 ile Firebase'in oluşturduğu).
+- [ ] **SHA parmak izleri.** Firebase Console > Android uygulaması > Add fingerprint. Dördü de eklenir: yükleme anahtarının SHA-1 ve SHA-256'sı, **Play uygulama imzalama anahtarının** SHA-1 ve SHA-256'sı. Play'den kurulan uygulamayı Google yeniden imzalar; yalnız yükleme anahtarı eklenirse mağazadan kuranlarda Google girişi çalışmaz. Kaynaklar:
+  - "Specify your app's SHA-1 fingerprint if you haven't already." — https://firebase.google.com/docs/auth/android/google-signin
+  - "When using Play App Signing, the upload key certificate will be different than the app signing key certificate." — https://developers.google.com/android/guides/client-auth
+  - "The MD5, SHA-1 and SHA-256 fingerprints of the upload and app signing certificates can be found on the app signing page of the Play Console." — https://developer.android.com/studio/publish/app-signing
+  - Eski repoda `android/FIREBASE_SHA_CHECKLIST.md` aynı adımları ve yükleme anahtarının parmak izlerini içeriyor. O dosyaya göre yükleme anahtarı parmak izi eski `google-services.json`'da **yoktu**; kontrol edin.
+  - Yerel anahtarın parmak izi: `keytool -list -v -keystore <dosya> -alias <alias>`.
+- [ ] Firebase Console > Authentication > Sign-in method > **Google** etkin, destek e-postası seçili.
+- [ ] Google girişini cihazda alma yöntemi: Firebase'in önerdiği `siwg-mobile-unity-plugin` (öneri; paket ve yerel bağımlılık ekler, onayın gerekir). Karar: `docs/release/giris.md` bölüm 3.
+- [ ] OAuth onay ekranı (Google Cloud Console > OAuth consent screen): uygulama adı, gizlilik politikası URL'si, yayın durumu "In production".
+
+## 4. Android yükleme anahtarı
+
+- [ ] Eski `logisticore-upload.keystore` dosyasını ve şifrelerini bulun (eski repoda `android/app/logisticore-upload.keystore` diye geçiyor ama klasörde yok). **Yeni uygulama değil, güncelleme olduğu için aynı yükleme anahtarı gerekir.**
+- [ ] Bulunamazsa: Play Console > App integrity > App signing > "Request upload key reset". Yeni anahtar ve `.pem` sertifikası nasıl üretilir: build belgesi bölüm 6. Sıfırlama onaylanıp yürürlüğe girene kadar yükleme yapılamaz, bu yüzden 22 Aralık'tan önce başlatılmalı.
+- [ ] Saklama: repo dışı klasör, şifreler parola yöneticisinde, şifreli ikinci yedek. Kaybolursa yalnız sıfırlama ile kurtarılır.
+
+## 5. Mağaza hesapları
+
+**Apple**
+- [ ] Apple Developer Program üyeliği aktif ve yıllık ücreti ödenmiş (süresi dolarsa uygulama mağazadan kalkar).
+- [ ] App Store Connect'te mevcut uygulama kaydı (`com.ethemsincar.logisticore`) üzerinden **yeni sürüm** (2.0.0) açılır. Yeni uygulama kaydı açılmaz.
+- [ ] TestFlight'taki son build numarasını not edin. Bizim Build bundan büyük olacak (build belgesi bölüm 5).
+- [ ] Gizlilik politikası URL'si ve App Privacy ("nutrition label") yanıtları güncel. v2.0'da toplanan veriler: hesap kimliği (Firebase Auth), oyun ilerlemesi, Analytics açılırsa oturum olayları. Reklam v2.0'da gizli; reklam SDK'sı yoksa reklam/izleme beyanı kaldırılır.
+- [ ] Hesap silme: "If your app supports account creation, you must also offer account deletion within the app." — App Store Review Guideline 5.1.1(v), https://developer.apple.com/app-store/review/guidelines/. İ7'de yapılıyor.
+- [ ] **Yaş derecelendirmesi**: App Store Connect'te anketi yeniden yanıtlayın. Apple 2 Kasım 2026 duyurusu: "Starting November 16, 2026, App Store Connect will include new content descriptors to help ensure your app's age ratings accurately reflect its features." ve "All apps must have these declarations completed by January 12, 2027." — https://developer.apple.com/news/?id=yxkh08us. Gönderim 22 Aralık olduğu için bu sürümde yanıtlanmalı.
+- [ ] **İhracat uyumu (şifreleme)**: "When you submit a new version of your app, you'll need to answer questions in App Store Connect about your app's use of encryption." [özet] — https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance. Oyun yalnız standart HTTPS (Firebase) kullanıyorsa genelde muafiyet kapsamındadır. Yanıt bir kez belirlenip `Info.plist`'e `ITSAppUsesNonExemptEncryption = NO` yazılırsa soru her build'de sorulmaz. Muafiyet kararı hukuki bir beyandır, sahibinindir.
+- [ ] Ekran görüntüleri yatay ve yeni (vitrin README). iPad desteği açılırsa 13" iPad görüntüleri de gerekir.
+
+**Google Play**
+- [ ] Play Console'da mevcut uygulama (`com.ethemsincar.logisticore`) üzerinden yeni sürüm. Geliştirici hesabı doğrulamaları güncel.
+- [ ] **Veri güvenliği formu (Data safety)**: "must complete this form and provide a link to their privacy policy." — https://support.google.com/googleplay/android-developer/answer/10787469. Reklam ve veri toplama v2.0'a göre güncellenir.
+- [ ] **Gizlilik politikası URL'si**: "All apps must post a privacy policy link in the designated field within Play Console" — https://support.google.com/googleplay/android-developer/answer/13316080. Eski repoda `logisticore-legal/` klasörü ve `LEGAL_PAGES_RESULTS.md` var; mevcut URL'ler kullanılabilir, metin v2.0'a göre güncellenmeli (piyasa kalktı, reklam gizli).
+- [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de yapıldı (Ayarlar → Hesabı sil). Web sayfası (oyunu kurmadan silme isteği) sahibinin yayınlayacağı bir sayfa; URL Data safety bölümüne girilir ve oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (boşken oyunda web satırı görünmez).
+- [ ] **İçerik derecelendirmesi (IARC anketi)**: Play Console > Policy > App content > Content rating. Oyun değiştiği için anket yeniden doldurulur (simülasyon/tycoon, şiddet yok, kullanıcılar arası etkileşim yok, satın alma v2.0'da yok).
+- [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": v2.0'da reklam yoksa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
+- [ ] Hedef API: yeni güncellemeler API 36 hedeflemeli (build belgesi bölüm 4, satır 7).
+- [ ] Öne çıkan görsel 1024×500 (ikon seçiminden sonra, vitrin README).
+
+## 6. Unity lisansı
+
+- [ ] Unity Hub > Licenses: lisans **Personal**, ve son 12 ayda gelir + yatırım 200.000 USD altında. Bu, Unity logosunu kapatmanın şartı (build belgesi bölüm 3).
