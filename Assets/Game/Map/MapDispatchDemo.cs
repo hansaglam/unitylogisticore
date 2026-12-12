@@ -9,9 +9,11 @@ namespace LogistiCore.Map
     /// offer "Try the route demo" while there is no session; nothing runs on its own, so the stores keep the rule
     /// that runtime never invents contracts. Every screen marks the demo ("Demo · sample data").
     /// <para>
-    /// It stands in for the backend the way <c>FacilityDemoBuildSource</c> does for the build panel: four sample
-    /// offers on real İ2 corridors (two from Ankara with three and two routes, one cold job, one from İstanbul), each
-    /// option with its own placeholder numbers copied in as constants (km, drive minutes, game time, XP, tolls, net),
+    /// It stands in for the backend the way <c>FacilityDemoBuildSource</c> does for the build panel: five sample
+    /// offers on real İ2 corridors (from Ankara with three, two and two routes, one cold job, one from İstanbul, and
+    /// an İ6 near job to Çankırı with a single route), each option with its own placeholder numbers copied in as
+    /// constants (km, drive minutes, game time, XP, tolls, net; the Kayseri "fastest" option also carries an İ6 speed
+    /// premium, already inside its net, as the backend sends it),
     /// three road events (snow on Bolu Dağı, road works near Aksaray, an accident near Balıkesir), two trucks and two
     /// drivers in Ankara. Accept records the route id; start makes a running delivery whose arrival moves later once
     /// the snow is reached; reroute switches to another option until the two allowed changes are used
@@ -34,6 +36,9 @@ namespace LogistiCore.Map
         public const string JobKayseri = "demo_job_kayseri";
         public const string JobIzmir = "demo_job_izmir";
         public const string JobAntalya = "demo_job_antalya";
+
+        /// <summary>İ6: the near job (slot 0, 80–300 km) the map offers on one route only.</summary>
+        public const string JobCankiri = "demo_job_cankiri";
         public const string EventSnow = "ev-demo-e-81-14";
         public const string EventWorks = "ev-demo-e-68-50";
         public const string EventAccident = "ev-demo-e-16-10";
@@ -66,7 +71,8 @@ namespace LogistiCore.Map
             new DemoRoute("rt-06-38-fastest", MapRouteKind.Fastest,
                 new[] { "tr-06-ankara", "tr-68-aksaray", "tr-50-nevsehir", "tr-38-kayseri" },
                 new[] { "e-06-68", "e-68-50", "e-50-38" },
-                384, 229, false, 296, 177600, 21, "86500", "46000", "19000", "45800", "197300", "100700", EventWorks)
+                384, 229, false, 296, 177600, 21, "86500", "46000", "19000", "45800", "197300", "129844", EventWorks,
+                978, "29144")
         };
 
         static readonly DemoRoute[] IzmirRoutes =
@@ -93,12 +99,23 @@ namespace LogistiCore.Map
                 562, 0, false, 483, 289800, 26, "126500", "74500", "28000", "0", "229000", "160000", "")
         };
 
+        // İ6 near job: Ankara–Çankırı has no alternative on lc_tr_roads_v1, so the backend offers it on one route
+        // (minRouteOptions 1). v4 game time: 114 drive minutes × 800 ms.
+        static readonly DemoRoute[] CankiriRoutes =
+        {
+            new DemoRoute("rt-06-18-shortest", MapRouteKind.Shortest,
+                new[] { "tr-06-ankara", "tr-18-cankiri" },
+                new[] { "e-06-18" },
+                132, 0, false, 114, 91200, 15, "22440", "17100", "6600", "0", "46140", "273860", "")
+        };
+
         static readonly DemoJob[] Catalog =
         {
             new DemoJob(JobYalova, "tr-06-ankara", "tr-77-yalova", "18", "412500", false, YalovaRoutes),
             new DemoJob(JobKayseri, "tr-06-ankara", "tr-38-kayseri", "12", "298000", true, KayseriRoutes),
             new DemoJob(JobIzmir, "tr-34-istanbul", "tr-35-izmir", "20", "365000", false, IzmirRoutes),
-            new DemoJob(JobAntalya, "tr-06-ankara", "tr-07-antalya", "16", "389000", false, AntalyaRoutes)
+            new DemoJob(JobAntalya, "tr-06-ankara", "tr-07-antalya", "16", "389000", false, AntalyaRoutes),
+            new DemoJob(JobCankiri, "tr-06-ankara", "tr-18-cankiri", "14", "320000", false, CankiriRoutes)
         };
 
         static readonly DemoEvent[] Events =
@@ -342,7 +359,8 @@ namespace LogistiCore.Map
         static MapDeliverySettlement Settlement(DemoJob job, DemoRoute route)
         {
             return new MapDeliverySettlement(
-                job.Gross, route.Fuel, route.Driver, route.Maintenance, route.Toll, route.Total, route.Net, Currency, Scale);
+                job.Gross, route.Fuel, route.Driver, route.Maintenance, route.Toll, route.Total, route.Net, Currency, Scale,
+                0, "", route.PremiumBps, route.Premium);
         }
 
         static MapRouteOption Option(DemoJob job, DemoRoute route, bool reroute, DateTime now)
@@ -653,7 +671,8 @@ namespace LogistiCore.Map
         {
             public DemoRoute(
                 string id, MapRouteKind kind, string[] nodes, string[] edges, int km, int motorwayKm, bool pass, int driveMinutes,
-                long durationMs, int xp, string fuel, string driver, string maintenance, string toll, string total, string net, string eventId)
+                long durationMs, int xp, string fuel, string driver, string maintenance, string toll, string total, string net, string eventId,
+                int premiumBps = 0, string premium = "")
             {
                 Id = id;
                 Kind = kind;
@@ -672,6 +691,8 @@ namespace LogistiCore.Map
                 Total = total;
                 Net = net;
                 EventId = eventId ?? "";
+                PremiumBps = premiumBps;
+                Premium = premium ?? "";
             }
 
             public string Id { get; }
@@ -691,6 +712,10 @@ namespace LogistiCore.Map
             public string Total { get; }
             public string Net { get; }
             public string EventId { get; }
+
+            /// <summary>İ6 speed premium share and amount (constants, already inside <see cref="Net"/>); 0 and empty when none.</summary>
+            public int PremiumBps { get; }
+            public string Premium { get; }
         }
 
         readonly struct DemoJob

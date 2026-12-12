@@ -12,7 +12,8 @@ namespace LogistiCore.Map
     /// <summary>
     /// The route part of the job card (İ4, İ3 client): for an offer or an accepted contract, the step chips
     /// (route → truck &amp; driver → depart), the 2–3 route options in their own colours with the backend's game time,
-    /// km, mountain pass, toll and net (each option's own settlement) and its active road events, and the depart
+    /// km, mountain pass, toll, net and İ6 speed premium (each option's own settlement) and its active road events (a
+    /// single-route job shows its one route preselected, marked "Only route"), and the depart
     /// button; for a running delivery, the arrival time (marked when it moved later), the delays, the events ahead,
     /// the last passed node and "Change route" with the plan's reroute options. It shows DTO values only, formatted
     /// for display, and sends only ids (<see cref="MapDispatch"/>). The options also go to the map preview.
@@ -246,6 +247,8 @@ namespace LogistiCore.Map
             var mountain = Line(OpsContent.RouteMountain);
             var eventsFormat = Line(OpsContent.RouteEvents);
             var selectedMark = Line(OpsContent.RouteSelected);
+            var premium = Line(OpsContent.RouteSpeedPremium);
+            var single = item.HasSingleRoute;
             var events = MapRoadEventsStore.Current;
             for (var i = 0; i < MaxOptions; i++)
             {
@@ -257,10 +260,12 @@ namespace LogistiCore.Map
                 _optionSwatch[i].color = MapDispatchCopy.OptionColor(option, i);
                 var title = Line(MapDispatchCopy.KindKey(option.Kind));
                 title = MapDispatchCopy.Join(title, MapDispatchCopy.Duration(option.DurationMs, culture));
-                if (i == picked)
+                if (single)
+                    title = MapDispatchCopy.Join(title, Line(OpsContent.RouteOnly));
+                else if (i == picked)
                     title = MapDispatchCopy.Join(title, selectedMark);
                 _optionTitle[i].text = title;
-                _optionFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false);
+                _optionFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false, premium);
                 var eventsText = option.HasEvents ? EventNames(option.ActiveEventIds, events) : "";
                 _optionEvents[i].text = eventsText.Length > 0 ? MapDispatchCopy.Format(eventsFormat, eventsText, culture) : "";
                 _optionEventIcon[i].gameObject.SetActive(eventsText.Length > 0);
@@ -346,6 +351,7 @@ namespace LogistiCore.Map
             var net = Line(OpsContent.RouteNet);
             var mountain = Line(OpsContent.RouteMountain);
             var arrivalFormat = Line(OpsContent.RouteArrival);
+            var premium = Line(OpsContent.RouteSpeedPremium);
             for (var i = 0; i < MaxOptions; i++)
             {
                 var show = i < _rerouteCount;
@@ -359,7 +365,7 @@ namespace LogistiCore.Map
                 if (at.Length > 0)
                     title = MapDispatchCopy.Join(title, MapDispatchCopy.Format(arrivalFormat, at, culture));
                 _rerouteTitle[i].text = title;
-                _rerouteFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false);
+                _rerouteFacts[i].text = MapDispatchCopy.OptionFacts(option, culture, toll, net, mountain, false, premium);
                 _reroute[i].interactable = !MapDispatch.Busy;
             }
 
@@ -539,11 +545,24 @@ namespace LogistiCore.Map
             return y + 4f;
         }
 
+        /// <summary>Lines of a facts text (the İ6 speed premium has its own line).</summary>
+        static int Lines(string text)
+        {
+            var lines = 1;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '\n')
+                    lines++;
+            }
+
+            return lines;
+        }
+
         float LayoutOption(Button button, Image swatch, Text title, Text facts, Text events, Image eventIcon, float y, int valueSize, int supportSize, float touch)
         {
             var pad = 6f;
             var titleH = valueSize * 1.25f;
-            var factsH = string.IsNullOrEmpty(facts.text) ? 0f : supportSize * 1.25f;
+            var factsH = string.IsNullOrEmpty(facts.text) ? 0f : supportSize * 1.25f * Lines(facts.text);
             var eventsH = events != null && !string.IsNullOrEmpty(events.text) ? supportSize * 1.25f : 0f;
             var height = Mathf.Max(touch, pad + titleH + factsH + eventsH + pad);
             var rect = (RectTransform)button.transform;

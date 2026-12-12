@@ -1610,6 +1610,22 @@ MonoBehaviour:
     m_Localized: Merzifon
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309069
+    m_Localized: "H\u0131z primi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309070
+    m_Localized: "H\u0131z primi {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309071
+    m_Localized: "H\u0131z primi {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309072
+    m_Localized: Tek rota
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

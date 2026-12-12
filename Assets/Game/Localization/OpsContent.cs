@@ -190,6 +190,10 @@ namespace LogistiCore.Localization
         public const string ResultWarehouseBonus = "ops.result.warehouse_bonus";
         public const string ResultWarehouseBonusShare = "ops.result.warehouse_bonus_share";
 
+        /// <summary>İ6: the backend's speed premium row on the result card (already in the net).</summary>
+        public const string ResultSpeedPremium = "ops.result.speed_premium";
+        public const string ResultSpeedPremiumShare = "ops.result.speed_premium_share";
+
         /// <summary>Cold cargo (soğuk yük): on contract rows, the contract detail and the facility shipment card.</summary>
         public const string ColdChain = "ops.cargo.cold_chain";
 
@@ -393,6 +397,12 @@ namespace LogistiCore.Localization
         public const string RouteToll = "ops.route.toll";
         public const string RouteNet = "ops.route.net";
         public const string RouteXp = "ops.route.xp";
+
+        /// <summary>İ6: "Speed premium +X" on a route option; the amount is the backend's, already in the net.</summary>
+        public const string RouteSpeedPremium = "ops.route.speed_premium";
+
+        /// <summary>İ6: the mark on a job's single route (no other route to pick; it is preselected).</summary>
+        public const string RouteOnly = "ops.route.only";
         public const string RouteMountain = "ops.route.mountain";
         public const string RouteEvents = "ops.route.events";
         public const string RouteSelected = "ops.route.selected";
@@ -628,6 +638,8 @@ namespace LogistiCore.Localization
             ResultToll,
             ResultWarehouseBonus,
             ResultWarehouseBonusShare,
+            ResultSpeedPremium,
+            ResultSpeedPremiumShare,
             ColdChain,
             ErrorFacilityNotReady,
             ErrorFacilityLocked,
@@ -791,6 +803,8 @@ namespace LogistiCore.Localization
             RouteToll,
             RouteNet,
             RouteXp,
+            RouteSpeedPremium,
+            RouteOnly,
             RouteMountain,
             RouteEvents,
             RouteSelected,
@@ -1129,6 +1143,8 @@ namespace LogistiCore.Localization
             new Line(ResultToll, "Tolls", "Otoyol", "Maut"),
             new Line(ResultWarehouseBonus, "Warehouse bonus", "Depo bonusu", "Lagerbonus"),
             new Line(ResultWarehouseBonusShare, "Warehouse bonus {0}", "Depo bonusu {0}", "Lagerbonus {0}"),
+            new Line(ResultSpeedPremium, "Speed premium", "Hız primi", "Tempoprämie"),
+            new Line(ResultSpeedPremiumShare, "Speed premium {0}", "Hız primi {0}", "Tempoprämie {0}"),
             new Line(ColdChain, "Cold cargo", "Soğuk yük", "Kühlfracht"),
             new Line(ErrorFacilityNotReady, "This facility isn't ready yet.", "Bu tesis henüz hazır değil.", "Diese Anlage ist noch nicht bereit."),
             new Line(ErrorFacilityLocked, "This facility is still locked.", "Bu tesis henüz kilitli.", "Diese Anlage ist noch gesperrt."),
@@ -1204,6 +1220,8 @@ namespace LogistiCore.Localization
             new Line(RouteToll, "Toll {0}", "Otoyol ücreti {0}", "Maut {0}"),
             new Line(RouteNet, "Net {0}", "Net {0}", "Netto {0}"),
             new Line(RouteXp, "{0} XP", "{0} XP", "{0} XP"),
+            new Line(RouteSpeedPremium, "Speed premium {0}", "Hız primi {0}", "Tempoprämie {0}"),
+            new Line(RouteOnly, "Only route", "Tek rota", "Einzige Route"),
             new Line(RouteMountain, "Mountain pass", "Dağ geçidi", "Bergpass"),
             new Line(RouteEvents, "Road events on this route: {0}", "Bu rotadaki yol olayları: {0}", "Ereignisse auf dieser Route: {0}"),
             new Line(RouteSelected, "Selected", "Seçildi", "Gewählt"),

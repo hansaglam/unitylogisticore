@@ -1610,6 +1610,22 @@ MonoBehaviour:
     m_Localized: Merzifon
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309069
+    m_Localized: Speed premium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309070
+    m_Localized: "Speed premium {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309071
+    m_Localized: "Speed premium {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309072
+    m_Localized: Only route
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

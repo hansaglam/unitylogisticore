@@ -155,7 +155,9 @@ namespace LogistiCore.Map
                 settlement.Currency,
                 settlement.Scale,
                 settlement.WarehouseBonusBps,
-                settlement.WarehouseBonus);
+                settlement.WarehouseBonus,
+                settlement.SpeedPremiumBps,
+                settlement.SpeedPremium);
         }
 
         static bool IsCompleted(ClientDeliveryRow row)

@@ -108,14 +108,23 @@ namespace LogistiCore.Map
         /// <summary>The pinned corridors to draw (İ2 network contracts only).</summary>
         public MapRouteRef Route { get; }
 
-        /// <summary>İ3 route options of a v3 contract (2–3), backend order; empty for older contracts.</summary>
+        /// <summary>
+        /// İ3 route options of a v3/v4 contract, backend order: 2–3, or from İ6 (<c>minRouteOptions: 1</c>) a single
+        /// route when the map has no alternative; empty for older contracts.
+        /// </summary>
         public MapRouteOption[] RouteOptions { get; }
 
         /// <summary>The route the backend recorded at accept (v3); empty on an offer.</summary>
         public string SelectedRouteId { get; }
 
-        /// <summary>The contract offers a route choice (v3, at least two options).</summary>
-        public bool HasRouteChoice => RouteOptions.Length >= 2;
+        /// <summary>
+        /// The contract carries route options (v3/v4): the card shows the route step and the chosen id travels with
+        /// accept and start. With one option (<see cref="HasSingleRoute"/>) that route is preselected.
+        /// </summary>
+        public bool HasRouteChoice => RouteOptions.Length >= 1;
+
+        /// <summary>İ6: the backend offers this job on one route only; it is preselected, there is nothing to pick.</summary>
+        public bool HasSingleRoute => RouteOptions.Length == 1;
 
         public bool TryRouteOption(string routeId, out MapRouteOption option)
         {

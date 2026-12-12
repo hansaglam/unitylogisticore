@@ -199,8 +199,8 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// The route the card shows as picked: the player's tap, else the one the backend recorded at accept; empty
-        /// when nothing is picked yet (an offer starts with no route chosen).
+        /// The route the card shows as picked: the player's tap, else the one the backend recorded at accept, else a
+        /// single-route offer's only route (İ6); empty when nothing is picked yet (a 2–3 route offer starts with none).
         /// </summary>
         public static string ChosenRoute(MapJobsItem item)
         {
@@ -208,6 +208,9 @@ namespace LogistiCore.Map
                 return routeId;
             if (item.ContractStatus != MapJobContractStatus.Offered && item.TryRouteOption(item.SelectedRouteId, out _))
                 return item.SelectedRouteId;
+            // İ6: a single-route offer has nothing to pick; its one route is preselected.
+            if (item.HasSingleRoute)
+                return item.RouteOptions[0].RouteId;
             return "";
         }
 
@@ -224,7 +227,7 @@ namespace LogistiCore.Map
             return -1;
         }
 
-        /// <summary>An offer can be accepted once a route is picked (a v3 offer) or at once (an older one).</summary>
+        /// <summary>An offer can be accepted once a route is picked (a v3/v4 offer; a single route is picked already) or at once (an older one).</summary>
         public static bool RouteReady(MapJobsItem item)
         {
             return !item.HasRouteChoice || ChosenRoute(item).Length > 0;

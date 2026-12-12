@@ -34,7 +34,9 @@ namespace LogistiCore.Map
             string currency,
             int scale,
             int warehouseBonusBps = 0,
-            string warehouseBonus = "")
+            string warehouseBonus = "",
+            int speedPremiumBps = 0,
+            string speedPremium = "")
         {
             Present = true;
             GrossReward = grossReward ?? "";
@@ -48,6 +50,8 @@ namespace LogistiCore.Map
             Scale = scale;
             WarehouseBonusBps = warehouseBonusBps < 0 ? 0 : warehouseBonusBps;
             WarehouseBonus = warehouseBonus ?? "";
+            SpeedPremiumBps = speedPremiumBps < 0 ? 0 : speedPremiumBps;
+            SpeedPremium = speedPremium ?? "";
         }
 
         public bool Present { get; }
@@ -66,6 +70,36 @@ namespace LogistiCore.Map
 
         /// <summary>The backend's warehouse bonus, minor units, already inside <see cref="NetReward"/>; empty when absent.</summary>
         public string WarehouseBonus { get; }
+
+        /// <summary>The backend's İ6 speed premium share in basis points; 0 when absent (older terms).</summary>
+        public int SpeedPremiumBps { get; }
+
+        /// <summary>The backend's speed premium, minor units, already inside <see cref="NetReward"/>; empty when absent.</summary>
+        public string SpeedPremium { get; }
+
+        /// <summary>True when the backend sent a speed premium above zero. Display only.</summary>
+        public bool HasSpeedPremium =>
+            Present
+            && MapDeliveryResult.TryAmount(SpeedPremium, Scale, out var amount)
+            && amount > 0m;
+
+        /// <summary>The premium with a plus sign ("+291.44 LGC"); "—" without one. Never computed on the client.</summary>
+        public string SpeedPremiumText(CultureInfo culture)
+        {
+            if (!HasSpeedPremium)
+                return LocalizedFormatting.Missing;
+            var text = MapDeliveryResult.MoneyText(SpeedPremium, Currency, Scale, culture);
+            return text == LocalizedFormatting.Missing ? text : MapDeliveryResult.BonusSign + text;
+        }
+
+        /// <summary>The premium share as a signed percent ("+9.8%"); empty when the backend sent no share.</summary>
+        public string SpeedPremiumShareText(CultureInfo culture)
+        {
+            if (!HasSpeedPremium || SpeedPremiumBps <= 0 || culture == null)
+                return "";
+            var bps = Math.Min(SpeedPremiumBps, 100000);
+            return LocalizedFormatting.SignedPercent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 1);
+        }
 
         public string Cost(MapDeliveryCost kind)
         {
@@ -256,6 +290,21 @@ namespace LogistiCore.Map
                 return "";
             var bps = Math.Min(Settlement.WarehouseBonusBps, 100000);
             return LocalizedFormatting.SignedPercent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 1);
+        }
+
+        /// <summary>True when the v2 settlement carries an İ6 speed premium above zero (already in the net headline).</summary>
+        public bool HasSpeedPremium => HasSettlement && Settlement.HasSpeedPremium;
+
+        /// <summary>The premium with a plus sign; "—" without one.</summary>
+        public string SpeedPremiumText(CultureInfo culture)
+        {
+            return HasSettlement ? Settlement.SpeedPremiumText(culture) : LocalizedFormatting.Missing;
+        }
+
+        /// <summary>The premium share ("+9.8%"); empty without one.</summary>
+        public string SpeedPremiumShareText(CultureInfo culture)
+        {
+            return HasSettlement ? Settlement.SpeedPremiumShareText(culture) : "";
         }
 
         public string TripTimeText(CultureInfo culture)

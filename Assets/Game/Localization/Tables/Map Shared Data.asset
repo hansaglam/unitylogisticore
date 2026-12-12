@@ -17,7 +17,9 @@ MonoBehaviour:
   m_Entries:
   - m_Id: 107995136
     m_Key: map.title
-    - m_Id: 120578119
+    m_Metadata:
+      m_Items: []
+  - m_Id: 120578119
     m_Key: map.locked.soon
     m_Metadata:
       m_Items: []
@@ -312,8 +314,6 @@ MonoBehaviour:
   - m_Id: 120578192
     m_Key: cities.tr-81-duzce
     m_Metadata:
-      m_Items: []
-  m_Metadata:
       m_Items: []
   - m_Id: 116383744
     m_Key: map.view.world
