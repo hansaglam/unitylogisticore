@@ -79,17 +79,17 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Card_ShowsThreeOptionsEachInItsColourWithTheBackendNumbers()
+        public void Card_ShowsThreeGreyOptionsWithTheirKindLabelsAndTheBackendNumbers()
         {
             MapDispatchDemo.Begin();
             var card = Card();
             card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
             Assert.IsTrue(card.Visible);
             Assert.AreEqual(3, card.OptionCount);
-            Assert.AreEqual(MapDispatchCopy.ShortestColor, card.OptionColor(0));
-            Assert.AreEqual(MapDispatchCopy.FastestColor, card.OptionColor(1));
-            Assert.AreEqual(MapDispatchCopy.NoMotorwayColor, card.OptionColor(2));
+            for (var i = 0; i < 3; i++)
+                Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), "nothing picked yet: grey");
             StringAssert.StartsWith(OpsContent.RouteKindShortest, card.OptionTitle(0));
+            StringAssert.StartsWith(OpsContent.RouteKindFastest, card.OptionTitle(1));
             StringAssert.StartsWith(OpsContent.RouteKindNoMotorway, card.OptionTitle(2));
             StringAssert.Contains(OpsContent.RouteToll, card.OptionFacts(0), "the toll line comes from the option's settlement");
             StringAssert.Contains(OpsContent.RouteNet, card.OptionFacts(0));
@@ -116,7 +116,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(card.OptionSelected(0));
             StringAssert.Contains(OpsContent.RouteSelected, card.OptionTitle(1));
             Assert.AreEqual(1, MapRoutePreview.Picked);
-            Assert.AreEqual(MapDispatchCopy.FastestColor, MapRoutePreview.ColorOf(1));
+            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(1), "the picked option is orange");
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(0), "the other is grey");
+            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, MapRoutePreview.ColorOf(1));
+            Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(0));
         }
 
         [Test]

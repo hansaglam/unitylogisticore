@@ -243,7 +243,8 @@ namespace LogistiCore.Tests
                 shell.ShowCity("izmir");
                 Assert.AreEqual(MapCommandShell.PanelState.City, shell.State);
                 Assert.IsTrue(shell.CloseButton.gameObject.activeInHierarchy);
-                StringAssert.Contains("38", shell.CoordinateText);
+                StringAssert.Contains("35", shell.CityPanel.PlateText);
+                Assert.IsFalse(shell.CoordinatesVisible, "no coordinates");
                 for (var i = 0; i < shell.SummaryText.Length; i++)
                     Assert.IsFalse(char.IsDigit(shell.SummaryText[i]));
                 Assert.Less(shell.Viewport.width, closedWidth);
@@ -271,7 +272,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(closedWidth, shell.Viewport.width, 0.5f);
                 Assert.IsNull(Find(shell.transform, "Collapse"));
                 shell.ShowCity("trabzon");
-                StringAssert.Contains("40", shell.CoordinateText);
+                StringAssert.Contains("61", shell.CityPanel.PlateText);
 
                 Assert.IsFalse(shell.RegionMenuOpen);
                 shell.ToggleRegionMenu();
@@ -329,11 +330,12 @@ namespace LogistiCore.Tests
                 shell.ShowCity(null);
                 Assert.IsFalse(shell.CoordinatesVisible);
                 shell.ShowCity("izmir");
-                StringAssert.Contains("38", shell.CoordinateText);
+                StringAssert.Contains("35", shell.CityPanel.PlateText);
+                Assert.IsFalse(shell.CoordinatesVisible, "no coordinates");
                 for (var i = 0; i < shell.SummaryText.Length; i++)
                     Assert.IsFalse(char.IsDigit(shell.SummaryText[i]));
                 shell.ShowCity("trabzon");
-                StringAssert.Contains("40", shell.CoordinateText);
+                StringAssert.Contains("61", shell.CityPanel.PlateText);
                 var compact = new Rect(32f, 16f, 868f, 398f);
                 shell.Apply(932f, 430f, compact);
                 Assert.IsTrue(shell.Transport.Root.gameObject.activeSelf);

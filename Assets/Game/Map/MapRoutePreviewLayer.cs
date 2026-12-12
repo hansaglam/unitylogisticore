@@ -53,7 +53,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < MaxOptions; i++)
             {
                 Routes[i] = i < count ? options[i].Route : default;
-                Colors[i] = i < count ? MapDispatchCopy.OptionColor(options[i], i) : Color.clear;
+                Colors[i] = i < count ? MapDispatchCopy.RouteColor(i == _picked) : Color.clear;
             }
 
             Version++;
@@ -84,9 +84,9 @@ namespace LogistiCore.Map
     }
 
     /// <summary>
-    /// Draws the card's route options on the map in their own colours (İ4): the picked option with the day-13
-    /// progressive line (thicker, drawn in over <see cref="MapRouteLayer.DrawSeconds"/>; at once on Effects Low), the
-    /// others thin and dimmer. Meshes are filled only when <see cref="MapRoutePreview.Version"/> moves; a frame only
+    /// Draws the card's route options on the map (İ4): the picked option orange with the day-13 progressive line
+    /// (thicker, drawn in over <see cref="MapRouteLayer.DrawSeconds"/>; at once on Effects Low), the others grey, thin
+    /// and dimmer. Meshes are filled only when <see cref="MapRoutePreview.Version"/> moves; a frame only
     /// advances one shader fill, so it allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]

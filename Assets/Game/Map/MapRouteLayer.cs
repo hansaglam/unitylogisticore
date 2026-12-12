@@ -383,7 +383,7 @@ namespace LogistiCore.Map
             var style = MapTransportStyles.Get(mode);
             slot.Count = MapRouteMesh.PointCount(style.Arc);
             MapRouteMesh.Path(origin, destination, style.Arc, slot.Points, slot.Cumulative, slot.Count);
-            Start(slot, key, mode);
+            BeginRoute(slot, key, mode);
             return index;
         }
 
@@ -405,7 +405,7 @@ namespace LogistiCore.Map
                 return -1;
 
             slot.Count = count;
-            Start(slot, key, MapTransportMode.Road);
+            BeginRoute(slot, key, MapTransportMode.Road);
             return index;
         }
 
@@ -420,7 +420,7 @@ namespace LogistiCore.Map
             return -1;
         }
 
-        void Start(Slot slot, string key, MapTransportMode mode)
+        void BeginRoute(Slot slot, string key, MapTransportMode mode)
         {
             var style = MapTransportStyles.Get(mode);
             slot.Key = key ?? string.Empty;

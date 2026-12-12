@@ -92,6 +92,8 @@ namespace LogistiCore.Map
         float _touch;
         MapJobsSnapshot _shown;
         MapDispatchCard _card;
+        float _routeBottom = -1f;
+        float _equipTop = -1f;
         Button _demoToggle;
         Text _demoToggleLabel;
 
@@ -102,6 +104,7 @@ namespace LogistiCore.Map
         internal MapDispatchCard RouteCard => _card;
         public bool DemoToggleVisible => _demoToggle != null && _demoToggle.gameObject.activeInHierarchy;
         public string DemoToggleText => DemoToggleVisible ? _demoToggleLabel.text : string.Empty;
+        internal RectTransform EquipmentRect => _equip;
         internal RectTransform DemoToggleRect => _demoToggle != null ? (RectTransform)_demoToggle.transform : null;
 
         /// <summary>
@@ -1011,18 +1014,33 @@ namespace LogistiCore.Map
                     y += 8f + extra;
             }
 
-            y = LayoutEquipment(type, y + 8f);
+            // Owner feedback on İ4: the route section sits above truck & driver; depart and the delivery rows
+            // follow them. The card is one rect; its head and tail leave the equipment block between them.
             if (_card == null || !_card.Visible)
-                return y;
+            {
+                _routeBottom = -1f;
+                _equipTop = _equip != null && _equip.gameObject.activeSelf ? y + 8f : -1f;
+                return LayoutEquipment(type, y + 8f);
+            }
+
+            var cardTop = y + 8f;
             var card = (RectTransform)_card.transform;
             card.anchorMin = new Vector2(0f, 1f);
             card.anchorMax = new Vector2(1f, 1f);
             card.pivot = new Vector2(0.5f, 1f);
-            card.anchoredPosition = new Vector2(0f, -(y + 8f));
+            card.anchoredPosition = new Vector2(0f, -cardTop);
             card.sizeDelta = new Vector2(0f, card.sizeDelta.y);
             var width = Mathf.Max(1f, _detailContent.rect.width);
-            return y + 8f + _card.Layout(width, type.Route, type.Value, type.Support, type.Tab, _touch);
+            var head = _card.LayoutHead(width, type.Route, type.Value, type.Support, type.Tab, _touch);
+            _routeBottom = cardTop + head;
+            _equipTop = _equip != null && _equip.gameObject.activeSelf ? _routeBottom + 8f : -1f;
+            y = _equipTop >= 0f ? LayoutEquipment(type, _equipTop) : _routeBottom;
+            return cardTop + _card.LayoutTail(y - cardTop, type.Value, type.Support, type.Tab, _touch);
         }
+
+        /// <summary>Top-down canvas y of the route section's bottom and of the equipment block's top (−1: not shown).</summary>
+        internal float RouteSectionBottom => _card != null && _card.Visible ? _routeBottom : -1f;
+        internal float EquipmentTop => _equipTop;
 
         float LayoutEquipment(JobsType type, float y)
         {

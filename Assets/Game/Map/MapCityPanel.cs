@@ -76,30 +76,45 @@ namespace LogistiCore.Map
         }
     }
 
+
     /// <summary>
-    /// The city panel's body under the city name in the right context panel (İ4): an icon slot (a neutral Material
-    /// Symbols city icon until the İ5 drawings), plate and region, the player's warehouse here (with the existing
-    /// warehouse bonus hint; the bonus itself is the backend's), and the open jobs leaving the city. A row opens the
-    /// job card. While there is no backend session it offers the route demo, like the Contracts panel.
+    /// The city panel's body under the city name in the right context panel (İ4, reworked after the owner's test):
+    /// an image area on top for the city's picture (a neutral Material Symbols placeholder until the İ5 drawings;
+    /// <see cref="SetCityImage"/> puts a drawing in the same slot), plate and region on one line, one short line of
+    /// the player's warehouse status, and the open jobs leaving the city as a list of cards. A card opens the job
+    /// card on the right. No coordinates are shown. While there is no backend session it offers the route demo,
+    /// like the Contracts panel. Text never breaks inside a word (<see cref="MapTextFit"/>).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
     {
         public const int MaxOfferRows = 4;
 
+        /// <summary>The image area's height as a share of the panel width, held between these font multiples.</summary>
+        public const float ImageAspect = 0.42f;
+        public const float ImageMinFonts = 3.6f;
+        public const float ImageMaxFonts = 6.5f;
+
         static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.22f);
+        static readonly Color Card = new Color(0.060f, 0.110f, 0.160f, 0.55f);
+        static readonly Color Frame = new Color(0.045f, 0.086f, 0.125f, 0.38f);
         static readonly Color Ink = MapHudPalette.Text;
         static readonly Color InkMuted = MapHudPalette.TextMuted;
 
         readonly Button[] _rows = new Button[MaxOfferRows];
+        readonly Image[] _rowIcon = new Image[MaxOfferRows];
         readonly Text[] _rowTitle = new Text[MaxOfferRows];
         readonly Text[] _rowMeta = new Text[MaxOfferRows];
         readonly string[] _rowIds = new string[MaxOfferRows];
+        readonly string[] _rowTitleFull = new string[MaxOfferRows];
+        readonly string[] _rowMetaFull = new string[MaxOfferRows];
+        Image _frame;
         Image _icon;
+        Sprite _placeholder;
+        bool _drawing;
         Text _plate;
         Image _warehouseIcon;
         Text _warehouse;
-        Text _hint;
         Text _offersTitle;
         Text _empty;
         Text _more;
@@ -109,15 +124,25 @@ namespace LogistiCore.Map
         RectTransform _viewport;
         RectTransform _content;
         ScrollRect _scroll;
+        string _plateFull = "";
+        string _warehouseFull = "";
+        string _offersTitleFull = "";
+        string _emptyFull = "";
+        string _moreFull = "";
+        string _demoLabelFull = "";
+        string _demoMarkFull = "";
         string _cityId = "";
         int _rowCount;
         Action<string> _openOffer;
 
         public string CityId => _cityId;
-        public bool IconVisible => _icon != null && _icon.gameObject.activeSelf && _icon.sprite != null;
+        /// <summary>The image area is shown with a sprite in it (the placeholder or an İ5 drawing).</summary>
+        public bool IconVisible => _icon != null && _icon.gameObject.activeSelf && _icon.sprite != null
+            && _frame != null && _frame.gameObject.activeSelf;
+        /// <summary>The image area still holds the neutral placeholder (no İ5 drawing set).</summary>
+        public bool ImageIsPlaceholder => !_drawing;
         public string PlateText => Shown(_plate);
         public string WarehouseText => Shown(_warehouse);
-        public string HintText => Shown(_hint);
         public string OffersTitle => Shown(_offersTitle);
         public string EmptyText => Shown(_empty);
         public string MoreText => Shown(_more);
@@ -129,6 +154,13 @@ namespace LogistiCore.Map
         public string OfferMeta(int index) => index >= 0 && index < _rowCount ? _rowMeta[index].text : "";
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
         internal RectTransform Viewport => _viewport;
+        internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;
+        internal Text PlateLabel => _plate;
+        internal Text WarehouseLabel => _warehouse;
+        internal Text OffersTitleLabel => _offersTitle;
+        internal Text EmptyLabel => _empty;
+        internal Text OfferTitleLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTitle[index] : null;
+        internal Text OfferMetaLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowMeta[index] : null;
 
         public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer)
         {
@@ -171,6 +203,17 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// Puts <paramref name="drawing"/> (an İ5 city drawing) in the image area, or the neutral placeholder back
+        /// when it is null. Presentation only.
+        /// </summary>
+        public void SetCityImage(Sprite drawing)
+        {
+            _drawing = drawing != null;
+            _icon.sprite = _drawing ? drawing : _placeholder;
+            _icon.color = _drawing ? Color.white : MapHudPalette.Accent;
+        }
+
+        /// <summary>
         /// Shows <paramref name="cityId"/>. Returns true when the panel opened for a new city (the caller plays the
         /// one panel-open cue then, never on a repaint).
         /// </summary>
@@ -189,25 +232,24 @@ namespace LogistiCore.Map
             var culture = LocaleService.CurrentCulture;
             var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);
             var region = Line(MapDispatchCopy.RegionKey(city.Region));
-            _plate.text = MapDispatchCopy.Join(plate, region);
+            _plateFull = MapDispatchCopy.Join(plate, region);
             switch (MapCityPanelModel.Warehouse(MapWarehouseStore.Current, cityId))
             {
                 case MapCityWarehouse.Owned:
-                    _warehouse.text = Line(OpsContent.CityWarehouseYes);
+                    _warehouseFull = Line(OpsContent.CityWarehouseYes);
                     _warehouse.color = MapHudPalette.Accent;
                     break;
                 case MapCityWarehouse.None:
-                    _warehouse.text = Line(OpsContent.CityWarehouseNo);
+                    _warehouseFull = Line(OpsContent.CityWarehouseNo);
                     _warehouse.color = Ink;
                     break;
                 default:
-                    _warehouse.text = Line(OpsContent.CityWarehouseUnknown);
+                    _warehouseFull = Line(OpsContent.CityWarehouseUnknown);
                     _warehouse.color = InkMuted;
                     break;
             }
 
-            _hint.text = Line(OpsContent.CityWarehouseHint);
-            _offersTitle.text = Line(OpsContent.CityOffers);
+            _offersTitleFull = Line(OpsContent.CityOffers);
             var jobs = MapDispatch.Jobs;
             var offers = MapCityPanelModel.Offers(jobs, cityId);
             _rowCount = Mathf.Min(offers.Count, MaxOfferRows);
@@ -217,25 +259,52 @@ namespace LogistiCore.Map
                 _rows[i].gameObject.SetActive(show);
                 _rowIds[i] = show ? offers[i].ContractId : "";
                 if (!show)
+                {
+                    _rowTitleFull[i] = "";
+                    _rowMetaFull[i] = "";
                     continue;
+                }
+
                 var offer = offers[i];
-                _rowTitle[i].text = "→ " + CityName(offer.DestinationCityId);
+                _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
                 var meta = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
                 if (offer.Cold)
-                    meta = MapDispatchCopy.Join(Line(OpsContent.ColdChain), meta);
-                _rowMeta[i].text = meta;
+                    meta = MapDispatchCopy.Join(meta, Line(OpsContent.ColdChain));
+                if (offer.OptionCount > 1)
+                    meta = MapDispatchCopy.Join(meta, MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), offer.OptionCount.ToString(culture), culture));
+                else if (offer.OptionCount == 1)
+                    meta = MapDispatchCopy.Join(meta, Line(OpsContent.RouteOnly));
+                _rowMetaFull[i] = meta;
             }
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
-            _empty.text = !ready ? Line(OpsContent.CityOffersUnavailable) : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty) : "";
-            _more.text = offers.Count > MaxOfferRows
+            _emptyFull = !ready ? Line(OpsContent.CityOffersUnavailable) : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty) : "";
+            _moreFull = offers.Count > MaxOfferRows
                 ? MapDispatchCopy.Format(Line(OpsContent.CityOffersMore), (offers.Count - MaxOfferRows).ToString(culture), culture)
                 : "";
             var demoOffered = MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
             _demo.gameObject.SetActive(demoOffered && !MapDispatchDemo.Active);
-            _demoLabel.text = Line(OpsContent.RouteDemoOpen);
-            _demoMark.text = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
+            _demoLabelFull = Line(OpsContent.RouteDemoOpen);
+            _demoMarkFull = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
+            ApplyFullText();
             return opened;
+        }
+
+        /// <summary>The unfitted copy back on the labels (Layout fits it to the current width).</summary>
+        void ApplyFullText()
+        {
+            _plate.text = _plateFull;
+            _warehouse.text = _warehouseFull;
+            _offersTitle.text = _offersTitleFull;
+            _empty.text = _emptyFull;
+            _more.text = _moreFull;
+            _demoLabel.text = _demoLabelFull;
+            _demoMark.text = _demoMarkFull;
+            for (var i = 0; i < MaxOfferRows; i++)
+            {
+                _rowTitle[i].text = _rowTitleFull[i] ?? "";
+                _rowMeta[i].text = _rowMetaFull[i] ?? "";
+            }
         }
 
         public bool TapOffer(int index)
@@ -257,7 +326,7 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// Fills the area below <paramref name="top"/> of the context panel; scrolls when the content is taller.
-        /// Rows are at least one touch target high.
+        /// Font sizes are the context panel's; cards and buttons are at least one touch target high.
         /// </summary>
         public void Layout(float top, float left, float right, int font, int title, float touch)
         {
@@ -268,39 +337,63 @@ namespace LogistiCore.Map
             rect.offsetMax = new Vector2(-right, -top);
             if (!gameObject.activeSelf)
                 return;
-            var y = 0f;
-            var iconSize = Mathf.Max(font * 1.6f, 20f);
-            PlaceIcon(_icon, 0f, y, iconSize);
-            y = Stack(_plate, font, FontStyle.Bold, Ink, y + Mathf.Max(0f, (iconSize - font * 1.3f) * 0.5f), 2.6f, iconSize + 8f);
-            y = Mathf.Max(y, iconSize);
-            var warehouseTop = y + 8f;
-            PlaceIcon(_warehouseIcon, 0f, warehouseTop, font * 1.2f);
-            y = Stack(_warehouse, font, FontStyle.Bold, _warehouse.color, warehouseTop, 2.6f, font * 1.2f + 6f);
-            y = Stack(_hint, Mathf.Max(11, font - 2), FontStyle.Normal, InkMuted, y + 2f, 4f, 0f);
-            y = Stack(_demoMark, Mathf.Max(11, font - 2), FontStyle.Bold, MapHudPalette.Accent, y + 8f, 2.6f, 0f);
-            y = Stack(_offersTitle, font, FontStyle.Bold, MapHudPalette.Accent, y + 10f, 1.5f, 0f);
+            ApplyFullText();
+            var small = Mathf.Max(11, font - 1);
+            var min = Mathf.Max(11, font - 3);
+            var width = Mathf.Max(1f, _content.rect.width);
+
+            // Image area: full width, height from the width and held between font multiples.
+            var imageH = Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts);
+            var frame = _frame.rectTransform;
+            frame.anchorMin = new Vector2(0f, 1f);
+            frame.anchorMax = new Vector2(1f, 1f);
+            frame.pivot = new Vector2(0.5f, 1f);
+            frame.anchoredPosition = Vector2.zero;
+            frame.sizeDelta = new Vector2(0f, imageH);
+            var iconRect = _icon.rectTransform;
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            var inset = _drawing ? 4f : imageH * 0.22f;
+            iconRect.offsetMin = new Vector2(inset, inset);
+            iconRect.offsetMax = new Vector2(-inset, -inset);
+            var y = imageH;
+
+            y = LineAt(_plate, _plateFull, font, min, FontStyle.Bold, Ink, y + 8f, 0f);
+            var warehouseTop = y + 4f;
+            var iconSize = font * 1.15f;
+            PlaceIcon(_warehouseIcon, 0f, warehouseTop + Mathf.Max(0f, (font * 1.3f - iconSize) * 0.5f), iconSize);
+            y = LineAt(_warehouse, _warehouseFull, small, min, FontStyle.Normal, _warehouse.color, warehouseTop, iconSize + 6f);
+            y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
+            y = LineAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f, 0f);
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 if (!_rows[i].gameObject.activeSelf)
                     continue;
-                var rowH = Mathf.Max(touch, 8f + font * 1.25f + (font - 1) * 1.25f + 6f);
+                const float pad = 8f;
+                var titleH = font * 1.3f;
+                var metaH = small * 1.3f;
+                var rowH = Mathf.Max(touch, pad + titleH + metaH + pad);
                 var row = (RectTransform)_rows[i].transform;
                 row.anchorMin = new Vector2(0f, 1f);
                 row.anchorMax = new Vector2(1f, 1f);
                 row.pivot = new Vector2(0f, 1f);
                 row.anchoredPosition = new Vector2(0f, -(y + 6f));
                 row.sizeDelta = new Vector2(0f, rowH);
+                var cardIcon = Mathf.Min(rowH - pad * 2f, font * 1.6f);
+                PlaceIcon(_rowIcon[i], pad, (rowH - cardIcon) * 0.5f, cardIcon);
+                var textLeft = pad + cardIcon + 8f;
+                var textTop = (rowH - titleH - metaH) * 0.5f;
+                Place(_rowTitle[i].rectTransform, textLeft, textTop, titleH, pad);
                 Style(_rowTitle[i], font, FontStyle.Bold, Ink);
-                Place(_rowTitle[i].rectTransform, 10f, 4f, font * 1.25f, 8f);
-                Style(_rowMeta[i], Mathf.Max(11, font - 1), FontStyle.Normal, InkMuted);
-                Place(_rowMeta[i].rectTransform, 10f, 4f + font * 1.25f, (font - 1) * 1.25f, 8f);
-                MapManagementLayout.ClipLabel(_rowTitle[i]);
-                MapManagementLayout.ClipLabel(_rowMeta[i]);
+                MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
+                Place(_rowMeta[i].rectTransform, textLeft, textTop + titleH, metaH, pad);
+                Style(_rowMeta[i], small, FontStyle.Normal, InkMuted);
+                MapTextFit.Line(_rowMeta[i], _rowMetaFull[i], small, min);
                 y += 6f + rowH;
             }
 
-            y = Stack(_empty, font, FontStyle.Normal, InkMuted, y + 6f, 3.6f, 0f);
-            y = Stack(_more, Mathf.Max(11, font - 1), FontStyle.Normal, InkMuted, y + 4f, 1.5f, 0f);
+            y = WordsAt(_empty, _emptyFull, font, min, FontStyle.Normal, InkMuted, y + 6f);
+            y = LineAt(_more, _moreFull, small, min, FontStyle.Normal, InkMuted, y + 4f, 0f);
             if (_demo.gameObject.activeSelf)
             {
                 var demo = (RectTransform)_demo.transform;
@@ -311,7 +404,7 @@ namespace LogistiCore.Map
                 demo.sizeDelta = new Vector2(0f, touch);
                 Style(_demoLabel, font, FontStyle.Bold, Ink);
                 _demoLabel.alignment = TextAnchor.MiddleCenter;
-                MapManagementLayout.ClipLabel(_demoLabel);
+                MapTextFit.Line(_demoLabel, _demoLabelFull, font, min);
                 y += 8f + touch;
             }
 
@@ -322,15 +415,32 @@ namespace LogistiCore.Map
                 _content.anchoredPosition = Vector2.zero;
         }
 
-        float Stack(Text label, int size, FontStyle style, Color color, float y, float lines, float leftInset)
+        /// <summary>One line (no wrap) at <paramref name="y"/>: steps down to <paramref name="min"/>, then "…".</summary>
+        float LineAt(Text label, string text, int size, int min, FontStyle style, Color color, float y, float leftInset)
         {
-            var show = !string.IsNullOrEmpty(label.text);
+            var show = !string.IsNullOrEmpty(text);
             label.gameObject.SetActive(show);
             if (!show)
                 return y;
             Style(label, size, style, color);
-            var height = Mathf.Max(size * 1.25f, Mathf.Min(label.preferredHeight + 2f, size * lines));
+            var height = size * 1.3f;
             Place(label.rectTransform, leftInset, y, height, 0f);
+            MapTextFit.Line(label, text, size, min);
+            return y + height;
+        }
+
+        /// <summary>Wrapped text at <paramref name="y"/> that never breaks inside a word (at most four lines).</summary>
+        float WordsAt(Text label, string text, int size, int min, FontStyle style, Color color, float y)
+        {
+            var show = !string.IsNullOrEmpty(text);
+            label.gameObject.SetActive(show);
+            if (!show)
+                return y;
+            Style(label, size, style, color);
+            Place(label.rectTransform, 0f, y, size * 1.3f, 0f);
+            var preferred = MapTextFit.Words(label, text, size, min);
+            var height = Mathf.Max(label.fontSize * 1.3f, Mathf.Min(preferred + 2f, label.fontSize * 1.25f * 4f));
+            Place(label.rectTransform, 0f, y, height, 0f);
             return y + height;
         }
 
@@ -386,11 +496,17 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
             _scroll.vertical = false;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
-            _icon = Icon(_content, "CityIcon", UiIcons.City, MapHudPalette.Accent);
+            var frame = new GameObject("CityImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            frame.hideFlags = HideFlags.DontSave;
+            frame.transform.SetParent(_content, false);
+            _frame = frame.GetComponent<Image>();
+            _frame.color = Frame;
+            _frame.raycastTarget = false;
+            _placeholder = UiIcons.Get(UiIcons.City);
+            _icon = Icon(frame.transform, "CityIcon", UiIcons.City, MapHudPalette.Accent);
             _plate = Label(_content, "Plate", font);
             _warehouseIcon = Icon(_content, "WarehouseIcon", UiIcons.Warehouse, Ink);
             _warehouse = Label(_content, "Warehouse", font);
-            _hint = Label(_content, "WarehouseHint", font);
             _demoMark = Label(_content, "DemoMark", font);
             _offersTitle = Label(_content, "OffersTitle", font);
             for (var i = 0; i < MaxOfferRows; i++)
@@ -400,13 +516,16 @@ namespace LogistiCore.Map
                 row.hideFlags = HideFlags.DontSave;
                 row.transform.SetParent(_content, false);
                 var image = row.GetComponent<Image>();
-                image.color = Row;
+                image.color = Card;
                 _rows[i] = row.GetComponent<Button>();
                 _rows[i].targetGraphic = image;
                 _rows[i].onClick.AddListener(() => TapOffer(slot));
+                _rowIcon[i] = Icon(row.transform, "Icon", UiIcons.Truck, MapHudPalette.Accent);
                 _rowTitle[i] = Label(row.transform, "Title", font);
                 _rowMeta[i] = Label(row.transform, "Meta", font);
                 _rowIds[i] = "";
+                _rowTitleFull[i] = "";
+                _rowMetaFull[i] = "";
                 row.SetActive(false);
             }
 

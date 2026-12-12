@@ -559,3 +559,38 @@ Yalnız gösterim: prim ve net backend'den gelir, istemci hesaplamaz ve toplamaz
 | İ4c.2 | Rota seç, Kabul et | LIVE_HOLD mesajı (canlı komutlar kapalı); hiçbir şey gönderilmez, tekrar denenmez | `integration/v2-isler` |
 | İ4c.3 | Seed'deki aktif teslimatı seç | Varış zamanı `expectedArrivalAt`'tan; olay varsa "Varış ertelendi" ve gecikme satırı; `getMyRoadEvents` olayları haritada | `integration/v2-isler` |
 | İ4c.4 | Ankara'ya dokun | Depo durumu depo okumasından ("Burada deponuz var" ya da "Burada deponuz yok"); Ankara çıkışlı teklifler listelenir | `integration/v2-isler` |
+
+### İ4-fb1: Sahibinin İ4 testi düzeltmeleri (şehir paneli, iş kartı sırası, Start() hatası, yol olayı balonu) — dal: `fix/i4-panel-ve-derleme`
+
+Sahibinin 12 Aralık Unity testindeki geri bildirim. İ4b'deki renkler değişti: seçilen rota turuncu, diğerleri gri (mavi/yeşil yok); rota bölümü artık araç ve sürücünün üstünde. Haritadaki sarı ikonlar `getMyRoadEvents` yol olaylarıdır (emülatörde backend her saat koridor başına yeniden zar atar; Türkiye'de aynı anda ~6–12 olay; emülatörsüz demoda Bolu, Aksaray, Balıkesir).
+
+#### İ4-fb1a. Menü ve testler
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb1a.1 | Editör açılınca Console | "Script error (MapRouteLayer): Start() can not take parameters." artık yok (EditMode'da da) | `fix/i4-panel-ve-derleme` |
+| fb1a.2 | Terminal: `python3 -I tools/check-unity-messages.py` | `check-unity-messages: 0 finding(s)`, çıkış 0 | `fix/i4-panel-ve-derleme` |
+| fb1a.3 | Test Runner: `UnityMessageSignatureTests` | 3 test geçer (Unity dışında da çalıştırıldı: 3/3) | `fix/i4-panel-ve-derleme` |
+| fb1a.4 | Test Runner: `MapCityPanelFeedbackTests` | 6 test geçer (yalnız derlendi; Unity motoru gerektirir) | `fix/i4-panel-ve-derleme` |
+| fb1a.5 | Test Runner: `MapRouteChoiceTests`, `MapRouteChoiceViewTests`, `MapCommandShellTests`, `MapRegionSelectorTests`, `MapCompositingTests` | Geçer (renk ve koordinat beklentileri güncellendi) | `fix/i4-panel-ve-derleme` |
+| fb1a.6 | **LogistiCore → Map → Setup World Map**, sonra EditMode tam takım | Hepsi geçer | `fix/i4-panel-ve-derleme` |
+
+#### İ4-fb1b. Emülatörsüz (`WorldMapVerticalSlice` → Play)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb1b.1 | Kahramanmaraş'a dokun | Koordinat yok. Üstte görsel alanı (şehir ikonu yer tutucusu), altında tek satır "Plaka 46 · Akdeniz Bölgesi", altında kısa depo satırı; şehir adı tek satırda, kelime ortasından bölünmez | `fix/i4-panel-ve-derleme` |
+| fb1b.2 | Afyonkarahisar'a dokun; dili de, sonra en yap | Ad ve satırlar panele sığar; çok uzunsa "…" ile biter, kelime bölünmez; yazı boyları önceki panelle aynı | `fix/i4-panel-ve-derleme` |
+| fb1b.3 | **Rota demosunu dene** → Ankara | "Bu şehirden çıkan işler" altında kartlar: "→ Yalova", altında "ödül · 3 rota" (Kayseri: "· Soğuk yük"); her kart parmak boyunda | `fix/i4-panel-ve-derleme` |
+| fb1b.4 | Yalova kartına dokun | Sağda iş kartı: sırayla Rota seç (En kısa / En hızlı / Otoyolsuz, hepsi gri) → Araç ve sürücü → Yola çık; haritada üç gri çizgi | `fix/i4-panel-ve-derleme` |
+| fb1b.5 | En kısa rotaya dokun | Kartta seçili rota turuncu, diğerleri gri; haritada seçilen çizgi turuncu ve kalın, diğerleri gri ve ince | `fix/i4-panel-ve-derleme` |
+| fb1b.6 | Kabul et | Rota bölümü üstte kalır; altında Araç ve sürücü seçimi; en altta **Yola çık** | `fix/i4-panel-ve-derleme` |
+| fb1b.7 | Yola çık → **Rotayı değiştir** | Alternatif rotalar gri; teslimatın kendi çizgisi turuncu | `fix/i4-panel-ve-derleme` |
+| fb1b.8 | Haritadaki kar ikonuna (Bolu) dokun | İkonun üstünde kısa balon: "Kar · +<süre>"; ~3 sn sonra solarak kaybolur; şehir paneli değişmez. İkonun yanına (dışına) dokunmak balonu açmaz | `fix/i4-panel-ve-derleme` |
+| fb1b.9 | Dili en / de yap, aynı ikona dokun | "Snow · +…" / "Schnee · +…" | `fix/i4-panel-ve-derleme` |
+| fb1b.10 | Game view 844×390, 1920×1080, 2532×1170 | Panel genişliği, üst bar ve alt menü boyu değişmez; görsel alanı ve kartlar panel içinde | `fix/i4-panel-ve-derleme` |
+
+#### İ4-fb1c. Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**)
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| fb1c.1 | Haritadaki sarı ikonlar | Backend yol olayları; saat başı yerleri değişebilir (ör. Sakarya, Kahramanmaraş çevresi koridorlar) | `fix/i4-panel-ve-derleme` |
+| fb1c.2 | Bir ikona dokun | Balonda olay adı ve DTO'daki `extraMinutes` (ör. "Yol çalışması · +44 dk"); hiçbir şey gönderilmez | `fix/i4-panel-ve-derleme` |
+| fb1c.3 | Ankara paneli | Depo satırı ve işler sim ajanının düzeltmesine bağlı (bu dal veri/yenileme mantığına dokunmaz) | `fix/i4-panel-ve-derleme` |

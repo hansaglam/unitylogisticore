@@ -122,7 +122,8 @@ namespace LogistiCore.Tests
 
                 shell.ShowCity("ankara");
                 Assert.AreEqual(MapCommandShell.PanelState.City, shell.State);
-                StringAssert.Contains("39", shell.CoordinateText);
+                StringAssert.Contains("06", shell.CityPanel.PlateText);
+                Assert.IsFalse(shell.CoordinatesVisible);
                 Assert.IsTrue(shell.SelectRegion(6));
                 Assert.AreEqual(MapScope.SouthAmerica, rig.Scope);
                 Assert.AreEqual(MapCommandShell.PanelState.Closed, shell.State);
