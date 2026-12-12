@@ -10,11 +10,12 @@
   "scripts": {
     "build": "npm run build --workspace functions",
     "typecheck": "npm run typecheck --workspace functions",
-    "test:unit": "node --test tests/unit.test.mjs tests/bootstrap04b.unit.test.mjs tests/bootstrapRoute02.unit.test.mjs tests/bootstrapContract01c.unit.test.mjs tests/contractDto.unit.test.mjs tests/facility.unit.test.mjs tests/offlineEarnings.unit.test.mjs tests/facilityFlow.unit.test.mjs tests/staff.unit.test.mjs tests/staffFlow.unit.test.mjs tests/seedEmulator.unit.test.mjs tests/warehouseBonus.unit.test.mjs tests/warehouseBonusFlow.unit.test.mjs tests/seedEmulatorPlayer.unit.test.mjs tests/companyScore.unit.test.mjs tests/dailyQuests.unit.test.mjs tests/security.unit.test.mjs tests/liveLaunch.unit.test.mjs tests/account.unit.test.mjs tests/roadNetwork.unit.test.mjs tests/routeChoice.unit.test.mjs tests/economyI6.unit.test.mjs",
+    "test:unit": "node --test tests/unit.test.mjs tests/bootstrap04b.unit.test.mjs tests/bootstrapRoute02.unit.test.mjs tests/bootstrapContract01c.unit.test.mjs tests/contractDto.unit.test.mjs tests/facility.unit.test.mjs tests/offlineEarnings.unit.test.mjs tests/facilityFlow.unit.test.mjs tests/staff.unit.test.mjs tests/staffFlow.unit.test.mjs tests/seedEmulator.unit.test.mjs tests/warehouseBonus.unit.test.mjs tests/warehouseBonusFlow.unit.test.mjs tests/seedEmulatorPlayer.unit.test.mjs tests/seedEmulatorOffers.unit.test.mjs tests/companyScore.unit.test.mjs tests/dailyQuests.unit.test.mjs tests/security.unit.test.mjs tests/liveLaunch.unit.test.mjs tests/account.unit.test.mjs tests/roadNetwork.unit.test.mjs tests/routeChoice.unit.test.mjs tests/economyI6.unit.test.mjs",
     "check": "npm run build && npm run typecheck && npm run test:unit",
     "emulators": "npm run build && node scripts/emulators.mjs start",
     "seed:emulator": "npm run build && node scripts/seed-emulator.mjs",
     "seed:emulator-player": "npm run build && node scripts/seed-emulator-player.mjs",
+    "seed:emulator-offers": "npm run build && node scripts/seed-emulator-offers.mjs",
     "test:emulators": "npm run build && node scripts/emulators.mjs test",
     "validate": "npm run check && npm run test:emulators"
   },
