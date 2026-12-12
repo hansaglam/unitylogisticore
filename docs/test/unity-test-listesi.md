@@ -690,3 +690,14 @@ Kararlar (sahip): tır/sürücü için sözleşme değişikliği yok, Kabul Et't
 | FB3u.6 | Ekrandaki bütün paralar: şehir kartları, iş detayı ödülü, rota satırları, üst bar, teslimat sonucu, günlük ödüller, tesis ve personel fiyatları | Yalnız tam LGC: "9.920 LGC" (tr/de), "9,920 LGC" (en). ",00" yok; 9.920,99 → 9.920 | `fix/fb3-testler-ui` |
 | FB3u.7 | Demo iş → Kabul Et | "Araç ve sürücü" adımı vurgulanır, detay kendiliğinden tır/sürücü seçimine kayar | `fix/fb3-testler-ui` |
 | FB3u.8 | Emülatörlü, LIVE_HOLD kapalı: teklif → Kabul Et | "Canlı komutlar kapalı" satırı; kart rota adımında kalır, kaymaz, hiçbir şey gönderilmez | `fix/fb3-testler-ui` |
+
+#### FB4 (ui). Tek rotalı işte "Tek rota" etiketi — dal: `fix/fb4-tek-rota` → `integration/v2-isler`
+
+Karar (sahip): şehir paneli kartında tek rotalı iş, "2 rota" ile aynı küçük etiketi alır: "Tek rota" (en "Single route", de "Eine Route"; yeni anahtar `ops.city.offer.single_route`). Yerleşim aynı: sığarsa ödül · süre yanında, sığmazsa 1. satırın sağında. Ödül · süre hiç kesilmez; "…" yalnız şehir adına gelir. Rota seçeneği hiç olmayan (eski) işte etiket yok.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB4u.1 | Test Runner (EditMode): `MapCityCardsAndJobsTypeTests` (3 çözünürlük × en/tr/de), `MapSpeedPremiumTests`, `MapSpeedPremiumViewTests` | Hepsi geçer | `fix/fb4-tek-rota` |
+| FB4u.2 | Emülatörsüz: Play → Ankara'ya dokun → panelde **Rota demosunu dene** | Çankırı kartında (tek rotalı demo işi) küçük "Tek rota" etiketi, "2 rota" ile aynı boy ve stil; ödül · süre kesilmeden | `fix/fb4-tek-rota` |
+| FB4u.3 | Dil en / de; 844×390, 1920×1080, 2532×1170 | "Single route" / "Eine Route"; etiket kartın içinde, yazısı tam; yalnız şehir adı "…" alabilir | `fix/fb4-tek-rota` |
+| FB4u.4 | Emülatörlü (`npm run seed:emulator-offers`): Ankara'ya dokun | Tek rotalı tekliflerde "Tek rota", çok rotalılarda "N rota" | `fix/fb4-tek-rota` |

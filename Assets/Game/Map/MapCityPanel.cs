@@ -362,14 +362,13 @@ namespace LogistiCore.Map
                 }
 
                 // Line 1: the destination, the cold icon at its end. Line 2: reward · duration (never cut). The
-                // route count is a small tag (Layout puts it beside reward · duration, or on line 1 when that is full).
+                // route count is a small tag (Layout puts it beside reward · duration, or on line 1 when that is full):
+                // "2 rota" for a choice, "Tek rota" for a job with one route (fb4), none when the job has no options.
                 var offer = offers[i];
                 _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
                 _rowReward[i] = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
                 _rowDurationFull[i] = offer.HasDuration ? MapDispatchCopy.Duration(offer.DurationMs, culture) : "";
-                _rowRoutes[i] = offer.OptionCount > 1
-                    ? MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), offer.OptionCount.ToString(culture), culture)
-                    : "";
+                _rowRoutes[i] = RoutesTag(offer.OptionCount, culture);
                 _rowMetaFull[i] = MapDispatchCopy.Join(_rowReward[i], _rowDurationFull[i]);
                 _rowCold[i].gameObject.SetActive(offer.Cold && _rowCold[i].sprite != null);
                 _rowTag[i].gameObject.SetActive(_rowRoutes[i].Length > 0);
@@ -388,6 +387,14 @@ namespace LogistiCore.Map
             _demoMarkFull = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
             ApplyFullText();
             return opened;
+        }
+
+        /// <summary>The route tag of a city card: "N rota" for a choice, "Tek rota" for one route, none without options.</summary>
+        static string RoutesTag(int optionCount, System.Globalization.CultureInfo culture)
+        {
+            if (optionCount > 1)
+                return MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), optionCount.ToString(culture), culture);
+            return optionCount == 1 ? Line(OpsContent.CityOfferSingleRoute) : "";
         }
 
         /// <summary>The unfitted copy back on the labels (Layout fits it to the current width).</summary>

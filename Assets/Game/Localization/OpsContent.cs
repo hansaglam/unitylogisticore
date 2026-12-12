@@ -447,6 +447,9 @@ namespace LogistiCore.Localization
 
         // Owner feedback on İ4 (city cards, road event chip)
         public const string CityOfferRoutes = "ops.city.offer.routes";
+
+        /// <summary>Owner decision (fb4): the small tag on a city card whose job has exactly one route.</summary>
+        public const string CityOfferSingleRoute = "ops.city.offer.single_route";
         public const string RoadEventChip = "ops.route.event.chip";
 
         // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
@@ -864,6 +867,7 @@ namespace LogistiCore.Localization
             JunctionTosya,
             JunctionMerzifon,
             CityOfferRoutes,
+            CityOfferSingleRoute,
             RoadEventChip,
             CityWarehouseBonus,
             CountdownOfferEnds,
@@ -1292,6 +1296,7 @@ namespace LogistiCore.Localization
             new Line(JunctionTosya, "Tosya", "Tosya", "Tosya"),
             new Line(JunctionMerzifon, "Merzifon", "Merzifon", "Merzifon"),
             new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
+            new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
             new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
             new Line(CountdownOfferEnds, "Offer ends in {0}", "Teklif bitişine {0}", "Angebot endet in {0}"),

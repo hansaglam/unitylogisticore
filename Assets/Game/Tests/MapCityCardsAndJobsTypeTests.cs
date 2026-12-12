@@ -191,7 +191,8 @@ namespace LogistiCore.Tests
         /// <summary>
         /// Owner decision 12 Dec (fb3 c): the city panel keeps its width; cold cargo is the snowflake icon only (no
         /// "Soğuk yük" word); the route count is a small "2 rota" tag ("2 routes", "2 Routen"); reward · duration stay
-        /// whole.
+        /// whole. Owner decision fb4: a job with one route gets the same small tag, "Tek rota" ("Single route",
+        /// "Eine Route"), placed by the same rules; only the destination may end with "…".
         /// </summary>
         [Test]
         public void CityCards_ColdIsOnlyTheIconAndRoutesAreASmallTag_ThreeResolutionsEnTrDe()
@@ -230,6 +231,7 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
                     var three = locale == LocaleCodes.Turkish ? "3 rota" : locale == LocaleCodes.German ? "3 Routen" : "3 routes";
                     var two = locale == LocaleCodes.Turkish ? "2 rota" : locale == LocaleCodes.German ? "2 Routen" : "2 routes";
+                    var single = locale == LocaleCodes.Turkish ? "Tek rota" : locale == LocaleCodes.German ? "Eine Route" : "Single route";
                     for (var s = 0; s < Screens.Length; s++)
                     {
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
@@ -248,7 +250,7 @@ namespace LogistiCore.Tests
 
                         Assert.AreEqual(three, panel.OfferRoutes(0), label);
                         Assert.AreEqual(two, panel.OfferRoutes(1), label);
-                        Assert.AreEqual("", panel.OfferRoutes(2), label + " one route: no tag");
+                        Assert.AreEqual(single, panel.OfferRoutes(2), label + " one route: the single-route tag");
                         Assert.IsTrue(panel.OfferColdVisible(0), label + " the snowflake marks cold cargo");
                         Assert.IsTrue(panel.OfferColdVisible(1), label);
                         Assert.IsFalse(panel.OfferColdVisible(2), label);
@@ -263,12 +265,15 @@ namespace LogistiCore.Tests
 
                             StringAssert.DoesNotContain("rota", panel.OfferMeta(i), where + " the count is a tag, not text");
                             StringAssert.DoesNotContain("Route", panel.OfferMeta(i), where);
+                            StringAssert.DoesNotContain("route", panel.OfferMeta(i), where);
                             StringAssert.DoesNotContain("…", panel.OfferMeta(i), where + " reward · duration whole");
+                            StringAssert.DoesNotContain("…", panel.OfferRoutes(i), where + " the tag is whole");
+                            if (panel.OfferTitle(i).EndsWith("…"))
+                                StringAssert.StartsWith("→ ", panel.OfferTitle(i), where + " only the destination is cut");
                             StringAssert.Contains(panel.OfferReward(i), panel.OfferMeta(i), where);
                             if (panel.OfferDurationBelow(i).Length == 0)
                                 StringAssert.Contains(panel.OfferDuration(i), panel.OfferMeta(i), where);
-                            if (panel.OfferRoutes(i).Length == 0)
-                                continue;
+                            Assert.IsNotEmpty(panel.OfferRoutes(i), where + " every card with route options has a tag");
 
                             var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
                             var tag = MapCityPanelFeedbackTests.WorldRect(panel.OfferRoutesRect(i));
