@@ -12,6 +12,7 @@ const { provisionStarterFleet, assignmentCommand, assignmentId, writeAssignment 
 const { createSyntheticWarehouse } = await import('../functions/lib/warehouses.js');
 const { readMyFleetState, readMyWarehouseState } = await import('../functions/lib/logisticsReads.js');
 const { digest, warehouseId } = await import('../functions/lib/logisticsModel.js');
+const { driverName, legacyPlate, plateNumber } = await import('../functions/lib/fleetIdentity.js');
 const request = (key,payload={}) => ({protocolVersion:1,idempotencyKey:key,payload});
 const readRequest={protocolVersion:1};
 async function authPost(method,body) {
@@ -105,6 +106,30 @@ test('logistics: starter uniqueness, atomic reservations, warehouses and safe bo
       await assert.rejects(provision(winnerKey));await truck.set(originalTruck);
       await marker.delete();await assert.rejects(provision('missing_marker'));await marker.set(originalMarker);
       await catalogRef.set({...catalog,starter:{...catalog.starter,packageVersion:'changed'}});await assert.rejects(readMyFleetState(db,auth,readRequest));await catalogRef.set(catalog);
+    });
+    await t.test('plate stored at grant, driver name derived, legacy documents derive on read, bad plates fail closed',async()=>{
+      const original=(await truck.get()).data();
+      assert.equal(original.plate,'06 LX 001');assert.equal(Object.hasOwn((await driver.get()).data(),'plate'),false);
+      assert.equal(Object.hasOwn((await driver.get()).data(),'driverName'),false);
+      const read=async()=>(await readMyFleetState(db,auth,readRequest)).result.items;
+      let items=await read();const t1=items.find(i=>i.assetId==='starter_truck'),d1=items.find(i=>i.assetId==='starter_driver');
+      assert.equal(t1.plate,'06 LX 001');assert.equal(Object.hasOwn(t1,'driverName'),false);
+      assert.equal(d1.driverName,driverName(companyId,'starter_driver'));assert.match(d1.driverName,/^\p{Lu}\p{Ll}+ \p{Lu}\.$/u);assert.equal(Object.hasOwn(d1,'plate'),false);
+      const { plate, ...legacy }=original;await truck.set(legacy);
+      const legacyTruck=await assetFixture('legacy_truck','truck');
+      items=await read();
+      assert.equal(items.find(i=>i.assetId==='starter_truck').plate,'06 LX 001');
+      const derived=items.find(i=>i.assetId==='legacy_truck').plate;assert.equal(derived,legacyPlate(companyId,'legacy_truck'));
+      assert.ok(plateNumber(derived)>=500);assert.deepEqual(await read(),items);
+      assert.equal((await legacyTruck.get()).data().plate,undefined);
+      for(const bad of ['06 LX 000','06 LX 1000','34 AB 123','06 lx 001','',null,7]) {
+        await truck.set({...original,plate:bad});await assert.rejects(readMyFleetState(db,auth,readRequest));
+      }
+      await truck.set(original);
+      const originalDriver=(await driver.get()).data();await driver.set({...originalDriver,plate:'06 LX 002'});
+      await assert.rejects(readMyFleetState(db,auth,readRequest));await driver.set(originalDriver);
+      await legacyTruck.delete();
+      assert.equal((await readMyFleetState(db,auth,readRequest)).result.starterFleetReady,true);
     });
     await t.test('reservation/release pair is atomic, stale ownership cannot clear another assignment',async()=>{
       const trailer=await assetFixture('test_optional_trailer','trailer');

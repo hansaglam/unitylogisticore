@@ -6,7 +6,7 @@ import { prepareDailyQuestProgress } from "./dailyQuests";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
-import { readStarter } from "./fleet";
+import { nextTruckPlate, readStarter } from "./fleet";
 import { requireUid } from "./identity";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import { digest, pageRequest, validateAsset, validateWarehouse } from "./logisticsModel";
@@ -99,6 +99,9 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
       const score = fleet ? await prepareCompanyScore(tx,state,offer.sourceId) : null;
       // DAILY_QUESTS_CONTRACT §4: every fleet acquisition (vehicle, trailer, driver) is fleet progress. Read before any write.
       const quests = fleet || offer.item.kind === "hireDriver" ? await prepareDailyQuestProgress(tx,db,state,now) : null;
+      // FLEET_CONTRACT "Plaka ve sürücü adı eki": a bought truck gets the smallest free plate. Read before any write.
+      const assetDefinition = logistics.assets.find(a => a.id === offer.item.catalogId);
+      const plate = assetDefinition?.kind === "truck" && offer.item.kind === "buyVehicle" ? await nextTruckPlate(tx,state) : null;
       const spending = planEconomyMutation(tx,state,state.economy!.config,offer.sourceId,-offer.item.price,0,"commerce_purchase");
       const timestamp = FieldValue.serverTimestamp();
       // Write phase: no further Firestore reads, nested transactions or external effects.
@@ -111,7 +114,7 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
       } else {
         const definition = logistics.assets.find(a => a.id === offer.item.catalogId)!;
         tx.create(targetRef,{schemaVersion:1,assetId:offer.targetId,companyId:state.companyId,kind:definition.kind,catalogId:definition.id,
-          catalogVersion:logistics.version,catalogHash:digest(logistics),status:"operational",assignmentId:null,acquiredAt:timestamp});
+          catalogVersion:logistics.version,catalogHash:digest(logistics),status:"operational",assignmentId:null,acquiredAt:timestamp,...(plate?{plate}:{})});
       }
       const paid = spending.apply();
       tx.update(loaded.ref,{status:"consumed",consumedAt:Timestamp.fromMillis(now),operationId:paid.operationId});

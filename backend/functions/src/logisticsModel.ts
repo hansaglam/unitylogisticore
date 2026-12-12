@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { canonicalJson, CommandError } from "./commands";
 import { exact, invalid, safe, versionId } from "./economyModel";
+import { driverName, effectivePlate, plateNumber } from "./fleetIdentity";
 
 export type AssetKind = "truck" | "driver" | "trailer";
 export function assetKind(value: unknown): AssetKind {
@@ -51,8 +52,11 @@ export function validateCatalog(data: DocumentData | undefined, version: string)
 }
 export type LogisticsCatalog = ReturnType<typeof validateCatalog>;
 export function validateAsset(data: DocumentData | undefined, id: string, companyId: string, catalog: LogisticsCatalog) {
-  exact(data, "schemaVersion,assetId,kind,companyId,catalogId,catalogVersion,catalogHash,status,assignmentId,acquiredAt");
+  // FLEET_CONTRACT "Plaka ve sürücü adı eki": optional stored truck plate; absent means derive on read.
+  const hasPlate = !!data && Object.hasOwn(data, "plate");
+  exact(data, "schemaVersion,assetId,kind,companyId,catalogId,catalogVersion,catalogHash,status,assignmentId,acquiredAt" + (hasPlate ? ",plate" : ""));
   const kind = assetKind(data.kind);
+  if (hasPlate && (kind !== "truck" || plateNumber(data.plate) === null)) invalid();
   if (data.schemaVersion !== 1 || data.assetId !== versionId(id) || data.companyId !== companyId ||
       data.catalogVersion !== catalog.version || data.catalogHash !== digest(catalog) ||
       !catalog.assets.some(a => a.id === data.catalogId && a.kind === kind) ||
@@ -60,7 +64,9 @@ export function validateAsset(data: DocumentData | undefined, id: string, compan
   if (data.assignmentId !== null && (typeof data.assignmentId !== "string" || !/^[a-f0-9]{64}$/.test(data.assignmentId))) invalid();
   return { assetId: id, kind, catalogId: data.catalogId as string, catalogVersion: catalog.version,
     status: data.status as string, assignmentId: data.assignmentId as string | null,
-    available: data.status === "operational" && data.assignmentId === null };
+    available: data.status === "operational" && data.assignmentId === null,
+    ...(kind === "truck" ? { plate: effectivePlate(companyId, id, data.plate) } : {}),
+    ...(kind === "driver" ? { driverName: driverName(companyId, id) } : {}) };
 }
 export function warehouseId(cityId: string, type: string): string { return digest({ cityId: versionId(cityId), type: versionId(type) }); }
 export function requireCapacity(used: unknown, requested: unknown, maximum: number): void {

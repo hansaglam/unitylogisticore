@@ -34,6 +34,11 @@ Financial commands are never auto-retried.
 - İ6 (`route_choice_v2`, ROUTE_CHOICE_CONTRACT "İ6 eki"): every `settlement` DTO may carry `speedPremiumBps` (int) and `speedPremium` (minor-unit string). Both are optional (absent on v3 and older terms); a bad value hides only the premium, never the settlement. `netReward` already includes the premium: the client shows "Speed premium +X" on each route option (and reroute option) and a premium row on the delivery result card, never computes or adds it. `routeOptions` may hold a single row (`minRouteOptions: 1`): the card shows that route preselected ("Only route") and accept/start send its id without a tap.
 - 2nd İ4 test (owner decision, 12 Dec): a 2–3 route offer opens with the option whose `kind` is `shortest` preselected (without that kind, the backend's first option); its map line is orange. Accept/start send that id unless the player picks another. No payload or contract change: the client still sends only the chosen `routeId`. The city panel's job cards show that option's `durationMs`, and the line under them shows its `settlement.warehouseBonusBps` (lowest–highest over the city's offers) as given; without one the general hint `ops.city.warehouse.hint`. Nothing is computed.
 
+## Truck plate and driver name (13 Dec owner decision, `docs/api-contracts/FLEET_CONTRACT.md` "Plaka ve sürücü adı eki")
+
+- `getMyFleetState` items may carry `result.items[i].plate` (trucks only, e.g. `06 LX 001`, regex `^06 LX [0-9]{3}$`) and `result.items[i].driverName` (drivers only, e.g. `Murat K.`). Both are optional and fictional; the field is absent (not null) on other kinds. Protocol and request are unchanged.
+- The job card shows the auto-picked pair as `plate · driverName` by joining the contract's `candidateAssets` (`assetId`) with the fleet read (`MapJobsCandidateJoin`); `candidateAssets` itself carries no names. Without the field (older backend or a bad value) the client falls back to what it shows today. The client never generates a plate or a name.
+
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.

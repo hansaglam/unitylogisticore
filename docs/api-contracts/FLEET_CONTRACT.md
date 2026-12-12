@@ -101,3 +101,35 @@ Yeni logistics catalog schemaVersion 2, asset tanımına `capabilities` (max16 u
 ## BACKEND-08B — satın alınan filo
 
 23 Ekim 2026: LOCAL buyVehicle/hireDriver/acquireTrailer canonical asset schema1 ile create-only edinim sağlar; fiyat/offer/ledger/claim aynı transaction'dadır. Starter grant ve assignment davranışı korunur. Model ID yerine şirket+offer hash'i asset ID'dir; acquired asset mevcut v2 eligibility/delivery akışında kullanılabilir. [COMMERCE_CONTRACT](COMMERCE_CONTRACT.md) ayrıntıları ve sentetik kapsamı tanımlar.
+
+## Plaka ve sürücü adı eki (13 Aralık 2026)
+
+Sahibinin kararı: iş kartı otomatik seçilen tırı ve sürücüyü `06 LX 001 · Murat K.` gibi gösterir. Ek **additive ve opsiyoneldir**; `protocolVersion` 1 kalır, istek değişmez. İstemci bilinmeyen alanları zaten tolere eder; alan yoksa (eski backend) varlık kimliğine düşer.
+
+**`getMyFleetState` item'ına eklenen alanlar** (JSON yolu: `result.items[i]`):
+
+| Alan | Hangi item'da | Biçim |
+|---|---|---|
+| `plate` | yalnız `kind:"truck"` | `06 LX NNN`, `NNN` = `001`–`999` (üç hane, baştaki sıfırlar dahil). Regex `^06 LX [0-9]{3}$`, `000` yok |
+| `driverName` | yalnız `kind:"driver"` | Türkçe ad + boşluk + soyadı baş harfi + nokta, ör. `Murat K.` |
+
+Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverName` hiç gönderilmez (null değil, alan yok). Örnek:
+
+```json
+{"assetId":"starter_truck","kind":"truck","catalogId":"lc_starter_truck","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"plate":"06 LX 001"}
+{"assetId":"starter_driver","kind":"driver","catalogId":"lc_starter_driver","catalogVersion":"lc_dev_fleet_v2","status":"operational","assignmentId":null,"available":true,"driverName":"Murat K."}
+```
+
+**Plaka (kurgusal):** Ankara il kodu `06` (v2.0'da herkes Ankara'dan başlar), sabit harf grubu `LX`, üç haneli sıra numarası. `X` Türk alfabesinde ve Türk plakalarında kullanılmaz; bu yüzden plaka gerçek bir araçla eşleşmez. Plaka backend'de, tır oluşturulurken atanır ve varlık belgesine `plate` alanı olarak yazılır; sonra değişmez:
+- Başlangıç tırı (`starter_truck`) her şirkette `06 LX 001`.
+- Satın alınan tır (`buyVehicle`, katalog türü `truck`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
+
+**Sürücü adı (kurgusal):** backend'deki sabit 20 Türkçe ad ve 15 soyadı baş harfi listesinden `SHA-256({companyId, assetId})` ile seçilir. Gerçek kişi değildir; ad ve baş harf ayrı listelerden rastgele eşlenir. Ad saklanmaz, her okumada türetilir; liste değişirse adlar değişir, bu yüzden liste dondurulmuştur (`fleetIdentity.ts`). Adın şirket içinde tek olması gerekmez.
+
+**Eski belgeler (backfill yok):** `plate` alanı olmayan tır belgesi geçerlidir; okumada türetilir: `starter_truck` → `06 LX 001`, diğerleri → `SHA-256({companyId, assetId})` ile `500`–`999` aralığında bir numara. Bu türetme yalnız eski emulator verisi içindir; iki eski tır aynı numarayı alabilir (yeni atamalar çakışmaz, çünkü satın alma türetilmiş numaraları da dolu sayar). Belge yazılmaz, migration yoktur.
+
+**Doğrulama:** varlık belgesinde `plate` yalnız `kind:"truck"` için ve yalnız yukarıdaki biçimde kabul edilir; başka türde veya biçimde `plate` fail-closed (`COMPANY_STATE_INVALID`/generic). `schemaVersion` 1 kalır. `catalogHash` ve assignment akışı değişmez.
+
+**Aday join'i:** sözleşme okumalarındaki `candidateAssets` yalnız `{assetId,kind}` taşır ve değişmez (koşulları hash'lenir). İstemci aracı ve sürücüyü `getMyFleetState` item'larıyla `assetId` üzerinden eşler (`MapJobsCandidateJoin`), plaka ve ad oradan gelir.
+
+**Maliyet:** okuma maliyeti değişmez. `buyVehicle` (tır) transaction'ı tır sayısı kadar ek belge okur (sorgu en az 1 okuma).
