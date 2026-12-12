@@ -29,7 +29,7 @@ namespace LogistiCore.Tests
         static readonly Vector2[] Screens = DailyLayoutTests.Screens;
 
         static readonly string[] LongestLabels = { "Sound effects", "Ses efektleri", "Soundeffekte", "Vibration", "Titreşim" };
-        static readonly string[] LongestValues = { "100 %", "%100", "Kapalı", "Aus", "Off", "Açık" };
+        static readonly string[] LongestValues = { "100\u00A0%", "%100", "Kapalı", "Aus", "Off", "Açık" };
 
         GameObject _root;
         AudioPreferencesTests.MemoryStore _store;
@@ -277,7 +277,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(codes[c], LocaleService.CurrentCode);
                 for (var p = 1; p <= 100; p++)
                 {
-                    var expected = c == 0 ? p + "%" : c == 1 ? "%" + p : p + " %";
+                    var expected = c == 0 ? p + "%" : c == 1 ? "%" + p : p + "\u00A0%";
                     Assert.AreEqual(expected, panel.VolumeText(p), codes[c] + " " + p);
                     var culture = LocalizedFormatting.CultureForLocale(codes[c]);
                     Assert.AreEqual(LocalizedFormatting.Percent(p / 100.0, culture, 0), panel.VolumeText(p), "the shared percent format");
@@ -319,11 +319,11 @@ namespace LogistiCore.Tests
             Settle();
             Assert.AreEqual("Ton", panel.SoundText);
             Assert.AreEqual("Soundeffekte", panel.AudioText(AppSettingsPanel.AudioSfx));
-            Assert.AreEqual("50 %", panel.AudioValueText(AppSettingsPanel.AudioMusic));
+            Assert.AreEqual("50\u00A0%", panel.AudioValueText(AppSettingsPanel.AudioMusic));
             Assert.AreEqual("Aus", panel.AudioValueText(AppSettingsPanel.AudioSfx));
             Assert.AreEqual("An", panel.AudioValueText(AppSettingsPanel.AudioVibration));
             panel.AudioSlider(AppSettingsPanel.AudioMusic).value = 75f;
-            Assert.AreEqual("75 %", panel.AudioValueText(AppSettingsPanel.AudioMusic));
+            Assert.AreEqual("75\u00A0%", panel.AudioValueText(AppSettingsPanel.AudioMusic));
         }
 
         [Test]
