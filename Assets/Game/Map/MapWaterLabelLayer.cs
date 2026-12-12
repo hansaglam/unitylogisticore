@@ -10,9 +10,9 @@ namespace LogistiCore.Map
     /// Pooled sea and ocean names. Objects are created at runtime and are not saved into the scene. Touches pass
     /// through. Placement is geographic (<see cref="MapWaterLabels"/>): big seas sit in the middle of the visible
     /// sea, wide and letter-spaced (<see cref="MapTrackedText"/>); the Aegean and Marmara sit between the islands.
-    /// Names keep clear of country names, city markers and plates, route lines (deliveries and the route preview)
-    /// and road-event icons. Scene references are looked up once and cached, every buffer is made once, so a frame
-    /// allocates nothing.
+    /// Names keep clear of country names, city markers and plates, route lines (deliveries and the route preview),
+    /// the grey road network while it shows (<see cref="MapWaterRoadLines"/>) and road-event icons. Scene references
+    /// are looked up once and cached, every buffer is made once, so a frame allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(80)]
@@ -99,6 +99,12 @@ namespace LogistiCore.Map
         int[] _lineCount;
         string[] _lineKey;
         Rect[] _lineBounds;
+        MapWaterRoadLines _roads;
+        int _roadCount;
+        Vector2 _roadCenter;
+        float _roadUnits = -1f;
+        int _roadWidth;
+        int _roadHeight;
         int _previewVersion = -1;
         int _count;
         float _heldZoom = -1f;
@@ -277,7 +283,7 @@ namespace LogistiCore.Map
             EnsureNames(language, fontSize, canvasScale);
             var scope = _rig != null ? _rig.Scope : MapScope.World;
             var blockerCount = CollectBlockers(center, size, width, height, canvasScale, aspect, units, safe);
-            var lines = CollectLines(center, units, width, height);
+            var lines = CollectLines(center, size, units, width, height);
 
             _count = MapWaterLabels.Choose(
                 zoom,
@@ -433,7 +439,11 @@ namespace LogistiCore.Map
             return MapRouteLayer.VehiclePixels * height / 1080f * 0.5f + 4f;
         }
 
-        MapWaterLabels.Lines CollectLines(Vector2 center, float units, int width, int height)
+        /// <summary>
+        /// The lines names avoid, in screen pixels: first the grey road pieces in view (only while the road network
+        /// shows; projected again only when the camera or screen changed), then delivery routes and the preview.
+        /// </summary>
+        MapWaterLabels.Lines CollectLines(Vector2 center, float size, float units, int width, int height)
         {
             var lines = new MapWaterLabels.Lines
             {
@@ -444,6 +454,21 @@ namespace LogistiCore.Map
                 Count = 0,
                 Pad = RoutePad(height)
             };
+
+            // The pad follows the height, so the pose (centre, scale, screen) decides the road pieces fully.
+            if (_roadUnits != units || _roadCenter != center || _roadWidth != width || _roadHeight != height)
+            {
+                _roadUnits = units;
+                _roadCenter = center;
+                _roadWidth = width;
+                _roadHeight = height;
+                lines.Count = 0;
+                if (_roads != null && MapWaterRoadLines.Shows(size, width / (float)height))
+                    _roads.Append(center, units, width, height, ref lines, LineSlots * MapRouteMesh.MaxPoints);
+                _roadCount = lines.Count;
+            }
+
+            lines.Count = _roadCount;
 
             if (_routes != null)
             {
@@ -488,7 +513,7 @@ namespace LogistiCore.Map
                 }
             }
 
-            var used = 0;
+            var used = _roadCount;
             for (var slot = 0; slot < LineSlots; slot++)
             {
                 var points = _lineCount[slot];
@@ -611,14 +636,16 @@ namespace LogistiCore.Map
             _cityParent = new int[MapCities.All.Length];
             _plates = new Rect[MapCities.All.Length];
             _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 2 + MapRoadEventLayer.MaxIcons];
+            // Route slots first in the point buffer, then the road pieces (entries: roads first, then routes).
+            _roads = new MapWaterRoadLines();
             _lineWorld = new Vector2[LineSlots * MapRouteMesh.MaxPoints];
-            _lineScreen = new Vector2[LineSlots * MapRouteMesh.MaxPoints];
+            _lineScreen = new Vector2[LineSlots * MapRouteMesh.MaxPoints + _roads.PointCount];
             _previewPoints = new Vector2[MapRouteMesh.MaxPoints];
-            _lineStart = new int[LineSlots];
-            _lineLength = new int[LineSlots];
+            _lineStart = new int[LineSlots + _roads.PieceCount];
+            _lineLength = new int[LineSlots + _roads.PieceCount];
             _lineCount = new int[LineSlots];
             _lineKey = new string[LineSlots];
-            _lineBounds = new Rect[LineSlots];
+            _lineBounds = new Rect[LineSlots + _roads.PieceCount];
             var ink = new Color(0.60f, 0.74f, 0.82f, 0.90f);
             for (var i = 0; i < _texts.Length; i++)
             {

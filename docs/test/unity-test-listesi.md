@@ -866,3 +866,17 @@ Haritadaki her denizin adı var: Karadeniz, Akdeniz, Ege Denizi, Marmara Denizi 
 | PS.6 | 844×390, 1920×1080, 2532×1170'te PS.3–PS.4 | Özet ve seçici satırları tek satır; plaka hep tam, gerekirse yalnız adın sonu "…" | `feat/ozet-plaka-surucu` |
 | PS.7 | Emülatörlü, backend `feat/filo-plaka-surucu` ile (Emulator Auth Test girişi): kabul edilmiş bir sözleşme aç | Özet `06 LX 001 · <ad>` (ad backend'in türettiği, ör. `Murat K.`); seçicide aynı plaka ve ad | `feat/ozet-plaka-surucu` |
 | PS.8 | Emülatörlü, alanları göndermeyen eski backend (`integration/v2-isler`) ile aynı adım | Özet "Kamyon 1 · Sürücü 1", seçici "Kamyon"/"Sürücü"; hata yok | `feat/ozet-plaka-surucu` |
+
+#### Deniz adları ve gri yollar (ui). Sahibin 13 Aralık cevapları — dal: `feat/deniz-yol-engeli` → `integration/v2-isler`
+
+Haritadaki gri karayolu ağı (otoyol ve devlet yolu koridorları) da deniz adlarını engeller; ağ yalnız Türkiye ölçeğinde ve daha yakında göründüğü için yalnız orada engeller, Dünya görünümünde değil. Yollar teslimat rotalarıyla aynı payla (araç ikonunun yarısı + 4 px) sayılır; yalnız ekrana giren yol parçaları toplanır ve kamera ya da ekran değişmedikçe yeniden hesaplanmaz. Çakışan ad önce şeridi boyunca kayar (ortaya yakından uçlara), sonra şeridin biraz kuzeyine ya da güneyine, Ege/Marmara noktasında batıya, doğuya, güneye ya da kuzeye kayar (nokta adın içinde kalır); yer yoksa o yakınlıkta gizlenir. Karadeniz telefonun Türkiye görünümünde gizli kalır (kıyı yedeği yok); en/de uzun adlar en küçük telefonda gizlenebilir. 844×390 ve 932×430'da İstanbul'a en yakın zoomda Marmara havzası ~180 px genişliğinde; her nokta bir plakaya ya da Gelibolu/Tekirdağ kıyı yoluna değdiği için "Marmara Denizi" orada gizlenir (DA.7'nin telefon kısmı değişti); 1920×1080 ve 2868×1320'de görünür.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| DY.1 | Test Runner (EditMode): `MapSeaNameTests` (yeni: `Roads_BlockOnlyWhileTheyShow_AndOnlyThePiecesInView`, `Road_MovesTheNameAlongThenOffTheLaneThenHidesIt`, `Road_ShiftsASpotNameWestThenHidesIt`, `Roads_CollectAndChoose_AreDeterministicAndAllocateNothing`, dört ekranda), `MapWaterLabelTests`, `MapIos04aTests` | Hepsi geçer | `feat/deniz-yol-engeli` |
+| DY.2 | Emülatörsüz: Play, 1920×1080 ve 2868×1320 → Türkiye görünümü, dil tr / en / de | Deniz adları gri yol çizgilerine değmez; 2868'de en "Mediterranean Sea" Anamur kıyı yolundan uzaklaşıp biraz güneye kayar | `feat/deniz-yol-engeli` |
+| DY.3 | Aynı, 844×390 ve 932×430 | tr'de "Akdeniz" ve "Ege Denizi" görünür, yollara değmez ("Ege Denizi" gerekirse batıya kayar); en/de'de uzun ad gizlenebilir | `feat/deniz-yol-engeli` |
+| DY.4 | İstanbul'a en yakına kadar yaklaş: 1920×1080 ve 2868×1320, sonra 844×390 ve 932×430 | Büyük ekranlarda "Marmara Denizi" denizin içinde, plakalara ve yollara değmez; küçük telefonlarda gizli | `feat/deniz-yol-engeli` |
+| DY.5 | Dünya görünümüne uzaklaş | Gri yollar görünmez, deniz/okyanus adları önceki gibi | `feat/deniz-yol-engeli` |
+| DY.6 | Unity Profiler (Play, harita kaydırma/zoom) | `MapWaterLabelLayer.LateUpdate` GC Alloc 0 B | `feat/deniz-yol-engeli` |
+| DY.7 | Emülatörlü: aktif teslimatı olan hesap | Deniz adları teslimat rotasına, araç ikonuna ve gri yollara binmez; çakışmada ad kayar ya da gizlenir | `feat/deniz-yol-engeli` |

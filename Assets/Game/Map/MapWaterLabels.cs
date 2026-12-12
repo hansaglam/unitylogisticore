@@ -9,7 +9,7 @@ namespace LogistiCore.Map
     /// <summary>
     /// Zoom windows, placement and collision for sea and ocean names. Zoom follows the same log2 orthographic
     /// scale as country labels, but it does not use the Türkiye city-label handoff. Water names yield to country
-    /// names, city markers and plates, route lines, road-event icons and the HUD viewport.
+    /// names, city markers and plates, route lines, the grey road network, road-event icons and the HUD viewport.
     /// <para>
     /// Seas around Türkiye (owner decision, 13 Dec): the big seas (<see cref="MapWaterCatalog.WaterSize.Big"/>)
     /// sit in the middle of the visible part of a lane through the sea, letter-spaced so the name spans about
@@ -61,7 +61,8 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Route polylines in screen pixels: line <c>j</c> is <c>Points[Start[j] .. Start[j] + Length[j] - 1]</c>
+        /// Route and road polylines in screen pixels (delivery routes, the route preview and the grey road pieces in
+        /// view, <see cref="MapWaterRoadLines"/>; a hit rejects with <see cref="Reject.Route"/>): line <c>j</c> is <c>Points[Start[j] .. Start[j] + Length[j] - 1]</c>
         /// with bounds <c>Bounds[j]</c>. A name keeps <see cref="Pad"/> pixels from every segment.
         /// </summary>
         public struct Lines
@@ -75,6 +76,28 @@ namespace LogistiCore.Map
         }
 
         public const int PlaceSlots = MapWaterCatalog.MaxPlaces;
+
+        /// <summary>
+        /// Where along the visible lane a blocked big-sea name tries next (share of the free length, tight spacing):
+        /// near the middle first, then toward the ends. A grey road or a route crossing the middle moves the name
+        /// along instead of hiding it.
+        /// </summary>
+        static readonly float[] LaneShares = { 0.35f, 0.65f, 0.2f, 0.8f, 0.05f, 0.95f };
+
+        /// <summary>
+        /// When every position on the lane itself is blocked, the positions are tried again this many line heights
+        /// to either side of the lane (still inside the map): a name that grazes a coastal road steps off it.
+        /// </summary>
+        static readonly float[] LaneShifts = { 0f, 0.6f, -0.6f };
+
+        /// <summary>
+        /// A blocked medium or small name (spots) tries these shifts of its label, as shares of its width (x) and
+        /// line height (y): west, east, south, north. The spot stays inside the label, between the islands.
+        /// </summary>
+        static readonly Vector2[] SpotShifts = { Vector2.zero, new Vector2(-0.4f, 0f), new Vector2(0.4f, 0f), new Vector2(0f, -0.45f), new Vector2(0f, 0.45f) };
+
+        /// <summary>Positions on one lane line: the middle plus <see cref="LaneShares"/>.</summary>
+        public const int LanePositions = 7;
 
         static Reject[] _reasons = new Reject[32];
         static float[] _tracking = new float[32];
@@ -102,7 +125,12 @@ namespace LogistiCore.Map
             return index >= 0 && index < _place.Length ? _place[index] : -1;
         }
 
-        /// <summary>Position along a lane of the last placement: 0 middle, 1 toward the lane's start, 2 toward its end.</summary>
+        /// <summary>
+        /// Position along a lane of the last placement: 0 the middle, then <see cref="LaneShares"/> in order
+        /// (1 and 2 near the middle, 3 and 4 toward the ends, 5 and 6 at the ends; odd toward the lane's start),
+        /// plus <see cref="LanePositions"/> for each step to the side of the lane. For a spot: 0 on the spot,
+        /// 1–4 shifted west, east, south or north.
+        /// </summary>
         public static int PositionOf(int index)
         {
             return index >= 0 && index < _position.Length ? _position[index] : -1;
@@ -433,41 +461,49 @@ namespace LogistiCore.Map
                 wide = TrackMax * em;
 
             why = Reject.Viewport;
-            for (var pass = 0; pass < 4; pass++)
+            var normal = length < 0.01f ? Vector2.up : new Vector2(-(p1.y - p0.y), p1.x - p0.x) / length;
+            for (var shift = 0; shift < LaneShifts.Length; shift++)
             {
-                var spacing = pass == 0 ? wide : tight;
-                if (pass == 1 && wide - tight < 0.01f)
-                    continue;
-
-                var width = natural + spacing * gaps;
-                if (width > length * LaneFit)
+                var offset = normal * (LaneShifts[shift] * lineHeight);
+                for (var pass = 0; pass < 2 + LaneShares.Length; pass++)
                 {
-                    if (pass == 0)
+                    var spacing = pass == 0 ? wide : tight;
+                    if (pass == 1 && wide - tight < 0.01f)
                         continue;
-                    why = Reject.Viewport;
-                    return false;
+
+                    var width = natural + spacing * gaps;
+                    if (width > length * LaneFit)
+                    {
+                        if (pass == 0)
+                            continue;
+                        why = Reject.Viewport;
+                        return false;
+                    }
+
+                    var free = length - width;
+                    if (pass >= 2 && free < 2f)
+                        break;
+
+                    var share = pass < 2 ? 0.5f : LaneShares[pass - 2];
+                    var along = length < 0.01f ? 0.5f : (width * 0.5f + free * share) / length;
+                    var center = p0 + (p1 - p0) * along + offset;
+                    var candidate = MapCountryLabels.LabelRect(center, width, lineHeight);
+                    if (shift > 0 && !Inside(candidate, hole))
+                        continue;
+
+                    var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
+                    if (blocked == Reject.Shown)
+                    {
+                        bounds = candidate;
+                        tracking = spacing;
+                        position = (pass < 2 ? 0 : pass - 1) + shift * LanePositions;
+                        why = Reject.Shown;
+                        return true;
+                    }
+
+                    if (Progress(blocked) > Progress(why))
+                        why = blocked;
                 }
-
-                var free = length - width;
-                if (pass >= 2 && free < 2f)
-                    break;
-
-                var share = pass < 2 ? 0.5f : pass == 2 ? 0.2f : 0.8f;
-                var along = length < 0.01f ? 0.5f : (width * 0.5f + free * share) / length;
-                var center = p0 + (p1 - p0) * along;
-                var candidate = MapCountryLabels.LabelRect(center, width, lineHeight);
-                var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
-                if (blocked == Reject.Shown)
-                {
-                    bounds = candidate;
-                    tracking = spacing;
-                    position = pass < 2 ? 0 : pass == 2 ? 1 : 2;
-                    why = Reject.Shown;
-                    return true;
-                }
-
-                if (Progress(blocked) > Progress(why))
-                    why = blocked;
             }
 
             return false;
@@ -501,21 +537,35 @@ namespace LogistiCore.Map
             }
 
             var width = natural + spacing * gaps;
-            var candidate = MapCountryLabels.LabelRect(point, width, lineHeight);
-            if (!TryFitViewport(ref candidate, hole, lineHeight * 2.4f))
+            why = Reject.Viewport;
+            for (var shift = 0; shift < SpotShifts.Length; shift++)
             {
-                why = Reject.Viewport;
-                return false;
+                var at = point + new Vector2(SpotShifts[shift].x * width, SpotShifts[shift].y * lineHeight);
+                var candidate = MapCountryLabels.LabelRect(at, width, lineHeight);
+                if (!TryFitViewport(ref candidate, hole, lineHeight * 2.4f))
+                    continue;
+
+                var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
+                if (blocked == Reject.Shown)
+                {
+                    bounds = candidate;
+                    tracking = spacing;
+                    position = shift;
+                    why = Reject.Shown;
+                    return true;
+                }
+
+                if (Progress(blocked) > Progress(why))
+                    why = blocked;
             }
 
-            why = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
-            if (why != Reject.Shown)
-                return false;
+            return false;
+        }
 
-            bounds = candidate;
-            tracking = spacing;
-            position = 0;
-            return true;
+        static bool Inside(Rect bounds, Rect hole)
+        {
+            return bounds.xMin >= hole.xMin - 0.01f && bounds.xMax <= hole.xMax + 0.01f
+                && bounds.yMin >= hole.yMin - 0.01f && bounds.yMax <= hole.yMax + 0.01f;
         }
 
         static Reject Blocked(Rect bounds, int rank, Rect[] occupied, int occupiedCount, Rect[] blockers, int blockerCount, in Lines lines)

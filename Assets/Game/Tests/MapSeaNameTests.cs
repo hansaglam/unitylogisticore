@@ -20,6 +20,9 @@ namespace LogistiCore.Tests
         static readonly Rect Compact932 = new Rect(32f, 16f, 868f, 398f);
         static readonly Rect Phone2868 = new Rect(186f, 60f, 2496f, 1200f);
 
+        /// <summary>The grey road network, as the layer builds it.</summary>
+        static readonly MapWaterRoadLines Roads = new MapWaterRoadLines();
+
         [Test]
         public void Catalog_EverySeaHasANameSizeAndOpenWaterPlaces()
         {
@@ -305,6 +308,7 @@ namespace LogistiCore.Tests
         }
 
         [TestCase(844, 390)]
+        [TestCase(932, 430)]
         [TestCase(1920, 1080)]
         [TestCase(2868, 1320)]
         public void OneStepOut_ShowsKaradenizInTheMiddleOfTheSea(int width, int height)
@@ -322,6 +326,7 @@ namespace LogistiCore.Tests
         }
 
         [TestCase(844, 390)]
+        [TestCase(932, 430)]
         [TestCase(1920, 1080)]
         [TestCase(2868, 1320)]
         public void ZoomedOnIstanbul_ShowsASmallMarmara(int width, int height)
@@ -329,11 +334,166 @@ namespace LogistiCore.Tests
             var safe = SafeFor(width, height);
             Pose(width, height, safe, 0f, out var frame, MapProjection.Project(40.75, 28.6));
             var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
-            Log(width + "x" + height + " marmara zoom=" + frame.Zoom.ToString("0.00") + " " + Describe(frame.Inputs, count));
-            AssertShown(frame.Inputs, count, "marmara_sea");
+            Log(width + "x" + height + " marmara zoom=" + frame.Zoom.ToString("0.00") + " roads=" + frame.RoadPieces + " " + Describe(frame.Inputs, count));
+            Assert.Greater(frame.RoadPieces, 0, "the grey roads show this close");
+            Assert.Less(frame.RoadPieces, Roads.PieceCount, "only the road pieces in view are collected");
+            if (width >= 1920)
+            {
+                AssertShown(frame.Inputs, count, "marmara_sea");
+            }
+            else
+            {
+                // On the small phones the closest zoom shows the basin about 180 px wide: every spot meets a plate, a
+                // marker or a grey road (the Gelibolu and Tekirdağ coast roads), so the name hides (owner decision 2,
+                // 13 Dec: roads block sea names; on collision the name moves or hides).
+                AssertHidden(frame.Inputs, count, "marmara_sea");
+                var reason = MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("marmara_sea"));
+                Assert.IsTrue(reason == MapWaterLabels.Reject.Blocker || reason == MapWaterLabels.Reject.Route, reason.ToString());
+            }
+
             AssertClear(frame, count);
             AssertSizes(frame, count);
         }
+
+        [TestCase(844, 390)]
+        [TestCase(932, 430)]
+        [TestCase(1920, 1080)]
+        [TestCase(2868, 1320)]
+        public void Roads_BlockOnlyWhileTheyShow_AndOnlyThePiecesInView(int width, int height)
+        {
+            var safe = SafeFor(width, height);
+            var aspect = width / (float)height;
+
+            // The Türkiye frame: the grey network shows and every sea name keeps clear of it (AssertClear checks
+            // every corridor of the network, not only the collected pieces).
+            Pose(width, height, safe, 1f, out var turkey);
+            Assert.IsTrue(MapWaterRoadLines.Shows(turkey.Size, aspect));
+            Assert.Greater(turkey.RoadPieces, 0);
+            var count = turkey.Inputs.Choose(turkey.Zoom, MapScope.Turkey);
+            AssertClear(turkey, count);
+
+            // Every collected piece reaches into the screen grown by the pad.
+            var pad = turkey.Inputs.Lines.Pad;
+            var screen = new Rect(-pad, -pad, width + pad * 2f, height + pad * 2f);
+            for (var j = turkey.Inputs.RouteLines; j < turkey.Inputs.Lines.Count; j++)
+                Assert.IsTrue(MapCountryLabels.Overlaps(screen, turkey.Inputs.Lines.Bounds[j]) || turkey.Inputs.Lines.Bounds[j].width < 0.01f || turkey.Inputs.Lines.Bounds[j].height < 0.01f, "piece " + j + " is off screen");
+
+            // The world framing: the grey lines are hidden there (MapRoadNetworkLayer), so they block nothing.
+            var world = MapFrames.MaximumOrthographicSize(aspect);
+            PoseAt(width, height, safe, turkey.Center, world, out var far);
+            Assert.IsFalse(MapWaterRoadLines.Shows(world, aspect));
+            Assert.AreEqual(0, far.RoadPieces);
+            Assert.AreEqual(far.Inputs.RouteLines, far.Inputs.Lines.Count);
+        }
+
+        [Test]
+        public void Road_MovesTheNameAlongThenOffTheLaneThenHidesIt()
+        {
+            // World = screen − (960, 540) for a camera at the origin, one unit a pixel, on 1920x1080.
+            var center = Vector2.zero;
+            var inputs = Empty();
+            var black = MapWaterCatalog.IndexOf("black_sea");
+            inputs.Names[black] = "Karadeniz";
+            SetLane(inputs, black, 0, new Vector2(300f, 600f), new Vector2(1500f, 600f));
+            inputs.SetRoutes(new[] { new Vector2(-9000f, -9000f), new Vector2(-9001f, -9000f) });
+            Assert.AreEqual(1, inputs.Choose(5.5f, MapScope.Turkey));
+            var free = inputs.Occupied[0];
+
+            // A road crossing the middle of the lane: the name steps along the lane, clear of it.
+            AddWorldRoads(inputs, center, new[] { new Vector2(900f, 300f), new Vector2(900f, 900f) });
+            Assert.AreEqual(1, inputs.Choose(5.5f, MapScope.Turkey));
+            Assert.AreEqual(0, MapWaterLabels.PlaceOf(black));
+            var along = MapWaterLabels.PositionOf(black);
+            Assert.Greater(along, 0);
+            Assert.Less(along, MapWaterLabels.LanePositions, "still on the lane");
+            Assert.IsFalse(MapWaterLabels.HitsLines(inputs.Occupied[0], inputs.Lines));
+
+            // A coast road running just under the lane, inside the pad along its whole length: the name steps off
+            // the lane, to the side away from the road.
+            var grazing = free.yMin - inputs.Lines.Pad + 2f;
+            AddWorldRoads(inputs, center, new[] { new Vector2(200f, grazing), new Vector2(1600f, grazing) });
+            Assert.AreEqual(1, inputs.Choose(5.5f, MapScope.Turkey));
+            Assert.GreaterOrEqual(MapWaterLabels.PositionOf(black), MapWaterLabels.LanePositions, "off the lane");
+            Assert.Greater(inputs.Occupied[0].center.y, 600f, "away from the road");
+            Assert.IsFalse(MapWaterLabels.HitsLines(inputs.Occupied[0], inputs.Lines));
+
+            // A road along the lane itself: no position keeps the pad, the name hides.
+            AddWorldRoads(inputs, center, new[] { new Vector2(200f, 600f), new Vector2(1600f, 600f) });
+            Assert.AreEqual(0, inputs.Choose(5.5f, MapScope.Turkey));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(black));
+        }
+
+        [Test]
+        public void Road_ShiftsASpotNameWestThenHidesIt()
+        {
+            var center = Vector2.zero;
+            var inputs = Empty();
+            var aegean = MapWaterCatalog.IndexOf("aegean_sea");
+            inputs.Names[aegean] = "Ege Denizi";
+            SetSpot(inputs, aegean, 0, new Vector2(800f, 500f));
+            inputs.SetRoutes(new[] { new Vector2(-9000f, -9000f), new Vector2(-9001f, -9000f) });
+            Assert.AreEqual(1, inputs.Choose(5.5f, MapScope.Turkey));
+            var free = inputs.Occupied[0];
+            Assert.AreEqual(0, MapWaterLabels.PositionOf(aegean));
+
+            // A coast road just east of the label: it shifts west and still covers its spot.
+            var east = free.xMax + inputs.Lines.Pad - 2f;
+            AddWorldRoads(inputs, center, new[] { new Vector2(east, 300f), new Vector2(east, 700f) });
+            Assert.AreEqual(1, inputs.Choose(5.5f, MapScope.Turkey));
+            Assert.AreEqual(1, MapWaterLabels.PositionOf(aegean), "shifted west");
+            Assert.IsTrue(inputs.Occupied[0].Contains(new Vector2(800f, 500f)), "the spot stays inside the name");
+            Assert.IsFalse(MapWaterLabels.HitsLines(inputs.Occupied[0], inputs.Lines));
+
+            // A road through the spot: hidden.
+            AddWorldRoads(inputs, center, new[] { new Vector2(800f, 300f), new Vector2(800f, 700f) });
+            Assert.AreEqual(0, inputs.Choose(5.5f, MapScope.Turkey));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(aegean));
+        }
+
+        [TestCase(844, 390)]
+        [TestCase(932, 430)]
+        [TestCase(1920, 1080)]
+        [TestCase(2868, 1320)]
+        public void Roads_CollectAndChoose_AreDeterministicAndAllocateNothing(int width, int height)
+        {
+            var safe = SafeFor(width, height);
+            Pose(width, height, safe, 1f, out var frame);
+            var inputs = frame.Inputs;
+            var near = frame.Center + new Vector2(0.4f, -0.2f);
+            var first = inputs.AddRoads(Roads, frame.Center, frame.Size, width, height);
+            var points = new Vector2[inputs.Lines.Points.Length];
+            Array.Copy(inputs.Lines.Points, points, points.Length);
+            var bounds = new Rect[inputs.Lines.Bounds.Length];
+            Array.Copy(inputs.Lines.Bounds, bounds, bounds.Length);
+            var chosen = inputs.Choose(frame.Zoom, MapScope.Turkey);
+            for (var i = 0; i < 3; i++)
+            {
+                inputs.AddRoads(Roads, near, frame.Size, width, height);
+                inputs.AddRoads(Roads, frame.Center, frame.Size, width, height);
+                inputs.Choose(frame.Zoom, MapScope.Turkey);
+            }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var last = 0;
+            var lastChosen = 0;
+            for (var i = 0; i < 100; i++)
+            {
+                inputs.AddRoads(Roads, near, frame.Size, width, height);
+                inputs.Choose(frame.Zoom, MapScope.Turkey);
+                last = inputs.AddRoads(Roads, frame.Center, frame.Size, width, height);
+                lastChosen = inputs.Choose(frame.Zoom, MapScope.Turkey);
+            }
+
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.AreEqual(0L, allocated, "collecting road pieces and choosing allocated");
+            Assert.AreEqual(first, last);
+            Assert.AreEqual(chosen, lastChosen);
+            for (var j = 0; j < inputs.Lines.Count; j++)
+                Assert.AreEqual(bounds[j], inputs.Lines.Bounds[j]);
+            for (var p = 0; p < points.Length; p++)
+                Assert.AreEqual(points[p], inputs.Lines.Points[p]);
+        }
+
 
         // ---- engine-free frame -------------------------------------------------------------------------------
 
@@ -348,6 +508,8 @@ namespace LogistiCore.Tests
             public Rect[] Blockers = new Rect[512];
             public int BlockerCount;
             public MapWaterLabels.Lines Lines;
+            public int RouteLines;
+            public int RoutePoints;
             public readonly int[] Chosen = new int[MapWaterLabels.Capacity];
             public readonly Rect[] Occupied = new Rect[MapWaterLabels.Capacity];
 
@@ -375,17 +537,20 @@ namespace LogistiCore.Tests
                 SetRoutes(new[] { a, b });
             }
 
+            /// <summary>Route polylines, with room after them for every road piece (<see cref="AddRoads"/>).</summary>
             public void SetRoutes(params Vector2[][] routes)
             {
                 var total = 0;
                 for (var i = 0; i < routes.Length; i++)
                     total += routes[i].Length;
+                RouteLines = routes.Length;
+                RoutePoints = total;
                 var lines = new MapWaterLabels.Lines
                 {
-                    Points = new Vector2[total],
-                    Start = new int[routes.Length],
-                    Length = new int[routes.Length],
-                    Bounds = new Rect[routes.Length],
+                    Points = new Vector2[total + Roads.PointCount],
+                    Start = new int[routes.Length + Roads.PieceCount],
+                    Length = new int[routes.Length + Roads.PieceCount],
+                    Bounds = new Rect[routes.Length + Roads.PieceCount],
                     Count = routes.Length,
                     Pad = MapWaterLabelLayer.RoutePad(1080f)
                 };
@@ -409,6 +574,15 @@ namespace LogistiCore.Tests
 
                 Lines = lines;
             }
+
+            /// <summary>Drops any road pieces, then appends those in view of the pose when the road network shows.</summary>
+            public int AddRoads(MapWaterRoadLines roads, Vector2 center, float size, int width, int height)
+            {
+                Lines.Count = RouteLines;
+                if (!MapWaterRoadLines.Shows(size, width / (float)height))
+                    return 0;
+                return roads.Append(center, MapMarkerLod.UnitsPerPixel(size, height), width, height, ref Lines, RoutePoints);
+            }
         }
 
         struct Frame
@@ -420,6 +594,9 @@ namespace LogistiCore.Tests
             public float Scale;
             public int CityObstacles;
             public int EventStart;
+            public Vector2 Center;
+            public float Size;
+            public int RoadPieces;
         }
 
         static Inputs Empty()
@@ -446,6 +623,25 @@ namespace LogistiCore.Tests
             inputs.To[water * MapWaterLabels.PlaceSlots + place] = to;
         }
 
+        /// <summary>
+        /// Replaces the road pieces with custom roads given in screen pixels of a 1920x1080 screen whose camera sits
+        /// at <paramref name="center"/> with one world unit a pixel, through the same collector the layer uses.
+        /// </summary>
+        static void AddWorldRoads(Inputs inputs, Vector2 center, params Vector2[][] screenLines)
+        {
+            var world = new Vector2[screenLines.Length][];
+            for (var i = 0; i < screenLines.Length; i++)
+            {
+                world[i] = new Vector2[screenLines[i].Length];
+                for (var p = 0; p < screenLines[i].Length; p++)
+                    world[i][p] = screenLines[i][p] - new Vector2(960f, 540f) + center;
+            }
+
+            inputs.Lines.Count = inputs.RouteLines;
+            inputs.Lines.Pad = MapWaterLabelLayer.RoutePad(1080f);
+            new MapWaterRoadLines(world).Append(center, 1f, 1920, 1080, ref inputs.Lines, inputs.RoutePoints);
+        }
+
         static void SetSpot(Inputs inputs, int water, int place, Vector2 at)
         {
             SetLane(inputs, water, place, at, at);
@@ -457,6 +653,11 @@ namespace LogistiCore.Tests
         /// projected places, Turkish names, glyph and line at the screen's canvas scale, city markers and plates
         /// (estimate and the label placement), three road routes and their event icons.
         /// </summary>
+        static void PoseAt(int width, int height, Rect safe, Vector2 center, float size, out Frame frame)
+        {
+            Pose(width, height, safe, -size, out frame, center);
+        }
+
         static void Pose(int width, int height, Rect safe, float sizeFactor, out Frame frame, Vector2? focus = null)
         {
             var aspect = width / (float)height;
@@ -468,7 +669,12 @@ namespace LogistiCore.Tests
             MapCameraRig.PresentationTravel(MapScope.Turkey, size, width, height, safe, worldMin, worldMax, out var travelMin, out var travelMax);
             center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             MapCameraRig.FitCitiesInside(center, size, aspect, width, height, safe, worldMin, worldMax, out center, out size);
-            if (sizeFactor <= 0f)
+            if (sizeFactor < 0f)
+            {
+                size = -sizeFactor;
+                center = focus ?? center;
+            }
+            else if (sizeFactor == 0f)
             {
                 size = MapFrames.MinimumOrthographicSize(aspect);
                 center = focus ?? center;
@@ -511,6 +717,7 @@ namespace LogistiCore.Tests
             };
             inputs.SetRoutes(routes);
             inputs.Lines.Pad = MapWaterLabelLayer.RoutePad(height);
+            var roadPieces = inputs.AddRoads(Roads, center, size, width, height);
             for (var i = 0; i < routes.Length; i++)
             {
                 var middle = (routes[i][0] + routes[i][routes[i].Length - 1]) * 0.5f;
@@ -530,7 +737,10 @@ namespace LogistiCore.Tests
                 Height = height,
                 Scale = scale,
                 CityObstacles = cityCount,
-                EventStart = cityCount
+                EventStart = cityCount,
+                Center = center,
+                Size = size,
+                RoadPieces = roadPieces
             };
         }
 
@@ -696,10 +906,40 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(MapCountryLabels.Overlaps(bounds, inputs.Blockers[b]), id + what + inputs.Blockers[b]);
                 }
 
-                Assert.IsFalse(MapWaterLabels.HitsLines(bounds, inputs.Lines), id + " covered a route line");
+                Assert.IsFalse(MapWaterLabels.HitsLines(bounds, inputs.Lines), id + " covered a route or road line");
+                Assert.IsFalse(HitsRoads(frame, bounds), id + " covered a grey road line");
                 for (var j = 0; j < i; j++)
                     Assert.IsFalse(MapCountryLabels.Overlaps(bounds, inputs.Occupied[j]), id + " covered another sea name");
             }
+        }
+
+        /// <summary>
+        /// True when <paramref name="bounds"/> comes within the route pad of any road segment, checked against every
+        /// corridor of the network (not only the pieces the layer appended) while the road network shows.
+        /// </summary>
+        static bool HitsRoads(Frame frame, Rect bounds)
+        {
+            if (!MapWaterRoadLines.Shows(frame.Size, frame.Width / (float)frame.Height))
+                return false;
+
+            var units = MapMarkerLod.UnitsPerPixel(frame.Size, frame.Height);
+            var pad = MapWaterLabelLayer.RoutePad(frame.Height);
+            var grown = new Rect(bounds.xMin - pad, bounds.yMin - pad, bounds.width + pad * 2f, bounds.height + pad * 2f);
+            var edges = MapRoadNetwork.Edges;
+            for (var e = 0; e < edges.Length; e++)
+            {
+                var previous = Vector2.zero;
+                for (var p = 0; p < edges[e].Count; p++)
+                {
+                    var lonLat = MapRoadNetwork.EdgePoint(edges[e], p);
+                    var at = MapMarkerLod.ToScreen(MapProjection.Project(lonLat.y, lonLat.x), frame.Center, units, frame.Width, frame.Height);
+                    if (p > 0 && MapWaterLabels.Clip(previous, at, grown, out _, out _))
+                        return true;
+                    previous = at;
+                }
+            }
+
+            return false;
         }
 
         static void AssertBigSeasCentredAndWide(Frame frame, int count)
@@ -778,7 +1018,8 @@ namespace LogistiCore.Tests
         {
             var reason = MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf(id));
             Assert.IsTrue(
-                reason == MapWaterLabels.Reject.Shown || reason == MapWaterLabels.Reject.Viewport || reason == MapWaterLabels.Reject.Blocker,
+                reason == MapWaterLabels.Reject.Shown || reason == MapWaterLabels.Reject.Viewport || reason == MapWaterLabels.Reject.Blocker
+                    || reason == MapWaterLabels.Reject.Route,
                 id + " " + reason);
         }
 
