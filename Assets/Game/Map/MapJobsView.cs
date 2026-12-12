@@ -502,9 +502,11 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Owner decision (12 Dec): after an accept this view sent succeeds, the card moves on to the truck &amp; driver
-        /// step by itself: the step chip is already current (the card follows the contract status) and the detail
-        /// scrolls to the picker. A failed accept (LIVE_HOLD, a backend error) leaves the card where it was.
+        /// Owner decision (13 Dec, "kabul → yola çık"; it replaces fb3 a): after an accept this view sent succeeds and
+        /// the picker found the player's truck and driver, the card goes straight to the depart step: the chip is
+        /// current and the detail scrolls to the truck &amp; driver summary above "Depart". When the picker did not
+        /// find both, the card moves to the truck &amp; driver step and the detail scrolls to the picker (12 Dec).
+        /// A failed accept (LIVE_HOLD, a backend error) leaves the card where it was.
         /// </summary>
         void FollowAccept()
         {
@@ -519,6 +521,14 @@ namespace LogistiCore.Map
 
             if (item.ContractStatus == MapJobContractStatus.Accepted)
             {
+                var depart = _card != null && _cardTop >= 0f ? _card.DepartSectionTop : -1f;
+                if (depart >= 0f && _card.CrewVisible && MapDispatch.EquipmentReady(item))
+                {
+                    _acceptFollow = null;
+                    ScrollDetailTo(_cardTop + depart);
+                    return;
+                }
+
                 if (_equip == null || !_equip.gameObject.activeSelf || _equipTop < 0f)
                     return;
                 _acceptFollow = null;
@@ -533,7 +543,7 @@ namespace LogistiCore.Map
                 _acceptFollow = null;
         }
 
-        /// <summary>The contract whose accept the card is waiting on to move to the truck &amp; driver step (tests read it).</summary>
+        /// <summary>The contract whose accept the card is waiting on to move to its next step (tests read it).</summary>
         internal string AcceptFollow => _acceptFollow;
 
         public void Select(string contractId)
@@ -591,8 +601,6 @@ namespace LogistiCore.Map
             if (sent && !MapDispatchDemo.Active && MapJobsAccept.Phase == MapJobsAcceptPhase.Failed)
                 sent = false;
             _acceptFollow = sent ? snapshot.SelectedId : null;
-            if (sent && _card != null)
-                _card.FocusAssignStep(snapshot.SelectedId);
             if (sent)
                 Refresh();
             if (MapDispatchDemo.Active)
@@ -1131,7 +1139,8 @@ namespace LogistiCore.Map
         /// <summary>
         /// A step tab of the job card (owner feedback 2). Route: scrolls to the route options. Truck &amp; driver:
         /// scrolls to the truck/driver picker when the contract is accepted, else says it opens after accepting.
-        /// Depart: scrolls to the depart button when it is shown, else says what is missing. Nothing is sent.
+        /// Depart: scrolls to the depart step (the truck &amp; driver summary and the depart button) when it is shown,
+        /// else says what is missing. Nothing is sent.
         /// </summary>
         internal void OnStepTapped(int step)
         {
@@ -1158,7 +1167,7 @@ namespace LogistiCore.Map
                         break;
                     }
 
-                    ScrollDetailTo(_cardTop - _card.DepartRect.anchoredPosition.y);
+                    ScrollDetailTo(_cardTop + _card.DepartSectionTop);
                     if (!MapDispatch.EquipmentReady(item))
                         MapDispatch.ShowHint(contractId, OpsContent.RouteNeedEquipment);
                     break;
@@ -1225,6 +1234,9 @@ namespace LogistiCore.Map
         /// <summary>Top-down canvas y of the route section's bottom and of the equipment block's top (−1: not shown).</summary>
         internal float RouteSectionBottom => _card != null && _card.Visible ? _routeBottom : -1f;
         internal float EquipmentTop => _equipTop;
+
+        /// <summary>Top-down canvas y of the depart step (truck &amp; driver summary, else depart button); −1: not shown.</summary>
+        internal float DepartStepTop => _card != null && _cardTop >= 0f && _card.DepartSectionTop >= 0f ? _cardTop + _card.DepartSectionTop : -1f;
 
         float LayoutEquipment(JobsType type, float y)
         {
