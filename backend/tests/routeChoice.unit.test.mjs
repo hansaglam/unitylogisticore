@@ -227,7 +227,8 @@ test('duration extension: an event on an edge at the entry time adds extraMinute
 test('reroute: from the last passed node, a different path, within the limit; history is re-validated; costs and XP follow the new route', () => {
   // Ankara–Karabük: shortest via the Gerede motorway, or 350 km without motorways.
   const choice = makeRouteChoice(network, 'tr-06-ankara', 'tr-78-karabuk',
-    { msPerDriveMinute: 600, minDurationMs: 30000, maxDurationMs: 1800000, maxReroutes: 2, xpBase: 10, xpPer100Km: 3, maxXp: 1000000 }, costs,
+    { msPerDriveMinute: 600, minDurationMs: 30000, maxDurationMs: 1800000, maxReroutes: 2, xpBase: 10, xpPer100Km: 3, maxXp: 1000000,
+      routePolicy: 'route_choice_v1', eventPolicy: 'road_events_v1', minOptions: 2 }, costs,
     { templateId: 'lc_tr_job_regional_ankara_v1', cargoId: 'lc_dev_general_freight_v1', reward: 330000 });
   assert.deepEqual(choice.options.map(o => o.routeId), ['rt-06-78-shortest', 'rt-06-78-nomotorway']);
   const t0 = JUL_2026 + 17 * H, plan = firstLeg('rt-06-78-shortest', t0);

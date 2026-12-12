@@ -1,6 +1,7 @@
 // İ3 route choice against the real Firestore emulator (ROUTE_CHOICE_CONTRACT): lc_dev_contract_v3 offers with 2–3 routes, accept
 // with the default and with each routeId (foreign and malformed ids refused), a start pinned on an event so the road event extends
 // the drive, getMyRoadEvents, a delivery rerouted twice then refused at the limit, and claims paid from the chosen/rerouted costs.
+// İ6: the dev generator moved to lc_dev_contract_v4; this İ3 flow generates its v3 pool explicitly (old catalogs keep working).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -12,13 +13,12 @@ const { initializeCompanyEconomyCommand } = await import('../functions/lib/econo
 const { provisionCompanyStarterFleetCommand, STARTER_TRUCK, STARTER_DRIVER } = await import('../functions/lib/fleet.js');
 const { repinCompanyLogisticsCatalogCommand } = await import('../functions/lib/repinCatalog.js');
 const F = await import('../functions/lib/facility.js');
-const { generateCompanyContractOffersCommand } = await import('../functions/lib/devContract.js');
-const { acceptContractCommand, readMyContracts } = await import('../functions/lib/contracts.js');
+const { generateContractOffers, acceptContractCommand, readMyContracts } = await import('../functions/lib/contracts.js');
 const { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, rerouteDeliveryCommand, readMyRoadEvents } = await import('../functions/lib/deliveries.js');
 const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
 const { canonicalJson } = await import('../functions/lib/commands.js');
 const { trRoadNetwork } = await import('../functions/lib/roadNetworkModel.js');
-const { activeEventAt } = await import('../functions/lib/roadEventsModel.js');
+const { activeEventAt, activeEvents } = await import('../functions/lib/roadEventsModel.js');
 
 const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
 const code = c => e => e.details?.code === c || e.message === c;
@@ -56,7 +56,8 @@ test('İ3 route choice on the emulator: options, accept per routeId, an event ex
     };
 
     // Offers: lc_dev_contract_v3, every one with 2–3 distinct routes; the read lists them with their own costs.
-    const offers = (await generateCompanyContractOffersCommand(db, auth, req('offers'), tick)).result;
+    const offers = (await generateContractOffers(db, auth, req('offers'), { configVersion: 'lc_dev_contract_v3', epoch: Math.floor(clock.now / H),
+      assets: [{ assetId: STARTER_TRUCK, kind: 'truck' }, { assetId: STARTER_DRIVER, kind: 'driver' }] }, tick)).result;
     const listed = (await readMyContracts(db, auth, { protocolVersion: 1 }, tick)).result.items;
     assert.equal(listed.length, 5);
     for (const item of listed) {
@@ -106,12 +107,11 @@ test('İ3 route choice on the emulator: options, accept per routeId, an event ex
     assert.deepEqual(read1.plan.delays.map(d => [d.eventId, d.edgeId, d.extraMs]), [[event.eventId, first.id, event.extraMinutes * 600]]);
     assert.equal(Date.parse(read1.plan.nodeTimes[1]) - clock.now, (first.driveMinutes + event.extraMinutes) * 600);
     assert.equal(read1.plan.passedNodeIndex, 0); assert.ok(read1.plan.eventsAhead.includes(event.eventId));
-    // getMyRoadEvents: the event is in the world summary and on this delivery's remaining route.
+    // getMyRoadEvents: the world summary is the current policy (İ6: road_events_v2); this v3 delivery still meets its pinned
+    // road_events_v1 event on its remaining route.
     const roadEvents = (await readMyRoadEvents(db, auth, { protocolVersion: 1 }, tick)).result;
-    assert.equal(roadEvents.networkVersion, 'lc_tr_roads_v1'); assert.equal(roadEvents.eventPolicy, 'road_events_v1');
-    const listedEvent = roadEvents.events.find(e => e.eventId === event.eventId);
-    assert.deepEqual(listedEvent, { eventId: event.eventId, edgeId: first.id, type: event.type, extraMinutes: event.extraMinutes,
-      startsAt: new Date(event.startsAt).toISOString(), endsAt: new Date(event.endsAt).toISOString() });
+    assert.equal(roadEvents.networkVersion, 'lc_tr_roads_v1'); assert.equal(roadEvents.eventPolicy, 'road_events_v2');
+    assert.deepEqual(roadEvents.events.map(e => e.eventId), activeEvents(network, clock.now, 'road_events_v2').map(e => e.eventId));
     assert.deepEqual(roadEvents.onMyRoutes.find(e => e.eventId === event.eventId), { eventId: event.eventId, deliveryIds: [s1.deliveryId] });
     await assert.rejects(readMyRoadEvents(db, auth, { protocolVersion: 1, extra: 1 }, tick));
     // Claim at the true arrival: paid from the chosen route's costs and XP.
