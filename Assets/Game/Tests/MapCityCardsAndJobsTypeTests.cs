@@ -188,6 +188,112 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner decision 12 Dec (fb3 c): the city panel keeps its width; cold cargo is the snowflake icon only (no
+        /// "Soğuk yük" word); the route count is a small "2 rota" tag ("2 routes", "2 Routen"); reward · duration stay
+        /// whole.
+        /// </summary>
+        [Test]
+        public void CityCards_ColdIsOnlyTheIconAndRoutesAreASmallTag_ThreeResolutionsEnTrDe()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[]
+                {
+                    Offer("c-kahramanmaras", "tr-46-kahramanmaras", "2992000", true, new[]
+                    {
+                        Option("rt-06-46-shortest", MapRouteKind.Shortest, 9945000, 500),
+                        Option("rt-06-46-fastest", MapRouteKind.Fastest, 9000000, 500),
+                        Option("rt-06-46-nomotorway", MapRouteKind.NoMotorway, 11000000, 500)
+                    }),
+                    Offer("c-afyon", "tr-03-afyonkarahisar", "992050", true, new[]
+                    {
+                        Option("rt-06-03-shortest", MapRouteKind.Shortest, 201000, 1500),
+                        Option("rt-06-03-fastest", MapRouteKind.Fastest, 199800, 1500)
+                    }),
+                    Offer("c-yalova", "tr-77-yalova", "412500", false, new[]
+                    {
+                        Option("rt-06-77-shortest", MapRouteKind.Shortest, 201000, 1500)
+                    })
+                }));
+
+                var coldWords = new[] { "Cold cargo", "Soğuk yük", "Kühlfracht" };
+                var widths = new float[Screens.Length];
+                foreach (var locale in Locales)
+                {
+                    Assert.IsTrue(LocaleService.TrySelect(locale), locale);
+                    var three = locale == LocaleCodes.Turkish ? "3 rota" : locale == LocaleCodes.German ? "3 Routen" : "3 routes";
+                    var two = locale == LocaleCodes.Turkish ? "2 rota" : locale == LocaleCodes.German ? "2 Routen" : "2 routes";
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
+                        shell.CloseContext();
+                        shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                        var before = shell.CityPanel != null ? ((RectTransform)shell.CityPanel.transform).rect.width : 0f;
+                        shell.ShowCity("tr-06-ankara");
+                        var panel = shell.CityPanel;
+                        Assert.AreEqual(3, panel.OfferRowCount, label);
+                        var width = ((RectTransform)panel.transform).rect.width;
+                        if (before > 1f)
+                            Assert.AreEqual(before, width, 0.5f, label + " the panel keeps its width");
+                        if (widths[s] < 1f)
+                            widths[s] = width;
+                        Assert.AreEqual(widths[s], width, 0.5f, label + " the same width in every language");
+
+                        Assert.AreEqual(three, panel.OfferRoutes(0), label);
+                        Assert.AreEqual(two, panel.OfferRoutes(1), label);
+                        Assert.AreEqual("", panel.OfferRoutes(2), label + " one route: no tag");
+                        Assert.IsTrue(panel.OfferColdVisible(0), label + " the snowflake marks cold cargo");
+                        Assert.IsTrue(panel.OfferColdVisible(1), label);
+                        Assert.IsFalse(panel.OfferColdVisible(2), label);
+                        for (var i = 0; i < panel.OfferRowCount; i++)
+                        {
+                            var where = label + " card " + i;
+                            for (var w = 0; w < coldWords.Length; w++)
+                            {
+                                StringAssert.DoesNotContain(coldWords[w], panel.OfferMeta(i), where + " no cold word");
+                                StringAssert.DoesNotContain(coldWords[w], panel.OfferTitle(i), where + " no cold word");
+                            }
+
+                            StringAssert.DoesNotContain("rota", panel.OfferMeta(i), where + " the count is a tag, not text");
+                            StringAssert.DoesNotContain("Route", panel.OfferMeta(i), where);
+                            StringAssert.DoesNotContain("…", panel.OfferMeta(i), where + " reward · duration whole");
+                            StringAssert.Contains(panel.OfferReward(i), panel.OfferMeta(i), where);
+                            if (panel.OfferDurationBelow(i).Length == 0)
+                                StringAssert.Contains(panel.OfferDuration(i), panel.OfferMeta(i), where);
+                            if (panel.OfferRoutes(i).Length == 0)
+                                continue;
+
+                            var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
+                            var tag = MapCityPanelFeedbackTests.WorldRect(panel.OfferRoutesRect(i));
+                            var tagText = panel.OfferRoutesLabel(i);
+                            Assert.IsTrue(card.Contains(tag.min) && card.Contains(tag.max), where + " the tag is inside the card");
+                            Assert.LessOrEqual(MapTextFit.Width(tagText, tagText.text), tag.width + 0.5f, where + " the tag text is whole");
+                            Assert.LessOrEqual(tagText.fontSize, panel.OfferMetaLabel(i).fontSize, where + " a small tag");
+                            var meta = MapCityPanelFeedbackTests.WorldRect(panel.OfferMetaLabel(i).rectTransform);
+                            var title = MapCityPanelFeedbackTests.WorldRect(panel.OfferTitleLabel(i).rectTransform);
+                            Assert.IsFalse(tag.Overlaps(meta), where + " the tag leaves reward · duration alone");
+                            Assert.IsFalse(tag.Overlaps(title), where + " the tag leaves the destination alone");
+                            var metaLabel = panel.OfferMetaLabel(i);
+                            Assert.LessOrEqual(MapTextFit.Width(metaLabel, metaLabel.text), metaLabel.rectTransform.rect.width + 0.5f, where + " line 2 fits beside the tag");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                LocaleService.TrySelect(LocaleCodes.English);
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         // --- expanded Contracts panel type (engine) -------------------------------------------------------------
 
         [Test]
