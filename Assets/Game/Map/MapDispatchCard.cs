@@ -114,6 +114,8 @@ namespace LogistiCore.Map
         public string RerouteFacts(int index) => index >= 0 && index < RerouteOptionCount ? Shown(_rerouteFacts[index]) : "";
         internal RectTransform OptionRect(int index) => index >= 0 && index < MaxOptions && _option[index] != null ? (RectTransform)_option[index].transform : null;
         internal RectTransform DepartRect => _depart != null ? (RectTransform)_depart.transform : null;
+        internal Text OptionTitleLabel(int index) => index >= 0 && index < MaxOptions ? _optionTitle[index] : null;
+        internal Text OptionFactsLabel(int index) => index >= 0 && index < MaxOptions ? _optionFacts[index] : null;
 
         public static MapDispatchCard Create(Transform parent, Font font, Action changed)
         {
@@ -586,15 +588,39 @@ namespace LogistiCore.Map
         float LayoutOption(Button button, Image swatch, Text title, Text facts, Text events, Image eventIcon, float y, int valueSize, int supportSize, float touch)
         {
             var pad = 6f;
-            var titleH = valueSize * 1.25f;
-            var factsH = string.IsNullOrEmpty(facts.text) ? 0f : supportSize * 1.25f * Lines(facts.text);
-            var eventsH = events != null && !string.IsNullOrEmpty(events.text) ? supportSize * 1.25f : 0f;
-            var height = Mathf.Max(touch, pad + titleH + factsH + eventsH + pad);
             var rect = (RectTransform)button.transform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(0f, 1f);
             rect.anchoredPosition = new Vector2(10f, -y);
+            rect.sizeDelta = new Vector2(-20f, rect.sizeDelta.y);
+
+            // Owner feedback on the 2nd İ4 test: the panel's text is now the size of the rest of the UI, so the
+            // option measures its text at its width. The title stays one line (may step down 3 points, then "…");
+            // facts and events wrap at word boundaries and the option grows to hold every line.
+            var titleH = valueSize * 1.25f;
+            Text(title, valueSize, FontStyle.Bold, Ink);
+            PlaceTop(title.rectTransform, 16f, pad, titleH, 8f);
+            MapTextFit.Line(title, title.text, valueSize, valueSize - 3);
+            var factsH = 0f;
+            if (!string.IsNullOrEmpty(facts.text))
+            {
+                Text(facts, supportSize, FontStyle.Normal, InkMuted);
+                PlaceTop(facts.rectTransform, 16f, pad + titleH, supportSize * 1.25f, 8f);
+                var wrapped = MapTextFit.Words(facts, facts.text, supportSize, supportSize - 2);
+                factsH = Mathf.Max(supportSize * 1.25f * Lines(facts.text), wrapped + 2f);
+            }
+
+            var eventsH = 0f;
+            if (events != null && !string.IsNullOrEmpty(events.text))
+            {
+                Text(events, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor);
+                PlaceTop(events.rectTransform, 16f + supportSize * 1.1f + 4f, pad + titleH + factsH, supportSize * 1.25f, 8f);
+                var wrapped = MapTextFit.Words(events, events.text, supportSize, supportSize - 2);
+                eventsH = Mathf.Max(supportSize * 1.25f, wrapped + 2f);
+            }
+
+            var height = Mathf.Max(touch, pad + titleH + factsH + eventsH + pad);
             rect.sizeDelta = new Vector2(-20f, height);
             var bar = swatch.rectTransform;
             bar.anchorMin = new Vector2(0f, 0f);
@@ -602,14 +628,10 @@ namespace LogistiCore.Map
             bar.pivot = new Vector2(0f, 0.5f);
             bar.sizeDelta = new Vector2(6f, -8f);
             bar.anchoredPosition = new Vector2(4f, 0f);
-            Text(title, valueSize, FontStyle.Bold, Ink);
-            PlaceTop(title.rectTransform, 16f, pad, titleH, 8f);
-            Text(facts, supportSize, FontStyle.Normal, InkMuted);
             PlaceTop(facts.rectTransform, 16f, pad + titleH, factsH, 8f);
             facts.gameObject.SetActive(factsH > 0f);
             if (events != null)
             {
-                Text(events, supportSize, FontStyle.Normal, MapDispatchCopy.EventColor);
                 var iconSize = supportSize * 1.1f;
                 PlaceTop(events.rectTransform, 16f + iconSize + 4f, pad + titleH + factsH, eventsH, 8f);
                 events.gameObject.SetActive(eventsH > 0f);

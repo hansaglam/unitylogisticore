@@ -75,6 +75,8 @@ namespace LogistiCore.Map
         readonly Button[] _rows = new Button[MaxRows];
         readonly Text[] _rowTitle = new Text[MaxRows];
         readonly Text[] _rowMeta = new Text[MaxRows];
+        readonly string[] _rowTitleFull = new string[MaxRows];
+        readonly string[] _rowMetaFull = new string[MaxRows];
         readonly Image[] _rowCold = new Image[MaxRows];
         readonly string[] _rowIds = new string[MaxRows];
         bool _built;
@@ -335,6 +337,14 @@ namespace LogistiCore.Map
         {
             return index >= 0 && index < _rowCold.Length && _rowCold[index] != null ? _rowCold[index].rectTransform : null;
         }
+
+        internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
+        internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
+        internal Text DetailNameLabel => _detailName;
+        internal Text DetailRewardLabel => _detailRewardValue;
+        internal Text OriginLabel => _originLabel;
+        internal Text DestinationLabel => _destinationLabel;
+        internal Text AcceptLabel => _acceptLabel;
 
         internal RectTransform RowTitleRect(int index)
         {
@@ -794,11 +804,13 @@ namespace LogistiCore.Map
             {
                 if (_rows[i] == null || !_rows[i].gameObject.activeSelf)
                     continue;
-                var rowH = LayoutRow(i, type);
+                // Anchored first, so the row has its width when its text is fitted.
                 var row = (RectTransform)_rows[i].transform;
                 row.anchorMin = new Vector2(0f, 1f);
                 row.anchorMax = new Vector2(1f, 1f);
                 row.pivot = new Vector2(0.5f, 1f);
+                row.sizeDelta = new Vector2(0f, row.sizeDelta.y);
+                var rowH = LayoutRow(i, type);
                 row.sizeDelta = new Vector2(0f, rowH);
                 row.anchoredPosition = new Vector2(0f, -cursor);
                 cursor += rowH + 6f;
@@ -881,10 +893,10 @@ namespace LogistiCore.Map
                 used = (routeOn ? row : 0f) + (acceptOn ? row : 0f);
             }
 
-            ClipAction(_originLabel);
-            ClipAction(_destinationLabel);
-            ClipAction(_acceptLabel);
-            ClipAction(_resultLabel);
+            ClipAction(_originLabel, type.Label);
+            ClipAction(_destinationLabel, type.Label);
+            ClipAction(_acceptLabel, type.Label);
+            ClipAction(_resultLabel, type.Label);
             return used;
         }
 
@@ -898,10 +910,11 @@ namespace LogistiCore.Map
             rect.anchoredPosition = new Vector2(x, y);
         }
 
-        static void ClipAction(Text label)
+        /// <summary>One line: steps down to <paramref name="min"/> (the panel's label size) before it ends with "…".</summary>
+        static void ClipAction(Text label, int min)
         {
             if (label != null && label.gameObject.activeInHierarchy && label.rectTransform.rect.width > 8f)
-                MapManagementLayout.ClipLabel(label);
+                MapTextFit.Line(label, label.text, label.fontSize, Mathf.Min(label.fontSize, min));
         }
 
         readonly struct JobsType
@@ -925,17 +938,21 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Type sizes in canvas units. The old canvas clamps stay as a floor; on a phone, where the
-        /// canvas scale is small, the point sizes win so text stays readable (body 15 pt, labels 13 pt).
+        /// Type sizes in canvas units: the same tokens as the Fleet panel and the city panel (owner feedback on the
+        /// 2nd İ4 test: the expanded Contracts panel was too small to read on a phone). Body and buttons use the
+        /// context font (<c>CanvasFont</c>), names and the reward the context title (<c>CanvasTitle</c>), labels
+        /// 92% of the body. The old canvas caps (body ≤ 19, names ≤ 24) kept the text at about half the rest of
+        /// the UI on 1920×1080 and 2532×1170; on a phone canvas the point sizes still set the floor (body 15 pt,
+        /// labels 13 pt).
         /// </summary>
         JobsType ReadType()
         {
             var cpp = MapJobsLayout.CanvasPerPoint(_touch);
-            var body = MapJobsLayout.Font(MapJobsLayout.ValuePoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font), 14, 19));
-            var route = MapJobsLayout.Font(MapJobsLayout.RoutePoints, cpp, Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(_title, _font * 1.35f)), 18, 24));
-            var tab = MapJobsLayout.Font(MapJobsLayout.TabPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 1.12f), 15, 19));
-            var label = MapJobsLayout.Font(MapJobsLayout.LabelPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 0.92f), 13, 16));
-            var reward = MapJobsLayout.Font(MapJobsLayout.RewardPoints, cpp, Mathf.Clamp(Mathf.RoundToInt(_font * 1.2f), 16, 20));
+            var body = MapJobsLayout.Font(MapJobsLayout.ValuePoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
+            var route = MapJobsLayout.Font(MapJobsLayout.RoutePoints, cpp, Mathf.Max(13, Mathf.RoundToInt(Mathf.Max(_title, _font))));
+            var tab = MapJobsLayout.Font(MapJobsLayout.TabPoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
+            var label = MapJobsLayout.Font(MapJobsLayout.LabelPoints, cpp, Mathf.Max(11, Mathf.RoundToInt(_font * 0.92f)));
+            var reward = MapJobsLayout.Font(MapJobsLayout.RewardPoints, cpp, Mathf.Max(13, Mathf.RoundToInt(Mathf.Max(_title, _font))));
             return new JobsType(route, tab, body, label, label, reward);
         }
 
@@ -959,6 +976,10 @@ namespace LogistiCore.Map
             var coldSize = Mathf.Max(14f, titleH * 0.9f);
             PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, cold ? coldSize + 4f : 0f);
             PlaceTop(_rowMeta[index].rectTransform, pad, pad + titleH + gap, metaH);
+            // One line each at the panel's sizes: the title may step down 3 points, then both end with "…"
+            // instead of wrapping into the hidden second line (owner feedback on the 2nd İ4 test).
+            MapTextFit.Line(_rowTitle[index], _rowTitleFull[index] ?? _rowTitle[index].text, type.Route, type.Route - 3);
+            MapTextFit.Line(_rowMeta[index], _rowMetaFull[index] ?? _rowMeta[index].text, type.Support, type.Support);
             if (_rowCold[index] != null)
             {
                 var icon = _rowCold[index].rectTransform;
@@ -1323,8 +1344,10 @@ namespace LogistiCore.Map
 
                 _rows[i].gameObject.SetActive(true);
                 _rowIds[i] = item.ContractId;
-                _rowTitle[i].text = RouteCopy(item);
-                _rowMeta[i].text = RowMeta(item);
+                _rowTitleFull[i] = RouteCopy(item);
+                _rowMetaFull[i] = RowMeta(item);
+                _rowTitle[i].text = _rowTitleFull[i];
+                _rowMeta[i].text = _rowMetaFull[i];
                 _rowCold[i].gameObject.SetActive(item.ColdChain && _rowCold[i].sprite != null);
                 _rows[i].GetComponent<Image>().color = item.ContractId == snapshot.SelectedId ? RowSelected : Row;
             }
