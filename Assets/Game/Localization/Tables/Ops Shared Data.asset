@@ -17,9 +17,13 @@ MonoBehaviour:
   m_Entries:
   - m_Id: 481288192
     m_Key: ops.fleet.title
-    - m_Id: 1855768067309003
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309003
     m_Key: ops.city.plate
-    - m_Id: 1855768067309062
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309062
     m_Key: ops.junction.gebze
     m_Metadata:
       m_Items: []
@@ -46,8 +50,6 @@ MonoBehaviour:
   - m_Id: 1855768067309068
     m_Key: ops.junction.merzifon
     m_Metadata:
-      m_Items: []
-  m_Metadata:
       m_Items: []
   - m_Id: 1855768067309004
     m_Key: ops.city.region.marmara
@@ -280,8 +282,6 @@ MonoBehaviour:
   - m_Id: 1855768067309061
     m_Key: errors.reroute_limit_reached
     m_Metadata:
-      m_Items: []
-  m_Metadata:
       m_Items: []
   - m_Id: 493871104
     m_Key: ops.jobs.title
