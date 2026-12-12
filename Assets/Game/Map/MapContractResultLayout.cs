@@ -9,8 +9,8 @@ namespace LogistiCore.Map
     /// button one touch target high.
     ///
     /// The columns are the earnings tile (net headline, gross line), the cost breakdown (fuel,
-    /// driver, maintenance, toll and, when the backend sent one, the warehouse bonus; only for a v2
-    /// settlement) and a side column with the trip time and,
+    /// driver, maintenance, toll and, when the backend sent them, the İ6 speed premium and the warehouse bonus;
+    /// only for a v2 settlement) and a side column with the trip time and,
     /// once the backend sends it, the Company Score tile. Hidden columns give their width to the
     /// others.
     /// </summary>
@@ -60,9 +60,13 @@ namespace LogistiCore.Map
 
             public readonly Rect Card;
 
-            /// <summary>The warehouse bonus row, under the toll row; empty without a bonus.</summary>
+            /// <summary>The warehouse bonus row, the bottom row; empty without a bonus.</summary>
             public readonly Rect BonusRow;
             public readonly bool HasBonus;
+
+            /// <summary>The İ6 speed premium row, under the toll row (above the bonus); empty without a premium.</summary>
+            public readonly Rect PremiumRow;
+            public readonly bool HasPremium;
             public readonly Rect Icon;
             public readonly Rect Title;
             public readonly Rect Route;
@@ -99,7 +103,9 @@ namespace LogistiCore.Map
                 bool hasBreakdown,
                 bool hasScore,
                 Rect bonusRow = default,
-                bool hasBonus = false)
+                bool hasBonus = false,
+                Rect premiumRow = default,
+                bool hasPremium = false)
             {
                 Card = card;
                 Icon = icon;
@@ -120,6 +126,8 @@ namespace LogistiCore.Map
                 HasScore = hasScore;
                 BonusRow = bonusRow;
                 HasBonus = hasBonus;
+                PremiumRow = premiumRow;
+                HasPremium = hasPremium;
             }
 
             /// <summary>One breakdown row (fuel, driver, maintenance, toll); empty without a breakdown.</summary>
@@ -148,13 +156,25 @@ namespace LogistiCore.Map
         /// <summary>The body grows by one row for the warehouse bonus.</summary>
         public static float BodyPointsFor(bool bonus)
         {
-            return bonus ? BodyPoints + RowPoints : BodyPoints;
+            return BodyPointsFor(bonus, false);
+        }
+
+        /// <summary>The body grows by one row each for the warehouse bonus and the İ6 speed premium.</summary>
+        public static float BodyPointsFor(bool bonus, bool premium)
+        {
+            return BodyPoints + (bonus ? RowPoints : 0f) + (premium ? RowPoints : 0f);
         }
 
         /// <summary>Height the card needs, in points, with or without the warehouse bonus row.</summary>
         public static float NeededPoints(float touchPoints, bool bonus)
         {
-            return PadPoints + HeaderPoints + RoutePoints + GapPoints + BodyPointsFor(bonus) + GapPoints
+            return NeededPoints(touchPoints, bonus, false);
+        }
+
+        /// <summary>Height the card needs, in points, with or without the bonus and speed premium rows.</summary>
+        public static float NeededPoints(float touchPoints, bool bonus, bool premium)
+        {
+            return PadPoints + HeaderPoints + RoutePoints + GapPoints + BodyPointsFor(bonus, premium) + GapPoints
                 + Mathf.Max(touchPoints, MapCommandLayout.MinTouchPixels) + PadPoints;
         }
 
@@ -169,13 +189,23 @@ namespace LogistiCore.Map
         /// </summary>
         public static Metrics Evaluate(Rect viewport, float screenWidth, float screenHeight, bool breakdown, bool score, bool bonus)
         {
+            return Evaluate(viewport, screenWidth, screenHeight, breakdown, score, bonus, false);
+        }
+
+        /// <summary>
+        /// The card with the warehouse bonus and/or the İ6 speed premium rows (each only with a breakdown): the
+        /// breakdown column gets one more row for each and the body grows by a row each.
+        /// </summary>
+        public static Metrics Evaluate(Rect viewport, float screenWidth, float screenHeight, bool breakdown, bool score, bool bonus, bool premium)
+        {
             bonus = bonus && breakdown;
+            premium = premium && breakdown;
             var point = Mathf.Max(0.0001f, MapCommandLayout.PointScale(screenWidth, screenHeight));
             var touch = Mathf.Max(MapCommandLayout.TouchPixels(screenWidth, screenHeight), MapCommandLayout.MinTouchPixels * point);
             var margin = MarginPoints * point;
             var pad = PadPoints * point;
             var width = Mathf.Max(1f, Mathf.Min(viewport.width - margin * 2f, MaxWidthPoints * point));
-            var needed = NeededPoints(touch / point, bonus) * point;
+            var needed = NeededPoints(touch / point, bonus, premium) * point;
             var height = Mathf.Max(1f, Mathf.Min(viewport.height - margin * 2f, needed));
             var card = new Rect(
                 viewport.center.x - width * 0.5f,
@@ -198,7 +228,7 @@ namespace LogistiCore.Map
             // The body is one row taller with the bonus; on a viewport too short for the whole card it
             // takes what is left between the route and the button, never more.
             var fixedH = (PadPoints + HeaderPoints + RoutePoints + GapPoints + GapPoints + PadPoints) * point + touch;
-            var bodyH = Mathf.Max(1f, Mathf.Min(BodyPointsFor(bonus) * point, height - fixedH));
+            var bodyH = Mathf.Max(1f, Mathf.Min(BodyPointsFor(bonus, premium) * point, height - fixedH));
             var bodyY = top - bodyH;
             var gap = ColumnGapPoints * point;
             var earningsW = Mathf.Max(1f, inner * (breakdown ? EarningsShare : EarningsShareAlone));
@@ -207,12 +237,12 @@ namespace LogistiCore.Map
             var earnings = new Rect(x, bodyY, earningsW, bodyH);
             x = earnings.xMax + gap;
             var breakdownRect = default(Rect);
-            Rect row0 = default, row1 = default, row2 = default, row3 = default, bonusRow = default;
+            Rect row0 = default, row1 = default, row2 = default, row3 = default, bonusRow = default, premiumRow = default;
             if (breakdown)
             {
                 breakdownRect = new Rect(x, bodyY, breakdownW, bodyH);
-                var rows = bonus ? RowsWithBonus : CostRows;
-                // Every row from the same base: slot 0 is the bottom (the bonus, else the toll), the
+                var rows = CostRows + (bonus ? 1 : 0) + (premium ? 1 : 0);
+                // Every row from the same base: slot 0 is the bottom (the bonus, else the premium, else the toll), the
                 // fuel row the top. A hair of space between rows keeps float rounding from making two
                 // neighbours touch.
                 row0 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 1);
@@ -221,6 +251,8 @@ namespace LogistiCore.Map
                 row3 = Slot(x, bodyY, breakdownW, bodyH, rows, rows - 4);
                 if (bonus)
                     bonusRow = Slot(x, bodyY, breakdownW, bodyH, rows, 0);
+                if (premium)
+                    premiumRow = Slot(x, bodyY, breakdownW, bodyH, rows, bonus ? 1 : 0);
                 x = breakdownRect.xMax + gap;
             }
 
@@ -259,7 +291,9 @@ namespace LogistiCore.Map
                 breakdown,
                 score,
                 bonusRow,
-                bonus);
+                bonus,
+                premiumRow,
+                premium);
         }
 
         /// <summary>Gap between breakdown rows in pixels, so neighbouring rows never overlap after rounding.</summary>

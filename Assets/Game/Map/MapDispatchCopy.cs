@@ -205,7 +205,8 @@ namespace LogistiCore.Map
             string tollFormat,
             string netFormat,
             string mountain,
-            bool withDuration = true)
+            bool withDuration = true,
+            string premiumFormat = "")
         {
             var line = "";
             if (withDuration)
@@ -222,6 +223,14 @@ namespace LogistiCore.Map
                 var net = Money(settlement.NetReward, settlement.Currency, settlement.Scale, culture);
                 if (net.Length > 0 && !string.IsNullOrEmpty(netFormat))
                     line = Join(line, Format(netFormat, net, culture));
+
+                // İ6: the backend's speed premium, already inside the net above; shown only when it is above zero,
+                // on its own line so a narrow card never cuts it off.
+                if (settlement.HasSpeedPremium && !string.IsNullOrEmpty(premiumFormat))
+                {
+                    var premium = Format(premiumFormat, settlement.SpeedPremiumText(culture), culture);
+                    line = line.Length > 0 ? line + "\n" + premium : premium;
+                }
             }
 
             return line;

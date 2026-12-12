@@ -348,7 +348,7 @@ namespace LogistiCore.Backend
 
         public ClientRouting Routing { get; }
 
-        /// <summary>İ3 <c>routeOptions</c> (v3 contracts only; 2–3 rows); empty for v1/v2 or when malformed.</summary>
+        /// <summary>İ3 <c>routeOptions</c> (v3/v4 contracts; 2–3 rows, from İ6 also a single row); empty for v1/v2 or when malformed.</summary>
         public ClientRouteOption[] RouteOptions { get; }
 
         /// <summary>İ3 <c>selectedRouteId</c> of an accepted v3 contract; empty on an offer or older contract.</summary>
@@ -400,7 +400,9 @@ namespace LogistiCore.Backend
             string currency,
             int scale,
             int warehouseBonusBps = 0,
-            string warehouseBonus = "")
+            string warehouseBonus = "",
+            int speedPremiumBps = 0,
+            string speedPremium = "")
         {
             Present = true;
             SettlementVersion = settlementVersion;
@@ -416,6 +418,8 @@ namespace LogistiCore.Backend
             Scale = scale;
             WarehouseBonusBps = warehouseBonusBps < 0 ? 0 : warehouseBonusBps;
             WarehouseBonus = warehouseBonus ?? "";
+            SpeedPremiumBps = speedPremiumBps < 0 ? 0 : speedPremiumBps;
+            SpeedPremium = speedPremium ?? "";
         }
 
         public bool Present { get; }
@@ -442,6 +446,18 @@ namespace LogistiCore.Backend
         /// <see cref="NetReward"/>; empty when absent or not valid minor units.
         /// </summary>
         public string WarehouseBonus { get; }
+
+        /// <summary>
+        /// The İ6 speed premium share in basis points (ROUTE_CHOICE_CONTRACT "İ6 eki", <c>route_choice_v2</c> terms
+        /// only), as the backend computed it; 0 when absent (older terms). Display only.
+        /// </summary>
+        public int SpeedPremiumBps { get; }
+
+        /// <summary>
+        /// The speed premium in minor units (decimal string, same currency and scale), already part of
+        /// <see cref="NetReward"/>; empty when absent or not valid minor units. Never computed on the client.
+        /// </summary>
+        public string SpeedPremium { get; }
     }
 
     public readonly struct ClientDeliveryRow
@@ -1082,8 +1098,15 @@ namespace LogistiCore.Backend
             var bonus = StringOrNumber(ClientValue.Get(map, "warehouseBonus"));
             if (bonus.Length > 0 && !ClientMoney.TryValidate(bonus, currency, scale))
                 bonus = "";
+            // The İ6 speed premium (route_choice_v2 terms only) is optional the same way and already in the net
+            // reward. Older terms have neither field.
+            ClientValue.TryInt(ClientValue.Get(map, "speedPremiumBps"), out var premiumBps);
+            var premium = StringOrNumber(ClientValue.Get(map, "speedPremium"));
+            if (premium.Length > 0 && !ClientMoney.TryValidate(premium, currency, scale))
+                premium = "";
             settlement = new ClientSettlement(
-                version, policy, gross, fuel, driver, maintenance, toll, total, net, currency, scale, bonusBps, bonus);
+                version, policy, gross, fuel, driver, maintenance, toll, total, net, currency, scale, bonusBps, bonus,
+                premiumBps, premium);
             return true;
         }
 

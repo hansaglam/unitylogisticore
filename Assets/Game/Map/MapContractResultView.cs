@@ -54,6 +54,8 @@ namespace LogistiCore.Map
         readonly Text[] _costValues = new Text[MapContractResultLayout.CostRows];
         Text _bonusLabel;
         Text _bonusValue;
+        Text _premiumLabel;
+        Text _premiumValue;
         RectTransform _duration;
         Text _durationLabel;
         Text _durationValue;
@@ -108,6 +110,11 @@ namespace LogistiCore.Map
         internal bool BonusVisible => _bonusValue != null && _bonusValue.gameObject.activeInHierarchy;
         internal string BonusLabelText => BonusVisible ? TextOf(_bonusLabel) : "";
         internal string BonusText => BonusVisible ? TextOf(_bonusValue) : "";
+
+        /// <summary>True while the breakdown shows the İ6 speed premium row.</summary>
+        internal bool PremiumVisible => _premiumValue != null && _premiumValue.gameObject.activeInHierarchy;
+        internal string PremiumLabelText => PremiumVisible ? TextOf(_premiumLabel) : "";
+        internal string PremiumText => PremiumVisible ? TextOf(_premiumValue) : "";
 
         internal string CostLabelText(int index)
         {
@@ -373,6 +380,16 @@ namespace LogistiCore.Map
                     : Line(OpsContent.Table, OpsContent.ResultWarehouseBonus);
             _bonusValue.text = bonus ? _shown.WarehouseBonusText(culture) : "";
 
+            // The İ6 speed premium is the backend's too and already inside the net headline: shown, not added.
+            var premium = _shown.HasSpeedPremium;
+            var premiumShare = premium ? _shown.SpeedPremiumShareText(culture) : "";
+            _premiumLabel.text = !premium
+                ? ""
+                : premiumShare.Length > 0
+                    ? Format(Line(OpsContent.Table, OpsContent.ResultSpeedPremiumShare), premiumShare)
+                    : Line(OpsContent.Table, OpsContent.ResultSpeedPremium);
+            _premiumValue.text = premium ? _shown.SpeedPremiumText(culture) : "";
+
             _durationLabel.text = Line(OpsContent.Table, OpsContent.ResultDuration);
             _durationValue.text = _shown.TripTimeText(culture);
             _scoreLabel.text = Line(OpsContent.Table, OpsContent.ResultCompanyScore);
@@ -396,7 +413,8 @@ namespace LogistiCore.Map
             var net = _shown.HasSettlement;
             var score = _shown.HasCompanyScore;
             var bonus = net && _shown.HasWarehouseBonus;
-            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height, net, score, bonus);
+            var premium = net && _shown.HasSpeedPremium;
+            _metrics = MapContractResultLayout.Evaluate(_viewport, _width, _height, net, score, bonus, premium);
             var m = _metrics;
             MapManagementLayout.Place(_blocker, _viewport, _origin, _scale);
             MapManagementLayout.Place(_card, m.Card, _origin, _scale);
@@ -452,34 +470,38 @@ namespace LogistiCore.Map
                 }
             }
 
-            _bonusLabel.gameObject.SetActive(m.HasBonus);
-            _bonusValue.gameObject.SetActive(m.HasBonus);
-            if (m.HasBonus)
-            {
-                var row = m.BonusRow;
-                var rowY = (m.Breakdown.yMax - row.yMax) / _scale;
-                var rowH = row.height / _scale;
-                var rowW = m.Breakdown.width / _scale;
-                // The bonus label carries the share ("Warehouse bonus +15%"): the amount takes the width it needs
-                // (at most 45%), the label the rest.
-                _bonusLabel.fontSize = Font(MapContractResultLayout.RowType);
-                _bonusValue.fontSize = Font(MapContractResultLayout.RowType);
-                var valueW = Mathf.Min(_bonusValue.preferredWidth + pad, rowW * 0.45f);
-                var labelW = rowW - pad - valueW;
-                Cell(_bonusLabel.rectTransform, pad, rowY, labelW - pad, rowH);
-                Cell(_bonusValue.rectTransform, labelW, rowY, valueW, rowH);
-                // On the smallest phones the share would lose its last digit: the label may shrink up to 15% first.
-                var minFont = Mathf.Max(1, Mathf.RoundToInt(_bonusLabel.fontSize * 0.85f));
-                while (_bonusLabel.fontSize > minFont && _bonusLabel.preferredWidth > labelW - pad)
-                    _bonusLabel.fontSize--;
-                Clip(_bonusLabel);
-                Clip(_bonusValue);
-            }
+            PlaceShareRow(_bonusLabel, _bonusValue, m.HasBonus, m.BonusRow, m.Breakdown, pad);
+            PlaceShareRow(_premiumLabel, _premiumValue, m.HasPremium, m.PremiumRow, m.Breakdown, pad);
 
             PlaceTile(_duration, _durationLabel, _durationValue, m.Duration, pad, labelH);
             _score.gameObject.SetActive(score);
             if (score)
                 PlaceTile(_score, _scoreLabel, _scoreValue, m.Score, pad, labelH);
+        }
+
+        /// <summary>A breakdown row whose label carries a share ("Warehouse bonus +15%", "Speed premium +9.8%").</summary>
+        void PlaceShareRow(Text label, Text value, bool show, Rect row, Rect breakdown, float pad)
+        {
+            label.gameObject.SetActive(show);
+            value.gameObject.SetActive(show);
+            if (!show)
+                return;
+            var rowY = (breakdown.yMax - row.yMax) / _scale;
+            var rowH = row.height / _scale;
+            var rowW = breakdown.width / _scale;
+            // The amount takes the width it needs (at most 45%), the label the rest.
+            label.fontSize = Font(MapContractResultLayout.RowType);
+            value.fontSize = Font(MapContractResultLayout.RowType);
+            var valueW = Mathf.Min(value.preferredWidth + pad, rowW * 0.45f);
+            var labelW = rowW - pad - valueW;
+            Cell(label.rectTransform, pad, rowY, labelW - pad, rowH);
+            Cell(value.rectTransform, labelW, rowY, valueW, rowH);
+            // On the smallest phones the share would lose its last digit: the label may shrink up to 15% first.
+            var minFont = Mathf.Max(1, Mathf.RoundToInt(label.fontSize * 0.85f));
+            while (label.fontSize > minFont && label.preferredWidth > labelW - pad)
+                label.fontSize--;
+            Clip(label);
+            Clip(value);
         }
 
         void PlaceTile(RectTransform tile, Text label, Text value, Rect screen, float pad, float labelH)
@@ -603,6 +625,9 @@ namespace LogistiCore.Map
             _bonusLabel = Label(_breakdown, "BonusLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
             _bonusValue = Label(_breakdown, "BonusValue", font, FontStyle.Bold, ShellPalette.Positive);
             _bonusValue.alignment = TextAnchor.MiddleRight;
+            _premiumLabel = Label(_breakdown, "PremiumLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
+            _premiumValue = Label(_breakdown, "PremiumValue", font, FontStyle.Bold, ShellPalette.Positive);
+            _premiumValue.alignment = TextAnchor.MiddleRight;
 
             _duration = Graphic("DeliveryResultDuration", _card, MapHudPalette.Card, false);
             _durationLabel = Label(_duration, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);

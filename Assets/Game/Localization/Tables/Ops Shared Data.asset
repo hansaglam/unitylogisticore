@@ -1607,6 +1607,22 @@ MonoBehaviour:
     m_Key: errors.read_rate_limited
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067309069
+    m_Key: ops.result.speed_premium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309070
+    m_Key: ops.result.speed_premium_share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309071
+    m_Key: ops.route.speed_premium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067309072
+    m_Key: ops.route.only
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
