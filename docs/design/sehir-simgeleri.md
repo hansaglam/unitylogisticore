@@ -1,6 +1,6 @@
 # Şehir simgeleri (İ5) — 81 il listesi
 
-Durum: **sahibinin onayını bekliyor.** Bu belge yalnız listedir; onaydan önce hiçbir simge çizilmez.
+Durum: **onaylandı (14 Aralık).** Liste aşağıdaki "Sahibinin kararları" ile birlikte geçerlidir; çizim (İ5 adım 2) başlayabilir.
 
 Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde harita etiketinin yanında küçük boyda kullanılacak. Şehir kataloğundaki (İ2) "simge açıklaması" alanı bu tablodaki **Simge** sütunundan doldurulur.
 
@@ -9,7 +9,7 @@ Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde 
 - Her il için tek, tanınan bir yapı ya da doğal güzellik. Bilinen yapısı olmayan illerde o ille özdeşleşmiş bir bina, doğa ya da yöresel ürün.
 - Sade, düz bir siluet olarak çizilebilmeli ve 32 px'te de seçilebilmeli. İnce süs ayrıntısına dayanan yapılar seçilmedi.
 - 81 simge birbirinden ayrılmalı: aynı türden (kale, köprü, dağ, göl, mağara) birden fazla seçildiyse siluetleri farklı tutuldu, son sütunda ayrım yazıldı. Saat kulesi yalnız İzmir'de kullanıldı.
-- Marka logosu, tescilli işaret, kurum amblemi kullanılmaz. Heykel, mozaik, kabartma gibi sanat eserleri ve müze eserleri simge yapılmadı (eser kopyası olmasın diye). Siyasi ya da tartışmalı anıtlar seçilmedi.
+- Marka logosu, tescilli işaret, kurum amblemi kullanılmaz. Heykel, mozaik, kabartma gibi sanat eserleri ve müze eserleri simge yapılmadı (eser kopyası olmasın diye). İstisna: telif süresi çoktan dolmuş antik yapılar (Nemrut'taki taş başlar, Hattuşa Aslanlı Kapı) yalnız genel siluet olarak çizilir; kabartma ve yüz ayrıntısı çizilmez. Siyasi ya da tartışmalı anıtlar seçilmedi.
 - Hiçbir fotoğraf, kartpostal, harita görseli ya da başka bir çizim kopyalanmaz; birden çok kaynaktan yapının genel biçimine bakılıp kendi çizimimiz yapılır. Euro Truck Simulator 2 dahil hiçbir oyunun görseli kullanılmaz.
 - Kamusal alanda sürekli duran yapıların sade çizimi (ör. Atakule) Türkiye'de serbesttir (FSK m. 40); yine de yapının kendi logosu ya da tabelası çizilmez.
 
@@ -118,6 +118,16 @@ Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde 
 3. Karaman için ferman tomarı mı, Binbir Kilise mi?
 4. Ağrı için İshak Paşa Sarayı, Iğdır için Ağrı Dağı dağılımı uygun mu? (Tersi de olabilir; o zaman Iğdır'a Aras Kuş Cenneti kalır ve Balıkesir pelikanıyla benzer.)
 5. Hatay'da depremden sonra yeniden yapılan yapılar için St. Pierre Kilisesi mi, Habib-i Neccar Camii mi?
+
+## Sahibinin kararları (14 Aralık)
+
+1. Liste olduğu gibi onaylandı (Adana: Sabancı Merkez Camii kalır).
+2. Ürün simgeleri kalır: Kahramanmaraş dondurması, Malatya kayısısı, Osmaniye yer fıstığı, Tekirdağ üzümü, Kilis zeytini.
+3. Karaman: ferman tomarı (tomarın üstünde yazı yok).
+4. Ağrı: İshak Paşa Sarayı, Iğdır: Ağrı Dağı (olduğu gibi).
+5. Hatay: St. Pierre Kilisesi (kayaya oyulmuş, depremde ayakta kaldı).
+
+**Telif kontrolü:** Modern yapılar (Atakule, Osman Gazi Köprüsü, Deriner Barajı, Sabancı Merkez Camii, Çanakkale Şehitler Abidesi) genel yerlerde sürekli durduğu için sade çizimleri serbesttir (FSK m. 40). Antik yapıların telif süresi dolmuştur. Ürünler (dondurma, kayısı vb.) genel biçimdir, marka içermez. Uşak halısı motifi kendi tasarımımızdır. Hiçbir simgede logo, tabela, yazı ya da başka bir görselin kopyası olmaz. Bu kontrol hukuki görüş değildir; mağaza gönderiminden önce şüphe doğarsa alternatif sütunu kullanılır.
 
 ## Planlanan çizim tarzı (onaydan sonra)
 
