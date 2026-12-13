@@ -101,7 +101,7 @@ export async function readPinnedCosts(tx:Transaction,db:Firestore,state:CompanyS
   return catalog;
 }
 /** Paid net: pinned cost quote net plus the pinned warehouse bonus (SETTLEMENT_CONTRACT Gün 5), plus the İ6 speed premium of a
- * route_choice_v2 route (derived from the pinned options and the current route; ROUTE_CHOICE_CONTRACT "İ6 eki"). */
+ * route_choice_v2/v3 route (derived from the pinned options and the current route; ROUTE_CHOICE_CONTRACT "İ6 eki"). */
 export function paidNetReward(terms:Pick<ContractTerms,"settlement"|"warehouse"|"reward"|"routing"|"routeChoice">):number {
   if(!terms.settlement)invalid();
   return safe(terms.settlement.netReward+(terms.warehouse?.bonus??0)+(speedPremiumOf(terms)?.amount??0));
@@ -112,7 +112,7 @@ export function settlementDto(terms:ContractTerms) {
     maintenanceCost:String(q.maintenanceCost),tollCost:String(q.tollCost),totalOperatingCosts:String(q.totalOperatingCosts),
     warehouseBonusBps:terms.warehouse?.bonusBps??0,warehouseBonus:String(terms.warehouse?.bonus??0),...speedPremiumDto(terms),netReward:String(paidNetReward(terms)),currency:terms.currency,scale:terms.scale}}:{};
 }
-/** İ6: only route_choice_v2 terms carry the two premium fields (older DTOs stay byte-identical). */
+/** İ6: only route_choice_v2 and v3 terms carry the two premium fields (older DTOs stay byte-identical). */
 function speedPremiumDto(terms:ContractTerms) {
   const p=speedPremiumOf(terms);
   return p?{speedPremiumBps:p.bps,speedPremium:String(p.amount)}:{};

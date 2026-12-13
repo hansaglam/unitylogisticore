@@ -10,6 +10,9 @@ export const LOCAL_DEV_CONTRACT_V4 = "lc_dev_contract_v4";
 /** İ6b (owner APPROVED 12 Dec): same rules as v4 with the approved pay, XP and the 400–900 km long range. New pools use it;
  * v1–v4 stay readable and their contracts and deliveries keep working. Same 20-minute pools (DEV_CONTRACT_V4_POOL). */
 export const LOCAL_DEV_CONTRACT_V5 = "lc_dev_contract_v5";
+/** FB8 (13 Dec): lc_dev_contract_v5 under route_choice_v3 (fastest only when ≥ 10 % faster, no-motorway only when it pays
+ * ≥ 3 % more; ROUTE_CHOICE_CONTRACT "FB8 eki"). New pools use it; v1–v5 stay readable and keep working. Same 20-minute pools. */
+export const LOCAL_DEV_CONTRACT_V6 = "lc_dev_contract_v6";
 /** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
 export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;
 

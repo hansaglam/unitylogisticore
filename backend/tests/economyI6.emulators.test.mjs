@@ -1,5 +1,5 @@
 // İ6 economy tuning against the real Firestore emulator (ROUTE_CHOICE_CONTRACT "İ6 eki"): the dev generator issues
-// lc_dev_contract_v5 (İ6b: v4 rules with the approved pay and XP; 20-minute pools, route_choice_v2, road_events_v2, lc_dev_operating_cost_v3); slot 0 may offer one route;
+// lc_dev_contract_v6 (FB8: İ6b pay and XP under route_choice_v3; 20-minute pools, road_events_v2, lc_dev_operating_cost_v3); slot 0 may offer one route;
 // a route faster than the job's standard (shortest) route carries a speed premium in the read and in the accept response,
 // and the claim pays cost net + warehouse bonus + speed premium in one ledger delta.
 import test from 'node:test';
@@ -42,21 +42,23 @@ test('İ6 economy on the emulator: v5 pools (v4 rules), single-route slot 0, spe
     await repinCompanyLogisticsCatalogCommand(db, auth, req('repin'));
     await F.provisionCompanyStarterFacilityCommand(db, auth, req('facility'), tick);
 
-    // Pools every 20 minutes until one offers a route faster than its shortest route (the network gives one in most pools).
+    // Pools every 20 minutes until one offers a route faster than its shortest route (FB8: only ≥ 10 % faster ones are offered,
+    // mostly on long jobs, so it can take some pools).
     let fast = null, item = null;
-    for (let i = 0; i < 24 && !fast; i++) {
+    for (let i = 0; i < 80 && !fast; i++) {
       const offers = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       const pool = (await root.collection('contractPools').doc(`epoch_${Math.floor(clock.now / EPOCH)}`).get()).data();
-      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v5'); assert.equal(offers.contractIds.length, 5);
+      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v6'); assert.equal(offers.contractIds.length, 5);
       const items = (await readMyContracts(db, auth, { protocolVersion: 1 }, tick)).result.items.filter(x => offers.contractIds.includes(x.contractId));
       for (const x of items) {
         const slot = offers.contractIds.indexOf(x.contractId);
-        assert.equal(x.configVersion, 'lc_dev_contract_v5');
+        assert.equal(x.configVersion, 'lc_dev_contract_v6');
         assert.ok(x.routeOptions.length >= (slot === 0 ? 1 : 2) && x.routeOptions.length <= 3, `${slot} ${x.routeOptions.length}`);
         const shortest = x.routeOptions[0];
         assert.equal(shortest.kind, 'shortest'); assert.equal(shortest.settlement.speedPremium, '0'); assert.equal(shortest.settlement.speedPremiumBps, 0);
         for (const o of x.routeOptions) {
           assert.ok(o.distanceKm * 100 <= shortest.distanceKm * 150, 'detour cap');
+          if (o.kind === 'fastest') assert.ok((shortest.driveMinutes - o.driveMinutes) * 10 >= shortest.driveMinutes, 'FB8: ≥ 10 % faster');
           const bps = speedPremiumBps(shortest.driveMinutes, o.driveMinutes);
           assert.equal(o.settlement.speedPremiumBps, bps); assert.equal(o.settlement.speedPremium, String(speedPremiumAmount(Number(x.reward), bps)));
           assert.equal(Number(o.settlement.netReward), Number(o.settlement.grossReward) - Number(o.settlement.totalOperatingCosts) +
@@ -66,7 +68,7 @@ test('İ6 economy on the emulator: v5 pools (v4 rules), single-route slot 0, spe
       }
       if (!fast) clock.now += EPOCH;
     }
-    assert.ok(fast, 'no pool with a faster-than-standard route in 24 epochs');
+    assert.ok(fast, 'no pool with a faster-than-standard route in 80 epochs');
 
     // Accept on the fast route: the response shows its settlement with the premium; start, arrive, claim pays it.
     const accepted = (await acceptContractCommand(db, auth, req('accept_fast', { contractId: item.contractId, routeId: fast.routeId }), tick)).result;
