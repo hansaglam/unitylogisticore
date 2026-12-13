@@ -267,6 +267,16 @@ Bilerek ertelenenler:
 - Haritadaki bütün denizlerin adı vardır: Karadeniz, Akdeniz, Ege Denizi, Marmara Denizi (en/de karşılıklarıyla). Büyük denizlerin adı denizin ortasında, boydan boya geniş ve harf aralıklı sade yazıdır (kıyıya bağlı değil; 12 Aralık'taki Trabzon–Rize konumunun yerini alır). Ege orta boyda adaların arasındaki boşlukta, Marmara küçük ve yalnız yakınlaşınca görünür. Büyük denizler daha uzaktan, küçükler daha yakından görünür. Deniz adı şehir adı, plaka, rota ya da yol olayı simgesinin üstüne binmez; çakışırsa yer değiştirir ya da o seviyede gizlenir.
 - Ek (13 Aralık): Telefonların Türkiye görünümünde Karadeniz adı gizli kalır, kıyıya yedek yer yok. Gri karayolu ağı da deniz adlarını engeller; en/de uzun adlar en küçük telefonda gizlenebilir. Yalnız Marmara Denizi adı için devlet yolları engel sayılmaz, otoyollar sayılır; Marmara'nın yazı boyutu küçültülmez. Özetteki plaka ve sürücü adını backend verir (kurgusal plaka ve ad; sözleşmeye eklenir).
 
+**13 Aralık kararları (9b24db2 testi):**
+- İşe tek dokunuş: şehir panelinde ya da İşler listesinde bir işe dokununca doğrudan büyük iş ekranı açılır; ara küçük panel ve büyütme düğmesi zorunluluğu yok. Geri dönünce harita aynı yerde kalır.
+- Teslimattaki her tır, rotası (turuncu) üzerinde ilerleyen bir tır simgesiyle görünür. Simgeye dokununca kısa kart: plaka · sürücü, "Ankara → Yalova", "Varışa 12 dk (17:42)". Simge her yakınlıkta okunur, şehir adlarının üstüne binmez; düşük efekt kalitesinde de görünür, yalnız animasyonu sadeleşir.
+- İş listesi ve detay panellerinin arka planı tamamen opaktır.
+- Büyük iş ekranında detay işin adıyla başlar ("Ankara → Yalova · 433 km"); hiçbir satır kesilmez.
+- Rota seçenekleri anlamlı farklıdır: en hızlı rota en kısadan en az %10 daha kısa sürmüyorsa sunulmaz; sunulursa hız primi kartta görünür. Otoyolsuz rota için de benzer bir eşik backend'de belirlenir. Ekonomi tablosu ve simülasyon güncellenir.
+- Ulaşım düğmesi şehir adlarını kapatmaz; şehir adı yerleşimi düğmeyi engel sayar.
+- "Canlı operasyon bağlantısı yok" satırı yalnız geliştirici sürümünde görünür.
+- Demoda üst bardaki LGC, seviye ve XP demo değerleriyle görünür.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
