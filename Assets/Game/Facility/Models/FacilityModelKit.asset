@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6745510de5014fc49a0ef71814e3b0ab, type: 3}
+  m_Name: FacilityModelKit
+  m_EditorClassIdentifier: LogistiCore.Runtime::LogistiCore.Facility.FacilityModelKit
+  truckCab: {fileID: 8008374260419224224, guid: 61dae1258f3942c4b896212ef4d86a3b, type: 3}
+  trailer: {fileID: 5602475726232938494, guid: ee555fbe33811054ca5fb6fbccf9781e, type: 3}
+  forklift: {fileID: 7372919704198841468, guid: 62c26d725782e174498f539e740d8ad4, type: 3}
+  worker: {fileID: 1035965978812333085, guid: fd2594f830a58864e83d336aa5575915, type: 3}
+  pallet: {fileID: 7401118424819011449, guid: d231f71ee3847954ab206cc874035dbb, type: 3}
+  warehouseBase: {fileID: 6065632135452741625, guid: 6eee1dd1404682641a9786ca2b052e0e, type: 3}
+  wing: {fileID: 8096810235661574804, guid: 38803764f20c4234e9e1426c9d56dfac, type: 3}
+  rampDoor: {fileID: 7297135920983502494, guid: e6ac6f3272143394ca577aedf26b309e, type: 3}
+  coldRoom: {fileID: 6460212319655995723, guid: 98722aec833e0234f8144771a2f8f08b, type: 3}
+  conveyor: {fileID: 2191603913653921228, guid: 91f672a7fc1b9174fa529f14fd6cd255, type: 3}
+  curtainTrailer: {fileID: 6683377519860444420, guid: 2899c898647891049b32a2a03ee6bd30, type: 3}
+  van: {fileID: 3182582250718395224, guid: 295e17441f21aab4b9bb53ad173de086, type: 3}
+  treeRound: {fileID: 2493050870791714801, guid: 8d58b0783993f4a41ae681a374ae887d, type: 3}
+  treeConifer: {fileID: 8511949877153104201, guid: 82e161ed3aa443f4fa672f5dd7ccbc5f, type: 3}
+  treePoplar: {fileID: 4784308363285809605, guid: 320ff96e0db56734185fdda03de0d9d2, type: 3}
+  booth: {fileID: 1939022011774134890, guid: 24d0e720ca6ec9346816d2153b5e9a68, type: 3}
