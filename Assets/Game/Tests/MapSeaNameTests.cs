@@ -337,19 +337,17 @@ namespace LogistiCore.Tests
             Log(width + "x" + height + " marmara zoom=" + frame.Zoom.ToString("0.00") + " roads=" + frame.RoadPieces + " " + Describe(frame.Inputs, count));
             Assert.Greater(frame.RoadPieces, 0, "the grey roads show this close");
             Assert.Less(frame.RoadPieces, Roads.PieceCount, "only the road pieces in view are collected");
-            if (width >= 1920)
-            {
-                AssertShown(frame.Inputs, count, "marmara_sea");
-            }
-            else
-            {
-                // On the small phones the closest zoom shows the basin about 180 px wide: every spot meets a plate, a
-                // marker or a grey road (the Gelibolu and Tekirdağ coast roads), so the name hides (owner decision 2,
-                // 13 Dec: roads block sea names; on collision the name moves or hides).
-                AssertHidden(frame.Inputs, count, "marmara_sea");
-                var reason = MapWaterLabels.ReasonOf(MapWaterCatalog.IndexOf("marmara_sea"));
-                Assert.IsTrue(reason == MapWaterLabels.Reject.Blocker || reason == MapWaterLabels.Reject.Route, reason.ToString());
-            }
+            // Owner decision, 13 Dec: grey state roads do not block the Marmara name (motorways, plates, markers,
+            // city names, routes, event icons and the transport button still do; the font is unchanged). With that,
+            // the name shows at every screen, phones included: on 844x390 and 932x430 the basin is ~180 px wide and
+            // only the last spot (west of Marmara Island) is clear of the plates and the motorways.
+            AssertShown(frame.Inputs, count, "marmara_sea");
+            var marmara = MapWaterCatalog.IndexOf("marmara_sea");
+            var bounds = Bounds(frame.Inputs, count, "marmara_sea");
+            Log(width + "x" + height + " marmara place=" + MapWaterLabels.PlaceOf(marmara) + " shift=" + MapWaterLabels.PositionOf(marmara)
+                + " rect=" + bounds + " roads under it=" + RoadsUnder(frame, bounds));
+            if (width < 1920)
+                Assert.AreEqual(MapWaterCatalog.All[marmara].Places.Length - 1, MapWaterLabels.PlaceOf(marmara), "the spot west of Marmara Island");
 
             AssertClear(frame, count);
             AssertSizes(frame, count);
@@ -448,6 +446,54 @@ namespace LogistiCore.Tests
             AddWorldRoads(inputs, center, new[] { new Vector2(800f, 300f), new Vector2(800f, 700f) });
             Assert.AreEqual(0, inputs.Choose(5.5f, MapScope.Turkey));
             Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(aegean));
+        }
+
+        [Test]
+        public void StateRoads_DoNotBlockMarmara_MotorwaysDo_OtherSeasKeepClearOfBoth()
+        {
+            // Only Marmara passes state roads (owner decision, 13 Dec).
+            for (var i = 0; i < MapWaterCatalog.All.Length; i++)
+                Assert.AreEqual(MapWaterCatalog.All[i].Id == "marmara_sea", MapWaterLabels.PassesStateRoads(i), MapWaterCatalog.All[i].Id);
+            Assert.IsFalse(MapWaterLabels.PassesStateRoads(-1));
+
+            // The network keeps its road classes: both appear, and each piece is marked like its corridor.
+            Assert.Greater(Roads.StateRoadPieceCount, 0);
+            Assert.Less(Roads.StateRoadPieceCount, Roads.PieceCount);
+
+            var center = Vector2.zero;
+            var inputs = Empty();
+            var marmara = MapWaterCatalog.IndexOf("marmara_sea");
+            var aegean = MapWaterCatalog.IndexOf("aegean_sea");
+            inputs.Names[marmara] = "Marmara Denizi";
+            inputs.Names[aegean] = "Ege Denizi";
+            SetSpot(inputs, marmara, 0, new Vector2(500f, 500f));
+            SetSpot(inputs, aegean, 0, new Vector2(1300f, 500f));
+            inputs.SetRoutes(new[] { new Vector2(-9000f, -9000f), new Vector2(-9001f, -9000f) });
+            var close = MapWaterCatalog.All[marmara].MinZoom + 0.1f;
+            Assert.AreEqual(2, inputs.Choose(close, MapScope.Turkey));
+
+            // A state road through both spots: Marmara stays on its spot, the Aegean hides.
+            var through = new[] { new Vector2(500f, 300f), new Vector2(500f, 700f) };
+            var throughAegean = new[] { new Vector2(1300f, 300f), new Vector2(1300f, 700f) };
+            AddWorldRoads(inputs, center, new[] { true, true }, through, throughAegean);
+            Assert.AreEqual(1, inputs.Choose(close, MapScope.Turkey));
+            Assert.AreEqual(marmara, inputs.Chosen[0]);
+            Assert.AreEqual(0, MapWaterLabels.PositionOf(marmara), "on its spot");
+            Assert.IsTrue(MapWaterLabels.HitsLines(inputs.Occupied[0], inputs.Lines), "it does sit on the state road");
+            Assert.IsFalse(MapWaterLabels.HitsLines(inputs.Occupied[0], inputs.Lines, true));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(aegean));
+
+            // The same lines as motorways: Marmara hides too.
+            AddWorldRoads(inputs, center, new[] { false, false }, through, throughAegean);
+            Assert.AreEqual(0, inputs.Choose(close, MapScope.Turkey));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(marmara));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(aegean));
+
+            // A delivery route through the Marmara spot still blocks it, state road or not.
+            inputs.SetRoutes(through);
+            AddWorldRoads(inputs, center, new[] { true }, throughAegean);
+            Assert.AreEqual(0, inputs.Choose(close, MapScope.Turkey));
+            Assert.AreEqual(MapWaterLabels.Reject.Route, MapWaterLabels.ReasonOf(marmara));
         }
 
         [TestCase(844, 390)]
@@ -551,6 +597,7 @@ namespace LogistiCore.Tests
                     Start = new int[routes.Length + Roads.PieceCount],
                     Length = new int[routes.Length + Roads.PieceCount],
                     Bounds = new Rect[routes.Length + Roads.PieceCount],
+                    StateRoad = new bool[routes.Length + Roads.PieceCount],
                     Count = routes.Length,
                     Pad = MapWaterLabelLayer.RoutePad(1080f)
                 };
@@ -629,6 +676,12 @@ namespace LogistiCore.Tests
         /// </summary>
         static void AddWorldRoads(Inputs inputs, Vector2 center, params Vector2[][] screenLines)
         {
+            AddWorldRoads(inputs, center, null, screenLines);
+        }
+
+        /// <summary>As above; <paramref name="stateRoads"/>[i] marks line i a state road (null: all motorways).</summary>
+        static void AddWorldRoads(Inputs inputs, Vector2 center, bool[] stateRoads, params Vector2[][] screenLines)
+        {
             var world = new Vector2[screenLines.Length][];
             for (var i = 0; i < screenLines.Length; i++)
             {
@@ -639,7 +692,7 @@ namespace LogistiCore.Tests
 
             inputs.Lines.Count = inputs.RouteLines;
             inputs.Lines.Pad = MapWaterLabelLayer.RoutePad(1080f);
-            new MapWaterRoadLines(world).Append(center, 1f, 1920, 1080, ref inputs.Lines, inputs.RoutePoints);
+            new MapWaterRoadLines(world, stateRoads).Append(center, 1f, 1920, 1080, ref inputs.Lines, inputs.RoutePoints);
         }
 
         static void SetSpot(Inputs inputs, int water, int place, Vector2 at)
@@ -906,8 +959,10 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(MapCountryLabels.Overlaps(bounds, inputs.Blockers[b]), id + what + inputs.Blockers[b]);
                 }
 
-                Assert.IsFalse(MapWaterLabels.HitsLines(bounds, inputs.Lines), id + " covered a route or road line");
-                Assert.IsFalse(HitsRoads(frame, bounds), id + " covered a grey road line");
+                // Marmara passes grey state roads (owner decision, 13 Dec); every other name keeps clear of both classes.
+                var passStateRoads = MapWaterLabels.PassesStateRoads(inputs.Chosen[i]);
+                Assert.IsFalse(MapWaterLabels.HitsLines(bounds, inputs.Lines, passStateRoads), id + " covered a route or road line");
+                Assert.IsFalse(HitsRoads(frame, bounds, passStateRoads), id + " covered a grey road line");
                 for (var j = 0; j < i; j++)
                     Assert.IsFalse(MapCountryLabels.Overlaps(bounds, inputs.Occupied[j]), id + " covered another sea name");
             }
@@ -915,9 +970,10 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// True when <paramref name="bounds"/> comes within the route pad of any road segment, checked against every
-        /// corridor of the network (not only the pieces the layer appended) while the road network shows.
+        /// corridor of the network (not only the pieces the layer appended) while the road network shows. With
+        /// <paramref name="motorwaysOnly"/> the state roads are left out (the Marmara name).
         /// </summary>
-        static bool HitsRoads(Frame frame, Rect bounds)
+        static bool HitsRoads(Frame frame, Rect bounds, bool motorwaysOnly = false)
         {
             if (!MapWaterRoadLines.Shows(frame.Size, frame.Width / (float)frame.Height))
                 return false;
@@ -928,6 +984,8 @@ namespace LogistiCore.Tests
             var edges = MapRoadNetwork.Edges;
             for (var e = 0; e < edges.Length; e++)
             {
+                if (motorwaysOnly && !edges[e].Motorway)
+                    continue;
                 var previous = Vector2.zero;
                 for (var p = 0; p < edges[e].Count; p++)
                 {
@@ -940,6 +998,34 @@ namespace LogistiCore.Tests
             }
 
             return false;
+        }
+
+        /// <summary>The ids (and class) of the network corridors within the route pad of <paramref name="bounds"/>, for the log.</summary>
+        static string RoadsUnder(Frame frame, Rect bounds)
+        {
+            var units = MapMarkerLod.UnitsPerPixel(frame.Size, frame.Height);
+            var pad = MapWaterLabelLayer.RoutePad(frame.Height);
+            var grown = new Rect(bounds.xMin - pad, bounds.yMin - pad, bounds.width + pad * 2f, bounds.height + pad * 2f);
+            var edges = MapRoadNetwork.Edges;
+            var text = "";
+            for (var e = 0; e < edges.Length; e++)
+            {
+                var previous = Vector2.zero;
+                for (var p = 0; p < edges[e].Count; p++)
+                {
+                    var lonLat = MapRoadNetwork.EdgePoint(edges[e], p);
+                    var at = MapMarkerLod.ToScreen(MapProjection.Project(lonLat.y, lonLat.x), frame.Center, units, frame.Width, frame.Height);
+                    if (p > 0 && MapWaterLabels.Clip(previous, at, grown, out _, out _))
+                    {
+                        text += (text.Length > 0 ? " " : "") + edges[e].Id + (edges[e].Motorway ? "(motorway)" : "(state)");
+                        break;
+                    }
+
+                    previous = at;
+                }
+            }
+
+            return text.Length > 0 ? text : "none";
         }
 
         static void AssertBigSeasCentredAndWide(Frame frame, int count)
@@ -1012,6 +1098,18 @@ namespace LogistiCore.Tests
             }
 
             Assert.Fail(id + " not shown: " + MapWaterLabels.ReasonOf(index));
+        }
+
+        static Rect Bounds(Inputs inputs, int count, string id)
+        {
+            var index = MapWaterCatalog.IndexOf(id);
+            for (var i = 0; i < count; i++)
+            {
+                if (inputs.Chosen[i] == index)
+                    return inputs.Occupied[i];
+            }
+
+            return default;
         }
 
         static void AssertShownOrRoomless(Inputs inputs, int count, string id)

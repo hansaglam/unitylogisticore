@@ -8,7 +8,8 @@ namespace LogistiCore.Map
     /// is projected to map world units and cut into short pieces of at most <see cref="PieceSegments"/> segments,
     /// each with its world bounds. A pose then appends only the pieces that reach into the screen as screen
     /// polylines to <see cref="MapWaterLabels.Lines"/>, so the names treat them like delivery routes (same pad).
-    /// Engine-free and allocation-free after construction.
+    /// Each piece keeps its road class: state-road pieces are marked in <c>Lines.StateRoad</c>, so the Marmara name
+    /// passes them while motorways still block it (owner decision, 13 Dec). Engine-free and allocation-free after construction.
     /// </summary>
     public sealed class MapWaterRoadLines
     {
@@ -19,15 +20,24 @@ namespace LogistiCore.Map
         readonly int[] _start;
         readonly int[] _length;
         readonly Rect[] _bounds;
+        readonly bool[] _stateRoad;
 
         /// <summary>The road network of <see cref="MapRoadNetwork"/> (all corridors, both road classes).</summary>
         public MapWaterRoadLines()
-            : this(NetworkLines())
+            : this(NetworkLines(), NetworkStateRoads())
         {
         }
 
-        /// <summary>Custom world polylines (tests).</summary>
+        /// <summary>Custom world polylines (tests), all motorways.</summary>
         internal MapWaterRoadLines(Vector2[][] worldLines)
+            : this(worldLines, null)
+        {
+        }
+
+        /// <summary>
+        /// Custom world polylines (tests); <paramref name="stateRoads"/>[i] marks line i a state road (null: none).
+        /// </summary>
+        internal MapWaterRoadLines(Vector2[][] worldLines, bool[] stateRoads)
         {
             var points = 0;
             var pieces = 0;
@@ -46,6 +56,7 @@ namespace LogistiCore.Map
             _start = new int[pieces];
             _length = new int[pieces];
             _bounds = new Rect[pieces];
+            _stateRoad = new bool[pieces];
             var at = 0;
             var piece = 0;
             for (var i = 0; i < worldLines.Length; i++)
@@ -59,6 +70,7 @@ namespace LogistiCore.Map
                     var last = first + PieceSegments < line.Length - 1 ? first + PieceSegments : line.Length - 1;
                     _start[piece] = at;
                     _length[piece] = last - first + 1;
+                    _stateRoad[piece] = stateRoads != null && i < stateRoads.Length && stateRoads[i];
                     var min = line[first];
                     var max = line[first];
                     for (var p = first; p <= last; p++)
@@ -145,6 +157,8 @@ namespace LogistiCore.Map
                 lines.Start[entry] = at;
                 lines.Length[entry] = count;
                 lines.Bounds[entry] = new Rect(minX, minY, maxX - minX, maxY - minY);
+                if (lines.StateRoad != null && entry < lines.StateRoad.Length)
+                    lines.StateRoad[entry] = _stateRoad[piece];
                 entry++;
                 at += count;
                 appended++;
@@ -152,6 +166,31 @@ namespace LogistiCore.Map
 
             lines.Count = entry;
             return appended;
+        }
+
+        /// <summary>State-road pieces in all (the rest are motorways).</summary>
+        public int StateRoadPieceCount
+        {
+            get
+            {
+                var count = 0;
+                for (var i = 0; i < _stateRoad.Length; i++)
+                {
+                    if (_stateRoad[i])
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        static bool[] NetworkStateRoads()
+        {
+            var edges = MapRoadNetwork.Edges;
+            var stateRoads = new bool[edges.Length];
+            for (var e = 0; e < edges.Length; e++)
+                stateRoads[e] = !edges[e].Motorway;
+            return stateRoads;
         }
 
         static Vector2[][] NetworkLines()

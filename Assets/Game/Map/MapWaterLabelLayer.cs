@@ -11,7 +11,8 @@ namespace LogistiCore.Map
     /// through. Placement is geographic (<see cref="MapWaterLabels"/>): big seas sit in the middle of the visible
     /// sea, wide and letter-spaced (<see cref="MapTrackedText"/>); the Aegean and Marmara sit between the islands.
     /// Names keep clear of country names, city markers and plates, route lines (deliveries and the route preview),
-    /// the grey road network while it shows (<see cref="MapWaterRoadLines"/>) and road-event icons. Scene references
+    /// the grey road network while it shows (<see cref="MapWaterRoadLines"/>; Marmara passes state roads, not
+    /// motorways) and road-event icons. Scene references
     /// are looked up once and cached, every buffer is made once, so a frame allocates nothing.
     /// </summary>
     [DisallowMultipleComponent]
@@ -99,6 +100,7 @@ namespace LogistiCore.Map
         int[] _lineCount;
         string[] _lineKey;
         Rect[] _lineBounds;
+        bool[] _lineStateRoad;
         MapWaterRoadLines _roads;
         int _roadCount;
         Vector2 _roadCenter;
@@ -451,6 +453,7 @@ namespace LogistiCore.Map
                 Start = _lineStart,
                 Length = _lineLength,
                 Bounds = _lineBounds,
+                StateRoad = _lineStateRoad,
                 Count = 0,
                 Pad = RoutePad(height)
             };
@@ -542,6 +545,7 @@ namespace LogistiCore.Map
                 _lineStart[used] = offset;
                 _lineLength[used] = points < MapRouteMesh.MaxPoints ? points : MapRouteMesh.MaxPoints;
                 _lineBounds[used] = new Rect(minX, minY, maxX - minX, maxY - minY);
+                _lineStateRoad[used] = false;
                 used++;
             }
 
@@ -646,6 +650,7 @@ namespace LogistiCore.Map
             _lineCount = new int[LineSlots];
             _lineKey = new string[LineSlots];
             _lineBounds = new Rect[LineSlots + _roads.PieceCount];
+            _lineStateRoad = new bool[LineSlots + _roads.PieceCount];
             var ink = new Color(0.60f, 0.74f, 0.82f, 0.90f);
             for (var i = 0; i < _texts.Length; i++)
             {
