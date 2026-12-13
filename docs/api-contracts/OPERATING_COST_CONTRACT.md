@@ -84,3 +84,7 @@ Gerekçe (aday): otoyol ücreti 0,60 → 1,80 LGC/km, km gideri 2,95 → 2,20 LG
 ## İ6b eki (12 Aralık 2026)
 
 `lc_dev_contract_v5` de `lc_dev_operating_cost_v3`'ü sabitler; gider oranları değişmedi.
+
+## FB8 eki (13 Aralık 2026)
+
+`lc_dev_contract_v6` de `lc_dev_operating_cost_v3`'ü sabitler; gider oranları değişmedi.

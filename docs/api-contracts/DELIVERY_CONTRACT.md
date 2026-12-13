@@ -115,3 +115,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## İ6b eki — `lc_dev_contract_v5` (12 Aralık 2026)
 
 `lc_dev_contract_v5` teslimatları v4 ile aynı kuralla çalışır (800 ms/sürüş dk, `road_events_v2`, hız primi); yalnız sözleşmede pinlenen kazanç ve XP farklıdır (ROUTE_CHOICE_CONTRACT "İ6b eki"). v4 teslimatları değişmeden devam eder.
+
+## FB8 eki — `lc_dev_contract_v6` (13 Aralık 2026)
+
+`lc_dev_contract_v6` teslimatları v5 ile aynı kuralla çalışır (800 ms/sürüş dk, `road_events_v2`, hız primi, yolda rota değiştirme); yalnız teklifte sunulan rota seçenekleri `route_choice_v3` süzgecinden geçer (ROUTE_CHOICE_CONTRACT "FB8 eki"). v5 teslimatları değişmeden devam eder.

@@ -557,3 +557,66 @@ Owner 12 Aralık'ta ana adayı olduğu gibi onayladı (1–4 kabul, alternatif B
 3. XP: eşikler aynı kalır, teslimat ve görev XP'si düşer (eşikleri değiştirmek de bir yoldur; owner onaylı oldukları için önerilmedi).
 4. Tır fiyatları 80.000 / 120.000 / 170.000 (tır + şoför; dev ticaret kataloğu hâlâ yok).
 5. Simülasyon varsayımı: oyuncu 2. tırı ilk ek rampadan sonra, 3. ve 4. tırı her yeni yapıdan sonra alır (aynı satın alma sırası, §İ6.9).
+
+## FB8 — Anlamlı rota seçenekleri: `route_choice_v3` (13 Aralık 2026)
+
+**Uygulandı (yalnız emülatör), İ6b onaylı ekonomi değişmedi.** Owner geri bildirimi (Unity testi 5): rota seçenekleri gerçekten farklı olmalı. Ankara → Yalova'da "En hızlı" 2 sürüş dakikası (oyunda 1,6 sn) kazandırıp 52 LGC daha az bırakıyordu; "Otoyolsuz" en çok parayı bırakıyordu. Sözleşme: ROUTE_CHOICE_CONTRACT "FB8 eki". Yeni katalog `lc_dev_contract_v6` = `lc_dev_contract_v5` (kazanç, XP, mesafe, gider, havuz, `minRouteOptions` aynı) + `route_choice_v3`; dev üretici ve seed'ler bunu kullanır. v5 ve öncesinden çıkmış teklif, sözleşme ve teslimatlar pinlenmiş seçenek ve primleriyle aynen çalışır.
+
+### Kurallar
+
+| Seçenek | v2 (v5) | v3 (v6) | Neden |
+| --- | --- | --- | --- |
+| En kısa | her zaman | her zaman | İşin standardı |
+| En hızlı | en kısadan farklı yol ise (çoğu zaman %0,1–5 hızlı) | yalnız sürüş süresi en kısanınkinden **≥ %10 kısaysa**; o zaman hız primi her zaman tavanda (%15) ve kartta görünür | Owner kuralı. %10 altında kazanılan süre 2–20 sn'dir, prim otoyol ücretini çoğu zaman karşılamaz |
+| Otoyolsuz | farklı yol ve sapma ≤ %150 | ayrıca en kısa rotadan **≥ %3 daha çok para** bırakmalı (gider net + prim, depo bonusu hariç) | Otoyolsuz rota hemen her zaman daha yavaş; para kazandırmıyorsa hem yavaş hem pahalıdır (v5'te sunulan otoyolsuz rotaların ≈ yarısı). Eşik: %3 ≈ bölgesel işte 80–100, uzun işte 130–150 LGC; altı (ör. Ankara–Kocaeli +%1,6, 108 sn daha uzun) gürültü |
+
+Eşik seçimi (il çifti taraması, ağırlıklı): otoyolsuz için %0 / %1 / %2 / %3 / %5 denendi. %5 Ankara soğuk slotunu 2 ile kalan bölgesel slotu 14 çifte indiriyor; %0–1 Kocaeli/Sakarya gibi "%62 daha uzun, %1–4 fazla para" rotalarını bırakıyor. "Otoyolu ne kadar kaçırdığı" (otoyol km payı) ölçütü denendi ve bırakıldı: otoyolsuz rota tanımı gereği bütün otoyolları kaçırır ve en kısa rotayla ortak km'si %0–70; asıl anlamsızlık ekonomik (yavaş ve para kazandırmıyor).
+
+**`minRouteOptions` korunur:** slot 0 tek rotalı olabilir; slot 1–4 en az iki **anlamlı** seçenek ister. Süzgeçten sonra iki seçeneği kalmayan il çifti o slotta aday değildir, slot başka bir çift çeker (aynı deterministik çekiliş). Bedeli varış ili çeşitliliğidir (aşağıda); bir slotun hiç adayı kalmasaydı katalog seed'de reddedilirdi (her slotta aday var).
+
+### Önce / sonra (14 gün, 22 Aralık kış başlangıcı, ortalama oyuncu = 2 × 20 dk)
+
+Komutlar (`backend/` içinde, `npm run build` sonrası): önce `node tools/i6-sim/run.mjs --days 14 --summary --v5`, sonra aynısı `--v5` olmadan. `--summary` olmadan gün gün tablolar ve teklif analizi.
+
+| Ölçüt | v5 (`route_choice_v2`) | **v6 (`route_choice_v3`)** |
+| --- | --- | --- |
+| En hızlı seçeneği olan teklif | %42 | **%17** |
+| En hızlının ortalama kazandırdığı süre | %4,3 (17 sn) | **%10,9 (41 sn)** |
+| En hızlının ortalama hız primi | %8,9 | **%15,0** |
+| En hızlı dakika başına daha iyi | %71 | **%100** |
+| Otoyolsuz seçeneği olan teklif | %46 | %63 |
+| Otoyolsuzun en kısaya göre parası / ek süresi | +%2,3 / +114 sn | **+%10,0 / +85 sn** |
+| Tek rotalı teklif (yalnız slot 0) | %19 | %20 |
+| Varış ili (slot 0 / 1 / 2 / 3 / 4) | 13 / 8 / 10 / 42 / 68 | 13 / **3** / **6** / **16** / **42** |
+
+LGC/aktif dakika, strateji başına (ortalama oyuncu, 14 gün; net + bonus + prim / oturum dakikası):
+
+| Strateji | v5 | v6 |
+| --- | --- | --- |
+| Her teklifte en iyi LGC/dk (açgözlü) | 897 | 903 |
+| Hep en kısa | 938 | 858 |
+| Hep en hızlı (yoksa en kısa) | 910 | 864 |
+| Hep otoyolsuz (yoksa en kısa) | 892 | **933** |
+
+Oyuncu kilometre taşları (İ6b hedefleri: 3. rampa 2. gün, 2. tır 3.–4. gün, seviye 8 ikinci hafta):
+
+| Oyuncu | Durum | 3. rampa | 2. tır | Soğuk oda | Seviye 5 | Seviye 8 | Kasa gün 1 | Kasa gün 7 | Kasa gün 14 | Seviye gün 7 / 14 | Aktif LGC/saat |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hafif (1 × 15 dk) | v5 | gün 4 20:03 | gün 6 20:00 | gün 7 20:20 | gün 9 | — | 24.154 | 31.896 | 98.175 | 4 / 6 | 70.636 |
+| | v6 | gün 3 20:18 | gün 5 20:13 | gün 6 20:29 | gün 9 | — | 27.463 | 48.482 | 91.241 | 4 / 6 | 65.814 |
+| **ortalama (2 × 20 dk)** | v5 | gün 2 09:05 | gün 3 20:07 | gün 2 20:40 | gün 4 | gün 10 | 40.395 | 112.858 | 460.767 | 6 / 9 | 53.847 |
+| | **v6** | **gün 2 09:03** | **gün 3 20:00** | gün 2 20:40 | gün 4 | **gün 10** | 44.705 | 131.595 | 468.878 | 7 / 9 | 54.185 |
+| yoğun (3 × 25 dk) | v5 | gün 1 21:08 | gün 2 21:00 | gün 2 08:44 | gün 2 | gün 5 | 43.320 | 479.874 | 1.763.234 | 9 / 10 | 86.116 |
+| | v6 | gün 1 21:14 | gün 2 21:00 | gün 2 08:39 | gün 2 | gün 5 | 44.349 | 423.530 | 1.665.296 | 9 / 10 | 80.648 |
+
+Okuma:
+- **Ortalama oyuncu İ6b hedeflerini tutturmaya devam eder** (3. rampa 2. gün sabah, 2. tır 3. gün akşam, seviye 8 10. gün); kasa ve aktif kazanç ±%5 içinde. Hafif oyuncu biraz öne, yoğun oyuncu biraz geriye kayar (iş karması değişti), ikisi de İ6b aralığında.
+- **En hızlı rota artık her sunulduğunda gerçek bir seçim:** ortalama 41 sn kazandırır, %15 prim alır ve sunulduğu her teklifte dakika başına en kısa rotadan iyidir. Toplam para açısından yarı yarıya (ücret ≈ prim): "zaman için para" seçimi.
+- **Otoyolsuz rota artık her sunulduğunda ≥ %3 (ortalama %10) daha çok para bırakır**, ortalama 85 sn daha uzun sürer. Simülasyonda "hep otoyolsuz" 14 günde en çok kazandıran strateji oldu (933 LGC/aktif dk): simüle oyuncu oturum bitince tırı yolda bırakır, uzun süre ona bedava gelir. Oturumda bekleyen oyuncu için en hızlı rota daha iyi. İki rota türünün de rolü var; ikisinin dengesi owner'ın teste göre karar vereceği bir nokta (aşağıda).
+- **Bedel: varış ili çeşitliliği.** Ankara soğuk bölgesel slotu (1) 8 ilden 3 ile iner (Niğde, Yalova, Sakarya), Ankara uzun slotu 10'dan 6'ya, herhangi-çıkışlı bölgesel 42'den 16'ya, uzun soğuk 68'den 42'ye. Sebep ağın seyrekliği (§İ6.7): çoğu il çiftinde ikinci yol ya neredeyse aynı süredir ya da para kazandırmaz. Slotlara tek rotaya izin vermek (`minRouteOptions` 1) çeşitliliği geri getirir (slot 1: 33 il) ama o zaman tekliflerin %81–98'i tek rotalı olur.
+
+### Açık kararlar (owner)
+
+1. **Eşikler** %10 (en hızlı) ve %3 (otoyolsuz): onay ya da değişiklik. Değişiklik yeni politika kimliği ister (`route_choice_v4`), kod sabitleri pinlidir.
+2. **Çeşitlilik kaybı** (özellikle Ankara soğuk slotunda 3 il): kabul mü, yoksa (a) o slotta `minRouteOptions` 1 (çoğunlukla tek rota), (b) slot 1'in mesafe aralığını genişletmek, (c) ağı sıklaştırmak (yeni koridorlar, İ6.7'deki karar) mı?
+3. **Otoyolsuz rotanın ağırlığı:** simülasyonda "hep otoyolsuz" en iyi 14 günlük strateji. Daha az cazip olması istenirse kaldıraç otoyol ücreti (`lc_dev_operating_cost_v3` 1,80 LGC/km) ya da otoyolsuz eşiğini yükseltmek; öneri: Unity testinde hissi görmeden değiştirmemek.

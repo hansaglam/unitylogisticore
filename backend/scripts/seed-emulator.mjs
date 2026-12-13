@@ -5,7 +5,8 @@
 // (lc_dev_operating_cost_v3, lc_dev_contract_v4 and its delivery rules), the owner-approved İ6b catalog (lc_dev_contract_v5 and
 // its delivery rules), the first commerce catalog (lc_dev_commerce_v1: 2nd–4th truck and driver prices),
 // facility v3.1 catalog (lc_dev_facility_v4, ankara), staff catalog, offline earnings rules and the daily quest rules
-// (lc_dev_daily_quests_v1 and the İ6b lc_dev_daily_quests_v2).
+// (lc_dev_daily_quests_v1 and the İ6b lc_dev_daily_quests_v2), and the FB8 catalog (lc_dev_contract_v6: route_choice_v3, and
+// its delivery rules).
 // Usage (emulator already running): FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 // Refuses any project other than demo-logisticore-local, any credential variable and a missing/non-local emulator host.
 // Versions are immutable: an existing document with different content is never overwritten (conflict, nothing written).

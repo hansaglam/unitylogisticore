@@ -894,3 +894,15 @@ Yalnız "Marmara Denizi" adı için gri devlet yolları (devlet yolu sınıfı k
 | MD.5 | Ankara → **Rota demosunu dene** → İstanbul/Tekirdağ yönünde bir iş aç, rotalar görünürken İstanbul'a yaklaş | Rota çizgisi Marmara adının altından geçiyorsa ad kayar ya da gizlenir (rotalar engel olmaya devam eder) | `feat/marmara-devlet-yolu` |
 | MD.6 | Unity Profiler (Play, İstanbul çevresinde kaydırma/zoom) | `MapWaterLabelLayer.LateUpdate` GC Alloc 0 B | `feat/marmara-devlet-yolu` |
 | MD.7 | Emülatörlü: aktif teslimatı İstanbul çevresinden geçen hesap | Teslimat rotası ve araç ikonu Marmara adının altında kalmaz | `feat/marmara-devlet-yolu` |
+
+### FB8: Anlamlı rota seçenekleri (backend, `route_choice_v3`) — dal: `feat/fb8-rota-ayrimi`
+
+Sahibin 5. Unity testi: Ankara → Yalova'da "En hızlı" yalnız 2 sn kazandırıyordu. Yeni havuzlar `lc_dev_contract_v6`: "En hızlı" yalnız en kısa rotadan en az %10 hızlıysa (o zaman hız primi %15, kartta görünür), "Otoyolsuz" yalnız en az %3 daha çok para bırakıyorsa sunulur. İstemci değişmedi. Ayrıntı: `docs/design/v2-ekonomi-tablosu.md` "FB8".
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB8.1 | Emülatörsüz: Play → Ankara → **Rota demosunu dene** | Önceki gibi (demo veri, değişiklik yok) | `feat/fb8-rota-ayrimi` |
+| FB8.2 | Emülatörlü: emülatörü yeniden başlat, `npm run seed:emulator`, `seed:emulator-player`, `seed:emulator-offers` → Play → Ankara şehir paneli / İşler | Teklifler `lc_dev_contract_v6`; "En hızlı" kartı görünüyorsa süresi en kısadan belirgin kısa (≥ %10) ve "Hız primi +…" satırı var; Ankara → Yalova işinde yalnız "En kısa" ve "Otoyolsuz" | `feat/fb8-rota-ayrimi` |
+| FB8.3 | Aynı, "Otoyolsuz" seçeneği olan bir iş | Otoyolsuz kartının neti en kısa rotanınkinden belirgin fazla (≥ %3), süresi uzun | `feat/fb8-rota-ayrimi` |
+| FB8.4 | Aynı, yakın Ankara işi (ilk kart) | Çoğu zaman tek rota (önceki gibi) | `feat/fb8-rota-ayrimi` |
+| FB8.5 | FB8'den önce seed'lenmiş emülatörde v5 teklifi kabul edilmiş hesap | v5 sözleşme eski seçenek ve primiyle başlar, varır, ödenir | `feat/fb8-rota-ayrimi` |

@@ -3,9 +3,9 @@ import { CommandError } from "./commands";
 import type { ContractTerms } from "./contractModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
-import { makeCostQuote, routeProfitable, validateCostQuote } from "./operatingCosts";
+import { costTotal, makeCostQuote, rateCosts, routeProfitable, validateCostQuote } from "./operatingCosts";
 import { activeEventAt, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
-import { ROUTE_CHOICE_POLICY_V2, withinDetourCap } from "./speedPremium";
+import { meaningfulOption, premiumPolicy, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
   trRoadNetworkDigest } from "./roadNetworkModel";
 import { warehouseInputsOf, warehouseQuote } from "./warehouseBonus";
@@ -17,9 +17,9 @@ import { warehouseInputsOf, warehouseQuote } from "./warehouseBonus";
  *   timing are re-derived from the contract terms, the legs and the network on every read and command.
  */
 export const ROUTE_CHOICE_POLICY = "route_choice_v1";
-export { ROUTE_CHOICE_POLICY_V2 };
-export type RouteChoicePolicy = typeof ROUTE_CHOICE_POLICY | typeof ROUTE_CHOICE_POLICY_V2;
-export const ROUTE_CHOICE_POLICIES: readonly string[] = [ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2];
+export { ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 };
+export type RouteChoicePolicy = typeof ROUTE_CHOICE_POLICY | typeof ROUTE_CHOICE_POLICY_V2 | typeof ROUTE_CHOICE_POLICY_V3;
+export const ROUTE_CHOICE_POLICIES: readonly string[] = [ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3];
 export const ROUTE_PLAN_POLICY = "route_plan_v1";
 export const ROUTE_CHOICE_PICK_DOMAIN = "route_choice_pick_v1";
 export const MAX_ROUTE_NODES = 128;
@@ -55,12 +55,21 @@ function validPath(p: ChoiceParams, costs: CostCatalog, reward: number, path: Ro
   const durationMs = path.driveMinutes * p.msPerDriveMinute;
   return durationMs >= p.minDurationMs && durationMs <= p.maxDurationMs && path.nodeIds.length <= MAX_ROUTE_NODES && routeProfitable(costs, reward, path);
 }
+/** Cost quote net of a path: the same rate costs as makeCostQuote (without hashing the catalog for every candidate path). */
+function pathNet(costs: CostCatalog, reward: number, path: RoadPath): number {
+  return safe(reward) - costTotal(rateCosts(costs, path), costs.maxCost);
+}
 /** Options a pair can offer: distinct paths that fit the duration window and earn more than they cost, shortest first.
- * route_choice_v2 also drops options longer than the detour cap. Fewer than p.minOptions: none. */
+ * route_choice_v2 and v3 also drop options longer than the detour cap; v3 also drops a fastest option less than 10 % faster
+ * and a no-motorway option paying less than 3 % more (FB8). Fewer than p.minOptions: none. */
 export function offerablePaths(network: RoadNetwork, originCityId: string, destinationCityId: string, p: ChoiceParams, costs: CostCatalog, reward: number): Path[] {
   let paths = distinctPaths(network, originCityId, destinationCityId).filter(path => validPath(p, costs, reward, path));
   if (!paths.length || paths[0]!.kind !== "shortest") return [];
-  if (p.routePolicy === ROUTE_CHOICE_POLICY_V2) { const km = paths[0]!.distanceKm; paths = paths.filter(path => withinDetourCap(km, path.distanceKm)); }
+  if (premiumPolicy(p.routePolicy)) { const km = paths[0]!.distanceKm; paths = paths.filter(path => withinDetourCap(km, path.distanceKm)); }
+  if (p.routePolicy === ROUTE_CHOICE_POLICY_V3) {
+    const s = paths[0]!, shortest = { driveMinutes: s.driveMinutes, net: pathNet(costs, reward, s) };
+    paths = paths.filter(path => meaningfulOption(path.kind, reward, shortest, { driveMinutes: path.driveMinutes, net: pathNet(costs, reward, path) }));
+  }
   return paths.length >= Math.max(1, p.minOptions) ? paths : [];
 }
 
@@ -80,15 +89,15 @@ export function makeRouteChoice(network: RoadNetwork, originCityId: string, dest
       mountainPass: path.mountainPass, driveMinutes: path.driveMinutes, durationMs: path.driveMinutes * p.msPerDriveMinute,
       xp: routeXp(p, path.distanceKm, p.maxXp), settlement: makeCostQuote(costs, pins.templateId, routeId, pins.cargoId, pins.reward, path) };
   });
-  // İ6: route_choice_v2 records the template's minimum option count (1 or 2) so a read can check it structurally.
+  // İ6: route_choice_v2 (and v3) records the template's minimum option count (1 or 2) so a read can check it structurally.
   return { policy: p.routePolicy, eventPolicy: p.eventPolicy, eventPolicyHash: roadEventPolicyHash(p.eventPolicy), msPerDriveMinute: p.msPerDriveMinute,
     maxReroutes: p.maxReroutes, xpBase: p.xpBase, xpPer100Km: p.xpPer100Km,
-    ...(p.routePolicy === ROUTE_CHOICE_POLICY_V2 ? { minRouteOptions: p.minOptions } : {}), options };
+    ...(premiumPolicy(p.routePolicy) ? { minRouteOptions: p.minOptions } : {}), options };
 }
 
 /** Structural check of a pinned routeChoice block; options[0] must equal the terms' top-level (shortest) route. Full re-derivation runs on accept. */
 export function validateRouteChoice(value: DocumentData | undefined, terms: DocumentData): RouteChoice {
-  const v2 = value?.policy === ROUTE_CHOICE_POLICY_V2;
+  const v2 = premiumPolicy(value?.policy), v3 = value?.policy === ROUTE_CHOICE_POLICY_V3;
   exact(value, "policy,eventPolicy,eventPolicyHash,msPerDriveMinute,maxReroutes,xpBase,xpPer100Km," + (v2 ? "minRouteOptions," : "") + "options");
   const minOptions = v2 ? safe(value.minRouteOptions, 2) : 2;
   if (!ROUTE_CHOICE_POLICIES.includes(value.policy) || minOptions < 1 || safe(value.msPerDriveMinute, 3600000) < 1 || safe(value.maxReroutes, MAX_REROUTES_LIMIT) < 0 ||
@@ -121,6 +130,11 @@ export function validateRouteChoice(value: DocumentData | undefined, terms: Docu
   const order = (value.options as RouteOption[]).map(o => ROUTE_KINDS.indexOf(o.kind));
   if (order.some((k, i) => i > 0 && k <= order[i - 1]!)) invalid();
   const first = value.options[0] as DocumentData;
+  // FB8: a route_choice_v3 offer only pins meaningful options (checked from the pinned facts and cost quotes).
+  if (v3) for (const o of (value.options as RouteOption[]).slice(1)) {
+    if (!meaningfulOption(o.kind, terms.reward, { driveMinutes: first.driveMinutes, net: first.settlement.netReward },
+      { driveMinutes: o.driveMinutes, net: o.settlement.netReward })) invalid();
+  }
   if (first.kind !== "shortest" || first.routeId !== route.id || first.distanceKm !== route.distance || !routing ||
       first.nodeIds.join(",") !== routing.nodeIds.join(",") || first.edgeIds.join(",") !== routing.edgeIds.join(",") ||
       first.motorwayKm !== routing.motorwayKm || first.driveMinutes !== routing.driveMinutes || first.durationMs !== routing.durationMs ||

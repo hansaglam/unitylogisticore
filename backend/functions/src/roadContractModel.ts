@@ -7,7 +7,8 @@ import { makeCostQuote } from "./operatingCosts";
 import { canonicalCityId, pathByKind, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
 import { RoadEventPolicy, requireRoadEventPolicy } from "./roadEventsModel";
 import { ChoiceParams, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, offerablePaths, ROUTE_CHOICE_PICK_DOMAIN, ROUTE_CHOICE_POLICIES,
-  ROUTE_CHOICE_POLICY_V2, RouteChoice, RouteChoicePolicy } from "./routePlanModel";
+  RouteChoice, RouteChoicePolicy } from "./routePlanModel";
+import { premiumPolicy } from "./speedPremium";
 import { WAREHOUSE_BONUS_POLICY, WarehouseInputs, warehouseQuote } from "./warehouseBonus";
 
 /**
@@ -40,8 +41,8 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
     if (!ROUTE_CHOICE_POLICIES.includes(r.routePolicy)) invalid();
     requireRoadEventPolicy(r.eventPolicy, r.eventPolicyHash); safe(r.maxReroutes, MAX_REROUTES_LIMIT);
   }
-  // İ6 (ROUTE_CHOICE_CONTRACT "İ6 eki"): a route_choice_v2 catalog's templates carry minRouteOptions (1 or 2).
-  const v2 = choice && r.routePolicy === ROUTE_CHOICE_POLICY_V2;
+  // İ6 (ROUTE_CHOICE_CONTRACT "İ6 eki"): a route_choice_v2 (FB8: or v3) catalog's templates carry minRouteOptions (1 or 2).
+  const v2 = choice && premiumPolicy(r.routePolicy);
   const roadNetwork = { version: versionId(r.version), hash: r.hash as string, routeKind: ROAD_ROUTE_KIND,
     msPerDriveMinute: r.msPerDriveMinute as number, minDurationMs: r.minDurationMs as number, maxDurationMs: r.maxDurationMs as number,
     ...(choice ? { routePolicy: r.routePolicy as RouteChoicePolicy, eventPolicy: r.eventPolicy as RoadEventPolicy, eventPolicyHash: r.eventPolicyHash as string,

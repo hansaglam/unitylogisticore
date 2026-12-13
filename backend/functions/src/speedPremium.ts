@@ -14,6 +14,20 @@ export const ROUTE_CHOICE_POLICY_V2 = "route_choice_v2";
 export const ROUTE_CHOICE_V2_RULES = {
   policy: ROUTE_CHOICE_POLICY_V2, premiumPerSavedPct: 300, maxPremiumBps: 1500, maxDetourPct: 150,
 } as const;
+/**
+ * FB8 route choice v3 (ROUTE_CHOICE_CONTRACT "FB8 eki"): every v2 rule, plus two "meaningful option" rules for offers:
+ * fastest only when its planned drive minutes are at least 10 % below the standard (so its premium is the 15 % cap), and
+ * nomotorway only when it pays at least 3 % more than the shortest route (cost quote net + premium, without the warehouse
+ * bonus, which depends on the player's facility). Reroute options are not filtered.
+ */
+export const ROUTE_CHOICE_POLICY_V3 = "route_choice_v3";
+export const ROUTE_CHOICE_V3_RULES = {
+  ...ROUTE_CHOICE_V2_RULES, policy: ROUTE_CHOICE_POLICY_V3, minFastestSavedBps: 1000, minNoMotorwayGainBps: 300,
+} as const;
+/** Policies that pay the speed premium and apply the detour cap (v2 and v3). */
+export function premiumPolicy(policy: string | undefined): boolean {
+  return policy === ROUTE_CHOICE_POLICY_V2 || policy === ROUTE_CHOICE_POLICY_V3;
+}
 
 /** Premium bps for a route of `routeMinutes` against the standard `standardMinutes`: 3 × the saved share, at most 15 %. */
 export function speedPremiumBps(standardMinutes: number, routeMinutes: number): number {
@@ -31,11 +45,24 @@ export function withinDetourCap(shortestKm: number, km: number): boolean {
   return safe(km) * 100 <= safe(shortestKm) * ROUTE_CHOICE_V2_RULES.maxDetourPct;
 }
 
+/** route_choice_v3: is an offered option a real choice against the shortest route? `net` is the cost quote netReward. */
+export function meaningfulOption(kind: string, reward: number, shortest: { driveMinutes: number; net: number },
+  option: { driveMinutes: number; net: number }): boolean {
+  const standard = safe(shortest.driveMinutes), minutes = safe(option.driveMinutes);
+  if (kind === "fastest") return BigInt(standard - minutes) * 10000n >= BigInt(ROUTE_CHOICE_V3_RULES.minFastestSavedBps) * BigInt(standard);
+  if (kind === "nomotorway") {
+    const base = BigInt(safe(shortest.net)); // the shortest route earns no premium
+    const paid = BigInt(safe(option.net) + speedPremiumAmount(reward, speedPremiumBps(standard, minutes)));
+    return paid > base && (paid - base) * 10000n >= BigInt(ROUTE_CHOICE_V3_RULES.minNoMotorwayGainBps) * base;
+  }
+  return true;
+}
+
 type PremiumTerms = { reward: number; routing?: { driveMinutes: number }; routeChoice?: { policy: string; options: { driveMinutes: number }[] } };
-/** The speed premium the terms pay: only route_choice_v2 terms, from the current route's planned minutes. */
+/** The speed premium the terms pay: only route_choice_v2 and v3 terms, from the current route's planned minutes. */
 export function speedPremiumOf(terms: PremiumTerms): { bps: number; amount: number } | null {
   const choice = terms.routeChoice;
-  if (!choice || choice.policy !== ROUTE_CHOICE_POLICY_V2 || !terms.routing) return null;
+  if (!choice || !premiumPolicy(choice.policy) || !terms.routing) return null;
   const bps = speedPremiumBps(choice.options[0]!.driveMinutes, terms.routing.driveMinutes);
   return { bps, amount: speedPremiumAmount(terms.reward, bps) };
 }

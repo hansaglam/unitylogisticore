@@ -229,3 +229,26 @@ Owner İ6b ana adayını onayladı (alternatif B değil); gerekçe ve simülasyo
 
 - `lc_dev_contract_v1`–`v4` belgeleri değişmez. v4'ten çıkmış teklifler epoch sonuna kadar kabul edilir; v4 sözleşme ve teslimatları kendi pinlenmiş kazancı, XP'si ve kurallarıyla rota değiştirir ve ödenir.
 - Okuma DTO'sunda yeni alan yoktur; istemci yalnız sunucunun hesapladığı kazanç, `xp` ve `settlement` değerlerini gösterir.
+
+## FB8 eki — Anlamlı rota seçenekleri: `route_choice_v3`, `lc_dev_contract_v6` (13 Aralık 2026)
+
+Owner geri bildirimi (Unity testi 5): rota seçenekleri gerçekten farklı olmalı. Ör. Ankara → Yalova'da "En hızlı" yalnız 2 sürüş dakikası (oyunda ≈ 2 sn) kazandırıp daha pahalıydı. Gerekçe ve ölçüm [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "FB8". Eski kataloglar (`lc_dev_contract_v1`–`v5`) ve politikalar (`route_choice_v1`, `route_choice_v2`) değişmez; onlardan çıkmış teklif, sözleşme ve teslimatlar eskisi gibi okunur, kabul edilir, rota değiştirilir ve ödenir.
+
+### Katalog
+
+`generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v6` ile üretir. v5 ile **aynıdır** (havuz 20 dk × 5, `msPerDriveMinute` 800, `road_events_v2`, `maxReroutes` 2, `lc_dev_operating_cost_v3`, kazanç, XP, mesafeler, `minRouteOptions`: slot 0 → 1, diğerleri → 2); yalnız `roadNetwork.routePolicy` `"route_choice_v3"` ve şablon kimlikleri `_v6` sonekiyle (`lc_tr_job_near_ankara_v6` …). Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v6` (v5 ile aynı biçim). İ6b onaylı ekonomi değişmez.
+
+### `route_choice_v3` kuralları
+
+`route_choice_v2`'nin bütün kuralları (sapma sınırı %150, hız primi 3 kat / en çok %15, `minRouteOptions`, `routeChoice.minRouteOptions` alanı) aynen geçerlidir. Kod sabitleri: `minFastestSavedBps: 1000`, `minNoMotorwayGainBps: 300`. Seçenekler v2 süzgecinden (süre penceresi, brüt > gider, kenar dizisi farklı, sapma sınırı) sonra şu iki koşula da bakılır:
+
+1. **En hızlı (`fastest`)** yalnız sürüş dakikası en kısa rotanınkinden **en az %10 kısaysa** sunulur: `(standart − rota) × 10000 ≥ 1000 × standart` (standart = `options[0].driveMinutes`). Sunulduğunda hız primi kendiliğinden en az %15'tir (tavan; kazanılan sürenin 3 katı ≥ %30) ve DTO'daki `speedPremiumBps` / `speedPremium` alanlarıyla kartta görünür (alanlar v2 ile aynı). Fark %10'dan küçükse `fastest` seçeneği **hiç sunulmaz**.
+2. **Otoyolsuz (`nomotorway`)** yalnız oyuncuya **en az %3 daha çok para** bırakıyorsa sunulur. Karşılaştırma depo bonusu olmadan yapılır (bonus oyuncunun tesisine bağlıdır; teklif çifti şirketten bağımsız seçilir; bonus net ile orantılı olduğu için sıra değişmez): `ödenen = cost quote netReward + hız primi`; koşul `(ödenen_otoyolsuz − ödenen_enKısa) × 10000 ≥ 300 × ödenen_enKısa`. Otoyolsuz rota tanımı gereği bütün otoyol kenarlarından kaçınır ve neredeyse her zaman daha yavaştır; daha yavaş **ve** para kazandırmayan (ya da %3'ten az kazandıran, ör. Ankara–Kocaeli %62 daha uzun sürüp %1,6 fazla para) bir rota gerçek bir seçim değildir.
+3. `shortest` her zaman sunulur ve `options[0]`'dır. Kenar dizisi aynı olduğu için v1 kuralıyla atılmış bir tür yeniden değerlendirilmez (sıra `shortest`, `fastest`, `nomotorway`).
+4. **`minRouteOptions`:** süzgeçten sonra seçenek sayısı şablonun `minRouteOptions` değerinin altına düşen il çifti o slotta **aday çift değildir** (İ3 aday çift kuralı); slot yerine (aynı deterministik çekilişle, `route_choice_pick_v1`) en az o kadar seçeneği olan başka bir çift seçer. Slot 0 (`minRouteOptions` 1) her çifti tek rotayla da sunabilir. Bir slotun hiç aday çifti kalmazsa katalog seed'de reddedilir (`assertRoadConfigOnNetwork`); `lc_dev_contract_v6`'nın her slotunda aday vardır. Bedeli: bazı slotlarda varış ili çeşitliliği azalır (tablo: v2-ekonomi-tablosu "FB8").
+5. Okumada (`validateRouteChoice`) aynı iki koşul pinlenmiş seçenek verilerinden yapısal olarak denetlenir; kabulde bütün terms yeniden hesaplanır (fark `FAILED_PRECONDITION`).
+6. **Yolda rota değiştirme (`rerouteDelivery`, `rerouteOptions`) değişmez:** iki koşul yalnız teklif seçeneklerine uygulanır. Yolda olay çıkınca her tür (v2'deki gibi) önerilir; hız primi birleşik rotanın dakikasıyla hesaplanır.
+
+### DTO
+
+Yeni alan yoktur. `routeChoice.policy` `"route_choice_v3"`, `routeChoice.minRouteOptions` v2'deki gibi bulunur; `settlement` DTO'sundaki `speedPremiumBps` ve `speedPremium` alanları `route_choice_v2` **ve** `route_choice_v3` terms'inde bulunur (eski sözleşmelerin DTO'su bayt bayt aynı). İstemcide değişiklik gerekmez: kart seçenek listesini ve primi sunucudan aldığı gibi gösterir; `fastest` gelmezse kart göstermez.

@@ -4,9 +4,9 @@
 // schedule (road_events_v2, server time), the offline earnings accrual, the level thresholds and the 2nd–4th truck + driver
 // prices of the commerce catalog. Only the player's choices are assumptions.
 //
-// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--before | --candidate <file>] [--summary]
-// Default: the owner-APPROVED İ6b world (12 Dec 2026): lc_dev_contract_v5, lc_dev_daily_quests_v2, lc_dev_commerce_v1 truck +
-// driver prices. --before: the İ6 world before İ6b (lc_dev_contract_v4, lc_dev_daily_quests_v1, ECONOMY table §8 truck
+// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--v5 | --before | --candidate <file>] [--summary]
+// Default: the owner-APPROVED İ6b economy (12 Dec 2026) under FB8 route_choice_v3 (13 Dec): lc_dev_contract_v6, lc_dev_daily_quests_v2,
+// lc_dev_commerce_v1 truck + driver prices. --v5: the same economy before FB8 (lc_dev_contract_v5, route_choice_v2). --before: the İ6 world before İ6b (lc_dev_contract_v4, lc_dev_daily_quests_v1, ECONOMY table §8 truck
 // candidates 50000/65000/85000 LGC). --candidate applies a PROPOSAL file in memory on top of --before (template pay/km/XP, quest
 // XP, truck prices; i6b-candidate.json is the İ6b proposal, kept as history: it gives the same numbers as the default).
 // --summary prints only the compact milestone/balance/pay table.
@@ -30,11 +30,11 @@ const { validateOfflineRules, computeOfflineAccrual } = await load('offlineEarni
 const { assertRoadConfigOnNetwork } = await load('roadContractModel.js');
 
 const { values: args } = parseArgs({ options: { days: { type: 'string', default: '7' }, start: { type: 'string', default: '2026-12-22' },
-  candidate: { type: 'string' }, before: { type: 'boolean', default: false }, summary: { type: 'boolean', default: false } } });
+  candidate: { type: 'string' }, before: { type: 'boolean', default: false }, v5: { type: 'boolean', default: false }, summary: { type: 'boolean', default: false } } });
 const candidate = args.candidate ? JSON.parse(readFileSync(args.candidate, 'utf8')) : null;
 /** Catalog versions the run uses: the approved İ6b world, or the İ6 world before it (--before, and under --candidate). */
 const BEFORE = args.before || candidate !== null;
-const CONTRACT = BEFORE ? 'lc_dev_contract_v4' : 'lc_dev_contract_v5';
+const CONTRACT = BEFORE ? 'lc_dev_contract_v4' : args.v5 ? 'lc_dev_contract_v5' : 'lc_dev_contract_v6';
 const QUESTS = BEFORE ? 'lc_dev_daily_quests_v1' : 'lc_dev_daily_quests_v2';
 const DAYS = Number(args.days);
 const START = Date.parse(`${args.start}T00:00:00+03:00`); // Türkiye midnight (the daily-quest day boundary)
@@ -221,7 +221,7 @@ function simulate(profileName, strategy = 'best') {
 function offerAnalysis(warehouse, samples = 400) {
   return config.templates.map((t, slot) => {
     const acc = { offers: 0, positive: 0, net: 0, minutes: 0, km: 0, xp: 0, options: 0, single: 0, fastest: 0, fastestBetterPerMin: 0, fastestMoreMoney: 0,
-      nomotorway: 0, nomotorwayCheaper: 0, dests: new Set() };
+      nomotorway: 0, nomotorwayCheaper: 0, dests: new Set(), fastestSavedBps: 0, fastestSavedMs: 0, fastestPremiumBps: 0, nomotorwayGainBps: 0, nomotorwayExtraMs: 0 };
     for (let i = 0; i < samples; i++) {
       const terms = makeTerms(config, slot, assets, economy, costs, undefined, undefined, undefined, undefined, warehouse,
         { companyId: `analysis_${i}`, epoch: 1000 + i, network, networkHash: trRoadNetworkDigest() });
@@ -231,8 +231,11 @@ function offerAnalysis(warehouse, samples = 400) {
       if (opts.length === 1) acc.single++;
       for (const o of opts.slice(1)) {
         const paid = paidNetReward(optionTerms(terms, o));
-        if (o.kind === 'fastest') { acc.fastest++; if (paid / o.durationMs > basePaid / opts[0].durationMs) acc.fastestBetterPerMin++; if (paid >= basePaid) acc.fastestMoreMoney++; }
-        if (o.kind === 'nomotorway') { acc.nomotorway++; if (paid > basePaid) acc.nomotorwayCheaper++; }
+        if (o.kind === 'fastest') { acc.fastest++; if (paid / o.durationMs > basePaid / opts[0].durationMs) acc.fastestBetterPerMin++; if (paid >= basePaid) acc.fastestMoreMoney++;
+          acc.fastestSavedBps += Math.floor((opts[0].driveMinutes - o.driveMinutes) * 10000 / opts[0].driveMinutes); acc.fastestSavedMs += opts[0].durationMs - o.durationMs;
+          acc.fastestPremiumBps += speedPremiumOf(optionTerms(terms, o)).bps; }
+        if (o.kind === 'nomotorway') { acc.nomotorway++; if (paid > basePaid) acc.nomotorwayCheaper++;
+          acc.nomotorwayGainBps += Math.floor((paid - basePaid) * 10000 / basePaid); acc.nomotorwayExtraMs += o.durationMs - opts[0].durationMs; }
       }
     }
     return { slot, id: t.id, ...acc, dests: acc.dests.size };
@@ -269,6 +272,20 @@ if (args.summary) {
   table(['İş (yeni oyuncu, en kısa rota, bonus dahil, 400 havuz)', 'Ort. km', 'Ort. süre dk', 'LGC/iş', 'Yakın işe oran', 'LGC/dk', 'XP/iş'],
     [['yakın (slot 0)', [0]], ['bölgesel (slot 1, 3)', [1, 3]], ['uzun (slot 2, 4)', [2, 4]]].map(([n, sl]) =>
       [n, km(sl).toFixed(0), mins(sl).toFixed(1), lgc(avg(sl)), `${(avg(sl) / near).toFixed(2)}×`, lgc(perMin(sl)), xp(sl).toFixed(1)]));
+  // FB8: what the route options are worth (same 400 pools, all slots together and per slot).
+  const all = a.reduce((x, y) => Object.fromEntries(Object.keys(y).map(k => [k, typeof y[k] === 'number' ? (x[k] ?? 0) + y[k] : y[k]])), {});
+  const routeRow = (n, s) => [n, pct(s.fastest, s.offers), s.fastest ? `${(s.fastestSavedBps / s.fastest / 100).toFixed(1)} % / ${(s.fastestSavedMs / s.fastest / 1000).toFixed(0)} sn` : '—',
+    s.fastest ? `%${(s.fastestPremiumBps / s.fastest / 100).toFixed(1)}` : '—', pct(s.fastestBetterPerMin, s.fastest), pct(s.nomotorway, s.offers),
+    s.nomotorway ? `${(s.nomotorwayGainBps / s.nomotorway / 100).toFixed(1)} % / +${(s.nomotorwayExtraMs / s.nomotorway / 1000).toFixed(0)} sn` : '—', pct(s.single, s.offers), s.dests ?? '—'];
+  table(['Rota seçenekleri (400 havuz)', 'En hızlı var', 'En hızlı: kazanılan süre (ort.)', 'Ort. hız primi', 'En hızlı daha iyi LGC/dk', 'Otoyolsuz var',
+    'Otoyolsuz: para farkı / ek süre (ort.)', 'Tek rota', 'Varış ili'],
+    [routeRow('bütün slotlar', { ...all, dests: undefined }), ...a.map(s => routeRow(`slot ${s.slot}`, s))]);
+  table(['Strateji (ortalama oyuncu, ' + DAYS + ' gün)', 'Teslimat', 'Net + bonus + prim', 'LGC/aktif dk', `Kasa gün ${DAYS}`, 'Seviye son gün'],
+    ['best', 'shortest', 'fastest', 'nomotorway'].map(st => {
+      const s = simulate('average', st), earned = s.days.reduce((x, d) => x + d.net + d.bonus + d.premium, 0), ms = s.days.reduce((x, d) => x + d.sessionMs, 0);
+      return [st === 'best' ? 'en iyi LGC/dk' : `hep ${st} (yoksa en kısa)`, s.days.reduce((x, d) => x + d.deliveries, 0), lgc(earned), lgc(earned / (ms / MIN)),
+        lgc(s.days.at(-1).balance), s.days.at(-1).level];
+    }));
   console.log(out.join('\n'));
   process.exit(0);
 }

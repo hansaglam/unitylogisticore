@@ -7,7 +7,7 @@ import { LOCAL_PROJECT, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironmen
 import { FakeFirestore } from './fakeFirestore.mjs';
 import {
   assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, entitlementDocument, runPlayerSeed, KEYS,
-  PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, V4_TEMPLATES, START_CITY_ID,
+  PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, V4_TEMPLATES, V5_TEMPLATES, START_CITY_ID,
   needsColdDelivery, FACILITY_SPEND_MINOR, waitForArrival, claimWhenArrived, ARRIVAL_MARGIN_MS,
 } from '../scripts/seed-emulator-player.mjs';
 
@@ -70,7 +70,10 @@ test('pure picks: step status, contract choice, entitlement', () => {
   // An emulator seeded before İ6b replays its lc_dev_contract_v4 pool: those templates are accepted too.
   const v4 = [c(V4_TEMPLATES.deliver, START_CITY_ID, false), c(V4_TEMPLATES.cold, START_CITY_ID, true)];
   assert.deepEqual(chooseContracts(v4), { deliver: v4[0], cold: v4[1] });
-  assert.deepEqual([DELIVER_TEMPLATE, COLD_TEMPLATE], ['lc_tr_job_near_ankara_v5', 'lc_tr_job_regional_ankara_cold_v5']);
+  // An emulator seeded before FB8 replays its lc_dev_contract_v5 pool: those templates are accepted too.
+  const v5 = [c(V5_TEMPLATES.deliver, START_CITY_ID, false), c(V5_TEMPLATES.cold, START_CITY_ID, true)];
+  assert.deepEqual(chooseContracts(v5), { deliver: v5[0], cold: v5[1] });
+  assert.deepEqual([DELIVER_TEMPLATE, COLD_TEMPLATE], ['lc_tr_job_near_ankara_v6', 'lc_tr_job_regional_ankara_cold_v6']);
   assert.doesNotThrow(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v4', facilityCityId: 'ankara' }, 'lc_dev_facility_v4'));
   // The day-5 emulator account (izmir, v3) cannot be migrated: the script stops and asks for an emulator restart.
   assert.throws(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v3', facilityCityId: 'izmir' }, 'lc_dev_facility_v4'), /restart the emulators/);
@@ -147,27 +150,29 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     const first = await runPlayerSeed(db, deps);
     assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
     const root = `v2Companies/${first.companyId}`;
-    // İ6b contract (lc_dev_contract_v5, owner-approved 1.30 LGC/km, 20-minute pools) for this company/epoch: the near-Ankara slot picks
-    // Ankara–Eskişehir 241 km via Sivrihisar, a pair with a single route (slot 0 allows it). Its paid net (2632.69 LGC incl. 343.39 bonus)
-    // cannot pay worker + ramp, so the cold Ankara–Kocaeli (365 km, 2 routes; 3009.30 LGC incl. 143.30 bonus) is delivered too:
-    // 15000 + 2632.69 + 3009.30 - 3000 - 15500 = 2141.99 LGC. XP 250 (entitlement) + 14 (10 + 241×2/100) + 17 (10 + 365×2/100).
-    assert.equal(first.balance, 214199); assert.equal(first.xp, 281);
-    assert.equal(first.companyScore, 1426);
+    // FB8 contract (lc_dev_contract_v6: İ6b pay 1.30 LGC/km, 20-minute pools, route_choice_v3) for this company/epoch: the near-Ankara
+    // slot picks Ankara–Eskişehir 241 km via Sivrihisar, a pair with a single route (slot 0 allows it). Its paid net (2632.69 LGC incl.
+    // 343.39 bonus) cannot pay worker + ramp, so the cold Ankara–Niğde (340 km, 2 routes; 3016.44 LGC incl. 143.64 bonus) is delivered
+    // too. (v5 drew Ankara–Kocaeli; under route_choice_v3 Kocaeli's no-motorway route pays only 1.6 % more, so it has one route and is
+    // no candidate for the cold slot, which needs two.) 15000 + 2632.69 + 3016.44 - 3000 - 15500 = 2149.13 LGC.
+    // XP 250 (entitlement) + 14 (10 + 241×2/100) + 16 (10 + 340×2/100).
+    assert.equal(first.balance, 214913); assert.equal(first.xp, 280);
+    assert.equal(first.companyScore, 1405);
     assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('company score +730')), lines.join('\n'));
     const deliverTerms = db.get(`${root}/contracts/${first.contracts.deliver}`).terms;
-    assert.equal(deliverTerms.configVersion, 'lc_dev_contract_v5'); assert.equal(deliverTerms.templateId, DELIVER_TEMPLATE);
+    assert.equal(deliverTerms.configVersion, 'lc_dev_contract_v6'); assert.equal(deliverTerms.templateId, DELIVER_TEMPLATE);
     assert.equal(deliverTerms.route.id, 'rt-06-26-shortest'); assert.equal(deliverTerms.route.distance, 241);
     assert.deepEqual(deliverTerms.routing.nodeIds, ['tr-06-ankara', 'tr-j-sivrihisar', 'tr-26-eskisehir']);
     assert.deepEqual(deliverTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-26-shortest', 241]]);
     assert.equal(deliverTerms.routeChoice.minRouteOptions, 1);
     const coldTerms = db.get(`${root}/contracts/${first.contracts.cold}`).terms;
-    assert.deepEqual(coldTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-41-shortest', 365], ['rt-06-41-nomotorway', 521]]);
+    assert.deepEqual(coldTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-51-shortest', 340], ['rt-06-51-nomotorway', 355]]);
     assert.equal(deliverTerms.warehouse.facilityCityId, 'tr-06-ankara');
     const delivery = db.get(`${root}/deliveries/${first.deliveryId}`);
     assert.equal(delivery.status, 'completed'); assert.equal(delivery.plan.legs[0].routeId, 'rt-06-26-shortest');
     const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
     assert.equal(cold.status, 'completed'); assert.equal(cold.terms.coldChain, true); assert.equal(cold.terms.warehouse.bonusBps, 500);
-    assert.ok(lines.some(l => l.includes('claim cold delivery') && l.includes('warehouse bonus 143.30 LGC (500 bps)')), lines.join('\n'));
+    assert.ok(lines.some(l => l.includes('claim cold delivery') && l.includes('warehouse bonus 143.64 LGC (500 bps)')), lines.join('\n'));
     assert.equal(db.get(`${root}/contracts/${first.contracts.deliver}`).terms.warehouse.bonusBps, 1500);
     assert.equal(db.get(`${root}/provisioning/logisticsCatalogRepin`).toVersion, 'lc_dev_fleet_v2');
     assert.equal(db.get(`${root}/facility/state`).facilityCityId, 'ankara');
@@ -186,13 +191,13 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     lines.length = 0;
     const second = await runPlayerSeed(db, deps);
     assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));
-    assert.equal(second.balance, 214199); assert.equal(second.xp, 281); assert.equal(second.companyScore, 1426);
+    assert.equal(second.balance, 214913); assert.equal(second.xp, 280); assert.equal(second.companyScore, 1405);
     assert.ok(!lines.some(l => l.startsWith('waiting')));
 
     clock.now += 4 * 60000; // past the 3 min build (extra ramp tier 1)
     const third = await runPlayerSeed(db, deps);
-    assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 214199); assert.equal(third.xp, 311);
-    assert.equal(third.companyScore, 1426 + 995); // + extra ramp #1 (15500 LGC) asset points
+    assert.equal(third.statuses[KEYS.complete], 'run'); assert.equal(third.balance, 214913); assert.equal(third.xp, 310);
+    assert.equal(third.companyScore, 1405 + 995); // + extra ramp #1 (15500 LGC) asset points
     assert.equal((await runPlayerSeed(db, deps)).statuses[KEYS.complete], 'replay');
   } finally {
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
@@ -205,9 +210,11 @@ test('flow regression: a road event extends the cold delivery after its start; t
   Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, ...LOCAL_ENDPOINTS, FUNCTIONS_EMULATOR: 'true' });
   try {
     const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
-    // The failing emulator run (12 Dec): Ankara–Kayseri cold starts with a 247 s arrival, then road_works (+46 drive min,
-    // 36.8 s) is applied on an edge entered after the start. Road events depend only on time, so this start reproduces it.
-    const clock = { now: Date.parse('2026-12-12T01:20:00Z') };
+    // The failing emulator run (12 Dec) was Ankara–Kayseri cold: a 247 s arrival, then road_works applied on an edge entered after
+    // the start. FB8: Kayseri has no meaningful second route under route_choice_v3 (fastest saves 3.3 %), so the cold slot no longer
+    // draws it; this start reproduces the same case on Ankara–Sakarya cold (194 s, then +43.2 s from an edge entered later).
+    // Road events depend only on time, so the start time reproduces it.
+    const clock = { now: Date.parse('2026-12-12T04:40:00Z') };
     const db = new FakeFirestore(() => clock.now);
     for (const { path, data } of devWorldDocuments()) db.seed(path, data);
     const lines = [];
@@ -217,8 +224,8 @@ test('flow regression: a road event extends the cold delivery after its start; t
     assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
     const coldWaits = lines.filter(l => l.startsWith('waiting') && l.includes('cold delivery arrival'));
     assert.equal(coldWaits.length, 2, lines.join('\n'));
-    assert.ok(coldWaits[0].includes('2026-12-12T01:26:51.100Z') && coldWaits[1].includes('2026-12-12T01:27:27.900Z'), coldWaits.join('\n'));
-    assert.ok(lines.some(l => l.startsWith('done') && l.includes('start delivery tr-06-ankara-tr-38-kayseri')), lines.join('\n'));
+    assert.ok(coldWaits[0].includes('2026-12-12T04:45:23.100Z') && coldWaits[1].includes('2026-12-12T04:46:06.300Z'), coldWaits.join('\n'));
+    assert.ok(lines.some(l => l.startsWith('done') && l.includes('start delivery tr-06-ankara-tr-54-sakarya')), lines.join('\n'));
     const root = `v2Companies/${first.companyId}`;
     const cold = db.get(`${root}/contracts/${first.contracts.cold}`);
     assert.equal(cold.status, 'completed');

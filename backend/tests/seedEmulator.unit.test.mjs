@@ -25,7 +25,8 @@ const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fle
   'v2OperatingCostCatalog/lc_dev_operating_cost_v3', 'v2ContractCatalog/lc_dev_contract_v4', 'v2DeliveryRules/lc_dev_contract_v4',
   'v2ContractCatalog/lc_dev_contract_v5', 'v2DeliveryRules/lc_dev_contract_v5', 'v2CommerceCatalog/lc_dev_commerce_v1',
   'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
-  'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1', 'v2DailyQuestRules/lc_dev_daily_quests_v2'];
+  'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1', 'v2DailyQuestRules/lc_dev_daily_quests_v2',
+  'v2ContractCatalog/lc_dev_contract_v6', 'v2DeliveryRules/lc_dev_contract_v6'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -124,6 +125,15 @@ test('builds the full dev world in dependency order; every pin matches the model
   assert.equal(daily.dayOffsetMs, 10800000);
   assert.deepEqual([...new Set(daily.quests.map(q => q.type))].sort(), ['build', 'city', 'delivery', 'fleet', 'staff']);
   assert.ok(daily.quests.filter(q => q.difficulty === 'easy').every(q => q.type === 'delivery' && q.target >= 2));
+  // FB8: v6 = v5 under route_choice_v3 (same pay, XP, ranges, minRouteOptions), template ids _v6; v5 stays as it was.
+  const configV6 = validateAnyContractConfig(byId[PATHS[24]], 'lc_dev_contract_v6', logistics, economy);
+  assertRoadConfigOnNetwork(configV6, road, costsV3, economy.maxXp);
+  assert.deepEqual({ ...configV6.roadNetwork }, { ...configV5.roadNetwork, routePolicy: 'route_choice_v3' });
+  assert.deepEqual(strip({ ...configV6, roadNetwork: undefined }), strip({ ...configV5, roadNetwork: undefined }));
+  assert.deepEqual(configV6.templates.map(t => ({ ...t, id: t.id.replace(/_v6$/, '_v5') })), configV5.templates);
+  assert.equal(configV5.roadNetwork.routePolicy, 'route_choice_v2');
+  validateRoutingDeliveryRules(byId[PATHS[25]], { configVersion: 'lc_dev_contract_v6', configHash: digest(configV6),
+    logisticsHash: configV6.logisticsHash, economyHash: configV6.economyHash });
   assert.deepEqual(buildSeedDocuments(), docs); // deterministic
   // Firestore-safe: plain JSON only (no undefined, Date or class instances), within the immutability comparison bounds.
   for (const d of docs) { assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data); canonicalJson(d.data, 65536); }
