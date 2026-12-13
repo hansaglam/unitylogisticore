@@ -144,6 +144,9 @@ namespace LogistiCore.Map
         /// <summary>The last payload the demo saw, as "callable:id:routeId" (tests check only ids travel).</summary>
         public static string LastIntent { get; private set; } = "";
 
+        /// <summary>The demo's own clock: it plays the server, so the map truck reads its times against it (fb8 2).</summary>
+        public static DateTime UtcNow => _clock();
+
         internal static void UseClockForTests(Func<DateTime> clock)
         {
             _clock = clock ?? (() => DateTime.UtcNow);
@@ -617,7 +620,9 @@ namespace LogistiCore.Map
                     Route.Km,
                     new MapRouteRef(Route.Nodes, Route.Edges),
                     plan,
-                    Route.Id);
+                    Route.Id,
+                    Iso(LegStarted),
+                    Driver);
             }
 
             string Arrival(DateTime now)

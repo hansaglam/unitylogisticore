@@ -210,6 +210,10 @@ namespace LogistiCore.Map
 
             if (!layer.TrySelect(screen, out _))
             {
+                // A truck on the road (fb8 2: its card, display only). Cities win: a truck waiting at a city does not
+                // take that city's tap.
+                if (MapTruckCard.TapAt(screen))
+                    return;
                 layer.ClearSelection();
                 // Europe is visible but locked in v2.0: a tap there shows the "Yakında" tag.
                 MapLockedHint.TapAt(screen);

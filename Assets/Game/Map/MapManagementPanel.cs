@@ -364,7 +364,7 @@ namespace LogistiCore.Map
         {
             var shell = GetComponentInParent<MapCommandShell>();
             if (shell != null)
-                shell.CloseContext();
+                shell.CloseManagementPanel();
             else
                 Hide();
         }
@@ -373,7 +373,11 @@ namespace LogistiCore.Map
         {
             var shell = GetComponentInParent<MapCommandShell>();
             if (shell != null)
+            {
+                // The player folded or unfolded the panel themselves: back no longer returns anywhere special.
+                shell.ForgetJobReturn();
                 shell.SetManagementExpanded(!_expanded);
+            }
             else
                 SetExpanded(!_expanded);
         }

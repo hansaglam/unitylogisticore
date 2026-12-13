@@ -110,6 +110,8 @@ namespace LogistiCore.Map
         bool _listening;
         bool _applying;
         bool _suspendReframe;
+        JobReturn _jobReturn;
+        string _jobReturnCity;
         PanelState _state;
         int _moduleIndex = -1;
         int _width = -1;
@@ -134,6 +136,14 @@ namespace LogistiCore.Map
             Closed = 0,
             City = 1,
             Module = 2
+        }
+
+        /// <summary>Where back or close on a big job screen opened by one tap returns to (fb8 1).</summary>
+        internal enum JobReturn
+        {
+            None = 0,
+            City = 1,
+            CompactList = 2
         }
 
         public Button RegionButton => _regionChip;
@@ -501,6 +511,7 @@ namespace LogistiCore.Map
             if (MapModuleIds.IsRetired(module))
                 return;
 
+            ForgetJobReturn();
             EnsureManagement();
             _state = PanelState.Module;
             _moduleIndex = MapModuleIds.RailIndex(module);
@@ -568,6 +579,7 @@ namespace LogistiCore.Map
 
         public void CloseContext()
         {
+            ForgetJobReturn();
             HideSoon();
             HideManagement();
             _state = PanelState.Closed;
@@ -754,16 +766,82 @@ namespace LogistiCore.Map
         internal Text CityNameLabel => _cityName;
 
         /// <summary>A city panel offer opens its job card in the Contracts panel.</summary>
+        /// <summary>
+        /// A job tapped in the city panel (owner feedback fb8 1): the big job screen opens at once on that job (route,
+        /// truck &amp; driver, depart), with no compact step and no camera move; closing or going back from it returns to
+        /// the city panel with the map as it was.
+        /// </summary>
         internal void OpenCityOffer(string contractId)
         {
             if (string.IsNullOrEmpty(contractId))
                 return;
+            var city = _state == PanelState.City ? _shownCity : null;
             OpenManagement(MapModule.Jobs);
             if (_management == null || _management.Jobs == null)
                 return;
             if (_management.Jobs.Category != MapJobCategory.Available)
                 _management.Jobs.SetCategory(MapJobCategory.Available);
+            SetManagementExpanded(true);
             _management.Jobs.Select(contractId);
+            _jobReturn = string.IsNullOrEmpty(city) ? JobReturn.None : JobReturn.City;
+            _jobReturnCity = city;
+        }
+
+        /// <summary>
+        /// A job row tapped in the compact Contracts panel (fb8 1): the panel opens big on that job, and back or close
+        /// from it returns to the compact list. Nothing moves the camera.
+        /// </summary>
+        internal void ExpandForJob()
+        {
+            if (!ManagementOpen || _management.Expanded)
+                return;
+            SetManagementExpanded(true);
+            _jobReturn = JobReturn.CompactList;
+            _jobReturnCity = null;
+        }
+
+        /// <summary>Where back or close on the big job screen goes (tests read it).</summary>
+        internal JobReturn PendingJobReturn => _jobReturn;
+
+        /// <summary>
+        /// Back or close on the big job screen opened by one tap: returns to the city panel or the compact list it was
+        /// opened from, without moving the camera. False (nothing done) when the screen was not opened that way, or the
+        /// player has since folded it.
+        /// </summary>
+        internal bool ReturnFromJob()
+        {
+            var target = _jobReturn;
+            var city = _jobReturnCity;
+            ForgetJobReturn();
+            if (target == JobReturn.None || !ManagementOpen || !_management.Expanded || _management.Module != MapModule.Jobs)
+                return false;
+
+            if (target == JobReturn.CompactList)
+            {
+                _management.Jobs.ShowList();
+                SetManagementExpanded(false);
+                return true;
+            }
+
+            WithoutReframe(() =>
+            {
+                CloseContext();
+                ShowCity(city);
+            });
+            return true;
+        }
+
+        /// <summary>The management panel's close button: back to where a one-tap job came from, else closed.</summary>
+        internal void CloseManagementPanel()
+        {
+            if (!ReturnFromJob())
+                CloseContext();
+        }
+
+        internal void ForgetJobReturn()
+        {
+            _jobReturn = JobReturn.None;
+            _jobReturnCity = null;
         }
 
         void LayoutCityPanel()
@@ -1648,6 +1726,8 @@ namespace LogistiCore.Map
 
         void WithoutReframe(System.Action action)
         {
+            // Nested calls keep the outer suspension (fb8 1: close, then show the city, in one camera-still step).
+            var outer = _suspendReframe;
             _suspendReframe = true;
             try
             {
@@ -1655,7 +1735,7 @@ namespace LogistiCore.Map
             }
             finally
             {
-                _suspendReframe = false;
+                _suspendReframe = outer;
             }
         }
 

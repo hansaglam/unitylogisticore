@@ -1,0 +1,180 @@
+using System;
+using System.Collections;
+using LogistiCore.Backend;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner feedback fb8 in the running map scene (the screen is posed, not the Game view's): a tap on a city's job
+    /// opens the big job screen at once and its close and back return to the city panel with the camera exactly where
+    /// it was (fb8 1); a tap on a truck travelling on the road opens its card (fb8 2). Clicks go to the buttons' own
+    /// click handlers, as the input module delivers them.
+    /// </summary>
+    public sealed class MapOneTapJobPlayModeTests
+    {
+        const int Width = 1920;
+        const int Height = 1080;
+        DateTime _now;
+
+        [SetUp]
+        public void SetUp()
+        {
+            ClientJobsRuntime.HoldNoSessionForTests();
+            _now = DateTime.UtcNow;
+            MapDispatchDemo.UseClockForTests(() => _now);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            MapDispatchDemo.End();
+            MapDispatchDemo.UseClockForTests(null);
+            MapDispatch.ResetForTests();
+            MapJobsEquipmentSelection.Clear();
+            MapRoutePreview.Clear();
+            ClientJobsRuntime.ReleaseNoSessionForTests();
+        }
+
+        [UnityTest]
+        public IEnumerator CityJob_OneTapOpensTheBigScreenAndCloseOrBackKeepsTheMap()
+        {
+            yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+            MapJobsStore.ClearOverride();
+            MapDispatch.ResetForTests();
+            var scene = SceneManager.GetActiveScene();
+            var shell = MapCommandShell.Attach(scene);
+            Assert.IsNotNull(shell);
+            var rig = UnityEngine.Object.FindAnyObjectByType<MapCameraRig>();
+            Assert.IsNotNull(rig);
+            var camera = rig.GetComponent<Camera>();
+            shell.Apply(Width, Height, new Rect(0f, 0f, Width, Height));
+            MapDispatchDemo.Begin();
+            shell.ShowCity("tr-06-ankara");
+            yield return Settle(10);
+
+            // The map as the player left it (not panned: a reframe for the changed panels would show up here).
+            var pose = Pose(camera);
+
+            var panel = shell.CityPanel;
+            Assert.Greater(panel.OfferRowCount, 0);
+            Click(panel.OfferButton(0));
+            yield return Settle(3);
+            var jobs = shell.Management.Jobs;
+            Assert.IsTrue(shell.Management.Expanded, "one tap: the big job screen, no compact step");
+            Assert.AreEqual(MapDispatchDemo.JobYalova, jobs.SelectedId);
+            Assert.IsTrue(jobs.DetailVisible);
+            Assert.IsTrue(jobs.RouteCard.Visible, "route, truck & driver and depart show");
+            AssertPose(pose, camera, "opening");
+
+            var close = jobs.DetailCloseButton != null && jobs.DetailCloseButton.gameObject.activeInHierarchy
+                ? jobs.DetailCloseButton
+                : jobs.BackButton;
+            Click(close);
+            yield return Settle(10);
+            Assert.IsFalse(shell.ManagementOpen, "the big screen closed");
+            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, "back at the city panel");
+            Assert.AreEqual("tr-06-ankara", shell.ShownCity);
+            AssertPose(pose, camera, "close");
+
+            // Again, leaving with the panel's own close button.
+            Click(panel.OfferButton(0));
+            yield return Settle(3);
+            Assert.IsTrue(shell.Management.Expanded);
+            Click(shell.Management.CloseButton);
+            yield return Settle(10);
+            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State);
+            AssertPose(pose, camera, "panel close");
+        }
+
+        [UnityTest]
+        public IEnumerator TruckOnTheRoad_TapOpensItsCard()
+        {
+            yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+            MapJobsStore.ClearOverride();
+            MapDispatch.ResetForTests();
+            var scene = SceneManager.GetActiveScene();
+            var shell = MapCommandShell.Attach(scene);
+            shell.Apply(Width, Height, new Rect(0f, 0f, Width, Height));
+            MapDispatchDemo.Begin();
+            const string job = MapDispatchDemo.JobYalova;
+            Assert.IsTrue(MapDispatch.Jobs.TryGet(job, out var offer));
+            Assert.IsTrue(MapDispatch.ChooseRoute(job, offer.RouteOptions[0].RouteId));
+            Assert.IsTrue(MapDispatch.TryAccept(job));
+            Assert.IsTrue(MapDispatch.Jobs.TryGet(job, out var accepted));
+            MapJobsEquipmentSelection.Sync(accepted, MapDispatch.Jobs, MapDispatch.Fleet);
+            Assert.IsTrue(MapDispatch.TryStart(job));
+            shell.CloseContext();
+            var layer = MapRouteLayer.Current;
+            Assert.IsNotNull(layer, "the map scene has its route layer");
+            var card = UnityEngine.Object.FindAnyObjectByType<MapTruckCard>();
+            Assert.IsNotNull(card, "the map scene has its truck card");
+            var camera = UnityEngine.Object.FindAnyObjectByType<MapCameraRig>().GetComponent<Camera>();
+
+            // A third of the way: the truck is on the road, between Ankara and Yalova.
+            Assert.IsTrue(MapCountdownCopy.TryUtc(MapDispatch.Road.Items[0].ExpectedArrivalAt, out var arrival));
+            _now += TimeSpan.FromTicks((arrival - _now).Ticks / 3);
+            yield return Settle((int)(MapRouteLayer.DrawSeconds * 60f) + 10);
+            var slot = -1;
+            for (var i = 0; i < MapRouteLayer.MaxRoutes; i++)
+            {
+                if (layer.SlotKey(i).Length > 0)
+                    slot = i;
+            }
+
+            Assert.GreaterOrEqual(slot, 0, "the demo delivery's truck shows");
+            Assert.IsTrue(layer.SlotTimed(slot));
+            Assert.That(layer.SlotShare(slot), Is.InRange(0.05f, 0.95f));
+            var centre = new Vector2(camera.transform.position.x, camera.transform.position.y);
+            layer.Place(centre, camera.orthographicSize, Width, Height, null, 0);
+            var p = layer.SlotVehicle(slot).transform.localPosition;
+            var at = MapMarkerLod.ToScreen(new Vector2(p.x, p.y), centre, MapMarkerLod.UnitsPerPixel(camera.orthographicSize, Height), Width, Height);
+            Assert.IsTrue(card.Tap(layer, at + new Vector2(10f, -8f), centre, camera.orthographicSize, Width, Height), "a tap near the truck opens its card");
+            Assert.IsTrue(card.Showing);
+            StringAssert.StartsWith(MapDispatchDemo.PlateA + " · " + MapDispatchDemo.DriverNameA, card.CopyText);
+            Assert.AreEqual(3, card.CopyText.Split('\n').Length, card.CopyText);
+        }
+
+        static IEnumerator Settle(int frames)
+        {
+            for (var i = 0; i < frames; i++)
+                yield return null;
+            Canvas.ForceUpdateCanvases();
+        }
+
+        static Vector4 Pose(Camera camera)
+        {
+            var p = camera.transform.position;
+            return new Vector4(p.x, p.y, p.z, camera.orthographicSize);
+        }
+
+        static void AssertPose(Vector4 pose, Camera camera, string what)
+        {
+            var now = Pose(camera);
+            Assert.AreEqual(pose.x, now.x, 1e-4f, what + ": the camera did not move (x)");
+            Assert.AreEqual(pose.y, now.y, 1e-4f, what + ": the camera did not move (y)");
+            Assert.AreEqual(pose.w, now.w, 1e-4f, what + ": the zoom did not change");
+        }
+
+        /// <summary>A click the way the input module delivers it to the button's click handler.</summary>
+        static void Click(Button button)
+        {
+            Assert.IsNotNull(button);
+            Assert.IsTrue(button.gameObject.activeInHierarchy, button.name + " is shown");
+            Assert.IsTrue(button.IsInteractable(), button.name + " is interactable");
+            var data = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerClickHandler);
+        }
+    }
+}

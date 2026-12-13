@@ -234,6 +234,7 @@ namespace LogistiCore.Map
         public bool OfferRoutesOnOwnLine(int index) => index >= 0 && index < _rowCount && _rowTagBelow[index];
         internal RectTransform OfferRoutesRect(int index) => index >= 0 && index < MaxOfferRows && _rowTag[index] != null ? _rowTag[index].rectTransform : null;
         internal Text OfferRoutesLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTagLabel[index] : null;
+        internal Button OfferButton(int index) => index >= 0 && index < MaxOfferRows ? _rows[index] : null;
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
         internal RectTransform Viewport => _viewport;
         internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;

@@ -125,6 +125,10 @@ namespace LogistiCore.Map
         internal Button OriginButton => _origin;
         internal Button DestinationButton => _destination;
         internal Button AcceptButton => _accept;
+        internal Button RowButton(int index) => index >= 0 && index < _rows.Length ? _rows[index] : null;
+        internal Button BackButton => _back;
+        internal Button DetailCloseButton => _detailClose;
+        public bool Expanded => _expanded;
         internal Button EquipmentSelectButton(int index) => index >= 0 && index < _equipSelect.Length ? _equipSelect[index] : null;
         internal RectTransform DemoToggleRect => _demoToggle != null ? (RectTransform)_demoToggle.transform : null;
 
@@ -568,6 +572,46 @@ namespace LogistiCore.Map
                 _detailDismissed = false;
             }
             Refresh();
+        }
+
+        /// <summary>
+        /// A tap on a job row (owner feedback fb8 1): one tap opens the big job screen on that job. In the compact panel
+        /// the panel first opens big (no expand button, no camera move); back then returns to the compact list.
+        /// </summary>
+        public bool TapRow(int index)
+        {
+            if (index < 0 || index >= _rowIds.Length || string.IsNullOrEmpty(_rowIds[index]))
+                return false;
+            var id = _rowIds[index];
+            if (!_expanded)
+            {
+                var shell = GetComponentInParent<MapCommandShell>();
+                if (shell != null)
+                    shell.ExpandForJob();
+            }
+
+            Select(id);
+            return true;
+        }
+
+        /// <summary>The detail's back button: where a one-tap job came from (fb8 1), else the list.</summary>
+        public void BackFromDetail()
+        {
+            if (!ReturnFromJob())
+                ShowList();
+        }
+
+        /// <summary>The detail's close button: where a one-tap job came from (fb8 1), else the detail closes.</summary>
+        public void CloseFromDetail()
+        {
+            if (!ReturnFromJob())
+                CloseDetail();
+        }
+
+        bool ReturnFromJob()
+        {
+            var shell = GetComponentInParent<MapCommandShell>();
+            return shell != null && shell.ReturnFromJob();
         }
 
         public void SetCategory(MapJobCategory category)
@@ -1396,7 +1440,7 @@ namespace LogistiCore.Map
                 _rowCold[i] = ColdIcon(_rows[i].transform, "Cold");
                 _rowTitle[i].alignment = TextAnchor.UpperLeft;
                 _rowMeta[i].alignment = TextAnchor.UpperLeft;
-                _rows[i].onClick.AddListener(() => Select(_rowIds[slot]));
+                _rows[i].onClick.AddListener(() => TapRow(slot));
                 _rows[i].gameObject.SetActive(false);
             }
 
@@ -1481,7 +1525,7 @@ namespace LogistiCore.Map
             _demoToggle.onClick.AddListener(() => ToggleDemo());
             _demoToggle.gameObject.SetActive(false);
             _back = Action(root, "ManagementJobsBack", font, out _backLabel);
-            _back.onClick.AddListener(ShowList);
+            _back.onClick.AddListener(BackFromDetail);
             _back.gameObject.SetActive(false);
             var closeGo = new GameObject("ManagementJobsDetailClose", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             closeGo.hideFlags = HideFlags.DontSave;
@@ -1491,7 +1535,7 @@ namespace LogistiCore.Map
             closeImage.raycastTarget = true;
             _detailClose = closeGo.GetComponent<Button>();
             _detailClose.targetGraphic = closeImage;
-            _detailClose.onClick.AddListener(CloseDetail);
+            _detailClose.onClick.AddListener(CloseFromDetail);
             var glyph = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             glyph.hideFlags = HideFlags.DontSave;
             glyph.transform.SetParent(closeGo.transform, false);
@@ -1897,7 +1941,9 @@ namespace LogistiCore.Map
             if (rig == null)
                 return false;
             // The expanded panel covers the whole map, so the camera move was not seen (owner feedback 2).
-            // Fold it first, as the Fleet tab does, then centre the city.
+            // Fold it first, as the Fleet tab does, then centre the city. This explicit pan ends a one-tap return (fb8 1).
+            if (shell != null)
+                shell.ForgetJobReturn();
             if (_expanded && shell != null)
                 shell.SetManagementExpanded(false);
             if (shell != null)
