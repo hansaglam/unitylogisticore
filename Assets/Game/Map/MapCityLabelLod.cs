@@ -109,18 +109,46 @@ namespace LogistiCore.Map
             bool[] open,
             Vector2[] center)
         {
+            Place(count, screen, eligible, half, selected, order, viewport, side, open, center, null, 0);
+        }
+
+        /// <summary>
+        /// As above, and no plate covers or sits under one of the first <paramref name="obstacleCount"/>
+        /// <paramref name="obstacles"/> (screen rectangles of map controls, such as the bottom-left transport button
+        /// and its open list; owner fb8 6: it covered İzmir). A plate that would touch one takes another side, or
+        /// hides like any other collision; the selected city's name may still be pushed inside the viewport.
+        /// </summary>
+        public static void Place(
+            int count,
+            Vector2[] screen,
+            bool[] eligible,
+            Vector2[] half,
+            int selected,
+            int[] order,
+            Rect viewport,
+            int[] side,
+            bool[] open,
+            Vector2[] center,
+            Rect[] obstacles,
+            int obstacleCount)
+        {
             for (var i = 0; i < count; i++)
                 open[i] = false;
 
+            if (obstacles == null || obstacleCount < 0)
+                obstacleCount = 0;
+            else if (obstacleCount > obstacles.Length)
+                obstacleCount = obstacles.Length;
+            var blocks = new Obstacles(obstacles, obstacleCount);
             if (selected >= 0 && selected < count && eligible[selected])
-                PlaceOne(selected, true, count, screen, eligible, half, viewport, side, open, center);
+                PlaceOne(selected, true, count, screen, eligible, half, viewport, side, open, center, blocks);
 
             for (var n = 0; n < count; n++)
             {
                 var i = order[n];
                 if (i == selected || i < 0 || i >= count || !eligible[i])
                     continue;
-                PlaceOne(i, false, count, screen, eligible, half, viewport, side, open, center);
+                PlaceOne(i, false, count, screen, eligible, half, viewport, side, open, center, blocks);
             }
 
             for (var i = 0; i < count; i++)
@@ -140,20 +168,21 @@ namespace LogistiCore.Map
             Rect viewport,
             int[] side,
             bool[] open,
-            Vector2[] center)
+            Vector2[] center,
+            Obstacles blocks)
         {
             var h = half[i];
             var held = side[i];
             var placed = false;
             var at = screen[i];
             var above = Anchor(screen[i], h, 0);
-            var aboveClear = Clear(i, above, h, viewport, count, screen, eligible, open, center, half);
+            var aboveClear = Clear(i, above, h, viewport, count, screen, eligible, open, center, half, blocks);
             var aboveStacked = aboveClear && Stacked(i, above, h, count, screen, eligible);
             if (held >= 0 && held < 4)
             {
                 var heldCenter = Anchor(screen[i], h, held);
                 var heldStacked = held == 0 && Stacked(i, heldCenter, h, count, screen, eligible);
-                if (!heldStacked && Clear(i, heldCenter, h, viewport, count, screen, eligible, open, center, half))
+                if (!heldStacked && Clear(i, heldCenter, h, viewport, count, screen, eligible, open, center, half, blocks))
                 {
                     at = heldCenter;
                     placed = true;
@@ -172,7 +201,7 @@ namespace LogistiCore.Map
                 for (var s = 1; s < 4; s++)
                 {
                     var candidate = Anchor(screen[i], h, s);
-                    if (!Clear(i, candidate, h, viewport, count, screen, eligible, open, center, half))
+                    if (!Clear(i, candidate, h, viewport, count, screen, eligible, open, center, half, blocks))
                         continue;
                     at = candidate;
                     held = s;
@@ -243,11 +272,18 @@ namespace LogistiCore.Map
             bool[] eligible,
             bool[] open,
             Vector2[] center,
-            Vector2[] half)
+            Vector2[] half,
+            Obstacles blocks)
         {
             var plate = new Rect(at.x - h.x, at.y - h.y, h.x * 2f, h.y * 2f);
             if (plate.xMin < viewport.xMin || plate.yMin < viewport.yMin || plate.xMax > viewport.xMax || plate.yMax > viewport.yMax)
                 return false;
+
+            for (var o = 0; o < blocks.Count; o++)
+            {
+                if (HitsObstacle(at, h, blocks.Rects[o]))
+                    return false;
+            }
 
             for (var i = 0; i < count; i++)
             {
@@ -264,6 +300,27 @@ namespace LogistiCore.Map
             }
 
             return true;
+        }
+
+        /// <summary>True when a plate at <paramref name="at"/> touches <paramref name="obstacle"/> (with the plate gaps).</summary>
+        public static bool HitsObstacle(Vector2 at, Vector2 half, Rect obstacle)
+        {
+            if (obstacle.width <= 0f || obstacle.height <= 0f)
+                return false;
+            return at.x + half.x + PlateGapX > obstacle.xMin && at.x - half.x - PlateGapX < obstacle.xMax &&
+                   at.y + half.y + PlateGapY > obstacle.yMin && at.y - half.y - PlateGapY < obstacle.yMax;
+        }
+
+        readonly struct Obstacles
+        {
+            public readonly Rect[] Rects;
+            public readonly int Count;
+
+            public Obstacles(Rect[] rects, int count)
+            {
+                Rects = rects;
+                Count = rects == null ? 0 : count;
+            }
         }
 
         static bool Stacked(int index, Vector2 at, Vector2 h, int count, Vector2[] screen, bool[] eligible)

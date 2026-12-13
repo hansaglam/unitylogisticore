@@ -62,6 +62,11 @@ namespace LogistiCore.Map
         int[] _labelSide;
         MapCommandShell _shell;
         bool _shellSearched;
+        // Map controls the city names keep clear of (fb8 6): the transport button and its open list.
+        readonly Rect[] _obstacles = new Rect[2];
+        readonly Rect[] _placedObstacles = new Rect[2];
+        int _obstacleCount;
+        int _placedObstacleCount = -1;
         bool[] _eligible;
         int[] _order;
         int[] _tier;
@@ -350,14 +355,20 @@ namespace LogistiCore.Map
             EnsureCapacity();
             var position = mapCamera.transform.position;
             var size = mapCamera.orthographicSize;
+            CollectObstacles(width, height);
             if (!snap && !_fading &&
                 position == _lastCameraPosition &&
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
-                height == _lastHeight)
+                height == _lastHeight &&
+                !ObstaclesMoved())
             {
                 return;
             }
+
+            _placedObstacleCount = _obstacleCount;
+            for (var i = 0; i < _obstacleCount; i++)
+                _placedObstacles[i] = _obstacles[i];
 
             _lastCameraPosition = position;
             _lastSize = size;
@@ -877,7 +888,7 @@ namespace LogistiCore.Map
                 _eligible[i] = true;
             }
 
-            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter);
+            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount);
             for (var i = n; i < labels.Length; i++)
                 _labelOpen[i] = false;
 
@@ -971,6 +982,54 @@ namespace LogistiCore.Map
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The screen rectangles city names keep clear of: the bottom-left transport button and, while open, its
+        /// list (owner fb8 6: the button covered İzmir), as the shell last placed them. No allocation.
+        /// </summary>
+        void CollectObstacles(int width, int height)
+        {
+            _obstacleCount = 0;
+            var shell = Shell();
+            if (shell == null || !shell.TryTransportScreenRects(width, height, out var button, out var list))
+                return;
+            _obstacles[_obstacleCount++] = button;
+            if (list.width > 0f && list.height > 0f)
+                _obstacles[_obstacleCount++] = list;
+        }
+
+        /// <summary>True when the transport control moved, opened or closed since the names were last placed.</summary>
+        bool ObstaclesMoved()
+        {
+            if (_obstacleCount != _placedObstacleCount)
+                return true;
+            for (var i = 0; i < _obstacleCount; i++)
+            {
+                if (_obstacles[i] != _placedObstacles[i])
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The screen rectangle of a city's name plate from the last placement; false when it is hidden.</summary>
+        internal bool TryLabelRect(string cityId, out Rect rect)
+        {
+            rect = default;
+            if (markers == null || _labelOpen == null || _labelCenter == null || _labelHalf == null)
+                return false;
+            for (var i = 0; i < markers.Length && i < _labelOpen.Length; i++)
+            {
+                if (markers[i] == null || markers[i].CityId != cityId || !_labelOpen[i])
+                    continue;
+                var center = _labelCenter[i];
+                var half = _labelHalf[i];
+                rect = new Rect(center.x - half.x, center.y - half.y, half.x * 2f, half.y * 2f);
+                return true;
+            }
+
+            return false;
         }
 
         bool ContextOpen()
