@@ -64,6 +64,8 @@ namespace LogistiCore.Map
         /// Route and road polylines in screen pixels (delivery routes, the route preview and the grey road pieces in
         /// view, <see cref="MapWaterRoadLines"/>; a hit rejects with <see cref="Reject.Route"/>): line <c>j</c> is <c>Points[Start[j] .. Start[j] + Length[j] - 1]</c>
         /// with bounds <c>Bounds[j]</c>. A name keeps <see cref="Pad"/> pixels from every segment.
+        /// <c>StateRoad[j]</c> (optional; null means none) marks a grey state-road (devlet yolu) piece: it blocks
+        /// every name except those that pass state roads (<see cref="PassesStateRoads"/>, Marmara only).
         /// </summary>
         public struct Lines
         {
@@ -71,8 +73,21 @@ namespace LogistiCore.Map
             public int[] Start;
             public int[] Length;
             public Rect[] Bounds;
+            public bool[] StateRoad;
             public int Count;
             public float Pad;
+        }
+
+        static readonly int MarmaraIndex = MapWaterCatalog.IndexOf("marmara_sea");
+
+        /// <summary>
+        /// True for the one name grey state roads do not block (owner decision, 13 Dec): the Sea of Marmara, whose
+        /// small basin is ringed by state roads on a phone. Motorways, routes and every other blocker still block
+        /// it; every other sea keeps clear of both road classes.
+        /// </summary>
+        public static bool PassesStateRoads(int index)
+        {
+            return index >= 0 && index == MarmaraIndex;
         }
 
         public const int PlaceSlots = MapWaterCatalog.MaxPlaces;
@@ -373,6 +388,7 @@ namespace LogistiCore.Map
 
                     var reason = Reject.Offscreen;
                     var placed = false;
+                    var passStateRoads = PassesStateRoads(i);
                     var places = entry.Places;
                     for (var k = 0; k < places.Length && k < PlaceSlots && !placed; k++)
                     {
@@ -390,8 +406,8 @@ namespace LogistiCore.Map
                         float tracking;
                         int position;
                         placed = places[k].IsLane
-                            ? TryLane(a, b, hole, natural, gaps, em, lineHeight, entry.Rank, occupied, count, blockers, blockerCount, lines, out bounds, out tracking, out position, out why)
-                            : TrySpot(a, hole, natural, gaps, entry.Size == MapWaterCatalog.WaterSize.Medium ? MediumTrack * em : 0f, lineHeight, entry.Rank, occupied, count, blockers, blockerCount, lines, out bounds, out tracking, out position, out why);
+                            ? TryLane(a, b, hole, natural, gaps, em, lineHeight, entry.Rank, occupied, count, blockers, blockerCount, lines, passStateRoads, out bounds, out tracking, out position, out why)
+                            : TrySpot(a, hole, natural, gaps, entry.Size == MapWaterCatalog.WaterSize.Medium ? MediumTrack * em : 0f, lineHeight, entry.Rank, occupied, count, blockers, blockerCount, lines, passStateRoads, out bounds, out tracking, out position, out why);
                         if (placed)
                         {
                             chosen[count] = i;
@@ -430,6 +446,7 @@ namespace LogistiCore.Map
             Rect[] blockers,
             int blockerCount,
             in Lines lines,
+            bool passStateRoads,
             out Rect bounds,
             out float tracking,
             out int position,
@@ -491,7 +508,7 @@ namespace LogistiCore.Map
                     if (shift > 0 && !Inside(candidate, hole))
                         continue;
 
-                    var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
+                    var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines, passStateRoads);
                     if (blocked == Reject.Shown)
                     {
                         bounds = candidate;
@@ -522,6 +539,7 @@ namespace LogistiCore.Map
             Rect[] blockers,
             int blockerCount,
             in Lines lines,
+            bool passStateRoads,
             out Rect bounds,
             out float tracking,
             out int position,
@@ -545,7 +563,7 @@ namespace LogistiCore.Map
                 if (!TryFitViewport(ref candidate, hole, lineHeight * 2.4f))
                     continue;
 
-                var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines);
+                var blocked = Blocked(candidate, rank, occupied, occupiedCount, blockers, blockerCount, lines, passStateRoads);
                 if (blocked == Reject.Shown)
                 {
                     bounds = candidate;
@@ -568,13 +586,13 @@ namespace LogistiCore.Map
                 && bounds.yMin >= hole.yMin - 0.01f && bounds.yMax <= hole.yMax + 0.01f;
         }
 
-        static Reject Blocked(Rect bounds, int rank, Rect[] occupied, int occupiedCount, Rect[] blockers, int blockerCount, in Lines lines)
+        static Reject Blocked(Rect bounds, int rank, Rect[] occupied, int occupiedCount, Rect[] blockers, int blockerCount, in Lines lines, bool passStateRoads)
         {
             if (Hits(bounds, occupied, occupiedCount, 0f))
                 return Reject.Occupied;
             if (Hits(bounds, blockers, blockerCount, rank == 0 ? BlockerPad : 0f))
                 return Reject.Blocker;
-            if (HitsLines(bounds, lines))
+            if (HitsLines(bounds, lines, passStateRoads))
                 return Reject.Route;
             return Reject.Shown;
         }
@@ -644,6 +662,15 @@ namespace LogistiCore.Map
         /// <summary>True when any route segment comes within the lines' pad of <paramref name="bounds"/>.</summary>
         public static bool HitsLines(Rect bounds, in Lines lines)
         {
+            return HitsLines(bounds, lines, false);
+        }
+
+        /// <summary>
+        /// As <see cref="HitsLines(Rect, in Lines)"/>; with <paramref name="passStateRoads"/> the lines marked
+        /// <c>StateRoad</c> are left out (the Marmara name).
+        /// </summary>
+        public static bool HitsLines(Rect bounds, in Lines lines, bool passStateRoads)
+        {
             if (lines.Points == null || lines.Start == null || lines.Length == null || lines.Count <= 0)
                 return false;
 
@@ -652,6 +679,8 @@ namespace LogistiCore.Map
             for (var j = 0; j < lines.Count && j < lines.Start.Length && j < lines.Length.Length; j++)
             {
                 if (lines.Bounds != null && j < lines.Bounds.Length && !MapCountryLabels.Overlaps(grown, lines.Bounds[j]))
+                    continue;
+                if (passStateRoads && lines.StateRoad != null && j < lines.StateRoad.Length && lines.StateRoad[j])
                     continue;
 
                 var start = lines.Start[j];
