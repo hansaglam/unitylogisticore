@@ -470,6 +470,9 @@ namespace LogistiCore.Localization
         // Owner decision (13 Dec): the depart step's "Change" goes back to the truck & driver picker
         public const string RouteCrewChange = "ops.route.crew.change";
 
+        // Owner feedback fb8 8: the top bar's demo company (no live session) is marked as demo
+        public const string HudDemo = "ops.hud.demo";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -881,7 +884,8 @@ namespace LogistiCore.Localization
             RouteStepAssignLocked,
             RouteStepDepartLocked,
             CountdownArrivalClock,
-            RouteCrewChange
+            RouteCrewChange,
+            HudDemo
         };
 
         public readonly struct Line
@@ -1311,7 +1315,8 @@ namespace LogistiCore.Localization
             new Line(RouteStepAssignLocked, "Truck and driver are picked once the contract is accepted.", "Araç ve sürücü, sözleşme kabul edilince seçilir.", "Lkw und Fahrer wählst du, sobald der Auftrag angenommen ist."),
             new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer."),
             new Line(CountdownArrivalClock, "{0} ({1})", "{0} ({1})", "{0} ({1})"),
-            new Line(RouteCrewChange, "Change", "Değiştir", "Ändern")
+            new Line(RouteCrewChange, "Change", "Değiştir", "Ändern"),
+            new Line(HudDemo, "Demo", "Demo", "Demo")
         };
 
         public static string CommandErrorKey(string detailsCode)

@@ -159,6 +159,13 @@ namespace LogistiCore.UI
         public const int DemoXp = 40;
         public const int DemoLevel = 3;
 
+        /// <summary>
+        /// The demo company's balance in minor units (15 000 LGC, the backend's development starting balance). The top
+        /// bar shows it with <see cref="DemoLevel"/> and <see cref="DemoXp"/>, marked demo, while no live session
+        /// exists (owner fb8 8). Display only.
+        /// </summary>
+        public const string DemoBalanceMinor = "1500000";
+
         public static bool LeveledUp(int levelBefore, int levelAfter)
         {
             return levelBefore > 0 && levelAfter > levelBefore;

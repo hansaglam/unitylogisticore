@@ -30,13 +30,14 @@ namespace LogistiCore.UI
             OpsContent.HudUnavailable,
             OpsContent.HudReputation,
             OpsContent.HudGold,
-            OpsContent.HudLevelShort
+            OpsContent.HudLevelShort,
+            OpsContent.HudDemo
         };
 
-        readonly string[] _copy = new string[7];
-        readonly LocalizedString[] _sources = new LocalizedString[7];
+        readonly string[] _copy = new string[8];
+        readonly LocalizedString[] _sources = new LocalizedString[8];
         readonly UnityEngine.Localization.LocalizedString.ChangeHandler[] _handlers =
-            new UnityEngine.Localization.LocalizedString.ChangeHandler[7];
+            new UnityEngine.Localization.LocalizedString.ChangeHandler[8];
 
         RectTransform _header;
         MapTopHud _hud;
@@ -403,6 +404,7 @@ namespace LogistiCore.UI
             _hud.BindCopy(_copy[0], _copy[1], _copy[2], _copy[3], _copy[4]);
             _hud.BindGoldCopy(_copy[5]);
             _hud.BindLevelShortCopy(_copy[6]);
+            _hud.BindDemoCopy(_copy[7]);
             _hud.Present();
         }
 

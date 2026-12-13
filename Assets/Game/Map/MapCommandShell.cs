@@ -192,6 +192,16 @@ namespace LogistiCore.Map
         /// <summary>Coordinates are never shown to the player (owner feedback on İ4); kept for the tests that check it.</summary>
         public bool CoordinatesVisible => false;
         public string SummaryText => _summaryText != null ? _summaryText.text : string.Empty;
+
+        /// <summary>True while the bottom operations strip is shown (hidden in release players while unconfigured).</summary>
+        internal bool SummaryVisible => _summary != null && _summary.gameObject.activeSelf;
+
+        /// <summary>Presents the operations strip again (tests switch <see cref="DevBuild"/> and look).</summary>
+        internal void PresentStripForTests(MapOperationSnapshot snapshot)
+        {
+            _presentedStrip = null;
+            PresentStrip(snapshot);
+        }
         public string CityText => _state == PanelState.City && _cityName != null && _cityName.enabled ? _cityName.text : string.Empty;
         public string PromptText => _state != PanelState.Closed && _prompt != null && _prompt.enabled ? _prompt.text : string.Empty;
         public string ModuleBody => ModuleCopy();
@@ -207,6 +217,27 @@ namespace LogistiCore.Map
         /// Bottom-left transport control that replaced the left rail.
         /// </summary>
         public MapTransportMenu Transport => _transport;
+
+        /// <summary>
+        /// The transport button and, while open, its list in screen pixels, as the last <see cref="Apply"/> for a
+        /// <paramref name="width"/>×<paramref name="height"/> screen placed them (city names keep clear of them,
+        /// owner fb8 6). The shell lays out on its own safe rect (above the tab bar), so that rect is the origin.
+        /// False when the menu is hidden or the shell was laid out for another screen size. No allocation.
+        /// </summary>
+        internal bool TryTransportScreenRects(int width, int height, out Rect button, out Rect list)
+        {
+            button = default;
+            list = default;
+            if (_transport == null || width != _width || height != _height || _width <= 0)
+                return false;
+            var scale = MapHudLayout.CanvasScale(_width, _height);
+            if (scale < 0.0001f)
+                scale = 1f;
+            var origin = _layoutSafe.width < 1f || _layoutSafe.height < 1f
+                ? new Rect(0f, 0f, _width, _height)
+                : _layoutSafe;
+            return _transport.TryScreenRects(origin, scale, out button, out list);
+        }
         public bool ManagementExpanded => _management != null && _management.Expanded;
         public MapModule ActiveModule => _management != null && _management.IsOpen ? _management.Module : MapModule.None;
         public int ModuleIndex => _moduleIndex;
@@ -871,6 +902,11 @@ namespace LogistiCore.Map
             var copy = StripCopy(snapshot);
             if (_summaryText == null)
                 return;
+            // Owner fb8 7: the "No live operations are connected." strip is a development note; store and release
+            // players show no strip while operations are unconfigured.
+            var showBar = DevBuild.Active || snapshot.Status != MapOperationStatus.Unconfigured;
+            if (_summary != null && _summary.gameObject.activeSelf != showBar)
+                _summary.gameObject.SetActive(showBar);
             if (copy == _presentedStrip && jobs == _presentedJobs)
             {
                 if (_summaryButton != null)
@@ -923,7 +959,9 @@ namespace LogistiCore.Map
                 case MapOperationStatus.MultipleActive:
                     return FirstNonEmpty(_stripMultiple, OpsContent.Table, OpsContent.StripMultiple);
                 default:
-                    return FirstNonEmpty(_stripUnconfigured, MapContent.Table, MapContent.SummaryUnconnected);
+                    return DevBuild.Active
+                        ? FirstNonEmpty(_stripUnconfigured, MapContent.Table, MapContent.SummaryUnconnected)
+                        : string.Empty;
             }
         }
 
@@ -1249,6 +1287,7 @@ namespace LogistiCore.Map
             TrackQuiet(OpsContent.Table, OpsContent.HudLevel, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudXp, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudLevelShort, _ => PresentEconomy());
+            TrackQuiet(OpsContent.Table, OpsContent.HudDemo, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudLoading, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudUnavailable, _ => PresentEconomy());
             TrackQuiet(OpsContent.Table, OpsContent.HudReputation, _ => PresentEconomy());
@@ -1353,6 +1392,7 @@ namespace LogistiCore.Map
                 LoadedLine(OpsContent.Table, OpsContent.HudReputation));
             _hud.BindGoldCopy(LoadedLine(OpsContent.Table, OpsContent.HudGold));
             _hud.BindLevelShortCopy(LoadedLine(OpsContent.Table, OpsContent.HudLevelShort));
+            _hud.BindDemoCopy(LoadedLine(OpsContent.Table, OpsContent.HudDemo));
             _hud.Present();
             // Copy that arrives after the first layout changes the label widths, so lay the bar out again.
             if (_width > 0 && _height > 0)
