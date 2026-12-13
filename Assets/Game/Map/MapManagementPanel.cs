@@ -14,7 +14,11 @@ namespace LogistiCore.Map
     [DisallowMultipleComponent]
     public sealed class MapManagementPanel : MonoBehaviour
     {
-        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.96f);
+        /// <summary>
+        /// The panel's backdrop, fully opaque (owner fb8 3): map names, roads and markers never show through the
+        /// Contracts list or the job detail, compact or expanded.
+        /// </summary>
+        internal static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 1f);
         static readonly Color Raised = new Color(0.055f, 0.102f, 0.138f, 1f);
 
         RectTransform _blocker;

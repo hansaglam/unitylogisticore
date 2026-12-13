@@ -1029,7 +1029,8 @@ namespace LogistiCore.Map
             _steps = (RectTransform)steps.transform;
             // Drawn only while pinned over scrolled content: it hides what passes under the tabs and takes those taps.
             _stepsBack = steps.GetComponent<Image>();
-            _stepsBack.color = MapHudPalette.Panel;
+            // The panel's own opaque surface (fb8 3): nothing scrolled under the pinned tabs shows through.
+            _stepsBack.color = MapManagementPanel.Surface;
             _stepsBack.raycastTarget = true;
             _stepsBack.enabled = false;
             for (var i = 0; i < 3; i++)
