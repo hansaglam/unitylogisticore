@@ -128,3 +128,7 @@ warehouse: { policy:"warehouse_bonus_v1", facilityCityId:string|null, loadingDoc
 ## İ6 eki — Hız primi (12 Aralık 2026)
 
 `route_choice_v2` sözleşmelerinde ödenen net = `settlement.netReward` + `warehouse.bonus` + hız primi ([ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6 eki"). Prim terms'ten (seçenekler + geçerli rota) saf olarak türetilir, ayrıca saklanmaz; journal `quote` alanı değişmez, ledger `delta` ve `balanceAfter` primi içerir. Banka geri ödemesi (BANK-01) aynı ödenen net üzerinden çalışır. DTO'ya yalnız v2 terms'te `speedPremiumBps`, `speedPremium` eklenir.
+
+## FB8 eki — `route_choice_v3` (13 Aralık 2026)
+
+Hız primi ve ödenen net `route_choice_v3` sözleşmelerinde `route_choice_v2` ile aynıdır; DTO'daki `speedPremiumBps`, `speedPremium` alanları v2 ve v3 terms'inde bulunur ([ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "FB8 eki").
