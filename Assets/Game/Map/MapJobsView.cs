@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.UI;
@@ -103,6 +104,11 @@ namespace LogistiCore.Map
         float _routeBottom = -1f;
         float _cardTop = -1f;
         float _equipTop = -1f;
+        // A place the detail scrolled to by itself (accept, a step tab): −1 none. The content stays tall enough to
+        // keep it at the viewport's top, so the scroll is never clamped short of it (fb8 4: the top row was cut).
+        float _scrollHold = -1f;
+        readonly List<Graphic> _rowGraphics = new List<Graphic>(96);
+        readonly Vector3[] _rowCorners = new Vector3[4];
         Button _demoToggle;
         Text _demoToggleLabel;
         float _countdownPoll;
@@ -843,18 +849,23 @@ namespace LogistiCore.Map
                 _detailScroll.offsetMin = new Vector2(0f, actions);
                 _detailScroll.offsetMax = Vector2.zero;
                 var contentHeight = LayoutDetail(type, close + 8f) + 8f;
+                var selectedId = _shown.SelectedId ?? "";
+                if (selectedId != _detailLaidOutId)
+                    _scrollHold = -1f;
+                var viewportHeight = TrimDetailViewport(contentHeight);
+                if (_scrollHold >= 0f)
+                    contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
                 _detailContent.anchorMin = new Vector2(0f, 1f);
                 _detailContent.anchorMax = new Vector2(1f, 1f);
                 _detailContent.pivot = new Vector2(0.5f, 1f);
                 _detailContent.sizeDelta = new Vector2(0f, contentHeight);
-                var selectedId = _shown.SelectedId ?? "";
                 if (selectedId != _detailLaidOutId)
                 {
                     _detailLaidOutId = selectedId;
                     _detailContent.anchoredPosition = Vector2.zero;
                 }
 
-                var scrolls = contentHeight > _detailScroll.rect.height + 1f;
+                var scrolls = contentHeight > viewportHeight + 1f;
                 _detailScrollRect.horizontal = false;
                 _detailScrollRect.vertical = scrolls;
                 if (!scrolls)
@@ -865,6 +876,7 @@ namespace LogistiCore.Map
                 _actionsOneRow = false;
                 _detailScrollRect.vertical = false;
                 _detailLaidOutId = "";
+                _scrollHold = -1f;
             }
 
             if (stacked)
@@ -1186,19 +1198,102 @@ namespace LogistiCore.Map
             Refresh();
         }
 
-        /// <summary>Scrolls the detail so canvas y <paramref name="top"/> (from the content's top) is at the viewport's top.</summary>
+        /// <summary>
+        /// Scrolls the detail so canvas y <paramref name="top"/> (from the content's top) is at the viewport's top.
+        /// Owner feedback fb8 4: the scroll used to be clamped to the content's own room, so on a tall screen the
+        /// detail stopped part-way and its top edge cut a row (the reward) in half. The target is a section start,
+        /// so the content now grows at the bottom until the target fits at the top; no row is cut there.
+        /// </summary>
         void ScrollDetailTo(float top)
         {
             if (_detailContent == null || _detailScroll == null || top < 0f)
                 return;
-            var room = Mathf.Max(0f, _detailContent.sizeDelta.y - _detailScroll.rect.height);
             if (_detailScrollRect != null)
                 _detailScrollRect.StopMovement();
             // Below the step tabs' own place the tabs are pinned over the viewport's top: keep the target under them.
+            // When moving up by the tabs' height would bring them back to their own place (not pinned), stop at that
+            // place instead: the tabs then lead the viewport and the row above them stays whole.
             var steps = StepsContentTop();
-            var reserve = steps >= 0f && top > steps ? _card.StepsHeight : 0f;
-            _detailContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(top - 8f - reserve, 0f, room));
+            var target = top - 8f;
+            if (steps >= 0f && target > steps + 0.5f)
+            {
+                var under = target - _card.StepsHeight;
+                target = under > steps + 0.5f ? under : steps;
+            }
+
+            target = Mathf.Max(0f, target);
+            var viewport = ((RectTransform)_detailContent.parent).rect.height;
+            if (target + viewport > _detailContent.sizeDelta.y)
+                _detailContent.sizeDelta = new Vector2(_detailContent.sizeDelta.x, target + viewport);
+            _scrollHold = target;
+            if (_detailScrollRect != null && !_detailScrollRect.vertical && target > 0f)
+                _detailScrollRect.vertical = true;
+            _detailContent.anchoredPosition = new Vector2(0f, target);
             PinSteps();
+        }
+
+        /// <summary>
+        /// Owner feedback fb8 4: at 844×390 the detail's bottom edge cut the Reward row in half. When the detail
+        /// scrolls, its viewport now ends where no row is cut at scroll 0 (the rows below are reached by scrolling);
+        /// the strip left above the action buttons stays empty panel. Rows are the detail's text lines and its
+        /// buttons (route options, depart, change, select). Returns the viewport height.
+        /// </summary>
+        float TrimDetailViewport(float contentHeight)
+        {
+            var viewport = (RectTransform)_detailContent.parent;
+            viewport.offsetMin = Vector2.zero;
+            viewport.offsetMax = Vector2.zero;
+            var full = _detailScroll.rect.height;
+            if (contentHeight <= full + 1f)
+                return full;
+            var edge = RowEdgeAtOrAbove(full);
+            // A single row taller than half the detail keeps the full height; it is read by scrolling.
+            if (edge < full * 0.5f || edge >= full - 0.5f)
+                return full;
+            viewport.offsetMin = new Vector2(0f, full - edge);
+            return edge;
+        }
+
+        /// <summary>The lowest content y at or above <paramref name="edge"/> that no detail row crosses.</summary>
+        float RowEdgeAtOrAbove(float edge)
+        {
+            _detailContent.GetComponentsInChildren(false, _rowGraphics);
+            var moved = true;
+            while (moved)
+            {
+                moved = false;
+                for (var i = 0; i < _rowGraphics.Count; i++)
+                {
+                    if (!TryRowBand(_rowGraphics[i], out var top, out var bottom))
+                        continue;
+                    if (top < edge - 0.5f && bottom > edge + 0.5f)
+                    {
+                        edge = top;
+                        moved = true;
+                    }
+                }
+            }
+
+            _rowGraphics.Clear();
+            return edge;
+        }
+
+        /// <summary>Top and bottom of a detail row from the content's top (canvas units, downward).</summary>
+        bool TryRowBand(Graphic graphic, out float top, out float bottom)
+        {
+            top = 0f;
+            bottom = 0f;
+            if (graphic == null || !graphic.isActiveAndEnabled)
+                return false;
+            var text = graphic as Text;
+            if (text != null ? string.IsNullOrEmpty(text.text) : graphic.GetComponent<Selectable>() == null)
+                return false;
+            graphic.rectTransform.GetWorldCorners(_rowCorners);
+            var upper = _detailContent.InverseTransformPoint(_rowCorners[1]).y;
+            var lower = _detailContent.InverseTransformPoint(_rowCorners[0]).y;
+            top = -Mathf.Max(upper, lower);
+            bottom = -Mathf.Min(upper, lower);
+            return bottom - top > 0.5f;
         }
 
         /// <summary>Content y of the step tabs' row in the detail, or −1 when the card shows no tabs.</summary>
@@ -1234,6 +1329,9 @@ namespace LogistiCore.Map
         internal RectTransform DetailViewport => _detailContent != null ? (RectTransform)_detailContent.parent : null;
         internal RectTransform DetailContent => _detailContent;
         internal ScrollRect DetailScrollRect => _detailScrollRect;
+
+        /// <summary>Content y of the step tabs' own place, −1 without tabs (tests read it).</summary>
+        internal float DetailStepsTop => StepsContentTop();
 
         /// <summary>Step row y from the detail viewport's top (tests read it).</summary>
         internal float StepsViewportY => _card != null && _card.StepsRow != null ? -_card.StepsRow.anchoredPosition.y : -1f;
@@ -1555,7 +1653,7 @@ namespace LogistiCore.Map
                 return;
             }
 
-            _detailName.text = MapRouteDistance.WithDistance(RouteCopy(selected), selected.DistanceKm, LocaleService.CurrentCulture);
+            _detailName.text = MapRouteDistance.WithDistance(RouteCopy(selected), TitleDistanceKm(selected), LocaleService.CurrentCulture);
             var statusLabel = Line(OpsContent.JobsStatusField);
             var statusValue = ContractCopy(selected);
             _detailStatus.text = statusLabel.Length > 0 && statusValue.Length > 0
@@ -1910,6 +2008,19 @@ namespace LogistiCore.Map
         {
             var panel = GetComponentInParent<MapManagementPanel>();
             return panel != null ? panel.PlacedCanvasScale : _scale;
+        }
+
+        /// <summary>
+        /// The distance in the job title (owner fb8 4: "Ankara → Yalova · 433 km"): the backend's km of the picked
+        /// route (the player's tap, the accepted route, else the preselected shortest), else the contract's own
+        /// <c>distanceKm</c>. Display only; nothing is computed.
+        /// </summary>
+        internal static int TitleDistanceKm(MapJobsItem item)
+        {
+            var chosen = MapDispatch.ChosenIndex(item);
+            if (chosen >= 0 && item.RouteOptions[chosen].DistanceKm >= 0)
+                return item.RouteOptions[chosen].DistanceKm;
+            return item.DistanceKm;
         }
 
         string RouteCopy(MapJobsItem item)
