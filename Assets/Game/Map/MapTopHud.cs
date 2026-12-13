@@ -58,6 +58,8 @@ namespace LogistiCore.Map
         string _levelShortCopy = "";
         string _loadingCopy = "";
         string _unavailableCopy = "";
+        string _demoCopy = "";
+        bool _showsDemo;
         string _reputationCopy = "";
         MapHudCountUp _balanceCount;
         MapHudCountUp _xpCount;
@@ -182,6 +184,44 @@ namespace LogistiCore.Map
             _goldCopy = gold ?? "";
         }
 
+        /// <summary>The "Demo" mark the balance carries while the bar shows the demo company.</summary>
+        public void BindDemoCopy(string demo)
+        {
+            _demoCopy = demo ?? "";
+        }
+
+        /// <summary>
+        /// Test seam: true when there is no live session (the bar then shows the demo company). Null: play mode with
+        /// no signed-in session on the approved backend. Edit mode without the seam keeps the dashes.
+        /// </summary>
+        internal static System.Func<bool> DemoProbeForTests { get; set; }
+
+        /// <summary>True while the bar shows the demo company's values instead of dashes.</summary>
+        public bool ShowsDemo => _showsDemo;
+
+        static bool NoLiveSession()
+        {
+            if (DemoProbeForTests != null)
+                return DemoProbeForTests();
+            return Application.isPlaying && !ClientFacilityFunctionsInvoker.SessionReady();
+        }
+
+        /// <summary>
+        /// The demo company (owner fb8 8): the demo panels' own values (<see cref="RewardMoments"/>: level, XP, LGC),
+        /// display only. Never written to a store and never sent.
+        /// </summary>
+        internal static ClientEconomyState DemoEconomy => new ClientEconomyState(
+            true,
+            true,
+            "demo",
+            RewardMoments.DemoBalanceMinor,
+            RewardMoments.DemoCurrency,
+            RewardMoments.DemoScale,
+            RewardMoments.DemoXp,
+            RewardMoments.DemoLevel,
+            "demo",
+            "demo");
+
         public void BindCopy(string level, string xp, string loading, string unavailable, string reputation)
         {
             _levelCopy = level ?? "";
@@ -209,6 +249,25 @@ namespace LogistiCore.Map
             // No gold read exists yet. The slot shows its name and a placeholder, never an invented amount.
             _goldLabel.text = _goldCopy;
             _goldValue.text = GoldPlaceholder;
+
+            _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession();
+            if (_showsDemo)
+            {
+                // Owner fb8 8: without a live session the bar shows the demo company, marked "Demo", not dashes.
+                _balanceCount?.Reset();
+                _xpCount?.Reset();
+                var demo = DemoEconomy;
+                var balance = FormatBalance(demo);
+                _balanceText.text = string.IsNullOrEmpty(_demoCopy) ? balance : balance + " · " + _demoCopy;
+                _levelValue.text = demo.Level.ToString();
+                _levelLabel.text = Join(_levelCopy, demo.Level.ToString());
+                _xpLabel.text = Join(_xpCopy, demo.Xp.ToString());
+                _xpProgress = 0f;
+                _xpFillImage.fillAmount = 0f;
+                ShowXpBar();
+                _reputationRoot.gameObject.SetActive(false);
+                return;
+            }
 
             if (!MapCompanyStore.HasTrusted)
             {
