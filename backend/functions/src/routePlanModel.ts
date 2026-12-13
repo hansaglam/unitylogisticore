@@ -3,7 +3,7 @@ import { CommandError } from "./commands";
 import type { ContractTerms } from "./contractModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
-import { makeCostQuote, routeProfitable, validateCostQuote } from "./operatingCosts";
+import { costTotal, makeCostQuote, rateCosts, routeProfitable, validateCostQuote } from "./operatingCosts";
 import { activeEventAt, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
 import { meaningfulOption, premiumPolicy, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
@@ -55,9 +55,9 @@ function validPath(p: ChoiceParams, costs: CostCatalog, reward: number, path: Ro
   const durationMs = path.driveMinutes * p.msPerDriveMinute;
   return durationMs >= p.minDurationMs && durationMs <= p.maxDurationMs && path.nodeIds.length <= MAX_ROUTE_NODES && routeProfitable(costs, reward, path);
 }
-/** Cost quote net of a path (a rate catalog prices network facts only; the ids do not change the amounts). */
+/** Cost quote net of a path: the same rate costs as makeCostQuote (without hashing the catalog for every candidate path). */
 function pathNet(costs: CostCatalog, reward: number, path: RoadPath): number {
-  return makeCostQuote(costs, "net", "net", "net", reward, path).netReward;
+  return safe(reward) - costTotal(rateCosts(costs, path), costs.maxCost);
 }
 /** Options a pair can offer: distinct paths that fit the duration window and earn more than they cost, shortest first.
  * route_choice_v2 and v3 also drop options longer than the detour cap; v3 also drops a fastest option less than 10 % faster
