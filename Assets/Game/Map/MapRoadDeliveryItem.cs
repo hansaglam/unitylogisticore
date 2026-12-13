@@ -17,7 +17,9 @@ namespace LogistiCore.Map
             int distanceKm = MapJobsItem.NoDistance,
             MapRouteRef route = default,
             MapDeliveryPlan plan = default,
-            string routeId = "")
+            string routeId = "",
+            string startedAt = "",
+            string driverId = "")
         {
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
@@ -31,6 +33,8 @@ namespace LogistiCore.Map
             Route = route;
             Plan = plan;
             RouteId = routeId ?? "";
+            StartedAt = startedAt ?? "";
+            DriverId = driverId ?? "";
         }
 
         public string DeliveryId { get; }
@@ -54,6 +58,12 @@ namespace LogistiCore.Map
         /// <summary>The delivery's current route id (the last leg's), as the backend sent it.</summary>
         public string RouteId { get; }
 
+        /// <summary>The backend's trusted start time (ISO UTC) as it sent it; empty when absent (fb8 2: the map truck).</summary>
+        public string StartedAt { get; }
+
+        /// <summary>The delivery's driver asset id from its assets; empty when absent.</summary>
+        public string DriverId { get; }
+
         public bool HasTruck => !string.IsNullOrEmpty(TruckId);
         public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);
         public bool HasOriginCity => MapCities.TryGet(OriginCityId, out _);
@@ -70,12 +80,22 @@ namespace LogistiCore.Map
 
         public static string TruckFromAssets(string[] kinds, string[] ids)
         {
+            return AssetFrom(kinds, ids, "truck");
+        }
+
+        public static string DriverFromAssets(string[] kinds, string[] ids)
+        {
+            return AssetFrom(kinds, ids, "driver");
+        }
+
+        static string AssetFrom(string[] kinds, string[] ids, string kind)
+        {
             if (kinds == null || ids == null)
                 return "";
             var n = kinds.Length < ids.Length ? kinds.Length : ids.Length;
             for (var i = 0; i < n; i++)
             {
-                if (kinds[i] == "truck")
+                if (kinds[i] == kind)
                     return ids[i] ?? "";
             }
 

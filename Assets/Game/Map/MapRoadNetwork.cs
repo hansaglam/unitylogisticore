@@ -158,6 +158,18 @@ namespace LogistiCore.Map
         /// </summary>
         public static int AssembleRoute(IList<string> nodeIds, IList<string> edgeIds, Vector2[] lonLat)
         {
+            return AssembleRoute(nodeIds, edgeIds, lonLat, null);
+        }
+
+        /// <summary>
+        /// <see cref="AssembleRoute(IList{string}, IList{string}, Vector2[])"/> that also writes, in
+        /// <paramref name="nodeAt"/> (one more entry than the edges, when it is long enough), the point index where
+        /// each route node lies: the start of each edge and the end of the last one (fb8 2: the map truck follows the
+        /// backend's per-node times).
+        /// </summary>
+        public static int AssembleRoute(IList<string> nodeIds, IList<string> edgeIds, Vector2[] lonLat, int[] nodeAt)
+        {
+            var marks = nodeAt != null && edgeIds != null && nodeAt.Length > edgeIds.Count;
             if (edgeIds == null || edgeIds.Count == 0 || lonLat == null)
                 return 0;
 
@@ -205,11 +217,18 @@ namespace LogistiCore.Map
                 if (end != null && (forward ? edge.A : edge.B) != end)
                     return 0;
 
+                if (marks)
+                    nodeAt[k] = count;
                 for (var p = 0; p < edge.Count; p++)
                 {
                     var point = EdgePoint(edge, forward ? p : edge.Count - 1 - p);
                     if (count > 0 && p == 0 && (point - lonLat[count - 1]).sqrMagnitude < JoinEpsilon * JoinEpsilon)
+                    {
+                        if (marks)
+                            nodeAt[k] = count - 1;
                         continue;
+                    }
+
                     if (count >= lonLat.Length)
                         return 0;
                     lonLat[count] = point;
@@ -219,6 +238,8 @@ namespace LogistiCore.Map
                 end = forward ? edge.B : edge.A;
             }
 
+            if (marks)
+                nodeAt[edgeIds.Count] = count - 1;
             return count < 2 ? 0 : count;
         }
 
@@ -228,7 +249,13 @@ namespace LogistiCore.Map
         /// </summary>
         public static int AssembleWorldRoute(IList<string> nodeIds, IList<string> edgeIds, Vector2[] points)
         {
-            var count = AssembleRoute(nodeIds, edgeIds, points);
+            return AssembleWorldRoute(nodeIds, edgeIds, points, null);
+        }
+
+        /// <summary><see cref="AssembleWorldRoute(IList{string}, IList{string}, Vector2[])"/> with the nodes' point indices.</summary>
+        public static int AssembleWorldRoute(IList<string> nodeIds, IList<string> edgeIds, Vector2[] points, int[] nodeAt)
+        {
+            var count = AssembleRoute(nodeIds, edgeIds, points, nodeAt);
             for (var i = 0; i < count; i++)
                 points[i] = MapProjection.Project(points[i].y, points[i].x);
             return count;

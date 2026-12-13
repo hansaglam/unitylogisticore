@@ -198,7 +198,9 @@ namespace LogistiCore.Map
                     row.DistanceKm,
                     Route(row.Routing),
                     MapRouteChoiceBridge.Plan(row.Plan, row.Routing.Kind),
-                    row.RouteId);
+                    row.RouteId,
+                    row.StartedAt,
+                    MapRoadDeliveryItem.DriverFromAssets(kinds, ids));
                 count++;
             }
 
