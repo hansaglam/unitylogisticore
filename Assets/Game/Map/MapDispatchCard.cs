@@ -50,6 +50,8 @@ namespace LogistiCore.Map
         // (DockSteps) so the tabs stay at the top while the detail scrolls; on its own the row stays in the card.
         RectTransform _steps;
         Image _stepsBack;
+        // Space above and below the step tabs inside their row.
+        const float StepsPad = 4f;
         float _stepsTop = -1f;
         float _stepsHeight;
         // Owner decision (13 Dec, "kabul → yola çık"): an accepted contract with its truck and driver picked goes
@@ -277,15 +279,18 @@ namespace LogistiCore.Map
             _steps.SetAsLastSibling();
         }
 
-        /// <summary>Places the step row in its host: <paramref name="y"/> below the host's top; pinned rows get their backdrop.</summary>
-        internal void PlaceSteps(float y, bool pinned)
+        /// <summary>
+        /// Places the step row in its host: <paramref name="y"/> below the host's top, <paramref name="rightInset"/>
+        /// short of its right edge (fb9: clear of the detail's close button); pinned rows get their backdrop.
+        /// </summary>
+        internal void PlaceSteps(float y, bool pinned, float rightInset = 0f)
         {
             if (_steps == null)
                 return;
             _steps.anchorMin = new Vector2(0f, 1f);
             _steps.anchorMax = new Vector2(1f, 1f);
-            _steps.pivot = new Vector2(0.5f, 1f);
-            _steps.sizeDelta = new Vector2(0f, _stepsHeight);
+            _steps.pivot = new Vector2(0f, 1f);
+            _steps.sizeDelta = new Vector2(-Mathf.Max(0f, rightInset), _stepsHeight);
             _steps.anchoredPosition = new Vector2(0f, -y);
             if (_stepsBack != null && _stepsBack.enabled != pinned)
                 _stepsBack.enabled = pinned;
@@ -762,27 +767,28 @@ namespace LogistiCore.Map
             if (_steps.gameObject.activeSelf)
             {
                 var gap = 4f;
-                var chipW = (width - 20f - gap * 2f) / 3f;
                 var chipH = Mathf.Max(supportSize * 1.6f, touch * 0.55f);
                 // The row: 4 above the tabs and 4 below, so a pinned row's backdrop frames them.
                 _stepsTop = y;
-                _stepsHeight = 4f + chipH + 4f;
+                _stepsHeight = StepsPad + chipH + StepsPad;
                 if (_steps.parent == transform)
                     PlaceSteps(y, false);
                 for (var i = 0; i < 3; i++)
                 {
+                    // Thirds of the row, not of the card: a row kept clear of the detail's close button narrows its
+                    // tabs with it (fb9).
                     var chip = _stepChip[i].rectTransform;
-                    chip.anchorMin = new Vector2(0f, 1f);
-                    chip.anchorMax = new Vector2(0f, 1f);
-                    chip.pivot = new Vector2(0f, 1f);
-                    chip.sizeDelta = new Vector2(Mathf.Max(8f, chipW), chipH);
-                    chip.anchoredPosition = new Vector2(10f + i * (chipW + gap), -4f);
+                    chip.anchorMin = new Vector2(i / 3f, 1f);
+                    chip.anchorMax = new Vector2((i + 1) / 3f, 1f);
+                    chip.pivot = new Vector2(0.5f, 1f);
+                    chip.offsetMin = new Vector2(i == 0 ? 10f : gap * 0.5f, -StepsPad - chipH);
+                    chip.offsetMax = new Vector2(i == 2 ? -10f : -gap * 0.5f, -StepsPad);
                     _stepLabel[i].fontSize = supportSize;
                     if (_stepLabel[i].rectTransform.rect.width > 8f)
                         MapManagementLayout.ClipLabel(_stepLabel[i]);
                 }
 
-                y += 4f + chipH;
+                y += StepsPad + chipH;
             }
 
             for (var i = 0; i < MaxOptions; i++)

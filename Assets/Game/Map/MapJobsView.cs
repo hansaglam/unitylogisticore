@@ -107,6 +107,10 @@ namespace LogistiCore.Map
         // A place the detail scrolled to by itself (accept, a step tab): −1 none. The content stays tall enough to
         // keep it at the viewport's top, so the scroll is never clamped short of it (fb8 4: the top row was cut).
         float _scrollHold = -1f;
+        // The detail's own height without the hold, and the selected job's state it was laid out for (fb9): a hold is
+        // kept only while the job stays in the state it was set for; after accept or depart the card changes height.
+        float _detailNatural;
+        string _detailLaidOutState = "";
         readonly List<Graphic> _rowGraphics = new List<Graphic>(96);
         readonly Vector3[] _rowCorners = new Vector3[4];
         Button _demoToggle;
@@ -568,6 +572,23 @@ namespace LogistiCore.Map
 
         public void Select(string contractId)
         {
+            // fb9: a job outside the shown tab (an offer picked while a delivery keeps the Active tab) moves the tab
+            // to it, as a tap from the city panel does; the snapshot otherwise drops the selection without a word.
+            if (!string.IsNullOrEmpty(contractId))
+            {
+                var current = Jobs;
+                if (current.TryGet(contractId, out var item) && !item.InCategory(current.Category))
+                {
+                    for (var category = MapJobCategory.Available; category <= MapJobCategory.History; category++)
+                    {
+                        if (!item.InCategory(category))
+                            continue;
+                        SetCategory(category);
+                        break;
+                    }
+                }
+            }
+
             if (MapDispatchDemo.Active)
                 MapDispatchDemo.Select(contractId);
             else
@@ -686,6 +707,13 @@ namespace LogistiCore.Map
         /// The detail is open when the player picked a row, or, side by side, for the selected
         /// contract unless the player closed it.
         /// </summary>
+        string DetailState(string contractId)
+        {
+            if (string.IsNullOrEmpty(contractId) || !_shown.TryGet(contractId, out var item))
+                return "";
+            return ((int)item.ContractStatus).ToString() + "/" + ((int)item.DeliveryStatus).ToString();
+        }
+
         bool DetailWanted()
         {
             if (_detailOpen)
@@ -790,32 +818,40 @@ namespace LogistiCore.Map
             _status.sizeDelta = new Vector2(0f, statusH);
             _fixtureMark.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
 
+            var showCats = _expanded && _shown.Status == MapJobsStatus.Ready;
+            // fb9: with the categories shown the demo button ends their row instead of taking a row of its own, which
+            // left the detail about 100 units on a 844x390 screen.
+            var demoBesideCats = 0f;
             if (_demoToggle.gameObject.activeSelf)
             {
                 var demoRect = (RectTransform)_demoToggle.transform;
-                demoRect.anchorMin = new Vector2(0f, 1f);
-                demoRect.anchorMax = new Vector2(0f, 1f);
-                demoRect.pivot = new Vector2(0f, 1f);
-                demoRect.sizeDelta = new Vector2(
-                    Mathf.Min(root.rect.width, Mathf.Max(_touch * 3f, MapManagementLayout.ControlWidth(_demoToggleLabel.text, type.Tab, _touch, 16f))),
-                    _touch);
+                var demoW = Mathf.Min(root.rect.width, Mathf.Max(_touch * 3f, MapManagementLayout.ControlWidth(_demoToggleLabel.text, type.Tab, _touch, 16f)));
+                if (showCats && demoW * 2.5f > root.rect.width)
+                    demoW = root.rect.width * 0.4f;
+                var beside = showCats;
+                demoRect.anchorMin = new Vector2(beside ? 1f : 0f, 1f);
+                demoRect.anchorMax = demoRect.anchorMin;
+                demoRect.pivot = new Vector2(beside ? 1f : 0f, 1f);
+                demoRect.sizeDelta = new Vector2(demoW, _touch);
                 demoRect.anchoredPosition = new Vector2(0f, -(statusH + 4f));
                 _demoToggleLabel.fontSize = type.Tab;
                 if (_demoToggleLabel.rectTransform.rect.width > 8f)
                     MapManagementLayout.ClipLabel(_demoToggleLabel);
-                statusH += _touch + 8f;
+                if (beside)
+                    demoBesideCats = demoW + 8f;
+                else
+                    statusH += _touch + 8f;
             }
 
-            var showCats = _expanded && _shown.Status == MapJobsStatus.Ready;
             _cats.gameObject.SetActive(showCats);
             var catH = showCats ? _touch : 0f;
             if (showCats)
             {
                 _cats.anchorMin = new Vector2(0f, 1f);
                 _cats.anchorMax = new Vector2(1f, 1f);
-                _cats.pivot = new Vector2(0.5f, 1f);
+                _cats.pivot = new Vector2(0f, 1f);
                 _cats.anchoredPosition = new Vector2(0f, -statusH - 4f);
-                _cats.sizeDelta = new Vector2(0f, catH);
+                _cats.sizeDelta = new Vector2(-demoBesideCats, catH);
                 var gap = 4f;
                 for (var i = 0; i < 3; i++)
                 {
@@ -894,8 +930,11 @@ namespace LogistiCore.Map
                 _detailScroll.offsetMax = Vector2.zero;
                 var contentHeight = LayoutDetail(type, close + 8f) + 8f;
                 var selectedId = _shown.SelectedId ?? "";
-                if (selectedId != _detailLaidOutId)
+                var selectedState = DetailState(selectedId);
+                if (selectedId != _detailLaidOutId || selectedState != _detailLaidOutState)
                     _scrollHold = -1f;
+                _detailLaidOutState = selectedState;
+                _detailNatural = contentHeight;
                 var viewportHeight = TrimDetailViewport(contentHeight);
                 if (_scrollHold >= 0f)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
@@ -914,12 +953,16 @@ namespace LogistiCore.Map
                 _detailScrollRect.vertical = scrolls;
                 if (!scrolls)
                     _detailContent.anchoredPosition = Vector2.zero;
+                else if (_detailContent.anchoredPosition.y > contentHeight - viewportHeight)
+                    // The card got shorter under the same job (fb9: after depart the detail showed an empty strip).
+                    _detailContent.anchoredPosition = new Vector2(0f, contentHeight - viewportHeight);
             }
             else
             {
                 _actionsOneRow = false;
                 _detailScrollRect.vertical = false;
                 _detailLaidOutId = "";
+                _detailLaidOutState = "";
                 _scrollHold = -1f;
             }
 
@@ -1267,6 +1310,10 @@ namespace LogistiCore.Map
 
             target = Mathf.Max(0f, target);
             var viewport = ((RectTransform)_detailContent.parent).rect.height;
+            // fb9: when the whole detail fits, every section is already in view; growing it here only pushed the
+            // title and reward out of sight (a step tab on a short offer scrolled 152 into empty space).
+            if (_detailNatural <= viewport + 1f)
+                target = 0f;
             if (target + viewport > _detailContent.sizeDelta.y)
                 _detailContent.sizeDelta = new Vector2(_detailContent.sizeDelta.x, target + viewport);
             _scrollHold = target;
@@ -1361,7 +1408,10 @@ namespace LogistiCore.Map
             if (steps < 0f)
                 return;
             var scrolled = _detailContent.anchoredPosition.y;
-            _card.PlaceSteps(Mathf.Max(0f, steps - scrolled), scrolled > steps + 0.5f);
+            var y = Mathf.Max(0f, steps - scrolled);
+            // fb9: the detail's close button sits in the viewport's top right corner; a row in its band stops short of it.
+            var inset = _detailClose != null && _detailClose.gameObject.activeSelf && y < _touch + 4f ? _touch + 6f : 0f;
+            _card.PlaceSteps(y, scrolled > steps + 0.5f, inset);
         }
 
         void OnDetailScrolled(Vector2 _)
@@ -1990,12 +2040,23 @@ namespace LogistiCore.Map
             if (item.HasArrival && MapCountdownCopy.TryUtc(item.ExpectedArrivalAt, out var arrival))
                 text = AppendLine(text, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line));
             if (item.HasVehicle)
-                text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + item.AssignedVehicleId);
+                text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + VehicleName(item.AssignedVehicleId));
             if (!item.HasOriginCity)
                 text = AppendLine(text, Line(OpsContent.JobsOriginUnknown));
             if (!item.HasDestinationCity)
                 text = AppendLine(text, Line(OpsContent.JobsDestinationUnknown));
             return text;
+        }
+
+        /// <summary>
+        /// fb9: the assigned truck by its plate from the fleet read, else the generic "Truck"; the backend's asset id
+        /// ("demo_route_truck_1") is never shown to the player.
+        /// </summary>
+        string VehicleName(string vehicleId)
+        {
+            if (!string.IsNullOrEmpty(vehicleId) && MapDispatch.Fleet.TryGet(vehicleId, out var truck) && !string.IsNullOrEmpty(truck.Plate))
+                return truck.Plate;
+            return Line(OpsContent.FleetKindTruck);
         }
 
         string ContractCopy(MapJobsItem item)

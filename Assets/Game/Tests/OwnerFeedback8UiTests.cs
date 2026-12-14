@@ -184,7 +184,8 @@ namespace LogistiCore.Tests
                 var scene = shell.gameObject.scene;
                 var camera = CameraIn(scene);
                 var layer = FindInScene<MapMarkerLayer>(scene);
-                var canvas = layer.GetComponentInParent<Canvas>();
+                // The marker layer sits on the world "Cities" object; its names live on the canvas that holds CityLabels.
+                var canvas = LabelCanvas(scene);
                 for (var s = 0; s < 2; s++)
                 {
                     var width = (int)Screens[s].x;
@@ -458,7 +459,7 @@ namespace LogistiCore.Tests
                     }
                 }
 
-                Assert.IsTrue(reachable, label + ": " + row.Name + " [" + row.Top + ", " + row.Bottom + "] is never whole (viewport " + height + ", room " + room + ")");
+                Assert.IsTrue(reachable, label + ": " + row.Name + " [" + row.Top + ", " + row.Bottom + "] is never whole (viewport " + height + ", room " + room + ", pinned tabs " + tabs + ")");
             }
         }
 
@@ -504,6 +505,18 @@ namespace LogistiCore.Tests
             }
 
             Assert.Fail("no map camera");
+            return null;
+        }
+
+        static Canvas LabelCanvas(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.transform.Find("CityLabels") != null && root.TryGetComponent<Canvas>(out var canvas))
+                    return canvas;
+            }
+
+            Assert.Fail("no canvas with CityLabels");
             return null;
         }
 

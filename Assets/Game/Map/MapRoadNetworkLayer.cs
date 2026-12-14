@@ -102,6 +102,7 @@ namespace LogistiCore.Map
             var item = new GameObject(ObjectName);
             item.hideFlags = HideFlags.DontSave;
             SceneManager.MoveGameObjectToScene(item, scene);
+            MapSceneOwned.Bind(item, scene);
             return Create(item, camera);
         }
 

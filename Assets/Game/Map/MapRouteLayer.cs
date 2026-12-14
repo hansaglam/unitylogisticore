@@ -63,6 +63,9 @@ namespace LogistiCore.Map
         /// <summary>Points kept between a truck and a city name plate when it steps aside.</summary>
         public const float LabelGapPoints = 3f;
 
+        // The farthest a truck steps off its road for a city plate, in half icon steps (3 = one and a half icons).
+        const int MaxSideSteps = 3;
+
         /// <summary>Effects Low: the timed trucks move in steps this far apart instead of every frame.</summary>
         public const float LowStepSeconds = 5f;
 
@@ -256,6 +259,7 @@ namespace LogistiCore.Map
             var item = new GameObject(ObjectName);
             item.hideFlags = HideFlags.DontSave;
             SceneManager.MoveGameObjectToScene(item, scene);
+            MapSceneOwned.Bind(item, scene);
             var layer = Create(item, camera);
             if (layer != null)
                 layer._markers = markers;
@@ -873,43 +877,46 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// A screen offset (pixels) that keeps an icon of half size <paramref name="half"/> at <paramref name="screen"/>
-        /// clear of every rectangle in <paramref name="labels"/>: none, then one icon to either side of the road
-        /// (<paramref name="direction"/>), then along it. False when every place touches a label (the icon yields).
+        /// clear of every rectangle in <paramref name="labels"/>: none, then to either side of the road
+        /// (<paramref name="direction"/>), then along it; one icon away first, then one and a half (fb9: a city plate
+        /// is taller than one icon step, so one step never cleared it). False when every place touches a
+        /// label (the icon yields).
         /// </summary>
         internal static bool ClearSpot(Vector2 screen, Vector2 direction, float half, float gap, Rect[] labels, int labelCount, out Vector2 shift)
         {
             shift = Vector2.zero;
-            if (labels == null || labelCount <= 0)
+            if (labels == null || labelCount <= 0 || !Covers(screen, half + gap, labels, labelCount))
                 return true;
             var along = direction.sqrMagnitude > 1e-8f ? direction.normalized : Vector2.right;
             var side = new Vector2(-along.y, along.x);
             var reach = half * 2f + gap;
-            for (var c = 0; c < 5; c++)
+            for (var step = 2; step <= MaxSideSteps; step++)
             {
-                Vector2 candidate;
-                switch (c)
+                var distance = reach * step * 0.5f;
+                for (var c = 0; c < 4; c++)
                 {
-                    case 0:
-                        candidate = Vector2.zero;
-                        break;
-                    case 1:
-                        candidate = side * reach;
-                        break;
-                    case 2:
-                        candidate = -side * reach;
-                        break;
-                    case 3:
-                        candidate = along * reach;
-                        break;
-                    default:
-                        candidate = -along * reach;
-                        break;
-                }
+                    Vector2 candidate;
+                    switch (c)
+                    {
+                        case 0:
+                            candidate = side * distance;
+                            break;
+                        case 1:
+                            candidate = -side * distance;
+                            break;
+                        case 2:
+                            candidate = along * distance;
+                            break;
+                        default:
+                            candidate = -along * distance;
+                            break;
+                    }
 
-                if (!Covers(screen + candidate, half + gap, labels, labelCount))
-                {
-                    shift = candidate;
-                    return true;
+                    if (!Covers(screen + candidate, half + gap, labels, labelCount))
+                    {
+                        shift = candidate;
+                        return true;
+                    }
                 }
             }
 

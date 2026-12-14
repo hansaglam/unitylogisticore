@@ -954,3 +954,25 @@ Sahibin 5. Unity testi: Ankara → Yalova'da "En hızlı" yalnız 2 sn kazandır
 | FB8U.11 | Development build olmayan iOS build (cihaz) | O satır ve boş alt şerit görünmez | `fix/fb8-panel-ui` |
 | FB8U.12 | Emülatörsüz Play, en/tr/de; Şirket ve Tesis ekranlarına geç | Üst barda "15.000 LGC · Demo" (yerel biçimde), seviye 3, XP 40; tire yok | `fix/fb8-panel-ui` |
 | FB8U.13 | Emülatörlü (Emulator Auth Test girişi): Play | Okuma gelene kadar tire, sonra backend'in bakiyesi/seviyesi/XP'si; "Demo" yok | `fix/fb8-panel-ui` |
+
+#### FB9 (ui). 14 Aralık tam Unity koşusundaki kırmızılar ve görsel bulgular — dal: `fix/fb9-ui` → `integration/v2-isler`
+
+- **Harita katmanları sahneyle biter:** Rota, yol ağı, yol olayı ve rota önizleme katmanları (`HideFlags.DontSave` kök nesneler) harita sahnesi kapanınca yaşamaya devam ediyordu. Her sekme değişiminde dörder kopya birikiyor, Play'den çıkınca da kalıyordu. Kalanlar eski olay dinleyicileriyle her karede NullReferenceException atıyor ve sonraki EditMode testlerini düşürüyordu (`AcceptToDepartTests`, `OwnerFeedback2Tests`, şehir kartı ve ülke adı testleri bu yüzden kırmızıydı). Yeni `MapSceneOwned` bileşeni katmanı sahnesi kapanınca ve uygulama kapanınca (editörde Play'den çıkış) yok eder.
+- **İş seçimi kategoriyi izler:** Başka bir iş yola çıktıktan sonra kategori "Aktif"te kalıyordu; "Açık" bir işi seçmek sessizce yok sayılıyor, kabul de olmuyordu. Seçilen iş başka kategorideyse liste o kategoriye geçer.
+- **Detay kaydırması:** İçerik görünüm alanına sığıyorsa adım sekmeleri detayı kaydırmaz (önceden boşluğa 152 birim kayıyordu). Kabul ya da kalkıştan sonra kart boyu değişince eski kaydırma tutması bırakılır (kalkıştan sonra boş detay görünüyordu).
+- **844×390 detay alanı:** "Demoyu bitir" kendi satırını kaplamaz, kategori sekmelerinin sonuna geçer. Detay görünüm alanı yaklaşık 101'den 190 birime çıkar. Adım sekmeleri her ekranda sabitlenir (sahip kararı fb6 1); sabitlenen ya da en üstteki sekmeler detayın × düğmesine kadar uzanmaz (sekmeler satırın üçte birleridir). **Açık karar:** 844×390'da sabitlenen sekme satırı 65 birim; 147 birimlik bir rota seçeneği altına sığmıyor, `OwnerFeedback8UiTests.JobDetail…` en 844×390'da kırmızı kalır (fb8 4 "satır kesilmez" ile fb6 1 çatışıyor).
+- **Araç adı:** Detayda "Atanan araç demo_route_truck_1" yerine filodaki plaka görünür ("06 LX 001"), plaka yoksa genel "Kamyon".
+- **Şehir paneli ilk açılış:** Panelin metni yerleşim olmadan yenilendiğinde satırlar "…" almadan kenarda kesiliyor, "→ Antalya" "2 rota" etiketinin üstüne biniyordu. Panel bayat metni bir sonraki karede son yerleşimle yeniden sığdırır (genişlik değişince ve yazı tipi atlası yenilenince de).
+- **Yoldaki tır isim plakasından kenara çekilir:** Kenara çekilme tek simge boyuyla sınırlıydı (29 pt); 30 pt yüksek bir isim plakasından hiç kurtulamıyordu. Şimdi 1, sonra 1,5 simge boyu dener; yine yer yoksa tır gizlenir.
+- **Şehir görseli:** `SetCityImage` sonrası panel bir sonraki karede yeniden yerleşir; çizim görsel alanını doldurur (önceden yer tutucunun %22 iç boşluğuyla küçük kalıyordu).
+- **Test düzeltmeleri:** İzmir testi etiket tuvalini doğru yerde arar (önceden NRE). Şehir kartı etiket testi etiket genişliğini yerel birimde ölçer; dünya ölçüsü Game görünümü boyutuna göre değiştiği için test makineye göre geçip kalıyordu.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB9U.1 | Test Runner (PlayMode): `AppShellPlayModeTests.MapAndCompany_TenCyclesKeepOneEventSystemAndTheRequestedLayout` | Geçer: her Şirket ziyaretinde rota/yol/olay/önizleme katmanı kalmaz | `fix/fb9-ui` |
+| FB9U.2 | Test Runner (EditMode): `AcceptToDepartTests`, `OwnerFeedback2Tests`, `OwnerFeedback8UiTests`, `MapTruckOnRoadTests`, `MapCityCardsAndJobsTypeTests` | Hepsi geçer, `OwnerFeedback8UiTests.JobDetail…` en 844×390 hariç (açık karar) (yeni: `Departed_DetailNamesTheTruckByItsPlateNeverItsId`, `CityPanel_FitsCopyThatCameWithoutALayout_844And1920`, `ClearSpot` plakadan kaçma adımı) | `fix/fb9-ui` |
+| FB9U.3 | Play `WorldMapVerticalSlice`; Şirket sekmesi → Dünya Haritası birkaç kez; Play'i durdur | Console'da `MapRouteLayer.Tick` NullReferenceException yok; Hierarchy'de `MapRoutes`/`MapRoadNetwork`/`MapRoadEvents`/`MapRoutePreview` birer tane | `fix/fb9-ui` |
+| FB9U.4 | Game view 1920×1080 ve 844×390, en/tr: ilk Play'de Ankara → **Rota demosunu dene** | Şehir panelinde kesik satırlar "…" ile biter; "→ Antalya" ile "2 rota" üst üste binmez | `fix/fb9-ui` |
+| FB9U.5 | 844×390: Yalova kartı → Kabul Et | "Demoyu bitir" kategori satırının sağında; sabitlenen sekmeler × ile çakışmaz | `fix/fb9-ui` |
+| FB9U.6 | 1920×1080: aynı akış | Sabitlenen sekmeler × düğmesine kadar uzanmaz | `fix/fb9-ui` |
+| FB9U.7 | **Yola çık** → Aktif sekmesinde iş detayı | "Atanan araç 06 LX 001" (ham kimlik yok) | `fix/fb9-ui` |
