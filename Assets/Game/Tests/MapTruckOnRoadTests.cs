@@ -470,6 +470,12 @@ namespace LogistiCore.Tests
             Assert.AreNotEqual(Vector2.zero, shift);
             Assert.IsFalse(Overlaps(new Vector2(120f, 100f) + shift, 13f, labels[0]), "the step aside clears the label");
 
+            // fb9: a city plate taller than one icon step still has a clear side, a little farther off the road.
+            var plate = new[] { new Rect(90f, 85f, 60f, 30f) };
+            Assert.IsTrue(MapRouteLayer.ClearSpot(new Vector2(120f, 100f), Vector2.right, 13f, 3f, plate, 1, out shift));
+            Assert.IsFalse(Overlaps(new Vector2(120f, 100f) + shift, 13f, plate[0]), "the step aside clears the plate");
+            Assert.LessOrEqual(shift.magnitude, (13f * 2f + 3f) * 1.5f + 0.01f, "at most one and a half icons off the road");
+
             // Labels all around: the truck yields (city labels win).
             var boxed = new[]
             {

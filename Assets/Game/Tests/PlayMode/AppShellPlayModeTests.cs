@@ -177,6 +177,11 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(1, CountInActiveScene<CompanyShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapCommandShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapCameraRig>());
+                    // fb9: the map's runtime layers end with the map scene; before, every visit left four running.
+                    Assert.AreEqual(0, CountLive<MapRouteLayer>(), "Route layers outlive the map on cycle " + i);
+                    Assert.AreEqual(0, CountLive<MapRoadNetworkLayer>(), "Road layers outlive the map on cycle " + i);
+                    Assert.AreEqual(0, CountLive<MapRoadEventLayer>(), "Event layers outlive the map on cycle " + i);
+                    Assert.AreEqual(0, CountLive<MapRoutePreviewLayer>(), "Preview layers outlive the map on cycle " + i);
                     var company = FindInActiveScene<CompanyShell>();
                     Assert.IsNotNull(company);
                     Assert.IsNull(FindNamed(company.transform, "Home"));
@@ -665,6 +670,21 @@ namespace LogistiCore.Tests
             }
 
             return null;
+        }
+
+        // Counts live components, including DontSave roots a closed scene left behind (they lose their scene, and
+        // FindObjectsByType skips them); assets have neither a scene nor DontSave.
+        static int CountLive<T>() where T : Component
+        {
+            var count = 0;
+            var all = Resources.FindObjectsOfTypeAll<T>();
+            for (var i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && (all[i].gameObject.scene.IsValid() || (all[i].gameObject.hideFlags & HideFlags.DontSave) != 0))
+                    count++;
+            }
+
+            return count;
         }
 
         static int CountInActiveScene<T>() where T : Component

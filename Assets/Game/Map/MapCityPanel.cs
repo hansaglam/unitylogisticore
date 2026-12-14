@@ -189,6 +189,12 @@ namespace LogistiCore.Map
         string _cityId = "";
         int _rowCount;
         bool _laidOut;
+        // The content width the last Layout fitted the text to (fb9: the panel narrowed after its first layout on
+        // the first open, and the lines fitted to the wider panel were cut without "…" and overlapped the tags).
+        float _laidOutWidth;
+        bool _refitDue;
+        // False from the moment the full copy is back on the labels until a Layout fits it again.
+        bool _fitted;
         float _layoutTop;
         float _layoutLeft;
         float _layoutRight;
@@ -279,6 +285,8 @@ namespace LogistiCore.Map
             // A route pick changes the card's duration (the picked route's game time).
             MapDispatch.Changed -= Repaint;
             MapDispatch.Changed += Repaint;
+            Font.textureRebuilt -= OnFontRebuilt;
+            Font.textureRebuilt += OnFontRebuilt;
         }
 
         void OnDisable()
@@ -287,7 +295,39 @@ namespace LogistiCore.Map
             MapFacilityWarehouseRead.Applied -= Repaint;
             MapDispatchDemo.Changed -= Repaint;
             MapDispatch.Changed -= Repaint;
+            Font.textureRebuilt -= OnFontRebuilt;
         }
+
+        // fb9: on the first open the font atlas did not hold the panel's glyphs at the sizes the fit tried, so the
+        // lines measured short and were left uncut; once the atlas is rebuilt the next frame fits them again.
+        void OnFontRebuilt(Font font)
+        {
+            _refitDue = true;
+        }
+
+        void LateUpdate()
+        {
+            RefitIfStale();
+        }
+
+        /// <summary>
+        /// fb9: fits the copy again with the shell's last layout when it is not fitted to the panel as drawn: new copy
+        /// came without a layout (the first open showed whole lines cut at the edge, with no "…", over the route
+        /// tags), the width changed, or the font atlas was rebuilt. Returns whether it laid out.
+        /// </summary>
+        internal bool RefitIfStale()
+        {
+            if (!_laidOut || _content == null || string.IsNullOrEmpty(_cityId) || !gameObject.activeSelf)
+                return false;
+            if (!_refitDue && _fitted && Mathf.Abs(Mathf.Max(1f, _content.rect.width) - _laidOutWidth) <= 0.5f)
+                return false;
+            _refitDue = false;
+            Layout(_layoutTop, _layoutLeft, _layoutRight, _layoutFont, _layoutTitle, _layoutTouch);
+            return true;
+        }
+
+        /// <summary>Whether the labels hold copy fitted by the last layout (tests read it).</summary>
+        internal bool Fitted => _fitted;
 
         void Repaint()
         {
@@ -416,6 +456,7 @@ namespace LogistiCore.Map
         /// <summary>The unfitted copy back on the labels (Layout fits it to the current width).</summary>
         void ApplyFullText()
         {
+            _fitted = false;
             _plate.text = _plateFull;
             _warehouse.text = _warehouseFull;
             _offersTitle.text = _offersTitleFull;
@@ -509,6 +550,7 @@ namespace LogistiCore.Map
             var small = Mathf.Max(11, font - 1);
             var min = Mathf.Max(11, font - 3);
             var width = Mathf.Max(1f, _content.rect.width);
+            _laidOutWidth = width;
 
             // Image area: full width, height from the width and held between font multiples.
             var imageH = Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts);
@@ -565,6 +607,7 @@ namespace LogistiCore.Map
             _scroll.vertical = scrolls;
             if (!scrolls)
                 _content.anchoredPosition = Vector2.zero;
+            _fitted = true;
         }
 
         /// <summary>

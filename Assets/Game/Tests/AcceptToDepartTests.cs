@@ -140,6 +140,24 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Departed_DetailNamesTheTruckByItsPlateNeverItsId()
+        {
+            // fb9: after Depart the detail said "Assigned vehicle demo_route_truck_1"; the player sees the plate.
+            MapDispatchDemo.Begin();
+            OwnerFeedback2Tests.Depart(MapDispatchDemo.JobYalova);
+            var view = JobsView(2400f);
+            view.SetCategory(MapJobCategory.Active);
+            view.Select(MapDispatchDemo.JobYalova);
+            Assert.IsTrue(view.DetailVisible);
+            Assert.IsTrue(MapDispatch.Jobs.TryGet(MapDispatchDemo.JobYalova, out var item));
+            Assert.IsTrue(item.HasVehicle, "the backend's job names its truck");
+            var body = view.DetailBody;
+            StringAssert.DoesNotContain(item.AssignedVehicleId, body);
+            Assert.IsTrue(MapDispatch.Fleet.TryGet(item.AssignedVehicleId, out var truck));
+            StringAssert.Contains(truck.Plate, body, "the plate from the fleet read");
+        }
+
+        [Test]
         public void DepartStep_SummaryAndChangeFit_ThreeResolutionsEnTrDe()
         {
             MapSceneSetup.EnsureLocalization();

@@ -184,7 +184,8 @@ namespace LogistiCore.Tests
                 var scene = shell.gameObject.scene;
                 var camera = CameraIn(scene);
                 var layer = FindInScene<MapMarkerLayer>(scene);
-                var canvas = layer.GetComponentInParent<Canvas>();
+                // The marker layer sits on the world "Cities" object; its names live on the canvas that holds CityLabels.
+                var canvas = LabelCanvas(scene);
                 for (var s = 0; s < 2; s++)
                 {
                     var width = (int)Screens[s].x;
@@ -414,7 +415,7 @@ namespace LogistiCore.Tests
         static float VisibleTop(MapJobsView jobs, float scroll)
         {
             var steps = jobs.DetailStepsTop;
-            var pinned = steps >= 0f && scroll > steps + 0.5f;
+            var pinned = steps >= 0f && jobs.DetailStepsPinnable && scroll > steps + 0.5f;
             return scroll + (pinned ? jobs.RouteCard.StepsHeight : 0f);
         }
 
@@ -443,7 +444,7 @@ namespace LogistiCore.Tests
         {
             var height = jobs.DetailViewport.rect.height;
             var room = Mathf.Max(0f, jobs.DetailContent.sizeDelta.y - height);
-            var tabs = jobs.RouteCard != null ? jobs.RouteCard.StepsHeight : 0f;
+            var tabs = jobs.RouteCard != null && jobs.DetailStepsPinnable ? jobs.RouteCard.StepsHeight : 0f;
             foreach (var row in Rows(jobs))
             {
                 var candidates = new[] { 0f, row.Bottom - height, row.Top, row.Top - tabs };
@@ -504,6 +505,18 @@ namespace LogistiCore.Tests
             }
 
             Assert.Fail("no map camera");
+            return null;
+        }
+
+        static Canvas LabelCanvas(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (root.transform.Find("CityLabels") != null && root.TryGetComponent<Canvas>(out var canvas))
+                    return canvas;
+            }
+
+            Assert.Fail("no canvas with CityLabels");
             return null;
         }
 

@@ -279,7 +279,8 @@ namespace LogistiCore.Tests
                             var tag = MapCityPanelFeedbackTests.WorldRect(panel.OfferRoutesRect(i));
                             var tagText = panel.OfferRoutesLabel(i);
                             Assert.IsTrue(card.Contains(tag.min) && card.Contains(tag.max), where + " the tag is inside the card");
-                            Assert.LessOrEqual(MapTextFit.Width(tagText, tagText.text), tag.width + 0.5f, where + " the tag text is whole");
+                            // fb9: in the tag's own units; the world rect scales with the canvas, which follows the Game view's size.
+                            Assert.LessOrEqual(MapTextFit.Width(tagText, tagText.text), panel.OfferRoutesRect(i).rect.width + 0.5f, where + " the tag text is whole");
                             Assert.LessOrEqual(tagText.fontSize, panel.OfferMetaLabel(i).fontSize, where + " a small tag");
                             var meta = MapCityPanelFeedbackTests.WorldRect(panel.OfferMetaLabel(i).rectTransform);
                             var title = MapCityPanelFeedbackTests.WorldRect(panel.OfferTitleLabel(i).rectTransform);
@@ -300,6 +301,56 @@ namespace LogistiCore.Tests
             finally
             {
                 LocaleService.TrySelect(LocaleCodes.English);
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        /// <summary>
+        /// fb9: on the first open the plate, warehouse and card lines stood whole, cut at the panel's edge without "…"
+        /// and over the route tags: new copy reached the labels without a layout. The panel now fits stale copy again
+        /// on its next frame, with the shell's last layout.
+        /// </summary>
+        [Test]
+        public void CityPanel_FitsCopyThatCameWithoutALayout_844And1920()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                MapDispatchDemo.Begin();
+                for (var s = 1; s < Screens.Length; s++)
+                {
+                    var label = Screens[s].x + "x" + Screens[s].y;
+                    shell.CloseContext();
+                    shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
+                    shell.ShowCity("tr-06-ankara");
+                    var panel = shell.CityPanel;
+                    Assert.IsTrue(panel.Fitted, label + " the shell lays the panel out");
+                    Assert.IsFalse(panel.RefitIfStale(), label + " nothing to fit again");
+
+                    // A repaint puts the whole copy back; without a layout it would stay whole.
+                    panel.Present("tr-06-ankara");
+                    Assert.IsFalse(panel.Fitted, label);
+                    Assert.IsTrue(panel.RefitIfStale(), label + " the next frame fits it");
+                    Assert.IsTrue(panel.Fitted, label);
+                    foreach (var text in panel.GetComponentsInChildren<Text>(false))
+                    {
+                        if (string.IsNullOrEmpty(text.text) || text.horizontalOverflow != HorizontalWrapMode.Overflow)
+                            continue;
+                        Assert.LessOrEqual(
+                            MapTextFit.Width(text, text.text),
+                            text.rectTransform.rect.width + 0.5f,
+                            label + " " + text.name + " \"" + text.text + "\" fits its line");
+                    }
+                }
+            }
+            finally
+            {
                 if (scene.IsValid() && scene.isLoaded)
                     EditorSceneManager.CloseScene(scene, true);
             }

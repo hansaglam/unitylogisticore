@@ -277,15 +277,18 @@ namespace LogistiCore.Map
             _steps.SetAsLastSibling();
         }
 
-        /// <summary>Places the step row in its host: <paramref name="y"/> below the host's top; pinned rows get their backdrop.</summary>
-        internal void PlaceSteps(float y, bool pinned)
+        /// <summary>
+        /// Places the step row in its host: <paramref name="y"/> below the host's top, <paramref name="rightInset"/>
+        /// short of its right edge (fb9: clear of the detail's close button); pinned rows get their backdrop.
+        /// </summary>
+        internal void PlaceSteps(float y, bool pinned, float rightInset = 0f)
         {
             if (_steps == null)
                 return;
             _steps.anchorMin = new Vector2(0f, 1f);
             _steps.anchorMax = new Vector2(1f, 1f);
-            _steps.pivot = new Vector2(0.5f, 1f);
-            _steps.sizeDelta = new Vector2(0f, _stepsHeight);
+            _steps.pivot = new Vector2(0f, 1f);
+            _steps.sizeDelta = new Vector2(-Mathf.Max(0f, rightInset), _stepsHeight);
             _steps.anchoredPosition = new Vector2(0f, -y);
             if (_stepsBack != null && _stepsBack.enabled != pinned)
                 _stepsBack.enabled = pinned;
