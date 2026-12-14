@@ -283,6 +283,13 @@ Bilerek ertelenenler:
 - "Hep otoyolsuz" stratejisinin simülasyonda en kârlı çıkması değiştirilmez.
 - İ5 çizimleri başlar: önce tarz örneği ve ilk parti, sahip tarzı onaylayınca kalanlar ve oyuna bağlama.
 
+**14 Aralık kararları (0ac3ea7 testi):**
+- Telefonda (844×390) büyük iş ekranı kaydırılmış açılmaz. Üst kısım sıkışır: başlık, ödül ve teklif geri sayımı tek satırdır ve adım sekmeleriyle birlikte üstte sabit kalır. İş adı, sekmeler ve ilk rota satırı ilk ekranda kaydırmadan görünür.
+- Şehir kartında yük gösterilmez, kartlar iki satır kalır.
+- Şehir kartında hedef şehir adı hiç kesilmez; rota etiketi gerekirse alt satıra iner.
+- Yük ağırlıkları şimdilik en fazla 5 tondur (tek tır tanımının kapasitesi). Gerçekçi tır yükleri (6–24 ton, büyük tır tanımı, yeni filo kataloğu) v2.1'de ekipman ve araç işleriyle birlikte yapılır.
+- İ5 tarzı onaylandı. Kalan 59 simge aynı tarzla çizilir ve hepsi şehir paneline bağlanır. 02 Adıyaman (tek büyük taş baş profili), 05 Amasya (2–3 kaya mezarı), 15 Burdur (alternatif), 18 Çankırı (alternatif), 19 Çorum (aslan biçimi belli) ve 20 Denizli (yuvarlak basamaklı traverten havuzları; olmazsa Denizli horozu) yeniden çizilir.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
