@@ -400,7 +400,12 @@ namespace LogistiCore.Tests
                         Assert.GreaterOrEqual(jobs.RowTitleLabel(0).fontSize, name - 3, label + " row title");
                         Assert.GreaterOrEqual(jobs.RowMetaLabel(0).fontSize, small, label + " row meta");
                         Assert.GreaterOrEqual(jobs.DetailNameLabel.fontSize, name, label + " detail name");
-                        Assert.GreaterOrEqual(jobs.DetailRewardLabel.fontSize, name, label + " reward");
+                        if (jobs.HeadShowsReward)
+                            // fb13 (owner decision): on a short viewport the reward reads in the pinned head's line, in
+                            // the compact form that fits beside the whole name: never below the label size.
+                            Assert.GreaterOrEqual(jobs.DetailHeadTailLabel.fontSize, small, label + " reward in the head");
+                        else
+                            Assert.GreaterOrEqual(jobs.DetailRewardLabel.fontSize, name, label + " reward");
                         AssertFits(jobs.RowTitleLabel(0), label + " row title");
                         AssertFits(jobs.RowMetaLabel(0), label + " row meta");
                         AssertFits(jobs.OriginLabel, label + " show origin");

@@ -21,6 +21,9 @@ namespace LogistiCore.Tests
         public static void AssertFirstFrame(MapJobsView jobs, string label, bool large)
         {
             Assert.IsTrue(jobs.DetailVisible, label + " the job's detail shows at once");
+            // fb13 (owner decision): a short viewport (a landscape phone) opens the compact head; 1920×1080 keeps the
+            // full detail.
+            Assert.AreEqual(!large, jobs.DetailCompact, label + (large ? " a tall viewport keeps the full detail" : " a short viewport opens the compact head"));
             var card = jobs.RouteCard;
             Assert.IsTrue(card.Visible, label + " the route card shows");
             Assert.AreEqual(1, card.OptionCount, label + " the single-route offer has its one route");
@@ -51,9 +54,12 @@ namespace LogistiCore.Tests
             AssertNoTallerThanItsText(jobs.DetailBodyLabel, 4f, label + " body");
             AssertNoTallerThanItsText(card.TitleLabel, 2f, label + " route title");
             AssertDetailRowsWhole(jobs, label);
-            var name = Band(jobs, jobs.DetailNameLabel);
-            var status = Band(jobs, jobs.DetailStatusLabel);
-            Assert.AreEqual(6f, status.Top - name.Bottom, 0.6f, label + " the status line follows the title");
+            if (!jobs.DetailCompact)
+            {
+                var name = Band(jobs, jobs.DetailNameLabel);
+                var status = Band(jobs, jobs.DetailStatusLabel);
+                Assert.AreEqual(6f, status.Top - name.Bottom, 0.6f, label + " the status line follows the title");
+            }
 
             var viewport = jobs.DetailViewport;
             var option = card.OptionRect(0);
@@ -67,6 +73,13 @@ namespace LogistiCore.Tests
                 AssertInside(card.StepsRow, viewport, label + " the step tabs are in view");
                 AssertInside(option, viewport, label + " the route row is in view");
             }
+            else
+            {
+                AssertCompactHead(jobs, label);
+            }
+
+            // Owner rule fb8-4: unscrolled, the viewport's bottom edge cuts no row.
+            AssertNoRowCutAtTheFold(jobs, label);
 
             // The frame is final: one more layout pass changes nothing.
             var before = Snapshot(jobs.transform);
@@ -74,6 +87,151 @@ namespace LogistiCore.Tests
             Canvas.ForceUpdateCanvases();
             var after = Snapshot(jobs.transform);
             Assert.AreEqual(before, after, label + " a second layout pass still moved or changed something");
+        }
+
+        /// <summary>
+        /// fb13 (owner decision on fb12 open point 1, a short viewport): the job opens unscrolled with a compact head
+        /// pinned at the detail's top: the job's name, its reward and offer countdown on one line (the name whole, never
+        /// "…"; the reward and countdown may take a compact form or drop back to their own rows), then the step tabs
+        /// with their whole labels; the first route row is in view under them.
+        /// </summary>
+        public static void AssertCompactHead(MapJobsView jobs, string label)
+        {
+            Assert.IsTrue(jobs.DetailCompact, label + " the compact head");
+            var head = jobs.DetailHeadRect;
+            var name = jobs.DetailNameLabel;
+            var tail = jobs.DetailHeadTailLabel;
+            var card = jobs.RouteCard;
+            var viewport = jobs.DetailViewport;
+            var detail = (RectTransform)viewport.parent.parent;
+            Assert.IsTrue(head.gameObject.activeInHierarchy, label + " the head shows");
+            Assert.IsTrue(name.transform.IsChildOf(head), label + " the job's name sits in the pinned head, not in the scrolled part");
+            Assert.IsTrue(card.StepsRow.IsChildOf(head), label + " the step tabs sit in the pinned head");
+            Assert.IsTrue(Contains(World(detail), World(head)), label + " the head is inside the detail");
+            Assert.GreaterOrEqual(World(head).yMin, World(viewport).yMax - 0.5f, label + " the scrolled part starts under the head");
+            Assert.AreEqual(World(detail).yMax, World(head).yMax, 0.5f, label + " the head is at the detail's top");
+
+            // The name: whole, on one line, inside the detail and clear of the close button.
+            Assert.IsTrue(name.gameObject.activeInHierarchy, label + " the job's name shows");
+            Assert.IsFalse(name.text.EndsWith("…") || name.text.EndsWith("..."), label + " \"" + name.text + "\" is cut");
+            Assert.LessOrEqual(MapTextFit.Width(name, name.text), name.rectTransform.rect.width + 0.5f, label + " the whole name fits its row");
+            Assert.AreEqual(1, name.cachedTextGenerator.lineCount, label + " the name is one line: \"" + name.text + "\"");
+            AssertNoTallerThanItsText(name, 2f, label + " name");
+            Assert.GreaterOrEqual(name.rectTransform.rect.height + 0.5f, name.preferredHeight, label + " the name's line is not cut");
+            var nameRect = World(name.rectTransform);
+            Assert.IsTrue(Contains(World(detail), nameRect), label + " the name is inside the detail");
+            AssertClearOfClose(jobs, nameRect, label + " the name");
+
+            // The tail: " · reward · countdown" right after the name on the same line, or the compact form that fits.
+            var expected = "";
+            if (jobs.HeadShowsReward)
+                expected += MapJobsView.HeadSeparator + jobs.HeadRewardText;
+            if (jobs.HeadShowsCountdown)
+                expected += MapJobsView.HeadSeparator + jobs.HeadCountdownText;
+            TestContext.WriteLine(label + " head \"" + name.text + "\" + \"" + tail.text + "\" name=" + name.fontSize + " tail=" + tail.fontSize
+                + " width=" + name.rectTransform.rect.width + "+" + tail.rectTransform.rect.width + " of " + head.rect.width);
+            Assert.AreEqual(expected, tail.gameObject.activeInHierarchy ? tail.text : "", label + " the head's tail");
+            if (expected.Length > 0)
+            {
+                var tailRect = World(tail.rectTransform);
+                Assert.AreEqual(1, tail.cachedTextGenerator.lineCount, label + " the tail is on the name's line");
+                Assert.LessOrEqual(MapTextFit.Width(tail, tail.text), tail.rectTransform.rect.width + 0.5f, label + " the whole tail shows");
+                Assert.AreEqual(nameRect.yMin, tailRect.yMin, 0.5f, label + " the tail shares the name's line");
+                Assert.AreEqual(nameRect.xMax, tailRect.xMin, 1.5f, label + " the tail follows the name");
+                Assert.IsTrue(Contains(World(detail), tailRect), label + " the tail is inside the detail");
+                AssertClearOfClose(jobs, tailRect, label + " the tail");
+                Assert.LessOrEqual(tail.fontSize, name.fontSize, label + " the tail is never larger than the name");
+                Assert.GreaterOrEqual(tail.fontSize, jobs.DetailCargoTitleLabel.fontSize, label + " the tail is at least the label size");
+                AssertNoTallerThanItsText(tail, 2f, label + " tail");
+            }
+
+            // What the head does not carry stays in the rows below; what it carries is not repeated there.
+            var reward = jobs.DetailRewardLabel;
+            if (jobs.HeadShowsReward)
+                Assert.IsFalse(reward.gameObject.activeInHierarchy && reward.text.Length > 0, label + " the reward is not repeated below");
+            else if (jobs.HeadRewardText.Length > 0)
+                Assert.AreEqual(jobs.HeadRewardText, reward.text, label + " a reward the line has no room for keeps its row");
+            var body = jobs.DetailBodyLabel.text ?? "";
+            if (jobs.HeadShowsCountdown)
+                StringAssert.DoesNotContain(jobs.HeadCountdownText, body, label + " the countdown is not repeated below");
+            else if (jobs.HeadCountdownText.Length > 0)
+                StringAssert.Contains(jobs.HeadCountdownText, body, label + " a countdown the line has no room for keeps its line");
+
+            // The step tabs under the line, with their whole labels.
+            Assert.IsTrue(card.StepsShown, label);
+            Assert.IsFalse(card.StepsPinned, label + " the head needs no backdrop over scrolled rows");
+            Assert.IsTrue(Contains(World(head), World(card.StepsRow)), label + " the tabs are inside the head");
+            Assert.GreaterOrEqual(nameRect.yMin, World(card.StepsRow).yMax - 0.5f, label + " the tabs are under the name");
+            AssertClearOfClose(jobs, World(card.StepsRow), label + " the tabs");
+            var keys = new[] { OpsContent.RouteStepRoute, OpsContent.RouteStepAssign, OpsContent.RouteStepDepart };
+            for (var i = 0; i < 3; i++)
+            {
+                Assert.AreEqual(Copy(keys[i]), card.StepLabel(i).text, label + " tab " + i + " reads its whole label");
+                Assert.LessOrEqual(MapTextFit.Width(card.StepLabel(i), card.StepLabel(i).text), card.StepLabel(i).rectTransform.rect.width + 0.5f, label + " tab " + i + " fits");
+                Assert.IsTrue(card.StepButton(i).interactable && card.StepButton(i).gameObject.activeInHierarchy, label + " tab " + i + " takes taps");
+            }
+
+            // The first route row, whole, in view under the head; the card's "Choose a route" title gives way to the lit
+            // "Route" tab.
+            Assert.IsFalse(card.TitleLabel.gameObject.activeInHierarchy, label + " the lit Route tab names the section");
+            AssertInside(card.OptionRect(0), viewport, label + " the first route row is in view");
+            Assert.AreEqual(((RectTransform)viewport.parent).rect.height, viewport.rect.height, 0.5f, label + " the viewport keeps its height");
+        }
+
+        /// <summary>fb13: a scroll moves the rows under the head; the head (name, tail, tabs) does not move.</summary>
+        public static void AssertHeadStaysPinned(MapJobsView jobs, string label)
+        {
+            var content = jobs.DetailContent;
+            var viewport = jobs.DetailViewport;
+            var card = jobs.RouteCard;
+            var name = World(jobs.DetailNameLabel.rectTransform);
+            var tail = World(jobs.DetailHeadTailLabel.rectTransform);
+            var steps = World(card.StepsRow);
+            var room = Mathf.Max(0f, content.sizeDelta.y - viewport.rect.height);
+            Assert.Greater(room, 0f, label + " the detail scrolls on a short viewport (its facts follow the route)");
+            content.anchoredPosition = new Vector2(0f, room);
+            jobs.DetailScrollRect.onValueChanged.Invoke(Vector2.zero);
+            Canvas.ForceUpdateCanvases();
+            Assert.AreEqual(name, World(jobs.DetailNameLabel.rectTransform), label + " the name stays at the top");
+            Assert.AreEqual(tail, World(jobs.DetailHeadTailLabel.rectTransform), label + " the reward and countdown stay at the top");
+            Assert.AreEqual(steps, World(card.StepsRow), label + " the tabs stay at the top");
+            for (var i = 0; i < 3; i++)
+                Assert.IsTrue(card.StepButton(i).interactable && card.StepButton(i).gameObject.activeInHierarchy, label + " tab " + i + " still takes taps");
+
+            // The Route tab brings the route rows back under the head.
+            card.StepButton(0).onClick.Invoke();
+            Canvas.ForceUpdateCanvases();
+            Assert.AreEqual(0f, jobs.DetailScrollY, 0.5f, label + " the Route tab scrolls back to the route rows");
+            Assert.AreEqual(name, World(jobs.DetailNameLabel.rectTransform), label + " the name did not move");
+            Assert.AreEqual(steps, World(card.StepsRow), label + " the tabs did not move");
+            AssertInside(card.OptionRect(0), viewport, label + " the first route row is in view again");
+        }
+
+        /// <summary>Owner rule fb8-4: at scroll 0 no detail row crosses the viewport's bottom edge.</summary>
+        public static void AssertNoRowCutAtTheFold(MapJobsView jobs, string label)
+        {
+            if (jobs.DetailScrollY > 0.5f)
+                return;
+            var bottom = jobs.DetailViewport.rect.height;
+            foreach (var graphic in jobs.DetailContent.GetComponentsInChildren<Graphic>(false))
+            {
+                var text = graphic as Text;
+                if (text != null ? string.IsNullOrEmpty(text.text) : graphic.GetComponent<Selectable>() == null)
+                    continue;
+                var band = Band(jobs, graphic);
+                if (band.Bottom - band.Top <= 0.5f)
+                    continue;
+                Assert.IsFalse(band.Top < bottom - 0.5f && band.Bottom > bottom + 0.5f,
+                    label + ": the viewport's bottom edge cuts " + graphic.name + " [" + band.Top + ", " + band.Bottom + "] at " + bottom);
+            }
+        }
+
+        static void AssertClearOfClose(MapJobsView jobs, Rect rect, string label)
+        {
+            var close = jobs.DetailCloseRect;
+            if (close == null || !close.gameObject.activeInHierarchy)
+                return;
+            Assert.IsFalse(Overlaps(rect, World(close)), label + " is clear of the detail's close button");
         }
 
         /// <summary>

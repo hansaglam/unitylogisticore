@@ -400,6 +400,17 @@ namespace LogistiCore.Map
         internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
         internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
         internal Text DetailNameLabel => _detailName;
+
+        // fb13 test seams; the compact head itself follows in the next commit (this layout has none).
+        internal Text DetailHeadTailLabel => null;
+        internal RectTransform DetailHeadRect => null;
+        internal bool DetailCompact => false;
+        internal bool HeadShowsReward => false;
+        internal bool HeadShowsCountdown => false;
+        internal string HeadRewardText => "";
+        internal string HeadCountdownText => "";
+        internal const string HeadSeparator = " · ";
+        internal RectTransform DetailCloseRect => _detailClose != null ? (RectTransform)_detailClose.transform : null;
         internal Text DetailStatusLabel => _detailStatus;
         internal Text DetailBodyLabel => _detailBody;
         internal Text DetailRewardLabel => _detailRewardValue;
