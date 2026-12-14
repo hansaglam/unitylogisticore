@@ -1024,3 +1024,31 @@ Owner geri bildirimi 4: her iş "Genel Yük · 1.000 kg" gösteriyordu. Yeni hav
 | FB12.3 | Aynı işin kazancı, süresi ve XP'si | v7'deki aynı rota ile aynı (ağırlık ödemeyi değiştirmez) | `feat/fb12-yuk-cesidi` |
 | FB12.4 | Bir işi kabul et → yola çıkar → Teslimatlar | Kabul ve başlatma başarılı (ağırlık tır kapasitesi içinde). Teslimat satırı aynı yükü ve ağırlığı gösterir, varışta ödeme kabuldeki gibi | `feat/fb12-yuk-cesidi` |
 | FB12.5 | FB12'den önce seed'lenmiş emülatörde v7 teklifi kabul edilmiş hesap | v7 sözleşmesi "Genel Yük · 1.000 kg" ile başlar, varır ve ödenir | `feat/fb12-yuk-cesidi` |
+#### FB12 (sim). Büyük iş ekranının ilk karesi ve Kabul sonucu bildirimi — dal: `fix/fb12-is-ekrani` → `integration/v2-isler`
+
+- **1, ilk açılışta yanlış yerleşim (tr, Ankara → Manisa, emülatör teklifi, tek rota).** Kök neden: metin, satır gerçek genişliğini almadan ölçülüyordu.
+  - Adım sekmeleri ("…"): sekme satırı görünüm alanına taşınmış durumda. Satır gerçek boyunu `PinSteps` → `PlaceSteps` ile yerleşimden *sonra* alıyor. İlk açılışta satır yeni nesnenin varsayılan 100×100 boyundaydı; her sekme ~13 birimdi ve `ClipLabel` üç sekmenin yazısını da "…" ile değiştiriyordu. Etiketler artık satırın yerleştiği yerde (`PlaceSteps`/`FitSteps`) tam metinden sığdırılıyor. Genişlik değişince (× düğmesinin yanında daralma) yeniden sığdırılıyor.
+  - Başlıkla "Durum" arasındaki boşluk ve görünmeyen rota satırı: `StackDetail`, kartın `Stack`'i ve detay gövdesi `preferredHeight`'i `PlaceTop`'tan önce, yani eski (ilk açılışta 100 birim) genişlikte ölçüyordu. Bu yüzden başlık 2,6 satır, gövde 6 satır ölçülüyordu. Fazla ~200 birim, 1920×1080'de rota seçeneğini katlama çizgisinin altına itiyordu ve fb10 katlaması görünüm alanını o satırın üstünde kısaltıyordu. Artık önce genişlik veriliyor, sonra ölçülüyor.
+  - "Bir kare bekle" çözümü yok; ekran açıldığı çağrının içinde son hâlindedir.
+- **2, Kabul sonucu.** Her sonuç (gönderiliyor, kabul edildi, sunucu hatası, LIVE_HOLD reddi, doğrulanamadı) Kabul düğmesinin hemen üstünde, detay genişliğinde, opak bir bildirimdir.
+  - Yazı boyu düğme yazısıyla aynı ve kalın. Renk: başarı vurgu rengi, hata turuncu.
+  - Düğmeyi örtmez, dokunuş almaz. 4 sn sonra ya da oyuncunun bir sonraki eyleminde (sekme, rota, satır, geri, kapat, kategori, araç seçimi) kaybolur.
+  - Kabul edilen iş Mevcut sekmesinden çıkıp detay kapanırsa bildirim panelin altında görünür.
+  - Başlığın altındaki küçük satır artık kabul sonucunu tekrar etmez.
+  - Yeni anahtar `ops.jobs.accept.done` ("Sözleşme kabul edildi." / "Contract accepted." / "Auftrag angenommen."). Diğerleri mevcut anahtarlar.
+- **Testler neden yeşil kaldı:** Ayrıntı raporda.
+  - Testler ya ekranı birden çok yerleşim geçişinden sonra ölçüyordu (aynı görünüm döngüde yeniden kullanılıyor, `Select`'ten önce başka bir iş zaten yerleşmiş oluyordu) ya da yalnız `DetailVisible`/`RouteCard.Visible` bayraklarına bakıyordu.
+  - Sekme yazısı, satır yüksekliği ve "ikinci geçiş bir şey değiştirir mi" hiç sorulmuyordu.
+  - Gerçek DTO yerine demo verisi kullanılıyordu.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB12s.1 | Test Runner (EditMode): `JobScreenFirstFrameTests` (5 test) ve `Fb12OfferFixtureTests` | Hepsi geçer. Her dil/ekran için yeni yüklenmiş sahnede tek dokunuşla açılan Manisa işi: sekmeler tam ("Rota / Araç ve sürücü / Yola çık"), başlık–durum arası 6 birim, 1920×1080'de sekmeler ve rota satırı görünüm alanında, ikinci yerleşim geçişi hiçbir şeyi değiştirmez. Kabul: LIVE_HOLD, sunucu hatası, başarı ve demo bildirimleri düğmenin üstünde, 4 sn sonra ve sonraki dokunuşta kaybolur | `fix/fb12-is-ekrani` |
+| FB12s.2 | Test Runner (PlayMode): `MapOneTapJobPlayModeTests.CityJob_RealSingleRouteOffer_TheFirstFrameIsWhole_TrEnDe_844And1920` | Geçer (tıklamadan sonraki ilk karede aynı denetimler; sonraki 3 kare hiçbir şeyi değiştirmez) | `fix/fb12-is-ekrani` |
+| FB12s.3 | Eski kodla kırmızı doğrulaması (isteğe bağlı): `8eb332f` commit'ini (yalnız testler, düzeltmeden önce) aç, FB12s.1'in ilk testini ve FB12s.2'yi koş | İkisi de kırmızı; ilk ileti "tab 0 is not just \"…\"" | `fix/fb12-is-ekrani` |
+| FB12s.4 | **LogistiCore/Foundation/Run Edit Mode Tests** | Bu daldan yeni kırmızı yok | `fix/fb12-is-ekrani` |
+| FB12s.5 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view 1920×1080, tr: Ankara → **Rota demosunu dene** → bir işe tek dokun | Açıldığı anda sekmeler tam, rota satırı görünür, başlığın altında boşluk yok; kaydırmadan doğru | `fix/fb12-is-ekrani` |
+| FB12s.6 | Aynı, **Kabul Et** | Düğmenin hemen üstünde "Sözleşme kabul edildi." bildirimi; ~4 sn sonra ya da bir sekmeye dokununca kaybolur | `fix/fb12-is-ekrani` |
+| FB12s.7 | Emülatörlü (Emulator Auth Test girişi, LIVE_HOLD kapalı kalır), 1920×1080, tr: Ankara → Manisa (ya da herhangi bir tek rotalı iş) → tek dokunuş | İlk karede sekmeler "Rota / Araç ve sürücü / Yola çık", "Rota seç" altında "Tek rota" satırı, başlık–durum arası normal | `fix/fb12-is-ekrani` |
+| FB12s.8 | Aynı, **Kabul Et** | Düğmenin üstünde turuncu "Canlı komutlar kapalı (test modu)" bildirimi; başlık altındaki küçük satırda değil; 4 sn sonra kaybolur; kart Rota adımında kalır | `fix/fb12-is-ekrani` |
+| FB12s.9 | FB12s.5–8'i 844×390'da ve en/de'de tekrarla | Sekmeler tam ya da yalnız gerçekten sığmayan sekme "…" ile biter; bildirim düğmenin üstünde, kelime kesilmez. 844×390'da rota satırı ilk ekranda değildir (başlıkla açılır), "Rota" sekmesiyle gelir | `fix/fb12-is-ekrani` |

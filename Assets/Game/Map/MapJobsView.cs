@@ -67,6 +67,19 @@ namespace LogistiCore.Map
         Text _acceptLabel;
         Button _startHold;
         Text _startHoldLabel;
+        // fb12 2: every accept result (sending, accepted, an error, the LIVE_HOLD refusal) as a notice right above
+        // the accept button, gone after NoticeSeconds or at the player's next action.
+        RectTransform _notice;
+        Image _noticeBack;
+        Text _noticeText;
+        AcceptNotice _noticeKind;
+        string _noticeKey = "";
+        string _noticeFor = "";
+        bool _noticeWatching;
+        bool _noticeOwnsAccept;
+        float _noticeUntil = -1f;
+        internal const float NoticeSeconds = 4f;
+        static readonly Color NoticeBack = new Color(0.070f, 0.155f, 0.190f, 1f);
         RectTransform _equip;
         Text _equipTitle;
         readonly Text[] _equipKind = new Text[3];
@@ -148,6 +161,7 @@ namespace LogistiCore.Map
         /// </summary>
         public bool ToggleDemo()
         {
+            DismissNotice();
             if (MapDispatchDemo.Active)
             {
                 MapDispatchDemo.End();
@@ -259,6 +273,7 @@ namespace LogistiCore.Map
 
         public bool TrySelectEquipment(int index)
         {
+            DismissNotice();
             if (!EquipmentVisible || index < 0 || index >= _equipCount)
                 return false;
             var snapshot = Jobs;
@@ -385,6 +400,8 @@ namespace LogistiCore.Map
         internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
         internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
         internal Text DetailNameLabel => _detailName;
+        internal Text DetailStatusLabel => _detailStatus;
+        internal Text DetailBodyLabel => _detailBody;
         internal Text DetailRewardLabel => _detailRewardValue;
         internal Text OriginLabel => _originLabel;
         internal Text DestinationLabel => _destinationLabel;
@@ -572,6 +589,7 @@ namespace LogistiCore.Map
 
         public void Select(string contractId)
         {
+            DismissNotice();
             // fb9: a job outside the shown tab (an offer picked while a delivery keeps the Active tab) moves the tab
             // to it, as a tap from the city panel does; the snapshot otherwise drops the selection without a word.
             if (!string.IsNullOrEmpty(contractId))
@@ -643,6 +661,7 @@ namespace LogistiCore.Map
 
         public void SetCategory(MapJobCategory category)
         {
+            DismissNotice();
             if (MapDispatchDemo.Active)
                 MapDispatchDemo.SetCategory(category);
             else
@@ -654,12 +673,14 @@ namespace LogistiCore.Map
 
         public void ShowList()
         {
+            DismissNotice();
             _detailOpen = false;
             Refresh();
         }
 
         public void CloseDetail()
         {
+            DismissNotice();
             _detailOpen = false;
             // Side by side, the selected contract opens by itself; a closed one stays closed until
             // the player picks a row or another category.
@@ -674,6 +695,13 @@ namespace LogistiCore.Map
             if (!DetailWanted() || string.IsNullOrEmpty(snapshot.SelectedId))
                 return false;
             var found = snapshot.TryGet(snapshot.SelectedId, out var item);
+            // fb12 2: the notice follows this accept from before it leaves: a refusal (LIVE_HOLD) and a synchronous
+            // answer arrive inside the call.
+            HideNotice();
+            _noticeFor = snapshot.SelectedId;
+            _noticeWatching = true;
+            if (!MapDispatchDemo.Active)
+                _noticeOwnsAccept = true;
             // Only the picked route's id travels with the accept (İ3); the demo answers locally.
             var sent = MapDispatchDemo.Active
                 ? MapDispatch.TryAccept(snapshot.SelectedId)
@@ -682,8 +710,7 @@ namespace LogistiCore.Map
             if (sent && !MapDispatchDemo.Active && MapJobsAccept.Phase == MapJobsAcceptPhase.Failed)
                 sent = false;
             _acceptFollow = sent ? snapshot.SelectedId : null;
-            if (sent)
-                Refresh();
+            Refresh();
             if (MapDispatchDemo.Active)
                 return sent;
             if (found)
@@ -886,6 +913,7 @@ namespace LogistiCore.Map
                 _detailClose.gameObject.SetActive(showDetail);
             _back.gameObject.SetActive(stacked && showDetail);
             var topBlock = statusH + (showCats ? catH + 8f : (statusH > 0f ? 6f : 0f));
+            var noticeActions = 0f;
             if (showList)
             {
                 _list.anchorMin = new Vector2(0f, 0f);
@@ -924,6 +952,7 @@ namespace LogistiCore.Map
                 // The actions sit at the bottom of the detail; the text above them scrolls when it
                 // does not fit, so nothing is drawn under the buttons on a short landscape screen.
                 var actions = LayoutActions(type, canvasPerPoint);
+                noticeActions = actions;
                 _detailScroll.anchorMin = Vector2.zero;
                 _detailScroll.anchorMax = Vector2.one;
                 _detailScroll.offsetMin = new Vector2(0f, actions);
@@ -1004,6 +1033,7 @@ namespace LogistiCore.Map
             _content.sizeDelta = new Vector2(0f, cursor);
             _scroll.vertical = showList && _content.sizeDelta.y > _list.rect.height + 1f;
             _scroll.horizontal = false;
+            PlaceNotice(type, showDetail ? noticeActions : -1f);
         }
 
         /// <summary>
@@ -1100,6 +1130,155 @@ namespace LogistiCore.Map
         {
             if (label != null && label.gameObject.activeInHierarchy && label.rectTransform.rect.width > 8f)
                 MapTextFit.Line(label, label.text, label.fontSize, Mathf.Min(label.fontSize, min));
+        }
+
+        internal enum AcceptNotice
+        {
+            None = 0,
+            Busy = 1,
+            Success = 2,
+            Error = 3
+        }
+
+        /// <summary>The accept notice now (tests read it): its kind, its copy, its rect, the time it goes (−1: stays).</summary>
+        internal AcceptNotice NoticeKind => _noticeKind;
+        internal string NoticeText => NoticeVisible ? _noticeText.text : string.Empty;
+        internal bool NoticeVisible => _notice != null && _notice.gameObject.activeInHierarchy;
+        internal RectTransform NoticeRect => _notice;
+        internal float NoticeUntil => _noticeUntil;
+
+        /// <summary>The card's own taps (a route option, depart, change): the player's next action ends a shown notice.</summary>
+        void OnCardChanged()
+        {
+            DismissNotice();
+            Refresh();
+        }
+
+        /// <summary>
+        /// fb12 2: reads the watched accept's state. While it is on its way the notice says so; its answer (the backend
+        /// accepted, an error, the LIVE_HOLD refusal, an unconfirmed result) is shown for <see cref="NoticeSeconds"/>.
+        /// </summary>
+        void WatchAccept(MapJobsSnapshot snapshot)
+        {
+            if (!_noticeWatching)
+                return;
+            var accepted = snapshot.TryGet(_noticeFor, out var item)
+                && (item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
+            if (MapDispatchDemo.Active)
+            {
+                var message = MapDispatch.MessageFor(_noticeFor);
+                if (accepted)
+                    FinishNotice(AcceptNotice.Success, OpsContent.JobsAcceptDone);
+                else if (MapDispatch.Busy && message.Length > 0)
+                    ShowNotice(AcceptNotice.Busy, OpsContent.JobsAcceptBusy);
+                else if ((MapDispatch.Phase == MapDispatchPhase.Failed || MapDispatch.Phase == MapDispatchPhase.Uncertain) && message.Length > 0)
+                    FinishNotice(AcceptNotice.Error, message);
+                return;
+            }
+
+            switch (MapJobsAccept.Phase)
+            {
+                case MapJobsAcceptPhase.Busy:
+                    ShowNotice(AcceptNotice.Busy, OpsContent.JobsAcceptBusy);
+                    break;
+                case MapJobsAcceptPhase.Failed:
+                    FinishNotice(AcceptNotice.Error, string.IsNullOrEmpty(MapJobsAccept.MessageKey) ? OpsContent.JobsAcceptUnavailable : MapJobsAccept.MessageKey);
+                    break;
+                case MapJobsAcceptPhase.Uncertain:
+                    FinishNotice(AcceptNotice.Error, OpsContent.JobsAcceptUncertain);
+                    break;
+                default:
+                    if (accepted)
+                        FinishNotice(AcceptNotice.Success, OpsContent.JobsAcceptDone);
+                    else
+                        HideNotice();
+                    break;
+            }
+        }
+
+        void ShowNotice(AcceptNotice kind, string key)
+        {
+            _noticeKind = kind;
+            _noticeKey = key ?? "";
+            _noticeUntil = -1f;
+            if (_noticeText == null)
+                return;
+            _noticeText.text = Line(_noticeKey);
+            _noticeText.color = kind == AcceptNotice.Success
+                ? MapHudPalette.Accent
+                : kind == AcceptNotice.Error ? MapDispatchCopy.EventColor : Ink;
+        }
+
+        void FinishNotice(AcceptNotice kind, string key)
+        {
+            ShowNotice(kind, key);
+            _noticeWatching = false;
+            _noticeUntil = Time.unscaledTime + NoticeSeconds;
+        }
+
+        void HideNotice()
+        {
+            _noticeKind = AcceptNotice.None;
+            _noticeKey = "";
+            _noticeWatching = false;
+            _noticeUntil = -1f;
+            if (_notice != null && _notice.gameObject.activeSelf)
+                _notice.gameObject.SetActive(false);
+        }
+
+        /// <summary>The player's next action ends a shown answer; an accept still on its way keeps its notice.</summary>
+        void DismissNotice()
+        {
+            if (_noticeKind != AcceptNotice.None && !_noticeWatching)
+                HideNotice();
+        }
+
+        /// <summary>Ends a shown answer once its time is up (<paramref name="now"/>: unscaled seconds; tests pass a time).</summary>
+        internal void TickNotice(float now)
+        {
+            if (_noticeUntil >= 0f && now >= _noticeUntil)
+                HideNotice();
+        }
+
+        /// <summary>
+        /// The notice right above the detail's actions (<paramref name="actions"/>: their height), as wide as the detail,
+        /// so it sits next to the accept button and never on it. Without a shown detail (the accepted job left the
+        /// Available tab) it sits at the bottom of the panel. Drawn over the scrolled rows; it takes no taps.
+        /// </summary>
+        void PlaceNotice(JobsType type, float actions)
+        {
+            if (_notice == null)
+                return;
+            var show = _noticeKind != AcceptNotice.None && !string.IsNullOrEmpty(_noticeText.text);
+            if (_notice.gameObject.activeSelf != show)
+                _notice.gameObject.SetActive(show);
+            if (!show)
+                return;
+            var onDetail = actions >= 0f && _detail.gameObject.activeSelf;
+            _notice.SetAsLastSibling();
+            _notice.anchorMin = new Vector2(onDetail ? _detail.anchorMin.x : 0f, 0f);
+            _notice.anchorMax = new Vector2(onDetail ? _detail.anchorMax.x : 1f, 0f);
+            _notice.pivot = new Vector2(0.5f, 0f);
+            var left = onDetail ? _detail.offsetMin.x : 0f;
+            var right = onDetail ? _detail.offsetMax.x : 0f;
+            var bottom = (onDetail ? _detail.offsetMin.y + actions : 0f) + 6f;
+            var pad = 12f;
+            _noticeText.fontSize = type.Value;
+            _noticeText.fontStyle = FontStyle.Bold;
+            _noticeText.alignment = TextAnchor.MiddleLeft;
+            _noticeText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _noticeText.verticalOverflow = VerticalWrapMode.Truncate;
+            var text = _noticeText.rectTransform;
+            text.anchorMin = Vector2.zero;
+            text.anchorMax = Vector2.one;
+            text.offsetMin = new Vector2(pad, 4f);
+            text.offsetMax = new Vector2(-pad, -4f);
+            // Its width first, then the measure (fb12 1).
+            _notice.offsetMin = new Vector2(left, bottom);
+            _notice.offsetMax = new Vector2(right, bottom + _touch);
+            var lines = Mathf.Min(_noticeText.preferredHeight + 2f, type.Value * 1.25f * 3f);
+            var height = Mathf.Max(_touch, lines + 8f);
+            _notice.offsetMax = new Vector2(right, bottom + height);
         }
 
         readonly struct JobsType
@@ -1213,6 +1392,8 @@ namespace LogistiCore.Map
                 _detailBody.alignment = TextAnchor.UpperLeft;
                 _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
                 _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
+                // fb12 1: placed (its width) before it is measured, as StackDetail.
+                PlaceTop(_detailBody.rectTransform, 10f, y + 8f, type.Support * 1.2f);
                 var extra = string.IsNullOrEmpty(_detailBody.text) ? 0f : Mathf.Min(_detailBody.preferredHeight + 4f, type.Support * 6f);
                 PlaceTop(_detailBody.rectTransform, 10f, y + 8f, Mathf.Max(extra, 0f));
                 _detailBody.gameObject.SetActive(extra > 0f);
@@ -1253,6 +1434,7 @@ namespace LogistiCore.Map
         /// </summary>
         internal void OnStepTapped(int step)
         {
+            DismissNotice();
             var snapshot = Jobs;
             if (!snapshot.TryGet(snapshot.SelectedId, out var item))
                 return;
@@ -1569,6 +1751,10 @@ namespace LogistiCore.Map
             label.alignment = TextAnchor.UpperLeft;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
+            // fb12 1: the row gets its width before its text is measured. preferredHeight wraps at the label's current
+            // width; on the first open that was the new label's default 100 units, so the title measured 2.6 lines
+            // and left a gap above "Status" until a later layout measured it again.
+            PlaceTop(label.rectTransform, 10f, y, size * 1.2f, rightReserve);
             var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
             PlaceTop(label.rectTransform, 10f, y, height, rightReserve);
             return y + height;
@@ -1721,7 +1907,7 @@ namespace LogistiCore.Map
                 row.gameObject.SetActive(false);
             }
             _equip.gameObject.SetActive(false);
-            _card = MapDispatchCard.Create(_detailContent, font, Refresh, OnStepTapped);
+            _card = MapDispatchCard.Create(_detailContent, font, OnCardChanged, OnStepTapped);
             // Last in the viewport: drawn over the scrolled content and clipped by the viewport's mask.
             _detailSteps = Host("ManagementJobsDetailSteps", (RectTransform)_detailContent.parent);
             Inset(_detailSteps, 0f, 0f, 0f, 0f);
@@ -1753,6 +1939,13 @@ namespace LogistiCore.Map
             _detailCloseIcon.preserveAspect = true;
             _detailClose.gameObject.SetActive(false);
             _detail.gameObject.SetActive(false);
+            _notice = Host("ManagementJobsAcceptNotice", root);
+            _noticeBack = _notice.gameObject.AddComponent<Image>();
+            _noticeBack.color = NoticeBack;
+            _noticeBack.raycastTarget = false;
+            _noticeText = Label(_notice, "Text", font, FontStyle.Bold, Ink);
+            _noticeText.alignment = TextAnchor.MiddleLeft;
+            _notice.gameObject.SetActive(false);
         }
 
         void Present(MapJobsSnapshot snapshot)
@@ -1761,6 +1954,7 @@ namespace LogistiCore.Map
             if (!UiIntact())
                 return;
             _shown = snapshot;
+            WatchAccept(snapshot);
             _statusText.text = StatusCopy(snapshot);
             var demoOffered = DemoOffered();
             _demoToggle.gameObject.SetActive(demoOffered);
@@ -2002,7 +2196,8 @@ namespace LogistiCore.Map
                 text += "\n" + RouteCopy(selected);
             if (snapshot.Synthetic && !MapDispatchDemo.Active)
                 text = "FIXTURE\n" + text;
-            if (!string.IsNullOrEmpty(MapJobsAccept.MessageKey))
+            // fb12 2: an accept sent from the job card answers in its notice at the button, not in this small line.
+            if (!_noticeOwnsAccept && !string.IsNullOrEmpty(MapJobsAccept.MessageKey))
             {
                 var accept = Line(MapJobsAccept.MessageKey);
                 if (!string.IsNullOrEmpty(accept))
@@ -2053,6 +2248,8 @@ namespace LogistiCore.Map
         /// </summary>
         void Update()
         {
+            if (_noticeUntil >= 0f)
+                TickNotice(Time.unscaledTime);
             if (!_hasOfferUtc && !_hasArrivalUtc)
                 return;
             _countdownPoll += Time.unscaledDeltaTime;
@@ -2148,6 +2345,7 @@ namespace LogistiCore.Map
 
         bool FocusCity(bool origin)
         {
+            DismissNotice();
             var snapshot = Jobs;
             if (!snapshot.TryGet(snapshot.SelectedId, out var item) || !item.InCategory(snapshot.Category))
                 return false;
@@ -2329,6 +2527,7 @@ namespace LogistiCore.Map
                 || !Alive(_accept) || !Alive(_acceptLabel)
                 || !Alive(_result) || !Alive(_resultLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
+                || !Alive(_notice) || !Alive(_noticeText)
                 || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent) || !Alive(_detailSteps)
                 || !Alive(_scroll))
@@ -2407,6 +2606,13 @@ namespace LogistiCore.Map
                 _demoToggle.onClick.RemoveAllListeners();
             Release(_back != null ? _back.gameObject : null);
             Release(_demoToggle != null ? _demoToggle.gameObject : null);
+            Release(_notice != null ? _notice.gameObject : null);
+            _notice = null;
+            _noticeBack = null;
+            _noticeText = null;
+            _noticeKind = AcceptNotice.None;
+            _noticeWatching = false;
+            _noticeUntil = -1f;
             _card = null;
             _demoToggle = null;
             _demoToggleLabel = null;
