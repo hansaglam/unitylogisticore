@@ -486,6 +486,10 @@ namespace LogistiCore.Localization
         // Owner feedback fb8 8: the top bar's demo company (no live session) is marked as demo
         public const string HudDemo = "ops.hud.demo";
 
+        // Owner test fb14: the phone's one-line job head names its countdown as the offer's ("Teklif 14 dk"), so it is
+        // not read as the travel time. {0} is LocalizedFormatting.Countdown.
+        public const string CountdownOfferShort = "ops.countdown.offer_short";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -908,7 +912,8 @@ namespace LogistiCore.Localization
             RouteStepDepartLocked,
             CountdownArrivalClock,
             RouteCrewChange,
-            HudDemo
+            HudDemo,
+            CountdownOfferShort
         };
 
         public readonly struct Line
@@ -1349,7 +1354,8 @@ namespace LogistiCore.Localization
             new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer."),
             new Line(CountdownArrivalClock, "{0} ({1})", "{0} ({1})", "{0} ({1})"),
             new Line(RouteCrewChange, "Change", "Değiştir", "Ändern"),
-            new Line(HudDemo, "Demo", "Demo", "Demo")
+            new Line(HudDemo, "Demo", "Demo", "Demo"),
+            new Line(CountdownOfferShort, "Offer {0}", "Teklif {0}", "Angebot {0}")
         };
 
         public static string CommandErrorKey(string detailsCode)

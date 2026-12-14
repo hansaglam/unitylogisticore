@@ -432,6 +432,9 @@ namespace LogistiCore.Map
         internal string HeadRewardText => _headReward ?? "";
         internal string HeadCountdownText => _headCountdown ?? "";
 
+        /// <summary>fb14: the offer's time left alone ("14 dk"), the value the head's countdown names.</summary>
+        internal string HeadCountdownValue => _headCountdown ?? "";
+
         /// <summary>The detail's close button (tests read where it is).</summary>
         internal RectTransform DetailCloseRect => _detailClose != null ? (RectTransform)_detailClose.transform : null;
         internal Text DetailStatusLabel => _detailStatus;

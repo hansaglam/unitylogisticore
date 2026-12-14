@@ -263,6 +263,10 @@ namespace LogistiCore.Tests
                         Fb12JobScreenChecks.AssertFirstFrame(jobs, label, false);
                         if (job[1] == Fb12EmulatorOffers.Manisa)
                             Assert.IsTrue(jobs.HeadShowsReward && jobs.HeadShowsCountdown, label + " Manisa's line carries the reward and the countdown");
+                        // fb14: the countdown is named as the offer's (checked in AssertCompactHead), and one × stays.
+                        if (jobs.HeadShowsCountdown)
+                            StringAssert.Contains(Fb12JobScreenChecks.OfferLabel(), jobs.DetailHeadTailLabel.text, label + " the head names the offer countdown");
+                        Fb12JobScreenChecks.AssertOneCloseInTheCorner(jobs, screens[s].x, screens[s].y, label);
                         yield return Settle(3);
                         Assert.AreEqual(shown, Fb12JobScreenChecks.Snapshot(jobs.transform), label + " a later frame moved or changed something");
                         Fb12JobScreenChecks.AssertHeadStaysPinned(jobs, label);

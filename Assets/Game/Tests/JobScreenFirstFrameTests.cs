@@ -178,10 +178,13 @@ namespace LogistiCore.Tests
                         var title = MapRouteDistance.WithDistance(route, Fb12EmulatorOffers.ManisaKm, LocaleService.CurrentCulture);
                         Assert.IsTrue(jobs.HeadShowsReward, label + " Manisa's line carries the reward");
                         Assert.IsTrue(jobs.HeadShowsCountdown, label + " Manisa's line carries the offer countdown");
+                        // fb14 (owner test): the countdown is named as the offer's ("Teklif 14 dk").
+                        var offer = string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferShort), countdown);
+                        StringAssert.StartsWith(OfferLabel(), offer, label);
                         Assert.AreEqual(
-                            title + MapJobsView.HeadSeparator + reward + MapJobsView.HeadSeparator + countdown,
+                            title + MapJobsView.HeadSeparator + reward + MapJobsView.HeadSeparator + offer,
                             jobs.DetailNameLabel.text + jobs.DetailHeadTailLabel.text,
-                            label + " one line: name · km · reward · countdown");
+                            label + " one line: name · km · reward · offer countdown");
                         AssertHeadStaysPinned(jobs, label);
                     });
                 }
@@ -220,6 +223,71 @@ namespace LogistiCore.Tests
                                 AssertHeadStaysPinned(jobs, label);
                         });
                     }
+                }
+            }
+        }
+
+        // --- fb14: the phone head's offer label and its one close button ----------------------------------------------
+
+        /// <summary>
+        /// Owner test fb14 (integration 89a0863, 844×390, tr): on a phone the head's "14 dk" read as the travel time, and
+        /// two × stood stacked in the detail's top right (the panel's and the detail's). Now, on 844×390 and 932×430 in
+        /// tr/en/de, on the first frame of the real scene: the head's countdown reads "Teklif 14 dk" / "Offer 14 min" /
+        /// "Angebot 14 Min." (Manisa keeps it on its one line) and only the panel's × stays in that corner, at least
+        /// 44 × 44 pt, and it still returns a one-tap job to the city panel. 1920×1080 is unchanged: no compact head,
+        /// the facts line "Teklif bitişine 14 dk", the detail's own × at the detail's top right beside the panel's,
+        /// and it too returns to the city panel.
+        /// </summary>
+        [Test]
+        public void Fb14_OnAPhone_TheHeadNamesTheOfferCountdownAndOneCloseStays_TrEnDe_844And932_1920Unchanged()
+        {
+            foreach (var locale in Locales)
+            {
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
+                    var large = Screens[s].x >= 1900f;
+                    var w = Screens[s].x;
+                    var h = Screens[s].y;
+                    WithFreshMapScene(locale, s, false, (shell, jobs) =>
+                    {
+                        OpenManisaWithOneTap(shell, label);
+                        Canvas.ForceUpdateCanvases();
+                        AssertFirstFrame(jobs, label, large);
+                        Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out var item), label);
+                        Assert.IsTrue(MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires), label);
+                        var countdown = LocalizedFormatting.Countdown(ClientServerClock.Until(expires), LocaleService.CurrentCulture);
+                        var management = shell.Management;
+                        if (large)
+                        {
+                            // 1920×1080 as before: the facts line names the offer, nothing in a head, two × as before.
+                            Assert.IsFalse(jobs.DetailCompact, label);
+                            Assert.IsFalse(jobs.DetailHeadTailLabel.gameObject.activeInHierarchy, label + " no head line");
+                            StringAssert.Contains(string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferEnds), countdown), jobs.DetailBodyLabel.text, label + " the facts line keeps its offer countdown");
+                            Assert.IsTrue(jobs.DetailCloseVisible, label + " the detail keeps its own ×");
+                            Assert.IsTrue(management.CloseButton.gameObject.activeInHierarchy, label + " and the panel its ×");
+                            var detail = World((RectTransform)jobs.DetailViewport.parent.parent);
+                            var own = World(jobs.DetailCloseRect);
+                            Assert.AreEqual(detail.xMax, own.xMax, 0.5f, label + " the detail's × at its right edge");
+                            Assert.AreEqual(detail.yMax, own.yMax, 0.5f, label + " the detail's × at its top");
+                            var need = MapCommandLayout.TouchPixels(w, h) - 0.5f;
+                            Assert.GreaterOrEqual(jobs.DetailCloseHitPixels().width, need, label);
+                            Assert.GreaterOrEqual(jobs.DetailCloseHitPixels().height, need, label);
+                            jobs.DetailCloseButton.onClick.Invoke();
+                            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the detail's × returns to the city panel");
+                            return;
+                        }
+
+                        Assert.IsTrue(jobs.HeadShowsCountdown, label + " Manisa's line carries the offer countdown");
+                        Assert.AreEqual(OfferLabel() + countdown, jobs.HeadCountdownText, label + " \"" + OfferLabel() + countdown + "\"");
+                        StringAssert.EndsWith(MapJobsView.HeadSeparator + OfferLabel() + countdown, jobs.DetailHeadTailLabel.text, label);
+                        AssertOneCloseInTheCorner(jobs, w, h, label);
+
+                        // The one × keeps the corner's behaviour: a one-tap job goes back to the city panel it came from.
+                        management.CloseButton.onClick.Invoke();
+                        Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the × returns to the city panel");
+                        Assert.AreEqual(Ankara, shell.ShownCity, label);
+                    });
                 }
             }
         }
