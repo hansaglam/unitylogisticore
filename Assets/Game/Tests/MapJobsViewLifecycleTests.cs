@@ -192,7 +192,9 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
                 _view.Refresh();
                 StringAssert.Contains("Genel Yük", _view.DetailBody);
-                StringAssert.Contains("1.000 kg", _view.DetailBody);
+                // FB12: the backend's kg reads as a weight through LocalizedFormatting.Weight (tonnes from 1000 kg).
+                StringAssert.Contains("Genel Yük · 1 t", _view.DetailBody);
+                StringAssert.DoesNotContain("1.000 kg", _view.DetailBody);
                 StringAssert.Contains("10 LGC", _view.DetailBody);
                 StringAssert.DoesNotContain("10,00", _view.DetailBody);
                 StringAssert.DoesNotContain("ops.jobs", _view.DetailBody);
@@ -201,7 +203,8 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.English));
                 _view.Refresh();
                 StringAssert.Contains("General Freight", _view.DetailBody);
-                StringAssert.Contains("1,000 kg", _view.DetailBody);
+                StringAssert.Contains("General Freight · 1 t", _view.DetailBody);
+                StringAssert.DoesNotContain("1,000 kg", _view.DetailBody);
                 StringAssert.Contains("10 LGC", _view.DetailBody);
                 StringAssert.DoesNotContain("10.00", _view.DetailBody);
 

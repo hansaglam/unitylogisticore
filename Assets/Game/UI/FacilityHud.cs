@@ -565,6 +565,9 @@ namespace LogistiCore.UI
                     return Named(MapContent.Table, _shipment.DestinationKey, _shipment.DestinationLabel, OpsContent.JobsDestinationUnknown);
                 default:
                     var culture = LocaleService.CurrentCulture;
+                    // FB12: a backend shipment's kg reads as a weight ("14.5 t", "14,5 t"), like the job card.
+                    if (_shipment.AmountInKilograms)
+                        return MapCargoCopy.Weight(_shipment.Amount, culture);
                     var amount = _shipment.Amount.ToString("N0", culture);
                     // Number first in all three languages: "24 units", "24 birim", "24 Einheiten".
                     var units = Lookup(OpsContent.Table, OpsContent.FacilityShipmentUnits);
@@ -994,6 +997,7 @@ namespace LogistiCore.UI
         {
             return a.Amount == b.Amount
                 && a.ColdChain == b.ColdChain
+                && a.AmountInKilograms == b.AmountInKilograms
                 && string.Equals(a.ContractId, b.ContractId, System.StringComparison.Ordinal)
                 && string.Equals(a.CargoKey, b.CargoKey, System.StringComparison.Ordinal)
                 && string.Equals(a.CargoLabel, b.CargoLabel, System.StringComparison.Ordinal)

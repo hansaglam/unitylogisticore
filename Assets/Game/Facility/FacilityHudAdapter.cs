@@ -145,7 +145,8 @@ namespace LogistiCore.Facility
                 CityKey(shipment.DestinationCityId),
                 shipment.DestinationLabel,
                 shipment.CargoUnits,
-                shipment.ColdChain);
+                shipment.ColdChain,
+                shipment.AmountInKilograms);
         }
 
         /// <summary>

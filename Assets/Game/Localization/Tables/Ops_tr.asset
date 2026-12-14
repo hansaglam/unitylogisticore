@@ -1682,6 +1682,42 @@ MonoBehaviour:
     m_Localized: Demo
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318901
+    m_Localized: "Genel y\u00FCk"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318902
+    m_Localized: Tekstil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318903
+    m_Localized: "Makine par\u00E7as\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318904
+    m_Localized: "Yap\u0131 malzemesi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318905
+    m_Localized: Mobilya
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318906
+    m_Localized: "Dondurulmu\u015F g\u0131da"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318907
+    m_Localized: Taze meyve-sebze
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318908
+    m_Localized: "S\u00FCt \u00FCr\u00FCnleri"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318909
+    m_Localized: "\u0130la\u00E7"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

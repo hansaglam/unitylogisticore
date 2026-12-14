@@ -271,6 +271,16 @@ namespace LogistiCore.Localization
         public const string JobsCargo = "ops.jobs.cargo";
         public const string JobsCargoUnknown = "ops.jobs.cargo.unknown";
         public const string JobsCargoGeneralFreight = "ops.jobs.cargo.lc_dev_general_freight_v1";
+        // FB12: the backend's cargo ids (fixed with the backend; it sends exactly these).
+        public const string JobsCargoGeneral = "ops.jobs.cargo.lc_cargo_general_v1";
+        public const string JobsCargoTextiles = "ops.jobs.cargo.lc_cargo_textiles_v1";
+        public const string JobsCargoMachinery = "ops.jobs.cargo.lc_cargo_machinery_v1";
+        public const string JobsCargoBuilding = "ops.jobs.cargo.lc_cargo_building_v1";
+        public const string JobsCargoFurniture = "ops.jobs.cargo.lc_cargo_furniture_v1";
+        public const string JobsCargoFrozenFood = "ops.jobs.cargo.lc_cargo_frozen_food_v1";
+        public const string JobsCargoFreshProduce = "ops.jobs.cargo.lc_cargo_fresh_produce_v1";
+        public const string JobsCargoDairy = "ops.jobs.cargo.lc_cargo_dairy_v1";
+        public const string JobsCargoPharma = "ops.jobs.cargo.lc_cargo_pharma_v1";
         public const string JobsStatusField = "ops.jobs.field.status";
         public const string JobsReward = "ops.jobs.reward";
         public const string JobsRewardUnavailable = "ops.jobs.reward.unavailable";
@@ -529,6 +539,15 @@ namespace LogistiCore.Localization
             JobsCargo,
             JobsCargoUnknown,
             JobsCargoGeneralFreight,
+            JobsCargoGeneral,
+            JobsCargoTextiles,
+            JobsCargoMachinery,
+            JobsCargoBuilding,
+            JobsCargoFurniture,
+            JobsCargoFrozenFood,
+            JobsCargoFreshProduce,
+            JobsCargoDairy,
+            JobsCargoPharma,
             JobsStatusField,
             JobsReward,
             JobsRewardUnavailable,
@@ -960,6 +979,15 @@ namespace LogistiCore.Localization
             new Line(JobsCargo, "Cargo", "Yük", "Fracht"),
             new Line(JobsCargoUnknown, "Unknown cargo", "Bilinmeyen yük", "Unbekannte Fracht"),
             new Line(JobsCargoGeneralFreight, "General Freight", "Genel Yük", "Stückgut"),
+            new Line(JobsCargoGeneral, "General cargo", "Genel yük", "Stückgut"),
+            new Line(JobsCargoTextiles, "Textiles", "Tekstil", "Textilien"),
+            new Line(JobsCargoMachinery, "Machine parts", "Makine parçası", "Maschinenteile"),
+            new Line(JobsCargoBuilding, "Building materials", "Yapı malzemesi", "Baustoffe"),
+            new Line(JobsCargoFurniture, "Furniture", "Mobilya", "Möbel"),
+            new Line(JobsCargoFrozenFood, "Frozen food", "Dondurulmuş gıda", "Tiefkühlkost"),
+            new Line(JobsCargoFreshProduce, "Fresh produce", "Taze meyve-sebze", "Frisches Obst und Gemüse"),
+            new Line(JobsCargoDairy, "Dairy", "Süt ürünleri", "Milchprodukte"),
+            new Line(JobsCargoPharma, "Medicines", "İlaç", "Arzneimittel"),
             new Line(JobsStatusField, "Status", "Durum", "Status"),
             new Line(JobsReward, "Reward", "Ödül", "Prämie"),
             new Line(JobsRewardUnavailable, "Reward is not in this snapshot.", "Ödül bu özette yok.", "Prämie ist in diesem Stand nicht enthalten."),
@@ -1361,10 +1389,46 @@ namespace LogistiCore.Localization
             return rateLimited ? ErrorReadRateLimited : fallbackKey;
         }
 
+        /// <summary>The backend's cargo ids (FB12) in the order of <see cref="BackendCargoKeys"/>.</summary>
+        public static readonly string[] BackendCargoIds =
+        {
+            "lc_dev_general_freight_v1",
+            "lc_cargo_general_v1",
+            "lc_cargo_textiles_v1",
+            "lc_cargo_machinery_v1",
+            "lc_cargo_building_v1",
+            "lc_cargo_furniture_v1",
+            "lc_cargo_frozen_food_v1",
+            "lc_cargo_fresh_produce_v1",
+            "lc_cargo_dairy_v1",
+            "lc_cargo_pharma_v1",
+        };
+
+        static readonly string[] BackendCargoKeys =
+        {
+            JobsCargoGeneralFreight,
+            JobsCargoGeneral,
+            JobsCargoTextiles,
+            JobsCargoMachinery,
+            JobsCargoBuilding,
+            JobsCargoFurniture,
+            JobsCargoFrozenFood,
+            JobsCargoFreshProduce,
+            JobsCargoDairy,
+            JobsCargoPharma,
+        };
+
+        /// <summary>The Ops key of a backend cargo id, or empty for an unknown id (the caller shows "Unknown cargo").</summary>
         public static string CargoKey(string cargoId)
         {
-            if (cargoId == "lc_dev_general_freight_v1")
-                return JobsCargoGeneralFreight;
+            if (string.IsNullOrEmpty(cargoId))
+                return "";
+            for (var i = 0; i < BackendCargoIds.Length; i++)
+            {
+                if (string.Equals(BackendCargoIds[i], cargoId, System.StringComparison.Ordinal))
+                    return BackendCargoKeys[i];
+            }
+
             return "";
         }
 

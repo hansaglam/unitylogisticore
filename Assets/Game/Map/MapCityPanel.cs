@@ -125,7 +125,9 @@ namespace LogistiCore.Map
     /// "…", a cold-cargo icon at its end), then reward · duration, which are never cut. After the 3rd test (12 Dec)
     /// cold cargo is the snowflake icon only (no word) and the route count is a small "2 routes" tag. The panel keeps
     /// its width. A small line under the list explains the warehouse bonus, with the backend's own percentage when the
-    /// offers carry one.
+    /// offers carry one. FB12 (owner test at 5e48160): plate · region break onto two lines (plate, then region) and
+    /// the warehouse line wraps instead of ending with "…"; every label is as tall as its lines; a new city opens
+    /// scrolled to the top.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -178,6 +180,9 @@ namespace LogistiCore.Map
         RectTransform _content;
         ScrollRect _scroll;
         string _plateFull = "";
+        // FB12: the plate and the region apart, so a line too long for the panel breaks between them, never "…".
+        string _plateOnly = "";
+        string _regionOnly = "";
         string _warehouseFull = "";
         string _offersTitleFull = "";
         string _emptyFull = "";
@@ -380,7 +385,12 @@ namespace LogistiCore.Map
             var culture = LocaleService.CurrentCulture;
             var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);
             var region = Line(MapDispatchCopy.RegionKey(city.Region));
+            _plateOnly = plate;
+            _regionOnly = region;
             _plateFull = MapDispatchCopy.Join(plate, region);
+            // FB12: a new city opens at the top (the image, then the plate row), never at an old scroll.
+            if (opened)
+                ScrollToTop();
             switch (MapCityPanelModel.Warehouse(MapWarehouseStore.Current, cityId))
             {
                 case MapCityWarehouse.Owned:
@@ -445,6 +455,14 @@ namespace LogistiCore.Map
             _demoMarkFull = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
             ApplyFullText();
             return opened;
+        }
+
+        void ScrollToTop()
+        {
+            if (_scroll != null)
+                _scroll.StopMovement();
+            if (_content != null)
+                _content.anchoredPosition = Vector2.zero;
         }
 
         /// <summary>The route tag of a city card: "N rota" for a choice, "Tek rota" for one route, none without options.</summary>
@@ -570,13 +588,17 @@ namespace LogistiCore.Map
             iconRect.offsetMax = new Vector2(-inset, -inset);
             var y = imageH;
 
-            y = LineAt(_plate, _plateFull, font, min, FontStyle.Bold, Ink, y + 8f, 0f);
+            // FB12 (owner test at 5e48160): "Plate 06 · Central Ana…" and "Your warehouse is…" were cut. Plate · region
+            // is one line when it fits, else the plate on line 1 and the region on line 2; the warehouse line and the
+            // jobs title wrap at words. No line of the panel ends with "…" except a card's destination.
+            y = PairAt(_plate, _plateOnly, _regionOnly, _plateFull, font, min, FontStyle.Bold, Ink, y + 8f);
             var warehouseTop = y + 4f;
             var iconSize = font * 1.15f;
-            PlaceIcon(_warehouseIcon, 0f, warehouseTop + Mathf.Max(0f, (font * 1.3f - iconSize) * 0.5f), iconSize);
-            y = LineAt(_warehouse, _warehouseFull, small, min, FontStyle.Normal, _warehouse.color, warehouseTop, iconSize + 6f);
+            PlaceIcon(_warehouseIcon, 0f, warehouseTop + Mathf.Max(0f, (small * 1.3f - iconSize) * 0.5f), iconSize);
+            y = WordsAt(_warehouse, _warehouseFull, small, min, FontStyle.Normal, _warehouse.color, warehouseTop, iconSize + 6f);
+            y = Mathf.Max(y, warehouseTop + iconSize);
             y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
-            y = LineAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f, 0f);
+            y = WordsAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f);
             // The card's second line may step down further than the other lines (never under 12 pt), so the
             // reward and the duration are never cut on a narrow landscape phone.
             var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
@@ -588,7 +610,7 @@ namespace LogistiCore.Map
             }
 
             y = WordsAt(_empty, _emptyFull, font, min, FontStyle.Normal, InkMuted, y + 6f);
-            y = LineAt(_more, _moreFull, small, min, FontStyle.Normal, InkMuted, y + 4f, 0f);
+            y = WordsAt(_more, _moreFull, small, min, FontStyle.Normal, InkMuted, y + 4f);
             y = WordsAt(_bonus, _bonusFull, small, min, FontStyle.Normal, _bonus.color, y + 6f);
             if (_demo.gameObject.activeSelf)
             {
@@ -782,33 +804,72 @@ namespace LogistiCore.Map
             return size;
         }
 
-        /// <summary>One line (no wrap) at <paramref name="y"/>: steps down to <paramref name="min"/>, then "…".</summary>
-        float LineAt(Text label, string text, int size, int min, FontStyle style, Color color, float y, float leftInset)
+        /// <summary>
+        /// FB12: two parts (plate, region) at <paramref name="y"/>: on one line joined when that fits at
+        /// <paramref name="size"/> down to <paramref name="min"/>, else <paramref name="first"/> on line 1 and
+        /// <paramref name="second"/> on line 2 (each wrapped at words). Never "…".
+        /// </summary>
+        float PairAt(Text label, string first, string second, string joined, int size, int min, FontStyle style, Color color, float y)
         {
-            var show = !string.IsNullOrEmpty(text);
-            label.gameObject.SetActive(show);
-            if (!show)
-                return y;
-            Style(label, size, style, color);
-            var height = size * 1.3f;
-            Place(label.rectTransform, leftInset, y, height, 0f);
-            MapTextFit.Line(label, text, size, min);
-            return y + height;
-        }
-
-        /// <summary>Wrapped text at <paramref name="y"/> that never breaks inside a word (at most four lines).</summary>
-        float WordsAt(Text label, string text, int size, int min, FontStyle style, Color color, float y)
-        {
-            var show = !string.IsNullOrEmpty(text);
+            var show = !string.IsNullOrEmpty(joined);
             label.gameObject.SetActive(show);
             if (!show)
                 return y;
             Style(label, size, style, color);
             Place(label.rectTransform, 0f, y, size * 1.3f, 0f);
-            var preferred = MapTextFit.Words(label, text, size, min);
-            var height = Mathf.Max(label.fontSize * 1.3f, Mathf.Min(preferred + 2f, label.fontSize * 1.25f * 4f));
-            Place(label.rectTransform, 0f, y, height, 0f);
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var width = label.rectTransform.rect.width;
+            for (var s = size; s >= Mathf.Min(size, min); s--)
+            {
+                label.fontSize = s;
+                if (MapTextFit.Width(label, joined) <= width)
+                {
+                    label.text = joined;
+                    return Settle(label, y, 0f);
+                }
+            }
+
+            var broken = string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second) ? joined : first + "\n" + second;
+            return WordsAt(label, broken, size, min, style, color, y);
+        }
+
+        /// <summary>
+        /// Wrapped text at <paramref name="y"/> that never breaks inside a word, as many lines as it needs (FB12: no
+        /// line is dropped or cut); <paramref name="leftInset"/> leaves room for an icon.
+        /// </summary>
+        float WordsAt(Text label, string text, int size, int min, FontStyle style, Color color, float y, float leftInset = 0f)
+        {
+            var show = !string.IsNullOrEmpty(text);
+            label.gameObject.SetActive(show);
+            if (!show)
+                return y;
+            Style(label, size, style, color);
+            Place(label.rectTransform, leftInset, y, size * 1.3f, 0f);
+            MapTextFit.Words(label, text, size, min);
+            return Settle(label, y, leftInset);
+        }
+
+        /// <summary>
+        /// FB12: the label as tall as its generated lines (at least 1.3 × its size), so neither the top of a line nor
+        /// a whole line is ever cut, and nothing is truncated. Returns the bottom.
+        /// </summary>
+        static float Settle(Text label, float y, float leftInset)
+        {
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            var height = Mathf.Max(label.fontSize * 1.3f, TextHeight(label) + 2f);
+            Place(label.rectTransform, leftInset, y, height, 0f);
             return y + height;
+        }
+
+        /// <summary>The height <paramref name="label"/>'s text takes at its rect width, in rect units, as it draws it.</summary>
+        internal static float TextHeight(Text label)
+        {
+            if (label == null || label.font == null || string.IsNullOrEmpty(label.text))
+                return 0f;
+            var width = label.horizontalOverflow == HorizontalWrapMode.Wrap ? label.rectTransform.rect.width : 0f;
+            var settings = label.GetGenerationSettings(new Vector2(width, 0f));
+            var unit = label.pixelsPerUnit > 0.0001f ? label.pixelsPerUnit : 1f;
+            return label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, settings) / unit;
         }
 
         static void Style(Text label, int size, FontStyle style, Color color)

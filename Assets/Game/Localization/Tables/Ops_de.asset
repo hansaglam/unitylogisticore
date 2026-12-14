@@ -1682,6 +1682,42 @@ MonoBehaviour:
     m_Localized: Demo
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318901
+    m_Localized: "St\u00FCckgut"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318902
+    m_Localized: Textilien
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318903
+    m_Localized: Maschinenteile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318904
+    m_Localized: Baustoffe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318905
+    m_Localized: "M\u00F6bel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318906
+    m_Localized: "Tiefk\u00FChlkost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318907
+    m_Localized: "Frisches Obst und Gem\u00FCse"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318908
+    m_Localized: Milchprodukte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318909
+    m_Localized: Arzneimittel
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

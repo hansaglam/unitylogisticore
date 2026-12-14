@@ -247,7 +247,8 @@ namespace LogistiCore.Facility
                 && string.Equals(cached.CargoKey, item.CargoId, StringComparison.Ordinal)
                 && string.Equals(cached.DestinationCityId, item.DestinationCityId, StringComparison.Ordinal)
                 && cached.CargoUnits == units
-                && cached.ColdChain == item.ColdChain)
+                && cached.ColdChain == item.ColdChain
+                && cached.AmountInKilograms == MapCargoCopy.IsKilograms(item.Unit))
                 return cached;
 
             if (_shipments.Count >= MaxCachedShipments)
@@ -261,7 +262,8 @@ namespace LogistiCore.Facility
                 item.DestinationCityId,
                 units,
                 isDemo: false,
-                coldChain: item.ColdChain);
+                coldChain: item.ColdChain,
+                amountInKilograms: MapCargoCopy.IsKilograms(item.Unit));
             _shipments[item.ContractId] = shipment;
             return shipment;
         }

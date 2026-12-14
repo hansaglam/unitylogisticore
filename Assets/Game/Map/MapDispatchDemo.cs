@@ -26,6 +26,7 @@ namespace LogistiCore.Map
         public const string Currency = "LGC";
         public const int Scale = 2;
         public const int MaxReroutes = 2;
+        /// <summary>The old single demo cargo id (still a known id); demo jobs now carry their own cargo (FB12).</summary>
         public const string Cargo = "lc_dev_general_freight_v1";
         public const string TruckA = "demo_route_truck_1";
         public const string TruckB = "demo_route_truck_2";
@@ -111,11 +112,11 @@ namespace LogistiCore.Map
 
         static readonly DemoJob[] Catalog =
         {
-            new DemoJob(JobYalova, "tr-06-ankara", "tr-77-yalova", "18", "412500", false, YalovaRoutes),
-            new DemoJob(JobKayseri, "tr-06-ankara", "tr-38-kayseri", "12", "298000", true, KayseriRoutes),
-            new DemoJob(JobIzmir, "tr-34-istanbul", "tr-35-izmir", "20", "365000", false, IzmirRoutes),
-            new DemoJob(JobAntalya, "tr-06-ankara", "tr-07-antalya", "16", "389000", false, AntalyaRoutes),
-            new DemoJob(JobCankiri, "tr-06-ankara", "tr-18-cankiri", "14", "320000", false, CankiriRoutes)
+            new DemoJob(JobYalova, "tr-06-ankara", "tr-77-yalova", "lc_cargo_textiles_v1", "18000", "412500", false, YalovaRoutes),
+            new DemoJob(JobKayseri, "tr-06-ankara", "tr-38-kayseri", "lc_cargo_dairy_v1", "12400", "298000", true, KayseriRoutes),
+            new DemoJob(JobIzmir, "tr-34-istanbul", "tr-35-izmir", "lc_cargo_machinery_v1", "20000", "365000", false, IzmirRoutes),
+            new DemoJob(JobAntalya, "tr-06-ankara", "tr-07-antalya", "lc_cargo_furniture_v1", "16500", "389000", false, AntalyaRoutes),
+            new DemoJob(JobCankiri, "tr-06-ankara", "tr-18-cankiri", "lc_cargo_building_v1", "14500", "320000", false, CankiriRoutes)
         };
 
         static readonly DemoEvent[] Events =
@@ -558,9 +559,9 @@ namespace LogistiCore.Map
                     false,
                     Job.Origin,
                     Job.Destination,
-                    Cargo,
+                    Job.Cargo,
                     Job.Quantity,
-                    "t",
+                    MapCargoCopy.Kilograms,
                     Job.Gross,
                     Currency,
                     Scale,
@@ -744,11 +745,12 @@ namespace LogistiCore.Map
 
         readonly struct DemoJob
         {
-            public DemoJob(string id, string origin, string destination, string quantity, string gross, bool cold, DemoRoute[] routes)
+            public DemoJob(string id, string origin, string destination, string cargo, string quantity, string gross, bool cold, DemoRoute[] routes)
             {
                 Id = id;
                 Origin = origin;
                 Destination = destination;
+                Cargo = cargo;
                 Quantity = quantity;
                 Gross = gross;
                 Cold = cold;
@@ -758,6 +760,11 @@ namespace LogistiCore.Map
             public string Id { get; }
             public string Origin { get; }
             public string Destination { get; }
+
+            /// <summary>The backend cargo id the demo job shows (FB12: varied cargo, display only).</summary>
+            public string Cargo { get; }
+
+            /// <summary>Whole kilograms, as the backend sends a quantity.</summary>
             public string Quantity { get; }
             public string Gross { get; }
             public bool Cold { get; }

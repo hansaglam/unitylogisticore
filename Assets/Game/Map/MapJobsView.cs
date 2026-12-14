@@ -2214,6 +2214,9 @@ namespace LogistiCore.Map
         {
             if (!item.HasQuantity)
                 return "";
+            // FB12: the backend's kg reads as a weight ("14.5 t", "14,5 t"); any other unit keeps grouped digits.
+            if (MapCargoCopy.TryWeight(item.Quantity, item.Unit, LocaleService.CurrentCulture, out var weight))
+                return weight;
             var thousands = LocaleService.CurrentCode == LocaleCodes.English ? "," : ".";
             var qty = item.Quantity;
             if (MapJobsMoney.TryGroupDigits(qty, thousands, out var grouped))
@@ -2227,7 +2230,7 @@ namespace LogistiCore.Map
         {
             if (!item.HasCargo)
                 return "";
-            var key = OpsContent.CargoKey(item.CargoId);
+            var key = MapCargoCopy.NameKey(item.CargoId);
             if (!string.IsNullOrEmpty(key))
             {
                 var named = Line(key);

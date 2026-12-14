@@ -100,13 +100,25 @@ namespace LogistiCore.Tests
                             Assert.Greater(image.rect.height, 0f, where);
                             var plate = panel.PlateLabel;
                             Assert.GreaterOrEqual(-plate.rectTransform.anchoredPosition.y, image.rect.height - 0.5f, where + " plate under the image");
-                            Assert.AreEqual(HorizontalWrapMode.Overflow, plate.horizontalOverflow, where + " plate is one line");
-                            Assert.Less(plate.rectTransform.rect.height, plate.fontSize * 2f, where + " one line high");
+                            // FB12 (owner test at 5e48160): plate · region on one line when it fits, else the plate
+                            // on line 1 and the region on line 2; never "…" (was: always one line, cut with "…").
                             MapCities.TryGet(cityId, out var city);
                             StringAssert.Contains(city.Plate, panel.PlateText, where);
+                            StringAssert.DoesNotContain("…", panel.PlateText, where + " plate row is never cut");
+                            if (panel.PlateText.IndexOf('\n') < 0)
+                            {
+                                Assert.AreEqual(HorizontalWrapMode.Overflow, plate.horizontalOverflow, where + " plate is one line");
+                                Assert.Less(plate.rectTransform.rect.height, plate.fontSize * 2f, where + " one line high");
+                            }
+                            else
+                            {
+                                Assert.AreEqual(2, panel.PlateText.Split('\n').Length, where + " plate, then region");
+                                Assert.GreaterOrEqual(plate.rectTransform.rect.height, plate.fontSize * 2f, where + " two lines high");
+                            }
                             var warehouse = panel.WarehouseLabel;
                             Assert.Greater(-warehouse.rectTransform.anchoredPosition.y, -plate.rectTransform.anchoredPosition.y, where + " warehouse under plate");
-                            Assert.AreEqual(HorizontalWrapMode.Overflow, warehouse.horizontalOverflow, where + " warehouse is one short line");
+                            // FB12: the warehouse line wraps at words instead of ending with "…".
+                            StringAssert.DoesNotContain("…", panel.WarehouseText, where + " warehouse line is never cut");
 
                             // Same sizes as the context panel: never above its font, at most three points below.
                             Assert.LessOrEqual(plate.fontSize, metrics.CanvasFont, where);
