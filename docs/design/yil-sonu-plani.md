@@ -277,6 +277,12 @@ Bilerek ertelenenler:
 - "Canlı operasyon bağlantısı yok" satırı yalnız geliştirici sürümünde görünür.
 - Demoda üst bardaki LGC, seviye ve XP demo değerleriyle görünür.
 
+**14 Aralık kararları (0e91a0e testi temiz):**
+- Rota eşikleri onaylandı: en hızlı rota en az %10 kısa sürmeli, otoyolsuz rota en az %3 fazla kazandırmalı.
+- Her iş türünde tek rotalı işe izin verilir; böylece varış şehirleri geri gelir.
+- "Hep otoyolsuz" stratejisinin simülasyonda en kârlı çıkması değiştirilmez.
+- İ5 çizimleri başlar: önce tarz örneği ve ilk parti, sahip tarzı onaylayınca kalanlar ve oyuna bağlama.
+
 **v2.1 notu — yeni para çıkışları:** Oyuncu ilerledikçe biriken parayı harcayacağı yeni şeyler gerekir: tır kaplamaları (görünüm), tır ve depo ekipmanı (ör. daha az yakıt, daha hızlı yükleme), yeni şehirde tesis. Altınla alınan hiçbir şey doğrudan Şirket Puanı vermez kuralı geçerlidir.
 
 ### Harita genişlemesi
