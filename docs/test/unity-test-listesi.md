@@ -1069,3 +1069,33 @@ Owner geri bildirimi 4: her iş "Genel Yük · 1.000 kg" gösteriyordu. Yeni hav
 | FB12U.6 | Ankara → **Rota demosunu dene** → İşler: Yalova / Kayseri / Antalya / Çankırı | Satır ve detayda "Tekstil · 18 t", "Süt ürünleri · 12,4 t", "Mobilya · 16,5 t", "Yapı malzemesi · 14,5 t" (en: "Textiles · 18 t"…) | `fix/fb12-sehir-yuk` |
 | FB12U.7 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; backend FB12 dalı seed'lenmiş) → İşler | Her iş backend'in yük adı ve ağırlığıyla ("Dondurulmuş gıda · 14,5 t"); bilinmeyen kimlik "Bilinmeyen yük"; ham kimlik ya da "14.500 kg" yok | `fix/fb12-sehir-yuk` + backend FB12 |
 | FB12U.8 | Emülatörlü: bir işi kabul et → Tesis sekmesi → rampaya yanaşan tır | Kart "Yük: <ad>", "Miktar: 14,5 t" (birim değil) | `fix/fb12-sehir-yuk` + backend FB12 |
+
+#### FB13 (sim). Telefonda büyük iş ekranının üstü: tek satırlık sabit başlık ve sekmeler — dal: `fix/fb13-telefon-ust` → `integration/v2-isler`
+
+Sahip kararı (fb12 açık nokta 1): kısa görünüm alanında iş ekranı kaydırılmış açılmaz, üst kısım sıkışır. FB12s.9'daki "844×390'da rota satırı ilk ekranda değildir" maddesinin yerini alır.
+
+- **Eşik görünüm alanı yüksekliğidir, cihaz değil.** İşler paneli 320 pt'den kısaysa (`MapJobsLayout.CompactDetail`) kısa görünüm sayılır. 844×390'da panel ~180 pt, 932×430'da ~220 pt; 1920×1080 (~850 pt) ve tabletler eski düzende kalır.
+- **Sabit başlık (detayın en üstü, kaymaz):**
+  - Tek satır: `Ankara → Manisa · 602 km · 5.196 LGC · 14 dk`. Her parça mevcut metin ve biçimlendiricilerden gelir: başlık + km (`MapRouteDistance`), ödül (`MapJobsMoney`, küsuratsız), geri sayım (`LocalizedFormatting.Countdown`; bir dakikadan az kalınca "1 dk'dan az").
+  - İş adı her zaman kendi boyunda ve tamdır, asla "…" ile bitmez.
+  - Ödül · geri sayım sığmazsa sırayla: değer boyuna (15 pt), sonra etiket boyuna (13 pt) küçülür; yine sığmazsa geri sayım düşer (aşağıdaki teklif satırında kalır); o da olmazsa ödül düşer (Ödül satırında kalır). Başlıkta görünen şey aşağıda tekrar edilmez.
+  - İş adı tek başına bile sığmazsa alt satıra geçer (başlık uzar).
+  - Altında adım sekmeleri tam etiketleriyle ("Rota / Araç ve sürücü / Yola çık"), × düğmesinin solunda. Kaydırınca başlık ve sekmeler yerinde kalır.
+- **Kayan kısım rota seçenekleriyle başlar:** rota satırları, araç ve sürücü, yola çık; işin bilgileri (durum, yük, soğuk zincir, teklif satırı) onların altında. Kartın "Rota seç" başlığı telefonda gösterilmez; yanan "Rota" sekmesi bölümün adıdır.
+- **Liste yanında:** kategoriler (Mevcut/Aktif/Geçmiş) ve demo düğmesi yalnız liste sütununda durur; detay panelin en üstünden başlar. Demo düğmesi bu durumda kategorilerin üstünde kendi satırındadır.
+- fb8-4 (kesik satır yok), fb6-1 (sekmeler sabit) ve fb12 ilk kare doğruluğu korunur. 1920×1080 değişmedi.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB13s.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | Bu daldan yeni kırmızı yok | `fix/fb13-telefon-ust` |
+| FB13s.2 | Test Runner (EditMode): `JobScreenFirstFrameTests` (8 test) | Hepsi geçer. Ekranlar artık 844×390, 932×430, 1920×1080. Yeni: `Fb13_OneTapOnAPhone_…` (Manisa: telefonda satır tam olarak "ad · km · ödül · geri sayım", sabit başlık, tam sekmeler, ilk rota satırı görünümde, kaydırınca başlık yerinde) ve `Fb13_LongCityNames_…` (Ankara → Kahramanmaraş, Kahramanmaraş → Afyonkarahisar; ad tam, "…" yok) | `fix/fb13-telefon-ust` |
+| FB13s.3 | Test Runner (EditMode): `OwnerFeedback8UiTests`, `MapCityCardsAndJobsTypeTests`, `MapJobsLandscapeTests`, `MapRouteChoiceViewTests`, `MapOneTapJobTests`, `AcceptToDepartTests`, `OwnerFeedback2Tests`, `Fb12CityPanelAndCargoTests`, `Fb12EmulatorOffersTests` | Hepsi geçer | `fix/fb13-telefon-ust` |
+| FB13s.4 | Test Runner (PlayMode): `MapOneTapJobPlayModeTests` (4 test) | Hepsi geçer; yeni `CityJob_OnAPhone_TheFirstFrameHasThePinnedHeadTabsAndRouteRow_TrEnDe_844And932` tıklamadan sonraki ilk karede | `fix/fb13-telefon-ust` |
+| FB13s.5 | Eski kodla kırmızı (isteğe bağlı): `5d2aea8` commit'ini (yalnız testler ve test erişimcileri) aç, FB13s.2'nin iki yeni testini ve FB13s.4'ün yeni testini koş | Kırmızı: "a short viewport opens the compact head" | `fix/fb13-telefon-ust` |
+| FB13s.6 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view **844×390**, tr: Ankara → **Rota demosunu dene** → bir işe tek dokun | Kaydırmadan: üstte tek satır "Ankara → Yalova · 433 km · … LGC · .. dk" (ya da sığan kısa biçim), altında tam sekmeler, onların altında ilk rota satırı bütün | `fix/fb13-telefon-ust` |
+| FB13s.7 | Aynı, detayı aşağı kaydır, sonra "Rota" sekmesine dokun | Başlık satırı ve sekmeler yerinde kalır; altında durum, yük, teklif satırı görünür; "Rota" rota satırlarına geri getirir | `fix/fb13-telefon-ust` |
+| FB13s.8 | Aynı, 932×430 ve en/de | Aynı; ad hiç "…" ile bitmez, × düğmesine binmez | `fix/fb13-telefon-ust` |
+| FB13s.9 | Aynı, 1920×1080 | Eski düzen: başlık, durum, yük, ödül satırları, "Rota seç", sekmeler, rota satırı (FB12s.5 gibi) | `fix/fb13-telefon-ust` |
+| FB13s.10 | **Emülatörlü** (Emulator Auth Test girişi, LIVE_HOLD kapalı), 844×390, tr: Ankara → Manisa → tek dokunuş | İlk karede "Ankara → Manisa · 602 km · 5.196 LGC · 14 dk" tek satır, sekmeler tam, "Tek rota" satırı görünümde | `fix/fb13-telefon-ust` |
+| FB13s.11 | Emülatörlü, 844×390 ve 932×430: Kahramanmaraş'ın panelinde (ya da Ankara → Kahramanmaraş) bir iş | Uzun ad tam; ödül/geri sayım küçük boyda ya da kendi satırlarında; sekmeler ve rota satırı ilk karede | `fix/fb13-telefon-ust` |
+| FB13s.12 | Emülatörlü, 844×390: **Kabul Et** | Turuncu "Canlı komutlar kapalı (test modu)" bildirimi düğmenin üstünde (FB12s.8); başlık satırı ve sekmeler yerinde | `fix/fb13-telefon-ust` |
