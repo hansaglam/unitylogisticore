@@ -4,6 +4,7 @@
     "references": [
         "LogistiCore.Runtime",
         "LogistiCore.Editor",
+        "LogistiCore.PlayModeTests",
         "Unity.Localization",
         "Unity.Localization.Editor",
         "Unity.ResourceManager",

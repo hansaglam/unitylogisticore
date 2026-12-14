@@ -145,6 +145,8 @@ namespace LogistiCore.Map
         internal Text OptionTitleLabel(int index) => index >= 0 && index < MaxOptions ? _optionTitle[index] : null;
         internal Text OptionFactsLabel(int index) => index >= 0 && index < MaxOptions ? _optionFacts[index] : null;
         internal Button StepButton(int index) => index >= 0 && index < 3 ? _stepButton[index] : null;
+        internal Text StepLabel(int index) => index >= 0 && index < 3 ? _stepLabel[index] : null;
+        internal Text TitleLabel => _title;
 
         /// <summary>The step tabs' row (in the card, or in the host given to <see cref="DockSteps"/>).</summary>
         internal RectTransform StepsRow => _steps;

@@ -385,6 +385,8 @@ namespace LogistiCore.Map
         internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
         internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
         internal Text DetailNameLabel => _detailName;
+        internal Text DetailStatusLabel => _detailStatus;
+        internal Text DetailBodyLabel => _detailBody;
         internal Text DetailRewardLabel => _detailRewardValue;
         internal Text OriginLabel => _originLabel;
         internal Text DestinationLabel => _destinationLabel;

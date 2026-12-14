@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using LogistiCore.Backend;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
@@ -40,6 +41,7 @@ namespace LogistiCore.Tests
             MapDispatch.ResetForTests();
             MapJobsEquipmentSelection.Clear();
             MapRoutePreview.Clear();
+            MapJobsStore.ClearTrusted();
             ClientJobsRuntime.ReleaseNoSessionForTests();
         }
 
@@ -146,6 +148,64 @@ namespace LogistiCore.Tests
             Assert.IsTrue(card.Showing);
             StringAssert.StartsWith(MapDispatchDemo.PlateA + " · " + MapDispatchDemo.DriverNameA, card.CopyText);
             Assert.AreEqual(3, card.CopyText.Split('\n').Length, card.CopyText);
+        }
+
+        /// <summary>
+        /// Owner test fb12 1 in the running map scene: one tap on Ankara → Manisa (the emulator's single-route offer,
+        /// parsed by the client) shows the big job screen right in the next rendered frame: whole step tab names, the
+        /// route row in view on 1920×1080, no gap under the title, and nothing that a later frame or layout still
+        /// changes. tr, en and de; 844×390 and 1920×1080. No scroll and no waiting beyond the one frame.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CityJob_RealSingleRouteOffer_TheFirstFrameIsWhole_TrEnDe_844And1920()
+        {
+            var screens = new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+            var safes = new[] { new Rect(47f, 21f, 750f, 369f), new Rect(0f, 0f, 1920f, 1080f) };
+            var locales = new[] { LocaleCodes.Turkish, LocaleCodes.English, LocaleCodes.German };
+            foreach (var locale in locales)
+            {
+                for (var s = 0; s < screens.Length; s++)
+                {
+                    var label = locale + " " + screens[s].x + "x" + screens[s].y;
+                    // A fresh load each time: the job screen is built anew, as at the player's first open.
+                    yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+                    yield return null;
+                    for (var wait = 0; wait < 600 && !LocaleService.IsReady; wait++)
+                        yield return null;
+                    Assert.IsTrue(LocaleService.IsReady, label + " localization is ready");
+                    Assert.IsTrue(LocaleService.TrySelect(locale), label);
+                    MapJobsStore.ClearOverride();
+                    MapDispatch.ResetForTests();
+                    Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12OfferFixture.Snapshot(Fb12OfferFixture.Page())), label);
+                    var shell = MapCommandShell.Attach(SceneManager.GetActiveScene());
+                    shell.Apply(screens[s].x, screens[s].y, safes[s]);
+                    shell.ShowCity("tr-06-ankara");
+                    yield return Settle(3);
+
+                    var panel = shell.CityPanel;
+                    var index = -1;
+                    for (var i = 0; i < panel.OfferRowCount; i++)
+                    {
+                        if (panel.OfferId(i) == Fb12OfferFixture.Manisa)
+                            index = i;
+                    }
+
+                    Assert.GreaterOrEqual(index, 0, label + " Ankara lists the Manisa job");
+                    Click(panel.OfferButton(index));
+                    // The frame the player sees first.
+                    yield return null;
+                    var jobs = shell.Management.Jobs;
+                    Assert.AreEqual(Fb12OfferFixture.Manisa, jobs.SelectedId, label);
+                    var shown = Fb12JobScreenChecks.Snapshot(jobs.transform);
+                    Fb12JobScreenChecks.AssertFirstFrame(jobs, label, screens[s].x >= 1900f);
+                    // Later frames (the scroll rect's own passes, the countdown poll) change nothing either.
+                    yield return Settle(3);
+                    Assert.AreEqual(shown, Fb12JobScreenChecks.Snapshot(jobs.transform), label + " a later frame moved or changed something");
+                }
+            }
+
+            LocaleService.TrySelect(LocaleCodes.English);
+            MapJobsStore.ClearTrusted();
         }
 
         /// <summary>A component anywhere under <paramref name="scene"/>'s roots, inactive and DontSave objects included.</summary>
