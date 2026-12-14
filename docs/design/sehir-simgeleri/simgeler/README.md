@@ -1,6 +1,6 @@
 # Şehir simgeleri (İ5) — 81 il
 
-`docs/design/sehir-simgeleri.md` listesindeki (14 Aralık onaylı, aynı gün ilk parti incelemesiyle güncellenen) simgelerin çizimleri: 81 ilin hepsi. İlk partinin (01–20, 34, 35) tarzı 14 Aralık'ta onaylandı; kalan 59 il aynı üreticiyle, aynı ızgara, palet ve dışa aktarımla çizildi. Henüz `Assets/` altında hiçbir şey yok; oyuna bağlama ayrı iş.
+`docs/design/sehir-simgeleri.md` listesindeki (14 Aralık onaylı, aynı gün ilk parti incelemesiyle güncellenen) simgelerin çizimleri: 81 ilin hepsi. İlk partinin (01–20, 34, 35) tarzı 14 Aralık'ta onaylandı; kalan 59 il aynı üreticiyle, aynı ızgara, palet ve dışa aktarımla çizildi. Oyuna bağlıdır: `python3 -I tools/copy-city-icons.py` 256 px PNG'leri `Assets/Game/Map/Resources/CityIcons/NN.png` olarak kopyalar; simge değişince betik yeniden çalıştırılır (`--check` farkı gösterir).
 
 ## Dosyalar
 
