@@ -49,6 +49,7 @@ namespace LogistiCore.Map
         bool _headShowsCountdown;
         string _headReward = "";
         string _headCountdown = "";
+        string _headCountdownValue = "";
         string _rewardLabelCopy = "";
         string _rewardValueCopy = "";
         string _bodyCopy = "";
@@ -433,7 +434,7 @@ namespace LogistiCore.Map
         internal string HeadCountdownText => _headCountdown ?? "";
 
         /// <summary>fb14: the offer's time left alone ("14 dk"), the value the head's countdown names.</summary>
-        internal string HeadCountdownValue => _headCountdown ?? "";
+        internal string HeadCountdownValue => _headCountdownValue ?? "";
 
         /// <summary>The detail's close button (tests read where it is).</summary>
         internal RectTransform DetailCloseRect => _detailClose != null ? (RectTransform)_detailClose.transform : null;
@@ -960,8 +961,10 @@ namespace LogistiCore.Map
 
             _list.gameObject.SetActive(showList);
             _detail.gameObject.SetActive(showDetail);
+            // fb14 (owner test): on a short viewport the panel's own × right above is the detail's only close; a second ×
+            // stacked under it is gone (the corner keeps its behaviour: a one-tap job returns where it came from).
             if (_detailClose != null)
-                _detailClose.gameObject.SetActive(showDetail);
+                _detailClose.gameObject.SetActive(showDetail && !_compact);
             _back.gameObject.SetActive(stacked && showDetail);
             var topBlock = statusH + (showCats ? catH + 8f : (statusH > 0f ? 6f : 0f));
             var noticeActions = 0f;
@@ -1008,7 +1011,7 @@ namespace LogistiCore.Map
                 _detailScroll.anchorMax = Vector2.one;
                 _detailScroll.offsetMin = new Vector2(0f, actions);
                 _detailScroll.offsetMax = Vector2.zero;
-                var contentHeight = LayoutDetail(type, close + 8f) + 8f;
+                var contentHeight = LayoutDetail(type, _detailClose != null && _detailClose.gameObject.activeSelf ? close + 8f : 0f) + 8f;
                 var selectedId = _shown.SelectedId ?? "";
                 var selectedState = DetailState(selectedId);
                 if (selectedId != _detailLaidOutId || selectedState != _detailLaidOutState)
@@ -2293,7 +2296,8 @@ namespace LogistiCore.Map
             // fb13: the compact head may carry the reward and the offer countdown; the layout then leaves them out of
             // the rows below (ShowDetailCopy).
             _headReward = selected.HasSafeReward ? _rewardValueCopy : "";
-            _headCountdown = HeadCountdown(selected);
+            _headCountdownValue = HeadCountdown(selected, false);
+            _headCountdown = HeadCountdown(selected, true);
             _bodyCopy = DetailCopy(selected, true);
             _bodyNoOfferCopy = DetailCopy(selected, false);
             _detailRewardLabel.text = _rewardLabelCopy;
@@ -2544,14 +2548,18 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// fb13: the offer countdown alone for the compact head ("14 dk", "1 sa 5 dk", "1 dk'dan az"); empty without an
+        /// fb13: the offer countdown for the compact head; fb14 (owner test) names it as the offer's so a phone does not
+        /// read it as the travel time: "Teklif 14 dk" (<paramref name="named"/>), or the bare "14 dk". Empty without an
         /// open offer or once the backend clock passed its end (the facts line then reads "Süresi doldu").
         /// </summary>
-        string HeadCountdown(MapJobsItem item)
+        string HeadCountdown(MapJobsItem item, bool named)
         {
             if (!item.HasOfferExpiry || item.Expired || !MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires))
                 return "";
-            return MapCountdownCopy.Short(ClientServerClock.Until(expires), LocaleService.CurrentCulture, Line);
+            var remaining = ClientServerClock.Until(expires);
+            return named
+                ? MapCountdownCopy.OfferShort(remaining, LocaleService.CurrentCulture, Line)
+                : MapCountdownCopy.Short(remaining, LocaleService.CurrentCulture, Line);
         }
 
         string DetailCopy(MapJobsItem item, bool offerCountdown)
@@ -2741,6 +2749,7 @@ namespace LogistiCore.Map
         {
             _headReward = "";
             _headCountdown = "";
+            _headCountdownValue = "";
             _rewardLabelCopy = "";
             _rewardValueCopy = "";
             _bodyCopy = "";

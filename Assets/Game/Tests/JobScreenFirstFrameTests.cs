@@ -604,3 +604,66 @@ namespace LogistiCore.Tests
         }
     }
 }
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner test fb14, engine-free: the phone head's countdown is named as the offer's, by the existing countdown
+    /// formatter, in each language ("Teklif 14 dk", "Offer 14 min", "Angebot 14 Min."), and the key is in all three.
+    /// </summary>
+    public sealed class Fb14OfferLabelTests
+    {
+        static readonly System.Globalization.CultureInfo Turkish = LocalizedFormatting.CultureForLocale(LocaleCodes.Turkish);
+        static readonly System.Globalization.CultureInfo English = LocalizedFormatting.CultureForLocale(LocaleCodes.English);
+        static readonly System.Globalization.CultureInfo German = LocalizedFormatting.CultureForLocale(LocaleCodes.German);
+
+        [Test]
+        public void OfferShort_NamesTheOfferCountdownInEachLanguage()
+        {
+            var minutes = System.TimeSpan.FromMinutes(14);
+            Assert.AreEqual("Teklif 14 dk", MapCountdownCopy.OfferShort(minutes, Turkish, Copy("tr")));
+            Assert.AreEqual("Offer 14 min", MapCountdownCopy.OfferShort(minutes, English, Copy("en")));
+            Assert.AreEqual("Angebot 14 Min.", MapCountdownCopy.OfferShort(minutes, German, Copy("de")));
+            Assert.AreEqual("Teklif 1 sa 5 dk", MapCountdownCopy.OfferShort(System.TimeSpan.FromMinutes(65), Turkish, Copy("tr")));
+            Assert.AreEqual("Teklif 1 dk'dan az", MapCountdownCopy.OfferShort(System.TimeSpan.FromSeconds(20), Turkish, Copy("tr")));
+            Assert.AreEqual("Offer less than 1 min", MapCountdownCopy.OfferShort(System.TimeSpan.FromSeconds(20), English, Copy("en")));
+            // Once expired the head carries nothing; the facts line reads "Süresi doldu".
+            Assert.AreEqual("", MapCountdownCopy.OfferShort(System.TimeSpan.Zero, Turkish, Copy("tr")));
+            Assert.AreEqual("", MapCountdownCopy.OfferShort(minutes, Turkish, null));
+            // The value is the one the bare short form shows, so the facts line and the head agree.
+            Assert.AreEqual("Teklif " + MapCountdownCopy.Short(minutes, Turkish, Copy("tr")), MapCountdownCopy.OfferShort(minutes, Turkish, Copy("tr")));
+        }
+
+        [Test]
+        public void OfferShortKey_IsInTheKeysAndHasThreeLanguages()
+        {
+            Assert.Contains(OpsContent.CountdownOfferShort, OpsContent.Keys);
+            var found = 0;
+            foreach (var line in OpsContent.Lines)
+            {
+                if (line.Key != OpsContent.CountdownOfferShort)
+                    continue;
+                found++;
+                Assert.AreEqual("Offer {0}", line.English);
+                Assert.AreEqual("Teklif {0}", line.Turkish);
+                Assert.AreEqual("Angebot {0}", line.German);
+            }
+
+            Assert.AreEqual(1, found);
+        }
+
+        static System.Func<string, string> Copy(string code)
+        {
+            return key =>
+            {
+                foreach (var line in OpsContent.Lines)
+                {
+                    if (line.Key == key)
+                        return code == "tr" ? line.Turkish : code == "de" ? line.German : line.English;
+                }
+
+                return "";
+            };
+        }
+    }
+}
