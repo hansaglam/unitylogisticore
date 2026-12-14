@@ -13,6 +13,9 @@ export const LOCAL_DEV_CONTRACT_V5 = "lc_dev_contract_v5";
 /** FB8 (13 Dec): lc_dev_contract_v5 under route_choice_v3 (fastest only when ≥ 10 % faster, no-motorway only when it pays
  * ≥ 3 % more; ROUTE_CHOICE_CONTRACT "FB8 eki"). New pools use it; v1–v5 stay readable and keep working. Same 20-minute pools. */
 export const LOCAL_DEV_CONTRACT_V6 = "lc_dev_contract_v6";
+/** FB11 (14 Dec, owner decision): lc_dev_contract_v6 with minRouteOptions 1 in every slot, so single-route jobs come back in
+ * all slots (ROUTE_CHOICE_CONTRACT "FB11 eki"). Pay, XP, ranges, costs, pools and route_choice_v3 unchanged; v1–v6 keep working. */
+export const LOCAL_DEV_CONTRACT_V7 = "lc_dev_contract_v7";
 /** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
 export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;
 

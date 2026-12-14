@@ -119,3 +119,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## FB8 eki — `lc_dev_contract_v6` (13 Aralık 2026)
 
 `lc_dev_contract_v6` teslimatları v5 ile aynı kuralla çalışır (800 ms/sürüş dk, `road_events_v2`, hız primi, yolda rota değiştirme); yalnız teklifte sunulan rota seçenekleri `route_choice_v3` süzgecinden geçer (ROUTE_CHOICE_CONTRACT "FB8 eki"). v5 teslimatları değişmeden devam eder.
+
+## FB11 eki — `lc_dev_contract_v7` (14 Aralık 2026)
+
+`lc_dev_contract_v7` teslimatları v6 ile aynı kuralla çalışır; yalnız her slot tek rotalı iş sunabilir (ROUTE_CHOICE_CONTRACT "FB11 eki"). Tek rotalı teslimat da yolda rota değiştirebilir. v6 teslimatları değişmeden devam eder.

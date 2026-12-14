@@ -252,3 +252,31 @@ Owner geri bildirimi (Unity testi 5): rota seçenekleri gerçekten farklı olmal
 ### DTO
 
 Yeni alan yoktur. `routeChoice.policy` `"route_choice_v3"`, `routeChoice.minRouteOptions` v2'deki gibi bulunur; `settlement` DTO'sundaki `speedPremiumBps` ve `speedPremium` alanları `route_choice_v2` **ve** `route_choice_v3` terms'inde bulunur (eski sözleşmelerin DTO'su bayt bayt aynı). İstemcide değişiklik gerekmez: kart seçenek listesini ve primi sunucudan aldığı gibi gösterir; `fastest` gelmezse kart göstermez.
+
+## FB11 eki — Tek rotalı işler her slotta: `lc_dev_contract_v7` (14 Aralık 2026)
+
+Owner kararı (FB8 açık noktaları, 14 Aralık): (1) `route_choice_v3` eşikleri (%10 en hızlı, %3 otoyolsuz) olduğu gibi onaylandı, politika değişmez; (2) seçenek (a) **bütün iş türlerinde**: her slot tek rotalı iş sunabilir, böylece FB8'de kaybolan varış illeri geri gelir; (3) "hep otoyolsuz" stratejisi için ücret/eşik değişikliği yok. Ölçüm [v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "FB11".
+
+### Katalog
+
+`generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v7` ile üretir. `lc_dev_contract_v6` ile **aynıdır** (`route_choice_v3`, havuz 20 dk × 5, `msPerDriveMinute` 800, `road_events_v2`, `maxReroutes` 2, `lc_dev_operating_cost_v3`, depo bonusu politikası, kazanç, XP, mesafeler, kargo, seviye ve yetenek şartları); yalnız **her şablonun `minRouteOptions` değeri 1** ve şablon kimlikleri `_v7` sonekiyle:
+
+| Slot | Şablon | Çıkış | km | Soğuk | `minRouteOptions` (v6 → v7) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | `lc_tr_job_near_ankara_v7` | Ankara | 80–300 | hayır | 1 → 1 |
+| 1 | `lc_tr_job_regional_ankara_cold_v7` | Ankara | 100–480 | evet | 2 → **1** |
+| 2 | `lc_tr_job_long_ankara_v7` | Ankara | 400–900 | hayır | 2 → **1** |
+| 3 | `lc_tr_job_regional_any_v7` | herhangi | 100–400 | hayır | 2 → **1** |
+| 4 | `lc_tr_job_long_any_cold_v7` | herhangi | 400–900 | evet | 2 → **1** |
+
+Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v7` (v6 ile aynı biçim).
+
+### Kurallar
+
+- `route_choice_v3` süzgeci aynen uygulanır (FB8 eki madde 1–6): sunulan "En hızlı" hâlâ ≥ %10 hızlı, "Otoyolsuz" hâlâ ≥ %3 daha çok para bırakır. Anlamlı ikinci seçeneği olmayan il çifti artık **aday çifttir** ve yalnız `shortest` seçeneğiyle (`options.length` 1) sunulur; `routeChoice.minRouteOptions` 1'dir.
+- Tek rotalı teklif kabul edilir, yola çıkar, yolda olay çıkarsa rota değiştirebilir (`rerouteOptions` değişmedi) ve v6 ile aynı ödenir (en kısa rota hız primi almaz).
+- `lc_dev_contract_v1`–`v6` belgeleri değişmez; onlardan çıkmış teklifler epoch sonuna kadar kabul edilir, sözleşme ve teslimatlar kendi pinlenmiş seçenek, prim ve `minRouteOptions` değerleriyle okunur, rota değiştirir ve ödenir.
+
+### DTO
+
+Yeni alan yoktur. İstemci seçenek listesini sunucudan aldığı gibi gösterir; tek seçenekli iş v6'nın slot 0'ında olduğu gibi tek rota kartıyla görünür.

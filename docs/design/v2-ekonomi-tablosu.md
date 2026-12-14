@@ -615,8 +615,74 @@ Okuma:
 - **Otoyolsuz rota artık her sunulduğunda ≥ %3 (ortalama %10) daha çok para bırakır**, ortalama 85 sn daha uzun sürer. Simülasyonda "hep otoyolsuz" 14 günde en çok kazandıran strateji oldu (933 LGC/aktif dk): simüle oyuncu oturum bitince tırı yolda bırakır, uzun süre ona bedava gelir. Oturumda bekleyen oyuncu için en hızlı rota daha iyi. İki rota türünün de rolü var; ikisinin dengesi owner'ın teste göre karar vereceği bir nokta (aşağıda).
 - **Bedel: varış ili çeşitliliği.** Ankara soğuk bölgesel slotu (1) 8 ilden 3 ile iner (Niğde, Yalova, Sakarya), Ankara uzun slotu 10'dan 6'ya, herhangi-çıkışlı bölgesel 42'den 16'ya, uzun soğuk 68'den 42'ye. Sebep ağın seyrekliği (§İ6.7): çoğu il çiftinde ikinci yol ya neredeyse aynı süredir ya da para kazandırmaz. Slotlara tek rotaya izin vermek (`minRouteOptions` 1) çeşitliliği geri getirir (slot 1: 33 il) ama o zaman tekliflerin %81–98'i tek rotalı olur.
 
-### Açık kararlar (owner)
+### Açık kararlar (owner) — 14 Aralık'ta karara bağlandı (aşağıda "FB11")
 
 1. **Eşikler** %10 (en hızlı) ve %3 (otoyolsuz): onay ya da değişiklik. Değişiklik yeni politika kimliği ister (`route_choice_v4`), kod sabitleri pinlidir.
 2. **Çeşitlilik kaybı** (özellikle Ankara soğuk slotunda 3 il): kabul mü, yoksa (a) o slotta `minRouteOptions` 1 (çoğunlukla tek rota), (b) slot 1'in mesafe aralığını genişletmek, (c) ağı sıklaştırmak (yeni koridorlar, İ6.7'deki karar) mı?
 3. **Otoyolsuz rotanın ağırlığı:** simülasyonda "hep otoyolsuz" en iyi 14 günlük strateji. Daha az cazip olması istenirse kaldıraç otoyol ücreti (`lc_dev_operating_cost_v3` 1,80 LGC/km) ya da otoyolsuz eşiğini yükseltmek; öneri: Unity testinde hissi görmeden değiştirmemek.
+
+## FB11 — Tek rotalı işler her slotta: `lc_dev_contract_v7` (14 Aralık 2026)
+
+**Uygulandı (yalnız emülatör).** Sözleşme: ROUTE_CHOICE_CONTRACT "FB11 eki". Yeni katalog `lc_dev_contract_v7` = `lc_dev_contract_v6`, tek fark her slotta `minRouteOptions` 1 (şablon kimlikleri `_v7`). Kazanç, XP, mesafe, gider, havuz ve `route_choice_v3` aynı. Dev üretici ve üç seed bunu kullanır. v1–v6'dan çıkmış teklif, sözleşme ve teslimatlar pinlenmiş seçenekleri ve en az seçenek sayısıyla çalışmaya devam eder (emülatör testi `contractV7.emulators.test.mjs`).
+
+### Owner kararları (FB8 açık noktaları)
+
+| # | Karar | Uygulama |
+| --- | --- | --- |
+| 1 | Eşikler olduğu gibi onaylandı: en hızlı ≥ %10 daha kısa sürüş, otoyolsuz ≥ %3 daha çok para | `route_choice_v3` değişmedi |
+| 2 | Seçenek (a), **bütün iş türlerinde**: her slot tek rotalı iş sunabilir, varış illeri geri gelir | `lc_dev_contract_v7`, slot 0–4 `minRouteOptions` 1 |
+| 3 | Simülasyonda en iyi stratejinin "hep otoyolsuz" olması kabul; ücret ve eşik değişmez | Değişiklik yok (v7'de bu strateji artık "en iyi LGC/dk" ile eşit, aşağıda) |
+
+### Önce / sonra: v6 → v7 (14 gün, 22 Aralık kış başlangıcı)
+
+Komutlar (`backend/` içinde, `npm run build` sonrası): önce `node tools/i6-sim/run.mjs --days 14 --summary --v6`, sonra aynısı `--v6` olmadan. Teklif tabloları: yeni Ankara oyuncusu, 400 havuz.
+
+Slot başına teklifler:
+
+| Slot | İş | Varış ili v6 → **v7** | Tek rotalı teklif v6 → **v7** | En hızlı seçeneği olan v6 → v7 | Otoyolsuz seçeneği olan v6 → v7 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | yakın Ankara | 13 → 13 | %100 → %100 | %0 → %0 | %0 → %0 |
+| 1 | bölgesel Ankara soğuk | 3 → **33** | %0 → **%92** | %0 → %0 | %100 → %9 |
+| 2 | uzun Ankara | 6 → **40** | %0 → **%82** | %41 → %6 | %59 → %12 |
+| 3 | bölgesel herhangi | 16 → **75** | %0 → **%97** | %31 → < %1 | %70 → %3 |
+| 4 | uzun herhangi soğuk | 42 → **74** | %0 → **%90** | %13 → %1 | %87 → %9 |
+| bütün slotlar | | | %20 → **%92** | %17 → **%1** | %63 → **%6** |
+
+Seçenek sunulduğunda değeri aynı kalır (süzgeç aynı): en hızlı ortalama %10,9 → %10,4 kazandırır (41 → 52 sn), primi her zaman %15 ve sunulduğu her teklifte dakika başına daha iyidir. Otoyolsuz en kısaya göre +%10,0 / +85 sn → +%11,7 / +98 sn.
+
+İş başına (en kısa rota, depo bonusu dahil):
+
+| İş | Ort. km v6 → v7 | LGC/iş v6 → v7 | Yakın işe oran v6 → v7 | LGC/dk v6 → v7 | XP/iş v6 → v7 |
+| --- | --- | --- | --- | --- | --- |
+| yakın (slot 0) | 232 → 232 | 2.383 → 2.383 | 1,00× → 1,00× | 936 → 936 | 14,0 → 14,0 |
+| bölgesel (slot 1, 3) | 310 → 303 | 2.637 → 2.798 | 1,11× → 1,17× | 817 → 833 | 15,6 → 15,5 |
+| uzun (slot 2, 4) | 645 → 634 | 4.628 → 4.856 | 1,94× → 2,04× | 666 → 682 | 24,4 → 24,2 |
+
+LGC/aktif dakika, strateji başına (ortalama oyuncu, 14 gün; net + bonus + prim / oturum dakikası):
+
+| Strateji | v6 | **v7** |
+| --- | --- | --- |
+| Her teklifte en iyi LGC/dk (açgözlü) | 903 | **945** |
+| Hep en kısa | 858 | 908 |
+| Hep en hızlı (yoksa en kısa) | 864 | 891 |
+| Hep otoyolsuz (yoksa en kısa) | 933 | **945** |
+
+Oyuncu kilometre taşları (İ6b hedefleri, ortalama oyuncu: 3. rampa 2. gün, 2. tır 3.–4. gün, seviye 8 ikinci hafta):
+
+| Oyuncu | Durum | 3. rampa | 2. tır | Soğuk oda | Seviye 5 | Seviye 8 | Kasa gün 1 | Kasa gün 7 | Kasa gün 14 | Seviye gün 7 / 14 | Aktif LGC/saat |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hafif (1 × 15 dk) | v6 | gün 3 20:18 | gün 5 20:13 | gün 6 20:29 | gün 9 | — | 27.463 | 48.482 | 91.241 | 4 / 6 | 65.814 |
+| | v7 | gün 4 20:03 | gün 6 20:00 | gün 7 20:20 | gün 9 | — | 25.090 | 35.122 | 80.298 | 4 / 6 | 65.514 |
+| **ortalama (2 × 20 dk)** | v6 | gün 2 09:03 | gün 3 20:00 | gün 2 20:40 | gün 4 | gün 10 | 44.705 | 131.595 | 468.878 | 7 / 9 | 54.185 |
+| | **v7** | **gün 2 09:03** | **gün 3 20:00** | gün 2 20:40 | gün 4 | **gün 10** | 46.626 | 147.141 | 497.524 | 6 / 9 | 56.678 |
+| yoğun (3 × 25 dk) | v6 | gün 1 21:14 | gün 2 21:00 | gün 2 08:39 | gün 2 | gün 5 | 44.349 | 423.530 | 1.665.296 | 9 / 10 | 80.648 |
+| | v7 | gün 1 21:12 | gün 2 21:00 | gün 2 13:20 | gün 2 | gün 5 | 42.019 | 444.422 | 1.694.746 | 9 / 10 | 82.221 |
+
+Okuma:
+- **Ortalama oyuncu İ6b hedeflerini aynı saatlerde tutturur** (3. rampa 2. gün 09:03, 2. tır 3. gün 20:00, seviye 8 10. gün). 14. gün kasası %6 yüksek (497.524), aktif kazanç saatte +%5. Hafif oyuncu v5'teki zamanlarına döner (2. tır 6. gün, İ6b aralığında), yoğun oyuncu ±%2.
+- **Varış illeri geri geldi**, v5'i de geçti (v5: 13 / 8 / 10 / 42 / 68; v7: 13 / 33 / 40 / 75 / 74). Ankara soğuk slotu 3 ilden 33 ile çıktı.
+- **Bedel: rota seçimi seyrek.** Tekliflerin %92'si tek rotalı. En hızlı seçenek tekliflerin %1'inde, otoyolsuz %6'sında. Sunulduklarında yine gerçek bir seçimdir. FB8'de öngörülen buydu ("%81–98 tek rotalı"). Seçim daha sık istenirse kaldıraç ağın sıklaştırılmasıdır (İ6.7 (c)), eşikler değil.
+- **Strateji farkı daraldı:** "hep otoyolsuz" artık açgözlü "en iyi LGC/dk" ile eşit (945), tek başına öne çıkmıyor. Karar 3'e göre ücret değişmedi.
+- **Uzun/yakın iş başına oran 2,04×** (v5 2,02×, v6 1,94×): İ6b'nin "≈ 2×" sınırında. Uzun slotların ortalama mesafesi 645 → 634 km ile neredeyse aynı kaldı, iş başına kazanç %5 arttı.
+- **Seed yan etkisi (düzeltildi):** v7'de soğuk slot 100–200 km'lik tek rotalı iş de çekebiliyor. Yakın iş ile soğuk iş birlikte işçi ve rampayı (18.500 LGC) karşılamayınca `seed:emulator-player` dönemlerin ≈ %2'sinde `INSUFFICIENT_FUNDS` ile duruyordu (3 günde 216 dönemin 4'ü). Seed artık bu durumda Ankara'dan üçüncü bir işi (uzun slot) da teslim eder. İş yeni idempotency anahtarlarıyla yapılır, eski anahtarlar aynı kalır; 3 + 11 günde 1.008 dönemin hepsi geçer.
+

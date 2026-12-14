@@ -3,7 +3,7 @@
 // routing, reads expose distanceKm + routing, a pre-İ2 v1 pool keeps working beside it, and a drifted network fails closed.
 // İ3: the dev generator now issues lc_dev_contract_v3 (route choice); without a routeId everything defaults to the shortest route,
 // so this İ2 flow is unchanged apart from road events, which may lengthen the drive (the claim waits for the true arrival).
-// İ6/İ6b/FB8: the generator issues lc_dev_contract_v6 (v5 pay under route_choice_v3, v4 rules: 20-minute pools, slot 0 near Ankara from 80 km; long jobs 400–900 km); the shortest route earns no speed premium.
+// İ6/İ6b/FB8/FB11: the generator issues lc_dev_contract_v7 (v5 pay under route_choice_v3, single-route jobs in every slot, v4 rules: 20-minute pools, slot 0 near Ankara from 80 km; long jobs 400–900 km); the shortest route earns no speed premium.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -50,7 +50,7 @@ test('İ2 network contracts on the emulator: offers, accept, timed delivery, cla
     const contracts = await Promise.all(offers.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
     contracts.forEach((c, slot) => {
       const t = c.terms;
-      assert.equal(t.configVersion, 'lc_dev_contract_v6'); assert.equal(c.slot, slot);
+      assert.equal(t.configVersion, 'lc_dev_contract_v7'); assert.equal(c.slot, slot);
       assert.match(t.route.originCityId, /^tr-\d{2}-[a-z]+$/); assert.match(t.route.destinationCityId, /^tr-\d{2}-[a-z]+$/);
       assert.equal(t.route.verification, 'tr_road_network'); assert.equal(t.routing.networkVersion, TR_ROAD_NETWORK_VERSION);
       if (slot < 3) assert.equal(t.route.originCityId, 'tr-06-ankara');

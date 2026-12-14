@@ -1000,3 +1000,15 @@ Sahibin 5. Unity testi: Ankara → Yalova'da "En hızlı" yalnız 2 sn kazandır
 | FB10U.5 | Aynı, detayı rota seçeneklerine kadar kaydır | Sabit sekmelerin altında "En kısa" seçeneği bütün görünür (başlık, km/ücret, prim satırı); Ödül satırının üstünde ~12 pt ek boşluk | `fix/fb10-kirmizi-ui` |
 | FB10U.6 | Aynı, Kabul Et → Rota / Araç ve sürücü / Yola çık sekmelerine dokun | Her dokunuşta bölüm sabit sekmelerin hemen altında başlar, üst kenar satır kesmez | `fix/fb10-kirmizi-ui` |
 | FB10U.7 | 1920×1080 ve 2532×1170, dil en/tr/de: FB10U.4–6 | Aynı; geniş ekranda görünüm alanı kısalmaz | `fix/fb10-kirmizi-ui` |
+
+### FB11: Tek rotalı işler her slotta (backend, `lc_dev_contract_v7`). Dal: `feat/fb11-tek-rota`
+
+Owner kararı (14 Aralık): FB8 eşikleri aynı kalır. Her iş türü tek rotalı olabilir, böylece varış illeri geri gelir. Yeni havuzlar `lc_dev_contract_v7` (v6 ile aynı, yalnız `minRouteOptions` her slotta 1). Teklifler artık çoğunlukla (≈ %92) tek rotalıdır. "En hızlı" ve "Otoyolsuz" seyrek görünür, göründüğünde FB8 kuralıyla gelir. İstemci değişmedi. `seed:emulator-player` iki iş işçi ve rampayı karşılamazsa üçüncü bir Ankara işini de teslim eder. Ayrıntı: `docs/design/v2-ekonomi-tablosu.md` "FB11".
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB11.1 | Emülatörsüz: Play → Ankara → **Rota demosunu dene** | Önceki gibi (demo veri, değişiklik yok) | `feat/fb11-tek-rota` |
+| FB11.2 | Emülatörlü: emülatörü yeniden başlat, `npm run seed:emulator`, `seed:emulator-player`, `seed:emulator-offers` → Play → Ankara şehir paneli / İşler | Teklifler `lc_dev_contract_v7`. Ankara soğuk işi artık farklı illere de gider (v6'da yalnız Niğde, Yalova, Sakarya). Çoğu iş tek rota kartı gösterir, tek rotalı iş kabul edilir ve yola çıkar | `feat/fb11-tek-rota` |
+| FB11.3 | Aynı, birkaç havuz boyunca (`seed:emulator-offers` her 20 dk) | Ara sıra iki-üç rotalı iş görünür. "En hızlı" süresi en kısadan ≥ %10 kısa ve "Hız primi +…" satırı var. "Otoyolsuz" neti ≥ %3 fazla | `feat/fb11-tek-rota` |
+| FB11.4 | FB11'den önce seed'lenmiş emülatörde v6 teklifi kabul edilmiş hesap | v6 sözleşmesi eski seçenekleriyle başlar, varır ve ödenir | `feat/fb11-tek-rota` |
+

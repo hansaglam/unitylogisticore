@@ -48,7 +48,7 @@ test('flow: after the seeded pool expires, a fresh pool opens with open Ankara o
     const fresh = await runOfferRefresh(db, deps);
     assert.equal(fresh.status, 'run'); assert.equal(fresh.epoch, seedEpoch + 25);
     assert.equal(fresh.contracts.length, 5);
-    assert.ok(fresh.contracts.every(c => c.status === 'offered' && c.terms.configVersion === 'lc_dev_contract_v6'));
+    assert.ok(fresh.contracts.every(c => c.status === 'offered' && c.terms.configVersion === 'lc_dev_contract_v7'));
     const fromAnkara = fresh.contracts.filter(c => c.terms.route.originCityId === 'tr-06-ankara');
     assert.ok(fromAnkara.length >= 3, 'slots 0–2 leave Ankara (the facility city)');
     assert.ok(fresh.contracts.every(c => c.terms.warehouse), 'the backend priced the warehouse bonus');

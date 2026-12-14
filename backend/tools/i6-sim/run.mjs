@@ -4,9 +4,10 @@
 // schedule (road_events_v2, server time), the offline earnings accrual, the level thresholds and the 2nd–4th truck + driver
 // prices of the commerce catalog. Only the player's choices are assumptions.
 //
-// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--v5 | --before | --candidate <file>] [--summary]
-// Default: the owner-APPROVED İ6b economy (12 Dec 2026) under FB8 route_choice_v3 (13 Dec): lc_dev_contract_v6, lc_dev_daily_quests_v2,
-// lc_dev_commerce_v1 truck + driver prices. --v5: the same economy before FB8 (lc_dev_contract_v5, route_choice_v2). --before: the İ6 world before İ6b (lc_dev_contract_v4, lc_dev_daily_quests_v1, ECONOMY table §8 truck
+// Usage (from backend/):  node tools/i6-sim/run.mjs [--days 7] [--start 2026-12-22] [--v6 | --v5 | --before | --candidate <file>] [--summary]
+// Default: the owner-APPROVED İ6b economy (12 Dec 2026) under FB8 route_choice_v3 (13 Dec) with FB11 single-route jobs in every slot
+// (14 Dec): lc_dev_contract_v7, lc_dev_daily_quests_v2, lc_dev_commerce_v1 truck + driver prices. --v6: before FB11 (lc_dev_contract_v6,
+// slots 1–4 need two meaningful routes). --v5: the same economy before FB8 (lc_dev_contract_v5, route_choice_v2). --before: the İ6 world before İ6b (lc_dev_contract_v4, lc_dev_daily_quests_v1, ECONOMY table §8 truck
 // candidates 50000/65000/85000 LGC). --candidate applies a PROPOSAL file in memory on top of --before (template pay/km/XP, quest
 // XP, truck prices; i6b-candidate.json is the İ6b proposal, kept as history: it gives the same numbers as the default).
 // --summary prints only the compact milestone/balance/pay table.
@@ -30,11 +31,11 @@ const { validateOfflineRules, computeOfflineAccrual } = await load('offlineEarni
 const { assertRoadConfigOnNetwork } = await load('roadContractModel.js');
 
 const { values: args } = parseArgs({ options: { days: { type: 'string', default: '7' }, start: { type: 'string', default: '2026-12-22' },
-  candidate: { type: 'string' }, before: { type: 'boolean', default: false }, v5: { type: 'boolean', default: false }, summary: { type: 'boolean', default: false } } });
+  candidate: { type: 'string' }, before: { type: 'boolean', default: false }, v5: { type: 'boolean', default: false }, v6: { type: 'boolean', default: false }, summary: { type: 'boolean', default: false } } });
 const candidate = args.candidate ? JSON.parse(readFileSync(args.candidate, 'utf8')) : null;
 /** Catalog versions the run uses: the approved İ6b world, or the İ6 world before it (--before, and under --candidate). */
 const BEFORE = args.before || candidate !== null;
-const CONTRACT = BEFORE ? 'lc_dev_contract_v4' : args.v5 ? 'lc_dev_contract_v5' : 'lc_dev_contract_v6';
+const CONTRACT = BEFORE ? 'lc_dev_contract_v4' : args.v5 ? 'lc_dev_contract_v5' : args.v6 ? 'lc_dev_contract_v6' : 'lc_dev_contract_v7';
 const QUESTS = BEFORE ? 'lc_dev_daily_quests_v1' : 'lc_dev_daily_quests_v2';
 const DAYS = Number(args.days);
 const START = Date.parse(`${args.start}T00:00:00+03:00`); // Türkiye midnight (the daily-quest day boundary)
