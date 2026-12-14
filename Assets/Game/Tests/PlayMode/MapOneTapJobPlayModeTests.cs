@@ -176,7 +176,7 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(LocaleService.TrySelect(locale), label);
                     MapJobsStore.ClearOverride();
                     MapDispatch.ResetForTests();
-                    Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12OfferFixture.Snapshot(Fb12OfferFixture.Page())), label);
+                    Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12EmulatorOffers.Snapshot(Fb12EmulatorOffers.Page("lc_cargo_fresh_produce_v1", "14500"))), label);
                     var shell = MapCommandShell.Attach(SceneManager.GetActiveScene());
                     shell.Apply(screens[s].x, screens[s].y, safes[s]);
                     shell.ShowCity("tr-06-ankara");
@@ -186,7 +186,7 @@ namespace LogistiCore.Tests
                     var index = -1;
                     for (var i = 0; i < panel.OfferRowCount; i++)
                     {
-                        if (panel.OfferId(i) == Fb12OfferFixture.Manisa)
+                        if (panel.OfferId(i) == Fb12EmulatorOffers.Manisa)
                             index = i;
                     }
 
@@ -195,7 +195,7 @@ namespace LogistiCore.Tests
                     // The frame the player sees first.
                     yield return null;
                     var jobs = shell.Management.Jobs;
-                    Assert.AreEqual(Fb12OfferFixture.Manisa, jobs.SelectedId, label);
+                    Assert.AreEqual(Fb12EmulatorOffers.Manisa, jobs.SelectedId, label);
                     var shown = Fb12JobScreenChecks.Snapshot(jobs.transform);
                     Fb12JobScreenChecks.AssertFirstFrame(jobs, label, screens[s].x >= 1900f);
                     // Later frames (the scroll rect's own passes, the countdown poll) change nothing either.
