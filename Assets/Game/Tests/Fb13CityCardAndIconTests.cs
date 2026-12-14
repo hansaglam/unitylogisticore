@@ -82,7 +82,7 @@ namespace LogistiCore.Tests
             {
                 for (var p = 0; p < pages.Length; p++)
                 {
-                    MapJobsStore.Override(pages[p]);
+                    Fb12OfferFixture.Show(pages[p]);
                     foreach (var locale in Locales)
                     {
                         Assert.IsTrue(LocaleService.TrySelect(locale), locale);
@@ -127,7 +127,7 @@ namespace LogistiCore.Tests
             {
                 foreach (var page in pages)
                 {
-                    MapJobsStore.Override(page);
+                    Fb12OfferFixture.Show(page);
                     for (var l = 0; l < Locales.Length; l++)
                     {
                         Assert.IsTrue(LocaleService.TrySelect(Locales[l]), Locales[l]);
@@ -208,7 +208,7 @@ namespace LogistiCore.Tests
         {
             InMapScene(shell =>
             {
-                MapJobsStore.Override(Fb12OfferFixture.AnkaraOffers());
+                Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
                 foreach (var locale in Locales)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
@@ -359,7 +359,7 @@ namespace LogistiCore.Tests
                 var shell = MapCommandShell.Attach(scene);
                 AppNavigation.BlockSceneLoad = true;
                 AppNavigation.SceneAvailableOverride = _ => false;
-                MapWarehouseStore.Override(Fb12OfferFixture.AnkaraWarehouse());
+                Fb12OfferFixture.ShowAnkaraWarehouse();
                 body(shell);
             }
             finally

@@ -745,12 +745,15 @@ namespace LogistiCore.Map
             _noticeWatching = true;
             if (!MapDispatchDemo.Active)
                 _noticeOwnsAccept = true;
+            var invokesBefore = MapJobsAccept.InvokeCount;
             // Only the picked route's id travels with the accept (İ3); the demo answers locally.
             var sent = MapDispatchDemo.Active
                 ? MapDispatch.TryAccept(snapshot.SelectedId)
                 : MapJobsAccept.TryBegin(snapshot.SelectedId, found ? MapDispatch.ChosenRoute(item) : "");
-            // A command refused before it left (LIVE_HOLD in the command adapter answers at once) was not sent.
-            if (sent && !MapDispatchDemo.Active && MapJobsAccept.Phase == MapJobsAcceptPhase.Failed)
+            // A command refused before it left (the session's gate, or LIVE_HOLD in the command adapter, answers at
+            // once) was not sent. A backend error that answered inside the call (fb15: a synchronous invoker) went out.
+            if (sent && !MapDispatchDemo.Active && MapJobsAccept.Phase == MapJobsAcceptPhase.Failed
+                && (MapJobsAccept.InvokeCount == invokesBefore || MapJobsAccept.DetailsCode == "LIVE_HOLD"))
                 sent = false;
             _acceptFollow = sent ? snapshot.SelectedId : null;
             Refresh();

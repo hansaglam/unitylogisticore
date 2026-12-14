@@ -14,7 +14,9 @@ using UnityEngine.UI;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// Owner feedback fb8 in the running map scene (the screen is posed, not the Game view's): a tap on a city's job
+    /// Owner feedback fb8 in the running map scene (the screen is posed, not the Game view's: fb15, the shell holds the
+    /// pose through <see cref="MapCommandShell.HoldPosedScreenForTests"/>, so a phone-sized Game view in the owner's
+    /// editor no longer turns the 1920×1080 checks into phone ones): a tap on a city's job
     /// opens the big job screen at once and its close and back return to the city panel with the camera exactly where
     /// it was (fb8 1); a tap on a truck travelling on the road opens its card (fb8 2). Clicks go to the buttons' own
     /// click handlers, as the input module delivers them.
@@ -29,6 +31,7 @@ namespace LogistiCore.Tests
         public void SetUp()
         {
             ClientJobsRuntime.HoldNoSessionForTests();
+            MapCommandShell.HoldPosedScreenForTests = true;
             _now = DateTime.UtcNow;
             MapDispatchDemo.UseClockForTests(() => _now);
         }
@@ -43,6 +46,7 @@ namespace LogistiCore.Tests
             MapRoutePreview.Clear();
             MapJobsStore.ClearTrusted();
             ClientJobsRuntime.ReleaseNoSessionForTests();
+            MapCommandShell.HoldPosedScreenForTests = false;
         }
 
         [UnityTest]
@@ -78,9 +82,13 @@ namespace LogistiCore.Tests
             Assert.IsTrue(jobs.RouteCard.Visible, "route, truck & driver and depart show");
             AssertPose(pose, camera, "opening");
 
+            // The detail's own × at 1920×1080; fb14 (owner decision): on a short viewport the detail's × is hidden and
+            // the panel's × right above is the one close (a one-tap job returns to the city panel), so press that one.
             var close = jobs.DetailCloseButton != null && jobs.DetailCloseButton.gameObject.activeInHierarchy
                 ? jobs.DetailCloseButton
-                : jobs.BackButton;
+                : jobs.DetailCompact
+                    ? shell.Management.CloseButton
+                    : jobs.BackButton;
             Click(close);
             yield return Settle(10);
             Assert.IsFalse(shell.ManagementOpen, "the big screen closed");

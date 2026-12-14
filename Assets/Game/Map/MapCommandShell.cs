@@ -171,6 +171,13 @@ namespace LogistiCore.Map
 
         public int LocalizationBindingCount => _bindings.Count;
 
+        /// <summary>
+        /// fb15 (test seam): while true, a running shell keeps the screen a test posed with <see cref="Apply"/> instead
+        /// of laying out again for the Game view's own size in LateUpdate. PlayMode tests that pose 1920×1080 or a phone
+        /// then measure that pose whatever size the Game view has. Tests set it and clear it in their teardown.
+        /// </summary>
+        internal static bool HoldPosedScreenForTests { get; set; }
+
         public void PresentCurrentStripForTests()
         {
             PresentStrip(MapOperationStrip.Current);
@@ -285,6 +292,7 @@ namespace LogistiCore.Map
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetHook()
         {
+            HoldPosedScreenForTests = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
         }
 
@@ -488,7 +496,7 @@ namespace LogistiCore.Map
             var width = Screen.width;
             var height = Screen.height;
             var safe = Screen.safeArea;
-            if (width != _width || height != _height || safe != _safe)
+            if (!HoldPosedScreenForTests && (width != _width || height != _height || safe != _safe))
             {
                 Apply(width, height, safe);
                 return;

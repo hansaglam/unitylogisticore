@@ -1184,3 +1184,44 @@ Sahibin 89a0863 testi (844×390, Türkçe), madde 1 ve 4. Kısa görünüm alan�
 | FB14U.9 | 1920×1080, tr: Ankara | Eski düzen: Atakule üstte tam genişlikte, "Bu şehirden çıkan işler" başlığı var. Üst bar simgeleri eskisi kadar | `fix/fb14-ustbar-sehir` |
 | FB14U.10 | **Emülatörlü** (giriş: **LogistiCore → Dev → Emulator Auth Test**; LIVE_HOLD kapalı), 844×390, tr: Ankara (5 teklif) | İlk iki kart kaydırmadan bütün; "Tek rota" etiketi kartın içinde; görsel solda kare | `fix/fb14-ustbar-sehir` + backend |
 | FB14U.11 | Emülatörlü, 844×390 ve 932×430: 2 teklifi olan bir şehir (ör. Kahramanmaraş ya da seed'de 2 işi olan şehir) | İki kart da kaydırmadan bütün; deposu olmayan şehirde "Burada deponuz yok" satırı | `fix/fb14-ustbar-sehir` + backend |
+
+#### FB15 (sim). İş ekranı kırmızıları — dal: `fix/fb15-kirmizi-sim`
+
+Sahibin 6312d80 koşusundaki (EditMode 10, PlayMode 2 kırmızı) iş ekranı kırmızıları. 1920×1080 düzen kodu değişmedi; hiçbir test gevşetilmedi, atlanmadı ya da silinmedi.
+
+- **`JobScreenFirstFrameTests.Accept_BackendError_…` (kod hatası):** İş kartı, çağrının içinde biten her başarısız kabulü "gönderilmedi" sayıyordu. Bu kural LIVE_HOLD reddi içindi. Ama backend hatası da aynı anda dönebilir (testteki eşzamanlı invoker). `MapJobsView.TryAccept` artık yalnız komut hiç çıkmadıysa (`InvokeCount` artmadı) ya da adaptör LIVE_HOLD dediyse "gönderilmedi" der. Kabul giderse ve backend hata dönerse, kabul gönderilmiş sayılır ve uyarı yine düğmenin üstünde görünür.
+- **`MapOneTapJobPlayModeTests` iki testi (test ortamı):** Çalışan haritada `MapCommandShell.LateUpdate` her karede Game view boyutuna göre yeniden yerleşir. Test 1920×1080 pozlasa da bir kare sonra Game view'in boyutu (telefon testinden kalan kısa görünüm) geçerli oluyordu: 1920 kontrolü kompakt düzeni görüyordu, detayın kendi ×'i gizliydi. Yeni test seam'i `MapCommandShell.HoldPosedScreenForTests` (internal) bu testlerde pozu tutar. Kapatma testi telefonda fb14 kararına göre panelin ×'ine basar.
+- **Motorsuz harness bunları neden görmedi:** Üçü de motor ister. EditMode testi sahne açar ve Firebase.Auth yükler (harness'te "OTHER"). PlayMode testleri harness'te hiç koşmaz.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB15s.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `JobScreenFirstFrameTests` 9/9 geçer; bu daldan yeni kırmızı yok (kalan kırmızılar ui dalının alanı) | `fix/fb15-kirmizi-sim` |
+| FB15s.2 | Test Runner (EditMode): `JobScreenFirstFrameTests`, `OwnerFeedback2Tests`, `MapJobsViewLifecycleTests` | Hepsi geçer (LIVE_HOLD reddi hâlâ "gönderilmedi") | `fix/fb15-kirmizi-sim` |
+| FB15s.3 | Game view'i **844×390** bırak; Test Runner (PlayMode): `MapOneTapJobPlayModeTests` (4) | Dördü de geçer: 1920 kontrolleri Game view boyutundan bağımsız | `fix/fb15-kirmizi-sim` |
+| FB15s.4 | Aynı, Game view **1920×1080** | Dördü de geçer | `fix/fb15-kirmizi-sim` |
+| FB15s.5 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view'i oyun sırasında 1920×1080 ↔ 844×390 değiştir | Düzen anında yeni boyuta geçer (seam yalnız testlerde açık) | `fix/fb15-kirmizi-sim` |
+| FB15s.6 | **Emülatörlü** (Emulator Auth Test, LIVE_HOLD kapalı), 844×390, tr: Ankara → Manisa → **Kabul et** | LIVE_HOLD uyarısı düğmenin hemen üstünde, birkaç saniye sonra kaybolur; başlık altındaki küçük satırda değil (değişmedi) | `fix/fb15-kirmizi-sim` + backend |
+#### FB15 (ui). 6312d80 kırmızıları (şehir paneli, yük, tesis) ve telefonda depo satırı ile küçük iş başlığı — dal: `fix/fb15-kirmizi-ui`
+
+Sahibin 6312d80 koşusundaki ui kırmızıları ve iki yeni istek (yalnız telefon; 1920×1080 düzeni değişmedi).
+
+- **Ortak neden (8 kırmızının 6'sı):** `Fb12OfferFixture` sayfaları istemcinin okuduğu gibi `ClientStoreBridge` ile kurar; bu "güvenilir" (sentetik olmayan) bir anlık görüntüdür. `MapJobsStore.Override` / `MapWarehouseStore.Override` böylesini sessizce yok sayar (canlı oturumu yalnız fixture ezebilir). Paneller bu yüzden kart çizmedi ve "Warehouse status isn't loaded" yazdı. Fixture artık aynı veriyi fixture olarak koyar ve yüklendiğini doğrular (`Fb12OfferFixture.Show`, `ShowAnkaraWarehouse`). Override canlı emülatör verisinin de önüne geçtiği için sonuç test sırasına bağlı değil.
+- **Tesis kartı (tr İngilizce):** Edit modunda OnEnable çalışmaz; HUD dil değişimini duymaz. Test artık `FacilityHudTests` gibi `Apply` ile kopyayı kirletip tablo gelene kadar bekliyor.
+- **`CityPanel_FitsCopy…` 1920:** fb13'ten beri her açılışta `SetCityImage` "bir daha yerleştir" bayrağını kuruyordu ve `Layout` bunu silmiyordu (kod hatası; her açılışta ikinci, gereksiz yerleşim). `Layout` artık bayrağı siliyor. Ölçüm sırasında font atlası yenilenirse bayrak yine kurulur. Görünen düzen aynı.
+- **`CityPanel_ShowsTheCity…` 844:** Test kendi "anahtar = metin" çözücüsünü kullanıyor. fb14'te plaka telefonda karenin yanına geçince boşluksuz uzun anahtar "ops.city.plate 3…" diye kesildi. Çözücü artık kısa yer tutucu veriyor ("P{0}", bölge "R"). Plakanın "…" ile kesilmediği de ayrıca denetleniyor.
+- **Depo satırı (telefon):** "Burada deponuz var" telefonda kısa kopyaya geçti ve tek satırda kalıyor, gerekirse panelin en küçük boyuna iniyor. Kısa kopyalar: "Deponuz var" / "Your warehouse" / "Dein Lager"; yok için "Deponuz yok" / "No warehouse" / "Kein Lager". Yeni anahtarlar `ops.city.warehouse.yes_short` ve `.no_short`. 1920×1080 tam cümleyi korur.
+- **"Bu şehirden çıkan işler" (telefon):** Her düzen önce küçük başlıkla denenir (kartların okunur alt sınırı, ~12 pt). İlk iki kart bütün kalıyorsa başlık gösterilir, kalmıyorsa gizlenir. Görsel başlık için küçülmez. Hesaba göre (Arial):
+  - 932×430: başlık her yerde görünür.
+  - 844×390 kenar boşluksuz: Ankara tr dışında görünür.
+  - 844×390 kenar boşluklu: görünmez.
+  - Test her durumda sayıları çıktıya yazar.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB15U.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `Fb12CityPanelAndCargoTests`, `Fb13CityCardAndIconTests`, `Fb14PhoneTopBarAndCityPanelTests`, `MapCityCardsAndJobsTypeTests`, `MapRouteChoiceViewTests` yeşil; bu daldan yeni kırmızı yok | `fix/fb15-kirmizi-ui` |
+| FB15U.2 | Test Runner: `Fb14…CityPanel_OnPhones…` çıktısı | Her ekran/dil/şehir için "title=shown/hidden viewport=… cards bottom=…" satırı; gizliyse "with the title" değeri görünüm alanını aşar | `fix/fb15-kirmizi-ui` |
+| FB15U.3 | Emülatörsüz Play `WorldMapVerticalSlice`, 932×430, tr: Rota demosunu dene → Ankara | Atakule solda kare; "Deponuz var" tek satır; altında küçük "Bu şehirden çıkan işler"; iki kart kaydırmadan bütün | `fix/fb15-kirmizi-ui` |
+| FB15U.4 | Aynı, 844×390, tr/en/de | Depo satırı tek satır (yalnız kalan kelime yok). Başlık yalnız iki kart bütün kalıyorsa görünür | `fix/fb15-kirmizi-ui` |
+| FB15U.5 | 1920×1080, tr: Ankara | Değişmedi: görsel üstte tam genişlik, "Burada deponuz var", büyük başlık | `fix/fb15-kirmizi-ui` |
+| FB15U.6 | Emülatörlü (**LogistiCore → Dev → Emulator Auth Test**, LIVE_HOLD kapalı), 844×390 ve 932×430: Ankara (5 teklif), Kayseri ya da 2 teklifli şehir | Ankara'da "Deponuz var", depo olmayan şehirde "Deponuz yok", tek satır; ilk iki kart bütün | `fix/fb15-kirmizi-ui` + backend |
+| FB15U.7 | Tesis sahnesi, dil tr, kabul edilmiş soğuk iş yanaşınca | Kartta "Dondurulmuş gıda · Soğuk yük" ve "14,5 t" | `fix/fb15-kirmizi-ui` |

@@ -131,6 +131,8 @@ namespace LogistiCore.Map
     /// cut (the route tag moved to line 2); the İ5 city drawing fills the image area when one exists. FB14 (owner test at
     /// 89a0863): on a short viewport (a landscape phone) the image is a square beside plate · region and the jobs title is
     /// not shown, so the first two cards are whole without scrolling; 1920×1080 keeps the full-width image on top.
+    /// FB15 (owner, phones only): the warehouse line is a short one-line copy ("Deponuz var"), and the jobs title comes
+    /// back small whenever the first two cards stay whole with it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -235,6 +237,8 @@ namespace LogistiCore.Map
         string _plateOnly = "";
         string _regionOnly = "";
         string _warehouseFull = "";
+        // fb15: the warehouse line on a short viewport (a phone): one short line, no word alone on line 2.
+        string _warehouseShort = "";
         string _offersTitleFull = "";
         string _emptyFull = "";
         string _moreFull = "";
@@ -261,6 +265,9 @@ namespace LogistiCore.Map
         bool _compact;
         int _head;
         float _cardsBottom;
+        // fb15: the short viewport's small jobs title is shown, and where the first two cards ended when it was tried.
+        bool _compactTitled;
+        float _titledCardsBottom;
         Action<string> _openOffer;
 
         public string CityId => _cityId;
@@ -314,6 +321,15 @@ namespace LogistiCore.Map
         internal bool CompactHead => _compact;
         /// <summary>fb14: the arrangement of the last layout (<see cref="HeadFull"/>, <see cref="HeadBeside"/>, <see cref="HeadBesidePlate"/> or <see cref="HeadTight"/>).</summary>
         internal int Head => _head;
+        /// <summary>fb15: the last compact layout shows the small jobs title (it fitted with the first two cards whole).</summary>
+        internal bool CompactTitled => _compact && _compactTitled;
+        /// <summary>
+        /// fb15: where the first two cards ended, from the content's top, when the last compact layout tried the small
+        /// jobs title with its arrangement (beyond the viewport when the title was left out).
+        /// </summary>
+        internal float TitledCardsBottom => _titledCardsBottom;
+        /// <summary>fb14: where the first two cards of the last layout end, from the content's top.</summary>
+        internal float CardsBottom => _cardsBottom;
         internal Text PlateLabel => _plate;
         internal Text WarehouseLabel => _warehouse;
         internal Text OffersTitleLabel => _offersTitle;
@@ -464,14 +480,17 @@ namespace LogistiCore.Map
             {
                 case MapCityWarehouse.Owned:
                     _warehouseFull = Line(OpsContent.CityWarehouseYes);
+                    _warehouseShort = Line(OpsContent.CityWarehouseYesShort);
                     _warehouse.color = MapHudPalette.Accent;
                     break;
                 case MapCityWarehouse.None:
                     _warehouseFull = Line(OpsContent.CityWarehouseNo);
+                    _warehouseShort = Line(OpsContent.CityWarehouseNoShort);
                     _warehouse.color = Ink;
                     break;
                 default:
                     _warehouseFull = Line(OpsContent.CityWarehouseUnknown);
+                    _warehouseShort = _warehouseFull;
                     _warehouse.color = InkMuted;
                     break;
             }
@@ -635,6 +654,9 @@ namespace LogistiCore.Map
             _layoutTouch = touch;
             if (!gameObject.activeSelf)
                 return;
+            // This layout fits the copy as drawn now (a new drawing from SetCityImage included): the next frame need
+            // not lay it out again unless the font atlas is rebuilt while it measures (OnFontRebuilt sets it again).
+            _refitDue = false;
             ApplyFullText();
             var small = Mathf.Max(11, font - 1);
             var min = Mathf.Max(11, font - 3);
@@ -646,20 +668,33 @@ namespace LogistiCore.Map
             // name their destinations); the first arrangement of CompactHeads that lets the first two cards be seen
             // whole without scrolling is kept, the largest image first (CompactPanel).
             _compact = CompactPanel(_viewport.rect.height, touch);
+            _compactTitled = false;
+            _titledCardsBottom = 0f;
             float y;
             if (!_compact)
             {
                 y = LayoutHead(width, Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts), HeadFull, font, small, min);
-                y = LayoutBody(y, true, font, small, min, touch);
+                y = LayoutBody(y, TitleFull, font, small, min, touch);
             }
             else
             {
+                // fb15 (owner): the jobs title comes back on a phone as a small title when the first two cards stay
+                // whole with it; the image keeps its size first (each arrangement is tried with the title, then
+                // without it), so the title never shrinks the drawing.
                 y = 0f;
                 for (var step = 0; step < CompactHeads.Length; step++)
                 {
                     var side = Mathf.Min(font * CompactSideFonts[step], width * CompactSideMaxShare);
-                    y = LayoutHead(width, side, CompactHeads[step], font, small, min);
-                    y = LayoutBody(y, false, font, small, min, touch);
+                    var head = LayoutHead(width, side, CompactHeads[step], font, small, min);
+                    y = LayoutBody(head, TitleSmall, font, small, min, touch);
+                    _titledCardsBottom = _cardsBottom;
+                    if (_cardsBottom <= _viewport.rect.height + 0.5f)
+                    {
+                        _compactTitled = true;
+                        break;
+                    }
+
+                    y = LayoutBody(head, TitleNone, font, small, min, touch);
                     if (_cardsBottom <= _viewport.rect.height + 0.5f)
                         break;
                 }
@@ -729,25 +764,46 @@ namespace LogistiCore.Map
             var warehouseSize = tight ? min : small;
             var iconSize = font * 1.15f;
             PlaceIcon(_warehouseIcon, left, warehouseTop + Mathf.Max(0f, (warehouseSize * 1.3f - iconSize) * 0.5f), iconSize);
-            y = WordsAt(_warehouse, _warehouseFull, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f);
+            // fb15 (owner): on a short viewport "Burada deponuz var" wrapped and left "var" alone on line 2; there the
+            // short copy ("Deponuz var") stands on one line, stepping down to the panel's smallest size before it
+            // would wrap at a word. The full layout keeps the whole sentence.
+            y = square
+                ? PairAt(_warehouse, "", "", _warehouseShort, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f)
+                : WordsAt(_warehouse, _warehouseFull, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f);
             y = Mathf.Max(y, warehouseTop + iconSize);
             return square ? Mathf.Max(y, imageSize) : y;
         }
 
+        /// <summary>The jobs title of the full layout (1920×1080): the panel's font, 12 units under the head.</summary>
+        const int TitleFull = 0;
+
+        /// <summary>fb15: the jobs title of a short viewport: small (the cards' readable floor), 6 units under the head.</summary>
+        const int TitleSmall = 1;
+
+        /// <summary>fb14: no jobs title (a short viewport where it would push the second card out of view).</summary>
+        const int TitleNone = 2;
+
         /// <summary>
-        /// Everything under the head from <paramref name="y"/>: the demo mark, the jobs title (unless
-        /// <paramref name="titled"/> is false, fb14 on a short viewport), the cards, the empty, "+N more" and bonus
-        /// lines and the demo button. Returns the bottom and sets <see cref="_cardsBottom"/>.
+        /// Everything under the head from <paramref name="y"/>: the demo mark, the jobs title (<paramref name="title"/>:
+        /// <see cref="TitleFull"/>, the small <see cref="TitleSmall"/> or none on a short viewport), the cards, the
+        /// empty, "+N more" and bonus lines and the demo button. Returns the bottom and sets <see cref="_cardsBottom"/>.
         /// </summary>
-        float LayoutBody(float y, bool titled, int font, int small, int min, float touch)
+        float LayoutBody(float y, int title, int font, int small, int min, float touch)
         {
-            if (titled || _demoMarkFull.Length > 0)
+            // The card's second line may step down further than the other lines (never under 12 pt), so the
+            // reward and the duration are never cut on a narrow landscape phone.
+            var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
+            if (title == TitleFull || _demoMarkFull.Length > 0)
                 y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
             else
                 _demoMark.gameObject.SetActive(false);
-            if (titled)
+            if (title == TitleFull)
             {
                 y = WordsAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f);
+            }
+            else if (title == TitleSmall)
+            {
+                y = WordsAt(_offersTitle, _offersTitleFull, metaMin, metaMin, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
             }
             else
             {
@@ -755,9 +811,6 @@ namespace LogistiCore.Map
                 _offersTitle.gameObject.SetActive(false);
                 Place(_offersTitle.rectTransform, 0f, y, 0f, 0f);
             }
-            // The card's second line may step down further than the other lines (never under 12 pt), so the
-            // reward and the duration are never cut on a narrow landscape phone.
-            var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
             var shown = 0;
             _cardsBottom = y;
             for (var i = 0; i < MaxOfferRows; i++)

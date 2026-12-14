@@ -301,8 +301,13 @@ namespace LogistiCore.Tests
         public void CityPanel_ShowsTheCityAndItsJobsAtThreeResolutions()
         {
             // The key-only resolver of SetUp drops the plate number: "ops.city.plate" is a "{0}" pattern (dfaa95d), so
-            // the plate key keeps its placeholder here and the number must still reach the line.
-            MapDispatchCard.Resolve = key => key == OpsContent.CityPlate ? key + " {0}" : key;
+            // the plate key keeps a placeholder here and the number must still reach the line. fb15: the pattern is a
+            // short stand-in ("P{0}") and the region a short "R": since fb14 (e191fca) plate · region sit beside the
+            // square image on a phone, and the raw keys, single words wider than that column, were cut to
+            // "ops.city.plate 3…" at 844x390. Real copy has spaces and wraps (Fb12CityPanelAndCargoTests).
+            MapDispatchCard.Resolve = key => key == OpsContent.CityPlate
+                ? "P{0}"
+                : key.StartsWith("ops.city.region.", System.StringComparison.Ordinal) ? "R" : key;
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
             try
@@ -322,7 +327,8 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(panel, label);
                     Assert.IsTrue(panel.gameObject.activeInHierarchy, label);
                     Assert.IsTrue(panel.IconVisible, label + " icon slot");
-                    StringAssert.Contains("34", panel.PlateText, label);
+                    StringAssert.Contains("P34", panel.PlateText, label);
+                    StringAssert.DoesNotContain("…", panel.PlateText, label + " the plate row is never cut");
                     Assert.AreEqual(0, panel.OfferRowCount, label);
                     Assert.IsFalse(string.IsNullOrEmpty(panel.EmptyText), label + " jobs not loaded");
                     Assert.IsTrue(panel.DemoVisible, label + " the demo is offered without a session");

@@ -71,6 +71,31 @@ namespace LogistiCore.Tests
             AppNavigation.ClearMapRequest();
         }
 
+        /// <summary>
+        /// fb15 (owner run at 6312d80): the panels drew no cards and "Warehouse status isn't loaded" because a page read
+        /// through ClientStoreBridge is a trusted snapshot, which MapJobsStore/MapWarehouseStore.Override ignore without a
+        /// word. The fixture now marks its pages as fixtures and checks they are on the map; this runs without the engine.
+        /// </summary>
+        [Test]
+        public void Fixture_PutsTheEmulatorPagesOnTheMap_AnkaraAndKayseri()
+        {
+            MapJobsStore.Override(Fb12OfferFixture.AnkaraOffers());
+            MapWarehouseStore.Override(Fb12OfferFixture.AnkaraWarehouse());
+            Assert.IsFalse(MapJobsStore.HasOverride, "a page read like the emulator's is trusted, never an override");
+            Assert.IsFalse(MapWarehouseStore.HasOverride, "the same for the warehouse");
+
+            Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
+            Fb12OfferFixture.ShowAnkaraWarehouse();
+            Assert.AreEqual(5, MapCityPanelModel.Offers(MapDispatch.Jobs, Fb12OfferFixture.Origin).Count, "five offers leave Ankara");
+            Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, Fb12OfferFixture.Origin));
+            Assert.AreEqual(MapCityWarehouse.None, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, Fb12OfferFixture.TwoOfferOrigin));
+
+            Fb12OfferFixture.Show(Fb12OfferFixture.TwoOffers());
+            Assert.AreEqual(2, MapCityPanelModel.Offers(MapDispatch.Jobs, Fb12OfferFixture.TwoOfferOrigin).Count, "two offers leave Kayseri");
+            Fb12OfferFixture.Show(Fb12OfferFixture.LongDestinations(true));
+            Assert.AreEqual(2, MapCityPanelModel.Offers(MapDispatch.Jobs, Fb12OfferFixture.Origin).Count);
+        }
+
         [Test]
         public void CityPanel_FirstFrameWithEmulatorOffers_NoLineEndsWithEllipsisOrIsCut_844And1920_EnTrDe()
         {
@@ -82,8 +107,8 @@ namespace LogistiCore.Tests
                 var shell = MapCommandShell.Attach(scene);
                 AppNavigation.BlockSceneLoad = true;
                 AppNavigation.SceneAvailableOverride = _ => false;
-                MapJobsStore.Override(Fb12OfferFixture.AnkaraOffers());
-                MapWarehouseStore.Override(Fb12OfferFixture.AnkaraWarehouse());
+                Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
+                Fb12OfferFixture.ShowAnkaraWarehouse();
                 foreach (var locale in Locales)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
@@ -130,8 +155,8 @@ namespace LogistiCore.Tests
                 var shell = MapCommandShell.Attach(scene);
                 AppNavigation.BlockSceneLoad = true;
                 AppNavigation.SceneAvailableOverride = _ => false;
-                MapJobsStore.Override(Fb12OfferFixture.AnkaraOffers());
-                MapWarehouseStore.Override(Fb12OfferFixture.AnkaraWarehouse());
+                Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
+                Fb12OfferFixture.ShowAnkaraWarehouse();
                 shell.CloseContext();
                 shell.Apply(Screens[0].x, Screens[0].y, Safes[0]);
                 shell.ShowCity(Fb12OfferFixture.Origin);
@@ -217,7 +242,7 @@ namespace LogistiCore.Tests
                     var name = known ? Fb12OfferFixture.Cargo[c][1 + l] : Copy(OpsContent.JobsCargoUnknown, l);
                     var cold = known && (id.Contains("frozen") || id.Contains("dairy") || id.Contains("fresh") || id.Contains("pharma"));
                     var where = Locales[l] + " " + id;
-                    MapJobsStore.Override(Fb12OfferFixture.OneOffer("c-fb12-" + c, id, "14500", cold));
+                    Fb12OfferFixture.Show(Fb12OfferFixture.OneOffer("c-fb12-" + c, id, "14500", cold));
                     view.Place(8f, 48f, 16f, 22f, 44f, 1f, true);
                     view.Select("c-fb12-" + c);
                     view.Refresh();
@@ -280,7 +305,19 @@ namespace LogistiCore.Tests
                 for (var l = 0; l < Locales.Length; l++)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(Locales[l]), Locales[l]);
-                    shell.Hud.Refresh();
+                    // fb15: Edit mode runs no OnEnable, so the HUD does not hear the locale change and Refresh kept the
+                    // English copy ("Frozen food · Cold cargo" in tr). As in FacilityHudTests, Apply marks its copy dirty
+                    // until the new language's Ops table is in (a few editor frames at most).
+                    var title = Copy(OpsContent.FacilityShipmentTitle, l);
+                    for (var frame = 0; frame < 300 && shell.Hud.CardTitleText != title; frame++)
+                    {
+                        shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+                        shell.Hud.Refresh();
+                        if (shell.Hud.CardTitleText != title)
+                            yield return null;
+                    }
+
+                    Assert.AreEqual(title, shell.Hud.CardTitleText, Locales[l] + " the card is in this language");
                     Assert.IsTrue(shell.Hud.RowLabelText(0).Length > 0, "the Ops table did not load");
                     StringAssert.StartsWith(names[l], shell.Hud.RowValueText(1), Locales[l] + " cargo");
                     Assert.AreEqual(weights[l], shell.Hud.RowValueText(3), Locales[l] + " weight, not 14,500 units");
@@ -311,11 +348,17 @@ namespace LogistiCore.Tests
             }
         }
 
-        static void AssertWarehouseWhole(MapCityPanel panel, string cityId, string locale, string where)
+        internal static void AssertWarehouseWhole(MapCityPanel panel, string cityId, string locale, string where)
         {
             var owned = cityId == Fb12OfferFixture.Origin;
-            var expected = Copy(owned ? OpsContent.CityWarehouseYes : OpsContent.CityWarehouseNo, LocaleIndex(locale));
-            Assert.AreEqual(expected, panel.WarehouseText.Replace('\n', ' '), where + " the whole warehouse line");
+            // fb15 (owner, 15 Dec): on a phone's short panel the warehouse line is the short copy ("Deponuz var") on one
+            // line ("Burada deponuz var" left "var" alone on line 2); 1920×1080 keeps the whole sentence.
+            var key = panel.CompactHead
+                ? owned ? OpsContent.CityWarehouseYesShort : OpsContent.CityWarehouseNoShort
+                : owned ? OpsContent.CityWarehouseYes : OpsContent.CityWarehouseNo;
+            Assert.AreEqual(Copy(key, LocaleIndex(locale)), panel.WarehouseText.Replace('\n', ' '), where + " the whole warehouse line");
+            if (panel.CompactHead)
+                StringAssert.DoesNotContain("\n", panel.WarehouseText, where + " the short warehouse line is one line");
         }
 
         /// <summary>
@@ -369,12 +412,12 @@ namespace LogistiCore.Tests
             return (RectTransform)panel.Viewport.GetChild(0);
         }
 
-        static int LocaleIndex(string locale)
+        internal static int LocaleIndex(string locale)
         {
             return locale == LocaleCodes.Turkish ? 1 : locale == LocaleCodes.German ? 2 : 0;
         }
 
-        static string Copy(string key, int locale)
+        internal static string Copy(string key, int locale)
         {
             for (var i = 0; i < OpsContent.Lines.Length; i++)
             {
@@ -387,7 +430,7 @@ namespace LogistiCore.Tests
             return "";
         }
 
-        static string Value(StringTableCollection collection, string code, string key)
+        internal static string Value(StringTableCollection collection, string code, string key)
         {
             foreach (var table in collection.StringTables)
             {

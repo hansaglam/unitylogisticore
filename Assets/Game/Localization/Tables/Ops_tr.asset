@@ -1726,6 +1726,14 @@ MonoBehaviour:
     m_Localized: "Teklif {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067415101
+    m_Localized: Deponuz var
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067415102
+    m_Localized: Deponuz yok
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

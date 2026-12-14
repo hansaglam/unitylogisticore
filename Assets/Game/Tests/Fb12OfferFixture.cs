@@ -105,6 +105,29 @@ namespace LogistiCore.Tests
             return ClientStoreBridge.Jobs(parsed);
         }
 
+        /// <summary>
+        /// fb15: puts <paramref name="jobs"/> on the map as a test override. A page read through
+        /// <see cref="ClientStoreBridge"/> is a trusted (non-synthetic) snapshot, and <see cref="MapJobsStore.Override"/>
+        /// silently ignores those (only fixtures may override a live session), so the fb12–fb14 panels drew no cards
+        /// and "Warehouse status isn't loaded" in the owner's run. The same items, marked as a fixture; the override
+        /// also wins over any live emulator data this editor holds, so the result does not depend on test order.
+        /// </summary>
+        public static void Show(MapJobsSnapshot jobs)
+        {
+            MapJobsStore.Override(new MapJobsSnapshot(jobs.Status, jobs.Items, jobs.SelectedId, jobs.Category, true));
+            Assert.IsTrue(MapJobsStore.HasOverride, "the offers are on the map");
+            Assert.AreEqual(jobs.Items.Length, MapJobsStore.Current.Items.Length, "the offers are on the map");
+        }
+
+        /// <summary>fb15: <see cref="AnkaraWarehouse"/> on the map as a test override (see <see cref="Show"/>).</summary>
+        public static void ShowAnkaraWarehouse()
+        {
+            var warehouse = AnkaraWarehouse();
+            MapWarehouseStore.Override(new MapWarehouseSnapshot(warehouse.Status, warehouse.Items, warehouse.SelectedId, true));
+            Assert.IsTrue(MapWarehouseStore.HasOverride, "the warehouse is on the map");
+            Assert.AreEqual(MapWarehouseStatus.Ready, MapWarehouseStore.Current.Status, "the warehouse is on the map");
+        }
+
         /// <summary>The player's warehouse in Ankara, read like <c>getMyWarehouse</c>.</summary>
         public static MapWarehouseSnapshot AnkaraWarehouse()
         {

@@ -287,7 +287,7 @@ namespace LogistiCore.Tests
             {
                 for (var p = 0; p < pages.Length; p++)
                 {
-                    MapJobsStore.Override(pages[p]);
+                    Fb12OfferFixture.Show(pages[p]);
                     foreach (var locale in Locales)
                     {
                         Assert.IsTrue(LocaleService.TrySelect(locale), locale);
@@ -315,6 +315,8 @@ namespace LogistiCore.Tests
                             }
 
                             AssertCompactImage(shell, panel, Phones[s], where);
+                            AssertSmallTitleOnlyWhenItFits(panel, Phones[s], where);
+                            Fb12CityPanelAndCargoTests.AssertWarehouseWhole(panel, origins[p], locale, where);
                             Fb12CityPanelAndCargoTests.AssertNoLabelCut(panel, where);
                         }
                     }
@@ -345,7 +347,7 @@ namespace LogistiCore.Tests
             var safe = new Rect(0f, 0f, 1920f, 1080f);
             InMapScene(shell =>
             {
-                MapJobsStore.Override(Fb12OfferFixture.AnkaraOffers());
+                Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
                 foreach (var locale in Locales)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
@@ -404,11 +406,70 @@ namespace LogistiCore.Tests
             Assert.IsFalse(warehouse.Overlaps(slot), where + " the warehouse line leaves the image alone");
             Assert.IsFalse(plate.Overlaps(slot), where + " plate leaves the image alone");
 
-            // The jobs title is not shown on a phone (the cards name their destinations); the cards follow the head.
-            Assert.IsFalse(panel.OffersTitleLabel.gameObject.activeInHierarchy, where + " no jobs title on a phone");
+            // The cards follow the head (fb15: a small jobs title may stand between them, AssertSmallTitleOnlyWhenItFits).
             var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
             Assert.LessOrEqual(card.yMax, Mathf.Min(slot.yMin, warehouse.yMin) + 0.5f, where + " the cards under the head");
             Assert.IsTrue(shell.CityNameLabel.enabled, where + " the city name stays above the panel");
+        }
+
+        /// <summary>
+        /// fb15 (owner, 15 Dec): on a phone the jobs title ("Bu şehirden çıkan işler") comes back as a SMALL title when
+        /// the first two cards stay whole with it (was fb14: never on a phone). Shown: small (the cards' readable floor,
+        /// under the plate's size), whole on one line, between the head and the first card. Hidden: with this
+        /// arrangement it really would push the second card out of view. The numbers go to the test output.
+        /// </summary>
+        static void AssertSmallTitleOnlyWhenItFits(MapCityPanel panel, Vector2 screen, string where)
+        {
+            var viewport = panel.Viewport.rect.height;
+            var title = panel.OffersTitleLabel;
+            TestContext.WriteLine(where + " head=" + panel.Head + " title=" + (panel.CompactTitled ? "shown" : "hidden")
+                + " viewport=" + viewport.ToString("0.0") + " cards bottom=" + panel.CardsBottom.ToString("0.0")
+                + " with the title=" + panel.TitledCardsBottom.ToString("0.0"));
+            if (!panel.CompactTitled)
+            {
+                Assert.IsFalse(title.gameObject.activeInHierarchy, where + " the title is hidden");
+                Assert.Greater(panel.TitledCardsBottom, viewport + 0.5f, where + " hidden only when it would push card 2 out of view");
+                return;
+            }
+
+            Assert.IsTrue(title.gameObject.activeInHierarchy, where + " the small title is shown");
+            Assert.IsNotEmpty(panel.OffersTitle, where);
+            StringAssert.DoesNotContain("\n", panel.OffersTitle, where + " the title is one line");
+            StringAssert.DoesNotContain("…", panel.OffersTitle, where + " the title is whole");
+            Assert.AreEqual(panel.CardsBottom, panel.TitledCardsBottom, 0.01f, where);
+            Assert.LessOrEqual(panel.CardsBottom, viewport + 0.5f, where + " the two cards stay whole with it");
+            Assert.Less(title.fontSize, panel.PlateLabel.fontSize, where + " a small title");
+            var points = title.fontSize * MapHudLayout.CanvasScale(screen.x, screen.y) / MapCommandLayout.PointScale(screen.x, screen.y);
+            Assert.GreaterOrEqual(points, MapJobsLayout.MinReadablePoints - 0.5f, where + " still readable: " + points + " pt");
+            var rect = MapCityPanelFeedbackTests.WorldRect(title.rectTransform);
+            var warehouse = MapCityPanelFeedbackTests.WorldRect(panel.WarehouseLabel.rectTransform);
+            var image = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect);
+            var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
+            Assert.LessOrEqual(rect.yMax, Mathf.Min(warehouse.yMin, image.yMin) + 0.5f, where + " the title under the head");
+            Assert.LessOrEqual(card.yMax, rect.yMin + 0.5f, where + " the first card under the title");
+        }
+
+        /// <summary>fb15 (owner, 15 Dec): the short warehouse lines of a phone, as agreed, in all three tables.</summary>
+        [Test]
+        public void CityPanel_ShortWarehouseCopy_IsInEnglishTurkishAndGerman()
+        {
+            MapSceneSetup.EnsureLocalization();
+            var collection = UnityEditor.Localization.LocalizationEditorSettings.GetStringTableCollection(OpsContent.Table);
+            Assert.IsNotNull(collection);
+            string[][] agreed =
+            {
+                new[] { OpsContent.CityWarehouseYesShort, "Your warehouse", "Deponuz var", "Dein Lager" },
+                new[] { OpsContent.CityWarehouseNoShort, "No warehouse", "Deponuz yok", "Kein Lager" }
+            };
+            foreach (var line in agreed)
+            {
+                CollectionAssert.Contains(OpsContent.Keys, line[0]);
+                Assert.AreEqual(line[1], Fb12CityPanelAndCargoTests.Value(collection, LocaleCodes.English, line[0]), line[0] + " en");
+                Assert.AreEqual(line[2], Fb12CityPanelAndCargoTests.Value(collection, LocaleCodes.Turkish, line[0]), line[0] + " tr");
+                Assert.AreEqual(line[3], Fb12CityPanelAndCargoTests.Value(collection, LocaleCodes.German, line[0]), line[0] + " de");
+                for (var l = 0; l < 3; l++)
+                    Assert.AreEqual(line[1 + l], Fb12CityPanelAndCargoTests.Copy(line[0], l), line[0] + " OpsContent " + l);
+            }
         }
 
         static string Where(string locale, int s)
@@ -426,7 +487,7 @@ namespace LogistiCore.Tests
             InScene(AppNavigation.MapScenePath, scene =>
             {
                 var shell = MapCommandShell.Attach(scene);
-                MapWarehouseStore.Override(Fb12OfferFixture.AnkaraWarehouse());
+                Fb12OfferFixture.ShowAnkaraWarehouse();
                 body(shell);
             });
         }

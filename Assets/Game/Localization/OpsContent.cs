@@ -393,6 +393,15 @@ namespace LogistiCore.Localization
         public const string CityRegionGuneydoguAnadolu = "ops.city.region.guneydogu_anadolu";
         public const string CityWarehouseYes = "ops.city.warehouse.yes";
         public const string CityWarehouseNo = "ops.city.warehouse.no";
+
+        /// <summary>
+        /// fb15 (owner): the warehouse line on a phone's short city panel, one line with no word left alone on line 2
+        /// ("Burada deponuz var" wrapped "var" under it). 1920×1080 keeps <see cref="CityWarehouseYes"/>.
+        /// </summary>
+        public const string CityWarehouseYesShort = "ops.city.warehouse.yes_short";
+
+        /// <summary>fb15: <see cref="CityWarehouseNo"/> on a phone's short city panel.</summary>
+        public const string CityWarehouseNoShort = "ops.city.warehouse.no_short";
         public const string CityWarehouseUnknown = "ops.city.warehouse.unknown";
         public const string CityWarehouseHint = "ops.city.warehouse.hint";
         public const string CityOffers = "ops.city.offers";
@@ -841,6 +850,8 @@ namespace LogistiCore.Localization
             CityRegionGuneydoguAnadolu,
             CityWarehouseYes,
             CityWarehouseNo,
+            CityWarehouseYesShort,
+            CityWarehouseNoShort,
             CityWarehouseUnknown,
             CityWarehouseHint,
             CityOffers,
@@ -1283,6 +1294,8 @@ namespace LogistiCore.Localization
             new Line(CityRegionGuneydoguAnadolu, "Southeastern Anatolia", "Güneydoğu Anadolu Bölgesi", "Südostanatolien"),
             new Line(CityWarehouseYes, "Your warehouse is here", "Burada deponuz var", "Hier ist dein Lager"),
             new Line(CityWarehouseNo, "No warehouse here", "Burada deponuz yok", "Hier hast du kein Lager"),
+            new Line(CityWarehouseYesShort, "Your warehouse", "Deponuz var", "Dein Lager"),
+            new Line(CityWarehouseNoShort, "No warehouse", "Deponuz yok", "Kein Lager"),
             new Line(CityWarehouseUnknown, "Warehouse status isn't loaded", "Depo durumu yüklenmedi", "Lagerstatus nicht geladen"),
             new Line(CityWarehouseHint, "Jobs leaving a city with your warehouse earn a bonus.", "Deponuzun olduğu şehirden çıkan işler bonus kazandırır.", "Aufträge ab einer Stadt mit deinem Lager bringen einen Bonus."),
             new Line(CityOffers, "Jobs from this city", "Bu şehirden çıkan işler", "Aufträge aus dieser Stadt"),
