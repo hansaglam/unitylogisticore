@@ -165,6 +165,13 @@ namespace LogistiCore.Map
 
         /// <summary>True while the row is pinned over scrolled content (its backdrop is drawn and takes taps).</summary>
         public bool StepsPinned => _stepsBack != null && _stepsBack.enabled;
+
+        /// <summary>
+        /// fb13 (owner decision on a short viewport): the step tabs live in the job screen's pinned head, above the
+        /// scrolled detail, so the card keeps no place for them and drops its "Choose a route" title (the lit "Route"
+        /// tab names the section). The host sets it before <see cref="LayoutHead"/>.
+        /// </summary>
+        internal bool StepsInHead { get; set; }
         internal Button OptionButton(int index) => index >= 0 && index < MaxOptions ? _option[index] : null;
         internal Button DepartButton => _depart;
 
@@ -791,14 +798,18 @@ namespace LogistiCore.Map
                 return 0f;
             var y = 0f;
             y = Stack(_demo, supportSize, FontStyle.Bold, MapHudPalette.Accent, y, 2.6f, 0f);
-            y = Stack(_title, valueSize, FontStyle.Bold, Ink, y + (y > 0f ? 4f : 0f), 1.5f, 0f);
+            var inHead = StepsInHead && _steps.gameObject.activeSelf;
+            if (inHead)
+                _title.gameObject.SetActive(false);
+            else
+                y = Stack(_title, valueSize, FontStyle.Bold, Ink, y + (y > 0f ? 4f : 0f), 1.5f, 0f);
             _stepsTop = -1f;
             if (_steps.gameObject.activeSelf)
             {
                 var gap = 4f;
                 var chipH = Mathf.Max(supportSize * 1.6f, touch * 0.55f);
                 // The row: 4 above the tabs and 4 below, so a pinned row's backdrop frames them.
-                _stepsTop = y;
+                _stepsTop = inHead ? -1f : y;
                 _stepsHeight = StepsPad + chipH + StepsPad;
                 for (var i = 0; i < 3; i++)
                 {
@@ -822,7 +833,9 @@ namespace LogistiCore.Map
                 // row's default 100 units, about 13 per label), so every tab read "…".
                 if (_steps.parent == transform)
                     PlaceSteps(y, false);
-                y += StepsPad + chipH;
+                // fb13: in the pinned head the row takes no room in the card.
+                if (!inHead)
+                    y += StepsPad + chipH;
             }
 
             for (var i = 0; i < MaxOptions; i++)

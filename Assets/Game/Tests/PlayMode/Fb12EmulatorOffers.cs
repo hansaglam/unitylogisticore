@@ -23,6 +23,10 @@ namespace LogistiCore.Tests
         public const string ManisaRoute = "rt-06-45-shortest";
         public const int ManisaKm = 602;
 
+        /// <summary>fb13: Kahramanmaraş → Afyonkarahisar, the two longest city names in reach on one job.</summary>
+        public const string KahramanmarasAfyon = "b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c";
+        public const int KahramanmarasAfyonKm = 871;
+
         /// <summary>The read's <c>result</c>: the three offers; they end 18 minutes from now (a pool lives 20).</summary>
         /// <summary>FB12 (lc_dev_contract_v8): every cargo id the backend sends; the client keys them under ops.jobs.cargo.*.</summary>
         public static readonly string[] CargoIds =
@@ -77,6 +81,25 @@ namespace LogistiCore.Tests
                             652, 120, 418, 334400, 49, Settlement("702000", "111200", "50100", "16300", "9000", "186600", 0, "0", "522265", 978, "6865")))
                 },
                 "nextCursor", null);
+        }
+
+        /// <summary>
+        /// fb13: <see cref="Page()"/> plus a single-route offer from Kahramanmaraş to Afyonkarahisar (listed in
+        /// Kahramanmaraş's city panel), the longest job name the phone head has to hold.
+        /// </summary>
+        public static Dictionary<string, object> LongNamesPage()
+        {
+            var page = Page();
+            var expires = DateTime.UtcNow.AddMinutes(18).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+            var row = Offer(KahramanmarasAfyon, "tr-03-afyonkarahisar", false, "1042000", expires, KahramanmarasAfyonKm, Option(
+                "rt-46-03-shortest", "shortest",
+                new[] { "tr-46-kahramanmaras", "tr-38-kayseri", "tr-50-nevsehir", "tr-40-kirsehir", "tr-71-kirikkale", "tr-06-ankara", "tr-j-sivrihisar", "tr-03-afyonkarahisar" },
+                new[] { "e-38-46", "e-50-38", "e-50-40", "e-71-40", "e-06-71", "e-06-sivrihisar", "e-sivrihisar-03" },
+                KahramanmarasAfyonKm, 0, 642, 513600, 66, Settlement("1042000", "148200", "79900", "21800", "0", "249900", 0, "0", "792100", 0, "0")));
+            row["originCityId"] = "tr-46-kahramanmaras";
+            row["routeId"] = "tr-46-kahramanmaras-tr-03-afyonkarahisar";
+            ((List<object>)page["items"]).Add(row);
+            return page;
         }
 
         /// <summary>The same Manisa offer after acceptContract (the trusted read the client trusts next).</summary>

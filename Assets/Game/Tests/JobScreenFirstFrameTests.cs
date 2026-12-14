@@ -31,16 +31,19 @@ namespace LogistiCore.Tests
         const string Ankara = "tr-06-ankara";
         const string Uid = "uid-fb12";
 
+        // fb13: 932×430 joins the phones (the owner's second short viewport).
         static readonly Vector2[] Screens =
         {
             new Vector2(844f, 390f),
-            new Vector2(1920f, 1080f)
+            new Vector2(1920f, 1080f),
+            new Vector2(932f, 430f)
         };
 
         static readonly Rect[] Safes =
         {
             new Rect(47f, 21f, 750f, 369f),
-            new Rect(0f, 0f, 1920f, 1080f)
+            new Rect(0f, 0f, 1920f, 1080f),
+            new Rect(59f, 21f, 814f, 409f)
         };
 
         static readonly string[] Locales = { LocaleCodes.Turkish, LocaleCodes.English, LocaleCodes.German };
@@ -129,6 +132,92 @@ namespace LogistiCore.Tests
                                 label + " the cargo reads by its name");
                             StringAssert.Contains("14", value.text, label + " with its weight");
                             AssertFirstFrame(jobs, label, Screens[s].x >= 1900f);
+                        });
+                    }
+                }
+            }
+        }
+
+        // --- fb13: the phone's compact, pinned head -------------------------------------------------------------------
+
+        /// <summary>
+        /// Owner decision on fb12 open point 1: on a short viewport (844×390, 932×430) the big job screen opens
+        /// unscrolled with the job's name, reward and offer countdown on one line ("Ankara → Manisa · 602 km · 5.196 LGC ·
+        /// 14 dk"), pinned at the top with the step tabs (whole labels), and the first route row in view under them;
+        /// a scroll moves only the rows under the head. 1920×1080 keeps the full detail.
+        /// </summary>
+        [Test]
+        public void Fb13_OneTapOnAPhone_OpensThePinnedOneLineHeadTabsAndRouteRow_TrEnDe_844And932And1920()
+        {
+            foreach (var locale in Locales)
+            {
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
+                    var large = Screens[s].x >= 1900f;
+                    WithFreshMapScene(locale, s, false, (shell, jobs) =>
+                    {
+                        OpenManisaWithOneTap(shell, label);
+                        Canvas.ForceUpdateCanvases();
+                        AssertFirstFrame(jobs, label, large);
+                        if (large)
+                        {
+                            Assert.IsFalse(jobs.DetailHeadRect.gameObject.activeInHierarchy, label + " no compact head on 1920×1080");
+                            Assert.IsTrue(jobs.DetailNameLabel.transform.IsChildOf(jobs.DetailContent), label + " the name leads the scrolled detail");
+                            Assert.IsTrue(jobs.DetailRewardLabel.gameObject.activeInHierarchy, label + " the reward keeps its row");
+                            return;
+                        }
+
+                        // The owner's line, each part from the copy and formatters the rest of the detail uses.
+                        Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out var item), label);
+                        Assert.IsTrue(MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, LocaleService.CurrentCulture, out var reward), label);
+                        Assert.IsTrue(MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires), label);
+                        var countdown = LocalizedFormatting.Countdown(ClientServerClock.Until(expires), LocaleService.CurrentCulture);
+                        var route = MapCommandShell.LoadedLine(MapContent.Table, MapContent.CityKey("tr-06-ankara")) + " → "
+                            + MapCommandShell.LoadedLine(MapContent.Table, MapContent.CityKey("tr-45-manisa"));
+                        var title = MapRouteDistance.WithDistance(route, Fb12EmulatorOffers.ManisaKm, LocaleService.CurrentCulture);
+                        Assert.IsTrue(jobs.HeadShowsReward, label + " Manisa's line carries the reward");
+                        Assert.IsTrue(jobs.HeadShowsCountdown, label + " Manisa's line carries the offer countdown");
+                        Assert.AreEqual(
+                            title + MapJobsView.HeadSeparator + reward + MapJobsView.HeadSeparator + countdown,
+                            jobs.DetailNameLabel.text + jobs.DetailHeadTailLabel.text,
+                            label + " one line: name · km · reward · countdown");
+                        AssertHeadStaysPinned(jobs, label);
+                    });
+                }
+            }
+        }
+
+        /// <summary>
+        /// fb13: the longest names in reach (Ankara → Kahramanmaraş, Kahramanmaraş → Afyonkarahisar) on every screen and
+        /// language: the name is whole and never ends in "…"; the reward and countdown take a compact form or go back to
+        /// their own rows; the tabs and the first route row are still in view on the first frame.
+        /// </summary>
+        [Test]
+        public void Fb13_LongCityNames_KeepTheWholeNameAndTheRouteRowInView_TrEnDe_844And932And1920()
+        {
+            var jobsToOpen = new[]
+            {
+                new[] { Ankara, Fb12EmulatorOffers.Kahramanmaras },
+                new[] { "tr-46-kahramanmaras", Fb12EmulatorOffers.KahramanmarasAfyon }
+            };
+            foreach (var job in jobsToOpen)
+            {
+                foreach (var locale in Locales)
+                {
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " " + job[0] + "/" + job[1].Substring(0, 6);
+                        var large = Screens[s].x >= 1900f;
+                        WithFreshMapScene(locale, s, false, Fb12EmulatorOffers.LongNamesPage(), (shell, jobs) =>
+                        {
+                            OpenWithOneTap(shell, job[0], job[1], label);
+                            Canvas.ForceUpdateCanvases();
+                            AssertFirstFrame(jobs, label, large);
+                            StringAssert.Contains("→", jobs.DetailNameLabel.text, label);
+                            Assert.IsFalse(jobs.DetailNameLabel.text.Contains("…"), label + " the name is whole");
+                            if (!large)
+                                AssertHeadStaysPinned(jobs, label);
                         });
                     }
                 }
@@ -378,20 +467,26 @@ namespace LogistiCore.Tests
         /// <summary>The player's path: Ankara's city panel, one tap on the Manisa job.</summary>
         static void OpenManisaWithOneTap(MapCommandShell shell, string label)
         {
-            shell.ShowCity(Ankara);
+            OpenWithOneTap(shell, Ankara, Fb12EmulatorOffers.Manisa, label);
+        }
+
+        /// <summary>The player's path: the origin city's panel, one tap on the job.</summary>
+        static void OpenWithOneTap(MapCommandShell shell, string cityId, string contractId, string label)
+        {
+            shell.ShowCity(cityId);
             var panel = shell.CityPanel;
             var index = -1;
             for (var i = 0; i < panel.OfferRowCount; i++)
             {
-                if (panel.OfferId(i) == Fb12EmulatorOffers.Manisa)
+                if (panel.OfferId(i) == contractId)
                     index = i;
             }
 
-            Assert.GreaterOrEqual(index, 0, label + " Ankara's panel lists the Manisa job");
+            Assert.GreaterOrEqual(index, 0, label + " the city's panel lists the job");
             Assert.IsTrue(panel.TapOffer(index), label);
             var jobs = shell.Management.Jobs;
             Assert.IsTrue(shell.Management.Expanded, label + " one tap: the big screen");
-            Assert.AreEqual(Fb12EmulatorOffers.Manisa, jobs.SelectedId, label);
+            Assert.AreEqual(contractId, jobs.SelectedId, label);
         }
 
         static Dictionary<string, object> Envelope(Dictionary<string, object> result)

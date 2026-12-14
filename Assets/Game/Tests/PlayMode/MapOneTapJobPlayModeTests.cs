@@ -208,6 +208,72 @@ namespace LogistiCore.Tests
             MapJobsStore.ClearTrusted();
         }
 
+        /// <summary>
+        /// fb13 (owner decision on fb12 open point 1) in the running scene: on a short viewport (844×390, 932×430) one tap
+        /// opens the job unscrolled with the pinned one-line head (name · km · reward · countdown), the whole step tabs
+        /// and the first route row in view, one rendered frame after the click; Manisa and the longest names.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CityJob_OnAPhone_TheFirstFrameHasThePinnedHeadTabsAndRouteRow_TrEnDe_844And932()
+        {
+            var screens = new[] { new Vector2(844f, 390f), new Vector2(932f, 430f) };
+            var safes = new[] { new Rect(47f, 21f, 750f, 369f), new Rect(59f, 21f, 814f, 409f) };
+            var locales = new[] { LocaleCodes.Turkish, LocaleCodes.English, LocaleCodes.German };
+            var jobsToOpen = new[]
+            {
+                new[] { "tr-06-ankara", Fb12EmulatorOffers.Manisa },
+                new[] { "tr-46-kahramanmaras", Fb12EmulatorOffers.KahramanmarasAfyon }
+            };
+            foreach (var job in jobsToOpen)
+            {
+                foreach (var locale in locales)
+                {
+                    for (var s = 0; s < screens.Length; s++)
+                    {
+                        var label = locale + " " + screens[s].x + "x" + screens[s].y + " " + job[0];
+                        yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
+                        yield return null;
+                        for (var wait = 0; wait < 600 && !LocaleService.IsReady; wait++)
+                            yield return null;
+                        Assert.IsTrue(LocaleService.IsReady, label + " localization is ready");
+                        Assert.IsTrue(LocaleService.TrySelect(locale), label);
+                        MapJobsStore.ClearOverride();
+                        MapDispatch.ResetForTests();
+                        Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12EmulatorOffers.Snapshot(Fb12EmulatorOffers.LongNamesPage())), label);
+                        var shell = MapCommandShell.Attach(SceneManager.GetActiveScene());
+                        shell.Apply(screens[s].x, screens[s].y, safes[s]);
+                        shell.ShowCity(job[0]);
+                        yield return Settle(3);
+
+                        var panel = shell.CityPanel;
+                        var index = -1;
+                        for (var i = 0; i < panel.OfferRowCount; i++)
+                        {
+                            if (panel.OfferId(i) == job[1])
+                                index = i;
+                        }
+
+                        Assert.GreaterOrEqual(index, 0, label + " the city lists the job");
+                        Click(panel.OfferButton(index));
+                        // The frame the player sees first.
+                        yield return null;
+                        var jobs = shell.Management.Jobs;
+                        Assert.AreEqual(job[1], jobs.SelectedId, label);
+                        var shown = Fb12JobScreenChecks.Snapshot(jobs.transform);
+                        Fb12JobScreenChecks.AssertFirstFrame(jobs, label, false);
+                        if (job[1] == Fb12EmulatorOffers.Manisa)
+                            Assert.IsTrue(jobs.HeadShowsReward && jobs.HeadShowsCountdown, label + " Manisa's line carries the reward and the countdown");
+                        yield return Settle(3);
+                        Assert.AreEqual(shown, Fb12JobScreenChecks.Snapshot(jobs.transform), label + " a later frame moved or changed something");
+                        Fb12JobScreenChecks.AssertHeadStaysPinned(jobs, label);
+                    }
+                }
+            }
+
+            LocaleService.TrySelect(LocaleCodes.English);
+            MapJobsStore.ClearTrusted();
+        }
+
         /// <summary>A component anywhere under <paramref name="scene"/>'s roots, inactive and DontSave objects included.</summary>
         static T InScene<T>(Scene scene) where T : Component
         {
