@@ -16,6 +16,25 @@ export const LOCAL_DEV_CONTRACT_V6 = "lc_dev_contract_v6";
 /** FB11 (14 Dec, owner decision): lc_dev_contract_v6 with minRouteOptions 1 in every slot, so single-route jobs come back in
  * all slots (ROUTE_CHOICE_CONTRACT "FB11 eki"). Pay, XP, ranges, costs, pools and route_choice_v3 unchanged; v1–v6 keep working. */
 export const LOCAL_DEV_CONTRACT_V7 = "lc_dev_contract_v7";
+/** FB12 (14 Dec): lc_dev_contract_v7 with varied cargo (cargo_draw_v1): each offer draws its cargo and weight (kg) from its slot's
+ * set (CONTRACT_CONTRACT "FB12 eki"). Pay, XP, costs, durations, ranges, pools and routes unchanged; v1–v7 keep working. */
+export const LOCAL_DEV_CONTRACT_V8 = "lc_dev_contract_v8";
+/** FB12: cargo ids (fixed; the client names them) and weight ranges in kg, multiples of DEV_CARGO_STEP_KG. Every truck the dev
+ * world sells is lc_starter_truck (lc_dev_fleet_v2, 5,000 kg), so no range goes above 5,000 kg. */
+export const DEV_CARGO_STEP_KG = 500;
+export const DEV_GENERAL_CARGO_V1 = [
+  { cargoId: "lc_cargo_general_v1", minQuantity: 1500, maxQuantity: 5000 },
+  { cargoId: "lc_cargo_textiles_v1", minQuantity: 1000, maxQuantity: 3500 },
+  { cargoId: "lc_cargo_machinery_v1", minQuantity: 2500, maxQuantity: 5000 },
+  { cargoId: "lc_cargo_building_v1", minQuantity: 3000, maxQuantity: 5000 },
+  { cargoId: "lc_cargo_furniture_v1", minQuantity: 1000, maxQuantity: 3000 },
+] as const;
+export const DEV_COLD_CARGO_V1 = [
+  { cargoId: "lc_cargo_frozen_food_v1", minQuantity: 2000, maxQuantity: 5000 },
+  { cargoId: "lc_cargo_fresh_produce_v1", minQuantity: 1500, maxQuantity: 4500 },
+  { cargoId: "lc_cargo_dairy_v1", minQuantity: 2000, maxQuantity: 5000 },
+  { cargoId: "lc_cargo_pharma_v1", minQuantity: 500, maxQuantity: 2000 },
+] as const;
 /** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
 export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;
 

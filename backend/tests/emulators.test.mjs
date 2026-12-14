@@ -661,3 +661,5 @@ await import('./economyI6b.emulators.test.mjs');
 await import('./routeChoiceV3.emulators.test.mjs');
 // FB11: lc_dev_contract_v7 (single-route jobs in every slot) beside a pinned v6 contract.
 await import('./contractV7.emulators.test.mjs');
+// FB12: lc_dev_contract_v8 (varied cargo and weight per offer) beside a pinned v7 contract.
+await import('./contractV8.emulators.test.mjs');

@@ -18,6 +18,13 @@ import { WAREHOUSE_BONUS_POLICY, WarehouseInputs, warehouseQuote } from "./wareh
  */
 export { MAX_ROUTE_NODES };
 
+/** FB12 (CONTRACT_CONTRACT "FB12 eki"): a catalog with `cargoDraw` draws each offer's cargo and quantity from its template's
+ * `cargoOptions`. The template's own cargoId and quantity stay the pay basis (reward = quantity × perUnit), so pay is unchanged. */
+export const CARGO_DRAW_POLICY = "cargo_draw_v1";
+export const CARGO_DRAW_DOMAIN = "cargo_draw_v1";
+const MAX_DRAW_CARGO = 16, MAX_CARGO_OPTIONS = 8;
+type CargoOption = { cargoId: string; minQuantity: number; maxQuantity: number };
+
 function rewardFor(quantity: number, perUnitPerKmMilli: number, km: number, maximum: number): number {
   const perUnit = Math.floor(safe(perUnitPerKmMilli) * safe(km) / 1000);
   safe(perUnit);
@@ -25,7 +32,9 @@ function rewardFor(quantity: number, perUnitPerKmMilli: number, km: number, maxi
 }
 
 export function validateRoadContractConfig(data: DocumentData | undefined, version: string, logistics: LogisticsCatalog, economy: EconomyConfig) {
-  exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,roadNetwork,cargo,templates,costCatalogVersion,costCatalogHash,warehouseBonusPolicy");
+  exact(data, "schemaVersion,version,approval,logisticsVersion,logisticsHash,economyVersion,economyHash,epochDurationMs,offerTtlMs,maxOffers,maxAcceptedPerEpoch,roadNetwork,cargo,templates,costCatalogVersion,costCatalogHash,warehouseBonusPolicy" +
+    (data && Object.hasOwn(data, "cargoDraw") ? ",cargoDraw" : ""));
+  const draw = Object.hasOwn(data, "cargoDraw");
   if (data.schemaVersion !== 2 || data.version !== versionId(version) || data.approval !== "synthetic_emulator_only" ||
       logistics.schemaVersion !== 2 || data.logisticsVersion !== logistics.version || data.logisticsHash !== digest(logistics) ||
       data.economyVersion !== economy.version || data.economyHash !== configHash(economy) || data.warehouseBonusPolicy !== WAREHOUSE_BONUS_POLICY) invalid();
@@ -48,27 +57,32 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
     ...(choice ? { routePolicy: r.routePolicy as RouteChoicePolicy, eventPolicy: r.eventPolicy as RoadEventPolicy, eventPolicyHash: r.eventPolicyHash as string,
       maxReroutes: r.maxReroutes as number } : {}) } as { version: string; hash: string; routeKind: typeof ROAD_ROUTE_KIND; msPerDriveMinute: number;
       minDurationMs: number; maxDurationMs: number; routePolicy?: RouteChoicePolicy; eventPolicy?: RoadEventPolicy; eventPolicyHash?: string; maxReroutes?: number };
-  for (const list of [data.cargo, data.templates]) if (!Array.isArray(list) || list.length < 1 || list.length > 5) invalid();
+  // FB12: a cargo-draw catalog lists up to 16 cargo types (templates stay 1..5).
+  if (!Array.isArray(data.cargo) || data.cargo.length < 1 || data.cargo.length > (draw ? MAX_DRAW_CARGO : 5) ||
+      !Array.isArray(data.templates) || data.templates.length < 1 || data.templates.length > 5) invalid();
   const cargo = (data.cargo as DocumentData[]).map(c => {
     exact(c, "id,unit,capability"); return { id: versionId(c.id), unit: versionId(c.unit), capability: versionId(c.capability) };
   });
+  const cargoDraw = draw ? validateCargoDraw(data.cargoDraw, cargo.map(c => c.id)) : undefined;
   const templates = (data.templates as DocumentData[]).map(t => {
     exact(t, "id,originCityId,minKm,maxKm,cargoId,quantity,rewardPerUnitPerKmMilli,xpBase,xpPer100Km,minLevel,truckCapability,driverCapability,trailerCapability,coldChain" +
-      (v2 ? ",minRouteOptions" : ""));
+      (v2 ? ",minRouteOptions" : "") + (draw ? ",cargoOptions" : ""));
     if (v2 && t.minRouteOptions !== 1 && t.minRouteOptions !== 2) invalid();
     if (!cargo.some(c => c.id === t.cargoId) || safe(t.quantity) < 1 || safe(t.minLevel, economy.thresholds.length) < 1 ||
         safe(t.minKm, 5000) < 1 || safe(t.maxKm, 5000) < t.minKm || safe(t.rewardPerUnitPerKmMilli, 1000000) < 1 ||
         typeof t.coldChain !== "boolean") invalid();
     safe(t.xpBase, economy.maxXp); safe(t.xpPer100Km, economy.maxXp);
     rewardFor(t.quantity, t.rewardPerUnitPerKmMilli, t.maxKm, economy.maxBalance);
+    const cargoOptions = cargoDraw ? validateCargoOptions(t, cargoDraw, cargo, logistics) : undefined;
     return { id: versionId(t.id), originCityId: versionId(t.originCityId), minKm: t.minKm as number, maxKm: t.maxKm as number,
       cargoId: t.cargoId as string, quantity: t.quantity as number, rewardPerUnitPerKmMilli: t.rewardPerUnitPerKmMilli as number,
       xpBase: t.xpBase as number, xpPer100Km: t.xpPer100Km as number, minLevel: t.minLevel as number,
       truckCapability: versionId(t.truckCapability), driverCapability: versionId(t.driverCapability),
       trailerCapability: t.trailerCapability === null ? null : versionId(t.trailerCapability), coldChain: t.coldChain as boolean,
-      ...(v2 ? { minRouteOptions: t.minRouteOptions as number } : {}) } as { id: string; originCityId: string; minKm: number; maxKm: number;
-      cargoId: string; quantity: number; rewardPerUnitPerKmMilli: number; xpBase: number; xpPer100Km: number; minLevel: number;
-      truckCapability: string; driverCapability: string; trailerCapability: string | null; coldChain: boolean; minRouteOptions?: number };
+      ...(v2 ? { minRouteOptions: t.minRouteOptions as number } : {}), ...(cargoOptions ? { cargoOptions } : {}) } as { id: string; originCityId: string;
+      minKm: number; maxKm: number; cargoId: string; quantity: number; rewardPerUnitPerKmMilli: number; xpBase: number; xpPer100Km: number; minLevel: number;
+      truckCapability: string; driverCapability: string; trailerCapability: string | null; coldChain: boolean; minRouteOptions?: number;
+      cargoOptions?: CargoOption[] };
   });
   if (templates.length > data.maxOffers) invalid();
   for (const list of [cargo, templates]) if (new Set(list.map(e => e.id)).size !== list.length) invalid();
@@ -78,7 +92,52 @@ export function validateRoadContractConfig(data: DocumentData | undefined, versi
     version, approval: "synthetic_emulator_only" as const, logisticsVersion: logistics.version, logisticsHash: digest(logistics),
     economyVersion: economy.version, economyHash: configHash(economy), epochDurationMs: data.epochDurationMs as number,
     offerTtlMs: data.offerTtlMs as number, maxOffers: data.maxOffers as number, maxAcceptedPerEpoch: data.maxAcceptedPerEpoch as number,
-    roadNetwork, cargo, templates };
+    roadNetwork, cargo, templates, ...(cargoDraw ? { cargoDraw } : {}) } as {
+      schemaVersion: 2; costCatalogVersion: string; costCatalogHash: string; warehouseBonusPolicy: typeof WAREHOUSE_BONUS_POLICY; version: string;
+      approval: "synthetic_emulator_only"; logisticsVersion: string; logisticsHash: string; economyVersion: string; economyHash: string;
+      epochDurationMs: number; offerTtlMs: number; maxOffers: number; maxAcceptedPerEpoch: number; roadNetwork: typeof roadNetwork;
+      cargo: typeof cargo; templates: typeof templates; cargoDraw?: CargoDraw };
+}
+type CargoDraw = { policy: typeof CARGO_DRAW_POLICY; stepQuantity: number; coldCargoIds: string[] };
+function validateCargoDraw(value: DocumentData | undefined, cargoIds: string[]): CargoDraw {
+  exact(value, "policy,stepQuantity,coldCargoIds");
+  if (value.policy !== CARGO_DRAW_POLICY || safe(value.stepQuantity, 1000000) < 1 || !Array.isArray(value.coldCargoIds) ||
+      value.coldCargoIds.length > MAX_DRAW_CARGO) invalid();
+  const cold = (value.coldCargoIds as unknown[]).map(versionId);
+  if (new Set(cold).size !== cold.length || cold.some(id => !cargoIds.includes(id))) invalid();
+  return { policy: CARGO_DRAW_POLICY, stepQuantity: value.stepQuantity as number, coldCargoIds: cold };
+}
+/** FB12: 1..8 options; quantities are whole steps; a cold template draws only cold cargo and any other template none of it;
+ * every truck (or trailer) of the logistics catalog that could carry the job carries the heaviest option. The template's own
+ * cargoId is its first option. */
+function validateCargoOptions(t: DocumentData, d: CargoDraw, cargo: { id: string; unit: string; capability: string }[],
+  logistics: LogisticsCatalog): CargoOption[] {
+  const raw = t.cargoOptions;
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > MAX_CARGO_OPTIONS) invalid();
+  const options = (raw as DocumentData[]).map(o => {
+    exact(o, "cargoId,minQuantity,maxQuantity");
+    const c = cargo.find(x => x.id === o.cargoId);
+    if (!c || safe(o.minQuantity) < 1 || safe(o.maxQuantity) < o.minQuantity || o.minQuantity % d.stepQuantity !== 0 ||
+        o.maxQuantity % d.stepQuantity !== 0 || d.coldCargoIds.includes(c.id) !== t.coldChain) invalid();
+    const carrier = t.trailerCapability === null ? "truck" : "trailer";
+    const carriers = logistics.assets.filter(a => a.kind === carrier && a.capabilities?.includes(c.capability) &&
+      a.capabilities.includes(carrier === "truck" ? t.truckCapability : t.trailerCapability));
+    if (carriers.length < 1 || carriers.some(a => !a.capacity || a.capacity.unit !== c.unit || a.capacity.amount < o.maxQuantity)) invalid();
+    return { cargoId: c.id, minQuantity: o.minQuantity as number, maxQuantity: o.maxQuantity as number };
+  });
+  if (new Set(options.map(o => o.cargoId)).size !== options.length || options[0]!.cargoId !== t.cargoId) invalid();
+  return options;
+}
+/** FB12: the offered cargo and quantity of a slot, deterministic like the route pick (CONTRACT_CONTRACT "FB12 eki"). Without
+ * cargoDraw: the template's cargo and quantity, as before. */
+export function drawCargo(config: RoadContractConfig, slot: number, companyId: string, epoch: number): { cargoId: string; quantity: number } {
+  const t = config.templates[slot]!, d = config.cargoDraw;
+  if (!d) return { cargoId: t.cargoId, quantity: t.quantity };
+  if (!t.cargoOptions) invalid();
+  const h = digest({ domain: CARGO_DRAW_DOMAIN, companyId, epoch: safe(epoch), slot: safe(slot, 4) });
+  const o = t.cargoOptions[Number(BigInt(`0x${h.slice(0, 13)}`) % BigInt(t.cargoOptions.length))]!;
+  const steps = (o.maxQuantity - o.minQuantity) / d.stepQuantity + 1;
+  return { cargoId: o.cargoId, quantity: o.minQuantity + d.stepQuantity * Number(BigInt(`0x${h.slice(13, 26)}`) % BigInt(steps)) };
 }
 export type RoadContractConfig = ReturnType<typeof validateRoadContractConfig>;
 
@@ -132,14 +191,16 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
   const durationMs = Math.min(n.maxDurationMs, Math.max(n.minDurationMs, safe(route.driveMinutes * n.msPerDriveMinute)));
   const xp = safe(template.xpBase + Math.floor(route.distanceKm * template.xpPer100Km / 100), economy.maxXp);
   const params = choiceParams(config, slot, economy.maxXp);
+  // FB12: the shown cargo and quantity (weight); pay above stays on the template's pay basis.
+  const drawn = drawCargo(config, slot, road.companyId, road.epoch);
   // İ3: 2–3 route options; the top-level route stays the shortest one (the default when no routeId is sent).
   const routeChoice: RouteChoice | undefined = params ? makeRouteChoice(road.network, route.originCityId, route.destinationCityId, params, costs,
-    { templateId: template.id, cargoId: template.cargoId, reward }) : undefined;
+    { templateId: template.id, cargoId: drawn.cargoId, reward }) : undefined;
   const routing = { networkVersion: n.version, networkHash: n.hash, kind: ROAD_ROUTE_KIND, nodeIds: route.nodeIds, edgeIds: route.edgeIds,
     motorwayKm: route.motorwayKm, mountainPass: route.mountainPass, driveMinutes: route.driveMinutes, durationMs, xp,
     ...(routeChoice ? { distanceKm: route.distanceKm } : {}) } as { networkVersion: string; networkHash: string; kind: string; nodeIds: string[];
       edgeIds: string[]; motorwayKm: number; mountainPass: boolean; driveMinutes: number; durationMs: number; xp: number; distanceKm?: number };
-  const settlement = makeCostQuote(costs, template.id, route.routeId, template.cargoId, reward,
+  const settlement = makeCostQuote(costs, template.id, route.routeId, drawn.cargoId, reward,
     { distanceKm: route.distanceKm, motorwayKm: route.motorwayKm, driveMinutes: route.driveMinutes });
   if (routeChoice && digest(routeChoice.options[0]!.settlement) !== digest(settlement)) invalid();
   const inputs: WarehouseInputs = { ...warehouse, facilityCityId: warehouse.facilityCityId === null ? null : canonicalCityId(warehouse.facilityCityId) };
@@ -148,7 +209,7 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
     templateId: template.id,
     route: { id: route.routeId, originCityId: route.originCityId, destinationCityId: route.destinationCityId, distance: route.distanceKm,
       unit: "km", verification: ROAD_ROUTE_VERIFICATION as typeof ROAD_ROUTE_VERIFICATION },
-    routing, cargo: config.cargo.find(c => c.id === template.cargoId)!, quantity: template.quantity, reward,
+    routing, cargo: config.cargo.find(c => c.id === drawn.cargoId)!, quantity: drawn.quantity, reward,
     currency: economy.currency, scale: economy.scale, minLevel: template.minLevel,
     requirements: { truck: template.truckCapability, driver: template.driverCapability, trailer: template.trailerCapability },
     candidateAssets: validateSelection(assets), configVersion: config.version, configHash: digest(config),
