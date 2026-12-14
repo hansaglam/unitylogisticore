@@ -11,7 +11,7 @@ import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { acceptPayload, clockTime, contractDto, contractIdFor, epochFor, expired, makeTerms, ServerClock, serverClock, validateContract } from "./contractModel";
 import { readContractConfig, requireContractEligibility } from "./contractEligibility";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { LOCAL_DEV_FLEET_V2, validateDevFleetV2 } from "./devFleetCatalog";
 import { LOCAL_DEV_ROUTE_NETWORK_V2, devRouteNetworkV2Digest } from "./devRouteNetworkV2";
 import { readPinnedCosts, settlementDto } from "./operatingCosts";
@@ -71,7 +71,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
     validate(payload){exact(payload as DocumentData,"");return {configVersion:version,epoch,assets};},
     async resolveCompany(tx,uid){
       const state=await readFoundation(tx,db,uid);if(!state.economy) invalid();
-      if(version===LOCAL_DEV_CONTRACT_VERSION||version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3||version===LOCAL_DEV_CONTRACT_V4||version===LOCAL_DEV_CONTRACT_V5||version===LOCAL_DEV_CONTRACT_V6||version===LOCAL_DEV_CONTRACT_V7) await assertLogisticsRepinComplete(tx,db,state);
+      if(version===LOCAL_DEV_CONTRACT_VERSION||version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3||version===LOCAL_DEV_CONTRACT_V4||version===LOCAL_DEV_CONTRACT_V5||version===LOCAL_DEV_CONTRACT_V6||version===LOCAL_DEV_CONTRACT_V7||version===LOCAL_DEV_CONTRACT_V8) await assertLogisticsRepinComplete(tx,db,state);
       if(!await readPool(tx,state,epoch)) {
         const remnants=await tx.getAll(state.playerRef.collection("commands").doc(key),
           ...Array.from({length:5},(_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot))));
@@ -87,8 +87,8 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
         road=await roadContext(tx,db,config,state.companyId,epoch,costs,state.economy!.config.maxXp);
         if((version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3) && (config.logisticsVersion!==LOCAL_DEV_FLEET_V2 || config.logisticsHash!==digest(validateDevFleetV2()) ||
            config.epochDurationMs!==DEV_FIRST_CONTRACT_CANDIDATES.epochDurationMs || config.offerTtlMs!==DEV_FIRST_CONTRACT_CANDIDATES.offerTtlMs)) invalid();
-        // İ6/İ6b/FB8/FB11: lc_dev_contract_v4, v5, v6 and v7 use 20-minute pools (DEV_CONTRACT_V4_POOL), the generator computes its epoch with the same value.
-        if((version===LOCAL_DEV_CONTRACT_V4||version===LOCAL_DEV_CONTRACT_V5||version===LOCAL_DEV_CONTRACT_V6||version===LOCAL_DEV_CONTRACT_V7) && (config.logisticsVersion!==LOCAL_DEV_FLEET_V2 || config.logisticsHash!==digest(validateDevFleetV2()) ||
+        // İ6/İ6b/FB8/FB11/FB12: lc_dev_contract_v4, v5, v6, v7 and v8 use 20-minute pools (DEV_CONTRACT_V4_POOL), the generator computes its epoch with the same value.
+        if((version===LOCAL_DEV_CONTRACT_V4||version===LOCAL_DEV_CONTRACT_V5||version===LOCAL_DEV_CONTRACT_V6||version===LOCAL_DEV_CONTRACT_V7||version===LOCAL_DEV_CONTRACT_V8) && (config.logisticsVersion!==LOCAL_DEV_FLEET_V2 || config.logisticsHash!==digest(validateDevFleetV2()) ||
            config.epochDurationMs!==DEV_CONTRACT_V4_POOL.epochDurationMs || config.offerTtlMs!==DEV_CONTRACT_V4_POOL.offerTtlMs)) invalid();
       }else if(version===LOCAL_DEV_CONTRACT_VERSION){
         const network=requireRouteNetwork(

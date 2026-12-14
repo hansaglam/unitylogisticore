@@ -123,3 +123,7 @@ V2 claim ortak prepareDeliverySettlement/planEconomyMutation ile tek net ledger 
 ## FB11 eki — `lc_dev_contract_v7` (14 Aralık 2026)
 
 `lc_dev_contract_v7` teslimatları v6 ile aynı kuralla çalışır; yalnız her slot tek rotalı iş sunabilir (ROUTE_CHOICE_CONTRACT "FB11 eki"). Tek rotalı teslimat da yolda rota değiştirebilir. v6 teslimatları değişmeden devam eder.
+
+## FB12 eki — `lc_dev_contract_v8` (14 Aralık 2026)
+
+`lc_dev_contract_v8` teslimatları v7 ile aynı kuralla çalışır. Teslimat kaydının `cargoId` alanı ve `getMyDeliveries` öğesinin `cargoId`/`quantity`/`unit` alanları sözleşmede çekilen yükü ve ağırlığı (kg) taşır (CONTRACT_CONTRACT "FB12 eki"). Başlatmadaki kapasite kontrolü bu ağırlığı kullanır. Süre, XP ve ödeme değişmez. Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v8` (v7 ile aynı biçim). v7 teslimatları değişmeden devam eder.

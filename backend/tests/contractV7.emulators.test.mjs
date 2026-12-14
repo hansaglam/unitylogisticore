@@ -2,6 +2,7 @@
 // before the switch keeps its pinned options and minimum and is delivered and paid as pinned, while the dev generator issues
 // lc_dev_contract_v7 pools in which any slot may offer a single route; a single-route job from slots 1–4 is accepted, delivered
 // and paid with its pinned settlement (the shortest route earns no speed premium).
+// FB12: the dev generator now issues lc_dev_contract_v8, so this test opens its v7 pools with the trusted plan naming v7.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -13,7 +14,7 @@ const { initializeCompanyEconomyCommand } = await import('../functions/lib/econo
 const { provisionCompanyStarterFleetCommand, STARTER_TRUCK, STARTER_DRIVER } = await import('../functions/lib/fleet.js');
 const { repinCompanyLogisticsCatalogCommand } = await import('../functions/lib/repinCatalog.js');
 const F = await import('../functions/lib/facility.js');
-const { generateCompanyContractOffersCommand, DEV_CONTRACT_V4_POOL } = await import('../functions/lib/devContract.js');
+const { DEV_CONTRACT_V4_POOL } = await import('../functions/lib/devContract.js');
 const { generateContractOffers, acceptContractCommand, readMyContracts } = await import('../functions/lib/contracts.js');
 const { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } = await import('../functions/lib/deliveries.js');
 const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
@@ -63,7 +64,8 @@ test('FB11 on the emulator: v6 contract paid as pinned beside lc_dev_contract_v7
     let single = null;
     for (let i = 0; i < 20 && !single; i++) {
       clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
-      const pool = (await generateCompanyContractOffersCommand(db, auth, req(`v7_offers_${i}`), tick)).result;
+      // FB12: the dev generator issues lc_dev_contract_v8; v7 pools come from the same trusted plan with v7 named.
+      const pool = (await generateContractOffers(db, auth, req(`v7_offers_${i}`), { configVersion: 'lc_dev_contract_v7', epoch: Math.floor(clock.now / EPOCH), assets }, tick)).result;
       const items = (await allContracts(db, auth, tick)).filter(x => pool.contractIds.includes(x.contractId));
       assert.equal(items.length, 5);
       for (const x of items) {

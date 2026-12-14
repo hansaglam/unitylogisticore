@@ -128,3 +128,50 @@ Dev üretici `lc_dev_contract_v4` kullanır: 20 dakikalık havuz (5 teklif, 5 ka
 ## İ6b — Onaylı ekonomi ayarı eki (12 Aralık 2026)
 
 Dev üretici yeni havuzlar için `lc_dev_contract_v5` kullanır (owner onaylı İ6b): yakın ve bölgesel işler 1,30 LGC/km, XP 10 + 2/100 km; uzun işler 400–900 km, 1,10 LGC/km, XP 12 + 2/100 km. Havuz, rota, gider ve olay kuralları v4 ile aynı. Ayrıntı: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ6b eki". `lc_dev_contract_v1`–`v4` ve onlardan çıkmış kayıtlar okunmaya devam eder. DTO değişmez.
+
+## FB12 eki — Yük çeşidi ve ağırlık: `lc_dev_contract_v8` (14 Aralık 2026)
+
+Owner Unity testi (geri bildirim 4): her iş "Genel Yük · 1.000 kg" gösteriyordu, soğuk işler de. Bu kasıtlı bir ürün kararı değildi. `lc_dev_contract_v1`–`v7` kataloglarında tek yer tutucu yük (`lc_dev_general_freight_v1`) ve her şablonda sabit `quantity: 1000` var (`DEV_FIRST_CONTRACT_CANDIDATES.quantity`, BACKEND-06'dan kalma emülatör adayı). `quantity` aynı zamanda kazanç formülünün çarpanıdır (`reward = quantity × floor(rewardPerUnitPerKmMilli × km / 1000)`), bu yüzden değişmedi.
+
+### Katalog
+
+`generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v8` ile üretir. Katalog `lc_dev_contract_v7` ile aynıdır: rota, kazanç, XP, gider, süre, havuz, `route_choice_v3`, `minRouteOptions` 1 ve depo bonusu değişmez. Şablon kimlikleri `_v8` sonekini alır. Eklenenler:
+
+- Katalog alanı **`cargoDraw`**: `{"policy":"cargo_draw_v1","stepQuantity":500,"coldCargoIds":[...]}`. Alan varsa `cargo` listesi 1..16 olabilir (yoksa eskisi gibi 1..5). Şablon listesi 1..5 kalır.
+- Şablon alanı **`cargoOptions`**: 1..8 adet `{cargoId, minQuantity, maxQuantity}`. Yalnız `cargoDraw` olan katalogda bulunur ve orada zorunludur.
+- Şablonun kendi `cargoId` (ilk seçenek) ve `quantity` (1000) alanları **ödeme tabanıdır**: kazanç ve rota seçimi bunlarla hesaplanır, v7 ile birebir aynı.
+
+Doğrulama (bozuk katalog `FAILED_PRECONDITION`):
+
+- Her seçeneğin yükü `cargo` listesindedir. Şablonda yük tekrarlanmaz. İlk seçenek şablonun `cargoId` değeridir.
+- `minQuantity` ≥ 1, `maxQuantity` ≥ `minQuantity`, ikisi de `stepQuantity` katıdır.
+- Soğuk şablon (`coldChain: true`) yalnız `coldCargoIds` içindeki yükleri, diğer şablonlar yalnız onların dışındakileri çeker.
+- Kapasite: logistics kataloğunda işi taşıyabilecek her araç (römorksuz işte `truck`, yük ve şablon yeteneği uyan) aynı birimde en ağır seçeneği (`maxQuantity`) taşır. En az bir araç olmalıdır.
+
+Dev yükleri (kimlikler sabittir, istemci adlarını bu kimliklerle çözer; birim kg, adım 500 kg; yeteneğin hepsi `road_freight`):
+
+| Küme | `cargoId` | kg |
+| --- | --- | --- |
+| genel (slot 0, 2, 3) | `lc_cargo_general_v1` | 1.500–5.000 |
+| | `lc_cargo_textiles_v1` | 1.000–3.500 |
+| | `lc_cargo_machinery_v1` | 2.500–5.000 |
+| | `lc_cargo_building_v1` | 3.000–5.000 |
+| | `lc_cargo_furniture_v1` | 1.000–3.000 |
+| soğuk zincir (slot 1, 4) | `lc_cargo_frozen_food_v1` | 2.000–5.000 |
+| | `lc_cargo_fresh_produce_v1` | 1.500–4.500 |
+| | `lc_cargo_dairy_v1` | 2.000–5.000 |
+| | `lc_cargo_pharma_v1` | 500–2.000 |
+
+Üst sınır 5.000 kg'dır, çünkü dev dünyadaki her tır `lc_starter_truck` (`lc_dev_fleet_v2`, kapasite 5.000 kg). Daha ağır yük (ör. 6.000–24.000 kg) için daha büyük kapasiteli bir tır tanımı ve yeni bir filo kataloğu gerekir; bu ayrı bir karardır.
+
+### Seçim
+
+Her slotta yük ve ağırlık sunucuda, rota seçimiyle aynı biçimde deterministik çekilir. `h = sha256({domain:"cargo_draw_v1",companyId,epoch,slot})` alınır. Seçenek `int(h[0..13]) mod n` ile seçilir (eşit olasılık). Ağırlık `minQuantity + stepQuantity × (int(h[13..26]) mod adım sayısı)` olur. Rota seçimi ayrı bir alandır (`road_route_pick_v1` / `route_choice_pick_v1`) ve değişmez. Kabulde terms yeniden hesaplanır, yük ya da ağırlık farkı `FAILED_PRECONDITION` verir.
+
+### Terms ve DTO
+
+Şekil değişmez. `terms.cargo` = çekilen yük (`{id,unit,capability}`), `terms.quantity` = çekilen ağırlık. DTO'da `cargoId`, `quantity` (string, kg) ve `unit` (`"kg"`) bu değerleri taşır; `getMyDeliveries` de aynısını gösterir. Uygunluk kontrolü (`CONTRACT_INELIGIBLE`) artık gerçek ağırlığı tır kapasitesiyle karşılaştırır. Şirket Puanı yük sınıfı `road_freight` olduğundan değişmez.
+
+**Ağırlık şimdilik yalnız sunumdur.** Kazanç, XP, gider, süre ve depo bonusu ağırlıktan bağımsızdır. Ekonomi tablosu ve İ6b hedefleri değişmez (`tools/i6-sim --days 14 --summary` v7 ile aynı kilometre taşlarını verir; ölçüm v2-ekonomi-tablosu.md "FB12").
+
+`lc_dev_contract_v1`–`v7` belgeleri değişmez. Onlardan çıkmış teklif, sözleşme ve teslimatlar `lc_dev_general_freight_v1` · 1.000 kg ile okunur, kabul edilir ve ödenir (emülatör testi `contractV8.emulators.test.mjs`).

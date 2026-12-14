@@ -7,7 +7,7 @@ import { LOCAL_PROJECT, LOCAL_ENDPOINTS } from '../functions/lib/localEnvironmen
 import { FakeFirestore } from './fakeFirestore.mjs';
 import {
   assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, chooseTopUp, entitlementDocument, runPlayerSeed, KEYS,
-  PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, V4_TEMPLATES, V5_TEMPLATES, V6_TEMPLATES, START_CITY_ID,
+  PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, V4_TEMPLATES, V5_TEMPLATES, V6_TEMPLATES, V7_TEMPLATES, START_CITY_ID,
   needsColdDelivery, FACILITY_SPEND_MINOR, waitForArrival, claimWhenArrived, ARRIVAL_MARGIN_MS,
 } from '../scripts/seed-emulator-player.mjs';
 
@@ -76,7 +76,10 @@ test('pure picks: step status, contract choice, entitlement', () => {
   // An emulator seeded before FB11 replays its lc_dev_contract_v6 pool: those templates are accepted too.
   const v6 = [c(V6_TEMPLATES.deliver, START_CITY_ID, false), c(V6_TEMPLATES.cold, START_CITY_ID, true)];
   assert.deepEqual(chooseContracts(v6), { deliver: v6[0], cold: v6[1] });
-  assert.deepEqual([DELIVER_TEMPLATE, COLD_TEMPLATE], ['lc_tr_job_near_ankara_v7', 'lc_tr_job_regional_ankara_cold_v7']);
+  // An emulator seeded before FB12 replays its lc_dev_contract_v7 pool: those templates are accepted too.
+  const v7 = [c(V7_TEMPLATES.deliver, START_CITY_ID, false), c(V7_TEMPLATES.cold, START_CITY_ID, true)];
+  assert.deepEqual(chooseContracts(v7), { deliver: v7[0], cold: v7[1] });
+  assert.deepEqual([DELIVER_TEMPLATE, COLD_TEMPLATE], ['lc_tr_job_near_ankara_v8', 'lc_tr_job_regional_ankara_cold_v8']);
   assert.doesNotThrow(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v4', facilityCityId: 'ankara' }, 'lc_dev_facility_v4'));
   // The day-5 emulator account (izmir, v3) cannot be migrated: the script stops and asks for an emulator restart.
   assert.throws(() => assertCurrentFacility({ catalogVersion: 'lc_dev_facility_v3', facilityCityId: 'izmir' }, 'lc_dev_facility_v4'), /restart the emulators/);
@@ -153,6 +156,7 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     const first = await runPlayerSeed(db, deps);
     assert.ok(Object.values(first.statuses).every(s => s === 'run'), JSON.stringify(first.statuses));
     const root = `v2Companies/${first.companyId}`;
+    // FB12: lc_dev_contract_v8 draws the same routes and pays the same as v7; only the cargo and its weight differ.
     // FB11 contract (lc_dev_contract_v7: İ6b pay 1.30 LGC/km, 20-minute pools, route_choice_v3, single-route jobs in every slot) for this
     // company/epoch: the near-Ankara slot picks Ankara–Eskişehir 241 km via Sivrihisar (one route, as in v6). Its paid net (2632.69 LGC incl.
     // 343.39 bonus) cannot pay worker + ramp, so the cold Ankara–Çorum (239 km, one route; 2378.46 LGC incl. 113.26 bonus) is delivered too.
@@ -162,7 +166,7 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(first.companyScore, 1293); assert.equal(first.contracts.topUp, undefined);
     assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('company score +730')), lines.join('\n'));
     const deliverTerms = db.get(`${root}/contracts/${first.contracts.deliver}`).terms;
-    assert.equal(deliverTerms.configVersion, 'lc_dev_contract_v7'); assert.equal(deliverTerms.templateId, DELIVER_TEMPLATE);
+    assert.equal(deliverTerms.configVersion, 'lc_dev_contract_v8'); assert.equal(deliverTerms.templateId, DELIVER_TEMPLATE);
     assert.equal(deliverTerms.route.id, 'rt-06-26-shortest'); assert.equal(deliverTerms.route.distance, 241);
     assert.deepEqual(deliverTerms.routing.nodeIds, ['tr-06-ankara', 'tr-j-sivrihisar', 'tr-26-eskisehir']);
     assert.deepEqual(deliverTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-26-shortest', 241]]);
@@ -170,6 +174,10 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     const coldTerms = db.get(`${root}/contracts/${first.contracts.cold}`).terms;
     assert.deepEqual(coldTerms.routeChoice.options.map(o => [o.routeId, o.distanceKm]), [['rt-06-19-shortest', 239]]);
     assert.equal(coldTerms.routeChoice.minRouteOptions, 1);
+    // FB12: general cargo on the near job, cold-chain cargo on the cold job; weight in kg, whole 500 kg steps, within the 5,000 kg truck.
+    assert.match(deliverTerms.cargo.id, /^lc_cargo_(general|textiles|machinery|building|furniture)_v1$/);
+    assert.match(coldTerms.cargo.id, /^lc_cargo_(frozen_food|fresh_produce|dairy|pharma)_v1$/);
+    for (const t of [deliverTerms, coldTerms]) { assert.equal(t.cargo.unit, 'kg'); assert.equal(t.quantity % 500, 0); assert.ok(t.quantity >= 500 && t.quantity <= 5000); }
     assert.equal(deliverTerms.warehouse.facilityCityId, 'tr-06-ankara');
     const delivery = db.get(`${root}/deliveries/${first.deliveryId}`);
     assert.equal(delivery.status, 'completed'); assert.equal(delivery.plan.legs[0].routeId, 'rt-06-26-shortest');
@@ -241,7 +249,7 @@ test('flow regression: a road event extends the cold delivery after its start; t
   }
 });
 
-test('FB11 top-up: when the near and the cold job are both short (single-route v7 slots), a third Ankara job pays for worker + ramp', async () => {
+test('FB11 top-up: when the near and the cold job are both short (single-route v7/v8 slots), a third Ankara job pays for worker + ramp', async () => {
   // Pure pick: null while two jobs are enough; else the best-paying other general-cargo offer from the start city.
   const offer = (contractId, paid, origin = START_CITY_ID, coldChain = false) =>
     ({ contractId, terms: { route: { originCityId: origin }, coldChain, settlement: { netReward: paid }, warehouse: { bonus: 0 } } });
@@ -269,7 +277,7 @@ test('FB11 top-up: when the near and the cold job are both short (single-route v
     assert.equal(first.balance, 371743);
     const root = `v2Companies/${first.companyId}`;
     const top = db.get(`${root}/contracts/${first.contracts.topUp}`);
-    assert.equal(top.status, 'completed'); assert.equal(top.terms.templateId, 'lc_tr_job_long_ankara_v7'); assert.equal(top.terms.coldChain, false);
+    assert.equal(top.status, 'completed'); assert.equal(top.terms.templateId, 'lc_tr_job_long_ankara_v8'); assert.equal(top.terms.coldChain, false);
     assert.ok(lines.some(l => l.startsWith('done') && l.includes('claim top-up delivery') && l.includes('net 3797.30 LGC')), lines.join('\n'));
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
     assert.equal(first.daily.quests.find(q => q.slot === 'easy').progress, 3);
