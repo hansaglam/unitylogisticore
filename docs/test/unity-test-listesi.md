@@ -1124,3 +1124,35 @@ Sahip kararı (fb12 açık nokta 1): kısa görünüm alanında iş ekranı kayd
 | FB13U.7 | Ankara → **Rota demosunu dene**, 844×390 ve 1920×1080, en/tr/de | Kartlarda varış adı hiçbir dilde "…" ile bitmez. Rota etiketi 2. satırın sağında (ya da onun altında, sağda). 1. satırda etiket yok. Kart yük göstermez | `feat/fb13-kart-simge` |
 | FB13U.8 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; backend seed'lenmiş), 844×390 ve 1920×1080, en/tr/de → Ankara | "→ Afyonkarahisar" ve "→ Kahramanmaraş" kartlarda bütün. Kar tanesi adın sonunda ya da 2. satırda etiketin sağında; ada, ödüle ve etikete binmez | `feat/fb13-kart-simge` + backend |
 | FB13U.9 | Aynı, Kahramanmaraş (2 rota) kartı | "2 rota" etiketi ödül · sürenin sağında ya da altında, bütün; 1. satırda değil | `feat/fb13-kart-simge` + backend |
+#### FB14 (ui). Telefonda üst bar düğmeleri ve şehir panelinde iki iş kartı — dal: `fix/fb14-ustbar-sehir`
+
+Sahibin 89a0863 testi (844×390, Türkçe), madde 1 ve 4. Kısa görünüm alanı kuralı fb13'teki gibidir: eşik cihaz değil, nokta cinsinden yüksekliktir. 1920×1080 değişmedi.
+
+- **Madde 1, üst bar:**
+  - Altın'ın "+", zil ve dişli düğmelerinin dokunma alanı zaten 44×44 pt'ydi. Simgeler ise tuval biriminde 16–22 ile sınırlıydı. Tuval ölçeği ~0,4 olduğundan telefonda yalnız ~9 pt çiziliyordu (844×390'da 8,8 pt, 932×430'da 9,7 pt).
+  - Ekran 600 pt'den kısaysa (`MapTopHud.CompactBar`: 844×390, 932×430, 2868×1320) simgeler nokta cinsinden ölçülür. "+", zil ve dişli 24 pt, cüzdan ve altın simgesi 20 pt olur.
+  - Dokunma alanları en az 44×44 pt kalır. "Türkiye" seçicisi kısaltılmadı, çünkü yer yetiyor.
+  - Harita üst barı ve harita dışındaki `ShellTopBar` aynı kodu kullanır.
+- **Madde 4, şehir paneli:**
+  - Şehir panelinin görünüm alanı 320 pt'den kısaysa (`MapCityPanel.CompactPanel`: 844×390'da ~190–212 pt, 932×430'da ~230–250 pt) görsel artık tam genişlikte üstte durmaz. Sol üstte kare olur; plaka · bölge sağında, kare üst kenarıyla aynı hizadan başlar.
+  - Telefonda "Bu şehirden çıkan işler" başlığı gösterilmez. Kartlar varış şehrini zaten söyler (fb13'te telefonda gizlenen "Rota seç" başlığı gibi).
+  - Düzen sırayla denenir ve ilk iki kartı kaydırmadan bütün gösteren ilk düzen seçilir. Sıra en büyük görselden başlar:
+    1. Kare 3,6 sonra 3,0 yazı boyu; plaka ve depo satırı sağında.
+    2. Kare 3,0 sonra 2,4 yazı boyu; yalnız plaka sağında, depo satırı altta tam genişlikte.
+    3. Son çare (844×390 ve iPhone kenar boşlukları): kare 2,2 yazı boyu, plaka/depo satırı panelin en küçük yazı boyunda, çizim kenar payı daha ince.
+  - Hesaba göre (Arial ölçüleriyle) çizim 844×390'da ~38–46 pt, kenar boşluklu 844×390'da ~31 pt, 932×430'da ~45 pt olur. Kare, ortada, gerilmemiş kalır.
+- **1920×1080 değişmedi:** Görsel üstte tam genişlikte (panel genişliği × 0,42, eski yazı boyu sınırlarıyla), başlık görünür. Üst bar simgeleri 22, düğme boyları eskisi gibi. İkisini de testler sabitler.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB14U.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | Bu daldan yeni kırmızı yok | `fix/fb14-ustbar-sehir` |
+| FB14U.2 | Test Runner (EditMode): `Fb14PhoneTopBarAndCityPanelTests` (6 test) | Hepsi geçer. Bir test kırmızıysa ilk iletisini gönder (testler henüz Unity'de çalıştırılmadı). En dar durum: kenar boşluklu 844×390'da şehir paneli ("insets" yazan satırlar) | `fix/fb14-ustbar-sehir` |
+| FB14U.3 | Test Runner (EditMode): `MapCityPanelFeedbackTests`, `Fb12CityPanelAndCargoTests`, `Fb13CityCardAndIconTests`, `MapTopHudTests`, `ShellTopBarTests`, `AppChromeTests`, `MapCityCardsAndJobsTypeTests` | Hepsi geçer. `MapCityPanelFeedbackTests`'teki "plaka görselin altında" kuralı kısa görünümde "plaka karenin sağında, üst kenarından" oldu | `fix/fb14-ustbar-sehir` |
+| FB14U.4 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view **844×390**, tr | Üst barda "+", zil, dişli belirgin büyük (~24 pt). Her birine dokununca kendi işi açılır; komşusuna değmez. Hiçbir şey üst üste binmez | `fix/fb14-ustbar-sehir` |
+| FB14U.5 | Aynı, Ankara'ya dokun | Atakule solda kare, yanında "Plaka 06 / İç Anadolu Bölgesi", depo satırı. "Bu şehirden çıkan işler" başlığı yok. Kaydırmadan en az **iki** iş kartı bütün görünür | `fix/fb14-ustbar-sehir` |
+| FB14U.6 | Aynı, **Rota demosunu dene** | Kartlar görselin ve depo satırının altında; kaydırınca diğerleri ve bonus satırı gelir. Demoda başlığın yerinde "Demo" işareti satırı durur. Bu yüzden 844×390'da ikinci demo kartının altı kaydırmadan biraz kesik kalabilir (yalnız demo; gerçek tekliflerde FB14U.5 ve FB14U.10 geçerli) | `fix/fb14-ustbar-sehir` |
+| FB14U.7 | Aynı, 932×430 ve dil en/de | Aynı; görsel biraz daha büyük, yazılar "…" ile bitmez | `fix/fb14-ustbar-sehir` |
+| FB14U.8 | Şirket sekmesine geç (844×390) | Üst bar haritadakiyle aynı: büyük "+", zil, dişli; hiçbiri binmez | `fix/fb14-ustbar-sehir` |
+| FB14U.9 | 1920×1080, tr: Ankara | Eski düzen: Atakule üstte tam genişlikte, "Bu şehirden çıkan işler" başlığı var. Üst bar simgeleri eskisi kadar | `fix/fb14-ustbar-sehir` |
+| FB14U.10 | **Emülatörlü** (giriş: **LogistiCore → Dev → Emulator Auth Test**; LIVE_HOLD kapalı), 844×390, tr: Ankara (5 teklif) | İlk iki kart kaydırmadan bütün; "Tek rota" etiketi kartın içinde; görsel solda kare | `fix/fb14-ustbar-sehir` + backend |
+| FB14U.11 | Emülatörlü, 844×390 ve 932×430: 2 teklifi olan bir şehir (ör. Kahramanmaraş ya da seed'de 2 işi olan şehir) | İki kart da kaydırmadan bütün; deposu olmayan şehirde "Burada deponuz yok" satırı | `fix/fb14-ustbar-sehir` + backend |
