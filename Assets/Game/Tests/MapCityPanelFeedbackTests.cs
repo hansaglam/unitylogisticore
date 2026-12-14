@@ -94,7 +94,9 @@ namespace LogistiCore.Tests
 
                             // Image area on top, then plate · region on one line, then the warehouse line.
                             Assert.IsTrue(panel.IconVisible, where + " image area");
-                            Assert.IsTrue(panel.ImageIsPlaceholder, where + " placeholder until İ5");
+                            // İ5 (fb13): the city's drawing when it has one, else the placeholder (was: always the placeholder).
+                            Assert.AreEqual(MapCityIcons.Get(cityId) == null, panel.ImageIsPlaceholder, where + " drawing or placeholder");
+                            Assert.AreSame(MapCityIcons.Get(cityId) ?? UiIcons.Get(UiIcons.City), panel.ImageSprite, where + " the slot's sprite");
                             var image = panel.ImageRect;
                             Assert.AreEqual(0f, image.anchoredPosition.y, 0.01f, where + " image first");
                             Assert.Greater(image.rect.height, 0f, where);
@@ -208,6 +210,10 @@ namespace LogistiCore.Tests
             var panel = MapCityPanel.Create((RectTransform)_root.transform, ShellWidgets.Builtin(), null);
             panel.Present("tr-06-ankara");
             panel.Layout(0f, 16f, 16f, 16, 20, 44f);
+            // İ5 (fb13): Ankara opens with its own drawing (was: the placeholder until İ5).
+            Assert.IsFalse(panel.ImageIsPlaceholder);
+            Assert.AreSame(MapCityIcons.Get("tr-06-ankara"), panel.ImageSprite);
+            panel.SetCityImage(null);
             Assert.IsTrue(panel.ImageIsPlaceholder);
             var slot = panel.ImageRect;
             var drawing = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f);

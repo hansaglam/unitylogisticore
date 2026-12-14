@@ -323,7 +323,7 @@ namespace LogistiCore.Tests
         /// the text it draws (the top of a line is never cut), inside the viewport's top edge at scroll 0 and below the
         /// label above it.
         /// </summary>
-        static void AssertNoLabelCut(MapCityPanel panel, string where)
+        internal static void AssertNoLabelCut(MapCityPanel panel, string where)
         {
             var viewport = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
             Assert.AreEqual(0f, Content(panel).anchoredPosition.y, 0.01f, where + " opens at the top");

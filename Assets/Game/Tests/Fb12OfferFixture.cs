@@ -52,6 +52,26 @@ namespace LogistiCore.Tests
             return jobs;
         }
 
+        /// <summary>
+        /// FB13: the two longest destinations leaving Ankara, both with or both without cold cargo (the snowflake):
+        /// Afyonkarahisar with a single route ("Tek rota") and Kahramanmaraş with two ("2 rota"), the longest reward
+        /// and duration copy of the page, read like the emulator's.
+        /// </summary>
+        public static MapJobsSnapshot LongDestinations(bool cold)
+        {
+            var page = Page(
+                Offer("c-fb13-afyon", "tr-03-afyonkarahisar", "03", cold ? "lc_cargo_pharma_v1" : "lc_cargo_textiles_v1", "3200", "1604000", cold,
+                    Option("rt-06-03-shortest", "shortest", 256, 12240000, "1604000", "1486300", cold ? 500 : 1500)),
+                Offer("c-fb13-kahramanmaras", "tr-46-kahramanmaras", "46", cold ? "lc_cargo_dairy_v1" : "lc_cargo_machinery_v1", "9800", "11998000", cold,
+                    Option("rt-06-46-shortest", "shortest", 597, 28800000, "11998000", "11811000", cold ? 500 : 1500),
+                    Option("rt-06-46-fastest", "fastest", 640, 25560000, "11998000", "11802400", cold ? 500 : 1500)));
+            Assert.IsTrue(ClientReadParser.TryContracts(page, out var parsed), "the recorded page parses");
+            var jobs = ClientStoreBridge.Jobs(parsed);
+            Assert.AreEqual(MapJobsStatus.Ready, jobs.Status);
+            Assert.AreEqual(2, jobs.Items.Length);
+            return jobs;
+        }
+
         /// <summary>One open offer with <paramref name="cargoId"/> and <paramref name="kilograms"/>, read like the emulator's.</summary>
         public static MapJobsSnapshot OneOffer(string contractId, string cargoId, string kilograms, bool cold, string status = "offered")
         {
