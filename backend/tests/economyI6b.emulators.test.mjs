@@ -1,5 +1,5 @@
 // İ6b (owner APPROVED 12 Dec 2026) against the real Firestore emulator: a v4 contract accepted before the switch is delivered and
-// paid with its own pinned pay and XP while the dev generator issues new pools (lc_dev_contract_v6 since FB8, the v5 pay and XP); the commerce catalog
+// paid with its own pinned pay and XP while the dev generator issues new pools (lc_dev_contract_v7 since FB11, the v5 pay and XP); the commerce catalog
 // lc_dev_commerce_v1 prices the 2nd truck + driver at 80,000 LGC (COMMERCE_CONTRACT "İ6b eki"), the purchase debits exactly that
 // and is refused below level 3.
 import test from 'node:test';
@@ -58,14 +58,14 @@ test('İ6b on the emulator: v4 contract paid as pinned beside v5 pools; 2nd truc
     assert.equal(old.terms.configVersion, 'lc_dev_contract_v4'); assert.equal(old.terms.templateId, 'lc_tr_job_near_ankara_v4');
     await acceptContractCommand(db, auth, req('v4_accept', { contractId: old.contractId }), tick);
 
-    // Next epoch: the dev generator issues v6 (FB8: the approved v5 pay and XP under route_choice_v3).
+    // Next epoch: the dev generator issues v7 (FB11: the approved v5 pay and XP under route_choice_v3, single-route jobs allowed).
     clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
     const v5 = (await generateCompanyContractOffersCommand(db, auth, req('v5_offers'), tick)).result;
     const fresh = await Promise.all(v5.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
-    assert.deepEqual(fresh.map(c => c.terms.templateId), byPath['v2ContractCatalog/lc_dev_contract_v6'].templates.map(t => t.id));
+    assert.deepEqual(fresh.map(c => c.terms.templateId), byPath['v2ContractCatalog/lc_dev_contract_v7'].templates.map(t => t.id));
     for (const c of fresh) {
-      const t = byPath['v2ContractCatalog/lc_dev_contract_v6'].templates[c.slot];
-      assert.equal(c.terms.configVersion, 'lc_dev_contract_v6');
+      const t = byPath['v2ContractCatalog/lc_dev_contract_v7'].templates[c.slot];
+      assert.equal(c.terms.configVersion, 'lc_dev_contract_v7');
       assert.equal(c.terms.routing.xp, t.xpBase + Math.floor(c.terms.route.distance * t.xpPer100Km / 100));
       assert.ok(c.terms.route.distance >= t.minKm && c.terms.route.distance <= t.maxKm);
     }

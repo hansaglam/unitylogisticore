@@ -8,7 +8,7 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
@@ -126,6 +126,10 @@ export const DEV_ROAD_JOBS_V5 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.repl
 /** FB8 (13 Dec): pool slots of lc_dev_contract_v6, the v5 slots (same pay, XP, ranges and minRouteOptions) under new ids. */
 export const DEV_ROAD_JOBS_V6 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.replace(/_v4$/, "_v6") }));
 
+/** FB11 (14 Dec, owner decision (a) for every job type): pool slots of lc_dev_contract_v7, the v6 slots under new ids with
+ * minRouteOptions 1 everywhere, so a pair without a meaningful second route is offered with the shortest route only. */
+export const DEV_ROAD_JOBS_V7 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.replace(/_v4$/, "_v7"), minRouteOptions: 1 as const }));
+
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
 /** Builds and validates every dev-world document. Order = write order. */
@@ -237,6 +241,13 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV6, road, costsV3, economy.maxXp);
   const rulesV6Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V6, contractConfigHash: digest(configV6) };
   validateRoutingDeliveryRules(rulesV6Doc, { configVersion: configV6.version, configHash: digest(configV6), logisticsHash: configV6.logisticsHash, economyHash: configV6.economyHash });
+  // FB11: v6 with minRouteOptions 1 in every slot (single-route jobs everywhere); v6 stays unchanged.
+  const contractV7Doc = { ...contractV6Doc, version: LOCAL_DEV_CONTRACT_V7,
+    templates: contractV6Doc.templates.map((t, slot) => ({ ...t, id: DEV_ROAD_JOBS_V7[slot]!.id, minRouteOptions: DEV_ROAD_JOBS_V7[slot]!.minRouteOptions })) };
+  const configV7 = validateRoadContractConfig(contractV7Doc, LOCAL_DEV_CONTRACT_V7, logistics, economy);
+  assertRoadConfigOnNetwork(configV7, road, costsV3, economy.maxXp);
+  const rulesV7Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V7, contractConfigHash: digest(configV7) };
+  validateRoutingDeliveryRules(rulesV7Doc, { configVersion: configV7.version, configHash: digest(configV7), logisticsHash: configV7.logisticsHash, economyHash: configV7.economyHash });
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
@@ -277,5 +288,7 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V2}`, data: dailyV2Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V6}`, data: contractV6Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V6}`, data: rulesV6Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V7}`, data: contractV7Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V7}`, data: rulesV7Doc },
   ];
 }

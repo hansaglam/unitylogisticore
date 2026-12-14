@@ -1,6 +1,7 @@
 // FB8 (ROUTE_CHOICE_CONTRACT "FB8 eki") against the real Firestore emulator: a v5 offer whose fastest route is less than 10 % faster
 // (no longer offered under route_choice_v3) is accepted on that route before the switch and is delivered and paid with its pinned
-// settlement and speed premium, while the dev generator issues lc_dev_contract_v6 pools with only meaningful options.
+// settlement and speed premium, while lc_dev_contract_v6 pools (the dev generator's catalog until FB11, now issued directly) carry only
+// meaningful options and at least two of them in slots 1–4.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -12,7 +13,7 @@ const { initializeCompanyEconomyCommand } = await import('../functions/lib/econo
 const { provisionCompanyStarterFleetCommand, STARTER_TRUCK, STARTER_DRIVER } = await import('../functions/lib/fleet.js');
 const { repinCompanyLogisticsCatalogCommand } = await import('../functions/lib/repinCatalog.js');
 const F = await import('../functions/lib/facility.js');
-const { generateCompanyContractOffersCommand, DEV_CONTRACT_V4_POOL } = await import('../functions/lib/devContract.js');
+const { DEV_CONTRACT_V4_POOL } = await import('../functions/lib/devContract.js');
 const { generateContractOffers, acceptContractCommand, readMyContracts } = await import('../functions/lib/contracts.js');
 const { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries } = await import('../functions/lib/deliveries.js');
 const { devWorldDocuments } = await import('../functions/lib/devWorld.js');
@@ -58,9 +59,9 @@ test('FB8 on the emulator: a v5 short-gain fastest route is paid as pinned besid
     const accepted = (await acceptContractCommand(db, auth, req('v5_accept', { contractId: item.contractId, routeId: fast.routeId }), tick)).result;
     assert.deepEqual(accepted.settlement, fast.settlement);
 
-    // Next epoch: the dev generator issues v6 under route_choice_v3; every option is a real choice.
+    // Next epoch: a v6 pool under route_choice_v3 (FB11: the dev generator now issues v7); every option is a real choice.
     clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
-    const v6 = (await generateCompanyContractOffersCommand(db, auth, req('v6_offers'), tick)).result;
+    const v6 = (await generateContractOffers(db, auth, req('v6_offers'), { configVersion: 'lc_dev_contract_v6', epoch: Math.floor(clock.now / EPOCH), assets }, tick)).result;
     const fresh = await Promise.all(v6.contractIds.map(async id => (await root.collection('contracts').doc(id).get()).data()));
     for (const c of fresh) {
       assert.equal(c.terms.configVersion, 'lc_dev_contract_v6'); assert.equal(c.terms.routeChoice.policy, 'route_choice_v3');

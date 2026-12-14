@@ -26,7 +26,8 @@ const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fle
   'v2ContractCatalog/lc_dev_contract_v5', 'v2DeliveryRules/lc_dev_contract_v5', 'v2CommerceCatalog/lc_dev_commerce_v1',
   'v2FacilityCatalog/lc_dev_facility_v4', 'v2StaffCatalog/lc_dev_staff_v3',
   'v2OfflineEarningsRules/lc_dev_offline_v5', 'v2DailyQuestRules/lc_dev_daily_quests_v1', 'v2DailyQuestRules/lc_dev_daily_quests_v2',
-  'v2ContractCatalog/lc_dev_contract_v6', 'v2DeliveryRules/lc_dev_contract_v6'];
+  'v2ContractCatalog/lc_dev_contract_v6', 'v2DeliveryRules/lc_dev_contract_v6',
+  'v2ContractCatalog/lc_dev_contract_v7', 'v2DeliveryRules/lc_dev_contract_v7'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -134,6 +135,17 @@ test('builds the full dev world in dependency order; every pin matches the model
   assert.equal(configV5.roadNetwork.routePolicy, 'route_choice_v2');
   validateRoutingDeliveryRules(byId[PATHS[25]], { configVersion: 'lc_dev_contract_v6', configHash: digest(configV6),
     logisticsHash: configV6.logisticsHash, economyHash: configV6.economyHash });
+  // FB11: v7 = v6 with minRouteOptions 1 in every slot (single-route jobs everywhere), template ids _v7; v6 stays as it was.
+  const configV7 = validateAnyContractConfig(byId[PATHS[26]], 'lc_dev_contract_v7', logistics, economy);
+  assertRoadConfigOnNetwork(configV7, road, costsV3, economy.maxXp);
+  assert.deepEqual({ ...configV7.roadNetwork }, { ...configV6.roadNetwork });
+  assert.deepEqual(strip({ ...configV7, templates: undefined }), strip({ ...configV6, templates: undefined }));
+  assert.deepEqual(configV7.templates.map(t => t.minRouteOptions), [1, 1, 1, 1, 1]);
+  assert.deepEqual(configV6.templates.map(t => t.minRouteOptions), [1, 2, 2, 2, 2]);
+  assert.deepEqual(configV7.templates.map(t => ({ ...t, id: t.id.replace(/_v7$/, '_v6'), minRouteOptions: undefined })),
+    configV6.templates.map(t => ({ ...t, minRouteOptions: undefined })));
+  validateRoutingDeliveryRules(byId[PATHS[27]], { configVersion: 'lc_dev_contract_v7', configHash: digest(configV7),
+    logisticsHash: configV7.logisticsHash, economyHash: configV7.economyHash });
   assert.deepEqual(buildSeedDocuments(), docs); // deterministic
   // Firestore-safe: plain JSON only (no undefined, Date or class instances), within the immutability comparison bounds.
   for (const d of docs) { assert.deepEqual(JSON.parse(JSON.stringify(d.data)), d.data); canonicalJson(d.data, 65536); }

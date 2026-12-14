@@ -659,3 +659,5 @@ await import('./economyI6.emulators.test.mjs');
 await import('./economyI6b.emulators.test.mjs');
 // FB8: route_choice_v3 (lc_dev_contract_v6) beside a pinned v5 contract on its short-gain fastest route.
 await import('./routeChoiceV3.emulators.test.mjs');
+// FB11: lc_dev_contract_v7 (single-route jobs in every slot) beside a pinned v6 contract.
+await import('./contractV7.emulators.test.mjs');

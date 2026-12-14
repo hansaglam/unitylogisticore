@@ -1,8 +1,8 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (FB8: lc_dev_contract_v6 = İ6b lc_dev_contract_v5 pay and XP under route_choice_v3, 20-minute pools, 2–3 routes per offer on
-// the 81-province road network, the near-Ankara slot may show one route), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
-// with a settlement breakdown (two when the first job's net cannot pay for the worker and the ramp), one warehouse worker
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (FB11: lc_dev_contract_v7 = İ6b lc_dev_contract_v5 pay and XP under route_choice_v3, 20-minute pools, 1–3 routes per offer on
+// the 81-province road network: every slot may show one route), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
+// with a settlement breakdown (two when the first job's net cannot pay for the worker and the ramp, three when the cold job is short too), one warehouse worker
 // and one extra ramp. The delivery claim and the ramp completion claim
 // write the Company Score (COMPANY_SCORE_CONTRACT), so the account shows a non-zero score. The same commands move today's
 // daily quests (DAILY_QUESTS_CONTRACT §10): the easy delivery quest shows in progress; the login reward is left claimable.
@@ -28,9 +28,11 @@ export const ENTITLEMENT_ID = 'dev_player_level3_v1';
 export const START_CITY = 'ankara';
 /** İ2/İ3: network offers (lc_dev_contract_v2/v3) name the start city by its network id; the facility keeps the legacy id. */
 export const START_CITY_ID = 'tr-06-ankara';
-/** FB8: lc_dev_contract_v6 slots (near Ankara, Ankara cold). */
-export const DELIVER_TEMPLATE = 'lc_tr_job_near_ankara_v6';
-export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v6';
+/** FB11: lc_dev_contract_v7 slots (near Ankara, Ankara cold). */
+export const DELIVER_TEMPLATE = 'lc_tr_job_near_ankara_v7';
+export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v7';
+/** An emulator seeded before FB11 replays its lc_dev_contract_v6 offers (same idempotency key): accept those too. */
+export const V6_TEMPLATES = { deliver: 'lc_tr_job_near_ankara_v6', cold: 'lc_tr_job_regional_ankara_cold_v6', city: START_CITY_ID };
 /** An emulator seeded before FB8 replays its lc_dev_contract_v5 offers (same idempotency key): accept those too. */
 export const V5_TEMPLATES = { deliver: 'lc_tr_job_near_ankara_v5', cold: 'lc_tr_job_regional_ankara_cold_v5', city: START_CITY_ID };
 /** An emulator seeded before İ6b replays its lc_dev_contract_v4 offers (same idempotency key): accept those too. */
@@ -49,6 +51,7 @@ export const KEYS = {
   acceptDeliver: 'devseed_accept_ankara_bursa', acceptCold: 'devseed_accept_ankara_antalya_cold', start: 'devseed_start_delivery',
   claim: 'devseed_claim_delivery', hire: 'devseed_hire_worker', place: 'devseed_place_extra_ramp_1', complete: 'devseed_complete_extra_ramp_1',
   startCold: 'devseed_start_cold_delivery', claimCold: 'devseed_claim_cold_delivery',
+  acceptTopUp: 'devseed_accept_top_up', startTopUp: 'devseed_start_top_up_delivery', claimTopUp: 'devseed_claim_top_up_delivery',
 };
 /** Worker (3000 LGC) + extra ramp #1 (15500 LGC), in minor units: what the seed spends after its deliveries. */
 export const FACILITY_SPEND_MINOR = 1850000;
@@ -57,6 +60,21 @@ export const FACILITY_SPEND_MINOR = 1850000;
 export function needsColdDelivery(startingBalance, deliver) {
   const paid = deliver.terms.settlement.netReward + (deliver.terms.warehouse?.bonus ?? 0);
   return startingBalance + paid < FACILITY_SPEND_MINOR;
+}
+/** Pinned paid net of an offer (shortest route: cost net + warehouse bonus, no speed premium). */
+const pinnedPaid = c => c.terms.settlement.netReward + (c.terms.warehouse?.bonus ?? 0);
+/** Pure, FB11: every lc_dev_contract_v7 slot may draw a short single-route job, so the near job and the cold job together can
+ * still miss the worker + ramp. Then a third offer is delivered: the best-paying other general-cargo offer from the start city
+ * (the long Ankara slot, 400–900 km). Decided from the pinned terms, so a rerun takes the same branch; null when not needed. */
+export function chooseTopUp(startingBalance, contracts, deliver, cold) {
+  if (!needsColdDelivery(startingBalance, deliver) || startingBalance + pinnedPaid(deliver) + pinnedPaid(cold) >= FACILITY_SPEND_MINOR) return null;
+  const others = contracts.filter(c => c.contractId !== deliver.contractId && c.contractId !== cold.contractId &&
+    c.terms?.route?.originCityId === deliver.terms.route.originCityId && c.terms.coldChain === false)
+    .sort((a, b) => pinnedPaid(b) - pinnedPaid(a) || (a.contractId < b.contractId ? -1 : 1));
+  if (!others.length || startingBalance + pinnedPaid(deliver) + pinnedPaid(cold) + pinnedPaid(others[0]) < FACILITY_SPEND_MINOR) {
+    throw new Error('The offered jobs cannot pay for the worker and the ramp; run seed:emulator-offers in the next epoch and retry.');
+  }
+  return others[0];
 }
 
 /** Pure: İ3/İ6 road events can extend an active delivery after startDelivery, so the arrival it returned (and the stored
@@ -126,7 +144,8 @@ export function stepStatus(receiptExists, effectExists) {
 export function chooseContracts(contracts) {
   const has = id => contracts.some(c => c.terms?.templateId === id);
   const set = has(LEGACY_TEMPLATES.deliver) ? LEGACY_TEMPLATES : has(NETWORK_V1_TEMPLATES.deliver) ? NETWORK_V1_TEMPLATES
-    : has(V4_TEMPLATES.deliver) ? V4_TEMPLATES : has(V5_TEMPLATES.deliver) ? V5_TEMPLATES : { deliver: DELIVER_TEMPLATE, cold: COLD_TEMPLATE, city: START_CITY_ID };
+    : has(V4_TEMPLATES.deliver) ? V4_TEMPLATES : has(V5_TEMPLATES.deliver) ? V5_TEMPLATES
+    : has(V6_TEMPLATES.deliver) ? V6_TEMPLATES : { deliver: DELIVER_TEMPLATE, cold: COLD_TEMPLATE, city: START_CITY_ID };
   const [deliverId, coldId, city] = [set.deliver, set.cold, set.city];
   const pick = templateId => {
     const found = contracts.filter(c => c.terms?.templateId === templateId);
@@ -259,6 +278,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
     out => `epoch ${out.epoch}, ${out.contractIds.length} offers`);
   const contracts = await Promise.all(offers.contractIds.map(id => read(`${root}/contracts/${id}`)));
   const { deliver, cold } = chooseContracts(contracts);
+  const topUp = chooseTopUp(economy.startingBalance, contracts, deliver, cold);
   const accepted = c => async () => c.status !== 'offered';
   const describeAccept = out => `${out.contractId}, coldChain ${out.coldChain}, bonus ${out.settlement.warehouseBonusBps} bps = ${lgc(out.settlement.warehouseBonus)} LGC, net ${lgc(out.settlement.netReward)} LGC`;
   const leg = c => `${c.terms.route.originCityId}-${c.terms.route.destinationCityId}`;
@@ -296,6 +316,18 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
         () => arrival(coldId, 'cold delivery arrival')),
       out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
   }
+  if (topUp) {
+    const topUpId = deliveryIdFor(cid, topUp.contractId), topUpPath = `${root}/deliveries/${topUpId}`;
+    await step(`accept ${leg(topUp)} (top-up)`, KEYS.acceptTopUp, accepted(topUp),
+      r => acceptContractCommand(db, auth, { ...r, payload: { contractId: topUp.contractId } }, clock), describeAccept);
+    await step(`start delivery ${leg(topUp)} (top-up)`, KEYS.startTopUp, () => has(topUpPath),
+      r => startDeliveryCommand(db, auth, { ...r, payload: { contractId: topUp.contractId, truckId: STARTER_TRUCK, driverId: STARTER_DRIVER } }, clock),
+      out => `arrives ${out.expectedArrivalAt}`);
+    await step('claim top-up delivery', KEYS.claimTopUp, async () => (await read(topUpPath))?.status === 'completed',
+      r => claimWhenArrived(() => claimDeliveryRewardCommand(db, auth, { ...r, payload: { deliveryId: topUpId } }, clock),
+        () => arrival(topUpId, 'top-up delivery arrival')),
+      out => `net ${lgc(out.settlement.netReward)} LGC incl. warehouse bonus ${lgc(out.settlement.warehouseBonus)} LGC (${out.settlement.warehouseBonusBps} bps)`);
+  }
   // Worker first: after the deliveries the wallet covers worker (3000) + ramp #1 (15500) in this order, with the bonus.
   const staff = await read(`${root}/staff/state`);
   await step('hire warehouse worker', KEYS.hire, async () => (staff?.employees ?? []).some(e => e.role === 'warehouse_worker'),
@@ -320,7 +352,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
       daily.quests.map(q => `${q.slot} ${q.questId} ${q.progress}/${q.target}`).join(', '));
   } else log('summary', 'daily', 'not ready (run npm run seed:emulator)');
   return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, daily,
-    contracts: { deliver: deliver.contractId, cold: cold.contractId } };
+    contracts: { deliver: deliver.contractId, cold: cold.contractId, ...(topUp ? { topUp: topUp.contractId } : {}) } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
