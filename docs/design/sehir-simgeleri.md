@@ -2,6 +2,8 @@
 
 Durum: **onaylandı (14 Aralık).** Liste aşağıdaki "Sahibinin kararları" ile birlikte geçerlidir; çizim (İ5 adım 2) başlayabilir.
 
+Çizim: ilk parti (01–20, 34, 35) `sehir-simgeleri/simgeler/` altında, tarz onayı bekliyor (inceleme sayfası `contact-sheet.png`).
+
 Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde harita etiketinin yanında küçük boyda kullanılacak. Şehir kataloğundaki (İ2) "simge açıklaması" alanı bu tablodaki **Simge** sütunundan doldurulur.
 
 ## Seçim ilkeleri
