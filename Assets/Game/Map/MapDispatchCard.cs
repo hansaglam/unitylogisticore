@@ -49,6 +49,9 @@ namespace LogistiCore.Map
         // The step tabs' row. Owner decision (fb6 1): the job card docks it in a host over its scrolled detail
         // (DockSteps) so the tabs stay at the top while the detail scrolls; on its own the row stays in the card.
         RectTransform _steps;
+        // fb12 1: the tabs' whole text and the row width they were last fitted at (−1: fit again).
+        readonly string[] _stepFull = { "", "", "" };
+        float _stepsFitWidth = -1f;
         Image _stepsBack;
         // Space above and below the step tabs inside their row.
         const float StepsPad = 4f;
@@ -296,6 +299,28 @@ namespace LogistiCore.Map
             _steps.anchoredPosition = new Vector2(0f, -y);
             if (_stepsBack != null && _stepsBack.enabled != pinned)
                 _stepsBack.enabled = pinned;
+            FitSteps();
+        }
+
+        /// <summary>
+        /// fb12 1: the step labels from their whole text at the row's width now; again only when the width, the text or
+        /// the size changed (a scroll that moves the row does not refit). A label without room yet keeps its whole text.
+        /// </summary>
+        void FitSteps()
+        {
+            var width = _steps.rect.width;
+            if (Mathf.Abs(width - _stepsFitWidth) < 0.01f)
+                return;
+            _stepsFitWidth = width;
+            for (var i = 0; i < 3; i++)
+            {
+                var label = _stepLabel[i];
+                if (label == null)
+                    continue;
+                label.text = _stepFull[i] ?? "";
+                if (label.rectTransform.rect.width > 8f)
+                    MapManagementLayout.ClipLabel(label);
+            }
         }
 
         public bool TapDepart()
@@ -625,11 +650,13 @@ namespace LogistiCore.Map
             var shown = current >= 0;
             if (_steps.gameObject.activeSelf != shown)
                 _steps.gameObject.SetActive(shown);
+            _stepsFitWidth = -1f;
             for (var i = 0; i < 3; i++)
             {
                 var show = shown;
                 _stepChip[i].gameObject.SetActive(show);
-                _stepLabel[i].text = show ? Line(keys[i]) : "";
+                _stepFull[i] = show ? Line(keys[i]) : "";
+                _stepLabel[i].text = _stepFull[i];
                 _stepChip[i].color = i == current ? ChipOn : ChipOff;
                 _stepLabel[i].color = i <= current ? Ink : InkMuted;
             }
@@ -773,8 +800,6 @@ namespace LogistiCore.Map
                 // The row: 4 above the tabs and 4 below, so a pinned row's backdrop frames them.
                 _stepsTop = y;
                 _stepsHeight = StepsPad + chipH + StepsPad;
-                if (_steps.parent == transform)
-                    PlaceSteps(y, false);
                 for (var i = 0; i < 3; i++)
                 {
                     // Thirds of the row, not of the card: a row kept clear of the detail's close button narrows its
@@ -785,11 +810,18 @@ namespace LogistiCore.Map
                     chip.pivot = new Vector2(0.5f, 1f);
                     chip.offsetMin = new Vector2(i == 0 ? 10f : gap * 0.5f, -StepsPad - chipH);
                     chip.offsetMax = new Vector2(i == 2 ? -10f : -gap * 0.5f, -StepsPad);
-                    _stepLabel[i].fontSize = supportSize;
-                    if (_stepLabel[i].rectTransform.rect.width > 8f)
-                        MapManagementLayout.ClipLabel(_stepLabel[i]);
+                    if (_stepLabel[i].fontSize != supportSize)
+                    {
+                        _stepLabel[i].fontSize = supportSize;
+                        _stepsFitWidth = -1f;
+                    }
                 }
 
+                // fb12 1: the labels are fitted where the row gets its width (PlaceSteps). A docked row is placed by
+                // its host after this layout; clipping here measured the row's old size (on the first open the new
+                // row's default 100 units, about 13 per label), so every tab read "…".
+                if (_steps.parent == transform)
+                    PlaceSteps(y, false);
                 y += StepsPad + chipH;
             }
 
@@ -1009,6 +1041,8 @@ namespace LogistiCore.Map
             if (!show)
                 return y;
             Text(label, size, style, color);
+            // fb12 1: the width first, then the measure (preferredHeight wraps at the label's current width).
+            PlaceTop(label.rectTransform, 10f + leftInset, y, size * 1.2f, rightReserve);
             var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
             PlaceTop(label.rectTransform, 10f + leftInset, y, height, rightReserve);
             return y + height;

@@ -1215,6 +1215,8 @@ namespace LogistiCore.Map
                 _detailBody.alignment = TextAnchor.UpperLeft;
                 _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
                 _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
+                // fb12 1: placed (its width) before it is measured, as StackDetail.
+                PlaceTop(_detailBody.rectTransform, 10f, y + 8f, type.Support * 1.2f);
                 var extra = string.IsNullOrEmpty(_detailBody.text) ? 0f : Mathf.Min(_detailBody.preferredHeight + 4f, type.Support * 6f);
                 PlaceTop(_detailBody.rectTransform, 10f, y + 8f, Mathf.Max(extra, 0f));
                 _detailBody.gameObject.SetActive(extra > 0f);
@@ -1571,6 +1573,10 @@ namespace LogistiCore.Map
             label.alignment = TextAnchor.UpperLeft;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Truncate;
+            // fb12 1: the row gets its width before its text is measured. preferredHeight wraps at the label's current
+            // width; on the first open that was the new label's default 100 units, so the title measured 2.6 lines
+            // and left a gap above "Status" until a later layout measured it again.
+            PlaceTop(label.rectTransform, 10f, y, size * 1.2f, rightReserve);
             var height = Mathf.Max(size * 1.2f, Mathf.Min(label.preferredHeight + 2f, size * lines));
             PlaceTop(label.rectTransform, 10f, y, height, rightReserve);
             return y + height;
