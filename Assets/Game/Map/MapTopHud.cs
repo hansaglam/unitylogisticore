@@ -343,6 +343,25 @@ namespace LogistiCore.Map
 
         public const int MinReadableFont = 12;
 
+        /// <summary>
+        /// fb14 (owner test at 89a0863): a screen shorter than this, in points, is a short viewport (a landscape phone:
+        /// 390 pt at 844×390, 430 pt at 932×430, 440 pt at 2868×1320). Its top-bar glyphs are sized in points.
+        /// </summary>
+        public const float CompactBarMaxPoints = 600f;
+
+        /// <summary>fb14: the "+", bell and gear glyphs on a short viewport, in points (Material Symbols' 24).</summary>
+        public const float CompactGlyphPoints = 24f;
+
+        /// <summary>fb14: the wallet and coin icons beside the values on a short viewport, in points.</summary>
+        public const float CompactValueIconPoints = 20f;
+
+        /// <summary>fb14: true when a <paramref name="screenWidth"/> × <paramref name="screenHeight"/> screen is a short viewport.</summary>
+        public static bool CompactBar(float screenWidth, float screenHeight)
+        {
+            return screenHeight > 1f
+                && screenHeight / MapCommandLayout.PointScale(screenWidth, screenHeight) < CompactBarMaxPoints;
+        }
+
         public void Layout(
             RectTransform header,
             RectTransform regionChip,
@@ -375,6 +394,18 @@ namespace LogistiCore.Map
 
             var inner = Mathf.Max(22f, header.rect.height - topPad - 4f);
             var icon = Mathf.Clamp(inner * 0.5f, 16f, 22f);
+            // fb14 (owner test at 89a0863): the clamp above is in canvas units, so on a landscape phone (canvas scale
+            // about 0.4) the "+", bell and gear drew about 9 pt inside their 44 pt hit areas. A short viewport sizes
+            // the glyphs in points instead; 1920×1080 and tablets keep the sizes above.
+            var glyph = icon;
+            if (CompactBar(metrics.Header.xMax, metrics.Header.yMax))
+            {
+                var canvasPerPoint = MapCommandLayout.PointScale(metrics.Header.xMax, metrics.Header.yMax) / Mathf.Max(0.01f, scale);
+                var band = Mathf.Max(inner, header.rect.height - topPad);
+                icon = Mathf.Max(icon, Mathf.Min(CompactValueIconPoints * canvasPerPoint, inner * 0.6f));
+                glyph = Mathf.Max(icon, Mathf.Min(CompactGlyphPoints * canvasPerPoint, band * 0.6f));
+            }
+
             var badge = Mathf.Clamp(inner * 0.72f, 20f, 28f);
             var title = Mathf.Max(MinReadableFont, metrics.CanvasFont);
             var body = Mathf.Max(MinReadableFont, Mathf.RoundToInt(metrics.CanvasFont * 0.92f));
@@ -388,7 +419,7 @@ namespace LogistiCore.Map
             _xpLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            safeRight = LayoutTrailing(header, metrics, scale, start, safeRight, inner, topPad, icon, title, body);
+            safeRight = LayoutTrailing(header, metrics, scale, start, safeRight, inner, topPad, icon, glyph, title, body);
 
             var room = Mathf.Max(0f, safeRight - start);
             var stacked = inner >= 30f && room >= 420f;
@@ -647,6 +678,7 @@ namespace LogistiCore.Map
             float inner,
             float topPad,
             float icon,
+            float glyph,
             int title,
             int body)
         {
@@ -674,8 +706,8 @@ namespace LogistiCore.Map
             var settingsX = right - side;
             var notifyX = settingsX - side;
             var goldX = notifyX - gap - goldW;
-            PlaceButton((RectTransform)_settings.transform, settingsX, side, band, icon);
-            PlaceButton((RectTransform)_notifications.transform, notifyX, side, band, icon);
+            PlaceButton((RectTransform)_settings.transform, settingsX, side, band, glyph);
+            PlaceButton((RectTransform)_notifications.transform, notifyX, side, band, glyph);
             Place(_goldRoot, goldX, goldW, inner, topPad);
 
             var iconRect = _goldRoot.Find("GoldIcon") as RectTransform;
@@ -702,7 +734,7 @@ namespace LogistiCore.Map
             plus.pivot = new Vector2(1f, 0.5f);
             plus.sizeDelta = new Vector2(side, band);
             plus.anchoredPosition = Vector2.zero;
-            SizeGlyph(plus, icon);
+            SizeGlyph(plus, glyph);
             return goldX - gap;
         }
 
