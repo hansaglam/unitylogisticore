@@ -976,3 +976,13 @@ Sahibin 5. Unity testi: Ankara → Yalova'da "En hızlı" yalnız 2 sn kazandır
 | FB9U.5 | 844×390: Yalova kartı → Kabul Et | "Demoyu bitir" kategori satırının sağında; sabitlenen sekmeler × ile çakışmaz | `fix/fb9-ui` |
 | FB9U.6 | 1920×1080: aynı akış | Sabitlenen sekmeler × düğmesine kadar uzanmaz | `fix/fb9-ui` |
 | FB9U.7 | **Yola çık** → Aktif sekmesinde iş detayı | "Atanan araç 06 LX 001" (ham kimlik yok) | `fix/fb9-ui` |
+
+#### FB10 (sim). Sahibin `origin/fix/fb9-ui` 2af0b91 koşusundaki PlayMode kırmızısı — dal: `fix/fb10-kirmizi-sim` → `integration/v2-isler`
+
+- **`MapOneTapJobPlayModeTests.TruckOnTheRoad_TapOpensItsCard` ("the map scene has its truck card … was null"): eskimiş/hatalı test (b), kod hatası değil, fb9 kaynaklı değil.** Tır kartı (`MapTruckCard.AttachTo`, fb8 0a98c84) sahne yüklenince harita tuvalinin altında `HideFlags.DontSave` bir nesne olarak kurulur. `Object.FindAnyObjectByType` DontSave nesneleri döndürmez (fb9 `AppShellPlayModeTests.CountLive` yorumu da aynı şeyi söyler), bu yüzden test kartı bulamıyordu. Aynı kancayla kurulan rota katmanı bulunuyordu (`MapRouteLayer.Current` statik). Test artık kartı harita sahnesinin kendi hiyerarşisinde arar (kökler altında `GetComponentInChildren(true)`). Testin geri kalanı değişmedi. Kart kendiliğinden kurulmazsa test yine kırmızı olur. fb9'un `MapSceneOwned` ve kenara çekilme değişikliği karta dokunmaz: kart tuvalin çocuğudur, test `Place`'i etiketsiz çağırır.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB10s.1 | Test Runner (PlayMode): `MapOneTapJobPlayModeTests` (2 test) | İkisi de geçer; `TruckOnTheRoad_TapOpensItsCard` kartı bulur, tır dokunuşu kartı açar ("06 LX 001 · Murat K." ile başlar, 3 satır) | `fix/fb10-kirmizi-sim` |
+| FB10s.2 | Test Runner (PlayMode): tümü | `MapOneTapJobPlayModeTests` kaynaklı kırmızı yok | `fix/fb10-kirmizi-sim` |
+| FB10s.3 | Emülatörsüz Play `WorldMapVerticalSlice` → Hierarchy | `Canvas` altında `MapTruckCard` (DontSave) bir tane; Ankara → Rota demosu → Yalova kabul → Yola çık → paneli kapat → yoldaki tıra dokun: kart açılır | `fix/fb10-kirmizi-sim` |

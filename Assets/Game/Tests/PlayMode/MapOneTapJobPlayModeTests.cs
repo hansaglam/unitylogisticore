@@ -118,7 +118,9 @@ namespace LogistiCore.Tests
             shell.CloseContext();
             var layer = MapRouteLayer.Current;
             Assert.IsNotNull(layer, "the map scene has its route layer");
-            var card = UnityEngine.Object.FindAnyObjectByType<MapTruckCard>();
+            // The card is a DontSave child of the map canvas (MapTruckCard.AttachTo on scene load), and
+            // FindAnyObjectByType does not return DontSave objects: look it up in the scene's own hierarchy.
+            var card = InScene<MapTruckCard>(scene);
             Assert.IsNotNull(card, "the map scene has its truck card");
             var camera = UnityEngine.Object.FindAnyObjectByType<MapCameraRig>().GetComponent<Camera>();
 
@@ -144,6 +146,20 @@ namespace LogistiCore.Tests
             Assert.IsTrue(card.Showing);
             StringAssert.StartsWith(MapDispatchDemo.PlateA + " · " + MapDispatchDemo.DriverNameA, card.CopyText);
             Assert.AreEqual(3, card.CopyText.Split('\n').Length, card.CopyText);
+        }
+
+        /// <summary>A component anywhere under <paramref name="scene"/>'s roots, inactive and DontSave objects included.</summary>
+        static T InScene<T>(Scene scene) where T : Component
+        {
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var found = roots[i].GetComponentInChildren<T>(true);
+                if (found != null)
+                    return found;
+            }
+
+            return null;
         }
 
         static IEnumerator Settle(int frames)
