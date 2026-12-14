@@ -101,7 +101,19 @@ namespace LogistiCore.Tests
                             Assert.AreEqual(0f, image.anchoredPosition.y, 0.01f, where + " image first");
                             Assert.Greater(image.rect.height, 0f, where);
                             var plate = panel.PlateLabel;
-                            Assert.GreaterOrEqual(-plate.rectTransform.anchoredPosition.y, image.rect.height - 0.5f, where + " plate under the image");
+                            if (panel.CompactHead)
+                            {
+                                // fb14 (owner test at 89a0863): on a short viewport the image is a square at the left
+                                // and plate · region start at its top, at its right (was: under a full-width image).
+                                Assert.IsTrue(MapCityPanel.CompactPanel(panel.Viewport.rect.height, MapCommandLayout.MinTouchPixels / MapHudLayout.CanvasScale(Screens[s].x, Screens[s].y)), where + " only on a short viewport");
+                                Assert.AreEqual(image.rect.width, image.rect.height, 0.5f, where + " a square image");
+                                Assert.AreEqual(0f, -plate.rectTransform.anchoredPosition.y, 0.01f, where + " plate from the image's top");
+                                Assert.GreaterOrEqual(plate.rectTransform.offsetMin.x, image.rect.width - 0.5f, where + " plate right of the image");
+                            }
+                            else
+                            {
+                                Assert.GreaterOrEqual(-plate.rectTransform.anchoredPosition.y, image.rect.height - 0.5f, where + " plate under the image");
+                            }
                             // FB12 (owner test at 5e48160): plate · region on one line when it fits, else the plate
                             // on line 1 and the region on line 2; never "…" (was: always one line, cut with "…").
                             MapCities.TryGet(cityId, out var city);
