@@ -415,7 +415,7 @@ namespace LogistiCore.Tests
         static float VisibleTop(MapJobsView jobs, float scroll)
         {
             var steps = jobs.DetailStepsTop;
-            var pinned = steps >= 0f && jobs.DetailStepsPinnable && scroll > steps + 0.5f;
+            var pinned = steps >= 0f && scroll > steps + 0.5f;
             return scroll + (pinned ? jobs.RouteCard.StepsHeight : 0f);
         }
 
@@ -444,7 +444,7 @@ namespace LogistiCore.Tests
         {
             var height = jobs.DetailViewport.rect.height;
             var room = Mathf.Max(0f, jobs.DetailContent.sizeDelta.y - height);
-            var tabs = jobs.RouteCard != null && jobs.DetailStepsPinnable ? jobs.RouteCard.StepsHeight : 0f;
+            var tabs = jobs.RouteCard != null ? jobs.RouteCard.StepsHeight : 0f;
             foreach (var row in Rows(jobs))
             {
                 var candidates = new[] { 0f, row.Bottom - height, row.Top, row.Top - tabs };
@@ -459,7 +459,7 @@ namespace LogistiCore.Tests
                     }
                 }
 
-                Assert.IsTrue(reachable, label + ": " + row.Name + " [" + row.Top + ", " + row.Bottom + "] is never whole (viewport " + height + ", room " + room + ")");
+                Assert.IsTrue(reachable, label + ": " + row.Name + " [" + row.Top + ", " + row.Bottom + "] is never whole (viewport " + height + ", room " + room + ", pinned tabs " + tabs + ")");
             }
         }
 

@@ -355,6 +355,8 @@ namespace LogistiCore.Map
             _drawing = drawing != null;
             _icon.sprite = _drawing ? drawing : _placeholder;
             _icon.color = _drawing ? Color.white : MapHudPalette.Accent;
+            // The drawing fills the image area, the placeholder sits inset: the next frame lays it out again (fb9).
+            _refitDue = true;
         }
 
         /// <summary>

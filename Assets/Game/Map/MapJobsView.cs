@@ -107,8 +107,6 @@ namespace LogistiCore.Map
         // A place the detail scrolled to by itself (accept, a step tab): −1 none. The content stays tall enough to
         // keep it at the viewport's top, so the scroll is never clamped short of it (fb8 4: the top row was cut).
         float _scrollHold = -1f;
-        // The detail's viewport height, in step tab rows, from which the tabs pin over it while it scrolls (fb9).
-        const float PinViewportSteps = 4.5f;
         // The detail's own height without the hold, and the selected job's state it was laid out for (fb9): a hold is
         // kept only while the job stays in the state it was set for; after accept or depart the card changes height.
         float _detailNatural;
@@ -1304,7 +1302,7 @@ namespace LogistiCore.Map
             // place instead: the tabs then lead the viewport and the row above them stays whole.
             var steps = StepsContentTop();
             var target = top - 8f;
-            if (steps >= 0f && StepsPinnable() && target > steps + 0.5f)
+            if (steps >= 0f && target > steps + 0.5f)
             {
                 var under = target - _card.StepsHeight;
                 target = under > steps + 0.5f ? under : steps;
@@ -1410,29 +1408,11 @@ namespace LogistiCore.Map
             if (steps < 0f)
                 return;
             var scrolled = _detailContent.anchoredPosition.y;
-            // Not pinnable: the tabs scroll with the content and the viewport's mask hides them past its top.
-            var pinnable = StepsPinnable();
-            var y = pinnable ? Mathf.Max(0f, steps - scrolled) : steps - scrolled;
+            var y = Mathf.Max(0f, steps - scrolled);
             // fb9: the detail's close button sits in the viewport's top right corner; a row in its band stops short of it.
             var inset = _detailClose != null && _detailClose.gameObject.activeSelf && y < _touch + 4f ? _touch + 6f : 0f;
-            _card.PlaceSteps(y, pinnable && scrolled > steps + 0.5f, inset);
+            _card.PlaceSteps(y, scrolled > steps + 0.5f, inset);
         }
-
-        /// <summary>
-        /// fb9: the step tabs pin over the detail only when its viewport is at least <see cref="PinViewportSteps"/>
-        /// tabs high. On a 844x390 screen the pinned row took a quarter of a 190-unit viewport: a route option no
-        /// longer fitted under it, a half row showed above it and the detail's close button sat on the Depart tab.
-        /// </summary>
-        bool StepsPinnable()
-        {
-            if (_card == null || _detailContent == null)
-                return false;
-            var viewport = ((RectTransform)_detailContent.parent).rect.height;
-            return viewport >= _card.StepsHeight * PinViewportSteps;
-        }
-
-        /// <summary>Whether the step tabs pin over the scrolled detail on this screen (tests read it).</summary>
-        internal bool DetailStepsPinnable => StepsPinnable();
 
         void OnDetailScrolled(Vector2 _)
         {
