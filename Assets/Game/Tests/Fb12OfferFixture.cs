@@ -72,6 +72,27 @@ namespace LogistiCore.Tests
             return jobs;
         }
 
+        /// <summary>
+        /// fb14: a city with two open offers (Kayseri → Sivas with two routes, Kayseri → Nevşehir cold with one), read
+        /// like the emulator's; the player has no warehouse there.
+        /// </summary>
+        public const string TwoOfferOrigin = "tr-38-kayseri";
+
+        public static MapJobsSnapshot TwoOffers()
+        {
+            var page = Page(
+                OfferFrom(TwoOfferOrigin, "38", "c-fb14-sivas", "tr-58-sivas", "58", "lc_cargo_furniture_v1", "16500", "742000", false,
+                    Option("rt-38-58-shortest", "shortest", 196, 9720000, "742000", "598000", 0),
+                    Option("rt-38-58-fastest", "fastest", 214, 8460000, "742000", "590400", 0)),
+                OfferFrom(TwoOfferOrigin, "38", "c-fb14-nevsehir", "tr-50-nevsehir", "50", "lc_cargo_dairy_v1", "12400", "418000", true,
+                    Option("rt-38-50-shortest", "shortest", 81, 4320000, "418000", "331500", 0)));
+            Assert.IsTrue(ClientReadParser.TryContracts(page, out var parsed), "the recorded page parses");
+            var jobs = ClientStoreBridge.Jobs(parsed);
+            Assert.AreEqual(MapJobsStatus.Ready, jobs.Status);
+            Assert.AreEqual(2, jobs.Items.Length);
+            return jobs;
+        }
+
         /// <summary>One open offer with <paramref name="cargoId"/> and <paramref name="kilograms"/>, read like the emulator's.</summary>
         public static MapJobsSnapshot OneOffer(string contractId, string cargoId, string kilograms, bool cold, string status = "offered")
         {
@@ -129,6 +150,21 @@ namespace LogistiCore.Tests
             bool cold,
             params Dictionary<string, object>[] options)
         {
+            return OfferFrom(Origin, "06", id, destination, plate, cargoId, kilograms, reward, cold, options);
+        }
+
+        static Dictionary<string, object> OfferFrom(
+            string origin,
+            string originPlate,
+            string id,
+            string destination,
+            string plate,
+            string cargoId,
+            string kilograms,
+            string reward,
+            bool cold,
+            params Dictionary<string, object>[] options)
+        {
             var routeOptions = new List<object>();
             for (var i = 0; i < options.Length; i++)
                 routeOptions.Add(options[i]);
@@ -138,9 +174,9 @@ namespace LogistiCore.Tests
                 { "contractId", id },
                 { "status", "offered" },
                 { "expired", false },
-                { "originCityId", Origin },
+                { "originCityId", origin },
                 { "destinationCityId", destination },
-                { "routeId", "lc_tr_route_06_" + plate },
+                { "routeId", "lc_tr_route_" + originPlate + "_" + plate },
                 { "cargoId", cargoId },
                 { "quantity", kilograms },
                 { "unit", "kg" },

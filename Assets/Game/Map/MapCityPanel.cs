@@ -128,7 +128,9 @@ namespace LogistiCore.Map
     /// offers carry one. FB12 (owner test at 5e48160): plate · region break onto two lines (plate, then region) and
     /// the warehouse line wraps instead of ending with "…"; every label is as tall as its lines; a new city opens
     /// scrolled to the top. FB13 (owner decisions 2 and 3, 14 Dec): the cards show no cargo; the destination is never
-    /// cut (the route tag moved to line 2); the İ5 city drawing fills the image area when one exists.
+    /// cut (the route tag moved to line 2); the İ5 city drawing fills the image area when one exists. FB14 (owner test at
+    /// 89a0863): on a short viewport (a landscape phone) the image is a square beside plate · region and the jobs title is
+    /// not shown, so the first two cards are whole without scrolling; 1920×1080 keeps the full-width image on top.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -139,6 +141,48 @@ namespace LogistiCore.Map
         public const float ImageAspect = 0.42f;
         public const float ImageMinFonts = 3.6f;
         public const float ImageMaxFonts = 6.5f;
+
+        /// <summary>
+        /// fb14 (owner test at 89a0863): a city panel whose viewport is shorter than this, in points, is a short
+        /// viewport (a landscape phone: about 190 pt at 844×390, 230 pt at 932×430; 1920×1080 is about 720 pt). There
+        /// the image is a square beside plate · region and the warehouse line, so the first
+        /// <see cref="CompactWholeCards"/> cards are seen whole without scrolling.
+        /// </summary>
+        public const float CompactMaxPoints = 320f;
+
+        /// <summary>fb14: the cards a short viewport shows whole on the first frame.</summary>
+        public const int CompactWholeCards = 2;
+
+        /// <summary>The image area across the panel on top (the full layout).</summary>
+        internal const int HeadFull = 0;
+
+        /// <summary>fb14: the image a square at the left of plate · region and the warehouse line.</summary>
+        internal const int HeadBeside = 1;
+
+        /// <summary>fb14: the image a square at the left of plate · region; the warehouse line across the panel under them.</summary>
+        internal const int HeadBesidePlate = 2;
+
+        /// <summary>
+        /// fb14: as <see cref="HeadBesidePlate"/>, tighter (the last resort on a 844×390 phone with its insets): the
+        /// head's text at the panel's smallest size, small gaps, the drawing with a thinner margin.
+        /// </summary>
+        internal const int HeadTight = 3;
+
+        /// <summary>
+        /// fb14: the short-viewport arrangements, tried in order (largest image first) until the first two cards are
+        /// whole without scrolling; the square's side is <see cref="CompactSideFonts"/> font sizes.
+        /// </summary>
+        static readonly int[] CompactHeads = { HeadBeside, HeadBeside, HeadBesidePlate, HeadBesidePlate, HeadTight };
+        static readonly float[] CompactSideFonts = { 3.6f, 3f, 3f, 2.4f, 2.2f };
+
+        /// <summary>fb14: the drawing's margin in the <see cref="HeadTight"/> square, as a share of its side.</summary>
+        public const float TightDrawingInset = 0.04f;
+
+        /// <summary>fb14: the compact square never takes more than this share of the panel width.</summary>
+        const float CompactSideMaxShare = 0.4f;
+
+        /// <summary>fb14: the gap between the compact square and the text at its right.</summary>
+        const float CompactGap = 12f;
 
         static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.22f);
         static readonly Color Card = new Color(0.060f, 0.110f, 0.160f, 0.55f);
@@ -213,6 +257,10 @@ namespace LogistiCore.Map
         int _layoutFont;
         int _layoutTitle;
         float _layoutTouch;
+        // fb14: the last Layout used a compact head (a short viewport), which one, and where its first two cards end.
+        bool _compact;
+        int _head;
+        float _cardsBottom;
         Action<string> _openOffer;
 
         public string CityId => _cityId;
@@ -262,6 +310,10 @@ namespace LogistiCore.Map
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
         internal RectTransform Viewport => _viewport;
         internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;
+        /// <summary>fb14: the last layout put the image beside plate · region (a short viewport).</summary>
+        internal bool CompactHead => _compact;
+        /// <summary>fb14: the arrangement of the last layout (<see cref="HeadFull"/>, <see cref="HeadBeside"/>, <see cref="HeadBesidePlate"/> or <see cref="HeadTight"/>).</summary>
+        internal int Head => _head;
         internal Text PlateLabel => _plate;
         internal Text WarehouseLabel => _warehouse;
         internal Text OffersTitleLabel => _offersTitle;
@@ -589,19 +641,62 @@ namespace LogistiCore.Map
             var width = Mathf.Max(1f, _content.rect.width);
             _laidOutWidth = width;
 
-            // Image area: full width, height from the width and held between font multiples.
-            var imageH = Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts);
+            // fb14 (owner test at 89a0863): on a short viewport (a landscape phone) the full-width image area left room
+            // for one card only. There the image is a square beside the text and the jobs title is not shown (the cards
+            // name their destinations); the first arrangement of CompactHeads that lets the first two cards be seen
+            // whole without scrolling is kept, the largest image first (CompactPanel).
+            _compact = CompactPanel(_viewport.rect.height, touch);
+            float y;
+            if (!_compact)
+            {
+                y = LayoutHead(width, Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts), HeadFull, font, small, min);
+                y = LayoutBody(y, true, font, small, min, touch);
+            }
+            else
+            {
+                y = 0f;
+                for (var step = 0; step < CompactHeads.Length; step++)
+                {
+                    var side = Mathf.Min(font * CompactSideFonts[step], width * CompactSideMaxShare);
+                    y = LayoutHead(width, side, CompactHeads[step], font, small, min);
+                    y = LayoutBody(y, false, font, small, min, touch);
+                    if (_cardsBottom <= _viewport.rect.height + 0.5f)
+                        break;
+                }
+            }
+
+            _content.sizeDelta = new Vector2(0f, y + 4f);
+            var scrolls = y + 4f > _viewport.rect.height + 1f;
+            _scroll.vertical = scrolls;
+            if (!scrolls)
+                _content.anchoredPosition = Vector2.zero;
+            _fitted = true;
+        }
+
+        /// <summary>
+        /// The image area, plate · region and the warehouse line; returns their bottom. <see cref="HeadFull"/> puts a
+        /// full-width area <paramref name="imageSize"/> high on top. On a short viewport (fb14) the image is a
+        /// <paramref name="imageSize"/> square at the left: <see cref="HeadBeside"/> has plate · region and the
+        /// warehouse line at its right, <see cref="HeadBesidePlate"/> only plate · region, with the warehouse line
+        /// across the panel under them.
+        /// </summary>
+        float LayoutHead(float width, float imageSize, int head, int font, int small, int min)
+        {
+            _head = head;
+            var square = head != HeadFull;
+            var tight = head == HeadTight;
             var frame = _frame.rectTransform;
             frame.anchorMin = new Vector2(0f, 1f);
-            frame.anchorMax = new Vector2(1f, 1f);
-            frame.pivot = new Vector2(0.5f, 1f);
+            frame.anchorMax = square ? new Vector2(0f, 1f) : new Vector2(1f, 1f);
+            frame.pivot = square ? new Vector2(0f, 1f) : new Vector2(0.5f, 1f);
             frame.anchoredPosition = Vector2.zero;
-            frame.sizeDelta = new Vector2(0f, imageH);
+            frame.sizeDelta = square ? new Vector2(imageSize, imageSize) : new Vector2(0f, imageSize);
+            var slotWidth = square ? imageSize : width;
             var iconRect = _icon.rectTransform;
             if (_drawing)
             {
                 // İ5: the square drawing centred in the slot at the slot's height less a margin, never stretched.
-                var side = Mathf.Min(width, imageH) * (1f - 2f * DrawingInset);
+                var side = Mathf.Min(slotWidth, imageSize) * (1f - 2f * (tight ? TightDrawingInset : DrawingInset));
                 iconRect.anchorMin = new Vector2(0.5f, 0.5f);
                 iconRect.anchorMax = new Vector2(0.5f, 0.5f);
                 iconRect.pivot = new Vector2(0.5f, 0.5f);
@@ -610,34 +705,68 @@ namespace LogistiCore.Map
             }
             else
             {
-                var inset = imageH * 0.22f;
+                var inset = imageSize * 0.22f;
                 iconRect.anchorMin = Vector2.zero;
                 iconRect.anchorMax = Vector2.one;
                 iconRect.pivot = new Vector2(0.5f, 0.5f);
                 iconRect.offsetMin = new Vector2(inset, inset);
                 iconRect.offsetMax = new Vector2(-inset, -inset);
             }
-            var y = imageH;
 
             // FB12 (owner test at 5e48160): "Plate 06 · Central Ana…" and "Your warehouse is…" were cut. Plate · region
             // is one line when it fits, else the plate on line 1 and the region on line 2; the warehouse line and the
             // jobs title wrap at words. No line of the panel ends with "…" except a card's destination.
-            y = PairAt(_plate, _plateOnly, _regionOnly, _plateFull, font, min, FontStyle.Bold, Ink, y + 8f);
-            var warehouseTop = y + 4f;
+            var left = square ? imageSize + CompactGap : 0f;
+            var plateSize = tight ? min : font;
+            var y = PairAt(_plate, _plateOnly, _regionOnly, _plateFull, plateSize, min, FontStyle.Bold, Ink, square ? 0f : imageSize + 8f, left);
+            if (head == HeadBesidePlate || tight)
+            {
+                y = Mathf.Max(y, imageSize);
+                left = 0f;
+            }
+
+            var warehouseTop = y + (tight ? 2f : 4f);
+            var warehouseSize = tight ? min : small;
             var iconSize = font * 1.15f;
-            PlaceIcon(_warehouseIcon, 0f, warehouseTop + Mathf.Max(0f, (small * 1.3f - iconSize) * 0.5f), iconSize);
-            y = WordsAt(_warehouse, _warehouseFull, small, min, FontStyle.Normal, _warehouse.color, warehouseTop, iconSize + 6f);
+            PlaceIcon(_warehouseIcon, left, warehouseTop + Mathf.Max(0f, (warehouseSize * 1.3f - iconSize) * 0.5f), iconSize);
+            y = WordsAt(_warehouse, _warehouseFull, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f);
             y = Mathf.Max(y, warehouseTop + iconSize);
-            y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
-            y = WordsAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f);
+            return square ? Mathf.Max(y, imageSize) : y;
+        }
+
+        /// <summary>
+        /// Everything under the head from <paramref name="y"/>: the demo mark, the jobs title (unless
+        /// <paramref name="titled"/> is false, fb14 on a short viewport), the cards, the empty, "+N more" and bonus
+        /// lines and the demo button. Returns the bottom and sets <see cref="_cardsBottom"/>.
+        /// </summary>
+        float LayoutBody(float y, bool titled, int font, int small, int min, float touch)
+        {
+            if (titled || _demoMarkFull.Length > 0)
+                y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
+            else
+                _demoMark.gameObject.SetActive(false);
+            if (titled)
+            {
+                y = WordsAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f);
+            }
+            else
+            {
+                // fb14: no jobs title on a short viewport; its rect waits, empty, where the cards start.
+                _offersTitle.gameObject.SetActive(false);
+                Place(_offersTitle.rectTransform, 0f, y, 0f, 0f);
+            }
             // The card's second line may step down further than the other lines (never under 12 pt), so the
             // reward and the duration are never cut on a narrow landscape phone.
             var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
+            var shown = 0;
+            _cardsBottom = y;
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 if (!_rows[i].gameObject.activeSelf)
                     continue;
                 y += 6f + LayoutCard(i, y + 6f, font, small, min, metaMin, touch);
+                if (++shown <= CompactWholeCards)
+                    _cardsBottom = y;
             }
 
             y = WordsAt(_empty, _emptyFull, font, min, FontStyle.Normal, InkMuted, y + 6f);
@@ -657,12 +786,17 @@ namespace LogistiCore.Map
                 y += 8f + touch;
             }
 
-            _content.sizeDelta = new Vector2(0f, y + 4f);
-            var scrolls = y + 4f > _viewport.rect.height + 1f;
-            _scroll.vertical = scrolls;
-            if (!scrolls)
-                _content.anchoredPosition = Vector2.zero;
-            _fitted = true;
+            return y;
+        }
+
+        /// <summary>
+        /// fb14: true when a panel whose viewport is <paramref name="viewportHeight"/> canvas units high is a short
+        /// viewport (shorter than <see cref="CompactMaxPoints"/> points; <paramref name="touch"/> is 44 points in
+        /// canvas units, as in MapJobsLayout.CompactDetail).
+        /// </summary>
+        internal static bool CompactPanel(float viewportHeight, float touch)
+        {
+            return viewportHeight > 1f && viewportHeight / MapJobsLayout.CanvasPerPoint(touch) < CompactMaxPoints;
         }
 
         /// <summary>
@@ -891,14 +1025,14 @@ namespace LogistiCore.Map
         /// <paramref name="size"/> down to <paramref name="min"/>, else <paramref name="first"/> on line 1 and
         /// <paramref name="second"/> on line 2 (each wrapped at words). Never "…".
         /// </summary>
-        float PairAt(Text label, string first, string second, string joined, int size, int min, FontStyle style, Color color, float y)
+        float PairAt(Text label, string first, string second, string joined, int size, int min, FontStyle style, Color color, float y, float leftInset = 0f)
         {
             var show = !string.IsNullOrEmpty(joined);
             label.gameObject.SetActive(show);
             if (!show)
                 return y;
             Style(label, size, style, color);
-            Place(label.rectTransform, 0f, y, size * 1.3f, 0f);
+            Place(label.rectTransform, leftInset, y, size * 1.3f, 0f);
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             var width = label.rectTransform.rect.width;
             for (var s = size; s >= Mathf.Min(size, min); s--)
@@ -907,12 +1041,12 @@ namespace LogistiCore.Map
                 if (MapTextFit.Width(label, joined) <= width)
                 {
                     label.text = joined;
-                    return Settle(label, y, 0f);
+                    return Settle(label, y, leftInset);
                 }
             }
 
             var broken = string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second) ? joined : first + "\n" + second;
-            return WordsAt(label, broken, size, min, style, color, y);
+            return WordsAt(label, broken, size, min, style, color, y, leftInset);
         }
 
         /// <summary>
