@@ -1012,3 +1012,15 @@ Owner kararı (14 Aralık): FB8 eşikleri aynı kalır. Her iş türü tek rotal
 | FB11.3 | Aynı, birkaç havuz boyunca (`seed:emulator-offers` her 20 dk) | Ara sıra iki-üç rotalı iş görünür. "En hızlı" süresi en kısadan ≥ %10 kısa ve "Hız primi +…" satırı var. "Otoyolsuz" neti ≥ %3 fazla | `feat/fb11-tek-rota` |
 | FB11.4 | FB11'den önce seed'lenmiş emülatörde v6 teklifi kabul edilmiş hesap | v6 sözleşmesi eski seçenekleriyle başlar, varır ve ödenir | `feat/fb11-tek-rota` |
 
+
+### FB12: Yük çeşidi ve ağırlık (backend, `lc_dev_contract_v8`). Dal: `feat/fb12-yuk-cesidi`
+
+Owner geri bildirimi 4: her iş "Genel Yük · 1.000 kg" gösteriyordu. Yeni havuzlar `lc_dev_contract_v8`: her teklifin kendi yükü ve ağırlığı var. Soğuk işler yalnız soğuk zincir yükü taşır (dondurulmuş gıda, taze ürün, süt ürünü, ilaç). Diğer işler genel yük, tekstil, makine, yapı malzemesi ya da mobilya taşır. Ağırlık 500–5.000 kg, 500 kg adımlarla. Kazanç, XP, süre ve gider değişmedi. Yük adları istemcide ui dalından gelir; o dal birleşmeden istemci yeni kimlikleri ham ya da yedek adla gösterebilir. Ayrıntı: `docs/design/v2-ekonomi-tablosu.md` "FB12".
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB12.1 | Emülatörsüz: Play → Ankara → **Rota demosunu dene** | Önceki gibi (demo veri, değişiklik yok) | `feat/fb12-yuk-cesidi` |
+| FB12.2 | Emülatörlü: emülatörü yeniden başlat, `npm run seed:emulator`, `seed:emulator-player`, `seed:emulator-offers` → Play → Ankara şehir paneli / İşler | Teklifler `lc_dev_contract_v8`. İşler farklı yük ve ağırlık gösterir, hepsi "1.000 kg" değil. Soğuk işler (kar tanesi işaretli) yalnız soğuk zincir yükü taşır. Ağırlık 500 kg katı ve en çok 5.000 kg | `feat/fb12-yuk-cesidi` |
+| FB12.3 | Aynı işin kazancı, süresi ve XP'si | v7'deki aynı rota ile aynı (ağırlık ödemeyi değiştirmez) | `feat/fb12-yuk-cesidi` |
+| FB12.4 | Bir işi kabul et → yola çıkar → Teslimatlar | Kabul ve başlatma başarılı (ağırlık tır kapasitesi içinde). Teslimat satırı aynı yükü ve ağırlığı gösterir, varışta ödeme kabuldeki gibi | `feat/fb12-yuk-cesidi` |
+| FB12.5 | FB12'den önce seed'lenmiş emülatörde v7 teklifi kabul edilmiş hesap | v7 sözleşmesi "Genel Yük · 1.000 kg" ile başlar, varır ve ödenir | `feat/fb12-yuk-cesidi` |

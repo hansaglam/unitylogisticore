@@ -686,3 +686,15 @@ Okuma:
 - **Uzun/yakın iş başına oran 2,04×** (v5 2,02×, v6 1,94×): İ6b'nin "≈ 2×" sınırında. Uzun slotların ortalama mesafesi 645 → 634 km ile neredeyse aynı kaldı, iş başına kazanç %5 arttı.
 - **Seed yan etkisi (düzeltildi):** v7'de soğuk slot 100–200 km'lik tek rotalı iş de çekebiliyor. Yakın iş ile soğuk iş birlikte işçi ve rampayı (18.500 LGC) karşılamayınca `seed:emulator-player` dönemlerin ≈ %2'sinde `INSUFFICIENT_FUNDS` ile duruyordu (3 günde 216 dönemin 4'ü). Seed artık bu durumda Ankara'dan üçüncü bir işi (uzun slot) da teslim eder. İş yeni idempotency anahtarlarıyla yapılır, eski anahtarlar aynı kalır; 3 + 11 günde 1.008 dönemin hepsi geçer.
 
+
+## FB12 — Yük çeşidi ve ağırlık: `lc_dev_contract_v8` (14 Aralık 2026)
+
+**Uygulandı (yalnız emülatör).** Sözleşme: CONTRACT_CONTRACT "FB12 eki". Owner testi: her iş "Genel Yük · 1.000 kg" gösteriyordu. Bu kasıtlı değildi: v1–v7 kataloglarında tek yer tutucu yük (`lc_dev_general_freight_v1`) ve sabit `quantity` 1000 vardı. `lc_dev_contract_v8` = v7, artı her teklifte yük çeşidi ve ağırlık. Soğuk slotlar (1, 4) dondurulmuş gıda, taze ürün, süt ürünü ya da ilaç; diğerleri genel yük, tekstil, makine, yapı malzemesi ya da mobilya çeker. Ağırlık 500 kg adımlarla, yüke göre 500–5.000 kg'dır. 5.000 kg, dev dünyadaki tek tır tanımının (`lc_starter_truck`) kapasitesidir.
+
+**Ağırlık şimdilik yalnız sunumdur.** Kazanç, XP, gider, süre, depo bonusu ve rota seçimi v7 ile birebir aynıdır. Ödeme tabanı şablonun `quantity` 1000 değeri olarak kalır.
+
+Kanıt (`backend/` içinde, `npm run build` sonrası): `node tools/i6-sim/run.mjs --days 14 --summary --v7` ve `--v7` olmadan (v8) koşuldu. İki çıktı yalnız başlık satırındaki katalog adında ayrılıyor. Bütün kilometre taşları, kasa, seviye, iş başına LGC/XP, rota seçeneği ve strateji tabloları aynı (FB11 tablosundaki v7 değerleri). FB12 öncesi v7 koşusu da değişmedi. Birim testi `contractV8.unit.test.mjs` her slotta 300 teklifte v8 teklifinin `reward`, `route`, `routing`, `settlement`, `warehouse` ve rota seçeneklerinin v7 teklifiyle aynı olduğunu doğrular.
+
+Çekiliş dağılımı (5 slot × 2.000 teklif): genel yüklerin her biri genel slotlarda ≈ %20, soğuk yüklerin her biri soğuk slotlarda ≈ %25. Ortalama ağırlık: genel 3.256 kg, tekstil 2.303, makine 3.746, yapı malzemesi 4.009, mobilya 2.022, dondurulmuş gıda 3.538, taze ürün 2.995, süt ürünü 3.484, ilaç 1.243 kg.
+
+Açık karar (owner): daha gerçekçi tır yükleri (ör. 6.000–24.000 kg) ve ağırlığın ödemeye etkisi. İkisi de daha büyük kapasiteli tır tanımı ve yeni bir filo kataloğu (`lc_dev_fleet_v3`, repin) ister, ekonomi tablosunu da etkiler.
