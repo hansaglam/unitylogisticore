@@ -1124,3 +1124,31 @@ Sahip kararı (fb12 açık nokta 1): kısa görünüm alanında iş ekranı kayd
 | FB13U.7 | Ankara → **Rota demosunu dene**, 844×390 ve 1920×1080, en/tr/de | Kartlarda varış adı hiçbir dilde "…" ile bitmez. Rota etiketi 2. satırın sağında (ya da onun altında, sağda). 1. satırda etiket yok. Kart yük göstermez | `feat/fb13-kart-simge` |
 | FB13U.8 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; backend seed'lenmiş), 844×390 ve 1920×1080, en/tr/de → Ankara | "→ Afyonkarahisar" ve "→ Kahramanmaraş" kartlarda bütün. Kar tanesi adın sonunda ya da 2. satırda etiketin sağında; ada, ödüle ve etikete binmez | `feat/fb13-kart-simge` + backend |
 | FB13U.9 | Aynı, Kahramanmaraş (2 rota) kartı | "2 rota" etiketi ödül · sürenin sağında ya da altında, bütün; 1. satırda değil | `feat/fb13-kart-simge` + backend |
+
+#### FB14 (sim). Telefonda iş ekranı: başlıktaki geri sayım "Teklif 14 dk", sağ üstte tek × — dal: `fix/fb14-is-telefon` → `integration/v2-isler`
+
+Sahip testi (integration `89a0863`, 844×390, tr). Yalnız kısa görünüm alanı (FB13'teki kural, `MapJobsLayout.CompactDetail`); 1920×1080 değişmedi.
+
+- **Madde 2:** Sabit başlık satırındaki geri sayım artık teklifin süresi olduğunu söyler: `Ankara → Manisa · 602 km · 5.196 LGC · Teklif 14 dk` (en "Offer 14 min", de "Angebot 14 Min.").
+  - Yeni anahtar `ops.countdown.offer_short` ("Teklif {0}" / "Offer {0}" / "Angebot {0}"), üç tabloda. Değer mevcut biçimlendiriciden (`LocalizedFormatting.Countdown`); bir dakikadan az kalınca "Teklif 1 dk'dan az".
+  - FB13 sırası aynı: ad hiç kesilmez; kuyruk sırayla 15 pt, 13 pt'ye küçülür; sığmazsa geri sayım aşağıdaki bilgi satırına iner ("Teklif bitişine 14 dk"), sonra ödül kendi satırına.
+- **Madde 3:** Detayın sağ üstünde artık tek × var: **panelin ×'i** (en üstteki). Detayın kendi ×'i kısa görünümde gizlenir.
+  - Neden bu: köşedeki en üst düğme, her panelde aynı yerde duran ve oyuncunun bildiği düğme. Tek dokunuşla açılan işte ikisi zaten aynı şeyi yapıyordu: oyuncuyu geldiği şehir paneline (ya da küçük listeye) döndürür; aksi halde paneli kapatır. Liste zaten yanda olduğu için "yalnız detayı kapat" telefonda gerekmez.
+  - Dokunma alanı 44×44 pt (panelin `CloseHitPixels`).
+  - Detayın ×'inin tuttuğu genişlik artık başlık satırına kalır; "Teklif" etiketi Manisa satırına bu sayede sığar (844×390'da satır ~1061 birim; tr ~1007, en ~1023, de 13 pt'de ~1046 birim, Arial Bold ölçüsüyle).
+- 1920×1080: başlık eski düzende, bilgi satırı "Teklif bitişine 14 dk", detayın kendi ×'i detayın sağ üstünde, panelin ×'i üstünde (iki ×, eskisi gibi).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB14s.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | Bu daldan yeni kırmızı yok | `fix/fb14-is-telefon` |
+| FB14s.2 | Test Runner (EditMode): `JobScreenFirstFrameTests` (9 test) ve `Fb14OfferLabelTests` (2 test) | Hepsi geçer. Yeni: `Fb14_OnAPhone_TheHeadNamesTheOfferCountdownAndOneCloseStays_TrEnDe_844And932_1920Unchanged` (844×390, 932×430: satır "… · Teklif 18 dk" ile biter, sağ üstte tek ×, panelinki, ≥44 pt, dokununca şehir paneline döner; 1920×1080: eski düzen ve iki ×). `Fb13_OneTapOnAPhone_…` artık "… · Teklif .. dk" bekler | `fix/fb14-is-telefon` |
+| FB14s.3 | Test Runner (EditMode): `OwnerFeedback2Tests`, `MapJobsLandscapeTests`, `MapOneTapJobTests`, `MapJobsCandidateTests`, `MapJobsViewLifecycleTests`, `UnityMessageSignatureTests` | Hepsi geçer | `fix/fb14-is-telefon` |
+| FB14s.4 | Test Runner (PlayMode): `MapOneTapJobPlayModeTests` (4 test) | Hepsi geçer; `CityJob_OnAPhone_…_844And932` gerçek sahnede ilk karede etiketli geri sayımı ve tek ×'i de denetler | `fix/fb14-is-telefon` |
+| FB14s.5 | Eski kodla kırmızı (isteğe bağlı): `44bc84c` commit'ini (yalnız testler, anahtar ve test erişimcisi) aç, FB14s.2'nin `Fb14_…` ve `Fb13_OneTapOnAPhone_…` testlerini ve FB14s.4'ün telefon testini koş | Kırmızı: "the head's countdown is labelled as the offer's" ya da "one close control in the detail's top right, found … ManagementClose … ManagementJobsDetailClose" | `fix/fb14-is-telefon` |
+| FB14s.6 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view **844×390**, tr: Ankara → **Rota demosunu dene** → bir işe tek dokun | Başlık satırı "Ankara → Yalova · 433 km · … LGC · Teklif .. dk" (ya da sığan kısa biçim; sığmayan geri sayım aşağıda "Teklif bitişine .. dk"). Sağ üstte tek × | `fix/fb14-is-telefon` |
+| FB14s.7 | Aynı, sağ üstteki ×'e dokun | Şehir paneline döner (Ankara), harita kıpırdamaz | `fix/fb14-is-telefon` |
+| FB14s.8 | Aynı, 932×430 ve en/de | "Offer .. min" / "Angebot .. Min."; tek ×; ad "…" ile bitmez | `fix/fb14-is-telefon` |
+| FB14s.9 | Aynı, 1920×1080 | Değişmedi: başlık, durum, yük, ödül satırları, "Teklif bitişine .. dk", detayın kendi ×'i detayın sağ üstünde, panelin ×'i onun üstünde | `fix/fb14-is-telefon` |
+| FB14s.10 | **Emülatörlü** (Emulator Auth Test girişi, LIVE_HOLD kapalı), 844×390, tr: Ankara → Manisa → tek dokunuş | İlk karede tek satır "Ankara → Manisa · 602 km · 5.196 LGC · Teklif 14 dk"; sağ üstte tek ×; × şehir paneline döndürür | `fix/fb14-is-telefon` + backend |
+| FB14s.11 | Emülatörlü, 844×390 de: aynı iş | "… · Angebot 14 Min." tek satırda (küçük boyda olabilir); sığmazsa geri sayım aşağıda "Angebot endet in 14 Min." | `fix/fb14-is-telefon` + backend |
+| FB14s.12 | Emülatörlü, Sekmeler (Sözleşmeler) üzerinden açılan bir iş, 844×390 | Tek ×; dokununca panel kapanır (eskisi gibi) | `fix/fb14-is-telefon` + backend |

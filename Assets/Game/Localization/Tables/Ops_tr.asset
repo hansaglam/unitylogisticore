@@ -1722,6 +1722,10 @@ MonoBehaviour:
     m_Localized: "\u0130la\u00E7"
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067319410
+    m_Localized: "Teklif {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -68,6 +68,18 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>
+        /// fb14 (owner test): the time left named as the offer's, for the phone's one-line head: "Teklif 14 dk" /
+        /// "Offer 14 min" / "Angebot 14 Min." / "Teklif 1 dk'dan az"; empty once expired, as <see cref="Short"/>.
+        /// </summary>
+        public static string OfferShort(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
+        {
+            var value = Short(remaining, culture, line);
+            if (value.Length == 0)
+                return "";
+            return MapDispatchCopy.Format(line(OpsContent.CountdownOfferShort), value, culture ?? CultureInfo.InvariantCulture);
+        }
+
         /// <summary>"Varışa 14 dk" / "Arrives in 1 h 5 min" / "Varmak üzere".</summary>
         public static string Arrival(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
         {

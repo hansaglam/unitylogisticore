@@ -153,9 +153,20 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(jobs.HeadRewardText, reward.text, label + " a reward the line has no room for keeps its row");
             var body = jobs.DetailBodyLabel.text ?? "";
             if (jobs.HeadShowsCountdown)
-                StringAssert.DoesNotContain(jobs.HeadCountdownText, body, label + " the countdown is not repeated below");
-            else if (jobs.HeadCountdownText.Length > 0)
-                StringAssert.Contains(jobs.HeadCountdownText, body, label + " a countdown the line has no room for keeps its line");
+                StringAssert.DoesNotContain(jobs.HeadCountdownValue, body, label + " the countdown is not repeated below");
+            else if (jobs.HeadCountdownValue.Length > 0)
+                StringAssert.Contains(jobs.HeadCountdownValue, body, label + " a countdown the line has no room for keeps its line");
+
+            // fb14 (owner test): the head's countdown says it is the offer's ("Teklif 14 dk", "Offer 14 min",
+            // "Angebot 14 Min."), so it is not read as the travel time. The facts line it drops back to already says so.
+            if (jobs.HeadCountdownValue.Length > 0)
+            {
+                var named = string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferShort), jobs.HeadCountdownValue);
+                Assert.AreEqual(named, jobs.HeadCountdownText, label + " the head's countdown is labelled as the offer's");
+                StringAssert.StartsWith(OfferLabel(), jobs.HeadCountdownText, label + " the head's countdown starts with the offer label");
+                if (jobs.HeadShowsCountdown)
+                    StringAssert.EndsWith(MapJobsView.HeadSeparator + named, tail.text, label + " the line ends with the labelled countdown");
+            }
 
             // The step tabs under the line, with their whole labels.
             Assert.IsTrue(card.StepsShown, label);
@@ -229,9 +240,71 @@ namespace LogistiCore.Tests
         static void AssertClearOfClose(MapJobsView jobs, Rect rect, string label)
         {
             var close = jobs.DetailCloseRect;
-            if (close == null || !close.gameObject.activeInHierarchy)
-                return;
-            Assert.IsFalse(Overlaps(rect, World(close)), label + " is clear of the detail's close button");
+            if (close != null && close.gameObject.activeInHierarchy)
+                Assert.IsFalse(Overlaps(rect, World(close)), label + " is clear of the detail's close button");
+            var management = jobs.GetComponentInParent<MapManagementPanel>();
+            if (management != null && management.CloseButton != null && management.CloseButton.gameObject.activeInHierarchy)
+                Assert.IsFalse(Overlaps(rect, World((RectTransform)management.CloseButton.transform)), label + " is clear of the panel's close button");
+        }
+
+        /// <summary>The owner's offer label at the start of the phone head's countdown, in the current language.</summary>
+        public static string OfferLabel()
+        {
+            var locale = LocaleService.CurrentCode;
+            return locale == LocaleCodes.Turkish ? "Teklif " : locale == LocaleCodes.German ? "Angebot " : "Offer ";
+        }
+
+        /// <summary>
+        /// fb14 (owner test, a short viewport): exactly one close control stands in the job detail's top right corner,
+        /// the panel's own ×, which keeps the corner's behaviour (a one-tap job returns where it came from, else the
+        /// panel closes); the detail's second × under it is gone. Its touch area is at least 44 × 44 pt
+        /// (<see cref="MapCommandLayout.TouchPixels"/> on a <paramref name="screenWidth"/> × <paramref name="screenHeight"/>
+        /// screen), it takes taps, and the head's line and tabs keep clear of it.
+        /// </summary>
+        public static void AssertOneCloseInTheCorner(MapJobsView jobs, float screenWidth, float screenHeight, string label)
+        {
+            Assert.IsTrue(jobs.DetailCompact, label + " the compact head");
+            var management = jobs.GetComponentInParent<MapManagementPanel>();
+            Assert.IsNotNull(management, label + " the jobs view sits in the management panel");
+            var detail = World((RectTransform)jobs.DetailViewport.parent.parent);
+            var head = World(jobs.DetailHeadRect);
+            var closeSprite = MapPanelIcons.Get(MapPanelIcons.Close);
+            Assert.IsNotNull(closeSprite, label + " the close icon loads");
+
+            // Every shown × in the corner: right half of the detail, from the head's bottom up to the panel's top.
+            var found = new StringBuilder();
+            var count = 0;
+            Button corner = null;
+            foreach (var image in management.GetComponentsInChildren<Image>(false))
+            {
+                if (!image.gameObject.activeInHierarchy || image.sprite == null || image.sprite.name != closeSprite.name)
+                    continue;
+                var button = image.GetComponentInParent<Button>();
+                var rect = World(button != null ? (RectTransform)button.transform : image.rectTransform);
+                if (rect.center.x < detail.center.x || rect.center.y < head.yMin)
+                    continue;
+                count++;
+                corner = button;
+                found.Append(' ').Append(button != null ? button.name : image.name).Append(rect);
+            }
+
+            Assert.AreEqual(1, count, label + " one close control in the detail's top right, found" + found);
+            Assert.IsFalse(jobs.DetailCloseVisible, label + " the detail's own × gives way to the panel's");
+            Assert.AreSame(management.CloseButton, corner, label + " the corner's × is the panel's");
+            Assert.IsTrue(corner.interactable && corner.enabled, label + " the × takes taps");
+            Assert.IsNotNull(corner.targetGraphic, label);
+            Assert.IsTrue(corner.targetGraphic.raycastTarget, label + " the × is hit-tested");
+            var need = MapCommandLayout.TouchPixels(screenWidth, screenHeight) - 0.5f;
+            var hit = management.CloseHitPixels();
+            Assert.GreaterOrEqual(hit.width, need, label + " the × is at least 44 pt wide " + hit);
+            Assert.GreaterOrEqual(hit.height, need, label + " the × is at least 44 pt high " + hit);
+
+            // It is the detail's top right: its right edge at the detail's (within the panel's padding), over the head.
+            var close = World((RectTransform)corner.transform);
+            Assert.GreaterOrEqual(close.yMin, head.yMax - 0.5f, label + " the × is above the head, not over its line");
+            Assert.LessOrEqual(Mathf.Abs(close.xMax - detail.xMax), close.width * 0.5f, label + " the × is at the detail's right edge");
+            AssertClearOfClose(jobs, World(jobs.DetailNameLabel.rectTransform), label + " the name");
+            AssertClearOfClose(jobs, World(jobs.RouteCard.StepsRow), label + " the tabs");
         }
 
         /// <summary>
