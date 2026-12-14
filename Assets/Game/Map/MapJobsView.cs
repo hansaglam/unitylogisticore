@@ -403,6 +403,10 @@ namespace LogistiCore.Map
         internal Text DetailStatusLabel => _detailStatus;
         internal Text DetailBodyLabel => _detailBody;
         internal Text DetailRewardLabel => _detailRewardValue;
+        internal Text DetailCargoTitleLabel => _detailCargoLabel;
+        internal Text DetailCargoValueLabel => _detailCargoValue;
+        internal Text DetailColdLabel => _detailCold;
+        internal Text DetailRewardTitleLabel => _detailRewardLabel;
         internal Text OriginLabel => _originLabel;
         internal Text DestinationLabel => _destinationLabel;
         internal Text AcceptLabel => _acceptLabel;
@@ -1362,7 +1366,9 @@ namespace LogistiCore.Map
             y = StackDetail(_detailName, type.Route, FontStyle.Bold, Ink, y, 2.6f, closeReserve);
             y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y + 6f, 1.5f, 0f);
             y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
-            y = StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, y + 2f, 1.7f, 0f);
+            // fb12 follow-up (owner rule fb8-4, no row is cut): the cargo line ("Frisches Obst und Gemüse · 14,5 t")
+            // grows to its wrapped text instead of a 1.7-line cap that truncated its second line.
+            y = StackDetail(_detailCargoValue, type.Value, FontStyle.Normal, Ink, y + 2f, WholeText, 0f);
             var coldTop = y + 4f;
             y = StackDetail(_detailCold, type.Value, FontStyle.Bold, ColdInk, coldTop, 1.35f, 0f);
             if (_detailColdIcon != null)
@@ -1736,6 +1742,9 @@ namespace LogistiCore.Map
             host.sizeDelta = new Vector2(0f, cursor);
             return y + cursor;
         }
+
+        /// <summary>A <see cref="StackDetail"/> line cap that never cuts: the row is as tall as its wrapped text.</summary>
+        const float WholeText = float.PositiveInfinity;
 
         float StackDetail(Text label, int size, FontStyle style, Color color, float y, float lines, float rightReserve)
         {

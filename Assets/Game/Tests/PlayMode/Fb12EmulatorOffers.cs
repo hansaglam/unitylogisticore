@@ -15,7 +15,7 @@ namespace LogistiCore.Tests
     /// Read through <see cref="ClientReadParser.TryContracts"/> and <see cref="ClientStoreBridge.Jobs"/>, as the
     /// emulator read is.
     /// </summary>
-    public static class Fb12OfferFixture
+    public static class Fb12EmulatorOffers
     {
         public const string Manisa = "6f1c2b8e0a7d4c39b5e2f6a1d8c3b7e4a9f0c1d2e3b4a5968778695a4b3c2d1e";
         public const string Kahramanmaras = "a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091";
@@ -24,7 +24,33 @@ namespace LogistiCore.Tests
         public const int ManisaKm = 602;
 
         /// <summary>The read's <c>result</c>: the three offers; they end 18 minutes from now (a pool lives 20).</summary>
+        /// <summary>FB12 (lc_dev_contract_v8): every cargo id the backend sends; the client keys them under ops.jobs.cargo.*.</summary>
+        public static readonly string[] CargoIds =
+        {
+            "lc_cargo_general_v1", "lc_cargo_textiles_v1", "lc_cargo_machinery_v1", "lc_cargo_building_v1",
+            "lc_cargo_furniture_v1", "lc_cargo_frozen_food_v1", "lc_cargo_fresh_produce_v1", "lc_cargo_dairy_v1",
+            "lc_cargo_pharma_v1"
+        };
+
         public static Dictionary<string, object> Page()
+        {
+            return Page("lc_dev_general_freight_v1", "18000");
+        }
+
+        /// <summary>The same page with every offer carrying <paramref name="cargoId"/> and <paramref name="kilograms"/>.</summary>
+        public static Dictionary<string, object> Page(string cargoId, string kilograms)
+        {
+            var page = Build();
+            foreach (Dictionary<string, object> row in (List<object>)page["items"])
+            {
+                row["cargoId"] = cargoId;
+                row["quantity"] = kilograms;
+            }
+
+            return page;
+        }
+
+        static Dictionary<string, object> Build()
         {
             var expires = DateTime.UtcNow.AddMinutes(18).ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
             return Map(

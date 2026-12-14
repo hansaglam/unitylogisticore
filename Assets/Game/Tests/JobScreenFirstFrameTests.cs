@@ -104,6 +104,37 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// fb12 follow-up (owner rule fb8-4): every cargo the backend sends (lc_dev_contract_v8 ids, 14.5 t), in the
+        /// frame the screen opens: every detail row as tall as its text and none ends in "…" (de "Frisches Obst und
+        /// Gemüse · 14,5 t" wraps on 844×390), plus all the first-frame checks above.
+        /// </summary>
+        [Test]
+        public void OneTapOnARealOffer_EveryCargoRowIsWhole_TrEnDe_844And1920()
+        {
+            foreach (var cargo in Fb12EmulatorOffers.CargoIds)
+            {
+                foreach (var locale in Locales)
+                {
+                    for (var s = 0; s < Screens.Length; s++)
+                    {
+                        var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " " + cargo;
+                        WithFreshMapScene(locale, s, false, Fb12EmulatorOffers.Page(cargo, "14500"), (shell, jobs) =>
+                        {
+                            OpenManisaWithOneTap(shell, label);
+                            Canvas.ForceUpdateCanvases();
+                            var value = jobs.DetailCargoValueLabel;
+                            Assert.IsTrue(value.gameObject.activeInHierarchy, label + " the cargo line shows");
+                            Assert.AreEqual(Copy("ops.jobs.cargo." + cargo), value.text.Split(new[] { " · " }, System.StringSplitOptions.None)[0],
+                                label + " the cargo reads by its name");
+                            StringAssert.Contains("14", value.text, label + " with its weight");
+                            AssertFirstFrame(jobs, label, Screens[s].x >= 1900f);
+                        });
+                    }
+                }
+            }
+        }
+
         // --- 2: the accept result next to the accept button ----------------------------------------------------------
 
         [Test]
@@ -165,18 +196,18 @@ namespace LogistiCore.Tests
                         {
                             Assert.AreEqual(ClientCallableCatalog.AcceptContract, name, label);
                             return Envelope(Map(
-                                "contractId", Fb12OfferFixture.Manisa,
+                                "contractId", Fb12EmulatorOffers.Manisa,
                                 "status", "accepted",
                                 "acceptedAt", "2026-12-14T10:00:00.000Z",
                                 "reward", "689000",
                                 "currency", "LGC",
                                 "scale", 2L,
-                                "routeId", Fb12OfferFixture.ManisaRoute,
+                                "routeId", Fb12EmulatorOffers.ManisaRoute,
                                 "equipmentReserved", false));
                         });
                         OpenManisaWithOneTap(shell, label);
                         Assert.IsTrue(jobs.TryAccept(), label + " the accept went out");
-                        Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12OfferFixture.Manisa, out var item), label);
+                        Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out var item), label);
                         Assert.AreEqual(MapJobContractStatus.Accepted, item.ContractStatus, label + " the trusted read says accepted");
                         // The accepted job may leave the Available tab; the notice then sits at the panel's bottom.
                         AssertNotice(jobs, MapJobsView.AcceptNotice.Success, OpsContent.JobsAcceptDone, jobs.AcceptButton.gameObject.activeInHierarchy, label);
@@ -263,6 +294,11 @@ namespace LogistiCore.Tests
 
         void WithFreshMapScene(string locale, int screen, bool bound, System.Action<MapCommandShell, MapJobsView> body)
         {
+            WithFreshMapScene(locale, screen, bound, null, body);
+        }
+
+        void WithFreshMapScene(string locale, int screen, bool bound, Dictionary<string, object> page, System.Action<MapCommandShell, MapJobsView> body)
+        {
             Reset();
             MapSceneSetup.EnsureLocalization();
             LocalizationSettings.InitializationOperation.WaitForCompletion();
@@ -270,7 +306,7 @@ namespace LogistiCore.Tests
             if (!bound)
             {
                 ClientJobsRuntime.HoldNoSessionForTests();
-                Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12OfferFixture.Snapshot(Fb12OfferFixture.Page())), "the emulator offers apply");
+                Assert.IsTrue(MapJobsStore.TryApplyTrusted(Fb12EmulatorOffers.Snapshot(page ?? Fb12EmulatorOffers.Page())), "the emulator offers apply");
             }
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -319,7 +355,7 @@ namespace LogistiCore.Tests
             {
                 if (name != ClientCallableCatalog.GetMyContracts)
                     return Envelope(Map("items", new List<object>(), "nextCursor", null));
-                return Envelope(accepted ? Fb12OfferFixture.AcceptedPage() : Fb12OfferFixture.Page());
+                return Envelope(accepted ? Fb12EmulatorOffers.AcceptedPage() : Fb12EmulatorOffers.Page());
             });
             ClientJobsRuntime.BindForTests(
                 new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, ""),
@@ -336,7 +372,7 @@ namespace LogistiCore.Tests
             }
 
             ClientJobsRuntime.NotifyAuth(Uid);
-            Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12OfferFixture.Manisa, out _), "the emulator read applied the offers");
+            Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out _), "the emulator read applied the offers");
         }
 
         /// <summary>The player's path: Ankara's city panel, one tap on the Manisa job.</summary>
@@ -347,7 +383,7 @@ namespace LogistiCore.Tests
             var index = -1;
             for (var i = 0; i < panel.OfferRowCount; i++)
             {
-                if (panel.OfferId(i) == Fb12OfferFixture.Manisa)
+                if (panel.OfferId(i) == Fb12EmulatorOffers.Manisa)
                     index = i;
             }
 
@@ -355,7 +391,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(panel.TapOffer(index), label);
             var jobs = shell.Management.Jobs;
             Assert.IsTrue(shell.Management.Expanded, label + " one tap: the big screen");
-            Assert.AreEqual(Fb12OfferFixture.Manisa, jobs.SelectedId, label);
+            Assert.AreEqual(Fb12EmulatorOffers.Manisa, jobs.SelectedId, label);
         }
 
         static Dictionary<string, object> Envelope(Dictionary<string, object> result)
@@ -376,31 +412,31 @@ namespace LogistiCore.Tests
 namespace LogistiCore.Tests
 {
     /// <summary>The engine-free half: the fb12 offer fixture reads as the emulator read does (single route, 602 km).</summary>
-    public sealed class Fb12OfferFixtureTests
+    public sealed class Fb12EmulatorOffersTests
     {
         [Test]
         public void Fixture_ParsesAsTheEmulatorContractsRead()
         {
-            var jobs = Fb12OfferFixture.Snapshot(Fb12OfferFixture.Page());
+            var jobs = Fb12EmulatorOffers.Snapshot(Fb12EmulatorOffers.Page());
             Assert.AreEqual(MapJobsStatus.Ready, jobs.Status);
             Assert.IsFalse(jobs.Synthetic, "a trusted read, not a fixture snapshot");
             Assert.AreEqual(3, jobs.Items.Length);
-            Assert.IsTrue(jobs.TryGet(Fb12OfferFixture.Manisa, out var manisa));
+            Assert.IsTrue(jobs.TryGet(Fb12EmulatorOffers.Manisa, out var manisa));
             Assert.AreEqual(MapJobContractStatus.Offered, manisa.ContractStatus);
             Assert.AreEqual("tr-06-ankara", manisa.OriginCityId);
             Assert.AreEqual("tr-45-manisa", manisa.DestinationCityId);
             Assert.IsTrue(manisa.HasSingleRoute, "the owner's job had one route");
-            Assert.AreEqual(Fb12OfferFixture.ManisaRoute, manisa.RouteOptions[0].RouteId);
-            Assert.AreEqual(Fb12OfferFixture.ManisaKm, manisa.RouteOptions[0].DistanceKm);
+            Assert.AreEqual(Fb12EmulatorOffers.ManisaRoute, manisa.RouteOptions[0].RouteId);
+            Assert.AreEqual(Fb12EmulatorOffers.ManisaKm, manisa.RouteOptions[0].DistanceKm);
             Assert.AreEqual(2, manisa.Candidates.Length);
-            Assert.IsTrue(jobs.TryGet(Fb12OfferFixture.Kahramanmaras, out var cold));
+            Assert.IsTrue(jobs.TryGet(Fb12EmulatorOffers.Kahramanmaras, out var cold));
             Assert.IsTrue(cold.ColdChain);
             Assert.IsTrue(cold.HasSingleRoute);
-            Assert.IsTrue(jobs.TryGet(Fb12OfferFixture.Izmir, out var izmir));
+            Assert.IsTrue(jobs.TryGet(Fb12EmulatorOffers.Izmir, out var izmir));
             Assert.AreEqual(2, izmir.RouteOptions.Length);
 
-            var accepted = Fb12OfferFixture.Snapshot(Fb12OfferFixture.AcceptedPage());
-            Assert.IsTrue(accepted.TryGet(Fb12OfferFixture.Manisa, out var done));
+            var accepted = Fb12EmulatorOffers.Snapshot(Fb12EmulatorOffers.AcceptedPage());
+            Assert.IsTrue(accepted.TryGet(Fb12EmulatorOffers.Manisa, out var done));
             Assert.AreEqual(MapJobContractStatus.Accepted, done.ContractStatus);
         }
     }

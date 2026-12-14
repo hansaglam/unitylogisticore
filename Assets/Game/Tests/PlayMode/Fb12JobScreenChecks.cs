@@ -50,6 +50,7 @@ namespace LogistiCore.Tests
             AssertNoTallerThanItsText(jobs.DetailStatusLabel, 2f, label + " status");
             AssertNoTallerThanItsText(jobs.DetailBodyLabel, 4f, label + " body");
             AssertNoTallerThanItsText(card.TitleLabel, 2f, label + " route title");
+            AssertDetailRowsWhole(jobs, label);
             var name = Band(jobs, jobs.DetailNameLabel);
             var status = Band(jobs, jobs.DetailStatusLabel);
             Assert.AreEqual(6f, status.Top - name.Bottom, 0.6f, label + " the status line follows the title");
@@ -73,6 +74,33 @@ namespace LogistiCore.Tests
             Canvas.ForceUpdateCanvases();
             var after = Snapshot(jobs.transform);
             Assert.AreEqual(before, after, label + " a second layout pass still moved or changed something");
+        }
+
+        /// <summary>
+        /// Owner rule fb8-4 (no row is cut) on the detail's text rows: each is exactly as tall as its wrapped text (not
+        /// shorter: a truncated line; not taller: a gap) and none ends in "…".
+        /// </summary>
+        public static void AssertDetailRowsWhole(MapJobsView jobs, string label)
+        {
+            var rows = new[]
+            {
+                jobs.DetailNameLabel, jobs.DetailStatusLabel, jobs.DetailCargoTitleLabel, jobs.DetailCargoValueLabel,
+                jobs.DetailColdLabel, jobs.DetailRewardTitleLabel, jobs.DetailRewardLabel, jobs.DetailBodyLabel
+            };
+            var names = new[] { "title", "status", "cargo title", "cargo", "cold", "reward title", "reward", "body" };
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var row = rows[i];
+                Assert.IsNotNull(row, label + " " + names[i]);
+                if (!row.gameObject.activeInHierarchy || string.IsNullOrEmpty(row.text))
+                    continue;
+                var what = label + " " + names[i] + " \"" + row.text + "\"";
+                Assert.IsFalse(row.text.EndsWith("…") || row.text.EndsWith("..."), what + " is cut with an ellipsis");
+                var height = row.rectTransform.rect.height;
+                Assert.GreaterOrEqual(height + 0.5f, row.preferredHeight, what + " is " + height + " high, shorter than its text (" + row.preferredHeight + "): a line is cut");
+                AssertNoTallerThanItsText(row, 4f, what);
+                Assert.IsTrue(MapTextFit.WordsFit(row), what + " has a word wider than its row");
+            }
         }
 
         public static void AssertNoTallerThanItsText(Text text, float slack, string label)
