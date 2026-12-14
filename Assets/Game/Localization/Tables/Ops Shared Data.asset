@@ -1683,6 +1683,42 @@ MonoBehaviour:
     m_Key: ops.jobs.accept.done
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318901
+    m_Key: ops.jobs.cargo.lc_cargo_general_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318902
+    m_Key: ops.jobs.cargo.lc_cargo_textiles_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318903
+    m_Key: ops.jobs.cargo.lc_cargo_machinery_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318904
+    m_Key: ops.jobs.cargo.lc_cargo_building_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318905
+    m_Key: ops.jobs.cargo.lc_cargo_furniture_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318906
+    m_Key: ops.jobs.cargo.lc_cargo_frozen_food_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318907
+    m_Key: ops.jobs.cargo.lc_cargo_fresh_produce_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318908
+    m_Key: ops.jobs.cargo.lc_cargo_dairy_v1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318909
+    m_Key: ops.jobs.cargo.lc_cargo_pharma_v1
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

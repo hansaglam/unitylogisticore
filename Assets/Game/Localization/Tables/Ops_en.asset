@@ -1686,6 +1686,42 @@ MonoBehaviour:
     m_Localized: Contract accepted.
     m_Metadata:
       m_Items: []
+  - m_Id: 1855768067318901
+    m_Localized: General cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318902
+    m_Localized: Textiles
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318903
+    m_Localized: Machine parts
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318904
+    m_Localized: Building materials
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318905
+    m_Localized: Furniture
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318906
+    m_Localized: Frozen food
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318907
+    m_Localized: Fresh produce
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318908
+    m_Localized: Dairy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1855768067318909
+    m_Localized: Medicines
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

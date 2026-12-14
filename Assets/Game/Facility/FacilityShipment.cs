@@ -35,6 +35,20 @@ namespace LogistiCore.Facility
             int cargoUnits,
             bool isDemo,
             bool coldChain)
+            : this(contractId, cargoKey, destinationLabel, destinationCityId, cargoUnits, isDemo, coldChain, false)
+        {
+        }
+
+        /// <param name="amountInKilograms">True when <paramref name="cargoUnits"/> is the backend's kg quantity (FB12); the HUD then shows a weight.</param>
+        public FacilityShipment(
+            string contractId,
+            string cargoKey,
+            string destinationLabel,
+            string destinationCityId,
+            int cargoUnits,
+            bool isDemo,
+            bool coldChain,
+            bool amountInKilograms)
         {
             if (string.IsNullOrEmpty(contractId))
                 throw new ArgumentException("A shipment needs a contract id.", nameof(contractId));
@@ -52,6 +66,7 @@ namespace LogistiCore.Facility
             CargoUnits = cargoUnits;
             IsDemo = isDemo;
             ColdChain = coldChain;
+            AmountInKilograms = amountInKilograms;
         }
 
         public string ContractId { get; }
@@ -68,8 +83,11 @@ namespace LogistiCore.Facility
         /// </summary>
         public string DestinationCityId { get; }
 
-        /// <summary>Cargo amount in whole units.</summary>
+        /// <summary>Cargo amount in whole units (whole kilograms when <see cref="AmountInKilograms"/>).</summary>
         public int CargoUnits { get; }
+
+        /// <summary>FB12: the amount is the backend's kg quantity (shown as a weight), not demo units.</summary>
+        public bool AmountInKilograms { get; }
 
         /// <summary>True for the local demo data of <see cref="FakeFacilityContract"/>, never for a backend contract.</summary>
         public bool IsDemo { get; }

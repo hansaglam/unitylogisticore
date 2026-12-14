@@ -31,6 +31,9 @@ namespace LogistiCore.UI
         public readonly int Amount;
         public readonly bool ColdChain;
 
+        /// <summary>FB12: <see cref="Amount"/> is the backend's kg quantity; the HUD shows a weight ("14.5 t").</summary>
+        public readonly bool AmountInKilograms;
+
         public FacilityHudShipment(
             string contractId,
             string cargoKey,
@@ -39,6 +42,19 @@ namespace LogistiCore.UI
             string destinationLabel,
             int amount,
             bool coldChain = false)
+            : this(contractId, cargoKey, cargoLabel, destinationKey, destinationLabel, amount, coldChain, false)
+        {
+        }
+
+        public FacilityHudShipment(
+            string contractId,
+            string cargoKey,
+            string cargoLabel,
+            string destinationKey,
+            string destinationLabel,
+            int amount,
+            bool coldChain,
+            bool amountInKilograms)
         {
             ContractId = contractId ?? string.Empty;
             CargoKey = cargoKey ?? string.Empty;
@@ -47,6 +63,7 @@ namespace LogistiCore.UI
             DestinationLabel = destinationLabel ?? string.Empty;
             Amount = amount < 0 ? 0 : amount;
             ColdChain = coldChain;
+            AmountInKilograms = amountInKilograms;
         }
 
         public bool IsEmpty => string.IsNullOrEmpty(ContractId);
