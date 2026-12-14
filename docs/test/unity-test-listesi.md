@@ -1099,3 +1099,28 @@ Sahip kararı (fb12 açık nokta 1): kısa görünüm alanında iş ekranı kayd
 | FB13s.10 | **Emülatörlü** (Emulator Auth Test girişi, LIVE_HOLD kapalı), 844×390, tr: Ankara → Manisa → tek dokunuş | İlk karede "Ankara → Manisa · 602 km · 5.196 LGC · 14 dk" tek satır, sekmeler tam, "Tek rota" satırı görünümde | `fix/fb13-telefon-ust` |
 | FB13s.11 | Emülatörlü, 844×390 ve 932×430: Kahramanmaraş'ın panelinde (ya da Ankara → Kahramanmaraş) bir iş | Uzun ad tam; ödül/geri sayım küçük boyda ya da kendi satırlarında; sekmeler ve rota satırı ilk karede | `fix/fb13-telefon-ust` |
 | FB13s.12 | Emülatörlü, 844×390: **Kabul Et** | Turuncu "Canlı komutlar kapalı (test modu)" bildirimi düğmenin üstünde (FB12s.8); başlık satırı ve sekmeler yerinde | `fix/fb13-telefon-ust` |
+#### FB13 (ui). Şehir kartında varış şehri hiç kesilmez, kartlar yük göstermez; İ5 şehir simgeleri şehir panelinde — dal: `feat/fb13-kart-simge`
+
+- **Sahip kararı 2:** Şehir paneli kartları yük göstermez ve iki satır kalır ("→ varış" / ödül · süre). Değişiklik yok, test bunu sabitler.
+- **Sahip kararı 3:** Kartta varış şehrinin adı hiçbir zaman kesilmez ve "…" ile bitmez. Seçilen yerleşim:
+  - Rota etiketi ("2 rota" / "Tek rota") artık hiçbir zaman 1. satıra çıkmaz. 2. satırda ödül · sürenin sağında durur.
+  - Yan yana sığmazlarsa 2. satır ve etiket birlikte okunabilir alt sınıra kadar küçülür.
+  - O da yetmezse etiket 2. satırın altında, sağda kendi kısa satırına iner.
+  - 1. satırda yalnız kamyon simgesi, "→ varış" ve kar tanesi kalır. Ad kar tanesiyle birlikte okunabilir alt sınırda bile sığmazsa kar tanesi 2. satıra, etiketin sağına iner.
+- **İ5:** 22 şehir simgesi (01–20, 34, 35) `tools/copy-city-icons.py` ile `Assets/Game/Map/Resources/CityIcons/NN.png` olarak kopyalandı.
+  - Şehir panelinin görsel alanında, simgelerin çizildiği koyu kart renginde (#0C1622) gösterilir: ortalanmış, kare, alan yüksekliğinin %84'ü, gerilmeden.
+  - Simgesi olmayan şehirde (ör. Kahramanmaraş) eski yer tutucu kalır.
+  - Her şehrin simgesi bir kez yüklenir.
+  - 81 simge bitince betik yeniden çalıştırılır; GUID'ler değişmez.
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| FB13U.1 | Test Runner (EditMode): `Fb13CityCardAndIconTests` (5 test) | Hepsi geçer. Bir test kırmızıysa ilk iletisini gönder (test hiç çalıştırılmadı) | `feat/fb13-kart-simge` |
+| FB13U.2 | Test Runner (EditMode): `Fb12CityPanelAndCargoTests`, `MapCityPanelFeedbackTests`, `MapCityCardsAndJobsTypeTests`, `MapRouteChoiceViewTests`, `UnityMessageSignatureTests` | Hepsi geçer. Eski "İ5'e kadar yer tutucu" yerine artık "simgesi varsa simge, yoksa yer tutucu" denetlenir | `feat/fb13-kart-simge` |
+| FB13U.3 | **LogistiCore/Foundation/Run Edit Mode Tests** | Bu daldan yeni kırmızı yok | `feat/fb13-kart-simge` |
+| FB13U.4 | Proje penceresi: `Assets/Game/Map/Resources/CityIcons/06` seç | Texture Type "Sprite (2D and UI)", Generate Mip Maps kapalı, Filter Bilinear, Max Size 256, Compression Normal. İçe aktarmadan sonra `git status` temiz (Unity `.meta` dosyalarını yeniden yazmaz) | `feat/fb13-kart-simge` |
+| FB13U.5 | Emülatörsüz Play `WorldMapVerticalSlice`, Game view 1920×1080, tr → Ankara | Görsel alanında Atakule simgesi: koyu zeminde, ortada, kare, gerilmemiş. Plaka/bölge ve depo satırı eskisi gibi bütün | `feat/fb13-kart-simge` |
+| FB13U.6 | Aynı: İstanbul, İzmir, Afyonkarahisar, Denizli; sonra Kahramanmaraş, Gaziantep | İlk dördünde kendi simgesi, son ikisinde eski şehir yer tutucusu | `feat/fb13-kart-simge` |
+| FB13U.7 | Ankara → **Rota demosunu dene**, 844×390 ve 1920×1080, en/tr/de | Kartlarda varış adı hiçbir dilde "…" ile bitmez. Rota etiketi 2. satırın sağında (ya da onun altında, sağda). 1. satırda etiket yok. Kart yük göstermez | `feat/fb13-kart-simge` |
+| FB13U.8 | Emülatörlü (giriş: **LogistiCore → Dev → Emulator Auth Test**; backend seed'lenmiş), 844×390 ve 1920×1080, en/tr/de → Ankara | "→ Afyonkarahisar" ve "→ Kahramanmaraş" kartlarda bütün. Kar tanesi adın sonunda ya da 2. satırda etiketin sağında; ada, ödüle ve etikete binmez | `feat/fb13-kart-simge` + backend |
+| FB13U.9 | Aynı, Kahramanmaraş (2 rota) kartı | "2 rota" etiketi ödül · sürenin sağında ya da altında, bütün; 1. satırda değil | `feat/fb13-kart-simge` + backend |

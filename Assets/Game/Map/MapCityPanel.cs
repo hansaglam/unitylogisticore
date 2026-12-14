@@ -122,12 +122,13 @@ namespace LogistiCore.Map
     /// card on the right. No coordinates are shown. While there is no backend session it offers the route demo,
     /// like the Contracts panel. Text never breaks inside a word (<see cref="MapTextFit"/>).
     /// After the owner's 2nd İ4 test each card is two lines: "→ destination" (the only text that may end with
-    /// "…", a cold-cargo icon at its end), then reward · duration, which are never cut. After the 3rd test (12 Dec)
+    /// "…" until fb13, a cold-cargo icon at its end), then reward · duration, which are never cut. After the 3rd test (12 Dec)
     /// cold cargo is the snowflake icon only (no word) and the route count is a small "2 routes" tag. The panel keeps
     /// its width. A small line under the list explains the warehouse bonus, with the backend's own percentage when the
     /// offers carry one. FB12 (owner test at 5e48160): plate · region break onto two lines (plate, then region) and
     /// the warehouse line wraps instead of ending with "…"; every label is as tall as its lines; a new city opens
-    /// scrolled to the top.
+    /// scrolled to the top. FB13 (owner decisions 2 and 3, 14 Dec): the cards show no cargo; the destination is never
+    /// cut (the route tag moved to line 2); the İ5 city drawing fills the image area when one exists.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -142,6 +143,11 @@ namespace LogistiCore.Map
         static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.22f);
         static readonly Color Card = new Color(0.060f, 0.110f, 0.160f, 0.55f);
         static readonly Color Frame = new Color(0.045f, 0.086f, 0.125f, 0.38f);
+        // İ5: the card colour the city drawings were made and reviewed on (#0C1622, contact sheet).
+        static readonly Color DrawingCard = new Color(0.047f, 0.086f, 0.133f, 0.92f);
+
+        /// <summary>İ5: the drawing's margin in the image area, as a share of the area's height.</summary>
+        public const float DrawingInset = 0.08f;
         static readonly Color Ink = MapHudPalette.Text;
         static readonly Color InkMuted = MapHudPalette.TextMuted;
 
@@ -161,6 +167,7 @@ namespace LogistiCore.Map
         readonly Text[] _rowTagLabel = new Text[MaxOfferRows];
         readonly bool[] _rowTagOnTitle = new bool[MaxOfferRows];
         readonly bool[] _rowTagBelow = new bool[MaxOfferRows];
+        readonly bool[] _rowColdBelow = new bool[MaxOfferRows];
         readonly bool[] _rowDurationBelow = new bool[MaxOfferRows];
         Image _frame;
         Image _icon;
@@ -214,6 +221,9 @@ namespace LogistiCore.Map
             && _frame != null && _frame.gameObject.activeSelf;
         /// <summary>The image area still holds the neutral placeholder (no İ5 drawing set).</summary>
         public bool ImageIsPlaceholder => !_drawing;
+        /// <summary>The sprite in the image area (the city's İ5 drawing, or the placeholder).</summary>
+        internal Sprite ImageSprite => _icon != null ? _icon.sprite : null;
+        internal Image ImageIcon => _icon;
         public string PlateText => Shown(_plate);
         public string WarehouseText => Shown(_warehouse);
         public string OffersTitle => Shown(_offersTitle);
@@ -238,11 +248,14 @@ namespace LogistiCore.Map
         public bool OfferColdVisible(int index) => index >= 0 && index < _rowCount && _rowCold[index].gameObject.activeSelf;
         /// <summary>The card's route-count tag ("2 routes") when shown; empty for one route.</summary>
         public string OfferRoutes(int index) => index >= 0 && index < _rowCount && _rowTag[index].gameObject.activeSelf ? _rowTagLabel[index].text : "";
-        /// <summary>True when the route tag sits on line 1 (line 2 had no room beside reward · duration).</summary>
+        /// <summary>True when the route tag sits on line 1. Never since fb13 (owner decision 3: the tag never takes the destination's room).</summary>
         public bool OfferRoutesOnTitleLine(int index) => index >= 0 && index < _rowCount && _rowTagOnTitle[index];
 
-        /// <summary>True when the route tag sits on a line of its own under reward · duration (see <see cref="LayoutCard"/>).</summary>
+        /// <summary>True when the route tag sits on a short line of its own under reward · duration (see <see cref="LayoutCard"/>).</summary>
         public bool OfferRoutesOnOwnLine(int index) => index >= 0 && index < _rowCount && _rowTagBelow[index];
+        /// <summary>fb13: true when the snowflake moved from line 1 to line 2 so the destination stays whole.</summary>
+        public bool OfferColdOnLine2(int index) => index >= 0 && index < _rowCount && _rowColdBelow[index] && _rowCold[index].gameObject.activeSelf;
+        internal RectTransform OfferColdRect(int index) => index >= 0 && index < MaxOfferRows && _rowCold[index] != null ? _rowCold[index].rectTransform : null;
         internal RectTransform OfferRoutesRect(int index) => index >= 0 && index < MaxOfferRows && _rowTag[index] != null ? _rowTag[index].rectTransform : null;
         internal Text OfferRoutesLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTagLabel[index] : null;
         internal Button OfferButton(int index) => index >= 0 && index < MaxOfferRows ? _rows[index] : null;
@@ -360,7 +373,8 @@ namespace LogistiCore.Map
             _drawing = drawing != null;
             _icon.sprite = _drawing ? drawing : _placeholder;
             _icon.color = _drawing ? Color.white : MapHudPalette.Accent;
-            // The drawing fills the image area, the placeholder sits inset: the next frame lays it out again (fb9).
+            _frame.color = _drawing ? DrawingCard : Frame;
+            // The drawing is a centred square, the placeholder sits inset: the next frame lays it out again (fb9).
             _refitDue = true;
         }
 
@@ -382,6 +396,9 @@ namespace LogistiCore.Map
             if (opened)
                 Listen();
             _cityId = cityId;
+            // İ5: the city's drawing (loaded once per plate by MapCityIcons), else the placeholder.
+            if (opened)
+                SetCityImage(MapCityIcons.Get(cityId));
             var culture = LocaleService.CurrentCulture;
             var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);
             var region = Line(MapDispatchCopy.RegionKey(city.Region));
@@ -581,11 +598,25 @@ namespace LogistiCore.Map
             frame.anchoredPosition = Vector2.zero;
             frame.sizeDelta = new Vector2(0f, imageH);
             var iconRect = _icon.rectTransform;
-            iconRect.anchorMin = Vector2.zero;
-            iconRect.anchorMax = Vector2.one;
-            var inset = _drawing ? 4f : imageH * 0.22f;
-            iconRect.offsetMin = new Vector2(inset, inset);
-            iconRect.offsetMax = new Vector2(-inset, -inset);
+            if (_drawing)
+            {
+                // İ5: the square drawing centred in the slot at the slot's height less a margin, never stretched.
+                var side = Mathf.Min(width, imageH) * (1f - 2f * DrawingInset);
+                iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+                iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.sizeDelta = new Vector2(side, side);
+                iconRect.anchoredPosition = Vector2.zero;
+            }
+            else
+            {
+                var inset = imageH * 0.22f;
+                iconRect.anchorMin = Vector2.zero;
+                iconRect.anchorMax = Vector2.one;
+                iconRect.pivot = new Vector2(0.5f, 0.5f);
+                iconRect.offsetMin = new Vector2(inset, inset);
+                iconRect.offsetMax = new Vector2(-inset, -inset);
+            }
             var y = imageH;
 
             // FB12 (owner test at 5e48160): "Plate 06 · Central Ana…" and "Your warehouse is…" were cut. Plate · region
@@ -636,14 +667,14 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// One job card at <paramref name="top"/>, two lines (owner feedback on the 2nd and 3rd İ4 tests). Line 1: truck
-        /// icon, "→ destination" (may step down to <paramref name="min"/>, then "…": the only text a card may shorten)
-        /// and the cold-cargo icon at its end (no cold word). Line 2 from the card's left edge: reward · duration, never
-        /// cut, stepping down to <paramref name="metaMin"/> when needed; only when even that does not fit (a very long
-        /// duration on the narrowest panel) the duration takes a third line of its own rather than being cut. The
-        /// route count is a small tag at the right of line 2 when it fits beside reward · duration, else at the right
-        /// of line 1 (the destination gives way), but only while the destination keeps room for "→ " and its first
-        /// letters: when the tag and the cold icon would leave it only "→…" (FB6: 2532×1170, right safe inset), the
-        /// tag takes a short line of its own at the right under line 2. Returns the card height.
+        /// icon, "→ destination" and the cold-cargo icon at its end (no cold word). fb13 (owner decision 3, 14 Dec): the
+        /// destination is never cut and never ends with "…" and nothing else shares line 1; when the whole name does not
+        /// fit beside the snowflake at the card's readable floor, the snowflake moves to line 2 (right of the route tag).
+        /// Line 2 from the card's left edge: reward · duration, never cut, with the route-count tag at its
+        /// right; line 2 and the tag step down together to <paramref name="metaMin"/> to stay side by side. Only when
+        /// even that does not fit, the tag takes a short line of its own at the right under line 2, and when reward ·
+        /// duration alone does not fit at <paramref name="metaMin"/> the duration takes a line of its own. The card shows
+        /// no cargo (owner decision 2). Returns the card height.
         /// </summary>
         float LayoutCard(int i, float top, int font, int small, int min, int metaMin, float touch)
         {
@@ -662,8 +693,6 @@ namespace LogistiCore.Map
             var tagOn = _rowTag[i].gameObject.activeSelf && !string.IsNullOrEmpty(_rowRoutes[i]);
             var tagLabel = _rowTagLabel[i];
             var tagSize = Mathf.Max(metaMin, small - 2);
-            var tagW = 0f;
-            var tagH = tagSize * 1.35f;
             if (tagOn)
             {
                 Style(tagLabel, tagSize, FontStyle.Bold, InkMuted);
@@ -671,30 +700,60 @@ namespace LogistiCore.Map
                 tagLabel.verticalOverflow = VerticalWrapMode.Overflow;
                 tagLabel.alignment = TextAnchor.MiddleCenter;
                 tagLabel.text = _rowRoutes[i];
-                tagW = MapTextFit.Width(tagLabel, _rowRoutes[i]) + tagSize;
             }
 
-            // Line 2: reward · duration whole at the card's size (with the tag beside it when there is room), else
-            // stepped down.
             var meta = _rowMeta[i];
             Style(meta, small, FontStyle.Normal, InkMuted);
             Place(meta.rectTransform, pad, 0f, metaH, pad);
             meta.horizontalOverflow = HorizontalWrapMode.Overflow;
             var width = meta.rectTransform.rect.width;
+
+            // fb13 (owner decision 3): line 1 is the destination alone, whole. The snowflake stays at its end while the
+            // whole name fits beside it at the card's readable floor; otherwise the snowflake moves to line 2 with the
+            // route tag, so the name is never cut.
+            var iconSize = font * 1.1f;
+            var coldOn = _rowCold[i].gameObject.activeSelf;
+            var floor = Mathf.Min(min, metaMin);
+            var title = _rowTitle[i];
+            Style(title, floor, FontStyle.Bold, Ink);
+            var coldBelow = coldOn && width - iconSize - 6f - (iconSize + 6f) < MapTextFit.Width(title, _rowTitleFull[i] ?? "");
+            _rowColdBelow[i] = coldBelow;
+
+            // Line 2: reward · duration whole, with the route tag (and a moved snowflake) at its right: both step down
+            // together to metaMin to stay side by side. Only when even that does not fit does the tag (and snowflake)
+            // take a short line of its own under line 2.
             var reward = _rowReward[i] ?? "";
             var duration = _rowDurationFull[i] ?? "";
             var basic = MapDispatchCopy.Join(reward, duration);
-            meta.fontSize = small;
-            var tagBeside = tagOn && basic.Length > 0 && MapTextFit.Width(meta, basic) + tagGap + tagW <= width;
-            var shown = basic.Length == 0 ? "" : (MapTextFit.Width(meta, basic) <= width ? basic : null);
+            var clusterOn = tagOn || coldBelow;
+            string shown = null;
             var metaSize = small;
-            for (var size = small - 1; shown == null && size >= metaMin; size--)
+            var beside = false;
+            if (clusterOn && basic.Length > 0)
             {
-                meta.fontSize = size;
-                if (MapTextFit.Width(meta, basic) <= width)
+                for (var size = small; size >= metaMin && !beside; size--)
                 {
+                    meta.fontSize = size;
+                    if (MapTextFit.Width(meta, basic) + tagGap + ClusterWidth(i, tagOn, coldBelow, Mathf.Min(tagSize, size), size) > width)
+                        continue;
+                    beside = true;
                     shown = basic;
                     metaSize = size;
+                }
+            }
+
+            if (!beside)
+            {
+                meta.fontSize = small;
+                shown = basic.Length == 0 ? "" : (MapTextFit.Width(meta, basic) <= width ? basic : null);
+                for (var size = small - 1; shown == null && size >= metaMin; size--)
+                {
+                    meta.fontSize = size;
+                    if (MapTextFit.Width(meta, basic) <= width)
+                    {
+                        shown = basic;
+                        metaSize = size;
+                    }
                 }
             }
 
@@ -709,28 +768,30 @@ namespace LogistiCore.Map
             meta.fontSize = metaSize;
             meta.text = shown;
 
-            // FB7: the tag stays small wherever it goes. Beside reward · duration line 2 kept the card's size; on
-            // line 1 or its own line, line 2 may have stepped down, so the tag steps down with it (its text whole).
-            if (tagOn && !tagBeside && tagSize > metaSize)
+            // FB7: the tag stays small wherever it goes: never larger than line 2 (its text whole).
+            tagSize = Mathf.Min(tagSize, metaSize);
+            var tagH = tagSize * 1.35f;
+            var tagW = 0f;
+            if (tagOn)
             {
-                tagSize = metaSize;
-                tagH = tagSize * 1.35f;
                 tagLabel.fontSize = tagSize;
                 tagW = MapTextFit.Width(tagLabel, _rowRoutes[i]) + tagSize;
             }
+
+            var coldSize = coldBelow ? metaSize * 1.15f : iconSize;
+            var clusterW = clusterOn ? ClusterWidth(i, tagOn, coldBelow, tagSize, metaSize) : 0f;
+            var clusterH = Mathf.Max(tagOn ? tagH : 0f, coldBelow ? coldSize : 0f);
             var label = _rowDuration[i];
             var durationSize = _rowDurationBelow[i] ? Fit(label, duration, small, metaMin, width) : small;
             var extraH = _rowDurationBelow[i] ? durationSize * 1.3f : 0f;
 
-            // Line 1's room: the card's width less the truck icon, the cold icon and (when it moves up) the tag.
-            var iconSize = font * 1.1f;
-            var coldW = _rowCold[i].gameObject.activeSelf ? iconSize + 6f : 0f;
-            _rowTagBelow[i] = tagOn && !tagBeside && width - iconSize - 6f - coldW - tagW - tagGap < MinTitleWidth(i, min);
-            var tagLineH = _rowTagBelow[i] ? tagH + 4f : 0f;
-            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + tagLineH + pad);
+            _rowTagBelow[i] = tagOn && !beside;
+            _rowTagOnTitle[i] = false;
+            var clusterLineH = clusterOn && !beside ? clusterH + 4f : 0f;
+            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + clusterLineH + pad);
             row.sizeDelta = new Vector2(0f, rowH);
-            var textTop = (rowH - titleH - metaH - extraH - tagLineH) * 0.5f;
-            Place(meta.rectTransform, pad, textTop + titleH, metaH, tagBeside ? pad + tagW + tagGap : pad);
+            var textTop = (rowH - titleH - metaH - extraH - clusterLineH) * 0.5f;
+            Place(meta.rectTransform, pad, textTop + titleH, metaH, beside ? pad + clusterW + tagGap : pad);
             label.gameObject.SetActive(_rowDurationBelow[i]);
             if (_rowDurationBelow[i])
             {
@@ -740,59 +801,80 @@ namespace LogistiCore.Map
                 Place(label.rectTransform, pad, textTop + titleH + metaH, extraH, pad);
             }
 
-            // Line 1: icon, destination, (route tag,) cold icon at the end.
+            // Line 1: icon, destination, the snowflake at the end (unless it moved to line 2). Nothing else.
             var iconTop = textTop + (titleH - iconSize) * 0.5f;
             PlaceIcon(_rowIcon[i], pad, iconTop, iconSize);
             var titleRight = pad;
-            if (_rowCold[i].gameObject.activeSelf)
+            if (coldOn && !coldBelow)
             {
-                var rect = _rowCold[i].rectTransform;
-                rect.anchorMin = new Vector2(1f, 1f);
-                rect.anchorMax = new Vector2(1f, 1f);
-                rect.pivot = new Vector2(1f, 1f);
-                rect.sizeDelta = new Vector2(iconSize, iconSize);
-                rect.anchoredPosition = new Vector2(-pad, -iconTop);
+                PlaceRight(_rowCold[i].rectTransform, pad, iconTop, iconSize, iconSize);
                 titleRight += iconSize + 6f;
             }
 
-            _rowTagOnTitle[i] = tagOn && !tagBeside && !_rowTagBelow[i];
-            if (tagOn)
+            // The cluster at the right of line 2 (or of its own line under it): the tag, then the snowflake.
+            var lineTop = beside ? textTop + titleH : textTop + titleH + metaH + extraH + 4f;
+            var lineH = beside ? metaH : clusterH;
+            var right = pad;
+            if (coldBelow)
             {
-                var tag = _rowTag[i].rectTransform;
-                tag.anchorMin = new Vector2(1f, 1f);
-                tag.anchorMax = new Vector2(1f, 1f);
-                tag.pivot = new Vector2(1f, 1f);
-                tag.sizeDelta = new Vector2(tagW, tagH);
-                if (tagBeside)
-                    tag.anchoredPosition = new Vector2(-pad, -(textTop + titleH + (metaH - tagH) * 0.5f));
-                else if (_rowTagBelow[i])
-                    tag.anchoredPosition = new Vector2(-pad, -(textTop + titleH + metaH + extraH + 4f));
-                else
-                {
-                    tag.anchoredPosition = new Vector2(-titleRight, -(textTop + (titleH - tagH) * 0.5f));
-                    titleRight += tagW + tagGap;
-                }
+                PlaceRight(_rowCold[i].rectTransform, right, lineTop + (lineH - coldSize) * 0.5f, coldSize, coldSize);
+                right += coldSize + tagGap;
             }
 
-            Place(_rowTitle[i].rectTransform, pad + iconSize + 6f, textTop, titleH, titleRight);
-            Style(_rowTitle[i], font, FontStyle.Bold, Ink);
-            MapTextFit.Line(_rowTitle[i], _rowTitleFull[i], font, min);
+            if (tagOn)
+                PlaceRight(_rowTag[i].rectTransform, right, lineTop + (lineH - tagH) * 0.5f, tagW, tagH);
+
+            Place(title.rectTransform, pad + iconSize + 6f, textTop, titleH, titleRight);
+            Style(title, font, FontStyle.Bold, Ink);
+            DestinationLine(title, _rowTitleFull[i] ?? "", font, 11);
             return rowH;
         }
 
-        /// <summary>
-        /// The least room line 1 keeps for the destination: "→ ", its first three letters and "…" at the smallest
-        /// title size, so a card never shows a bare "→…".
-        /// </summary>
-        float MinTitleWidth(int i, int min)
+        /// <summary>The route tag (at <paramref name="chip"/>) and a moved snowflake (at <paramref name="size"/>) side by side.</summary>
+        float ClusterWidth(int i, bool tagOn, bool coldBelow, int chip, int size)
         {
-            var full = _rowTitleFull[i] ?? "";
-            if (full.Length == 0)
-                return 0f;
-            var title = _rowTitle[i];
-            Style(title, min, FontStyle.Bold, Ink);
-            var head = full.Length > 5 ? full.Substring(0, 5) + "…" : full;
-            return MapTextFit.Width(title, head);
+            var w = 0f;
+            if (tagOn)
+            {
+                _rowTagLabel[i].fontSize = chip;
+                w += MapTextFit.Width(_rowTagLabel[i], _rowRoutes[i]) + chip;
+            }
+
+            if (coldBelow)
+                w += (w > 0f ? 6f : 0f) + size * 1.15f;
+            return w;
+        }
+
+        static void PlaceRight(RectTransform rect, float right, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(width, height);
+            rect.anchoredPosition = new Vector2(-right, -y);
+        }
+
+        /// <summary>
+        /// fb13 (owner decision 3): the destination is never cut. It steps down from <paramref name="size"/> towards
+        /// <paramref name="floor"/> until it fits line 1 (the snowflake has already made room at the card's readable
+        /// floor); it is always shown whole, never with "…" (<see cref="DestinationFits"/> tells whether it fits).
+        /// </summary>
+        static void DestinationLine(Text label, string text, int size, int floor)
+        {
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.text = text;
+            Fit(label, text, size, Mathf.Min(size, floor), label.rectTransform.rect.width);
+        }
+
+        /// <summary>The card's destination is drawn whole inside line 1's room (tests read it).</summary>
+        internal bool DestinationFits(int index)
+        {
+            if (index < 0 || index >= _rowCount)
+                return false;
+            var title = _rowTitle[index];
+            return title.text == (_rowTitleFull[index] ?? "")
+                && MapTextFit.Width(title, title.text) <= title.rectTransform.rect.width + 0.5f;
         }
 
         /// <summary>The largest size from <paramref name="size"/> down to <paramref name="min"/> at which the text fits one line.</summary>
