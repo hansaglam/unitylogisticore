@@ -280,3 +280,7 @@ Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v7` (v6 ile aynı biçim).
 ### DTO
 
 Yeni alan yoktur. İstemci seçenek listesini sunucudan aldığı gibi gösterir; tek seçenekli iş v6'nın slot 0'ında olduğu gibi tek rota kartıyla görünür.
+
+## FB12 eki — `lc_dev_contract_v8` (14 Aralık 2026)
+
+`lc_dev_contract_v8`, `lc_dev_contract_v7` ile aynı rota kurallarını kullanır (`route_choice_v3`, her slotta `minRouteOptions` 1). Tek fark teklif başına çekilen yük ve ağırlıktır (CONTRACT_CONTRACT "FB12 eki"). Rota seçimi, seçenekler, hız primi ve rota değiştirme değişmez. Rota seçeneklerinin gider teklifi yükten bağımsızdır, çünkü oran kataloğu yük kimliğine bakmaz.
