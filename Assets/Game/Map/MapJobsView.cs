@@ -934,8 +934,8 @@ namespace LogistiCore.Map
                 if (selectedId != _detailLaidOutId || selectedState != _detailLaidOutState)
                     _scrollHold = -1f;
                 _detailLaidOutState = selectedState;
+                var viewportHeight = FoldDetail(ref contentHeight);
                 _detailNatural = contentHeight;
-                var viewportHeight = TrimDetailViewport(contentHeight);
                 if (_scrollHold >= 0f)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
                 _detailContent.anchorMin = new Vector2(0f, 1f);
@@ -1325,11 +1325,16 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// Owner feedback fb8 4: at 844×390 the detail's bottom edge cut the Reward row in half. When the detail
-        /// scrolls, its viewport now ends where no row is cut at scroll 0 (the rows below are reached by scrolling);
-        /// the strip left above the action buttons stays empty panel. Rows are the detail's text lines and its
-        /// buttons (route options, depart, change, select). Returns the viewport height.
+        /// scrolls, no row is cut by the viewport's bottom edge at scroll 0 (the rows below are reached by
+        /// scrolling). Rows are the detail's text lines and its buttons (route options, depart, change, select).
+        /// fb10: the fold used to shorten the viewport to the cut row's top (220 → 191 units at 844×390), which left
+        /// no room for a 147-unit route option under the 69-unit pinned step tabs (owner decision fb6 1). The
+        /// viewport now keeps its full height and the cut row, with everything below it, moves down to start at the
+        /// fold; the empty strip that sat above the action buttons is now the same strip inside the content. When a
+        /// block (the job card, the truck &amp; driver picker) spans the fold, the viewport is shortened as before.
+        /// Updates <paramref name="contentHeight"/> and returns the viewport height.
         /// </summary>
-        float TrimDetailViewport(float contentHeight)
+        float FoldDetail(ref float contentHeight)
         {
             var viewport = (RectTransform)_detailContent.parent;
             viewport.offsetMin = Vector2.zero;
@@ -1341,8 +1346,62 @@ namespace LogistiCore.Map
             // A single row taller than half the detail keeps the full height; it is read by scrolling.
             if (edge < full * 0.5f || edge >= full - 0.5f)
                 return full;
+            var shift = full - edge;
+            if (TryMoveDetailBelow(edge, shift))
+            {
+                contentHeight += shift;
+                return full;
+            }
+
             viewport.offsetMin = new Vector2(0f, full - edge);
             return edge;
+        }
+
+        /// <summary>
+        /// Moves every block of the detail that starts at or below content y <paramref name="edge"/> down by
+        /// <paramref name="shift"/>, with the section marks the step tabs scroll to. Moves nothing and returns false
+        /// when a block starts above the edge and ends below it (its rows cannot be moved apart).
+        /// </summary>
+        bool TryMoveDetailBelow(float edge, float shift)
+        {
+            var count = _detailContent.childCount;
+            for (var pass = 0; pass < 2; pass++)
+            {
+                for (var i = 0; i < count; i++)
+                {
+                    var child = _detailContent.GetChild(i) as RectTransform;
+                    if (child == null || !child.gameObject.activeSelf)
+                        continue;
+                    child.GetWorldCorners(_rowCorners);
+                    var upper = _detailContent.InverseTransformPoint(_rowCorners[1]).y;
+                    var lower = _detailContent.InverseTransformPoint(_rowCorners[0]).y;
+                    var top = -Mathf.Max(upper, lower);
+                    var bottom = -Mathf.Min(upper, lower);
+                    var below = top >= edge - 0.5f;
+                    if (pass == 0)
+                    {
+                        var topAnchored = child.anchorMin.y > 0.999f && child.anchorMax.y > 0.999f;
+                        if (below ? !topAnchored : bottom > edge + 0.5f)
+                            return false;
+                    }
+                    else if (below)
+                    {
+                        child.anchoredPosition -= new Vector2(0f, shift);
+                    }
+                }
+            }
+
+            var cardMoved = _card != null && _card.Visible && _cardTop >= edge - 0.5f;
+            if (cardMoved)
+            {
+                _cardTop += shift;
+                if (_routeBottom >= 0f)
+                    _routeBottom += shift;
+            }
+
+            if (_equip != null && _equip.gameObject.activeSelf && _equipTop >= edge - 0.5f)
+                _equipTop += shift;
+            return true;
         }
 
         /// <summary>The lowest content y at or above <paramref name="edge"/> that no detail row crosses.</summary>
