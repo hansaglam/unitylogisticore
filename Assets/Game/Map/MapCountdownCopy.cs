@@ -48,6 +48,26 @@ namespace LogistiCore.Map
             return Phrase(remaining, culture, line, OpsContent.CountdownOfferEnds, OpsContent.CountdownExpired);
         }
 
+        /// <summary>
+        /// fb13: the time left alone, for a one-line head: "14 dk" / "1 h 5 min" / "1 dk'dan az"; empty once expired
+        /// (the caller keeps its full line, "Süresi doldu").
+        /// </summary>
+        public static string Short(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
+        {
+            if (line == null)
+                return "";
+            culture = culture ?? CultureInfo.InvariantCulture;
+            switch (LocalizedFormatting.CountdownStateOf(remaining))
+            {
+                case CountdownState.Expired:
+                    return "";
+                case CountdownState.UnderMinute:
+                    return MapDispatchCopy.Format(line(OpsContent.CountdownUnderMinute), LocalizedFormatting.Countdown(OneMinute, culture), culture);
+                default:
+                    return LocalizedFormatting.Countdown(remaining, culture);
+            }
+        }
+
         /// <summary>"Varışa 14 dk" / "Arrives in 1 h 5 min" / "Varmak üzere".</summary>
         public static string Arrival(TimeSpan remaining, CultureInfo culture, Func<string, string> line)
         {

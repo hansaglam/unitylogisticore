@@ -29,6 +29,20 @@ namespace LogistiCore.Map
         /// <summary>The smallest type the panel draws, in points.</summary>
         public const float MinReadablePoints = 12f;
 
+        /// <summary>
+        /// fb13 (owner decision): a Contracts panel shorter than this, in points, is a short viewport (a landscape
+        /// phone: about 180 pt at 844×390, 220 pt at 932×430). Its job detail opens with a compact head pinned at the
+        /// top (the job on one line with its reward and offer countdown, then the step tabs) and starts its scrolled
+        /// part with the route options. 1920×1080 (about 850 pt) and tablets keep the full detail.
+        /// </summary>
+        public const float CompactDetailMaxPoints = 320f;
+
+        /// <summary>True when a panel <paramref name="panelCanvasHeight"/> canvas units high is a short viewport.</summary>
+        public static bool CompactDetail(float panelCanvasHeight, float canvasPerPoint)
+        {
+            return panelCanvasHeight > 1f && panelCanvasHeight / Mathf.Max(0.0001f, canvasPerPoint) < CompactDetailMaxPoints;
+        }
+
         public static float CanvasPerPoint(float canvasTouch)
         {
             return canvasTouch > 0.0001f ? canvasTouch / MapCommandLayout.MinTouchPixels : 1f;

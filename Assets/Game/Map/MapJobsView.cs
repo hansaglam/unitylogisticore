@@ -40,6 +40,19 @@ namespace LogistiCore.Map
         RectTransform _detailContent;
         // Owner decision (fb6 1): the job card's step tabs are docked here, over the scrolled detail.
         RectTransform _detailSteps;
+        // fb13 (owner decision): on a short viewport the job's name with its reward and offer countdown (one line) and
+        // the step tabs sit in this head, pinned above the scrolled detail (MapJobsLayout.CompactDetail).
+        RectTransform _detailHead;
+        Text _detailHeadTail;
+        bool _compact;
+        bool _headShowsReward;
+        bool _headShowsCountdown;
+        string _headReward = "";
+        string _headCountdown = "";
+        string _rewardLabelCopy = "";
+        string _rewardValueCopy = "";
+        string _bodyCopy = "";
+        string _bodyNoOfferCopy = "";
         string _detailLaidOutId = "";
         bool _split;
         float _listFraction = MapJobsLayout.ListShare;
@@ -195,6 +208,7 @@ namespace LogistiCore.Map
                 if (_detail == null || !_detail.gameObject.activeInHierarchy)
                     return string.Empty;
                 return JoinDetail(
+                    Field(_detailHeadTail),
                     Field(_detailStatus),
                     Field(_detailCargoLabel),
                     Field(_detailCargoValue),
@@ -401,15 +415,24 @@ namespace LogistiCore.Map
         internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
         internal Text DetailNameLabel => _detailName;
 
-        // fb13 test seams; the compact head itself follows in the next commit (this layout has none).
-        internal Text DetailHeadTailLabel => null;
-        internal RectTransform DetailHeadRect => null;
-        internal bool DetailCompact => false;
-        internal bool HeadShowsReward => false;
-        internal bool HeadShowsCountdown => false;
-        internal string HeadRewardText => "";
-        internal string HeadCountdownText => "";
-        internal const string HeadSeparator = " · ";
+        /// <summary>fb13: the reward and offer countdown after the job's name in the compact head ("" otherwise).</summary>
+        internal Text DetailHeadTailLabel => _detailHeadTail;
+
+        /// <summary>fb13: the compact head pinned above the scrolled detail (null or inactive on a tall viewport).</summary>
+        internal RectTransform DetailHeadRect => _detailHead;
+
+        /// <summary>fb13: true while the detail shows the compact head (a short viewport, MapJobsLayout.CompactDetail).</summary>
+        internal bool DetailCompact => _compact && _detail != null && _detail.gameObject.activeInHierarchy;
+
+        /// <summary>fb13: what the compact head's line carries after the name.</summary>
+        internal bool HeadShowsReward => DetailCompact && _headShowsReward;
+        internal bool HeadShowsCountdown => DetailCompact && _headShowsCountdown;
+
+        /// <summary>fb13: the reward and the offer countdown the head may carry, as formatted for it ("" when none).</summary>
+        internal string HeadRewardText => _headReward ?? "";
+        internal string HeadCountdownText => _headCountdown ?? "";
+
+        /// <summary>The detail's close button (tests read where it is).</summary>
         internal RectTransform DetailCloseRect => _detailClose != null ? (RectTransform)_detailClose.transform : null;
         internal Text DetailStatusLabel => _detailStatus;
         internal Text DetailBodyLabel => _detailBody;
@@ -447,6 +470,7 @@ namespace LogistiCore.Map
             Text[] chain =
             {
                 _detailName,
+                _detailHeadTail,
                 _detailStatus,
                 _detailCargoLabel,
                 _detailCargoValue,
@@ -861,6 +885,25 @@ namespace LogistiCore.Map
             _fixtureMark.fontSize = Mathf.Max(12, Mathf.RoundToInt(_font));
 
             var showCats = _expanded && _shown.Status == MapJobsStatus.Ready;
+            // Decided in points, so a 932×430 phone and a 3x 2868×1320 phone get the same layout.
+            var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
+            var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
+            var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
+            _split = split;
+            _listFraction = listFraction;
+            var stacked = _expanded && _detailOpen && !split;
+            var ready = _shown.Status == MapJobsStatus.Ready;
+            var inCategory = ready ? _shown.CountIn(_shown.Category) : 0;
+            var hasSelection = ready && !string.IsNullOrEmpty(_shown.SelectedId);
+            var showList = ready && !stacked && inCategory > 0;
+            var detailWanted = _detailOpen || (split && !_detailDismissed);
+            var showDetail = hasSelection && detailWanted && _expanded && (split || stacked) && inCategory > 0;
+            // fb13 (owner decision): a short viewport gets the compact, pinned head. Beside the list the categories and
+            // the demo button then take the list's column only, so the detail starts at the panel's top.
+            _compact = showDetail && MapJobsLayout.CompactDetail(root.rect.height, canvasPerPoint);
+            var sideHead = _compact && split;
+            var listColumn = Mathf.Max(1f, root.rect.width * listFraction - 8f);
+            var statusOnly = statusH;
             // fb9: with the categories shown the demo button ends their row instead of taking a row of its own, which
             // left the detail about 100 units on a 844x390 screen.
             var demoBesideCats = 0f;
@@ -868,9 +911,12 @@ namespace LogistiCore.Map
             {
                 var demoRect = (RectTransform)_demoToggle.transform;
                 var demoW = Mathf.Min(root.rect.width, Mathf.Max(_touch * 3f, MapManagementLayout.ControlWidth(_demoToggleLabel.text, type.Tab, _touch, 16f)));
-                if (showCats && demoW * 2.5f > root.rect.width)
+                if (sideHead)
+                    demoW = Mathf.Min(demoW, listColumn);
+                if (showCats && !sideHead && demoW * 2.5f > root.rect.width)
                     demoW = root.rect.width * 0.4f;
-                var beside = showCats;
+                // fb13: beside a compact detail the list's column is too narrow to share: the button takes its own row.
+                var beside = showCats && !sideHead;
                 demoRect.anchorMin = new Vector2(beside ? 1f : 0f, 1f);
                 demoRect.anchorMax = demoRect.anchorMin;
                 demoRect.pivot = new Vector2(beside ? 1f : 0f, 1f);
@@ -890,10 +936,10 @@ namespace LogistiCore.Map
             if (showCats)
             {
                 _cats.anchorMin = new Vector2(0f, 1f);
-                _cats.anchorMax = new Vector2(1f, 1f);
+                _cats.anchorMax = new Vector2(sideHead ? listFraction : 1f, 1f);
                 _cats.pivot = new Vector2(0f, 1f);
                 _cats.anchoredPosition = new Vector2(0f, -statusH - 4f);
-                _cats.sizeDelta = new Vector2(-demoBesideCats, catH);
+                _cats.sizeDelta = new Vector2(sideHead ? -8f : -demoBesideCats, catH);
                 var gap = 4f;
                 for (var i = 0; i < 3; i++)
                 {
@@ -909,19 +955,6 @@ namespace LogistiCore.Map
                 }
             }
 
-            // Decided in points, so a 932×430 phone and a 3x 2868×1320 phone get the same layout.
-            var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
-            var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
-            var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
-            _split = split;
-            _listFraction = listFraction;
-            var stacked = _expanded && _detailOpen && !split;
-            var ready = _shown.Status == MapJobsStatus.Ready;
-            var inCategory = ready ? _shown.CountIn(_shown.Category) : 0;
-            var hasSelection = ready && !string.IsNullOrEmpty(_shown.SelectedId);
-            var showList = ready && !stacked && inCategory > 0;
-            var detailWanted = _detailOpen || (split && !_detailDismissed);
-            var showDetail = hasSelection && detailWanted && _expanded && (split || stacked) && inCategory > 0;
             _list.gameObject.SetActive(showList);
             _detail.gameObject.SetActive(showDetail);
             if (_detailClose != null)
@@ -942,7 +975,7 @@ namespace LogistiCore.Map
                 _detail.anchorMin = split ? new Vector2(listFraction, 0f) : new Vector2(0f, 0f);
                 _detail.anchorMax = Vector2.one;
                 _detail.offsetMin = new Vector2(split ? 10f : 0f, stacked ? _touch + 8f : 0f);
-                _detail.offsetMax = new Vector2(0f, -topBlock);
+                _detail.offsetMax = new Vector2(0f, sideHead ? -(statusOnly > 0f ? statusOnly + 6f : 0f) : -topBlock);
                 // A full touch target (it was 62% of one).
                 var close = _touch;
                 if (_detailClose != null)
@@ -1373,9 +1406,200 @@ namespace LogistiCore.Map
 
         float LayoutDetail(JobsType type, float closeReserve)
         {
-            var y = 8f;
-            y = StackDetail(_detailName, type.Route, FontStyle.Bold, Ink, y, 2.6f, closeReserve);
-            y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y + 6f, 1.5f, 0f);
+            DockHead(_compact);
+            if (_compact)
+                return LayoutCompactDetail(type, closeReserve);
+            ShowDetailCopy();
+            var y = StackDetail(_detailName, type.Route, FontStyle.Bold, Ink, 8f, 2.6f, closeReserve);
+            y = LayoutFacts(type, y + 6f);
+            return LayoutJobCard(type, y);
+        }
+
+        /// <summary>
+        /// fb13 (owner decision, a short viewport): the head pinned above the scrolled detail holds the job's name with
+        /// its reward and offer countdown on one line, then the step tabs; the scrolled part starts with the route
+        /// options (the job card, truck &amp; driver, depart) and the job's facts follow them. Returns the content height.
+        /// </summary>
+        float LayoutCompactDetail(JobsType type, float closeReserve)
+        {
+            var head = _detailHead;
+            head.anchorMin = new Vector2(0f, 1f);
+            head.anchorMax = new Vector2(1f, 1f);
+            head.pivot = new Vector2(0.5f, 1f);
+            head.anchoredPosition = Vector2.zero;
+            head.sizeDelta = new Vector2(0f, _touch);
+            var lineBottom = LayoutHeadLine(type, HeadLineTop, closeReserve);
+            ShowDetailCopy();
+            float y;
+            if (_card != null && _card.Visible)
+                y = LayoutFacts(type, LayoutJobCard(type, 0f) + 8f);
+            else
+                y = LayoutJobCard(type, LayoutFacts(type, 8f));
+
+            // The tabs under the line; their height is known once the card laid out its head.
+            var headHeight = lineBottom + 6f;
+            if (_card != null && _card.StepsShown)
+            {
+                var stepsY = lineBottom + 4f;
+                var inset = _detailClose != null && _detailClose.gameObject.activeSelf && stepsY < _touch + 4f ? _touch + 6f : 0f;
+                _card.PlaceSteps(stepsY, false, inset);
+                headHeight = stepsY + _card.StepsHeight + 2f;
+            }
+
+            // Nothing scrolls under the close button.
+            if (_detailClose != null && _detailClose.gameObject.activeSelf)
+                headHeight = Mathf.Max(headHeight, _touch + 4f);
+            head.sizeDelta = new Vector2(0f, headHeight);
+            _detailScroll.offsetMax = new Vector2(0f, -headHeight);
+            return y;
+        }
+
+        const float HeadLineTop = 6f;
+
+        /// <summary>
+        /// fb13: the compact head's line, "Ankara → Manisa · 602 km · 5.196 LGC · 14 dk". The name keeps priority: it is
+        /// always at the name's size and never cut. The tail after it takes the compact form that fits: reward and
+        /// countdown at the name's size, then at the value size, then at the label size (13 pt); then the reward alone
+        /// at those sizes (the countdown goes back to its line in the facts); then nothing (the reward goes back to its
+        /// rows). A name too long even alone wraps (the head grows). Returns the line's bottom.
+        /// </summary>
+        float LayoutHeadLine(JobsType type, float top, float closeReserve)
+        {
+            var name = _detailName;
+            var tail = _detailHeadTail;
+            name.fontStyle = FontStyle.Bold;
+            name.color = Ink;
+            name.alignment = TextAnchor.UpperLeft;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.fontSize = type.Route;
+            tail.fontStyle = FontStyle.Bold;
+            tail.color = MapHudPalette.Accent;
+            tail.alignment = TextAnchor.UpperLeft;
+            tail.horizontalOverflow = HorizontalWrapMode.Overflow;
+            tail.verticalOverflow = VerticalWrapMode.Truncate;
+            var title = name.text ?? "";
+            name.gameObject.SetActive(title.Length > 0);
+            _headShowsReward = false;
+            _headShowsCountdown = false;
+            tail.text = "";
+            tail.gameObject.SetActive(false);
+            if (title.Length == 0)
+                return top;
+            PlaceTop(name.rectTransform, 10f, top, type.Route * 1.2f, closeReserve);
+            var width = name.rectTransform.rect.width;
+            var nameWidth = Mathf.Ceil(MapTextFit.Width(name, title)) + 1f;
+            if (nameWidth > width + 0.01f)
+            {
+                // Even the name alone does not fit on one line: it wraps at its own size, never "…".
+                name.horizontalOverflow = HorizontalWrapMode.Wrap;
+                var wrapped = Mathf.Max(type.Route * 1.2f, name.preferredHeight + 2f);
+                PlaceTop(name.rectTransform, 10f, top, wrapped, closeReserve);
+                return top + wrapped;
+            }
+
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var lineHeight = Mathf.Max(type.Route * 1.2f, name.preferredHeight + 2f);
+            PlaceAt(name.rectTransform, 10f, top, nameWidth, lineHeight);
+            var reward = _headReward ?? "";
+            var countdown = _headCountdown ?? "";
+            for (var pass = 0; pass < 2; pass++)
+            {
+                var withReward = reward.Length > 0;
+                var withCountdown = pass == 0 && countdown.Length > 0;
+                // The second pass drops the countdown; without one it would try the same tail again.
+                if (pass == 1 && (countdown.Length == 0 || reward.Length == 0))
+                    break;
+                var tailText = HeadTail(withReward ? reward : "", withCountdown ? countdown : "");
+                if (tailText.Length == 0)
+                    break;
+                for (var step = 0; step < 3; step++)
+                {
+                    tail.fontSize = step == 0 ? type.Route : step == 1 ? type.Value : type.Label;
+                    var tailWidth = Mathf.Ceil(MapTextFit.Width(tail, tailText)) + 1f;
+                    if (nameWidth + tailWidth > width + 0.01f)
+                        continue;
+                    _headShowsReward = withReward;
+                    _headShowsCountdown = withCountdown;
+                    tail.text = tailText;
+                    tail.gameObject.SetActive(true);
+                    // As tall as its own text and level with the name's bottom, so a smaller tail shares its baseline.
+                    var tailHeight = Mathf.Min(lineHeight, Mathf.Max(tail.fontSize * 1.2f, tail.preferredHeight + 2f));
+                    PlaceAt(tail.rectTransform, 10f + nameWidth, top + lineHeight - tailHeight, tailWidth, tailHeight);
+                    return top + lineHeight;
+                }
+            }
+
+            return top + lineHeight;
+        }
+
+        /// <summary>" · 5.196 LGC · 14 dk", " · 5.196 LGC", " · 14 dk" or "" (the separator the title already uses).</summary>
+        static string HeadTail(string reward, string countdown)
+        {
+            var text = "";
+            if (reward.Length > 0)
+                text += HeadSeparator + reward;
+            if (countdown.Length > 0)
+                text += HeadSeparator + countdown;
+            return text;
+        }
+
+        internal const string HeadSeparator = " · ";
+
+        /// <summary>
+        /// fb13: moves the job's name and the step tabs into the compact head, or back into the scrolled detail (the
+        /// name first, the tabs over the viewport as owner decision fb6 1 pins them).
+        /// </summary>
+        void DockHead(bool compact)
+        {
+            if (_detailHead == null)
+                return;
+            if (_detailHead.gameObject.activeSelf != compact)
+                _detailHead.gameObject.SetActive(compact);
+            var nameHost = compact ? _detailHead : _detailContent;
+            if (_detailName.transform.parent != nameHost)
+            {
+                _detailName.transform.SetParent(nameHost, false);
+                if (!compact)
+                    _detailName.transform.SetSiblingIndex(0);
+            }
+
+            if (_card != null)
+            {
+                _card.StepsInHead = compact;
+                _card.DockSteps(compact ? _detailHead : _detailSteps);
+            }
+
+            if (compact)
+                return;
+            _headShowsReward = false;
+            _headShowsCountdown = false;
+            SetText(_detailHeadTail, "");
+            _detailHeadTail.gameObject.SetActive(false);
+            _detailName.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _detailScroll.offsetMax = Vector2.zero;
+        }
+
+        /// <summary>The reward rows and the facts line, without what the compact head's line already carries.</summary>
+        void ShowDetailCopy()
+        {
+            SetText(_detailRewardLabel, _headShowsReward ? "" : _rewardLabelCopy);
+            SetText(_detailRewardValue, _headShowsReward ? "" : _rewardValueCopy);
+            SetText(_detailBody, _headShowsCountdown ? _bodyNoOfferCopy : _bodyCopy);
+        }
+
+        static void PlaceAt(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        /// <summary>The job's facts from <paramref name="y"/>: status, cargo, cold, reward and the facts line.</summary>
+        float LayoutFacts(JobsType type, float y)
+        {
+            y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y, 1.5f, 0f);
             y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
             // fb12 follow-up (owner rule fb8-4, no row is cut): the cargo line ("Frisches Obst und Gemüse · 14,5 t")
             // grows to its wrapped text instead of a 1.7-line cap that truncated its second line.
@@ -1418,6 +1642,15 @@ namespace LogistiCore.Map
                     y += 8f + extra;
             }
 
+            return y;
+        }
+
+        /// <summary>
+        /// The job card from <paramref name="y"/> + 8 (route, truck &amp; driver, depart), or truck &amp; driver alone
+        /// without a card. Returns the content y under it.
+        /// </summary>
+        float LayoutJobCard(JobsType type, float y)
+        {
             // Owner feedback on İ4: the route section sits above truck & driver; depart and the delivery rows
             // follow them. The card is one rect; its head and tail leave the equipment block between them.
             if (_card == null || !_card.Visible)
@@ -1662,6 +1895,9 @@ namespace LogistiCore.Map
         {
             if (_card == null || _detailSteps == null || _detailContent == null)
                 return;
+            // fb13: in the compact head the tabs are placed by the layout and never move with the scroll.
+            if (_compact)
+                return;
             var steps = StepsContentTop();
             if (steps < 0f)
                 return;
@@ -1864,6 +2100,12 @@ namespace LogistiCore.Map
             // The detail text scrolls above the action buttons on short landscape screens.
             _detailScroll = Host("ManagementJobsDetailScroll", _detail);
             Inset(_detailScroll, 0f, 0f, 0f, 0f);
+            // fb13: the compact head, after the scroll (drawn over nothing it scrolls) and before the buttons.
+            _detailHead = Host("ManagementJobsDetailHead", _detail);
+            _detailHeadTail = Label(_detailHead, "ManagementJobsDetailHeadTail", font, FontStyle.Bold, MapHudPalette.Accent);
+            _detailHeadTail.alignment = TextAnchor.UpperLeft;
+            _detailHeadTail.gameObject.SetActive(false);
+            _detailHead.gameObject.SetActive(false);
             var detailViewport = Host("ManagementJobsDetailViewport", _detailScroll);
             var detailViewportImage = detailViewport.gameObject.AddComponent<Image>();
             detailViewportImage.color = new Color(1f, 1f, 1f, 0f);
@@ -2031,21 +2273,29 @@ namespace LogistiCore.Map
             _detailCold.text = selected.ColdChain ? Line(OpsContent.ColdChain) : "";
             if (selected.HasSafeReward)
             {
-                _detailRewardLabel.text = Line(OpsContent.JobsReward);
-                _detailRewardValue.text = RewardCopy(selected);
+                _rewardLabelCopy = Line(OpsContent.JobsReward);
+                _rewardValueCopy = RewardCopy(selected);
             }
             else if (selected.HasReward)
             {
-                _detailRewardLabel.text = Line(OpsContent.JobsReward);
-                _detailRewardValue.text = Line(OpsContent.JobsRewardUnavailable);
+                _rewardLabelCopy = Line(OpsContent.JobsReward);
+                _rewardValueCopy = Line(OpsContent.JobsRewardUnavailable);
             }
             else
             {
-                _detailRewardLabel.text = "";
-                _detailRewardValue.text = "";
+                _rewardLabelCopy = "";
+                _rewardValueCopy = "";
             }
 
-            _detailBody.text = DetailCopy(selected);
+            // fb13: the compact head may carry the reward and the offer countdown; the layout then leaves them out of
+            // the rows below (ShowDetailCopy).
+            _headReward = selected.HasSafeReward ? _rewardValueCopy : "";
+            _headCountdown = HeadCountdown(selected);
+            _bodyCopy = DetailCopy(selected, true);
+            _bodyNoOfferCopy = DetailCopy(selected, false);
+            _detailRewardLabel.text = _rewardLabelCopy;
+            _detailRewardValue.text = _rewardValueCopy;
+            _detailBody.text = _bodyCopy;
             TrackCountdown(selected);
             _origin.gameObject.SetActive(selected.HasOriginCity);
             _origin.interactable = selected.HasOriginCity;
@@ -2290,13 +2540,24 @@ namespace LogistiCore.Map
             return offer != _offerBucket || arrival != _arrivalBucket;
         }
 
-        string DetailCopy(MapJobsItem item)
+        /// <summary>
+        /// fb13: the offer countdown alone for the compact head ("14 dk", "1 sa 5 dk", "1 dk'dan az"); empty without an
+        /// open offer or once the backend clock passed its end (the facts line then reads "Süresi doldu").
+        /// </summary>
+        string HeadCountdown(MapJobsItem item)
+        {
+            if (!item.HasOfferExpiry || item.Expired || !MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires))
+                return "";
+            return MapCountdownCopy.Short(ClientServerClock.Until(expires), LocaleService.CurrentCulture, Line);
+        }
+
+        string DetailCopy(MapJobsItem item, bool offerCountdown)
         {
             var text = "";
             if (item.Expired)
                 text = AppendLine(text, Line(OpsContent.JobsExpired));
             // Owner feedback 2: a countdown by the backend clock, never the raw ISO time.
-            if (item.HasOfferExpiry && !item.Expired && MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires))
+            if (offerCountdown && item.HasOfferExpiry && !item.Expired && MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires))
                 text = AppendLine(text, MapCountdownCopy.Offer(ClientServerClock.Until(expires), LocaleService.CurrentCulture, Line));
             if (item.HasRequirements)
             {
@@ -2475,6 +2736,13 @@ namespace LogistiCore.Map
 
         void ClearDetail()
         {
+            _headReward = "";
+            _headCountdown = "";
+            _rewardLabelCopy = "";
+            _rewardValueCopy = "";
+            _bodyCopy = "";
+            _bodyNoOfferCopy = "";
+            SetText(_detailHeadTail, "");
             SetText(_detailName, "");
             SetText(_detailStatus, "");
             SetText(_detailCargoLabel, "");
@@ -2553,6 +2821,7 @@ namespace LogistiCore.Map
                 || !Alive(_notice) || !Alive(_noticeText)
                 || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent) || !Alive(_detailSteps)
+                || !Alive(_detailHead) || !Alive(_detailHeadTail)
                 || !Alive(_scroll))
                 return false;
             for (var i = 0; i < _equipKind.Length; i++)
@@ -2653,6 +2922,11 @@ namespace LogistiCore.Map
             _detailScrollRect = null;
             _detailContent = null;
             _detailSteps = null;
+            _detailHead = null;
+            _detailHeadTail = null;
+            _compact = false;
+            _headShowsReward = false;
+            _headShowsCountdown = false;
             _detailLaidOutId = "";
             _detailName = null;
             _detailStatus = null;
