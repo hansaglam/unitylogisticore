@@ -2,7 +2,7 @@
 
 Durum: **onaylandı (14 Aralık).** Liste aşağıdaki "Sahibinin kararları" ile birlikte geçerlidir; çizim (İ5 adım 2) başlayabilir.
 
-Çizim: ilk parti (01–20, 34, 35) `sehir-simgeleri/simgeler/` altında, tarz onayı bekliyor (inceleme sayfası `contact-sheet.png`).
+Çizim: 81 simgenin hepsi `sehir-simgeleri/simgeler/` altında (inceleme sayfaları `contact-sheet.png` genel bakış, `contact-sheet-1/2/3.png` ayrıntı). İlk partinin tarzı onaylandı (14 Aralık); kalan 59 il aynı tarzda çizildi, sahibinin son bakışını bekliyor.
 
 Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde harita etiketinin yanında küçük boyda kullanılacak. Şehir kataloğundaki (İ2) "simge açıklaması" alanı bu tablodaki **Simge** sütunundan doldurulur.
 
@@ -33,12 +33,12 @@ Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde 
 | 12 | Bingöl | Yüzen Adalar (Solhan; göl üstünde yeşil adacıklar) | İle özgü doğa olayı; başka göl simgelerinden adacıklarıyla ayrılır | Bingöl dağları |
 | 13 | Bitlis | Nemrut Krater Gölü (yuvarlak çanak içinde göl) | Türkiye'nin en büyük krater gölü; yuvarlak çanak biçimi ayırt edici | Ahlat Ulu Kümbet |
 | 14 | Bolu | Abant Gölü ve çam ağaçları | İlin en bilinen doğa yeri | Yedigöller |
-| 15 | Burdur | Salda Gölü (beyaz kıyı, turkuaz su) | Son yılların en tanınan gölü; beyaz kıyı şeridi ayırt edici | Sagalassos |
+| 15 | Burdur | Sagalassos (dağ yamacındaki antik tiyatro) | Sahibinin seçimi (14 Aralık, ilk parti incelemesi); antik kent dağların arasında, tiyatronun yelpaze biçimli oturma sıraları ayırt edici | Salda Gölü |
 | 16 | Bursa | Ulu Cami (yan yana yirmi küçük kubbe) | Kubbe ızgarası başka hiçbir camiye benzemez | Uludağ |
 | 17 | Çanakkale | Çanakkale Şehitler Abidesi (dört ayaklı anıt) | İlin en tanınan anıtı; dört ayak ve üst blok sade bir biçim | 1915 Çanakkale Köprüsü |
-| 18 | Çankırı | Tuz Mağarası (köşeli tuz sütunları, beyaz) | İle özgü; Tokat'ın damla taşlı mağarasından köşeli beyaz sütunlarla ayrılır | Ilgaz Dağı |
+| 18 | Çankırı | Ilgaz Dağı (geniş, karlı sırt ve önünde çamlar) | Sahibinin seçimi (14 Aralık, ilk parti incelemesi: tuz mağarası "kemer içinde çit" gibi görünüyordu) | Tuz Mağarası |
 | 19 | Çorum | Hattuşa Aslanlı Kapı (iki taş aslanlı kemer) | Hitit başkenti; kapı siluet olarak çizilir, kabartma ayrıntısı çizilmez | Çorum leblebisi |
-| 20 | Denizli | Pamukkale travertenleri (beyaz basamaklı havuzlar) | Dünyaca tanınan doğal güzellik | Denizli horozu |
+| 20 | Denizli | Denizli horozu (uzun bacaklı, yüksek kuyruklu horoz) | Sahibinin talimatı: yuvarlak basamaklı havuzlar 32 px'te seçilmezse horoz çizilir. Havuzlar iki kez yeniden çizildi, 32 px'te seçilmedi; horoz çizildi (sahibinin son bakışına) | Pamukkale travertenleri |
 | 21 | Diyarbakır | Diyarbakır Surları (burçlu kara taş duvar) | Şehrin simgesi; koyu taş ve yuvarlak burç | On Gözlü Köprü |
 | 22 | Edirne | Selimiye Camii (tek büyük kubbe, dört ince minare) | Mimar Sinan'ın başyapıtı; UNESCO | Meriç Köprüsü |
 | 23 | Elazığ | Harput Kalesi (mazgallı sur, tepe üstünde) | İlin tarihi merkezi | Keban Barajı |
@@ -106,10 +106,12 @@ Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde 
 | Tür | İller | Nasıl ayrılır |
 | --- | --- | --- |
 | Kale | Afyonkarahisar, Elazığ, Gaziantep, Bayburt | Sivri kaya üstünde / mazgallı tepe suru / höyükte yuvarlak burçlar / sırt boyunca uzun sur |
-| Dağ | Kayseri, Iğdır, Hakkari | Tek karlı koni / büyük ve küçük iki tepe / sivri tırtıklı buzullu sıra |
-| Göl | Bolu, Burdur, Bitlis, Bingöl, Ardahan | Çamlı göl / beyaz kıyı / yuvarlak krater / yüzen adacıklar / buz ve kızak |
+| Dağ | Kayseri, Iğdır, Hakkari, Çankırı | Tek karlı koni / büyük ve küçük iki tepe / sivri tırtıklı buzullu sıra / geniş alçak sırt, önünde çam sırası |
+| Göl | Bolu, Bitlis, Bingöl, Ardahan | Çamlı göl / yuvarlak krater / yüzen adacıklar / buz ve kızak |
 | Köprü | Sakarya, Kırıkkale, Kocaeli | Çok kemerli / yüksek orta kemer / asma köprü (Niğde'deki su kemeri suyun üstünde değil) |
-| Mağara | Çankırı, Tokat | Köşeli beyaz tuz sütunları / sarkıt ve dikitler |
+| Mağara | Tokat | Yalnız Tokat kaldı: mağara içi, tavandan sarkıt, yerden dikit; kemerli ağız yok |
+| Antik yapı | Aydın, Kütahya, Manisa, Burdur | Tek katlı kapı, alınlıkta kemer / altı sütunlu tapınak, biri yıkık / iki katlı sütunlu cephe / yamaçta yelpaze biçimli tiyatro |
+| Kemer sırası | Niğde, Sakarya, Yozgat | Uzun, dar kemerler, su yok, uçları kırık / alçak köprü suyun üstünde / yıkık kemerler önünde havuz |
 | Taç kapı | Erzurum, Sivas, Aksaray | İkiz minare / tek büyük kapı / uzun duvarlı kervansaray |
 | Bitki ve ürün | Isparta, Muş, Malatya, Tekirdağ, Kilis, Osmaniye, Rize, Kahramanmaraş | Gül / lale / kayısı / üzüm / zeytin dalı / yer fıstığı / çay sıraları / külah |
 
@@ -128,6 +130,8 @@ Simgeler İ4'teki şehir panelinde (şehir adı, plaka, simge) ve gerektiğinde 
 3. Karaman: ferman tomarı (tomarın üstünde yazı yok).
 4. Ağrı: İshak Paşa Sarayı, Iğdır: Ağrı Dağı (olduğu gibi).
 5. Hatay: St. Pierre Kilisesi (kayaya oyulmuş, depremde ayakta kaldı).
+
+**İlk parti incelemesi (14 Aralık):** Tarz onaylandı (ızgara, palet, dışa aktarım aynen sürer). Yeniden çizilecekler: Adıyaman tek büyük taş baş, profilden; Amasya 2–3 sade kaya mezarı, ev sırası yok; Burdur alternatif sütunundaki Sagalassos; Çankırı alternatif sütunundaki Ilgaz Dağı (kemer içinde çit gibi görünmesin); Çorum aslan açıkça aslan olsun; Denizli yuvarlak basamaklı traverten havuzları, 32 px'te seçilmezse Denizli horozu. Sonuç: Burdur ve Çankırı satırları alternatifle yer değiştirdi; Denizli'de havuzlar seçilmediği için horoz çizildi ve satır da yer değiştirdi (sahibinin son bakışına).
 
 **Telif kontrolü:** Modern yapılar (Atakule, Osman Gazi Köprüsü, Deriner Barajı, Sabancı Merkez Camii, Çanakkale Şehitler Abidesi) genel yerlerde sürekli durduğu için sade çizimleri serbesttir (FSK m. 40). Antik yapıların telif süresi dolmuştur. Ürünler (dondurma, kayısı vb.) genel biçimdir, marka içermez. Uşak halısı motifi kendi tasarımımızdır. Hiçbir simgede logo, tabela, yazı ya da başka bir görselin kopyası olmaz. Bu kontrol hukuki görüş değildir; mağaza gönderiminden önce şüphe doğarsa alternatif sütunu kullanılır.
 
