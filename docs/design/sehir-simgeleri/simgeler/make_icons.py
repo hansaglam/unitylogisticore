@@ -5,7 +5,8 @@
 #
 # Run: python3 -I make_icons.py [OUTDIR]   (OUTDIR defaults to this script's folder)
 # Writes NN-slug.svg, and when Google Chrome is installed also NN-slug.png (128 px) and NN-slug@2x.png
-# (256 px) plus contact-sheet.html / contact-sheet.png. Standard library only; PNGs come from Chrome headless.
+# (256 px), contact-sheet.html (all 81), contact-sheet.png (overview) and contact-sheet-1/2/3.png (detail
+# pages of 30). Standard library only; PNGs come from Chrome headless.
 import html
 import os
 import shutil
@@ -87,6 +88,38 @@ def minaret(x, top, w=3, c=S, base=G, balcony=None):
     return "".join(out)
 
 
+def halo(ds, c, w):
+    # Paths filled with c, sitting on a CardRaised outline w units wide that parts them from a same-tone
+    # shape behind.
+    under = "".join('<path d="%s" fill="%s" stroke="%s" stroke-width="%s" stroke-linejoin="round"/>' % (d, D, D, n(w)) for d in ds)
+    return under + "".join(path(d, c) for d in ds)
+
+
+def pointed(x0, x1, top, bottom, c=D):
+    # Pointed (two-centred) opening from x0 to x1, apex at top, sill at bottom.
+    w = x1 - x0
+    xc = (x0 + x1) / 2.0
+    sh = top + w * 0.6
+    return '<path d="M%s %s L%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s L%s %s Z" fill="%s"/>' % (
+        n(x0), n(bottom), n(x0), n(sh), n(x0), n(sh - w * 0.35), n(xc - w * 0.15), n(top + w * 0.08), n(xc), n(top),
+        n(xc + w * 0.15), n(top + w * 0.08), n(x1), n(sh - w * 0.35), n(x1), n(sh), n(x1), n(bottom), c)
+
+
+def crenels(x0, x1, y, h=3.5, w=3, gap=2.5, c=S):
+    # A row of merlons standing on y between x0 and x1.
+    out, x = [], x0
+    while x + w <= x1 + 0.01:
+        out.append(rect(x, y - h, x + w, y + 1, c))
+        x += w + gap
+    return "".join(out)
+
+
+def waves(y0, c_water=H, c_line=S):
+    # Water from y0 to the ground line with two short ripple lines.
+    return "".join([rect(4, y0, 60, G, c_water), line([(9, y0 + 3.5), (20, y0 + 3.5)], c_line),
+                    line([(38, y0 + 3.5), (52, y0 + 3.5)], c_line)])
+
+
 # --- icons ----------------------------------------------------------------------------------------
 
 
@@ -107,41 +140,15 @@ def adana():
 
 
 def adiyaman():
-    # Nemrut Dağı: the tumulus cone behind and great stone heads set on the ground in front of it, two
-    # wearing tall cone hats. Generic head shapes only: no face, beard or carving.
-    p = [poly([(4, G), (32, 6), (60, G)])]           # tumulus
-    p.append(line([(32, 7), (26, 17)]))              # scree lines
-    p.append(line([(32, 7), (38, 17)]))
-    heads = ((13, 15, 15, 0), (32, 17, 19, 10), (51, 15, 16, 8))
-    for cx, w, h, hat in heads:
-        p.append(_head(cx, w, h, hat, D, D, 2))      # dark halo off the cone
-    for cx, w, h, hat in heads:
-        p.append(_head(cx, w, h, hat, H, S, 0))      # light stone head, hat in the silhouette tone
+    # Nemrut Dağı: one great stone head in profile, facing left, wearing the tall cone hat whose tip bends
+    # forward; the summit tumulus rises behind it. A generic profile outline only: no eye, beard or carving.
+    p = [poly([(22, G), (48, 12), (60, 22), (60, G)])]   # tumulus behind
+    head = ("M22 G L22 49 C18.5 48.5 16.5 47 16.5 45 L15.5 43 L16.8 41.5 L15.8 40 L17.6 38.5 L11.5 35.5 "
+            "L16.5 30 L17.5 25 C18.5 18 18 12 14 6 C24 4 39 9 46 22 C50 31 49 41 44.5 47 L44.5 G Z").replace("G", str(G))
+    p.append(halo([head], H, 4))
+    p.append(curve("M18 25.5 C27 23 38 22.5 46.5 24.5"))     # hat brim
+    p.append(line([(22, 52), (44, 52)]))                     # the head stands on its own block
     return p
-
-
-def _head(cx, w, h, hat, c, hat_c, grow):
-    # A broad rounded stone head resting on the ground; the hat is a cone set on its crown with the tip
-    # bent slightly forward. grow > 0 draws the halo that separates it from the cone behind.
-    hw = w / 2.0 + grow
-    top = G - h - grow
-    out = ""
-    if hat:
-        hb = G - h * 0.8                   # hat sits on the crown
-        bw = w * 0.47 + grow
-        out += path("M%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s Z" % (
-            n(cx - bw), n(hb), n(cx - bw * 0.8), n(hb - hat * 0.8), n(cx - bw * 0.1), n(top - hat - grow), n(cx + bw * 0.6), n(top - hat * 0.95 - grow),
-            n(cx + bw * 0.25), n(top - hat * 0.6), n(cx + bw * 0.95), n(hb - hat * 0.5), n(cx + bw), n(hb)), hat_c)
-    d = "M%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s Z" % (
-        n(cx - hw * 0.86), n(G), n(cx - hw * 1.1), n(G - h * 0.5), n(cx - hw * 0.95), n(top), n(cx), n(top),
-        n(cx + hw * 0.95), n(top), n(cx + hw * 1.1), n(G - h * 0.5), n(cx + hw * 0.86), n(G))
-    if hat and not grow:
-        # only the lower part of the head shows under the hat brim
-        d = "M%s %s C%s %s %s %s %s %s L%s %s C%s %s %s %s %s %s Z" % (
-            n(cx - hw * 0.86), n(G), n(cx - hw * 1.1), n(G - h * 0.45), n(cx - hw * 1.0), n(G - h * 0.8), n(cx - hw * 0.84), n(G - h * 0.8),
-            n(cx + hw * 0.84), n(G - h * 0.8), n(cx + hw * 1.0), n(G - h * 0.8), n(cx + hw * 1.1), n(G - h * 0.45), n(cx + hw * 0.86), n(G))
-    out += '<path d="%s" fill="%s"/>' % (d, c)
-    return out
 
 
 def afyonkarahisar():
@@ -178,20 +185,16 @@ def agri():
 
 
 def amasya():
-    # Kral kaya mezarları: a jagged cliff with three gabled tomb fronts cut into it at different heights,
-    # a row of riverside houses at its foot and the river below.
-    p = [poly([(4, 44), (4, 14), (9, 9), (15, 11), (21, 5), (29, 8), (36, 4), (44, 9), (50, 7), (56, 12), (60, 10), (60, 44)])]
-    for x0, top in ((7, 18), (24, 13), (41, 17)):
-        w, h = 15, 21
-        p.append(poly([(x0, top + h), (x0, top + 7), (x0 + w / 2.0, top), (x0 + w, top + 7), (x0 + w, top + h)], D))
-        p.append(poly([(x0 + 3.5, top + h), (x0 + 3.5, top + 9), (x0 + w / 2.0, top + 5), (x0 + w - 3.5, top + 9), (x0 + w - 3.5, top + h)], S))
-    for x0 in (5, 16, 27, 38, 49):
-        p.append(poly([(x0 - 1, 41), (x0 + 5, 35.5), (x0 + 11, 41)], S))   # house roofs
-        p.append(rect(x0, 40, x0 + 10, 51))
-        p.append(rect(x0 + 3, 43, x0 + 7, 47, D))
-    p.append(line([(5, 41.5), (59, 41.5)]))          # eaves gap between houses and cliff
-    p.append(rect(4, 51, 60, 54, H))                 # river
-    p.append(rect(4, 54, 60, G, S))
+    # Kral kaya mezarları: a steep cliff with three tall gabled tomb fronts cut into it, each standing
+    # free inside its dark niche; the river at the cliff foot.
+    p = [poly([(4, 50), (4, 11), (10, 7), (18, 9), (26, 4), (36, 6), (44, 3), (52, 8), (60, 6), (60, 50)])]
+    for x0, top in ((6, 17), (24.5, 12), (43, 17)):
+        w, b = 15, 46
+        xc = x0 + w / 2.0
+        p.append(poly([(x0, b), (x0, top + 7), (xc, top), (x0 + w, top + 7), (x0 + w, b)], D))           # niche
+        p.append(poly([(x0 + 3, b), (x0 + 3, top + 9.5), (xc, top + 5), (x0 + w - 3, top + 9.5), (x0 + w - 3, b)]))  # tomb
+    p.append(rect(4, 50, 60, 53, H))                 # river
+    p.append(rect(4, 53, 60, G))
     return p
 
 
@@ -331,16 +334,22 @@ def bolu():
 
 
 def burdur():
-    # Salda Gölü: low hills on the far shore, a wide turquoise lake, and a curving white beach in front
-    # with white rocks at the water's edge.
-    p = [path("M4 26 C10 20 16 18 24 22 C30 16 40 15 48 20 C53 18 57 19 60 22 L60 26 Z")]   # far hills
-    p.append(rect(4, 28, 60, 48))                                                           # lake
-    p.append(path("M4 G L4 44 C20 50 40 49 60 40 L60 G Z".replace("G", str(G)), H))          # white shore
-    p.append(path("M40 45 C42 41 47 40 49 44 Z", H))                                          # white rocks
-    p.append(path("M50 41 C51 38 54 37 56 40 Z", H))
-    p.append(line([(10, 33), (22, 33)]))                                                      # ripples
-    p.append(line([(30, 37), (44, 37)]))
-    p.append(line([(12, 52), (28, 50.5)], S))                                                 # wet sand line
+    # Sagalassos (the list's alternative, owner's choice): the ancient theatre seen from above, its fan of
+    # seat rows split into wedges by stairs, cut into the mountainside with peaks behind; the low stage
+    # wall closes it in front.
+    import math
+    p = [poly([(4, 34), (14, 8), (22, 18), (32, 5), (42, 18), (50, 8), (60, 34)])]   # mountains
+    p.append(dome(32, 52, 29.5, 23, D))
+    p.append(dome(32, 52, 27.5, 21))                   # cavea
+    for k in (0.78, 0.56):
+        p.append(curve("M%s 52 A%s %s 0 0 1 %s 52" % (n(32 - 27.5 * k), n(27.5 * k), n(21 * k), n(32 + 27.5 * k))))
+    for a in (40, 75, 105, 140):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        p.append(line([(32 + c * 27.5 * 0.4, 52 - s * 21 * 0.4), (32 + c * 27.5 * 0.97, 52 - s * 21 * 0.97)], D, 1.5))
+    p.append(dome(32, 52, 9, 7, H))                    # orchestra
+    p.append(rect(4, 50, 60, G))                       # stage building
+    for x in (9, 18, 42, 51):
+        p.append(arch(x, x + 4, 51.5, G - 0.5))
     return p
 
 
@@ -376,48 +385,80 @@ def canakkale():
 
 
 def cankiri():
-    # Tuz Mağarası: a dark cave mouth with angular white salt pillars inside.
-    p = [path("M4 G L4 30 C4 14 16 6 32 6 C48 6 60 14 60 30 L60 G Z".replace("G", str(G)))]   # rock
-    p.append(path("M11 G L11 32 C11 20 20 13 32 13 C44 13 53 20 53 32 L53 G Z".replace("G", str(G)), D))  # cave
-    p.append(poly([(15, G), (15, 30), (19, 24), (23, 30), (23, G)], H))
-    p.append(poly([(28, G), (28, 24), (32, 18), (36, 24), (36, G)], H))
-    p.append(poly([(41, G), (41, 30), (45, 24), (49, 30), (49, G)], H))
+    # Ilgaz Dağı (the list's alternative, owner's choice): a broad massif with a long snow cap and a few
+    # big pines in front of its foot. Wide and low, unlike Erciyes' single cone, Ağrı's two peaks or
+    # Cilo's spikes.
+    p = [path("M4 44 C10 32 16 24 23 18 C27 14 30 13 34 15 C37 11 41 11 45 16 C51 23 56 32 60 42 L60 G L4 G Z".replace("G", str(G)))]
+    p.append(path("M18.5 22.5 C21 19 24 16.5 27 15 C29.5 14 31.5 14.2 34 15.8 C37 12 41 12.5 44.5 17 C46 19 47.5 21 48.5 23 "
+                  "L45 21.5 L41.5 25 L38 22 L34 25.5 L30 21.5 L26 25.5 L22.5 22 Z", H))   # snow cap
+    trees = ((10, 30, 13), (22, 36, 11), (42, 34, 11), (54, 28, 13))
+    for x, top, w in trees:
+        p.append(_pine(x, top, G, w, D, 2.5))
+    for x, top, w in trees:
+        p.append(_pine(x, top, G, w, S, 0))
     return p
 
 
+def _pine(x, top, base, w, c, grow):
+    # A three-tier pine; grow > 0 draws it larger in another tone, as a halo.
+    h = base - top
+    out = [rect(x - 1 - grow, base - 7, x + 1 + grow, base, c)]
+    for i in range(3):
+        ty = top + i * h * 0.22 - grow
+        by = top + h * (0.36 + i * 0.22) + grow * 0.6
+        hw = w / 2.0 * (0.6 + i * 0.22) + grow
+        out.append(poly([(x - hw, by), (x, ty), (x + hw, by)], c))
+    return "".join(out)
+
+
 def corum():
-    # Hattuşa Aslanlı Kapı: wall blocks either side of a pointed parabolic arch; a lion fore-part juts
-    # from the foot of each jamb (generic blocky head and chest only, no carving or face).
-    p = [path("M4 G L4 20 L20 16 C24 11 28 8 32 8 C36 8 40 11 44 16 L60 20 L60 G Z".replace("G", str(G)))]
-    p.append(path("M25 G L25 34 C25 24 28 18 32 14 C36 18 39 24 39 34 L39 G Z".replace("G", str(G)), D))  # opening
-    p.append(line([(6, 28), (17, 26)]))              # wall joints
-    p.append(line([(47, 26), (58, 28)]))
-    for side in (-1, 1):
-        x = 32 + side * 15
-        p.append(rect(x - 9, 31, x + 9, G, D))        # halo
-        p.append(path("M%s 40 L%s 36 C%s 33 %s 32 %s 32 L%s 32 C%s 32 %s 33 %s 36 L%s 40 Z" % (
-            n(x - 6.5), n(x - 6.5), n(x - 6.5), n(x - 5), n(x - 3), n(x + 3), n(x + 5), n(x + 6.5), n(x + 6.5), n(x + 6.5)), H))  # maned head
-        p.append(rect(x - 7.5, 39, x + 7.5, G, H))     # chest and forelegs
-        p.append(line([(x - 5, 40), (x + 5, 40)], D))  # jaw line under the mane
-        p.append(line([(x, 47), (x, G - 1)], D))      # between the forelegs
+    # Hattuşa Aslanlı Kapı: the pointed stone gate in the city wall and, in front, a lion standing in
+    # profile: big shaggy mane, muzzle, four legs, tufted tail. A generic lion silhouette, no carving.
+    p = [path("M4 36 L4 16 L20 13 C24 8 28 5 32 5 C36 5 40 8 44 13 L60 16 L60 36 Z")]
+    p.append(path("M25 36 L25 30 C25 21 28 15 32 11 C36 15 39 21 39 30 L39 36 Z", D))      # gate opening
+    import math
+    mane = []
+    for i in range(18):
+        a = math.radians(i * 20 + 10)
+        r = 12.5 if i % 2 == 0 else 10.5
+        mane.append((19 + math.cos(a) * r, 34 + math.sin(a) * r * 0.95))
+    body = [
+        "M24 40 C24 35 28 33 33 33 L47 33 C51 33 53 35.5 53 39 L53 44 C53 46 52 47 50 47 L25 47 C24 47 24 46 24 44 Z",
+        "M24 46 L24 G L29 G L29 46 Z".replace("G", str(G)), "M31 46 L31 G L35.5 G L35.5 46 Z".replace("G", str(G)),
+        "M42 46 L42 G L46.5 G L46.5 46 Z".replace("G", str(G)), "M48 46 L48 G L53 G L53 43 Z".replace("G", str(G)),
+    ]
+    p.append(curve("M52.5 37 C56 37 58 33 57.5 27", D, 5))                              # tail halo
+    p.append(halo(body, H, 3))
+    p.append(curve("M52.5 37 C56 37 58 33 57.5 27", H, 2))                              # tail
+    p.append(ellipse(57.5, 25.5, 2.6, 3.1, D))
+    p.append(ellipse(57.5, 25.5, 1.8, 2.4, S))                                           # tail tuft
+    p.append(poly([(x, y) for x, y in mane], D))
+    mane_d = "M" + " L".join("%s %s" % (n(19 + (x - 19) * 0.86), n(34 + (y - 34) * 0.86)) for x, y in mane) + " Z"
+    p.append(path(mane_d, S))                                                            # mane
+    p.append(path("M21 28 L14 28 C12 28 11 29 10.3 30.5 L6.5 35.5 C6 37 7 38.5 8.5 38.5 L10.5 38.5 L12 41.5 "
+                  "L19 41.5 C21 41.5 22 40 22 38 L22 29 Z", H))                                # head and muzzle
+    p.append(line([(27, 47.5), (27, G)], D, 1.5))                                        # leg gaps
+    p.append(line([(47.2, 47.5), (47.2, G)], D, 1.5))
     return p
 
 
 def denizli():
-    # Pamukkale: white travertine basins stepping down a slope to the right; each has a blue pool on top
-    # and a bulging rounded front over the step below.
-    p = []
-    rows = ((4, 30, 8, 18, 2), (8, 44, 20, 30, 3), (14, 60, 32, 42, 4))
-    for x0, x1, y0, y1, k in rows:
-        w = (x1 - x0) / float(k)
-        for i in range(k):
-            a, b = x0 + i * w, x0 + (i + 1) * w
-            p.append(path("M%s %s L%s %s L%s %s C%s %s %s %s %s %s Z" % (
-                n(a + 0.5), n(y0), n(b - 0.5), n(y0), n(b - 0.5), n(y1 - 3),
-                n(b - 0.5), n(y1 + 3), n(a + 0.5), n(y1 + 3), n(a + 0.5), n(y1 - 3)), H))
-            p.append(rect(a + 2, y0 + 1.5, b - 2, y0 + 5.5, S))     # pool
-    p.append(rect(4, 47, 60, G, H))                                 # the white plain below
-    p.append(rect(6, 49.5, 58, 53.5, S))                            # the lowest pool
+    # Denizli horozu (the list's alternative): the travertine pools were not readable at 32 px, so the
+    # long-legged Denizli rooster stands here, facing left: comb, wattle, tall arched tail. Generic bird.
+    p = [path("M40 33 C39 19 47 7 58 8 C60 17 59 30 53 40 C49 45 44 45 40 42 Z")]          # tail
+    p.append(curve("M44 37 C45 25 50 15 57 11.5"))
+    p.append(curve("M47 41 C53 33 57 25 58.5 18"))
+    p.append(path("M14 36 C14 29 18 25 23 25 L42 30 C47 33 46 43 39 46 L25 46 C18 46 14 42 14 36 Z"))     # body
+    p.append(path("M12 17 C12 12 15 9 18.5 9 C22 9 24 12 24 16 L27 27 L17 33 C15 27 13 22 12 17 Z"))       # head and neck
+    p.append(poly([(12.5, 13), (6.5, 15.5), (12.5, 17)]))                                                    # beak
+    for x, y, r in ((14.5, 8.5, 2.3), (18.2, 7, 2.6), (22, 8.5, 2.3)):
+        p.append(circle(x, y, r, H))                                                                         # comb
+    p.append(ellipse(13.5, 20.5, 1.9, 3, H))                                                                 # wattle
+    p.append(circle(17, 13.5, 1.3, D))                                                                       # eye
+    p.append(curve("M23 34 C29 30 37 31 41 36 C37 41 29 42 23 38"))                                        # wing
+    for x in (26, 34):
+        p.append(line([(x, 45), (x, G - 1.5)], S, 2.4))                                                     # legs
+        p.append(line([(x - 4, G - 1), (x + 2, G - 1)], S, 2))                                              # toes
     return p
 
 
@@ -459,6 +500,988 @@ def izmir():
     return p
 
 
+def diyarbakir():
+    # Diyarbakır Surları: a long dark-stone wall with crenellations, square towers at the ends and a big
+    # round bastion with a gate in the middle; masonry joints mark the black basalt.
+    p = [rect(4, 26, 60, G)]
+    p.append(crenels(4, 60, 26))
+    p.append(rect(4, 18, 14, G))
+    p.append(crenels(4, 14, 18, w=3, gap=0.5))
+    p.append(rect(50, 18, 60, G))
+    p.append(crenels(50, 60, 18, w=3, gap=0.5))
+    p.append(rect(21, 13, 43, G))                     # round bastion
+    p.append(crenels(21, 43, 13, w=3.5, gap=2.2))
+    p.append(line([(22.5, 24), (41.5, 24)]))          # its string course
+    p.append(arch(27, 37, 37, G - 0.5))               # gate
+    for y, xs in ((34, (6, 45, 52)), (42, (9, 46.5, 54)), (50, (5.5, 15, 48))):
+        for x in xs:
+            p.append(line([(x, y), (x + 4, y)]))      # masonry joints
+    return p
+
+
+def edirne():
+    # Selimiye: one great dome on a drum with buttress turrets, and four very tall, slender minarets,
+    # each with three balconies (Adana has six minarets and a smaller dome).
+    p = [rect(15, 40, 49, G)]
+    p.append(rect(17, 33, 47, 41))                    # drum
+    p.append(dome(32, 33.5, 15, 15))                  # dome
+    p.append(rect(31, 14, 33, 19))                    # finial
+    for x in (19, 45):
+        p.append(rect(x - 2, 28, x + 2, 34))          # buttress turrets
+        p.append(dome(x, 28.5, 2.5, 3))
+    for x in (8, 15, 49, 56):
+        p.append(rect(x - 1.4, 9, x + 1.4, G))
+        p.append(poly([(x - 1.6, 9.5), (x, 3.5), (x + 1.6, 9.5)]))
+        for by in (16, 24, 32):
+            p.append(rect(x - 2.6, by, x + 2.6, by + 1.8))
+    for x in (22, 28, 34, 40):
+        p.append(arch(x - 1.5, x + 1.5, 44, 52))
+    p.append(line([(17, 37), (47, 37)]))
+    return p
+
+
+def elazig():
+    # Harput Kalesi: a broad hill with a crenellated castle along its top: square towers and a keep.
+    p = [path("M4 G L4 50 C12 44 16 38 22 36 L44 36 C50 38 54 44 60 50 L60 G Z".replace("G", str(G)))]
+    p.append(rect(13, 22, 51, 37))                    # curtain wall
+    p.append(crenels(13, 51, 22))
+    p.append(rect(13, 12, 23, 37))                    # keep
+    p.append(crenels(13, 23, 12, w=3, gap=0.5))
+    p.append(rect(42, 16, 51, 37))                    # corner tower
+    p.append(crenels(42, 51, 16, w=2.5, gap=0.75))
+    p.append(arch(29, 35, 28, 36.5))
+    p.append(arch(16.5, 19.5, 18, 23))
+    p.append(line([(13.5, 37.5), (50.5, 37.5)]))      # wall foot
+    p.append(line([(12, 46), (16, 50)]))
+    p.append(line([(52, 46), (48, 50)]))
+    return p
+
+
+def erzincan():
+    # Kemaliye Taş Yolu: a sheer cliff with a road carved along it, running between two tunnel mouths;
+    # the river at the foot.
+    p = [poly([(4, 46), (4, 8), (12, 5), (22, 8), (32, 4), (44, 7), (52, 4), (60, 7), (60, 46)])]
+    p.append(rect(4, 33, 60, 37, H))                  # the road
+    p.append(arch(8, 18, 22, 35.5))                   # tunnel mouths
+    p.append(arch(42, 54, 20, 35.5))
+    p.append(rect(4, 37, 60, 39.5, D))                # road edge, cut into the rock
+    p.append(line([(22, 12), (26, 22)]))              # rock clefts
+    p.append(line([(34, 10), (36, 18), (33, 26)]))
+    p.append(line([(14, 42), (20, 44)]))
+    p.append(line([(40, 41), (48, 43)]))
+    p.append(waves(48))
+    return p
+
+
+def erzurum():
+    # Çifte Minareli Medrese: the portal block with a deep pointed niche and twin fluted minarets rising
+    # from its corners, cut off flat at the top; low walls either side.
+    p = [rect(4, 38, 60, G)]
+    p.append(rect(14, 26, 50, G))                     # portal block
+    for x in (16, 40):
+        p.append(rect(x, 9, x + 8, 27))               # minaret shafts
+        p.append(rect(x - 1, 7, x + 9, 10))           # top ring
+        p.append(line([(x + 2.7, 12), (x + 2.7, 24)]))
+        p.append(line([(x + 5.3, 12), (x + 5.3, 24)]))
+    p.append(pointed(23, 41, 30, G - 0.5))            # niche
+    p.append(rect(28, 44, 36, G - 0.5, S))            # door inside the niche
+    p.append(arch(30, 34, 46, G - 0.5))
+    p.append(line([(14.5, 29), (49.5, 29)]))
+    for x in (6, 55):
+        p.append(arch(x - 1.5, x + 1.5, 44, 51))
+    return p
+
+
+def eskisehir():
+    # Porsuk Çayı: a gondola with a curling prow, the gondolier standing at the stern with his oar, ripples.
+    p = [rect(4, 47, 60, G, H)]                       # river
+    p.append(line([(8, 52), (20, 52)], S))
+    p.append(line([(36, 52), (52, 52)], S))
+    p.append(path("M7 38 C10 44 18 47 32 47 C46 47 53 44 57 36 L55 35 C51 40 45 42 32 42 C19 42 13 40 9 36 Z"))  # hull
+    p.append(path("M55.5 36 C58 32 58 28 56 25 L58 24.5 C61 29 60 34 57 37.5 Z"))                              # prow
+    p.append(rect(26, 37, 40, 42.5))                  # seat
+    p.append(path("M24 37 L24 33 C24 31 26 30 28 30 L38 30 C40 30 42 31 42 33 L42 37 Z", H))                    # cushion canopy
+    p.append(circle(13.5, 12, 3))                     # gondolier
+    p.append(path("M11 16.5 L16 16.5 L17 28 L16 39 L11.5 39 L10.5 28 Z"))
+    p.append(line([(21, 10), (7, 52)], S, 1.8))       # oar
+    return p
+
+
+def gaziantep():
+    # Gaziantep Kalesi: a steep mound with round towers along its top (Afyon sits on a rock spire, Harput
+    # on a hill, Bayburt along a ridge).
+    p = [poly([(4, G), (13, 38), (51, 38), (60, G)])]  # mound
+    p.append(rect(13, 37, 51, 40, D))
+    p.append(rect(14, 24, 50, 37))                    # wall
+    p.append(crenels(14, 50, 24))
+    for x0, x1, top in ((11, 23, 14), (26, 38, 10), (41, 53, 14)):
+        p.append(path("M%s 37 L%s %s Q%s %s %s %s L%s %s Q%s %s %s %s L%s 37 Z" % (
+            n(x0), n(x0), n(top + 3), n(x0), n(top), n(x0 + 3), n(top), n(x1 - 3), n(top), n(x1), n(top), n(x1), n(top + 3), n(x1))))
+        p.append(crenels(x0, x1, top + 0.5, h=3, w=2.5, gap=2.25))
+        p.append(rect((x0 + x1) / 2.0 - 1, top + 8, (x0 + x1) / 2.0 + 1, top + 13, D))   # arrow slit
+    p.append(line([(20, 46), (16, 52)]))
+    p.append(line([(44, 46), (48, 52)]))
+    return p
+
+
+def giresun():
+    # Giresun Adası: a small round island in the open sea with a few big round trees on it.
+    p = [rect(4, 42, 60, G, H)]                       # sea
+    p.append(path("M8 44 C11 36 18 31 32 31 C46 31 53 36 56 44 Z"))
+    trees = ((19, 22, 6.5), (32, 15, 8), (45, 22, 6.5))
+    for x, y, r in trees:
+        p.append(rect(x - 2.5, y, x + 2.5, 33, D))
+        p.append(circle(x, y, r + 2, D))
+    for x, y, r in trees:
+        p.append(rect(x - 1.2, y, x + 1.2, 33))
+        p.append(circle(x, y, r))
+    p.append(rect(10, 32, 54, 33.5, D))
+    p.append(line([(12, 49), (26, 49)], S))
+    p.append(line([(36, 49), (52, 49)], S))
+    p.append(line([(22, 53), (42, 53)], S))
+    return p
+
+
+def gumushane():
+    # Santa Harabeleri: roofless stone houses and a ruined church stepping up a green slope; a pine on top.
+    p = [path("M4 G L4 48 C20 42 36 30 60 18 L60 G Z".replace("G", str(G)))]
+    p.append(_pine(52, 4, 22, 10, D, 2))
+    p.append(_pine(52, 4, 22, 10, S, 0))
+    for x, base, w, h in ((8, 51, 10, 11), (36, 37, 9, 10)):
+        p.append(poly([(x, base), (x, base - h + 4), (x + 3, base - h + 2), (x + 5, base - h + 5), (x + w, base - h), (x + w, base)], H))  # broken walls
+        p.append(rect(x + 3, base - 6, x + 6, base, D))
+    p.append(poly([(18, 48), (18, 30), (27, 22), (33, 27), (31, 30), (34, 33), (34, 44)], H))   # church gable, broken
+    p.append(path("M34 44 L34 34 A5 5 0 0 1 39 39 L39 43 Z", H))                                   # apse
+    p.append(arch(23.5, 28, 31, 41))
+    p.append(line([(4.5, 52.5), (59.5, 44)], D, 1.5))
+    return p
+
+
+def hakkari():
+    # Cilo Dağları: a long row of sharp, jagged peaks with glaciers on their tops and in the cols.
+    p = [poly([(4, G), (4, 40), (9, 30), (13, 34), (19, 14), (24, 25), (30, 6), (36, 22), (40, 15), (45, 27), (51, 10), (56, 24), (60, 20), (60, G)])]
+    p.append(poly([(16.4, 21), (19, 14), (21.5, 20), (19.5, 19), (18, 23)], H))
+    p.append(poly([(26.8, 15), (30, 6), (33.6, 16), (31.5, 14.5), (30, 18), (28.5, 14)], H))
+    p.append(poly([(38.2, 18.5), (40, 15), (42, 20.5), (40.5, 19.5)], H))
+    p.append(poly([(48.6, 17), (51, 10), (54, 18), (52, 16.5), (50.5, 20)], H))
+    p.append(poly([(26, 36), (29, 30), (32, 38), (30, 44), (28, 46)], H))   # glacier tongue
+    p.append(line([(13, 42), (17, 50)]))
+    p.append(line([(44, 38), (41, 48)]))
+    return p
+
+
+def hatay():
+    # St. Pierre Kilisesi: a light stone church front built into the mouth of a rock cave: three arched
+    # doors, a round window, the rough cliff all around.
+    p = [poly([(4, G), (4, 14), (12, 8), (20, 10), (28, 5), (38, 8), (46, 5), (54, 10), (60, 8), (60, G)])]
+    p.append(path("M12 G L12 28 C12 18 20 13 32 13 C44 13 52 18 52 28 L52 G Z".replace("G", str(G)), D))   # cave mouth
+    p.append(rect(14, 24, 50, G, H))                  # facade
+    p.append(crenels(14, 50, 24, h=3, w=4, gap=4.67, c=H))
+    p.append(arch(28, 36, 36, G - 0.5))
+    p.append(arch(18, 24, 40, G - 0.5))
+    p.append(arch(40, 46, 40, G - 0.5))
+    p.append(circle(32, 30, 3, D))
+    return p
+
+
+def isparta():
+    # Isparta gülü: an open rose head with a spiral of petals, on a stem with two leaves.
+    p = [line([(32, 36), (32, G - 1)], S, 3)]
+    p.append(path("M31 48 C26 42 18 42 13 46 C18 51 26 52 31 48 Z"))
+    p.append(path("M33 43 C38 37 46 37 51 41 C46 46 38 47 33 43 Z"))
+    p.append(line([(16, 46.5), (29, 47.5)], D, 1.5))
+    p.append(line([(36, 42.5), (48, 41)], D, 1.5))
+    p.append(poly([(24, 32), (32, 40), (40, 32)]))   # sepals
+    p.append(path("M15 22 C14 12 22 6 32 6 C42 6 50 12 49 22 C48 32 41 37 32 37 C23 37 16 32 15 22 Z", H))
+    p.append(curve("M33 12 C26 11 23 18 28 21 C33 24 38 19 35 16"))
+    p.append(curve("M21 18 C20 28 28 32 34 30 C41 28 45 22 43 15"))
+    p.append(curve("M18.5 26 C24 34 38 36 46 27"))
+    return p
+
+
+def mersin():
+    # Kızkalesi: a castle standing in the sea: curtain wall, corner towers and a taller keep.
+    p = [rect(4, 44, 60, G, H)]
+    p.append(line([(8, 50), (20, 50)], S))
+    p.append(line([(40, 50), (54, 50)], S))
+    p.append(line([(24, 53.5), (36, 53.5)], S))
+    p.append(rect(8, 40, 56, 45))                     # rock footing
+    p.append(rect(12, 26, 52, 41))
+    p.append(crenels(12, 52, 26))
+    p.append(rect(8, 20, 17, 41))
+    p.append(crenels(8, 17, 20, w=3, gap=0))
+    p.append(rect(47, 20, 56, 41))
+    p.append(crenels(47, 56, 20, w=3, gap=0))
+    p.append(rect(25, 10, 39, 41))                    # keep
+    p.append(crenels(25, 39, 10, w=3, gap=2.5))
+    p.append(arch(29.5, 34.5, 31, 41))
+    for x in (11, 51):
+        p.append(arch(x, x + 2.5, 26, 32))
+    p.append(arch(30, 34, 15, 21))
+    return p
+
+
+def kars():
+    # Ani Harabeleri: the gabled front of a ruined cathedral, its right side broken away in a jagged edge;
+    # tall blind arcades, one narrow window, fallen blocks at its foot.
+    p = [poly([(8, G), (8, 22), (32, 8), (42, 14), (44, 19), (41, 23), (46, 28), (44, 33), (50, 37), (49, 42), (54, 46), (54, G)])]
+    for x in (11.5, 18, 24.5, 31):
+        p.append(arch(x, x + 4, 30, 50))              # blind arcade
+    p.append(arch(30, 34, 16, 25))                    # window
+    p.append(line([(9, 52), (47, 52)]))
+    for x0, y0, x1 in ((50, 50, 56), (55, 46, 60), (57, 52, 60)):
+        p.append(rect(x0, y0, x1, G))                 # fallen blocks
+    return p
+
+
+def kastamonu():
+    # Horma Kanyonu: two sheer canyon walls; a wooden walkway with a railing clings to the left wall
+    # above the river.
+    p = [poly([(4, 4), (22, 4), (20, 18), (25, 32), (22, 44), (24, G), (4, G)])]
+    p.append(poly([(60, 4), (44, 4), (47, 20), (41, 36), (45, 48), (43, G), (60, G)]))
+    p.append(path("M30 40 C33 45 27 49 25 G L43 G C40 50 39 45 35 40 Z".replace("G", str(G)), H))   # river
+    p.append(line([(29, 51), (37, 51)], S, 1.5))
+    p.append(rect(4, 30, 37, 33.5, H))                 # walkway deck
+    for x in (10, 18, 26, 34.5):
+        p.append(line([(x, 24), (x, 30)], H, 1.5))     # posts
+    p.append(line([(8, 24), (36, 24)], H, 1.5))        # handrail
+    p.append(line([(24, 34), (20, 40)], H, 1.5))       # brackets
+    p.append(line([(34, 34), (24, 42)], H, 1.5))
+    p.append(line([(8, 10), (12, 18)]))
+    p.append(line([(54, 12), (50, 24)]))
+    return p
+
+
+def kayseri():
+    # Erciyes Dağı: one wide, lone volcano cone with a big snow cap and a few ridges.
+    p = [path("M4 G C14 46 22 26 28 11 L36 11 C42 26 50 46 60 G Z".replace("G", str(G)))]
+    p.append(path("M23.5 23 C25 19 26.5 15 28 11 L36 11 C37.5 15 39 19 40.5 23 L37 21 L34 26 L31 21.5 L27.5 26 Z", H))
+    p.append(line([(26, 32), (20, 46)]))
+    p.append(line([(32, 30), (32, 44)]))
+    p.append(line([(38, 32), (44, 46)]))
+    return p
+
+
+def kirklareli():
+    # İğneada longoz: tall broadleaf trees standing in still water, their trunks mirrored below.
+    p = [rect(4, 42, 60, G, H)]                       # water
+    crowns = ((14, 19, 9), (32, 15, 10), (50, 19, 9))
+    for x, y, r in crowns:
+        p.append(rect(x - 2, y, x + 2, 44))           # trunks
+        p.append(line([(x, 46), (x, 53)], S, 3))       # reflections
+    for x, y, r in crowns:
+        p.append(circle(x, y, r + 2, D))
+    for x, y, r in crowns:
+        p.append(circle(x, y, r))
+    return p
+
+
+def kirsehir():
+    # Cacabey Medresesi: the hall with a dome whose crown is open to the sky (built as an observatory),
+    # a pointed portal and a short minaret at the corner.
+    p = [rect(10, 34, 56, G)]
+    p.append(rect(20, 28, 46, 35))                    # drum
+    p.append(dome(33, 28.5, 13, 14))
+    p.append(rect(29.5, 13.5, 36.5, 18, D))           # the opening in the dome
+    p.append(rect(8, 14, 13, G))                      # minaret
+    p.append(rect(6.5, 20, 14.5, 22.5))
+    p.append(line([(10.5, 26), (10.5, 32)]))
+    p.append(pointed(27, 39, 40, G - 0.5))
+    for x in (16, 47):
+        p.append(arch(x, x + 3.5, 41, 49))
+    return p
+
+
+def kocaeli():
+    # Osman Gazi Köprüsü: a suspension bridge over the gulf: two tall towers, the main cable sagging
+    # between them, hangers and a long deck.
+    p = [waves(46)]
+    p.append(rect(4, 36, 60, 40))                     # deck
+    p.append(rect(15, 6, 19, 46))                     # towers
+    p.append(rect(45, 6, 49, 46))
+    p.append(curve("M4 28 Q10 18 17 7 Q32 44 47 7 Q54 18 60 28", S, 1.8))
+    for x in (8, 11, 23, 27, 32, 37, 41, 53, 56):
+        t = 0
+        # height of the cable above the deck at x
+        if x < 17:
+            y = 28 - (x - 4) / 13.0 * 21
+        elif x > 47:
+            y = 7 + (x - 47) / 13.0 * 21
+        else:
+            u = (x - 17) / 30.0
+            y = (1 - u) ** 2 * 7 + 2 * (1 - u) * u * 44 + u * u * 7
+        p.append(line([(x, y + 1.5), (x, 36)], S, 1))
+    return p
+
+
+def konya():
+    # Mevlana Müzesi: the fluted drum and tall fluted cone of the green dome rising over a low building
+    # with small domes.
+    p = [rect(6, 40, 58, G)]
+    p.append(dome(14, 40.5, 6, 6))
+    p.append(dome(50, 40.5, 6, 6))
+    p.append(rect(24, 22, 40, 41))                    # fluted drum
+    p.append(poly([(22.5, 23), (32, 5), (41.5, 23)]))  # fluted cone
+    p.append(rect(31, 2, 33, 7))
+    for x in (28, 32, 36):
+        p.append(line([(x, 25), (x, 38)]))
+    p.append(line([(32, 9), (32, 21)]))
+    p.append(line([(30.5, 12), (27.5, 21)]))
+    p.append(line([(33.5, 12), (36.5, 21)]))
+    for x in (10, 18, 46, 54):
+        p.append(arch(x - 1.5, x + 1.5, 45, 52))
+    p.append(arch(29, 35, 46, G - 0.5))
+    return p
+
+
+def kutahya():
+    # Aizanoi Zeus Tapınağı: a temple front of six columns on a stepped podium, the pediment standing over
+    # five of them; the last column stands alone, its roof long gone.
+    p = [rect(4, 50, 60, G)]
+    p.append(rect(7, 46, 57, 51))
+    for x in (9, 17, 25, 33, 41, 50):
+        top = 22 if x < 45 else 26
+        p.append(rect(x, top, x + 5, 47))
+        p.append(rect(x - 1, top - 2, x + 6, top + 1))
+    p.append(rect(7, 15, 48, 21))                     # entablature
+    p.append(poly([(6, 15.5), (27.5, 5), (49, 15.5)]))
+    p.append(poly([(16, 13), (27.5, 8.5), (39, 13)], D))
+    p.append(line([(9, 18), (46, 18)]))
+    return p
+
+
+def malatya():
+    # Malatya kayısısı: two round apricots with their seam, a short stem and a leaf.
+    p = [circle(45, 40, 12.5, D)]
+    p.append(circle(45, 40, 11))
+    p.append(circle(26, 34, 19, D))
+    p.append(circle(26, 34, 17))
+    p.append(curve("M26 18 C20 26 20 42 27 50"))      # seam
+    p.append(curve("M45 30 C42 35 42 44 46 50"))
+    p.append(ellipse(18, 28, 3, 5, H))                # light
+    p.append(line([(26, 17), (28, 9)], S, 2.2))
+    p.append(path("M29 11 C32 4 42 3 48 6 C45 12 36 15 29 11 Z", H))
+    p.append(line([(31, 10), (44, 6.5)], D, 1.4))
+    return p
+
+
+def manisa():
+    # Sardes Gymnasium: the two-storey marble court front: paired columns and a great arched door below,
+    # a row of columns above, a curved pediment in the middle.
+    p = [rect(4, 50, 60, G)]
+    p.append(rect(6, 33, 58, 37))                     # lower entablature
+    p.append(rect(6, 13, 58, 17))                     # upper entablature
+    for x in (7, 13, 46, 52):
+        p.append(rect(x, 36, x + 4.5, 51))
+    p.append(rect(21, 33, 43, 51))
+    p.append(arch(25, 39, 37, 50.5))
+    for x in (8, 16, 24, 37, 45, 53):
+        p.append(rect(x, 16, x + 3.5, 34))
+    p.append(dome(32, 13.5, 8, 7))
+    p.append(dome(32, 13, 4.5, 3.5, D))
+    p.append(rect(29, 18, 35, 30, D))                 # upper niche
+    return p
+
+
+def kahramanmaras():
+    # Maraş dondurması: a waffle cone with a tall stretched scoop of ice cream, pulled up to a soft point.
+    p = [poly([(19, 30), (45, 30), (32, G)])]
+    xl = lambda y: 19 + (y - 30) / 2.0
+    xr = lambda y: 45 - (y - 30) / 2.0
+    for y in (30, 38, 46):
+        p.append(line([(xl(y) + 1, y), (xr(y + 9) - 1, y + 9)], D, 1.4))   # waffle
+        p.append(line([(xr(y) - 1, y), (xl(y + 9) + 1, y + 9)], D, 1.4))
+    p.append(path("M16 31 C14 24 18 19 24 18 C25 12 29 9 32 9 C33 6 35 4 37 4 C36 7 37 10 39 12 C45 13 49 18 48 24 "
+                  "C50 27 49 31 47 32 L44 31 C43 34 40 34 38 31 C36 34 32 34 30 31 C28 34 24 34 22 31 C20 34 17 34 16 31 Z", H))
+    return p
+
+
+def mardin():
+    # Mardin: flat-roofed stone houses stepping up the hillside in terraces, arched windows, a minaret.
+    p = []
+    rows = ((4, 60, 44, (16, 30, 46)), (10, 60, 33, (22, 38, 50)), (18, 54, 22, (30, 42)), (26, 46, 12, (36,)))
+    for x0, x1, top, cuts in rows:
+        p.append(rect(x0, top, x1, G))
+        for c in cuts:
+            p.append(line([(c, top + 1), (c, top + 10)]))
+        for x in [x0 + 3] + [c + 3 for c in cuts]:
+            if x + 4 < x1:
+                p.append(arch(x, x + 4, top + 3, top + 9))
+        p.append(line([(x0 + 1, top + 0.8), (x1 - 1, top + 0.8)], D, 1.2))   # parapet line
+    p.append(minaret(55, 4, w=3.5, base=34, balcony=13))
+    return p
+
+
+def mugla():
+    # Bodrum yel değirmenleri: three white stone windmills with sails along a hill crest.
+    p = [path("M4 G L4 46 C16 40 24 38 32 38 C42 38 50 40 60 44 L60 G Z".replace("G", str(G)))]
+    import math
+    for cx, base, s in ((13, 45, 0.75), (32, 39, 1.0), (51, 44, 0.75)):
+        w, h = 10 * s, 18 * s
+        top = base - h
+        p.append(rect(cx - w / 2.0, top, cx + w / 2.0, base + 1, H))
+        p.append(dome(cx, top + 0.5, w / 2.0 + 0.5, 3.5 * s))
+        p.append(arch(cx - 1.5 * s, cx + 1.5 * s, base - 6 * s, base))
+        hub = (cx, top - 1 * s)
+        for k in range(4):
+            a = math.radians(30 + k * 90)
+            tip = (hub[0] + math.cos(a) * 13 * s, hub[1] + math.sin(a) * 13 * s)
+            p.append(line([hub, tip], S, 1.5))
+            b = math.radians(30 + k * 90 + 18)
+            p.append(poly([(hub[0] + math.cos(a) * 5 * s, hub[1] + math.sin(a) * 5 * s), tip,
+                           (hub[0] + math.cos(b) * 12 * s, hub[1] + math.sin(b) * 12 * s)]))
+        p.append(circle(hub[0], hub[1], 1.6 * s, D))
+    return p
+
+
+def mus():
+    # Muş lalesi: a single cup-shaped tulip with three pointed petal tips, on a straight stem with two long
+    # blade leaves (Isparta's rose is round and open).
+    p = [line([(32, 34), (32, G - 1)], S, 3)]
+    p.append(path("M31 G C25 50 18 42 16 30 C22 36 28 42 31 48 Z".replace("G", str(G - 1))))
+    p.append(path("M33 G C38 48 44 40 48 26 C42 34 36 40 33 47 Z".replace("G", str(G - 1))))
+    p.append(path("M21 22 C20 15 21 10 23 6 L28 13 L32 5 L36 13 L41 6 C43 10 44 15 43 22 C42 30 38 35 32 35 C26 35 22 30 21 22 Z", H))
+    p.append(curve("M28 13 C27 20 28 27 31 34"))
+    p.append(curve("M36 13 C37 20 36 27 33 34"))
+    return p
+
+
+def nevsehir():
+    # Kapadokya: three fairy chimneys, each a tall cone wearing a dark cap stone, and a hot-air balloon.
+    p = [path("M4 G L4 50 C20 46 44 46 60 50 L60 G Z".replace("G", str(G)))]
+    for cx, top, w in ((12, 22, 12), (27, 30, 10), (40, 36, 9)):
+        p.append(path("M%s 50 C%s 40 %s %s %s %s L%s %s C%s %s %s 40 %s 50 Z" % (
+            n(cx - w / 2.0), n(cx - w / 4.0), n(cx - 2), n(top + 6), n(cx - 1.5), n(top + 3),
+            n(cx + 1.5), n(top + 3), n(cx + 2), n(top + 6), n(cx + w / 4.0), n(cx + w / 2.0))))
+        p.append(rect(cx - 3, top + 2, cx + 3, top + 4, D))
+        p.append(ellipse(cx, top + 0.5, 5, 3))       # cap stone
+        p.append(arch(cx - 1.5, cx + 1.5, top + 12, top + 17))
+    p.append(path("M38 18 C36 10 41 4 48 4 C55 4 60 10 58 18 C57 22 52 26 50 28 L46 28 C44 26 39 22 38 18 Z", H))   # balloon
+    p.append(curve("M48 4.5 C44 10 44 20 47 27.5"))
+    p.append(curve("M48 4.5 C52 10 52 20 49 27.5"))
+    p.append(line([(46, 28), (46.5, 31)], H, 1))
+    p.append(line([(50, 28), (49.5, 31)], H, 1))
+    p.append(rect(45, 31, 51, 35))                    # basket
+    return p
+
+
+def nigde():
+    # Tyana su kemeri: a row of tall, narrow Roman arches on piers standing in a dry field, the water
+    # channel on top broken off at both ends (Sakarya's bridge is long, low and over water).
+    p = [poly([(4, G), (4, 22), (7, 18), (10, 16), (46, 16), (50, 20), (53, 18), (56, 26), (58, 30), (60, 34), (60, G)])]
+    for x in (8, 21, 34, 47):
+        p.append(arch(x, x + 9, 24, G - 0.5))
+    p.append(line([(10, 20), (46, 20)]))              # channel course
+    return p
+
+
+def ordu():
+    # Boztepe teleferiği: a cabin hanging from the cable that climbs from the shore to the hilltop station.
+    p = [path("M4 G L4 52 C20 50 34 44 44 30 C48 24 52 18 60 16 L60 G Z".replace("G", str(G)))]   # Boztepe
+    p.append(rect(4, 50, 30, G, H))                    # sea
+    p.append(line([(8, 53), (20, 53)], S))
+    p.append(rect(49, 10, 59, 18))                     # top station
+    p.append(line([(4, 34), (50, 12)], S, 1.6))        # cable
+    p.append(line([(22, 25.7), (22, 30)], S, 1.6))     # hanger
+    p.append(path("M14 31 L30 31 C31 31 31.5 32 31.5 33 L31.5 41 C31.5 42 30.5 43 29.5 43 L14.5 43 C13.5 43 12.5 42 12.5 41 L12.5 33 C12.5 32 13 31 14 31 Z", H))
+    p.append(rect(15, 33.5, 20.5, 38, D))
+    p.append(rect(23.5, 33.5, 29, 38, D))
+    return p
+
+
+def rize():
+    # Rize çay bahçeleri: a steep green hillside striped with curved rows of round tea bushes, one row
+    # above the other, and a tea leaf pair with its bud in front.
+    p = [path("M4 G L4 24 C16 14 30 8 44 7 C50 7 56 8 60 9 L60 G Z".replace("G", str(G)))]
+    for k in range(5):
+        y0 = 26 + k * 7
+        d = ""
+        steps = 11
+        for i in range(steps + 1):
+            x = 4 + i * 56.0 / steps
+            y = y0 - (x - 4) * 0.28 + ((x - 32) / 28.0) ** 2 * 3
+            if i == 0:
+                d = "M%s %s" % (n(x), n(y))
+            else:
+                px = 4 + (i - 0.5) * 56.0 / steps
+                py = y0 - (px - 4) * 0.28 + ((px - 32) / 28.0) ** 2 * 3 - 3.2
+                d += " Q%s %s %s %s" % (n(px), n(py), n(x), n(y))
+        p.append(curve(d, D, 2))
+    return p
+
+
+def sakarya():
+    # Justinianus Köprüsü: a long, low stone bridge on many round arches with pointed cutwaters, over water.
+    p = [waves(46)]
+    p.append(rect(4, 22, 60, 46))
+    for x in (6, 17, 28, 39, 50):
+        p.append(arch(x, x + 8, 33, 46.5))
+    for x in (15.5, 26.5, 37.5, 48.5):
+        p.append(poly([(x - 1.5, 46), (x + 1.5, 46), (x, 50)]))   # cutwaters
+    p.append(line([(4.5, 26), (59.5, 26)]))
+    return p
+
+
+def samsun():
+    # Bandırma Vapuru: an old steamer with one tall funnel, two masts, a deckhouse with portholes, on the sea.
+    p = [rect(4, 50, 60, G, H)]
+    p.append(line([(8, 53.5), (22, 53.5)], S))
+    p.append(line([(38, 53.5), (54, 53.5)], S))
+    p.append(poly([(4, 38), (60, 36), (54, 50), (9, 50)]))   # hull
+    p.append(line([(8, 43.5), (56, 42)]))
+    p.append(rect(16, 30, 44, 38))                     # deckhouse
+    for x in (20, 27, 34, 41):
+        p.append(circle(x, 34, 1.4, D))
+    p.append(rect(26, 12, 33, 31))                     # funnel
+    p.append(rect(26, 12, 33, 16, H))
+    for x in (11, 51):
+        p.append(line([(x, 6), (x, 38)], S, 2))         # masts
+    p.append(line([(11, 8), (4, 37)], S, 1))
+    p.append(line([(51, 8), (59, 36)], S, 1))
+    return p
+
+
+def siirt():
+    # Siirt Ulu Cami: one thick brick minaret with bands of tile diamonds, cut off flat above its balcony;
+    # the low domed prayer hall at its foot (Antalya's minaret is fluted with a cone cap).
+    p = [rect(4, 42, 30, G)]
+    p.append(dome(15, 42.5, 9, 8))
+    p.append(arch(9, 13, 47, G - 0.5))
+    p.append(arch(17, 21, 47, G - 0.5))
+    p.append(poly([(30, G), (32, 16), (48, 16), (50, G)]))   # shaft
+    p.append(rect(29, 11, 51, 17))                     # balcony
+    p.append(rect(34, 4, 46, 12))                      # stump
+    for y in (24, 36, 48):
+        p.append(rect(31, y - 3, 49, y + 3, D))
+        for x in (34, 38, 42, 46):
+            p.append(poly([(x, y - 2), (x + 1.8, y), (x, y + 2), (x - 1.8, y)], H))
+    return p
+
+
+def sinop():
+    # İnceburun Feneri: a white lighthouse on a rocky point, its lantern throwing two beams; sea in front.
+    p = [rect(4, 48, 60, G, H)]
+    p.append(line([(8, 52), (20, 52)], S))
+    p.append(path("M22 G L26 44 L36 40 L50 40 L56 44 L60 46 L60 G Z".replace("G", str(G))))   # rocks
+    p.append(poly([(34, 42), (36, 20), (44, 20), (46, 42)], H))   # tower
+    p.append(rect(33, 17, 47, 21))                     # gallery
+    p.append(rect(36, 10, 44, 18, H))                  # lantern
+    p.append(rect(38.5, 11.5, 41.5, 16.5, D))
+    p.append(dome(40, 10.5, 5, 4))
+    p.append(rect(39, 4, 41, 7))
+    p.append(poly([(35, 12), (8, 5), (8, 19)], H))     # beams
+    p.append(poly([(45, 12), (60, 7), (60, 17)], H))
+    p.append(arch(38.5, 41.5, 35, 41.5))
+    p.append(rect(46, 32, 56, 41))                     # keeper's house
+    p.append(poly([(45, 32.5), (51, 28), (57, 32.5)]))
+    return p
+
+
+def sivas():
+    # Divriği: one huge portal of nested frames with a deep pointed niche, set in a plain wall; the
+    # pyramid-roofed dome behind (Erzurum has twin minarets, Aksaray a long caravanserai wall).
+    p = [poly([(40, 14), (47, 5), (54, 14)])]           # pyramid roof
+    p.append(rect(40, 13, 54, 20))
+    p.append(rect(4, 20, 60, G))
+    p.append(rect(13, 8, 47, G))                        # portal block
+    p.append(rect(16.5, 11.5, 43.5, G - 0.5, D))
+    p.append(rect(18.5, 13.5, 41.5, G))
+    p.append(pointed(22, 38, 17, G - 0.5))
+    p.append(rect(28, 42, 32, G - 0.5, S))
+    p.append(rect(32.5, 42, 36, G - 0.5, S))
+    p.append(arch(28, 36, 37, 43, S))
+    return p
+
+
+def tekirdag():
+    # Şarköy bağları: a bunch of grapes hanging from its stem, with a lobed vine leaf.
+    p = [path("M30 14 C26 8 18 4 10 6 C10 9 12 11 11 14 C14 15 16 17 15 20 C20 20 25 18 30 14 Z", H)]   # leaf
+    p.append(curve("M29 14 C23 11 17 10 12 9", D, 1.4))
+    p.append(line([(32, 6), (32, 16)], S, 2.4))        # stem
+    rows = ((22, (22, 32, 42)), (31, (17, 27, 37, 47)), (40, (22, 32, 42)), (48, (27, 37)), (55, (32,)))
+    for y, xs in rows:
+        for x in xs:
+            p.append(circle(x, y - 2, 6.2, D))
+    for y, xs in rows:
+        for x in xs:
+            p.append(circle(x, y - 2, 4.8))
+            p.append(circle(x - 1.6, y - 3.6, 1.2, H))
+    return p
+
+
+def tokat():
+    # Ballıca Mağarası: inside the cave: long stalactites hanging from the roof, stalagmites rising from
+    # the floor and one column where two have met; drops of water on two tips. No arched mouth.
+    p = [path("M4 4 L60 4 L60 12 L56 14 L53 30 L50 14 L44 16 L40 26 L37 16 L31 17 L28 37 L25 17 L18 15 L15 24 L12 14 L4 12 Z")]
+    p.append(path("M4 G L4 48 L8 46 L11 30 L14 46 L20 47 L22 38 L25 47 L31 47 L33 42 L35 47 L41 46 L45 34 L48 46 L54 46 L58 38 L60 44 L60 G Z".replace("G", str(G))))
+    p.append(path("M28 37 C27 41 27 43 28 47 L31 47 C32 43 32 41 31 37 Z"))   # column where they meet
+    p.append(circle(53, 33.5, 1.5, H))
+    p.append(circle(15, 27.5, 1.5, H))
+    p.append(circle(40, 29.5, 1.5, H))
+    return p
+
+
+def trabzon():
+    # Sümela Manastırı: a many-storeyed white building clinging to a sheer cliff face, under an overhang,
+    # with forest below.
+    p = [poly([(4, 4), (60, 4), (60, G), (4, G)])]
+    p.append(path("M10 40 L10 22 C10 16 16 13 24 13 L44 13 C52 13 56 16 56 22 L56 40 Z", D))   # hollow in the rock
+    p.append(rect(13, 18, 53, 40, H))
+    for y in (22, 30):
+        for x in (16, 22, 28, 34, 40, 46):
+            p.append(rect(x, y, x + 3, y + 4, D))
+    p.append(line([(13, 27), (53, 27)], S, 1.6))
+    p.append(line([(13, 35), (53, 35)], S, 1.6))
+    p.append(rect(4, 40, 60, 43, D))
+    for x, top in ((9, 36), (18, 40), (27, 37), (37, 40), (46, 36), (55, 40)):
+        p.append(_pine(x, top, G, 9, D, 1.5))
+    for x, top in ((9, 36), (18, 40), (27, 37), (37, 40), (46, 36), (55, 40)):
+        p.append(_pine(x, top, G, 9, S, 0))
+    return p
+
+
+def tunceli():
+    # Munzur Vadisi: a river winding towards us between two steep mountain sides.
+    p = [poly([(4, G), (4, 18), (14, 6), (24, 18), (30, 28), (26, 40), (20, G)])]
+    p.append(poly([(60, G), (60, 14), (50, 4), (40, 16), (34, 28), (40, 40), (44, G)]))
+    p.append(path("M30 26 C32 30 26 34 28 40 C30 46 22 50 20 G L44 G C42 50 36 46 36 40 C34 34 36 30 32 26 Z".replace("G", str(G)), H))
+    p.append(line([(10, 24), (14, 32)]))
+    p.append(line([(52, 22), (48, 30)]))
+    p.append(line([(28, 50), (34, 50)], S, 1.5))
+    return p
+
+
+def sanliurfa():
+    # Göbeklitepe: a great T-shaped standing stone with a smaller one behind it, inside the low curved
+    # stone wall of their enclosure. Plain light limestone: no carving.
+    p = [rect(4, 44, 60, G)]                            # enclosure wall
+    p.append(line([(4.5, 50), (59.5, 50)], D, 1.5))
+    for x in (12, 26, 44, 54):
+        p.append(line([(x, 44.5), (x, 49.5)], D, 1.5))
+        p.append(line([(x - 6, 50.5), (x - 6, G - 0.5)], D, 1.5))
+    p.append(rect(41, 17, 59, 26, D))                  # halo of the pillar behind
+    p.append(rect(44, 25, 53, 48, D))
+    p.append(rect(43, 19, 57, 24, H))                  # pillar behind
+    p.append(rect(46, 23, 51, 47, H))
+    p.append(rect(20, 22, 35, G, D))                   # halo of the main pillar
+    p.append(rect(22, 21, 33, G, H))                   # main pillar shaft
+    p.append(rect(8, 6, 44, 23, D))
+    p.append(rect(10, 8, 42, 21, H))                   # its head
+    p.append(line([(38, 9.5), (38, 19.5)], S, 1.5))    # side face
+    p.append(line([(30.5, 23), (30.5, G - 1)], S, 1.5))
+    return p
+
+
+def usak():
+    # Uşak halısı: a knotted carpet with a border, a corner pattern and a central medallion of our own
+    # design (no real carpet copied), fringes at both ends.
+    p = [rect(10, 10, 54, 50)]
+    for x in range(12, 54, 4):
+        p.append(line([(x, 6), (x, 9)], S, 1.4))
+        p.append(line([(x, 51), (x, 54)], S, 1.4))
+    p.append(rect(15, 15, 49, 45, D))                  # field
+    p.append(poly([(32, 18), (44, 30), (32, 42), (20, 30)], H))   # medallion
+    p.append(poly([(32, 24), (38, 30), (32, 36), (26, 30)], S))
+    p.append(circle(32, 30, 2, D))
+    for x, y, sx, sy in ((15, 15, 1, 1), (49, 15, -1, 1), (15, 45, 1, -1), (49, 45, -1, -1)):
+        p.append(poly([(x, y), (x + sx * 7, y), (x, y + sy * 7)], S))   # corners
+    for x in (13, 51):
+        for y in (14, 22, 30, 38, 46):
+            p.append(circle(x, y, 1, D))               # border dots
+    return p
+
+
+def van():
+    # Akdamar: on a small island in the lake, a church with a tall drum and a conical roof.
+    p = [rect(4, 46, 60, G, H)]
+    p.append(line([(8, 51), (20, 51)], S))
+    p.append(line([(42, 51), (56, 51)], S))
+    p.append(path("M8 48 C12 42 20 40 32 40 C44 40 52 42 56 48 Z"))   # island
+    p.append(rect(18, 28, 46, 42))                      # church body
+    p.append(poly([(16, 29), (32, 22), (48, 29)]))       # roofs
+    p.append(rect(26, 15, 38, 27))                      # drum
+    p.append(poly([(24.5, 16), (32, 5), (39.5, 16)]))     # cone
+    p.append(rect(29.5, 18, 31, 24, D))
+    p.append(rect(33, 18, 34.5, 24, D))
+    p.append(arch(29, 35, 33, 41.5))
+    p.append(arch(21, 24, 32, 38))
+    p.append(arch(40, 43, 32, 38))
+    return p
+
+
+def yozgat():
+    # Sarıkaya Roma Hamamı: the ruined bath hall's arches behind a big rectangular pool of warm water.
+    p = [poly([(6, 40), (6, 14), (12, 12), (16, 16), (22, 10), (34, 10), (40, 14), (46, 9), (52, 12), (58, 18), (58, 40)])]
+    for x in (11, 26, 41):
+        p.append(arch(x, x + 12, 20, 40.5))
+    p.append(rect(4, 39, 60, 44))                       # pool rim
+    p.append(rect(7, 44, 57, 53, H))                    # water
+    p.append(line([(14, 48.5), (26, 48.5)], S))
+    p.append(line([(36, 48.5), (50, 48.5)], S))
+    p.append(rect(4, 53, 60, G))
+    for x in (4, 57):
+        p.append(rect(x, 43, x + 3, 53))
+    return p
+
+
+def zonguldak():
+    # Maden kuyusu: a steel headframe with its big winding wheel on top, a raking back leg, and the winding
+    # house the cables run to.
+    p = [rect(4, 54, 60, G)]
+    p.append(rect(18, 14, 21, G))                       # tower legs
+    p.append(rect(31, 14, 34, G))
+    for y in (18, 30, 42):
+        p.append(line([(19.5, y), (32.5, y + 12)], S, 1.5))
+        p.append(line([(32.5, y), (19.5, y + 12)], S, 1.5))
+    p.append(rect(16, 13, 36, 17))                      # head
+    p.append(poly([(34, 15), (36, 13), (52, 54), (48, 54)]))   # back leg
+    p.append(circle(26, 10, 7))
+    p.append(circle(26, 10, 4.6, D))
+    p.append(line([(26, 5.5), (26, 14.5)], S, 1.4))
+    p.append(line([(21.5, 10), (30.5, 10)], S, 1.4))
+    p.append(circle(26, 10, 1.6))
+    p.append(line([(32, 6), (52, 40)], S, 1.2))         # cable to the winding house
+    p.append(rect(46, 40, 60, 55))                      # winding house
+    p.append(poly([(45, 40.5), (53, 35), (61, 40.5)]))
+    p.append(rect(50, 45, 56, 50, D))
+    return p
+
+
+def aksaray():
+    # Sultanhanı: the long, low, windowless wall of the caravanserai with buttress towers, and its tall
+    # portal rising in the middle.
+    p = [rect(4, 30, 60, G)]
+    for x in (4, 14, 46, 56):
+        p.append(rect(x, 26, x + 4, G))                 # buttress towers
+    p.append(rect(21, 12, 43, G))                      # portal
+    p.append(rect(19, 10, 45, 14))
+    p.append(pointed(25, 39, 17, G - 0.5))
+    p.append(rect(29, 42, 35, G - 0.5, S))
+    p.append(arch(29, 35, 38, 43, S))
+    p.append(line([(4.5, 36), (20, 36)]))
+    p.append(line([(44, 36), (59.5, 36)]))
+    return p
+
+
+def bayburt():
+    # Bayburt Kalesi: a crenellated wall running a long way along a ridge, with square towers on it.
+    p = [path("M4 G L4 42 C12 38 20 36 30 36 C42 36 52 34 60 30 L60 G Z".replace("G", str(G)))]   # ridge
+    p.append(path("M4 42.5 L4 30 C12 26 20 24 30 24 C42 24 52 22 60 18 L60 30.5 C52 34.5 42 36.5 30 36.5 C20 36.5 12 38.5 4 42.5 Z"))  # wall
+    for x, top in ((6, 22), (20, 17), (34, 15), (48, 12)):
+        p.append(rect(x, top, x + 8, top + 18))
+        p.append(crenels(x, x + 8, top, w=2.5, gap=0.25))
+        p.append(arch(x + 2.5, x + 5.5, top + 5, top + 10))
+    for x in (15, 29, 43, 57):
+        p.append(crenels(x, x + 3, 23.5 - (x - 15) * 0.18, w=3, gap=1))
+    p.append(line([(10, 48), (14, 52)]))
+    p.append(line([(40, 44), (46, 48)]))
+    return p
+
+
+def karaman():
+    # 1277 fermanı: a scroll opened between its two rolled ends, with a hanging seal. Nothing written on it.
+    p = [path("M15 13 L49 13 C47 20 51 26 49 33 C47 40 51 44 49 49 L15 49 C17 42 13 37 15 30 C17 23 13 19 15 13 Z", H)]
+    p.append(rect(11, 8, 53, 15))                       # top roll
+    p.append(ellipse(11.5, 11.5, 2.5, 3.5, D))
+    p.append(ellipse(52.5, 11.5, 2.5, 3.5, D))
+    p.append(rect(11, 47, 53, 54))                      # bottom roll
+    p.append(ellipse(11.5, 50.5, 2.5, 3.5, D))
+    p.append(ellipse(52.5, 50.5, 2.5, 3.5, D))
+    p.append(line([(32, 53), (30, G - 0.5)], S, 1.5))   # seal cord
+    p.append(circle(38, 40, 5))                         # seal
+    p.append(circle(38, 40, 2.5, D))
+    p.append(line([(36, 45), (34, 50)], S, 1.5))
+    p.append(line([(40, 45), (42, 50)], S, 1.5))
+    return p
+
+
+def kirikkale():
+    # Çeşnigir Köprüsü: a humped stone bridge with one high pointed main arch over the river and small
+    # side arches (Sakarya's bridge is long, flat and many-arched).
+    p = [path("M4 G L4 38 C14 32 24 22 32 20 C40 22 50 32 60 38 L60 G Z".replace("G", str(G)))]
+    p.append(pointed(21, 43, 29, G))
+    p.append(arch(7, 13, 42, G))
+    p.append(arch(51, 57, 42, G))
+    p.append(curve("M5 35.5 C15 29.5 24 20 32 17.5 C40 20 49 29.5 59 35.5", D, 1.6))   # parapet line
+    p.append(waves(49))
+    return p
+
+
+def batman():
+    # Hasankeyf Zeynel Bey Türbesi: a round tomb: a cylinder banded with glazed tile, a pointed niche,
+    # a low drum and a dome.
+    p = [rect(17, 28, 47, G)]
+    p.append(rect(20, 22, 44, 29))                      # drum
+    p.append(dome(32, 22.5, 12, 11))
+    p.append(rect(31, 8, 33, 12.5))
+    p.append(rect(17.5, 32, 46.5, 37, H))               # tile band
+    for x in (20, 25, 30, 35, 40):
+        p.append(poly([(x, 37), (x + 2.5, 32.5), (x + 5, 37)], D))
+    p.append(curve("M17.5 31 Q32 33 46.5 31"))
+    p.append(curve("M17.5 38 Q32 40 46.5 38"))
+    p.append(pointed(27, 37, 42, G - 0.5))
+    return p
+
+
+def sirnak():
+    # Cizre Kırmızı Medrese: a broad brick block in two storeys of arched windows, a tall pointed portal in
+    # the middle and a small dome at one end; brick courses mark the red brick.
+    p = [rect(4, 26, 60, G)]
+    p.append(rect(6, 20, 20, 27))
+    p.append(dome(13, 20.5, 7, 7))
+    p.append(rect(22, 14, 42, G))                       # portal
+    p.append(crenels(22, 42, 14, h=3, w=3, gap=2.67))
+    p.append(pointed(26, 38, 19, G - 0.5))
+    for y in (31, 43):
+        for x in (7, 13, 46, 52):
+            p.append(arch(x, x + 3.5, y, y + 7))
+    p.append(line([(4.5, 40), (21.5, 40)], D, 1.4))
+    p.append(line([(42.5, 40), (59.5, 40)], D, 1.4))
+    p.append(line([(42.5, 29), (59.5, 29)], D, 1.4))
+    return p
+
+
+def bartin():
+    # Amasra: a castle-topped islet joined to the shore by a small one-arched stone bridge, the sea around.
+    p = [path("M4 G L4 28 C10 28 14 30 18 34 L18 G Z".replace("G", str(G)))]   # shore
+    p.append(path("M34 G L34 32 C37 26 42 22 48 22 C54 22 58 26 60 30 L60 G Z".replace("G", str(G))))   # islet
+    p.append(rect(15, 31, 37, G))                       # bridge
+    p.append(arch(18.5, 33.5, 35, G))
+    p.append(rect(36, 15, 58, 25))                      # castle wall
+    p.append(crenels(36, 58, 15, w=3, gap=2.8))
+    p.append(rect(40, 8, 47, 25))
+    p.append(crenels(40, 47, 8, w=2.2, gap=0.2))
+    p.append(arch(42, 45, 12, 17))
+    p.append(arch(50, 54, 19, 25))
+    p.append(waves(47))
+    return p
+
+
+def ardahan():
+    # Çıldır Gölü: a horse pulling a sleigh with its driver across the frozen lake. Generic horse and figure.
+    p = [rect(4, 47, 60, G, H)]                          # ice
+    p.append(line([(10, 52), (22, 50.5)], S, 1.4))
+    p.append(line([(38, 53), (52, 51)], S, 1.4))
+    # horse, facing left
+    p.append(ellipse(24, 30, 10.5, 6.2))                 # body
+    p.append(poly([(14.5, 28), (10.5, 15), (16.5, 12.5), (21.5, 25)]))   # neck
+    p.append(path("M10.5 12 C12.5 9.5 16 9.5 17 13 L11.5 21.5 C10 23 6.5 22.8 5.5 21 C4.8 19.5 5.5 18 6.5 17 Z"))   # head
+    p.append(poly([(12, 11), (13.5, 6.5), (15, 10.5)]))  # ear
+    p.append(path("M33.5 26 C37.5 27 38.5 31 37.5 37 L35.5 36.5 C36 32 35 29.5 33 28.5 Z"))   # tail
+    for x0, x1 in ((16, 12.5), (19.5, 18), (29, 28.5), (32.5, 34)):
+        p.append(line([(x0, 34), (x1, 46)], S, 2.4))     # legs
+    p.append(line([(19, 30), (40, 36)], S, 1.5))         # shaft
+    # sleigh
+    p.append(path("M39 31 L56 31 L56 40 L43 40 C41 40 39 38 39 36 Z"))
+    p.append(curve("M38 44 C36 44 35 42 37 40", S, 2))
+    p.append(curve("M38 44 L56 44 C58 44 58.5 41.5 57 40.5", S, 2))
+    p.append(line([(45, 40), (45, 44)], S, 1.6))
+    p.append(line([(52, 40), (52, 44)], S, 1.6))
+    p.append(circle(49.5, 20, 3.2, H))                   # driver
+    p.append(path("M45.5 32 L45.5 27 C45.5 25 47.5 24 49.5 24 C51.5 24 53.5 25 53.5 27 L53.5 32 Z", H))
+    p.append(line([(45.5, 27), (20, 22)], H, 1))         # reins
+    return p
+
+
+def igdir():
+    # Ağrı Dağı: the broad snow-capped Great Ararat with the sharp cone of Little Ararat beside it (Erciyes
+    # is one cone, Cilo a jagged row).
+    p = [path("M4 G L4 46 C10 38 16 20 26 9 C28 7 31 7 33 9 C38 15 42 24 45 30 L50 22 L60 38 L60 G Z".replace("G", str(G)))]
+    p.append(path("M19.5 20 C21.5 16 24 12 26 9 C28 7 31 7 33 9 C35.5 12 37.5 15 39 19 L35.5 17.5 L32 21 L29 17 L25.5 21 L22.5 18 Z", H))
+    p.append(poly([(47.2, 26.3), (50, 22), (53, 27), (51, 26), (49.5, 28)], H))
+    p.append(line([(24, 30), (20, 42)]))
+    p.append(line([(34, 28), (38, 40)]))
+    return p
+
+
+def yalova():
+    # Yürüyen Köşk: the two-storey wooden pavilion standing on rails beside the great plane tree it was
+    # moved aside for.
+    p = [rect(11.5, 28, 15.5, G)]                       # plane trunk
+    p.append(line([(13.5, 34), (8, 28)], S, 2))
+    for x, y, r in ((10, 24, 6.5), (18.5, 21, 6.5), (13, 13, 8.5)):
+        p.append(circle(x, y, r))
+    p.append(rect(26, 28, 56, 50))                     # pavilion
+    p.append(poly([(23, 29), (30, 20), (52, 20), (59, 29)]))   # hip roof
+    p.append(line([(26.5, 39), (55.5, 39)]))
+    for x in (29, 36.5, 44, 51):
+        p.append(rect(x, 31, x + 3.5, 36.5, D))
+        p.append(rect(x, 42, x + 3.5, 47.5, D))
+    p.append(rect(24, 50, 60, 52.5, H))                 # rail
+    for x in (27, 34, 41, 48, 55):
+        p.append(rect(x, 52.5, x + 3, G))               # sleepers
+    return p
+
+
+def karabuk():
+    # Safranbolu evleri: whitewashed houses with dark timber framing and jutting upper floors under wide
+    # tiled roofs; stone ground floors.
+    p = []
+    for x0, x1, base, top in ((30, 60, G, 16), (4, 34, G, 10)):   # back house first
+        w = x1 - x0
+        p.append(rect(x0 + 3, base - 14, x1 - 3, base))  # stone ground floor
+        p.append(rect(x0, top + 6, x1, base - 13, H))  # jutting upper floor
+        p.append(poly([(x0 - 2, top + 7), (x0 + 6, top), (x1 - 6, top), (x1 + 2, top + 7)]))   # roof
+        p.append(line([(x0 + 1, top + 12), (x1 - 1, top + 12)], D, 1.4))
+        for k in range(1, 4):
+            xx = x0 + w * k / 4.0
+            p.append(line([(xx, top + 7.5), (xx, base - 14)], D, 1.4))
+        for k in range(4):
+            xx = x0 + w * k / 4.0 + w / 8.0
+            p.append(rect(xx - 2, top + 14, xx + 2, top + 19, D))
+        p.append(rect((x0 + x1) / 2.0 - 2.5, base - 9, (x0 + x1) / 2.0 + 2.5, base, D))
+    return p
+
+
+def kilis():
+    # Kilis zeytini: an olive branch with slender leaves set alternately along it and a few olives below.
+    import math
+    p = [curve("M8 54 C20 44 34 30 56 8", S, 2.4)]
+    leaves = ((15, 48, -85), (21, 43, -5), (27, 37.5, -85), (33, 32, -5), (39, 26, -85), (45, 20, -5), (50.5, 14, -85), (55, 9, -45))
+    for x, y, a in leaves:
+        r = math.radians(a)
+        cx, cy = x + math.cos(r) * 6.5, y + math.sin(r) * 6.5
+        p.append('<ellipse cx="%s" cy="%s" rx="7" ry="2.4" fill="%s" transform="rotate(%s %s %s)"/>' % (n(cx), n(cy), S, n(a), n(cx), n(cy)))
+    for x, y in ((24, 48), (31, 43), (38, 37)):
+        p.append(ellipse(x, y, 3.8, 4.8, D))
+        p.append(ellipse(x, y, 3, 4, H))
+    return p
+
+
+def osmaniye():
+    # Osmaniye yer fıstığı: a peanut in its waisted, veined shell, with a second one behind it.
+    p = [path("M48 10 C55 12 57 20 52 26 C50 28 50 30 51 33 C53 40 47 46 40 44 C34 42 33 36 36 31 C38 28 38 26 37 23 C35 15 41 8 48 10 Z", D)]
+    p.append(path("M48 12 C54 14 55 20 51 25 C49 27.5 48.5 30 49.5 33 C51 39 46.5 43.5 40.5 42 C35.5 40.5 35 36 37.5 32 C39.5 28.5 39.5 26 38.5 23 C37 16 42 10.5 48 12 Z"))
+    p.append(path("M30 14 C40 14 44 24 38 30 C35 33 35 36 37 39 C42 46 38 56 28 56 C18 56 14 46 20 39 C22 36 22 33 19 30 C13 24 18 14 30 14 Z", D))
+    p.append(path("M29.5 16 C38 16 41.5 24 36.5 29 C33.5 32 33 36 35.5 39.5 C40 46 36 54 28.5 54 C20 54 17 46 21.5 40 C23.5 37 23.5 33 20.5 29.5 C15.5 24 20 16 29.5 16 Z", H))
+    p.append(curve("M28.5 17 C27 24 30 46 28.5 53", S, 1.4))
+    p.append(curve("M21.5 22 C25 24 33 24 37 21", S, 1.4))
+    p.append(curve("M19.5 46 C24 48 33 48 37.5 45", S, 1.4))
+    return p
+
+
+def duzce():
+    # Güzeldere Şelalesi: a broad white fall pouring over a rounded rock lip and spreading into a pool with
+    # spray, rocks and pines either side (the only waterfall on the list).
+    p = [path("M4 G L4 20 L14 18 L20 14 L44 14 L50 18 L60 20 L60 G Z".replace("G", str(G)))]   # cliff
+    p.append(path("M20 15 L44 15 C45 26 48 36 51 46 L13 46 C16 36 19 26 20 15 Z", H))   # falling water
+    p.append(curve("M26 18 C26 28 24 36 22 42", S, 1.5))
+    p.append(curve("M32 18 L32 42", S, 1.5))
+    p.append(curve("M38 18 C38 28 40 36 42 42", S, 1.5))
+    p.append(path("M17 15 C17 11 20 10 24 10 L40 10 C44 10 47 11 47 15 Z"))   # rock lip
+    p.append(rect(4, 46, 60, 52, H))                   # pool
+    for x, r in ((16, 3.5), (23, 4.5), (32, 5), (41, 4.5), (48, 3.5)):
+        p.append(circle(x, 46, r, H))                   # spray
+    p.append(line([(8, 50), (18, 50)], S))
+    p.append(line([(46, 50), (56, 50)], S))
+    p.append(rect(4, 52, 60, G))
+    for x, top in ((9, 4), (55, 4)):
+        p.append(_pine(x, top, 20, 9, D, 1.5))
+        p.append(_pine(x, top, 20, 9, S, 0))
+    return p
+
+
+
 ICONS = [
     ("01", "adana", "Adana", "Sabancı Merkez Camii", adana),
     ("02", "adiyaman", "Adıyaman", "Nemrut Dağı taş başları", adiyaman),
@@ -480,8 +1503,67 @@ ICONS = [
     ("18", "cankiri", "Çankırı", "Tuz Mağarası", cankiri),
     ("19", "corum", "Çorum", "Hattuşa Aslanlı Kapı", corum),
     ("20", "denizli", "Denizli", "Pamukkale", denizli),
+    ("21", "diyarbakir", "Diyarbakır", "Diyarbakır Surları", diyarbakir),
+    ("22", "edirne", "Edirne", "Selimiye Camii", edirne),
+    ("23", "elazig", "Elazığ", "Harput Kalesi", elazig),
+    ("24", "erzincan", "Erzincan", "Kemaliye Taş Yolu", erzincan),
+    ("25", "erzurum", "Erzurum", "Çifte Minareli Medrese", erzurum),
+    ("26", "eskisehir", "Eskişehir", "Porsuk Çayı ve gondol", eskisehir),
+    ("27", "gaziantep", "Gaziantep", "Gaziantep Kalesi", gaziantep),
+    ("28", "giresun", "Giresun", "Giresun Adası", giresun),
+    ("29", "gumushane", "Gümüşhane", "Santa Harabeleri", gumushane),
+    ("30", "hakkari", "Hakkari", "Cilo Dağları", hakkari),
+    ("31", "hatay", "Hatay", "St. Pierre Kilisesi", hatay),
+    ("32", "isparta", "Isparta", "Isparta gülü", isparta),
+    ("33", "mersin", "Mersin", "Kızkalesi", mersin),
     ("34", "istanbul", "İstanbul", "Galata Kulesi", istanbul),
     ("35", "izmir", "İzmir", "Saat Kulesi", izmir),
+    ("36", "kars", "Kars", "Ani Harabeleri", kars),
+    ("37", "kastamonu", "Kastamonu", "Horma Kanyonu yürüyüş yolu", kastamonu),
+    ("38", "kayseri", "Kayseri", "Erciyes Dağı", kayseri),
+    ("39", "kirklareli", "Kırklareli", "İğneada longozu", kirklareli),
+    ("40", "kirsehir", "Kırşehir", "Cacabey Medresesi", kirsehir),
+    ("41", "kocaeli", "Kocaeli", "Osman Gazi Köprüsü", kocaeli),
+    ("42", "konya", "Konya", "Mevlana Müzesi", konya),
+    ("43", "kutahya", "Kütahya", "Aizanoi Zeus Tapınağı", kutahya),
+    ("44", "malatya", "Malatya", "Kayısı", malatya),
+    ("45", "manisa", "Manisa", "Sardes Gymnasium", manisa),
+    ("46", "kahramanmaras", "Kahramanmaraş", "Maraş dondurması", kahramanmaras),
+    ("47", "mardin", "Mardin", "Yamaçtaki taş evler", mardin),
+    ("48", "mugla", "Muğla", "Bodrum yel değirmenleri", mugla),
+    ("49", "mus", "Muş", "Muş lalesi", mus),
+    ("50", "nevsehir", "Nevşehir", "Peribacaları ve balon", nevsehir),
+    ("51", "nigde", "Niğde", "Tyana su kemeri", nigde),
+    ("52", "ordu", "Ordu", "Boztepe teleferiği", ordu),
+    ("53", "rize", "Rize", "Çay bahçeleri", rize),
+    ("54", "sakarya", "Sakarya", "Justinianus Köprüsü", sakarya),
+    ("55", "samsun", "Samsun", "Bandırma Vapuru", samsun),
+    ("56", "siirt", "Siirt", "Ulu Cami minaresi", siirt),
+    ("57", "sinop", "Sinop", "İnceburun Feneri", sinop),
+    ("58", "sivas", "Sivas", "Divriği taç kapısı", sivas),
+    ("59", "tekirdag", "Tekirdağ", "Üzüm ve bağ", tekirdag),
+    ("60", "tokat", "Tokat", "Ballıca Mağarası", tokat),
+    ("61", "trabzon", "Trabzon", "Sümela Manastırı", trabzon),
+    ("62", "tunceli", "Tunceli", "Munzur Vadisi", tunceli),
+    ("63", "sanliurfa", "Şanlıurfa", "Göbeklitepe dikilitaşı", sanliurfa),
+    ("64", "usak", "Uşak", "Uşak halısı", usak),
+    ("65", "van", "Van", "Akdamar Kilisesi", van),
+    ("66", "yozgat", "Yozgat", "Sarıkaya Roma Hamamı", yozgat),
+    ("67", "zonguldak", "Zonguldak", "Maden kuyusu kulesi", zonguldak),
+    ("68", "aksaray", "Aksaray", "Sultanhanı Kervansarayı", aksaray),
+    ("69", "bayburt", "Bayburt", "Bayburt Kalesi", bayburt),
+    ("70", "karaman", "Karaman", "Ferman tomarı", karaman),
+    ("71", "kirikkale", "Kırıkkale", "Çeşnigir Köprüsü", kirikkale),
+    ("72", "batman", "Batman", "Zeynel Bey Türbesi", batman),
+    ("73", "sirnak", "Şırnak", "Cizre Kırmızı Medrese", sirnak),
+    ("74", "bartin", "Bartın", "Amasra ve Kemere Köprüsü", bartin),
+    ("75", "ardahan", "Ardahan", "Çıldır Gölü'nde atlı kızak", ardahan),
+    ("76", "igdir", "Iğdır", "Ağrı Dağı", igdir),
+    ("77", "yalova", "Yalova", "Yürüyen Köşk ve çınar", yalova),
+    ("78", "karabuk", "Karabük", "Safranbolu evleri", karabuk),
+    ("79", "kilis", "Kilis", "Zeytin dalı", kilis),
+    ("80", "osmaniye", "Osmaniye", "Yer fıstığı", osmaniye),
+    ("81", "duzce", "Düzce", "Güzeldere Şelalesi", duzce),
 ]
 
 
@@ -520,28 +1602,45 @@ def shoot(browser, page, out_png, w, h, tmp):
     raise RuntimeError("Chrome could not render " + page)
 
 
-def contact_sheet(out):
-    cells = []
-    for plate, slug, city, subject, _ in ICONS:
-        name = "%s-%s" % (plate, slug)
-        cells.append(
-            '<figure><div class="big"><img src="%s.png" width="128" height="128"></div>'
-            '<div class="small"><img src="%s.png" width="32" height="32"><img class="grey" src="%s.png" width="32" height="32">'
-            '<span class="light"><img class="grey" src="%s.png" width="32" height="32"></span></div>'
-            '<figcaption><b>%s %s</b><br>%s</figcaption></figure>'
-            % (name, name, name, name, plate, html.escape(city), html.escape(subject)))
-    return ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>İ5 şehir simgeleri, ilk parti</title><style>'
-            'body{margin:0;padding:24px;background:%s;color:#E8F2F8;font:13px -apple-system,Helvetica,Arial,sans-serif}'
+PAGE = 30  # icons per detail page (6 columns x 5 rows)
+
+
+def _style(cols, cell):
+    return ('body{margin:0;padding:24px;background:%s;color:#E8F2F8;font:13px -apple-system,Helvetica,Arial,sans-serif}'
             'h1{font-size:18px;margin:0 0 4px}p{margin:0 0 20px;color:#9FB4C2}'
-            '.grid{display:grid;grid-template-columns:repeat(6,168px);gap:16px}'
+            '.grid{display:grid;grid-template-columns:repeat(%d,%dpx);gap:16px}'
             'figure{margin:0;padding:12px;background:#101D29;border-radius:10px;text-align:center}'
             '.big{background:%s;border-radius:8px;padding:8px 0}'
             '.small{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:8px}'
             '.grey{filter:grayscale(1)}.light{background:#9AA6AE;padding:2px;border-radius:4px;line-height:0}'
-            'figcaption{margin-top:8px;line-height:1.35}</style></head><body>'
-            '<h1>İ5 şehir simgeleri — ilk parti (01–20, 34, 35)</h1>'
-            '<p>Üstte 128 px, %s kart zemininde. Altta 32 px: renkli, gri tonda ve açık zeminde gri tonda.</p>'
-            '<div class="grid">%s</div></body></html>\n' % (CARD, CARD, CARD, "".join(cells)))
+            'figcaption{margin-top:8px;line-height:1.35}' % (CARD, cols, cell, CARD))
+
+
+def _cell(icon, src_dir, big):
+    plate, slug, city, subject, _ = icon
+    img = (src_dir + "/" if src_dir else "") + "%s-%s.png" % (plate, slug)
+    if big:
+        return ('<figure><div class="big"><img src="%s" width="128" height="128"></div>'
+                '<div class="small"><img src="%s" width="32" height="32"><img class="grey" src="%s" width="32" height="32">'
+                '<span class="light"><img class="grey" src="%s" width="32" height="32"></span></div>'
+                '<figcaption><b>%s %s</b><br>%s</figcaption></figure>'
+                % (img, img, img, img, plate, html.escape(city), html.escape(subject)))
+    return ('<figure><div class="big"><img src="%s" width="64" height="64"></div>'
+            '<div class="small"><img class="grey" src="%s" width="32" height="32"></div>'
+            '<figcaption><b>%s</b> %s</figcaption></figure>' % (img, img, plate, html.escape(city)))
+
+
+def contact_sheet(icons, title, intro, big=True, src_dir=""):
+    # big: 128 px on the card colour plus 32 px colour / grey / grey on light (6 columns).
+    # not big: the overview, 64 px plus 32 px grey (9 columns), to compare all icons side by side.
+    cols, cell = (6, 168) if big else (9, 124)
+    return ('<!DOCTYPE html><html><head><meta charset="utf-8"><title>%s</title><style>%s</style></head><body>'
+            '<h1>%s</h1><p>%s</p><div class="grid">%s</div></body></html>\n'
+            % (html.escape(title), _style(cols, cell), html.escape(title), html.escape(intro),
+               "".join(_cell(i, src_dir, big) for i in icons)))
+
+
+DETAIL = "Üstte 128 px, #0C1622 kart zemininde. Altta 32 px: renkli, gri tonda ve açık zeminde gri tonda. Alttaki yazı yalnız inceleme içindir."
 
 
 def main():
@@ -552,7 +1651,7 @@ def main():
             fh.write(svg(draw()))
     sheet = os.path.join(out, "contact-sheet.html")
     with open(sheet, "w", encoding="utf-8") as fh:
-        fh.write(contact_sheet(out))
+        fh.write(contact_sheet(ICONS, "İ5 şehir simgeleri — 81 il", DETAIL))
     browser = chrome()
     if browser is None:
         print("SVG and contact-sheet.html written; no Chrome found, PNG export skipped")
@@ -568,8 +1667,23 @@ def main():
                              '<img src="file://%s" width="%d" height="%d" style="display:block"></body></html>'
                              % (os.path.join(out, name + ".svg"), size, size))
                 shoot(browser, page, os.path.join(out, name + suffix + ".png"), size, size, tmp)
-        rows = (len(ICONS) + 5) // 6
-        shoot(browser, sheet, os.path.join(out, "contact-sheet.png"), 6 * 168 + 5 * 16 + 48, 100 + rows * 290, tmp)
+        # Overview of all 81, then detail pages of 30.
+        page = os.path.join(tmp, "overview.html")
+        with open(page, "w", encoding="utf-8") as fh:
+            fh.write(contact_sheet(ICONS, "İ5 şehir simgeleri — 81 il, genel bakış",
+                                   "64 px renkli ve 32 px gri tonda. Ayrıntılı sayfalar: contact-sheet-1/2/3.png.",
+                                   big=False, src_dir="file://" + out))
+        rows = (len(ICONS) + 8) // 9
+        shoot(browser, page, os.path.join(out, "contact-sheet.png"), 9 * 124 + 8 * 16 + 48, 100 + rows * 196, tmp)
+        for k in range(0, len(ICONS), PAGE):
+            part = ICONS[k:k + PAGE]
+            no = k // PAGE + 1
+            page = os.path.join(tmp, "page-%d.html" % no)
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(contact_sheet(part, "İ5 şehir simgeleri — sayfa %d (%s–%s)" % (no, part[0][0], part[-1][0]),
+                                       DETAIL, src_dir="file://" + out))
+            rows = (len(part) + 5) // 6
+            shoot(browser, page, os.path.join(out, "contact-sheet-%d.png" % no), 6 * 168 + 5 * 16 + 48, 100 + rows * 290, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print("ok: %d icons" % len(ICONS))
