@@ -21,6 +21,9 @@ namespace LogistiCore.Tests
     /// width. These tests open the screen exactly as the player does (one tap in the city panel of the real
     /// WorldMapVerticalSlice scene, freshly loaded, with the emulator's offer DTO parsed by the client) and check the
     /// state of that one call: no scroll, no second layout, no waiting.
+    ///
+    /// Item 2: every accept result (accepted, a backend error, the LIVE_HOLD refusal) is a notice right above the
+    /// accept button, not a small line under the Contracts header.
     /// </summary>
     public sealed class JobScreenFirstFrameTests
     {
@@ -98,6 +101,161 @@ namespace LogistiCore.Tests
                         AssertFirstFrame(jobs, label, Screens[s].x >= 1900f);
                     });
                 }
+            }
+        }
+
+        // --- 2: the accept result next to the accept button ----------------------------------------------------------
+
+        [Test]
+        public void Accept_LiveHoldRefusal_IsANoticeAtTheButton_TrEnDe_844And1920()
+        {
+            foreach (var locale in Locales)
+            {
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " LIVE_HOLD";
+                    WithFreshMapScene(locale, s, true, (shell, jobs) =>
+                    {
+                        // The emulator read, no command invoker: live commands are held (the owner's run).
+                        BindRead(null);
+                        OpenManisaWithOneTap(shell, label);
+                        Assert.IsFalse(jobs.TryAccept(), label + " nothing is sent");
+                        Assert.AreEqual(OpsContent.ErrorLiveHold, MapJobsAccept.MessageKey, label);
+                        AssertNotice(jobs, MapJobsView.AcceptNotice.Error, OpsContent.ErrorLiveHold, true, label);
+                        AssertGoesAway(jobs, label);
+                    });
+                }
+            }
+        }
+
+        [Test]
+        public void Accept_BackendError_IsANoticeAtTheButton_TrEnDe_844And1920()
+        {
+            foreach (var locale in Locales)
+            {
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " error";
+                    WithFreshMapScene(locale, s, true, (shell, jobs) =>
+                    {
+                        ClientConnectionAuthorization.ApproveForTests();
+                        BindRead((_, __) => throw new ClientCommandException("CONTRACT_QUOTA_REACHED"));
+                        OpenManisaWithOneTap(shell, label);
+                        Assert.IsTrue(jobs.TryAccept(), label + " the accept went out");
+                        Assert.AreEqual(MapJobsAcceptPhase.Failed, MapJobsAccept.Phase, label);
+                        AssertNotice(jobs, MapJobsView.AcceptNotice.Error, OpsContent.JobsAcceptQuota, true, label);
+                        AssertGoesAway(jobs, label);
+                    });
+                }
+            }
+        }
+
+        [Test]
+        public void Accept_Success_IsANoticeAtTheButton_TrEnDe_844And1920()
+        {
+            foreach (var locale in Locales)
+            {
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " accepted";
+                    WithFreshMapScene(locale, s, true, (shell, jobs) =>
+                    {
+                        ClientConnectionAuthorization.ApproveForTests();
+                        BindRead((name, payload) =>
+                        {
+                            Assert.AreEqual(ClientCallableCatalog.AcceptContract, name, label);
+                            return Envelope(Map(
+                                "contractId", Fb12OfferFixture.Manisa,
+                                "status", "accepted",
+                                "acceptedAt", "2026-12-14T10:00:00.000Z",
+                                "reward", "689000",
+                                "currency", "LGC",
+                                "scale", 2L,
+                                "routeId", Fb12OfferFixture.ManisaRoute,
+                                "equipmentReserved", false));
+                        });
+                        OpenManisaWithOneTap(shell, label);
+                        Assert.IsTrue(jobs.TryAccept(), label + " the accept went out");
+                        Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12OfferFixture.Manisa, out var item), label);
+                        Assert.AreEqual(MapJobContractStatus.Accepted, item.ContractStatus, label + " the trusted read says accepted");
+                        // The accepted job may leave the Available tab; the notice then sits at the panel's bottom.
+                        AssertNotice(jobs, MapJobsView.AcceptNotice.Success, OpsContent.JobsAcceptDone, jobs.AcceptButton.gameObject.activeInHierarchy, label);
+                        AssertGoesAway(jobs, label);
+                    });
+                }
+            }
+        }
+
+        [Test]
+        public void Accept_InTheRouteDemo_IsANoticeAtTheButtonToo_Tr1920()
+        {
+            WithFreshMapScene(LocaleCodes.Turkish, 1, true, (shell, jobs) =>
+            {
+                ClientJobsRuntime.HoldNoSessionForTests();
+                MapDispatchDemo.Begin();
+                shell.ShowCity(Ankara);
+                Assert.IsTrue(shell.CityPanel.TapOffer(0), "the demo's first job");
+                Assert.IsTrue(jobs.TryAccept(), "the demo answers the accept");
+                AssertNotice(jobs, MapJobsView.AcceptNotice.Success, OpsContent.JobsAcceptDone, false, "demo");
+                AssertGoesAway(jobs, "demo");
+                MapDispatchDemo.End();
+            });
+        }
+
+        static void AssertNotice(MapJobsView jobs, MapJobsView.AcceptNotice kind, string key, bool atButton, string label)
+        {
+            Assert.AreEqual(kind, jobs.NoticeKind, label);
+            Assert.IsTrue(jobs.NoticeVisible, label + " the notice shows");
+            Assert.AreEqual(Copy(key), jobs.NoticeText, label + " the notice reads the localized copy");
+            Assert.IsFalse(jobs.StatusText.Contains(Copy(key)), label + " not in the small line under the header any more");
+            var notice = World(jobs.NoticeRect);
+            var font = jobs.NoticeRect.GetComponentInChildren<Text>();
+            Assert.GreaterOrEqual(font.fontSize, jobs.AcceptLabel.fontSize, label + " as large as the accept button's text");
+            Assert.IsTrue(MapTextFit.WordsFit(font), label + " no word is cut");
+            Assert.LessOrEqual(font.preferredHeight, font.rectTransform.rect.height + 0.5f, label + " every line of the notice shows");
+            var panel = World((RectTransform)jobs.transform);
+            Assert.IsTrue(Contains(panel, notice), label + " inside the panel");
+            foreach (var button in new[] { jobs.AcceptButton, jobs.OriginButton, jobs.DestinationButton })
+            {
+                if (button == null || !button.gameObject.activeInHierarchy)
+                    continue;
+                Assert.IsFalse(Overlaps(notice, World((RectTransform)button.transform)), label + " the notice does not cover " + button.name);
+            }
+
+            if (atButton)
+            {
+                var accept = World((RectTransform)jobs.AcceptButton.transform);
+                Assert.IsTrue(jobs.AcceptButton.gameObject.activeInHierarchy, label);
+                var gap = notice.yMin - accept.yMax;
+                Assert.GreaterOrEqual(gap, -0.5f, label + " above the accept button");
+                Assert.LessOrEqual(gap, accept.height * 0.5f, label + " right above the accept button (gap " + gap + ")");
+                Assert.IsTrue(notice.xMin <= accept.xMax && notice.xMax >= accept.xMin, label + " over the accept button's column");
+            }
+        }
+
+        /// <summary>The notice goes after <see cref="MapJobsView.NoticeSeconds"/>, and at once at the next action.</summary>
+        static void AssertGoesAway(MapJobsView jobs, string label)
+        {
+            var until = jobs.NoticeUntil;
+            Assert.Greater(until, 0f, label + " the notice has an end");
+            jobs.TickNotice(until - 0.1f);
+            Assert.IsTrue(jobs.NoticeVisible, label + " still readable just before its time");
+            jobs.TickNotice(until + 0.01f);
+            Assert.IsFalse(jobs.NoticeVisible, label + " gone after " + MapJobsView.NoticeSeconds + " s");
+            Assert.AreEqual(MapJobsView.AcceptNotice.None, jobs.NoticeKind, label);
+            jobs.Refresh();
+            Assert.IsFalse(jobs.NoticeVisible, label + " a refresh does not bring it back");
+            Assert.IsFalse(jobs.StatusText.Contains(Copy(MapJobsAccept.MessageKey ?? "")) && !string.IsNullOrEmpty(MapJobsAccept.MessageKey),
+                label + " nor moves it to the header line");
+
+            // The next action ends a shown notice at once (here a step tab; a route pick, back or a row tap do the same).
+            if (!jobs.DetailVisible || !jobs.RouteCard.StepsShown)
+                return;
+            if (jobs.AcceptButton.gameObject.activeInHierarchy && jobs.TryAccept() || jobs.NoticeVisible)
+            {
+                Assert.IsTrue(jobs.NoticeVisible, label + " again");
+                jobs.RouteCard.StepButton(0).onClick.Invoke();
+                Assert.IsFalse(jobs.NoticeVisible, label + " the next tap ends it");
             }
         }
 

@@ -296,6 +296,9 @@ namespace LogistiCore.Localization
         public const string JobsAcceptNotOffered = "ops.jobs.accept.not_offered";
         public const string JobsAcceptIneligible = "ops.jobs.accept.ineligible";
         public const string JobsAcceptQuota = "ops.jobs.accept.quota";
+
+        /// <summary>fb12 2: the notice at the accept button after the backend accepted the contract.</summary>
+        public const string JobsAcceptDone = "ops.jobs.accept.done";
         public const string JobsEquipment = "ops.jobs.equipment";
         public const string JobsEquipmentAvailable = "ops.jobs.equipment.available";
         public const string JobsEquipmentUnavailable = "ops.jobs.equipment.unavailable";
@@ -554,6 +557,7 @@ namespace LogistiCore.Localization
             JobsAcceptNotOffered,
             JobsAcceptIneligible,
             JobsAcceptQuota,
+            JobsAcceptDone,
             JobsEquipment,
             JobsEquipmentAvailable,
             JobsEquipmentUnavailable,
@@ -985,6 +989,7 @@ namespace LogistiCore.Localization
             new Line(JobsAcceptNotOffered, "This contract cannot be accepted.", "Bu sözleşme kabul edilemez.", "Dieser Auftrag kann nicht angenommen werden."),
             new Line(JobsAcceptIneligible, "Fleet is not eligible for this contract.", "Filo bu sözleşme için uygun değil.", "Die Flotte ist für diesen Auftrag nicht geeignet."),
             new Line(JobsAcceptQuota, "No more contracts can be accepted now.", "Şu an başka sözleşme kabul edilemez.", "Es können jetzt keine weiteren Aufträge angenommen werden."),
+            new Line(JobsAcceptDone, "Contract accepted.", "Sözleşme kabul edildi.", "Auftrag angenommen."),
             new Line(JobsEquipment, "Equipment", "Ekipman", "Ausrüstung"),
             new Line(JobsEquipmentAvailable, "Available", "Müsait", "Verfügbar"),
             new Line(JobsEquipmentUnavailable, "Unavailable", "Müsait değil", "Nicht verfügbar"),
