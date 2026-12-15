@@ -44,6 +44,7 @@ namespace LogistiCore.Tests
         {
             MapDispatch.ResetForTests();
             MapJobsEquipmentSelection.Clear();
+            MapCityBanners.ResetForTests();
         }
 
         [TearDown]
@@ -54,6 +55,7 @@ namespace LogistiCore.Tests
             MapDispatchDemo.End();
             MapDispatch.ResetForTests();
             MapJobsEquipmentSelection.Clear();
+            MapCityBanners.ResetForTests();
             MapRoutePreview.Clear();
             MapRoadEventsStore.ClearDemo();
             LocaleService.TrySelect(LocaleCodes.English);
@@ -217,6 +219,8 @@ namespace LogistiCore.Tests
         [Test]
         public void CityPanel_TakesACityDrawingInTheSameSlot()
         {
+            // The İ5 drawing slot (a city without a banner): banners off until TearDown.
+            MapCityBanners.DisableForTests();
             _root = new GameObject("CityPanelRoot", typeof(RectTransform), typeof(Canvas));
             ((RectTransform)_root.transform).sizeDelta = new Vector2(420f, 700f);
             var panel = MapCityPanel.Create((RectTransform)_root.transform, ShellWidgets.Builtin(), null);
