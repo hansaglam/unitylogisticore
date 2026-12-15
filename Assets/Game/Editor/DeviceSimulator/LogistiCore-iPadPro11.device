@@ -1,0 +1,91 @@
+{
+  "friendlyName": "LogistiCore iPad Pro 11 (2388x1668, 2x)",
+  "version": 1,
+  "screens": [
+    {
+      "width": 1668,
+      "height": 2388,
+      "navigationBarHeight": 0,
+      "dpi": 264.0,
+      "orientations": [
+        {
+          "orientation": 1,
+          "safeArea": {
+            "serializedVersion": "2",
+            "x": 0.0,
+            "y": 40.0,
+            "width": 1668.0,
+            "height": 2300.0
+          },
+          "cutouts": []
+        },
+        {
+          "orientation": 3,
+          "safeArea": {
+            "serializedVersion": "2",
+            "x": 0.0,
+            "y": 40.0,
+            "width": 2388.0,
+            "height": 1580.0
+          },
+          "cutouts": []
+        },
+        {
+          "orientation": 4,
+          "safeArea": {
+            "serializedVersion": "2",
+            "x": 0.0,
+            "y": 40.0,
+            "width": 2388.0,
+            "height": 1580.0
+          },
+          "cutouts": []
+        }
+      ],
+      "presentation": {
+        "overlayPath": "",
+        "borderSize": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "w": 0.0
+        }
+      }
+    }
+  ],
+  "systemInfo": {
+    "deviceModel": "iPad13,4",
+    "deviceType": 1,
+    "operatingSystem": "iPadOS 17.0",
+    "operatingSystemFamily": 0,
+    "processorCount": 6,
+    "processorFrequency": 0,
+    "processorType": "arm64",
+    "processorModel": "",
+    "processorManufacturer": "",
+    "supportsAccelerometer": true,
+    "supportsAudio": true,
+    "supportsGyroscope": true,
+    "supportsLocationService": true,
+    "supportsVibration": true,
+    "systemMemorySize": 4096,
+    "graphicsDependentData": [
+      {
+        "graphicsDeviceType": 16,
+        "graphicsMemorySize": 2048,
+        "graphicsDeviceName": "Apple GPU",
+        "graphicsDeviceVendor": "Apple",
+        "graphicsDeviceID": 0,
+        "graphicsDeviceVendorID": 0,
+        "graphicsUVStartsAtTop": true,
+        "graphicsDeviceVersion": "Metal",
+        "graphicsShaderLevel": 50,
+        "graphicsMultiThreaded": true,
+        "maxTextureSize": 16384,
+        "maxCubemapSize": 16384,
+        "supportsInstancing": true,
+        "supportedRenderTargetCount": 8
+      }
+    ]
+  }
+}
