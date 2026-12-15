@@ -35,6 +35,7 @@ namespace LogistiCore.Map
         int _lastHeight;
         bool _subscribed;
         bool _fading;
+        bool _namesChanged;
         MarkerView[] _views;
         Vector2[] _world;
         Vector2[] _screen;
@@ -356,7 +357,7 @@ namespace LogistiCore.Map
             var position = mapCamera.transform.position;
             var size = mapCamera.orthographicSize;
             CollectObstacles(width, height);
-            if (!snap && !_fading &&
+            if (!snap && !_fading && !_namesChanged &&
                 position == _lastCameraPosition &&
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
@@ -370,6 +371,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < _obstacleCount; i++)
                 _placedObstacles[i] = _obstacles[i];
 
+            _namesChanged = false;
             _lastCameraPosition = position;
             _lastSize = size;
             _lastWidth = width;
@@ -468,20 +470,38 @@ namespace LogistiCore.Map
                 var binding = new Binding
                 {
                     CityId = marker.CityId,
-                    Source = new LocalizedString(MapContent.Table, MapContent.CityKey(marker.CityId)),
-                    Target = label
+                    Source = new LocalizedString(MapContent.Table, MapContent.CityKey(marker.CityId))
                 };
+                var index = i;
                 binding.Handler = value =>
                 {
                     binding.Value = value ?? string.Empty;
-                    if (binding.Target != null)
-                        binding.Target.text = binding.Value;
+                    ReceiveCityName(index, binding.Value);
                 };
                 binding.Source.StringChanged += binding.Handler;
                 _bindings.Add(binding);
             }
 
             _subscribed = true;
+        }
+
+        /// <summary>
+        /// Writes a city's localized name on its label. Localization answers after the first layout (and again on a
+        /// language change), so this is where a name reaches a plate that was already fitted: the next frame fits the
+        /// plates and places the labels again, even though the camera has not moved.
+        /// </summary>
+        internal void ReceiveCityName(int index, string value)
+        {
+            var label = labels != null && index >= 0 && index < labels.Length ? labels[index] : null;
+            if (label == null)
+                return;
+
+            var text = value ?? string.Empty;
+            if (label.text == text)
+                return;
+
+            label.text = text;
+            _namesChanged = true;
         }
 
         void Unsubscribe()
@@ -1238,7 +1258,6 @@ namespace LogistiCore.Map
         {
             public string CityId;
             public LocalizedString Source;
-            public Text Target;
             public string Value = string.Empty;
             public LocalizedString.ChangeHandler Handler;
         }

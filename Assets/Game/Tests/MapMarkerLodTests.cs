@@ -831,6 +831,41 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void CityPlates_AreFittedAgainWhenTheNameArrivesAfterTheFirstLayout()
+        {
+            var harness = new Harness(1920, 1080, turkey: true);
+            try
+            {
+                harness.UseCanvasScale(1920, 1080);
+                // The first layout runs before localization answers: every label is still empty.
+                harness.Layer.ApplyViewport(1920, 1080, snap: true);
+                var label = harness.Plates[6].GetComponentInChildren<Text>(true);
+                var plate = harness.Plates[6].GetComponent<RectTransform>();
+                Assert.AreEqual(string.Empty, label.text);
+                Assert.IsTrue(harness.Plates[6].activeSelf);
+                var emptyWidth = plate.sizeDelta.x;
+
+                harness.Layer.ReceiveCityName(6, "Diyarbak\u0131r");
+                // The frame after: the camera, the viewport and the HUD have not moved.
+                harness.Layer.ApplyViewport(1920, 1080, snap: false);
+
+                Assert.AreEqual("Diyarbak\u0131r", label.text);
+                Assert.Greater(label.preferredWidth, emptyWidth, "the name is wider than the empty plate");
+                Assert.GreaterOrEqual(plate.sizeDelta.x, label.preferredWidth + 19f, "the plate holds its name with the padding");
+
+                // A language change shortens the name: the plate follows it down as well.
+                var fitted = plate.sizeDelta.x;
+                harness.Layer.ReceiveCityName(6, "Van");
+                harness.Layer.ApplyViewport(1920, 1080, snap: false);
+                Assert.Less(plate.sizeDelta.x, fitted);
+            }
+            finally
+            {
+                harness.Dispose();
+            }
+        }
+
+        [Test]
         public void CityLabels_SeparateIstanbulFromBursaWithoutMovingTheMarkers()
         {
             var longitudes = new double[SceneCities.Length];
