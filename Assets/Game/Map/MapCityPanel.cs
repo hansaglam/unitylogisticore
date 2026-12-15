@@ -133,6 +133,8 @@ namespace LogistiCore.Map
     /// not shown, so the first two cards are whole without scrolling; 1920×1080 keeps the full-width image on top.
     /// FB15 (owner, phones only): the warehouse line is a short one-line copy ("Deponuz var"), and the jobs title comes
     /// back small whenever the first two cards stay whole with it.
+    /// Banners (15 Dec, owner): the city's painted banner (<see cref="MapCityBanners"/>) fills the image area, cropped
+    /// around its landmark; a city without one keeps the İ5 drawing.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
@@ -219,6 +221,7 @@ namespace LogistiCore.Map
         Image _icon;
         Sprite _placeholder;
         bool _drawing;
+        RawImage _banner;
         Text _plate;
         Image _warehouseIcon;
         Text _warehouse;
@@ -272,10 +275,15 @@ namespace LogistiCore.Map
 
         public string CityId => _cityId;
         /// <summary>The image area is shown with a sprite in it (the placeholder or an İ5 drawing).</summary>
-        public bool IconVisible => _icon != null && _icon.gameObject.activeSelf && _icon.sprite != null
-            && _frame != null && _frame.gameObject.activeSelf;
-        /// <summary>The image area still holds the neutral placeholder (no İ5 drawing set).</summary>
-        public bool ImageIsPlaceholder => !_drawing;
+        public bool IconVisible => _frame != null && _frame.gameObject.activeSelf
+            && (BannerVisible || _icon != null && _icon.gameObject.activeSelf && _icon.sprite != null);
+        /// <summary>The image area still holds the neutral placeholder (no İ5 drawing and no banner set).</summary>
+        public bool ImageIsPlaceholder => !_drawing && !BannerVisible;
+        /// <summary>The city's banner fills the image area (the İ5 drawing under it is hidden).</summary>
+        public bool BannerVisible => _banner != null && _banner.gameObject.activeSelf && _banner.texture != null;
+        /// <summary>The banner in the image area, or null when the area shows the İ5 drawing or the placeholder.</summary>
+        internal Texture BannerTexture => BannerVisible ? _banner.texture : null;
+        internal RawImage BannerImage => _banner;
         /// <summary>The sprite in the image area (the city's İ5 drawing, or the placeholder).</summary>
         internal Sprite ImageSprite => _icon != null ? _icon.sprite : null;
         internal Image ImageIcon => _icon;
@@ -441,8 +449,21 @@ namespace LogistiCore.Map
             _drawing = drawing != null;
             _icon.sprite = _drawing ? drawing : _placeholder;
             _icon.color = _drawing ? Color.white : MapHudPalette.Accent;
-            _frame.color = _drawing ? DrawingCard : Frame;
+            _frame.color = _drawing || BannerVisible ? DrawingCard : Frame;
             // The drawing is a centred square, the placeholder sits inset: the next frame lays it out again (fb9).
+            _refitDue = true;
+        }
+
+        /// <summary>
+        /// Puts <paramref name="banner"/> (the city's painted banner) across the image area over the İ5 drawing, or takes
+        /// it away when null (the drawing or the placeholder shows again). Presentation only.
+        /// </summary>
+        public void SetCityBanner(Texture2D banner)
+        {
+            _banner.texture = banner;
+            _banner.gameObject.SetActive(banner != null);
+            _icon.gameObject.SetActive(banner == null);
+            _frame.color = banner != null || _drawing ? DrawingCard : Frame;
             _refitDue = true;
         }
 
@@ -466,7 +487,11 @@ namespace LogistiCore.Map
             _cityId = cityId;
             // İ5: the city's drawing (loaded once per plate by MapCityIcons), else the placeholder.
             if (opened)
+            {
                 SetCityImage(MapCityIcons.Get(cityId));
+                // The city's banner when it has one (15 Dec, owner), over the drawing.
+                SetCityBanner(MapCityBanners.Get(cityId));
+            }
             var culture = LocaleService.CurrentCulture;
             var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);
             var region = Line(MapDispatchCopy.RegionKey(city.Region));
@@ -727,6 +752,14 @@ namespace LogistiCore.Map
             frame.anchoredPosition = Vector2.zero;
             frame.sizeDelta = square ? new Vector2(imageSize, imageSize) : new Vector2(0f, imageSize);
             var slotWidth = square ? imageSize : width;
+            // The banner fills the whole slot, cropped (never stretched) around its landmark on the right third.
+            var bannerRect = _banner.rectTransform;
+            bannerRect.anchorMin = Vector2.zero;
+            bannerRect.anchorMax = Vector2.one;
+            bannerRect.offsetMin = Vector2.zero;
+            bannerRect.offsetMax = Vector2.zero;
+            if (_banner.texture != null)
+                _banner.uvRect = MapCityBanners.Crop(_banner.texture.width, _banner.texture.height, slotWidth, imageSize);
             var iconRect = _icon.rectTransform;
             if (_drawing)
             {
@@ -1201,6 +1234,12 @@ namespace LogistiCore.Map
             _frame.raycastTarget = false;
             _placeholder = UiIcons.Get(UiIcons.City);
             _icon = Icon(frame.transform, "CityIcon", UiIcons.City, MapHudPalette.Accent);
+            var banner = new GameObject("CityBanner", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            banner.hideFlags = HideFlags.DontSave;
+            banner.transform.SetParent(frame.transform, false);
+            _banner = banner.GetComponent<RawImage>();
+            _banner.raycastTarget = false;
+            banner.SetActive(false);
             _plate = Label(_content, "Plate", font);
             _warehouseIcon = Icon(_content, "WarehouseIcon", UiIcons.Warehouse, Ink);
             _warehouse = Label(_content, "Warehouse", font);

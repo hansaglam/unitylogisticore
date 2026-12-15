@@ -48,6 +48,9 @@ namespace LogistiCore.Tests
             MapJobsStore.ClearOverride();
             MapWarehouseStore.ClearOverride();
             MapCityIcons.ResetForTests();
+            // These pin the İ5 drawing (a city's fallback): banners off until TearDown.
+            MapCityBanners.ResetForTests();
+            MapCityBanners.DisableForTests();
         }
 
         [TearDown]
@@ -60,6 +63,7 @@ namespace LogistiCore.Tests
             MapJobsStore.ClearTrusted();
             MapWarehouseStore.ClearOverride();
             MapCityIcons.ResetForTests();
+            MapCityBanners.ResetForTests();
             LocaleService.TrySelect(LocaleCodes.English);
             AppNavigation.BlockSceneLoad = false;
             AppNavigation.SceneAvailableOverride = null;
