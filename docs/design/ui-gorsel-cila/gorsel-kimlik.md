@@ -1,0 +1,413 @@
+# LogistiCore sanat yönetimi rehberi: serin cam
+
+Durum (16 Aralık): **harita ve şehir paneli taslakları onaylandı; adım 1 (ölçek doğrulaması) ve adım 2 (Barlow) bitti ve commit edildi.** Bu belge sekiz bölümlük sanat yönetimi rehberidir; **sekiz bölümün hepsi 16 Aralık'ta onaylandı** (taslaklar `yonler.html` bölüm 15–26). Adım 3 (ortak değerler) bu onaylı kararlardan çıkar; sıradaki adım odur.
+
+| # | Rehber bölümü | Bu belgede | Taslak (`yonler.html`) | Durum |
+| --- | --- | --- | --- | --- |
+| 1 | Yazı hiyerarşisi | 3 | bölüm 19 | **Onaylandı (16 Aralık): ölçek B** |
+| 2 | Düğme sistemi | 5 | bölüm 20 | **Onaylandı (16 Aralık)** |
+| 3 | Menü ve gezinme | 7 | bölüm 21 | **Onaylandı (16 Aralık)** |
+| 4 | İkonlar | 5 | bölüm 22 | **Onaylandı (16 Aralık)** |
+| 5 | Hareket ve geri bildirim | 8 | bölüm 23 | **Onaylandı (16 Aralık)** |
+| 6 | Harita sanatı | 6 | bölüm 15 (genel düzen), bölüm 24 (ayrıntı) | **Onaylandı (16 Aralık)** |
+| 7 | Tesis sanatı | 7 | bölüm 25 | **Onaylandı (16 Aralık): B, mavi saat** |
+| 8 | Boş ve özel durumlar | 7 | bölüm 26 | **Onaylandı (16 Aralık)** |
+
+Önceki taslaklar: bölüm 15 (harita, genel düzen), bölüm 16 (şehir paneli, son hâli), bölüm 17 (ölçek ölçümü), bölüm 18 (Barlow denemesi). Bölüm 6–14'teki mor Alacakaranlık taslakları eski yöndür.
+
+Ana referans: `referans-gemini-harita.webp`. İstenen his: soft, sade, anlaşılır, oyuncuyu bunaltmayan, akıcı. Tarih baskısı yok; sahibi "içimize sindi" diyene kadar sürer.
+
+## 1. Tek cümle
+
+Koyu lacivert bir harita, üstünde kenardan boşluklu yüzen cam paneller ve tek bir camgöbeği vurgu. Sıcak renk iki yerde: ödül tutarı ve ana düğme. Şehir banner'ları sıcaklığı kendileri taşır; arayüz onlarla yarışmaz.
+
+Referanstan alınanlar: yüzen cam paneller, önem sırası (küçük etiket, büyük ad, küçük rozetler, altta tek ana düğme), ince ışıkla çizili yol ağı, belirgin halkalı seçili şehir, gerçek teslimatlarda kamyon ikonu, ortada kompakt alt menü, ikonlu ulaşım segmenti.
+
+Alınmayanlar: "Depo Satın Al" (v2.0'da yok), altın miktarı (v2.0'da gizli), fotoğraf gibi şehir görseli (kendi boyalı banner'larımız kalır), backend'de olmayan her veri.
+
+## 2. Palet
+
+| Ad | Değer | Nerede |
+| --- | --- | --- |
+| Zemin | `#0B1622` | Harita dışı ekran zemini, karartma |
+| Cam panel | `#0D1926` %80 | Panel, üst kutular, alt menü, ulaşım kutusu |
+| Kart | `#1C2E40` %72 | İş kartı, kapat düğmesi |
+| Kuyu | `#050C14` %62 | Rozet zemini, segment zemini, ikon yuvası |
+| Çizgi | `#96CDEB` %22 (sakin %13) | Panel ve kart kenarı |
+| Üst ışık | beyaz %7 | Panelin üst kenarında 1 pt |
+| Yazı | `#F2F7FB` | Başlık, değer |
+| Yazı ikincil | `#B4C6D4` | Açıklama, ikon |
+| Yazı soluk | `#8499AB` | Küçük etiket, birim, pasif sekme |
+| **Camgöbeği** | `#5CD6F2` | Seçim, seçili sekme, seçili şehir, rota, bağlantı, bonus rozeti, marka "Core" |
+| **Kehribar** | `#FFB347` (düğmede `#FFC56B` → `#F5953F`, alt kenar `#A9501D`, üstündeki yazı `#2A1608`) | Yalnızca ödül tutarı ve ana düğme |
+| Buz | `#CFEFFF` | Soğuk yük ikonu |
+| Uyarı | `#F2A0B4` | Demo etiketi, bağlantı yok noktası, "Bakımda" |
+
+### Renk kuralları
+
+1. **Kehribar iki yerdedir:** ödül tutarı ve ana eylem düğmesi ("İşe Git", "Kabul Et", "Takip Et", "İnşa"). Başka hiçbir öğe kehribar olmaz. Rota çizgisi de kehribar ya da turuncu değildir.
+2. **Camgöbeği "seçili ve canlı" demektir:** seçili şehir halkası, seçili kart kenarı, seçili sekme, açık ulaşım modu, rota ve teslimat çizgisi. Düz metin ve çerçeveler camgöbeği olmaz; her şey vurgulu olursa hiçbir şey vurgulu olmaz.
+3. Bir görünümde tek tür ana düğme bulunur; şehir panelinde tek bir düğme vardır.
+4. Renk tek başına anlam taşımaz; durum her zaman yazı ya da ikonla birlikte verilir.
+5. Parlama yok. "Işık" izlenimi, ince çizginin altına çizilen geniş ve çok soluk ikinci bir çizgiyle verilir (bulanıklık değil).
+
+## 3. Yazı
+
+Yazı tipi **Barlow**, iki kalınlık: Regular ve SemiBold (16 Aralık onayı; Bold projeye alınmadı). SIL OFL 1.1; lisans satırı `docs/assets-lisanslar.md`, dosyalar `Assets/Game/UI/Resources/Fonts/`. Oyunun kodu henüz Unity'nin yerleşik yazısını kullanıyor; geçiş adım 3'te.
+
+Motorun sınırları (hiyerarşiyi bunlar biçimlendirir):
+
+- Unity'nin "Bold" stili Barlow'un kalın dosyasını bulmuyor, normal yazıyı yapay kalınlaştırıyor. Kalın yazıya SemiBold dosyası atanır ve stil "Normal" kalır.
+- Harf aralığı verilemiyor; tamamı büyük harfli etiket kullanılmaz (ayrıca Türkçe i/İ ve Almanca ß sorunu).
+- Rakamlar eşit genişlikte değil ("1" 350, "0" 565 birim). Sayan sayılar sağa hizalı ve sabit genişlikte kutuda durur.
+- → (U+2192) Barlow'da yok; rota › ile yazılır. Türkçe ve Almanca harflerin tamamı var.
+- Doğal satır yüksekliği yazı boyunun 1,2 katı.
+
+### Yazı hiyerarşisi (onaylandı 16 Aralık: ölçek B; `yonler.html` bölüm 19)
+
+Ölçüler tasarım pt'si / satır yüksekliği (844×390'da 1 pt = 1 piksel; her cihazda yükseklik / 390 ile büyür). Onaylanan ölçek B'dir: onaylı ilk taslaklara göre okunan her şey 1 pt, başlıklar 2 pt büyük; kutu ve satır yükseklikleri aynı. Elenen A seçeneği bölüm 19'da kayıtlıdır.
+
+| Rol | pt / satır | Kalınlık · renk | Örnek |
+| --- | --- | --- | --- |
+| Ekran başlığı | 22 / 26 | SemiBold · yazı | "İşler" |
+| Şehir adı | 22 / 24 | SemiBold · yazı | "Sivas" |
+| Panel başlığı | 18 / 22 | SemiBold · yazı | "Ayarlar" |
+| Bölüm başlığı | 13 / 16 | SemiBold · ikincil | "Bu şehirden çıkan işler" |
+| Küçük etiket | 12 / 14 | Regular · soluk | "Şehir", "Ulaşım", "LGC" |
+| Kart başlığı | 15 / 18 | Kalkış Regular ikincil, › soluk, varış SemiBold yazı | "Sivas › Kayseri" |
+| Metin | 14 / 17 | Regular · yazı | "Bir tır ve sürücü seç." |
+| İkincil metin | 13 / 16 | Regular · ikincil | "Yapı malzemesi · 14,5 t" |
+| Rozet | 12 / 18 | Plaka SemiBold, diğerleri Regular | "58", "İç Anadolu Bölgesi" |
+| Sayı: ödül | 16 / 19 | SemiBold · kehribar | "1.860 LGC" |
+| Sayı: bakiye | 15 / 18 | SemiBold · yazı | "15.000" |
+| Sayı: süre | 13 / 16 | Regular · ikincil | "2dk 40sn", "Varışa 12 dk (17:42)" |
+| Düğme yazısı: ana | 16 / 19 | SemiBold · `#2A1608` | "İşe Git" |
+| Düğme yazısı: ikincil | 15 / 18 | SemiBold · yazı | "Rotayı değiştir" |
+| Yazı düğmesi | 14 / 17 | SemiBold · camgöbeği | "Tüm işler ›" |
+| Alt menü | 12 / 14 | Regular soluk; seçili SemiBold yazı | "Dünya Haritası" |
+| Harita şehir adı | 12 / 14 | Regular · yazı, koyu hale; seçili ve depo 13 SemiBold | "Kayseri" |
+
+Kurallar (onaylandı):
+
+- Hiçbir yazı telefonda 12 pt'nin altına inmez.
+- Regular okunan metindir; SemiBold yalnız başlık, sayı, düğme ve seçili öğededir. Bir satırda en çok bir kalın parça.
+- Sayan sayılar (para sayacı, geri sayım) sağa hizalı ve sabit genişlikte kutuda durur.
+- Büyük harfe çevirme ve harf aralığı kullanılmaz.
+- Her rol tek satırdır (uzun açıklamalar dışında). Sığmayan başlık önce biraz küçülür (12'nin altına inmez), sonra "…" ile kesilir; diğer tek satırlık yazılar boyunu korur ve "…" ile kesilir (`MapTextFit`, bugünkü kural).
+- Para ve süre her yerde `LocalizedFormatting` ile; ödülde küsurat yok.
+
+İlgili adımlarda çözülecekler (16 Aralık onayı): Almanca alt menü 12 pt'de sığıyor ama sıkışık (adım 4'te sekme payları yazıya göre dağıtılacak). 243 pt'lik dar panelde (1920×1080 editör görüntüsü) Almanca depo satırı taşıyor (şehir paneli adımında rampa sayısı ikinci satıra iner).
+
+### Tek ölçek kuralı (onaylandı)
+
+Bütün ölçüler pt olarak tanımlanır ve tek çarpanla büyür: `s = en az 1, yükseklik / 390` (bölen 16 Aralık'ta 440'tan 390'a çekildi). 844×390'da s = 1; 932×430'da 1,10; 1920×1080'de 2,77; 2532×1170'te 3,00; 2868×1320'de 3,38. Böylece iPhone 13/15 tam olarak 844×390 taslağı gibi görünür.
+
+Kuralın şartları (16 Aralık):
+
+- Kapat düğmesi dahil her dokunulabilir öğenin dokunma alanı her cihazda en az 44 pt'dir; görünen ikon küçük kalabilir.
+- Okunan yazılar telefonda en az 12 pt'dir; haritadaki şehir adları da.
+- 1920×1080 editör görüntüsünde şehir paneli 243 pt'ye daralır; kabul edildi, uygulamada ekran görüntüsüyle kontrol edilir.
+- Büyük ekranlar için üst sınır (16 Aralık onayı): s en fazla 1,25 × (dpi / 160). Panellerin en büyük genişliği 360 pt'dir; şehir paneli adımında iPad görüntüsüyle gösterilir. Telefonlar sınırın altında kalır (en büyüğü 1,18); iPad'de öğeler 44–45 pt'ye iner. Sınırsız kuralda iPad Pro 12,9" için "44 pt" 115 pt olur ve ekrana telefondan az şey sığar. Sınır yalnızca cihazda ve Device Simulator'da uygulanır; Game view'da dpi anlamsız olduğu için uygulanmaz.
+
+Gerekçe: bugün yazı ekran yüksekliğiyle büyürken dokunma alanı yalnızca kısa kenarı 1200 pikselden büyük ekranlarda üçe katlanıyor (`MapCommandLayout.PointScale`).
+
+**Device Simulator doğrulaması (16 Aralık, adım 1): doğrulandı.** Oyun çalışırken, harita ve Ankara şehir paneli açıkken ölçüldü; ayrıntı ve ekran görüntüleri `yonler.html` bölüm 17'de.
+
+| Öğe | iPhone 13 sınıfı 2532×1170 | iPhone 15 2556×1179 | Android 1080p 2340×1080 | Büyük iPhone 2778×1284 |
+| --- | --- | --- | --- | --- |
+| Bölge kutusu yüksekliği | 44 px = 14,7 pt | 44 px = 14,7 pt | 44 px = 16,0 pt | 132 px = 44 pt |
+| Bildirim, ayar, altın "+" | 17,7 × 23,3 pt | 17,7 × 23,7 pt | 19,3 × 25,1 pt | 44 × 44 pt |
+| Şehir paneli kapat | 18,3 pt | 18,7 pt | 19,3 pt | 19,7 pt |
+| Ulaşım düğmesi yüksekliği | 27,3 pt | 27,7 pt | 29,1 pt | 52,7 pt |
+| Alt menü yüksekliği | 34,0 pt | 34,0 pt | 36,0 pt | 48,3 pt |
+| Şehir paneli iş kartı yüksekliği | 51,3 pt | 52,0 pt | 53,5 pt | 54,7 pt |
+| En küçük yazı | 5,2 pt | 4,8 pt | 5,6 pt | 8,3 pt |
+| Haritadaki şehir adı | 9,2 pt | 9,2 pt | 7,6 pt | 11,8 pt |
+
+Android sütununda birim dp'dir (piksel × 160 / dpi). iPhone 13 sınıfı, Android ve büyük iPhone Unity'nin kendi genel cihaz tanımlarıdır; iPhone 15 tanımı `Assets/Game/Editor/DeviceSimulator/LogistiCore-iPhone15.device` (elle yazıldı). Ölçüm betikleri: `tools/unity/`.
+
+Bölen kararı: 440 ile gerçek telefonda 44 pt'lik alan 39 pt'ye, 12 pt'lik yazı 10,6 pt'ye iniyordu; 390 ile iPhone 13/15'te 44 pt gerçekten 44 pt, 1080p Android'de 44,3 dp. Büyük ekran ölçümü (iPad Pro 12,9" ve 11", büyük iPhone) bölüm 17'de.
+
+## 4. Boşluk, köşe, derinlik
+
+| Değer | pt |
+| --- | --- |
+| Ekran kenarı boşluğu | 8 (her yüzen öğe için) |
+| Boşluk basamakları | 4 (ikon ile yazı), 6 (bölümler ve kartlar arası), 8–10 (panel iç kenarı) |
+| Dokunma alanı | en az 44 × 44 (görünen şekil daha küçük olabilir) |
+| Köşe: panel / alt menü | 14 / 16 |
+| Köşe: üst kutu, kart, ana düğme, şehir görseli | 10–11 |
+| Köşe: kapat düğmesi, segment | 8–9 |
+| Köşe: rozet | 6 |
+| Kenar çizgisi | 1 (seçili kartta 1,4, camgöbeği) |
+| Ana düğme alt kenarı | 3 |
+
+Üç kat vardır:
+
+1. **Cam panel:** yarı saydam düz renk, ince açık çizgi, üstte 1 pt ışık, altında yumuşak koyu gölge. Harita arkadan seçilir.
+2. **Kart ve kutu:** panelin içinde bir ton açık yarı saydam yüzey, sakin çizgi; gölgesiz.
+3. **Ana düğme:** kehribar dolgu, üstte ışık, altında 3 pt sert koyu kenar. Basınca 3 pt iner. Ekrandaki tek "kalın" nesne budur.
+
+Uygulama notu: "cam" bulanıklık değildir. Tam ekran bulanıklık ve pahalı shader kullanılmaz; paneller yarı saydam renk ve küçük 9 dilimli sprite'larla (panel, kart, düğme, rozet, gölge) çizilir. Yazının altındaki harita görüntüsü okunurluğu bozmasın diye panel saydamlığı %80'in altına inmez.
+
+Unity notu (16 Aralık, 3. adımda bulundu): proje Linear renk uzayında çalışır. Bu rehberdeki saydamlık yüzdeleri onaylı taslaklardaki görünümdür; aynı sayı Unity'de başka görünür (koyu cam %80 yazılırsa haritanın yarısı görünür, açık çizgi %22 yazılırsa üç kat parlak olur). Bu yüzden kodda her yarı saydam renk, üzerinde durduğu yüzeye göre aynı görünümü veren değerle tutulur (`MapHudPalette.LinearAlpha`): cam %80 → 0,91; kart %72 → 0,69; kuyu %62 → 0,71; çizgi %22 → 0,08; sakin çizgi %13 → 0,05; üst ışık %7 → 0,015; gölge %50 → 0,70. Rehberdeki yüzdeler kodda `...Alpha` sabitleri olarak durur ve testle sabitlenir. Cam, haritanın açık bir tonuna göre ayarlıdır; böylece açık bölgelerde de %80'den saydam görünmez.
+
+## 5. Ortak bileşenler
+
+| Bileşen | Tanım |
+| --- | --- |
+| **Cam panel** | Kat 1. Ekran kenarından 8 pt içeride yüzer; hiçbir kenarı ekrana yapışmaz. |
+| **Üst kutu** | 34 pt yüksek cam kutu; ikon 16 pt, yazı 13 pt. İkon düğmesi 34 pt kare (dokunma alanı 44). |
+| **Kart** | Kat 2, 44 pt yüksek, tamamı dokunulabilir. Seçiliyken camgöbeği kenar ve bir ton açık zemin. |
+| **Ana düğme** | Kehribar, 40 pt + 3 pt kenar, panel genişliğinde. Pasifken kart camı rengi, soluk yazı, nedeni altında. |
+| **İkincil düğme** | Kart renginde düz cam düğme, açık çizgi, kalın kenarsız. |
+| **Kapat düğmesi** | 44 pt alan içinde 30 pt yuvarlak köşeli kare, beyaz çarpı. Bugünkü 9 ayrı uygulamanın yerine tek stil. |
+| **Küçük etiket** | 12 pt soluk yazı, başlığın üstünde ("Şehir", "Ulaşım"). |
+| **Rozet** | 18 pt yüksek, 6 pt köşe, kuyu zemini (plaka, bölge, "Demo"). Bonus rozeti camgöbeği yazılı ve camgöbeği çizgilidir. |
+| **Sayaç** | İkon (16 pt, ikincil renk) ve kalın sayı. Yalnızca store'da olan sayılar; veri yoksa gizlenir. |
+| **Segment** | Kuyu zeminli şerit içinde ikon hücreleri; açık olan camgöbeği, kapalılar soluk. |
+| **İkon** | Yalnızca Material Symbols Rounded (`UiIcons`). Dönen işaret için `progress_activity` ve "bağlantı yok" hapı için `cloud_off` 16 Aralık'ta eklendi (53 ikon). |
+
+### Düğme sistemi (onaylandı 16 Aralık; `yonler.html` bölüm 20)
+
+Dört tür, her birinin dört durumu (normal, basılı, pasif, yükleniyor).
+
+| Tür | Görünüm | Kullanım |
+| --- | --- | --- |
+| Ana | Kehribar geçiş, 40 pt yüz + 3 pt koyu kenar, köşe 11 | Panelde ya da ekranda en çok bir tane: "İşe Git", "Kabul Et", "Yola çık" |
+| İkincil | Cam (kart rengi), 36 pt, köşe 10, ince çizgi | "Vazgeç", "Rotayı değiştir". Geri alınmayan işte yazı ve çizgi pembe |
+| Yazı düğmesi | Zeminsiz, camgöbeği SemiBold yazı ve › | "Tüm işler ›", "Şehri göster ›" |
+| İkon düğmesi | 30 pt cam kutu, 20 pt ikon, köşe 9 | Kapat, bildirim, ayarlar, harita düğmeleri |
+
+- **Dokunma alanı** her düğmede en az 44 × 44 pt; görünen kutu küçük kalabilir. Komşu küçük düğmelerin merkezleri arasında en az 44 pt olur (üst bardaki kare kutuların arası 10 pt).
+- **Pasif:** ana düğme cam rengine döner ve basılmış konumda durur; nedeni hemen altında pembe 12 pt yazar. Neden yazılamıyorsa düğme gösterilmez.
+- **Basılı:** ana düğme çöker (yüz 3 pt iner, kenar kapanır, hafif kararır); küçülmez. Düğmenin kapladığı alan 43 pt olarak sabit kalır. İkincil ve yazı düğmesi 0,97'ye küçülür ve kararır; ikon düğmesi 0,94'e.
+- **Yükleniyor:** düğme basılı kalır, dokunmaya kapanır, dönen işaret (`progress_activity`) çıkar ve yazı "Gönderiliyor…" olur (tablodaki metin). İstek ikinci kez gönderilmez (finansal komutlar otomatik yeniden denenmez).
+- **Süre:** basış 0,07 sn, bırakış 0,14 sn (`UiPressFeel`, bugünkü değerler). Düşük efekt kalitesinde yalnız renk değişir.
+- **Ses:** bugünkü kurallar kalır (`UiPressFeel` + `UiSoundBank`): dokunma sesi; kapat ve geride geri sesi; kart, sekme ve panel kendi sesini dokunma sesinin yerine çalar; pasif düğme sessizdir. Yeni ses dosyası yok.
+- **Titreşim:** bugün yalnız ödül toplama, seviye atlama ve günlük ödülde (`UiHaptics`, `Handheld.Vibrate`).
+
+**Açık iş (unutulmasın):** hafif "tık" titreşimi (ana düğme ve ödül anları) gerçek cihaz testinde eklenecek. Bugünkü `Handheld.Vibrate` tek tip ve uzun; hafif titreşim için iOS ve Android'e küçük bir yerel kod gerekir (`IHapticsDevice` bunun için hazır). O zamana kadar titreşim yalnız ödül anlarındadır.
+
+### İkon kuralları (onaylandı 16 Aralık; `yonler.html` bölüm 22)
+
+Set tutarlı: 53 ikonun hepsi Material Symbols Rounded, dolu, aynı kalınlık (kaynak `_fill1_24px`, setin varsayılan kalınlığı 400). Dağınıklık kullanımda.
+
+Bugün (koddan okundu): ikon boyu beş ayrı yöntemle hesaplanıyor (pt, sabit tuval birimi, yazı boyunun katı, kutunun yüzdesi, ölçeksiz piksel); kapat ikonu 7 boyda ve 4 renkte; kilit 4, soğuk yük 3 boyda; haritadaki yol olayı (26 px) ve şehir işareti (34 px) ekran ölçeğiyle büyümüyor; rota oku "→" sekiz yerde yazı olarak geçiyor ve Barlow'da yok ("›" olacak); durum noktaları bir yerde kare, bir yerde ikon; `person_add`, `build`, `my_location`, `trending_up`, `zoom_in`, `zoom_out`, `location_on` görünen hiçbir ekranda kullanılmıyor.
+
+Kurallar:
+
+- **Tek stil:** Rounded, dolu, kalınlık 400. Durum renkle gösterilir, dolu/boş değişimiyle değil; alt menüde seçili sekme renk ve zeminle belli olur. Boş (çizgili) ikon projeye girmez.
+- **Beş boy:** 12 (satır içi), 16 (kutu, satır), 20 (gezinme, ikon düğmesi), 24 (pencere başlığı, boş durum), 32 pt (ödül anı, en büyük). 32 pt telefonda tam 96 piksel, yani kaynak dosyanın boyu. Onaylı taslaklardaki ara boylar bu beşe yuvarlanır; ikon düğmesindeki ikon 20 pt, kutusu 30 pt, dokunma alanı 44 pt.
+- **Renk:** ikon yanındaki yazının rengini alır; camgöbeği yalnız seçili ya da dokunulabilir olanda, pembe uyarıda, buz soğuk yükte. Kapat her yerde aynı ikon düğmesidir ve yazı rengindedir.
+- **Bir kavram, bir ikon:** ek rampa `warehouse` (bugün kamyon), personel her yerde `badge` (panel başlığı bugün `groups`), rehberin Şirket adımı `apartment` (bugün `redeem`), rota seçeneklerinde olayın kendi ikonu (bugün hep `warning`), kamyon yalnız araç ve Filo için.
+- **Durum noktası** 6 pt yuvarlak, yanında her zaman yazı. **Geri işareti** ikon değil yazı: "‹ İşler".
+- Açık not: uçan paralar ve Altın aynı ikonu (`paid`) kullanıyor; Altın geri geldiğinde ayrılmalı.
+
+## 6. Harita
+
+Harita koyulaşır ve sadeleşir; aydınlık olan tek şey yol ağıdır. Taslaktaki harita, oyunun bugünkü harita görüntüsünün tonu değiştirilerek hazırlandı; yollar oyunun kendi yol verisinden çizildi. Oyunda aynı sonuç harita dokularının yeni renklerle yeniden pişirilmesiyle alınır (çalışma zamanında ek maliyet yok).
+
+| Öğe | Bugün | Öneri |
+| --- | --- | --- |
+| Deniz | Orta lacivert | Çok koyu lacivert `#0A1622` |
+| Türkiye | Açık mavi kabartma | Koyu lacivert kabartma (`#14263A` – `#3A5870`), denizden bir ton açık |
+| Komşu ülkeler | Gri-mavi kabartma | Aynı ton, biraz daha koyu |
+| Türkiye sınırı | Parlak camgöbeği | Sakin çelik mavisi ince çizgi |
+| Yollar | Soluk bej / mavi | İnce açık çizgi (0,7 pt, %34) ve altında çok soluk geniş çizgi; otoyol 1 pt, %62 |
+| Seçili işin rotası | Turuncu | Camgöbeği kesik çizgi (önizleme) |
+| Yoldaki teslimat | Turuncu çizgi, kamyon | Camgöbeği düz çizgi ve küçük kamyon rozeti |
+
+Kamyon rozeti yalnızca gerçek bir teslimat için görünür (`MapRoadDeliveryStore`); süs trafiği yoktur.
+
+Şehir işaretleri (önem sırası):
+
+1. **Deponuzun olduğu şehir:** açık renkli dolu rozet, içinde depo ikonu, camgöbeği çerçeve. Adı her yakınlıkta görünür; küçük cam plaka içinde, depo ikonuyla.
+2. **Açık işi olan şehir:** camgöbeği halka, ortasında nokta. Adının yanında iş sayısı.
+3. **Boş şehir:** küçük soluk nokta. Adı yalnızca yakınlaşınca görünür.
+4. **Seçili şehir:** çift camgöbeği halka (dolu iç halka ve soluk dış halka) ve camgöbeği çerçeveli cam plaka. Haritadaki en belirgin öğedir; panel açıkken haritanın görünen bölümünde kalır.
+
+Şehir adı: 12 pt kalın beyaz yazı, koyu gölgeyle; sıradan şehirlerde plaka yok. Plaka yalnızca seçili şehirde ve depo şehrinde (onaylandı). Plaka kalksa da şehir adının dokunma alanı küçülmez. Bir ad başka bir adın, bir işaretin ya da panelin üstüne gelmez (bugünkü kural).
+
+Etiket genişliği hatası düzeltildi (`f75b6f9`): şehir adı plakaya sonradan geldiğinde plaka yeniden ölçülmüyordu; artık ad değişince etiketler bir sonraki karede yeniden yerleştiriliyor. Önce/sonra görüntüsü: `etiket-duzeltme-once-sonra.png`.
+
+### Harita sanatı ayrıntısı (onaylandı 16 Aralık; `yonler.html` bölüm 24)
+
+Üretici: `tools/rehber_bolumu_3.py`.
+
+- **Dört şehir işareti:** boş 5 pt soluk nokta; işi olan 11 pt camgöbeği halka ve adın yanında iş sayısı; depo 20 pt açık disk ve 12 pt depo ikonu; seçili şehirde camgöbeği halka (her durumun üstüne gelir, 0,18 sn'de açılır, nabız atmaz). Uzak görünümde küme rozeti 22 pt.
+- **Veri:** depo şehri tesis okumasından, iş sayısı açık işler listesinden gelir; yalnız sayılır, her karede değil liste yenilenince. Liste gelmeden bütün şehirler "boş" görünür.
+- **Boy ve dokunma:** boylar pt ile ölçeklenir; dokunma alanı şehir başına en az 48 pt, alanlar çakışırsa parmağa en yakın şehir kazanır. (Bugün işaret 34, dokunma yarıçapı 48 ham piksel: 3× telefonda yaklaşık 11 pt ve 16 pt.)
+- **Depo diski** editördeki pişirme aracıyla üretilir (harita işareti; ikon kuralı Material Symbols içindir).
+- **Rota (B):** aktif teslimat 2 pt dolu camgöbeği (`#7FE0F7`) ve 6 pt soluk hale; gidilen kısım soluk (%38), kalan kısım dolu. Seçili işin önizlemesi 1,8 pt kesikli; öteki seçenekler 1,2 pt soluk buz. Yeni çizgi 1,2 sn'de çizilir, önizleme 0,35 sn'de; biten teslimatın çizgisi ve kamyonu 0,35 sn'de solar.
+- **Kamyon (A):** 18 pt rozet, 12 pt ikon, yön oku yok; sola giderken aynalanır. Aynı yerdeki kamyonlar tek rozet ve sayı.
+- **Yol olayı (A):** uyarı pembesi rozet, 18 pt; oyuncunun rotasındaysa 22 pt. Olayın kendi ikonu.
+- **Adlar:** Barlow 12 pt, plakasız, koyu gölgeli; seçili ve depo 13 pt SemiBold, cam plakalı. Görünme sırası: seçili, depo, işi olanlar, sonra büyüklük. Ad hiçbir işaretin, kamyonun ya da rozetin üstüne binmez; sığmazsa gizlenir. Kademe kuralı (uzakta büyük şehirler) bugünkü gibi kalır.
+- **Kehribar yok;** harita lacivert, buz ve camgöbeği, uyarı için pembe. Kara ve deniz renklerine dokunulmaz.
+- **Uygulamada:** sahne dosyasına dokunulmaz (çalışma anında uygulanır). Değişecek testler harita adımında tek tek sorulacak: `MapMarkerLodTests`, `MapTruckOnRoadTests`, `MapRouteTests`, `MapCityLabelLodTests`.
+
+## 7. Ekran kuralları
+
+**Üst.** Tek bir bar yok; 8 pt içeride ayrı cam kutular: marka ("Logisti" beyaz, "Core" camgöbeği), bölge kutusu, seviye kutusu (rozet, ince camgöbeği çubuk, XP); sağda para kutusu (cüzdan ikonu, tutar, "LGC", demo etiketi), bildirim ve ayar. Altın kutusu v2.0'da gizli olduğu için yok. Kutuların arasından harita görünür.
+
+**Alt menü.** Ortada yüzen kompakt cam çubuk (316 × 48 pt), beş sekme, ikon ve 12 pt yazı. Seçili sekme camgöbeği çerçeveli açık hücre. Şehir paneli açıkken çubuk, haritanın boş kalan bölümüne ortalanır (panelle birlikte kayar).
+
+**Ulaşım ve durum.** Sol altta, alt menünün üstünde. Ulaşım kutusu: küçük etiket ve seçili mod adı, dört ikonlu segment (karayolu açık; demiryolu, hava, deniz soluk), kilit ikonu ve "Yakında". Yanında küçük durum kutusu (bağlantı yoksa uyarı renginde nokta).
+
+**Şehir paneli (16 Aralık kararlarıyla).** Sağda yüzer; genişliği ekranın %35'i, üst kutuların altından ekranın altına kadar. Yukarıdan aşağı:
+
+1. Küçük "Şehir" etiketi, yanında plaka ve bölge rozetleri; altında büyük şehir adı; sağ üstte kapat.
+2. Şehir görseli: **tamamı görünür.** 768:328 (2,34:1) oranında, panelin iç genişliğinde; kırpma yok, her çözünürlükte aynı kural. Üstünde hiçbir şey yok: yazı, koyu geçiş ve büyütme işareti yok. Tam ekran ya da büyük görünüm yok. Yalnızca yuvarlak köşe ve ince çizgi.
+3. Depo satırı. Deponuz varsa: depo ikonu, "Deponuz", rampa sayısı, sağda filo toplamı (kamyon, sürücü); altında küçük "+%5–%15 net kâr bonusu" rozeti (yüzde backend'den). Yoksa tek sakin satır: "Burada deponuz yok".
+4. Bölüm başlığı ve sayı (844×390'da yer açmak için gizlenir).
+5. İş kartları, iki satır: solda "Ankara › **Yalova**" ve altında yük · ağırlık; sağda ödül (kehribar) ve altında süre. Kamyon ikonu yok; soğuk yük ikonu varış adının yanında. Karta dokununca kart seçilir ve rotası haritada görünür. Panel açılınca ilk kart seçili gelir.
+6. En altta tek ana düğme: "İşe Git"; seçili işi açar.
+
+**Kural (FB14'teki "ilk iki kart" kuralının yerine):** "İşe Git" panelin altında sabittir ve her zaman görünür; ilk kart kaydırmadan tam görünür. Kalan kartlar kaydırılır. 844×390'da depo şehrinde ikinci kart kaydırmayla görünür; bu kabul edildi.
+
+Görselin netliği: banner dokularında mipmap açık, sıkıştırma yüksek kalite (iOS ASTC 4x4 ya da 5x5, Android yüksek kalite); `tools/copy-city-banners.py` içindeki `.meta` şablonu güncellenir, GUID'ler değişmez. Kaynak boyutu (bugün 768×328) yalnızca ölçüm gerektirirse büyütülür; ölçüm ve uygulama boyutundaki artış şehir paneli adımında yazılır. Taslak ölçüsü `yonler.html` bölüm 16'da.
+
+**İşler, Filo, Şirket, Tesis.** Aynı cam, rozet, kart ve düğme kurallarıyla yeniden çizilecek; şehir paneli ve harita onaylandıktan sonra. Tesis'in 3B sahnesi için önerim, arayüzle uyumlu serin bir alacakaranlık (mavi saat) ve rampalarda sıcak lamba ışığı; bu ayrıca taslakla gösterilecek.
+
+### Menü ve gezinme (onaylandı 16 Aralık; `yonler.html` bölüm 21, tıklanabilir)
+
+Bugün (koddan okundu): üç ekran var (harita, Tesis, Şirket), İşler ve Filo haritanın üstünde panel; haritaya her dönüşte kamera, bölge ve seçili şehir sıfırlanıyor; Android geri tuşunu dinleyen yer yok; arka plana dokunmanın üç ayrı davranışı var; iş detayında iki ayrı kapat düğmesi var; zil ve altın "+" ölü düğme; aynı panel girilen yere göre farklı boyda; panel içindeki açılır kutu alt menüyü tekrarlıyor ve oradaki "Tesis" depo listesini açıyor; bölge ve ulaşım menüleri dışına dokununca kapanmıyor.
+
+Üç katman:
+
+1. **Yer:** alt menüdeki beş yer. Alt menü her yerde aynı yerde; haritaya dönüş tek dokunuş.
+2. **Panel:** sağda tek yuva, aynı anda tek panel (şehir, İşler, Filo). İşler ve Filo da bu yuvada açılır; geniş panel yok. Detay aynı panelin içinde açılır, sol üstte "‹ geldiğin yerin adı". Panel açılınca alt menü boş harita alanının ortasına kayar.
+3. **Pencere:** ortada, arkası kararır, her şeyi kapatır (Ayarlar, günlük ödüller, teslimat sonucu, seviye, onay soruları).
+
+Kurallar: × her zaman düz haritaya döner, ‹ bir adım geri gider; Android geri tuşu aynı sırayla en üstteki katmanı kapatır (pencere, detay, panel, yer). Bilgi pencereleri dışına dokununca da kapanır; karar ve sonuç pencereleri yalnız kendi düğmesiyle. Aynı sekmeye tekrar dokunmak o yerin başına döndürür. Boş haritaya dokunmak yalnız şehir panelini kapatır. Açılır menüler dışına dokununca kapanır. Panel içi sekmeler (Açık / Aktif / Geçmiş) geri sırasına girmez. Dokununca bir şey yapmayan düğme gösterilmez.
+
+Ayrıca onaylananlar: haritada açık hiçbir şey yokken geri tuşu oyunu arka plana alır. Haritaya dönünce kamera ve bölge kaldığı yerde durur. Zil ve altın "+" v2.0'da gizlidir. Panel içindeki açılır kutu (Filo / İşler / Tesis / Karayolu) kalkar; yer değiştirmenin tek yolu alt menüdür. "Karayolu" teslimat listesi İşler › Aktif'e taşınır (7. adımda çizilecek).
+
+Doğrulanacak (koddan çıkarım, oyunda denenmedi): oyuncu Tesis ya da Şirket'teyken biten teslimatın sonuç penceresi hiç çıkmayabilir. 7. adımda oyunda denenecek.
+
+### Tesis sanatı (onaylandı 16 Aralık; `yonler.html` bölüm 25)
+
+Bölüm 25'teki resimler Unity görüntüsü değildir (temiz bir Tesis görüntüsü `tools/tesis_isik.py` ile renklendirildi). Seçilen yön 8. adımda Unity'de kurulup üç çözünürlükte gösterilecek; kesin değerler orada belirlenir.
+
+- **Işık yönü B: mavi saat.** Sahne arayüzle aynı lacivert tonda; rampa lambaları sıcak yanar. Işık sabittir, gün döngüsü yok.
+- **Sıcak rampa lambaları sahnenin ışığıdır;** arayüzde kehribar kuralı aynen sürer (yalnız ödül tutarı ve ana düğme).
+- **Başlangıç değerleri** (Unity'de ayarlanacak): ana ışık `#9DB8E8` güç 0,55; ortam ufku `#3A4C68`; gök ve sis `#1B2C44`; renk sıcaklığı −12, doygunluk −5; gölge gücü 0,35. Bugün: `#FFE6C2` güç 1,3, gök `#9EC2DB`, sıcaklık +6.
+- **Serin malzeme paleti** (başlangıç): duvar `#C6CED8`, çatı `#3F5873`, rampa kapısı `#3A6E96`, beton `#9AA3AD`, avlu şeridi `#3A4250`, yol `#2E3542`, çim `#3F6B4E`, ağaç `#3A6650`, güvenlik sarısı `#E3B93A`, rampa lambası `#FFB347`; kamyon kabini aynı.
+- **Yeni gerçek ışık eklenmez;** lambalar ışık saçmayan yüzey ve parıltı resmi olarak kalır, parlama kapalı. "Düşük" kalitede renk ayarı kapalı olduğu için serinlik malzeme ve ışıktan gelir.
+- **Göstergeler** ortak değerlerden okur: rampa etiketi cam hap ve 6 pt durum noktası (camgöbeği dolu ya da yanaşıyor, soluk boş, pembe sorun; yazı hep yanında). Tesis ekranında ana düğme yok; "İnşa" ikincil düğme, ana düğme inşa panelinde.
+- **İnşa modu:** yerleştirilebilir alan camgöbeği, yerleştirilemez alan uyarı pembesi.
+- **Uygulamada:** renk ve ışık `FacilitySceneSetup.EnsureMaterials` ve `FacilityEffectsSetup` değerlerine yazılır, sahne yeniden üretilir; `Facility.unity` bu kez gerçekten değişir ve **commit'ten önce sorulur.** Değişecek testler 8. adımda tek tek sorulacak (`FacilityEffectsSetupTests` içindeki sıcak ışık ve ısıtan renk ayarı testleri, çim rengi testi, gösterge renk testleri).
+
+### Boş ve özel durumlar (onaylandı 16 Aralık; `yonler.html` bölüm 26)
+
+- **Durum bloğu:** listenin yerinde, ortada; 24 pt ikon, başlık (kart başlığı boyu), en çok bir satır açıklama, en çok bir düğme. Söz veren cümle yazılmaz.
+- **Yükleniyor:** listelerde hareketsiz iskelet kartlar; pencerelerde ve tek değerli yerlerde dönen işaret ve "Yükleniyor…". İlk 0,3 sn hiçbir şey gösterilmez; üst barda değer gelene kadar "—".
+- **Boş:** şehirde "Bu şehirden çıkan açık iş yok" ve "Tüm işler ›"; İşler › Açık "Şu an açık iş yok", Aktif "Aktif işin yok" ve "Açık işlere bak ›", Geçmiş "Henüz tamamlanan iş yok".
+- **Okuma hatası:** uyarı pembesi ikon, "İşler yüklenemedi", ikincil "Tekrar Dene". Yalnız okuma yenilenir; para ve iş komutları asla kendiliğinden yeniden gönderilmez.
+- **Bağlantı yok:** üst barın altında pembe hap (`cloud_off` ikonu, 16 Aralık'ta sete eklendi), bağlantı gelince 0,12 sn'de solar; o sırada ana düğmeler kapalı görünür ve altında "Bağlantı yok" yazar. Bağlantının nasıl algılanacağı uygulamada doğrulanacak.
+- **Komut hatası:** düğmenin yanında pembe satır ve hata sesi; kehribar ve camgöbeği hata satırları kalkar. Hata bildirimi 4 sn, başarı 3 sn.
+- **Demo:** tek işaret (üst bardaki "Demo" rozeti) ve tek cümle ("Demo: canlı bağlantı yok."); "test modu" sözü oyuncuya görünmez.
+- **İlk açılış:** sıra bugünkü gibi. Rehber kartı anlattığı sekmenin üstünde durur, sekme camgöbeği çerçeveli, gerisi kararır; "İleri" kartın ana düğmesi, "Geç" yazı düğmesi. Açılış ekranının zemini arayüz laciverti (`#0B1622`); bu ProjectSettings değişikliği o adımın commit'inde ayrıca gösterilecek.
+- **Kilitli:** soluk yazı, 16 pt kilit, "Yakında" rozeti (büyük harf yok); dokununca 3 sn'lik bildirim.
+- **Süre biçimi** her yerde boşluklu: "12 dk", "1 sa 5 dk", "4 dk 30 sn". Komut gönderilirken her yerde "Gönderiliyor…".
+- **Metin sadeleştirmeleri** (bölüm 26'daki tablo) onaylandı; uygulama adımlarında üç dil tablosuna (en/tr/de) birlikte eklenir. Rehber metinlerinde "Sözleşmeler" yerine "İşler".
+
+## 8. Hareket ve geri bildirim
+
+**Onaylandı (16 Aralık);** `yonler.html` bölüm 23 (oynatılabilir, oyunun kendi sesleriyle). Bu bölümün eski tablosu (24 pt kayma, sıralı kart belirmesi, halka nabzı, 400 ms sayaç) kalktı.
+
+Bugün (koddan okundu): açılış hareketli (0,18 sn), kapanış anında; İşler paneli belirirken şehir paneli, teslimat penceresi ve inşa tepsisi bir anda çıkıyor; aynı tür geçiş için dört ayrı süre (0,18 / 0,20 / 0,35 / 0,40 sn) ve üç ayrı "yay" eğrisi var; teslimat sonucu sessiz ve titreşimsiz açılıyor; sözleşme kabulü başarıda da hatada da sessiz; para azalınca sayı anında değişiyor; "Düşük" efekt kalitesi ödül kartını, bölge menüsünü ve harita uçuşunu kapatmıyor. Hiçbir yerde sarsıntı ya da boşta dönen animasyon yok.
+
+| Ad | Süre | Eğri | Nerede |
+| --- | --- | --- | --- |
+| Basış / bırakış | 0,07 / 0,14 sn | çıkış | Düğmeler (bugünkü) |
+| Kapanış | 0,12 sn | giriş | Panel, pencere, menü (bugün anında) |
+| Açılış | 0,18 sn | çıkış | Panel, pencere, menü, ekran değişimi (bugünkü) |
+| Kayma | 0,20 sn | çıkış | Alt menünün boş alana kayması (onaylı) |
+| Ödül kartı | 0,35 sn | yay | Yalnız ödül ve seviye penceresi |
+| Rota önizlemesi | 0,35 sn | yumuşak | Karta dokununca çizilen rota (bugün 1,2 sn) |
+| Harita uçuşu | 0,48 sn | yumuşak | Bölgeye ve şehre gidiş (şehre gidiş bugün anında sıçrıyor) |
+| Sayaç | 0,80 sn | çıkış | Üst bardaki para ve XP (bugünkü) |
+| Rota çizimi | 1,20 sn | yumuşak | Yeni teslimatın çizgisi (bugünkü) |
+| Bildirim şeridi | 3 sn durur | çıkış / düz | 0,18 sn belirir, 0,35 sn solar; hata 4 sn |
+
+Eğriler: çıkış = `UiFeel.EaseOutCubic` (beliren her şey), giriş = kübik giriş (kaybolan her şey), yay = `UiFeel.EaseOutBack` (yalnız ödül anı), yumuşak = bugünkü kamera eğrisi.
+
+Kurallar: açılan her şey kapanırken de hareket eder, daha kısa. Panel geldiği yönden gelir (sağdan 16 pt), pencere yerinde hafifçe büyür. İçerik ilk karede yerindedir; kartlar sırayla belirmez, halka nabız atmaz. Boşta animasyon yok ("yükleniyor" işareti ve yoldaki kamyon dışında). Hata: sarsıntı yok, pembe neden satırı ve hata sesi, her yerde aynı. "Düşük" efekt kalitesi her hareketi anında yapar; sesler kalır. Hareket `Update` içinde bellek ayırmaz.
+
+Ödül anları (tutarları yalnız backend verir, sayaç iki backend değeri arasında sayar):
+
+- **Teslimat bitti:** pencere 0,35 sn'de yaylanarak açılır, ödül sesi çalar (bugün sessiz). "Devam"da titreşim, pencere solar, altı para tutardan cüzdana uçar (0,62 sn; "Düşük" kalitede hiç uçmaz. Bugün yüksek 10, orta 5; onaylı yeni sayılar yüksek 6, orta 3), ilk para varınca para sesi, cüzdan kutusu bir kez büyür, sayı 0,8 sn'de sayar.
+- **Para sayacı:** artışta sayar ve tıkırdar; azalışta 0,4 sn'de sessizce geri sayar.
+- **Seviye atlama:** oyunun tek büyük anı; kart yaylanır, rozet büyür, melodi çalar, konfeti 1 sn: 18 parça, serin renkler (camgöbeği, buz, beyaz), aralarında birkaç kehribar parça. Bu, kehribar kuralının sahibince onaylanan tek istisnasıdır.
+
+**Uygulamada denetlenecek (sahibin notu, 16 Aralık):** sayaç tıkırtısı Unity'de aşırı tekrarlanmamalı; uygulanırken ayrıca kontrol edilir (bugünkü kural: tıklar arası en az 0,075 sn).
+
+Doğrulanacak: teslimat sonucunda backend XP veriyorsa XP parçaları da uçar (bugün uçmuyor); 7. adımda sözleşmeden okunacak.
+
+## 9. Tutarlılık: ad farkları
+
+Onaylanan: iş ekranının tek adı **İşler** (alt menü, panel, düğme "İşe Git"; en: Jobs; de: Aufträge).
+
+Önerilen diğer birleştirmeler (onay bekliyor):
+
+| Konu | Bugün | Öneri |
+| --- | --- | --- |
+| Görev | Üç anlam: araç ataması, personel rolü, günlük görev | Atama: "İşte". Rol: "Rol". "Görev" yalnızca günlük görevler. |
+| Tesis / Depo | Sekme "Tesis"; harita modu "Depolar"; panelde "deponuz" | Bina ve ekran: **Tesis**. Bonus terimi: **Depo bonusu**. Harita modu "Tesis". |
+| Hitap | "deponuz" (siz) ile "paran" (sen) karışık | Tek hitap; önerim "sen". Taslaklar bugünkü metinle çizildi. |
+| Araç | "Kamyon", "tır", "araç" | Tür adı **Kamyon**; "tır" kalkar. |
+| Yük | "Yük" ve "Kargo"; "Genel Yük" ve "Genel yük" | Her yerde **Yük**. |
+| Sevkiyat / Teslimat | "Aktif sevkiyat", "Sevkiyatta", "Teslimat tamamlandı" | Yoldaki iş: **Teslimat**; "Sevkiyatta" → "Yolda". |
+| Rampa durumu | "Geliyor" ve "Yanaşıyor" | **Yanaşıyor**. |
+| Otoyol ücreti | "Otoyol" ve "Otoyol ücreti" | **Otoyol ücreti**. |
+| Net | "Net kazanç" ve "net kâr" | **Net kâr**. |
+| Vazgeçme | "İptal" ve "Vazgeç" | Geri alınabilir adım: **Vazgeç**; inşaat iptali: **İptal et**. |
+| Büyük harf | "Kabul Et", "Takip Et" ile "Yola çık", "Sürücü ata" | Tek düzen (hangisi olacağı kararını bekliyor; taslakta "İşe Git"). |
+| Marka | Ekranda "LogistiCore", sabitte "LOGISTICORE" | **LogistiCore**. |
+| Almanca | "Flotte" ve "Fuhrpark"; "Prämie", "Vergütung", "Belohnung"; "XP" ve "EP"; `ops.fleet.error` içinde Türkçe "Filo" | Flotte, Vergütung ve Belohnung, XP; hata düzeltilir. |
+| İngilizce | "Warehouses" ve "Depots" | Facility. |
+
+## 10. Veri sınırları (sahte veri yok)
+
+- Nüfus, ekonomi gücü, talep, risk ve Pazar verisi yok; gösterilmez.
+- **Rampa sayısı (onaylandı):** backend gönderiyor; haritanın okuma modeline rampa sayısı ve soğuk oda alanları eklenir. Backend değişmez.
+- **Araç sayıları (onaylandı):** yalnızca depo şehrinde filo toplamı (kamyon, sürücü). Şehir bazında sayı ve çekici/kamyon ayrımı yok; backend sözleşmesine dokunulmaz.
+- **Yük ve ağırlık (onaylandı):** kartta görünür; FB13'teki "kartta yük yok" kararı bilerek geri alındı.
+- **Bonus yüzdesi:** backend'in gönderdiği değer; istemci hesaplamaz, en küçük ve en büyüğünü gösterir.
+- **Kamyon ikonları:** yalnızca gerçek teslimatlar.
+- **Şehir alt başlıkları:** kullanılmıyor (16 Aralık). Banner üstünde yazı yok; `sehir-alt-basliklari.md` yalnızca kayıt.
+
+## 11. Uygulama (taslak onayından sonra)
+
+Değerler tek yerde toplanır: `MapHudPalette` yeni adlarla genişletilir (`ShellPalette` ona bağlanır), ölçüler `ShellTypography` yanına eklenir. Yeni yönetici sınıf yok.
+
+Sıra (16 Aralık'ta onaylandı):
+
+1. Device Simulator ölçek doğrulaması (iPhone 13/15, 1080p Android).
+2. Barlow: lisans satırı ve Türkçe/Almanca harf denemesi.
+3. Ortak değerler (renk, yazı, boşluk, köşe, cam panel, düğme). **Tamamlandı (16 Aralık, commit `bfba440`):** `MapHudPalette` (yeni renkler), `UiScale`, `UiMetrics`, `UiType`, `UiFonts`, `UiFeel` (hareket süreleri), `UiShapes`, `UiGlass`, `UiButtons` + `UiButtonFace`, `UiSpinner`. Ekranlar bu değerlere kendi adımlarında geçer.
+4. Üst kutular ve alt menü.
+5. Şehir paneli (yukarıdaki görsel kararlarıyla).
+6. Harita (yol ağı, seçili şehir halkası, gerçek teslimatlarda kamyon ikonu).
+7. İşler, Filo, Şirket.
+8. Tesis.
+
+Her adım ayrı commit; her adımdan sonra 1920×1080, 932×430 ve 844×390'da önce/sonra görüntüsü alınır ve onay beklenir. Değişecek testler adımdan önce listelenir; hiçbiri onaysız değişmez.
+
+Kontrol: Roslyn derlemesi, `python -I tools/check-unity-messages.py` (0 bulgu), ilgili EditMode testleri.
+
+Gösterim kuralı (16 Aralık): onaya yalnızca gerçek oyun ekranlarının önce/sonra görüntüleri sunulur; katalog ya da örnek sayfa gösterilmez. Her görüntünün altına oyuncunun gözünden 2-3 cümleyle "ne değişti, neden daha iyi" yazılır.
+
+Açık karar (16 Aralık, şehir paneli adımında gösterilecek): **panelin altından hiçbir harita yazısı okunmamalı.** 3. adımın denemesinde cam panelin altından şehir adları okunuyordu. İki seçenek gerçek şehir paneliyle 844×390'da yan yana gösterilecek: (A) cam yaklaşık 0,95; (B) panelin kapladığı alandaki harita adları gizlenir.
+
+### Bugünkü kırmızı testler (15 Aralık, tam EditMode koşusu: 1535 testten 4'ü)
+
+| Test | Durum |
+| --- | --- |
+| `MapTopHudTests.ProtectedFiles_UnchangedAndNoFakeChrome` | Bilinen: yerel ProjectSettings değişikliği. |
+| `MapTurkeyNetworkTests.Bake_IsDeterministicAndMatchesTheCommittedCatalog` | Bilinen: satır sonu (CRLF). |
+| `Fb13CityCardAndIconTests.CityCard_ShowsNoCargoAndStaysTwoLines_844And1920_EnTrDe` | Kod değişikliği değil, ortam farkı: sonuç editördeki Game view boyutuna bağlı (aşağıda). Şehir paneli adımında bu test zaten değişecek. |
+| `MapCountryLabelTests.Margin_KeepsSeparatedEuropeanNamesCenteredAndMeasuresRegionalCost` | Kararsız: bellek ölçümü koşu sırasına duyarlı (bir yeşil, bir kırmızı). Şimdilik dokunulmuyor. |
+
+FB13 testinin nedeni (16 Aralık): test paneli 1920×1080 için kurar, ama yazı genişliği editördeki gerçek Game view ölçeğiyle ölçülür (`MapTextFit.Width`, `Text.pixelsPerUnit`). Almanca "12.840 LGC · 11Std 32Min" satırı en küçük yazıda bile sınırda: yaklaşık 363 birimlik yere, ölçeğe göre ya sığıyor ya da birkaç birim taşıyor (örneğin 0,62 ölçekte 372). Aynı kodla ölçek 0,5 / 0,8 / 1,083 iken kart 2 satır (yeşil); 0,398 (844×390) / 0,62 (Free Aspect, küçük pencere) / 1,0 (1920×1080) / 1,195 (2532×1170) / 2,0 (4K) iken süre alt satıra iniyor (kırmızı). Kod `ebc3328` ile aynı; yerelleştirme tablolarındaki yerel fark bu metinleri etkilemiyor. Yeni kartta ödül ve süre ayrı satırlarda olacağı için bu sınır durumu ortadan kalkar; yeni testler ölçüyü Game view'dan bağımsız kuracak.
