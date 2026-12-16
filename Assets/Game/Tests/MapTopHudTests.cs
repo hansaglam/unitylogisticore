@@ -4,6 +4,7 @@ using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -346,20 +347,26 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void LevelBadge_IsASolidDiscWithTheNumberOnIt()
+        public void LevelBadge_IsALitDiscWithTheNumberOnIt()
         {
             var badge = Find(_shell.transform, "LevelBadge");
             var value = Find(_shell.transform, "LevelValue");
             Assert.IsNotNull(badge);
             Assert.IsNotNull(value);
             var image = badge.GetComponent<Image>();
-            Assert.AreEqual(MapHudGlyphs.Rounded(), image.sprite);
+            // Visual identity (16 Dec): the disc is the guide's round shape, lit in the "selected and live"
+            // cyan with a cyan line around it, not a solid accent disc.
+            Assert.AreEqual(UiShapes.Fill(), image.sprite);
             Assert.IsNotNull(image.sprite);
             // The badge kind has no icon; the disc is a shape.
             Assert.IsNull(MapHudIcons.Get(MapHudIcons.Badge));
             Assert.AreEqual(Image.Type.Sliced, image.type);
-            Assert.AreEqual(MapHudPalette.Accent, image.color);
+            Assert.AreEqual(MapHudPalette.CyanFill, image.color);
             Assert.IsFalse(image.raycastTarget);
+            var line = badge.Find("Line");
+            Assert.IsNotNull(line, "the disc's line");
+            Assert.AreEqual(MapHudPalette.CyanLine, line.GetComponent<Image>().color);
+            Assert.IsFalse(line.GetComponent<Image>().raycastTarget);
             Assert.AreEqual(badge.parent, value.parent);
             Assert.Greater(value.GetSiblingIndex(), badge.GetSiblingIndex(), "the number draws over the disc");
             Assert.AreEqual(TextAnchor.MiddleCenter, value.GetComponent<Text>().alignment);

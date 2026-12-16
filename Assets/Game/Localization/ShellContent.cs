@@ -190,7 +190,7 @@ namespace LogistiCore.Localization
             new Line(CompanyMarket, "Marketplace", "Pazar", "Marktplatz"),
             new Line(TabWorldMap, "World Map", "Dünya Haritası", "Weltkarte"),
             new Line(TabFacility, "Facility", "Tesis", "Anlage"),
-            new Line(TabContracts, "Contracts", "Sözleşmeler", "Aufträge"),
+            new Line(TabContracts, "Jobs", "İşler", "Aufträge"),
             new Line(TabFleet, "Fleet", "Filo", "Flotte"),
             new Line(TabCompany, "Company", "Şirket", "Unternehmen"),
             new Line(SettingsTitle, "Settings", "Ayarlar", "Einstellungen"),

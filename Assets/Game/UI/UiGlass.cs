@@ -29,6 +29,50 @@ namespace LogistiCore.UI
             return root;
         }
 
+        /// <summary>
+        /// A small floating glass surface: a top chip, the status chip. The same glass as a panel with a corner of
+        /// <paramref name="radiusPoints"/> and the lighter shadow a small thing casts.
+        /// </summary>
+        public static RectTransform Chip(Transform parent, string name, float unit, float radiusPoints, out Image fill)
+        {
+            var root = OverlayWidgets.Node(parent, name);
+            Shadow(root, radiusPoints, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, MapHudPalette.Shadow, unit);
+            fill = Plate(root, "Fill", MapHudPalette.Glass, radiusPoints, unit, true);
+            Outline(root, MapHudPalette.Line, radiusPoints, UiMetrics.LineWidth, unit);
+            TopLight(root, MapHudPalette.TopLight, radiusPoints, unit);
+            return root;
+        }
+
+        /// <summary>
+        /// Fits glass built by <see cref="Panel(Transform,string,float,out Image)"/> or <see cref="Chip"/> to a
+        /// new <paramref name="unit"/> (the screen changed size): corners, line and shadow keep their points.
+        /// </summary>
+        public static void Refit(Transform glass, float radiusPoints, float shadowOffsetPoints, float shadowBlurPoints, float unit)
+        {
+            if (glass == null)
+                return;
+
+            var radius = radiusPoints * unit;
+            Corner(glass.Find("Fill"), radius);
+            Corner(glass.Find("Line"), radius);
+            Corner(glass.Find("TopLight"), radius);
+            var shadow = glass.Find("Shadow") as RectTransform;
+            if (shadow == null)
+                return;
+
+            Corner(shadow, radius);
+            var side = UiShapes.ShadowSide(shadowBlurPoints) * unit;
+            shadow.offsetMin = new Vector2(-side, -UiShapes.ShadowBottom(shadowOffsetPoints, shadowBlurPoints) * unit);
+            shadow.offsetMax = new Vector2(side, UiShapes.ShadowTop(shadowOffsetPoints, shadowBlurPoints) * unit);
+        }
+
+        static void Corner(Transform part, float radiusUnits)
+        {
+            var image = part != null ? part.GetComponent<Image>() : null;
+            if (image != null)
+                image.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, radiusUnits);
+        }
+
         /// <summary>A card inside a panel: one tone lighter, quiet line, no shadow.</summary>
         public static RectTransform Card(Transform parent, string name, float unit, out Image fill)
         {

@@ -563,7 +563,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0f, metrics.Summary.xMin, 0.5f, width + "x" + height);
             Assert.AreEqual(width, metrics.Summary.xMax, 0.5f, width + "x" + height);
             Assert.AreEqual(0f, metrics.Summary.yMin, 0.5f, width + "x" + height);
-            Assert.Greater(metrics.Summary.yMax, safe.yMin, width + "x" + height);
+            // Visual identity (16 Dec): no strip at the bottom. The operations status is a small chip that
+            // floats over the map, so nothing is kept above the safe area's lower edge and the map reaches it.
+            Assert.AreEqual(safe.yMin, metrics.Summary.yMax, 0.5f, width + "x" + height);
+            Assert.AreEqual(safe.yMin, metrics.Viewport.yMin, 0.5f, width + "x" + height);
             Assert.Less(metrics.Summary.yMax - safe.yMin, safe.height * 0.1f, width + "x" + height);
             // The left rail is gone: it has no width and the map viewport starts at the safe-area edge.
             Assert.AreEqual(0f, metrics.Rail.xMin, 0.5f, width + "x" + height);

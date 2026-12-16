@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using LogistiCore.EditorTools;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.Localization;
 using UnityEditor.SceneManagement;
@@ -200,10 +201,15 @@ namespace LogistiCore.Tests
                 var again = MapCommandShell.Attach(scene);
                 Assert.AreSame(shell, again);
                 shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-                Assert.AreEqual(1f, GraphicAlpha(shell.transform, "CommandHeader"), 0.001f);
+                // Visual identity (16 Dec): no bar behind the top chips. The header only holds them: it draws
+                // nothing and lets a touch between the chips reach the map.
+                Assert.AreEqual(0f, GraphicAlpha(shell.transform, "CommandHeader"), 0.001f);
+                Assert.IsFalse(Find(shell.transform, "CommandHeader").GetComponent<Image>().raycastTarget);
                 Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
                 Assert.AreEqual(1f, GraphicAlpha(shell.transform, "ContextPanel"), 0.001f);
-                Assert.AreEqual(1f, GraphicAlpha(shell.transform, "SummaryBar"), 0.001f);
+                // The status is a glass chip: its own image only takes the touch, the glass under it shows.
+                Assert.AreEqual(0f, GraphicAlpha(shell.transform, "SummaryBar"), 0.001f);
+                Assert.IsNotNull(Find(shell.transform, "SummaryBar").Find(UiTopChips.GlassName + "/Fill"));
                 Assert.IsNull(Find(shell.transform, "BrandMark"));
                 Assert.AreEqual(1, CountNamed(shell.transform, "RegionChip"));
                 Assert.AreEqual("Logisti", Find(shell.transform, "Brand").GetComponent<Text>().text);
@@ -234,6 +240,8 @@ namespace LogistiCore.Tests
                         continue;
 
                     var name = graphics[i].gameObject.name;
+                    if (ChipGlass(graphics[i].transform))
+                        continue;
                     Assert.IsTrue(AllowedRaycast(name), name);
                 }
 
@@ -302,9 +310,14 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0f, 186f + phoneHeader.anchoredPosition.x * phoneScale, 1f);
                 Assert.AreEqual(2868f, 186f + (phoneHeader.anchoredPosition.x + phoneHeader.sizeDelta.x) * phoneScale, 1f);
                 Assert.AreEqual(1320f, 60f + (phoneHeader.anchoredPosition.y + phoneHeader.sizeDelta.y) * phoneScale, 1f);
-                Assert.AreEqual(0f, 60f + phoneSummary.anchoredPosition.y * phoneScale, 1f);
-                Assert.AreEqual(0f, 186f + phoneSummary.anchoredPosition.x * phoneScale, 1f);
-                Assert.AreEqual(2868f, 186f + (phoneSummary.anchoredPosition.x + phoneSummary.sizeDelta.x) * phoneScale, 1f);
+                // Visual identity (16 Dec): the status is a chip inside the map viewport, in its lower half, not
+                // a strip across the screen's bottom edge.
+                var summaryLeft = 186f + phoneSummary.anchoredPosition.x * phoneScale;
+                var summaryBottom = 60f + phoneSummary.anchoredPosition.y * phoneScale;
+                Assert.GreaterOrEqual(summaryLeft, shell.Viewport.xMin - 0.5f);
+                Assert.LessOrEqual(summaryLeft + phoneSummary.sizeDelta.x * phoneScale, shell.Viewport.xMax + 0.5f);
+                Assert.GreaterOrEqual(summaryBottom, shell.Viewport.yMin - 0.5f);
+                Assert.Less(summaryBottom + phoneSummary.sizeDelta.y * phoneScale, shell.Viewport.center.y);
                 AssertTransport(shell, 2868f, 1320f, phone);
                 Assert.AreEqual(2868f, 186f + (phoneContext.anchoredPosition.x + phoneContext.sizeDelta.x) * phoneScale, 1f);
                 var brand = Find(shell.transform, "Brand") as RectTransform;
@@ -393,6 +406,20 @@ namespace LogistiCore.Tests
                 if (graphics[i].gameObject != transport.Button.gameObject)
                     Assert.IsFalse(graphics[i].raycastTarget, label + " " + graphics[i].name);
             }
+        }
+
+        /// <summary>
+        /// The glass of a chip that only shows something (the brand, the level, the balance): it stops a touch
+        /// from reaching the map under the chip. Button chips leave the touch to the button.
+        /// </summary>
+        static bool ChipGlass(Transform graphic)
+        {
+            if (graphic.name != "Fill" || graphic.parent == null || graphic.parent.name != UiTopChips.GlassName)
+                return false;
+
+            var chip = graphic.parent.parent;
+            return chip != null
+                && (chip.name == UiTopChips.BrandChipName || chip.name == MapTopHud.LevelRootName || chip.name == MapTopHud.BalanceRootName);
         }
 
         static bool AllowedRaycast(string name)

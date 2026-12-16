@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -54,8 +55,9 @@ namespace LogistiCore.Tests
                 Assert.IsNull(Find(shell.transform, "Home"));
                 Assert.AreEqual("Logisti", Find(shell.transform, "Brand").GetComponent<Text>().text);
                 Assert.AreEqual("Core", Find(shell.transform, "BrandCore").GetComponent<Text>().text);
-                Assert.AreEqual(MapHudPalette.Text, Find(shell.transform, "Brand").GetComponent<Text>().color);
-                Assert.AreEqual(MapHudPalette.Accent, Find(shell.transform, "BrandCore").GetComponent<Text>().color);
+                // Visual identity (16 Dec): "Logisti" in the guide's ink, "Core" in its cyan.
+                Assert.AreEqual(MapHudPalette.Ink, Find(shell.transform, "Brand").GetComponent<Text>().color);
+                Assert.AreEqual(MapHudPalette.Cyan, Find(shell.transform, "BrandCore").GetComponent<Text>().color);
                 Assert.IsNotNull(Find(shell.transform, "RegionChip").Find("Glyph").GetComponent<Image>().sprite);
                 Assert.IsNotNull(Find(shell.transform, "RegionChip").Find("Chevron").GetComponent<Image>().sprite);
                 Assert.IsFalse(Find(shell.transform, "RegionChip").Find("Glyph").GetComponent<Image>().raycastTarget);
@@ -173,10 +175,20 @@ namespace LogistiCore.Tests
             var chipHeight = header.rect.height + chip.sizeDelta.y;
             if (chip.rect.height > 1f)
                 chipHeight = chip.rect.height;
-            var gap = MapCommandLayout.BrandChipGapCanvas(brand.GetComponent<Text>().fontSize);
+            // Visual identity (16 Dec): the brand is its own glass chip; the region chip's face follows it after
+            // the 6 pt chip gap, and the region's 44 pt touch area never reaches the brand's words.
+            var unit = UiScale.Unit(screen.y, scale);
+            var brandChip = Find(shell.transform, UiTopChips.BrandChipName) as RectTransform;
+            var face = chip.Find(UiTopChips.FaceName) as RectTransform;
+            Assert.IsNotNull(brandChip, screen.ToString());
+            Assert.IsNotNull(face, screen.ToString());
             Assert.GreaterOrEqual(
-                chip.anchoredPosition.x - (brandCore.anchoredPosition.x + brandCore.sizeDelta.x),
-                gap - 0.75f,
+                UiTopChips.FaceLeft(chip, face.sizeDelta.x) - (brandChip.anchoredPosition.x + brandChip.sizeDelta.x),
+                UiMetrics.TopChipGap * unit - 0.75f,
+                screen.ToString());
+            Assert.GreaterOrEqual(
+                chip.anchoredPosition.x,
+                brandCore.anchoredPosition.x + brandCore.sizeDelta.x - 0.75f,
                 screen.ToString());
             Assert.Greater(chipLeft, coreRight + 0.5f, screen.ToString());
             Assert.GreaterOrEqual(chipLeft, safe.xMin - 0.5f, screen.ToString());

@@ -97,7 +97,9 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(chipTransform.Find("Name"));
             Assert.AreSame(MapRegionGlyphs.Globe, chipTransform.Find("Glyph").GetComponent<Image>().sprite);
             Assert.AreSame(MapRegionGlyphs.Chevron, chipTransform.Find("Chevron").GetComponent<Image>().sprite);
-            Assert.AreSame(MapRegionGlyphs.Plate, chipTransform.Find("Face").GetComponent<Image>().sprite);
+            // Visual identity (16 Dec): the face is a glass chip like the others, not the old plate.
+            Assert.IsNotNull(chipTransform.Find(UiTopChips.FaceName + "/" + UiTopChips.GlassName + "/Fill"));
+            Assert.IsNull(chipTransform.Find("Face").GetComponent<Image>());
 
             // Only the chip itself takes the touch.
             var graphics = bar.RegionChip.GetComponentsInChildren<Graphic>(true);
@@ -124,15 +126,27 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(core, label);
                 Assert.IsTrue(chip.gameObject.activeInHierarchy, label);
 
+                // The face (what shows) is inside the header band. The button around it is the 44 pt touch
+                // area: it reaches at most 5 pt under the band and stays under the header's top and inside its
+                // sides.
                 var headerRect = World(header);
                 var chipRect = World(chip);
-                Assert.IsTrue(Contains(headerRect, chipRect), label + " chip " + chipRect + " header " + headerRect);
+                var faceRect = World((RectTransform)chip.Find(UiTopChips.FaceName));
+                var scale = MapHudLayout.CanvasScale(w, h);
+                var unit = UiScale.Unit(h, scale);
+                var world = header.rect.height > 0.01f ? headerRect.height / header.rect.height : 1f;
+                var reach = (UiMetrics.MinTouch - UiMetrics.TopChipHeight) * 0.5f * unit * world;
+                Assert.IsTrue(Contains(headerRect, faceRect), label + " face " + faceRect + " header " + headerRect);
+                Assert.IsTrue(Contains(chipRect, faceRect), label + " face inside its touch area");
+                Assert.GreaterOrEqual(chipRect.xMin, headerRect.xMin - 0.5f, label + " chip " + chipRect + " header " + headerRect);
+                Assert.LessOrEqual(chipRect.xMax, headerRect.xMax + 0.5f, label + " chip " + chipRect + " header " + headerRect);
+                Assert.LessOrEqual(chipRect.yMax, headerRect.yMax + 0.5f, label + " chip " + chipRect + " header " + headerRect);
+                Assert.GreaterOrEqual(chipRect.yMin, headerRect.yMin - reach - 0.5f, label + " chip " + chipRect + " header " + headerRect);
                 Assert.IsTrue(Contains(headerRect, World(brand)), label + " brand");
                 Assert.IsTrue(Contains(headerRect, World(core)), label + " core");
 
                 // At least one touch target, in screen pixels.
-                var scale = MapHudLayout.CanvasScale(w, h);
-                var touch = MapCommandLayout.TouchPixels(w, h);
+                var touch = Mathf.Max(MapCommandLayout.TouchPixels(w, h), UiMetrics.MinTouch * UiScale.Screen(h));
                 Assert.GreaterOrEqual(chip.sizeDelta.x * scale, touch - 1f, label);
                 Assert.GreaterOrEqual(chip.sizeDelta.y * scale, touch - 1f, label);
 

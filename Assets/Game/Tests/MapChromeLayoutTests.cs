@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -38,7 +39,7 @@ namespace LogistiCore.Tests
         static readonly string[] Locales = { "tr", "en", "de" };
 
         [Test]
-        public void PhoneTransport_ShowsRoadAndFutureModesWithoutFooterOverlap()
+        public void PhoneTransport_ShowsRoadAndFutureModesWithoutStatusChipOverlap()
         {
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var beforeSettings = Sha(ProjectSettingsPath);
@@ -58,16 +59,21 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapTransportMenu.ModeCount, MapContent.TransportModes.Length);
                 Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
 
+                // Visual identity (16 Dec): the footer strip is gone; the status is a chip that floats beside
+                // the transport control, on its baseline.
                 var summary = Find(shell.transform, "SummaryBar") as RectTransform;
                 var scale = MapHudLayout.CanvasScale(2868f, 1320f);
                 var summaryTop = 60f + (summary.anchoredPosition.y + summary.sizeDelta.y) * scale;
+                var summaryLeft = phone.xMin + summary.anchoredPosition.x * scale;
                 var transport = shell.Transport;
                 transport.Toggle();
                 Assert.IsTrue(transport.List.gameObject.activeInHierarchy);
 
                 var touch = MapCommandLayout.TouchPixels(2868f, 1320f);
                 var button = TransportGeometry.ButtonScreenRect(shell, 2868f, 1320f, phone);
-                Assert.GreaterOrEqual(button.yMin, summaryTop - 0.5f, "button footer");
+                Assert.GreaterOrEqual(button.yMin, metrics.Viewport.yMin - 0.5f, "the button stays in the map viewport");
+                Assert.GreaterOrEqual(summaryLeft, button.xMax - 0.5f, "the status chip starts after the button");
+                Assert.GreaterOrEqual(button.yMax, summaryTop - 0.5f, "the open list starts above the status chip");
                 Rect previous = default;
                 for (var i = 0; i < MapTransportMenu.ModeCount; i++)
                 {
@@ -78,7 +84,7 @@ namespace LogistiCore.Tests
                     Assert.GreaterOrEqual(row.yMin, button.yMax - 0.5f, "Mode" + i + " above the button");
                     Assert.GreaterOrEqual(row.xMin, metrics.Viewport.xMin - 0.5f, "Mode" + i);
                     Assert.LessOrEqual(row.yMax, metrics.Viewport.yMax + 0.5f, "Mode" + i + " below the header");
-                    Assert.GreaterOrEqual(row.yMin, summaryTop - 0.5f, "Mode" + i + " footer");
+                    Assert.GreaterOrEqual(row.yMin, summaryTop - 0.5f, "Mode" + i + " above the status chip");
 
                     var icon = transport.Row(i).transform.Find("Icon") as RectTransform;
                     var label = transport.Row(i).transform.Find("Label") as RectTransform;
@@ -188,11 +194,24 @@ namespace LogistiCore.Tests
             var coreLeft = safe.xMin + (header.anchoredPosition.x + core.anchoredPosition.x) * scale;
             var coreRight = coreLeft + core.sizeDelta.x * scale;
             Assert.AreEqual(brandLeft + brand.sizeDelta.x * scale, coreLeft, 0.75f);
-            var gap = MapCommandLayout.BrandChipGapCanvas(brandText.fontSize);
+            // Visual identity (16 Dec): the brand is its own glass chip and the region chip's face follows it
+            // after the 6 pt chip gap. The region button's touch area (44 pt around the 34 pt face) never
+            // reaches the brand's words.
+            var unit = UiScale.Unit(height, scale);
+            var brandChip = Find(shell.transform, UiTopChips.BrandChipName) as RectTransform;
+            var face = chip.Find(UiTopChips.FaceName) as RectTransform;
+            Assert.IsNotNull(brandChip, width + "x" + height);
+            Assert.IsNotNull(face, width + "x" + height);
+            var brandChipRight = brandChip.anchoredPosition.x + brandChip.sizeDelta.x;
+            Assert.LessOrEqual(core.anchoredPosition.x + core.sizeDelta.x, brandChipRight + 0.75f, width + "x" + height + " the words stay on their chip");
             Assert.GreaterOrEqual(
-                chip.anchoredPosition.x - (core.anchoredPosition.x + core.sizeDelta.x),
-                gap - 0.75f,
+                UiTopChips.FaceLeft(chip, face.sizeDelta.x) - brandChipRight,
+                UiMetrics.TopChipGap * unit - 0.75f,
                 width + "x" + height);
+            Assert.GreaterOrEqual(
+                chip.anchoredPosition.x,
+                core.anchoredPosition.x + core.sizeDelta.x - 0.75f,
+                width + "x" + height + " the region touch area clears the brand");
             var chipLeft = safe.xMin + (header.anchoredPosition.x + chip.anchoredPosition.x) * scale;
             var chipRight = chipLeft + chip.sizeDelta.x * scale;
             Assert.LessOrEqual(chipRight, safe.xMax + 0.5f);

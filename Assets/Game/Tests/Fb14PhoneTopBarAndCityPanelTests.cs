@@ -18,7 +18,10 @@ namespace LogistiCore.Tests
     /// the safe area, on the map header and on the shared top bar off the map. Item 4: on a phone the city panel's
     /// image area took so much height that one job card fitted; at least two cards must be whole without scrolling on
     /// the first frame, the city's drawing still square and recognisable. The real scenes, the first layout after the
-    /// tap (no LateUpdate refit), en/tr/de, 844×390 and 932×430. 1920×1080 is pinned unchanged for both.
+    /// tap (no LateUpdate refit), en/tr/de, 844×390 and 932×430. 1920×1080 is pinned unchanged for the city panel.
+    /// Visual identity step 4 (16 Dec): the top bar became separate glass chips. What is shown and takes a touch (the
+    /// region chip and the gear) is still a 44 × 44 pt target with a readable glyph inside the safe area; the gold
+    /// "+" and the bell are hidden in v2.0, and 1920×1080 follows the same point sizes as a phone.
     /// </summary>
     public sealed class Fb14PhoneTopBarAndCityPanelTests
     {
@@ -44,8 +47,11 @@ namespace LogistiCore.Tests
         /// <summary>The smallest drawing side, in points, that still reads as the city's landmark.</summary>
         const float RecognisablePoints = 28f;
 
-        /// <summary>The smallest "+", bell and gear glyph on a phone, in points (they draw 24 pt; were about 9 pt).</summary>
-        const float GlyphPoints = 22f;
+        /// <summary>
+        /// The smallest glyph of a top-bar icon button on a phone, in points: the guide's icon-button size
+        /// (20 pt, approved 16 Dec; they were about 9 pt before fb14).
+        /// </summary>
+        const float GlyphPoints = UiMetrics.IconNav;
 
         [SetUp]
         public void SetUp()
@@ -131,11 +137,11 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// 1920×1080 is unchanged: the glyphs, the wallet and coin icons and the button rects are what the bar drew
-        /// before fb14 (the old formulas, written out here), on the map and off it.
+        /// 1920×1080 follows the guide (visual identity, 16 Dec): the same point sizes as a phone times the screen
+        /// scale, on the map and off it. It no longer keeps the pre-fb14 desktop formulas.
         /// </summary>
         [Test]
-        public void TopBar_1920x1080_IsUnchanged_MapAndCompany()
+        public void TopBar_1920x1080_UsesTheGuideSizes_MapAndCompany()
         {
             MapCompanyStore.TryApplyTrusted(Economy("1501000"));
             var screen = new Vector2(1920f, 1080f);
@@ -147,7 +153,7 @@ namespace LogistiCore.Tests
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
                     shell.Apply(screen.x, screen.y, safe);
-                    AssertDesktopBarUnchanged(Find(shell.transform, "CommandHeader") as RectTransform, "map " + locale);
+                    AssertDesktopBar(Find(shell.transform, "CommandHeader") as RectTransform, "map " + locale);
                 }
             });
 
@@ -159,7 +165,7 @@ namespace LogistiCore.Tests
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
                     company.Apply(screen.x, screen.y, safe);
-                    AssertDesktopBarUnchanged(company.TopBar.Header, "company " + locale);
+                    AssertDesktopBar(company.TopBar.Header, "company " + locale);
                 }
             });
         }
@@ -169,12 +175,22 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(header, where);
             var scale = MapHudLayout.CanvasScale(screen.x, screen.y);
             var point = MapCommandLayout.PointScale(screen.x, screen.y);
+            var unit = UiScale.Unit(screen.y, scale);
             var headerRect = World(header);
+            // World units per canvas unit, for sizes compared against world rects.
+            var world = header.rect.height > 0.01f ? headerRect.height / header.rect.height : 1f;
+
+            // v2.0 shows no control that does nothing when tapped: the gold "+" and the bell are built but hidden.
+            foreach (var hidden in new[] { MapTopHud.GoldAddName, MapTopHud.NotificationsName })
+            {
+                var waiting = Find(header, hidden) as RectTransform;
+                Assert.IsNotNull(waiting, where + " " + hidden);
+                Assert.IsFalse(waiting.gameObject.activeInHierarchy, where + " " + hidden + " is not shown in v2.0");
+            }
+
             var controls = new[]
             {
                 Find(header, chipName) as RectTransform,
-                Find(header, MapTopHud.GoldAddName) as RectTransform,
-                Find(header, MapTopHud.NotificationsName) as RectTransform,
                 Find(header, MapTopHud.SettingsName) as RectTransform
             };
 
@@ -191,15 +207,28 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(hit, name + " has a hit graphic");
                 Assert.IsTrue(hit.raycastTarget, name + " the button itself takes the touch");
 
-                // The hit rect, in points: at least one touch target each way.
+                // The hit rect, in points: at least one touch target each way (and 44 of the guide's points).
                 var widthPt = control.rect.width * scale / point;
                 var heightPt = control.rect.height * scale / point;
                 Assert.GreaterOrEqual(widthPt, MapCommandLayout.MinTouchPixels - 0.5f, name + " hit width " + widthPt + " pt");
                 Assert.GreaterOrEqual(heightPt, MapCommandLayout.MinTouchPixels - 0.5f, name + " hit height " + heightPt + " pt");
+                Assert.GreaterOrEqual(control.rect.width, UiMetrics.MinTouch * unit - 0.5f, name + " hit width");
+                Assert.GreaterOrEqual(control.rect.height, UiMetrics.MinTouch * unit - 0.5f, name + " hit height");
 
-                // Inside the bar, and across inside the safe area.
+                // The face (what shows) is a 34 pt chip inside the header band. The touch area is 44 pt around
+                // it, so it reaches at most 5 pt under the band, and it stays inside the safe area: under its
+                // top, and across inside its sides.
+                var face = control.Find(UiTopChips.FaceName) as RectTransform;
+                Assert.IsNotNull(face, name + " face");
+                Assert.AreEqual(UiMetrics.TopChipHeight * unit, face.rect.height, 0.6f, name + " 34 pt face");
+                var faceRect = World(face);
+                Assert.IsTrue(Inside(headerRect, faceRect), name + " face " + faceRect + " inside the bar " + headerRect);
                 var rect = World(control);
-                Assert.IsTrue(Inside(headerRect, rect), name + " " + rect + " inside the bar " + headerRect);
+                Assert.IsTrue(Inside(rect, faceRect), name + " face inside its hit rect");
+                var reach = (UiMetrics.MinTouch - UiMetrics.TopChipHeight) * 0.5f * unit * world;
+                Assert.GreaterOrEqual(rect.yMin, headerRect.yMin - reach - 0.5f, name + " " + rect + " reaches 5 pt under the bar " + headerRect + " at most");
+                var hitTop = screen.y - (headerRect.yMax - rect.yMax) / world * scale;
+                Assert.LessOrEqual(hitTop, safe.yMax + 0.5f, name + " top edge " + hitTop + " inside the safe area");
                 var span = ScreenSpan(header, control, scale);
                 Assert.GreaterOrEqual(span.x, safe.xMin - 0.5f, name + " left edge " + span.x + " inside the safe area");
                 Assert.LessOrEqual(span.y, safe.xMax + 0.5f, name + " right edge " + span.y + " inside the safe area");
@@ -211,10 +240,11 @@ namespace LogistiCore.Tests
                 var glyph = control.Find("Glyph") as RectTransform;
                 Assert.IsNotNull(glyph, name + " glyph");
                 var glyphPt = glyph.rect.height * scale / point;
-                Assert.GreaterOrEqual(glyphPt, GlyphPoints, name + " glyph " + glyphPt + " pt (was about 9 pt)");
+                Assert.GreaterOrEqual(glyphPt, GlyphPoints - 0.01f, name + " glyph " + glyphPt + " pt (was about 9 pt)");
                 Assert.AreEqual(glyph.rect.width, glyph.rect.height, 0.01f, name + " square glyph");
                 Assert.IsTrue(glyph.GetComponent<Image>().preserveAspect, name + " glyph never stretched");
                 Assert.IsTrue(Inside(rect, World(glyph)), name + " glyph inside its hit rect");
+                Assert.IsTrue(Inside(faceRect, World(glyph)), name + " glyph on its face");
             }
 
             // No two controls overlap.
@@ -224,58 +254,61 @@ namespace LogistiCore.Tests
                     Assert.IsFalse(MapTopHud.Overlaps(controls[a], controls[b]), where + " " + controls[a].name + " / " + controls[b].name);
             }
 
-            // Nor do they cover the brand or the value clusters (the "+" belongs to the gold cluster).
-            var clusters = new[] { "Brand", "BrandCore", MapTopHud.LevelRootName, MapTopHud.BalanceRootName, MapTopHud.GoldRootName };
+            // Nor do their touch areas cover the brand or the value chips.
+            var clusters = new[] { "Brand", "BrandCore", MapTopHud.LevelRootName, MapTopHud.BalanceRootName };
             for (var c = 0; c < clusters.Length; c++)
             {
                 var cluster = Find(header, clusters[c]) as RectTransform;
                 Assert.IsNotNull(cluster, where + " " + clusters[c]);
                 for (var i = 0; i < controls.Length; i++)
-                {
-                    if (clusters[c] == MapTopHud.GoldRootName && controls[i].IsChildOf(cluster))
-                        continue;
                     Assert.IsFalse(MapTopHud.Overlaps(controls[i], cluster), where + " " + controls[i].name + " / " + clusters[c]);
-                }
             }
 
             var balance = Find(header, MapTopHud.BalanceRootName) as RectTransform;
-            var gold = Find(header, MapTopHud.GoldRootName) as RectTransform;
             var level = Find(header, MapTopHud.LevelRootName) as RectTransform;
             Assert.IsTrue(balance.gameObject.activeInHierarchy, where + " the balance is shown");
-            Assert.IsFalse(MapTopHud.Overlaps(balance, gold), where + " balance / gold");
             Assert.IsFalse(MapTopHud.Overlaps(level, balance), where + " level / balance");
-            Assert.IsFalse(MapTopHud.Overlaps(level, gold), where + " level / gold");
             var amount = Find(balance, "Economy").GetComponent<Text>();
             Assert.GreaterOrEqual(amount.rectTransform.rect.width, amount.preferredWidth - 1f, where + " the whole balance");
+            Assert.GreaterOrEqual(amount.fontSize * scale, UiType.MinPoints * UiScale.Screen(screen.y) - 0.6f, where + " the balance is 12 pt at least");
             StringAssert.DoesNotContain("…", amount.text, where);
         }
 
-        static void AssertDesktopBarUnchanged(RectTransform header, string where)
+        static void AssertDesktopBar(RectTransform header, string where)
         {
             Assert.IsNotNull(header, where);
-            // The pre-fb14 formulas at 1920×1080 (canvas scale 1, no insets).
-            var inner = Mathf.Max(22f, header.rect.height - 4f);
-            var icon = Mathf.Clamp(inner * 0.5f, 16f, 22f);
-            var touch = MapCommandLayout.TouchPixels(1920f, 1080f);
-            var band = Mathf.Max(inner, header.rect.height);
-            var side = Mathf.Max(touch, Mathf.Min(band, touch * 1.2f));
-            Assert.AreEqual(22f, icon, 0.01f, where + " precondition: the 1920×1080 bar's glyphs are 22");
-            foreach (var name in new[] { MapTopHud.GoldAddName, MapTopHud.NotificationsName, MapTopHud.SettingsName })
+            // 1920×1080: canvas scale 1, no insets. The guide's points times the screen scale (height / 390).
+            var unit = UiScale.Unit(1080f, MapHudLayout.CanvasScale(1920f, 1080f));
+            var settings = Find(header, MapTopHud.SettingsName) as RectTransform;
+            Assert.IsNotNull(settings, where);
+            Assert.IsTrue(settings.gameObject.activeInHierarchy, where + " settings");
+            Assert.AreEqual(UiMetrics.MinTouch * unit, settings.rect.width, 0.01f, where + " settings touch width");
+            Assert.AreEqual(UiMetrics.MinTouch * unit, settings.rect.height, 0.01f, where + " settings touch height");
+            var face = settings.Find(UiTopChips.FaceName) as RectTransform;
+            Assert.IsNotNull(face, where + " settings face");
+            Assert.AreEqual(UiMetrics.TopChipHeight * unit, face.rect.width, 0.01f, where + " settings face width");
+            Assert.AreEqual(UiMetrics.TopChipHeight * unit, face.rect.height, 0.01f, where + " settings face height");
+            var glyph = settings.Find("Glyph") as RectTransform;
+            Assert.AreEqual(UiTopChips.ButtonGlyphPoints * unit, glyph.rect.width, 0.01f, where + " gear");
+            Assert.AreEqual(UiTopChips.ButtonGlyphPoints * unit, glyph.rect.height, 0.01f, where + " gear");
+
+            var wallet = Find(header, "BalanceIcon") as RectTransform;
+            Assert.IsNotNull(wallet, where + " wallet");
+            Assert.AreEqual(UiTopChips.GlyphPoints * unit, wallet.rect.width, 0.01f, where + " wallet");
+            foreach (var name in new[] { MapTopHud.LevelRootName, MapTopHud.BalanceRootName })
             {
-                var button = Find(header, name) as RectTransform;
-                Assert.IsNotNull(button, where + " " + name);
-                Assert.AreEqual(side, button.rect.width, 0.01f, where + " " + name + " width");
-                Assert.AreEqual(band, button.rect.height, 0.01f, where + " " + name + " height");
-                var glyph = button.Find("Glyph") as RectTransform;
-                Assert.AreEqual(icon, glyph.rect.width, 0.01f, where + " " + name + " glyph");
-                Assert.AreEqual(icon, glyph.rect.height, 0.01f, where + " " + name + " glyph");
+                var chip = Find(header, name) as RectTransform;
+                Assert.IsNotNull(chip, where + " " + name);
+                Assert.IsTrue(chip.gameObject.activeInHierarchy, where + " " + name);
+                Assert.AreEqual(UiMetrics.TopChipHeight * unit, chip.rect.height, 0.01f, where + " " + name + " 34 pt");
             }
 
-            foreach (var name in new[] { "BalanceIcon", "GoldIcon" })
+            // Built for later, not shown in v2.0.
+            foreach (var name in new[] { MapTopHud.GoldRootName, MapTopHud.GoldAddName, MapTopHud.NotificationsName })
             {
-                var image = Find(header, name) as RectTransform;
-                Assert.IsNotNull(image, where + " " + name);
-                Assert.AreEqual(icon, image.rect.width, 0.01f, where + " " + name);
+                var waiting = Find(header, name) as RectTransform;
+                Assert.IsNotNull(waiting, where + " " + name);
+                Assert.IsFalse(waiting.gameObject.activeInHierarchy, where + " " + name + " is not shown in v2.0");
             }
         }
 

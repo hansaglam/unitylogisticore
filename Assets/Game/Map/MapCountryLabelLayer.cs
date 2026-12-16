@@ -152,6 +152,7 @@ namespace LogistiCore.Map
             if (item.scene != scene)
                 SceneManager.MoveGameObjectToScene(item, scene);
             item.transform.SetParent(parent, false);
+            MapCommandShell.KeepUnderShell(item.transform);
             item.SetActive(true);
             return layer;
         }

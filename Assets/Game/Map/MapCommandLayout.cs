@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -98,13 +99,15 @@ namespace LogistiCore.Map
                 scale = 1f;
 
             var gap = Mathf.Clamp(font * 0.45f, 6f, 14f);
-            var headerH = Mathf.Clamp(font * 2.05f, TouchPixels(screenWidth, screenHeight), safe.height * 0.11f);
-            var summaryH = Mathf.Clamp(font * 1.35f, 22f, safe.height * 0.055f);
+            // Visual identity (16 Dec): the top is separate glass chips, 8 pt inside the safe area and 34 pt
+            // high; the header is the band they take. The operations status is a small chip that floats over
+            // the map's lower left, so no strip is kept at the bottom and the map keeps that height.
+            var headerH = UiMetrics.TopBand * UiScale.Screen(screenHeight);
+            var summaryH = 0f;
             if (headerH + summaryH > safe.height * 0.34f)
             {
                 var budget = safe.height * 0.34f;
-                headerH = budget * 0.62f;
-                summaryH = budget - headerH;
+                headerH = budget;
             }
 
             var future = safe.height >= 640f && safe.width >= 1100f && headerH + summaryH + gap * 2f < safe.height * 0.4f;

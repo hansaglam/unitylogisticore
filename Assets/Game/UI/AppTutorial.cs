@@ -69,6 +69,7 @@ namespace LogistiCore.UI
         readonly Image[] _dims = new Image[4];
         readonly Image[] _frame = new Image[4];
         RectTransform _card;
+        AppTabBar _tabBar;
         Image _icon;
         Text _step;
         Text _title;
@@ -205,13 +206,27 @@ namespace LogistiCore.UI
                 gameObject.SetActive(false);
         }
 
+        /// <summary>The tab bar this guide points at: the one on the same root.</summary>
+        AppTabBar TabBar()
+        {
+            if (_tabBar == null && transform.parent != null)
+            {
+                var bar = transform.parent.Find(AppTabBar.ObjectName);
+                _tabBar = bar != null ? bar.GetComponent<AppTabBar>() : null;
+            }
+
+            return _tabBar;
+        }
+
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             Build();
             _screen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _safe = safeArea;
             _placed = true;
-            var m = AppTutorialLayout.Evaluate(screenWidth, screenHeight, safeArea, Steps[_index].Tab);
+            var m = TabBar() != null && _tabBar.TryMetrics(screenWidth, screenHeight, out var tabs)
+                ? AppTutorialLayout.Evaluate(screenWidth, screenHeight, safeArea, Steps[_index].Tab, tabs)
+                : AppTutorialLayout.Evaluate(screenWidth, screenHeight, safeArea, Steps[_index].Tab);
             _metrics = m;
             var scale = m.CanvasScale;
             for (var i = 0; i < _dims.Length; i++)

@@ -32,10 +32,19 @@ namespace LogistiCore.UI
             return Mathf.Max(1f, Mathf.Min(scale, CapPerDensity * dpi / BaselineDpi));
         }
 
+        /// <summary>
+        /// Screen pixels per design point on the screen the game runs on: <see cref="Factor(float)"/> with the
+        /// device cap where there is a device (<see cref="DeviceDpi"/>). Layouts use this one.
+        /// </summary>
+        public static float Screen(float screenHeight)
+        {
+            return Factor(screenHeight, DeviceDpi());
+        }
+
         /// <summary>Canvas units per design point on a canvas that scales by <paramref name="canvasScale"/>.</summary>
         public static float Unit(float screenHeight, float canvasScale)
         {
-            var scale = Factor(screenHeight);
+            var scale = Screen(screenHeight);
             return canvasScale > 0f ? scale / canvasScale : scale;
         }
 

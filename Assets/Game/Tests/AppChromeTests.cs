@@ -272,29 +272,55 @@ namespace LogistiCore.Tests
                 var m = AppTabBarLayout.Evaluate(w, h, safe);
                 var touch = MapCommandLayout.TouchPixels(w, h);
                 Assert.AreEqual(touch, m.TouchPixels, 0.01f, label);
-                Assert.GreaterOrEqual(m.TabHeight, touch - 0.01f, label);
-                Assert.GreaterOrEqual(m.TabWidth, touch - 0.01f, label);
-                Assert.AreEqual(0f, m.Bar.xMin, 0.01f, label);
-                Assert.AreEqual(0f, m.Bar.yMin, 0.01f, label);
-                Assert.AreEqual(w, m.Bar.xMax, 0.01f, label);
-                Assert.AreEqual(safe.yMin, m.Band.yMin, 0.01f, label);
+                // Visual identity (16 Dec): a glass bar that floats centred inside the safe area; what is behind
+                // shows to its sides. It no longer fills the screen's bottom edge.
+                Assert.IsTrue(ShellFrameLayout.Contains(safe, m.Bar), label + " bar " + m.Bar + " in " + safe);
+                Assert.AreEqual(safe.center.x, m.Bar.center.x, 0.01f, label + " centred");
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Bar, m.Band), label + " cells inside the bar");
                 Assert.Less(m.Top, safe.yMax - safe.height * 0.6f, label);
+                var minTouch = Mathf.Max(touch, UiMetrics.MinTouch * m.PointPixels);
                 for (var i = 0; i < AppNavigation.TabCount; i++)
                 {
                     var tab = m.Tab(i);
                     Assert.IsTrue(ShellFrameLayout.Contains(safe, tab), label + " tab " + i);
                     if (i > 0)
                         Assert.GreaterOrEqual(tab.xMin, m.Tab(i - 1).xMax - 0.01f, label + " tab " + i);
+
+                    // A tab takes touches over the bar's whole height: at least one touch target each way,
+                    // inside the safe area.
+                    var hit = m.Touch(i);
+                    Assert.IsTrue(ShellFrameLayout.Contains(safe, hit), label + " touch " + i + " " + hit);
+                    Assert.GreaterOrEqual(hit.width, minTouch - 0.01f, label + " touch width " + i);
+                    Assert.GreaterOrEqual(hit.height, minTouch - 0.01f, label + " touch height " + i);
                 }
 
                 Assert.GreaterOrEqual(m.LabelPixels, AppTabBarLayout.MinLabelPoints * MapCommandLayout.PointScale(w, h) - 0.01f, label);
-                for (var i = 0; i < ShellContent.TabKeys.Length; i++)
+                Assert.GreaterOrEqual(m.LabelPixels, UiType.MinPoints * m.PointPixels - 0.01f, label + " labels are 12 pt at least");
+
+                // Every label gets its width in its own cell, in three languages: the bar widens for a long set
+                // and still stays inside the safe area. (The drawn widths are checked in TopChipsAndTabBarTests;
+                // here the wide per-letter estimate.)
+                for (var l = 0; l < 3; l++)
                 {
-                    var line = Line(ShellContent.TabKeys[i]);
-                    var room = m.TabWidth - m.Padding * 2f;
-                    Assert.IsTrue(AppTabBarLayout.LabelFits(line.English, m.LabelPixels, room), label + " " + line.English);
-                    Assert.IsTrue(AppTabBarLayout.LabelFits(line.Turkish, m.LabelPixels, room), label + " " + line.Turkish);
-                    Assert.IsTrue(AppTabBarLayout.LabelFits(line.German, m.LabelPixels, room), label + " " + line.German);
+                    var widths = new float[ShellContent.TabKeys.Length];
+                    var names = new string[ShellContent.TabKeys.Length];
+                    for (var i = 0; i < widths.Length; i++)
+                    {
+                        var line = Line(ShellContent.TabKeys[i]);
+                        names[i] = l == 0 ? line.English : l == 1 ? line.Turkish : line.German;
+                        widths[i] = MapCommandLayout.TextWidth(names[i], m.LabelPixels);
+                    }
+
+                    var fitted = AppTabBarLayout.Evaluate(w, h, safe, widths);
+                    Assert.IsTrue(ShellFrameLayout.Contains(safe, fitted.Bar), label + " bar for " + names[0]);
+                    for (var i = 0; i < widths.Length; i++)
+                    {
+                        Assert.GreaterOrEqual(fitted.Touch(i).width, minTouch - 0.01f, label + " " + names[i]);
+                        Assert.GreaterOrEqual(
+                            fitted.CellWidth(i),
+                            widths[i] + UiMetrics.TabLabelPad * fitted.PointPixels * 2f - 0.5f,
+                            label + " " + names[i]);
+                    }
                 }
 
                 var above = AppTabBarLayout.Above(w, h, safe);
@@ -351,7 +377,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void MapTopBar_HasGoldWithTheOnlyPlusAndNoFuelOrEnergy()
+        public void MapTopBar_KeepsGoldAndTheOnlyPlusHiddenAndHasNoFuelOrEnergy()
         {
             MapSceneSetup.EnsureLocalization();
             var previous = LocaleService.CurrentCode;
@@ -439,7 +465,10 @@ namespace LogistiCore.Tests
             MapSceneSetup.EnsureLocalization();
             Assert.AreEqual("Dünya Haritası", Line(ShellContent.TabWorldMap).Turkish);
             Assert.AreEqual("Tesis", Line(ShellContent.TabFacility).Turkish);
-            Assert.AreEqual("Sözleşmeler", Line(ShellContent.TabContracts).Turkish);
+            // The jobs screen has one name everywhere (visual identity, 16 Dec): the tab says what the panel says.
+            Assert.AreEqual("İşler", Line(ShellContent.TabContracts).Turkish);
+            Assert.AreEqual("Jobs", Line(ShellContent.TabContracts).English);
+            Assert.AreEqual("Aufträge", Line(ShellContent.TabContracts).German);
             Assert.AreEqual("Filo", Line(ShellContent.TabFleet).Turkish);
             Assert.AreEqual("Şirket", Line(ShellContent.TabCompany).Turkish);
             Assert.AreEqual("Pazar", Line(ShellContent.CompanyMarket).Turkish);
@@ -500,12 +529,27 @@ namespace LogistiCore.Tests
             var notifications = Find(header, MapTopHud.NotificationsName) as RectTransform;
             var settings = Find(header, MapTopHud.SettingsName) as RectTransform;
             Assert.IsNotNull(goldRoot, label);
-            Assert.IsTrue(goldRoot.gameObject.activeInHierarchy, label);
             Assert.IsTrue(balance.gameObject.activeInHierarchy, label);
             Assert.AreEqual(MapTopHud.GoldPlaceholder, Find(goldRoot, "GoldValue").GetComponent<Text>().text, label);
             Assert.IsTrue(add.IsChildOf(goldRoot), label);
 
-            var hits = new[] { add, notifications, settings };
+            // v2.0 shows no control that does nothing when tapped (visual identity, 16 Dec): the gold slot, its
+            // "+" and the bell are built for later and stay hidden. They are still plain buttons with no wiring.
+            Assert.IsFalse(goldRoot.gameObject.activeInHierarchy, label + " gold waits for its backend read");
+            var waiting = new[] { add, notifications };
+            for (var i = 0; i < waiting.Length; i++)
+            {
+                Assert.IsNotNull(waiting[i], label + " " + i);
+                Assert.IsFalse(waiting[i].gameObject.activeInHierarchy, label + " " + waiting[i].name + " is not shown");
+                var button = waiting[i].GetComponent<Button>();
+                Assert.IsNotNull(button, label + " " + waiting[i].name);
+                Assert.AreEqual(0, button.onClick.GetPersistentEventCount(), label + " " + waiting[i].name);
+            }
+
+            // What is shown and takes a touch is one touch target at least, and only the button takes it.
+            var point = UiScale.Screen(height);
+            var minTouch = Mathf.Max(touch, UiMetrics.MinTouch * point);
+            var hits = new[] { settings };
             for (var i = 0; i < hits.Length; i++)
             {
                 Assert.IsNotNull(hits[i], label + " " + i);
@@ -514,8 +558,8 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(button, label + " " + hits[i].name);
                 Assert.IsTrue(button.interactable, label + " " + hits[i].name);
                 Assert.AreEqual(0, button.onClick.GetPersistentEventCount(), label + " " + hits[i].name);
-                Assert.GreaterOrEqual(hits[i].rect.width * scale, touch - 1f, label + " " + hits[i].name);
-                Assert.GreaterOrEqual(hits[i].rect.height * scale, touch - 1f, label + " " + hits[i].name);
+                Assert.GreaterOrEqual(hits[i].rect.width * scale, minTouch - 1f, label + " " + hits[i].name);
+                Assert.GreaterOrEqual(hits[i].rect.height * scale, minTouch - 1f, label + " " + hits[i].name);
                 var graphics = hits[i].GetComponentsInChildren<Graphic>(true);
                 for (var g = 0; g < graphics.Length; g++)
                 {
@@ -525,11 +569,10 @@ namespace LogistiCore.Tests
             }
 
             Assert.LessOrEqual(settings.anchoredPosition.x + settings.sizeDelta.x, header.rect.width + 0.5f, label);
-            Assert.IsFalse(MapTopHud.Overlaps(notifications, settings), label);
-            Assert.IsFalse(MapTopHud.Overlaps(goldRoot, notifications), label);
-            Assert.IsFalse(MapTopHud.Overlaps(balance, goldRoot), label);
+            Assert.IsFalse(MapTopHud.Overlaps(balance, settings), label + " balance / settings");
             var level = Find(header, MapTopHud.LevelRootName) as RectTransform;
-            Assert.IsFalse(MapTopHud.Overlaps(level, goldRoot), label);
+            Assert.IsFalse(MapTopHud.Overlaps(level, balance), label + " level / balance");
+            Assert.IsFalse(MapTopHud.Overlaps(level, settings), label + " level / settings");
             Assert.IsFalse(Find(header, MapTopHud.ReputationRootName).gameObject.activeSelf, label);
 
             // Exactly one "+": the gold slot's add button.

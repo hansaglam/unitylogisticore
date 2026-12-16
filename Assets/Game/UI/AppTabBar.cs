@@ -10,7 +10,8 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Shared five-tab bottom bar: World Map, Facility, Contracts, Fleet, Company.
+    /// Shared five-tab bottom bar: World Map, Facility, Jobs, Fleet, Company. A compact glass bar that floats
+    /// centred at the bottom (<see cref="AppTabBarLayout"/>); the tab you are on is a lit cell with a cyan line.
     /// It is built at play from code under a full-screen canvas rect and is not written into a scene.
     /// Taps go through <see cref="AppNavigation.ShowTab"/>. The bar checks the screen and safe area
     /// while enabled and does no work when they and the highlighted tab are unchanged.
@@ -38,13 +39,15 @@ namespace LogistiCore.UI
             MapRailIcons.Company
         };
 
-        static readonly Color Surface = new Color(0.016f, 0.036f, 0.062f, 1f);
-        static readonly Color Selected = new Color(0.055f, 0.102f, 0.138f, 1f);
+        public const string CellName = "Cell";
+        public const string CellLineName = "CellLine";
 
         readonly Button[] _buttons = new Button[AppNavigation.TabCount];
         readonly Image[] _icons = new Image[AppNavigation.TabCount];
-        readonly Image[] _marks = new Image[AppNavigation.TabCount];
+        readonly Image[] _cells = new Image[AppNavigation.TabCount];
+        readonly Image[] _cellLines = new Image[AppNavigation.TabCount];
         readonly Text[] _labels = new Text[AppNavigation.TabCount];
+        readonly float[] _labelPixels = new float[AppNavigation.TabCount];
         readonly LocalizedString[] _sources = new LocalizedString[AppNavigation.TabCount];
         readonly UnityEngine.Localization.LocalizedString.ChangeHandler[] _handlers =
             new UnityEngine.Localization.LocalizedString.ChangeHandler[AppNavigation.TabCount];
@@ -52,12 +55,13 @@ namespace LogistiCore.UI
 
         RectTransform _rect;
         Image _background;
-        RectTransform _rule;
         bool _built;
         bool _subscribed;
         bool _applied;
         int _width = -1;
         int _height = -1;
+        float _screenWidth;
+        float _screenHeight;
         Rect _safe;
         AppTab _active = AppTab.None;
         AppTab _painted = AppTab.None;
@@ -67,6 +71,18 @@ namespace LogistiCore.UI
 
         public AppTab Active => _activeSource != null ? _activeSource() : _active;
         public AppTabBarLayout.Metrics Metrics => _metrics;
+
+        /// <summary>
+        /// The bar's geometry as laid out for this screen, with its cells as wide as the labels make them.
+        /// False when the bar has not been laid out for that screen yet.
+        /// </summary>
+        internal bool TryMetrics(float screenWidth, float screenHeight, out AppTabBarLayout.Metrics metrics)
+        {
+            metrics = _metrics;
+            return _applied
+                && Mathf.Approximately(_screenWidth, screenWidth)
+                && Mathf.Approximately(_screenHeight, screenHeight);
+        }
 
         public int TabCount
         {
@@ -93,6 +109,31 @@ namespace LogistiCore.UI
         {
             var index = (int)tab;
             return index >= 0 && index < _labels.Length && _labels[index] != null ? _labels[index].text : string.Empty;
+        }
+
+        /// <summary>The lit cell behind tab <paramref name="tab"/>; shown only while that tab is the one you are on.</summary>
+        internal Image Cell(AppTab tab)
+        {
+            var index = (int)tab;
+            return index >= 0 && index < _cells.Length ? _cells[index] : null;
+        }
+
+        internal Text LabelText(AppTab tab)
+        {
+            var index = (int)tab;
+            return index >= 0 && index < _labels.Length ? _labels[index] : null;
+        }
+
+        internal Image Icon(AppTab tab)
+        {
+            var index = (int)tab;
+            return index >= 0 && index < _icons.Length ? _icons[index] : null;
+        }
+
+        /// <summary>Edit Mode tests name the tabs without waiting for the localization tables.</summary>
+        internal void SetLabelForTests(AppTab tab, string value)
+        {
+            SetLabel((int)tab, value);
         }
 
         /// <summary>
@@ -223,7 +264,6 @@ namespace LogistiCore.UI
                 return;
 
             _built = true;
-            var font = ShellWidgets.Builtin();
             _rect = (RectTransform)transform;
             _rect.anchorMin = Vector2.zero;
             _rect.anchorMax = Vector2.zero;
@@ -231,26 +271,18 @@ namespace LogistiCore.UI
             _background = gameObject.GetComponent<Image>();
             if (_background == null)
                 _background = gameObject.AddComponent<Image>();
-            _background.color = Surface;
-            // The bar owns its strip of the screen; map drags and taps must not pass through it.
+            // The bar owns its own area; map drags and taps must not pass through it. What is beside it is free.
+            _background.color = OverlayWidgets.Clear;
             _background.raycastTarget = true;
-
-            var rule = new GameObject("TabRule", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rule.hideFlags = HideFlags.DontSave;
-            rule.transform.SetParent(transform, false);
-            _rule = (RectTransform)rule.transform;
-            _rule.anchorMin = new Vector2(0f, 1f);
-            _rule.anchorMax = new Vector2(1f, 1f);
-            _rule.pivot = new Vector2(0.5f, 1f);
-            _rule.sizeDelta = new Vector2(0f, 2f);
-            _rule.anchoredPosition = Vector2.zero;
-            var ruleImage = rule.GetComponent<Image>();
-            ruleImage.color = new Color(0.47f, 0.76f, 0.84f, 0.38f);
-            ruleImage.raycastTarget = false;
+            // The glass: shadow, plate, line and top light, fitted to the screen in Apply.
+            UiGlass.Shadow(transform, UiMetrics.RadiusTabBar, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, MapHudPalette.Shadow, 1f);
+            UiGlass.Plate(transform, "Fill", MapHudPalette.Glass, UiMetrics.RadiusTabBar, 1f, false);
+            UiGlass.Outline(transform, MapHudPalette.Line, UiMetrics.RadiusTabBar, UiMetrics.LineWidth, 1f);
+            UiGlass.TopLight(transform, MapHudPalette.TopLight, UiMetrics.RadiusTabBar, 1f);
 
             for (var i = 0; i < _buttons.Length; i++)
             {
-                BuildTab(i, font);
+                BuildTab(i);
                 var tab = AppNavigation.Tabs[i];
                 _clicks[i] = () => Select(tab);
                 _buttons[i].onClick.AddListener(_clicks[i]);
@@ -266,7 +298,7 @@ namespace LogistiCore.UI
             AppMoments.Attach(this);
         }
 
-        void BuildTab(int index, Font font)
+        void BuildTab(int index)
         {
             var item = new GameObject(
                 TabNames[index],
@@ -295,18 +327,11 @@ namespace LogistiCore.UI
             button.colors = colors;
             _buttons[index] = button;
 
-            var mark = new GameObject("Indicator", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            mark.hideFlags = HideFlags.DontSave;
-            mark.transform.SetParent(item.transform, false);
-            var markRect = (RectTransform)mark.transform;
-            markRect.anchorMin = new Vector2(0.5f, 1f);
-            markRect.anchorMax = new Vector2(0.5f, 1f);
-            markRect.pivot = new Vector2(0.5f, 1f);
-            markRect.sizeDelta = new Vector2(48f, 4f);
-            markRect.anchoredPosition = Vector2.zero;
-            _marks[index] = mark.GetComponent<Image>();
-            _marks[index].color = MapHudPalette.Accent;
-            _marks[index].raycastTarget = false;
+            // The lit cell of the tab you are on: a cyan wash with a cyan line, inside the bar's 4 pt.
+            _cells[index] = OverlayWidgets.Image(item.transform, CellName, MapHudPalette.CyanFill, false, false);
+            UiShapes.Round(_cells[index], UiShapes.Fill(), UiMetrics.RadiusTabCell);
+            _cellLines[index] = OverlayWidgets.Image(item.transform, CellLineName, MapHudPalette.CyanLine, false, false);
+            UiShapes.Round(_cellLines[index], UiShapes.Line(UiMetrics.RadiusTabCell, UiMetrics.LineWidth), UiMetrics.RadiusTabCell);
 
             var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             icon.hideFlags = HideFlags.DontSave;
@@ -315,7 +340,7 @@ namespace LogistiCore.UI
             iconRect.anchorMin = new Vector2(0.5f, 1f);
             iconRect.anchorMax = new Vector2(0.5f, 1f);
             iconRect.pivot = new Vector2(0.5f, 1f);
-            iconRect.sizeDelta = new Vector2(28f, 28f);
+            iconRect.sizeDelta = new Vector2(20f, 20f);
             _icons[index] = icon.GetComponent<Image>();
             _icons[index].sprite = MapRailIcons.Get(TabIcons[index]);
             _icons[index].preserveAspect = true;
@@ -330,8 +355,8 @@ namespace LogistiCore.UI
             labelRect.pivot = new Vector2(0.5f, 0f);
             labelRect.sizeDelta = new Vector2(-8f, 20f);
             var text = label.GetComponent<Text>();
-            text.font = font;
-            text.fontStyle = FontStyle.Bold;
+            text.font = UiFonts.Regular;
+            text.fontStyle = FontStyle.Normal;
             text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -344,36 +369,59 @@ namespace LogistiCore.UI
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             BuildIfNeeded();
-            _metrics = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            var canvasScale = MapHudLayout.CanvasScale(Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight));
+            if (canvasScale < 0.0001f)
+                canvasScale = 1f;
+            var unit = UiScale.Unit(screenHeight, canvasScale);
+            var labelSize = UiType.Tab.FontSize(unit);
+            // Cells are shared out by the labels as drawn. The selected label is the heavier one, so every label
+            // is measured in that weight and a cell keeps its width when the selection moves.
+            var named = true;
+            for (var i = 0; i < _labels.Length; i++)
+            {
+                var text = _labels[i];
+                text.resizeTextForBestFit = false;
+                text.font = UiFonts.SemiBold;
+                text.fontSize = labelSize;
+                _labelPixels[i] = string.IsNullOrEmpty(text.text) ? 0f : text.preferredWidth * canvasScale;
+                named &= _labelPixels[i] > 0f;
+            }
+
+            _metrics = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safeArea, named ? _labelPixels : null);
             var scale = _metrics.CanvasScale;
             Place(_rect, _metrics.Bar, scale);
-            if (_rule != null)
-                _rule.sizeDelta = new Vector2(0f, Mathf.Max(1f, 2f * MapCommandLayout.PointScale(screenWidth, screenHeight) / scale));
+            UiGlass.Refit(transform, UiMetrics.RadiusTabBar, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
 
             var icon = _metrics.IconPixels / scale;
-            var labelSize = Mathf.Max(1, Mathf.RoundToInt(_metrics.LabelPixels / scale));
             var pad = _metrics.Padding / scale;
+            var line = UiType.Tab.LineHeight(unit);
+            // Icon, 2 pt, label: 36 pt in the 40 pt cell, so 2 pt above and below it.
+            var inset = pad + 2f * unit;
+            var cellRadius = UiMetrics.RadiusTabCell * unit;
             for (var i = 0; i < _buttons.Length; i++)
             {
                 if (_buttons[i] == null)
                     continue;
 
-                var tab = _metrics.Tab(i);
-                Place((RectTransform)_buttons[i].transform, tab, scale);
+                var touch = _metrics.Touch(i);
+                Place(
+                    (RectTransform)_buttons[i].transform,
+                    new Rect(touch.xMin - _metrics.Bar.xMin, touch.yMin - _metrics.Bar.yMin, touch.width, touch.height),
+                    scale);
+                FitCell(_cells[i], pad, cellRadius);
+                FitCell(_cellLines[i], pad, cellRadius);
                 var iconRect = _icons[i].rectTransform;
                 iconRect.sizeDelta = new Vector2(icon, icon);
-                iconRect.anchoredPosition = new Vector2(0f, -pad * 1.5f);
+                iconRect.anchoredPosition = new Vector2(0f, -inset);
                 var labelRect = _labels[i].rectTransform;
-                labelRect.sizeDelta = new Vector2(-pad * 2f, _metrics.LabelPixels * 1.25f / scale);
-                labelRect.anchoredPosition = new Vector2(0f, pad);
-                _labels[i].fontSize = labelSize;
-                _labels[i].resizeTextForBestFit = false;
-                var markRect = _marks[i].rectTransform;
-                markRect.sizeDelta = new Vector2(Mathf.Min(tab.width * 0.5f / scale, icon * 2.4f), Mathf.Max(2f, pad * 0.75f));
+                labelRect.sizeDelta = new Vector2(0f, line);
+                labelRect.anchoredPosition = new Vector2(0f, inset);
             }
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
+            _screenWidth = screenWidth;
+            _screenHeight = screenHeight;
             _safe = safeArea;
             _applied = true;
             transform.SetAsLastSibling();
@@ -407,17 +455,21 @@ namespace LogistiCore.UI
                 if (_buttons[i] == null)
                     continue;
 
+                // Selected: the lit cell, a cyan icon and the heavier label. The rest stay quiet.
                 var selected = (int)active == i;
-                var face = _buttons[i].targetGraphic as Image;
-                if (face != null)
-                    face.color = selected ? Selected : new Color(1f, 1f, 1f, 0f);
-                var ink = selected ? MapHudPalette.Accent : MapHudPalette.TextMuted;
+                if (_cells[i] != null)
+                    _cells[i].enabled = selected;
+                if (_cellLines[i] != null)
+                    _cellLines[i].enabled = selected;
                 if (_icons[i] != null)
-                    _icons[i].color = ink;
+                    _icons[i].color = selected ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
                 if (_labels[i] != null)
-                    _labels[i].color = selected ? MapHudPalette.Text : MapHudPalette.TextMuted;
-                if (_marks[i] != null)
-                    _marks[i].enabled = selected;
+                {
+                    var style = selected ? UiType.TabSelected : UiType.Tab;
+                    _labels[i].color = style.Color;
+                    _labels[i].font = UiFonts.For(style.SemiBold);
+                    _labels[i].fontStyle = FontStyle.Normal;
+                }
             }
 
             _painted = active;
@@ -454,8 +506,30 @@ namespace LogistiCore.UI
 
         void SetLabel(int index, string value)
         {
-            if (index >= 0 && index < _labels.Length && _labels[index] != null)
-                _labels[index].text = value ?? string.Empty;
+            if (index < 0 || index >= _labels.Length || _labels[index] == null)
+                return;
+
+            var text = value ?? string.Empty;
+            if (_labels[index].text == text)
+                return;
+
+            _labels[index].text = text;
+            // The cells are shared out by the labels: a name that arrives (or a language change) lays the bar out again.
+            if (_applied)
+                Apply(_screenWidth, _screenHeight, _safe);
+        }
+
+        static void FitCell(Image cell, float pad, float radiusUnits)
+        {
+            if (cell == null)
+                return;
+
+            var rect = cell.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(0f, pad);
+            rect.offsetMax = new Vector2(0f, -pad);
+            cell.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, radiusUnits);
         }
 
         static void Place(RectTransform rect, Rect screen, float scale)

@@ -19,6 +19,10 @@ namespace LogistiCore.UI
         public const float PanelShadowOffset = 8f;
         public const float PanelShadowBlur = 22f;
 
+        /// <summary>A top chip and the status chip: 4 pt down, 12 pt soft.</summary>
+        public const float ChipShadowOffset = 4f;
+        public const float ChipShadowBlur = 12f;
+
         /// <summary>The primary button's shadow.</summary>
         public const float ButtonShadowOffset = 6f;
         public const float ButtonShadowBlur = 10f;

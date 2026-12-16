@@ -29,6 +29,14 @@ namespace LogistiCore.UI
         public const float LineSelected = 1.4f;
 
         public const float TopChipHeight = 34f;
+
+        /// <summary>A top chip: 11 pt corners, 10 pt inside its sides, 6 pt between its parts and to the next chip.</summary>
+        public const float RadiusChip = 11f;
+        public const float TopChipPad = 10f;
+        public const float TopChipGap = 6f;
+
+        /// <summary>The band the top chips take from the top of the safe area: the edge gap and the chips.</summary>
+        public const float TopBand = Edge + TopChipHeight;
         public const float CardHeight = 44f;
         public const float BadgeHeight = 18f;
 
@@ -41,6 +49,18 @@ namespace LogistiCore.UI
 
         public const float TabBarWidth = 316f;
         public const float TabBarHeight = 48f;
+
+        /// <summary>
+        /// Inside the tab bar: 4 pt around the tab cells, 12 pt cell corners. A cell is never narrower than one
+        /// touch target, and its label keeps 6 pt to each side.
+        /// </summary>
+        public const float TabBarPad = 4f;
+        public const float RadiusTabCell = 12f;
+        public const float TabLabelPad = 6f;
+
+        /// <summary>The small status chip above the tab bar ("no connection", "2 deliveries on the road").</summary>
+        public const float StatusHeight = 26f;
+        public const float RadiusStatus = 10f;
 
         public const float StatusDot = 6f;
 

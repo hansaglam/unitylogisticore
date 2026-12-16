@@ -59,6 +59,9 @@ namespace LogistiCore.Map
         readonly Button[] _regionRows = new Button[8];
         Text _brandLead;
         Text _brandTail;
+        RectTransform _brandChip;
+        float _brandEnd;
+        bool _stripShown = true;
         Text _economyText;
         Text _progressText;
         MapTopHud _hud;
@@ -275,6 +278,28 @@ namespace LogistiCore.Map
         /// Screen y where the shell starts above the tab bar. Zero without a tab bar.
         /// </summary>
         internal float TabBarTop => _tabBar != null ? _layoutSafe.yMin : 0f;
+        /// <summary>
+        /// Puts a map name layer under the shell on the same parent. The shell moves itself last when it lays
+        /// out, but a screen opened straight into a panel attaches the name layers after that, and a sea or
+        /// country name would then draw over the panel. Called once, when a layer is attached.
+        /// </summary>
+        internal static void KeepUnderShell(Transform layer)
+        {
+            var parent = layer != null ? layer.parent : null;
+            if (parent == null)
+                return;
+
+            for (var i = 0; i < parent.childCount; i++)
+            {
+                var child = parent.GetChild(i);
+                if (child == layer || child.GetComponent<MapCommandShell>() == null)
+                    continue;
+                if (layer.GetSiblingIndex() > i)
+                    layer.SetSiblingIndex(i);
+                return;
+            }
+        }
+
         public bool RegionChipOverlapsBrand()
         {
             if (_brandLead == null || _brandTail == null || _regionChip == null)
@@ -912,9 +937,8 @@ namespace LogistiCore.Map
                 return;
             // Owner fb8 7: the "No live operations are connected." strip is a development note; store and release
             // players show no strip while operations are unconfigured.
-            var showBar = DevBuild.Active || snapshot.Status != MapOperationStatus.Unconfigured;
-            if (_summary != null && _summary.gameObject.activeSelf != showBar)
-                _summary.gameObject.SetActive(showBar);
+            _stripShown = DevBuild.Active || snapshot.Status != MapOperationStatus.Unconfigured;
+            ShowStatusChip();
             if (copy == _presentedStrip && jobs == _presentedJobs)
             {
                 if (_summaryButton != null)
@@ -943,10 +967,85 @@ namespace LogistiCore.Map
 
         void LayoutStripCopy()
         {
-            var actionPad = _presentedJobs ? 88f : 16f;
-            InsetText(_summaryText, _copyLeft + 28f, _copyBottom, 0f, _copyRight + actionPad);
+            if (_width > 0 && _height > 0)
+                PlaceStatus(_metrics, _layoutSafe, MapHudLayout.CanvasScale(_width, _height));
+        }
+
+        /// <summary>The screen y of the status chip's top edge as placed; the open region menu ends above it.</summary>
+        float StatusTop(MapCommandLayout.Metrics metrics, Rect safe, float scale)
+        {
+            if (_summary == null || _summary.sizeDelta.y < 0.01f)
+                return metrics.Summary.yMax;
+            return safe.yMin + (_summary.anchoredPosition.y + _summary.sizeDelta.y) * scale;
+        }
+
+        /// <summary>The status chip shows while there is something to say and no panel covers the map.</summary>
+        void ShowStatusChip()
+        {
+            if (_summary == null)
+                return;
+
+            var show = _stripShown && !ManagementOpen;
+            if (_summary.gameObject.activeSelf != show)
+                _summary.gameObject.SetActive(show);
+        }
+
+        /// <summary>
+        /// The operations status as a small glass chip (visual identity, 16 Dec): a status dot, the line and,
+        /// when it opens the jobs, that word in cyan. It floats over the map's lower left, beside the transport
+        /// control and on its baseline, as wide as its text.
+        /// </summary>
+        void PlaceStatus(MapCommandLayout.Metrics metrics, Rect safe, float scale)
+        {
+            if (_summary == null || _summaryText == null)
+                return;
+
+            ShowStatusChip();
+            scale = Mathf.Max(0.0001f, scale);
+            var point = UiScale.Screen(metrics.Header.yMax);
+            var unit = point / scale;
+            UiTopChips.Style(_summaryText, UiType.Badge, unit);
             if (_summaryAction != null)
-                InsetText(_summaryAction, 0f, _copyBottom, 0f, _copyRight + 12f);
+            {
+                UiTopChips.Style(_summaryAction, UiType.Badge, unit);
+                _summaryAction.color = MapHudPalette.Cyan;
+                _summaryAction.font = UiFonts.SemiBold;
+            }
+
+            var pad = UiMetrics.TopChipPad * unit;
+            var gap = UiMetrics.TopChipGap * unit;
+            var dot = UiMetrics.StatusDot * unit;
+            var action = _presentedJobs && _summaryAction != null && !string.IsNullOrEmpty(_summaryAction.text)
+                ? _summaryAction.preferredWidth + gap * 2f
+                : 0f;
+            var width = pad + dot + gap + Mathf.Max(1f, _summaryText.preferredWidth) + action + pad;
+
+            var x = metrics.Viewport.xMin + UiMetrics.Edge * point;
+            var y = metrics.Viewport.yMin + UiMetrics.TopChipGap * point;
+            if (_transport != null && _transport.TryScreenRects(safe, scale, out var button, out _))
+            {
+                x = button.xMax + UiMetrics.TopChipGap * point;
+                y = button.yMin;
+            }
+
+            var room = Mathf.Max(UiMetrics.MinTouch * point, metrics.Viewport.xMax - UiMetrics.Edge * point - x);
+            var chip = new Rect(x, y, Mathf.Min(width * scale, room), UiMetrics.StatusHeight * point);
+            PlaceRect(_summary, chip, safe, scale);
+            UiGlass.Refit(_summary.Find(UiTopChips.GlassName), UiMetrics.RadiusStatus, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, unit);
+            // The chip is 26 pt; while it opens the jobs it takes touches up to 44 pt.
+            var hit = _summary.GetComponent<Image>();
+            if (hit != null)
+                hit.raycastPadding = new Vector4(0f, 0f, 0f, -(UiMetrics.MinTouch - UiMetrics.StatusHeight) * unit);
+
+            PlaceMark(_summary, "Pip", pad, dot, 0f);
+            if (_summaryPip != null)
+                _summaryPip.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, dot * 0.5f);
+            _summaryText.alignment = TextAnchor.MiddleLeft;
+            _summaryText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _summaryText.verticalOverflow = VerticalWrapMode.Truncate;
+            InsetText(_summaryText, pad + dot + gap, 0f, 0f, pad + action);
+            if (_summaryAction != null)
+                InsetText(_summaryAction, 0f, 0f, 0f, pad);
         }
 
         string StripCopy(MapOperationSnapshot snapshot)
@@ -1004,21 +1103,19 @@ namespace LogistiCore.Map
             return string.IsNullOrWhiteSpace(text) ? string.Empty : text;
         }
 
+        /// <summary>The status dot: cyan while deliveries are on the road, warning pink for an error or no connection, quiet otherwise.</summary>
         static Color StripPip(MapOperationStatus status)
         {
             switch (status)
             {
                 case MapOperationStatus.Loading:
-                    return MapHudPalette.AccentQuiet;
-                case MapOperationStatus.Error:
-                    return new Color(0.72f, 0.46f, 0.42f, 0.95f);
                 case MapOperationStatus.Idle:
-                    return MapHudPalette.TextMuted;
+                    return MapHudPalette.InkMuted;
                 case MapOperationStatus.SingleActive:
                 case MapOperationStatus.MultipleActive:
-                    return MapHudPalette.Accent;
+                    return MapHudPalette.Cyan;
                 default:
-                    return MapHudPalette.AccentQuiet;
+                    return MapHudPalette.Warn;
             }
         }
 
@@ -1046,7 +1143,6 @@ namespace LogistiCore.Map
             if (_rail != null && _rail.gameObject.activeSelf)
                 _rail.gameObject.SetActive(false);
             PlaceRect(_context, metrics.Context, safe, scale);
-            PlaceRect(_summary, metrics.Summary, safe, scale);
             var leftPad = Mathf.Max(0f, safe.xMin) / scale;
             var rightPad = Mathf.Max(0f, screenWidth - safe.xMax) / scale;
             PlaceClose(metrics, rightPad, scale);
@@ -1079,10 +1175,12 @@ namespace LogistiCore.Map
                     SetFont(text, metrics.CanvasFont);
             }
 
+            // The transport control and the status chip first: the region menu stops above the chip.
+            PlaceTransport(metrics, screenWidth, screenHeight, safe, scale);
+            PlaceStatus(metrics, safe, scale);
             var brandEnd = PlaceBrand(leftPad, topPad, metrics.CanvasTitle);
             PlaceRegion(metrics, brandEnd, topPad, scale, safe);
             PlaceHud();
-            PlaceTransport(metrics, screenWidth, screenHeight, safe, scale);
         }
 
         void PlaceTransport(MapCommandLayout.Metrics metrics, float screenWidth, float screenHeight, Rect safe, float scale)
@@ -1128,12 +1226,28 @@ namespace LogistiCore.Map
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _leftBleed = EdgeFill("LeftBleed");
             _rightBleed = EdgeFill("RightBleed");
-            _header = Panel("CommandHeader", out _);
+            // No bar behind the top chips: the header only holds them, and the map between them stays touchable.
+            _header = Panel("CommandHeader", out var headerImage);
+            headerImage.color = new Color(1f, 1f, 1f, 0f);
+            headerImage.raycastTarget = false;
             EnsureManagement();
             _rail = Panel("ModuleRail", out var railImage);
             railImage.raycastTarget = false;
             _context = Panel("ContextPanel", out _contextImage);
-            _summary = Panel("SummaryBar", out _);
+            // The status chip: its own image only takes the touch, the glass under it is what shows.
+            _summary = Panel("SummaryBar", out var summaryImage);
+            summaryImage.color = new Color(1f, 1f, 1f, 0f);
+            var statusGlass = UiGlass.Chip(_summary, UiTopChips.GlassName, 1f, UiMetrics.RadiusStatus, out var statusFill);
+            statusFill.raycastTarget = false;
+            statusGlass.anchorMin = Vector2.zero;
+            statusGlass.anchorMax = Vector2.one;
+            statusGlass.offsetMin = Vector2.zero;
+            statusGlass.offsetMax = Vector2.zero;
+            var brandChip = new GameObject(UiTopChips.BrandChipName, typeof(RectTransform));
+            brandChip.hideFlags = HideFlags.DontSave;
+            brandChip.transform.SetParent(_header, false);
+            _brandChip = (RectTransform)brandChip.transform;
+            UiTopChips.Glass(_brandChip, true);
             _brandLead = Line(_header, "Brand", font, FontStyle.Bold, MapHudPalette.Text);
             _brandTail = Line(_header, "BrandCore", font, FontStyle.Bold, MapHudPalette.Accent);
             _brandLead.text = "Logisti";
@@ -1147,10 +1261,8 @@ namespace LogistiCore.Map
             BuildRegion(font);
             _transport = MapTransportMenu.Build(_rect, font, OpenRoadFromTransport);
             _contextImage.color = Surface;
-            Stroke(_header);
             Stroke(_rail);
             Stroke(_context);
-            Stroke(_summary);
             var section = Line(_context, "Section", font, FontStyle.Bold, MapHudPalette.Accent);
             _prompt = Line(_context, "Prompt", font, FontStyle.Normal, MapHudPalette.Text);
             _cityName = Line(_context, "CityName", font, FontStyle.Bold, MapHudPalette.Text);
@@ -1178,9 +1290,10 @@ namespace LogistiCore.Map
             _summaryAction.alignment = TextAnchor.MiddleRight;
             _summaryAction.enabled = false;
             InsetText(_summaryAction, 0f, 0f, 0f, 16f);
-            Motif(_summary, "Pip", MapHudPalette.AccentQuiet, 6f);
+            Motif(_summary, "Pip", MapHudPalette.InkMuted, 6f);
             var pip = _summary.Find("Pip");
             _summaryPip = pip != null ? pip.GetComponent<Image>() : null;
+            UiShapes.Round(_summaryPip, UiShapes.Fill(), 3f);
             _summaryButton = _summary.GetComponent<Button>() ?? _summary.gameObject.AddComponent<Button>();
             _summaryButton.targetGraphic = _summary.GetComponent<Image>();
             _summaryButton.interactable = false;
@@ -1838,8 +1951,6 @@ namespace LogistiCore.Map
             _headerLeftPad = leftPad;
             _headerRightPad = rightPad;
             _headerTopPad = topPad;
-            PlaceMark(_summary, "Pip", leftPad + 14f, 6f, bottomPad * 0.5f);
-            LayoutStripCopy();
 
             PlaceRail(metrics, leftPad, scale);
 
@@ -1855,57 +1966,55 @@ namespace LogistiCore.Map
             LayoutCityPanel();
         }
 
+        /// <summary>The brand chip at the header's left; returns the canvas x where it ends.</summary>
         float PlaceBrand(float leftPad, float topPad, int titleSize)
         {
-            if (_brandLead == null || _brandTail == null)
+            _brandEnd = UiTopChips.PlaceBrand(_brandChip, _brandLead, _brandTail, leftPad, HeaderUnit());
+            return _brandEnd;
+        }
+
+        /// <summary>Canvas units per design point for the laid-out screen.</summary>
+        float HeaderUnit()
+        {
+            var screenHeight = _metrics.Header.yMax > 1f ? _metrics.Header.yMax : Mathf.Max(1f, _height);
+            var screenWidth = _metrics.Header.xMax > 1f ? _metrics.Header.xMax : Mathf.Max(1f, _width);
+            var scale = MapHudLayout.CanvasScale(screenWidth, screenHeight);
+            return UiScale.Unit(screenHeight, scale < 0.0001f ? 1f : scale);
+        }
+
+        /// <summary>
+        /// The region chip after the brand chip, as wide as the region's name; a name that has no room is
+        /// shortened so it never covers the chevron. Returns the face width in canvas units.
+        /// </summary>
+        float PlaceRegionChip()
+        {
+            var screenWidth = _metrics.Header.xMax;
+            var scale = MapHudLayout.CanvasScale(screenWidth, _metrics.Header.yMax);
+            if (scale < 0.0001f)
+                scale = 1f;
+            var unit = HeaderUnit();
+            var x = _brandEnd + UiMetrics.TopChipGap * unit;
+            var rightPad = Mathf.Max(0f, screenWidth - _layoutSafe.xMax) / scale;
+            var room = _metrics.Header.width / scale - rightPad - UiMetrics.Edge * unit - x;
+            var chip = (RectTransform)_regionChip.transform;
+            var face = UiTopChips.RegionFaceWidth(_regionLabel, room, unit);
+            UiTopChips.PlaceButton(chip, x, face, unit);
+            UiTopChips.PlaceRegionParts(
+                chip,
+                face,
+                chip.Find("Glyph") as RectTransform,
+                _regionLabel,
+                chip.Find("Chevron") as RectTransform,
+                unit);
+            var budget = UiTopChips.RegionNameRoom(face, unit);
+            if (_regionLabel.preferredWidth > budget + 1f)
             {
-                return leftPad + 12f + Mathf.Max(48f, "Logisti".Length * titleSize * 0.56f)
-                    + Mathf.Max(28f, "Core".Length * titleSize * 0.56f)
-                    + MapCommandLayout.BrandGlyphPadCanvas(titleSize);
+                _regionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _regionLabel.verticalOverflow = VerticalWrapMode.Truncate;
+                _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel, _regionLabel.text, budget);
             }
 
-            SetFont(_brandLead, titleSize);
-            SetFont(_brandTail, titleSize);
-            var leadWidth = Mathf.Max(1f, _brandLead.preferredWidth);
-            var tailWidth = Mathf.Max(1f, _brandTail.preferredWidth);
-            var pad = MapCommandLayout.BrandGlyphPadCanvas(titleSize);
-            var x = leftPad + 12f;
-            AnchorLeft(_brandLead, x, leadWidth, 0f, topPad);
-            AnchorLeft(_brandTail, x + leadWidth, tailWidth + pad, 0f, topPad);
-            return x + leadWidth + tailWidth + pad;
-        }
-
-        float BrandEndCanvas(float leftPad, int titleSize)
-        {
-            if (_brandLead == null || _brandTail == null)
-            {
-                return leftPad + 12f + Mathf.Max(48f, "Logisti".Length * titleSize * 0.56f)
-                    + Mathf.Max(28f, "Core".Length * titleSize * 0.56f)
-                    + MapCommandLayout.BrandGlyphPadCanvas(titleSize);
-            }
-
-            var leadWidth = Mathf.Max(1f, _brandLead.preferredWidth);
-            var tailWidth = Mathf.Max(1f, _brandTail.preferredWidth);
-            return leftPad + 12f + leadWidth + tailWidth + MapCommandLayout.BrandGlyphPadCanvas(titleSize);
-        }
-
-        float BrandChipGap(int titleSize)
-        {
-            return MapCommandLayout.BrandChipGapCanvas(titleSize);
-        }
-
-        void ClipRegionName()
-        {
-            if (_regionLabel == null)
-                return;
-
-            var budget = _regionLabel.rectTransform.rect.width;
-            var needed = MapCommandLayout.TextWidth(_regionLabel.text, _regionLabel.fontSize);
-            if (needed <= budget + 1f)
-                return;
-            _regionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _regionLabel.verticalOverflow = VerticalWrapMode.Truncate;
-            _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel, _regionLabel.text, budget);
+            return face;
         }
 
         float MeasuredBrandEndCanvas()
@@ -2032,23 +2141,13 @@ namespace LogistiCore.Map
             Quiet(_regionChip);
             _regionChip.onClick.AddListener(ToggleRegionMenu);
             chip.GetComponent<Outline>().enabled = false;
-            var face = new GameObject("Face", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
+            // The face is a glass chip like the others; the button around it keeps the 44 pt touch area.
+            var face = new GameObject(UiTopChips.FaceName, typeof(RectTransform));
             face.hideFlags = HideFlags.DontSave;
             face.transform.SetParent(chip.transform, false);
-            var faceImage = face.GetComponent<Image>();
-            faceImage.sprite = MapRegionGlyphs.Plate;
-            faceImage.type = Image.Type.Sliced;
-            faceImage.color = MapHudPalette.Button;
-            faceImage.raycastTarget = false;
-            var faceOutline = face.GetComponent<Outline>();
-            faceOutline.effectColor = MapHudPalette.Accent;
-            faceOutline.effectDistance = new Vector2(1f, -1f);
-            faceOutline.useGraphicAlpha = true;
-            var faceRect = (RectTransform)face.transform;
-            faceRect.anchorMin = new Vector2(0.5f, 0.5f);
-            faceRect.anchorMax = new Vector2(0.5f, 0.5f);
-            faceRect.pivot = new Vector2(0.5f, 0.5f);
+            UiTopChips.Glass(face.transform, false);
             var glyph = Glyph(chip.transform, "Glyph", MapRegionGlyphs.Globe, 16f);
+            glyph.GetComponent<Image>().color = MapHudPalette.InkSecondary;
             glyph.anchorMin = new Vector2(0f, 0.5f);
             glyph.anchorMax = new Vector2(0f, 0.5f);
             glyph.pivot = new Vector2(0f, 0.5f);
@@ -2057,6 +2156,7 @@ namespace LogistiCore.Map
             _regionLabel.alignment = TextAnchor.MiddleLeft;
             _regionLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             var chevron = Glyph(chip.transform, "Chevron", MapRegionGlyphs.Chevron, 12f);
+            chevron.GetComponent<Image>().color = MapHudPalette.InkMuted;
             chevron.anchorMin = new Vector2(1f, 0.5f);
             chevron.anchorMax = new Vector2(1f, 0.5f);
             chevron.pivot = new Vector2(1f, 0.5f);
@@ -2068,11 +2168,11 @@ namespace LogistiCore.Map
             var menuImage = menu.GetComponent<Image>();
             menuImage.sprite = MapRegionGlyphs.Plate;
             menuImage.type = Image.Type.Sliced;
-            var panel = MapHudPalette.Panel;
-            menuImage.color = new Color(panel.r, panel.g, panel.b, 1f);
+            // Solid glass tone: no map name shows through an open list.
+            menuImage.color = MapHudPalette.GlassTone;
             menuImage.raycastTarget = true;
             var menuOutline = menu.GetComponent<Outline>();
-            menuOutline.effectColor = MapHudPalette.Accent;
+            menuOutline.effectColor = MapHudPalette.Line;
             menuOutline.effectDistance = new Vector2(1f, -1f);
             menuOutline.useGraphicAlpha = true;
             _regionMenu = (RectTransform)menu.transform;
@@ -2110,7 +2210,7 @@ namespace LogistiCore.Map
             bar.hideFlags = HideFlags.DontSave;
             bar.transform.SetParent(_regionMenu, false);
             var barImage = bar.GetComponent<Image>();
-            barImage.color = new Color(MapHudPalette.Accent.r, MapHudPalette.Accent.g, MapHudPalette.Accent.b, 0.18f);
+            barImage.color = MapHudPalette.Well;
             barImage.raycastTarget = false;
             _regionBar = bar.GetComponent<Scrollbar>();
             var barRect = (RectTransform)bar.transform;
@@ -2123,7 +2223,7 @@ namespace LogistiCore.Map
             thumb.hideFlags = HideFlags.DontSave;
             thumb.transform.SetParent(bar.transform, false);
             var thumbImage = thumb.GetComponent<Image>();
-            thumbImage.color = MapHudPalette.Accent;
+            thumbImage.color = MapHudPalette.InkMuted;
             thumbImage.raycastTarget = false;
             var thumbRect = (RectTransform)thumb.transform;
             thumbRect.anchorMin = new Vector2(0f, 0f);
@@ -2159,7 +2259,8 @@ namespace LogistiCore.Map
                     SelectRegion(slot);
                 });
                 trigger.triggers.Add(entry);
-                var name = Line(row.transform, "Name", font, FontStyle.Bold, MapHudPalette.Text);
+                var name = Line(row.transform, "Name", font, FontStyle.Normal, MapHudPalette.InkSecondary);
+                name.font = UiFonts.Regular;
                 name.alignment = TextAnchor.MiddleLeft;
                 name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 var nameRect = name.rectTransform;
@@ -2186,7 +2287,7 @@ namespace LogistiCore.Map
                 markRect.sizeDelta = new Vector2(3f, 0f);
                 markRect.anchoredPosition = new Vector2(4f, 0f);
                 var markImage = mark.GetComponent<Image>();
-                markImage.color = MapHudPalette.Accent;
+                markImage.color = MapHudPalette.Cyan;
                 markImage.raycastTarget = false;
                 mark.SetActive(false);
                 _regionRows[i] = button;
@@ -2221,59 +2322,11 @@ namespace LogistiCore.Map
             var label = _region >= 0 && _region < _regionNames.Length ? _regionNames[_region] : string.Empty;
             if (_regionLabel != null)
                 _regionLabel.text = label;
-            brandEnd = Mathf.Max(brandEnd, MeasuredBrandEndCanvas());
+            _brandEnd = brandEnd;
             var typePixels = MapCommandLayout.MenuTypePixels(safe.width > 1f ? metrics.Header.xMax : 1f, metrics.Header.yMax);
-            var textWidth = Mathf.Max(typePixels * 2.4f, MapCommandLayout.TextWidth(label, typePixels)) / Mathf.Max(0.01f, scale);
-            var width = 8f + 16f + 6f + textWidth + 6f + 12f + 8f;
-            var headerWidth = metrics.Header.width / Mathf.Max(0.01f, scale);
-            var room = headerWidth - brandEnd - BrandChipGap(metrics.CanvasTitle) - 8f;
-            if (width > room)
-                width = Mathf.Max(72f, room);
-            var safeBand = metrics.Header.height - Mathf.Max(0f, metrics.Header.yMax - safe.yMax);
-            var visualScreen = Mathf.Min(safeBand, Mathf.Max(MapCommandLayout.MinTouchPixels, metrics.FontPixels * 1.15f));
-            if (visualScreen < 28f)
-                visualScreen = Mathf.Max(28f, safeBand);
             var touch = MapCommandLayout.TouchPixels(metrics.Header.xMax, metrics.Header.yMax);
-            var hitScreen = Mathf.Min(safeBand, Mathf.Max(visualScreen, touch));
-            var icon = Mathf.Clamp(visualScreen * 0.42f, 16f, 22f) / Mathf.Max(0.01f, scale);
-            var chevronSize = Mathf.Clamp(visualScreen * 0.28f, 12f, 16f) / Mathf.Max(0.01f, scale);
-            width = 10f + icon + 6f + textWidth + 6f + chevronSize + 10f;
-            if (width * scale < touch)
-                width = touch / Mathf.Max(0.01f, scale);
-            if (width > room)
-                width = Mathf.Max(72f, room);
-            var chip = (RectTransform)_regionChip.transform;
-            chip.anchorMin = new Vector2(0f, 0f);
-            chip.anchorMax = new Vector2(0f, 0f);
-            chip.pivot = new Vector2(0f, 0f);
-            chip.sizeDelta = new Vector2(width, hitScreen / Mathf.Max(0.01f, scale));
-            chip.anchoredPosition = new Vector2(
-                brandEnd + BrandChipGap(metrics.CanvasTitle),
-                (safeBand - hitScreen) * 0.5f / Mathf.Max(0.01f, scale));
-            var face = chip.Find("Face") as RectTransform;
-            if (face != null)
-                face.sizeDelta = new Vector2(width, visualScreen / Mathf.Max(0.01f, scale));
-            var glyph = chip.Find("Glyph") as RectTransform;
-            if (glyph != null)
-            {
-                glyph.sizeDelta = new Vector2(icon, icon);
-                glyph.anchoredPosition = new Vector2(10f, 0f);
-            }
-
-            var chevron = chip.Find("Chevron") as RectTransform;
-            if (chevron != null)
-            {
-                chevron.sizeDelta = new Vector2(chevronSize, chevronSize);
-                chevron.anchoredPosition = new Vector2(-10f, 0f);
-            }
-
-            var nameRect = _regionLabel.rectTransform;
-            nameRect.anchorMin = Vector2.zero;
-            nameRect.anchorMax = Vector2.one;
-            nameRect.offsetMin = new Vector2(10f + icon + 6f, 0f);
-            nameRect.offsetMax = new Vector2(-(10f + chevronSize + 4f), 0f);
-            Canvas.ForceUpdateCanvases();
-            ClipRegionName();
+            var width = PlaceRegionChip();
+            var chipX = UiTopChips.FaceRight((RectTransform)_regionChip.transform) - width;
 
             var row = touch;
             var menuWidth = MapCommandLayout.RegionMenuWidth(
@@ -2283,20 +2336,21 @@ namespace LogistiCore.Map
             if (menuWidth < width * scale)
                 menuWidth = width * scale;
             var menuTop = metrics.Header.y - 4f;
-            var menuFloor = Mathf.Max(safe.yMin + 8f, metrics.Summary.yMax + 8f);
+            var statusTop = StatusTop(metrics, safe, scale);
+            var menuFloor = Mathf.Max(safe.yMin + 8f, statusTop + 8f);
             var available = Mathf.Max(row, menuTop - menuFloor);
             var maskScreen = 8f * Mathf.Max(0.01f, scale);
             var wanted = row * _regionRows.Length + maskScreen;
             if (wanted > available)
             {
-                var tightFloor = Mathf.Max(safe.yMin + 2f, metrics.Summary.yMax + 2f);
+                var tightFloor = Mathf.Max(safe.yMin + 2f, statusTop + 2f);
                 var tight = menuTop - tightFloor;
                 if (tight + 0.5f >= wanted)
                     available = Mathf.Max(available, tight);
             }
 
             var menuHeight = Mathf.Min(wanted, available);
-            var menuX = (brandEnd + BrandChipGap(metrics.CanvasTitle)) * scale;
+            var menuX = chipX * scale;
             var maxMenu = Mathf.Max(96f * MapCommandLayout.PointScale(metrics.Header.xMax, metrics.Header.yMax), safe.width - 16f);
             if (menuWidth > maxMenu)
                 menuWidth = maxMenu;
@@ -2337,7 +2391,7 @@ namespace LogistiCore.Map
                 if (_regionBar.gameObject.activeSelf != scrolling)
                     _regionBar.gameObject.SetActive(scrolling);
                 var track = _regionBar.GetComponent<Image>();
-                track.color = new Color(MapHudPalette.Accent.r, MapHudPalette.Accent.g, MapHudPalette.Accent.b, 0.45f);
+                track.color = MapHudPalette.Well;
             }
 
             var textPad = scrolling ? -(12f + barCanvas) : -12f;
@@ -2357,7 +2411,7 @@ namespace LogistiCore.Map
         bool ShellChromeIntact()
         {
             return _header != null && _rail != null && _context != null && _summary != null
-                && _brandLead != null && _brandTail != null
+                && _brandLead != null && _brandTail != null && _brandChip != null
                 && _hud != null && _hud.Intact;
         }
 
@@ -2496,7 +2550,7 @@ namespace LogistiCore.Map
                     scale = 1f;
                 var leftPad = _layoutSafe.width > 1f ? _layoutSafe.xMin / scale : 0f;
                 var topPad = _height > _layoutSafe.yMax ? (_height - _layoutSafe.yMax) / scale : 0f;
-                PlaceRegion(_metrics, BrandEndCanvas(leftPad, _metrics.CanvasTitle), topPad, scale, _layoutSafe);
+                PlaceRegion(_metrics, _brandEnd, topPad, scale, _layoutSafe);
             }
             else
             {
@@ -2551,9 +2605,11 @@ namespace LogistiCore.Map
             var chevron = _regionChip != null ? _regionChip.transform.Find("Chevron") as RectTransform : null;
             if (chevron != null)
                 chevron.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, 180f, openAmount));
-            var face = _regionChip != null ? _regionChip.transform.Find("Face")?.GetComponent<Image>() : null;
-            if (face != null)
-                face.color = Color.Lerp(MapHudPalette.Button, MapHudPalette.ButtonActive, openAmount);
+            // The open chip is "selected and live": its line turns cyan.
+            var line = _regionChip != null ? _regionChip.transform.Find("Face/Glass/Line") : null;
+            var lineImage = line != null ? line.GetComponent<Image>() : null;
+            if (lineImage != null)
+                lineImage.color = Color.Lerp(MapHudPalette.Line, MapHudPalette.Cyan, openAmount);
         }
 
         public bool SelectRegion(int index)
@@ -2591,42 +2647,11 @@ namespace LogistiCore.Map
 
         void FitChip(string label)
         {
-            if (_regionChip == null || _metrics.Header.width < 1f)
+            if (_regionChip == null || _regionLabel == null || _metrics.Header.width < 1f)
                 return;
 
-            var screenWidth = _metrics.Header.xMax;
-            var screenHeight = _metrics.Header.yMax;
-            var scale = MapHudLayout.CanvasScale(screenWidth, screenHeight);
-            if (scale < 0.0001f)
-                scale = 1f;
-            var typePixels = MapCommandLayout.MenuTypePixels(screenWidth, screenHeight);
-            var textWidth = Mathf.Max(typePixels * 2.4f, MapCommandLayout.TextWidth(label, typePixels)) / scale;
-            var glyph = _regionChip.transform.Find("Glyph") as RectTransform;
-            var chevron = _regionChip.transform.Find("Chevron") as RectTransform;
-            var icon = glyph != null ? glyph.sizeDelta.x : 16f;
-            var chevronSize = chevron != null ? chevron.sizeDelta.x : 12f;
-            var width = 10f + icon + 6f + textWidth + 6f + chevronSize + 10f;
-            var headerWidth = _metrics.Header.width / scale;
-            var leftPad = _layoutSafe.xMin / scale;
-            var brandEnd = Mathf.Max(BrandEndCanvas(leftPad, _metrics.CanvasTitle), MeasuredBrandEndCanvas());
-            var gap = BrandChipGap(_metrics.CanvasTitle);
-            var room = headerWidth - brandEnd - gap - 8f;
-            if (width > room)
-                width = Mathf.Max(48f, room);
-            var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight);
-            if (width * scale < touch)
-                width = Mathf.Min(touch / Mathf.Max(0.01f, scale), Mathf.Max(48f, room));
-            var chip = (RectTransform)_regionChip.transform;
-            chip.anchoredPosition = new Vector2(brandEnd + gap, chip.anchoredPosition.y);
-            if (Mathf.Abs(chip.sizeDelta.x - width) > 0.5f)
-                chip.sizeDelta = new Vector2(width, chip.sizeDelta.y);
-            if (_regionLabel != null)
-            {
-                _regionLabel.text = label;
-                Canvas.ForceUpdateCanvases();
-                ClipRegionName();
-            }
-
+            _regionLabel.text = label;
+            PlaceRegionChip();
             PlaceHud();
         }
 
@@ -2647,7 +2672,7 @@ namespace LogistiCore.Map
                 var selected = i == _region;
                 var image = button.GetComponent<Image>();
                 if (image != null)
-                    image.color = selected ? MapHudPalette.ButtonActive : new Color(1f, 1f, 1f, 0f);
+                    image.color = selected ? MapHudPalette.CyanFill : new Color(1f, 1f, 1f, 0f);
                 var active = button.transform.Find("Active");
                 if (active != null && active.gameObject.activeSelf != selected)
                     active.gameObject.SetActive(selected);
@@ -2657,7 +2682,9 @@ namespace LogistiCore.Map
                     var value = i < _regionNames.Length ? _regionNames[i] : string.Empty;
                     if (name.text != value)
                         name.text = value;
-                    name.color = MapHudPalette.Text;
+                    // The shown region is the selected, live one: ink and the heavier weight; the rest stay quiet.
+                    name.color = selected ? MapHudPalette.Ink : MapHudPalette.InkSecondary;
+                    name.font = selected ? UiFonts.SemiBold : UiFonts.Regular;
                 }
 
                 var soon = FindText(button.transform, "Soon");

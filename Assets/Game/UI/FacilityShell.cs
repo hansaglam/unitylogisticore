@@ -362,7 +362,10 @@ namespace LogistiCore.UI
             var width = Screen.width;
             var height = Screen.height;
             var safe = Screen.safeArea;
-            if (_layoutApplied && width == _width && height == _height && safe == _safe)
+            // The chips are as wide as their measured text, and text measures differently before the canvas
+            // scaler has set its scale: lay out once more when that scale has changed since.
+            var settled = _topBar == null || !_topBar.MeasuredAtAnotherScale;
+            if (_layoutApplied && settled && width == _width && height == _height && safe == _safe)
                 return;
 
             Apply(width, height, safe);

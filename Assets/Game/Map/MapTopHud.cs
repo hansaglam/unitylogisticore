@@ -8,12 +8,15 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Shared top bar clusters, used by the map header and by the shared top bar off the map (Company, Facility).
-    /// Left to right: company level and XP, the LGC balance, the Altın (gold) slot with the only
-    /// "+" button, then notification and settings buttons. Uses trusted economy only. Gold has no
-    /// backend read yet, so its value stays a placeholder. There is no fuel or energy slot (fuel is
-    /// a per-delivery cost), and reputation stays out of the bar so it is not read as a currency.
-    /// No invented XP requirement, clock, weather, or notification badges.
+    /// The top chips that show the company, used by the map header and by the shared top bar off the map
+    /// (Company, Facility). Each is a separate glass chip (visual identity, 16 Dec; <see cref="UiTopChips"/>):
+    /// the level chip (the level on a disc, its name over a thin XP bar, the XP) after the region chip on the
+    /// left; on the right the balance chip (wallet, whole LGC, a "Demo" badge while the demo company shows)
+    /// and the settings chip. Uses trusted economy only. The Altın (gold) slot, its "+" and the notification
+    /// bell are built but not shown in v2.0: gold has no backend read yet and a control that does nothing when
+    /// tapped is not shown. There is no fuel or energy slot (fuel is a per-delivery cost), and reputation stays
+    /// out of the bar so it is not read as a currency. No invented XP requirement, clock, weather, or
+    /// notification badges.
     /// </summary>
     public sealed class MapTopHud
     {
@@ -25,6 +28,12 @@ namespace LogistiCore.Map
         public const string NotificationsName = "HudNotifications";
         public const string SettingsName = "HudSettings";
         public const string RuleName = "HudRule";
+        public const string DemoBadgeName = "HudDemoBadge";
+
+        /// <summary>The level disc and the least width of the XP bar under the level's name, in points.</summary>
+        public const float DiscPoints = 20f;
+        public const float XpBarPoints = 62f;
+        public const float XpBarHeightPoints = 3f;
         public const string GoldPlaceholder = "—";
 
         static readonly Color GoldInk = new Color(0.96f, 0.78f, 0.34f, 1f);
@@ -37,8 +46,8 @@ namespace LogistiCore.Map
         RectTransform _xpFill;
         float _xpProgress;
         bool _showXpBar;
-        static readonly Color BadgeInk = new Color(0.02f, 0.06f, 0.09f, 1f);
-        static readonly Color TrackInk = new Color(1f, 1f, 1f, 0.14f);
+        RectTransform _demoBadge;
+        Text _demoText;
         Image _xpFillImage;
         Text _levelValue;
         Text _levelLabel;
@@ -96,6 +105,10 @@ namespace LogistiCore.Map
         public Text BalanceText => _balanceText;
         public Text ProgressText => _xpLabel;
         public Text GoldText => _goldValue;
+
+        /// <summary>The "Demo" badge beside the balance; shown only while the bar shows the demo company.</summary>
+        public RectTransform DemoBadge => _demoBadge;
+        public string DemoBadgeText => _demoText != null ? _demoText.text : string.Empty;
         public Text GoldLabel => _goldLabel;
 
         /// <summary>
@@ -117,27 +130,30 @@ namespace LogistiCore.Map
             _levelRoot != null && _balanceRoot != null && _reputationRoot != null
             && _balanceText != null && _xpLabel != null && _levelValue != null
             && _goldRoot != null && _goldValue != null && _goldLabel != null && _goldAdd != null
-            && _notifications != null && _settings != null;
+            && _notifications != null && _settings != null
+            && _demoBadge != null && _demoText != null;
 
         public static MapTopHud Build(RectTransform header, Font font)
         {
             var hud = new MapTopHud();
             hud._rule = Hairline(header, RuleName);
-            hud._levelRoot = Cluster(header, LevelRootName);
-            hud._balanceRoot = Cluster(header, BalanceRootName);
-            hud._reputationRoot = Cluster(header, ReputationRootName);
+            hud._rule.gameObject.SetActive(false);
+            hud._levelRoot = Cluster(header, LevelRootName, true);
+            hud._balanceRoot = Cluster(header, BalanceRootName, true);
+            hud._reputationRoot = Cluster(header, ReputationRootName, false);
 
-            // A solid disc with the level number on it; the number is the badge, not an icon.
-            var badge = Bar(hud._levelRoot, "LevelBadge", MapHudPalette.Accent);
-            var badgeImage = badge.GetComponent<Image>();
-            badgeImage.sprite = MapHudGlyphs.Rounded();
-            badgeImage.type = Image.Type.Sliced;
-            hud._levelValue = Label(hud._levelRoot, "LevelValue", font, FontStyle.Bold, BadgeInk);
+            // A lit disc with the level number on it; the number is the badge, not an icon.
+            var badge = Bar(hud._levelRoot, "LevelBadge", MapHudPalette.CyanFill);
+            UiShapes.Round(badge.GetComponent<Image>(), UiShapes.Fill(), DiscPoints * 0.5f);
+            var badgeLine = Bar(badge, "Line", MapHudPalette.CyanLine);
+            OverlayWidgets.Stretch(badgeLine);
+            UiShapes.Round(badgeLine.GetComponent<Image>(), UiShapes.Line(DiscPoints * 0.5f, UiMetrics.LineWidth), DiscPoints * 0.5f);
+            hud._levelValue = Label(hud._levelRoot, "LevelValue", font, UiType.BadgeStrong);
             hud._levelValue.alignment = TextAnchor.MiddleCenter;
-            hud._levelLabel = Label(hud._levelRoot, "LevelLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            hud._xpLabel = Label(hud._levelRoot, "Progress", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            hud._xpTrack = Bar(hud._levelRoot, "XpTrack", TrackInk);
-            hud._xpFill = Bar(hud._levelRoot, "XpFill", MapHudPalette.Accent);
+            hud._levelLabel = Label(hud._levelRoot, "LevelLabel", font, UiTopChips.ChipText);
+            hud._xpLabel = Label(hud._levelRoot, "Progress", font, UiType.Label);
+            hud._xpTrack = Bar(hud._levelRoot, "XpTrack", MapHudPalette.Well);
+            hud._xpFill = Bar(hud._levelRoot, "XpFill", MapHudPalette.Cyan);
             hud._xpFillImage = hud._xpFill.GetComponent<Image>();
             hud._xpFillImage.type = Image.Type.Filled;
             hud._xpFillImage.fillMethod = Image.FillMethod.Horizontal;
@@ -145,22 +161,34 @@ namespace LogistiCore.Map
             hud._xpTrack.gameObject.SetActive(false);
             hud._xpFill.gameObject.SetActive(false);
 
-            Icon(hud._balanceRoot, "BalanceIcon", MapHudIcons.Get(MapHudIcons.Wallet), MapHudPalette.Accent);
-            hud._balanceText = Label(hud._balanceRoot, "Economy", font, FontStyle.Bold, MapHudPalette.Text);
+            Icon(hud._balanceRoot, "BalanceIcon", MapHudIcons.Get(MapHudIcons.Wallet), MapHudPalette.InkSecondary);
+            hud._balanceText = Label(hud._balanceRoot, "Economy", font, UiType.Balance);
             hud._balanceText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            hud._demoBadge = UiGlass.Badge(hud._balanceRoot, DemoBadgeName, 1f, out _);
+            var demoLine = Bar(hud._demoBadge, "Line", MapHudPalette.WarnLine);
+            OverlayWidgets.Stretch(demoLine);
+            UiShapes.Round(demoLine.GetComponent<Image>(), UiShapes.Line(UiMetrics.RadiusBadge, UiMetrics.LineWidth), UiMetrics.RadiusBadge);
+            hud._demoText = Label(hud._demoBadge, "Label", font, UiType.Reason);
+            hud._demoText.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(hud._demoText.rectTransform);
+            hud._demoBadge.gameObject.SetActive(false);
 
-            hud._reputationLabel = Label(hud._reputationRoot, "ReputationLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            hud._reputationValue = Label(hud._reputationRoot, "ReputationValue", font, FontStyle.Bold, MapHudPalette.Text);
+            hud._reputationLabel = Label(hud._reputationRoot, "ReputationLabel", font, UiType.Label);
+            hud._reputationValue = Label(hud._reputationRoot, "ReputationValue", font, UiTopChips.ChipText);
             hud._reputationRoot.gameObject.SetActive(false);
 
-            hud._goldRoot = Cluster(header, GoldRootName);
+            hud._goldRoot = Cluster(header, GoldRootName, false);
             Icon(hud._goldRoot, "GoldIcon", MapHudIcons.Get(MapHudIcons.Coin), GoldInk);
-            hud._goldLabel = Label(hud._goldRoot, "GoldLabel", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            hud._goldValue = Label(hud._goldRoot, "GoldValue", font, FontStyle.Bold, MapHudPalette.Text);
+            hud._goldLabel = Label(hud._goldRoot, "GoldLabel", font, UiType.Label);
+            hud._goldValue = Label(hud._goldRoot, "GoldValue", font, UiTopChips.ChipText);
             hud._goldValue.text = GoldPlaceholder;
             hud._goldAdd = IconButton(hud._goldRoot, GoldAddName, MapHudIcons.Get(MapHudIcons.Plus), GoldInk);
-            hud._notifications = IconButton(header, NotificationsName, MapHudIcons.Get(MapHudIcons.Bell), MapHudPalette.TextMuted);
-            hud._settings = IconButton(header, SettingsName, MapHudIcons.Get(MapHudIcons.Gear), MapHudPalette.TextMuted);
+            hud._notifications = IconButton(header, NotificationsName, MapHudIcons.Get(MapHudIcons.Bell), MapHudPalette.InkSecondary);
+            hud._settings = IconButton(header, SettingsName, MapHudIcons.Get(MapHudIcons.Gear), MapHudPalette.InkSecondary);
+            UiTopChips.Glass(OverlayWidgets.Node(hud._settings.transform, UiTopChips.FaceName), false).parent.SetAsFirstSibling();
+            // v2.0 shows no control that does nothing when tapped: the gold slot, its "+" and the bell wait.
+            hud._goldRoot.gameObject.SetActive(false);
+            hud._notifications.gameObject.SetActive(false);
             // The gear opens the settings overlay; language moved there from the editor's game-view menu.
             hud._settings.onClick.AddListener(() => LogistiCore.UI.AppSettingsPanel.Toggle(header));
             hud._balanceCount = new MapHudCountUp(hud.FormatWholeCount);
@@ -176,7 +204,7 @@ namespace LogistiCore.Map
                 return false;
             return text == _balanceText || text == _xpLabel || text == _levelLabel
                 || text == _levelValue || text == _reputationLabel || text == _reputationValue
-                || text == _goldLabel || text == _goldValue;
+                || text == _goldLabel || text == _goldValue || text == _demoText;
         }
 
         public void BindGoldCopy(string gold)
@@ -251,14 +279,18 @@ namespace LogistiCore.Map
             _goldValue.text = GoldPlaceholder;
 
             _showsDemo = !MapCompanyStore.HasTrusted && NoLiveSession();
+            // The "Demo" mark is a badge beside the amount, in the warning colour, never part of the number.
+            _demoText.text = _demoCopy;
+            var showBadge = _showsDemo && !string.IsNullOrEmpty(_demoCopy);
+            if (_demoBadge.gameObject.activeSelf != showBadge)
+                _demoBadge.gameObject.SetActive(showBadge);
             if (_showsDemo)
             {
                 // Owner fb8 8: without a live session the bar shows the demo company, marked "Demo", not dashes.
                 _balanceCount?.Reset();
                 _xpCount?.Reset();
                 var demo = DemoEconomy;
-                var balance = FormatBalance(demo);
-                _balanceText.text = string.IsNullOrEmpty(_demoCopy) ? balance : balance + " · " + _demoCopy;
+                _balanceText.text = FormatBalance(demo);
                 _levelValue.text = demo.Level.ToString();
                 _levelLabel.text = Join(_levelCopy, demo.Level.ToString());
                 _xpLabel.text = Join(_xpCopy, demo.Xp.ToString());
@@ -376,136 +408,84 @@ namespace LogistiCore.Map
                 return;
 
             Present();
-            // Measure with the final numbers so a running count never outgrows its slot.
+            // Measure with the final numbers so a running count never outgrows its chip.
             var counting = ShowCountTargets();
+            var canvasScale = Mathf.Max(0.01f, scale);
+            var unit = UiScale.Unit(metrics.Header.yMax, canvasScale);
             var headerW = header.rect.width;
             if (headerW < 8f)
-                headerW = metrics.Header.width / Mathf.Max(0.01f, scale);
-            var safeLeft = Mathf.Max(10f, leftPad);
-            var trailing = Mathf.Max(trailingReserve, 8f);
-            var safeRight = headerW - Mathf.Max(10f, rightPad) - trailing;
-            var start = safeLeft;
-            if (regionChip != null && regionChip.gameObject.activeSelf)
-                start = regionChip.anchoredPosition.x + regionChip.sizeDelta.x + 16f;
-            if (start < safeLeft)
-                start = safeLeft;
-            if (safeRight < start + 48f)
-                safeRight = Mathf.Min(headerW - 8f, start + 48f);
+                headerW = metrics.Header.width / canvasScale;
+            var edge = UiMetrics.Edge * unit;
+            var gap = UiMetrics.TopChipGap * unit;
+            var pad = UiMetrics.TopChipPad * unit;
+            var chip = UiMetrics.TopChipHeight * unit;
 
-            var inner = Mathf.Max(22f, header.rect.height - topPad - 4f);
-            var icon = Mathf.Clamp(inner * 0.5f, 16f, 22f);
-            // fb14 (owner test at 89a0863): the clamp above is in canvas units, so on a landscape phone (canvas scale
-            // about 0.4) the "+", bell and gear drew about 9 pt inside their 44 pt hit areas. A short viewport sizes
-            // the glyphs in points instead; 1920×1080 and tablets keep the sizes above.
-            var glyph = icon;
-            if (CompactBar(metrics.Header.xMax, metrics.Header.yMax))
-            {
-                var canvasPerPoint = MapCommandLayout.PointScale(metrics.Header.xMax, metrics.Header.yMax) / Mathf.Max(0.01f, scale);
-                var band = Mathf.Max(inner, header.rect.height - topPad);
-                icon = Mathf.Max(icon, Mathf.Min(CompactValueIconPoints * canvasPerPoint, inner * 0.6f));
-                glyph = Mathf.Max(icon, Mathf.Min(CompactGlyphPoints * canvasPerPoint, band * 0.6f));
-            }
-
-            var badge = Mathf.Clamp(inner * 0.72f, 20f, 28f);
-            var title = Mathf.Max(MinReadableFont, metrics.CanvasFont);
-            var body = Mathf.Max(MinReadableFont, Mathf.RoundToInt(metrics.CanvasFont * 0.92f));
-            SetFont(_balanceText, title);
-            SetFont(_levelValue, body);
-            SetFont(_levelLabel, body);
-            SetFont(_xpLabel, Mathf.Max(MinReadableFont, body - 1));
-            SetFont(_reputationLabel, body);
-            SetFont(_reputationValue, body);
+            UiTopChips.Style(_balanceText, UiType.Balance, unit);
+            UiTopChips.Style(_levelValue, UiType.BadgeStrong, unit);
+            UiTopChips.Style(_levelLabel, UiTopChips.ChipText, unit);
+            UiTopChips.Style(_xpLabel, UiType.Label, unit);
+            UiTopChips.Style(_demoText, UiType.Reason, unit);
+            // Counting numbers stay right-aligned in a box as wide as the final number.
+            _balanceText.alignment = TextAnchor.MiddleRight;
             _balanceText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _xpLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _levelLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            safeRight = LayoutTrailing(header, metrics, scale, start, safeRight, inner, topPad, icon, glyph, title, body);
+            // Not shown in v2.0 (see Build); the reputation slot stays out of the bar.
+            Hide(_goldRoot);
+            Hide(_notifications != null ? _notifications.transform : null);
+            Hide(_reputationRoot);
+            HideRule();
 
-            var room = Mathf.Max(0f, safeRight - start);
-            var stacked = inner >= 30f && room >= 420f;
-            // The number sits on the disc, and in the stacked layout the label and XP copy share the
-            // height, so each font is capped by its band (a Text line is about 1.15 × its size).
-            SetFont(_levelValue, Fit(body, badge * 0.8f));
-            if (stacked)
-            {
-                SetFont(_levelLabel, Fit(body, inner * 0.46f));
-                SetFont(_xpLabel, Fit(body - 1, inner * 0.42f));
-            }
-            else
-            {
-                SetFont(_levelLabel, Fit(body, inner));
-                SetFont(_xpLabel, Fit(body - 1, inner));
-            }
-            _reputationRoot.gameObject.SetActive(false);
+            var start = leftPad + edge;
+            if (regionChip != null && regionChip.gameObject.activeSelf)
+                start = UiTopChips.FaceRight(regionChip) + gap;
 
-            var pad = 8f;
-            var balanceW = MeasureBalance(icon, pad);
-            balanceW = FitBalanceFont(icon, pad, room, title, balanceW);
+            // From the right edge inward: settings, then the balance.
+            var right = headerW - Mathf.Max(0f, rightPad) - edge - Mathf.Max(0f, trailingReserve);
+            var settings = (RectTransform)_settings.transform;
+            var settingsX = right - chip;
+            UiTopChips.PlaceButton(settings, settingsX, chip, unit);
+            SizeGlyph(settings, UiTopChips.ButtonGlyphPoints * unit);
+            right = settingsX - gap;
 
-            var showCopy = stacked
-                ? room >= balanceW + 180f
-                : room >= balanceW + 220f;
-            var showXp = room >= balanceW + 160f;
-            var showLevel = room >= balanceW + badge + 48f && (showCopy || showXp);
-            _levelLabel.gameObject.SetActive(showLevel && showCopy);
-            _xpLabel.gameObject.SetActive(showLevel && showXp);
-            if (stacked && showLevel)
-            {
-                _levelLabel.gameObject.SetActive(true);
-                _xpLabel.gameObject.SetActive(true);
-            }
+            var icon = UiTopChips.GlyphPoints * unit;
+            var demo = _demoBadge.gameObject.activeSelf;
+            var room = Mathf.Max(0f, right - start);
+            var balanceW = FitBalanceFont(icon, pad, gap, demo, unit, room);
+            var balanceX = Mathf.Max(start, right - balanceW);
+            UiTopChips.Place(_balanceRoot, balanceX, balanceW, unit);
+            LayoutBalance(icon, pad, gap, demo, unit);
 
-            var levelW = 0f;
-            if (showLevel)
-            {
-                levelW = badge + pad;
-                if (stacked)
-                {
-                    var labelW = _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth : 0f;
-                    var xpW = _xpLabel.gameObject.activeSelf ? _xpLabel.preferredWidth : 0f;
-                    var barW = Mathf.Max(XpBarMin, labelW);
-                    var copyW = Mathf.Max(labelW, barW + XpGap + xpW);
-                    levelW += Mathf.Max(36f, copyW + 8f);
-                }
-                else
-                {
-                    if (_levelLabel.gameObject.activeSelf)
-                        levelW += Mathf.Max(28f, _levelLabel.preferredWidth + 8f);
-                    if (_xpLabel.gameObject.activeSelf)
-                        levelW += Mathf.Max(24f, _xpLabel.preferredWidth + 6f);
-                }
-
-                if (balanceW + 14f + levelW > room
-                    || (!_levelLabel.gameObject.activeSelf && !_xpLabel.gameObject.activeSelf))
-                {
-                    showLevel = false;
-                    levelW = 0f;
-                }
-            }
-
+            // The level chip takes what is left after the region chip: all of it, without the XP amount, or not at all.
+            var levelRoom = balanceX - gap - start;
+            var disc = DiscPoints * unit;
+            var labelW = _levelLabel.preferredWidth;
+            var xpW = _xpLabel.preferredWidth;
+            var column = Mathf.Max(XpBarPoints * unit, labelW);
+            var withoutXp = pad + disc + gap + column + pad;
+            var withXp = withoutXp + gap + xpW;
+            var showLevel = levelRoom >= withoutXp;
+            var showXp = showLevel && levelRoom >= withXp;
+            _levelLabel.gameObject.SetActive(showLevel);
+            _xpLabel.gameObject.SetActive(showXp);
             HideLevelGroup(showLevel);
-            _showXpBar = showLevel && stacked;
+            _showXpBar = showLevel;
             ShowXpBar();
-
-            var balanceX = safeRight - balanceW;
-            if (balanceX < start)
-                balanceX = start;
-            Place(_balanceRoot, balanceX, balanceW, inner, topPad);
-            LayoutBalance(icon, inner, pad);
-
             if (showLevel)
             {
-                Place(_levelRoot, start, levelW, inner, topPad);
-                LayoutLevel(badge, inner, pad, stacked);
-                var ruleX = start + levelW + 6f;
-                Place(_rule, ruleX, 1f, inner * 0.56f, topPad + inner * 0.22f);
-                _rule.gameObject.SetActive(ruleX + 8f < balanceX);
+                UiTopChips.Place(_levelRoot, start, showXp ? withXp : withoutXp, unit);
+                LayoutLevel(disc, column, pad, gap, xpW, unit);
             }
-            else
-                HideRule();
 
             if (counting)
                 ShowCountFrames();
+        }
+
+        static void Hide(Transform item)
+        {
+            if (item != null && item.gameObject.activeSelf)
+                item.gameObject.SetActive(false);
         }
 
         /// <summary>
@@ -664,90 +644,6 @@ namespace LogistiCore.Map
                 _sound.Play(UiSoundCue.CountTick);
         }
 
-        /// <summary>
-        /// Places settings, notifications, and the gold slot from the right edge inward and returns
-        /// the right edge left for the balance and level clusters. Buttons span the header band so
-        /// each hit area is at least one touch target.
-        /// </summary>
-        float LayoutTrailing(
-            RectTransform header,
-            MapCommandLayout.Metrics metrics,
-            float scale,
-            float start,
-            float right,
-            float inner,
-            float topPad,
-            float icon,
-            float glyph,
-            int title,
-            int body)
-        {
-            var canvasScale = Mathf.Max(0.01f, scale);
-            var touch = MapCommandLayout.TouchPixels(metrics.Header.xMax, metrics.Header.yMax) / canvasScale;
-            var band = Mathf.Max(inner, header.rect.height - topPad);
-            var side = Mathf.Max(touch, Mathf.Min(band, touch * 1.2f));
-            var pad = 8f;
-            var gap = 6f;
-            SetFont(_goldLabel, body);
-            SetFont(_goldValue, title);
-            _goldLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _goldValue.horizontalOverflow = HorizontalWrapMode.Overflow;
-
-            var valueW = Mathf.Max(24f, _goldValue.preferredWidth + 4f);
-            var labelW = string.IsNullOrEmpty(_goldLabel.text) ? 0f : _goldLabel.preferredWidth + 6f;
-            var balanceW = MeasureBalance(icon, pad);
-            var withLabel = pad + icon + 6f + labelW + valueW + 4f + side;
-            var withoutLabel = pad + icon + 6f + valueW + 4f + side;
-            var buttons = side * 2f + gap;
-            var showLabel = labelW > 0f && right - start - (withLabel + buttons + gap * 2f) >= balanceW + 120f;
-            _goldLabel.gameObject.SetActive(showLabel);
-            var goldW = showLabel ? withLabel : withoutLabel;
-
-            var settingsX = right - side;
-            var notifyX = settingsX - side;
-            var goldX = notifyX - gap - goldW;
-            PlaceButton((RectTransform)_settings.transform, settingsX, side, band, glyph);
-            PlaceButton((RectTransform)_notifications.transform, notifyX, side, band, glyph);
-            Place(_goldRoot, goldX, goldW, inner, topPad);
-
-            var iconRect = _goldRoot.Find("GoldIcon") as RectTransform;
-            if (iconRect != null)
-            {
-                iconRect.anchorMin = new Vector2(0f, 0.5f);
-                iconRect.anchorMax = new Vector2(0f, 0.5f);
-                iconRect.pivot = new Vector2(0f, 0.5f);
-                iconRect.sizeDelta = new Vector2(icon, icon);
-                iconRect.anchoredPosition = new Vector2(pad, 0f);
-            }
-
-            var x = pad + icon + 6f;
-            if (showLabel)
-            {
-                Band(_goldLabel, x, labelW, inner, 0f);
-                x += labelW;
-            }
-
-            Band(_goldValue, x, valueW, inner, 0f);
-            var plus = (RectTransform)_goldAdd.transform;
-            plus.anchorMin = new Vector2(1f, 0.5f);
-            plus.anchorMax = new Vector2(1f, 0.5f);
-            plus.pivot = new Vector2(1f, 0.5f);
-            plus.sizeDelta = new Vector2(side, band);
-            plus.anchoredPosition = Vector2.zero;
-            SizeGlyph(plus, glyph);
-            return goldX - gap;
-        }
-
-        static void PlaceButton(RectTransform rect, float x, float width, float height, float icon)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = Vector2.zero;
-            rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(x, 0f);
-            SizeGlyph(rect, icon);
-        }
-
         static void SizeGlyph(RectTransform button, float icon)
         {
             var glyph = button.Find("Glyph") as RectTransform;
@@ -761,6 +657,10 @@ namespace LogistiCore.Map
             glyph.anchoredPosition = Vector2.zero;
         }
 
+        /// <summary>
+        /// The room to keep free at the header's right end, in canvas units: what a language control drawn on the
+        /// header band takes, 0 when there is none (the chips then end 8 pt from the safe edge).
+        /// </summary>
         public static float MeasureTrailing(
             RectTransform header,
             MapCommandLayout.Metrics metrics,
@@ -768,20 +668,13 @@ namespace LogistiCore.Map
             Canvas canvas)
         {
             if (header == null)
-                return 8f;
+                return 0f;
             if (scale < 0.0001f)
                 scale = 1f;
 
             var headerW = header.rect.width;
             if (headerW < 1f)
                 headerW = metrics.Header.width / scale;
-            var fromHome = 0f;
-            if (metrics.Home.width > 1f)
-            {
-                var homeLocal = (metrics.Home.xMin - metrics.Header.xMin) / scale;
-                fromHome = Mathf.Max(0f, headerW - homeLocal);
-            }
-
             var fromLocale = 0f;
             var root = canvas != null ? canvas.transform : header.root;
             if (root != null)
@@ -807,11 +700,7 @@ namespace LogistiCore.Map
                 }
             }
 
-#if UNITY_EDITOR
-            var editorMenu = MapCommandLayout.TextWidth("Turkish", Mathf.Max(12f, metrics.FontPixels)) / scale + 16f;
-            fromLocale = Mathf.Max(fromLocale, editorMenu);
-#endif
-            return Mathf.Max(fromHome, fromLocale, 8f);
+            return fromLocale;
         }
 
         static bool IsLocaleChrome(Text text)
@@ -845,26 +734,37 @@ namespace LogistiCore.Map
                 && left.yMin < right.yMax - 0.5f && left.yMax > right.yMin + 0.5f;
         }
 
-        float MeasureBalance(float icon, float pad)
+        float DemoWidth(bool demo, float unit)
         {
-            return pad + icon + 8f + Mathf.Max(48f, _balanceText.preferredWidth + 6f) + pad;
+            return demo ? _demoText.preferredWidth + UiMetrics.RadiusBadge * unit * 2f : 0f;
         }
 
-        float FitBalanceFont(float icon, float pad, float room, int startSize, float currentWidth)
+        float MeasureBalance(float icon, float pad, float gap, bool demo, float unit)
         {
-            var size = startSize;
-            var width = currentWidth;
-            while (size > MinReadableFont && width > room)
+            var width = pad + icon + gap + Mathf.Max(1f, _balanceText.preferredWidth) + pad;
+            return demo ? width + gap + DemoWidth(true, unit) : width;
+        }
+
+        /// <summary>
+        /// The balance chip's width with the whole amount. An amount too long for <paramref name="room"/> gets a
+        /// smaller size, never under 12 pt, and never an ellipsis.
+        /// </summary>
+        float FitBalanceFont(float icon, float pad, float gap, bool demo, float unit, float room)
+        {
+            var size = _balanceText.fontSize;
+            var least = Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * unit));
+            var width = MeasureBalance(icon, pad, gap, demo, unit);
+            while (size > least && width > room)
             {
                 size--;
                 SetFont(_balanceText, size);
-                width = MeasureBalance(icon, pad);
+                width = MeasureBalance(icon, pad, gap, demo, unit);
             }
 
             return width;
         }
 
-        void LayoutLevel(float badge, float inner, float pad, bool stacked)
+        void LayoutLevel(float disc, float column, float pad, float gap, float xpWidth, float unit)
         {
             var badgeRect = _levelRoot.Find("LevelBadge") as RectTransform;
             if (badgeRect != null)
@@ -872,47 +772,32 @@ namespace LogistiCore.Map
                 badgeRect.anchorMin = new Vector2(0f, 0.5f);
                 badgeRect.anchorMax = new Vector2(0f, 0.5f);
                 badgeRect.pivot = new Vector2(0f, 0.5f);
-                badgeRect.sizeDelta = new Vector2(badge, badge);
+                badgeRect.sizeDelta = new Vector2(disc, disc);
                 badgeRect.anchoredPosition = new Vector2(pad, 0f);
+                Corner(badgeRect, disc * 0.5f);
+                Corner(badgeRect.Find("Line"), disc * 0.5f);
             }
 
             _levelValue.rectTransform.anchorMin = new Vector2(0f, 0.5f);
             _levelValue.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             _levelValue.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            _levelValue.rectTransform.sizeDelta = new Vector2(badge, badge);
-            _levelValue.rectTransform.anchoredPosition = new Vector2(pad + badge * 0.5f, 0f);
+            _levelValue.rectTransform.sizeDelta = new Vector2(disc, disc);
+            _levelValue.rectTransform.anchoredPosition = new Vector2(pad + disc * 0.5f, 0f);
 
-            var x = pad + badge + 8f;
-            if (stacked)
-            {
-                // Level label on top; the XP bar under it with the XP amount to its right.
-                var labelW = _levelLabel.gameObject.activeSelf ? _levelLabel.preferredWidth + 2f : 24f;
-                if (_levelLabel.gameObject.activeSelf)
-                    Band(_levelLabel, x, labelW, inner * 0.46f, inner * 0.18f);
-                var barW = Mathf.Max(XpBarMin, labelW);
-                var barH = Mathf.Clamp(inner * 0.16f, 4f, 8f);
-                PlaceBar(_xpTrack, x, -inner * 0.16f, barW, barH);
-                PlaceBar(_xpFill, x, -inner * 0.16f, barW, barH);
-                if (_xpLabel.gameObject.activeSelf)
-                    Band(_xpLabel, x + barW + XpGap, Mathf.Max(20f, _xpLabel.preferredWidth + 2f), inner * 0.42f, -inner * 0.16f);
-                return;
-            }
-
-            if (_levelLabel.gameObject.activeSelf)
-            {
-                var w = Mathf.Max(24f, _levelLabel.preferredWidth + 2f);
-                Band(_levelLabel, x, w, inner, 0f);
-                x += w + 10f;
-            }
-
+            // The level's name over the thin XP bar: a 16 pt line, 3 pt, the 3 pt bar, centred in the 34 pt chip.
+            var x = pad + disc + gap;
+            var line = UiTopChips.ChipText.LineHeight(unit);
+            var bar = XpBarHeightPoints * unit;
+            var block = line + 3f * unit + bar;
+            var top = block * 0.5f;
+            Band(_levelLabel, x, column, line, top - line * 0.5f);
+            PlaceBar(_xpTrack, x, -top + bar * 0.5f, column, bar);
+            PlaceBar(_xpFill, x, -top + bar * 0.5f, column, bar);
             if (_xpLabel.gameObject.activeSelf)
-            {
-                var w = Mathf.Max(20f, _xpLabel.preferredWidth + 2f);
-                Band(_xpLabel, x, w, inner, 0f);
-            }
+                Band(_xpLabel, x + column + gap, xpWidth + 2f, UiMetrics.TopChipHeight * unit, 0f);
         }
 
-        void LayoutBalance(float icon, float inner, float pad)
+        void LayoutBalance(float icon, float pad, float gap, bool demo, float unit)
         {
             var iconRect = _balanceRoot.Find("BalanceIcon") as RectTransform;
             if (iconRect != null)
@@ -924,11 +809,26 @@ namespace LogistiCore.Map
                 iconRect.anchoredPosition = new Vector2(pad, 0f);
             }
 
-            Band(_balanceText, pad + icon + 8f, Mathf.Max(48f, _balanceText.preferredWidth + 6f), inner, 0f);
+            var textW = Mathf.Max(1f, _balanceText.preferredWidth);
+            Band(_balanceText, pad + icon + gap, textW, UiMetrics.TopChipHeight * unit, 0f);
+            if (!demo)
+                return;
+
+            _demoBadge.anchorMin = new Vector2(0f, 0.5f);
+            _demoBadge.anchorMax = new Vector2(0f, 0.5f);
+            _demoBadge.pivot = new Vector2(0f, 0.5f);
+            _demoBadge.sizeDelta = new Vector2(DemoWidth(true, unit), UiMetrics.BadgeHeight * unit);
+            _demoBadge.anchoredPosition = new Vector2(pad + icon + gap + textW + gap, 0f);
+            Corner(_demoBadge, UiMetrics.RadiusBadge * unit);
+            Corner(_demoBadge.Find("Line"), UiMetrics.RadiusBadge * unit);
         }
 
-        const float XpBarMin = 64f;
-        const float XpGap = 6f;
+        static void Corner(Transform part, float radiusUnits)
+        {
+            var image = part != null ? part.GetComponent<Image>() : null;
+            if (image != null)
+                image.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, radiusUnits);
+        }
 
         static void PlaceBar(RectTransform bar, float x, float centerY, float width, float height)
         {
@@ -985,15 +885,6 @@ namespace LogistiCore.Map
             _rule.sizeDelta = new Vector2(0f, 0f);
         }
 
-        static void Place(RectTransform rect, float x, float width, float height, float topPad)
-        {
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(Mathf.Max(1f, width), -(topPad + 4f));
-            rect.anchoredPosition = new Vector2(x, -topPad * 0.15f);
-        }
-
         static string FormatBalance(ClientEconomyState economy)
         {
             if (!economy.HasBalance)
@@ -1019,26 +910,23 @@ namespace LogistiCore.Map
             return string.IsNullOrEmpty(a) ? b ?? "" : a;
         }
 
-        static int Fit(int size, float band)
-        {
-            var cap = Mathf.FloorToInt(band / 1.15f);
-            return Mathf.Max(MinReadableFont, Mathf.Min(size, cap));
-        }
-
         static void SetFont(Text text, int size)
         {
             if (text != null)
                 text.fontSize = size;
         }
 
-        static RectTransform Cluster(RectTransform parent, string name)
+        /// <summary>A chip's root. With <paramref name="glass"/> it is a glass chip that stops touches reaching the map.</summary>
+        static RectTransform Cluster(RectTransform parent, string name, bool glass)
         {
             var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             item.hideFlags = HideFlags.DontSave;
             item.transform.SetParent(parent, false);
             var image = item.GetComponent<Image>();
-            image.color = new Color(0.035f, 0.07f, 0.12f, 1f);
+            image.color = new Color(1f, 1f, 1f, 0f);
             image.raycastTarget = false;
+            if (glass)
+                UiTopChips.Glass(item.transform, true);
             return (RectTransform)item.transform;
         }
 
@@ -1097,16 +985,16 @@ namespace LogistiCore.Map
             image.preserveAspect = true;
         }
 
-        static Text Label(RectTransform parent, string name, Font font, FontStyle style, Color color)
+        static Text Label(RectTransform parent, string name, Font font, UiTextStyle style)
         {
             var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
             item.hideFlags = HideFlags.DontSave;
             item.transform.SetParent(parent, false);
             var text = item.GetComponent<Text>();
+            // The role's own typeface (Barlow); the caller's font is what it falls back to.
             text.font = font;
-            text.fontStyle = style;
+            UiTopChips.Style(text, style, 1f);
             text.alignment = TextAnchor.MiddleLeft;
-            text.color = color;
             text.raycastTarget = false;
             text.supportRichText = false;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;

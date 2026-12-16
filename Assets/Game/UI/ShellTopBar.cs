@@ -8,19 +8,16 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Top bar for the screens outside the map (Company, later Facility). It is the map header
-    /// again: the LogistiCore brand, the region selector, and the same <see cref="MapTopHud"/>
-    /// clusters (level and XP, LGC, the Altın slot with its "+" button, notifications, settings) on
-    /// a strip with the map header's height and placement. The region selector names the region the
-    /// map showed last and opens the map with its region menu. Owned by its shell; nothing here is
-    /// written into a scene.
+    /// The top of the screens outside the map (Company, Facility). It is the map header again: the same
+    /// separate glass chips (<see cref="UiTopChips"/>) with the LogistiCore brand, the region selector and the
+    /// <see cref="MapTopHud"/> chips (level and XP, LGC, settings), in the map header's band and places; the
+    /// scene shows between them. The region selector names the region the map showed last and opens the map
+    /// with its region menu. Owned by its shell; nothing here is written into a scene.
     /// </summary>
     public sealed class ShellTopBar
     {
         public const string ObjectName = "ShellTopBar";
         public const string RegionChipName = "RegionChip";
-
-        static readonly Color Surface = new Color(0.016f, 0.036f, 0.062f, 1f);
 
         readonly string[] _keys =
         {
@@ -43,6 +40,7 @@ namespace LogistiCore.UI
         MapTopHud _hud;
         Text _brandLead;
         Text _brandTail;
+        RectTransform _brandChip;
         Button _regionChip;
         Text _regionLabel;
         string _regionName = string.Empty;
@@ -61,6 +59,15 @@ namespace LogistiCore.UI
         float _topPad;
         bool _subscribed;
         bool _placed;
+        Canvas _canvas;
+        float _measuredScale;
+
+        /// <summary>
+        /// True when the canvas scale has changed since the chips were measured. Text measures by whole pixels,
+        /// so a chip sized before the canvas scaler ran no longer hugs its text; the shell lays out again.
+        /// </summary>
+        internal bool MeasuredAtAnotherScale =>
+            _placed && _canvas != null && Mathf.Abs(_canvas.scaleFactor - _measuredScale) > 0.0001f;
 
         public RectTransform Header => _header;
         public MapTopHud Hud => _hud;
@@ -83,20 +90,15 @@ namespace LogistiCore.UI
             bar._header.anchorMin = Vector2.zero;
             bar._header.anchorMax = Vector2.zero;
             bar._header.pivot = Vector2.zero;
+            // No bar behind the chips: the header only holds them.
             var image = item.GetComponent<Image>();
-            image.color = Surface;
+            image.color = new Color(1f, 1f, 1f, 0f);
             image.raycastTarget = false;
-            var rule = new GameObject("TopBarRule", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            rule.hideFlags = HideFlags.DontSave;
-            rule.transform.SetParent(item.transform, false);
-            var ruleRect = (RectTransform)rule.transform;
-            ruleRect.anchorMin = new Vector2(0f, 0f);
-            ruleRect.anchorMax = new Vector2(1f, 0f);
-            ruleRect.pivot = new Vector2(0.5f, 0f);
-            ruleRect.sizeDelta = new Vector2(0f, 2f);
-            var ruleImage = rule.GetComponent<Image>();
-            ruleImage.color = new Color(0.47f, 0.76f, 0.84f, 0.38f);
-            ruleImage.raycastTarget = false;
+            var brandChip = new GameObject(UiTopChips.BrandChipName, typeof(RectTransform));
+            brandChip.hideFlags = HideFlags.DontSave;
+            brandChip.transform.SetParent(item.transform, false);
+            bar._brandChip = (RectTransform)brandChip.transform;
+            UiTopChips.Glass(bar._brandChip, true);
 
             bar._brandLead = Line(bar._header, "Brand", font, MapHudPalette.Text);
             bar._brandTail = Line(bar._header, "BrandCore", font, MapHudPalette.Accent);
@@ -130,25 +132,17 @@ namespace LogistiCore.UI
             _regionChip.navigation = new Navigation { mode = Navigation.Mode.None };
             _regionChip.onClick.AddListener(AppNavigation.ShowMapRegions);
 
-            var face = new GameObject("Face", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
+            // The face is a glass chip like the others; the button around it keeps the 44 pt touch area.
+            var face = new GameObject(UiTopChips.FaceName, typeof(RectTransform));
             face.hideFlags = HideFlags.DontSave;
             face.transform.SetParent(chip.transform, false);
-            var faceImage = face.GetComponent<Image>();
-            faceImage.sprite = MapRegionGlyphs.Plate;
-            faceImage.type = Image.Type.Sliced;
-            faceImage.color = MapHudPalette.Button;
-            faceImage.raycastTarget = false;
-            var outline = face.GetComponent<Outline>();
-            outline.effectColor = MapHudPalette.Accent;
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.useGraphicAlpha = true;
             _regionFace = (RectTransform)face.transform;
-            _regionFace.anchorMin = new Vector2(0.5f, 0.5f);
-            _regionFace.anchorMax = new Vector2(0.5f, 0.5f);
-            _regionFace.pivot = new Vector2(0.5f, 0.5f);
+            UiTopChips.Glass(_regionFace, false);
 
             _regionGlyph = Glyph(chip.transform, "Glyph", MapRegionGlyphs.Globe, new Vector2(0f, 0.5f));
+            _regionGlyph.GetComponent<Image>().color = MapHudPalette.InkSecondary;
             _regionChevron = Glyph(chip.transform, "Chevron", MapRegionGlyphs.Chevron, new Vector2(1f, 0.5f));
+            _regionChevron.GetComponent<Image>().color = MapHudPalette.InkMuted;
             _regionLabel = Line(chip.transform, "Name", font, MapHudPalette.Text);
             _regionLabel.alignment = TextAnchor.MiddleLeft;
             var nameRect = _regionLabel.rectTransform;
@@ -205,78 +199,29 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Brand and region chip with the map header's sizes (see MapCommandShell.PlaceBrand and PlaceRegion).
+        /// The brand chip and the region chip, placed as the map header places them (<see cref="UiTopChips"/>).
         /// </summary>
         void PlaceBrandAndChip()
         {
             if (!_placed || _brandLead == null || _brandTail == null || _regionChip == null)
                 return;
 
-            var title = _metrics.CanvasTitle;
-            _brandLead.fontSize = title;
-            _brandTail.fontSize = title;
-            var leadWidth = Mathf.Max(1f, _brandLead.preferredWidth);
-            var tailWidth = Mathf.Max(1f, _brandTail.preferredWidth);
-            var glyphPad = MapCommandLayout.BrandGlyphPadCanvas(title);
-            var x = _leftPad + 12f;
-            AnchorLeft(_brandLead, x, leadWidth, _topPad);
-            AnchorLeft(_brandTail, x + leadWidth, tailWidth + glyphPad, _topPad);
-            var brandEnd = x + leadWidth + tailWidth + glyphPad;
-
             var scale = Mathf.Max(0.01f, _scale);
-            var header = _metrics.Header;
-            var typePixels = MapCommandLayout.MenuTypePixels(header.xMax, header.yMax);
+            var unit = UiScale.Unit(_screenHeight, scale);
+            var brandEnd = UiTopChips.PlaceBrand(_brandChip, _brandLead, _brandTail, _leftPad, unit);
             var label = _regionName ?? string.Empty;
             _regionLabel.text = label;
-            // The map sizes the chip name as menu type, not body type (MapCommandShell.Place).
-            _regionLabel.fontSize = MapCommandLayout.MenuCanvasSize(_screenWidth, _screenHeight, scale);
-            var textWidth = Mathf.Max(typePixels * 2.4f, MapCommandLayout.TextWidth(label, typePixels)) / scale;
-            var safeBand = header.height - Mathf.Max(0f, header.yMax - _safe.yMax);
-            var visual = Mathf.Min(safeBand, Mathf.Max(MapCommandLayout.MinTouchPixels, _metrics.FontPixels * 1.15f));
-            if (visual < 28f)
-                visual = Mathf.Max(28f, safeBand);
-            var touch = MapCommandLayout.TouchPixels(_screenWidth, _screenHeight);
-            var hitScreen = Mathf.Min(safeBand, Mathf.Max(visual, touch));
-            var icon = Mathf.Clamp(visual * 0.42f, 16f, 22f) / scale;
-            var chevron = Mathf.Clamp(visual * 0.28f, 12f, 16f) / scale;
-            var gap = MapCommandLayout.BrandChipGapCanvas(title);
-            var room = header.width / scale - brandEnd - gap - 8f;
-            var width = 10f + icon + 6f + textWidth + 6f + chevron + 10f;
-            if (width * scale < touch)
-                width = touch / scale;
-            if (width > room)
-                width = Mathf.Max(72f, room);
-
+            var x = brandEnd + UiMetrics.TopChipGap * unit;
+            var room = _metrics.Header.width / scale - _rightPad - UiMetrics.Edge * unit - x;
             var chip = (RectTransform)_regionChip.transform;
-            chip.anchorMin = Vector2.zero;
-            chip.anchorMax = Vector2.zero;
-            chip.pivot = Vector2.zero;
-            chip.sizeDelta = new Vector2(width, hitScreen / scale);
-            chip.anchoredPosition = new Vector2(brandEnd + gap, (safeBand - hitScreen) * 0.5f / scale);
-            _regionFace.sizeDelta = new Vector2(width, visual / scale);
-            _regionFace.anchoredPosition = Vector2.zero;
-            _regionGlyph.sizeDelta = new Vector2(icon, icon);
-            _regionGlyph.anchoredPosition = new Vector2(10f, 0f);
-            _regionChevron.sizeDelta = new Vector2(chevron, chevron);
-            _regionChevron.anchoredPosition = new Vector2(-10f, 0f);
-            var nameRect = _regionLabel.rectTransform;
-            nameRect.offsetMin = new Vector2(10f + icon + 6f, 0f);
-            nameRect.offsetMax = new Vector2(-(10f + chevron + 4f), 0f);
+            var face = UiTopChips.RegionFaceWidth(_regionLabel, room, unit);
+            UiTopChips.PlaceButton(chip, x, face, unit);
+            UiTopChips.PlaceRegionParts(chip, face, _regionGlyph, _regionLabel, _regionChevron, unit);
 
             // Like the map: a name wider than its room is shortened so it never covers the chevron.
-            var budget = width - (10f + icon + 6f) - (10f + chevron + 4f);
-            if (MapCommandLayout.TextWidth(label, _regionLabel.fontSize) > budget + 1f)
+            var budget = UiTopChips.RegionNameRoom(face, unit);
+            if (_regionLabel.preferredWidth > budget + 1f)
                 _regionLabel.text = MapManagementLayout.ClipLine(_regionLabel, label, budget);
-        }
-
-        static void AnchorLeft(Text text, float x, float width, float topInset)
-        {
-            var rect = text.rectTransform;
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(width, -topInset);
-            rect.anchoredPosition = new Vector2(x, -topInset * 0.5f);
         }
 
         /// <summary>
@@ -321,6 +266,9 @@ namespace LogistiCore.UI
             _screenWidth = screenWidth;
             _screenHeight = screenHeight;
             _placed = true;
+            var canvas = _header.GetComponentInParent<Canvas>();
+            _canvas = canvas != null ? canvas.rootCanvas : null;
+            _measuredScale = _canvas != null ? _canvas.scaleFactor : 0f;
             Present();
             PlaceBrandAndChip();
             Layout();

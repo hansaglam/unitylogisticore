@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -104,14 +105,58 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FooterTouch_StaysBelowFortyFourPointsOnPhoneAndCompact()
+        public void StatusChip_ReplacesTheFooterStripAndTakesTouchesOverFortyFourPoints()
         {
-            AssertTouchHold(2868f, 1320f, Phone(), true);
-            AssertTouchHold(932f, 430f, CompactSafe(), true);
-            var desk = MapCommandLayout.Evaluate(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f), false).Summary;
-            var deskNeed = MapCommandLayout.TouchPixels(1920f, 1080f);
-            TestContext.WriteLine("1920x1080 summaryH=" + desk.height.ToString("0.0") + " need=" + deskNeed.ToString("0.0"));
-            Assert.Greater(desk.height, 20f);
+            // Visual identity (16 Dec): the footer strip is gone. The layout keeps nothing above the safe
+            // area's lower edge, so there is no strip left that is shorter than a touch target.
+            var screens = new[] { new Vector2(2868f, 1320f), new Vector2(932f, 430f), new Vector2(1920f, 1080f) };
+            var safes = new[] { Phone(), CompactSafe(), new Rect(0f, 0f, 1920f, 1080f) };
+            for (var s = 0; s < screens.Length; s++)
+            {
+                var metrics = MapCommandLayout.Evaluate(screens[s].x, screens[s].y, safes[s], false);
+                Assert.AreEqual(safes[s].yMin, metrics.Summary.yMax, 0.5f, screens[s] + " no strip");
+                Assert.AreEqual(safes[s].yMin, metrics.Viewport.yMin, 0.5f, screens[s] + " the map reaches the safe bottom");
+            }
+
+            // The status is a 26 pt glass chip. While it opens the jobs it is a control: its touch area is one
+            // touch target each way (it was a strip shorter than 44 pt before).
+            var root = new GameObject("StatusChipRoot", typeof(RectTransform), typeof(Canvas), typeof(MapCommandShell));
+            try
+            {
+                var shell = root.GetComponent<MapCommandShell>();
+                for (var s = 0; s < screens.Length; s++)
+                {
+                    var w = screens[s].x;
+                    var h = screens[s].y;
+                    var label = w + "x" + h;
+                    shell.Apply(w, h, safes[s]);
+                    Pose(shell, MapOperationSnapshot.Fixture(MapOperationStatus.SingleActive, 1, "A", "B", ""));
+                    Assert.IsTrue(shell.SummaryVisible, label);
+                    var chip = FindIn(shell.transform, "SummaryBar") as RectTransform;
+                    Assert.IsNotNull(chip, label);
+                    var button = chip.GetComponent<Button>();
+                    Assert.IsNotNull(button, label);
+                    Assert.IsTrue(button.interactable, label + " opens the jobs");
+                    var hit = chip.GetComponent<Image>();
+                    Assert.IsTrue(hit.raycastTarget, label);
+
+                    var scale = MapHudLayout.CanvasScale(w, h);
+                    var point = UiScale.Screen(h);
+                    var need = Mathf.Max(MapCommandLayout.TouchPixels(w, h), UiMetrics.MinTouch * point);
+                    // raycastPadding is left, bottom, right, top; a negative value grows the touch area.
+                    var pad = hit.raycastPadding;
+                    var touchWidth = (chip.rect.width - pad.x - pad.z) * scale;
+                    var touchHeight = (chip.rect.height - pad.y - pad.w) * scale;
+                    TestContext.WriteLine(label + " chip=" + (chip.rect.height * scale).ToString("0.0") + " touch=" + touchHeight.ToString("0.0") + " need=" + need.ToString("0.0"));
+                    Assert.AreEqual(UiMetrics.StatusHeight * point, chip.rect.height * scale, 1f, label + " 26 pt chip");
+                    Assert.GreaterOrEqual(touchHeight, need - 1f, label + " touch height");
+                    Assert.GreaterOrEqual(touchWidth, need - 1f, label + " touch width");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
         }
 
         [Test]
@@ -206,13 +251,18 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapHudCoverage.Contains(panel, hole) || MapHudCoverage.Contains(blocker, hole));
         }
 
-        static void AssertTouchHold(float width, float height, Rect safe, bool hold)
+        static Transform FindIn(Transform root, string name)
         {
-            var summary = MapCommandLayout.Evaluate(width, height, safe, false).Summary;
-            var need = MapCommandLayout.TouchPixels(width, height);
-            TestContext.WriteLine(width + "x" + height + " summaryH=" + summary.height.ToString("0.0") + " need=" + need.ToString("0.0"));
-            if (hold)
-                Assert.Less(summary.height, need);
+            if (root.name == name)
+                return root;
+            for (var i = 0; i < root.childCount; i++)
+            {
+                var hit = FindIn(root.GetChild(i), name);
+                if (hit != null)
+                    return hit;
+            }
+
+            return null;
         }
 
         static void Pose(MapCommandShell shell, MapOperationSnapshot snapshot)

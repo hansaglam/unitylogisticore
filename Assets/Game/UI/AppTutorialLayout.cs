@@ -82,6 +82,16 @@ namespace LogistiCore.UI
 
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, AppTab tab)
         {
+            var safe = RewardOverlayLayout.Normalize(screenWidth, screenHeight, safeArea);
+            return Evaluate(screenWidth, screenHeight, safeArea, tab, AppTabBarLayout.Evaluate(screenWidth, screenHeight, safe));
+        }
+
+        /// <summary>
+        /// As above, around the tab as the live bar laid it out (<paramref name="tabs"/>): the bar's cells are as
+        /// wide as their labels, so the cell to point at comes from the bar itself.
+        /// </summary>
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, AppTab tab, AppTabBarLayout.Metrics tabs)
+        {
             var screen = new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight));
             var safe = RewardOverlayLayout.Normalize(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -89,7 +99,6 @@ namespace LogistiCore.UI
             if (scale < 0.0001f)
                 scale = 1f;
 
-            var tabs = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safe);
             var index = Mathf.Clamp((int)tab, 0, AppNavigation.TabCount - 1);
             var tabRect = tabs.Tab(index);
             var holePad = HolePadPoints * point;

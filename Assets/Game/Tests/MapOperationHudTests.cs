@@ -5,6 +5,7 @@ using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.Localization;
 using UnityEditor.SceneManagement;
@@ -225,7 +226,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Footer_DoesNotOverlapPanelAndKeepsSummaryHeightPolicy()
+        public void StatusChip_DoesNotOverlapPanelAndLeavesNoStrip()
         {
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -255,7 +256,12 @@ namespace LogistiCore.Tests
                     shell.Apply(width, height, safe);
                     Assert.LessOrEqual(shell.SummaryRect.yMax, shell.Viewport.yMin + 0.5f, width + "x" + height);
                     Assert.GreaterOrEqual(shell.HeaderRect.yMin, shell.Viewport.yMax - 0.5f, width + "x" + height);
+                    // Visual identity (16 Dec): the status is a chip over the map, shown while deliveries run.
+                    Pose(shell, MapOperationSnapshot.Fixture(MapOperationStatus.SingleActive, 1, "A", "B", ""));
+                    Assert.IsTrue(shell.SummaryVisible, width + "x" + height + " the chip shows over the map");
                     shell.OpenManagement(MapModule.Fleet);
+                    // A panel covers the map: the chip goes, so the two never overlap.
+                    Assert.IsFalse(shell.SummaryVisible, width + "x" + height + " no chip under a panel");
                     var panel = shell.Management.PanelRect;
                     var scale = MapHudLayout.CanvasScale(width, height);
                     var y = safe.yMin + panel.anchoredPosition.y * scale;
@@ -266,11 +272,19 @@ namespace LogistiCore.Tests
                     y = safe.yMin + panel.anchoredPosition.y * scale;
                     h = panel.sizeDelta.y * scale;
                     Assert.GreaterOrEqual(y, shell.SummaryRect.yMax - 1f, width + " expanded");
+                    Assert.IsFalse(shell.SummaryVisible, width + " expanded: no chip under a panel");
                     shell.CloseContext();
-                    var need = MapCommandLayout.TouchPixels(width, height);
-                    var summaryH = shell.SummaryRect.height;
-                    TestContext.WriteLine(width + "x" + height + " summaryH=" + summaryH.ToString("0.0") + " 44ptPx=" + need.ToString("0.0"));
-                    Assert.Greater(summaryH, 20f);
+                    Assert.IsTrue(shell.SummaryVisible, width + "x" + height + " the chip is back with the map");
+                    // No strip is kept at the bottom: the map viewport starts where the layout's (empty) summary
+                    // band ends, and the chip is 26 pt high inside the map viewport.
+                    Assert.AreEqual(shell.Viewport.yMin, shell.SummaryRect.yMax, 0.5f, width + "x" + height + " no strip");
+                    var chip = Find(shell.transform, "SummaryBar") as RectTransform;
+                    var chipBottom = shell.SummaryRect.yMax + chip.anchoredPosition.y * scale;
+                    var chipHeight = chip.sizeDelta.y * scale;
+                    TestContext.WriteLine(width + "x" + height + " chipH=" + chipHeight.ToString("0.0"));
+                    Assert.AreEqual(UiMetrics.StatusHeight * UiScale.Screen(height), chipHeight, 1f, width + "x" + height);
+                    Assert.GreaterOrEqual(chipBottom, shell.Viewport.yMin - 0.5f, width + "x" + height);
+                    Assert.LessOrEqual(chipBottom + chipHeight, shell.Viewport.yMax + 0.5f, width + "x" + height);
                 }
             }
             finally

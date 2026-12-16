@@ -277,6 +277,7 @@ namespace LogistiCore.Tests
             MapTopHud.DemoProbeForTests = () => false;
             hud.Present();
             Assert.IsFalse(hud.ShowsDemo);
+            Assert.IsFalse(hud.DemoBadge.gameObject.activeSelf, "dashes carry no demo mark");
             Assert.AreEqual(MapTopHud.NoValue, hud.BalanceText.text);
             Assert.AreEqual("–", hud.LevelText);
 
@@ -289,7 +290,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual("XP " + RewardMoments.DemoXp, hud.ProgressText.text);
             Assert.IsTrue(MapJobsMoney.TryFormatWhole(
                 RewardMoments.DemoBalanceMinor, RewardMoments.DemoCurrency, RewardMoments.DemoScale, LocaleService.CurrentCulture, out var whole));
-            Assert.AreEqual(whole + " · Demo", hud.BalanceText.text);
+            // Visual identity (16 Dec): the "Demo" mark is a badge beside the amount, never part of the number.
+            Assert.AreEqual(whole, hud.BalanceText.text);
+            Assert.IsTrue(hud.DemoBadge.gameObject.activeSelf, "the demo company is marked");
+            Assert.AreEqual("Demo", hud.DemoBadgeText);
             StringAssert.Contains("LGC", hud.BalanceText.text);
             Assert.AreNotEqual(MapTopHud.NoValue, hud.BalanceText.text);
             Assert.IsFalse(MapCompanyStore.HasTrusted, "display only");
@@ -300,6 +304,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(hud.ShowsDemo);
             Assert.AreEqual("5", hud.LevelText);
             StringAssert.DoesNotContain("Demo", hud.BalanceText.text);
+            Assert.IsFalse(hud.DemoBadge.gameObject.activeSelf, "a backend value carries no demo mark");
         }
 
         [Test]
@@ -316,8 +321,13 @@ namespace LogistiCore.Tests
                         Pose(shell, bar, s);
                         var economy = Find(shell.transform, "Economy").GetComponent<Text>().text;
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
-                        StringAssert.EndsWith("· " + Copy(OpsContent.HudDemo, locale), economy, label);
-                        StringAssert.Contains("LGC", economy, label);
+                        // The mark is a badge beside the amount (visual identity, 16 Dec), in the player's language.
+                        var badge = Find(shell.transform, MapTopHud.DemoBadgeName);
+                        Assert.IsNotNull(badge, label);
+                        Assert.IsTrue(badge.gameObject.activeInHierarchy, label + " the demo badge shows");
+                        Assert.AreEqual(Copy(OpsContent.HudDemo, locale), badge.Find("Label").GetComponent<Text>().text, label);
+                        StringAssert.DoesNotContain(Copy(OpsContent.HudDemo, locale), economy, label);
+                        StringAssert.EndsWith("LGC", economy, label);
                         Assert.AreEqual(RewardMoments.DemoLevel.ToString(), Find(shell.transform, "LevelValue").GetComponent<Text>().text, label);
                     }
                 }

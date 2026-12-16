@@ -79,6 +79,12 @@ namespace LogistiCore.Map
         /// <summary>"Selected and live": selected city, card and tab, the route, a link. Never plain text or frames.</summary>
         public static readonly Color Cyan = Rgb(0x5CD6F2);
 
+        /// <summary>The ground and the line of what is selected on glass: the tab you are on, the level disc.</summary>
+        public const float CyanFillAlpha = 0.13f;
+        public const float CyanLineAlpha = 0.30f;
+        public static readonly Color CyanFill = Tuned(0x5CD6F2, CyanFillAlpha, GlassTone);
+        public static readonly Color CyanLine = Tuned(0x5CD6F2, CyanLineAlpha, GlassTone);
+
         /// <summary>Only the reward amount and the primary button.</summary>
         public static readonly Color Amber = Rgb(0xFFB347);
         public static readonly Color AmberTop = Rgb(0xFFC56B);
