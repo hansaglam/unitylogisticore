@@ -101,6 +101,12 @@ namespace LogistiCore.Map
         float _copyRight;
         float _copyBottom;
         Image _contextImage;
+        RectTransform _contextGlass;
+        Rect _contextFrame;
+        Image _closeBox;
+        Image _closeLine;
+        RectTransform _closeMark;
+        int _cityTitleMin;
         MapMarkerLayer _markers;
         MapCameraRig _rig;
         MapManagementPanel _management;
@@ -696,6 +702,7 @@ namespace LogistiCore.Map
                 _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
                 _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
                 _safe = safeArea;
+                _contextFrame = ContextFrame(screenWidth, screenHeight, safeArea);
                 ShowRailRows(true);
                 Place(_metrics, screenWidth, screenHeight, _layoutSafe);
                 transform.SetAsLastSibling();
@@ -714,6 +721,36 @@ namespace LogistiCore.Map
         }
 
         string _shownCity;
+
+        /// <summary>
+        /// The glass panel's frame in screen pixels (visual identity step 5). The layout gives it the band above the
+        /// tab bar. When the tab bar has room beside the panel, the bar centres itself in the map that is left and
+        /// the panel goes down to 8 pt above the screen's lower edge (or to the safe area's edge where that is
+        /// higher); when it has not, the bar stays in the middle and the panel stays above it.
+        /// </summary>
+        Rect ContextFrame(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            var frame = _metrics.Context;
+            if (_tabBar == null)
+                return frame;
+
+            var safe = safeArea.width < 1f || safeArea.height < 1f
+                ? new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight))
+                : safeArea;
+            var open = _metrics.ContextOpen && _state != PanelState.Closed;
+            var inset = open ? Mathf.Max(0f, safe.xMax - frame.xMin) : 0f;
+            var barWidth = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safe).Bar.width;
+            var beside = open && AppTabBarLayout.FitsBeside(screenHeight, safe, barWidth, inset);
+            _tabBar.SetRightInset(beside ? inset : 0f);
+            if (!beside)
+                return frame;
+
+            var bottom = Mathf.Max(safe.yMin, UiMetrics.Edge * UiScale.Screen(screenHeight));
+            return Rect.MinMaxRect(frame.xMin, Mathf.Min(bottom, frame.yMin), frame.xMax, frame.yMax);
+        }
+
+        /// <summary>The glass panel's frame of the last layout, in screen pixels (tests read it).</summary>
+        internal Rect ContextFrameForTests => _contextFrame;
 
         /// <summary>
         /// With a tab bar, the shell lays out on the safe rect above the bar and its root is lifted
@@ -785,7 +822,8 @@ namespace LogistiCore.Map
 
             if (_section != null)
             {
-                _section.enabled = open;
+                // A city's header is one line, the name with its badges: no small "City" label above it.
+                _section.enabled = open && !city;
                 if (open)
                     _section.text = city ? _cityHeading : (_moduleIndex < 0 ? _mapTitle : ModuleName(_moduleIndex));
             }
@@ -912,7 +950,12 @@ namespace LogistiCore.Map
         {
             if (_cityPanel == null || _cityFont <= 0)
                 return;
-            _cityPanel.Layout(_cityTop, 16f, 16f + _cityRight, _cityFont, _cityFont, _cityTouch);
+            // The badges start after the city name, on the header's one line.
+            var unit = _cityTouch / UiMetrics.MinTouch;
+            var pad = UiMetrics.PanelPad * unit;
+            var name = _cityName != null && _cityName.enabled ? MapTextFit.Width(_cityName, _cityName.text) : 0f;
+            _cityPanel.SetBadgeStart(pad + (name > 0f ? name + MapCityPanel.BadgeGapPoints * unit : 0f));
+            _cityPanel.Layout(_cityTop, pad, pad, _cityFont, _cityFont, _cityTouch);
         }
 
         string ModuleName(int index)
@@ -1136,13 +1179,15 @@ namespace LogistiCore.Map
             var bandHeight = Mathf.Max(0f, metrics.Header.yMin - bandBottom);
             // No rail on the left any more: the map shows through the left safe-area bleed too.
             PlaceBleed(_leftBleed, new Rect(0f, bandBottom, 0f, bandHeight), safe, scale);
-            PlaceBleed(_rightBleed, new Rect(screenWidth - rightBleed, bandBottom, rightBleed, bandHeight), safe, scale);
+            // The right-hand panel floats inside the safe area now, so the map shows through the right bleed too.
+            PlaceBleed(_rightBleed, new Rect(screenWidth - rightBleed, bandBottom, 0f, bandHeight), safe, scale);
             PlaceRect(_header, metrics.Header, safe, scale);
             PlaceRect(_rail, metrics.Rail, safe, scale);
             // The left rail was replaced by the transport control; the map uses the full width.
             if (_rail != null && _rail.gameObject.activeSelf)
                 _rail.gameObject.SetActive(false);
-            PlaceRect(_context, metrics.Context, safe, scale);
+            PlaceRect(_context, metrics.ContextOpen ? _contextFrame : metrics.Context, safe, scale);
+            UiGlass.Refit(_contextGlass, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, HeaderUnit());
             var leftPad = Mathf.Max(0f, safe.xMin) / scale;
             var rightPad = Mathf.Max(0f, screenWidth - safe.xMax) / scale;
             PlaceClose(metrics, rightPad, scale);
@@ -1151,15 +1196,24 @@ namespace LogistiCore.Map
             PlaceCopy(metrics, leftPad, rightPad, topPad, bottomPad, scale);
 
             SetFont(_summaryText, metrics.CanvasFont);
-            SetFont(_prompt, metrics.CanvasFont);
-            SetFont(_cityName, metrics.CanvasTitle);
-            _cityTitleSize = metrics.CanvasTitle;
+            // The glass panel's header is in the type scale: the small label, the city name, the prompt.
+            var unit = HeaderUnit();
+            SetFont(_section, UiType.Label.FontSize(unit));
+            SetFont(_prompt, UiType.Secondary.FontSize(unit));
+            _cityTitleSize = UiType.CityName.FontSize(unit);
+            _cityTitleMin = Mathf.Max(1, Mathf.RoundToInt(16f * unit));
+            SetFont(_cityName, _cityTitleSize);
             FitCityName();
+            // The city panel's badges start where the fitted name ends.
+            LayoutCityPanel();
             var texts = GetComponentsInChildren<Text>(true);
             for (var i = 0; i < texts.Length; i++)
             {
                 var text = texts[i];
-                if (text == _cityName || text == _summaryText || text == _prompt)
+                if (text == _cityName || text == _summaryText || text == _prompt || text == _section)
+                    continue;
+                // The city panel sizes its own text from the type scale.
+                if (_cityPanel != null && text.transform.IsChildOf(_cityPanel.transform))
                     continue;
                 if (text == _brandLead || text == _brandTail)
                     SetFont(text, metrics.CanvasTitle);
@@ -1260,13 +1314,18 @@ namespace LogistiCore.Map
             PresentEconomy();
             BuildRegion(font);
             _transport = MapTransportMenu.Build(_rect, font, OpenRoadFromTransport);
-            _contextImage.color = Surface;
+            // The right-hand panel is floating glass: its own image only takes the touch, the glass under it shows.
+            _contextImage.color = new Color(1f, 1f, 1f, 0f);
+            _contextGlass = UiGlass.Panel(_context, UiTopChips.GlassName, 1f, out var contextFill);
+            contextFill.raycastTarget = false;
+            OverlayWidgets.Stretch(_contextGlass);
             Stroke(_rail);
-            Stroke(_context);
-            var section = Line(_context, "Section", font, FontStyle.Bold, MapHudPalette.Accent);
-            _prompt = Line(_context, "Prompt", font, FontStyle.Normal, MapHudPalette.Text);
-            _cityName = Line(_context, "CityName", font, FontStyle.Bold, MapHudPalette.Text);
-            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer);
+            var section = Line(_context, "Section", UiFonts.Regular, FontStyle.Normal, UiType.Label.Color);
+            section.horizontalOverflow = HorizontalWrapMode.Overflow;
+            section.verticalOverflow = VerticalWrapMode.Overflow;
+            _prompt = Line(_context, "Prompt", UiFonts.Regular, FontStyle.Normal, UiType.Secondary.Color);
+            _cityName = Line(_context, "CityName", UiFonts.SemiBold, FontStyle.Normal, UiType.CityName.Color);
+            _cityPanel = MapCityPanel.Create(_context, font, OpenCityOffer, () => OpenManagement(MapModule.Jobs));
             _section = section;
             _close = ActionButton(_context, "Close", font, out var closeLabel);
             HideHomeLabel(closeLabel);
@@ -1274,9 +1333,10 @@ namespace LogistiCore.Map
             var closeMark = new GameObject("Mark", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             closeMark.hideFlags = HideFlags.DontSave;
             closeMark.transform.SetParent(_close.transform, false);
+            _closeMark = (RectTransform)closeMark.transform;
             var closeMarkImage = closeMark.GetComponent<Image>();
             closeMarkImage.sprite = UiIcons.Get(UiIcons.Close);
-            closeMarkImage.color = MapHudPalette.Accent;
+            closeMarkImage.color = MapHudPalette.Ink;
             closeMarkImage.preserveAspect = true;
             closeMarkImage.raycastTarget = false;
             var closeMarkRect = (RectTransform)closeMark.transform;
@@ -1310,8 +1370,14 @@ namespace LogistiCore.Map
             TopBand(_section, 16f, 28f, 0f);
             TopBand(_prompt, 52f, 64f, 0f);
             TopBand(_cityName, 52f, 40f, 0f);
-            Quiet(_close);
-            Stroke((RectTransform)_close.transform);
+            // The close button is a 30 pt glass box in a 44 pt touch area: the button's own image only takes the touch.
+            _close.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0f);
+            _close.transition = Selectable.Transition.None;
+            _closeBox = UiGlass.Plate(_close.transform, "Box", MapHudPalette.CardGlass, UiMetrics.RadiusIconButton, 1f, false);
+            _closeLine = UiGlass.Outline(_closeBox.transform, MapHudPalette.Line, UiMetrics.RadiusIconButton, UiMetrics.LineWidth, 1f);
+            _closeLine.fillCenter = false;
+            _closeBox.transform.SetAsFirstSibling();
+            UiPressFeel.Add(_close).Shrink(UiFeel.SoftPressScale);
             for (var i = 0; i < MapContent.RegionViews.Length; i++)
             {
                 var slot = i;
@@ -1749,7 +1815,9 @@ namespace LogistiCore.Map
             if (_cityName == null)
                 return;
             var size = _cityTitleSize > 0 ? _cityTitleSize : _cityName.fontSize;
-            MapTextFit.Line(_cityName, _cityNameFull, size, Mathf.Max(12, size - 6));
+            MapTextFit.Line(_cityName, _cityNameFull, size, _cityTitleMin > 0 ? Mathf.Min(size, _cityTitleMin) : Mathf.Max(12, size - 6));
+            // The name's line is 24 pt for a 22 pt face: the glyphs may reach past the line box, never cut.
+            _cityName.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         static void SetFont(Text text, int size)
@@ -1954,17 +2022,28 @@ namespace LogistiCore.Map
 
             PlaceRail(metrics, leftPad, scale);
 
-            var closeSide = Mathf.Max(metrics.CanvasFont * 1.6f, MapCommandLayout.MinTouchPixels / Mathf.Max(0.01f, scale));
-            TopBand(_section, 18f, Mathf.Max(24f, metrics.CanvasFont * 1.3f), rightPad + closeSide);
-            TopBand(_prompt, 18f + metrics.CanvasFont * 1.6f, metrics.CanvasFont * 2.4f, rightPad + closeSide);
-            TopBand(_cityName, 18f + metrics.CanvasFont * 1.6f, metrics.CanvasFont * 1.8f, rightPad + closeSide);
+            // The glass panel's header, in points (visual identity step 5). A city: 6 pt, the 24 pt city name
+            // with its badges beside it, 6 pt. Anything else: 8 pt, the 18 pt label line, 2 pt, the prompt. 10 pt
+            // at the sides, and the close button's room at the right. The city name also leaves the plate badge
+            // its room, so a long name steps down before the plate goes.
+            var unit = HeaderUnit();
+            var side = UiMetrics.PanelPad * unit;
+            var closeRoom = MapCityPanel.CloseRoomPoints * unit;
+            var promptTop = (PromptHeadTopPoints + PromptHeadLinePoints + 2f) * unit;
+            HeadBand(_section, PromptHeadTopPoints * unit, PromptHeadLinePoints * unit, side, side + closeRoom);
+            HeadBand(_prompt, promptTop, UiType.Secondary.LineHeight(unit) * 3f, side, side);
+            HeadBand(_cityName, MapCityPanel.HeadTopPoints * unit, MapCityPanel.HeadNamePoints * unit, side,
+                side + closeRoom + MapCityPanel.PlateRoomPoints * unit);
             // No coordinates (owner feedback on İ4): the city panel starts right under the city name.
-            _cityTop = 18f + metrics.CanvasFont * 1.6f + metrics.CanvasFont * 1.8f + 6f;
-            _cityRight = rightPad;
+            _cityTop = MapCityPanel.BodyTopPoints * unit;
+            _cityRight = 0f;
             _cityFont = metrics.CanvasFont;
-            _cityTouch = MapCommandLayout.MinTouchPixels / Mathf.Max(0.01f, scale);
-            LayoutCityPanel();
+            _cityTouch = UiMetrics.MinTouch * unit;
         }
+
+        /// <summary>The header of the glass panel while it shows a prompt instead of a city: the label line's top and height, in points.</summary>
+        const float PromptHeadTopPoints = 8f;
+        const float PromptHeadLinePoints = 18f;
 
         /// <summary>The brand chip at the header's left; returns the canvas x where it ends.</summary>
         float PlaceBrand(float leftPad, float topPad, int titleSize)
@@ -2050,6 +2129,20 @@ namespace LogistiCore.Map
             return Rect.MinMaxRect(minX, minY, maxX, maxY);
         }
 
+        /// <summary>A line of the glass panel's header: from its top, inside its sides. Canvas units.</summary>
+        static void HeadBand(Text text, float fromTop, float height, float left, float right)
+        {
+            if (text == null)
+                return;
+
+            var rect = text.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(-(left + right), height);
+            rect.anchoredPosition = new Vector2((left - right) * 0.5f, -fromTop);
+        }
+
         static void TopBand(Text text, float fromTop, float height, float rightPad)
         {
             if (text == null)
@@ -2069,13 +2162,39 @@ namespace LogistiCore.Map
             if (_close == null)
                 return;
 
-            var side = Mathf.Max(metrics.CanvasFont * 1.6f, MapCommandLayout.MinTouchPixels / Mathf.Max(0.01f, scale));
+            // A 30 pt glass box, 9 pt from the panel's right edge, on the middle of the header's one line (3 pt
+            // from the panel's top), in a 44 pt touch area that starts at the panel's top.
+            var unit = HeaderUnit();
+            var side = UiMetrics.MinTouch * unit;
             var rect = (RectTransform)_close.transform;
             rect.anchorMin = new Vector2(1f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
             rect.pivot = new Vector2(1f, 1f);
             rect.sizeDelta = new Vector2(side, side);
-            rect.anchoredPosition = new Vector2(-(10f + rightPad), -10f);
+            rect.anchoredPosition = new Vector2(-2f * unit, 0f);
+            var lift = (UiMetrics.MinTouch * 0.5f - MapCityPanel.HeadTopPoints - MapCityPanel.HeadNamePoints * 0.5f) * unit;
+            Centre(_closeBox != null ? _closeBox.rectTransform : null, UiMetrics.IconButtonBox * unit, lift);
+            Centre(_closeMark, UiMetrics.IconRow * unit, lift);
+            if (_closeBox != null)
+                UiShapes.Round(_closeBox, UiShapes.Fill(), UiMetrics.RadiusIconButton * unit);
+            if (_closeLine != null)
+            {
+                UiShapes.Round(_closeLine, UiShapes.Line(UiMetrics.RadiusIconButton, UiMetrics.LineWidth), UiMetrics.RadiusIconButton * unit);
+                _closeLine.fillCenter = false;
+            }
+        }
+
+        /// <summary>A square in the middle of its parent, <paramref name="lift"/> above the middle.</summary>
+        static void Centre(RectTransform rect, float side, float lift)
+        {
+            if (rect == null)
+                return;
+
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(side, side);
+            rect.anchoredPosition = new Vector2(0f, lift);
         }
 
         static void AnchorLeft(Text text, float x, float width, float bottomInset, float topInset)

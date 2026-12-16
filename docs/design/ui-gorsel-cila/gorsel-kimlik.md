@@ -96,7 +96,7 @@ Kurallar (onaylandı):
 - Her rol tek satırdır (uzun açıklamalar dışında). Sığmayan başlık önce biraz küçülür (12'nin altına inmez), sonra "…" ile kesilir; diğer tek satırlık yazılar boyunu korur ve "…" ile kesilir (`MapTextFit`, bugünkü kural).
 - Para ve süre her yerde `LocalizedFormatting` ile; ödülde küsurat yok.
 
-İlgili adımlarda çözülecekler (16 Aralık onayı): Almanca alt menü 12 pt'de sığıyor ama sıkışık (adım 4'te sekme payları yazıya göre dağıtılacak). 243 pt'lik dar panelde (1920×1080 editör görüntüsü) Almanca depo satırı taşıyor (şehir paneli adımında rampa sayısı ikinci satıra iner).
+İlgili adımlarda çözülecekler (16 Aralık onayı): Almanca alt menü 12 pt'de sığıyor ama sıkışık (adım 4'te sekme payları yazıya göre dağıtılacak). 243 pt'lik dar panelde (1920×1080 editör görüntüsü) Almanca depo satırı taşıyor (5. adımda çözüldü: depo satırı tek satır kalır, dar panelde rampa sayısı çıkar).
 
 ### Tek ölçek kuralı (onaylandı)
 
@@ -254,16 +254,22 @@ Etiket genişliği hatası düzeltildi (`f75b6f9`): şehir adı plakaya sonradan
 
 **Ulaşım ve durum.** Sol altta, alt menünün üstünde. Ulaşım kutusu: küçük etiket ve seçili mod adı, dört ikonlu segment (karayolu açık; demiryolu, hava, deniz soluk), kilit ikonu ve "Yakında". Yanında küçük durum kutusu (bağlantı yoksa uyarı renginde nokta).
 
-**Şehir paneli (16 Aralık kararlarıyla).** Sağda yüzer; genişliği ekranın %35'i, üst kutuların altından ekranın altına kadar. Yukarıdan aşağı:
+**Şehir paneli (16 Aralık kararlarıyla; 5. adımda uygulandı).** Sağda yüzen cam (%80); genişliği ekranın %35'i, en çok 360 pt; güvenli alanın 8 pt içinde, üst kutuların altından ekranın altına kadar. Panelin kapladığı alandaki harita adları gizlenir. Yukarıdan aşağı:
 
-1. Küçük "Şehir" etiketi, yanında plaka ve bölge rozetleri; altında büyük şehir adı; sağ üstte kapat.
-2. Şehir görseli: **tamamı görünür.** 768:328 (2,34:1) oranında, panelin iç genişliğinde; kırpma yok, her çözünürlükte aynı kural. Üstünde hiçbir şey yok: yazı, koyu geçiş ve büyütme işareti yok. Tam ekran ya da büyük görünüm yok. Yalnızca yuvarlak köşe ve ince çizgi.
-3. Depo satırı. Deponuz varsa: depo ikonu, "Deponuz", rampa sayısı, sağda filo toplamı (kamyon, sürücü); altında küçük "+%5–%15 net kâr bonusu" rozeti (yüzde backend'den). Yoksa tek sakin satır: "Burada deponuz yok".
-4. Bölüm başlığı ve sayı (844×390'da yer açmak için gizlenir).
-5. İş kartları, iki satır: solda "Ankara › **Yalova**" ve altında yük · ağırlık; sağda ödül (kehribar) ve altında süre. Kamyon ikonu yok; soğuk yük ikonu varış adının yanında. Karta dokununca kart seçilir ve rotası haritada görünür. Panel açılınca ilk kart seçili gelir.
+1. Başlık tek satır (36 pt): şehir adı (22 pt), yanında plaka ve bölge rozetleri, sağ üstte kapat (dokunma alanı 44 pt). "Şehir" etiketi yok. Rozet ya bütündür ya da yoktur: dar panelde önce bölge rozeti, sonra plaka çıkar; hiçbiri kesilmez.
+2. Şehir görseli: **açılışta tamamı görünür.** 768:328 (2,34:1) oranında; kırpma yok. Üstünde hiçbir şey yok: yazı, koyu geçiş ve büyütme işareti yok. Tam ekran ya da büyük görünüm yok. Yer varsa panelin iç genişliğindedir. Yer yoksa küçülür ama yine bütündür (en az %60); o zaman ortada, ince cam çerçeveli (3 pt), iş kartlarıyla aynı köşe yuvarlaklığında bir kart gibi durur.
+3. Depo satırı, tek satır (22 pt). Deponuz varsa: depo ikonu, "Deponuz", rampa sayısı, bonus rozeti, sağda filo toplamı (kamyon, sürücü). Bonus rozeti yalnız backend yüzdeyi gönderdiyse görünür; sığarsa "+%15 net kâr bonusu", dar yerde yalnız "+%15". Daralınca sırayla: rozet kısalır, rampa sayısı çıkar. Depo bilgisi geldiyse ve burada deponuz yoksa tek sakin satır: "Burada deponuz yok". **Depo bilgisi henüz gelmediyse satır hiç yoktur** ("Depo durumu yüklenmedi" yazılmaz); boşalan yer görsele kalır.
+4. Bölüm başlığı, sayı ve "Tüm işler ›" bağlantısı: listenin ilk satırıdır ve yalnız aşağıdaki açılış kuralı bozulmadan sığıyorsa görünür. Görsel hiçbir zaman bu satır için küçültülmez. Telefonlarda dört işli şehirde gizlidir (İşler sekmesi aynı yeri açar).
+5. İş kartları, iki satır, 44 pt: solda "Ankara › **Yalova**" ve altında yük · ağırlık; sağda ödül (kehribar) ve altında süre. Kamyon ikonu ve rota sayısı etiketi yok (rota iş ekranında seçilir); soğuk yük ikonu varış adının yanında. Varış adı, ödül, süre ve ağırlık hiçbir zaman kesilmez; dar kartta önce "Ankara ›" çıkar, çok uzun yük adı ağırlıktan önce "…" ile kısalır. Karta dokununca kart seçilir ve rotası haritada görünür; hiçbir şey açılmaz. Panel açılınca ilk kart seçili gelir.
 6. En altta tek ana düğme: "İşe Git"; seçili işi açar.
 
-**Kural (FB14'teki "ilk iki kart" kuralının yerine):** "İşe Git" panelin altında sabittir ve her zaman görünür; ilk kart kaydırmadan tam görünür. Kalan kartlar kaydırılır. 844×390'da depo şehrinde ikinci kart kaydırmayla görünür; bu kabul edildi.
+**Açılış kuralı (FB14'teki "ilk iki kart" kuralının yeni hâli):** "İşe Git" panelin altında sabittir ve her zaman görünür. Panel açıldığında ilk iki kart tam, üçüncünün üstü (14–20 pt) görünür; böylece listenin kaydığı anlaşılır. Yer yetmezse sırayla: bölüm başlığı gizlenir, üçüncü kartın görünen kısmı 14 pt'ye iner, görsel küçülür.
+
+**Kaydırınca küçülen görsel:** liste yukarı kaydıkça görsel yumuşakça ince bir şeride (36 pt, panel genişliğinde, ortasından kırpılmış, yazısız) iner; depo satırı hemen altında onu izler ve daha çok iş görünür. Liste en üste dönünce görsel tam boyuna döner. Çerçeveli görsel şeride inerken genişler, çerçevesi incelir. Kaydırma sırasında yerleşim yeniden yapılmaz, bellek ayrılmaz.
+
+**Listenin alt kenarı:** kaydırılacak iş varken liste "İşe Git"in hemen üstünde 14 pt boyunca solarak biter; yarım görünen kartın yazısı kesik durmaz. Listenin sonunda solma yoktur (son kart bütün görünür). Listenin üst kenarı keskindir.
+
+Ölçüler (5. adım): 844×390 ve 932×430'da panel 295 pt; depo bilgisi yokken görsel tam genişlikte, depolu şehirde yaklaşık %77. 1920×1080'de panel 243 pt: bölge rozeti çıkar, depo satırında rampa sayısı çıkar. iPad Pro 11'de panel 360 pt; dört iş kaydırmadan sığar, görsel küçülmez.
 
 Görselin netliği: banner dokularında mipmap açık, sıkıştırma yüksek kalite (iOS ASTC 4x4 ya da 5x5, Android yüksek kalite); `tools/copy-city-banners.py` içindeki `.meta` şablonu güncellenir, GUID'ler değişmez. Kaynak boyutu (bugün 768×328) yalnızca ölçüm gerektirirse büyütülür; ölçüm ve uygulama boyutundaki artış şehir paneli adımında yazılır. Taslak ölçüsü `yonler.html` bölüm 16'da.
 
@@ -399,7 +405,7 @@ Kontrol: Roslyn derlemesi, `python -I tools/check-unity-messages.py` (0 bulgu), 
 
 Gösterim kuralı (16 Aralık): onaya yalnızca gerçek oyun ekranlarının önce/sonra görüntüleri sunulur; katalog ya da örnek sayfa gösterilmez. Her görüntünün altına oyuncunun gözünden 2-3 cümleyle "ne değişti, neden daha iyi" yazılır.
 
-Açık karar (16 Aralık, şehir paneli adımında gösterilecek): **panelin altından hiçbir harita yazısı okunmamalı.** 3. adımın denemesinde cam panelin altından şehir adları okunuyordu. İki seçenek gerçek şehir paneliyle 844×390'da yan yana gösterilecek: (A) cam yaklaşık 0,95; (B) panelin kapladığı alandaki harita adları gizlenir.
+Karar (16 Aralık, 5. adımda uygulandı): **panelin altından hiçbir harita yazısı okunmaz.** Cam %80'de kaldı; panelin kapladığı alandaki harita adları gizlenir.
 
 ### Bugünkü kırmızı testler (15 Aralık, tam EditMode koşusu: 1535 testten 4'ü)
 
@@ -407,7 +413,7 @@ Açık karar (16 Aralık, şehir paneli adımında gösterilecek): **panelin alt
 | --- | --- |
 | `MapTopHudTests.ProtectedFiles_UnchangedAndNoFakeChrome` | Bilinen: yerel ProjectSettings değişikliği. |
 | `MapTurkeyNetworkTests.Bake_IsDeterministicAndMatchesTheCommittedCatalog` | Bilinen: satır sonu (CRLF). |
-| `Fb13CityCardAndIconTests.CityCard_ShowsNoCargoAndStaysTwoLines_844And1920_EnTrDe` | Kod değişikliği değil, ortam farkı: sonuç editördeki Game view boyutuna bağlı (aşağıda). Şehir paneli adımında bu test zaten değişecek. |
+| `Fb13CityCardAndIconTests.CityCard_ShowsNoCargoAndStaysTwoLines_844And1920_EnTrDe` | Kod değişikliği değil, ortam farkı: sonuç editördeki Game view boyutuna bağlı (aşağıda). 5. adımda yerini `CityCard_ShowsCargoAndWeightAndStaysTwoLines_844And1920_EnTrDe` aldı (kartta yük adı ve ağırlık var; ödül ve süre ayrı satırlarda). |
 | `MapCountryLabelTests.Margin_KeepsSeparatedEuropeanNamesCenteredAndMeasuresRegionalCost` | Kararsız: bellek ölçümü koşu sırasına duyarlı (bir yeşil, bir kırmızı). Şimdilik dokunulmuyor. |
 
 FB13 testinin nedeni (16 Aralık): test paneli 1920×1080 için kurar, ama yazı genişliği editördeki gerçek Game view ölçeğiyle ölçülür (`MapTextFit.Width`, `Text.pixelsPerUnit`). Almanca "12.840 LGC · 11Std 32Min" satırı en küçük yazıda bile sınırda: yaklaşık 363 birimlik yere, ölçeğe göre ya sığıyor ya da birkaç birim taşıyor (örneğin 0,62 ölçekte 372). Aynı kodla ölçek 0,5 / 0,8 / 1,083 iken kart 2 satır (yeşil); 0,398 (844×390) / 0,62 (Free Aspect, küçük pencere) / 1,0 (1920×1080) / 1,195 (2532×1170) / 2,0 (4K) iken süre alt satıra iniyor (kırmızı). Kod `ebc3328` ile aynı; yerelleştirme tablolarındaki yerel fark bu metinleri etkilemiyor. Yeni kartta ödül ve süre ayrı satırlarda olacağı için bu sınır durumu ortadan kalkar; yeni testler ölçüyü Game view'dan bağımsız kuracak.

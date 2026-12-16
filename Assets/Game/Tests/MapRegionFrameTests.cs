@@ -269,9 +269,10 @@ namespace LogistiCore.Tests
         {
             Assert.IsTrue(MapFrames.TryProjected(scope, out var min, out var max));
             var aspect = width / height;
-            var openLayout = MapCommandLayout.Evaluate(width, height, safe, true);
-            var closedLayout = MapCommandLayout.Evaluate(width, height, safe, false);
-            var openViewport = openLayout.ContextOpen ? openLayout.Viewport : closedLayout.Viewport;
+            // Visual identity step 5 (16 Dec): the camera frames a region into MapCommandLayout.CameraHole, the room the
+            // map had beside the old solid panel, not into the viewport beside the wider glass panel, so the frames
+            // did not move with the panel's width.
+            var openViewport = MapCommandLayout.CameraHole(width, height, safe);
             MapViewMath.FitInViewport(min, max, aspect, MapFrames.RegionFocusPadding, openViewport, width, height, out var openCenter, out var openSize);
             openSize = MapViewMath.ClampSize(openSize, MapFrames.MinimumOrthographicSize(aspect), MapFrames.MaximumOrthographicSize(aspect));
             openCenter = MapViewMath.ClampCenter(openCenter, openSize, aspect, worldMin, worldMax);

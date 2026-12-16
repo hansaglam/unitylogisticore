@@ -281,11 +281,7 @@ namespace LogistiCore.Map
             if (screenWidth < 1f || screenHeight < 1f || fittedSize < 0.0001f)
                 return;
 
-            var reserved = MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, true);
-            var metrics = reserved.ContextOpen
-                ? reserved
-                : MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, false);
-            var hole = Inset(metrics.Viewport, MapMarkerLod.MarkerHitPixels + CityClearancePixels);
+            var hole = Inset(MapCommandLayout.CameraHole(screenWidth, screenHeight, safeArea), MapMarkerLod.MarkerHitPixels + CityClearancePixels);
             if (hole.width < 24f || hole.height < 24f)
                 return;
 
@@ -301,6 +297,28 @@ namespace LogistiCore.Map
                     break;
 
                 size = Mathf.Min(maxSize, size * 1.05f);
+            }
+
+            // The glass panel (visual identity step 5) is wider than the room the frame keeps for it. Where a
+            // shift alone can do it, the framing cities' touch targets also stay clear of the open panel (that
+            // edge has no extra clearance, so the frame moves the least it needs). The frame never zooms out for
+            // it: on a screen too narrow for both, the map stays as it was and the map step decides how the camera
+            // follows the panel.
+            var open = MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, true);
+            var panelEdge = open.ContextOpen ? open.Viewport.xMax - MapMarkerLod.MarkerHitPixels - 1f : hole.xMax;
+            if (panelEdge < hole.xMax)
+            {
+                var beside = new Rect(hole.xMin, hole.yMin, panelEdge - hole.xMin, hole.height);
+                var moved = center;
+                for (var step = 0; step < 4 && beside.width >= 24f; step++)
+                {
+                    var fit = ShiftInto(ref moved, size, beside, screenWidth, screenHeight);
+                    if (fit == CityFit.Shifted)
+                        continue;
+                    if (fit == CityFit.Inside)
+                        center = moved;
+                    break;
+                }
             }
 
             center = MapViewMath.ClampCenter(center, size, aspect, worldMin, worldMax);
@@ -481,9 +499,8 @@ namespace LogistiCore.Map
             out float orthographicSize,
             MapFrames.RegionFrameMode mode)
         {
-            var openLayout = MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, true);
             var closedLayout = MapCommandLayout.Evaluate(screenWidth, screenHeight, safeArea, false);
-            var openViewport = openLayout.ContextOpen ? openLayout.Viewport : closedLayout.Viewport;
+            var openViewport = MapCommandLayout.CameraHole(screenWidth, screenHeight, safeArea);
             SolveRegion(boundsMin, boundsMax, aspect, screenWidth, screenHeight, openViewport, worldMin, worldMax, mode, out var openCenter, out var openSize);
             SolveRegion(boundsMin, boundsMax, aspect, screenWidth, screenHeight, closedLayout.Viewport, worldMin, worldMax, mode, out var closedCenter, out var closedSize);
             // A region choice closes the context panel first. Contained frames,

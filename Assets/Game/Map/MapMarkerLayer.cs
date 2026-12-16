@@ -63,6 +63,9 @@ namespace LogistiCore.Map
         int[] _labelSide;
         MapCommandShell _shell;
         bool _shellSearched;
+        int _shellSearchFrame;
+        bool _placedContextOpen;
+        const int ShellSearchFrames = 20;
         // Map controls the city names keep clear of (fb8 6): the transport button and its open list.
         readonly Rect[] _obstacles = new Rect[2];
         readonly Rect[] _placedObstacles = new Rect[2];
@@ -362,11 +365,15 @@ namespace LogistiCore.Map
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
                 height == _lastHeight &&
-                !ObstaclesMoved())
+                !ObstaclesMoved() &&
+                ContextOpen() == _placedContextOpen)
             {
                 return;
             }
 
+            // The names keep out of the right-hand panel: place them again when it opens or closes, even when the
+            // camera stays where it was.
+            _placedContextOpen = ContextOpen();
             _placedObstacleCount = _obstacleCount;
             for (var i = 0; i < _obstacleCount; i++)
                 _placedObstacles[i] = _obstacles[i];
@@ -1060,13 +1067,22 @@ namespace LogistiCore.Map
 
         MapCommandShell Shell()
         {
-            if (_shell != null || _shellSearched)
+            if (_shell != null)
                 return _shell;
 
             if (labelRoot == null)
                 return null;
 
+            // The shell attaches itself to the canvas after the scene loads, so the first look can come too early.
+            // Remembering that miss for good left the names placed over the whole screen, under the right-hand
+            // panel too (found in visual identity step 5, when the panel became glass). Look again, a few times a
+            // second at most, until it is there.
+            var frame = Time.frameCount;
+            if (_shellSearched && frame - _shellSearchFrame < ShellSearchFrames)
+                return null;
+
             _shellSearched = true;
+            _shellSearchFrame = frame;
             var canvas = labelRoot.GetComponentInParent<Canvas>();
             if (canvas != null)
                 _shell = canvas.GetComponentInChildren<MapCommandShell>(true);

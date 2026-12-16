@@ -315,7 +315,7 @@ namespace LogistiCore.Tests
         // ---- Item 4: the city panel on phones ----------------------------------------------------------------------
 
         [Test]
-        public void CityPanel_OnPhones_TheFirstTwoCardsAreWholeOnTheFirstFrame_TheDrawingStaysRecognisable_AnkaraAndKayseri_EnTrDe()
+        public void CityPanel_OnPhones_TheFirstTwoCardsAreWholeOnTheFirstFrame_TheImageIsWhole_AnkaraAndKayseri_EnTrDe()
         {
             var pages = new[] { Fb12OfferFixture.AnkaraOffers(), Fb12OfferFixture.TwoOffers() };
             var origins = new[] { Fb12OfferFixture.Origin, Fb12OfferFixture.TwoOfferOrigin };
@@ -332,27 +332,18 @@ namespace LogistiCore.Tests
                         {
                             var where = origins[p] + " " + Where(locale, s);
                             shell.CloseContext();
+                            Fb12CityPanelAndCargoTests.PinScale(shell, Phones[s].x, Phones[s].y);
                             shell.Apply(Phones[s].x, Phones[s].y, PhoneSafes[s]);
                             // The first frame after the tap: what ShowCity lays out, before any LateUpdate refit.
                             shell.ShowCity(origins[p]);
                             var panel = shell.CityPanel;
                             Assert.IsTrue(panel.gameObject.activeInHierarchy, where);
                             Assert.AreEqual(rows[p], panel.OfferRowCount, where + " cards");
-                            Assert.IsTrue(panel.CompactHead, where + " a short viewport gets the compact head");
                             Assert.IsFalse(panel.ImageIsPlaceholder, where + " the city's own drawing");
 
-                            var viewport = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
-                            Assert.AreEqual(0f, ((RectTransform)panel.Viewport.GetChild(0)).anchoredPosition.y, 0.01f, where + " opens at the top");
-                            for (var i = 0; i < MapCityPanel.CompactWholeCards; i++)
-                            {
-                                var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
-                                Assert.LessOrEqual(card.yMax, viewport.yMax + 0.5f, where + " card " + i + " top " + card + " in " + viewport);
-                                Assert.GreaterOrEqual(card.yMin, viewport.yMin - 0.5f,
-                                    where + " card " + i + " is whole without scrolling: " + card + " in " + viewport + " (head " + panel.Head + ")");
-                            }
-
-                            AssertCompactImage(shell, panel, Phones[s], where);
-                            AssertSmallTitleOnlyWhenItFits(panel, Phones[s], where);
+                            AssertOpenCards(panel, where);
+                            AssertImageSlot(shell, panel, Phones[s], where);
+                            AssertTitleOnlyWhenItFits(panel, Phones[s], where);
                             Fb12CityPanelAndCargoTests.AssertWarehouseWhole(panel, origins[p], locale, where);
                             Fb12CityPanelAndCargoTests.AssertNoLabelCut(panel, where);
                         }
@@ -374,11 +365,12 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// 1920×1080 is unchanged: the image area spans the panel on top, panel width × 0.42 high (held between the
-        /// old font multiples), the drawing centred and square in it, plate · region under it, and the jobs title shown.
+        /// Step 5 (16 Dec): 1920×1080 follows the same point sizes as a phone, on a narrower panel (243 pt). The image
+        /// area is on top under the header's one line, whole and centred; the drawing centred and square in it; the
+        /// first two cards whole; the jobs title only when it fits.
         /// </summary>
         [Test]
-        public void CityPanel_1920x1080_KeepsTheFullWidthImageOnTop_EnTrDe()
+        public void CityPanel_1920x1080_KeepsTheWholeImageOnTop_EnTrDe()
         {
             var screen = new Vector2(1920f, 1080f);
             var safe = new Rect(0f, 0f, 1920f, 1080f);
@@ -390,100 +382,152 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
                     var where = locale + " 1920x1080";
                     shell.CloseContext();
+                    Fb12CityPanelAndCargoTests.PinScale(shell, screen.x, screen.y);
                     shell.Apply(screen.x, screen.y, safe);
                     shell.ShowCity(Fb12OfferFixture.Origin);
                     var panel = shell.CityPanel;
-                    var content = (RectTransform)panel.Viewport.GetChild(0);
-                    var width = content.rect.width;
-                    var font = ShellTopBar.HeaderMetrics(screen.x, screen.y, safe).CanvasFont;
                     var slot = panel.ImageRect;
-                    Assert.AreEqual(0f, slot.anchorMin.x, 0.0001f, where + " the area spans the panel");
-                    Assert.AreEqual(1f, slot.anchorMax.x, 0.0001f, where + " the area spans the panel");
-                    Assert.AreEqual(width, slot.rect.width, 0.5f, where + " full width");
-                    Assert.AreEqual(Mathf.Clamp(width * 0.42f, font * 3.6f, font * 6.5f), slot.rect.height, 0.01f, where + " width × 0.42");
-                    Assert.AreEqual(0f, slot.anchoredPosition.y, 0.01f, where + " on top");
+                    var top = panel.BannerFramed ? panel.BannerFrameRect : slot;
+                    Assert.AreEqual(0f, top.anchoredPosition.y, 0.01f, where + " on top");
                     var drawing = panel.ImageIcon.rectTransform.rect;
-                    Assert.AreEqual(slot.rect.height * 0.84f, drawing.height, 0.5f, where + " the drawing at the old size");
+                    Assert.AreEqual(slot.rect.height * (1f - 2f * MapCityPanel.DrawingInset), drawing.height, 0.5f, where + " the drawing at the old share of the area");
                     Assert.AreEqual(drawing.width, drawing.height, 0.01f, where + " square");
-                    Assert.GreaterOrEqual(-panel.PlateLabel.rectTransform.anchoredPosition.y, slot.rect.height - 0.5f, where + " plate under the image");
-                    Assert.AreEqual(0f, panel.PlateLabel.rectTransform.offsetMin.x, 0.01f, where + " plate from the panel's left edge");
-                    Assert.IsTrue(panel.OffersTitleLabel.gameObject.activeInHierarchy, where + " the jobs title is shown");
-                    Assert.IsNotEmpty(panel.OffersTitle, where);
+                    AssertOpenCards(panel, where);
+                    AssertImageSlot(shell, panel, screen, where);
+                    AssertTitleOnlyWhenItFits(panel, screen, where);
+                    Fb12CityPanelAndCargoTests.AssertWarehouseWhole(panel, Fb12OfferFixture.Origin, locale, where);
                     Fb12CityPanelAndCargoTests.AssertNoLabelCut(panel, where);
                 }
             });
         }
 
-        /// <summary>The compact image: a square at the panel's left, the drawing centred, square, recognisable; the text at its right.</summary>
-        static void AssertCompactImage(MapCommandShell shell, MapCityPanel panel, Vector2 screen, string where)
+        /// <summary>
+        /// Step 5: when the panel opens, its first two cards are whole between the warehouse row and the fixed "Go to
+        /// job" button, and a third shows its top over the button (the list reads as one that scrolls).
+        /// </summary>
+        internal static void AssertOpenCards(MapCityPanel panel, string where)
         {
-            var scale = MapHudLayout.CanvasScale(screen.x, screen.y);
-            var point = MapCommandLayout.PointScale(screen.x, screen.y);
+            var list = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
+            var roof = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect).yMin;
+            if (panel.DepotRow.gameObject.activeInHierarchy)
+                roof = MapCityPanelFeedbackTests.WorldRect(panel.DepotRow).yMin;
+            Assert.AreEqual(0f, ((RectTransform)panel.Viewport.GetChild(0)).anchoredPosition.y, 0.01f, where + " opens at the top");
+            var whole = Mathf.Min(panel.OfferRowCount, MapCityPanel.OpenWholeCards);
+            Assert.IsTrue(panel.FirstCardWhole, where + " the first card is whole");
+            for (var i = 0; i < whole; i++)
+            {
+                var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
+                Assert.LessOrEqual(card.yMax, roof + 0.5f, where + " card " + i + " under the warehouse row: " + card + " under " + roof);
+                Assert.GreaterOrEqual(card.yMin, list.yMin - 0.5f, where + " card " + i + " is whole without scrolling: " + card + " in " + list);
+            }
+
+            Assert.IsTrue(panel.GoVisible, where + " the primary button");
+            var go = MapCityPanelFeedbackTests.WorldRect((RectTransform)panel.GoButton.transform);
+            Assert.LessOrEqual(go.yMax, list.yMin + 0.5f, where + " the button is under the list, never over a card");
+            if (panel.OfferRowCount <= whole)
+                return;
+            var first = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
+            var next = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(whole));
+            var peek = (next.yMax - list.yMin) / first.height;
+            Assert.GreaterOrEqual(peek, MapCityPanel.OpenPeekMinPoints / UiMetrics.CardHeight - 0.02f, where + " the next card shows its top: " + peek + " of a card");
+            Assert.Less(next.yMin, list.yMin, where + " and is cut by the list's edge, so the list reads as one that scrolls");
+        }
+
+        /// <summary>
+        /// Step 5: the image area keeps the banner's own shape (768:328, so the picture is whole), centred across the
+        /// panel under the header. As wide as the panel, or narrower inside a thin glass frame like a card, never under
+        /// <see cref="MapCityPanel.BannerMinShare"/>. A city's drawing is centred, square and recognisable in it, and
+        /// no text covers it.
+        /// </summary>
+        internal static void AssertImageSlot(MapCommandShell shell, MapCityPanel panel, Vector2 screen, string where)
+        {
+            var unit = UiScale.Unit(screen.y, MapHudLayout.CanvasScale(screen.x, screen.y));
+            var body = ((RectTransform)panel.Viewport.GetChild(0)).rect.width;
+            var size = panel.ImageRect.rect;
             var slot = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect);
             var icon = MapCityPanelFeedbackTests.WorldRect(panel.ImageIcon.rectTransform);
-            var viewport = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
+            var list = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
             Assert.IsTrue(panel.IconVisible, where + " image shown");
-            Assert.AreEqual(slot.width, slot.height, 0.5f, where + " square slot");
-            Assert.AreEqual(viewport.xMin, slot.xMin, 0.5f, where + " at the panel's left");
-            Assert.AreEqual(viewport.yMax, slot.yMax, 0.5f, where + " at the panel's top");
+            Assert.AreEqual(MapCityPanel.BannerAspect, size.width / size.height, 0.01f, where + " the banner's own shape, so the picture is whole");
+            Assert.GreaterOrEqual(panel.BannerShare, MapCityPanel.BannerMinShare - 0.0001f, where + " never under the smallest share");
+            Assert.AreEqual(list.center.x, slot.center.x, 0.5f, where + " centred across the panel");
+            Assert.AreEqual(panel.BannerFramed, panel.BannerFrameRect.gameObject.activeInHierarchy, where + " the frame");
+            if (panel.BannerFramed)
+            {
+                var frame = panel.BannerFrameRect.rect;
+                var card = MapCityPanelFeedbackTests.WorldRect(panel.BannerFrameRect);
+                Assert.Less(panel.BannerShare, 1f, where + " framed only when narrower than the panel");
+                Assert.AreEqual(MapCityPanel.BannerFramePoints * unit, (frame.width - size.width) * 0.5f, 0.01f, where + " a thin frame at the sides");
+                Assert.AreEqual(MapCityPanel.BannerFramePoints * unit, (frame.height - size.height) * 0.5f, 0.01f, where + " and above and below");
+                Assert.AreEqual(card.center.x, slot.center.x, 0.5f, where + " the picture centred in its frame");
+                Assert.AreEqual(card.center.y, slot.center.y, 0.5f, where + " the picture centred in its frame");
+                Assert.LessOrEqual(frame.width, body + 0.5f, where + " the frame inside the panel");
+            }
+            else
+            {
+                Assert.AreEqual(1f, panel.BannerShare, 0.005f, where + " unframed only at the panel's width");
+                Assert.AreEqual(body, size.width, 0.5f, where + " full width");
+            }
+
             Assert.AreEqual(icon.width, icon.height, 0.5f, where + " square drawing");
             Assert.AreEqual(slot.center.x, icon.center.x, 0.5f, where + " centred across");
             Assert.AreEqual(slot.center.y, icon.center.y, 0.5f, where + " centred down");
             Assert.IsTrue(slot.Contains(icon.min) && slot.Contains(icon.max), where + " inside the slot");
             Assert.IsTrue(panel.ImageIcon.preserveAspect, where + " never stretched");
-            var side = panel.ImageIcon.rectTransform.rect.height * scale / point;
+            var side = panel.ImageIcon.rectTransform.rect.height / unit;
             Assert.GreaterOrEqual(side, RecognisablePoints, where + " the drawing is " + side + " pt");
 
-            // The plate at the right of the square, starting at its top; nothing of the text covers the image.
-            var plate = MapCityPanelFeedbackTests.WorldRect(panel.PlateLabel.rectTransform);
-            Assert.GreaterOrEqual(plate.xMin, slot.xMax - 0.5f, where + " plate right of the image");
-            Assert.LessOrEqual(plate.yMax, slot.yMax + 0.5f, where + " plate from the image's top");
-            Assert.Greater(plate.yMax, slot.yMin, where + " plate beside the image");
-            var warehouse = MapCityPanelFeedbackTests.WorldRect(panel.WarehouseLabel.rectTransform);
-            Assert.IsFalse(warehouse.Overlaps(slot), where + " the warehouse line leaves the image alone");
-            Assert.IsFalse(plate.Overlaps(slot), where + " plate leaves the image alone");
+            // Nothing of the text covers the image: the badges are on the header line over it, the warehouse row under it.
+            foreach (var label in new[] { panel.PlateLabel, panel.RegionLabel, panel.WarehouseLabel, panel.BonusLabel })
+            {
+                if (label == null || !label.gameObject.activeInHierarchy)
+                    continue;
+                Assert.IsFalse(MapCityPanelFeedbackTests.WorldRect(label.rectTransform).Overlaps(slot), where + " " + label.name + " leaves the image alone");
+            }
 
-            // The cards follow the head (fb15: a small jobs title may stand between them, AssertSmallTitleOnlyWhenItFits).
-            var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
-            Assert.LessOrEqual(card.yMax, Mathf.Min(slot.yMin, warehouse.yMin) + 0.5f, where + " the cards under the head");
+            if (panel.OfferRowCount > 0)
+            {
+                var first = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
+                Assert.LessOrEqual(first.yMax, slot.yMin + 0.5f, where + " the cards under the image");
+            }
+
             Assert.IsTrue(shell.CityNameLabel.enabled, where + " the city name stays above the panel");
         }
 
         /// <summary>
-        /// fb15 (owner, 15 Dec): on a phone the jobs title ("Bu şehirden çıkan işler") comes back as a SMALL title when
-        /// the first two cards stay whole with it (was fb14: never on a phone). Shown: small (the cards' readable floor,
-        /// under the plate's size), whole on one line, between the head and the first card. Hidden: with this
-        /// arrangement it really would push the second card out of view. The numbers go to the test output.
+        /// Step 5 (was fb15's small title): the jobs title ("Bu şehirden çıkan işler", with its count and the "All
+        /// jobs" link) is the list's first row only when the first two cards and the top of the next stay in view
+        /// under the whole banner with it. It goes first when a short panel needs the room; the banner is never drawn
+        /// smaller to keep it. Shown: whole, on one line, over the first card. The numbers go to the test output.
         /// </summary>
-        static void AssertSmallTitleOnlyWhenItFits(MapCityPanel panel, Vector2 screen, string where)
+        internal static void AssertTitleOnlyWhenItFits(MapCityPanel panel, Vector2 screen, string where)
         {
-            var viewport = panel.Viewport.rect.height;
+            var unit = UiScale.Unit(screen.y, MapHudLayout.CanvasScale(screen.x, screen.y));
             var title = panel.OffersTitleLabel;
-            TestContext.WriteLine(where + " head=" + panel.Head + " title=" + (panel.CompactTitled ? "shown" : "hidden")
-                + " viewport=" + viewport.ToString("0.0") + " cards bottom=" + panel.CardsBottom.ToString("0.0")
-                + " with the title=" + panel.TitledCardsBottom.ToString("0.0"));
-            if (!panel.CompactTitled)
+            var gap = UiMetrics.GapCards * unit;
+            var whole = Mathf.Min(panel.OfferRowCount, MapCityPanel.OpenWholeCards);
+            var need = whole * panel.OfferRect(0).rect.height + (whole - 1) * gap
+                + (panel.OfferRowCount > whole ? gap + MapCityPanel.OpenPeekPoints * unit : 0f);
+            var row = UiType.Section.LineHeight(unit) + gap;
+            TestContext.WriteLine(where + " title=" + (panel.TitleShown ? "shown" : "hidden") + " share=" + panel.BannerShare.ToString("0.000")
+                + " open list=" + (panel.OpenListHeight / unit).ToString("0.0") + " pt, cards need=" + (need / unit).ToString("0.0")
+                + " pt, title row=" + (row / unit).ToString("0.0") + " pt");
+            Assert.AreEqual(panel.TitleShown, title.gameObject.activeInHierarchy, where + " the title row");
+            if (!panel.TitleShown)
             {
-                Assert.IsFalse(title.gameObject.activeInHierarchy, where + " the title is hidden");
-                Assert.Greater(panel.TitledCardsBottom, viewport + 0.5f, where + " hidden only when it would push card 2 out of view");
+                Assert.Less(panel.OpenListHeight, need + row - 0.01f, where + " hidden only when the cards leave it no room");
                 return;
             }
 
-            Assert.IsTrue(title.gameObject.activeInHierarchy, where + " the small title is shown");
             Assert.IsNotEmpty(panel.OffersTitle, where);
             StringAssert.DoesNotContain("\n", panel.OffersTitle, where + " the title is one line");
             StringAssert.DoesNotContain("…", panel.OffersTitle, where + " the title is whole");
-            Assert.AreEqual(panel.CardsBottom, panel.TitledCardsBottom, 0.01f, where);
-            Assert.LessOrEqual(panel.CardsBottom, viewport + 0.5f, where + " the two cards stay whole with it");
-            Assert.Less(title.fontSize, panel.PlateLabel.fontSize, where + " a small title");
-            var points = title.fontSize * MapHudLayout.CanvasScale(screen.x, screen.y) / MapCommandLayout.PointScale(screen.x, screen.y);
-            Assert.GreaterOrEqual(points, MapJobsLayout.MinReadablePoints - 0.5f, where + " still readable: " + points + " pt");
-            var rect = MapCityPanelFeedbackTests.WorldRect(title.rectTransform);
-            var warehouse = MapCityPanelFeedbackTests.WorldRect(panel.WarehouseLabel.rectTransform);
-            var image = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect);
-            var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
-            Assert.LessOrEqual(rect.yMax, Mathf.Min(warehouse.yMin, image.yMin) + 0.5f, where + " the title under the head");
-            Assert.LessOrEqual(card.yMax, rect.yMin + 0.5f, where + " the first card under the title");
+            Assert.AreEqual(1f, panel.BannerShare, 0.005f, where + " the banner is never drawn smaller to keep the title");
+            Assert.GreaterOrEqual(panel.OpenListHeight + 0.5f, need + row, where + " the cards stay in view with it");
+            Assert.GreaterOrEqual(title.fontSize / unit, UiType.MinPoints - 0.5f, where + " still readable: " + title.fontSize / unit + " pt");
+            var line = MapCityPanelFeedbackTests.WorldRect(title.rectTransform);
+            var first = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
+            Assert.GreaterOrEqual(line.yMin, first.yMax - 0.5f, where + " over the first card");
         }
 
         /// <summary>fb15 (owner, 15 Dec): the short warehouse lines of a phone, as agreed, in all three tables.</summary>

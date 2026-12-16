@@ -1734,6 +1734,26 @@ MonoBehaviour:
     m_Localized: No warehouse
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406069374976
+    m_Localized: Your warehouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735104
+    m_Localized: '{0} ramps'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735105
+    m_Localized: '{0} net profit bonus'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735106
+    m_Localized: "All jobs \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735107
+    m_Localized: Go to job
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

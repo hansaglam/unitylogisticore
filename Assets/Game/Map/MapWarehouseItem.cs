@@ -20,7 +20,9 @@ namespace LogistiCore.Map
             bool hasLatitude = false,
             double latitude = 0d,
             bool hasLongitude = false,
-            double longitude = 0d)
+            double longitude = 0d,
+            int loadingDocks = 0,
+            bool coldRoom = false)
         {
             WarehouseId = warehouseId ?? "";
             CatalogId = catalogId ?? "";
@@ -36,6 +38,8 @@ namespace LogistiCore.Map
             Latitude = latitude;
             HasLongitude = hasLongitude;
             Longitude = longitude;
+            LoadingDocks = loadingDocks < 0 ? 0 : loadingDocks;
+            ColdRoom = coldRoom;
         }
 
         public string WarehouseId { get; }
@@ -52,6 +56,16 @@ namespace LogistiCore.Map
         public double Latitude { get; }
         public bool HasLongitude { get; }
         public double Longitude { get; }
+
+        /// <summary>
+        /// The facility's ramps as the backend counts them (getMyFacilityState capacity.loadingDocks); 0 when the
+        /// row does not carry it. Shown only, never computed.
+        /// </summary>
+        public int LoadingDocks { get; }
+        public bool HasLoadingDocks => LoadingDocks > 0;
+
+        /// <summary>The facility has a cold room (getMyFacilityState capacity.coldRoom).</summary>
+        public bool ColdRoom { get; }
 
         public string DisplayName
         {

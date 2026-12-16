@@ -53,7 +53,13 @@ namespace LogistiCore.UI
         /// </summary>
         public static float DeviceDpi()
         {
-            return UnityEngine.Device.Application.isMobilePlatform ? UnityEngine.Device.Screen.dpi : 0f;
+            // The Device Simulator gives the simulated device's platform and density, but isMobilePlatform stays
+            // the editor's (false): ask the platform too, so a simulated tablet is capped like the real one.
+            var platform = UnityEngine.Device.Application.platform;
+            var mobile = UnityEngine.Device.Application.isMobilePlatform
+                || platform == RuntimePlatform.IPhonePlayer
+                || platform == RuntimePlatform.Android;
+            return mobile ? UnityEngine.Device.Screen.dpi : 0f;
         }
     }
 }

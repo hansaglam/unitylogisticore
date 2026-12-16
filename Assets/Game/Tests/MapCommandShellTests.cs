@@ -206,7 +206,14 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0f, GraphicAlpha(shell.transform, "CommandHeader"), 0.001f);
                 Assert.IsFalse(Find(shell.transform, "CommandHeader").GetComponent<Image>().raycastTarget);
                 Assert.IsFalse(Find(shell.transform, "ModuleRail").gameObject.activeSelf);
-                Assert.AreEqual(1f, GraphicAlpha(shell.transform, "ContextPanel"), 0.001f);
+                // Visual identity step 5 (16 Dec): the right-hand panel is floating glass (80 %, approved as "Cam A").
+                // Its own image only takes the touch; the glass plate under it carries the colour.
+                Assert.AreEqual(0f, GraphicAlpha(shell.transform, "ContextPanel"), 0.001f);
+                var contextGlass = Find(shell.transform, "ContextPanel").Find(UiTopChips.GlassName + "/Fill");
+                Assert.IsNotNull(contextGlass, "the context panel's glass");
+                Assert.AreEqual(MapHudPalette.Glass, contextGlass.GetComponent<Image>().color, "the shared glass");
+                Assert.AreEqual(0.80f, MapHudPalette.GlassAlpha, 0.0001f, "glass at 80 %");
+                Assert.Less(MapHudPalette.Glass.a, 1f, "glass, not an opaque plate");
                 // The status is a glass chip: its own image only takes the touch, the glass under it shows.
                 Assert.AreEqual(0f, GraphicAlpha(shell.transform, "SummaryBar"), 0.001f);
                 Assert.IsNotNull(Find(shell.transform, "SummaryBar").Find(UiTopChips.GlassName + "/Fill"));
@@ -240,7 +247,7 @@ namespace LogistiCore.Tests
                         continue;
 
                     var name = graphics[i].gameObject.name;
-                    if (ChipGlass(graphics[i].transform))
+                    if (ChipGlass(graphics[i].transform) || ButtonTouchArea(graphics[i].transform))
                         continue;
                     Assert.IsTrue(AllowedRaycast(name), name);
                 }
@@ -319,7 +326,13 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(summaryBottom, shell.Viewport.yMin - 0.5f);
                 Assert.Less(summaryBottom + phoneSummary.sizeDelta.y * phoneScale, shell.Viewport.center.y);
                 AssertTransport(shell, 2868f, 1320f, phone);
-                Assert.AreEqual(2868f, 186f + (phoneContext.anchoredPosition.x + phoneContext.sizeDelta.x) * phoneScale, 1f);
+                // Visual identity step 5 (16 Dec): the panel is floating glass inside the safe area, 8 pt from its right
+                // edge (was: a strip that ran under the notch to the screen's edge).
+                var contextLeft = 186f + phoneContext.anchoredPosition.x * phoneScale;
+                var contextRight = contextLeft + phoneContext.sizeDelta.x * phoneScale;
+                Assert.AreEqual(phone.xMax - UiMetrics.Edge * UiScale.Screen(1320f), contextRight, 1f);
+                Assert.GreaterOrEqual(contextLeft, phone.xMin - 0.5f, "the panel inside the safe area");
+                Assert.GreaterOrEqual(contextLeft, shell.Viewport.xMax - 0.5f, "the map viewport ends where the panel begins");
                 var brand = Find(shell.transform, "Brand") as RectTransform;
                 var brandCore = Find(shell.transform, "BrandCore") as RectTransform;
                 Assert.GreaterOrEqual(phoneHeader.anchoredPosition.x * phoneScale + 186f + brand.anchoredPosition.x * phoneScale, phone.xMin - 0.5f);
@@ -363,8 +376,10 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(0f, 32f + leftBleed.anchoredPosition.x * scale, 1f);
                 Assert.AreEqual(0f, leftBleed.sizeDelta.x * scale, 0.5f);
                 Assert.IsFalse(leftBleed.gameObject.activeSelf);
-                Assert.AreEqual(932f, 32f + (rightBleed.anchoredPosition.x + rightBleed.sizeDelta.x) * scale, 1f);
-                Assert.GreaterOrEqual(rightBleed.sizeDelta.y * scale, shell.Viewport.height - 0.5f);
+                // Visual identity step 5 (16 Dec): the panel floats inside the safe area, so the map shows through the
+                // right inset as well and the right bleed is empty too (was: the solid panel's fill ran to the edge).
+                Assert.AreEqual(0f, rightBleed.sizeDelta.x * scale, 0.5f);
+                Assert.IsFalse(rightBleed.gameObject.activeSelf);
                 AssertTransport(shell, 932f, 430f, compact);
                 Assert.IsTrue(MapCities.TryGet("izmir", out var izmir));
                 Assert.AreEqual("tr-35-izmir", izmir.Id);
@@ -420,6 +435,19 @@ namespace LogistiCore.Tests
             var chip = graphic.parent.parent;
             return chip != null
                 && (chip.name == UiTopChips.BrandChipName || chip.name == MapTopHud.LevelRootName || chip.name == MapTopHud.BalanceRootName);
+        }
+
+        /// <summary>
+        /// The invisible touch area of a button from the shared kit (UiButtons): the one thing of the button that
+        /// takes the touch, at least 44 pt each way.
+        /// </summary>
+        static bool ButtonTouchArea(Transform graphic)
+        {
+            if (graphic.name != "Hit" || graphic.parent == null)
+                return false;
+            var face = graphic.parent.GetComponent<UiButtonFace>();
+            return face != null && face.Hit == graphic && graphic.parent.GetComponent<Button>() != null
+                && graphic.GetComponent<Image>().color.a <= 0.001f;
         }
 
         static bool AllowedRaycast(string name)

@@ -1734,6 +1734,26 @@ MonoBehaviour:
     m_Localized: Kein Lager
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406069374976
+    m_Localized: Dein Lager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735104
+    m_Localized: '{0} Rampen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735105
+    m_Localized: '{0} Bonus auf den Nettogewinn'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735106
+    m_Localized: "Alle Auftr\xE4ge \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735107
+    m_Localized: Zum Auftrag
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

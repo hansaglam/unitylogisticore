@@ -327,8 +327,10 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(panel, label);
                     Assert.IsTrue(panel.gameObject.activeInHierarchy, label);
                     Assert.IsTrue(panel.IconVisible, label + " icon slot");
-                    StringAssert.Contains("P34", panel.PlateText, label);
-                    StringAssert.DoesNotContain("…", panel.PlateText, label + " the plate row is never cut");
+                    // Step 5: the plate is a badge on the header's line and shows the bare number (no "Plate {0}" copy).
+                    Assert.AreEqual("34", panel.PlateLabel.text, label);
+                    StringAssert.StartsWith("34", panel.PlateText, label);
+                    StringAssert.DoesNotContain("…", panel.PlateText, label + " the badges are never cut");
                     Assert.AreEqual(0, panel.OfferRowCount, label);
                     Assert.IsFalse(string.IsNullOrEmpty(panel.EmptyText), label + " jobs not loaded");
                     Assert.IsTrue(panel.DemoVisible, label + " the demo is offered without a session");
@@ -349,7 +351,7 @@ namespace LogistiCore.Tests
                         Assert.LessOrEqual(hit.xMax, context.xMax + 0.5f, label);
                     }
 
-                    Assert.IsTrue(panel.TapOffer(0), label);
+                    MapOneTapJobTests.SelectThenGo(shell, 0, label);
                     Assert.IsTrue(shell.ManagementOpen, label);
                     Assert.AreEqual(MapDispatchDemo.JobYalova, shell.Management.Jobs.SelectedId, label);
                     Assert.AreEqual(3, shell.Management.Jobs.RouteCard.OptionCount, label + " the job card opens on its routes");

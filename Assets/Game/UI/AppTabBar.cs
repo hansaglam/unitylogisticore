@@ -366,6 +366,31 @@ namespace LogistiCore.UI
             _labels[index] = text;
         }
 
+        float _rightInset;
+
+        /// <summary>The screen pixels of the safe area's right side a panel takes (0 when none); see <see cref="SetRightInset"/>.</summary>
+        internal float RightInset => _rightInset;
+
+        /// <summary>
+        /// Visual identity step 5: a right-hand panel (the city panel) takes <paramref name="pixels"/> of the safe
+        /// area's right side, and the bar centres itself in the rest (0 puts it back in the middle). Returns
+        /// whether the bar has room beside the panel; when it has not, it stays in the middle.
+        /// </summary>
+        internal bool SetRightInset(float pixels)
+        {
+            pixels = Mathf.Max(0f, pixels);
+            if (Mathf.Abs(pixels - _rightInset) > 0.25f)
+            {
+                _rightInset = pixels;
+                if (_applied)
+                    Apply(_screenWidth, _screenHeight, _safe);
+            }
+
+            if (!_applied || pixels <= 0f)
+                return false;
+            return AppTabBarLayout.FitsBeside(_screenHeight, _safe.width < 1f ? new Rect(0f, 0f, _screenWidth, _screenHeight) : _safe, _metrics.Bar.width, pixels);
+        }
+
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             BuildIfNeeded();
@@ -387,7 +412,7 @@ namespace LogistiCore.UI
                 named &= _labelPixels[i] > 0f;
             }
 
-            _metrics = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safeArea, named ? _labelPixels : null);
+            _metrics = AppTabBarLayout.Evaluate(screenWidth, screenHeight, safeArea, named ? _labelPixels : null, _rightInset);
             var scale = _metrics.CanvasScale;
             Place(_rect, _metrics.Bar, scale);
             UiGlass.Refit(transform, UiMetrics.RadiusTabBar, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);

@@ -477,6 +477,14 @@ namespace LogistiCore.Localization
         // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
         public const string CityWarehouseBonus = "ops.city.warehouse.bonus";
 
+        // City panel, visual identity step 5 (16 Dec): the warehouse row, the bonus badge, the link to every job
+        // and the one primary button.
+        public const string CityWarehouseOwn = "ops.city.warehouse.own";
+        public const string CityWarehouseRamps = "ops.city.warehouse.ramps";
+        public const string CityWarehouseBonusBadge = "ops.city.warehouse.bonus_badge";
+        public const string CityAllJobs = "ops.city.all_jobs";
+        public const string CityGoToJob = "ops.city.go";
+
         // Owner feedback 2 (fb2): countdowns instead of raw times, step tabs
         public const string CountdownOfferEnds = "ops.countdown.offer_ends";
         public const string CountdownUnderMinute = "ops.countdown.under_minute";
@@ -914,6 +922,11 @@ namespace LogistiCore.Localization
             CityOfferSingleRoute,
             RoadEventChip,
             CityWarehouseBonus,
+            CityWarehouseOwn,
+            CityWarehouseRamps,
+            CityWarehouseBonusBadge,
+            CityAllJobs,
+            CityGoToJob,
             CountdownOfferEnds,
             CountdownUnderMinute,
             CountdownExpired,
@@ -1358,6 +1371,11 @@ namespace LogistiCore.Localization
             new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
             new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
+            new Line(CityWarehouseOwn, "Your warehouse", "Deponuz", "Dein Lager"),
+            new Line(CityWarehouseRamps, "{0} ramps", "{0} rampa", "{0} Rampen"),
+            new Line(CityWarehouseBonusBadge, "{0} net profit bonus", "{0} net kâr bonusu", "{0} Bonus auf den Nettogewinn"),
+            new Line(CityAllJobs, "All jobs ›", "Tüm işler ›", "Alle Aufträge ›"),
+            new Line(CityGoToJob, "Go to job", "İşe Git", "Zum Auftrag"),
             new Line(CountdownOfferEnds, "Offer ends in {0}", "Teklif bitişine {0}", "Angebot endet in {0}"),
             new Line(CountdownUnderMinute, "less than {0}", "{0}'dan az", "weniger als {0}"),
             new Line(CountdownExpired, "Expired", "Süresi doldu", "Abgelaufen"),

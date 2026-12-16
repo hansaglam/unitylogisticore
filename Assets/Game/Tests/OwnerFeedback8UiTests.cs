@@ -75,7 +75,7 @@ namespace LogistiCore.Tests
         // --- 3: opaque panels (engine) ----------------------------------------------------------------------------
 
         [Test]
-        public void ContractsListDetailAndCityPanel_AreOpaque_CompactAndExpanded()
+        public void ContractsListAndDetailAreOpaque_TheCityPanelIsGlass_CompactAndExpanded()
         {
             WithMapScene((shell, bar) =>
             {
@@ -104,9 +104,15 @@ namespace LogistiCore.Tests
                     shell.Management.SetExpanded(true);
                 }
 
-                // The city panel (context panel) was already opaque; it stays so.
+                // Visual identity step 5 (owner, 16 Dec; was: opaque): the city panel (context panel) is floating glass
+                // at 80 %. Its own image only takes the touch; the glass plate under it carries the colour.
                 var context = Find(shell.transform, "ContextPanel").GetComponent<Image>();
-                Assert.AreEqual(1f, context.color.a, 0.0001f, "city panel");
+                Assert.AreEqual(0f, context.color.a, 0.0001f, "city panel: no plate of its own");
+                Assert.IsTrue(context.raycastTarget, "city panel: a touch on it does not reach the map");
+                var glass = context.transform.Find(UiTopChips.GlassName + "/Fill");
+                Assert.IsNotNull(glass, "city panel: glass");
+                Assert.AreEqual(MapHudPalette.Glass, glass.GetComponent<Image>().color, "city panel: the shared glass");
+                Assert.AreEqual(0.80f, MapHudPalette.GlassAlpha, 0.0001f, "glass at 80 %");
             });
         }
 

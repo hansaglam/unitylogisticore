@@ -128,6 +128,16 @@ namespace LogistiCore.UI
         /// </summary>
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, float[] labelPixels)
         {
+            return Evaluate(screenWidth, screenHeight, safeArea, labelPixels, 0f);
+        }
+
+        /// <summary>
+        /// The same with <paramref name="rightInset"/> screen pixels of the safe area's right side taken by a panel
+        /// (the city panel): the bar is centred in what is left, so it moves aside with the panel instead of
+        /// going under it. An inset that leaves too little room for the bar is ignored (<see cref="FitsBeside"/>).
+        /// </summary>
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, float[] labelPixels, float rightInset)
+        {
             var width = Mathf.Max(1f, screenWidth);
             var height = Mathf.Max(1f, screenHeight);
             var safe = safeArea.width < 1f || safeArea.height < 1f
@@ -189,7 +199,8 @@ namespace LogistiCore.UI
 
             // 8 pt above the screen's lower edge; where the safe area's inset is larger (a home indicator),
             // the bar sits on the safe area's edge instead of 8 pt above that.
-            var bar = new Rect(safe.center.x - barWidth * 0.5f, Mathf.Max(safe.yMin, edge), barWidth, barHeight);
+            var free = rightInset > 0f && safe.width - rightInset >= barWidth + edge * 2f ? safe.width - rightInset : safe.width;
+            var bar = new Rect(safe.xMin + (free - barWidth) * 0.5f, Mathf.Max(safe.yMin, edge), barWidth, barHeight);
             var band = new Rect(bar.xMin + pad, bar.yMin + pad, inner, barHeight - pad * 2f);
             return new Metrics(
                 bar,
@@ -205,6 +216,16 @@ namespace LogistiCore.UI
                 w2,
                 w3,
                 w4);
+        }
+
+        /// <summary>
+        /// True when a bar <paramref name="barWidth"/> pixels wide keeps its 8 pt gaps beside a panel that takes
+        /// <paramref name="rightInset"/> pixels of the safe area's right side.
+        /// </summary>
+        public static bool FitsBeside(float screenHeight, Rect safeArea, float barWidth, float rightInset)
+        {
+            var edge = UiMetrics.Edge * UiScale.Screen(Mathf.Max(1f, screenHeight));
+            return rightInset > 0f && safeArea.width - rightInset >= barWidth + edge * 2f;
         }
 
         public static bool LabelFits(string text, float labelPixels, float width)

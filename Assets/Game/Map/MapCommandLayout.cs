@@ -115,15 +115,15 @@ namespace LogistiCore.Map
             // starts at the safe-area edge and uses the full width.
             var railW = 0f;
 
+            // Visual identity step 5 (16 Dec): the right-hand panel is floating glass, 35 % of the screen wide and
+            // 360 pt at most, 8 pt from the safe area's right edge, from 8 pt under the top chips down to 8 pt
+            // above the band's lower edge. The map viewport ends where the panel begins.
+            var point = UiScale.Screen(screenHeight);
+            var edge = UiMetrics.Edge * point;
             var open = contextOpen;
             var contextW = 0f;
             if (open)
-            {
-                var prompt = TextWidth(LongestPrompt, font) + gap * 2f + 12f;
-                var wrapped = TextWidth(LongestUnavailable, font) * 0.45f;
-                contextW = Mathf.Max(prompt, wrapped, 200f);
-                contextW = Mathf.Min(contextW, safe.width * 0.28f);
-            }
+                contextW = Mathf.Min(UiMetrics.PanelWidthPixels(screenWidth, point), Mathf.Max(0f, safe.width - edge * 2f));
 
             var chrome = railW + contextW + gap * (contextW > 0f ? 3f : 2f);
             if (chrome > safe.width * 0.56f)
@@ -148,10 +148,10 @@ namespace LogistiCore.Map
             var bandHeight = Mathf.Max(48f, bandTop - bandBottom);
             var rail = new Rect(0f, bandBottom, railW, bandHeight);
             var left = leftBleed + railW + seam;
-            var rightInset = open ? contextW + seam : 0f;
+            var rightInset = open ? contextW + edge + seam : 0f;
             var viewport = new Rect(left, bandBottom, Mathf.Max(48f, safe.xMax - rightInset - left), bandHeight);
             var context = open
-                ? new Rect(safe.xMax - contextW, bandBottom, contextW + rightBleed, bandHeight)
+                ? new Rect(safe.xMax - edge - contextW, bandBottom + edge, contextW, Mathf.Max(48f, bandHeight - edge * 2f))
                 : new Rect(safe.xMax, bandBottom, 0f, 0f);
 
             var homeH = Mathf.Clamp(headerH - gap, MinTouchPixels * 0.8f, headerH - 4f);
@@ -179,6 +179,28 @@ namespace LogistiCore.Map
                 font,
                 canvasFont,
                 canvasTitle);
+        }
+
+        /// <summary>
+        /// The part of the screen the camera frames the map into: the map viewport less the room the right-hand
+        /// panel had while it was a solid strip (the longest prompt wide, at most 28 % of the safe area). It is kept
+        /// as it was when the panel became wider floating glass (visual identity step 5), so the opening Türkiye
+        /// frame, the region frames and the sea names do not move with the panel's width. How the camera treats
+        /// the glass panel is the map step's decision.
+        /// </summary>
+        public static Rect CameraHole(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            var viewport = Evaluate(screenWidth, screenHeight, safeArea, false).Viewport;
+            var safe = Normalize(screenWidth, screenHeight, safeArea);
+            var font = FontPixelsFor(safe.height);
+            var gap = Mathf.Clamp(font * 0.45f, 6f, 14f);
+            var prompt = TextWidth(LongestPrompt, font) + gap * 2f + 12f;
+            var wrapped = TextWidth(LongestUnavailable, font) * 0.45f;
+            var reserve = Mathf.Min(Mathf.Max(prompt, wrapped, 200f), safe.width * 0.28f);
+            if (reserve <= 0f || reserve + gap * 3f > safe.width * 0.56f)
+                return viewport;
+
+            return new Rect(viewport.x, viewport.y, Mathf.Max(48f, viewport.width - reserve), viewport.height);
         }
 
         public static bool LabelFits(string text, float fontPixels, float width)

@@ -115,6 +115,7 @@ namespace LogistiCore.Tests
                 {
                     var where = Screens[s].x + "x" + Screens[s].y;
                     shell.CloseContext();
+                    Fb12CityPanelAndCargoTests.PinScale(shell, Screens[s].x, Screens[s].y);
                     shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                     foreach (var cityId in new[] { "tr-06-ankara", "tr-58-sivas", "tr-81-duzce" })
                     {
@@ -144,8 +145,12 @@ namespace LogistiCore.Tests
                         Assert.LessOrEqual(uv.xMax, 1f + 1e-4f, label);
                         Assert.GreaterOrEqual(uv.yMin, -1e-4f, label);
                         Assert.LessOrEqual(uv.yMax, 1f + 1e-4f, label);
-                        if (panel.CompactHead)
-                            Assert.AreEqual(MapCityBanners.FocusX, uv.center.x, 0.01f, label + " a square keeps the landmark");
+                        // Step 5: the open panel never crops the banner, at any size.
+                        Assert.AreEqual(0f, uv.xMin, 0.005f, label + " the whole picture");
+                        Assert.AreEqual(1f, uv.width, 0.01f, label + " the whole picture");
+                        Assert.AreEqual(0f, uv.yMin, 0.005f, label + " the whole picture");
+                        Assert.AreEqual(1f, uv.height, 0.01f, label + " the whole picture");
+                        Assert.AreEqual(0, panel.BannerImage.transform.childCount, label + " nothing is drawn on the banner");
                         Fb12CityPanelAndCargoTests.AssertNoLabelCut(panel, label);
                     }
                 }
@@ -160,6 +165,7 @@ namespace LogistiCore.Tests
             InMapScene(shell =>
             {
                 shell.CloseContext();
+                Fb12CityPanelAndCargoTests.PinScale(shell, Screens[1].x, Screens[1].y);
                 shell.Apply(Screens[1].x, Screens[1].y, Safes[1]);
                 shell.ShowCity("tr-06-ankara");
                 Assert.IsTrue(shell.CityPanel.BannerVisible, "precondition: Ankara has its banner");

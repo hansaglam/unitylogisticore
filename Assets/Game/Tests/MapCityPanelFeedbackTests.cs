@@ -83,6 +83,7 @@ namespace LogistiCore.Tests
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
                         MapDispatch.ResetForTests();
                         shell.CloseContext();
+                        Fb12CityPanelAndCargoTests.PinScale(shell, Screens[s].x, Screens[s].y);
                         shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                         var metrics = MapCommandLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], true);
                         foreach (var cityId in LongCities)
@@ -94,57 +95,62 @@ namespace LogistiCore.Tests
                             Assert.IsFalse(shell.CoordinatesVisible, where + " no coordinates");
                             AssertNoCoordinates(shell, cityId, where);
 
-                            // Image area on top, then plate · region on one line, then the warehouse line.
+                            // Step 5 (16 Dec): the header's one line (the name, then the plate and region badges),
+                            // the image area under it, then the warehouse row.
                             Assert.IsTrue(panel.IconVisible, where + " image area");
                             // İ5 (fb13): the city's drawing when it has one, else the placeholder (was: always the placeholder).
                             Assert.AreEqual(MapCityIcons.Get(cityId) == null, panel.ImageIsPlaceholder, where + " drawing or placeholder");
                             Assert.AreSame(MapCityIcons.Get(cityId) ?? UiIcons.Get(UiIcons.City), panel.ImageSprite, where + " the slot's sprite");
                             var image = panel.ImageRect;
-                            Assert.AreEqual(0f, image.anchoredPosition.y, 0.01f, where + " image first");
+                            var first = panel.BannerFramed ? panel.BannerFrameRect : image;
+                            Assert.AreEqual(0f, first.anchoredPosition.y, 0.01f, where + " image first under the header");
                             Assert.Greater(image.rect.height, 0f, where);
+                            var slot = WorldRect(image);
                             var plate = panel.PlateLabel;
-                            if (panel.CompactHead)
-                            {
-                                // fb14 (owner test at 89a0863): on a short viewport the image is a square at the left
-                                // and plate · region start at its top, at its right (was: under a full-width image).
-                                Assert.IsTrue(MapCityPanel.CompactPanel(panel.Viewport.rect.height, MapCommandLayout.MinTouchPixels / MapHudLayout.CanvasScale(Screens[s].x, Screens[s].y)), where + " only on a short viewport");
-                                Assert.AreEqual(image.rect.width, image.rect.height, 0.5f, where + " a square image");
-                                Assert.AreEqual(0f, -plate.rectTransform.anchoredPosition.y, 0.01f, where + " plate from the image's top");
-                                Assert.GreaterOrEqual(plate.rectTransform.offsetMin.x, image.rect.width - 0.5f, where + " plate right of the image");
-                            }
-                            else
-                            {
-                                Assert.GreaterOrEqual(-plate.rectTransform.anchoredPosition.y, image.rect.height - 0.5f, where + " plate under the image");
-                            }
-                            // FB12 (owner test at 5e48160): plate · region on one line when it fits, else the plate
-                            // on line 1 and the region on line 2; never "…" (was: always one line, cut with "…").
+                            var unit = UiScale.Unit(Screens[s].y, MapHudLayout.CanvasScale(Screens[s].x, Screens[s].y));
+                            // A badge is whole or not there, never "…" and never wrapped (FB12 kept: no cut plate row).
                             MapCities.TryGet(cityId, out var city);
-                            StringAssert.Contains(city.Plate, panel.PlateText, where);
-                            StringAssert.DoesNotContain("…", panel.PlateText, where + " plate row is never cut");
-                            if (panel.PlateText.IndexOf('\n') < 0)
+                            StringAssert.DoesNotContain("…", panel.PlateText, where + " the badges are never cut");
+                            StringAssert.DoesNotContain("\n", panel.PlateText, where + " the badges are on one line");
+                            Assert.IsTrue(plate.gameObject.activeInHierarchy, where + " the plate badge is shown");
+                            Assert.AreEqual(city.Plate, plate.text, where);
+                            Assert.AreEqual(HorizontalWrapMode.Overflow, plate.horizontalOverflow, where + " plate is one line");
+                            Assert.LessOrEqual(MapTextFit.Width(plate, plate.text), plate.rectTransform.rect.width + 0.5f, where + " the plate fits its badge");
+                            var badge = WorldRect(plate.rectTransform);
+                            var name = WorldRect(shell.CityNameLabel.rectTransform);
+                            var drawn = MapTextFit.Width(shell.CityNameLabel, shell.CityNameLabel.text) * name.width / shell.CityNameLabel.rectTransform.rect.width;
+                            Assert.GreaterOrEqual(badge.yMin, slot.yMax - 0.01f, where + " plate on the header line, over the image");
+                            Assert.Less(badge.yMin, name.yMax, where + " plate on the name's line");
+                            Assert.Greater(badge.yMax, name.yMin, where + " plate on the name's line");
+                            Assert.GreaterOrEqual(badge.xMin, name.xMin + drawn - 0.5f, where + " plate after the name, never over it");
+                            var region = panel.RegionLabel;
+                            if (region.gameObject.activeInHierarchy)
                             {
-                                Assert.AreEqual(HorizontalWrapMode.Overflow, plate.horizontalOverflow, where + " plate is one line");
-                                Assert.Less(plate.rectTransform.rect.height, plate.fontSize * 2f, where + " one line high");
+                                var regionRect = WorldRect(region.rectTransform);
+                                Assert.AreEqual(MapDispatchCard.Resolve(MapDispatchCopy.RegionKey(city.Region)), region.text, where + " the whole region");
+                                Assert.LessOrEqual(MapTextFit.Width(region, region.text), region.rectTransform.rect.width + 0.5f, where + " the region fits its badge");
+                                Assert.GreaterOrEqual(regionRect.xMin, badge.xMax - 0.01f, where + " region after the plate");
+                                Assert.AreEqual(badge.center.y, regionRect.center.y, 0.5f, where + " on one line");
+                                Assert.GreaterOrEqual(region.fontSize / unit, UiType.MinPoints - 0.5f, where + " region at least 12 pt");
                             }
-                            else
-                            {
-                                Assert.AreEqual(2, panel.PlateText.Split('\n').Length, where + " plate, then region");
-                                Assert.GreaterOrEqual(plate.rectTransform.rect.height, plate.fontSize * 2f, where + " two lines high");
-                            }
-                            var warehouse = panel.WarehouseLabel;
-                            Assert.Greater(-warehouse.rectTransform.anchoredPosition.y, -plate.rectTransform.anchoredPosition.y, where + " warehouse under plate");
-                            // FB12: the warehouse line wraps at words instead of ending with "…".
-                            StringAssert.DoesNotContain("…", panel.WarehouseText, where + " warehouse line is never cut");
 
-                            // Same sizes as the context panel: never above its font, at most three points below.
-                            Assert.LessOrEqual(plate.fontSize, metrics.CanvasFont, where);
-                            Assert.GreaterOrEqual(plate.fontSize, Mathf.Max(11, metrics.CanvasFont - 3), where);
+                            var warehouse = panel.WarehouseLabel;
+                            if (warehouse.gameObject.activeInHierarchy)
+                                Assert.LessOrEqual(WorldRect(warehouse.rectTransform).yMax, slot.yMin + 0.01f, where + " warehouse row under the image");
+                            StringAssert.DoesNotContain("…", panel.WarehouseText, where + " warehouse line is never cut");
+                            StringAssert.DoesNotContain("\n", panel.WarehouseText, where + " the warehouse row is one line");
+
+                            // The badge type of the design scale: never under 12 pt.
+                            Assert.GreaterOrEqual(plate.fontSize / unit, UiType.MinPoints - 0.5f, where + " plate at least 12 pt");
                             AssertFits(plate, where + " plate");
                             AssertFits(warehouse, where + " warehouse");
                             AssertFits(panel.OffersTitleLabel, where + " offers title");
                             AssertFits(panel.EmptyLabel, where + " empty");
                             AssertFits(shell.CityNameLabel, where + " city name");
-                            Assert.LessOrEqual(shell.CityNameLabel.fontSize, metrics.CanvasTitle, where);
+                            // Step 5: the name is the design scale's city-name type (22 pt), stepping down for a long name,
+                            // never under 12 pt.
+                            Assert.LessOrEqual(shell.CityNameLabel.fontSize, UiType.CityName.FontSize(unit), where);
+                            Assert.GreaterOrEqual(shell.CityNameLabel.fontSize / unit, UiType.MinPoints - 0.5f, where + " name at least 12 pt");
                             if (shell.CityNameLabel.text.IndexOf('…') < 0)
                                 Assert.AreEqual(MapCities.Name(city, locale), shell.CityNameLabel.text, where + " the whole name");
                         }
@@ -173,8 +179,13 @@ namespace LogistiCore.Tests
             var scale = MapHudLayout.CanvasScale(screen.x, screen.y);
             // Positions in world space (y up); HitRect only gives sizes (it always starts at 0,0).
             var context = WorldRect((RectTransform)panel.transform.parent);
-            var title = WorldRect(panel.OffersTitleLabel.rectTransform);
-            var above = title.yMin;
+            // Step 5: the cards follow the jobs title when a short panel still has room for it, else the warehouse row
+            // or the image.
+            var above = WorldRect(panel.ImageRect).yMin;
+            if (panel.DepotRow.gameObject.activeInHierarchy)
+                above = WorldRect(panel.DepotRow).yMin;
+            if (panel.OffersTitleLabel.gameObject.activeInHierarchy)
+                above = WorldRect(panel.OffersTitleLabel.rectTransform).yMin;
             for (var i = 0; i < panel.OfferRowCount; i++)
             {
                 var hit = MapManagementLayout.HitRect(panel.OfferRect(i), scale);
@@ -182,11 +193,11 @@ namespace LogistiCore.Tests
                 var card = WorldRect(panel.OfferRect(i));
                 Assert.GreaterOrEqual(card.xMin, context.xMin - 0.01f, label);
                 Assert.LessOrEqual(card.xMax, context.xMax + 0.01f, label);
-                Assert.LessOrEqual(card.yMax, above + 0.01f, label + " cards follow the title in order");
+                Assert.LessOrEqual(card.yMax, above + 0.01f, label + " cards follow the head in order");
                 above = card.yMin;
                 AssertFits(panel.OfferTitleLabel(i), label + " card title " + i);
                 AssertFits(panel.OfferMetaLabel(i), label + " card meta " + i);
-                StringAssert.StartsWith("→ ", panel.OfferTitle(i), label);
+                Assert.IsTrue(panel.DestinationFits(i), label + " card " + i + " the destination is drawn whole");
             }
         }
 

@@ -382,7 +382,7 @@ namespace LogistiCore.Tests
                 ClientJobsRuntime.HoldNoSessionForTests();
                 MapDispatchDemo.Begin();
                 shell.ShowCity(Ankara);
-                Assert.IsTrue(shell.CityPanel.TapOffer(0), "the demo's first job");
+                MapOneTapJobTests.SelectThenGo(shell, 0, "the demo's first job");
                 Assert.IsTrue(jobs.TryAccept(), "the demo answers the accept");
                 AssertNotice(jobs, MapJobsView.AcceptNotice.Success, OpsContent.JobsAcceptDone, false, "demo");
                 AssertGoesAway(jobs, "demo");
@@ -532,13 +532,13 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out _), "the emulator read applied the offers");
         }
 
-        /// <summary>The player's path: Ankara's city panel, one tap on the Manisa job.</summary>
+        /// <summary>The player's path: Ankara's city panel, a tap on the Manisa job, then "Go to job" (step 5).</summary>
         static void OpenManisaWithOneTap(MapCommandShell shell, string label)
         {
             OpenWithOneTap(shell, Ankara, Fb12EmulatorOffers.Manisa, label);
         }
 
-        /// <summary>The player's path: the origin city's panel, one tap on the job.</summary>
+        /// <summary>The player's path: the origin city's panel, a tap on the job (it is selected), then "Go to job".</summary>
         static void OpenWithOneTap(MapCommandShell shell, string cityId, string contractId, string label)
         {
             shell.ShowCity(cityId);
@@ -551,9 +551,9 @@ namespace LogistiCore.Tests
             }
 
             Assert.GreaterOrEqual(index, 0, label + " the city's panel lists the job");
-            Assert.IsTrue(panel.TapOffer(index), label);
+            MapOneTapJobTests.SelectThenGo(shell, index, label);
             var jobs = shell.Management.Jobs;
-            Assert.IsTrue(shell.Management.Expanded, label + " one tap: the big screen");
+            Assert.IsTrue(shell.Management.Expanded, label + " Go to job: the big screen");
             Assert.AreEqual(contractId, jobs.SelectedId, label);
         }
 

@@ -1734,6 +1734,26 @@ MonoBehaviour:
     m_Localized: Deponuz yok
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406069374976
+    m_Localized: Deponuz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735104
+    m_Localized: '{0} rampa'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735105
+    m_Localized: "{0} net k\xE2r bonusu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735106
+    m_Localized: "T\xFCm i\u015Fler \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735107
+    m_Localized: "\u0130\u015Fe Git"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

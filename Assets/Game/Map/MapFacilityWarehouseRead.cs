@@ -121,7 +121,9 @@ namespace LogistiCore.Map
                 "",
                 "",
                 "",
-                true);
+                true,
+                loadingDocks: state.Capacity.LoadingDocks,
+                coldRoom: state.Capacity.ColdRoom);
             return new MapWarehouseSnapshot(MapWarehouseStatus.Ready, new[] { item }, "", false);
         }
 

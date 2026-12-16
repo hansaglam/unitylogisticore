@@ -115,6 +115,7 @@ namespace LogistiCore.Tests
                     for (var s = 0; s < Screens.Length; s++)
                     {
                         shell.CloseContext();
+                        Fb12CityPanelAndCargoTests.PinScale(shell, Screens[s].x, Screens[s].y);
                         shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                         foreach (var cityId in Cities)
                         {
@@ -158,6 +159,7 @@ namespace LogistiCore.Tests
                 Fb12OfferFixture.Show(Fb12OfferFixture.AnkaraOffers());
                 Fb12OfferFixture.ShowAnkaraWarehouse();
                 shell.CloseContext();
+                Fb12CityPanelAndCargoTests.PinScale(shell, Screens[0].x, Screens[0].y);
                 shell.Apply(Screens[0].x, Screens[0].y, Safes[0]);
                 shell.ShowCity(Fb12OfferFixture.Origin);
                 var panel = shell.CityPanel;
@@ -331,50 +333,66 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// The canvas at the screen's own scale. Legacy text is measured with the canvas's real scale, so without this
+        /// a layout test follows the size of the editor's Game view (found 16 Dec): the same code was green at one
+        /// Game view size and red at another.
+        /// </summary>
+        internal static void PinScale(MapCommandShell shell, float width, float height)
+        {
+            var canvas = shell.GetComponentInParent<Canvas>();
+            Assert.IsNotNull(canvas, "the shell's canvas");
+            canvas.scaleFactor = MapHudLayout.CanvasScale(width, height);
+        }
+
         static void AssertPlateAndRegionWhole(MapCityPanel panel, string cityId, string locale, string where)
         {
             Assert.IsTrue(MapCities.TryGet(cityId, out var city), cityId);
             var region = Copy(MapDispatchCopy.RegionKey(city.Region), LocaleIndex(locale));
+            // Step 5 (owner, 16 Dec): the plate and the region are two badges on the header's one line, beside the
+            // city's name. A badge is whole or not there (on a narrow panel the region makes room first); neither is
+            // ever cut or wrapped.
             var shown = panel.PlateText;
-            StringAssert.DoesNotContain("…", shown, where + " plate row");
-            StringAssert.Contains(city.Plate, shown, where);
-            StringAssert.Contains(region, shown.Replace('\n', ' '), where + " the whole region");
-            var lines = shown.Split('\n');
-            Assert.LessOrEqual(lines.Length, 2, where + " at most two lines");
-            if (lines.Length == 2)
+            StringAssert.DoesNotContain("…", shown, where + " badges");
+            StringAssert.DoesNotContain("\n", shown, where + " the badges are on one line");
+            Assert.AreEqual(city.Plate, panel.PlateLabel.gameObject.activeInHierarchy ? panel.PlateLabel.text : "", where + " the plate badge");
+            if (panel.RegionLabel.gameObject.activeInHierarchy)
             {
-                StringAssert.DoesNotContain("·", shown, where + " two lines: plate, then region");
-                Assert.AreEqual(region, lines[1], where + " the region alone on line 2");
+                Assert.AreEqual(region, panel.RegionLabel.text, where + " the whole region");
+                Assert.LessOrEqual(MapTextFit.Width(panel.RegionLabel, region), panel.RegionLabel.rectTransform.rect.width + 0.5f, where + " the region fits its badge");
+                var plate = MapCityPanelFeedbackTests.WorldRect(panel.PlateLabel.rectTransform);
+                var badge = MapCityPanelFeedbackTests.WorldRect(panel.RegionLabel.rectTransform);
+                Assert.AreEqual(plate.center.y, badge.center.y, 0.5f, where + " plate and region on one line");
+                Assert.GreaterOrEqual(badge.xMin, plate.xMax - 0.01f, where + " the region after the plate");
             }
         }
 
         internal static void AssertWarehouseWhole(MapCityPanel panel, string cityId, string locale, string where)
         {
             var owned = cityId == Fb12OfferFixture.Origin;
-            // fb15 (owner, 15 Dec): on a phone's short panel the warehouse line is the short copy ("Deponuz var") on one
-            // line ("Burada deponuz var" left "var" alone on line 2); 1920×1080 keeps the whole sentence.
-            var key = panel.CompactHead
-                ? owned ? OpsContent.CityWarehouseYesShort : OpsContent.CityWarehouseNoShort
-                : owned ? OpsContent.CityWarehouseYes : OpsContent.CityWarehouseNo;
-            Assert.AreEqual(Copy(key, LocaleIndex(locale)), panel.WarehouseText.Replace('\n', ' '), where + " the whole warehouse line");
-            if (panel.CompactHead)
-                StringAssert.DoesNotContain("\n", panel.WarehouseText, where + " the short warehouse line is one line");
+            // Step 5 (owner, 16 Dec): the warehouse row is one line at every size: "Your warehouse" ("Deponuz") with
+            // its ramps, bonus badge and fleet totals in the warehouse city, one quiet line elsewhere.
+            var key = owned ? OpsContent.CityWarehouseOwn : OpsContent.CityWarehouseNo;
+            Assert.AreEqual(Copy(key, LocaleIndex(locale)), panel.WarehouseText, where + " the whole warehouse line");
+            StringAssert.DoesNotContain("\n", panel.WarehouseText, where + " the warehouse row is one line");
+            Assert.LessOrEqual(MapTextFit.Width(panel.WarehouseLabel, panel.WarehouseText), panel.WarehouseLabel.rectTransform.rect.width + 0.5f, where + " the warehouse line fits its room");
         }
 
         /// <summary>
-        /// Every shown label of the panel: no "…" except a card's destination, every word whole, the label as tall as
-        /// the text it draws (the top of a line is never cut), inside the viewport's top edge at scroll 0 and below the
-        /// label above it.
+        /// Every shown label of the panel: no "…", every word whole, the label as tall as the text it draws (the top
+        /// of a line is never cut), and in step 5's order from the top at scroll 0: the header's badges over the
+        /// banner, the warehouse row under it, then the list's own lines; all seen whole without scrolling.
         /// </summary>
         internal static void AssertNoLabelCut(MapCityPanel panel, string where)
         {
-            var viewport = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
+            var list = MapCityPanelFeedbackTests.WorldRect(panel.Viewport);
+            var image = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect);
             Assert.AreEqual(0f, Content(panel).anchoredPosition.y, 0.01f, where + " opens at the top");
-            Text[] stacked = { panel.PlateLabel, panel.WarehouseLabel, panel.OffersTitleLabel, panel.EmptyLabel, panel.BonusLabel };
-            var above = float.MaxValue;
-            for (var i = 0; i < stacked.Length; i++)
+            Text[] labels = { panel.PlateLabel, panel.RegionLabel, panel.WarehouseLabel, panel.BonusLabel, panel.OffersTitleLabel, panel.EmptyLabel };
+            var rowBottom = image.yMin;
+            for (var i = 0; i < labels.Length; i++)
             {
-                var label = stacked[i];
+                var label = labels[i];
                 if (label == null || !label.gameObject.activeInHierarchy || string.IsNullOrEmpty(label.text))
                     continue;
                 var name = where + " " + label.name + " \"" + label.text + "\"";
@@ -382,18 +400,34 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(MapTextFit.WordsFit(label), name + " breaks inside a word");
                 AssertTall(label, name);
                 var rect = MapCityPanelFeedbackTests.WorldRect(label.rectTransform);
-                Assert.LessOrEqual(rect.yMax, viewport.yMax + 0.01f, name + " top under the viewport's top edge");
+                Assert.GreaterOrEqual(rect.yMin, list.yMin - 0.01f, name + " seen whole without scrolling");
                 if (i < 2)
-                    Assert.GreaterOrEqual(rect.yMin, viewport.yMin - 0.01f, name + " seen whole without scrolling");
-                Assert.LessOrEqual(rect.yMax, above + 0.01f, name + " below the line above");
-                above = rect.yMin;
+                {
+                    Assert.GreaterOrEqual(rect.yMin, image.yMax - 0.01f, name + " on the header line, over the banner");
+                }
+                else if (i < 4)
+                {
+                    Assert.LessOrEqual(rect.yMax, image.yMin + 0.01f, name + " under the banner");
+                    rowBottom = Mathf.Min(rowBottom, rect.yMin);
+                }
+                else
+                {
+                    Assert.LessOrEqual(rect.yMax, rowBottom + 0.01f, name + " under the warehouse row");
+                    Assert.LessOrEqual(rect.yMax, list.yMax + 0.01f, name + " inside the list");
+                }
             }
 
             for (var i = 0; i < panel.OfferRowCount; i++)
             {
                 AssertTall(panel.OfferTitleLabel(i), where + " card title " + i);
                 AssertTall(panel.OfferMetaLabel(i), where + " card meta " + i);
-                StringAssert.DoesNotContain("…", panel.OfferMeta(i), where + " card meta " + i);
+                // Step 5: line 2 is cargo · weight. The weight is never cut; only a cargo name too long for a narrow
+                // card may end with "…" before it. The reward and the duration have their own labels, always whole.
+                StringAssert.DoesNotEndWith("…", panel.OfferMeta(i), where + " card meta " + i + " ends with the whole weight");
+                StringAssert.DoesNotContain("…", panel.OfferRewardLabel(i).text, where + " card reward " + i);
+                StringAssert.DoesNotContain("…", panel.OfferDurationLabel(i).text, where + " card duration " + i);
+                AssertTall(panel.OfferRewardLabel(i), where + " card reward " + i);
+                AssertTall(panel.OfferDurationLabel(i), where + " card duration " + i);
             }
         }
 

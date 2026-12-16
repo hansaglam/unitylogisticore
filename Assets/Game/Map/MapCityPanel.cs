@@ -24,8 +24,14 @@ namespace LogistiCore.Map
             bool cold,
             int optionCount,
             long durationMs,
-            int warehouseBonusBps)
+            int warehouseBonusBps,
+            string cargoId = "",
+            string quantity = "",
+            string unit = "")
         {
+            CargoId = cargoId ?? "";
+            Quantity = quantity ?? "";
+            Unit = unit ?? "";
             ContractId = contractId ?? "";
             DestinationCityId = destinationCityId ?? "";
             Reward = reward ?? "";
@@ -52,6 +58,11 @@ namespace LogistiCore.Map
         public int WarehouseBonusBps { get; }
 
         public bool HasDuration => DurationMs >= 0;
+
+        /// <summary>The backend's cargo id, quantity and unit (visual identity step 5: the card's second line); empty when absent.</summary>
+        public string CargoId { get; }
+        public string Quantity { get; }
+        public string Unit { get; }
     }
 
     /// <summary>What the city panel knows about the player's warehouse in the city.</summary>
@@ -106,7 +117,7 @@ namespace LogistiCore.Map
 
                 offers.Add(new MapCityOffer(
                     item.ContractId, item.DestinationCityId, item.Reward, item.Currency, item.Scale, item.ColdChain,
-                    item.RouteOptions.Length, duration, bonusBps));
+                    item.RouteOptions.Length, duration, bonusBps, item.CargoId, item.Quantity, item.Unit));
             }
 
             return offers;
@@ -115,145 +126,186 @@ namespace LogistiCore.Map
 
 
     /// <summary>
-    /// The city panel's body under the city name in the right context panel (İ4, reworked after the owner's test):
-    /// an image area on top for the city's picture (a neutral Material Symbols placeholder until the İ5 drawings;
-    /// <see cref="SetCityImage"/> puts a drawing in the same slot), plate and region on one line, one short line of
-    /// the player's warehouse status, and the open jobs leaving the city as a list of cards. A card opens the job
-    /// card on the right. No coordinates are shown. While there is no backend session it offers the route demo,
-    /// like the Contracts panel. Text never breaks inside a word (<see cref="MapTextFit"/>).
-    /// After the owner's 2nd İ4 test each card is two lines: "→ destination" (the only text that may end with
-    /// "…" until fb13, a cold-cargo icon at its end), then reward · duration, which are never cut. After the 3rd test (12 Dec)
-    /// cold cargo is the snowflake icon only (no word) and the route count is a small "2 routes" tag. The panel keeps
-    /// its width. A small line under the list explains the warehouse bonus, with the backend's own percentage when the
-    /// offers carry one. FB12 (owner test at 5e48160): plate · region break onto two lines (plate, then region) and
-    /// the warehouse line wraps instead of ending with "…"; every label is as tall as its lines; a new city opens
-    /// scrolled to the top. FB13 (owner decisions 2 and 3, 14 Dec): the cards show no cargo; the destination is never
-    /// cut (the route tag moved to line 2); the İ5 city drawing fills the image area when one exists. FB14 (owner test at
-    /// 89a0863): on a short viewport (a landscape phone) the image is a square beside plate · region and the jobs title is
-    /// not shown, so the first two cards are whole without scrolling; 1920×1080 keeps the full-width image on top.
-    /// FB15 (owner, phones only): the warehouse line is a short one-line copy ("Deponuz var"), and the jobs title comes
-    /// back small whenever the first two cards stay whole with it.
-    /// Banners (15 Dec, owner): the city's painted banner (<see cref="MapCityBanners"/>) fills the image area, cropped
-    /// around its landmark; a city without one keeps the İ5 drawing.
+    /// The city panel's body in the right-hand glass panel, under the city name (visual identity step 5, approved
+    /// 16 Dec; art direction guide section 7). From the top: the plate and region badges beside the city name, on
+    /// the header's one line; the city's banner, whole (768:328, never cropped, nothing drawn on it); the warehouse
+    /// row, one line (your warehouse with its ramps, the backend's bonus as a badge and the fleet totals, or one
+    /// quiet line; no row at all while the warehouse read has not arrived); the jobs title with their count and
+    /// the "All jobs" link; the job cards, which scroll; and the
+    /// one primary button, fixed at the bottom. A card is two lines: "origin › destination" over cargo · weight,
+    /// with the reward (the only amber text) over the duration at its right. Tapping a card selects it and previews
+    /// its route on the map; the button opens the selected job. The first card is selected when the panel opens.
+    /// Rules: the button is always in view; when the panel opens the first two cards are whole and the next one
+    /// shows its top, so the list reads as one that scrolls. To keep that on a short screen the jobs title goes
+    /// first, then the banner is drawn smaller (still whole), centred in a thin glass frame like a card, so the
+    /// room beside it reads as meant. As the list is scrolled up the banner folds into a
+    /// thin strip (cropped around its middle, nothing drawn on it) and the list takes the room; back at the top
+    /// the banner is whole again. The destination is never cut (fb13), the reward and the duration are never cut.
+    /// Nothing is computed: every number is the backend's. While there is no backend session the panel offers the
+    /// route demo, like the Jobs panel.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapCityPanel : MonoBehaviour
     {
         public const int MaxOfferRows = 4;
 
-        /// <summary>The image area's height as a share of the panel width, held between these font multiples.</summary>
-        public const float ImageAspect = 0.42f;
-        public const float ImageMinFonts = 3.6f;
-        public const float ImageMaxFonts = 6.5f;
+        /// <summary>The banner's shape (the painted banners are 768×328); the slot keeps it, so nothing is cropped.</summary>
+        public const float BannerAspect = 768f / 328f;
+
+        /// <summary>The smallest the banner is drawn, as a share of the panel's inner width, to keep the first card whole.</summary>
+        public const float BannerMinShare = 0.6f;
+
+        /// <summary>The header the shell draws above this body, in points: 6 pt, the 24 pt city name with the badges beside it, 6 pt.</summary>
+        public const float HeadTopPoints = 6f;
+        public const float HeadNamePoints = 24f;
+        public const float BodyTopPoints = HeadTopPoints + HeadNamePoints + UiMetrics.GapCards;
+
+        /// <summary>The close button's room at the right of the header, in points.</summary>
+        public const float CloseRoomPoints = 34f;
+
+        /// <summary>The room the city name leaves for the plate badge beside it, in points (the gap and a two-digit plate).</summary>
+        public const float PlateRoomPoints = 36f;
+
+        /// <summary>The gap between the city name and the first badge, in points.</summary>
+        public const float BadgeGapPoints = 8f;
+
+        /// <summary>The banner folded by the scrolled list: a strip this high, in points.</summary>
+        public const float BannerStripPoints = 36f;
 
         /// <summary>
-        /// fb14 (owner test at 89a0863): a city panel whose viewport is shorter than this, in points, is a short
-        /// viewport (a landscape phone: about 190 pt at 844×390, 230 pt at 932×430; 1920×1080 is about 720 pt). There
-        /// the image is a square beside plate · region and the warehouse line, so the first
-        /// <see cref="CompactWholeCards"/> cards are seen whole without scrolling.
+        /// The cards that are whole when the panel opens, and how much of the next one shows under them, in points:
+        /// 20 where there is room, and down to 14 before the banner is drawn smaller for it.
         /// </summary>
+        public const int OpenWholeCards = 2;
+        public const float OpenPeekPoints = 20f;
+        public const float OpenPeekMinPoints = 14f;
+
+        /// <summary>The glass frame around a banner that is drawn narrower than the panel, in points.</summary>
+        public const float BannerFramePoints = 3f;
+
+        /// <summary>
+        /// How far above the "Go" button the list fades out, in points: the card cut off there dissolves instead of
+        /// ending in half a line of text. Only while there are jobs further down to scroll to.
+        /// </summary>
+        public const float ListFadePoints = 14f;
+
+        /// <summary>The warehouse row in the warehouse city, in points.</summary>
+        public const float DepotRowPoints = 22f;
+
+        const float BottomPadPoints = 8f;
+        const float CardPadPoints = 10f;
+        const float CardGapPoints = 8f;
+        const float WellPoints = 20f;
+        const float WellIconPoints = 13f;
+        const float CountIconPoints = 15f;
+        const float ColdPoints = 14f;
+        const float PillPoints = 15f;
+        const string PreviewPrefix = "city/";
+
+        /// <summary>fb14's short-panel limit in points; only <see cref="CompactPanel"/> and its test read it now.</summary>
         public const float CompactMaxPoints = 320f;
-
-        /// <summary>fb14: the cards a short viewport shows whole on the first frame.</summary>
-        public const int CompactWholeCards = 2;
-
-        /// <summary>The image area across the panel on top (the full layout).</summary>
-        internal const int HeadFull = 0;
-
-        /// <summary>fb14: the image a square at the left of plate · region and the warehouse line.</summary>
-        internal const int HeadBeside = 1;
-
-        /// <summary>fb14: the image a square at the left of plate · region; the warehouse line across the panel under them.</summary>
-        internal const int HeadBesidePlate = 2;
-
-        /// <summary>
-        /// fb14: as <see cref="HeadBesidePlate"/>, tighter (the last resort on a 844×390 phone with its insets): the
-        /// head's text at the panel's smallest size, small gaps, the drawing with a thinner margin.
-        /// </summary>
-        internal const int HeadTight = 3;
-
-        /// <summary>
-        /// fb14: the short-viewport arrangements, tried in order (largest image first) until the first two cards are
-        /// whole without scrolling; the square's side is <see cref="CompactSideFonts"/> font sizes.
-        /// </summary>
-        static readonly int[] CompactHeads = { HeadBeside, HeadBeside, HeadBesidePlate, HeadBesidePlate, HeadTight };
-        static readonly float[] CompactSideFonts = { 3.6f, 3f, 3f, 2.4f, 2.2f };
-
-        /// <summary>fb14: the drawing's margin in the <see cref="HeadTight"/> square, as a share of its side.</summary>
-        public const float TightDrawingInset = 0.04f;
-
-        /// <summary>fb14: the compact square never takes more than this share of the panel width.</summary>
-        const float CompactSideMaxShare = 0.4f;
-
-        /// <summary>fb14: the gap between the compact square and the text at its right.</summary>
-        const float CompactGap = 12f;
-
-        static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.22f);
-        static readonly Color Card = new Color(0.060f, 0.110f, 0.160f, 0.55f);
-        static readonly Color Frame = new Color(0.045f, 0.086f, 0.125f, 0.38f);
-        // İ5: the card colour the city drawings were made and reviewed on (#0C1622, contact sheet).
-        static readonly Color DrawingCard = new Color(0.047f, 0.086f, 0.133f, 0.92f);
+        public const int CompactWholeCards = OpenWholeCards;
 
         /// <summary>İ5: the drawing's margin in the image area, as a share of the area's height.</summary>
         public const float DrawingInset = 0.08f;
-        static readonly Color Ink = MapHudPalette.Text;
-        static readonly Color InkMuted = MapHudPalette.TextMuted;
+
+        static readonly UiTextStyle DepotName = new UiTextStyle(13f, 16f, true, MapHudPalette.Ink);
+        static readonly UiTextStyle DepotCount = new UiTextStyle(13f, 16f, true, MapHudPalette.Ink);
+        static readonly UiTextStyle BonusBadge = new UiTextStyle(12f, 18f, true, MapHudPalette.Cyan);
+        static readonly UiTextStyle CardMeta = new UiTextStyle(12f, 14f, false, MapHudPalette.InkSecondary);
+        static readonly UiTextStyle Pill = new UiTextStyle(12f, 14f, true, MapHudPalette.Ink);
+
+        // A selected card: one tone lighter than a card, with the cyan line (#28465C at 78 % in the drawings).
+        static readonly Color SelectedCard = Selected();
 
         readonly Button[] _rows = new Button[MaxOfferRows];
+        readonly Image[] _rowFill = new Image[MaxOfferRows];
+        readonly Image[] _rowLine = new Image[MaxOfferRows];
+        readonly Image[] _rowSelected = new Image[MaxOfferRows];
         readonly Image[] _rowIcon = new Image[MaxOfferRows];
+        readonly Text[] _rowOrigin = new Text[MaxOfferRows];
+        readonly Text[] _rowArrow = new Text[MaxOfferRows];
         readonly Text[] _rowTitle = new Text[MaxOfferRows];
         readonly Text[] _rowMeta = new Text[MaxOfferRows];
+        readonly Text[] _rowRewardLabel = new Text[MaxOfferRows];
+        readonly Image[] _rowClock = new Image[MaxOfferRows];
         readonly string[] _rowIds = new string[MaxOfferRows];
         readonly string[] _rowTitleFull = new string[MaxOfferRows];
         readonly string[] _rowMetaFull = new string[MaxOfferRows];
+        readonly string[] _rowCargo = new string[MaxOfferRows];
+        readonly string[] _rowWeight = new string[MaxOfferRows];
         readonly Image[] _rowCold = new Image[MaxOfferRows];
         readonly Text[] _rowDuration = new Text[MaxOfferRows];
         readonly string[] _rowReward = new string[MaxOfferRows];
         readonly string[] _rowDurationFull = new string[MaxOfferRows];
-        readonly string[] _rowRoutes = new string[MaxOfferRows];
         readonly Image[] _rowTag = new Image[MaxOfferRows];
         readonly Text[] _rowTagLabel = new Text[MaxOfferRows];
-        readonly bool[] _rowTagOnTitle = new bool[MaxOfferRows];
-        readonly bool[] _rowTagBelow = new bool[MaxOfferRows];
-        readonly bool[] _rowColdBelow = new bool[MaxOfferRows];
-        readonly bool[] _rowDurationBelow = new bool[MaxOfferRows];
         Image _frame;
+        Image _frameLine;
+        Image _frameCard;
+        Image _frameCardLine;
         Image _icon;
         Sprite _placeholder;
         bool _drawing;
         RawImage _banner;
+        Image _plateBadge;
         Text _plate;
+        Image _regionBadge;
+        Text _region;
+        Image _warehouseWell;
         Image _warehouseIcon;
         Text _warehouse;
+        Text _ramps;
+        Image _truckIcon;
+        Text _truckCount;
+        Image _driverIcon;
+        Text _driverCount;
+        Image _bonusBadge;
+        Image _bonusLine;
+        Text _bonus;
         Text _offersTitle;
+        Image _countPill;
+        Text _count;
+        Button _allJobs;
+        Text _allJobsLabel;
         Text _empty;
         Text _more;
-        Text _bonus;
+        Button _go;
+        Text _goLabel;
         Button _demo;
         Text _demoLabel;
         Text _demoMark;
         RectTransform _viewport;
         RectTransform _content;
+        RectTransform _depot;
         ScrollRect _scroll;
         string _plateFull = "";
-        // FB12: the plate and the region apart, so a line too long for the panel breaks between them, never "…".
         string _plateOnly = "";
         string _regionOnly = "";
+        string _originFull = "";
+        MapCityWarehouse _warehouseState;
         string _warehouseFull = "";
-        // fb15: the warehouse line on a short viewport (a phone): one short line, no word alone on line 2.
-        string _warehouseShort = "";
+        string _rampsFull = "";
+        string _truckFull = "";
+        string _driverFull = "";
         string _offersTitleFull = "";
+        string _countFull = "";
+        string _allJobsFull = "";
         string _emptyFull = "";
         string _moreFull = "";
         string _bonusFull = "";
+        string _bonusShort = "";
         bool _bonusFromBackend;
+        string _goFull = "";
+        bool _demoShown;
         string _demoLabelFull = "";
         string _demoMarkFull = "";
         string _cityId = "";
+        string _selectedId = "";
         int _rowCount;
         bool _laidOut;
-        // The content width the last Layout fitted the text to (fb9: the panel narrowed after its first layout on
-        // the first open, and the lines fitted to the wider panel were cut without "…" and overlapped the tags).
+        // The width the last Layout fitted the text to (fb9: the panel narrowed after its first layout on the first
+        // open, and lines fitted to the wider panel were left cut).
         float _laidOutWidth;
         bool _refitDue;
         // False from the moment the full copy is back on the labels until a Layout fits it again.
@@ -264,17 +316,33 @@ namespace LogistiCore.Map
         int _layoutFont;
         int _layoutTitle;
         float _layoutTouch;
-        // fb14: the last Layout used a compact head (a short viewport), which one, and where its first two cards end.
-        bool _compact;
-        int _head;
+        float _badgeStart = -1f;
+        float _builtUnit;
         float _cardsBottom;
-        // fb15: the short viewport's small jobs title is shown, and where the first two cards ended when it was tried.
-        bool _compactTitled;
-        float _titledCardsBottom;
+        float _bannerShare = 1f;
+        bool _titleShown;
+        // The banner as the last layout drew it for the open panel, and what the scrolled list folds it to; the
+        // warehouse row follows under it. Canvas units.
+        float _bannerOpen;
+        float _bannerOpenWidth;
+        float _bannerStrip;
+        float _bannerFrame;
+        float _depotGap;
+        float _bannerNow;
+        float _bodyWidth;
+        float _depotHeight;
+        float _layoutGap;
+        float _openList;
+        float _appliedScroll = -1f;
+        RectMask2D _listMask;
+        float _listFade;
+        float _listFadeNow;
+        int _listSoftness = -1;
         Action<string> _openOffer;
+        Action _openJobs;
 
         public string CityId => _cityId;
-        /// <summary>The image area is shown with a sprite in it (the placeholder or an İ5 drawing).</summary>
+        /// <summary>The image area is shown with a picture in it (the banner, an İ5 drawing or the placeholder).</summary>
         public bool IconVisible => _frame != null && _frame.gameObject.activeSelf
             && (BannerVisible || _icon != null && _icon.gameObject.activeSelf && _icon.sprite != null);
         /// <summary>The image area still holds the neutral placeholder (no İ5 drawing and no banner set).</summary>
@@ -287,74 +355,121 @@ namespace LogistiCore.Map
         /// <summary>The sprite in the image area (the city's İ5 drawing, or the placeholder).</summary>
         internal Sprite ImageSprite => _icon != null ? _icon.sprite : null;
         internal Image ImageIcon => _icon;
-        public string PlateText => Shown(_plate);
+        /// <summary>The plate badge and the region badge as shown ("06 · Central Anatolia Region").</summary>
+        public string PlateText => MapDispatchCopy.Join(Shown(_plate), Shown(_region));
         public string WarehouseText => Shown(_warehouse);
+        /// <summary>The ramps beside "Your warehouse" (the backend's count); empty when it is not known.</summary>
+        public string RampsText => Shown(_ramps);
+        /// <summary>The player's trucks and drivers, shown in the warehouse city only; empty elsewhere.</summary>
+        public string TruckCountText => Shown(_truckCount);
+        public string DriverCountText => Shown(_driverCount);
         public string OffersTitle => Shown(_offersTitle);
+        public string OffersCountText => Shown(_count);
         public string EmptyText => Shown(_empty);
         public string MoreText => Shown(_more);
-        /// <summary>The warehouse bonus line under the jobs (the backend's percentage, or the general hint).</summary>
+        /// <summary>The warehouse bonus badge (the backend's percentage); empty when the offers carry none.</summary>
         public string BonusText => Shown(_bonus);
-        /// <summary>The bonus line shows the backend's pinned percentage (not the general hint).</summary>
+        /// <summary>The bonus badge shows the backend's pinned percentage.</summary>
         public bool BonusFromBackend => _bonusFromBackend && BonusText.Length > 0;
         public int OfferRowCount => _rowCount;
         public bool DemoVisible => _demo != null && _demo.gameObject.activeSelf;
         public bool DemoMarkVisible => _demoMark != null && _demoMark.gameObject.activeSelf;
         public string OfferId(int index) => index >= 0 && index < _rowCount ? _rowIds[index] : "";
+        /// <summary>The card's destination as shown (never cut).</summary>
         public string OfferTitle(int index) => index >= 0 && index < _rowCount ? _rowTitle[index].text : "";
+        /// <summary>The card's origin ("Ankara"); empty when the origin made room for the destination.</summary>
+        public string OfferOrigin(int index) => index >= 0 && index < _rowCount ? Shown(_rowOrigin[index]) : "";
+        /// <summary>The card's second line: cargo · weight.</summary>
         public string OfferMeta(int index) => index >= 0 && index < _rowCount ? _rowMeta[index].text : "";
-        /// <summary>The card's duration when it needed a line of its own (a very narrow panel); else empty.</summary>
-        public string OfferDurationBelow(int index) => index >= 0 && index < _rowCount && _rowDurationBelow[index] ? _rowDuration[index].text : "";
-        /// <summary>The card's duration as the backend gave it (wherever it is shown); empty when unknown.</summary>
+        /// <summary>The duration never takes a line of its own any more; always empty.</summary>
+        public string OfferDurationBelow(int index) => "";
+        /// <summary>The card's duration as the backend gave it; empty when unknown.</summary>
         public string OfferDuration(int index) => index >= 0 && index < _rowCount ? _rowDurationFull[index] ?? "" : "";
         /// <summary>The card's reward as shown (never cut).</summary>
         public string OfferReward(int index) => index >= 0 && index < _rowCount ? _rowReward[index] ?? "" : "";
         public bool OfferColdVisible(int index) => index >= 0 && index < _rowCount && _rowCold[index].gameObject.activeSelf;
-        /// <summary>The card's route-count tag ("2 routes") when shown; empty for one route.</summary>
-        public string OfferRoutes(int index) => index >= 0 && index < _rowCount && _rowTag[index].gameObject.activeSelf ? _rowTagLabel[index].text : "";
-        /// <summary>True when the route tag sits on line 1. Never since fb13 (owner decision 3: the tag never takes the destination's room).</summary>
-        public bool OfferRoutesOnTitleLine(int index) => index >= 0 && index < _rowCount && _rowTagOnTitle[index];
+        /// <summary>The card shows no route-count tag any more (the route is chosen on the job screen); always empty.</summary>
+        public string OfferRoutes(int index) => "";
+        public bool OfferRoutesOnTitleLine(int index) => false;
+        public bool OfferRoutesOnOwnLine(int index) => false;
+        public bool OfferColdOnLine2(int index) => false;
+        /// <summary>The card is the selected one (cyan line): the primary button opens it.</summary>
+        public bool OfferSelected(int index) => index >= 0 && index < _rowCount && _rowIds[index] == _selectedId && _selectedId.Length > 0;
+        /// <summary>The selected card, or −1 when there is none.</summary>
+        public int SelectedIndex
+        {
+            get
+            {
+                for (var i = 0; i < _rowCount; i++)
+                {
+                    if (_rowIds[i] == _selectedId && _selectedId.Length > 0)
+                        return i;
+                }
 
-        /// <summary>True when the route tag sits on a short line of its own under reward · duration (see <see cref="LayoutCard"/>).</summary>
-        public bool OfferRoutesOnOwnLine(int index) => index >= 0 && index < _rowCount && _rowTagBelow[index];
-        /// <summary>fb13: true when the snowflake moved from line 1 to line 2 so the destination stays whole.</summary>
-        public bool OfferColdOnLine2(int index) => index >= 0 && index < _rowCount && _rowColdBelow[index] && _rowCold[index].gameObject.activeSelf;
+                return -1;
+            }
+        }
+
+        /// <summary>The primary button ("Go to job") is shown.</summary>
+        public bool GoVisible => _go != null && _go.gameObject.activeSelf;
+        public string GoText => GoVisible && _goLabel != null ? _goLabel.text : "";
+        internal Button GoButton => _go;
+        internal Button AllJobsButton => _allJobs;
         internal RectTransform OfferColdRect(int index) => index >= 0 && index < MaxOfferRows && _rowCold[index] != null ? _rowCold[index].rectTransform : null;
         internal RectTransform OfferRoutesRect(int index) => index >= 0 && index < MaxOfferRows && _rowTag[index] != null ? _rowTag[index].rectTransform : null;
         internal Text OfferRoutesLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTagLabel[index] : null;
         internal Button OfferButton(int index) => index >= 0 && index < MaxOfferRows ? _rows[index] : null;
         internal RectTransform OfferRect(int index) => index >= 0 && index < MaxOfferRows && _rows[index] != null ? (RectTransform)_rows[index].transform : null;
+        /// <summary>The part of the panel the cards scroll in (between the fixed head and the fixed button).</summary>
         internal RectTransform Viewport => _viewport;
         internal RectTransform ImageRect => _frame != null ? _frame.rectTransform : null;
-        /// <summary>fb14: the last layout put the image beside plate · region (a short viewport).</summary>
-        internal bool CompactHead => _compact;
-        /// <summary>fb14: the arrangement of the last layout (<see cref="HeadFull"/>, <see cref="HeadBeside"/>, <see cref="HeadBesidePlate"/> or <see cref="HeadTight"/>).</summary>
-        internal int Head => _head;
-        /// <summary>fb15: the last compact layout shows the small jobs title (it fitted with the first two cards whole).</summary>
-        internal bool CompactTitled => _compact && _compactTitled;
-        /// <summary>
-        /// fb15: where the first two cards ended, from the content's top, when the last compact layout tried the small
-        /// jobs title with its arrangement (beyond the viewport when the title was left out).
-        /// </summary>
-        internal float TitledCardsBottom => _titledCardsBottom;
-        /// <summary>fb14: where the first two cards of the last layout end, from the content's top.</summary>
+        /// <summary>The banner as drawn, as a share of the panel's inner width (1 unless a short screen needed the room).</summary>
+        internal float BannerShare => _bannerShare;
+        /// <summary>The jobs title row is shown (it goes first when a short screen needs the room for the first card).</summary>
+        internal bool TitleShown => _titleShown;
+        /// <summary>The first card is whole inside the list without scrolling.</summary>
+        internal bool FirstCardWhole => _rowCount > 0 && _viewport != null
+            && ((RectTransform)_rows[0].transform).sizeDelta.y <= _openList + 0.5f;
+        /// <summary>The list's height under the warehouse row while the panel is not scrolled, in canvas units.</summary>
+        internal float OpenListHeight => _openList;
+        /// <summary>The banner's height as drawn now, when the panel opens, and folded to its strip; canvas units.</summary>
+        internal float BannerHeight => _bannerNow;
+        internal float BannerOpenHeight => _bannerOpen;
+        internal float BannerStripHeight => _bannerStrip;
+        /// <summary>How far the list is scrolled, and how far it can be; canvas units.</summary>
+        internal float Scrolled => _content != null ? Mathf.Max(0f, _content.anchoredPosition.y) : 0f;
+        internal float ScrollRange => _content != null && _viewport != null
+            ? Mathf.Max(0f, _content.sizeDelta.y - _viewport.rect.height)
+            : 0f;
+        internal RectTransform DepotRow => _depot;
+        /// <summary>How far above its lower edge the list fades out right now, in canvas units; 0 at the list's end.</summary>
+        internal float ListFade => _listFadeNow;
+        internal RectMask2D ListMask => _listMask;
+        /// <summary>The banner is drawn narrower than the panel, in its glass frame.</summary>
+        internal bool BannerFramed => _bannerFrame > 0f;
+        internal RectTransform BannerFrameRect => _frameCard != null ? _frameCard.rectTransform : null;
+        /// <summary>Where the first two cards of the last layout end, from the list's top.</summary>
         internal float CardsBottom => _cardsBottom;
         internal Text PlateLabel => _plate;
+        internal Text RegionLabel => _region;
         internal Text WarehouseLabel => _warehouse;
         internal Text OffersTitleLabel => _offersTitle;
         internal Text EmptyLabel => _empty;
         internal Text OfferTitleLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowTitle[index] : null;
         internal Text OfferMetaLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowMeta[index] : null;
+        internal Text OfferRewardLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowRewardLabel[index] : null;
         internal Text OfferDurationLabel(int index) => index >= 0 && index < MaxOfferRows ? _rowDuration[index] : null;
         internal Text BonusLabel => _bonus;
 
-        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer)
+        public static MapCityPanel Create(RectTransform parent, Font font, Action<string> openOffer, Action openJobs = null)
         {
             var item = new GameObject("CityPanel", typeof(RectTransform));
             item.hideFlags = HideFlags.DontSave;
             item.transform.SetParent(parent, false);
             var panel = item.AddComponent<MapCityPanel>();
             panel._openOffer = openOffer;
-            panel.Build(font);
+            panel._openJobs = openJobs;
+            panel.Build();
             item.SetActive(false);
             return panel;
         }
@@ -406,14 +521,13 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// fb9: fits the copy again with the shell's last layout when it is not fitted to the panel as drawn: new copy
-        /// came without a layout (the first open showed whole lines cut at the edge, with no "…", over the route
-        /// tags), the width changed, or the font atlas was rebuilt. Returns whether it laid out.
+        /// came without a layout, the width changed, or the font atlas was rebuilt. Returns whether it laid out.
         /// </summary>
         internal bool RefitIfStale()
         {
             if (!_laidOut || _content == null || string.IsNullOrEmpty(_cityId) || !gameObject.activeSelf)
                 return false;
-            if (!_refitDue && _fitted && Mathf.Abs(Mathf.Max(1f, _content.rect.width) - _laidOutWidth) <= 0.5f)
+            if (!_refitDue && _fitted && Mathf.Abs(Mathf.Max(1f, ((RectTransform)transform).rect.width) - _laidOutWidth) <= 0.5f)
                 return false;
             _refitDue = false;
             Layout(_layoutTop, _layoutLeft, _layoutRight, _layoutFont, _layoutTitle, _layoutTouch);
@@ -436,6 +550,10 @@ namespace LogistiCore.Map
         public void Hide()
         {
             _cityId = "";
+            _selectedId = "";
+            // The selected card's route goes with the panel; a route the job screen put up is not ours to take down.
+            if (MapRoutePreview.Key.StartsWith(PreviewPrefix, StringComparison.Ordinal))
+                MapRoutePreview.Clear();
             if (gameObject.activeSelf)
                 gameObject.SetActive(false);
         }
@@ -448,14 +566,13 @@ namespace LogistiCore.Map
         {
             _drawing = drawing != null;
             _icon.sprite = _drawing ? drawing : _placeholder;
-            _icon.color = _drawing ? Color.white : MapHudPalette.Accent;
-            _frame.color = _drawing || BannerVisible ? DrawingCard : Frame;
+            _icon.color = _drawing ? Color.white : MapHudPalette.InkMuted;
             // The drawing is a centred square, the placeholder sits inset: the next frame lays it out again (fb9).
             _refitDue = true;
         }
 
         /// <summary>
-        /// Puts <paramref name="banner"/> (the city's painted banner) across the image area over the İ5 drawing, or takes
+        /// Puts <paramref name="banner"/> (the city's painted banner) in the image area over the İ5 drawing, or takes
         /// it away when null (the drawing or the placeholder shows again). Presentation only.
         /// </summary>
         public void SetCityBanner(Texture2D banner)
@@ -463,7 +580,6 @@ namespace LogistiCore.Map
             _banner.texture = banner;
             _banner.gameObject.SetActive(banner != null);
             _icon.gameObject.SetActive(banner == null);
-            _frame.color = banner != null || _drawing ? DrawingCard : Frame;
             _refitDue = true;
         }
 
@@ -492,80 +608,93 @@ namespace LogistiCore.Map
                 // The city's banner when it has one (15 Dec, owner), over the drawing.
                 SetCityBanner(MapCityBanners.Get(cityId));
             }
+
             var culture = LocaleService.CurrentCulture;
-            var plate = MapDispatchCopy.Format(Line(OpsContent.CityPlate), city.Plate, culture);
-            var region = Line(MapDispatchCopy.RegionKey(city.Region));
-            _plateOnly = plate;
-            _regionOnly = region;
-            _plateFull = MapDispatchCopy.Join(plate, region);
-            // FB12: a new city opens at the top (the image, then the plate row), never at an old scroll.
+            _plateOnly = city.Plate ?? "";
+            _regionOnly = Line(MapDispatchCopy.RegionKey(city.Region));
+            _plateFull = MapDispatchCopy.Join(_plateOnly, _regionOnly);
+            _originFull = MapCities.Name(city, LocaleService.CurrentCode);
+            // FB12: a new city opens at the top, never at an old scroll.
             if (opened)
+            {
                 ScrollToTop();
-            switch (MapCityPanelModel.Warehouse(MapWarehouseStore.Current, cityId))
+                _selectedId = "";
+            }
+
+            var warehouses = MapWarehouseStore.Current;
+            _warehouseState = MapCityPanelModel.Warehouse(warehouses, cityId);
+            _rampsFull = "";
+            _truckFull = "";
+            _driverFull = "";
+            switch (_warehouseState)
             {
                 case MapCityWarehouse.Owned:
-                    _warehouseFull = Line(OpsContent.CityWarehouseYes);
-                    _warehouseShort = Line(OpsContent.CityWarehouseYesShort);
-                    _warehouse.color = MapHudPalette.Accent;
+                    _warehouseFull = Line(OpsContent.CityWarehouseOwn);
+                    _rampsFull = RampsCopy(warehouses, cityId, culture);
+                    FleetCopy(culture);
                     break;
                 case MapCityWarehouse.None:
                     _warehouseFull = Line(OpsContent.CityWarehouseNo);
-                    _warehouseShort = Line(OpsContent.CityWarehouseNoShort);
-                    _warehouse.color = Ink;
                     break;
                 default:
-                    _warehouseFull = Line(OpsContent.CityWarehouseUnknown);
-                    _warehouseShort = _warehouseFull;
-                    _warehouse.color = InkMuted;
+                    // The warehouse read has not arrived: no row at all, and the banner takes the room (owner, 16 Dec).
+                    _warehouseFull = "";
                     break;
             }
 
             _offersTitleFull = Line(OpsContent.CityOffers);
+            _allJobsFull = _openJobs != null ? Line(OpsContent.CityAllJobs) : "";
+            _goFull = Line(OpsContent.CityGoToJob);
             var jobs = MapDispatch.Jobs;
             var offers = MapCityPanelModel.Offers(jobs, cityId);
             _rowCount = Mathf.Min(offers.Count, MaxOfferRows);
+            _countFull = offers.Count > 0 ? offers.Count.ToString(culture) : "";
+            var selectedShown = false;
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 var show = i < _rowCount;
                 _rows[i].gameObject.SetActive(show);
                 _rowIds[i] = show ? offers[i].ContractId : "";
-                _rowDurationBelow[i] = false;
                 if (!show)
                 {
                     _rowTitleFull[i] = "";
                     _rowMetaFull[i] = "";
+                    _rowCargo[i] = "";
+                    _rowWeight[i] = "";
                     _rowReward[i] = "";
                     _rowDurationFull[i] = "";
-                    _rowRoutes[i] = "";
                     _rowCold[i].gameObject.SetActive(false);
-                    _rowTag[i].gameObject.SetActive(false);
                     continue;
                 }
 
-                // Line 1: the destination, the cold icon at its end. Line 2: reward · duration (never cut). The
-                // route count is a small tag (Layout puts it beside reward · duration, or on line 1 when that is full):
-                // "2 rota" for a choice, "Tek rota" for a job with one route (fb4), none when the job has no options.
+                // Line 1: origin › destination, the cold icon at its end. Line 2: cargo · weight. At the right the
+                // reward over the duration (the picked route's game time). All of it is the backend's.
                 var offer = offers[i];
-                _rowTitleFull[i] = "→ " + CityName(offer.DestinationCityId);
+                _rowTitleFull[i] = CityName(offer.DestinationCityId);
+                _rowMetaFull[i] = CargoCopy(offer, culture, out _rowCargo[i], out _rowWeight[i]);
                 _rowReward[i] = MapDispatchCopy.Money(offer.Reward, offer.Currency, offer.Scale, culture);
                 _rowDurationFull[i] = offer.HasDuration ? MapDispatchCopy.Duration(offer.DurationMs, culture) : "";
-                _rowRoutes[i] = RoutesTag(offer.OptionCount, culture);
-                _rowMetaFull[i] = MapDispatchCopy.Join(_rowReward[i], _rowDurationFull[i]);
                 _rowCold[i].gameObject.SetActive(offer.Cold && _rowCold[i].sprite != null);
-                _rowTag[i].gameObject.SetActive(_rowRoutes[i].Length > 0);
+                selectedShown |= _rowIds[i] == _selectedId && _selectedId.Length > 0;
             }
+
+            // The first card is selected when the panel opens, and when the selected job is gone.
+            if (!selectedShown)
+                _selectedId = _rowCount > 0 ? _rowIds[0] : "";
+            PreviewSelected();
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
             _emptyFull = !ready ? Line(OpsContent.CityOffersUnavailable) : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty) : "";
             _moreFull = offers.Count > MaxOfferRows
                 ? MapDispatchCopy.Format(Line(OpsContent.CityOffersMore), (offers.Count - MaxOfferRows).ToString(culture), culture)
                 : "";
-            _bonusFull = BonusCopy(offers, culture, out _bonusFromBackend);
-            _bonus.color = _bonusFromBackend ? MapHudPalette.Accent : InkMuted;
+            _bonusFull = BonusCopy(offers, culture, out _bonusShort, out _bonusFromBackend);
             var demoOffered = MapDispatchDemo.Active || MapJobsStore.Current.Status == MapJobsStatus.Unconfigured;
-            _demo.gameObject.SetActive(demoOffered && !MapDispatchDemo.Active);
+            _demoShown = demoOffered && !MapDispatchDemo.Active;
             _demoLabelFull = Line(OpsContent.RouteDemoOpen);
             _demoMarkFull = MapDispatchDemo.Active ? Line(OpsContent.RouteDemo) : "";
+            if (_demo != null)
+                _demo.gameObject.SetActive(_demoShown);
             ApplyFullText();
             return opened;
         }
@@ -576,46 +705,166 @@ namespace LogistiCore.Map
                 _scroll.StopMovement();
             if (_content != null)
                 _content.anchoredPosition = Vector2.zero;
+            ApplyScroll();
         }
 
-        /// <summary>The route tag of a city card: "N rota" for a choice, "Tek rota" for one route, none without options.</summary>
-        static string RoutesTag(int optionCount, System.Globalization.CultureInfo culture)
+        /// <summary>Scrolls the list to <paramref name="offset"/> canvas units from its top (tests and captures).</summary>
+        internal void ScrollTo(float offset)
         {
-            if (optionCount > 1)
-                return MapDispatchCopy.Format(Line(OpsContent.CityOfferRoutes), optionCount.ToString(culture), culture);
-            return optionCount == 1 ? Line(OpsContent.CityOfferSingleRoute) : "";
+            if (_content == null)
+                return;
+            if (_scroll != null)
+                _scroll.StopMovement();
+            _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(offset, 0f, ScrollRange));
+            ApplyScroll();
+        }
+
+        void OnScrolled(Vector2 position)
+        {
+            ApplyScroll();
+        }
+
+        /// <summary>
+        /// The banner and the warehouse row for the list's scroll: the first stretch of a scroll folds the banner
+        /// towards its strip, and the warehouse row follows under it, so the cards move with the finger and the
+        /// list's window grows. Runs while the list scrolls: no layout, no text, nothing allocated.
+        /// </summary>
+        void ApplyScroll()
+        {
+            if (!_laidOut || _frame == null || _content == null || _bannerOpen <= 0f)
+                return;
+            var scrolled = Mathf.Max(0f, _content.anchoredPosition.y);
+            if (Mathf.Approximately(scrolled, _appliedScroll))
+                return;
+            _appliedScroll = scrolled;
+            var fold = Mathf.Max(0f, _bannerOpen - _bannerStrip);
+            var folded = Mathf.Min(fold, scrolled);
+            var progress = fold > 0.01f ? folded / fold : 0f;
+            var height = _bannerOpen - folded;
+            // A banner drawn narrower than the panel widens to the panel as it folds, and its frame thins away.
+            var width = Mathf.Lerp(_bannerOpenWidth, _bodyWidth, progress);
+            var frame = _bannerFrame * (1f - progress);
+            _bannerNow = height;
+            var x = (_bodyWidth - width) * 0.5f;
+            Box(_frameCard.rectTransform, x, 0f, width, height);
+            Box(_frameCardLine.rectTransform, x, 0f, width, height);
+            var pictureWidth = width - frame * 2f;
+            var pictureHeight = height - frame * 2f;
+            Box(_frame.rectTransform, x + frame, frame, pictureWidth, pictureHeight);
+            Box(_frameLine.rectTransform, x + frame, frame, pictureWidth, pictureHeight);
+            // The slot has the banner's shape while the panel is not scrolled, so the whole picture shows; folded,
+            // the picture is fitted around its middle instead of being squeezed.
+            if (_banner.texture != null)
+                _banner.uvRect = MapCityBanners.Crop(_banner.texture.width, _banner.texture.height, pictureWidth, pictureHeight);
+            var side = pictureHeight * (_drawing ? 1f - 2f * DrawingInset : 0.5f);
+            _icon.rectTransform.sizeDelta = new Vector2(side, side);
+            Box(_depot, 0f, height + _layoutGap, _bodyWidth, _depotHeight);
+            ApplyFade(scrolled);
+        }
+
+        /// <summary>
+        /// The fade along the list's lower edge: as long as the jobs still to scroll to, at most
+        /// <see cref="ListFadePoints"/>, so the last card ends whole. The soft mask is written only when its whole
+        /// number changes, which a scroll does over its last few points alone.
+        /// </summary>
+        void ApplyFade(float scrolled)
+        {
+            var left = _scroll.vertical ? Mathf.Max(0f, _content.sizeDelta.y - _viewport.rect.height - scrolled) : 0f;
+            _listFadeNow = Mathf.Min(_listFade, left);
+            // A rect mask fades over half its softness.
+            var softness = Mathf.RoundToInt(_listFadeNow * 2f);
+            if (softness == _listSoftness)
+                return;
+            _listSoftness = softness;
+            _listMask.softness = new Vector2Int(0, softness);
+        }
+
+        /// <summary>The ramps of the player's warehouse in the city, as the backend counts them; empty when the row carries none.</summary>
+        static string RampsCopy(MapWarehouseSnapshot snapshot, string cityId, System.Globalization.CultureInfo culture)
+        {
+            if (snapshot.Items == null)
+                return "";
+            for (var i = 0; i < snapshot.Items.Length; i++)
+            {
+                var item = snapshot.Items[i];
+                if (item.Owned && item.HasLoadingDocks && MapCities.Same(item.CityId, cityId))
+                    return MapDispatchCopy.Format(Line(OpsContent.CityWarehouseRamps), item.LoadingDocks.ToString(culture), culture);
+            }
+
+            return "";
+        }
+
+        /// <summary>The player's trucks and drivers (the fleet read's rows, counted as they are); nothing while the fleet is not loaded.</summary>
+        void FleetCopy(System.Globalization.CultureInfo culture)
+        {
+            var fleet = MapDispatch.Fleet;
+            if (fleet.Status != MapFleetStatus.Ready || fleet.Assets == null)
+                return;
+            var trucks = 0;
+            var drivers = 0;
+            for (var i = 0; i < fleet.Assets.Length; i++)
+            {
+                if (fleet.Assets[i].Kind == MapFleetKind.Truck)
+                    trucks++;
+                else if (fleet.Assets[i].Kind == MapFleetKind.Driver)
+                    drivers++;
+            }
+
+            _truckFull = trucks.ToString(culture);
+            _driverFull = drivers.ToString(culture);
+        }
+
+        /// <summary>A card's second line: the cargo's name and its weight ("Textiles · 18 t"), each only when the backend sent it.</summary>
+        static string CargoCopy(MapCityOffer offer, System.Globalization.CultureInfo culture, out string name, out string weight)
+        {
+            name = string.IsNullOrEmpty(offer.CargoId) ? "" : Line(MapCargoCopy.NameKey(offer.CargoId));
+            if (!MapCargoCopy.TryWeight(offer.Quantity, offer.Unit, culture, out weight))
+                weight = string.IsNullOrEmpty(offer.Quantity) ? "" : (offer.Quantity + " " + offer.Unit).Trim();
+            return MapDispatchCopy.Join(name, weight);
         }
 
         /// <summary>The unfitted copy back on the labels (Layout fits it to the current width).</summary>
         void ApplyFullText()
         {
             _fitted = false;
-            _plate.text = _plateFull;
+            _plate.text = _plateOnly;
+            _region.text = _regionOnly;
             _warehouse.text = _warehouseFull;
+            _ramps.text = _rampsFull;
+            _truckCount.text = _truckFull;
+            _driverCount.text = _driverFull;
             _offersTitle.text = _offersTitleFull;
+            _count.text = _countFull;
             _empty.text = _emptyFull;
             _more.text = _moreFull;
             _bonus.text = _bonusFull;
-            _demoLabel.text = _demoLabelFull;
             _demoMark.text = _demoMarkFull;
+            if (_demoLabel != null)
+                _demoLabel.text = _demoLabelFull;
+            if (_goLabel != null)
+                _goLabel.text = _goFull;
+            if (_allJobsLabel != null)
+                _allJobsLabel.text = _allJobsFull;
             for (var i = 0; i < MaxOfferRows; i++)
             {
+                _rowOrigin[i].text = _originFull;
                 _rowTitle[i].text = _rowTitleFull[i] ?? "";
                 _rowMeta[i].text = _rowMetaFull[i] ?? "";
-                _rowDuration[i].text = "";
-                _rowTagLabel[i].text = _rowRoutes[i] ?? "";
+                _rowRewardLabel[i].text = _rowReward[i] ?? "";
+                _rowDuration[i].text = _rowDurationFull[i] ?? "";
             }
         }
 
         /// <summary>
-        /// The bonus line (owner decision on the 2nd İ4 test): the backend's pinned warehouse bonus of the offers
-        /// leaving the city, as one percentage or the lowest–highest when they differ (cold jobs without a cold room
-        /// get less); without one the general hint. Display only: the value is the settlement's
-        /// <c>warehouseBonusBps</c>, nothing is computed.
+        /// The bonus badge: the backend's pinned warehouse bonus of the offers leaving the city, as one percentage or
+        /// the lowest–highest when they differ (cold jobs without a cold room get less). Empty when no offer carries
+        /// one. <paramref name="share"/> is the percentage alone, for a row too narrow for the whole badge.
+        /// Display only: the value is the settlement's <c>warehouseBonusBps</c>, nothing is computed.
         /// </summary>
-        static string BonusCopy(List<MapCityOffer> offers, System.Globalization.CultureInfo culture, out bool fromBackend)
+        static string BonusCopy(List<MapCityOffer> offers, System.Globalization.CultureInfo culture, out string share, out bool fromBackend)
         {
             fromBackend = false;
+            share = "";
             var low = int.MaxValue;
             var high = 0;
             for (var i = 0; i < offers.Count; i++)
@@ -628,12 +877,12 @@ namespace LogistiCore.Map
             }
 
             if (high <= 0)
-                return Line(OpsContent.CityWarehouseHint);
+                return "";
             fromBackend = true;
-            var share = Share(high, culture);
+            share = Share(high, culture);
             if (low < high)
                 share = Share(low, culture) + "–" + share;
-            return MapDispatchCopy.Format(Line(OpsContent.CityWarehouseBonus), share, culture);
+            return MapDispatchCopy.Format(Line(OpsContent.CityWarehouseBonusBadge), share, culture);
         }
 
         static string Share(int bps, System.Globalization.CultureInfo culture)
@@ -642,11 +891,39 @@ namespace LogistiCore.Map
             return LocalizedFormatting.SignedPercent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 1);
         }
 
+        /// <summary>
+        /// A tap on a card: the card becomes the selected one and its route is previewed on the map. The primary
+        /// button opens it (<see cref="TapGo"/>).
+        /// </summary>
         public bool TapOffer(int index)
         {
             if (index < 0 || index >= _rowCount || string.IsNullOrEmpty(_rowIds[index]))
                 return false;
-            _openOffer?.Invoke(_rowIds[index]);
+            if (_rowIds[index] != _selectedId)
+            {
+                _selectedId = _rowIds[index];
+                PaintSelection();
+                PreviewSelected();
+            }
+
+            return true;
+        }
+
+        /// <summary>The primary button: opens the selected job. False when no card is selected.</summary>
+        public bool TapGo()
+        {
+            if (string.IsNullOrEmpty(_selectedId) || SelectedIndex < 0)
+                return false;
+            _openOffer?.Invoke(_selectedId);
+            return true;
+        }
+
+        /// <summary>The "All jobs" link: the Jobs panel.</summary>
+        public bool TapAllJobs()
+        {
+            if (_openJobs == null)
+                return false;
+            _openJobs.Invoke();
             return true;
         }
 
@@ -659,16 +936,61 @@ namespace LogistiCore.Map
             return true;
         }
 
+        /// <summary>The selected card's route options on the map, the picked one marked; nothing when no card is selected.</summary>
+        void PreviewSelected()
+        {
+            if (!gameObject.activeSelf)
+                return;
+            var jobs = MapDispatch.Jobs;
+            if (_selectedId.Length > 0 && jobs.Status == MapJobsStatus.Ready && jobs.Items != null)
+            {
+                for (var i = 0; i < jobs.Items.Length; i++)
+                {
+                    var item = jobs.Items[i];
+                    if (item.ContractId != _selectedId || item.RouteOptions == null || item.RouteOptions.Length == 0)
+                        continue;
+                    MapRoutePreview.Show(PreviewPrefix + _selectedId, item.RouteOptions, MapDispatch.ChosenIndex(item));
+                    return;
+                }
+            }
+
+            if (MapRoutePreview.Key.StartsWith(PreviewPrefix, StringComparison.Ordinal))
+                MapRoutePreview.Clear();
+        }
+
+        void PaintSelection()
+        {
+            for (var i = 0; i < MaxOfferRows; i++)
+            {
+                var on = i < _rowCount && _rowIds[i] == _selectedId && _selectedId.Length > 0;
+                if (_rowFill[i] != null)
+                    _rowFill[i].color = on ? SelectedCard : MapHudPalette.CardGlass;
+                if (_rowSelected[i] != null)
+                    _rowSelected[i].enabled = on;
+                if (_rowLine[i] != null)
+                    _rowLine[i].enabled = !on;
+            }
+        }
+
+        /// <summary>The shell says where the badges start on the header's line, right of the city name: canvas units from the glass panel's left edge.</summary>
+        internal void SetBadgeStart(float x)
+        {
+            _badgeStart = x;
+        }
+
         /// <summary>
-        /// Fills the area below <paramref name="top"/> of the context panel; scrolls when the content is taller.
-        /// Font sizes are the context panel's; cards and buttons are at least one touch target high.
+        /// Fills the glass panel below <paramref name="top"/> (the header: the city name and its badges),
+        /// <paramref name="left"/> and <paramref name="right"/> inside its sides; canvas units. <paramref name="touch"/>
+        /// is 44 points in canvas units, which gives the size of a point. The two font arguments are not used any
+        /// more: every size comes from the type scale.
         /// </summary>
         public void Layout(float top, float left, float right, int font, int title, float touch)
         {
+            var u = Mathf.Max(0.01f, touch / UiMetrics.MinTouch);
             var rect = (RectTransform)transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, 8f);
+            rect.offsetMin = new Vector2(left, BottomPadPoints * u);
             rect.offsetMax = new Vector2(-right, -top);
             _laidOut = true;
             _layoutTop = top;
@@ -679,412 +1001,549 @@ namespace LogistiCore.Map
             _layoutTouch = touch;
             if (!gameObject.activeSelf)
                 return;
-            // This layout fits the copy as drawn now (a new drawing from SetCityImage included): the next frame need
-            // not lay it out again unless the font atlas is rebuilt while it measures (OnFontRebuilt sets it again).
+            // This layout fits the copy as drawn now: the next frame need not lay it out again unless the font atlas
+            // is rebuilt while it measures (OnFontRebuilt sets it again).
             _refitDue = false;
+            BuildButtons(u);
             ApplyFullText();
-            var small = Mathf.Max(11, font - 1);
-            var min = Mathf.Max(11, font - 3);
-            var width = Mathf.Max(1f, _content.rect.width);
+            var width = Mathf.Max(1f, rect.rect.width);
+            var height = Mathf.Max(1f, rect.rect.height);
             _laidOutWidth = width;
+            var gap = UiMetrics.GapCards * u;
+            var min = Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u));
 
-            // fb14 (owner test at 89a0863): on a short viewport (a landscape phone) the full-width image area left room
-            // for one card only. There the image is a square beside the text and the jobs title is not shown (the cards
-            // name their destinations); the first arrangement of CompactHeads that lets the first two cards be seen
-            // whole without scrolling is kept, the largest image first (CompactPanel).
-            _compact = CompactPanel(_viewport.rect.height, touch);
-            _compactTitled = false;
-            _titledCardsBottom = 0f;
-            float y;
-            if (!_compact)
-            {
-                y = LayoutHead(width, Mathf.Clamp(width * ImageAspect, font * ImageMinFonts, font * ImageMaxFonts), HeadFull, font, small, min);
-                y = LayoutBody(y, TitleFull, font, small, min, touch);
-            }
-            else
-            {
-                // fb15 (owner): the jobs title comes back on a phone as a small title when the first two cards stay
-                // whole with it; the image keeps its size first (each arrangement is tried with the title, then
-                // without it), so the title never shrinks the drawing.
-                y = 0f;
-                for (var step = 0; step < CompactHeads.Length; step++)
-                {
-                    var side = Mathf.Min(font * CompactSideFonts[step], width * CompactSideMaxShare);
-                    var head = LayoutHead(width, side, CompactHeads[step], font, small, min);
-                    y = LayoutBody(head, TitleSmall, font, small, min, touch);
-                    _titledCardsBottom = _cardsBottom;
-                    if (_cardsBottom <= _viewport.rect.height + 0.5f)
-                    {
-                        _compactTitled = true;
-                        break;
-                    }
+            LayoutBadges(top, left, width, u, min);
 
-                    y = LayoutBody(head, TitleNone, font, small, min, touch);
-                    if (_cardsBottom <= _viewport.rect.height + 0.5f)
-                        break;
-                }
+            // What the open panel must show under the header, measured before anything is placed: the warehouse
+            // row, the footer, and in the list the first two cards whole with the top of the next one. The jobs
+            // title goes first when a short screen has no room for that, then the banner is drawn smaller.
+            var depot = MeasureDepot(u);
+            var footer = _rowCount > 0 ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
+            var listBottom = height - (footer > 0f ? footer + gap : 0f);
+            var titleRow = UiType.Section.LineHeight(u);
+            var card = UiMetrics.CardHeight * u;
+            var whole = Mathf.Min(_rowCount, OpenWholeCards);
+            var cards = whole > 0 ? whole * card + (whole - 1) * gap : 0f;
+            var peeks = _rowCount > whole && whole > 0;
+            var need = cards + (peeks ? gap + OpenPeekPoints * u : 0f);
+            var needLeast = cards + (peeks ? gap + OpenPeekMinPoints * u : 0f);
+            var banner = width / BannerAspect;
+            // No warehouse row (the read has not arrived): its gap goes too, and the banner takes the room.
+            var depotGap = depot > 0f ? gap : 0f;
+            var room = listBottom - (banner + gap + depot + depotGap);
+            _titleShown = _offersTitleFull.Length > 0 && room - titleRow - gap >= need;
+            var fixedRows = _titleShown ? titleRow + gap : 0f;
+            _bannerShare = 1f;
+            if (room - fixedRows < needLeast)
+            {
+                // A short screen: the next card shows less of its top first, then the banner is drawn smaller,
+                // still whole.
+                _bannerShare = Mathf.Clamp((banner - (needLeast - (room - fixedRows))) / banner, BannerMinShare, 1f);
+                banner *= _bannerShare;
             }
 
-            _content.sizeDelta = new Vector2(0f, y + 4f);
-            var scrolls = y + 4f > _viewport.rect.height + 1f;
-            _scroll.vertical = scrolls;
-            if (!scrolls)
-                _content.anchoredPosition = Vector2.zero;
+            // A banner narrower than the panel sits in a thin glass frame, like a card; the picture keeps its own
+            // shape inside it, so the frame is a little narrower than the room it was given.
+            _bannerFrame = _bannerShare < 0.995f ? BannerFramePoints * u : 0f;
+            _bodyWidth = width;
+            _layoutGap = gap;
+            _depotGap = depotGap;
+            _depotHeight = depot;
+            _bannerOpen = banner;
+            _bannerOpenWidth = _bannerFrame > 0f
+                ? (banner - _bannerFrame * 2f) * BannerAspect + _bannerFrame * 2f
+                : banner * BannerAspect;
+            _bannerStrip = Mathf.Min(banner, BannerStripPoints * u);
+            _openList = Mathf.Max(0f, listBottom - (banner + gap + depot + depotGap));
+            LayoutBanner(u);
+            LayoutDepot(width, depot, u, min);
+
+            // The list's window is as high as it gets, under the folded banner. Its content starts with the room
+            // the folding gives back, so the cards of an unscrolled list sit under the whole banner.
+            var listTop = _bannerStrip + gap + depot + depotGap;
+            Box(_viewport, 0f, listTop, width, Mathf.Max(0f, listBottom - listTop));
+            // The soft mask softens both its edges. Its upper one is lifted clear of the window, where the hard mask
+            // cuts it away, so only the edge above the "Go" button fades.
+            _listFade = ListFadePoints * u;
+            var lift = -(_listFade + 4f);
+            if (!Mathf.Approximately(_listMask.padding.w, lift))
+                _listMask.padding = new Vector4(0f, 0f, 0f, lift);
+            LayoutList(width, _bannerOpen - _bannerStrip, u, min);
+            LayoutFooter(width, height, u);
+            PaintSelection();
+            _appliedScroll = -1f;
+            ApplyScroll();
             _fitted = true;
         }
 
         /// <summary>
-        /// The image area, plate · region and the warehouse line; returns their bottom. <see cref="HeadFull"/> puts a
-        /// full-width area <paramref name="imageSize"/> high on top. On a short viewport (fb14) the image is a
-        /// <paramref name="imageSize"/> square at the left: <see cref="HeadBeside"/> has plate · region and the
-        /// warehouse line at its right, <see cref="HeadBesidePlate"/> only plate · region, with the warehouse line
-        /// across the panel under them.
+        /// The plate and the region badges on the header's line, right of the city name. The region goes when it has
+        /// no room, and then the plate (never cut).
         /// </summary>
-        float LayoutHead(float width, float imageSize, int head, int font, int small, int min)
+        void LayoutBadges(float top, float left, float width, float u, int min)
         {
-            _head = head;
-            var square = head != HeadFull;
-            var tight = head == HeadTight;
-            var frame = _frame.rectTransform;
-            frame.anchorMin = new Vector2(0f, 1f);
-            frame.anchorMax = square ? new Vector2(0f, 1f) : new Vector2(1f, 1f);
-            frame.pivot = square ? new Vector2(0f, 1f) : new Vector2(0.5f, 1f);
-            frame.anchoredPosition = Vector2.zero;
-            frame.sizeDelta = square ? new Vector2(imageSize, imageSize) : new Vector2(0f, imageSize);
-            var slotWidth = square ? imageSize : width;
-            // The banner fills the whole slot, cropped (never stretched) around its landmark on the right third.
+            var badge = UiMetrics.BadgeHeight * u;
+            var y = -top + HeadTopPoints * u + (HeadNamePoints * u - badge) * 0.5f;
+            var x = (_badgeStart >= 0f ? _badgeStart : left) - left;
+            var right = width - CloseRoomPoints * u;
+            var pad = 6f * u;
+            Type(_plate, UiType.BadgeStrong, u, TextAnchor.MiddleCenter);
+            Type(_region, UiType.Badge, u, TextAnchor.MiddleCenter);
+            var plateWidth = MapTextFit.Width(_plate, _plateOnly) + pad * 2f;
+            var plateOn = _plateOnly.Length > 0 && x + plateWidth <= right + 0.5f;
+            _plateBadge.gameObject.SetActive(plateOn);
+            if (plateOn)
+            {
+                Box(_plateBadge.rectTransform, x, y, plateWidth, badge);
+                UiShapes.Round(_plateBadge, UiShapes.Fill(), UiMetrics.RadiusBadge * u);
+                x += plateWidth + 5f * u;
+            }
+
+            var regionOn = _regionOnly.Length > 0;
+            if (regionOn)
+            {
+                Fit(_region, _regionOnly, _region.fontSize, min, right - x - pad * 2f);
+                regionOn = MapTextFit.Width(_region, _regionOnly) <= right - x - pad * 2f + 0.5f;
+            }
+
+            _regionBadge.gameObject.SetActive(regionOn);
+            if (regionOn)
+            {
+                Box(_regionBadge.rectTransform, x, y, MapTextFit.Width(_region, _regionOnly) + pad * 2f, badge);
+                UiShapes.Round(_regionBadge, UiShapes.Fill(), UiMetrics.RadiusBadge * u);
+            }
+        }
+
+        /// <summary>The banner slot's shape and what is in it; <see cref="ApplyScroll"/> gives it its size.</summary>
+        void LayoutBanner(float u)
+        {
+            // In its frame the picture's corners follow the frame's, one frame's width inside them.
+            var framed = _bannerFrame > 0f;
+            var radius = UiMetrics.RadiusCard - (framed ? BannerFramePoints : 0f);
+            _frameCard.gameObject.SetActive(framed);
+            _frameCardLine.gameObject.SetActive(framed);
+            UiShapes.Round(_frameCard, UiShapes.Fill(), UiMetrics.RadiusCard * u);
+            UiShapes.Round(_frameCardLine, UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineWidth), UiMetrics.RadiusCard * u);
+            _frameCardLine.fillCenter = false;
+            UiShapes.Round(_frame, UiShapes.Fill(), radius * u);
+            UiShapes.Round(_frameLine, UiShapes.Line(radius, UiMetrics.LineWidth), radius * u);
+            _frameLine.fillCenter = false;
             var bannerRect = _banner.rectTransform;
             bannerRect.anchorMin = Vector2.zero;
             bannerRect.anchorMax = Vector2.one;
             bannerRect.offsetMin = Vector2.zero;
             bannerRect.offsetMax = Vector2.zero;
-            if (_banner.texture != null)
-                _banner.uvRect = MapCityBanners.Crop(_banner.texture.width, _banner.texture.height, slotWidth, imageSize);
             var iconRect = _icon.rectTransform;
-            if (_drawing)
+            iconRect.anchorMin = new Vector2(0.5f, 0.5f);
+            iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.pivot = new Vector2(0.5f, 0.5f);
+            iconRect.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>
+        /// The warehouse row's height: 22 pt in the warehouse city, else one quiet line (a badge high when the offers
+        /// carry a bonus); nothing while the warehouse read has not arrived and there is no bonus to show.
+        /// </summary>
+        float MeasureDepot(float u)
+        {
+            if (_warehouseState == MapCityWarehouse.Owned)
+                return DepotRowPoints * u;
+            if (_bonusFull.Length > 0)
+                return UiMetrics.BadgeHeight * u;
+            return _warehouseFull.Length > 0 ? UiType.Secondary.LineHeight(u) : 0f;
+        }
+
+        /// <summary>
+        /// The warehouse row, one line. In the warehouse city: the well with the warehouse icon, "Your warehouse",
+        /// the ramps, the bonus badge when the offers carry the backend's percentage, and the fleet totals at the
+        /// right; else one quiet line (and the badge). A row too narrow for all of it shows the badge as the
+        /// percentage alone, then leaves the ramps out; nothing is cut.
+        /// </summary>
+        void LayoutDepot(float width, float line, float u, int min)
+        {
+            var owned = _warehouseState == MapCityWarehouse.Owned;
+            var space = 6f * u;
+            _depot.gameObject.SetActive(line > 0f);
+            _warehouseWell.gameObject.SetActive(owned);
+            var x = 0f;
+            var right = width;
+            if (owned)
             {
-                // İ5: the square drawing centred in the slot at the slot's height less a margin, never stretched.
-                var side = Mathf.Min(slotWidth, imageSize) * (1f - 2f * (tight ? TightDrawingInset : DrawingInset));
+                var well = WellPoints * u;
+                Box(_warehouseWell.rectTransform, 0f, (line - well) * 0.5f, well, well);
+                UiShapes.Round(_warehouseWell, UiShapes.Fill(), 6f * u);
+                var icon = WellIconPoints * u;
+                var iconRect = _warehouseIcon.rectTransform;
                 iconRect.anchorMin = new Vector2(0.5f, 0.5f);
                 iconRect.anchorMax = new Vector2(0.5f, 0.5f);
                 iconRect.pivot = new Vector2(0.5f, 0.5f);
-                iconRect.sizeDelta = new Vector2(side, side);
+                iconRect.sizeDelta = new Vector2(icon, icon);
                 iconRect.anchoredPosition = Vector2.zero;
+                x = well + space;
+
+                // The fleet totals at the right: truck icon and count, driver icon and count.
+                right = PlaceCount(_driverIcon, _driverCount, _driverFull, right, line, u);
+                right = PlaceCount(_truckIcon, _truckCount, _truckFull, right, line, u);
             }
             else
             {
-                var inset = imageSize * 0.22f;
-                iconRect.anchorMin = Vector2.zero;
-                iconRect.anchorMax = Vector2.one;
-                iconRect.pivot = new Vector2(0.5f, 0.5f);
-                iconRect.offsetMin = new Vector2(inset, inset);
-                iconRect.offsetMax = new Vector2(-inset, -inset);
+                _truckIcon.gameObject.SetActive(false);
+                _truckCount.gameObject.SetActive(false);
+                _driverIcon.gameObject.SetActive(false);
+                _driverCount.gameObject.SetActive(false);
             }
 
-            // FB12 (owner test at 5e48160): "Plate 06 · Central Ana…" and "Your warehouse is…" were cut. Plate · region
-            // is one line when it fits, else the plate on line 1 and the region on line 2; the warehouse line and the
-            // jobs title wrap at words. No line of the panel ends with "…" except a card's destination.
-            var left = square ? imageSize + CompactGap : 0f;
-            var plateSize = tight ? min : font;
-            var y = PairAt(_plate, _plateOnly, _regionOnly, _plateFull, plateSize, min, FontStyle.Bold, Ink, square ? 0f : imageSize + 8f, left);
-            if (head == HeadBesidePlate || tight)
+            Type(_warehouse, owned ? DepotName : UiType.Secondary, u, TextAnchor.MiddleLeft);
+            if (_warehouseState == MapCityWarehouse.Unknown)
+                _warehouse.color = MapHudPalette.InkMuted;
+            Type(_ramps, UiType.Label, u, TextAnchor.MiddleLeft);
+            Type(_bonus, BonusBadge, u, TextAnchor.MiddleCenter);
+            var pad = 6f * u;
+            var room = right - x;
+            var name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f : 0f;
+            var ramps = owned && _rampsFull.Length > 0 ? MapTextFit.Width(_ramps, _rampsFull) + 1f : 0f;
+            var badgeText = _bonusFull;
+            var badge = badgeText.Length > 0 ? MapTextFit.Width(_bonus, badgeText) + pad * 2f : 0f;
+            if (badge > 0f && RowWidth(name, ramps, badge, space) > room)
             {
-                y = Mathf.Max(y, imageSize);
-                left = 0f;
+                badgeText = _bonusShort;
+                badge = badgeText.Length > 0 ? MapTextFit.Width(_bonus, badgeText) + pad * 2f : 0f;
             }
 
-            var warehouseTop = y + (tight ? 2f : 4f);
-            var warehouseSize = tight ? min : small;
-            var iconSize = font * 1.15f;
-            PlaceIcon(_warehouseIcon, left, warehouseTop + Mathf.Max(0f, (warehouseSize * 1.3f - iconSize) * 0.5f), iconSize);
-            // fb15 (owner): on a short viewport "Burada deponuz var" wrapped and left "var" alone on line 2; there the
-            // short copy ("Deponuz var") stands on one line, stepping down to the panel's smallest size before it
-            // would wrap at a word. The full layout keeps the whole sentence.
-            y = square
-                ? PairAt(_warehouse, "", "", _warehouseShort, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f)
-                : WordsAt(_warehouse, _warehouseFull, warehouseSize, min, FontStyle.Normal, _warehouse.color, warehouseTop, left + iconSize + 6f);
-            y = Mathf.Max(y, warehouseTop + iconSize);
-            return square ? Mathf.Max(y, imageSize) : y;
+            if (RowWidth(name, ramps, badge, space) > room)
+                ramps = 0f;
+            if (RowWidth(name, ramps, badge, space) > room)
+            {
+                // The name steps down before the badge goes.
+                Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room - (badge > 0f ? badge + space : 0f));
+                name = _warehouseFull.Length > 0 ? MapTextFit.Width(_warehouse, _warehouseFull) + 1f : 0f;
+                if (name > 0f && RowWidth(name, ramps, badge, space) > room)
+                {
+                    badge = 0f;
+                    Fit(_warehouse, _warehouseFull, _warehouse.fontSize, min, room);
+                    name = Mathf.Min(room, MapTextFit.Width(_warehouse, _warehouseFull) + 1f);
+                }
+            }
+
+            _warehouse.gameObject.SetActive(_warehouseFull.Length > 0);
+            Box(_warehouse.rectTransform, x, 0f, name, line);
+            x += name;
+            _ramps.gameObject.SetActive(ramps > 0f);
+            if (ramps > 0f)
+            {
+                Box(_ramps.rectTransform, x + space, 0f, ramps, line);
+                x += space + ramps;
+            }
+
+            _bonusBadge.gameObject.SetActive(badge > 0f);
+            if (badge > 0f)
+            {
+                _bonus.text = badgeText;
+                var badgeHeight = UiMetrics.BadgeHeight * u;
+                Box(_bonusBadge.rectTransform, x > 0f ? x + space : 0f, (line - badgeHeight) * 0.5f, badge, badgeHeight);
+                UiShapes.Round(_bonusBadge, UiShapes.Fill(), UiMetrics.RadiusBadge * u);
+                UiShapes.Round(_bonusLine, UiShapes.Line(UiMetrics.RadiusBadge, UiMetrics.LineWidth), UiMetrics.RadiusBadge * u);
+                _bonusLine.fillCenter = false;
+            }
         }
 
-        /// <summary>The jobs title of the full layout (1920×1080): the panel's font, 12 units under the head.</summary>
-        const int TitleFull = 0;
+        static float RowWidth(float name, float ramps, float badge, float space)
+        {
+            return name + (ramps > 0f ? space + ramps : 0f) + (badge > 0f ? (name > 0f ? space : 0f) + badge : 0f);
+        }
 
-        /// <summary>fb15: the jobs title of a short viewport: small (the cards' readable floor), 6 units under the head.</summary>
-        const int TitleSmall = 1;
-
-        /// <summary>fb14: no jobs title (a short viewport where it would push the second card out of view).</summary>
-        const int TitleNone = 2;
+        /// <summary>An icon and its count ending at <paramref name="right"/> on the warehouse row; returns where the next thing to their left ends.</summary>
+        float PlaceCount(Image icon, Text label, string text, float right, float line, float u)
+        {
+            var on = !string.IsNullOrEmpty(text);
+            icon.gameObject.SetActive(on);
+            label.gameObject.SetActive(on);
+            if (!on)
+                return right;
+            Type(label, DepotCount, u, TextAnchor.MiddleLeft);
+            var w = MapTextFit.Width(label, text) + 1f;
+            var size = CountIconPoints * u;
+            Box(label.rectTransform, right - w, 0f, w, line);
+            Box(icon.rectTransform, right - w - 3f * u - size, (line - size) * 0.5f, size, size);
+            return right - w - 3f * u - size - 6f * u;
+        }
 
         /// <summary>
-        /// Everything under the head from <paramref name="y"/>: the demo mark, the jobs title (<paramref name="title"/>:
-        /// <see cref="TitleFull"/>, the small <see cref="TitleSmall"/> or none on a short viewport), the cards, the
-        /// empty, "+N more" and bonus lines and the demo button. Returns the bottom and sets <see cref="_cardsBottom"/>.
+        /// The jobs title at the list's top, with their count in a pill and the "All jobs" link at the right; it
+        /// scrolls away with the cards. Returns where the cards start.
         /// </summary>
-        float LayoutBody(float y, int title, int font, int small, int min, float touch)
+        float LayoutTitle(float y, float width, float u, int min, float gap)
         {
-            // The card's second line may step down further than the other lines (never under 12 pt), so the
-            // reward and the duration are never cut on a narrow landscape phone.
-            var metaMin = Mathf.Min(small, Mathf.Max(Mathf.Max(11, font - 6), Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * touch / MapCommandLayout.MinTouchPixels)));
-            if (title == TitleFull || _demoMarkFull.Length > 0)
-                y = WordsAt(_demoMark, _demoMarkFull, small, min, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
-            else
-                _demoMark.gameObject.SetActive(false);
-            if (title == TitleFull)
+            var on = _titleShown;
+            _offersTitle.gameObject.SetActive(on);
+            _countPill.gameObject.SetActive(on && _countFull.Length > 0);
+            if (_allJobs != null)
+                _allJobs.gameObject.SetActive(on && _allJobsFull.Length > 0);
+            if (!on)
+                return y;
+            var line = UiType.Section.LineHeight(u);
+            var right = width;
+            if (_allJobs != null && _allJobs.gameObject.activeSelf)
             {
-                y = WordsAt(_offersTitle, _offersTitleFull, font, min, FontStyle.Bold, MapHudPalette.Accent, y + 12f);
+                var w = MapTextFit.Width(_allJobsLabel, _allJobsFull) + 2f;
+                var linkLine = UiType.Link.LineHeight(u);
+                Box((RectTransform)_allJobs.transform, width - w, y + (line - linkLine) * 0.5f, w, linkLine);
+                _allJobs.GetComponent<UiButtonFace>().FitTouch();
+                right = width - w - 8f * u;
             }
-            else if (title == TitleSmall)
+
+            Type(_offersTitle, UiType.Section, u, TextAnchor.MiddleLeft);
+            Type(_count, Pill, u, TextAnchor.MiddleCenter);
+            var pill = _countPill.gameObject.activeSelf ? Mathf.Max(16f * u, MapTextFit.Width(_count, _countFull) + 6f * u) : 0f;
+            var titleRoom = right - (pill > 0f ? pill + 6f * u : 0f);
+            Fit(_offersTitle, _offersTitleFull, _offersTitle.fontSize, min, titleRoom);
+            if (MapTextFit.Width(_offersTitle, _offersTitleFull) > titleRoom + 0.5f && _allJobs != null && _allJobs.gameObject.activeSelf)
             {
-                y = WordsAt(_offersTitle, _offersTitleFull, metaMin, metaMin, FontStyle.Bold, MapHudPalette.Accent, y + 6f);
+                // The title before the link: the tab bar opens the same panel.
+                _allJobs.gameObject.SetActive(false);
+                titleRoom = width - (pill > 0f ? pill + 6f * u : 0f);
+                Fit(_offersTitle, _offersTitleFull, UiType.Section.FontSize(u), min, titleRoom);
             }
-            else
+
+            var titleWidth = Mathf.Min(titleRoom, MapTextFit.Width(_offersTitle, _offersTitleFull) + 1f);
+            Box(_offersTitle.rectTransform, 0f, y, titleWidth, line);
+            if (pill > 0f)
             {
-                // fb14: no jobs title on a short viewport; its rect waits, empty, where the cards start.
-                _offersTitle.gameObject.SetActive(false);
-                Place(_offersTitle.rectTransform, 0f, y, 0f, 0f);
+                var pillHeight = PillPoints * u;
+                Box(_countPill.rectTransform, titleWidth + 6f * u, y + (line - pillHeight) * 0.5f, pill, pillHeight);
+                UiShapes.Round(_countPill, UiShapes.Fill(), pillHeight * 0.5f);
             }
+
+            return y + line + gap;
+        }
+
+        /// <summary>
+        /// The scrolling part, after <paramref name="lead"/> (the room the folded banner gives back): the jobs
+        /// title, the cards, then "+N more" and the demo note; or the empty line.
+        /// </summary>
+        void LayoutList(float width, float lead, float u, int min)
+        {
+            var gap = UiMetrics.GapCards * u;
+            var top = LayoutTitle(Mathf.Max(0f, lead), width, u, min, gap);
+            // The origin shows on every card or on none: when one card has no room for it, all are laid out again
+            // without it (every job here leaves the city in the panel's title).
+            var y = LayoutCards(top, width, u, min, gap, true, out var originOnAll);
+            if (!originOnAll)
+                y = LayoutCards(top, width, u, min, gap, false, out originOnAll);
+
+            // A line that is not shown takes no gap either, so a list that fits has nothing left to scroll to.
+            y = Wrapped(_empty, _emptyFull, UiType.Secondary, u, min, y, y > top ? gap : 0f, width);
+            y = Wrapped(_more, _moreFull, UiType.Label, u, min, y, y > top ? UiMetrics.GapIcon * u : 0f, width);
+            y = Wrapped(_demoMark, _demoMarkFull, UiType.Label, u, min, y, y > top ? gap : 0f, width);
+            _content.sizeDelta = new Vector2(0f, y);
+            var scrolls = y > _viewport.rect.height + 1f;
+            _scroll.vertical = scrolls;
+            if (!scrolls)
+                _content.anchoredPosition = Vector2.zero;
+            else if (_content.anchoredPosition.y > y - _viewport.rect.height)
+                _content.anchoredPosition = new Vector2(0f, y - _viewport.rect.height);
+        }
+
+        float LayoutCards(float top, float width, float u, int min, float gap, bool origin, out bool originOnAll)
+        {
+            var y = top;
             var shown = 0;
-            _cardsBottom = y;
+            _cardsBottom = 0f;
+            originOnAll = true;
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 if (!_rows[i].gameObject.activeSelf)
                     continue;
-                y += 6f + LayoutCard(i, y + 6f, font, small, min, metaMin, touch);
+                if (shown > 0)
+                    y += gap;
+                y += LayoutCard(i, y, width, u, min, origin);
+                originOnAll &= _rowOrigin[i].gameObject.activeSelf;
                 if (++shown <= CompactWholeCards)
-                    _cardsBottom = y;
-            }
-
-            y = WordsAt(_empty, _emptyFull, font, min, FontStyle.Normal, InkMuted, y + 6f);
-            y = WordsAt(_more, _moreFull, small, min, FontStyle.Normal, InkMuted, y + 4f);
-            y = WordsAt(_bonus, _bonusFull, small, min, FontStyle.Normal, _bonus.color, y + 6f);
-            if (_demo.gameObject.activeSelf)
-            {
-                var demo = (RectTransform)_demo.transform;
-                demo.anchorMin = new Vector2(0f, 1f);
-                demo.anchorMax = new Vector2(1f, 1f);
-                demo.pivot = new Vector2(0f, 1f);
-                demo.anchoredPosition = new Vector2(0f, -(y + 8f));
-                demo.sizeDelta = new Vector2(0f, touch);
-                Style(_demoLabel, font, FontStyle.Bold, Ink);
-                _demoLabel.alignment = TextAnchor.MiddleCenter;
-                MapTextFit.Line(_demoLabel, _demoLabelFull, font, min);
-                y += 8f + touch;
+                    _cardsBottom = y - top;
             }
 
             return y;
         }
 
         /// <summary>
-        /// fb14: true when a panel whose viewport is <paramref name="viewportHeight"/> canvas units high is a short
-        /// viewport (shorter than <see cref="CompactMaxPoints"/> points; <paramref name="touch"/> is 44 points in
-        /// canvas units, as in MapJobsLayout.CompactDetail).
+        /// One card, 44 pt: "origin › destination" with the cold icon over cargo · weight at the left; the reward over
+        /// the clock and the duration at the right. The reward and the duration are never cut. The destination is
+        /// never cut either (fb13): the origin and its arrow go first (on every card together, when
+        /// <paramref name="allowOrigin"/> is false), then the destination steps down to 12 pt.
+        /// On the second line the weight is never cut: a cargo name too long for a narrow card ends with "…" before it.
         /// </summary>
+        float LayoutCard(int i, float top, float width, float u, int min, bool allowOrigin)
+        {
+            var height = UiMetrics.CardHeight * u;
+            var pad = CardPadPoints * u;
+            Box((RectTransform)_rows[i].transform, 0f, top, width, height);
+            var radius = UiMetrics.RadiusCard * u;
+            UiShapes.Round(_rowFill[i], UiShapes.Fill(), radius);
+            UiShapes.Round(_rowLine[i], UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineWidth), radius);
+            UiShapes.Round(_rowSelected[i], UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineSelected), radius);
+            _rowLine[i].fillCenter = false;
+            _rowSelected[i].fillCenter = false;
+
+            // The right column: the reward, and under it the clock and the duration.
+            var reward = _rowRewardLabel[i];
+            var rewardText = _rowReward[i] ?? "";
+            Type(reward, UiType.Reward, u, TextAnchor.MiddleRight);
+            Fit(reward, rewardText, reward.fontSize, min, (width - pad * 2f) * 0.6f);
+            var rewardWidth = MapTextFit.Width(reward, rewardText) + 1f;
+            var duration = _rowDuration[i];
+            var durationText = _rowDurationFull[i] ?? "";
+            var durationOn = durationText.Length > 0;
+            duration.gameObject.SetActive(durationOn);
+            _rowClock[i].gameObject.SetActive(durationOn);
+            var clock = UiMetrics.IconInline * u;
+            var durationWidth = 0f;
+            if (durationOn)
+            {
+                Type(duration, UiType.Duration, u, TextAnchor.MiddleRight);
+                Fit(duration, durationText, duration.fontSize, min, (width - pad * 2f) * 0.6f - clock - 3f * u);
+                durationWidth = MapTextFit.Width(duration, durationText) + 1f;
+            }
+
+            var rewardLine = UiType.Reward.LineHeight(u);
+            var durationLine = durationOn ? UiType.Duration.LineHeight(u) : 0f;
+            var rightTop = (height - rewardLine - durationLine) * 0.5f;
+            BoxRight(reward.rectTransform, pad, rightTop, rewardWidth, rewardLine);
+            if (durationOn)
+            {
+                BoxRight(duration.rectTransform, pad, rightTop + rewardLine, durationWidth, durationLine);
+                BoxRight(_rowClock[i].rectTransform, pad + durationWidth + 3f * u, rightTop + rewardLine + (durationLine - clock) * 0.5f, clock, clock);
+            }
+
+            var rightWidth = Mathf.Max(rewardWidth, durationOn ? durationWidth + 3f * u + clock : 0f);
+            var room = Mathf.Max(1f, width - pad * 2f - CardGapPoints * u - rightWidth);
+
+            // The left column, line 1: origin › destination and the cold icon.
+            var title = _rowTitle[i];
+            var titleText = _rowTitleFull[i] ?? "";
+            var origin = _rowOrigin[i];
+            var arrow = _rowArrow[i];
+            Type(origin, UiType.CardTitle, u, TextAnchor.MiddleLeft);
+            Type(arrow, UiType.CardTitle, u, TextAnchor.MiddleLeft);
+            arrow.color = MapHudPalette.InkMuted;
+            Type(title, UiType.CardTitleStrong, u, TextAnchor.MiddleLeft);
+            var space = UiMetrics.GapIcon * u;
+            var coldOn = _rowCold[i].gameObject.activeSelf;
+            var cold = coldOn ? ColdPoints * u + space : 0f;
+            var originWidth = MapTextFit.Width(origin, _originFull);
+            var arrowWidth = MapTextFit.Width(arrow, arrow.text);
+            var titleWidth = MapTextFit.Width(title, titleText);
+            var originOn = allowOrigin && _originFull.Length > 0 && originWidth + space + arrowWidth + space + titleWidth + cold <= room;
+            var arrowOn = originOn;
+            if (!originOn)
+            {
+                Fit(title, titleText, title.fontSize, min, room - cold);
+                titleWidth = MapTextFit.Width(title, titleText);
+            }
+
+            origin.gameObject.SetActive(originOn);
+            arrow.gameObject.SetActive(arrowOn);
+            var metaText = _rowMetaFull[i] ?? "";
+            var metaOn = metaText.Length > 0;
+            var titleLine = UiType.CardTitle.LineHeight(u);
+            var metaLine = metaOn ? CardMeta.LineHeight(u) + u : 0f;
+            var textTop = (height - titleLine - metaLine) * 0.5f;
+            var x = pad;
+            if (originOn)
+            {
+                Box(origin.rectTransform, x, textTop, originWidth + 1f, titleLine);
+                x += originWidth + space;
+            }
+
+            if (arrowOn)
+            {
+                Box(arrow.rectTransform, x, textTop, arrowWidth + 1f, titleLine);
+                x += arrowWidth + space;
+            }
+
+            Box(title.rectTransform, x, textTop, Mathf.Max(1f, titleWidth + 1f), titleLine);
+            x += titleWidth + space;
+            if (coldOn)
+            {
+                var size = ColdPoints * u;
+                Box(_rowCold[i].rectTransform, x, textTop + (titleLine - size) * 0.5f, size, size);
+            }
+
+            // Line 2: cargo · weight.
+            var meta = _rowMeta[i];
+            meta.gameObject.SetActive(metaOn);
+            if (metaOn)
+            {
+                // The label is as tall as the line's whole room, so it is never shorter than the text it draws.
+                Type(meta, CardMeta, u, TextAnchor.MiddleLeft);
+                Box(meta.rectTransform, pad, textTop + titleLine, room, metaLine);
+                MapTextFit.Line(meta, metaText, meta.fontSize, min);
+                meta.verticalOverflow = VerticalWrapMode.Overflow;
+                var cargo = _rowCargo[i] ?? "";
+                var weight = _rowWeight[i] ?? "";
+                if (meta.text != metaText && cargo.Length > 0 && weight.Length > 0)
+                {
+                    // Too long for the card: the cargo's name gives way, the weight stays whole.
+                    var tail = MapDispatchCopy.Separator + weight;
+                    var name = MapManagementLayout.ClipLine(meta, cargo, room - MapTextFit.Width(meta, tail));
+                    meta.text = name.Length > 1 ? name + tail : weight;
+                }
+            }
+
+            return height;
+        }
+
+        /// <summary>The one primary button, or the route demo's button while there is no session; fixed at the panel's bottom.</summary>
+        void LayoutFooter(float width, float height, float u)
+        {
+            var goOn = _rowCount > 0;
+            if (_go != null)
+            {
+                _go.gameObject.SetActive(goOn);
+                if (goOn)
+                {
+                    var h = UiMetrics.PrimaryHeight * u;
+                    Box((RectTransform)_go.transform, 0f, height - h, width, h);
+                    _go.GetComponent<UiButtonFace>().FitTouch();
+                }
+            }
+
+            if (_demo != null)
+            {
+                _demo.gameObject.SetActive(_demoShown);
+                if (_demoShown && !goOn)
+                {
+                    var h = UiMetrics.SecondaryHeight * u;
+                    Box((RectTransform)_demo.transform, 0f, height - h, width, h);
+                    _demo.GetComponent<UiButtonFace>().FitTouch();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Wrapped text in the list, <paramref name="above"/> under <paramref name="y"/>, as tall as its lines, never
+        /// broken inside a word. Returns the bottom; <paramref name="y"/> itself when there is no text.
+        /// </summary>
+        float Wrapped(Text label, string text, UiTextStyle style, float u, int min, float y, float above, float width)
+        {
+            var show = !string.IsNullOrEmpty(text);
+            label.gameObject.SetActive(show);
+            if (!show)
+                return y;
+            y += above;
+            Type(label, style, u, TextAnchor.UpperLeft);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Box(label.rectTransform, 0f, y, width, style.LineHeight(u));
+            MapTextFit.Words(label, text, label.fontSize, min);
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+            var h = Mathf.Max(style.LineHeight(u), TextHeight(label) + 2f);
+            Box(label.rectTransform, 0f, y, width, h);
+            return y + h;
+        }
+
+        /// <summary>fb14, kept for the old tests: true when a viewport this high was the old panel's short layout.</summary>
         internal static bool CompactPanel(float viewportHeight, float touch)
         {
             return viewportHeight > 1f && viewportHeight / MapJobsLayout.CanvasPerPoint(touch) < CompactMaxPoints;
-        }
-
-        /// <summary>
-        /// One job card at <paramref name="top"/>, two lines (owner feedback on the 2nd and 3rd İ4 tests). Line 1: truck
-        /// icon, "→ destination" and the cold-cargo icon at its end (no cold word). fb13 (owner decision 3, 14 Dec): the
-        /// destination is never cut and never ends with "…" and nothing else shares line 1; when the whole name does not
-        /// fit beside the snowflake at the card's readable floor, the snowflake moves to line 2 (right of the route tag).
-        /// Line 2 from the card's left edge: reward · duration, never cut, with the route-count tag at its
-        /// right; line 2 and the tag step down together to <paramref name="metaMin"/> to stay side by side. Only when
-        /// even that does not fit, the tag takes a short line of its own at the right under line 2, and when reward ·
-        /// duration alone does not fit at <paramref name="metaMin"/> the duration takes a line of its own. The card shows
-        /// no cargo (owner decision 2). Returns the card height.
-        /// </summary>
-        float LayoutCard(int i, float top, int font, int small, int min, int metaMin, float touch)
-        {
-            const float pad = 8f;
-            const float tagGap = 6f;
-            var titleH = font * 1.3f;
-            var metaH = small * 1.3f;
-            var row = (RectTransform)_rows[i].transform;
-            row.anchorMin = new Vector2(0f, 1f);
-            row.anchorMax = new Vector2(1f, 1f);
-            row.pivot = new Vector2(0f, 1f);
-            row.anchoredPosition = new Vector2(0f, -top);
-            row.sizeDelta = new Vector2(0f, row.sizeDelta.y);
-
-            // The route tag: a small chip, its text whole.
-            var tagOn = _rowTag[i].gameObject.activeSelf && !string.IsNullOrEmpty(_rowRoutes[i]);
-            var tagLabel = _rowTagLabel[i];
-            var tagSize = Mathf.Max(metaMin, small - 2);
-            if (tagOn)
-            {
-                Style(tagLabel, tagSize, FontStyle.Bold, InkMuted);
-                tagLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-                tagLabel.verticalOverflow = VerticalWrapMode.Overflow;
-                tagLabel.alignment = TextAnchor.MiddleCenter;
-                tagLabel.text = _rowRoutes[i];
-            }
-
-            var meta = _rowMeta[i];
-            Style(meta, small, FontStyle.Normal, InkMuted);
-            Place(meta.rectTransform, pad, 0f, metaH, pad);
-            meta.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var width = meta.rectTransform.rect.width;
-
-            // fb13 (owner decision 3): line 1 is the destination alone, whole. The snowflake stays at its end while the
-            // whole name fits beside it at the card's readable floor; otherwise the snowflake moves to line 2 with the
-            // route tag, so the name is never cut.
-            var iconSize = font * 1.1f;
-            var coldOn = _rowCold[i].gameObject.activeSelf;
-            var floor = Mathf.Min(min, metaMin);
-            var title = _rowTitle[i];
-            Style(title, floor, FontStyle.Bold, Ink);
-            var coldBelow = coldOn && width - iconSize - 6f - (iconSize + 6f) < MapTextFit.Width(title, _rowTitleFull[i] ?? "");
-            _rowColdBelow[i] = coldBelow;
-
-            // Line 2: reward · duration whole, with the route tag (and a moved snowflake) at its right: both step down
-            // together to metaMin to stay side by side. Only when even that does not fit does the tag (and snowflake)
-            // take a short line of its own under line 2.
-            var reward = _rowReward[i] ?? "";
-            var duration = _rowDurationFull[i] ?? "";
-            var basic = MapDispatchCopy.Join(reward, duration);
-            var clusterOn = tagOn || coldBelow;
-            string shown = null;
-            var metaSize = small;
-            var beside = false;
-            if (clusterOn && basic.Length > 0)
-            {
-                for (var size = small; size >= metaMin && !beside; size--)
-                {
-                    meta.fontSize = size;
-                    if (MapTextFit.Width(meta, basic) + tagGap + ClusterWidth(i, tagOn, coldBelow, Mathf.Min(tagSize, size), size) > width)
-                        continue;
-                    beside = true;
-                    shown = basic;
-                    metaSize = size;
-                }
-            }
-
-            if (!beside)
-            {
-                meta.fontSize = small;
-                shown = basic.Length == 0 ? "" : (MapTextFit.Width(meta, basic) <= width ? basic : null);
-                for (var size = small - 1; shown == null && size >= metaMin; size--)
-                {
-                    meta.fontSize = size;
-                    if (MapTextFit.Width(meta, basic) <= width)
-                    {
-                        shown = basic;
-                        metaSize = size;
-                    }
-                }
-            }
-
-            _rowDurationBelow[i] = shown == null && duration.Length > 0;
-            if (shown == null)
-            {
-                // Very narrow: the reward alone on line 2 and the duration whole on a line of its own.
-                shown = reward;
-                metaSize = Fit(meta, reward, small, metaMin, width);
-            }
-
-            meta.fontSize = metaSize;
-            meta.text = shown;
-
-            // FB7: the tag stays small wherever it goes: never larger than line 2 (its text whole).
-            tagSize = Mathf.Min(tagSize, metaSize);
-            var tagH = tagSize * 1.35f;
-            var tagW = 0f;
-            if (tagOn)
-            {
-                tagLabel.fontSize = tagSize;
-                tagW = MapTextFit.Width(tagLabel, _rowRoutes[i]) + tagSize;
-            }
-
-            var coldSize = coldBelow ? metaSize * 1.15f : iconSize;
-            var clusterW = clusterOn ? ClusterWidth(i, tagOn, coldBelow, tagSize, metaSize) : 0f;
-            var clusterH = Mathf.Max(tagOn ? tagH : 0f, coldBelow ? coldSize : 0f);
-            var label = _rowDuration[i];
-            var durationSize = _rowDurationBelow[i] ? Fit(label, duration, small, metaMin, width) : small;
-            var extraH = _rowDurationBelow[i] ? durationSize * 1.3f : 0f;
-
-            _rowTagBelow[i] = tagOn && !beside;
-            _rowTagOnTitle[i] = false;
-            var clusterLineH = clusterOn && !beside ? clusterH + 4f : 0f;
-            var rowH = Mathf.Max(touch, pad + titleH + metaH + extraH + clusterLineH + pad);
-            row.sizeDelta = new Vector2(0f, rowH);
-            var textTop = (rowH - titleH - metaH - extraH - clusterLineH) * 0.5f;
-            Place(meta.rectTransform, pad, textTop + titleH, metaH, beside ? pad + clusterW + tagGap : pad);
-            label.gameObject.SetActive(_rowDurationBelow[i]);
-            if (_rowDurationBelow[i])
-            {
-                Style(label, durationSize, FontStyle.Normal, InkMuted);
-                label.horizontalOverflow = HorizontalWrapMode.Overflow;
-                label.text = duration;
-                Place(label.rectTransform, pad, textTop + titleH + metaH, extraH, pad);
-            }
-
-            // Line 1: icon, destination, the snowflake at the end (unless it moved to line 2). Nothing else.
-            var iconTop = textTop + (titleH - iconSize) * 0.5f;
-            PlaceIcon(_rowIcon[i], pad, iconTop, iconSize);
-            var titleRight = pad;
-            if (coldOn && !coldBelow)
-            {
-                PlaceRight(_rowCold[i].rectTransform, pad, iconTop, iconSize, iconSize);
-                titleRight += iconSize + 6f;
-            }
-
-            // The cluster at the right of line 2 (or of its own line under it): the tag, then the snowflake.
-            var lineTop = beside ? textTop + titleH : textTop + titleH + metaH + extraH + 4f;
-            var lineH = beside ? metaH : clusterH;
-            var right = pad;
-            if (coldBelow)
-            {
-                PlaceRight(_rowCold[i].rectTransform, right, lineTop + (lineH - coldSize) * 0.5f, coldSize, coldSize);
-                right += coldSize + tagGap;
-            }
-
-            if (tagOn)
-                PlaceRight(_rowTag[i].rectTransform, right, lineTop + (lineH - tagH) * 0.5f, tagW, tagH);
-
-            Place(title.rectTransform, pad + iconSize + 6f, textTop, titleH, titleRight);
-            Style(title, font, FontStyle.Bold, Ink);
-            DestinationLine(title, _rowTitleFull[i] ?? "", font, 11);
-            return rowH;
-        }
-
-        /// <summary>The route tag (at <paramref name="chip"/>) and a moved snowflake (at <paramref name="size"/>) side by side.</summary>
-        float ClusterWidth(int i, bool tagOn, bool coldBelow, int chip, int size)
-        {
-            var w = 0f;
-            if (tagOn)
-            {
-                _rowTagLabel[i].fontSize = chip;
-                w += MapTextFit.Width(_rowTagLabel[i], _rowRoutes[i]) + chip;
-            }
-
-            if (coldBelow)
-                w += (w > 0f ? 6f : 0f) + size * 1.15f;
-            return w;
-        }
-
-        static void PlaceRight(RectTransform rect, float right, float y, float width, float height)
-        {
-            rect.anchorMin = new Vector2(1f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.sizeDelta = new Vector2(width, height);
-            rect.anchoredPosition = new Vector2(-right, -y);
-        }
-
-        /// <summary>
-        /// fb13 (owner decision 3): the destination is never cut. It steps down from <paramref name="size"/> towards
-        /// <paramref name="floor"/> until it fits line 1 (the snowflake has already made room at the card's readable
-        /// floor); it is always shown whole, never with "…" (<see cref="DestinationFits"/> tells whether it fits).
-        /// </summary>
-        static void DestinationLine(Text label, string text, int size, int floor)
-        {
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            label.text = text;
-            Fit(label, text, size, Mathf.Min(size, floor), label.rectTransform.rect.width);
         }
 
         /// <summary>The card's destination is drawn whole inside line 1's room (tests read it).</summary>
@@ -1106,63 +1565,6 @@ namespace LogistiCore.Map
             return size;
         }
 
-        /// <summary>
-        /// FB12: two parts (plate, region) at <paramref name="y"/>: on one line joined when that fits at
-        /// <paramref name="size"/> down to <paramref name="min"/>, else <paramref name="first"/> on line 1 and
-        /// <paramref name="second"/> on line 2 (each wrapped at words). Never "…".
-        /// </summary>
-        float PairAt(Text label, string first, string second, string joined, int size, int min, FontStyle style, Color color, float y, float leftInset = 0f)
-        {
-            var show = !string.IsNullOrEmpty(joined);
-            label.gameObject.SetActive(show);
-            if (!show)
-                return y;
-            Style(label, size, style, color);
-            Place(label.rectTransform, leftInset, y, size * 1.3f, 0f);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var width = label.rectTransform.rect.width;
-            for (var s = size; s >= Mathf.Min(size, min); s--)
-            {
-                label.fontSize = s;
-                if (MapTextFit.Width(label, joined) <= width)
-                {
-                    label.text = joined;
-                    return Settle(label, y, leftInset);
-                }
-            }
-
-            var broken = string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second) ? joined : first + "\n" + second;
-            return WordsAt(label, broken, size, min, style, color, y, leftInset);
-        }
-
-        /// <summary>
-        /// Wrapped text at <paramref name="y"/> that never breaks inside a word, as many lines as it needs (FB12: no
-        /// line is dropped or cut); <paramref name="leftInset"/> leaves room for an icon.
-        /// </summary>
-        float WordsAt(Text label, string text, int size, int min, FontStyle style, Color color, float y, float leftInset = 0f)
-        {
-            var show = !string.IsNullOrEmpty(text);
-            label.gameObject.SetActive(show);
-            if (!show)
-                return y;
-            Style(label, size, style, color);
-            Place(label.rectTransform, leftInset, y, size * 1.3f, 0f);
-            MapTextFit.Words(label, text, size, min);
-            return Settle(label, y, leftInset);
-        }
-
-        /// <summary>
-        /// FB12: the label as tall as its generated lines (at least 1.3 × its size), so neither the top of a line nor
-        /// a whole line is ever cut, and nothing is truncated. Returns the bottom.
-        /// </summary>
-        static float Settle(Text label, float y, float leftInset)
-        {
-            label.verticalOverflow = VerticalWrapMode.Overflow;
-            var height = Mathf.Max(label.fontSize * 1.3f, TextHeight(label) + 2f);
-            Place(label.rectTransform, leftInset, y, height, 0f);
-            return y + height;
-        }
-
         /// <summary>The height <paramref name="label"/>'s text takes at its rect width, in rect units, as it draws it.</summary>
         internal static float TextHeight(Text label)
         {
@@ -1174,47 +1576,101 @@ namespace LogistiCore.Map
             return label.cachedTextGeneratorForLayout.GetPreferredHeight(label.text, settings) / unit;
         }
 
-        static void Style(Text label, int size, FontStyle style, Color color)
+        /// <summary>A label in a role of the type scale at <paramref name="u"/> units per point, on one line.</summary>
+        static void Type(Text label, UiTextStyle style, float u, TextAnchor anchor)
         {
-            label.fontSize = size;
-            label.fontStyle = style;
-            label.color = color;
-            label.alignment = TextAnchor.UpperLeft;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.font = UiFonts.For(style.SemiBold);
+            label.fontStyle = FontStyle.Normal;
+            label.fontSize = style.FontSize(u);
+            label.color = style.Color;
+            label.alignment = anchor;
+            label.resizeTextForBestFit = false;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
-        static void Place(RectTransform rect, float left, float y, float height, float right)
+        /// <summary>A box <paramref name="x"/> from the parent's left and <paramref name="y"/> below its top.</summary>
+        static void Box(RectTransform rect, float x, float y, float width, float height)
         {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(left, -y);
-            rect.sizeDelta = new Vector2(-(left + right), height);
-        }
-
-        static void PlaceIcon(Image icon, float x, float y, float size)
-        {
-            var rect = icon.rectTransform;
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.sizeDelta = new Vector2(size, size);
             rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
         }
 
-        void Build(Font font)
+        /// <summary>A box whose right edge is <paramref name="right"/> inside the parent's right edge.</summary>
+        static void BoxRight(RectTransform rect, float right, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-right, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+
+        void Build()
         {
             var root = (RectTransform)transform;
+
+            // The header's badges (they sit on the shell's label line, above this body).
+            _plateBadge = Well(root, "PlateBadge");
+            _plate = Label(_plateBadge.transform, "Plate", true);
+            _regionBadge = Well(root, "RegionBadge");
+            _region = Label(_regionBadge.transform, "Region", true);
+
+            // The banner slot: a rounded plate that also masks the picture's corners, and a thin line over its edge.
+            // Under it, the thin glass frame of a banner drawn narrower than the panel.
+            _frameCard = UiGlass.Plate(root, "CityImageFrame", MapHudPalette.CardGlass, UiMetrics.RadiusCard, 1f, true);
+            _frameCardLine = UiGlass.Outline(root, MapHudPalette.Line, UiMetrics.RadiusCard, UiMetrics.LineWidth, 1f);
+            _frameCardLine.name = "CityImageFrameLine";
+            _frameCardLine.fillCenter = false;
+            _frame = OverlayWidgets.Image(root, "CityImage", MapHudPalette.Well, false, false);
+            UiShapes.Round(_frame, UiShapes.Fill(), UiMetrics.RadiusCard);
+            // A drag that starts on the picture scrolls the list too.
+            _frame.raycastTarget = true;
+            _frame.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            _placeholder = UiIcons.Get(UiIcons.City);
+            _icon = OverlayWidgets.Icon(_frame.transform, "CityIcon", UiIcons.City, MapHudPalette.InkMuted);
+            var banner = new GameObject("CityBanner", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            banner.hideFlags = HideFlags.DontSave;
+            banner.transform.SetParent(_frame.transform, false);
+            _banner = banner.GetComponent<RawImage>();
+            _banner.raycastTarget = false;
+            banner.SetActive(false);
+            _frameLine = OverlayWidgets.Image(root, "CityImageLine", MapHudPalette.LineQuiet, false, false);
+            UiShapes.Round(_frameLine, UiShapes.Line(UiMetrics.RadiusCard, UiMetrics.LineWidth), UiMetrics.RadiusCard);
+            _frameLine.fillCenter = false;
+
+            // The warehouse row: one line that follows under the banner as it folds.
+            _depot = Host("CityDepot", root);
+            _warehouseWell = Well(_depot, "WarehouseWell");
+            _warehouseIcon = OverlayWidgets.Icon(_warehouseWell.transform, "WarehouseIcon", UiIcons.Warehouse, MapHudPalette.InkSecondary);
+            _warehouse = Label(_depot, "Warehouse", false);
+            _ramps = Label(_depot, "Ramps", false);
+            _truckIcon = OverlayWidgets.Icon(_depot, "TruckIcon", UiIcons.Truck, MapHudPalette.InkSecondary);
+            _truckCount = Label(_depot, "TruckCount", false);
+            _driverIcon = OverlayWidgets.Icon(_depot, "DriverIcon", UiIcons.Staff, MapHudPalette.InkSecondary);
+            _driverCount = Label(_depot, "DriverCount", false);
+            _bonusBadge = OverlayWidgets.Image(_depot, "WarehouseBonusBadge", MapHudPalette.CyanFill, false, false);
+            UiShapes.Round(_bonusBadge, UiShapes.Fill(), UiMetrics.RadiusBadge);
+            _bonusLine = OverlayWidgets.Image(_bonusBadge.transform, "Line", MapHudPalette.CyanLine, false, false);
+            UiShapes.Round(_bonusLine, UiShapes.Line(UiMetrics.RadiusBadge, UiMetrics.LineWidth), UiMetrics.RadiusBadge);
+            _bonusLine.fillCenter = false;
+            OverlayWidgets.Stretch(_bonusLine.rectTransform);
+            _bonus = Label(_bonusBadge.transform, "WarehouseBonus", true);
+
+            // The list. Its window reaches up to where the banner folds to, so it lies under the banner and the
+            // warehouse row of an unscrolled panel: it goes before them in the hierarchy.
             _viewport = Host("CityViewport", root);
-            _viewport.anchorMin = Vector2.zero;
-            _viewport.anchorMax = Vector2.one;
-            _viewport.offsetMin = Vector2.zero;
-            _viewport.offsetMax = Vector2.zero;
+            _viewport.SetSiblingIndex(_frameCard.transform.GetSiblingIndex());
+            // Two masks: a hard one with the window's own edges (its picture is never drawn), and a soft one for the
+            // fade above the "Go" button.
             var mask = _viewport.gameObject.AddComponent<Image>();
-            mask.color = new Color(1f, 1f, 1f, 0f);
+            mask.color = Color.white;
             mask.raycastTarget = true;
-            _viewport.gameObject.AddComponent<RectMask2D>();
+            _viewport.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _listMask = _viewport.gameObject.AddComponent<RectMask2D>();
             _content = Host("CityContent", _viewport);
             _content.anchorMin = new Vector2(0f, 1f);
             _content.anchorMax = new Vector2(1f, 1f);
@@ -1226,80 +1682,99 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
             _scroll.vertical = false;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
-            var frame = new GameObject("CityImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            frame.hideFlags = HideFlags.DontSave;
-            frame.transform.SetParent(_content, false);
-            _frame = frame.GetComponent<Image>();
-            _frame.color = Frame;
-            _frame.raycastTarget = false;
-            _placeholder = UiIcons.Get(UiIcons.City);
-            _icon = Icon(frame.transform, "CityIcon", UiIcons.City, MapHudPalette.Accent);
-            var banner = new GameObject("CityBanner", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
-            banner.hideFlags = HideFlags.DontSave;
-            banner.transform.SetParent(frame.transform, false);
-            _banner = banner.GetComponent<RawImage>();
-            _banner.raycastTarget = false;
-            banner.SetActive(false);
-            _plate = Label(_content, "Plate", font);
-            _warehouseIcon = Icon(_content, "WarehouseIcon", UiIcons.Warehouse, Ink);
-            _warehouse = Label(_content, "Warehouse", font);
-            _demoMark = Label(_content, "DemoMark", font);
-            _offersTitle = Label(_content, "OffersTitle", font);
+            _scroll.onValueChanged.AddListener(OnScrolled);
+
+            // The jobs title row: the list's first row.
+            _offersTitle = Label(_content, "OffersTitle", false);
+            _countPill = Well(_content, "OffersCount");
+            _count = Label(_countPill.transform, "Label", true);
             for (var i = 0; i < MaxOfferRows; i++)
             {
                 var slot = i;
                 var row = new GameObject("CityOffer" + i, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
                 row.hideFlags = HideFlags.DontSave;
                 row.transform.SetParent(_content, false);
-                var image = row.GetComponent<Image>();
-                image.color = Card;
+                // The card's own image only takes the touch; the glass under it is what shows.
+                var hit = row.GetComponent<Image>();
+                hit.color = OverlayWidgets.Clear;
                 _rows[i] = row.GetComponent<Button>();
-                _rows[i].targetGraphic = image;
+                _rows[i].transition = Selectable.Transition.None;
+                _rows[i].targetGraphic = hit;
                 _rows[i].onClick.AddListener(() => TapOffer(slot));
-                _rowIcon[i] = Icon(row.transform, "Icon", UiIcons.Truck, MapHudPalette.Accent);
-                _rowTitle[i] = Label(row.transform, "Title", font);
-                _rowMeta[i] = Label(row.transform, "Meta", font);
-                _rowDuration[i] = Label(row.transform, "DurationLine", font);
-                _rowDuration[i].gameObject.SetActive(false);
-                _rowCold[i] = Icon(row.transform, "Cold", UiIcons.ColdChain, MapJobsView.ColdInk);
+                _rowFill[i] = UiGlass.Plate(row.transform, "Fill", MapHudPalette.CardGlass, UiMetrics.RadiusCard, 1f, false);
+                _rowLine[i] = UiGlass.Outline(row.transform, MapHudPalette.LineQuiet, UiMetrics.RadiusCard, UiMetrics.LineWidth, 1f);
+                _rowLine[i].fillCenter = false;
+                _rowSelected[i] = UiGlass.Outline(row.transform, MapHudPalette.Cyan, UiMetrics.RadiusCard, UiMetrics.LineSelected, 1f);
+                _rowSelected[i].name = "Selected";
+                _rowSelected[i].fillCenter = false;
+                _rowSelected[i].enabled = false;
+                _rowOrigin[i] = Label(row.transform, "Origin", false);
+                _rowArrow[i] = Label(row.transform, "Arrow", false);
+                _rowArrow[i].text = "›";
+                _rowTitle[i] = Label(row.transform, "Title", false);
+                _rowMeta[i] = Label(row.transform, "Meta", false);
+                _rowRewardLabel[i] = Label(row.transform, "Reward", false);
+                _rowClock[i] = OverlayWidgets.Icon(row.transform, "Clock", UiIcons.Duration, MapHudPalette.InkMuted);
+                _rowDuration[i] = Label(row.transform, "Duration", false);
+                _rowCold[i] = OverlayWidgets.Icon(row.transform, "Cold", UiIcons.ColdChain, MapHudPalette.Ice);
                 _rowCold[i].gameObject.SetActive(false);
-                var tag = new GameObject("Routes", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                tag.hideFlags = HideFlags.DontSave;
-                tag.transform.SetParent(row.transform, false);
-                _rowTag[i] = tag.GetComponent<Image>();
-                _rowTag[i].color = Frame;
-                _rowTag[i].raycastTarget = false;
-                _rowTagLabel[i] = Label(tag.transform, "Label", font);
-                var tagText = _rowTagLabel[i].rectTransform;
-                tagText.anchorMin = Vector2.zero;
-                tagText.anchorMax = Vector2.one;
-                tagText.offsetMin = Vector2.zero;
-                tagText.offsetMax = Vector2.zero;
-                tag.SetActive(false);
+                // The old card's truck icon and route tag: not shown any more, kept until their tests are replaced.
+                _rowIcon[i] = OverlayWidgets.Icon(row.transform, "Icon", UiIcons.Truck, MapHudPalette.InkMuted);
+                _rowIcon[i].gameObject.SetActive(false);
+                _rowTag[i] = OverlayWidgets.Image(row.transform, "Routes", MapHudPalette.Well, false, false);
+                _rowTagLabel[i] = Label(_rowTag[i].transform, "Label", true);
+                _rowTag[i].gameObject.SetActive(false);
                 _rowIds[i] = "";
                 _rowTitleFull[i] = "";
                 _rowMetaFull[i] = "";
                 row.SetActive(false);
             }
 
-            _empty = Label(_content, "Empty", font);
-            _more = Label(_content, "More", font);
-            _bonus = Label(_content, "WarehouseBonus", font);
-            var demo = new GameObject("CityRouteDemo", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-            demo.hideFlags = HideFlags.DontSave;
-            demo.transform.SetParent(_content, false);
-            var demoImage = demo.GetComponent<Image>();
-            demoImage.color = Row;
-            _demo = demo.GetComponent<Button>();
-            _demo.targetGraphic = demoImage;
+            _empty = Label(_content, "Empty", false);
+            _more = Label(_content, "More", false);
+            _demoMark = Label(_content, "DemoMark", false);
+            BuildButtons(1f);
+        }
+
+        /// <summary>
+        /// The primary button, the "All jobs" link and the route demo's button, at <paramref name="u"/> units per
+        /// point. The button kit takes its sizes when a button is made, so they are made again when the screen's
+        /// scale changes (a resize; never during play on a phone).
+        /// </summary>
+        void BuildButtons(float u)
+        {
+            if (_go != null && Mathf.Abs(u - _builtUnit) <= 0.0005f)
+                return;
+            _builtUnit = u;
+            Drop(_go);
+            Drop(_allJobs);
+            Drop(_demo);
+            var root = (RectTransform)transform;
+            _go = UiButtons.Primary(root, "CityGo", u);
+            _goLabel = _go.GetComponent<UiButtonFace>().Label;
+            _go.onClick.AddListener(() => TapGo());
+            _go.gameObject.SetActive(false);
+            _allJobs = UiButtons.Link(_content, "CityAllJobs", u);
+            _allJobsLabel = _allJobs.GetComponent<UiButtonFace>().Label;
+            _allJobs.onClick.AddListener(() => TapAllJobs());
+            _allJobs.gameObject.SetActive(false);
+            // Under the cards in the hierarchy, so a card wins where the link's 44 pt touch area reaches over it.
+            _allJobs.transform.SetAsFirstSibling();
+            _demo = UiButtons.Secondary(root, "CityRouteDemo", u);
+            _demoLabel = _demo.GetComponent<UiButtonFace>().Label;
             _demo.onClick.AddListener(() => TapDemo());
-            _demoLabel = Label(demo.transform, "Label", font);
-            var label = _demoLabel.rectTransform;
-            label.anchorMin = Vector2.zero;
-            label.anchorMax = Vector2.one;
-            label.offsetMin = new Vector2(6f, 0f);
-            label.offsetMax = new Vector2(-6f, 0f);
-            demo.SetActive(false);
+            _demo.gameObject.SetActive(_demoShown);
+        }
+
+        static void Drop(Button button)
+        {
+            if (button == null)
+                return;
+            button.onClick.RemoveAllListeners();
+            if (Application.isPlaying)
+                Destroy(button.gameObject);
+            else
+                DestroyImmediate(button.gameObject);
         }
 
         void OnDestroy()
@@ -1310,8 +1785,21 @@ namespace LogistiCore.Map
                     _rows[i].onClick.RemoveAllListeners();
             }
 
+            if (_go != null)
+                _go.onClick.RemoveAllListeners();
+            if (_allJobs != null)
+                _allJobs.onClick.RemoveAllListeners();
             if (_demo != null)
                 _demo.onClick.RemoveAllListeners();
+            if (_scroll != null)
+                _scroll.onValueChanged.RemoveListener(OnScrolled);
+        }
+
+        static Color Selected()
+        {
+            var color = new Color(0x28 / 255f, 0x46 / 255f, 0x5C / 255f, 1f);
+            color.a = MapHudPalette.LinearAlpha(color, 0.78f, MapHudPalette.GlassTone);
+            return color;
         }
 
         static RectTransform Host(string name, Transform parent)
@@ -1322,29 +1810,28 @@ namespace LogistiCore.Map
             return (RectTransform)item.transform;
         }
 
-        static Image Icon(Transform parent, string name, string icon, Color color)
+        /// <summary>The dark rounded well behind a badge or an icon; takes no touches.</summary>
+        static Image Well(Transform parent, string name)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.sprite = UiIcons.Get(icon);
-            image.color = color;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
+            var image = OverlayWidgets.Image(parent, name, MapHudPalette.Well, false, false);
+            UiShapes.Round(image, UiShapes.Fill(), UiMetrics.RadiusBadge);
             return image;
         }
 
-        static Text Label(Transform parent, string name, Font font)
+        /// <summary>One line of text; <paramref name="fill"/> stretches it over its parent (a badge's label).</summary>
+        static Text Label(Transform parent, string name, bool fill)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var text = item.GetComponent<Text>();
-            text.font = font;
-            text.color = Ink;
+            var text = OverlayWidgets.Label(parent, name, UiFonts.Regular, FontStyle.Normal, MapHudPalette.Ink, TextAnchor.MiddleLeft);
             text.raycastTarget = false;
             text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            if (fill)
+            {
+                text.alignment = TextAnchor.MiddleCenter;
+                OverlayWidgets.Stretch(text.rectTransform);
+            }
+
             return text;
         }
 
@@ -1357,7 +1844,7 @@ namespace LogistiCore.Map
 
         static string Shown(Text label)
         {
-            return label != null && label.gameObject.activeSelf ? label.text : "";
+            return label != null && label.gameObject.activeInHierarchy ? label.text : "";
         }
 
         static string Line(string key)

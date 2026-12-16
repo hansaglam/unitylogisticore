@@ -36,6 +36,9 @@ namespace LogistiCore.Tests
 
         static readonly string[] Locales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
 
+        /// <summary>The three cards of the city panel tests, in their order.</summary>
+        static readonly string[] Destinations = { "tr-46-kahramanmaras", "tr-03-afyonkarahisar", "tr-77-yalova" };
+
         [SetUp]
         public void SetUp()
         {
@@ -97,6 +100,7 @@ namespace LogistiCore.Tests
                     {
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
                         shell.CloseContext();
+                        Fb12CityPanelAndCargoTests.PinScale(shell, Screens[s].x, Screens[s].y);
                         shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                         shell.ShowCity("tr-06-ankara");
                         var panel = shell.CityPanel;
@@ -119,23 +123,33 @@ namespace LogistiCore.Tests
                             Assert.LessOrEqual(titleRect.yMax, cardRect.yMax + 0.01f, where + " inside the card");
                             AssertFits(title, where + " title");
                             AssertFits(meta, where + " meta");
-                            StringAssert.StartsWith("→ ", panel.OfferTitle(i), where);
+                            // Step 5 (16 Dec): line 1 is the destination's name (after the origin where it fits), never
+                            // cut; line 2 is cargo · weight; the reward and the duration are the card's right column.
+                            Assert.IsTrue(MapCities.TryGet(Destinations[i], out var city), where);
+                            Assert.AreEqual(MapCities.Name(city, locale), panel.OfferTitle(i), where + " the whole destination");
+                            Assert.IsTrue(panel.DestinationFits(i), where + " the destination is drawn whole");
+                            StringAssert.EndsWith("18 t", panel.OfferMeta(i), where + " the weight on line 2");
 
-                            // Reward and duration are whole; only the city name may end with "…".
+                            // Reward and duration are whole, each on its own label.
                             var reward = panel.OfferReward(i);
                             var duration = panel.OfferDuration(i);
                             Assert.IsFalse(string.IsNullOrEmpty(reward), where);
                             Assert.IsFalse(string.IsNullOrEmpty(duration), where + " the picked route's game time");
-                            StringAssert.Contains(reward, panel.OfferMeta(i), where + " reward on line 2");
-                            if (panel.OfferDurationBelow(i).Length > 0)
-                            {
-                                Assert.AreEqual(duration, panel.OfferDurationBelow(i), where + " duration on its own line, whole");
-                                AssertFits(panel.OfferDurationLabel(i), where + " duration line");
-                            }
-                            else
-                                StringAssert.Contains(duration, panel.OfferMeta(i), where + " duration on line 2");
-                            StringAssert.DoesNotContain("…", panel.OfferMeta(i), where);
+                            Assert.IsEmpty(panel.OfferDurationBelow(i), where + " the duration takes no line of its own");
+                            AssertWhole(panel.OfferRewardLabel(i), reward, where + " reward");
+                            AssertWhole(panel.OfferDurationLabel(i), duration, where + " duration");
+                            var rewardRect = MapCityPanelFeedbackTests.WorldRect(panel.OfferRewardLabel(i).rectTransform);
+                            var durationRect = MapCityPanelFeedbackTests.WorldRect(panel.OfferDurationLabel(i).rectTransform);
+                            Assert.LessOrEqual(durationRect.yMax, rewardRect.yMin + 0.01f, where + " the duration under the reward");
+                            Assert.GreaterOrEqual(durationRect.yMin, cardRect.yMin - 0.01f, where + " inside the card");
+                            Assert.LessOrEqual(rewardRect.yMax, cardRect.yMax + 0.01f, where + " inside the card");
+                            Assert.LessOrEqual(titleRect.xMax, rewardRect.xMin + 0.5f, where + " the destination leaves the reward alone");
+                            Assert.LessOrEqual(MapTextFit.Width(meta, meta.text), meta.rectTransform.rect.width + 0.5f, where + " line 2 fits its room");
+                            Assert.LessOrEqual(metaRect.xMax, Mathf.Min(rewardRect.xMin, durationRect.xMin) + 0.5f, where + " line 2 leaves the right column alone");
+                            StringAssert.DoesNotEndWith("…", panel.OfferMeta(i), where + " the weight is never cut");
                             Assert.GreaterOrEqual(meta.fontSize, readable, where + " at least 12 pt");
+                            Assert.GreaterOrEqual(panel.OfferRewardLabel(i).fontSize, readable, where + " reward at least 12 pt");
+                            Assert.GreaterOrEqual(panel.OfferDurationLabel(i).fontSize, readable, where + " duration at least 12 pt");
                             var hit = MapManagementLayout.HitRect(panel.OfferRect(i), scale);
                             Assert.GreaterOrEqual(hit.height, MapCommandLayout.MinTouchPixels - 0.5f, where);
                         }
@@ -148,18 +162,22 @@ namespace LogistiCore.Tests
                         StringAssert.DoesNotContain(",00", panel.OfferReward(2), label + " whole LGC without zero decimals");
                         StringAssert.DoesNotContain(".00", panel.OfferReward(2), label);
 
-                        // Bonus line under the jobs: the backend's lowest–highest percentage.
+                        // The bonus badge in the warehouse row, over the jobs: the backend's lowest–highest percentage.
                         Assert.IsTrue(panel.BonusFromBackend, label);
                         StringAssert.Contains("5", panel.BonusText, label);
                         StringAssert.Contains("15", panel.BonusText, label);
                         StringAssert.Contains("–", panel.BonusText, label);
+                        StringAssert.DoesNotContain("…", panel.BonusText, label + " the badge is whole");
                         var bonus = panel.BonusLabel;
-                        AssertFits(bonus, label + " bonus line");
-                        var lastCard = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(panel.OfferRowCount - 1));
+                        AssertFits(bonus, label + " bonus badge");
+                        Assert.LessOrEqual(MapTextFit.Width(bonus, bonus.text), bonus.rectTransform.rect.width + 0.5f, label + " the badge text fits the badge");
+                        var firstCard = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(0));
                         var bonusRect = MapCityPanelFeedbackTests.WorldRect(bonus.rectTransform);
-                        Assert.LessOrEqual(bonusRect.yMax, lastCard.yMin + 0.01f, label + " under the jobs");
+                        var image = MapCityPanelFeedbackTests.WorldRect(panel.ImageRect);
+                        Assert.GreaterOrEqual(bonusRect.yMin, firstCard.yMax - 0.01f, label + " over the jobs");
+                        Assert.LessOrEqual(bonusRect.yMax, image.yMin + 0.01f, label + " under the banner");
                         var font = MapCommandLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], true).CanvasFont;
-                        Assert.Less(bonus.fontSize, font, label + " a small line");
+                        Assert.Less(bonus.fontSize, font, label + " a small badge");
                     }
                 }
 
@@ -167,10 +185,11 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(MapDispatch.ChooseRoute("c-afyon", "rt-06-03-fastest"));
                 var picked = shell.CityPanel;
                 Assert.AreEqual(MapDispatchCopy.Duration(199800, LocaleService.CurrentCulture), picked.OfferDuration(1));
+                AssertWhole(picked.OfferDurationLabel(1), picked.OfferDuration(1), "after a route pick");
                 AssertFits(picked.OfferMetaLabel(1), "after a route pick");
                 AssertFits(picked.OfferTitleLabel(0), "after a route pick");
 
-                // Without a backend bonus the line explains the warehouse bonus instead.
+                // Without a backend bonus there is no bonus copy at all: the client never writes a share of its own.
                 LocaleService.TrySelect(LocaleCodes.Turkish);
                 MapJobsStore.Override(MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[]
                 {
@@ -178,7 +197,8 @@ namespace LogistiCore.Tests
                 }));
                 shell.ShowCity("tr-06-ankara");
                 Assert.IsFalse(shell.CityPanel.BonusFromBackend);
-                Assert.AreEqual(MapDispatchCard.Resolve(OpsContent.CityWarehouseHint), shell.CityPanel.BonusText);
+                Assert.IsEmpty(shell.CityPanel.BonusText, "no bonus badge without the backend's share");
+                Assert.IsFalse(shell.CityPanel.BonusLabel.gameObject.activeInHierarchy, "no bonus badge without the backend's share");
             }
             finally
             {
@@ -190,12 +210,11 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// Owner decision 12 Dec (fb3 c): the city panel keeps its width; cold cargo is the snowflake icon only (no
-        /// "Soğuk yük" word); the route count is a small "2 rota" tag ("2 routes", "2 Routen"); reward · duration stay
-        /// whole. Owner decision fb4: a job with one route gets the same small tag, "Tek rota" ("Single route",
-        /// "Eine Route"), placed by the same rules; only the destination may end with "…".
+        /// "Soğuk yük" word). Step 5 (16 Dec): the card carries no route-count tag any more ("2 rota", "Tek rota");
+        /// the route is chosen on the job screen. The destination, the reward and the duration stay whole.
         /// </summary>
         [Test]
-        public void CityCards_ColdIsOnlyTheIconAndRoutesAreASmallTag_ThreeResolutionsEnTrDe()
+        public void CityCards_ColdIsOnlyTheIconAndThereIsNoRouteTag_ThreeResolutionsEnTrDe()
         {
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
@@ -229,13 +248,11 @@ namespace LogistiCore.Tests
                 foreach (var locale in Locales)
                 {
                     Assert.IsTrue(LocaleService.TrySelect(locale), locale);
-                    var three = locale == LocaleCodes.Turkish ? "3 rota" : locale == LocaleCodes.German ? "3 Routen" : "3 routes";
-                    var two = locale == LocaleCodes.Turkish ? "2 rota" : locale == LocaleCodes.German ? "2 Routen" : "2 routes";
-                    var single = locale == LocaleCodes.Turkish ? "Tek rota" : locale == LocaleCodes.German ? "Eine Route" : "Single route";
                     for (var s = 0; s < Screens.Length; s++)
                     {
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
                         shell.CloseContext();
+                        Fb12CityPanelAndCargoTests.PinScale(shell, Screens[s].x, Screens[s].y);
                         shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                         var before = shell.CityPanel != null ? ((RectTransform)shell.CityPanel.transform).rect.width : 0f;
                         shell.ShowCity("tr-06-ankara");
@@ -248,52 +265,50 @@ namespace LogistiCore.Tests
                             widths[s] = width;
                         Assert.AreEqual(widths[s], width, 0.5f, label + " the same width in every language");
 
-                        Assert.AreEqual(three, panel.OfferRoutes(0), label);
-                        Assert.AreEqual(two, panel.OfferRoutes(1), label);
-                        Assert.AreEqual(single, panel.OfferRoutes(2), label + " one route: the single-route tag");
                         Assert.IsTrue(panel.OfferColdVisible(0), label + " the snowflake marks cold cargo");
                         Assert.IsTrue(panel.OfferColdVisible(1), label);
                         Assert.IsFalse(panel.OfferColdVisible(2), label);
                         for (var i = 0; i < panel.OfferRowCount; i++)
                         {
                             var where = label + " card " + i;
-                            for (var w = 0; w < coldWords.Length; w++)
+                            Assert.IsEmpty(panel.OfferRoutes(i), where + " no route tag on the card");
+                            var tagRect = panel.OfferRoutesRect(i);
+                            Assert.IsTrue(tagRect == null || !tagRect.gameObject.activeInHierarchy, where + " no route tag on the card");
+                            foreach (var text in panel.OfferRect(i).GetComponentsInChildren<Text>(false))
                             {
-                                StringAssert.DoesNotContain(coldWords[w], panel.OfferMeta(i), where + " no cold word");
-                                StringAssert.DoesNotContain(coldWords[w], panel.OfferTitle(i), where + " no cold word");
+                                for (var w = 0; w < coldWords.Length; w++)
+                                    StringAssert.DoesNotContain(coldWords[w], text.text, where + " " + text.name + " no cold word");
+                                StringAssert.DoesNotContain("rota", text.text, where + " " + text.name + " no route count");
+                                StringAssert.DoesNotContain("Route", text.text, where + " " + text.name);
+                                StringAssert.DoesNotContain("route", text.text, where + " " + text.name);
                             }
 
-                            StringAssert.DoesNotContain("rota", panel.OfferMeta(i), where + " the count is a tag, not text");
-                            StringAssert.DoesNotContain("Route", panel.OfferMeta(i), where);
-                            StringAssert.DoesNotContain("route", panel.OfferMeta(i), where);
-                            StringAssert.DoesNotContain("…", panel.OfferMeta(i), where + " reward · duration whole");
-                            StringAssert.DoesNotContain("…", panel.OfferRoutes(i), where + " the tag is whole");
-                            if (panel.OfferTitle(i).EndsWith("…"))
-                                StringAssert.StartsWith("→ ", panel.OfferTitle(i), where + " only the destination is cut");
-                            StringAssert.Contains(panel.OfferReward(i), panel.OfferMeta(i), where);
-                            if (panel.OfferDurationBelow(i).Length == 0)
-                                StringAssert.Contains(panel.OfferDuration(i), panel.OfferMeta(i), where);
-                            Assert.IsNotEmpty(panel.OfferRoutes(i), where + " every card with route options has a tag");
+                            StringAssert.EndsWith("18 t", panel.OfferMeta(i), where + " the weight is never cut");
+                            StringAssert.DoesNotContain("…", panel.OfferTitle(i), where + " the destination is never cut");
+                            Assert.IsTrue(panel.DestinationFits(i), where + " the destination is drawn whole");
+                            AssertWhole(panel.OfferRewardLabel(i), panel.OfferReward(i), where + " reward");
+                            AssertWhole(panel.OfferDurationLabel(i), panel.OfferDuration(i), where + " duration");
 
                             var card = MapCityPanelFeedbackTests.WorldRect(panel.OfferRect(i));
-                            var tag = MapCityPanelFeedbackTests.WorldRect(panel.OfferRoutesRect(i));
-                            var tagText = panel.OfferRoutesLabel(i);
-                            Assert.IsTrue(card.Contains(tag.min) && card.Contains(tag.max), where + " the tag is inside the card");
-                            // fb9: in the tag's own units; the world rect scales with the canvas, which follows the Game view's size.
-                            Assert.LessOrEqual(MapTextFit.Width(tagText, tagText.text), panel.OfferRoutesRect(i).rect.width + 0.5f, where + " the tag text is whole");
-                            Assert.LessOrEqual(tagText.fontSize, panel.OfferMetaLabel(i).fontSize, where + " a small tag");
                             var meta = MapCityPanelFeedbackTests.WorldRect(panel.OfferMetaLabel(i).rectTransform);
                             var title = MapCityPanelFeedbackTests.WorldRect(panel.OfferTitleLabel(i).rectTransform);
-                            Assert.IsFalse(tag.Overlaps(meta), where + " the tag leaves reward · duration alone");
-                            Assert.IsFalse(tag.Overlaps(title), where + " the tag leaves the destination alone");
-                            if (panel.OfferRoutesOnOwnLine(i))
+                            var reward = MapCityPanelFeedbackTests.WorldRect(panel.OfferRewardLabel(i).rectTransform);
+                            var duration = MapCityPanelFeedbackTests.WorldRect(panel.OfferDurationLabel(i).rectTransform);
+                            Assert.IsFalse(title.Overlaps(reward), where + " the destination leaves the reward alone");
+                            Assert.IsFalse(meta.Overlaps(duration), where + " line 2 leaves the duration alone");
+                            if (panel.OfferColdVisible(i))
                             {
-                                // FB6: rather than cut the destination to "→…", the tag takes a line under line 2.
-                                Assert.IsFalse(panel.OfferRoutesOnTitleLine(i), where);
-                                Assert.LessOrEqual(tag.yMax, meta.yMin + 0.01f, where + " the tag's own line is under line 2");
+                                var cold = MapCityPanelFeedbackTests.WorldRect(panel.OfferColdRect(i));
+                                Assert.IsTrue(card.Contains(cold.min) && card.Contains(cold.max), where + " the snowflake is inside the card");
+                                Assert.IsFalse(cold.Overlaps(title), where + " the snowflake leaves the destination alone");
+                                Assert.IsFalse(cold.Overlaps(meta), where + " the snowflake leaves cargo · weight alone");
+                                Assert.IsFalse(cold.Overlaps(reward), where + " the snowflake leaves the reward alone");
+                                Assert.IsFalse(cold.Overlaps(duration), where + " the snowflake leaves the duration alone");
+                                Assert.GreaterOrEqual(cold.xMin, title.xMax - 0.5f, where + " the snowflake at the end of line 1");
                             }
+
                             var metaLabel = panel.OfferMetaLabel(i);
-                            Assert.LessOrEqual(MapTextFit.Width(metaLabel, metaLabel.text), metaLabel.rectTransform.rect.width + 0.5f, where + " line 2 fits beside the tag");
+                            Assert.LessOrEqual(MapTextFit.Width(metaLabel, metaLabel.text), metaLabel.rectTransform.rect.width + 0.5f, where + " line 2 fits its room");
                         }
                     }
                 }
@@ -442,6 +457,16 @@ namespace LogistiCore.Tests
         }
 
         // --- helpers -------------------------------------------------------------------------------------------
+
+        /// <summary>The label shows <paramref name="expected"/> whole: the same text, no "…", inside its own rect.</summary>
+        static void AssertWhole(Text text, string expected, string label)
+        {
+            Assert.IsNotNull(text, label);
+            Assert.IsTrue(text.gameObject.activeInHierarchy, label + " is shown");
+            Assert.AreEqual(expected, text.text, label + " whole");
+            StringAssert.DoesNotContain("…", text.text, label);
+            Assert.LessOrEqual(MapTextFit.Width(text, text.text), text.rectTransform.rect.width + 0.5f, label + " fits its line at size " + text.fontSize);
+        }
 
         static void AssertFits(Text text, string label)
         {

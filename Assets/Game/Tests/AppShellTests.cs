@@ -599,7 +599,16 @@ namespace LogistiCore.Tests
             }
 
             Assert.IsTrue(metrics.ContextOpen, width + "x" + height);
-            Assert.AreEqual(width, metrics.Context.xMax, 0.5f, width + "x" + height);
+            // Visual identity step 5 (16 Dec): the panel is floating glass inside the safe area (was: a strip that ran
+            // to the screen's right edge): 8 pt from the safe area's right edge, 35 % of the screen wide and 360 pt
+            // at most; the map viewport ends where it begins.
+            var point = UiScale.Screen(height);
+            var edge = UiMetrics.Edge * point;
+            Assert.AreEqual(safe.xMax - edge, metrics.Context.xMax, 0.5f, width + "x" + height);
+            Assert.AreEqual(Mathf.Min(UiMetrics.PanelWidthPixels(width, point), safe.width - edge * 2f), metrics.Context.width, 0.5f, width + "x" + height);
+            Assert.IsTrue(ShellFrameLayout.Contains(safe, metrics.Context), width + "x" + height + " the panel inside the safe area: " + metrics.Context);
+            Assert.IsFalse(Overlaps(metrics.Context, metrics.Summary), width + "x" + height);
+            Assert.LessOrEqual(metrics.Viewport.xMax, metrics.Context.xMin + 0.5f, width + "x" + height + " the map viewport ends at the panel");
             var contextSafe = Mathf.Min(metrics.Context.xMax, safe.xMax) - Mathf.Max(metrics.Context.xMin, safe.xMin);
             var inner = contextSafe - metrics.FontPixels * 2.4f;
             Assert.Greater(inner, 72f, width.ToString());

@@ -81,8 +81,9 @@ namespace LogistiCore.Tests
                     Assert.Greater(panel.OfferRowCount, 0, label);
                     var pose = Pose(camera);
 
-                    // One tap on the first job: the big screen, on that job, at its route step.
-                    Assert.IsTrue(panel.TapOffer(0), label);
+                    // Step 5 (16 Dec): a tap selects the job and draws its route; "Go to job" opens the big screen,
+                    // on that job, at its route step.
+                    SelectThenGo(shell, 0, label);
                     var jobs = shell.Management.Jobs;
                     Assert.IsTrue(shell.ManagementOpen, label);
                     Assert.IsTrue(shell.Management.Expanded, label + " the big screen, no compact step");
@@ -101,13 +102,13 @@ namespace LogistiCore.Tests
                     AssertPose(pose, camera, label + " back");
 
                     // Close (the detail's X) does the same.
-                    Assert.IsTrue(panel.TapOffer(0), label);
+                    SelectThenGo(shell, 0, label);
                     jobs.CloseFromDetail();
                     Assert.IsFalse(shell.ManagementOpen, label);
                     Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " close returns to the city panel too");
 
                     // The panel's own close button as well.
-                    Assert.IsTrue(panel.TapOffer(0), label);
+                    SelectThenGo(shell, 0, label);
                     shell.CloseManagementPanel();
                     Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label);
                     AssertPose(pose, camera, label + " panel close");
@@ -200,7 +201,7 @@ namespace LogistiCore.Tests
                 shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
                 MapDispatchDemo.Begin();
                 shell.ShowCity("tr-06-ankara");
-                Assert.IsTrue(shell.CityPanel.TapOffer(0));
+                SelectThenGo(shell, 0, "the demo's first job");
                 var jobs = shell.Management.Jobs;
                 Assert.AreEqual(MapCommandShell.JobReturn.City, shell.PendingJobReturn);
                 // Edit mode has no running rig to move; the fold and the forgotten return are what is checked here
@@ -214,6 +215,23 @@ namespace LogistiCore.Tests
                 if (scene.IsValid() && scene.isLoaded)
                     EditorSceneManager.CloseScene(scene, true);
             }
+        }
+
+        /// <summary>
+        /// Step 5 (owner, 16 Dec; was "one tap opens the job"): a tap on a city card only selects it (cyan line) and
+        /// draws its route, the city panel stays; the fixed "Go to job" button opens the selected job.
+        /// </summary>
+        internal static void SelectThenGo(MapCommandShell shell, int index, string label)
+        {
+            var panel = shell.CityPanel;
+            Assert.IsTrue(panel.GoVisible, label + " the primary button is there with the cards");
+            Assert.IsTrue(panel.TapOffer(index), label + " the card takes the tap");
+            Assert.IsTrue(panel.OfferSelected(index), label + " a tap selects the card");
+            Assert.AreEqual(index, panel.SelectedIndex, label + " one card is selected");
+            Assert.AreEqual(panel.OfferId(index), MapRoutePreview.Key.Substring(MapRoutePreview.Key.Length - panel.OfferId(index).Length), label + " the selected job's route is on the map");
+            Assert.IsFalse(shell.ManagementOpen, label + " a tap on a card opens nothing");
+            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the city panel stays");
+            Assert.IsTrue(panel.TapGo(), label + " \"Go to job\" opens the selected job");
         }
 
         static Camera FindCamera(UnityEngine.SceneManagement.Scene scene)
