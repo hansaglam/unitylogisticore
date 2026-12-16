@@ -23,6 +23,38 @@ namespace LogistiCore.UI
         /// <summary>Panel and screen fade (the brief asks for 150–200 ms).</summary>
         public const float TransitionSeconds = 0.18f;
 
+        // The motion tokens of the art direction guide (chapter 8, approved 16 Dec). The ones no screen reads
+        // yet are taken up as each screen moves to the new look.
+
+        /// <summary>Everything that opens also closes, shorter, fading.</summary>
+        public const float CloseSeconds = 0.12f;
+
+        /// <summary>The tab bar sliding away and back.</summary>
+        public const float TabBarSlideSeconds = 0.20f;
+
+        /// <summary>A route preview appearing on the map.</summary>
+        public const float RoutePreviewSeconds = 0.35f;
+
+        /// <summary>A number falling to the backend's new value; silent.</summary>
+        public const float CountDownSeconds = 0.4f;
+
+        /// <summary>A toast stays this long (an error a little longer), comes in with the open time and fades out slower.</summary>
+        public const float ToastSeconds = 3f;
+        public const float ErrorToastSeconds = 4f;
+        public const float ToastOutSeconds = 0.35f;
+
+        /// <summary>A panel comes in from its own side over this many points.</summary>
+        public const float PanelSlidePoints = 16f;
+
+        /// <summary>Secondary and text buttons shrink to this when pressed; the icon button uses <see cref="UiPressFeel.PressedScale"/>.</summary>
+        public const float SoftPressScale = 0.97f;
+
+        /// <summary>One turn of the "working" mark.</summary>
+        public const float SpinnerTurnSeconds = 0.8f;
+
+        /// <summary>A loading state shows only after this long, so a fast answer does not flash.</summary>
+        public const float LoadingDelaySeconds = 0.3f;
+
         public const int HighCoins = 10;
         public const int MediumCoins = 5;
         public const int HighXpPieces = 6;

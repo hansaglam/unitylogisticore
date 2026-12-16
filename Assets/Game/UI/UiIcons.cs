@@ -87,6 +87,10 @@ namespace LogistiCore.UI
         public const string EventSnow = "weather_snowy";
         public const string EventPassClosure = "block";
 
+        /// <summary>The turning "working" mark (<see cref="UiSpinner"/>) and the "no connection" pill.</summary>
+        public const string Spinner = "progress_activity";
+        public const string Offline = "cloud_off";
+
         internal const string Folder = "Icons/";
         const float PixelsPerUnit = 96f;
 

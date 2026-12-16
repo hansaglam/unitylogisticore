@@ -43,6 +43,10 @@ namespace LogistiCore.UI
         FacilityEffectsSettings _effects;
         bool _roleKnown;
         bool _back;
+        float _pressedScale = PressedScale;
+        RectTransform _drop;
+        float _dropUnits;
+        bool _held;
 
         /// <summary>0 at rest, 1 fully pressed.</summary>
         public float Pressed => _press;
@@ -96,6 +100,35 @@ namespace LogistiCore.UI
 
         /// <summary>True for a button marked with <see cref="Silence"/>.</summary>
         public bool Silenced => _silent;
+
+        /// <summary>
+        /// How far this button shrinks when pressed: <see cref="PressedScale"/> for an icon button (the default),
+        /// <see cref="UiFeel.SoftPressScale"/> for the wider secondary and text buttons.
+        /// </summary>
+        public UiPressFeel Shrink(float pressedScale)
+        {
+            _pressedScale = Mathf.Clamp(pressedScale, 0.5f, 1f);
+            return this;
+        }
+
+        /// <summary>
+        /// Makes this the primary button's feel: pressed, <paramref name="face"/> drops by
+        /// <paramref name="units"/> onto the edge under it and nothing shrinks, so the button keeps its size.
+        /// </summary>
+        public UiPressFeel Drop(RectTransform face, float units)
+        {
+            _drop = face;
+            _dropUnits = units;
+            ApplyDrop();
+            return this;
+        }
+
+        /// <summary>Keeps a dropping button down (disabled or sending) or lets it up again.</summary>
+        public void Hold(bool held)
+        {
+            _held = held;
+            ApplyDrop();
+        }
 
         /// <summary>
         /// Gives every button under <paramref name="root"/> the feel; returns how many were new. Uses
@@ -207,6 +240,17 @@ namespace LogistiCore.UI
             _down = false;
             _press = 0f;
             transform.localScale = Vector3.one;
+            ApplyDrop();
+        }
+
+        void ApplyDrop()
+        {
+            if (_drop == null)
+                return;
+            var depth = _held ? 1f : (_scales ? UiFeel.EaseOutCubic(_press) : 0f);
+            var at = _drop.anchoredPosition;
+            at.y = -_dropUnits * depth;
+            _drop.anchoredPosition = at;
         }
 
         void Update()
@@ -226,7 +270,13 @@ namespace LogistiCore.UI
             if (!_scales)
                 _press = target;
 
-            var s = _scales ? Mathf.Lerp(1f, PressedScale, UiFeel.EaseOutCubic(_press)) : 1f;
+            if (_drop != null)
+            {
+                ApplyDrop();
+                return _down || _press > 0f;
+            }
+
+            var s = _scales ? Mathf.Lerp(1f, _pressedScale, UiFeel.EaseOutCubic(_press)) : 1f;
             if (_press <= 0f)
                 s = 1f;
             transform.localScale = new Vector3(s, s, 1f);
