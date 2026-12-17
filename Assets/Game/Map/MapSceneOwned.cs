@@ -9,7 +9,9 @@ namespace LogistiCore.Map
     /// never land in the scene file; that flag also keeps them alive when the scene unloads, so every visit to another
     /// tab left four layers running. This destroys the object when its scene unloads, and when the app quits (in the
     /// editor that is leaving Play mode, which unloads no scene: the leftovers kept old event handlers alive).
-    /// The handlers are taken in OnEnable, so a script reload during Play mode does not drop them.
+    /// The handlers are taken in OnEnable, so a script reload during Play mode does not drop them, and are kept
+    /// while the object is switched off: the map is hidden, not unloaded, behind Company and the Facility, and a
+    /// hidden layer must still end with its scene.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapSceneOwned : MonoBehaviour
@@ -39,11 +41,6 @@ namespace LogistiCore.Map
             if (_ownerHandle == 0 && gameObject.scene.IsValid())
                 _ownerHandle = gameObject.scene.handle;
             Listen();
-        }
-
-        void OnDisable()
-        {
-            Stop();
         }
 
         void OnDestroy()

@@ -232,9 +232,11 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Asks for the switch on the first frame after the tap. A loaded screen replaces this bar before its
-        /// next frame; when the bar is still here two frames later nothing was loaded (the screen is not in the
-        /// build), so the veil goes and the bar shows the screen's own tab again. Nothing is asked for twice.
+        /// Asks for the switch on the first frame after the tap (once the screen left before has finished
+        /// unloading). While the screen asked for loads, the veil stays; the arriving screen switches this bar's
+        /// screen off or replaces it (<see cref="OnDisable"/> clears the leave). When the bar is still here two
+        /// frames later and nothing is loading, nothing was loaded (the screen is not in the build), so the veil
+        /// goes and the bar shows the screen's own tab again. Nothing is asked for twice.
         /// </summary>
         internal void StepLeave(int frame)
         {
@@ -243,18 +245,29 @@ namespace LogistiCore.UI
 
             if (!_leaveAsked)
             {
+                if (AppNavigation.Unloading)
+                    return;
+
                 _leaveAsked = true;
                 _leaveFrame = frame;
                 AppNavigation.ShowTab(_leaving);
                 return;
             }
 
-            if (frame <= _leaveFrame + 1)
+            if (AppNavigation.Loading || frame <= _leaveFrame + 1)
                 return;
 
+            EndLeave();
+        }
+
+        /// <summary>Takes the veil away and shows the screen's own tab again.</summary>
+        void EndLeave()
+        {
             _leaving = AppTab.None;
+            _leaveAsked = false;
             ShowVeil(false);
-            Paint();
+            if (_built)
+                Paint();
         }
 
         void ShowVeil(bool shown)
@@ -312,6 +325,10 @@ namespace LogistiCore.UI
         void OnDisable()
         {
             Unsubscribe();
+            // The screen is switched off behind the one that arrived (the map stays loaded): when it shows again
+            // it starts without the veil and with its own tab.
+            if (_leaving != AppTab.None)
+                EndLeave();
         }
 
         void OnDestroy()

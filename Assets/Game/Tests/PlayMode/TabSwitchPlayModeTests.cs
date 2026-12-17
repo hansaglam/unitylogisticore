@@ -40,8 +40,14 @@ namespace LogistiCore.Tests
             bar.TabButton(AppTab.Company).onClick.Invoke();
             Assert.AreEqual(AppTab.Facility, bar.Leaving);
 
-            for (var i = 0; i < 6 && SceneManager.GetActiveScene().name != AppNavigation.FacilitySceneName; i++)
+            // The Facility loads next to the map; until it is there the map stays up under the veil.
+            for (var i = 0; i < 600 && SceneManager.GetActiveScene().name != AppNavigation.FacilitySceneName; i++)
+            {
+                Assert.IsTrue(bar.VeilShown, "the veil stays until the screen is there");
+                Assert.AreEqual(AppTab.Facility, bar.Active);
                 yield return null;
+            }
+
             Assert.AreEqual(AppNavigation.FacilitySceneName, SceneManager.GetActiveScene().name, "the Facility loaded, not the Company");
             yield return null;
             yield return null;
@@ -56,9 +62,16 @@ namespace LogistiCore.Tests
             next.TabButton(AppTab.WorldMap).onClick.Invoke();
             Assert.AreEqual(AppTab.WorldMap, next.Active);
             Assert.IsTrue(next.VeilShown);
-            for (var i = 0; i < 6 && SceneManager.GetActiveScene().name != AppNavigation.MapSceneName; i++)
+            for (var i = 0; i < 600 && SceneManager.GetActiveScene().name != AppNavigation.MapSceneName; i++)
                 yield return null;
             Assert.AreEqual(AppNavigation.MapSceneName, SceneManager.GetActiveScene().name);
+
+            // The same map comes back, and its bar starts clean: no veil, its own tab.
+            Assert.AreSame(bar, FindInActiveScene<AppTabBar>(), "the map was kept, not loaded again");
+            Assert.IsTrue(bar.isActiveAndEnabled);
+            Assert.AreEqual(AppTab.None, bar.Leaving);
+            Assert.IsFalse(bar.VeilShown, "the map comes back without the veil");
+            Assert.AreEqual(AppTab.WorldMap, bar.Active);
         }
 
         [UnityTest]

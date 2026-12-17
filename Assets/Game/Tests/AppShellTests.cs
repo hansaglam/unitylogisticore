@@ -99,7 +99,8 @@ namespace LogistiCore.Tests
         [Test]
         public void Routes_RequestLandscapeForEveryScreen()
         {
-            Assert.AreEqual(LoadSceneMode.Single, AppNavigation.NavigationMode);
+            // Company and Facility load next to the map, which no route unloads (tab switch speed, steps 3 and 4).
+            Assert.AreEqual(LoadSceneMode.Additive, AppNavigation.NavigationMode);
             Assert.AreEqual(AppNavigation.MapSceneName, AppNavigation.MapDestination.SceneName);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.MapDestination.Layout);
             Assert.AreEqual(ScreenLayoutMode.Landscape, AppNavigation.CompanyDestination.Layout);

@@ -32,12 +32,10 @@ namespace LogistiCore.Tests
 
                 for (var i = 0; i < 3; i++)
                 {
-                    // A real Single load through the tab: the regression was an Awake that ran
-                    // before the scene counted as loaded and silently made no chrome.
+                    // A real load through the tab (next to the map, which stays loaded): the regression was an
+                    // Awake that ran before the scene counted as loaded and silently made no chrome.
                     AppNavigation.ShowTab(AppTab.Facility);
-                    yield return null;
-                    yield return null;
-                    yield return null;
+                    yield return WaitSettled(AppNavigation.FacilitySceneName);
                     AssertSettled(AppNavigation.FacilitySceneName, ScreenLayoutMode.Landscape);
                     var shell = FindInActiveScene<FacilityShell>();
                     Assert.IsNotNull(shell, "FacilityShell missing on cycle " + i);
@@ -69,9 +67,7 @@ namespace LogistiCore.Tests
 
                     // The player can leave: the World Map tab goes back to the map.
                     tabs.TabButton(AppTab.WorldMap).onClick.Invoke();
-                    yield return null;
-                    yield return null;
-                    yield return null;
+                    yield return WaitSettled(AppNavigation.MapSceneName);
                     AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
                     Assert.IsNotNull(FindInActiveScene<MapCommandShell>());
                 }
@@ -170,18 +166,18 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(companyTab);
                     yield return WaitForLabel(companyTab, "Company", "Şirket", "Unternehmen");
                     companyTab.onClick.Invoke();
-                    yield return null;
-                    yield return null;
+                    yield return WaitSettled(AppNavigation.CompanySceneName);
 
                     AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Landscape);
                     Assert.AreEqual(1, CountInActiveScene<CompanyShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapCommandShell>());
                     Assert.AreEqual(0, CountInActiveScene<MapCameraRig>());
-                    // fb9: the map's runtime layers end with the map scene; before, every visit left four running.
-                    Assert.AreEqual(0, CountLive<MapRouteLayer>(), "Route layers outlive the map on cycle " + i);
-                    Assert.AreEqual(0, CountLive<MapRoadNetworkLayer>(), "Road layers outlive the map on cycle " + i);
-                    Assert.AreEqual(0, CountLive<MapRoadEventLayer>(), "Event layers outlive the map on cycle " + i);
-                    Assert.AreEqual(0, CountLive<MapRoutePreviewLayer>(), "Preview layers outlive the map on cycle " + i);
+                    // fb9: every visit to another tab used to leave four more map layers running. The map now stays
+                    // loaded behind the Company screen, so there is exactly one of each, switched off, on every cycle.
+                    AssertOneHidden<MapRouteLayer>("Route layers on cycle " + i);
+                    AssertOneHidden<MapRoadNetworkLayer>("Road layers on cycle " + i);
+                    AssertOneHidden<MapRoadEventLayer>("Event layers on cycle " + i);
+                    AssertOneHidden<MapRoutePreviewLayer>("Preview layers on cycle " + i);
                     var company = FindInActiveScene<CompanyShell>();
                     Assert.IsNotNull(company);
                     Assert.IsNull(FindNamed(company.transform, "Home"));
@@ -209,8 +205,7 @@ namespace LogistiCore.Tests
                     StringAssert.DoesNotContain("no company", company.Body.ToLowerInvariant());
 
                     company.TabBar.TabButton(AppTab.WorldMap).onClick.Invoke();
-                    yield return null;
-                    yield return null;
+                    yield return WaitSettled(AppNavigation.MapSceneName);
                 }
 
                 AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
@@ -238,8 +233,7 @@ namespace LogistiCore.Tests
             yield return null;
 
             FindInActiveScene<AppTabBar>().TabButton(AppTab.Company).onClick.Invoke();
-            yield return null;
-            yield return null;
+            yield return WaitSettled(AppNavigation.CompanySceneName);
             AssertSettled(AppNavigation.CompanySceneName, ScreenLayoutMode.Landscape);
             var company = FindInActiveScene<CompanyShell>();
             Assert.IsNotNull(company);
@@ -258,8 +252,7 @@ namespace LogistiCore.Tests
             Assert.That(company.TopBar.RegionLabel, Is.EqualTo("Europe").Or.EqualTo("Avrupa").Or.EqualTo("Europa"));
 
             chip.onClick.Invoke();
-            yield return null;
-            yield return null;
+            yield return WaitSettled(AppNavigation.MapSceneName);
             AssertSettled(AppNavigation.MapSceneName, ScreenLayoutMode.Landscape);
             map = FindInActiveScene<MapCommandShell>();
             Assert.IsNotNull(map);
@@ -591,10 +584,59 @@ namespace LogistiCore.Tests
                 EventSystem.current.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Waits for a route to end: the screen asked for is the active scene, nothing is loading and the screen
+        /// that was left has finished unloading. Five seconds at most; the checks that follow fail otherwise.
+        /// </summary>
+        static IEnumerator WaitSettled(string sceneName)
+        {
+            var waited = 0f;
+            while (waited < 5f
+                && (SceneManager.GetActiveScene().name != sceneName || AppNavigation.Loading || AppNavigation.Unloading))
+            {
+                yield return null;
+                waited += Time.unscaledDeltaTime;
+            }
+
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>Exactly one live <typeparamref name="T"/>, and it is switched off (the map is hidden, not unloaded).</summary>
+        static void AssertOneHidden<T>(string what) where T : Behaviour
+        {
+            var live = 0;
+            var enabled = 0;
+            var all = Resources.FindObjectsOfTypeAll<T>();
+            for (var i = 0; i < all.Length; i++)
+            {
+                if (all[i] == null || !(all[i].gameObject.scene.IsValid() || (all[i].gameObject.hideFlags & HideFlags.DontSave) != 0))
+                    continue;
+                live++;
+                if (all[i].isActiveAndEnabled)
+                    enabled++;
+            }
+
+            Assert.AreEqual(1, live, what + ": one, not one more per visit");
+            Assert.AreEqual(0, enabled, what + ": switched off while the map is hidden");
+        }
+
         static void AssertSettled(string sceneName, ScreenLayoutMode layout)
         {
             Assert.AreEqual(sceneName, SceneManager.GetActiveScene().name);
-            Assert.AreEqual(1, SceneManager.sceneCount);
+            if (sceneName == AppNavigation.MapSceneName)
+            {
+                Assert.AreEqual(1, SceneManager.sceneCount, "only the map is loaded");
+                Assert.IsFalse(AppNavigation.MapHidden);
+            }
+            else
+            {
+                // The map stays loaded, first and hidden, behind the screen; nothing else is loaded.
+                Assert.AreEqual(2, SceneManager.sceneCount, "the map and the screen");
+                Assert.AreEqual(AppNavigation.MapSceneName, SceneManager.GetSceneAt(0).name, "the map stays the first scene");
+                Assert.IsTrue(AppNavigation.MapHidden);
+            }
+
             Assert.AreEqual(layout, ScreenLayouts.Requested);
             Assert.IsFalse(Screen.autorotateToPortraitUpsideDown);
             if (layout == ScreenLayoutMode.Portrait)

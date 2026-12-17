@@ -38,6 +38,7 @@ namespace LogistiCore.Tests
             _bar = null;
             AppNavigation.BlockSceneLoad = false;
             AppNavigation.SceneAvailableOverride = null;
+            AppNavigation.SetLoadingForTests(false);
         }
 
         [Test]
@@ -115,6 +116,58 @@ namespace LogistiCore.Tests
             Assert.AreEqual(AppTab.WorldMap, _bar.Active);
             Assert.IsTrue(_bar.Cell(AppTab.WorldMap).enabled);
             Assert.IsFalse(_bar.Cell(AppTab.Company).enabled);
+        }
+
+        /// <summary>
+        /// Tab switch speed, steps 3 and 4: the screen loads next to the map over several frames. The veil stays
+        /// for all of them, and no other screen is asked for meanwhile.
+        /// </summary>
+        [Test]
+        public void WhileTheScreenLoads_TheVeilStays_AndNoOtherScreenIsAskedFor()
+        {
+            _bar.BeginLeave(AppTab.Company, 10);
+            _bar.StepLeave(11);
+            Assert.AreEqual(AppTab.Company, AppNavigation.LastTab, "the switch was asked for");
+
+            AppNavigation.SetLoadingForTests(true);
+            for (var frame = 12; frame < 80; frame++)
+            {
+                _bar.StepLeave(frame);
+                Assert.AreEqual(AppTab.Company, _bar.Leaving, "frame " + frame);
+                Assert.IsTrue(_bar.VeilShown, "the veil stays until the screen is there (frame " + frame + ")");
+                Assert.IsTrue(_bar.Cell(AppTab.Company).enabled, "frame " + frame);
+            }
+
+            AppNavigation.ShowTab(AppTab.Facility);
+            AppNavigation.ShowMap();
+            AppNavigation.ShowCompany();
+            Assert.AreEqual(AppTab.Company, AppNavigation.LastTab, "a screen on its way is not replaced by another request");
+
+            // Nothing arrived after all (not in the build): the screen is not left covered.
+            AppNavigation.SetLoadingForTests(false);
+            _bar.StepLeave(80);
+            Assert.AreEqual(AppTab.None, _bar.Leaving);
+            Assert.IsFalse(_bar.VeilShown);
+            Assert.AreEqual(AppTab.WorldMap, _bar.Active);
+        }
+
+        /// <summary>
+        /// Routes never scan for unused assets (that scan was most of the old switch time); the scan runs only
+        /// when the device reports low memory.
+        /// </summary>
+        [Test]
+        public void LowMemory_AsksForTheUnusedAssetScan_AndRoutesDoNot()
+        {
+            var before = AppNavigation.LowMemoryCleanups;
+
+            AppNavigation.ShowTab(AppTab.Facility);
+            AppNavigation.ShowTab(AppTab.WorldMap);
+            AppNavigation.ShowTab(AppTab.Company);
+            AppNavigation.ShowMap();
+            Assert.AreEqual(before, AppNavigation.LowMemoryCleanups, "a route asks for no scan");
+
+            AppNavigation.HandleLowMemory();
+            Assert.AreEqual(before + 1, AppNavigation.LowMemoryCleanups, "low memory asks for one");
         }
 
         [Test]

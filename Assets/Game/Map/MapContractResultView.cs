@@ -79,6 +79,7 @@ namespace LogistiCore.Map
         readonly HashSet<string> _seen = new HashSet<string>();
         readonly List<string> _pending = new List<string>();
         bool _baseline;
+        int _mapReturns;
         MapRoadDeliverySnapshot _last;
 
         public bool IsOpen => _open;
@@ -151,6 +152,15 @@ namespace LogistiCore.Map
         void OnEnable()
         {
             BuildIfNeeded();
+            // The map came back from behind another screen: as when it was loaded anew, what completed meanwhile is
+            // the baseline, not a result to open now.
+            if (_mapReturns != LogistiCore.UI.AppNavigation.MapReturns)
+            {
+                _mapReturns = LogistiCore.UI.AppNavigation.MapReturns;
+                if (!_open)
+                    ResetWatch();
+            }
+
             MapRoadDeliveriesRead.Applied -= OnDeliveriesApplied;
             MapRoadDeliveriesRead.Applied += OnDeliveriesApplied;
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;

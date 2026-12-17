@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,8 +21,18 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// Single-scene routes between the map, Company, and Facility. Every route is landscape. The game
-    /// opens on the map (the first build scene); there is no Home screen.
+    /// Routes between the map, Company, and Facility. Every route is landscape. The game opens on the map (the
+    /// first build scene); there is no Home screen.
+    /// <para>
+    /// The map stays loaded. Company and Facility load next to it (<see cref="NavigationMode"/>, asynchronously)
+    /// and become the active scene, so their light and render settings apply; in the frame a screen arrives the
+    /// map is hidden: its root objects are switched off, which stops its camera, audio listener, canvases, input
+    /// and every per-frame job. Going back switches the screen off, the map on again, and unloads the screen
+    /// behind it. Nothing on these routes collects garbage or scans for unused assets; that scan runs only when
+    /// the device reports low memory (<see cref="HandleLowMemory"/>). While a screen loads no other route starts.
+    /// When the map is not loaded (a test or an editor session that starts on another scene) the old route is
+    /// used: one synchronous Single load.
+    /// </para>
     /// Tabs that live inside the map (Contracts, Fleet, and Facility while its scene is missing)
     /// leave one pending map panel request that the map command shell takes when it is enabled.
     /// There is no persistent navigation object.
@@ -34,7 +45,8 @@ namespace LogistiCore.UI
         public const string MapScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         public const string CompanyScenePath = "Assets/Game/Scenes/Company.unity";
         public const string FacilityScenePath = "Assets/Game/Scenes/Facility.unity";
-        public const LoadSceneMode NavigationMode = LoadSceneMode.Single;
+        /// <summary>How Company and Facility load: next to the map, which is never unloaded by a route.</summary>
+        public const LoadSceneMode NavigationMode = LoadSceneMode.Additive;
         public const int TabCount = 5;
 
         public static readonly AppTab[] Tabs =
@@ -98,6 +110,33 @@ namespace LogistiCore.UI
         static bool _hasMapRequest;
         static MapModule _mapRequest;
         static bool _regionMenuRequest;
+        // What hiding the map switched off, so showing it switches exactly those on again.
+        static readonly List<GameObject> _mapOff = new List<GameObject>(8);
+        // The screen loaded next to the map, the one a new screen replaces, and the one being unloaded.
+        static Scene _screen;
+        static Scene _leftScreen;
+        static AsyncOperation _unload;
+
+        /// <summary>True from the moment a screen is asked for until it is there. No other route starts meanwhile.</summary>
+        public static bool Loading => _loading;
+
+        /// <summary>Edit Mode tests stand in for a screen that is on its way (nothing loads outside Play).</summary>
+        internal static void SetLoadingForTests(bool loading)
+        {
+            _loading = loading;
+        }
+
+        /// <summary>True while the screen that was left is still being unloaded behind the one now showing.</summary>
+        public static bool Unloading => _unload != null && !_unload.isDone;
+
+        /// <summary>True while the map is loaded but switched off behind Company or Facility.</summary>
+        public static bool MapHidden => _mapOff.Count > 0;
+
+        /// <summary>How many times the hidden map was shown again; a screen moment compares it to greet a return.</summary>
+        public static int MapReturns { get; private set; }
+
+        /// <summary>How many times low memory asked for the unused-asset scan (tests read it).</summary>
+        internal static int LowMemoryCleanups { get; private set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
@@ -108,7 +147,11 @@ namespace LogistiCore.UI
             LastTab = AppTab.None;
             LastRegion = DefaultRegion;
             ClearMapRequest();
+            ForgetScreens();
+            MapReturns = 0;
+            LowMemoryCleanups = 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            Application.lowMemory -= HandleLowMemory;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -116,6 +159,18 @@ namespace LogistiCore.UI
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
+            Application.lowMemory -= HandleLowMemory;
+            Application.lowMemory += HandleLowMemory;
+        }
+
+        /// <summary>
+        /// The device is short of memory: the one moment the unused-asset scan runs. Routes never run it, so what a
+        /// screen loaded stays for its next visit until the system asks for the memory back.
+        /// </summary>
+        internal static void HandleLowMemory()
+        {
+            LowMemoryCleanups++;
+            Resources.UnloadUnusedAssets();
         }
 
         public static void ShowMap()
@@ -142,6 +197,9 @@ namespace LogistiCore.UI
 
         public static void ShowCompany()
         {
+            if (_loading)
+                return;
+
             LastTab = AppTab.Company;
             ClearMapRequest();
             Go(CompanyDestination);
@@ -161,6 +219,9 @@ namespace LogistiCore.UI
         /// </summary>
         static void RequestMap(MapModule module, bool regionMenu)
         {
+            if (_loading)
+                return;
+
             _regionMenuRequest = regionMenu;
             LastTab = TabFor(module);
             _mapRequest = module;
@@ -171,6 +232,10 @@ namespace LogistiCore.UI
 
         public static void ShowTab(AppTab tab)
         {
+            // A screen is on its way: nothing else is asked for until it is there.
+            if (_loading)
+                return;
+
             AppAnalytics.Events.ScreenView(tab);
             switch (tab)
             {
@@ -314,6 +379,16 @@ namespace LogistiCore.UI
             if (BlockSceneLoad || _loading)
                 return;
 
+            var map = SceneManager.GetSceneByName(MapSceneName);
+            if (Application.isPlaying && map.IsValid() && map.isLoaded)
+            {
+                if (destination.SceneName == MapSceneName)
+                    ReturnToMap(map);
+                else
+                    LoadBesideMap(map, active, destination.SceneName);
+                return;
+            }
+
             _loading = true;
             try
             {
@@ -321,13 +396,107 @@ namespace LogistiCore.UI
                 // unloads. EventSystem.current stays the first enabled system, so the
                 // outgoing one would keep input and the editor would warn until unload.
                 // Deactivate it first. The incoming scene brings its own system.
-                DeactivateEventSystems();
-                SceneManager.LoadScene(destination.SceneName, NavigationMode);
+                DeactivateEventSystems(default);
+                SceneManager.LoadScene(destination.SceneName, LoadSceneMode.Single);
             }
             finally
             {
                 _loading = false;
             }
+        }
+
+        /// <summary>
+        /// Company or Facility next to the living map. Input goes quiet now (the incoming screen brings its own
+        /// event system, and two must never be enabled together); the rest happens when the screen is there
+        /// (<see cref="OnSceneLoaded"/>). Until then the screen being left stays up under the tab bar's veil.
+        /// </summary>
+        static void LoadBesideMap(Scene map, Scene active, string sceneName)
+        {
+            _loading = true;
+            _leftScreen = active != map && active.IsValid() ? active : default;
+            DeactivateEventSystems(map);
+            var load = SceneManager.LoadSceneAsync(sceneName, NavigationMode);
+            if (load != null)
+                return;
+
+            // Not in the build: nothing is coming, so the screen that is up takes its input back.
+            _loading = false;
+            _leftScreen = default;
+            if (!_screen.IsValid())
+            {
+                ShowMapObjects();
+                return;
+            }
+
+            var roots = _screen.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                var systems = roots[i].GetComponentsInChildren<EventSystem>(true);
+                for (var n = 0; n < systems.Length; n++)
+                    systems[n].gameObject.SetActive(true);
+            }
+        }
+
+        /// <summary>
+        /// Back to the map in this very call: the screen goes dark, the map comes back as it was left and is the
+        /// active scene again, and the screen unloads behind it.
+        /// </summary>
+        static void ReturnToMap(Scene map)
+        {
+            var screen = _screen;
+            _screen = default;
+            // The map is the active scene and the return is counted before its objects wake up, so what they do
+            // on waking (greeting the screen, taking the pending panel request) already sees the map as current.
+            SceneManager.SetActiveScene(map);
+            MapReturns++;
+            if (screen.IsValid() && screen.isLoaded)
+                SetRootsActive(screen, false);
+            ShowMapObjects();
+            if (screen.IsValid() && screen.isLoaded)
+                _unload = SceneManager.UnloadSceneAsync(screen);
+        }
+
+        /// <summary>Switches off the map's root objects that are on, and remembers them.</summary>
+        static void HideMapObjects(Scene map)
+        {
+            var roots = map.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (!roots[i].activeSelf)
+                    continue;
+                roots[i].SetActive(false);
+                _mapOff.Add(roots[i]);
+            }
+        }
+
+        /// <summary>Switches on again what hiding the map (and quieting its input) switched off.</summary>
+        static void ShowMapObjects()
+        {
+            for (var i = 0; i < _mapOff.Count; i++)
+            {
+                if (_mapOff[i] != null)
+                    _mapOff[i].SetActive(true);
+            }
+
+            _mapOff.Clear();
+        }
+
+        static void SetRootsActive(Scene scene, bool active)
+        {
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].activeSelf != active)
+                    roots[i].SetActive(active);
+            }
+        }
+
+        static void ForgetScreens()
+        {
+            _mapOff.Clear();
+            _screen = default;
+            _leftScreen = default;
+            _unload = null;
         }
 
         /// <summary>
@@ -348,7 +517,33 @@ namespace LogistiCore.UI
                 shell.TakeNavigationRequest();
         }
 
-        static void DeactivateEventSystems()
+        /// <summary>
+        /// The screen asked for is loaded (its objects are awake, nothing of it was drawn yet): it becomes the
+        /// active scene, the map is hidden, and a screen it replaces goes dark and unloads. All in this call, so
+        /// no frame shows two screens, two cameras or two audio listeners.
+        /// </summary>
+        static void ScreenArrived(Scene scene)
+        {
+            SceneManager.SetActiveScene(scene);
+            var map = SceneManager.GetSceneByName(MapSceneName);
+            if (map.IsValid() && map.isLoaded)
+                HideMapObjects(map);
+
+            var left = _leftScreen;
+            _leftScreen = default;
+            _screen = scene;
+            if (left.IsValid() && left.isLoaded && left != scene)
+            {
+                SetRootsActive(left, false);
+                _unload = SceneManager.UnloadSceneAsync(left);
+            }
+        }
+
+        /// <summary>
+        /// Switches every enabled event system off. Those of <paramref name="map"/> (the scene that stays) are
+        /// remembered, so showing the map switches them on again.
+        /// </summary>
+        static void DeactivateEventSystems(Scene map)
         {
             var count = SceneManager.sceneCount;
             for (var s = 0; s < count; s++)
@@ -364,8 +559,11 @@ namespace LogistiCore.UI
                     for (var n = 0; n < systems.Length; n++)
                     {
                         var system = systems[n];
-                        if (system != null && system.gameObject.activeSelf)
-                            system.gameObject.SetActive(false);
+                        if (system == null || !system.gameObject.activeSelf)
+                            continue;
+                        system.gameObject.SetActive(false);
+                        if (scene == map)
+                            _mapOff.Add(system.gameObject);
                     }
                 }
             }
@@ -373,6 +571,16 @@ namespace LogistiCore.UI
 
         static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (mode == LoadSceneMode.Single)
+            {
+                // Everything before this scene is gone, a hidden map included.
+                ForgetScreens();
+            }
+            else if (_loading && scene.name != MapSceneName)
+            {
+                ScreenArrived(scene);
+            }
+
             _loading = false;
             if (scene.name == CompanySceneName
                 || scene.name == MapSceneName

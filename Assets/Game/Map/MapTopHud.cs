@@ -269,6 +269,16 @@ namespace LogistiCore.Map
 
         public string LevelLabelText => _levelLabel != null ? _levelLabel.text : string.Empty;
 
+        /// <summary>
+        /// The bar shows again after being switched off (the map hidden behind another screen): what changed
+        /// meanwhile is shown as it is now, as a newly opened screen shows it, not counted up from the old value.
+        /// </summary>
+        internal void ForgetCounts()
+        {
+            _balanceCount?.Reset();
+            _xpCount?.Reset();
+        }
+
         public void Present()
         {
             if (!Intact)

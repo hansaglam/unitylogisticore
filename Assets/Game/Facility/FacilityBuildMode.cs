@@ -261,11 +261,24 @@ namespace LogistiCore.Facility
             ReleaseMesh(ref _closedMesh);
         }
 
+        Camera _sceneCamera;
+
+        /// <summary>
+        /// This scene's own camera when none is assigned, looked up once: the Facility loads next to the map, whose
+        /// camera is also tagged MainCamera, so Camera.main is not asked first.
+        /// </summary>
+        Camera SceneCamera()
+        {
+            if (_sceneCamera == null || !_sceneCamera.isActiveAndEnabled)
+                _sceneCamera = LogistiCore.UI.FacilityShell.FindCamera(gameObject.scene);
+            return _sceneCamera;
+        }
+
         /// <summary>The continuous plot point under a screen position (see <see cref="FacilityPlotLayout.WorldToPlot"/>).</summary>
         public bool TryScreenToPlot(Vector2 screen, out Vector2 plotPoint)
         {
             plotPoint = default;
-            var cam = viewCamera != null ? viewCamera : Camera.main;
+            var cam = viewCamera != null ? viewCamera : SceneCamera();
             if (cam == null)
                 return false;
             var ray = cam.ScreenPointToRay(new Vector3(screen.x, screen.y, 0f));

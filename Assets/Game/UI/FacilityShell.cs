@@ -315,7 +315,12 @@ namespace LogistiCore.UI
             return null;
         }
 
-        static Camera FindCamera(Scene scene)
+        /// <summary>
+        /// The camera of <paramref name="scene"/>: its MainCamera, else any camera it has, else the global main
+        /// camera. The Facility loads next to the map, whose camera is also tagged MainCamera and is still on
+        /// while the Facility wakes up, so the Facility never asks Camera.main first.
+        /// </summary>
+        internal static Camera FindCamera(Scene scene)
         {
             Camera any = null;
             if (scene.IsValid() && scene.isLoaded)

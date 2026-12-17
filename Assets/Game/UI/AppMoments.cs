@@ -13,7 +13,8 @@ namespace LogistiCore.UI
     /// - a level-up popup (<see cref="RewardOverlay"/>) when a trusted getMyEconomyState read in this scene shows
     ///   the same company at a higher level than the previous read (the first read is only a baseline, so
     ///   opening a screen never celebrates an old level). Claims that already showed the level are not repeated;
-    /// - the screen transition (<see cref="UiScreenCurtain"/>) when the screen first shows after a tab switch;
+    /// - the screen transition (<see cref="UiScreenCurtain"/>) when the screen shows after a tab switch (first
+    ///   loaded, or the map switched on again);
     /// - the button press feel (<see cref="UiPressFeel"/>): every <see cref="PressSweepSeconds"/> it gives the
     ///   screen's buttons, including panels built later, the shared component (one hierarchy walk into a
     ///   reused list, no allocation once warm);
@@ -34,6 +35,8 @@ namespace LogistiCore.UI
         FacilityEffectsSettings _effects;
         string _companyId;
         int _level;
+        bool _started;
+        int _mapReturns;
 
         public static AppMoments Attach(AppTabBar bar)
         {
@@ -53,7 +56,29 @@ namespace LogistiCore.UI
         {
             if (!Application.isPlaying)
                 return;
-            // A tab switch loaded this screen: fade in from the shell colour.
+            _started = true;
+            _mapReturns = AppNavigation.MapReturns;
+            Arrive();
+        }
+
+        /// <summary>
+        /// The map is not loaded again when the player comes back to it, it is switched on
+        /// (<see cref="AppNavigation.MapReturns"/> counts those returns): the screen is greeted the same way.
+        /// </summary>
+        void OnEnable()
+        {
+            if (!_started || !Application.isPlaying || _mapReturns == AppNavigation.MapReturns)
+                return;
+            _mapReturns = AppNavigation.MapReturns;
+            // As on a newly loaded screen, the next economy read is the baseline: a level reached (and celebrated)
+            // on another screen is not celebrated again here.
+            _companyId = null;
+            Arrive();
+        }
+
+        /// <summary>A tab switch brought this screen up: fade in from the shell colour, start its sound.</summary>
+        void Arrive()
+        {
             UiScreenCurtain.Open(ScreenRoot, UiFeel.Read(ref _effects));
             SweepButtons();
             StartSound();

@@ -478,6 +478,11 @@ namespace LogistiCore.Map
             BindScene();
             Subscribe();
             HookButtons();
+            // The map stays loaded behind Company and the Facility and hears no read while it is switched off:
+            // coming back, the top bar shows the company as it is now, the way a newly opened screen does.
+            if (_hud != null)
+                _hud.ForgetCounts();
+            PresentEconomy();
             Apply(Screen.width, Screen.height, Screen.safeArea);
             TakeNavigationRequest();
         }

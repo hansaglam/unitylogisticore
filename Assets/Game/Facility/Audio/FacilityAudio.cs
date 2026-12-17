@@ -536,7 +536,7 @@ namespace LogistiCore.Facility
         Camera ViewCamera()
         {
             if (viewCamera == null)
-                viewCamera = Camera.main;
+                viewCamera = LogistiCore.UI.FacilityShell.FindCamera(gameObject.scene);
             return viewCamera;
         }
 

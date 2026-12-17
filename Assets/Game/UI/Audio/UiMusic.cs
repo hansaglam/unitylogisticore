@@ -20,8 +20,8 @@ namespace LogistiCore.UI
     public sealed class UiMusic : MonoBehaviour
     {
         /// <summary>
-        /// Where the music was when the last screen closed: track and time. The one piece of state that outlives a
-        /// scene load (screens load in Single mode); a plain value, reset when play mode starts.
+        /// Where the music was when the last screen closed or was switched off: track and time. The one piece of
+        /// state that passes from screen to screen; a plain value, reset when play mode starts.
         /// </summary>
         internal struct Resume
         {
@@ -359,10 +359,27 @@ namespace LogistiCore.UI
             }
         }
 
+        /// <summary>
+        /// The screen closes or is switched off behind another one (the map stays loaded while Company or the
+        /// Facility shows): the point is remembered and the streams stop, so the next screen, or this one when it
+        /// shows again, picks the song up from there with <see cref="Begin"/>.
+        /// </summary>
         void OnDisable()
         {
-            if (_playing)
-                Remember();
+            if (!_playing)
+                return;
+
+            Remember();
+            for (var i = 0; i < _sources.Length; i++)
+            {
+                if (_sources[i] != null)
+                    _sources[i].Stop();
+            }
+
+            _playing = false;
+            _crossing = false;
+            _ducking = false;
+            _silentPaused = false;
         }
 
         void OnDestroy()

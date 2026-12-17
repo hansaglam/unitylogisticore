@@ -477,6 +477,10 @@ namespace LogistiCore.Map
         void OnEnable()
         {
             Listen();
+            // Switched on again with the map (it stays loaded behind the other screens): an open city shows the
+            // reads as they are now, not as they were when the map was hidden.
+            if (Application.isPlaying)
+                Repaint();
         }
 
         /// <summary>
