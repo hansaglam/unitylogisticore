@@ -28,8 +28,11 @@ namespace LogistiCore.UI
     /// and become the active scene, so their light and render settings apply; in the frame a screen arrives the
     /// map is hidden: its root objects are switched off, which stops its camera, audio listener, canvases, input
     /// and every per-frame job. Going back switches the screen off, the map on again, and unloads the screen
-    /// behind it. Nothing on these routes collects garbage or scans for unused assets; that scan runs only when
-    /// the device reports low memory (<see cref="HandleLowMemory"/>). While a screen loads no other route starts.
+    /// behind it. No route collects garbage or scans for unused assets. What an unloaded screen leaves behind
+    /// (the meshes saved inside the Facility scene, which the engine keeps after the scene is gone) is freed by
+    /// one scan a frame or more after the map is back on screen (<see cref="CleanUpBehindMap"/>), never in the
+    /// frame of a tap and never while a screen loads, and by the same scan when the device reports low memory
+    /// (<see cref="HandleLowMemory"/>). While a screen loads no other route starts.
     /// When the map is not loaded (a test or an editor session that starts on another scene) the old route is
     /// used: one synchronous Single load.
     /// </para>
@@ -116,6 +119,11 @@ namespace LogistiCore.UI
         static Scene _screen;
         static Scene _leftScreen;
         static AsyncOperation _unload;
+        // A screen was unloaded and the scan that frees what it left behind has not run since.
+        static bool _cleanupOwed;
+        // The frame the hidden map was shown again; the scan runs in a later one.
+        static int _mapShownFrame;
+        static AsyncOperation _cleanup;
 
         /// <summary>True from the moment a screen is asked for until it is there. No other route starts meanwhile.</summary>
         public static bool Loading => _loading;
@@ -138,6 +146,15 @@ namespace LogistiCore.UI
         /// <summary>How many times low memory asked for the unused-asset scan (tests read it).</summary>
         internal static int LowMemoryCleanups { get; private set; }
 
+        /// <summary>How many times the scan ran behind a map that was back on screen (tests read it).</summary>
+        internal static int ReturnCleanups { get; private set; }
+
+        /// <summary>True from the unloading of a screen until the scan that frees what it left has been asked for.</summary>
+        internal static bool CleanupOwed => _cleanupOwed;
+
+        /// <summary>True while the scan asked for behind the map has not finished.</summary>
+        internal static bool Cleaning => _cleanup != null && !_cleanup.isDone;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
@@ -150,6 +167,7 @@ namespace LogistiCore.UI
             ForgetScreens();
             MapReturns = 0;
             LowMemoryCleanups = 0;
+            ReturnCleanups = 0;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             Application.lowMemory -= HandleLowMemory;
         }
@@ -171,6 +189,31 @@ namespace LogistiCore.UI
         {
             LowMemoryCleanups++;
             Resources.UnloadUnusedAssets();
+        }
+
+        /// <summary>
+        /// The tab bar asks this every frame it has no tap to act on. It does something once per visit to a screen:
+        /// when that screen has been unloaded, the map is back on screen since an earlier frame and no screen is on
+        /// its way, the unused-asset scan runs, so a screen's leftovers do not pile up visit after visit. A route
+        /// never waits for it: a screen asked for before the scan was started simply leaves it owed until the map
+        /// is back the next time.
+        /// </summary>
+        internal static bool CleanUpBehindMap(int frame)
+        {
+            if (!_cleanupOwed || _loading || frame <= _mapShownFrame || MapHidden || _screen.IsValid() || Unloading)
+                return false;
+
+            _cleanupOwed = false;
+            ReturnCleanups++;
+            _cleanup = Resources.UnloadUnusedAssets();
+            return true;
+        }
+
+        /// <summary>Edit Mode tests stand in for a screen that was unloaded in <paramref name="frame"/> (nothing loads outside Play).</summary>
+        internal static void OweCleanupForTests(int frame)
+        {
+            _cleanupOwed = true;
+            _mapShownFrame = frame;
         }
 
         public static void ShowMap()
@@ -452,8 +495,12 @@ namespace LogistiCore.UI
             if (screen.IsValid() && screen.isLoaded)
                 SetRootsActive(screen, false);
             ShowMapObjects();
+            _mapShownFrame = Time.frameCount;
             if (screen.IsValid() && screen.isLoaded)
+            {
                 _unload = SceneManager.UnloadSceneAsync(screen);
+                _cleanupOwed = true;
+            }
         }
 
         /// <summary>Switches off the map's root objects that are on, and remembers them.</summary>
@@ -497,6 +544,8 @@ namespace LogistiCore.UI
             _screen = default;
             _leftScreen = default;
             _unload = null;
+            _cleanupOwed = false;
+            _cleanup = null;
         }
 
         /// <summary>
@@ -536,6 +585,8 @@ namespace LogistiCore.UI
             {
                 SetRootsActive(left, false);
                 _unload = SceneManager.UnloadSceneAsync(left);
+                // Freed when the map is back; with a screen up nothing is scanned.
+                _cleanupOwed = true;
             }
         }
 

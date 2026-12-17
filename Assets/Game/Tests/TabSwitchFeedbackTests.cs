@@ -152,22 +152,53 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// Routes never scan for unused assets (that scan was most of the old switch time); the scan runs only
-        /// when the device reports low memory.
+        /// Routes never scan for unused assets (that scan was most of the old switch time); the scan runs when
+        /// the device reports low memory, and once behind a map that is back on screen.
         /// </summary>
         [Test]
         public void LowMemory_AsksForTheUnusedAssetScan_AndRoutesDoNot()
         {
             var before = AppNavigation.LowMemoryCleanups;
+            var returns = AppNavigation.ReturnCleanups;
 
             AppNavigation.ShowTab(AppTab.Facility);
             AppNavigation.ShowTab(AppTab.WorldMap);
             AppNavigation.ShowTab(AppTab.Company);
             AppNavigation.ShowMap();
             Assert.AreEqual(before, AppNavigation.LowMemoryCleanups, "a route asks for no scan");
+            Assert.AreEqual(returns, AppNavigation.ReturnCleanups, "a route asks for no scan");
 
             AppNavigation.HandleLowMemory();
             Assert.AreEqual(before + 1, AppNavigation.LowMemoryCleanups, "low memory asks for one");
+        }
+
+        /// <summary>
+        /// What an unloaded screen leaves behind is freed by one scan behind the map: in a frame after the map
+        /// came back, never while a screen is on its way, and once. A route does not wait for it; the scan stays
+        /// owed instead.
+        /// </summary>
+        [Test]
+        public void ScanOwedAfterAScreen_RunsOnceBehindTheMap_InALaterFrame_AndNotWhileAScreenLoads()
+        {
+            var before = AppNavigation.ReturnCleanups;
+            Assert.IsFalse(AppNavigation.CleanUpBehindMap(9), "nothing was unloaded, nothing is scanned");
+
+            // A screen was unloaded and the map came back in frame 10.
+            AppNavigation.OweCleanupForTests(10);
+            Assert.IsFalse(AppNavigation.CleanUpBehindMap(10), "not in the frame the map came back");
+
+            AppNavigation.SetLoadingForTests(true);
+            for (var frame = 11; frame < 40; frame++)
+                Assert.IsFalse(AppNavigation.CleanUpBehindMap(frame), "not while a screen is on its way (frame " + frame + ")");
+            Assert.AreEqual(before, AppNavigation.ReturnCleanups);
+            Assert.IsTrue(AppNavigation.CleanupOwed, "the scan is still owed");
+
+            AppNavigation.SetLoadingForTests(false);
+            Assert.IsTrue(AppNavigation.CleanUpBehindMap(40));
+            Assert.AreEqual(before + 1, AppNavigation.ReturnCleanups);
+            Assert.IsFalse(AppNavigation.CleanupOwed);
+            Assert.IsFalse(AppNavigation.CleanUpBehindMap(41), "once per unloaded screen");
+            Assert.AreEqual(before + 1, AppNavigation.ReturnCleanups);
         }
 
         [Test]

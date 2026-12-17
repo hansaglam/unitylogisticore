@@ -19,7 +19,8 @@ namespace LogistiCore.Tests
     /// Company and the Facility, which load next to it. At every moment the player has one camera, one audio
     /// listener, one event system, one top bar and one tab bar; the screen showing is the active scene (its light
     /// and render settings apply); a hidden map runs nothing and comes back as it was left; a screen on its way is
-    /// not loaded twice; and the unused-asset scan runs on low memory only.
+    /// not loaded twice; and the unused-asset scan runs on low memory and once behind a map that is back on screen,
+    /// never on the way to a screen, so twenty visits to the Facility leave no meshes behind.
     /// </summary>
     public sealed class MapStaysLoadedPlayModeTests
     {
@@ -317,24 +318,24 @@ namespace LogistiCore.Tests
         }
 
         [UnityTest]
-        public IEnumerator LowMemory_RunsTheUnusedAssetScan_AndRoutesNeverDo()
+        public IEnumerator LowMemory_RunsTheUnusedAssetScan_AndTheWayToAScreenDoesNot()
         {
             yield return OpenMap();
             var mapScene = SceneManager.GetActiveScene();
             var before = AppNavigation.LowMemoryCleanups;
+            var returns = AppNavigation.ReturnCleanups;
 
-            // A route leaves what it loaded in memory: an asset nothing refers to survives a round trip.
+            // The way to a screen leaves what was loaded in memory: an asset nothing refers to survives it.
             const string leftover = "MapStaysLoaded_UnusedTexture";
             MakeUnusedTexture(leftover);
             Assert.AreEqual(1, CountTextures(leftover));
             InScene<AppTabBar>(mapScene).TabButton(AppTab.Facility).onClick.Invoke();
             yield return WaitSettled(Facility);
-            InScene<AppTabBar>(SceneManager.GetActiveScene()).TabButton(AppTab.WorldMap).onClick.Invoke();
-            yield return WaitSettled(Map);
             for (var i = 0; i < 10; i++)
                 yield return null;
             Assert.AreEqual(before, AppNavigation.LowMemoryCleanups, "a route asks for no scan");
-            Assert.AreEqual(1, CountTextures(leftover), "a route does not scan for unused assets");
+            Assert.AreEqual(returns, AppNavigation.ReturnCleanups, "a route asks for no scan");
+            Assert.AreEqual(1, CountTextures(leftover), "the way to a screen does not scan for unused assets");
 
             // The device reports low memory, the way the engine raises it.
             RaiseLowMemory();
@@ -347,8 +348,185 @@ namespace LogistiCore.Tests
             }
 
             Assert.AreEqual(0, CountTextures(leftover), "the scan ran: the unused asset is gone");
+            Assert.AreEqual(Facility, SceneManager.GetActiveScene().name);
+            Assert.IsNotNull(InScene<FacilityCameraRig>(SceneManager.GetActiveScene()), "the screen showing is untouched by the scan");
+            Assert.IsNotNull(MapCommandShell.Find(mapScene), "and so is the hidden map");
+
+            InScene<AppTabBar>(SceneManager.GetActiveScene()).TabButton(AppTab.WorldMap).onClick.Invoke();
+            yield return WaitSettled(Map);
+        }
+
+        /// <summary>
+        /// The Facility scene keeps meshes inside its own file; the engine leaves them in memory when the scene is
+        /// unloaded. One scan behind the map frees them: in a frame after the map is back and the Facility is gone,
+        /// never in the frame of the tap, never on the way to a screen and never while one is up.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TwentyFacilityVisits_LeaveNoMeshesOrMemoryBehind_AndTheScanNeverRunsOnTheWay()
+        {
+            yield return OpenMap();
+            var mapScene = SceneManager.GetActiveScene();
+            var mapBar = InScene<AppTabBar>(mapScene);
+            const string leftover = "MapStaysLoaded_VisitLeftover";
+
+            // The first visit brings in what every later visit shares; the count starts after it.
+            yield return VisitFacility(mapBar, leftover, "warm-up");
+            var meshes = CountMeshes(out var meshBytes);
+            var memory = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+            var mostMeshes = meshes;
+            var mostMemory = memory;
+
+            for (var round = 0; round < 20; round++)
+            {
+                yield return VisitFacility(mapBar, leftover, "visit " + round);
+                var now = CountMeshes(out var bytes);
+                mostMeshes = Mathf.Max(mostMeshes, now);
+                mostMemory = System.Math.Max(mostMemory, UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong());
+                Assert.LessOrEqual(now, meshes + MeshSlack, "visit " + round + ": meshes left in memory (" + meshes + " after the first visit)");
+                Assert.LessOrEqual(bytes, meshBytes + MeshByteSlack, "visit " + round + ": mesh memory (" + meshBytes + " after the first visit)");
+            }
+
+            Debug.Log("[MapStaysLoaded] meshes " + meshes + " -> most " + mostMeshes + ", mesh bytes " + meshBytes
+                + ", total " + memory / 1048576f + " MB -> most " + mostMemory / 1048576f + " MB");
+            Assert.Less(mostMemory - memory, MemorySlack, "total memory after twenty visits (MB before: " + memory / 1048576f + ")");
+        }
+
+        /// <summary>
+        /// The player goes back to the Facility at once, before the scan behind the map has started: the route does
+        /// not wait for it and the scan does not start under it. It stays owed and runs when the map is back again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ScreenAskedForBeforeTheScan_IsNotHeldUp_AndTheScanWaitsForTheNextReturn()
+        {
+            yield return OpenMap();
+            var mapScene = SceneManager.GetActiveScene();
+            var mapBar = InScene<AppTabBar>(mapScene);
+            const string leftover = "MapStaysLoaded_BusyLeftover";
+            yield return VisitFacility(mapBar, leftover, "warm-up");
+            var meshes = CountMeshes(out _);
+
+            MakeUnusedTexture(leftover);
+            var cleanups = AppNavigation.ReturnCleanups;
+            mapBar.TabButton(AppTab.Facility).onClick.Invoke();
+            yield return WaitSettled(Facility);
+            InScene<AppTabBar>(SceneManager.GetActiveScene()).TabButton(AppTab.WorldMap).onClick.Invoke();
+            var frames = 0;
+            while (SceneManager.GetActiveScene().name != Map && frames++ < 600)
+                yield return null;
             Assert.AreEqual(Map, SceneManager.GetActiveScene().name);
-            Assert.IsNotNull(MapCommandShell.Find(SceneManager.GetActiveScene()), "the map is untouched by the scan");
+            Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, "the map is back in this frame; nothing was scanned yet");
+            Assert.IsTrue(AppNavigation.CleanupOwed);
+
+            // Tapped in the first frame the map is back.
+            mapBar.TabButton(AppTab.Facility).onClick.Invoke();
+            frames = 0;
+            while (SceneManager.GetActiveScene().name != Facility && frames++ < 600)
+            {
+                Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, "no scan under a screen that is on its way");
+                Assert.IsFalse(AppNavigation.Cleaning);
+                yield return null;
+            }
+
+            yield return WaitSettled(Facility);
+            for (var i = 0; i < 20; i++)
+            {
+                Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, "no scan while a screen is up");
+                yield return null;
+            }
+
+            Assert.IsTrue(AppNavigation.CleanupOwed, "the scan is still owed");
+            Assert.AreEqual(1, CountTextures(leftover), "nothing was scanned");
+            AssertOneOfEverything(Facility, "the second visit");
+
+            InScene<AppTabBar>(SceneManager.GetActiveScene()).TabButton(AppTab.WorldMap).onClick.Invoke();
+            yield return WaitSettled(Map);
+            yield return WaitCleaned(cleanups + 1);
+            Assert.AreEqual(0, CountTextures(leftover), "the scan ran once the map was back");
+            Assert.LessOrEqual(CountMeshes(out _), meshes + MeshSlack, "both visits were cleaned up by the one scan");
+        }
+
+        // A visit that is not cleaned up leaves more than forty meshes and megabytes of mesh data behind.
+        const int MeshSlack = 4;
+        const long MeshByteSlack = 256 * 1024;
+        const long MemorySlack = 24L * 1024 * 1024;
+
+        /// <summary>
+        /// One visit to the Facility and back, checked in every frame: no scan from the tap until the Facility is
+        /// up, none while it is up, none in the frame the map is back; then exactly one, after the Facility is gone.
+        /// </summary>
+        static IEnumerator VisitFacility(AppTabBar mapBar, string leftover, string label)
+        {
+            MakeUnusedTexture(leftover);
+            var cleanups = AppNavigation.ReturnCleanups;
+            mapBar.TabButton(AppTab.Facility).onClick.Invoke();
+            var frames = 0;
+            while ((SceneManager.GetActiveScene().name != Facility || AppNavigation.Loading || AppNavigation.Unloading) && frames++ < 600)
+            {
+                Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, label + ": no scan on the way to the Facility");
+                Assert.IsFalse(AppNavigation.Cleaning, label + ": no scan on the way to the Facility");
+                yield return null;
+            }
+
+            Assert.AreEqual(Facility, SceneManager.GetActiveScene().name, label);
+            for (var i = 0; i < 5; i++)
+            {
+                Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, label + ": no scan while the Facility is up");
+                yield return null;
+            }
+
+            Assert.AreEqual(1, CountTextures(leftover), label + ": nothing was scanned yet");
+            InScene<AppTabBar>(SceneManager.GetActiveScene()).TabButton(AppTab.WorldMap).onClick.Invoke();
+            Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, label + ": no scan in the frame of the tap");
+            frames = 0;
+            while (SceneManager.GetActiveScene().name != Map && frames++ < 600)
+            {
+                Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, label + ": no scan before the map is back");
+                yield return null;
+            }
+
+            Assert.AreEqual(Map, SceneManager.GetActiveScene().name, label);
+            Assert.AreEqual(cleanups, AppNavigation.ReturnCleanups, label + ": no scan in the frame the map came back");
+            frames = 0;
+            while (AppNavigation.ReturnCleanups == cleanups && frames++ < 600)
+            {
+                yield return null;
+                if (AppNavigation.ReturnCleanups != cleanups)
+                {
+                    Assert.IsFalse(AppNavigation.Unloading, label + ": the scan starts after the Facility is gone");
+                    Assert.IsFalse(AppNavigation.Loading, label);
+                    Assert.AreEqual(1, SceneManager.sceneCount, label + ": the scan starts after the Facility is gone");
+                }
+            }
+
+            yield return WaitCleaned(cleanups + 1);
+            Assert.AreEqual(0, CountTextures(leftover), label + ": the scan ran");
+            for (var i = 0; i < 5; i++)
+                yield return null;
+            Assert.AreEqual(cleanups + 1, AppNavigation.ReturnCleanups, label + ": one scan per visit");
+        }
+
+        /// <summary>Waits until the scan behind the map was asked for <paramref name="count"/> times and has finished.</summary>
+        static IEnumerator WaitCleaned(int count)
+        {
+            var waited = 0f;
+            while (waited < 10f && (AppNavigation.ReturnCleanups < count || AppNavigation.Cleaning))
+            {
+                yield return null;
+                waited += Time.unscaledDeltaTime;
+            }
+
+            yield return null;
+            Assert.AreEqual(count, AppNavigation.ReturnCleanups, "the scan behind the map");
+            Assert.IsFalse(AppNavigation.Cleaning);
+        }
+
+        static int CountMeshes(out long bytes)
+        {
+            bytes = 0;
+            var all = Resources.FindObjectsOfTypeAll<Mesh>();
+            for (var i = 0; i < all.Length; i++)
+                bytes += UnityEngine.Profiling.Profiler.GetRuntimeMemorySizeLong(all[i]);
+            return all.Length;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
