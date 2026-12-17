@@ -40,6 +40,7 @@ namespace LogistiCore.Map
         public const float LineQuietAlpha = 0.13f;
         public const float TopLightAlpha = 0.07f;
         public const float ShadowAlpha = 0.50f;
+        public const float VeilAlpha = 0.45f;
         public const float AmberShineAlpha = 0.55f;
         public const float WarnLineAlpha = 0.42f;
 
@@ -71,6 +72,12 @@ namespace LogistiCore.Map
         /// <summary>The 1 pt light along a panel's top edge.</summary>
         public static readonly Color TopLight = Tuned(0xFFFFFF, TopLightAlpha, GlassTone);
         public static readonly Color Shadow = Tuned(0x02060C, ShadowAlpha, MapTone);
+
+        /// <summary>
+        /// The light veil a tab tap lays over the screen it is leaving, while the next screen loads: the screen
+        /// ground, see-through enough that the old screen still reads under it.
+        /// </summary>
+        public static readonly Color Veil = Tuned(0x0B1622, VeilAlpha, MapTone);
 
         public static readonly Color Ink = Rgb(0xF2F7FB);
         public static readonly Color InkSecondary = Rgb(0xB4C6D4);

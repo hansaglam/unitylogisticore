@@ -343,6 +343,7 @@ Bugün (koddan okundu): açılış hareketli (0,18 sn), kapanış anında; İşl
 | Kapanış | 0,12 sn | giriş | Panel, pencere, menü (bugün anında) |
 | Açılış | 0,18 sn | çıkış | Panel, pencere, menü, ekran değişimi (bugünkü) |
 | Kayma | 0,20 sn | çıkış | Alt menünün boş alana kayması (onaylı) |
+| Sekme örtüsü | anında | yok | Başka ekrana götüren sekmeye (Tesis, Şirket, Harita'ya dönüş) dokunulan karede sekme seçili görünür ve bırakılan ekranın üstüne metinsiz, hafif bir örtü gelir (zemin rengi, %45; `MapHudPalette.Veil`); yeni ekran gelince kalkar. İşler ve Filo'da örtü yok (17 Aralık) |
 | Ödül kartı | 0,35 sn | yay | Yalnız ödül ve seviye penceresi |
 | Rota önizlemesi | 0,35 sn | yumuşak | Karta dokununca çizilen rota (bugün 1,2 sn) |
 | Harita uçuşu | 0,48 sn | yumuşak | Bölgeye ve şehre gidiş (şehre gidiş bugün anında sıçrıyor) |

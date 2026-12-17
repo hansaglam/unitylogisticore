@@ -15,6 +15,10 @@ namespace LogistiCore.UI
     /// It is built at play from code under a full-screen canvas rect and is not written into a scene.
     /// Taps go through <see cref="AppNavigation.ShowTab"/>. The bar checks the screen and safe area
     /// while enabled and does no work when they and the highlighted tab are unchanged.
+    /// A tab that loads another screen answers in the frame it is tapped: the tab lights up and a light,
+    /// wordless glass veil covers the screen being left. The load is asked for on the next frame: asking for
+    /// it in the tapped frame holds that frame for tens of milliseconds, and the answer would come that much
+    /// later. Tabs that stay on this screen show no veil.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppTabBar : MonoBehaviour
@@ -41,6 +45,7 @@ namespace LogistiCore.UI
 
         public const string CellName = "Cell";
         public const string CellLineName = "CellLine";
+        public const string VeilName = "SwitchVeil";
 
         readonly Button[] _buttons = new Button[AppNavigation.TabCount];
         readonly Image[] _icons = new Image[AppNavigation.TabCount];
@@ -68,8 +73,22 @@ namespace LogistiCore.UI
         bool _paintedOnce;
         Func<AppTab> _activeSource;
         AppTabBarLayout.Metrics _metrics;
+        AppTab _leaving = AppTab.None;
+        int _leaveFrame;
+        bool _leaveAsked;
+        Image _veil;
 
-        public AppTab Active => _activeSource != null ? _activeSource() : _active;
+        /// <summary>The lit tab: the one a tap is leaving for while its screen loads, else the screen's own.</summary>
+        public AppTab Active => _leaving != AppTab.None ? _leaving : _activeSource != null ? _activeSource() : _active;
+
+        /// <summary>The tab whose screen a tap is loading; <see cref="AppTab.None"/> when no switch is on its way.</summary>
+        internal AppTab Leaving => _leaving;
+
+        /// <summary>The veil over the screen being left; null until the first switch to another screen.</summary>
+        internal Image Veil => _veil;
+
+        /// <summary>True while the veil covers the screen being left.</summary>
+        internal bool VeilShown => _veil != null && _veil.gameObject.activeSelf;
         public AppTabBarLayout.Metrics Metrics => _metrics;
 
         /// <summary>
@@ -182,12 +201,85 @@ namespace LogistiCore.UI
         /// Contracts and Fleet, or the tab of the screen already open) plays it here, before the panels it opens or
         /// closes, whose sounds the tab sound then holds back. A tab that loads another scene plays it as that
         /// screen starts (<see cref="AppMoments"/>), because this screen's sounds stop with it.
+        /// That tab is lit and the veil shown at once, and the switch itself is made on the next frame
+        /// (<see cref="StepLeave"/>); taps that arrive meanwhile are dropped.
         /// </summary>
         public void Select(AppTab tab)
         {
-            if (Application.isPlaying && TabSoundHere(tab, SceneManager.GetActiveScene().name))
+            if (_leaving != AppTab.None)
+                return;
+
+            var here = TabSoundHere(tab, SceneManager.GetActiveScene().name);
+            if (Application.isPlaying && here)
                 UiSoundPlayer.Play(this, TabCue(tab));
+            if (Application.isPlaying && !here && isActiveAndEnabled)
+            {
+                BeginLeave(tab, Time.frameCount);
+                return;
+            }
+
             AppNavigation.ShowTab(tab);
+        }
+
+        /// <summary>Lights <paramref name="tab"/> and veils the screen in frame <paramref name="frame"/>; the switch follows.</summary>
+        internal void BeginLeave(AppTab tab, int frame)
+        {
+            _leaving = tab;
+            _leaveFrame = frame;
+            _leaveAsked = false;
+            ShowVeil(true);
+            Paint();
+        }
+
+        /// <summary>
+        /// Asks for the switch on the first frame after the tap. A loaded screen replaces this bar before its
+        /// next frame; when the bar is still here two frames later nothing was loaded (the screen is not in the
+        /// build), so the veil goes and the bar shows the screen's own tab again. Nothing is asked for twice.
+        /// </summary>
+        internal void StepLeave(int frame)
+        {
+            if (_leaving == AppTab.None || frame <= _leaveFrame)
+                return;
+
+            if (!_leaveAsked)
+            {
+                _leaveAsked = true;
+                _leaveFrame = frame;
+                AppNavigation.ShowTab(_leaving);
+                return;
+            }
+
+            if (frame <= _leaveFrame + 1)
+                return;
+
+            _leaving = AppTab.None;
+            ShowVeil(false);
+            Paint();
+        }
+
+        void ShowVeil(bool shown)
+        {
+            if (!shown)
+            {
+                if (_veil != null)
+                    _veil.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_veil == null)
+            {
+                var parent = transform.parent;
+                if (parent == null)
+                    return;
+
+                // Takes the touch, so nothing on the screen being left can be tapped while it goes.
+                _veil = OverlayWidgets.Image(parent, VeilName, MapHudPalette.Veil, false, true);
+                OverlayWidgets.Stretch(_veil.rectTransform);
+            }
+
+            _veil.gameObject.SetActive(true);
+            // Over the whole screen, under the bar: the lit tab stays clear.
+            _veil.transform.SetSiblingIndex(transform.GetSiblingIndex());
         }
 
         /// <summary>The sound of every tab: the one fixed tab-switch clip, whichever tab it is.</summary>
@@ -242,6 +334,8 @@ namespace LogistiCore.UI
             if (!Application.isPlaying)
                 return;
 
+            if (_leaving != AppTab.None)
+                StepLeave(Time.frameCount);
             ApplyCurrentScreen();
             if (!_paintedOnce || Active != _painted)
                 Paint();
