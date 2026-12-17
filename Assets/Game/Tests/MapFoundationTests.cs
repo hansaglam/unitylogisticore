@@ -250,6 +250,13 @@ namespace LogistiCore.Tests
                 Value(collection, "tr", MapContent.SelectCity));
         }
 
+        static void AssertPhoneRelief(TextureImporterPlatformSettings phone)
+        {
+            Assert.IsTrue(phone.overridden, phone.name);
+            Assert.AreEqual(4096, phone.maxTextureSize, phone.name);
+            Assert.AreEqual(TextureImporterFormat.ASTC_6x6, phone.format, phone.name);
+        }
+
         [Test]
         public void Bake_LandMaskSeparatesOceanFromTurkeyAndGreece()
         {
@@ -268,8 +275,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(4096, platform.maxTextureSize);
             Assert.AreEqual(TextureImporterCompression.Uncompressed, platform.textureCompression);
             Assert.IsFalse(platform.overridden);
-            Assert.IsFalse(importer.GetPlatformTextureSettings("iPhone").overridden);
-            Assert.IsFalse(importer.GetPlatformTextureSettings("Android").overridden);
+            // Phones take the relief compressed (ASTC 6x6 at the full 4096); the Editor and desktop keep the
+            // uncompressed default, and a new bake leaves the phone setting alone.
+            AssertPhoneRelief(importer.GetPlatformTextureSettings("iPhone"));
+            AssertPhoneRelief(importer.GetPlatformTextureSettings("Android"));
+            Assert.IsFalse(importer.GetPlatformTextureSettings("Standalone").overridden);
 
             var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
             try
