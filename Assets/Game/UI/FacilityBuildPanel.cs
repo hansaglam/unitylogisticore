@@ -32,6 +32,9 @@ namespace LogistiCore.UI
     /// queue line (errors.facility_queue_busy) carries the active construction's remaining time and is
     /// also shown, as information, in the tray while a construction runs. Prices,
     /// times, levels, effects and refund shares are the source's numbers, only formatted here.
+    /// In play only what the closed panel shows is made with the screen (the Build button, the construction chip,
+    /// the message strip); the tray, the placement bar and the cancel confirm are made the first time the panel
+    /// leaves <see cref="FacilityBuildPanelMode.Closed"/>, in the same frame. In Edit Mode everything is made at once.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityBuildPanel : MonoBehaviour
@@ -83,6 +86,8 @@ namespace LogistiCore.UI
         bool _boundWasReady;
         FacilityBuildLayout.Metrics _metrics;
         bool _built;
+        bool _surfacesBuilt;
+        Font _font;
         bool _placed;
         bool _listening;
         bool _copyDirty = true;
@@ -217,20 +222,33 @@ namespace LogistiCore.UI
         internal Button EntryButton => _entry;
         internal Button ChipCancelButton => _chipCancel;
         internal Button ClaimButton => _chipClaim;
-        internal Button TrayCloseButton => _trayClose;
-        internal Button CancelButton => _cancel;
-        internal Button PlaceButton => _place;
-        internal Button ConfirmAdButton => _confirmAd;
-        internal Button ConfirmKeepButton => _confirmKeep;
-        internal Button ConfirmCancelButton => _confirmCancel;
+        internal Button TrayCloseButton => WithSurfaces()._trayClose;
+        internal Button CancelButton => WithSurfaces()._cancel;
+        internal Button PlaceButton => WithSurfaces()._place;
+        internal Button ConfirmAdButton => WithSurfaces()._confirmAd;
+        internal Button ConfirmKeepButton => WithSurfaces()._confirmKeep;
+        internal Button ConfirmCancelButton => WithSurfaces()._confirmCancel;
 
         internal Button CardButton(int index)
         {
-            return index >= 0 && index < _cards.Length && _cards[index] != null ? _cards[index].Button : null;
+            return index >= 0 && index < _cards.Length && WithSurfaces()._cards[index] != null ? _cards[index].Button : null;
         }
 
-        /// <summary>Every text the panel draws, for the minimum-size and no-key checks.</summary>
-        public Text[] Texts => GetComponentsInChildren<Text>(true);
+        /// <summary>Every text the panel draws, for the minimum-size and no-key checks (the tray, bar and confirm are made for it).</summary>
+        public Text[] Texts => WithSurfaces().GetComponentsInChildren<Text>(true);
+
+        /// <summary>True in play: the tray, bar and confirm are made when first needed. False in Edit Mode: made with the panel.</summary>
+        static bool MakesSurfacesOnDemand => Application.isPlaying;
+
+        /// <summary>True once the tray, the placement bar and the cancel confirm exist.</summary>
+        internal bool SurfacesBuilt => _surfacesBuilt;
+
+        /// <summary>This panel, with its tray, bar and confirm made.</summary>
+        FacilityBuildPanel WithSurfaces()
+        {
+            EnsureSurfaces();
+            return this;
+        }
 
         /// <summary>Cards shown in the tray.</summary>
         public int CardCount
@@ -637,6 +655,8 @@ namespace LogistiCore.UI
             if (_mode == mode)
                 return;
 
+            if (mode != FacilityBuildPanelMode.Closed)
+                EnsureSurfaces();
             _mode = mode;
             _dirty = true;
             Refresh();
@@ -702,24 +722,27 @@ namespace LogistiCore.UI
         {
             var open = Lookup(OpsContent.BuildOpen);
             _entryLabel.text = open;
+            _chipCancelLabel.text = Lookup(OpsContent.BuildCancel);
+            _chipClaimLabel.text = Lookup(OpsContent.BuildClaim);
+            ClipLine(_entryLabel);
+            ClipLine(_chipCancelLabel);
+            ClipLine(_chipClaimLabel);
+            if (!_surfacesBuilt)
+                return open.Length > 0;
+
             _trayTitle.text = Lookup(OpsContent.BuildTitle);
             _trayEmpty.text = Lookup(OpsContent.BuildEmpty);
             _cancelLabel.text = Lookup(OpsContent.BuildCancel);
             _placeLabel.text = Lookup(OpsContent.BuildPlace);
-            _chipCancelLabel.text = Lookup(OpsContent.BuildCancel);
-            _chipClaimLabel.text = Lookup(OpsContent.BuildClaim);
             _confirmTitle.text = Lookup(OpsContent.BuildConfirmTitle);
             _confirmKeepLabel.text = Lookup(OpsContent.BuildConfirmKeep);
             var demo = _source != null && _source.IsDemo;
             _trayDemo.text = demo ? Lookup(OpsContent.BuildDemo) : string.Empty;
             Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
-            ClipLine(_entryLabel);
             ClipLine(_trayTitle);
             ClipLine(_trayDemo);
             ClipLine(_cancelLabel);
             ClipLine(_placeLabel);
-            ClipLine(_chipCancelLabel);
-            ClipLine(_chipClaimLabel);
             ClipLine(_confirmTitle);
             ClipLine(_confirmKeepLabel);
             return open.Length > 0;
@@ -951,6 +974,9 @@ namespace LogistiCore.UI
             SetInteractable(_entry, _entryLabel, _entryIcon, idle);
             SetInteractable(_chipCancel, _chipCancelLabel, _chipCancelIcon, idle && !construction.IsEmpty && !construction.IsFinished);
             SetInteractable(_chipClaim, _chipClaimLabel, _chipClaimIcon, idle && construction.Claimable);
+            if (!_surfacesBuilt)
+                return;
+
             SetInteractable(_trayClose, null, _trayCloseIcon, idle);
             for (var i = 0; i < _cards.Length; i++)
             {
@@ -1180,6 +1206,7 @@ namespace LogistiCore.UI
             var root = (RectTransform)transform;
             if (font == null)
                 font = ShellWidgets.Builtin();
+            _font = font;
 
             _entry = MakeButton(root, EntryName, font, UiIcons.Add, true, true, out _entryLabel, out _entryIcon);
             _entry.onClick.AddListener(() => OpenList());
@@ -1193,6 +1220,34 @@ namespace LogistiCore.UI
             _chipClaim = MakeButton(_chip, "Claim", font, UiIcons.Check, true, true, out _chipClaimLabel, out _chipClaimIcon);
             _chipClaim.onClick.AddListener(() => Claim());
             _chipClaim.gameObject.SetActive(false);
+
+            _message = Panel(root, MessageName);
+            _message.GetComponent<Image>().raycastTarget = false;
+            _messageLine = Line(_message, "Line", font, FontStyle.Bold, ShellPalette.Negative);
+            _messageLine.alignment = TextAnchor.MiddleCenter;
+            // The busy line with its remaining time can take two lines.
+            _messageLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _messageLine.verticalOverflow = VerticalWrapMode.Truncate;
+
+            _entry.gameObject.SetActive(false);
+            _chip.gameObject.SetActive(false);
+            _message.gameObject.SetActive(false);
+            if (!MakesSurfacesOnDemand)
+                EnsureSurfaces();
+        }
+
+        /// <summary>
+        /// Makes the tray, the placement bar and the cancel confirm (once), under the message strip, laid out for
+        /// the current screen. Their labels are written by the next refresh.
+        /// </summary>
+        void EnsureSurfaces()
+        {
+            if (_surfacesBuilt || !_built)
+                return;
+
+            _surfacesBuilt = true;
+            var root = (RectTransform)transform;
+            var font = _font != null ? _font : ShellWidgets.Builtin();
 
             _tray = Panel(root, TrayName);
             _trayTitle = Line(_tray, "Title", font, FontStyle.Bold, ShellPalette.Text);
@@ -1236,21 +1291,16 @@ namespace LogistiCore.UI
             _confirmCancel = MakeButton(_confirm, "Cancel", font, null, true, true, out _confirmCancelLabel, out _);
             _confirmCancel.onClick.AddListener(() => ConfirmCancel());
 
-            _message = Panel(root, MessageName);
-            _message.GetComponent<Image>().raycastTarget = false;
-            _messageLine = Line(_message, "Line", font, FontStyle.Bold, ShellPalette.Negative);
-            _messageLine.alignment = TextAnchor.MiddleCenter;
-            // The busy line with its remaining time can take two lines.
-            _messageLine.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _messageLine.verticalOverflow = VerticalWrapMode.Truncate;
-
-            _entry.gameObject.SetActive(false);
-            _chip.gameObject.SetActive(false);
             _tray.gameObject.SetActive(false);
             _bar.gameObject.SetActive(false);
             _blocker.gameObject.SetActive(false);
             _confirm.gameObject.SetActive(false);
-            _message.gameObject.SetActive(false);
+            // The message strip stays the last child: it shows over the tray and the bar.
+            _message.SetAsLastSibling();
+            PlaceSurfaces();
+            _messageMode = (FacilityBuildPanelMode)(-1);
+            _copyDirty = true;
+            _dirty = true;
         }
 
         Card MakeCard(Transform parent, string name, Font font)
@@ -1313,6 +1363,32 @@ namespace LogistiCore.UI
             _chipTitle.fontSize = captionFont;
             _chipValue.fontSize = timeFont;
 
+            // Message strip (moved per mode in PresentMessage).
+            Place(_message, m.MessageOverBottom);
+            var inset = m.Canvas(8f);
+            var line = _messageLine.rectTransform;
+            line.anchorMin = Vector2.zero;
+            line.anchorMax = Vector2.one;
+            line.pivot = new Vector2(0.5f, 0.5f);
+            line.offsetMin = new Vector2(inset, 0f);
+            line.offsetMax = new Vector2(-inset, 0f);
+            _messageLine.fontSize = bodyFont;
+
+            PlaceSurfaces();
+        }
+
+        /// <summary>Lays out the tray, the placement bar and the cancel confirm, once they exist.</summary>
+        void PlaceSurfaces()
+        {
+            if (!_placed || !_surfacesBuilt)
+                return;
+
+            var m = _metrics;
+            var buttonFont = m.CanvasFont(FacilityBuildLayout.ButtonPoints);
+            var titleFont = m.CanvasFont(FacilityBuildLayout.TitlePoints);
+            var bodyFont = m.CanvasFont(FacilityBuildLayout.BodyPoints);
+            var captionFont = m.CanvasFont(FacilityBuildLayout.CaptionPoints);
+
             // Tray.
             Place(_tray, m.Tray);
             var header = m.TrayHeader;
@@ -1360,17 +1436,6 @@ namespace LogistiCore.UI
             LayoutButton(_confirmAd, _confirmAdLabel, null, buttonFont);
             LayoutButton(_confirmKeep, _confirmKeepLabel, null, buttonFont);
             LayoutButton(_confirmCancel, _confirmCancelLabel, null, buttonFont);
-
-            // Message strip (moved per mode in PresentMessage).
-            Place(_message, m.MessageOverBottom);
-            var inset = m.Canvas(8f);
-            var line = _messageLine.rectTransform;
-            line.anchorMin = Vector2.zero;
-            line.anchorMax = Vector2.one;
-            line.pivot = new Vector2(0.5f, 0.5f);
-            line.offsetMin = new Vector2(inset, 0f);
-            line.offsetMax = new Vector2(-inset, 0f);
-            _messageLine.fontSize = bodyFont;
 
             for (var i = 0; i < _cards.Length; i++)
             {

@@ -85,6 +85,9 @@ namespace LogistiCore.Map
         Vector2 _captionScreen;
         Rect _captionBounds;
         bool _captionVisible;
+        Camera _camera;
+        MapCameraRig _rig;
+        MapCommandShell _shell;
 
         public int VisibleCount => _count;
         public float Zoom => _heldZoom;
@@ -171,8 +174,10 @@ namespace LogistiCore.Map
             if (camera == null)
                 return;
 
-            var shell = _canvas.GetComponentInChildren<MapCommandShell>(true);
-            Refresh(Screen.width, Screen.height, Screen.safeArea, LocaleService.CurrentCode, shell != null && shell.ContextOpen);
+            // Looked up once and kept: a search on every frame is a walk over the canvas for nothing.
+            if (_shell == null)
+                _shell = _canvas.GetComponentInChildren<MapCommandShell>(true);
+            Refresh(Screen.width, Screen.height, Screen.safeArea, LocaleService.CurrentCode, _shell != null && _shell.ContextOpen);
         }
 
         public int CopyPlaced(Placed[] destination)
@@ -242,8 +247,7 @@ namespace LogistiCore.Map
 
             var language = string.IsNullOrEmpty(locale) ? LocaleCodes.English : locale;
             EnsureWidths(language, fontSize, canvasScale);
-            var rig = camera.GetComponent<MapCameraRig>();
-            var scope = rig != null ? rig.Scope : MapScope.World;
+            var scope = _rig != null ? _rig.Scope : MapScope.World;
             if (scope != _heldScope)
             {
                 _heldScope = scope;
@@ -428,10 +432,20 @@ namespace LogistiCore.Map
                 _caption.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// The map camera, found once and kept while it and its rig live. Asking the scene for its roots hands
+        /// back a new array each time, and this is read every frame, so the search runs again only after the
+        /// camera is gone.
+        /// </summary>
         Camera Camera
         {
             get
             {
+                if (_camera != null && _rig != null)
+                    return _camera;
+
+                _camera = null;
+                _rig = null;
                 var scene = gameObject.scene;
                 if (!scene.IsValid())
                     return null;
@@ -441,7 +455,11 @@ namespace LogistiCore.Map
                 {
                     var rig = roots[i].GetComponentInChildren<MapCameraRig>(true);
                     if (rig != null)
-                        return rig.GetComponent<Camera>();
+                    {
+                        _rig = rig;
+                        _camera = rig.GetComponent<Camera>();
+                        return _camera;
+                    }
                 }
 
                 return null;

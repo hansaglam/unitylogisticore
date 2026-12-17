@@ -19,6 +19,8 @@ namespace LogistiCore.UI
     /// session (the demo) they are drawn disabled with a note, as live commands stay on hold. Texts are
     /// rewritten only when the roster, the locale or the layout changes; the roster is read again every
     /// <see cref="RefreshSeconds"/> while open.
+    /// In play only the Staff button is made with the Facility screen; the staff screen itself (header, both
+    /// lists and their rows) is made the first time it opens, in the same frame. In Edit Mode it is made at once.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityStaffPanel : MonoBehaviour
@@ -79,6 +81,7 @@ namespace LogistiCore.UI
 
         FacilityStaffLayout.Metrics _metrics;
         bool _built;
+        bool _screenBuilt;
         bool _placed;
         bool _open;
         bool _entryHidden;
@@ -95,7 +98,7 @@ namespace LogistiCore.UI
         public bool Pending => _pending;
         public bool EntryVisible => _entry != null && _entry.gameObject.activeSelf;
         public Button EntryButton => _entry;
-        public Button CloseButton => _close;
+        public Button CloseButton => WithScreen()._close;
         public FacilityStaffLayout.Metrics Metrics => _metrics;
         public string TitleText => Shown(_title);
         public string DemoText => Shown(_demo);
@@ -116,20 +119,33 @@ namespace LogistiCore.UI
         public string OptionText(int index) => RowText(_options, index);
         public string OptionActionText(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) ? _options[index].ActionLabel.text : string.Empty;
         public bool OptionInteractable(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) && _options[index].Action.interactable;
-        public Button OptionButton(int index) => index >= 0 && index < _options.Length ? _options[index].Action : null;
+        public Button OptionButton(int index) => index >= 0 && index < _options.Length ? WithScreen()._options[index].Action : null;
         public bool EmployeeInteractable(int index) => index >= 0 && index < _employees.Length && Visible(_employees[index]) && _employees[index].Action.interactable;
-        public Button EmployeeButton(int index) => index >= 0 && index < _employees.Length ? _employees[index].Action : null;
+        public Button EmployeeButton(int index) => index >= 0 && index < _employees.Length ? WithScreen()._employees[index].Action : null;
 
-        /// <summary>Every text the screen draws, for the minimum-size and no-key checks.</summary>
-        public Text[] Texts => GetComponentsInChildren<Text>(true);
+        /// <summary>Every text the screen draws, for the minimum-size and no-key checks (the staff screen is made for it).</summary>
+        public Text[] Texts => WithScreen().GetComponentsInChildren<Text>(true);
 
-        internal RectTransform PanelRect => _panel;
+        internal RectTransform PanelRect => WithScreen()._panel;
         internal RectTransform EntryRect => _entry != null ? (RectTransform)_entry.transform : null;
-        internal RectTransform OptionRect(int index) => index >= 0 && index < _options.Length ? _options[index].Rect : null;
-        internal RectTransform OptionActionRect(int index) => index >= 0 && index < _options.Length ? (RectTransform)_options[index].Action.transform : null;
-        internal RectTransform EmployeeRect(int index) => index >= 0 && index < _employees.Length ? _employees[index].Rect : null;
-        internal ScrollRect HireScroll => _hire != null ? _hire.Scroll : null;
-        internal ScrollRect HiredScroll => _hired != null ? _hired.Scroll : null;
+        internal RectTransform OptionRect(int index) => index >= 0 && index < _options.Length ? WithScreen()._options[index].Rect : null;
+        internal RectTransform OptionActionRect(int index) => index >= 0 && index < _options.Length ? (RectTransform)WithScreen()._options[index].Action.transform : null;
+        internal RectTransform EmployeeRect(int index) => index >= 0 && index < _employees.Length ? WithScreen()._employees[index].Rect : null;
+        internal ScrollRect HireScroll => WithScreen()._hire != null ? _hire.Scroll : null;
+        internal ScrollRect HiredScroll => WithScreen()._hired != null ? _hired.Scroll : null;
+
+        /// <summary>True in play: the staff screen is made when first opened. False in Edit Mode: made with the panel.</summary>
+        static bool MakesScreenOnDemand => Application.isPlaying;
+
+        /// <summary>True once the staff screen (not only its button) exists.</summary>
+        internal bool ScreenBuilt => _screenBuilt;
+
+        /// <summary>This panel, with its staff screen made.</summary>
+        FacilityStaffPanel WithScreen()
+        {
+            EnsureScreen();
+            return this;
+        }
 
         public static FacilityStaffPanel Attach(RectTransform root, Font font)
         {
@@ -182,6 +198,7 @@ namespace LogistiCore.UI
             if (_open || _source == null)
                 return false;
 
+            EnsureScreen();
             _open = true;
             _clock = 0f;
             _dirty = true;
@@ -386,6 +403,8 @@ namespace LogistiCore.UI
             var entry = _source != null && !_open && !_entryHidden;
             if (_entry.gameObject.activeSelf != entry)
                 _entry.gameObject.SetActive(entry);
+            if (!_screenBuilt)
+                return;
             if (_panel.gameObject.activeSelf != _open)
                 _panel.gameObject.SetActive(_open);
             if (_blocker.gameObject.activeSelf != _open)
@@ -398,6 +417,13 @@ namespace LogistiCore.UI
             var culture = LocaleService.CurrentCulture;
             var entry = Lookup(OpsContent.StaffOpen);
             _entryLabel.text = entry;
+            if (!_screenBuilt)
+            {
+                // Only the Staff button exists so far; opening writes the screen.
+                Layout();
+                return entry.Length > 0;
+            }
+
             var title = Lookup(OpsContent.StaffTitle);
             _title.text = title;
             var demo = _source != null && _source.IsDemo;
@@ -555,8 +581,6 @@ namespace LogistiCore.UI
 
             var m = _metrics;
             Place(_entry.transform as RectTransform, m.Entry);
-            Place(_blocker, m.Frame);
-            Place(_panel, m.Panel);
             var buttonFont = m.CanvasFont(FacilityStaffLayout.ButtonPoints);
             var titleFont = m.CanvasFont(FacilityStaffLayout.TitlePoints);
             var bodyFont = m.CanvasFont(FacilityStaffLayout.BodyPoints);
@@ -570,6 +594,11 @@ namespace LogistiCore.UI
             Inset(_entryLabel.rectTransform, pad + icon + pad * 0.6f, pad * 0.5f);
             _entryLabel.fontSize = buttonFont;
             Clip(_entryLabel);
+            if (!_screenBuilt)
+                return;
+
+            Place(_blocker, m.Frame);
+            Place(_panel, m.Panel);
 
             // Header.
             var header = Local(m.Header, m.Panel);
@@ -711,6 +740,19 @@ namespace LogistiCore.UI
             _entry = MakeButton(root, "StaffEntry", ShellPalette.Action, out _entryLabel);
             _entryIcon = Icon(_entry.transform, "Icon", UiIcons.Staff, ShellPalette.Accent);
             _entry.onClick.AddListener(() => Open());
+            _entry.gameObject.SetActive(false);
+            if (!MakesScreenOnDemand)
+                EnsureScreen();
+        }
+
+        /// <summary>Makes the staff screen (once): the frame blocker, the panel, both lists and every row, all hidden.</summary>
+        void EnsureScreen()
+        {
+            if (_screenBuilt || !_built)
+                return;
+
+            _screenBuilt = true;
+            var root = (RectTransform)transform;
 
             // Under the screen: the frame takes touches so the facility does not pan behind it.
             _blocker = Fill(root, "StaffBlocker", Scrim, true).rectTransform;
@@ -753,9 +795,10 @@ namespace LogistiCore.UI
                 _options[i].Action.onClick.AddListener(() => Hire(slot));
             }
 
-            _entry.gameObject.SetActive(false);
             _panel.gameObject.SetActive(false);
             _blocker.gameObject.SetActive(false);
+            // Written and laid out by the next refresh.
+            _dirty = true;
         }
 
         Column MakeColumn(Transform parent, string name)

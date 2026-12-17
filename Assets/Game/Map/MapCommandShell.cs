@@ -617,37 +617,37 @@ namespace LogistiCore.Map
 
         public bool TryFocusFleetLocation()
         {
-            return _management != null && _management.Fleet != null && _management.Fleet.TryFocusSelected();
+            return _management != null && _management.FleetIfMade != null && _management.FleetIfMade.TryFocusSelected();
         }
 
         public bool TryFocusJobOrigin()
         {
-            return _management != null && _management.Jobs != null && _management.Jobs.TryFocusOrigin();
+            return _management != null && _management.JobsIfMade != null && _management.JobsIfMade.TryFocusOrigin();
         }
 
         public bool TryFocusJobDestination()
         {
-            return _management != null && _management.Jobs != null && _management.Jobs.TryFocusDestination();
+            return _management != null && _management.JobsIfMade != null && _management.JobsIfMade.TryFocusDestination();
         }
 
         public bool TryFocusWarehouseCity()
         {
-            return _management != null && _management.Warehouses != null && _management.Warehouses.TryFocusCity();
+            return _management != null && _management.WarehousesIfMade != null && _management.WarehousesIfMade.TryFocusCity();
         }
 
         public bool TryFocusWarehouseGps()
         {
-            return _management != null && _management.Warehouses != null && _management.Warehouses.TryFocusGps();
+            return _management != null && _management.WarehousesIfMade != null && _management.WarehousesIfMade.TryFocusGps();
         }
 
         public bool TryFocusRoadOrigin()
         {
-            return _management != null && _management.Road != null && _management.Road.TryFocusOrigin();
+            return _management != null && _management.RoadIfMade != null && _management.RoadIfMade.TryFocusOrigin();
         }
 
         public bool TryFocusRoadDestination()
         {
-            return _management != null && _management.Road != null && _management.Road.TryFocusDestination();
+            return _management != null && _management.RoadIfMade != null && _management.RoadIfMade.TryFocusDestination();
         }
 
         public void SetManagementExpanded(bool expanded)

@@ -10,6 +10,10 @@ namespace LogistiCore.Map
 {
     /// <summary>
     /// One reusable landscape management overlay. No gameplay data, no fake assets.
+    /// In play each of its four screens (Fleet, Jobs, Warehouses, Deliveries) is made the first time it is shown,
+    /// in the same frame, so opening the map does not pay for screens that stay closed. The reads those screens
+    /// used to ask for when the map opened are still asked for then (<see cref="AskReads"/>). In Edit Mode all
+    /// four are made with the panel.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapManagementPanel : MonoBehaviour
@@ -38,6 +42,7 @@ namespace LogistiCore.Map
         bool _listening;
         bool _menuOpen;
         bool _expanded;
+        bool _shownOnce;
         float _placedWidth;
         float _placedHeight;
         float _placedScale = 1f;
@@ -73,10 +78,20 @@ namespace LogistiCore.Map
         public static int VisibleChoiceCount => 4;
         public RectTransform PanelRect => _panel;
         public RectTransform BlockerRect => _blocker;
-        public MapFleetView Fleet => _fleet;
-        public MapJobsView Jobs => _jobs;
-        public MapWarehouseView Warehouses => _warehouses;
-        public MapRoadDeliveryView Road => _road;
+        /// <summary>The four screens. Reading one makes it if it has not been shown yet.</summary>
+        public MapFleetView Fleet => _fleet != null ? _fleet : MakeFleet();
+        public MapJobsView Jobs => _jobs != null ? _jobs : MakeJobs();
+        public MapWarehouseView Warehouses => _warehouses != null ? _warehouses : MakeWarehouses();
+        public MapRoadDeliveryView Road => _road != null ? _road : MakeRoad();
+
+        /// <summary>The same screens without making them: null until first shown.</summary>
+        internal MapFleetView FleetIfMade => _fleet;
+        internal MapJobsView JobsIfMade => _jobs;
+        internal MapWarehouseView WarehousesIfMade => _warehouses;
+        internal MapRoadDeliveryView RoadIfMade => _road;
+
+        /// <summary>True in play: a screen is made when first shown. False in Edit Mode: all four come with the panel.</summary>
+        static bool MakesScreensOnDemand => Application.isPlaying;
 
         public static MapManagementPanel Attach(MapCommandShell shell)
         {
@@ -134,6 +149,14 @@ namespace LogistiCore.Map
             gameObject.SetActive(true);
             if (_panel != null)
                 _panel.gameObject.SetActive(true);
+            if (!_shownOnce)
+            {
+                _shownOnce = true;
+                // The first opening used to wake all four screens, and each asked for its read.
+                if (MakesScreensOnDemand)
+                    AskReads();
+            }
+
             CloseMenu();
             Present();
         }
@@ -317,23 +340,106 @@ namespace LogistiCore.Map
             Track(OpsContent.BodyRoad, value => _bodies[4] = value);
             Track(OpsContent.Expand, value => _expandCopy = value);
             Track(OpsContent.Collapse, value => _collapseCopy = value);
-            _fleet = MapFleetView.Attach(_panel);
-            _jobs = MapJobsView.Attach(_panel);
-            _warehouses = MapWarehouseView.Attach(_panel);
-            _road = MapRoadDeliveryView.Attach(_panel);
+            if (MakesScreensOnDemand)
+            {
+                // The screens come later; the reads they asked for as the map opened are asked for now.
+                AskReads();
+            }
+            else
+            {
+                MakeFleet();
+                MakeJobs();
+                MakeWarehouses();
+                MakeRoad();
+            }
+
             // Opening the panel and switching between its tabs fade in (Effects quality Low: at once).
             UiPanelFade.Attach(_panel.gameObject);
-            FadeModule(_fleet);
-            FadeModule(_jobs);
-            FadeModule(_warehouses);
-            FadeModule(_road);
             Hide();
         }
 
-        static void FadeModule(Component module)
+        /// <summary>
+        /// What the three reading screens ask for when they wake: each read loads once and is tried again only
+        /// after an error, so asking here adds no call. Asked when the map opens and when the panel first opens,
+        /// the two moments every screen used to wake.
+        /// </summary>
+        static void AskReads()
         {
-            if (module != null)
-                UiPanelFade.Attach(module.gameObject);
+            MapFleetStateRead.TryRefresh();
+            MapJobsContractsRead.TryRefresh();
+            MapRoadDeliveriesRead.TryRefresh();
+        }
+
+        MapFleetView MakeFleet()
+        {
+            if (_fleet == null && _panel != null)
+                _fleet = Made(MapFleetView.Attach(_panel), MapModule.Fleet);
+            return _fleet;
+        }
+
+        MapJobsView MakeJobs()
+        {
+            if (_jobs == null && _panel != null)
+                _jobs = Made(MapJobsView.Attach(_panel), MapModule.Jobs);
+            return _jobs;
+        }
+
+        MapWarehouseView MakeWarehouses()
+        {
+            if (_warehouses == null && _panel != null)
+                _warehouses = Made(MapWarehouseView.Attach(_panel), MapModule.Warehouses);
+            return _warehouses;
+        }
+
+        MapRoadDeliveryView MakeRoad()
+        {
+            if (_road == null && _panel != null)
+                _road = Made(MapRoadDeliveryView.Attach(_panel), MapModule.Road);
+            return _road;
+        }
+
+        /// <summary>
+        /// A screen just made: it fades like the others, and one made after the panel was laid out stays under
+        /// the panel's own buttons and is on only if it is the screen being shown.
+        /// </summary>
+        T Made<T>(T view, MapModule module) where T : Component
+        {
+            if (view == null)
+                return null;
+
+            if (MakesScreensOnDemand)
+            {
+                var shown = IsOpen && _module == module;
+                if (view.gameObject.activeSelf != shown)
+                    view.gameObject.SetActive(shown);
+            }
+
+            UiPanelFade.Attach(view.gameObject);
+            if (MakesScreensOnDemand)
+                RaiseChrome();
+            return view;
+        }
+
+        void MakeShown()
+        {
+            if (!IsOpen)
+                return;
+
+            switch (_module)
+            {
+                case MapModule.Fleet:
+                    MakeFleet();
+                    break;
+                case MapModule.Jobs:
+                    MakeJobs();
+                    break;
+                case MapModule.Warehouses:
+                    MakeWarehouses();
+                    break;
+                case MapModule.Road:
+                    MakeRoad();
+                    break;
+            }
         }
 
         void Hook()
@@ -445,6 +551,7 @@ namespace LogistiCore.Map
 
             if (_chipLabel != null)
                 _chipLabel.text = _titles[index] ?? string.Empty;
+            MakeShown();
             if (_fleet != null)
             {
                 var fleet = _module == MapModule.Fleet && IsOpen;

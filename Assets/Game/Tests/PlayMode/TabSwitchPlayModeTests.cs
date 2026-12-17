@@ -9,8 +9,10 @@ using UnityEngine.TestTools;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// Tab switch speed, step 1 (17 Dec), on the real screens: a tab that loads another screen lights up and
-    /// veils the old screen in the tapped frame and loads on the next; Jobs and Fleet open with no veil.
+    /// Tab switch speed, steps 1 and 2 (17 Dec), on the real screens: a tab that loads another screen lights up
+    /// and veils the old screen in the tapped frame and loads on the next; Jobs and Fleet open with no veil; and
+    /// the screens that start closed (the map's four management screens, the Facility's staff screen and build
+    /// tray) are made the first time they open, complete in that frame.
     /// </summary>
     public sealed class TabSwitchPlayModeTests
     {
@@ -60,7 +62,7 @@ namespace LogistiCore.Tests
         }
 
         [UnityTest]
-        public IEnumerator JobsAndFleetTabs_OpenWithoutAVeil()
+        public IEnumerator JobsAndFleetTabs_OpenWithoutAVeil_AndMakeTheirScreenInThatFrame()
         {
             yield return SceneManager.LoadSceneAsync(AppNavigation.MapSceneName, LoadSceneMode.Single);
             yield return null;
@@ -71,6 +73,10 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(bar);
             var panel = shell.Management;
             Assert.IsNotNull(panel);
+            Assert.IsNull(panel.JobsIfMade, "no closed screen is made with the map");
+            Assert.IsNull(panel.FleetIfMade);
+            Assert.IsNull(panel.WarehousesIfMade);
+            Assert.IsNull(panel.RoadIfMade);
 
             bar.TabButton(AppTab.Contracts).onClick.Invoke();
 
@@ -78,7 +84,13 @@ namespace LogistiCore.Tests
             Assert.AreEqual(AppTab.None, bar.Leaving);
             Assert.IsTrue(shell.ManagementOpen);
             Assert.AreEqual(MapModule.Jobs, shell.ActiveModule);
-            Assert.IsTrue(panel.Jobs.gameObject.activeInHierarchy, "the Jobs screen is there in the tapped frame");
+            var jobs = panel.JobsIfMade;
+            Assert.IsNotNull(jobs, "the Jobs screen is made in the frame its tab is tapped");
+            Assert.IsTrue(jobs.gameObject.activeInHierarchy);
+            Assert.Greater(panel.CloseButton.transform.GetSiblingIndex(), jobs.transform.GetSiblingIndex(), "the panel's own buttons stay over a screen made late");
+            Assert.IsNull(panel.FleetIfMade, "only the opened screen is made");
+            Assert.IsNull(panel.WarehousesIfMade);
+            Assert.IsNull(panel.RoadIfMade);
             yield return null;
             Assert.AreEqual(AppTab.Contracts, bar.Active);
             Assert.IsTrue(bar.Cell(AppTab.Contracts).enabled);
@@ -89,12 +101,60 @@ namespace LogistiCore.Tests
 
             Assert.IsNull(bar.Veil);
             Assert.AreEqual(MapModule.Fleet, shell.ActiveModule);
-            Assert.IsTrue(panel.Fleet.gameObject.activeInHierarchy, "the Fleet screen is there in the tapped frame");
-            Assert.IsFalse(panel.Jobs.gameObject.activeSelf);
+            var fleet = panel.FleetIfMade;
+            Assert.IsNotNull(fleet, "the Fleet screen is made in the frame its tab is tapped");
+            Assert.IsTrue(fleet.gameObject.activeInHierarchy);
+            Assert.IsFalse(jobs.gameObject.activeSelf, "the Jobs screen made earlier is kept, hidden");
+            Assert.AreSame(jobs, panel.JobsIfMade);
+            Assert.IsNull(panel.WarehousesIfMade);
+            Assert.IsNull(panel.RoadIfMade);
 
             bar.TabButton(AppTab.WorldMap).onClick.Invoke();
             Assert.IsFalse(shell.ManagementOpen);
             Assert.IsNull(bar.Veil);
+        }
+
+        [UnityTest]
+        public IEnumerator Facility_MakesTheStaffScreenAndTheBuildTray_WhenFirstOpened()
+        {
+            yield return SceneManager.LoadSceneAsync(AppNavigation.FacilitySceneName, LoadSceneMode.Single);
+            yield return null;
+            yield return null;
+            yield return null;
+            var shell = FindInActiveScene<FacilityShell>();
+            Assert.IsNotNull(shell);
+            var staff = shell.StaffPanel;
+            var build = shell.BuildPanel;
+            Assert.IsNotNull(staff);
+            Assert.IsNotNull(build);
+            Assert.IsFalse(staff.ScreenBuilt, "the closed staff screen is not made with the Facility");
+            Assert.IsFalse(build.SurfacesBuilt, "nor the build tray, bar and confirm");
+            Assert.IsTrue(staff.EntryVisible, "the Staff button is there from the first frame");
+            Assert.IsTrue(build.EntryVisible, "and the Build button");
+
+            Assert.IsTrue(staff.Open());
+            Assert.IsTrue(staff.ScreenBuilt);
+            Assert.IsTrue(staff.IsOpen);
+            Assert.IsTrue(staff.PanelRect.gameObject.activeInHierarchy);
+            Assert.Greater(staff.PanelRect.rect.width, 1f, "the screen is laid out in the frame it opens");
+            Assert.Greater(staff.PanelRect.rect.height, 1f);
+            Assert.Greater(staff.RoleRows, 0, "and already lists the roles");
+            Assert.IsFalse(staff.EntryVisible);
+            Assert.IsTrue(staff.Close());
+            yield return null;
+            Assert.IsTrue(staff.EntryVisible);
+
+            Assert.IsTrue(build.OpenList());
+            Assert.IsTrue(build.SurfacesBuilt);
+            Assert.IsTrue(build.TrayVisible, "the tray shows in the frame it opens");
+            Assert.AreEqual(FacilityBuildPanelMode.List, build.Mode);
+            Assert.IsNotNull(build.TrayCloseButton);
+            Assert.Greater(((RectTransform)build.TrayCloseButton.transform).rect.width, 1f, "laid out in that frame");
+            var last = build.transform.GetChild(build.transform.childCount - 1);
+            Assert.AreEqual(FacilityBuildPanel.MessageName, last.name, "the message strip stays over a tray made late");
+            Assert.IsTrue(build.CloseList());
+            yield return null;
+            Assert.IsTrue(build.EntryVisible);
         }
 
         static T FindInActiveScene<T>() where T : Component
