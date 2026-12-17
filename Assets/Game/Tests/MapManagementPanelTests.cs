@@ -21,6 +21,12 @@ namespace LogistiCore.Tests
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
         const string ProjectSettingsPath = "ProjectSettings/ProjectSettings.asset";
 
+        [TearDown]
+        public void ResetTransportPose()
+        {
+            MapTransportMenu.LiveModesForTests = null;
+        }
+
         [Test]
         public void OpsTable_HasFleetJobsWarehouseCopy_AndNoMarketKeys()
         {
@@ -125,6 +131,9 @@ namespace LogistiCore.Tests
         [Test]
         public void CompactPhone_ReachesAllFourModulesThroughThePanelSwitcher()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);

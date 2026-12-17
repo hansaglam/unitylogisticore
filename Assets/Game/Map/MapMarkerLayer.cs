@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using LogistiCore.Facility;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.UI;
@@ -8,6 +10,12 @@ namespace LogistiCore.Map
 {
     /// <summary>
     /// The 81 province markers (İ2). At world scale they collapse into count badges.
+    /// <para>
+    /// Visual identity step 6: a city is a small dot that says something (<see cref="MapCityMarks"/>: quiet, open
+    /// jobs, the player's warehouse, read from the stores the map already holds), its name has no plate (Barlow,
+    /// a thin dark edge; big cities white and SemiBold, small ones smaller and dimmer), and the selected city
+    /// wears two thin rings, the outer one spreading out once when it is tapped. Sizes are design points.
+    /// </para>
     /// Labels stay a constant screen size and hide at world framing; inside the country, names follow the zoom
     /// by population tier (<see cref="MapCityLabelLod"/>): tiers 1–2 and the facility city at the Türkiye framing,
     /// smaller cities as you zoom in, never two plates on top of each other.
@@ -59,16 +67,46 @@ namespace LogistiCore.Map
         float[] _fittedWidth;
         string[] _fittedText;
         Image[] _plates;
-        Outline[] _accents;
+        Outline[] _nameEdges;
+        float[] _reach;
         int[] _labelSide;
+        MapCityMark[] _mark;
+        bool _marksDirty = true;
+        float _marksPoll;
+        float _point = 1f;
+        int _selectedIndex = -1;
+        SpriteRenderer _ringInner;
+        SpriteRenderer _ringOuter;
+        float _spreadElapsed = MapCityMarks.SpreadSeconds;
+        bool _spreading;
+        FacilityEffectsSettings _effects;
+
+        /// <summary>The stores are read again this often (editor fixtures and the demo raise no event), as the route layer does.</summary>
+        internal const float MarksPollSeconds = 2f;
+
+        /// <summary>The selected city's name (it comes forward); the other names are <see cref="UiType.MapCity"/> and <see cref="UiType.MapCityStrong"/>.</summary>
+        internal static readonly UiTextStyle SelectedName = new UiTextStyle(15f, 18f, true, Color.white);
+
+        /// <summary>Cities of this tier or bigger write their names white and SemiBold; smaller ones smaller and dim.</summary>
+        internal const int BigCityTier = 1;
+
+        // Quieter than a big city's white, still plainly readable on the map's mid tones.
+        internal static readonly Color SmallNameColor = new Color(0.80f, 0.86f, 0.91f, 1f);
+        internal static readonly Color NameEdgeColor = new Color(0.016f, 0.043f, 0.075f, 0.92f);
+
+        /// <summary>The dark edge around a name, and the room kept at each end of it, in design points.</summary>
+        internal const float NameEdgePoints = 0.9f;
+        internal const float NamePadPoints = 2f;
         MapCommandShell _shell;
         bool _shellSearched;
         int _shellSearchFrame;
         bool _placedContextOpen;
         const int ShellSearchFrames = 20;
-        // Map controls the city names keep clear of (fb8 6): the transport button and its open list.
-        readonly Rect[] _obstacles = new Rect[2];
-        readonly Rect[] _placedObstacles = new Rect[2];
+        // Map controls the city names keep clear of: the transport button and its open list (fb8 6), and the
+        // floating tab bar, the status chip and the road event icons (visual identity step 6: a name without a
+        // plate must not sit under any of them).
+        readonly Rect[] _obstacles = new Rect[4 + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _placedObstacles = new Rect[4 + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
         bool[] _eligible;
@@ -81,6 +119,76 @@ namespace LogistiCore.Map
 
         public string SelectedId => _selectedId;
         public int MarkerCount => markers == null ? 0 : markers.Length;
+
+        /// <summary>What a city's dot says, as last read from the stores (tests read it).</summary>
+        internal MapCityMark MarkOf(string cityId)
+        {
+            if (markers == null || _mark == null)
+                return MapCityMark.Quiet;
+            for (var i = 0; i < markers.Length && i < _mark.Length; i++)
+            {
+                if (markers[i] != null && markers[i].CityId == cityId)
+                    return _mark[i];
+            }
+
+            return MapCityMark.Quiet;
+        }
+
+        /// <summary>The marker index of a city, or -1 (tests read its dot and halo with it).</summary>
+        internal int IndexOfCity(string cityId)
+        {
+            for (var i = 0; markers != null && i < markers.Length; i++)
+            {
+                if (markers[i] != null && markers[i].CityId == cityId)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        internal SpriteRenderer InnerRing => _ringInner;
+        internal SpriteRenderer OuterRing => _ringOuter;
+        internal bool Spreading => _spreading;
+
+        internal SpriteRenderer DotOf(int index)
+        {
+            return _views != null && index >= 0 && index < _views.Length ? _views[index].Core : null;
+        }
+
+        internal SpriteRenderer HaloOf(int index)
+        {
+            return _views != null && index >= 0 && index < _views.Length ? _views[index].Glow : null;
+        }
+
+        /// <summary>Tests pick the effects quality (Low: the outer ring is in place at once).</summary>
+        internal FacilityEffectsSettings EffectsSettings
+        {
+            get => _effects;
+            set => _effects = value;
+        }
+
+        /// <summary>Starts the outer ring's spread again (a tap does; tests step it with <see cref="StepSpread"/>).</summary>
+        internal void BeginSpread()
+        {
+            var still = UiFeel.Transition(UiFeel.Read(ref _effects)) <= 0f;
+            _spreadElapsed = still ? MapCityMarks.SpreadSeconds : 0f;
+            _spreading = !still && _selectedId != null;
+        }
+
+        /// <summary>Moves the outer ring's spread on by <paramref name="seconds"/>. No allocation.</summary>
+        internal void StepSpread(float seconds)
+        {
+            if (!_spreading)
+                return;
+            _spreadElapsed += Mathf.Max(0f, seconds);
+            if (_spreadElapsed >= MapCityMarks.SpreadSeconds)
+            {
+                _spreadElapsed = MapCityMarks.SpreadSeconds;
+                _spreading = false;
+            }
+
+            PlaceRings(_lastSize, _lastHeight);
+        }
 
         internal int IndividualCount
         {
@@ -183,11 +291,37 @@ namespace LogistiCore.Map
             for (var i = 0; i < _groups.Count; i++)
                 _groups[i].DestroyMark();
             _groups.Clear();
+            DestroyRing(_ringInner);
+            DestroyRing(_ringOuter);
+        }
+
+        static void DestroyRing(SpriteRenderer ring)
+        {
+            if (ring == null)
+                return;
+            if (Application.isPlaying)
+                Destroy(ring.gameObject);
+            else
+                DestroyImmediate(ring.gameObject);
         }
 
         void LateUpdate()
         {
+            _marksPoll += Time.unscaledDeltaTime;
+            if (_marksPoll >= MarksPollSeconds)
+            {
+                _marksPoll = 0f;
+                _marksDirty = true;
+            }
+
             ApplyViewport(Screen.width, Screen.height, snap: false);
+            if (_spreading)
+                StepSpread(Time.unscaledDeltaTime);
+        }
+
+        void OnStoresChanged()
+        {
+            _marksDirty = true;
         }
 
         /// <summary>
@@ -301,7 +435,9 @@ namespace LogistiCore.Map
                 return true;
             }
 
-            var best = MapMarkerLod.MarkerHitPixels * MapMarkerLod.MarkerHitPixels;
+            // The touch target is 24 pt around the dot whatever the dot's size; the nearest city wins.
+            var hit = MapCityMarks.HitRadiusPixels(_lastHeight > 0 ? _lastHeight : Screen.height);
+            var best = hit * hit;
             MapCityMarker chosen = null;
             for (var i = 0; i < markers.Length; i++)
             {
@@ -360,7 +496,16 @@ namespace LogistiCore.Map
             var position = mapCamera.transform.position;
             var size = mapCamera.orthographicSize;
             CollectObstacles(width, height);
-            if (!snap && !_fading && !_namesChanged &&
+            if (snap)
+                _marksDirty = true;
+            var marksChanged = false;
+            if (_marksDirty)
+            {
+                _marksDirty = false;
+                marksChanged = ReadMarks();
+            }
+
+            if (!snap && !_fading && !_namesChanged && !marksChanged &&
                 position == _lastCameraPosition &&
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
@@ -387,9 +532,13 @@ namespace LogistiCore.Map
             var count = markers.Length;
             var center = new Vector2(position.x, position.y);
             var units = MapMarkerLod.UnitsPerPixel(size, height);
+            _point = UiScale.Screen(height);
+            _selectedIndex = -1;
             for (var i = 0; i < count; i++)
             {
                 var marker = markers[i];
+                if (marker != null && _selectedId != null && marker.CityId == _selectedId)
+                    _selectedIndex = i;
                 if (marker == null)
                 {
                     _world[i] = center;
@@ -451,12 +600,20 @@ namespace LogistiCore.Map
                 ApplyGroupFade(group);
             }
 
+            PlaceRings(size, height);
             PlaceLabels(count, width, height, size <= turkeyFrame * 1.35f, size, turkeyFrame);
         }
 
         void SetSelected(string cityId)
         {
+            var changed = _selectedId != cityId;
             _selectedId = cityId;
+            if (cityId == null)
+                _spreading = false;
+            else if (changed && Application.isPlaying)
+                BeginSpread();
+            else if (changed)
+                _spreadElapsed = MapCityMarks.SpreadSeconds;
             SelectionChanged?.Invoke();
             _lastSize = -1f;
             ApplyViewport(_lastWidth < 1 ? Screen.width : _lastWidth, _lastHeight < 1 ? Screen.height : _lastHeight, snap: true);
@@ -489,6 +646,13 @@ namespace LogistiCore.Map
                 _bindings.Add(binding);
             }
 
+            MapJobsContractsRead.Applied -= OnStoresChanged;
+            MapJobsContractsRead.Applied += OnStoresChanged;
+            MapFacilityWarehouseRead.Applied -= OnStoresChanged;
+            MapFacilityWarehouseRead.Applied += OnStoresChanged;
+            MapDispatchDemo.Changed -= OnStoresChanged;
+            MapDispatchDemo.Changed += OnStoresChanged;
+            _marksDirty = true;
             _subscribed = true;
         }
 
@@ -516,6 +680,9 @@ namespace LogistiCore.Map
             if (!_subscribed)
                 return;
 
+            MapJobsContractsRead.Applied -= OnStoresChanged;
+            MapFacilityWarehouseRead.Applied -= OnStoresChanged;
+            MapDispatchDemo.Changed -= OnStoresChanged;
             for (var i = 0; i < _bindings.Count; i++)
                 _bindings[i].Source.StringChanged -= _bindings[i].Handler;
 
@@ -536,6 +703,8 @@ namespace LogistiCore.Map
             _together = new bool[count * count];
             _individual = new bool[count];
             _shown = new float[count];
+            _mark = new MapCityMark[count];
+            _marksDirty = true;
             for (var i = 0; i < count; i++)
             {
                 var marker = markers[i];
@@ -568,49 +737,146 @@ namespace LogistiCore.Map
             if (view.Marker == null)
                 return;
 
-            var nearest = MapMarkerLod.NearestPixels(_screen, _screen.Length, index);
-            var core = MapMarkerLod.CorePixels(nearest);
-            var selected = view.Marker.CityId == _selectedId;
-            var scale = MapMarkerLod.ScaleForPixels(core * (selected ? MapMarkerLod.SelectedMultiplier : 1f), orthographicSize, screenHeight);
+            // The dot is its mark's size in design points at every zoom; the selected city's is a little larger.
+            var mark = _mark != null && index < _mark.Length ? _mark[index] : MapCityMark.Quiet;
+            var selected = index == _selectedIndex;
+            var pixels = MapCityMarks.Points(mark) * _point * (selected ? MapCityMarks.SelectedDotScale : 1f);
+            var scale = MapMarkerLod.ScaleForPixels(pixels, orthographicSize, screenHeight);
             view.Marker.transform.localScale = new Vector3(scale, scale, 1f);
-            if (view.Glow != null)
-            {
-                var glowScale = GlowVisualScale(MapMarkerLod.GlowScale(core), selected);
-                view.Glow.transform.localScale = new Vector3(glowScale, glowScale, 1f);
-            }
 
             var shown = _shown[index];
             var visible = shown > 0.01f;
-            Paint(view.Core, selected, false, shown, visible);
-            Paint(view.Glow, selected, true, shown, visible);
+            if (view.Core != null)
+            {
+                var sprite = mark == MapCityMark.Warehouse ? MapCityMarks.Diamond() : MapCityMarks.Disc();
+                if (view.Core.sprite != sprite)
+                    view.Core.sprite = sprite;
+                if (view.Core.enabled != visible)
+                    view.Core.enabled = visible;
+                if (visible)
+                {
+                    var color = MapCityMarks.ColorOf(mark);
+                    // A quiet city that is selected lights up like one with jobs: it is the one being looked at.
+                    if (selected && mark == MapCityMark.Quiet)
+                        color = MapCityMarks.Jobs;
+                    color.a *= shown;
+                    view.Core.color = color;
+                }
+            }
+
+            if (view.Glow != null)
+            {
+                // Only the warehouse city has a halo; the other dots are plain.
+                var halo = visible && mark == MapCityMark.Warehouse;
+                if (view.Glow.enabled != halo)
+                    view.Glow.enabled = halo;
+                if (halo)
+                {
+                    var sprite = MapCityMarks.Halo();
+                    if (view.Glow.sprite != sprite)
+                        view.Glow.sprite = sprite;
+                    var haloScale = MapCityMarks.HaloPoints / MapCityMarks.WarehousePoints / (selected ? MapCityMarks.SelectedDotScale : 1f);
+                    view.Glow.transform.localScale = new Vector3(haloScale, haloScale, 1f);
+                    var color = MapCityMarks.HaloColor;
+                    color.a *= shown;
+                    view.Glow.color = color;
+                }
+            }
         }
 
-        static void Paint(SpriteRenderer renderer, bool selected, bool glow, float shown, bool visible)
+        /// <summary>
+        /// Reads what every dot says from the stores the map already holds: the player's warehouse city from the
+        /// warehouse read, the cities open jobs leave from the jobs list. Nothing is derived beyond "is there one".
+        /// A read that has not arrived leaves its cities quiet. True when a mark changed. Not per frame: on the
+        /// reads' events and every <see cref="MarksPollSeconds"/>.
+        /// </summary>
+        bool ReadMarks()
         {
-            if (renderer == null)
-                return;
+            if (_mark == null || markers == null)
+                return false;
 
-            if (renderer.enabled != visible)
-                renderer.enabled = visible;
-            if (!visible)
-                return;
-
-            Color color;
-            if (glow)
+            var jobs = MapDispatch.Jobs;
+            var jobItems = jobs.Status == MapJobsStatus.Ready ? jobs.Items : null;
+            var warehouses = MapWarehouseStore.Current;
+            var warehouseItems = warehouses.Status == MapWarehouseStatus.Ready ? warehouses.Items : null;
+            var changed = false;
+            for (var i = 0; i < markers.Length && i < _mark.Length; i++)
             {
-                color = selected
-                    ? new Color(0.16f, 0.58f, 0.70f, 0.30f)
-                    : new Color(0.10f, 0.50f, 0.62f, 0.18f);
-            }
-            else
-            {
-                color = selected
-                    ? new Color(0.74f, 0.92f, 0.97f, 1f)
-                    : new Color(0.20f, 0.74f, 0.86f, 1f);
+                var id = markers[i] != null ? markers[i].CityId : null;
+                var hasJobs = false;
+                var hasWarehouse = false;
+                if (!string.IsNullOrEmpty(id))
+                {
+                    for (var w = 0; warehouseItems != null && w < warehouseItems.Length && !hasWarehouse; w++)
+                        hasWarehouse = warehouseItems[w].Owned && MapCities.Same(warehouseItems[w].CityId, id);
+                    for (var j = 0; jobItems != null && j < jobItems.Length && !hasJobs; j++)
+                        hasJobs = jobItems[j].InCategory(MapJobCategory.Available) && MapCities.Same(jobItems[j].OriginCityId, id);
+                }
+
+                var mark = MapCityMarks.Of(hasWarehouse, hasJobs);
+                if (_mark[i] == mark)
+                    continue;
+                _mark[i] = mark;
+                changed = true;
             }
 
-            color.a *= shown;
-            renderer.color = color;
+            return changed;
+        }
+
+        /// <summary>
+        /// The selected city's two thin rings. The inner one is in place at once; the outer one spreads out from it
+        /// once (<see cref="MapCityMarks.SpreadSeconds"/>) and stays. Nothing pulses afterwards. No allocation.
+        /// </summary>
+        void PlaceRings(float orthographicSize, float screenHeight)
+        {
+            var index = _selectedIndex;
+            var show = index >= 0 && _individual != null && index < _individual.Length && _individual[index] && _shown[index] > 0.01f;
+            if (!show)
+            {
+                if (_ringInner != null && _ringInner.enabled)
+                    _ringInner.enabled = false;
+                if (_ringOuter != null && _ringOuter.enabled)
+                    _ringOuter.enabled = false;
+                return;
+            }
+
+            if (_ringInner == null)
+                _ringInner = NewRing("SelectedRingInner", MapCityMarks.InnerRing());
+            if (_ringOuter == null)
+                _ringOuter = NewRing("SelectedRingOuter", MapCityMarks.OuterRing());
+
+            var shown = _shown[index];
+            var world = _world[index];
+            MapCityMarks.Spread(_spreadElapsed, !_spreading, out var spread, out var outerAlpha);
+            var inner = MapMarkerLod.ScaleForPixels(MapCityMarks.InnerRingPoints * _point, orthographicSize, screenHeight);
+            var outer = MapMarkerLod.ScaleForPixels(MapCityMarks.OuterRingPoints * _point * spread, orthographicSize, screenHeight);
+            PlaceRing(_ringInner, world, inner, MapCityMarks.InnerRingAlpha * shown);
+            PlaceRing(_ringOuter, world, outer, outerAlpha * shown);
+        }
+
+        static void PlaceRing(SpriteRenderer ring, Vector2 world, float scale, float alpha)
+        {
+            if (!ring.enabled)
+                ring.enabled = true;
+            var item = ring.transform;
+            item.position = new Vector3(world.x, world.y, 0f);
+            item.localScale = new Vector3(scale, scale, 1f);
+            var color = MapCityMarks.Ring;
+            color.a = alpha;
+            ring.color = color;
+        }
+
+        SpriteRenderer NewRing(string name, Sprite sprite)
+        {
+            var item = new GameObject(name);
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(transform, false);
+            var ring = item.AddComponent<SpriteRenderer>();
+            ring.sprite = sprite;
+            // Above the dots (20), below the vehicles (22).
+            ring.sortingOrder = 21;
+            ring.enabled = false;
+            return ring;
         }
 
         GroupMark RentGroup(int slot)
@@ -818,6 +1084,23 @@ namespace LogistiCore.Map
             return MapCommandLayout.Evaluate(width, height, safe, contextOpen).Viewport;
         }
 
+        /// <summary>
+        /// Screen pixels from a dot's centre to the near edge of its name: the dot's rim and a small gap; the
+        /// selected city's name stands off its outer ring instead.
+        /// </summary>
+        internal static float NameReach(MapCityMark mark, bool selected, float point)
+        {
+            return selected
+                ? (MapCityMarks.OuterRingPoints * 0.5f + MapCityMarks.NameGapPoints * 0.5f) * point
+                : (MapCityMarks.Points(mark) * 0.5f + MapCityMarks.NameGapPoints) * point;
+        }
+
+        /// <summary>Screen pixels around every other city's dot that a name keeps clear: the largest plain dot and a gap.</summary>
+        internal static float NameClearRadius(float point)
+        {
+            return (MapCityMarks.JobsPoints * 0.5f + MapCityMarks.ClearGapPoints) * point;
+        }
+
         internal static Vector2 PlateAnchor(Vector2 marker, Vector2 half, int side)
         {
             return MapCityLabelLod.Anchor(marker, half, side);
@@ -878,8 +1161,11 @@ namespace LogistiCore.Map
             var scale = MapHudLayout.CanvasScale(width, height);
             if (scale < 0.05f)
                 scale = 1f;
+            // Canvas units per design point: the names are sized like the rest of the interface (and capped on a
+            // tablet), not by the old pixel rule.
+            var unit = _point / scale;
             EnsureLabelCache();
-            RefreshPlates();
+            RefreshPlates(unit);
             RefreshOrder();
             var viewport = LabelViewport(width, height, PosedSafeArea ?? Screen.safeArea, ContextOpen());
             if (_canvas == null && labelRoot != null)
@@ -906,16 +1192,20 @@ namespace LogistiCore.Map
                 if (!isSelected && !MapCityLabelLod.TierShows(_tier[i], markers[i].CityId == _facilityCityId, _maxTier))
                     continue;
 
-                var fontSize = LabelFontSize(scale, isSelected);
-                var plateWidth = FitLabel(i, label, fontSize, isSelected);
-                _labelHalf[i] = new Vector2(plateWidth * scale * 0.5f, (fontSize + 10f) * scale * 0.5f);
-                label.color = isSelected
-                    ? new Color(0.82f, 0.97f, 1f, 1f)
-                    : new Color(0.96f, 0.98f, 1f, 1f);
+                // No plate: the name itself, in design points. Big cities (and the warehouse city) white and
+                // SemiBold, small ones smaller and dim; the selected city's name turns white and comes forward.
+                var big = _tier[i] <= BigCityTier || markers[i].CityId == _facilityCityId;
+                var style = isSelected ? SelectedName : (big ? UiType.MapCityStrong : UiType.MapCity);
+                var color = isSelected ? SelectedName.Color : (big ? UiType.MapCityStrong.Color : SmallNameColor);
+                var nameWidth = FitLabel(i, label, style, unit, color);
+                _labelHalf[i] = new Vector2((nameWidth * 0.5f + NamePadPoints * unit) * scale, style.LineHeight(unit) * scale * 0.5f);
+                var mark = _mark != null && i < _mark.Length ? _mark[i] : MapCityMark.Quiet;
+                _reach[i] = NameReach(mark, isSelected, _point);
                 _eligible[i] = true;
             }
 
-            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount);
+            var clear = NameClearRadius(_point);
+            MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount, clear, _reach);
             for (var i = n; i < labels.Length; i++)
                 _labelOpen[i] = false;
 
@@ -928,6 +1218,9 @@ namespace LogistiCore.Map
                 SetLabelVisible(label, _labelOpen[i]);
                 if (!_labelOpen[i] || labelRoot == null)
                     continue;
+
+                if (i == selected)
+                    Front(label).SetAsLastSibling();
 
                 if (RectTransformUtility.ScreenPointToLocalPointInRectangle(labelRoot, _labelCenter[i], eventCamera, out var local))
                 {
@@ -1019,11 +1312,36 @@ namespace LogistiCore.Map
         {
             _obstacleCount = 0;
             var shell = Shell();
-            if (shell == null || !shell.TryTransportScreenRects(width, height, out var button, out var list))
+            if (shell != null)
+            {
+                if (shell.TryTransportScreenRects(width, height, out var button, out var list))
+                {
+                    _obstacles[_obstacleCount++] = button;
+                    if (list.width > 0f && list.height > 0f)
+                        _obstacles[_obstacleCount++] = list;
+                }
+
+                if (shell.TryTabBarScreenRect(width, height, out var bar))
+                    _obstacles[_obstacleCount++] = bar;
+                if (shell.TryStatusScreenRect(width, height, out var chip))
+                    _obstacles[_obstacleCount++] = chip;
+            }
+
+            // Road event icons, where the sea names already keep off them.
+            var events = MapRoadEventLayer.Current;
+            if (events == null || events.ShownCount <= 0 || mapCamera == null || events.gameObject.scene != gameObject.scene)
                 return;
-            _obstacles[_obstacleCount++] = button;
-            if (list.width > 0f && list.height > 0f)
-                _obstacles[_obstacleCount++] = list;
+
+            var position = mapCamera.transform.position;
+            var center = new Vector2(position.x, position.y);
+            var units = MapMarkerLod.UnitsPerPixel(mapCamera.orthographicSize, height);
+            for (var i = 0; i < events.ShownCount && _obstacleCount < _obstacles.Length; i++)
+            {
+                var icon = events.PositionAt(i);
+                var at = MapMarkerLod.ToScreen(new Vector2(icon.x, icon.y), center, units, width, height);
+                var pixels = MapRoadEventLayer.IconPixels * (events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);
+                _obstacles[_obstacleCount++] = MapWaterLabelLayer.EventRect(at, pixels);
+            }
         }
 
         /// <summary>True when the transport control moved, opened or closed since the names were last placed.</summary>
@@ -1104,7 +1422,8 @@ namespace LogistiCore.Map
             _fittedWidth = new float[count];
             _fittedText = new string[count];
             _plates = new Image[count];
-            _accents = new Outline[count];
+            _nameEdges = new Outline[count];
+            _reach = new float[count];
             _labelSide = new int[count];
             _eligible = new bool[count];
             _order = new int[count];
@@ -1114,47 +1433,80 @@ namespace LogistiCore.Map
                 _labelSide[i] = -1;
         }
 
-        void RefreshPlates()
+        /// <summary>
+        /// The names have no plate (visual identity step 6): the scene's plate image is switched off and the name
+        /// gets a thin dark edge so it reads on any part of the map. The plate object stays: it carries the name.
+        /// </summary>
+        void RefreshPlates(float unit)
         {
             if (labels == null || _plates == null)
                 return;
 
+            var edge = Mathf.Max(0.75f, NameEdgePoints * unit);
             for (var i = 0; i < labels.Length && i < _plates.Length; i++)
             {
-                if (_plates[i] == null && labels[i] != null && labels[i].transform.parent != null)
-                    _plates[i] = labels[i].transform.parent.GetComponent<Image>();
-                if (_plates[i] == null || _accents == null || i >= _accents.Length || _accents[i] != null)
+                var label = labels[i];
+                if (label == null)
                     continue;
+                if (_plates[i] == null && label.transform.parent != null && label.transform.parent != labelRoot)
+                    _plates[i] = label.transform.parent.GetComponent<Image>();
+                if (_plates[i] != null && _plates[i].enabled)
+                {
+                    _plates[i].raycastTarget = false;
+                    _plates[i].enabled = false;
+                    var accent = _plates[i].GetComponent<Outline>();
+                    if (accent != null)
+                        accent.enabled = false;
+                }
 
-                _accents[i] = _plates[i].GetComponent<Outline>();
-                if (_accents[i] != null)
-                    continue;
+                if (_nameEdges[i] == null)
+                {
+                    _nameEdges[i] = label.GetComponent<Outline>();
+                    if (_nameEdges[i] == null)
+                    {
+                        _nameEdges[i] = label.gameObject.AddComponent<Outline>();
+                        _nameEdges[i].hideFlags = HideFlags.DontSave;
+                    }
 
-                _accents[i] = _plates[i].gameObject.AddComponent<Outline>();
-                _accents[i].hideFlags = HideFlags.DontSave;
-                _accents[i].useGraphicAlpha = true;
-                _accents[i].effectDistance = new Vector2(1f, -1f);
+                    _nameEdges[i].useGraphicAlpha = true;
+                    _nameEdges[i].effectColor = NameEdgeColor;
+                }
+
+                var distance = _nameEdges[i].effectDistance;
+                if (Mathf.Abs(distance.x - edge) > 0.01f)
+                    _nameEdges[i].effectDistance = new Vector2(edge, -edge);
             }
         }
 
-        float FitLabel(int index, Text label, int fontSize, bool selected)
+        /// <summary>The object that carries a name on the canvas: its (invisible) plate, or the name itself.</summary>
+        Transform Front(Text label)
         {
-            label.fontStyle = FontStyle.Bold;
+            var parent = label.transform.parent;
+            return parent != null && parent != labelRoot ? parent : label.transform;
+        }
+
+        /// <summary>Writes the style on the name and returns the name's width in canvas units.</summary>
+        float FitLabel(int index, Text label, UiTextStyle style, float unit, Color color)
+        {
+            var font = UiFonts.For(style.SemiBold);
+            if (font != null && label.font != font)
+                label.font = font;
+            // Barlow SemiBold is its own font; a synthetic bold on top of it would smear the letters.
+            if (label.fontStyle != FontStyle.Normal)
+                label.fontStyle = FontStyle.Normal;
             label.resizeTextForBestFit = false;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             label.alignment = TextAnchor.MiddleCenter;
             label.raycastTarget = false;
+            var fontSize = style.FontSize(unit);
             if (label.fontSize != fontSize)
                 label.fontSize = fontSize;
-            var width = MeasuredLabelWidth(index, label) + 20f;
-            var minimum = fontSize * 2.4f;
-            var maximum = fontSize * 12f;
-            if (width < minimum)
-                width = minimum;
-            if (width > maximum)
-                width = maximum;
-            var height = fontSize + 10f;
+            if (label.color != color)
+                label.color = color;
+            var text = MeasuredLabelWidth(index, label, style.SemiBold);
+            var width = text + NamePadPoints * unit * 2f;
+            var height = style.LineHeight(unit);
             var plate = label.rectTransform.parent as RectTransform;
             if (plate != null && plate != labelRoot)
             {
@@ -1163,29 +1515,17 @@ namespace LogistiCore.Map
                     plate.sizeDelta = new Vector2(width, height);
             }
 
-            if (_plates != null && index < _plates.Length && _plates[index] != null)
-            {
-                _plates[index].raycastTarget = false;
-                var plateColor = selected ? MapHudPalette.ButtonActive : MapHudPalette.Card;
-                if (_plates[index].color != plateColor)
-                    _plates[index].color = plateColor;
-                if (_accents != null && index < _accents.Length && _accents[index] != null)
-                {
-                    var edge = selected ? MapHudPalette.Accent : MapHudPalette.Rule;
-                    if (_accents[index].effectColor != edge)
-                        _accents[index].effectColor = edge;
-                }
-            }
-
-            return width;
+            return text;
         }
 
-        float MeasuredLabelWidth(int index, Text label)
+        float MeasuredLabelWidth(int index, Text label, bool semiBold)
         {
             var text = label.text;
             if (string.IsNullOrEmpty(text))
                 return label.fontSize * 2f;
-            if (_fittedFont[index] == label.fontSize && _fittedText[index] == text)
+            // One cached width per name; the key is the size and the weight it was measured at.
+            var key = label.fontSize * 2 + (semiBold ? 1 : 0);
+            if (_fittedFont[index] == key && _fittedText[index] == text)
                 return _fittedWidth[index];
 
             var width = label.preferredWidth;
@@ -1193,7 +1533,7 @@ namespace LogistiCore.Map
             var floor = label.fontSize * text.Length * 0.42f;
             if (width < floor || width > cap)
                 width = text.Length * label.fontSize * 0.62f;
-            _fittedFont[index] = label.fontSize;
+            _fittedFont[index] = key;
             _fittedText[index] = text;
             _fittedWidth[index] = width;
             return width;

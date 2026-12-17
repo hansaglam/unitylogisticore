@@ -88,7 +88,6 @@ namespace LogistiCore.Map
         Button _summaryButton;
         Image _summaryPip;
         MapOperationStatus _stripStatus;
-        string _stripUnconfigured = string.Empty;
         string _stripLoading = string.Empty;
         string _stripError = string.Empty;
         string _stripIdle = string.Empty;
@@ -254,6 +253,20 @@ namespace LogistiCore.Map
                 : _layoutSafe;
             return _transport.TryScreenRects(origin, scale, out button, out list);
         }
+
+        /// <summary>
+        /// The floating tab bar's screen rectangle as it was last laid out (map names keep off it: visual identity
+        /// step 6). False without a bar or when it was laid out for another screen size. No allocation.
+        /// </summary>
+        internal bool TryTabBarScreenRect(int width, int height, out Rect bar)
+        {
+            bar = default;
+            if (_tabBar == null || !_tabBar.isActiveAndEnabled || !_tabBar.TryMetrics(width, height, out var metrics))
+                return false;
+            bar = metrics.Bar;
+            return bar.width > 0f && bar.height > 0f;
+        }
+
         public bool ManagementExpanded => _management != null && _management.Expanded;
         public MapModule ActiveModule => _management != null && _management.IsOpen ? _management.Module : MapModule.None;
         public int ModuleIndex => _moduleIndex;
@@ -535,7 +548,7 @@ namespace LogistiCore.Map
 
             PresentStrip(MapOperationStrip.Current);
             if (_transport != null)
-                _transport.SetVisible(!ManagementOpen);
+                _transport.SetVisible(!ManagementOpen && MapTransportMenu.HasChoice);
         }
 
         public void ShowMapContext()
@@ -712,7 +725,10 @@ namespace LogistiCore.Map
                 PlaceResult();
                 PinRailScroll();
                 if (Application.isPlaying && _rig != null && !_suspendReframe)
+                {
+                    FollowCity(screenWidth, screenHeight);
                     _rig.ReframeForChrome();
+                }
             }
             finally
             {
@@ -721,6 +737,60 @@ namespace LogistiCore.Map
         }
 
         string _shownCity;
+        string _followedCity;
+        Rect _followedWindow;
+
+        /// <summary>
+        /// Visual identity step 6: while a city's panel is open the camera keeps that city in the part of the map
+        /// the panel leaves free. It only slides (never zooms out), and slides back when the panel closes unless
+        /// the player moved the map themselves.
+        /// </summary>
+        void FollowCity(float screenWidth, float screenHeight)
+        {
+            var follow = _state == PanelState.City && _metrics.ContextOpen && !ManagementOpen
+                && !string.IsNullOrEmpty(_shownCity) && MapCities.TryGet(_shownCity, out _);
+            if (!follow)
+            {
+                if (_followedCity != null)
+                {
+                    _followedCity = null;
+                    _rig.ReleaseCity();
+                }
+
+                return;
+            }
+
+            var window = CityWindow(_metrics.Viewport, _contextFrame, screenWidth, screenHeight, _tabBar != null && _tabBar.TryMetrics(screenWidth, screenHeight, out var bar) ? bar.Bar : default);
+            if (_followedCity == _shownCity && window == _followedWindow)
+                return;
+
+            MapCities.TryGet(_shownCity, out var city);
+            _followedCity = _shownCity;
+            _followedWindow = window;
+            _rig.KeepCityInView(MapProjection.Project(city.Latitude, city.Longitude), window);
+        }
+
+        /// <summary>
+        /// Where a selected city's dot may sit, in screen pixels: the map beside the open panel, with room for
+        /// its rings and its name (above it) and clear of the top chips and of the tab bar.
+        /// </summary>
+        internal const float CityNameRoomPoints = 30f;
+
+        internal static Rect CityWindow(Rect viewport, Rect panel, float screenWidth, float screenHeight, Rect tabBar)
+        {
+            var point = UiScale.Screen(screenHeight);
+            // Beside the panel the city's name needs room too (it sits above the dot, centred on it).
+            var side = (CityNameRoomPoints + UiMetrics.Edge) * point;
+            var top = (MapCityMarks.OuterRingPoints * 0.5f + MapMarkerLayer.SelectedName.Line + UiMetrics.Edge) * point;
+            var right = panel.width > 0f ? Mathf.Min(viewport.xMax, panel.xMin) : viewport.xMax;
+            var bottom = viewport.yMin;
+            if (tabBar.width > 0f && tabBar.height > 0f)
+                bottom = Mathf.Max(bottom, tabBar.yMax);
+            var window = Rect.MinMaxRect(viewport.xMin + side, bottom + side, right - side, viewport.yMax - top);
+            if (window.width < 1f || window.height < 1f)
+                return viewport;
+            return window;
+        }
 
         /// <summary>
         /// The glass panel's frame in screen pixels (visual identity step 5). The layout gives it the band above the
@@ -978,9 +1048,10 @@ namespace LogistiCore.Map
             var copy = StripCopy(snapshot);
             if (_summaryText == null)
                 return;
-            // Owner fb8 7: the "No live operations are connected." strip is a development note; store and release
-            // players show no strip while operations are unconfigured.
-            _stripShown = DevBuild.Active || snapshot.Status != MapOperationStatus.Unconfigured;
+            // Visual identity step 6 (owner, 17 December): no strip anywhere while operations are unconfigured,
+            // in the editor and development builds too. The strip speaks when there is something to say: a
+            // delivery on the road, a read in flight, or the plain warning when the read really failed.
+            _stripShown = snapshot.Status != MapOperationStatus.Unconfigured;
             ShowStatusChip();
             if (copy == _presentedStrip && jobs == _presentedJobs)
             {
@@ -1020,6 +1091,19 @@ namespace LogistiCore.Map
             if (_summary == null || _summary.sizeDelta.y < 0.01f)
                 return metrics.Summary.yMax;
             return safe.yMin + (_summary.anchoredPosition.y + _summary.sizeDelta.y) * scale;
+        }
+
+        Rect _statusChip;
+
+        /// <summary>
+        /// The status chip's screen rectangle while it shows (map names keep off it: visual identity step 6).
+        /// False when it is hidden or the shell was laid out for another screen size. No allocation.
+        /// </summary>
+        internal bool TryStatusScreenRect(int width, int height, out Rect chip)
+        {
+            chip = _statusChip;
+            return _summary != null && _summary.gameObject.activeInHierarchy && width == _width && height == _height
+                && chip.width > 0f && chip.height > 0f;
         }
 
         /// <summary>The status chip shows while there is something to say and no panel covers the map.</summary>
@@ -1073,6 +1157,7 @@ namespace LogistiCore.Map
 
             var room = Mathf.Max(UiMetrics.MinTouch * point, metrics.Viewport.xMax - UiMetrics.Edge * point - x);
             var chip = new Rect(x, y, Mathf.Min(width * scale, room), UiMetrics.StatusHeight * point);
+            _statusChip = chip;
             PlaceRect(_summary, chip, safe, scale);
             UiGlass.Refit(_summary.Find(UiTopChips.GlassName), UiMetrics.RadiusStatus, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, unit);
             // The chip is 26 pt; while it opens the jobs it takes touches up to 44 pt.
@@ -1109,9 +1194,7 @@ namespace LogistiCore.Map
                 case MapOperationStatus.MultipleActive:
                     return FirstNonEmpty(_stripMultiple, OpsContent.Table, OpsContent.StripMultiple);
                 default:
-                    return DevBuild.Active
-                        ? FirstNonEmpty(_stripUnconfigured, MapContent.Table, MapContent.SummaryUnconnected)
-                        : string.Empty;
+                    return string.Empty;
             }
         }
 
@@ -1242,14 +1325,25 @@ namespace LogistiCore.Map
             if (_transport == null)
                 return;
 
-            _transport.SetVisible(!ManagementOpen);
+            // Visual identity step 6 (owner, 17 December): no control while road is the only live mode; it comes
+            // back, in glass, with the second mode.
+            var shown = !ManagementOpen && MapTransportMenu.HasChoice;
+            _transport.SetVisible(shown);
+            if (!shown)
+                return;
+
+            // Sized in design points like the rest of the interface (and capped on a tablet), not by the old
+            // pixel rule that made it a third larger on an iPad.
+            var point = UiScale.Screen(screenHeight);
+            var unit = point / Mathf.Max(0.0001f, scale);
             _transport.Layout(
                 metrics.Viewport,
                 safe,
                 scale,
-                MapCommandLayout.TouchPixels(screenWidth, screenHeight),
-                metrics.CanvasFont,
-                metrics.Gap);
+                UiMetrics.MinTouch * point,
+                Mathf.Max(MapTopHud.MinReadableFont, UiType.CardTitleStrong.FontSize(unit)),
+                UiMetrics.TopChipGap * point);
+            _transport.DressGlass(unit);
         }
 
         void OpenRoadFromTransport()
@@ -1436,11 +1530,6 @@ namespace LogistiCore.Map
                 RefreshCopy();
             });
             Track(MapContent.Table, MapContent.Close, closeLabel);
-            TrackQuiet(MapContent.Table, MapContent.SummaryUnconnected, value =>
-            {
-                _stripUnconfigured = value;
-                PresentStrip(MapOperationStrip.Current);
-            });
             TrackQuiet(OpsContent.Table, OpsContent.StripLoading, value =>
             {
                 _stripLoading = value;

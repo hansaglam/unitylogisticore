@@ -132,7 +132,11 @@ namespace LogistiCore.Tests
                 Assert.AreNotEqual(MapOperationStatus.MultipleActive, shell.StripStatus);
                 Assert.IsFalse(shell.StripActionEnabled);
                 Assert.IsTrue(string.IsNullOrEmpty(shell.StripActionText));
-                AssertNoDigits(shell.SummaryText);
+                // Visual identity step 6 (owner, 17 December): unconfigured operations say nothing at all. The
+                // truthful state is silence: no line, so no count, city or amount can be claimed.
+                Assert.AreEqual(MapOperationStatus.Unconfigured, shell.StripStatus);
+                Assert.IsFalse(shell.SummaryVisible);
+                Assert.AreEqual(string.Empty, shell.SummaryText);
                 StringAssert.DoesNotContain("Ankara", shell.SummaryText);
                 StringAssert.DoesNotContain("$", shell.SummaryText);
                 var german = MapCommandLayout.LongestSummary;

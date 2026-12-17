@@ -58,6 +58,9 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             MapSceneSetup.EnsureLocalization();
             _root = new GameObject("TransportRoot", typeof(RectTransform), typeof(Canvas), typeof(MapCommandShell));
             _shell = _root.GetComponent<MapCommandShell>();
@@ -67,6 +70,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            MapTransportMenu.LiveModesForTests = null;
             if (_root != null)
                 Object.DestroyImmediate(_root);
             _root = null;

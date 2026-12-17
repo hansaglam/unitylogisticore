@@ -38,6 +38,12 @@ namespace LogistiCore.Tests
             new Vector2(2868f, 1320f)
         };
 
+        [TearDown]
+        public void ResetTransportPose()
+        {
+            MapTransportMenu.LiveModesForTests = null;
+        }
+
         [Test]
         public void FramingCityHits_StayInsideTheCommandViewportAndAllCitiesOnScreen()
         {
@@ -192,6 +198,9 @@ namespace LogistiCore.Tests
         [Test]
         public void Shell_UsesOneHomeAndDoesNotClickFutureModes()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try

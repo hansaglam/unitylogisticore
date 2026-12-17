@@ -38,18 +38,20 @@ Alınmayanlar: "Depo Satın Al" (v2.0'da yok), altın miktarı (v2.0'da gizli), 
 | Yazı | `#F2F7FB` | Başlık, değer |
 | Yazı ikincil | `#B4C6D4` | Açıklama, ikon |
 | Yazı soluk | `#8499AB` | Küçük etiket, birim, pasif sekme |
-| **Camgöbeği** | `#5CD6F2` | Seçim, seçili sekme, seçili şehir, rota, bağlantı, bonus rozeti, marka "Core" |
-| **Kehribar** | `#FFB347` (düğmede `#FFC56B` → `#F5953F`, alt kenar `#A9501D`, üstündeki yazı `#2A1608`) | Yalnızca ödül tutarı ve ana düğme |
+| **Camgöbeği** | `#5CD6F2` | Seçim, seçili sekme, seçili şehir, bağlantı, bonus rozeti, marka "Core" |
+| **Kehribar** | `#FFB347` (düğmede `#FFC56B` → `#F5953F`, alt kenar `#A9501D`, üstündeki yazı `#2A1608`) | Yalnızca ödül tutarı ve ana düğme; haritada tek istisna oyuncunun kendi depo işareti |
+| **Rota turuncusu** | `#FF8F24` | Yalnızca haritada: seçili işin rotası ve yoldaki teslimat çizgisi |
 | Buz | `#CFEFFF` | Soğuk yük ikonu |
 | Uyarı | `#F2A0B4` | Demo etiketi, bağlantı yok noktası, "Bakımda" |
 
 ### Renk kuralları
 
-1. **Kehribar iki yerdedir:** ödül tutarı ve ana eylem düğmesi ("İşe Git", "Kabul Et", "Takip Et", "İnşa"). Başka hiçbir öğe kehribar olmaz. Rota çizgisi de kehribar ya da turuncu değildir.
-2. **Camgöbeği "seçili ve canlı" demektir:** seçili şehir halkası, seçili kart kenarı, seçili sekme, açık ulaşım modu, rota ve teslimat çizgisi. Düz metin ve çerçeveler camgöbeği olmaz; her şey vurgulu olursa hiçbir şey vurgulu olmaz.
-3. Bir görünümde tek tür ana düğme bulunur; şehir panelinde tek bir düğme vardır.
-4. Renk tek başına anlam taşımaz; durum her zaman yazı ya da ikonla birlikte verilir.
-5. Parlama yok. "Işık" izlenimi, ince çizginin altına çizilen geniş ve çok soluk ikinci bir çizgiyle verilir (bulanıklık değil).
+1. **Kehribar iki yerdedir:** ödül tutarı ve ana eylem düğmesi ("İşe Git", "Kabul Et", "Takip Et", "İnşa"). Başka hiçbir öğe kehribar olmaz. **Tek istisna (17 Aralık kararı): haritada yalnız oyuncunun kendi depo işareti** kehribardır ve hafif ışır; başka hiçbir şehir işareti, halka ya da ad kehribar olmaz.
+2. **Camgöbeği "seçili ve canlı" demektir:** seçili şehir halkası, seçili kart kenarı, seçili sekme, açık ulaşım modu. Düz metin ve çerçeveler camgöbeği olmaz; her şey vurgulu olursa hiçbir şey vurgulu olmaz.
+3. **Rota turuncudur (17 Aralık kararı):** seçili işin rotası ve yoldaki teslimatın çizgisi rota turuncusuyla çizilir ve haritanın en parlak çizgisidir; yol ağının geri kalanı sönük kalır. Rota turuncusu kehribar değildir ve arayüzde (düğme, yazı, rozet) kullanılmaz.
+4. Bir görünümde tek tür ana düğme bulunur; şehir panelinde tek bir düğme vardır.
+5. Renk tek başına anlam taşımaz; durum her zaman yazı ya da ikonla birlikte verilir.
+6. Parlama yok. "Işık" izlenimi, ince çizginin altına çizilen geniş ve çok soluk ikinci bir çizgiyle verilir (bulanıklık değil).
 
 ## 3. Yazı
 
@@ -215,19 +217,21 @@ Harita koyulaşır ve sadeleşir; aydınlık olan tek şey yol ağıdır. Taslak
 | Komşu ülkeler | Gri-mavi kabartma | Aynı ton, biraz daha koyu |
 | Türkiye sınırı | Parlak camgöbeği | Sakin çelik mavisi ince çizgi |
 | Yollar | Soluk bej / mavi | İnce açık çizgi (0,7 pt, %34) ve altında çok soluk geniş çizgi; otoyol 1 pt, %62 |
-| Seçili işin rotası | Turuncu | Camgöbeği kesik çizgi (önizleme) |
-| Yoldaki teslimat | Turuncu çizgi, kamyon | Camgöbeği düz çizgi ve küçük kamyon rozeti |
+| Seçili işin rotası | Turuncu | Turuncu kalır (17 Aralık kararı; taslaktaki camgöbeği önerisi geri çekildi) |
+| Yoldaki teslimat | Turuncu çizgi, kamyon | Turuncu çizgi ve kamyon |
 
 Kamyon rozeti yalnızca gerçek bir teslimat için görünür (`MapRoadDeliveryStore`); süs trafiği yoktur.
 
-Şehir işaretleri (önem sırası):
+Şehir işaretleri (6. adımda uygulandı, 17 Aralık; ölçüler `MapCityMarks`):
 
-1. **Deponuzun olduğu şehir:** açık renkli dolu rozet, içinde depo ikonu, camgöbeği çerçeve. Adı her yakınlıkta görünür; küçük cam plaka içinde, depo ikonuyla.
-2. **Açık işi olan şehir:** camgöbeği halka, ortasında nokta. Adının yanında iş sayısı.
-3. **Boş şehir:** küçük soluk nokta. Adı yalnızca yakınlaşınca görünür.
-4. **Seçili şehir:** çift camgöbeği halka (dolu iç halka ve soluk dış halka) ve camgöbeği çerçeveli cam plaka. Haritadaki en belirgin öğedir; panel açıkken haritanın görünen bölümünde kalır.
+1. **Deponuzun olduğu şehir:** 12 pt kehribar elmas ve çevresinde 34 pt yumuşak kehribar ışıma (kehribar kuralının tek istisnası). Biçimiyle de ayrılır, yalnız rengiyle değil.
+2. **İş çıkan şehir:** 8,5 pt açık mavi dolu nokta. İş sayısı yazılmaz.
+3. **Diğer şehirler:** 6 pt gri-mavi, sessiz nokta.
+4. **Seçili şehir:** büyük bulanık leke yok; 17 pt ve 27 pt çapında iki ince camgöbeği halka. Dokununca dış halka iç halkadan çıkıp 0,4 sn'de bir kez yayılır ve sabit kalır (nabız yok; efektler Düşük'te hemen yerindedir). Adı beyazlaşır ve öne gelir. Panel açıkken kamera şehri panelin yanında tutar: yalnız kayar, uzaklaşmaz; panel kapanınca oyuncu haritayı kendisi oynatmadıysa eski yerine döner.
 
-Şehir adı: 12 pt kalın beyaz yazı, koyu gölgeyle; sıradan şehirlerde plaka yok. Plaka yalnızca seçili şehirde ve depo şehrinde (onaylandı). Plaka kalksa da şehir adının dokunma alanı küçülmez. Bir ad başka bir adın, bir işaretin ya da panelin üstüne gelmez (bugünkü kural).
+Durum yalnız mevcut okumalardan gelir: depo şehri depo okumasından, iş çıkan şehirler açık işler listesinden. İstemci hesap yapmaz; okuma gelmeden bütün şehirler sessiz noktadır. Her karede değil, okuma yenilenince bakılır.
+
+Şehir adı: kutu (plaka) yok; Barlow, çevresinde ince koyu kontur. En büyük 6 şehir (kademe 1) ve depo şehri 13 pt SemiBold beyaz; diğerleri 12 pt Regular ve sönük; seçili şehir 15 pt SemiBold beyaz. Ad noktanın üstüne, yanına ya da altına, dört yanı doluysa son seçenek olarak çaprazına yerleşir. Bir ad başka bir adın, bir şehir noktasının, panelin, alt menünün, durum kutusunun ya da yol olayı simgesinin üstüne gelmez; sığmazsa gizlenir. Dokunma alanı noktadan bağımsızdır: şehir başına en az 48 pt (24 pt yarıçap), alanlar çakışırsa parmağa en yakın şehir kazanır.
 
 Etiket genişliği hatası düzeltildi (`f75b6f9`): şehir adı plakaya sonradan geldiğinde plaka yeniden ölçülmüyordu; artık ad değişince etiketler bir sonraki karede yeniden yerleştiriliyor. Önce/sonra görüntüsü: `etiket-duzeltme-once-sonra.png`.
 
@@ -246,13 +250,22 @@ Etiket genişliği hatası düzeltildi (`f75b6f9`): şehir adı plakaya sonradan
 - **Kehribar yok;** harita lacivert, buz ve camgöbeği, uyarı için pembe. Kara ve deniz renklerine dokunulmaz.
 - **Uygulamada:** sahne dosyasına dokunulmaz (çalışma anında uygulanır). Değişecek testler harita adımında tek tek sorulacak: `MapMarkerLodTests`, `MapTruckOnRoadTests`, `MapRouteTests`, `MapCityLabelLodTests`.
 
+Not (17 Aralık): bu alt bölüm 16 Aralık taslağının kaydıdır. Şehir işaretleri, adlar, kehribar ve rota rengi için geçerli olan, yukarıdaki "Şehir işaretleri (6. adımda uygulandı)" ve bölüm 2'deki renk kurallarıdır; taslaktaki depo diski, iş sayısı, plakalı adlar ve camgöbeği rota uygulanmadı. Kamyon ve yol olayı rozetleri henüz taslaktaki gibi değil.
+
+### Sonraki görsel tur notları (17 Aralık; bu turda dokunulmadı)
+
+- **Küçük şehir adlarının okunurluğu:** 12 pt Regular sönük adlar küçük telefonda ince kalıyor; boy, ağırlık ya da ton yeniden bakılacak.
+- **Beyaz kademe:** kalın beyaz adlar bugün 6 şehir ve depo şehri; 8-10 şehre çıkarılması değerlendirilecek.
+- **iPad deniz adları:** "Karadeniz" gibi adlar hâlâ eski ölçek kuralıyla iri ve geniş aralıklı; pt ölçeğine alınacak.
+- **Yol olayı simgeleri:** ekran yoğunluğundan bağımsız 26 piksel çiziliyor; 3× telefonda yaklaşık 9 pt kalıyor. pt ölçeğine ve taslaktaki rozet görünümüne alınacak.
+
 ## 7. Ekran kuralları
 
 **Üst.** Tek bir bar yok; 8 pt içeride ayrı cam kutular: marka ("Logisti" beyaz, "Core" camgöbeği), bölge kutusu, seviye kutusu (rozet, ince camgöbeği çubuk, XP); sağda para kutusu (cüzdan ikonu, tutar, "LGC", demo etiketi), bildirim ve ayar. Altın kutusu v2.0'da gizli olduğu için yok. Kutuların arasından harita görünür.
 
 **Alt menü.** Ortada yüzen kompakt cam çubuk (316 × 48 pt), beş sekme, ikon ve 12 pt yazı. Seçili sekme camgöbeği çerçeveli açık hücre. Şehir paneli açıkken çubuk, haritanın boş kalan bölümüne ortalanır (panelle birlikte kayar).
 
-**Ulaşım ve durum.** Sol altta, alt menünün üstünde. Ulaşım kutusu: küçük etiket ve seçili mod adı, dört ikonlu segment (karayolu açık; demiryolu, hava, deniz soluk), kilit ikonu ve "Yakında". Yanında küçük durum kutusu (bağlantı yoksa uyarı renginde nokta).
+**Ulaşım ve durum (17 Aralık kararları).** Ulaşım düğmesi yalnız karayolu açıkken haritada yoktur; ikinci mod (demiryolu) açılınca sol altta, alt menünün üstünde cam stille geri gelir: küçük etiket ve seçili mod adı, açılan listede kilitli modlar ve "Yakında". Kodu yerinde durur (`MapTransportMenu.HasChoice`). Durum kutusu operasyon bağlı değilken hiçbir sürümde görünmez ("Canlı operasyon bağlantısı yok" yazısı kalktı); yalnız söyleyecek bir şey olduğunda çıkar: yoldaki teslimat, süren okuma ya da okuma gerçekten başarısız olduğunda sade uyarı.
 
 **Şehir paneli (16 Aralık kararlarıyla; 5. adımda uygulandı).** Sağda yüzen cam (%80); genişliği ekranın %35'i, en çok 360 pt; güvenli alanın 8 pt içinde, üst kutuların altından ekranın altına kadar. Panelin kapladığı alandaki harita adları gizlenir. Yukarıdan aşağı:
 
@@ -395,7 +408,7 @@ Sıra (16 Aralık'ta onaylandı):
 3. Ortak değerler (renk, yazı, boşluk, köşe, cam panel, düğme). **Tamamlandı (16 Aralık, commit `bfba440`):** `MapHudPalette` (yeni renkler), `UiScale`, `UiMetrics`, `UiType`, `UiFonts`, `UiFeel` (hareket süreleri), `UiShapes`, `UiGlass`, `UiButtons` + `UiButtonFace`, `UiSpinner`. Ekranlar bu değerlere kendi adımlarında geçer.
 4. Üst kutular ve alt menü.
 5. Şehir paneli (yukarıdaki görsel kararlarıyla).
-6. Harita (yol ağı, seçili şehir halkası, gerçek teslimatlarda kamyon ikonu).
+6. Harita (yol ağı, seçili şehir halkası, gerçek teslimatlarda kamyon ikonu). **Tamamlandı (17 Aralık):** kutusuz adlar, üç durumlu şehir noktaları, iki halkalı seçim, sönük yol ağı, panel açıkken kayan kamera; Ulaşım düğmesi ve bağlantı yazısı gizli.
 7. İşler, Filo, Şirket.
 8. Tesis.
 

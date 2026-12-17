@@ -44,6 +44,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            MapTransportMenu.LiveModesForTests = null;
             MapCompanyEconomyRead.ResetForTests();
             MapOperationStrip.ClearOverride();
             if (_root != null)
@@ -318,6 +319,9 @@ namespace LogistiCore.Tests
         [Test]
         public void SceneHeader_KeepsSingleShellWithTheTransportMenuInsteadOfTheRail()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try

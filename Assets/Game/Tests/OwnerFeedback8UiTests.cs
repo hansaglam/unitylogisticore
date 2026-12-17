@@ -54,6 +54,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            MapTransportMenu.LiveModesForTests = null;
             if (_root != null)
                 Object.DestroyImmediate(_root);
             _root = null;
@@ -185,6 +186,9 @@ namespace LogistiCore.Tests
         [Test]
         public void Izmir_ShowsClearOfTheTransportButtonAndItsList_844And1920()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             WithMapScene((shell, bar) =>
             {
                 var scene = shell.gameObject.scene;
@@ -234,8 +238,10 @@ namespace LogistiCore.Tests
         // --- 7: the development line (engine) ---------------------------------------------------------------------
 
         [Test]
-        public void NoLiveOperationsLine_ShowsOnlyInDevelopmentBuilds()
+        public void NoLiveOperationsLine_ShowsInNoBuild_AndTheStripSpeaksOnlyWhenItHasSomethingToSay()
         {
+            // Visual identity step 6 (owner, 17 December): "No live operations are connected." shows nowhere,
+            // development builds included. The strip stays for loading, a failed read and deliveries.
             MapSceneSetup.EnsureLocalization();
             LocalizationSettings.InitializationOperation.WaitForCompletion();
             LocaleService.TrySelect(LocaleCodes.English);
@@ -245,24 +251,40 @@ namespace LogistiCore.Tests
 
             DevBuild.OverrideForTests = true;
             shell.PresentStripForTests(MapOperationSnapshot.Unconfigured());
-            Assert.IsTrue(shell.SummaryVisible, "development: the strip shows");
-            Assert.AreEqual("No live operations are connected.", shell.SummaryText);
+            Assert.IsFalse(shell.SummaryVisible, "development: no strip while operations are unconfigured");
+            Assert.AreEqual(string.Empty, shell.SummaryText, "development: the line is gone");
 
             DevBuild.OverrideForTests = false;
             shell.PresentStripForTests(MapOperationSnapshot.Unconfigured());
             Assert.IsFalse(shell.SummaryVisible, "release: no strip while operations are unconfigured");
             Assert.AreEqual(string.Empty, shell.SummaryText, "release: never the development line");
 
-            // Other states still use the strip in release.
-            shell.PresentStripForTests(MapOperationSnapshot.Loading());
-            Assert.IsTrue(shell.SummaryVisible, "release, loading");
-            Assert.AreNotEqual("No live operations are connected.", shell.SummaryText);
+            // Other states still use the strip, in every build.
+            foreach (var development in new[] { false, true })
+            {
+                DevBuild.OverrideForTests = development;
+                shell.PresentStripForTests(MapOperationSnapshot.Loading());
+                Assert.IsTrue(shell.SummaryVisible, "loading, development " + development);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SummaryText), "loading, development " + development);
+                Assert.AreNotEqual("No live operations are connected.", shell.SummaryText);
+
+                // A read that really failed: the plain warning.
+                shell.PresentStripForTests(MapOperationSnapshot.Error());
+                Assert.IsTrue(shell.SummaryVisible, "failed read, development " + development);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(shell.SummaryText), "failed read, development " + development);
+                Assert.AreNotEqual("No live operations are connected.", shell.SummaryText);
+            }
 
             foreach (var locale in Locales)
             {
                 LocaleService.TrySelect(locale);
-                shell.PresentStripForTests(MapOperationSnapshot.Unconfigured());
-                Assert.AreEqual(string.Empty, shell.SummaryText, locale + " release");
+                foreach (var development in new[] { false, true })
+                {
+                    DevBuild.OverrideForTests = development;
+                    shell.PresentStripForTests(MapOperationSnapshot.Unconfigured());
+                    Assert.IsFalse(shell.SummaryVisible, locale + " development " + development);
+                    Assert.AreEqual(string.Empty, shell.SummaryText, locale + " development " + development);
+                }
             }
         }
 

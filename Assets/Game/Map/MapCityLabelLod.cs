@@ -132,6 +132,31 @@ namespace LogistiCore.Map
             Rect[] obstacles,
             int obstacleCount)
         {
+            Place(count, screen, eligible, half, selected, order, viewport, side, open, center, obstacles, obstacleCount, ClearRadius, null);
+        }
+
+        /// <summary>
+        /// As above with the dots' own size (visual identity step 6: small dots, names without plates): a name
+        /// keeps <paramref name="clearRadius"/> pixels from the centre of another city's dot and starts
+        /// <paramref name="reach"/>[i] pixels from the centre of its own (a selected city's rings need more room
+        /// than a quiet dot). The rules are the same ones: priority order, no overlap, the viewport, the obstacles.
+        /// </summary>
+        public static void Place(
+            int count,
+            Vector2[] screen,
+            bool[] eligible,
+            Vector2[] half,
+            int selected,
+            int[] order,
+            Rect viewport,
+            int[] side,
+            bool[] open,
+            Vector2[] center,
+            Rect[] obstacles,
+            int obstacleCount,
+            float clearRadius,
+            float[] reach)
+        {
             for (var i = 0; i < count; i++)
                 open[i] = false;
 
@@ -139,7 +164,7 @@ namespace LogistiCore.Map
                 obstacleCount = 0;
             else if (obstacleCount > obstacles.Length)
                 obstacleCount = obstacles.Length;
-            var blocks = new Obstacles(obstacles, obstacleCount);
+            var blocks = new Obstacles(obstacles, obstacleCount, clearRadius, reach);
             if (selected >= 0 && selected < count && eligible[selected])
                 PlaceOne(selected, true, count, screen, eligible, half, viewport, side, open, center, blocks);
 
@@ -175,12 +200,17 @@ namespace LogistiCore.Map
             var held = side[i];
             var placed = false;
             var at = screen[i];
-            var above = Anchor(screen[i], h, 0);
+            var sideReach = blocks.Reach != null ? blocks.Reach[i] : ClearRadius + MarkerGap;
+            var aboveReach = blocks.Reach != null ? blocks.Reach[i] : AboveReach;
+            var above = Anchor(screen[i], h, 0, sideReach, aboveReach);
             var aboveClear = Clear(i, above, h, viewport, count, screen, eligible, open, center, half, blocks);
             var aboveStacked = aboveClear && Stacked(i, above, h, count, screen, eligible);
-            if (held >= 0 && held < 4)
+            // A name with its own reach (the plateless names of visual identity step 6) may also sit on a diagonal
+            // of its dot, as the last choice; the old plates keep their four sides.
+            var sides = blocks.Reach != null ? SideCount : 4;
+            if (held >= 0 && held < sides)
             {
-                var heldCenter = Anchor(screen[i], h, held);
+                var heldCenter = Anchor(screen[i], h, held, sideReach, aboveReach);
                 var heldStacked = held == 0 && Stacked(i, heldCenter, h, count, screen, eligible);
                 if (!heldStacked && Clear(i, heldCenter, h, viewport, count, screen, eligible, open, center, half, blocks))
                 {
@@ -200,7 +230,7 @@ namespace LogistiCore.Map
             {
                 for (var s = 1; s < 4; s++)
                 {
-                    var candidate = Anchor(screen[i], h, s);
+                    var candidate = Anchor(screen[i], h, s, sideReach, aboveReach);
                     if (!Clear(i, candidate, h, viewport, count, screen, eligible, open, center, half, blocks))
                         continue;
                     at = candidate;
@@ -217,9 +247,21 @@ namespace LogistiCore.Map
                 placed = true;
             }
 
+            // Boxed in on all four sides (Gaziantep between Adana, Kahramanmaraş and Şanlıurfa): a diagonal, under
+            // the same rules as any other place (inside the viewport, off every dot, name and control).
+            for (var s = 4; !placed && s < sides; s++)
+            {
+                var candidate = Anchor(screen[i], h, s, sideReach, aboveReach);
+                if (!Clear(i, candidate, h, viewport, count, screen, eligible, open, center, half, blocks))
+                    continue;
+                at = candidate;
+                held = s;
+                placed = true;
+            }
+
             if (!placed && selected)
             {
-                at = Anchor(screen[i], h, 0);
+                at = Anchor(screen[i], h, 0, sideReach, aboveReach);
                 at.x = Mathf.Clamp(at.x, viewport.xMin + h.x, viewport.xMax - h.x);
                 at.y = Mathf.Clamp(at.y, viewport.yMin + h.y, viewport.yMax - h.y);
                 held = 0;
@@ -237,15 +279,38 @@ namespace LogistiCore.Map
             center[i] = at;
         }
 
+        /// <summary>How far above its dot's centre a plate's lower edge sits with the plates' own sizes.</summary>
+        public const float AboveReach = 22f;
+
         public static Vector2 Anchor(Vector2 marker, Vector2 half, int side)
         {
+            return Anchor(marker, half, side, ClearRadius + MarkerGap, AboveReach);
+        }
+
+        /// <summary>Sides a name can take: 0 above, 1 right, 2 left, 3 below, then the diagonals 4 upper right, 5 lower right, 6 upper left, 7 lower left.</summary>
+        public const int SideCount = 8;
+
+        /// <summary>How much of its reach a diagonal name keeps on each axis: its near corner sits about one reach from the dot's centre.</summary>
+        public const float DiagonalShare = 0.7071f;
+
+        /// <summary>The centre of a name on <paramref name="side"/> of its dot, its near edge that far from the dot's centre.</summary>
+        public static Vector2 Anchor(Vector2 marker, Vector2 half, int side, float sideReach, float aboveReach)
+        {
+            if (side >= 4 && side < SideCount)
+            {
+                var reach = sideReach * DiagonalShare;
+                var x = side == 4 || side == 5 ? marker.x + half.x + reach : marker.x - half.x - reach;
+                var y = side == 4 || side == 6 ? marker.y + half.y + reach : marker.y - half.y - reach;
+                return new Vector2(x, y);
+            }
+
             if (side == 1)
-                return new Vector2(marker.x + half.x + ClearRadius + MarkerGap, marker.y);
+                return new Vector2(marker.x + half.x + sideReach, marker.y);
             if (side == 2)
-                return new Vector2(marker.x - half.x - ClearRadius - MarkerGap, marker.y);
+                return new Vector2(marker.x - half.x - sideReach, marker.y);
             if (side == 3)
-                return new Vector2(marker.x, marker.y - half.y - ClearRadius - MarkerGap);
-            return new Vector2(marker.x, marker.y + 16f + half.y + 6f);
+                return new Vector2(marker.x, marker.y - half.y - sideReach);
+            return new Vector2(marker.x, marker.y + aboveReach + half.y);
         }
 
         public static bool Inside(Vector2 center, Vector2 half, Rect viewport)
@@ -289,7 +354,7 @@ namespace LogistiCore.Map
             {
                 if (i == index || !eligible[i])
                     continue;
-                if (RectHitsCircle(plate, screen[i], ClearRadius))
+                if (RectHitsCircle(plate, screen[i], blocks.ClearRadius))
                     return false;
             }
 
@@ -315,11 +380,15 @@ namespace LogistiCore.Map
         {
             public readonly Rect[] Rects;
             public readonly int Count;
+            public readonly float ClearRadius;
+            public readonly float[] Reach;
 
-            public Obstacles(Rect[] rects, int count)
+            public Obstacles(Rect[] rects, int count, float clearRadius, float[] reach)
             {
                 Rects = rects;
                 Count = rects == null ? 0 : count;
+                ClearRadius = clearRadius;
+                Reach = reach;
             }
         }
 

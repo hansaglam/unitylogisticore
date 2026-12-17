@@ -38,9 +38,18 @@ namespace LogistiCore.Tests
 
         static readonly string[] Locales = { "tr", "en", "de" };
 
+        [TearDown]
+        public void ResetTransportPose()
+        {
+            MapTransportMenu.LiveModesForTests = null;
+        }
+
         [Test]
         public void PhoneTransport_ShowsRoadAndFutureModesWithoutStatusChipOverlap()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var beforeSettings = Sha(ProjectSettingsPath);
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
@@ -125,6 +134,9 @@ namespace LogistiCore.Tests
         [Test]
         public void BrandAndChip_StayClearAcrossRegionsLocalesAndFixtures()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             Assert.AreEqual(SceneSha, Sha(ScenePath));
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try

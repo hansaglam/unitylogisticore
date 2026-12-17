@@ -31,6 +31,100 @@ namespace LogistiCore.Map
         static readonly Color Raised = new Color(0.07f, 0.13f, 0.18f, 1f);
         static readonly Color Locked = new Color(1f, 1f, 1f, 0.38f);
 
+        /// <summary>
+        /// True when the player has a mode to choose: more than one live mode. While road is the only one (v2.0)
+        /// the map shows no transport control (owner, 17 December); it returns with rail.
+        /// </summary>
+        public static bool HasChoice => LiveModes > 1;
+
+        /// <summary>How many modes are live. Tests pose a second one to see the control.</summary>
+        internal static int LiveModes
+        {
+            get
+            {
+                if (LiveModesForTests.HasValue)
+                    return LiveModesForTests.Value;
+                var count = 0;
+                for (var i = 0; i < ModeCount; i++)
+                {
+                    if (IsLive(i))
+                        count++;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Test seam: the number of live modes the map is laid out for; null reads <see cref="IsLive"/>.</summary>
+        internal static int? LiveModesForTests { get; set; }
+
+        bool _glass;
+
+        /// <summary>Dresses the control as floating glass (the top chips' surface) at <paramref name="unit"/> canvas units per point.</summary>
+        internal void DressGlass(float unit)
+        {
+            if (!Intact)
+                return;
+
+            var radius = UiMetrics.RadiusCard;
+            if (!_glass)
+            {
+                _glass = true;
+                Glass(_button.transform, radius, unit, MapHudPalette.Glass);
+                Glass(_list, radius, unit, MapHudPalette.Glass);
+                for (var i = 0; i < ModeCount; i++)
+                {
+                    var row = _rows[i].GetComponent<Image>();
+                    if (IsLive(i))
+                    {
+                        row.color = MapHudPalette.CardGlass;
+                        UiShapes.Round(row, UiShapes.Fill(), UiMetrics.RadiusBadge * unit);
+                    }
+
+                    Restyle(_rowLabels[i], IsLive(i), IsLive(i) ? MapHudPalette.Ink : MapHudPalette.InkMuted);
+                    Restyle(_rowTags[i], true, MapHudPalette.Cyan);
+                    if (_rowIcons[i] != null)
+                        _rowIcons[i].color = IsLive(i) ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
+                    if (_rowLocks[i] != null)
+                        _rowLocks[i].color = MapHudPalette.InkMuted;
+                }
+
+                Restyle(_caption, false, MapHudPalette.InkSecondary);
+                Restyle(_selected, true, MapHudPalette.Ink);
+                _buttonIcon.color = MapHudPalette.Cyan;
+                _chevron.color = MapHudPalette.InkSecondary;
+            }
+
+            UiGlass.Refit(_button.transform, radius, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, unit);
+            UiGlass.Refit(_list, radius, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, unit);
+        }
+
+        static void Glass(Transform box, float radius, float unit, Color fill)
+        {
+            // The box's own image becomes invisible; the glass parts sit under its icon and labels.
+            var image = box.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0f);
+            var top = UiGlass.TopLight(box, MapHudPalette.TopLight, radius, unit);
+            top.transform.SetAsFirstSibling();
+            var line = UiGlass.Outline(box, MapHudPalette.Line, radius, UiMetrics.LineWidth, unit);
+            line.transform.SetAsFirstSibling();
+            var plate = UiGlass.Plate(box, "Fill", fill, radius, unit, false);
+            plate.transform.SetAsFirstSibling();
+            var shadow = UiGlass.Shadow(box, radius, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, MapHudPalette.Shadow, unit);
+            shadow.transform.SetAsFirstSibling();
+        }
+
+        static void Restyle(Text text, bool semiBold, Color color)
+        {
+            if (text == null)
+                return;
+            var font = UiFonts.For(semiBold);
+            if (font != null)
+                text.font = font;
+            text.fontStyle = FontStyle.Normal;
+            text.color = color;
+        }
+
         RectTransform _root;
         Button _button;
         Image _buttonIcon;

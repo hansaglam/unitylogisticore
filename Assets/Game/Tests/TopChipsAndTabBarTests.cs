@@ -53,6 +53,7 @@ namespace LogistiCore.Tests
         [TearDown]
         public void TearDown()
         {
+            MapTransportMenu.LiveModesForTests = null;
             if (_bar != null)
                 _bar.Dispose();
             _bar = null;
@@ -344,6 +345,12 @@ namespace LogistiCore.Tests
         [Test]
         public void StatusChip_FloatsOverTheMapBesideTheTransportControl()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
+            // The chip no longer speaks while operations are unconfigured; a read that failed is the state that
+            // puts it on the map without a delivery. Its place and look are measured exactly as before.
+            MapOperationStrip.Override(MapOperationSnapshot.Error());
             DevBuild.OverrideForTests = true;
             var shell = BuildMap();
             for (var s = 0; s < Screens.Length; s++)
@@ -378,9 +385,15 @@ namespace LogistiCore.Tests
             shell.CloseContext();
             Assert.IsTrue(shell.SummaryVisible);
 
-            DevBuild.OverrideForTests = false;
-            shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
-            Assert.IsFalse(shell.SummaryVisible, "a release player shows no development note");
+            // Unconfigured operations: no chip, in a development build or a release player.
+            MapOperationStrip.ClearOverride();
+            foreach (var development in new[] { true, false })
+            {
+                DevBuild.OverrideForTests = development;
+                shell.RefreshStrip();
+                shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
+                Assert.IsFalse(shell.SummaryVisible, "no chip while operations are unconfigured, development " + development);
+            }
         }
 
         [Test]

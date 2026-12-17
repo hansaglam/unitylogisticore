@@ -23,8 +23,10 @@ namespace LogistiCore.Map
         public const int StateRoadOrder = 11;
         public const int MotorwayOrder = 13;
 
-        public static readonly Color MotorwayColor = new Color(0.86f, 0.80f, 0.62f, 0.42f);
-        public static readonly Color StateRoadColor = new Color(0.62f, 0.72f, 0.80f, 0.26f);
+        // Visual identity step 6: the whole network is quiet, in the map's own cool tone, so only the player's
+        // routes (active deliveries and the selected job's route) are bright.
+        public static readonly Color MotorwayColor = new Color(0.56f, 0.68f, 0.78f, 0.30f);
+        public static readonly Color StateRoadColor = new Color(0.50f, 0.62f, 0.72f, 0.17f);
         public const float MotorwayPixels = 2.2f;
         public const float StateRoadPixels = 1.4f;
 

@@ -400,9 +400,9 @@ namespace LogistiCore.Map
             }
 
             // The transport button (and its list while open) sits inside the map, bottom left.
-            var transport = _shell != null ? _shell.Transport : null;
-            if (transport != null && count + 2 <= _blockers.Length
-                && transport.TryScreenRects(safe, MapHudLayout.CanvasScale(width, height), out var button, out var list))
+            // The shell's own answer: it lays the control out above the tab bar, not on the bare safe area.
+            if (_shell != null && count + 2 <= _blockers.Length
+                && _shell.TryTransportScreenRects(width, height, out var button, out var list))
             {
                 _blockers[count] = button;
                 count++;
@@ -411,6 +411,19 @@ namespace LogistiCore.Map
                     _blockers[count] = list;
                     count++;
                 }
+            }
+
+            // The floating tab bar: no sea name under it (visual identity step 6).
+            if (_shell != null && count < _blockers.Length && _shell.TryTabBarScreenRect(width, height, out var bar))
+            {
+                _blockers[count] = bar;
+                count++;
+            }
+
+            if (_shell != null && count < _blockers.Length && _shell.TryStatusScreenRect(width, height, out var chip))
+            {
+                _blockers[count] = chip;
+                count++;
             }
 
             if (_events != null)
@@ -640,7 +653,7 @@ namespace LogistiCore.Map
             _cityTogether = new bool[MapCities.All.Length * MapCities.All.Length];
             _cityParent = new int[MapCities.All.Length];
             _plates = new Rect[MapCities.All.Length];
-            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 2 + MapRoadEventLayer.MaxIcons];
+            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 4 + MapRoadEventLayer.MaxIcons];
             // Route slots first in the point buffer, then the road pieces (entries: roads first, then routes).
             _roads = new MapWaterRoadLines();
             _lineWorld = new Vector2[LineSlots * MapRouteMesh.MaxPoints];

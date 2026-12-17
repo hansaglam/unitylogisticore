@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -187,10 +188,21 @@ namespace LogistiCore.Tests
                 var izmir = harness.Plates[0].GetComponentInChildren<Text>(true);
                 Assert.IsTrue(harness.Plates[2].activeSelf);
                 Assert.IsTrue(harness.Plates[3].activeSelf, "Bursa stays readable beside İstanbul on the short landscape.");
-                Assert.AreEqual(MapMarkerLayer.LabelFontSize(scale, false), ankara.fontSize);
-                Assert.GreaterOrEqual(ankara.fontSize * scale, 13f);
+                // Visual identity step 6: names are sized in design points (Barlow, no plate). A big city is the
+                // strong map style, a smaller one the plain style; neither goes under the 12 pt reading size.
+                var point = UiScale.Screen(390f);
+                var unit = UiScale.Unit(390f, scale);
+                var antalya = harness.Plates[4].GetComponentInChildren<Text>(true);
+                Assert.AreEqual(UiType.MapCityStrong.FontSize(unit), ankara.fontSize);
+                Assert.AreEqual(UiType.MapCity.FontSize(unit), antalya.fontSize);
+                Assert.GreaterOrEqual(ankara.fontSize * scale, 12f * point - 0.5f);
+                Assert.GreaterOrEqual(antalya.fontSize * scale, 12f * point - 0.5f);
                 Assert.Less(ankara.rectTransform.parent.GetComponent<RectTransform>().sizeDelta.x * scale, 180f);
-                Assert.AreEqual(FontStyle.Bold, ankara.fontStyle);
+                Assert.AreEqual(FontStyle.Normal, ankara.fontStyle, "Barlow SemiBold is its own font, never a synthetic bold");
+                Assert.AreSame(UiFonts.For(true), ankara.font);
+                Assert.AreSame(UiFonts.For(false), antalya.font);
+                Assert.AreEqual(UiType.MapCityStrong.Color, ankara.color);
+                Assert.AreEqual(MapMarkerLayer.SmallNameColor, antalya.color);
 
                 var ankaraScreen = harness.ScreenOf(2);
                 Assert.IsTrue(harness.Layer.TrySelect(ankaraScreen + new Vector2(40f, 0f), out var hit));
@@ -198,10 +210,17 @@ namespace LogistiCore.Tests
                 harness.Layer.ApplyViewport(844, 390, snap: true);
                 Assert.Greater(ankara.fontSize, izmir.fontSize);
                 Assert.IsTrue(harness.Plates[2].activeSelf);
-                Assert.Less(harness.Glows[2].color.a, 0.45f);
+                // The selected city has no blurred blob: two thin rings on its dot, the outer one the larger.
+                Assert.IsFalse(harness.Glows[2].enabled, "no blur behind the selected city");
+                Assert.IsFalse(harness.Glows[0].enabled, "no halo on a city without the player's warehouse");
                 Assert.Less(harness.Cores[2].color.r, 0.9f);
-                Assert.Greater(harness.Glows[2].transform.localScale.y, harness.Glows[0].transform.localScale.y);
-                Assert.Less(harness.Glows[0].transform.localScale.y, MapMarkerLod.FullGlowScale);
+                Assert.IsNotNull(harness.Layer.InnerRing);
+                Assert.IsNotNull(harness.Layer.OuterRing);
+                Assert.IsTrue(harness.Layer.InnerRing.enabled);
+                Assert.IsTrue(harness.Layer.OuterRing.enabled);
+                Assert.AreEqual(harness.Cores[2].transform.position.x, harness.Layer.OuterRing.transform.position.x, 0.0001f);
+                Assert.AreEqual(harness.Cores[2].transform.position.y, harness.Layer.OuterRing.transform.position.y, 0.0001f);
+                Assert.Greater(harness.Layer.OuterRing.transform.localScale.x, harness.Layer.InnerRing.transform.localScale.x);
 
                 harness.Frame(844, 390, turkey: false);
                 harness.Layer.ApplyViewport(844, 390, snap: true);
@@ -495,25 +514,16 @@ namespace LogistiCore.Tests
 
         static void AssertCityCoreFollowsItsOwnPixels(Harness harness, int index, int height)
         {
-            var nearest = float.MaxValue;
-            var origin = harness.ScreenOf(index);
-            for (var i = 0; i < SceneCities.Length; i++)
-            {
-                if (i == index)
-                    continue;
-
-                var distance = Vector2.Distance(origin, harness.ScreenOf(i));
-                if (distance < nearest)
-                    nearest = distance;
-            }
-
-            var pixels = MapMarkerLod.CorePixels(nearest);
+            // Visual identity step 6: a city's dot is its mark's size in design points at every zoom (a quiet
+            // city here: no warehouse and no jobs are read), never the aggregate badge's size.
+            var pixels = MapCityMarks.Points(harness.Layer.MarkOf(SceneIds[index])) * UiScale.Screen(height);
+            Assert.AreEqual(MapCityMarks.QuietPoints * UiScale.Screen(height), pixels, 0.001f);
             Assert.Less(pixels, MapMarkerLod.CoreScreenPixels);
             var camera = harness.Rig.GetComponent<Camera>();
             var expected = MapMarkerLod.ScaleForPixels(pixels, camera.orthographicSize, height);
             var marker = harness.Cores[index].transform.parent;
-            Assert.AreEqual(expected, marker.localScale.x, 0.02f);
-            Assert.AreEqual(expected, marker.localScale.y, 0.02f);
+            Assert.AreEqual(expected, marker.localScale.x, 0.0005f);
+            Assert.AreEqual(expected, marker.localScale.y, 0.0005f);
             Assert.AreNotEqual(MapMarkerLod.AggregateScreenPixels, pixels);
         }
 
@@ -727,7 +737,8 @@ namespace LogistiCore.Tests
                         var text = harness.Plates[i].GetComponentInChildren<Text>(true);
                         Assert.AreEqual(copy[i], text.text);
                         Assert.IsFalse(text.raycastTarget);
-                        Assert.AreEqual(FontStyle.Bold, text.fontStyle);
+                        Assert.AreEqual(FontStyle.Normal, text.fontStyle);
+                        Assert.IsTrue(text.font == UiFonts.For(true) || text.font == UiFonts.For(false), "Barlow");
                         Assert.IsTrue(harness.Layer.TryLabelCenter(i, out var center));
                         var marker = harness.ScreenOf(i);
                         Assert.Less(Vector2.Distance(center, marker), 220f);
@@ -774,28 +785,29 @@ namespace LogistiCore.Tests
                 var izmir = harness.Plates[0].GetComponentInChildren<Text>(true);
                 Assert.Greater(ankara.fontSize, izmir.fontSize);
                 Assert.Greater(ankara.color.g, 0.9f);
+                // Visual identity step 6: no plate behind a name. The plate image is switched off and takes no
+                // touch; the name carries a thin dark edge, and only the selected one is the larger white style.
                 var ankaraPlate = harness.Plates[2].GetComponent<Image>();
                 var izmirPlate = harness.Plates[0].GetComponent<Image>();
                 Assert.IsFalse(ankaraPlate.raycastTarget);
                 Assert.IsFalse(izmirPlate.raycastTarget);
-                Assert.Greater(ankaraPlate.color.g, izmirPlate.color.g);
-                Assert.Greater(ankaraPlate.color.a, 0.9f);
-                Assert.AreEqual(MapHudPalette.Card, izmirPlate.color);
-                Assert.AreEqual(MapHudPalette.ButtonActive, ankaraPlate.color);
-                Assert.Greater(izmirPlate.color.b, izmirPlate.color.r);
-                var ankaraEdge = ankaraPlate.GetComponent<Outline>();
-                var izmirEdge = izmirPlate.GetComponent<Outline>();
+                Assert.IsFalse(ankaraPlate.enabled, "no plate behind the selected name");
+                Assert.IsFalse(izmirPlate.enabled, "no plate behind a name");
+                var ankaraEdge = ankara.GetComponent<Outline>();
+                var izmirEdge = izmir.GetComponent<Outline>();
                 Assert.IsNotNull(ankaraEdge);
                 Assert.IsNotNull(izmirEdge);
-                Assert.AreEqual(MapHudPalette.Accent, ankaraEdge.effectColor);
-                Assert.AreEqual(MapHudPalette.Rule, izmirEdge.effectColor);
-                Assert.AreEqual(1f, ankaraEdge.effectDistance.x, 0.01f);
+                Assert.AreEqual(MapMarkerLayer.NameEdgeColor, ankaraEdge.effectColor);
+                Assert.AreEqual(MapMarkerLayer.NameEdgeColor, izmirEdge.effectColor);
+                Assert.Less(ankaraEdge.effectColor.r + ankaraEdge.effectColor.g + ankaraEdge.effectColor.b, 0.3f, "a dark edge");
+                Assert.AreEqual(Color.white, ankara.color);
                 Assert.AreEqual(16, MapMarkerLayer.LabelFontSize(1f, false));
                 var selectedPlates = 0;
+                var selectedSize = MapMarkerLayer.SelectedName.FontSize(UiScale.Unit(1080f, Harness.CanvasMatch(1920f, 1080f)));
                 for (var i = 0; i < harness.Plates.Length; i++)
                 {
-                    var plate = harness.Plates[i].GetComponent<Image>();
-                    if (plate != null && plate.color == MapHudPalette.ButtonActive)
+                    var name = harness.Plates[i].GetComponentInChildren<Text>(true);
+                    if (name != null && name.fontSize == selectedSize)
                         selectedPlates++;
                 }
 
@@ -851,7 +863,10 @@ namespace LogistiCore.Tests
 
                 Assert.AreEqual("Diyarbak\u0131r", label.text);
                 Assert.Greater(label.preferredWidth, emptyWidth, "the name is wider than the empty plate");
-                Assert.GreaterOrEqual(plate.sizeDelta.x, label.preferredWidth + 19f, "the plate holds its name with the padding");
+                // Visual identity step 6: no plate is drawn; the name's box is the name and the small room at
+                // each end that keeps neighbours off it.
+                var room = 2f * MapMarkerLayer.NamePadPoints * UiScale.Unit(1080f, Harness.CanvasMatch(1920f, 1080f));
+                Assert.GreaterOrEqual(plate.sizeDelta.x, label.preferredWidth + room - 0.5f, "the name's box holds its name with the room at each end");
 
                 // A language change shortens the name: the plate follows it down as well.
                 var fitted = plate.sizeDelta.x;

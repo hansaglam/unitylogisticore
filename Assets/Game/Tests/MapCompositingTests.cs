@@ -147,16 +147,17 @@ namespace LogistiCore.Tests
                 var world = marker.transform.position;
                 var screen = MapMarkerLod.ToScreen(new Vector2(world.x, world.y), center, units, width, height);
                 var text = plate.GetComponentInChildren<Text>(true);
-                var half = new Vector2(
-                    plate.sizeDelta.x * scale * 0.5f,
-                    (text.fontSize + 10f) * scale * 0.5f);
+                // Visual identity step 6: a name has no plate; its box is the name itself, and it sits its
+                // mark's reach from the dot (a quiet dot here), on a side or, as the last choice, a diagonal.
+                var half = plate.sizeDelta * scale * 0.5f;
+                var reach = MapMarkerLayer.NameReach(MapCityMark.Quiet, false, LogistiCore.UI.UiScale.Screen(height));
                 var visual = RectTransformUtility.WorldToScreenPoint(null, plate.position);
                 var matched = false;
                 var dx = 0f;
                 var dy = 0f;
-                for (var side = 0; side < 4; side++)
+                for (var side = 0; side < MapCityLabelLod.SideCount; side++)
                 {
-                    var expected = MapMarkerLayer.PlateAnchor(screen, half, side);
+                    var expected = MapCityLabelLod.Anchor(screen, half, side, reach, reach);
                     dx = visual.x - expected.x;
                     dy = visual.y - expected.y;
                     if (Mathf.Abs(dx) <= 4f && Mathf.Abs(dy) <= 4f)
@@ -171,7 +172,8 @@ namespace LogistiCore.Tests
                     .Append(" dy=").Append(dy.ToString("0.0"))
                     .Append(" font=").Append(text.fontSize)
                     .Append('\n');
-                if (!matched || Vector2.Distance(visual, screen) > 220f)
+                // A name stays by its own dot: within its reach and its own half size (it was 220 px with plates).
+                if (!matched || Vector2.Distance(visual, screen) > reach + half.magnitude + 4f)
                     report.Append("MISS\n");
             }
 

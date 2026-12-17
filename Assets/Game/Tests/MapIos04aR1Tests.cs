@@ -17,6 +17,12 @@ namespace LogistiCore.Tests
         const string ScenePath = "Assets/Game/Scenes/WorldMapVerticalSlice.unity";
         const string SceneSha = "e437dc5fbf47f9e7f55b7d76e347fdce63fe1c06bd4506ba931ecfff8bd678a0";
 
+        [TearDown]
+        public void ResetTransportPose()
+        {
+            MapTransportMenu.LiveModesForTests = null;
+        }
+
         [Test]
         public void Region_LastLocalizedRowIsSelectableAfterScroll()
         {
@@ -66,6 +72,9 @@ namespace LogistiCore.Tests
         [Test]
         public void TwentyCycles_KeepTheTransportMenuReachableAndOneEventSystem()
         {
+            // Visual identity step 6 (owner, 17 December): the map shows no transport control while road is the
+            // only live mode. This test measures the control as it returns with a second mode (rail).
+            MapTransportMenu.LiveModesForTests = 2;
             MapSceneSetup.EnsureLocalization();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
             try

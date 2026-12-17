@@ -30,6 +30,13 @@ namespace LogistiCore.Map
         int _appliedWidth;
         int _appliedHeight;
         Rect _appliedSafe;
+        bool _keepCity;
+        Vector2 _keptCity;
+        Rect _keptWindow;
+
+        /// <summary>The slide that brings a selected city out from under the panel, and back, takes this long.</summary>
+        public const float CitySlideSeconds = 0.30f;
+        float _moveSeconds = RegionTransitionSeconds;
 
         public MapScope Scope => _scope;
         public bool UserAdjusted => _userAdjusted;
@@ -70,7 +77,7 @@ namespace LogistiCore.Map
                 return;
 
             _moveElapsed += Time.unscaledDeltaTime;
-            var t = RegionTransitionSeconds <= 0f ? 1f : Mathf.Clamp01(_moveElapsed / RegionTransitionSeconds);
+            var t = _moveSeconds <= 0f ? 1f : Mathf.Clamp01(_moveElapsed / _moveSeconds);
             SampleRegionTransition(_moveFrom, _moveFromSize, _targetCenter, _targetSize, t, out var next, out var nextSize);
             if (t >= 1f)
             {
@@ -106,12 +113,14 @@ namespace LogistiCore.Map
         public void FocusWorld()
         {
             _userAdjusted = false;
+            _moveSeconds = RegionTransitionSeconds;
             ApplyFocus(MapScope.World, smooth: true);
         }
 
         public void FocusTurkey()
         {
             _userAdjusted = false;
+            _moveSeconds = RegionTransitionSeconds;
             ApplyFocus(MapScope.Turkey, smooth: true);
         }
 
@@ -130,12 +139,14 @@ namespace LogistiCore.Map
             }
 
             _userAdjusted = false;
+            _moveSeconds = RegionTransitionSeconds;
             ApplyFocus(scope, smooth: true);
         }
 
         public void Restore()
         {
             _userAdjusted = false;
+            _moveSeconds = RegionTransitionSeconds;
             ApplyFocus(_scope, smooth: true);
         }
 
@@ -244,6 +255,97 @@ namespace LogistiCore.Map
         public void ApplyImmediate(MapScope scope)
         {
             ApplyFocus(scope, smooth: false);
+        }
+
+        /// <summary>True while the camera keeps a selected city in the open part of the map.</summary>
+        public bool KeepsCity => _keepCity;
+
+        /// <summary>
+        /// Visual identity step 6: keeps the city at <paramref name="world"/> inside <paramref name="window"/>
+        /// (screen pixels: the map the open panel leaves free). The camera only slides, by the least it needs;
+        /// it never zooms. The framed view (the player has not moved the map) takes the city into its frame; a
+        /// view the player chose slides from where it is and keeps its zoom.
+        /// </summary>
+        public void KeepCityInView(Vector2 world, Rect window)
+        {
+            if (_camera == null)
+                return;
+
+            _keepCity = true;
+            _keptCity = world;
+            _keptWindow = window;
+            if (!_userAdjusted)
+            {
+                _moveSeconds = CitySlideSeconds;
+                ApplyFocus(_scope, smooth: true);
+                return;
+            }
+
+            var size = _moving ? _targetSize : _camera.orthographicSize;
+            var from = _moving ? _targetCenter : new Vector2(transform.position.x, transform.position.y);
+            var center = CenterKeeping(world, from, size, Screen.width, Screen.height, window);
+            PresentationTravel(_scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out var travelMin, out var travelMax);
+            center = MapViewMath.ClampCenter(center, size, Aspect(), travelMin, travelMax);
+            if ((center - from).sqrMagnitude < 0.0000001f)
+                return;
+
+            _targetCenter = center;
+            _targetSize = size;
+            SlideTo(CitySlideSeconds);
+        }
+
+        /// <summary>The city's panel closed: a framed view slides back to its frame; the player's own view stays.</summary>
+        public void ReleaseCity()
+        {
+            if (!_keepCity)
+                return;
+
+            _keepCity = false;
+            if (_userAdjusted || _camera == null)
+                return;
+
+            _moveSeconds = CitySlideSeconds;
+            ApplyFocus(_scope, smooth: true);
+        }
+
+        void SlideTo(float seconds)
+        {
+            if (!Application.isPlaying || seconds <= 0f)
+            {
+                transform.position = new Vector3(_targetCenter.x, _targetCenter.y, CameraZ);
+                _camera.orthographicSize = _targetSize;
+                _moving = false;
+                return;
+            }
+
+            _moveSeconds = seconds;
+            _moveFrom = new Vector2(transform.position.x, transform.position.y);
+            _moveFromSize = _camera.orthographicSize;
+            _moveElapsed = 0f;
+            _moving = true;
+        }
+
+        /// <summary>
+        /// The camera centre nearest to <paramref name="center"/> that shows <paramref name="world"/> inside
+        /// <paramref name="window"/> (screen pixels) at orthographic <paramref name="size"/>: the same centre when
+        /// the point is already there. Pure; the size is never changed.
+        /// </summary>
+        public static Vector2 CenterKeeping(Vector2 world, Vector2 center, float size, float screenWidth, float screenHeight, Rect window)
+        {
+            if (screenWidth < 1f || screenHeight < 1f || size < 0.0001f || window.width < 1f || window.height < 1f)
+                return center;
+
+            var units = MapMarkerLod.UnitsPerPixel(size, screenHeight);
+            var screen = MapMarkerLod.ToScreen(world, center, units, screenWidth, screenHeight);
+            if (screen.x > window.xMax)
+                center.x += (screen.x - window.xMax) * units;
+            else if (screen.x < window.xMin)
+                center.x -= (window.xMin - screen.x) * units;
+            if (screen.y > window.yMax)
+                center.y += (screen.y - window.yMax) * units;
+            else if (screen.y < window.yMin)
+                center.y -= (window.yMin - screen.y) * units;
+            return center;
         }
 
         /// <summary>
@@ -656,6 +758,13 @@ namespace LogistiCore.Map
                     _worldMax,
                     out center,
                     out size);
+            }
+
+            // A selected city stays in the map the open panel leaves free: the frame slides for it, never zooms.
+            if (_keepCity)
+            {
+                center = CenterKeeping(_keptCity, center, size, Screen.width, Screen.height, _keptWindow);
+                center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             }
 
             var changed = _scope != scope;
