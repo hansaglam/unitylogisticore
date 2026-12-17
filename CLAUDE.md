@@ -140,7 +140,7 @@ Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping p
 - Profil: fiziksel cihazda Unity Profiler veya Instruments (Time Profiler, Game Memory).
 
 ### Android
-- Android Build Support bu editöre **kurulu değil**; Android build için önce Unity Hub'dan modül (SDK/NDK/OpenJDK) eklenmeli.
+- Android Build Support bu editöre **kurulu**: Android Build Support, Android SDK & NDK Tools ve OpenJDK 17 (17 Aralık'ta `unity modules 6000.3.23f1` ile doğrulandı). Henüz Android build alınmadı; ilk build platform değişimiyle tüm varlıkları yeniden içe aktarır.
 - Application id: `com.ethemsincar.logisticore` (Play Store'daki gerçek değer). Kullanıcı onayı olmadan değiştirme. Min SDK 25, target SDK "highest installed", ARM64, IL2CPP.
 - Keystore oluşturulmadı; keystore/şifre asla commit edilmez.
 - Firebase Android bağımlılıkları EDM4U Android Resolver ile Gradle'a çözülür; build öncesi `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir. `google-services.json` gerektiğinde yerel tutulur.
