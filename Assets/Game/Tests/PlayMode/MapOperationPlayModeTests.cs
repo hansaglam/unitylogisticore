@@ -47,9 +47,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(shell.StripActionEnabled);
             Assert.IsFalse(MapOperationStrip.Current.Verified);
             Assert.IsFalse(MapOperationStrip.Current.TrustedRead);
-            Assert.IsFalse(string.IsNullOrEmpty(shell.SummaryText));
-            for (var i = 0; i < shell.SummaryText.Length; i++)
-                Assert.IsFalse(char.IsDigit(shell.SummaryText[i]), shell.SummaryText);
+            // Visual identity step 6 (owner, 17 December): while operations are unconfigured there is no strip and
+            // no status chip anywhere, in the editor and development builds too; it says nothing rather than a note.
+            Assert.AreEqual(string.Empty, shell.SummaryText, "no strip text while operations are unconfigured");
+            Assert.IsFalse(shell.TryStatusScreenRect(Screen.width, Screen.height, out _), "no status chip while operations are unconfigured");
             Assert.AreEqual("Logisti", Find(shell.transform, "Brand").GetComponent<UnityEngine.UI.Text>().text);
             Assert.AreEqual(1, Count<EventSystem>(scene));
             Assert.AreEqual(1, Count<MapCommandShell>(scene));
