@@ -297,6 +297,8 @@ namespace LogistiCore.Tests
                     if (LocaleService.IsReady)
                         LocaleService.TrySelect(LocaleCodes.English);
                     shell.Hud.Refresh();
+                    // Visual identity step 7: the card is one summary row; its detail rows show once it is opened.
+                    shell.Hud.SetShipmentExpanded(true);
                     if (shell.Hud.RowLabelText(0).Length == 0)
                         yield return null;
                 }

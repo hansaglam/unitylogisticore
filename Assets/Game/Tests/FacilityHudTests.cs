@@ -1,6 +1,7 @@
 using System.Collections;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
+using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.Localization;
@@ -271,7 +272,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Shell_BuildsOneHudUnderTheBarsThatTakesNoTouches()
+        public void Shell_BuildsOneHudUnderTheBarsThatTakesNoTouchesButTheShipmentRow()
         {
             var shell = Shell();
             Assert.IsNotNull(shell.Hud);
@@ -280,11 +281,16 @@ namespace LogistiCore.Tests
             shell.BuildIfNeeded();
             Assert.AreEqual(1, shell.GetComponentsInChildren<FacilityHud>(true).Length);
 
+            // Visual identity step 7 (owner, 18 December): the shipment summary row opens its details on a tap. It is
+            // the HUD's one control, and with no shipment it takes no touch either; everything else never does.
             var graphics = shell.Hud.GetComponentsInChildren<Graphic>(true);
             Assert.Greater(graphics.Length, 0);
             for (var i = 0; i < graphics.Length; i++)
                 Assert.IsFalse(graphics[i].raycastTarget, graphics[i].name + " would block the facility gestures");
-            Assert.AreEqual(0, shell.Hud.GetComponentsInChildren<Selectable>(true).Length);
+            var controls = shell.Hud.GetComponentsInChildren<Selectable>(true);
+            Assert.AreEqual(1, controls.Length);
+            Assert.AreSame(shell.Hud.ShipmentButton, controls[0], "the shipment row is the one control");
+            Assert.IsFalse(shell.Hud.ShipmentButton.interactable, "no shipment, nothing to open");
 
             for (var s = 0; s < Screens.Length; s++)
             {
@@ -361,6 +367,15 @@ namespace LogistiCore.Tests
                     }
 
                     var label = Locales[l] + " " + states[s];
+                    // Visual identity step 7: closed, the card is one summary row; opened, it shows the four rows.
+                    // The row stays as the player left it from one state to the next; start each state closed.
+                    if (s == 0)
+                        Assert.IsFalse(shell.Hud.ShipmentExpanded, label + " closed by default");
+                    shell.Hud.SetShipmentExpanded(false);
+                    Assert.AreEqual(string.Empty, shell.Hud.RowLabelText(0), label + " closed: no detail rows");
+                    if (states[s] != FacilityHudDockState.Free)
+                        StringAssert.Contains(Copy(OpsContent.JobsCargoGeneralFreight, l), shell.Hud.ShipmentSummaryText, label + " summary");
+                    shell.Hud.SetShipmentExpanded(true);
                     Assert.AreEqual(states[s], shell.Hud.ShownState, label);
                     Assert.AreEqual(expected, shell.Hud.RampTitleText, label);
                     Assert.AreEqual(2, shell.Hud.SummaryRamps, label);
@@ -389,6 +404,13 @@ namespace LogistiCore.Tests
                         StringAssert.Contains(FacilityDemoHudSource.DemoAmount.ToString(), shell.Hud.RowValueText(3), label);
                         StringAssert.Contains(Copy(OpsContent.FacilityShipmentUnits, l), shell.Hud.RowValueText(3), label);
                         Assert.AreEqual(shell.Hud.Metrics.Card.height, shell.Hud.CardScreenRect.height, 0.5f, label);
+                        // A tap on the row closes it again, and the next one opens it.
+                        Assert.IsTrue(shell.Hud.ShipmentButton.interactable, label);
+                        shell.Hud.ShipmentButton.onClick.Invoke();
+                        Assert.IsFalse(shell.Hud.ShipmentExpanded, label + " closed by a tap");
+                        Assert.AreEqual(string.Empty, shell.Hud.RowValueText(0), label);
+                        shell.Hud.ShipmentButton.onClick.Invoke();
+                        Assert.IsTrue(shell.Hud.ShipmentExpanded, label + " opened by a tap");
                     }
 
                     AssertNoRawKeys(shell.Hud);
@@ -420,7 +442,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(78, shell.Hud.GaugePercent(0));
             Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeLoading, 0), "1", LocalizedFormatting.Percent(0.78, culture, 0)), shell.Hud.GaugeText(0));
             Assert.AreEqual(string.Format(culture, Copy(OpsContent.FacilityGaugeFree, 0), "2"), shell.Hud.GaugeText(1));
-            Assert.AreEqual(ShellPalette.TextMuted, shell.Hud.GaugeColor(1));
+            // Glass pills (visual identity step 7): a free ramp's text is the secondary ink, its dot muted; a busy one's dot cyan.
+            Assert.AreEqual(MapHudPalette.InkSecondary, shell.Hud.GaugeColor(1));
+            Assert.AreEqual(MapHudPalette.InkMuted, shell.Hud.GaugeDotColor(1));
+            Assert.AreEqual(MapHudPalette.Cyan, shell.Hud.GaugeDotColor(0));
             Assert.AreEqual(-1, shell.Hud.GaugePercent(1));
 
             // Each gauge sits centred just above its own door.
@@ -634,7 +659,7 @@ namespace LogistiCore.Tests
         }
 
         [UnityTest]
-        public IEnumerator ConstructionLabel_ShowsPercentAndTimeAboveTheSiteEveryTwoSeconds()
+        public IEnumerator ConstructionLabel_ShowsThePercentAboveTheSiteEveryTwoSeconds()
         {
             var shell = Shell();
             var w = 2868f;
@@ -664,10 +689,13 @@ namespace LogistiCore.Tests
             }
 
             var culture = LocaleService.CurrentCulture;
-            var template = Copy(OpsContent.FacilityConstructionLabel, 0);
+            // Visual identity step 7: the label says only how far the work is ("Building · 41%"); the time left and
+            // the cancel button are in the build chip, so the same fact is not in two places.
+            var template = Copy(OpsContent.FacilityConstructionProgress, 0);
             Assert.IsTrue(shell.Hud.ConstructionVisible);
-            // 75 s of 3 min: 41 %, 1:45 left.
-            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0), "1:45"), shell.Hud.ConstructionText);
+            // 75 s of 3 min: 41 %.
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0)), shell.Hud.ConstructionText);
+            StringAssert.DoesNotContain("1:45", shell.Hud.ConstructionText);
             var site = FacilityHud.Project(camera, build.Anchor, w, h);
             var rect = shell.Hud.ConstructionScreenRect;
             Assert.AreEqual(site.x, rect.center.x, 1f);
@@ -677,10 +705,10 @@ namespace LogistiCore.Tests
             // Not rewritten every frame: only once ~2 s have passed.
             build.Advance(1f);
             shell.Hud.Tick(1f);
-            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0), "1:45"), shell.Hud.ConstructionText);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.41, culture, 0)), shell.Hud.ConstructionText);
             build.Advance(1.1f);
             shell.Hud.Tick(1.1f);
-            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.42, culture, 0), "1:43"), shell.Hud.ConstructionText);
+            Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Percent(0.42, culture, 0)), shell.Hud.ConstructionText);
 
             // Clamped like the gauges: a site under the Build button keeps clear of it.
             var entry = panel.Metrics.Entry;

@@ -357,6 +357,8 @@ namespace LogistiCore.Tests
                     {
                         // Edit mode runs no OnEnable, so the HUD does not hear the locale change: Apply marks its copy dirty.
                         shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+                        // Visual identity step 7: the card is one summary row; its detail rows show once it is opened.
+                        shell.Hud.SetShipmentExpanded(true);
                         if (shell.Hud.RowValueText(1) != cargo || shell.Hud.RowValueText(2) != city)
                             yield return null;
                     }

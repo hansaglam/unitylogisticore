@@ -1754,6 +1754,30 @@ MonoBehaviour:
     m_Localized: "\u0130\u015Fe Git"
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406098735108
+    m_Localized: "\u0130n\u015Faat \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735109
+    m_Localized: "\u015Eirket seviyesi {0} olunca a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735110
+    m_Localized: "{0} i\u015Ften \xE7\u0131kar\u0131ls\u0131n m\u0131?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735111
+    m_Localized: "Bu i\u015Flem geri al\u0131namaz."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735112
+    m_Localized: "Vazge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735113
+    m_Localized: "Personel bilgisi \u015Fu an al\u0131nam\u0131yor."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

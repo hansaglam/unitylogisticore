@@ -28,7 +28,7 @@ namespace LogistiCore.Tests
         };
 
         [Test]
-        public void Layout_StaysInTheFrameWithFullTouchTargets()
+        public void Layout_StaysInTheFrameWithFullTouchTargetsAndTheNoteNeverTouchesTheList()
         {
             for (var s = 0; s < Screens.Length; s++)
             {
@@ -37,7 +37,7 @@ namespace LogistiCore.Tests
                 var label = w + "x" + h;
                 var m = FacilityStaffLayout.Evaluate(w, h, Safes[s]);
                 var build = FacilityBuildLayout.Evaluate(w, h, Safes[s], false);
-                Rect[] parts = { m.Entry, m.Panel, m.Header, m.Close, m.Summary, m.Hired, m.Hire, m.Note };
+                Rect[] parts = { m.Entry, m.Panel, m.Header, m.Close, m.Summary, m.Tabs, m.List, m.Note };
                 for (var p = 0; p < parts.Length; p++)
                 {
                     Assert.Greater(parts[p].width, 1f, label + " part " + p);
@@ -56,9 +56,22 @@ namespace LogistiCore.Tests
 
                 Assert.IsFalse(m.Entry.Overlaps(build.Entry), label + " Staff and Build buttons");
                 Assert.IsFalse(m.Entry.Overlaps(build.Chip), label + " Staff button and construction chip");
-                Assert.IsFalse(m.Hired.Overlaps(m.Hire), label + " columns");
-                Assert.IsFalse(m.Summary.Overlaps(m.Hired) || m.Summary.Overlaps(m.Hire), label + " summary over the columns");
-                Assert.IsFalse(m.Note.Overlaps(m.Hired) || m.Note.Overlaps(m.Hire), label + " note under the columns");
+                // Visual identity step 7: one list under two tabs ("Your staff" / "Hire"), not two columns.
+                Assert.AreEqual(m.Hired, m.Hire, label + " one list, the tab picks what it shows");
+                Assert.IsFalse(m.TabHired.Overlaps(m.TabHire), label + " tabs");
+                Assert.GreaterOrEqual(m.TabHired.height, touch, label + " tab height");
+                Assert.GreaterOrEqual(m.TabHire.width, touch, label + " tab width");
+                Assert.IsFalse(m.Tabs.Overlaps(m.List), label + " tabs over the list");
+                Assert.IsFalse(m.Summary.Overlaps(m.Tabs) || m.Summary.Overlaps(m.List), label + " summary over the tabs and list");
+                // The note has its own band, a whole gap under the list: no line at the panel's foot touches the list.
+                Assert.IsFalse(m.Note.Overlaps(m.List), label + " note under the list");
+                Assert.GreaterOrEqual(m.List.yMin - m.Note.yMax, FacilityStaffLayout.GapPoints * m.Point - 0.5f, label + " gap between list and note");
+                // With nothing to say the band goes and the list takes its room.
+                var quiet = FacilityStaffLayout.Evaluate(w, h, Safes[s], true, false);
+                Assert.Less(quiet.List.yMin, m.List.yMin, label + " no note: the list reaches lower");
+                Assert.AreEqual(0f, quiet.Note.height, label + " no note: no band");
+                Assert.IsTrue(ShellFrameLayout.Contains(quiet.Frame, quiet.List), label + " no note: list in the frame");
+                Assert.GreaterOrEqual(quiet.List.yMin, quiet.Panel.yMin, label + " no note: list in the panel");
                 Assert.IsFalse(m.Close.Overlaps(m.Summary), label + " close and summary");
                 Assert.Greater(m.Hired.height, FacilityStaffLayout.RowPoints * m.Point, label + " at least one row shows");
 

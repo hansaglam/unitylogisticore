@@ -45,6 +45,11 @@ namespace LogistiCore.UI
 
         /// <summary>Facility staff (personel): the staff entry and an employee row.</summary>
         public const string Staff = "badge";
+
+        /// <summary>Staff roles on their cards: warehouse worker, forklift operator, warehouse manager.</summary>
+        public const string StaffWorker = "pallet";
+        public const string StaffOperator = "forklift";
+        public const string StaffManager = "manage_accounts";
         public const string Hire = "person_add";
         public const string Team = "groups";
 

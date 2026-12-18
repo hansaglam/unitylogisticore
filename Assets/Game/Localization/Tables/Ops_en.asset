@@ -1754,6 +1754,30 @@ MonoBehaviour:
     m_Localized: Go to job
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406098735108
+    m_Localized: "Building \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735109
+    m_Localized: Unlocks at company level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735110
+    m_Localized: Dismiss {0}?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735111
+    m_Localized: This cannot be undone.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735112
+    m_Localized: Keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735113
+    m_Localized: Staff details can't be loaded right now.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

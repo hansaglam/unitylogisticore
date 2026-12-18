@@ -208,6 +208,36 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Visual identity step 7: a gauge takes only the room of what it says, so two short labels on doors closer
+        /// than a full gauge both show, side by side, each over its own door.
+        /// </summary>
+        [Test]
+        public void ShortGauges_OnCloseDoors_BothShow()
+        {
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var m = Metrics(s);
+                var label = Label(s);
+                var points = Doors(m, 2, m.GaugeSize.x * 0.6f, 0.5f);
+                var blocked = new Rect[2];
+                var order = new int[FacilityHud.MaxRamps];
+                var rects = new Rect[FacilityHud.MaxRamps];
+                var shown = new bool[FacilityHud.MaxRamps];
+
+                Assert.AreEqual(1, FacilityHudLayout.LayoutGauges(m, points, 2, m.GaugeSize, null, 0, blocked, order, rects, shown, null, null), label + " full widths: one gives way");
+
+                var widths = new[] { m.GaugeSize.x * 0.5f, m.GaugeSize.x * 0.5f };
+                Assert.AreEqual(2, FacilityHudLayout.LayoutGauges(m, points, 2, m.GaugeSize, null, 0, blocked, order, rects, shown, null, widths), label + " short widths: both show");
+                Assert.IsFalse(rects[0].Overlaps(rects[1]), label);
+                for (var i = 0; i < 2; i++)
+                {
+                    Assert.AreEqual(widths[i], rects[i].width, 0.01f, label + " gauge " + i + " width");
+                    Assert.AreEqual(points[i].x, rects[i].center.x, 0.01f, label + " gauge " + i + " over its door");
+                }
+            }
+        }
+
         [Test]
         public void SameInput_GivesTheSameLayout()
         {

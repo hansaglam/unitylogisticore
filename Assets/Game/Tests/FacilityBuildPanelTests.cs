@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
+using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.Localization;
@@ -136,7 +137,7 @@ namespace LogistiCore.Tests
                 Rect[] parts =
                 {
                     m.Entry, m.Chip, m.ChipButton, m.Tray, m.TrayHeader, m.TrayClose, m.TrayMessage, m.CardArea,
-                    m.Card(0), m.Card(1), m.Card(2), m.Bar, m.BarStatus, m.BarCancel, m.BarPlace,
+                    m.Card(0), m.Card(1), m.Bar, m.BarStatus, m.BarCancel, m.BarPlace,
                     m.Confirm, m.ConfirmTitle, m.ConfirmBody, m.ConfirmAd, m.ConfirmNote, m.ConfirmKeep,
                     m.ConfirmCancel, m.MessageOverBottom, m.MessageOverBar
                 };
@@ -154,7 +155,7 @@ namespace LogistiCore.Tests
 
                 Rect[] targets =
                 {
-                    m.Entry, m.ChipButton, m.TrayClose, m.Card(0), m.Card(1), m.Card(2), m.BarCancel,
+                    m.Entry, m.ChipButton, m.TrayClose, m.Card(0), m.Card(1), m.BarCancel,
                     m.BarPlace, m.ConfirmAd, m.ConfirmKeep, m.ConfirmCancel
                 };
                 for (var t = 0; t < targets.Length; t++)
@@ -165,7 +166,8 @@ namespace LogistiCore.Tests
 
                 Assert.IsFalse(m.Entry.Overlaps(m.Chip), label + " Build button and chip");
                 Assert.IsFalse(m.Card(0).Overlaps(m.Card(1)), label + " cards 0 and 1");
-                Assert.IsFalse(m.Card(1).Overlaps(m.Card(2)), label + " cards 1 and 2");
+                // Visual identity step 7: two cards side by side, one per structure the tray offers (extra ramp, cold room).
+                Assert.AreEqual(2, FacilityBuildLayout.Columns);
                 Assert.IsFalse(m.Card(0).Overlaps(m.TrayHeader), label + " cards under the header");
                 Assert.IsFalse(m.TrayClose.Overlaps(m.TrayMessage), label + " close and message");
                 Assert.IsFalse(m.BarStatus.Overlaps(m.BarCancel), label + " status and Cancel");
@@ -213,8 +215,12 @@ namespace LogistiCore.Tests
                     if (!buttons[b].gameObject.activeSelf)
                         continue;
 
+                    // A kit button's plate is smaller than its touch (36/43 pt) and an invisible hit area grows it to
+                    // 44 pt each way (visual identity step 7): the touch is measured on that area, the plate stays in the frame.
                     var rect = panel.ScreenRect((RectTransform)buttons[b].transform);
                     Assert.IsTrue(ShellFrameLayout.Contains(frame, rect), label + " " + buttons[b].name + " " + rect + " in " + frame);
+                    if (buttons[b].GetComponent<UiButtonFace>() != null)
+                        rect = panel.TouchRect(buttons[b]);
                     Assert.GreaterOrEqual(rect.width, 44f * m.Point - 0.5f, label + " " + buttons[b].name + " width");
                     Assert.GreaterOrEqual(rect.height, 44f * m.Point - 0.5f, label + " " + buttons[b].name + " height");
                 }
@@ -410,7 +416,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(panel.MessageVisible);
             var expected = string.Format(culture, template, LocalizedFormatting.Duration(TimeSpan.FromSeconds(105), culture));
             Assert.AreEqual(expected, panel.MessageText);
-            Assert.AreNotEqual(ShellPalette.Negative, MessageColor(panel), "information, not an error");
+            Assert.AreNotEqual(MapHudPalette.Warn, MessageColor(panel), "information, not an error");
             var message = panel.ScreenRect(panel.transform.Find(FacilityBuildPanel.MessageName) as RectTransform);
             Assert.IsFalse(message.Overlaps(panel.ScreenRect((RectTransform)panel.TrayCloseButton.transform)), "the message never covers the close button");
 
@@ -425,7 +431,8 @@ namespace LogistiCore.Tests
             source.Complete(FacilityBuildResult.Failure("FACILITY_QUEUE_BUSY"));
             Assert.AreEqual(OpsContent.ErrorFacilityQueueBusy, panel.MessageKey);
             Assert.AreEqual(string.Format(culture, template, LocalizedFormatting.Duration(TimeSpan.FromSeconds(45), culture)), panel.MessageText);
-            Assert.AreEqual(ShellPalette.Negative, MessageColor(panel));
+            // Glass palette (visual identity step 7): an error reads in the warning colour.
+            Assert.AreEqual(MapHudPalette.Warn, MessageColor(panel));
 
             // Every language has its own sentence with the time slot.
             for (var l = 0; l < Locales.Length; l++)
@@ -756,13 +763,14 @@ namespace LogistiCore.Tests
             source.Validity = FacilityPlacementValidity.Valid;
             panel.Refresh();
             Assert.AreEqual(Copy(OpsContent.BuildValid, 0), panel.ValidityText);
-            Assert.AreEqual(ShellPalette.Positive, panel.ValidityColor);
+            // Glass palette (visual identity step 7): a valid spot is cyan, like its frame on the plot; an invalid one the warning colour.
+            Assert.AreEqual(MapHudPalette.Cyan, panel.ValidityColor);
             Assert.IsTrue(panel.PlaceInteractable);
 
             source.Validity = FacilityPlacementValidity.Invalid;
             panel.Refresh();
             Assert.AreEqual(Copy(OpsContent.BuildInvalid, 0), panel.ValidityText);
-            Assert.AreEqual(ShellPalette.Negative, panel.ValidityColor);
+            Assert.AreEqual(MapHudPalette.Warn, panel.ValidityColor);
             Assert.IsFalse(panel.PlaceInteractable, "no Place on a red spot");
             Assert.IsFalse(panel.ConfirmPlacement());
             Assert.AreEqual(0, source.PlaceCalls);
@@ -922,6 +930,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, source.CancelCalls, "keep building sends nothing");
 
             Assert.IsTrue(panel.OpenCancelConfirm());
+            // Visual identity step 7: the question sits on an opaque plate, nothing of the yard shows through it.
+            var back = panel.transform.Find(FacilityBuildPanel.ConfirmName + "/Back");
+            Assert.IsNotNull(back, "the confirm's back plate");
+            Assert.AreEqual(1f, back.GetComponent<UnityEngine.UI.Graphic>().color.a, 1e-4f, "opaque");
             panel.ConfirmCancelButton.onClick.Invoke();
             panel.ConfirmCancelButton.onClick.Invoke();
             Assert.IsFalse(panel.ConfirmCancel());

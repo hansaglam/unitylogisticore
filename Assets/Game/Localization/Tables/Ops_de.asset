@@ -1754,6 +1754,30 @@ MonoBehaviour:
     m_Localized: Zum Auftrag
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406098735108
+    m_Localized: "Bau \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735109
+    m_Localized: Ab Firmenstufe {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735110
+    m_Localized: '{0} entlassen?'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735111
+    m_Localized: "Das l\xE4sst sich nicht r\xFCckg\xE4ngig machen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735112
+    m_Localized: Behalten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735113
+    m_Localized: Personaldaten sind gerade nicht abrufbar.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

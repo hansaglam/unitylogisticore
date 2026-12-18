@@ -6,57 +6,60 @@ namespace LogistiCore.UI
     /// <summary>
     /// Screen-pixel geometry for the facility build panel. Everything sits inside the band between
     /// the shared top bar and the tab bar (<see cref="ShellFrameLayout.Frame"/>), which already
-    /// respects the safe area. Sizes are points, as in <see cref="FacilityHudLayout"/>: 1920×1080 and
-    /// 932×430 are point-sized, 2868×1320 is the 3x phone class. Every control is at least
-    /// <see cref="TouchPoints"/> high and wide. The pieces stay at the bottom of the frame so the
-    /// ramp status at the top left stays visible:
+    /// respects the safe area. Sizes are design points on the one scale the whole game uses
+    /// (<see cref="UiScale.Screen"/>), as in <see cref="FacilityHudLayout"/>. Every control's rect is its
+    /// touch area, at least <see cref="TouchPoints"/> high and wide; the visible button inside it keeps
+    /// the button kit's own height. The pieces stay small and at the bottom of the frame so the scene's
+    /// middle and the ramp status at the top left stay visible:
     /// the Build button (bottom right), the construction chip (bottom left), the structure tray and
     /// the placement bar (bottom centre), and the cancel confirm (centred).
     /// </summary>
     public static class FacilityBuildLayout
     {
-        public const float MarginPoints = 10f;
-        public const float TouchPoints = 44f;
+        public const float MarginPoints = UiMetrics.Edge;
+        public const float TouchPoints = UiMetrics.MinTouch;
 
-        public const float EntryWidthPoints = 132f;
-        public const float EntryHeightPoints = 48f;
+        public const float EntryWidthPoints = 96f;
+        public const float EntryHeightPoints = 44f;
 
-        public const float ChipWidthPoints = 360f;
-        public const float ChipHeightPoints = 56f;
-        public const float ChipButtonWidthPoints = 140f;
+        public const float ChipWidthPoints = 272f;
+        public const float ChipHeightPoints = 52f;
+        public const float ChipPadPoints = 4f;
+        public const float ChipButtonWidthPoints = 100f;
 
-        public const int Columns = 3;
+        /// <summary>One card per structure that can be built: the extra ramp and the cold room.</summary>
+        public const int Columns = 2;
         public const float TrayPadPoints = 8f;
         public const float TrayHeaderPoints = 44f;
-        public const float TrayCardHeightPoints = 140f;
-        public const float TrayGapPoints = 8f;
-        public const float TrayCardMaxWidthPoints = 300f;
+        public const float TrayCardHeightPoints = 110f;
+        public const float TrayGapPoints = 6f;
+        public const float TrayCardMaxWidthPoints = 224f;
 
-        public const float BarHeightPoints = 60f;
-        public const float BarMaxWidthPoints = 780f;
-        public const float BarPadPoints = 8f;
-        public const float BarGapPoints = 8f;
-        public const float BarButtonWidthPoints = 140f;
-        public const float BarPlaceWidthPoints = 150f;
+        public const float BarHeightPoints = 56f;
+        public const float BarMaxWidthPoints = 432f;
+        public const float BarPadPoints = 6f;
+        public const float BarGapPoints = 6f;
+        public const float BarButtonWidthPoints = 92f;
+        public const float BarPlaceWidthPoints = 124f;
         public const float BarStatusMinPoints = 150f;
 
-        public const float ConfirmWidthPoints = 480f;
+        public const float ConfirmWidthPoints = 340f;
         public const float ConfirmPadPoints = 12f;
         public const float ConfirmTitlePoints = 24f;
-        public const float ConfirmBodyPoints = 40f;
+        public const float ConfirmBodyPoints = 36f;
         public const float ConfirmGapPoints = 8f;
-        public const float ConfirmButtonPoints = 48f;
-        public const float ConfirmNotePoints = 20f;
+        public const float ConfirmButtonPoints = 44f;
+        public const float ConfirmNotePoints = 18f;
 
         /// <summary>Two lines of body type: the busy message with its remaining time wraps.</summary>
-        public const float MessageHeightPoints = 44f;
-        public const float MessageMaxWidthPoints = 640f;
+        public const float MessageHeightPoints = 40f;
+        public const float MessageMaxWidthPoints = 440f;
         public const float MessageGapPoints = 6f;
 
         public const float TitlePoints = 15f;
         public const float BodyPoints = 13f;
         public const float CaptionPoints = 12f;
-        public const float ButtonPoints = 14f;
+        public const float ButtonPoints = 15f;
         public const float TimePoints = 14f;
 
         /// <summary>The smallest type the panel draws, in points.</summary>
@@ -186,7 +189,7 @@ namespace LogistiCore.UI
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool adRow = true)
         {
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
-            var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
+            var point = UiScale.Screen(screenHeight);
             var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
             if (scale < 0.0001f)
                 scale = 1f;
@@ -206,7 +209,7 @@ namespace LogistiCore.UI
             var chipW = Mathf.Min(ChipWidthPoints * point, Mathf.Max(0f, inner.width - entryW - margin));
             var chipH = Mathf.Min(ChipHeightPoints * point, inner.height);
             var chip = new Rect(inner.xMin, inner.yMin, chipW, chipH);
-            var chipPad = Mathf.Min(6f * point, chipH * 0.1f);
+            var chipPad = Mathf.Min(ChipPadPoints * point, chipH * 0.1f);
             var chipButtonW = Mathf.Min(ChipButtonWidthPoints * point, chipW * 0.4f);
             var chipButton = new Rect(chip.xMax - chipPad - chipButtonW, chip.y + chipPad, chipButtonW, chipH - chipPad * 2f);
 
@@ -221,8 +224,8 @@ namespace LogistiCore.UI
             var headerH = Mathf.Min(TrayHeaderPoints * point, Mathf.Max(0f, trayH - pad * 2f));
             var header = new Rect(tray.x + pad, tray.yMax - pad - headerH, Mathf.Max(0f, trayW - pad * 2f), headerH);
             var close = new Rect(header.xMax - headerH, header.y, headerH, headerH);
-            var messageX = header.x + header.width * 0.34f;
-            var trayMessage = Rect.MinMaxRect(messageX, header.yMin, Mathf.Max(messageX, close.xMin - pad), header.yMax);
+            // The tray's line (why a new build must wait, or an error) floats just above the tray.
+            var trayMessage = MessageAbove(inner, tray.yMax, point);
             var cardArea = Rect.MinMaxRect(tray.xMin + pad, tray.yMin + pad, tray.xMax - pad, Mathf.Max(tray.yMin + pad, header.yMin));
             var cardW = Mathf.Max(0f, (cardArea.width - (Columns - 1) * gap) / Columns);
 

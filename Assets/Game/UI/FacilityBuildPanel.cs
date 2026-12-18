@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
@@ -54,10 +55,13 @@ namespace LogistiCore.UI
         const int IntentCancel = 2;
         const int IntentClaim = 3;
 
-        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.94f);
-        static readonly Color CardFace = new Color(0.048f, 0.086f, 0.132f, 1f);
-        static readonly Color PrimaryFace = new Color(0.14f, 0.33f, 0.40f, 1f);
-        static readonly Color Dim = new Color(0f, 0f, 0f, 0.45f);
+        /// <summary>How long after the building has risen a claim's reward card opens.</summary>
+        const float RewardLeadSeconds = 0.15f;
+        const float CardPadPoints = 10f;
+        const float CardHeadPoints = 20f;
+        const float CardFootPoints = 36f;
+        const float CardGapPoints = 4f;
+        const float BadgePadPoints = 6f;
 
         sealed class Card
         {
@@ -87,7 +91,13 @@ namespace LogistiCore.UI
         FacilityBuildLayout.Metrics _metrics;
         bool _built;
         bool _surfacesBuilt;
-        Font _font;
+        float _unit;
+        float _builtUnit;
+        bool _entryHidden;
+        FacilityEffectsSettings _effects;
+        FacilityBuildResult _rewardResult;
+        float _rewardWait;
+        bool _rewardWaiting;
         bool _placed;
         bool _listening;
         bool _copyDirty = true;
@@ -122,17 +132,15 @@ namespace LogistiCore.UI
         Text _chipValue;
         Button _chipCancel;
         Text _chipCancelLabel;
-        Image _chipCancelIcon;
         Button _chipClaim;
         Text _chipClaimLabel;
-        Image _chipClaimIcon;
 
         RectTransform _tray;
         Text _trayTitle;
         Text _trayDemo;
         Text _trayEmpty;
+        Image _trayDemoPlate;
         Button _trayClose;
-        Image _trayCloseIcon;
         readonly Card[] _cards = new Card[FacilityBuildLayout.Columns];
 
         RectTransform _bar;
@@ -141,10 +149,8 @@ namespace LogistiCore.UI
         Text _barValidity;
         Button _cancel;
         Text _cancelLabel;
-        Image _cancelIcon;
         Button _place;
         Text _placeLabel;
-        Image _placeIcon;
 
         RectTransform _blocker;
         RectTransform _confirm;
@@ -183,6 +189,19 @@ namespace LogistiCore.UI
 
         /// <summary>True while the tray, the bar or the confirm covers the frame (the HUD hides its shipment card).</summary>
         public bool CoversHud => _mode != FacilityBuildPanelMode.Closed;
+
+        /// <summary>
+        /// Hides the Build button while the staff panel is open over its corner (the panel has its own close
+        /// button); the construction chip and its buttons stay.
+        /// </summary>
+        public void SetEntryHidden(bool hidden)
+        {
+            if (_entryHidden == hidden)
+                return;
+
+            _entryHidden = hidden;
+            Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
+        }
 
         /// <summary>The key of the line shown in the message strip (an errors.* key, or the working line); empty when none.</summary>
         public string MessageKey => _messageKey;
@@ -302,7 +321,7 @@ namespace LogistiCore.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             var panel = item.AddComponent<FacilityBuildPanel>();
-            panel.Build(font);
+            panel.Build();
             return panel;
         }
 
@@ -383,7 +402,7 @@ namespace LogistiCore.UI
 
         void Awake()
         {
-            Build(ShellWidgets.Builtin());
+            Build();
         }
 
         void OnEnable()
@@ -396,6 +415,10 @@ namespace LogistiCore.UI
         void OnDisable()
         {
             Unlisten();
+            // A reward still waiting for its moment is shown now, while the screen is still there.
+            if (_rewardWaiting && gameObject.scene.isLoaded)
+                ShowWaitingReward();
+            _rewardWaiting = false;
         }
 
         void LateUpdate()
@@ -418,13 +441,26 @@ namespace LogistiCore.UI
                     _errorKey = string.Empty;
             }
 
+            if (_rewardWaiting && deltaTime > 0f && !float.IsInfinity(deltaTime))
+            {
+                _rewardWait -= deltaTime;
+                if (_rewardWait <= 0f)
+                    ShowWaitingReward();
+            }
+
             Refresh();
         }
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
-            Build(ShellWidgets.Builtin());
             _metrics = FacilityBuildLayout.Evaluate(screenWidth, screenHeight, safeArea, UiFeatures.RewardedAds);
+            var unit = Mathf.Max(0.01f, _metrics.Canvas(1f));
+            var remake = _built && Mathf.Abs(unit - _builtUnit) > 0.0005f;
+            _unit = unit;
+            if (remake)
+                Rebuild();
+            else
+                Build();
             _placed = true;
             PlaceAll();
             _messageMode = (FacilityBuildPanelMode)(-1);
@@ -607,7 +643,20 @@ namespace LogistiCore.UI
                 else if (result.HasClaimReward)
                 {
                     UiSoundPlayer.Pulse(this, UiHapticMoment.Claim);
-                    ShowClaimReward(result);
+                    // The building rises first (well under a second), then the reward card comes: the card opens on
+                    // the middle of the screen and would cover the moment. Nothing is blocked while it waits. Where
+                    // nothing rises (Low effects quality, Edit Mode) the card comes at once.
+                    var rises = Application.isPlaying && FacilityEffectsLevels.AppearAnimation(UiFeel.Read(ref _effects));
+                    if (rises)
+                    {
+                        _rewardResult = result;
+                        _rewardWait = FacilityAppearCurves.Duration + RewardLeadSeconds;
+                        _rewardWaiting = true;
+                    }
+                    else
+                    {
+                        ShowClaimReward(result);
+                    }
                 }
             }
             else
@@ -629,6 +678,20 @@ namespace LogistiCore.UI
         /// "Construction complete" with the claim's XP, then a level-up listing the build options whose backend
         /// requiredLevel the new level reached.
         /// </summary>
+        /// <summary>True while a claim's reward card waits for the building to finish rising.</summary>
+        internal bool RewardWaiting => _rewardWaiting;
+
+        void ShowWaitingReward()
+        {
+            if (!_rewardWaiting)
+                return;
+
+            _rewardWaiting = false;
+            var result = _rewardResult;
+            _rewardResult = default;
+            ShowClaimReward(result);
+        }
+
         void ShowClaimReward(FacilityBuildResult result)
         {
             var options = new List<FacilityBuildOption>(_source != null ? _source.OptionCount : 0);
@@ -694,7 +757,7 @@ namespace LogistiCore.UI
             var dirty = _dirty;
             _dirty = false;
 
-            Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed);
+            Show(_entry != null ? _entry.gameObject : null, _source != null && _mode == FacilityBuildPanelMode.Closed && !_entryHidden);
             Show(_chip != null ? _chip.gameObject : null, hasConstruction && _mode == FacilityBuildPanelMode.Closed);
             Show(_tray != null ? _tray.gameObject : null, _mode == FacilityBuildPanelMode.List);
             Show(_bar != null ? _bar.gameObject : null, _mode == FacilityBuildPanelMode.Placing);
@@ -722,9 +785,9 @@ namespace LogistiCore.UI
         {
             var open = Lookup(OpsContent.BuildOpen);
             _entryLabel.text = open;
+            CentreIconLabel(_entryIcon, _entryLabel, _unit);
             _chipCancelLabel.text = Lookup(OpsContent.BuildCancel);
             _chipClaimLabel.text = Lookup(OpsContent.BuildClaim);
-            ClipLine(_entryLabel);
             ClipLine(_chipCancelLabel);
             ClipLine(_chipClaimLabel);
             if (!_surfacesBuilt)
@@ -739,6 +802,8 @@ namespace LogistiCore.UI
             var demo = _source != null && _source.IsDemo;
             _trayDemo.text = demo ? Lookup(OpsContent.BuildDemo) : string.Empty;
             Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
+            Show(_trayDemoPlate.gameObject, demo && _trayDemo.text.Length > 0);
+            LayoutTrayHeader();
             ClipLine(_trayTitle);
             ClipLine(_trayDemo);
             ClipLine(_cancelLabel);
@@ -781,13 +846,13 @@ namespace LogistiCore.UI
             if (finished)
             {
                 _chipValue.text = Lookup(OpsContent.BuildFinished);
-                _chipValue.color = ShellPalette.Positive;
+                _chipValue.color = MapHudPalette.Cyan;
             }
             else
             {
                 var culture = LocaleService.CurrentCulture;
                 _chipValue.text = Format(Lookup(OpsContent.BuildRemaining), LocalizedFormatting.Duration(TimeSpan.FromSeconds(seconds), culture));
-                _chipValue.color = ShellPalette.Text;
+                _chipValue.color = MapHudPalette.Ink;
             }
 
             ClipLine(_chipValue);
@@ -836,7 +901,8 @@ namespace LogistiCore.UI
             var culture = LocaleService.CurrentCulture;
             card.Icon.sprite = UiIcons.Get(FacilityBuildTypes.Icon(option.StructureType));
             card.Icon.enabled = card.Icon.sprite != null;
-            card.Icon.color = option.CanSelect ? ShellPalette.Accent : ShellPalette.TextMuted;
+            card.Icon.color = option.CanSelect ? MapHudPalette.Ink : MapHudPalette.InkMuted;
+            card.Name.color = option.CanSelect ? MapHudPalette.Ink : MapHudPalette.InkSecondary;
             card.Name.text = StructureName(option.StructureType);
             card.Footprint.text = option.Width > 0 && option.Height > 0
                 ? option.Width.ToString(CultureInfo.InvariantCulture) + "×" + option.Height.ToString(CultureInfo.InvariantCulture)
@@ -862,20 +928,21 @@ namespace LogistiCore.UI
             if (option.LimitReached)
             {
                 card.Status.text = Lookup(OpsContent.BuildLimitReached);
-                card.Status.color = ShellPalette.AccentQuiet;
+                card.Status.color = MapHudPalette.InkSecondary;
                 Show(card.LockIcon.gameObject, false);
             }
             else if (option.Locked)
             {
+                // Not a button that is off: a lock and the condition that opens it.
                 card.Status.text = Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
-                card.Status.color = ShellPalette.TextMuted;
+                card.Status.color = MapHudPalette.InkSecondary;
                 Show(card.LockIcon.gameObject, card.LockIcon.sprite != null);
             }
             else if (_source != null && _source.IsDemo)
             {
                 // Demo numbers are placeholders, not the server catalog: every demo card says so.
                 card.Status.text = Lookup(OpsContent.BuildDemoValue);
-                card.Status.color = ShellPalette.AccentQuiet;
+                card.Status.color = MapHudPalette.InkMuted;
                 Show(card.LockIcon.gameObject, false);
             }
             else
@@ -886,8 +953,6 @@ namespace LogistiCore.UI
 
             LayoutCardStatus(card);
             ClipLine(card.Name);
-            ClipLine(card.Price);
-            ClipLine(card.Time);
             ClipLine(card.Effect0);
             ClipLine(card.Effect1);
             ClipLine(card.Status);
@@ -902,24 +967,25 @@ namespace LogistiCore.UI
             _shownValidity = validity;
             _barName.text = StructureName(_selectedType);
             ClipLine(_barName);
+            // The same two colours as the plot: cyan where it can go, warning pink where it cannot.
             Color color;
             switch (validity)
             {
                 case FacilityPlacementValidity.Valid:
                     _barValidity.text = Lookup(OpsContent.BuildValid);
-                    color = ShellPalette.Positive;
+                    color = MapHudPalette.Cyan;
                     break;
                 case FacilityPlacementValidity.Invalid:
                     _barValidity.text = Lookup(OpsContent.BuildInvalid);
-                    color = ShellPalette.Negative;
+                    color = MapHudPalette.Warn;
                     break;
                 default:
                     _barValidity.text = Lookup(OpsContent.BuildChooseSpot);
-                    color = ShellPalette.TextMuted;
+                    color = MapHudPalette.InkMuted;
                     break;
             }
 
-            _barValidity.color = color;
+            _barValidity.color = validity == FacilityPlacementValidity.Unknown ? MapHudPalette.InkSecondary : color;
             _barPip.color = color;
             ClipLine(_barValidity);
             PresentInteractable(_construction);
@@ -971,26 +1037,26 @@ namespace LogistiCore.UI
         void PresentInteractable(FacilityBuildConstruction construction)
         {
             var idle = !_pending && _source != null;
-            SetInteractable(_entry, _entryLabel, _entryIcon, idle);
-            SetInteractable(_chipCancel, _chipCancelLabel, _chipCancelIcon, idle && !construction.IsEmpty && !construction.IsFinished);
-            SetInteractable(_chipClaim, _chipClaimLabel, _chipClaimIcon, idle && construction.Claimable);
+            SetInteractable(_entry, idle);
+            SetInteractable(_chipCancel, idle && !construction.IsEmpty && !construction.IsFinished);
+            SetInteractable(_chipClaim, idle && construction.Claimable);
             if (!_surfacesBuilt)
                 return;
 
-            SetInteractable(_trayClose, null, _trayCloseIcon, idle);
+            SetInteractable(_trayClose, idle);
             for (var i = 0; i < _cards.Length; i++)
             {
                 var card = _cards[i];
-                SetInteractable(card.Button, null, null, idle && card.Has && card.Shown.CanSelect);
+                SetInteractable(card.Button, idle && card.Has && card.Shown.CanSelect);
             }
 
             var valid = _source != null && _source.PlacementValidity == FacilityPlacementValidity.Valid;
-            SetInteractable(_cancel, _cancelLabel, _cancelIcon, idle);
-            SetInteractable(_place, _placeLabel, _placeIcon, idle && valid);
+            SetInteractable(_cancel, idle);
+            SetInteractable(_place, idle && valid);
             var adUsable = UiFeatures.RewardedAds && _source != null && _source.CancelTerms.AdUsable;
-            SetInteractable(_confirmAd, _confirmAdLabel, null, idle && adUsable);
-            SetInteractable(_confirmKeep, _confirmKeepLabel, null, idle);
-            SetInteractable(_confirmCancel, _confirmCancelLabel, null, idle);
+            SetInteractable(_confirmAd, idle && adUsable);
+            SetInteractable(_confirmKeep, idle);
+            SetInteractable(_confirmCancel, idle);
         }
 
         void PresentMessage(bool force)
@@ -1048,7 +1114,7 @@ namespace LogistiCore.UI
                 _writtenKey = key;
                 _writtenSeconds = seconds;
                 _messageLine.text = MessageLine(key, seconds);
-                _messageLine.color = _pending || info ? ShellPalette.TextSecondary : ShellPalette.Negative;
+                _messageLine.color = _pending || info ? MapHudPalette.InkSecondary : MapHudPalette.Warn;
             }
 
             Show(_message.gameObject, true);
@@ -1092,7 +1158,9 @@ namespace LogistiCore.UI
                 return 0;
 
             var n = 0;
-            n = AddSurface(into, n, _entry != null ? (RectTransform)_entry.transform : null);
+            // The Build button counts with its whole touch area, not only its plate.
+            if (_entry != null && _entry.gameObject.activeSelf && n < into.Length)
+                into[n++] = _metrics.Entry;
             n = AddSurface(into, n, _chip);
             n = AddSurface(into, n, _tray);
             n = AddSurface(into, n, _bar);
@@ -1197,33 +1265,49 @@ namespace LogistiCore.UI
 
         // ---- Building ----
 
-        void Build(Font font)
+        /// <summary>Canvas units per point on the screen the game runs on, before the first <see cref="Apply"/>.</summary>
+        internal static float ScreenUnit()
+        {
+            var scale = ShellFrameLayout.CanvasScale(Screen.width, Screen.height);
+            return Mathf.Max(0.01f, UiScale.Unit(Screen.height, scale < 0.0001f ? 1f : scale));
+        }
+
+        void Build()
         {
             if (_built)
                 return;
 
             _built = true;
+            if (_unit <= 0f)
+                _unit = ScreenUnit();
+            var u = _unit;
+            _builtUnit = u;
             var root = (RectTransform)transform;
-            if (font == null)
-                font = ShellWidgets.Builtin();
-            _font = font;
 
-            _entry = MakeButton(root, EntryName, font, UiIcons.Add, true, true, out _entryLabel, out _entryIcon);
+            // No primary button on the Facility screen: Build is a secondary button, the primary one is "Place".
+            _entry = UiButtons.Secondary(root, EntryName, u);
+            AddIconLabel(_entry, UiIcons.Add, u, out _entryIcon, out _entryLabel);
             _entry.onClick.AddListener(() => OpenList());
 
-            _chip = Panel(root, ChipName);
-            _chipIcon = Icon(_chip, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
-            _chipTitle = Line(_chip, "Title", font, FontStyle.Normal, ShellPalette.TextMuted);
-            _chipValue = Line(_chip, "Value", font, FontStyle.Bold, ShellPalette.Text);
-            _chipCancel = MakeButton(_chip, "Cancel", font, UiIcons.Close, false, true, out _chipCancelLabel, out _chipCancelIcon);
+            _chip = Glass(root, ChipName, u, UiMetrics.RadiusChip, false);
+            _chipIcon = Icon(_chip, "Icon", UiIcons.Warehouse, UiMetrics.IconRow, MapHudPalette.InkSecondary, u);
+            _chipTitle = Line(_chip, "Title", UiType.Label, u);
+            _chipValue = Line(_chip, "Value", UiType.Body, u);
+            _chipCancel = UiButtons.Secondary(_chip, "Cancel", u);
+            _chipCancelLabel = ButtonLabel(_chipCancel);
             _chipCancel.onClick.AddListener(() => OpenCancelConfirm());
-            _chipClaim = MakeButton(_chip, "Claim", font, UiIcons.Check, true, true, out _chipClaimLabel, out _chipClaimIcon);
+            // Claiming a finished build is the one real main action here, so it gets the amber button.
+            _chipClaim = UiButtons.Primary(_chip, "Claim", u);
+            _chipClaimLabel = ButtonLabel(_chipClaim);
             _chipClaim.onClick.AddListener(() => Claim());
             _chipClaim.gameObject.SetActive(false);
 
-            _message = Panel(root, MessageName);
-            _message.GetComponent<Image>().raycastTarget = false;
-            _messageLine = Line(_message, "Line", font, FontStyle.Bold, ShellPalette.Negative);
+            // The strip's glass is a child, so the strip's own "Line" is its text.
+            _message = OverlayWidgets.Node(root, MessageName);
+            var messageGlass = UiGlass.Chip(_message, "Glass", u, UiMetrics.RadiusStatus, out var messageFill);
+            messageFill.raycastTarget = false;
+            OverlayWidgets.Stretch(messageGlass);
+            _messageLine = Line(_message, "Line", UiType.Secondary, u);
             _messageLine.alignment = TextAnchor.MiddleCenter;
             // The busy line with its remaining time can take two lines.
             _messageLine.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -1233,6 +1317,42 @@ namespace LogistiCore.UI
             _chip.gameObject.SetActive(false);
             _message.gameObject.SetActive(false);
             if (!MakesSurfacesOnDemand)
+                EnsureSurfaces();
+        }
+
+        /// <summary>
+        /// The button kit takes its sizes when a button is made, so everything is made again when the screen's
+        /// scale changes (a resize; never during play on a phone). What the panel shows is kept.
+        /// </summary>
+        void Rebuild()
+        {
+            var surfaces = _surfacesBuilt;
+            for (var i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i).gameObject;
+                if (Application.isPlaying)
+                {
+                    child.transform.SetParent(null, false);
+                    Destroy(child);
+                }
+                else
+                {
+                    DestroyImmediate(child);
+                }
+            }
+
+            for (var i = 0; i < _cards.Length; i++)
+                _cards[i] = null;
+            _built = false;
+            _surfacesBuilt = false;
+            _shownConstruction = false;
+            _shownSeconds = -1;
+            _shownValidity = (FacilityPlacementValidity)(-1);
+            _messageMode = (FacilityBuildPanelMode)(-1);
+            _writtenKey = string.Empty;
+            _writtenSeconds = -1;
+            Build();
+            if (surfaces)
                 EnsureSurfaces();
         }
 
@@ -1247,48 +1367,60 @@ namespace LogistiCore.UI
 
             _surfacesBuilt = true;
             var root = (RectTransform)transform;
-            var font = _font != null ? _font : ShellWidgets.Builtin();
+            var u = _unit;
 
-            _tray = Panel(root, TrayName);
-            _trayTitle = Line(_tray, "Title", font, FontStyle.Bold, ShellPalette.Text);
-            _trayDemo = Line(_tray, "Demo", font, FontStyle.Bold, ShellPalette.AccentQuiet);
-            _trayEmpty = Line(_tray, "Empty", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _tray = Glass(root, TrayName, u, UiMetrics.RadiusPanel, true);
+            _trayTitle = Line(_tray, "Title", UiType.CardTitleStrong, u);
+            UiGlass.Badge(_tray, "DemoPlate", u, out _trayDemoPlate);
+            _trayDemo = Line(_trayDemoPlate.transform, "Demo", UiType.Badge, u);
+            _trayDemo.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_trayDemo.rectTransform);
+            _trayEmpty = Line(_tray, "Empty", UiType.Secondary, u);
             _trayEmpty.alignment = TextAnchor.MiddleCenter;
-            _trayClose = MakeButton(_tray, "Close", font, UiIcons.Close, false, false, out _, out _trayCloseIcon);
+            _trayClose = UiButtons.Icon(_tray, "Close", UiIcons.Close, u);
             _trayClose.onClick.AddListener(() => CloseList());
             for (var i = 0; i < _cards.Length; i++)
             {
                 var index = i;
-                _cards[i] = MakeCard(_tray, "Card" + i, font);
+                _cards[i] = MakeCard(_tray, "Card" + i, u);
                 _cards[i].Button.onClick.AddListener(() => Select(index));
             }
 
-            _bar = Panel(root, BarName);
-            _barPip = Fill(_bar, "Pip", ShellPalette.TextMuted);
-            _barName = Line(_bar, "Name", font, FontStyle.Normal, ShellPalette.TextMuted);
-            _barValidity = Line(_bar, "Validity", font, FontStyle.Bold, ShellPalette.TextMuted);
-            _cancel = MakeButton(_bar, "Cancel", font, UiIcons.Close, false, true, out _cancelLabel, out _cancelIcon);
+            _bar = Glass(root, BarName, u, UiMetrics.RadiusPanel, false);
+            _barPip = Dot(_bar, "Pip", MapHudPalette.InkMuted, u);
+            _barName = Line(_bar, "Name", UiType.Label, u);
+            _barValidity = Line(_bar, "Validity", UiType.Body, u);
+            _cancel = UiButtons.Secondary(_bar, "Cancel", u);
+            _cancelLabel = ButtonLabel(_cancel);
             _cancel.onClick.AddListener(() => CancelPlacement());
-            _place = MakeButton(_bar, "Place", font, UiIcons.Check, true, true, out _placeLabel, out _placeIcon);
+            _place = UiButtons.Primary(_bar, "Place", u);
+            _placeLabel = ButtonLabel(_place);
             _place.onClick.AddListener(() => ConfirmPlacement());
 
-            var blocker = Fill(root, "ConfirmBlocker", Dim);
-            blocker.raycastTarget = true;
+            var blocker = OverlayWidgets.Image(root, "ConfirmBlocker", MapHudPalette.Veil, false, true);
             _blocker = blocker.rectTransform;
-            _confirm = Panel(root, ConfirmName);
-            _confirmTitle = Line(_confirm, "Title", font, FontStyle.Bold, ShellPalette.Text);
-            _confirmBody = Line(_confirm, "Body", font, FontStyle.Normal, ShellPalette.TextSecondary);
+            _confirm = Glass(root, ConfirmName, u, UiMetrics.RadiusPanel, true);
+            // Nothing of the yard shows through the question.
+            var confirmBack = MapHudPalette.Glass;
+            confirmBack.a = 1f;
+            UiGlass.Plate(_confirm, "Back", confirmBack, UiMetrics.RadiusPanel, u, false).transform.SetSiblingIndex(1);
+            _confirmTitle = Line(_confirm, "Title", UiType.PanelTitle, u);
+            _confirmBody = Line(_confirm, "Body", UiType.Secondary, u);
             _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _confirmBody.verticalOverflow = VerticalWrapMode.Truncate;
             _confirmBody.alignment = TextAnchor.UpperLeft;
-            _confirmAd = MakeButton(_confirm, "Ad", font, null, false, true, out _confirmAdLabel, out _);
+            _confirmAd = UiButtons.Secondary(_confirm, "Ad", u);
+            _confirmAdLabel = ButtonLabel(_confirmAd);
             _confirmAd.onClick.AddListener(() => ConfirmCancelWithAd());
-            _confirmNote = Line(_confirm, "Note", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _confirmNote = Line(_confirm, "Note", UiType.Label, u);
             _confirmAd.gameObject.SetActive(UiFeatures.RewardedAds);
             _confirmNote.gameObject.SetActive(UiFeatures.RewardedAds);
-            _confirmKeep = MakeButton(_confirm, "Keep", font, null, false, true, out _confirmKeepLabel, out _);
+            _confirmKeep = UiButtons.Secondary(_confirm, "Keep", u);
+            _confirmKeepLabel = ButtonLabel(_confirmKeep);
             _confirmKeep.onClick.AddListener(() => KeepBuilding());
-            _confirmCancel = MakeButton(_confirm, "Cancel", font, null, true, true, out _confirmCancelLabel, out _);
+            // Cancelling a construction cannot be taken back: the kit's irreversible secondary button.
+            _confirmCancel = UiButtons.Secondary(_confirm, "Cancel", u, true);
+            _confirmCancelLabel = ButtonLabel(_confirmCancel);
             _confirmCancel.onClick.AddListener(() => ConfirmCancel());
 
             _tray.gameObject.SetActive(false);
@@ -1303,24 +1435,28 @@ namespace LogistiCore.UI
             _dirty = true;
         }
 
-        Card MakeCard(Transform parent, string name, Font font)
+        Card MakeCard(Transform parent, string name, float unit)
         {
             var card = new Card();
-            card.Button = MakeButton(parent, name, font, null, false, false, out _, out _);
-            card.Rect = (RectTransform)card.Button.transform;
-            var colors = card.Button.colors;
-            colors.normalColor = CardFace;
-            card.Button.colors = colors;
-            card.Icon = Icon(card.Rect, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
-            card.Name = Line(card.Rect, "Name", font, FontStyle.Bold, ShellPalette.Text);
-            card.Footprint = Line(card.Rect, "Footprint", font, FontStyle.Normal, ShellPalette.TextMuted);
+            card.Rect = UiGlass.Card(parent, name, unit, out var fill);
+            card.Button = card.Rect.gameObject.AddComponent<Button>();
+            card.Button.transition = Selectable.Transition.None;
+            card.Button.targetGraphic = fill;
+            card.Button.navigation = new Navigation { mode = Navigation.Mode.None };
+            UiPressFeel.Add(card.Button).Shrink(UiFeel.SoftPressScale);
+            card.Icon = UiGlass.Icon(card.Rect, "Icon", UiIcons.Warehouse, UiMetrics.IconNav, MapHudPalette.Ink, unit);
+            card.Name = Line(card.Rect, "Name", UiType.CardTitleStrong, unit);
+            card.Footprint = Line(card.Rect, "Footprint", UiType.Label, unit);
             card.Footprint.alignment = TextAnchor.MiddleRight;
-            card.Price = Line(card.Rect, "Price", font, FontStyle.Bold, ShellPalette.Accent);
-            card.Time = Line(card.Rect, "Time", font, FontStyle.Normal, ShellPalette.TextSecondary);
-            card.Effect0 = Line(card.Rect, "Effect0", font, FontStyle.Normal, ShellPalette.TextSecondary);
-            card.Effect1 = Line(card.Rect, "Effect1", font, FontStyle.Normal, ShellPalette.TextSecondary);
-            card.LockIcon = Icon(card.Rect, "Lock", UiIcons.Lock, ShellPalette.TextMuted);
-            card.Status = Line(card.Rect, "Status", font, FontStyle.Bold, ShellPalette.TextMuted);
+            // The price is a cost, not a reward: text colour, never amber.
+            card.Price = Line(card.Rect, "Price", UiType.Balance, unit);
+            card.Time = Line(card.Rect, "Time", UiType.Duration, unit);
+            card.Time.alignment = TextAnchor.MiddleRight;
+            card.Effect0 = Line(card.Rect, "Effect0", UiType.Secondary, unit);
+            card.Effect1 = Line(card.Rect, "Effect1", UiType.Secondary, unit);
+            card.LockIcon = UiGlass.Icon(card.Rect, "Lock", UiIcons.Lock, UiMetrics.IconInline, MapHudPalette.InkMuted, unit);
+            card.LockIcon.enabled = card.LockIcon.sprite != null;
+            card.Status = Line(card.Rect, "Status", UiType.Label, unit);
             card.LockIcon.gameObject.SetActive(false);
             card.Rect.gameObject.SetActive(false);
             return card;
@@ -1334,45 +1470,36 @@ namespace LogistiCore.UI
                 return;
 
             var m = _metrics;
-            var buttonFont = m.CanvasFont(FacilityBuildLayout.ButtonPoints);
-            var titleFont = m.CanvasFont(FacilityBuildLayout.TitlePoints);
-            var bodyFont = m.CanvasFont(FacilityBuildLayout.BodyPoints);
-            var captionFont = m.CanvasFont(FacilityBuildLayout.CaptionPoints);
-            var timeFont = m.CanvasFont(FacilityBuildLayout.TimePoints);
-            var pad = m.Canvas(8f);
+            var u = _unit;
+            var scale = m.CanvasScale;
+            var pad = UiMetrics.PanelPad * u;
 
-            Place((RectTransform)_entry.transform, m.Entry);
-            LayoutButton(_entry, _entryLabel, _entryIcon, buttonFont);
+            FitButton(_entry, m.Entry, default);
+            CentreIconLabel(_entryIcon, _entryLabel, u);
 
             // Construction chip.
             Place(_chip, m.Chip);
-            PlaceIn((RectTransform)_chipCancel.transform, m.ChipButton, m.Chip);
-            PlaceIn((RectTransform)_chipClaim.transform, m.ChipButton, m.Chip);
-            LayoutButton(_chipCancel, _chipCancelLabel, _chipCancelIcon, buttonFont);
-            LayoutButton(_chipClaim, _chipClaimLabel, _chipClaimIcon, buttonFont);
-            var chipH = m.Chip.height / m.CanvasScale;
-            var chipIcon = Mathf.Min(m.Canvas(24f), chipH * 0.6f);
-            Anchor((RectTransform)_chipIcon.transform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(chipIcon, chipIcon));
-            var chipLeft = pad + chipIcon + pad;
-            var chipRight = (m.Chip.xMax - m.ChipButton.xMin) / m.CanvasScale + pad;
-            var titleH = captionFont * 1.3f;
-            var valueH = timeFont * 1.3f;
+            FitButton(_chipCancel, m.ChipButton, m.Chip);
+            FitButton(_chipClaim, m.ChipButton, m.Chip);
+            var chipH = m.Chip.height / scale;
+            var chipIcon = UiMetrics.IconRow * u;
+            Box(_chipIcon.rectTransform, pad, (chipH - chipIcon) * 0.5f, chipIcon, chipIcon);
+            var chipLeft = pad + chipIcon + UiMetrics.GapCards * u;
+            var chipRight = (m.Chip.xMax - m.ChipButton.xMin) / scale + UiMetrics.GapCards * u;
+            var titleH = UiType.Label.LineHeight(u);
+            var valueH = UiType.Body.LineHeight(u);
             var chipTop = Mathf.Max(0f, (chipH - titleH - valueH) * 0.5f);
             Row(_chipTitle.rectTransform, chipLeft, chipRight, chipTop, titleH);
             Row(_chipValue.rectTransform, chipLeft, chipRight, chipTop + titleH, valueH);
-            _chipTitle.fontSize = captionFont;
-            _chipValue.fontSize = timeFont;
 
             // Message strip (moved per mode in PresentMessage).
             Place(_message, m.MessageOverBottom);
-            var inset = m.Canvas(8f);
             var line = _messageLine.rectTransform;
             line.anchorMin = Vector2.zero;
             line.anchorMax = Vector2.one;
             line.pivot = new Vector2(0.5f, 0.5f);
-            line.offsetMin = new Vector2(inset, 0f);
-            line.offsetMax = new Vector2(-inset, 0f);
-            _messageLine.fontSize = bodyFont;
+            line.offsetMin = new Vector2(pad, 0f);
+            line.offsetMax = new Vector2(-pad, 0f);
 
             PlaceSurfaces();
         }
@@ -1384,108 +1511,96 @@ namespace LogistiCore.UI
                 return;
 
             var m = _metrics;
-            var buttonFont = m.CanvasFont(FacilityBuildLayout.ButtonPoints);
-            var titleFont = m.CanvasFont(FacilityBuildLayout.TitlePoints);
-            var bodyFont = m.CanvasFont(FacilityBuildLayout.BodyPoints);
-            var captionFont = m.CanvasFont(FacilityBuildLayout.CaptionPoints);
+            var u = _unit;
+            var scale = m.CanvasScale;
 
             // Tray.
             Place(_tray, m.Tray);
-            var header = m.TrayHeader;
-            PlaceIn(_trayTitle.rectTransform, new Rect(header.x, header.y, header.width * 0.22f, header.height), m.Tray);
-            // The demo note ("Demo · sample values") gets the header between the title and the close button.
-            var demoX = header.x + header.width * 0.24f;
-            PlaceIn(_trayDemo.rectTransform, new Rect(demoX, header.y, Mathf.Max(0f, m.TrayClose.xMin - demoX - header.width * 0.02f), header.height), m.Tray);
-            _trayTitle.fontSize = titleFont;
-            _trayDemo.fontSize = captionFont;
-            PlaceIn((RectTransform)_trayClose.transform, m.TrayClose, m.Tray);
-            LayoutButton(_trayClose, null, _trayCloseIcon, buttonFont);
+            LayoutTrayHeader();
+            FitButton(_trayClose, m.TrayClose, m.Tray);
             PlaceIn(_trayEmpty.rectTransform, m.CardArea, m.Tray);
-            _trayEmpty.fontSize = bodyFont;
             for (var i = 0; i < _cards.Length; i++)
-                LayoutCard(_cards[i], m.Card(i), titleFont, bodyFont, captionFont);
+                LayoutCard(_cards[i], m.Card(i));
 
-            // Placement bar.
+            // Placement bar: a status dot, the structure's name over where it can go, then the two buttons.
             Place(_bar, m.Bar);
             var status = m.BarStatus;
-            var pip = m.Canvas(10f) * m.CanvasScale;
-            PlaceIn(_barPip.rectTransform, new Rect(status.x, status.center.y - pip * 0.5f, pip, pip), m.Bar);
-            var textX = status.x + pip + m.Canvas(8f) * m.CanvasScale;
-            var textW = Mathf.Max(0f, status.xMax - textX);
-            PlaceIn(_barName.rectTransform, new Rect(textX, status.center.y, textW, status.height * 0.5f), m.Bar);
-            PlaceIn(_barValidity.rectTransform, new Rect(textX, status.y, textW, status.height * 0.5f), m.Bar);
-            _barName.fontSize = bodyFont;
-            _barValidity.fontSize = titleFont;
-            PlaceIn((RectTransform)_cancel.transform, m.BarCancel, m.Bar);
-            PlaceIn((RectTransform)_place.transform, m.BarPlace, m.Bar);
-            LayoutButton(_cancel, _cancelLabel, _cancelIcon, buttonFont);
-            LayoutButton(_place, _placeLabel, _placeIcon, buttonFont);
+            var dot = UiMetrics.StatusDot * u;
+            var statusX = (status.x - m.Bar.x) / scale + UiMetrics.GapIcon * u;
+            var statusY = (status.y - m.Bar.y) / scale;
+            var statusH = status.height / scale;
+            var nameH = UiType.Label.LineHeight(u);
+            var validityH = UiType.Body.LineHeight(u);
+            var blockY = statusY + (statusH - nameH - validityH) * 0.5f;
+            var textX = statusX + dot + UiMetrics.GapCards * u;
+            var textW = Mathf.Max(0f, (status.xMax - m.Bar.x) / scale - textX);
+            Box(_barName.rectTransform, textX, blockY + validityH, textW, nameH);
+            Box(_barValidity.rectTransform, textX, blockY, textW, validityH);
+            Box(_barPip.rectTransform, statusX, blockY + (validityH - dot) * 0.5f, dot, dot);
+            FitButton(_cancel, m.BarCancel, m.Bar);
+            FitButton(_place, m.BarPlace, m.Bar);
 
             // Confirm.
             Place(_blocker, m.Frame);
             Place(_confirm, m.Confirm);
             PlaceIn(_confirmTitle.rectTransform, m.ConfirmTitle, m.Confirm);
             PlaceIn(_confirmBody.rectTransform, m.ConfirmBody, m.Confirm);
-            PlaceIn((RectTransform)_confirmAd.transform, m.ConfirmAd, m.Confirm);
+            FitButton(_confirmAd, m.ConfirmAd, m.Confirm);
             PlaceIn(_confirmNote.rectTransform, m.ConfirmNote, m.Confirm);
-            PlaceIn((RectTransform)_confirmKeep.transform, m.ConfirmKeep, m.Confirm);
-            PlaceIn((RectTransform)_confirmCancel.transform, m.ConfirmCancel, m.Confirm);
-            _confirmTitle.fontSize = titleFont;
-            _confirmBody.fontSize = bodyFont;
-            _confirmNote.fontSize = captionFont;
-            LayoutButton(_confirmAd, _confirmAdLabel, null, buttonFont);
-            LayoutButton(_confirmKeep, _confirmKeepLabel, null, buttonFont);
-            LayoutButton(_confirmCancel, _confirmCancelLabel, null, buttonFont);
-
-            for (var i = 0; i < _cards.Length; i++)
-            {
-                if (_cards[i].Has)
-                    LayoutCardStatus(_cards[i]);
-            }
+            FitButton(_confirmKeep, m.ConfirmKeep, m.Confirm);
+            FitButton(_confirmCancel, m.ConfirmCancel, m.Confirm);
         }
 
-        void LayoutCard(Card card, Rect screen, int titleFont, int bodyFont, int captionFont)
+        /// <summary>The tray's header: the title, then the demo badge hugging its text, up to the close button.</summary>
+        void LayoutTrayHeader()
+        {
+            if (!_placed || !_surfacesBuilt)
+                return;
+
+            var m = _metrics;
+            var u = _unit;
+            var scale = m.CanvasScale;
+            var header = m.TrayHeader;
+            var x = (header.x - m.Tray.x) / scale + UiMetrics.GapIcon * u;
+            var y = (header.y - m.Tray.y) / scale;
+            var height = header.height / scale;
+            var end = (m.TrayClose.xMin - m.Tray.x) / scale - UiMetrics.GapCards * u;
+            var titleW = Mathf.Min(_trayTitle.preferredWidth + 1f, Mathf.Max(0f, end - x));
+            Box(_trayTitle.rectTransform, x, y, titleW, height);
+            var badgeX = x + titleW + UiMetrics.Edge * u;
+            var badgeH = UiMetrics.BadgeHeight * u;
+            var badgeW = Mathf.Min(_trayDemo.preferredWidth + BadgePadPoints * 2f * u, Mathf.Max(0f, end - badgeX));
+            Box(_trayDemoPlate.rectTransform, badgeX, y + (height - badgeH) * 0.5f, badgeW, badgeH);
+        }
+
+        void LayoutCard(Card card, Rect screen)
         {
             var m = _metrics;
-            PlaceIn(card.Rect, screen, m.Tray);
-            var width = screen.width / m.CanvasScale;
-            var pad = m.Canvas(8f);
-            var icon = m.Canvas(24f);
-            var line = m.Canvas(20f);
-            var foot = Mathf.Min(m.Canvas(44f), width * 0.25f);
+            var u = _unit;
+            PlaceCentred(card.Rect, screen, m.Tray);
+            var pad = CardPadPoints * u;
+            var icon = UiMetrics.IconNav * u;
+            var head = CardHeadPoints * u;
+            var foot = CardFootPoints * u;
 
-            var iconRect = (RectTransform)card.Icon.transform;
+            var iconRect = card.Icon.rectTransform;
             iconRect.anchorMin = new Vector2(0f, 1f);
             iconRect.anchorMax = new Vector2(0f, 1f);
             iconRect.pivot = new Vector2(0f, 1f);
             iconRect.sizeDelta = new Vector2(icon, icon);
             iconRect.anchoredPosition = new Vector2(pad, -pad);
 
-            // Name on its own row; price with the footprint; time; two effects; lock or limit state.
-            Row(card.Name.rectTransform, pad + icon + pad * 0.75f, pad, pad, icon);
-            var top = pad + icon + m.Canvas(2f);
-            Row(card.Price.rectTransform, pad, pad + foot, top, line);
-            Row(card.Footprint.rectTransform, Mathf.Max(pad, width - pad - foot), pad, top, line);
-            Row(card.Time.rectTransform, pad, pad, top + line, line);
-            Row(card.Effect0.rectTransform, pad, pad, top + line * 2f, line);
-            Row(card.Effect1.rectTransform, pad, pad, top + line * 3f, line);
-            Row(card.Status.rectTransform, pad, pad, top + line * 4f, line);
-
-            var lockRect = (RectTransform)card.LockIcon.transform;
-            var lockSize = m.Canvas(14f);
-            lockRect.anchorMin = new Vector2(0f, 1f);
-            lockRect.anchorMax = new Vector2(0f, 1f);
-            lockRect.pivot = new Vector2(0f, 0.5f);
-            lockRect.sizeDelta = new Vector2(lockSize, lockSize);
-            lockRect.anchoredPosition = new Vector2(pad, -(top + line * 4f + line * 0.5f));
-
-            card.Name.fontSize = titleFont;
-            card.Footprint.fontSize = captionFont;
-            card.Price.fontSize = bodyFont;
-            card.Time.fontSize = bodyFont;
-            card.Effect0.fontSize = captionFont;
-            card.Effect1.fontSize = captionFont;
-            card.Status.fontSize = captionFont;
+            // Name with the footprint; price with the build time; two effects; lock, limit or demo state.
+            Row(card.Name.rectTransform, pad + icon + UiMetrics.GapCards * u, pad + foot, pad, head);
+            Row(card.Footprint.rectTransform, pad, pad, pad, head);
+            var top = pad + head + CardGapPoints * u;
+            var price = UiType.Balance.LineHeight(u);
+            var line = UiType.Secondary.LineHeight(u);
+            Row(card.Price.rectTransform, pad, pad, top, price);
+            Row(card.Time.rectTransform, pad, pad, top, price);
+            Row(card.Effect0.rectTransform, pad, pad, top + price, line);
+            Row(card.Effect1.rectTransform, pad, pad, top + price + line, line);
+            LayoutCardStatus(card);
         }
 
         /// <summary>The status line starts after the lock icon when the icon shows.</summary>
@@ -1494,43 +1609,74 @@ namespace LogistiCore.UI
             if (!_placed)
                 return;
 
-            var m = _metrics;
-            var pad = m.Canvas(8f);
-            var line = m.Canvas(20f);
-            var top = pad + m.Canvas(24f) + m.Canvas(2f) + line * 4f;
-            var left = card.LockIcon.gameObject.activeSelf ? pad + m.Canvas(14f) + m.Canvas(4f) : pad;
+            var u = _unit;
+            var pad = CardPadPoints * u;
+            var line = UiType.Label.LineHeight(u);
+            var top = pad + CardHeadPoints * u + CardGapPoints * u + UiType.Balance.LineHeight(u) + UiType.Secondary.LineHeight(u) * 2f + CardGapPoints * u;
+            var lockSize = UiMetrics.IconInline * u;
+            var lockRect = card.LockIcon.rectTransform;
+            lockRect.anchorMin = new Vector2(0f, 1f);
+            lockRect.anchorMax = new Vector2(0f, 1f);
+            lockRect.pivot = new Vector2(0f, 0.5f);
+            lockRect.sizeDelta = new Vector2(lockSize, lockSize);
+            lockRect.anchoredPosition = new Vector2(pad, -(top + line * 0.5f));
+            var left = card.LockIcon.gameObject.activeSelf ? pad + lockSize + UiMetrics.GapIcon * u : pad;
             Row(card.Status.rectTransform, left, pad, top, line);
         }
 
-        /// <summary>Icon at the left, label after it; a label alone is centred, an icon alone is centred.</summary>
-        void LayoutButton(Button button, Text label, Image icon, int font)
+        /// <summary>
+        /// Puts a kit button on the rect the layout gives it. That rect is the touch area (44 pt or more);
+        /// the button's plate keeps the kit's own height (36 pt secondary, 43 pt primary, 30 pt icon box),
+        /// centred in it, and its invisible touch area fills the rest.
+        /// </summary>
+        void FitButton(Button button, Rect screen, Rect parent)
         {
-            var rect = (RectTransform)button.transform;
-            var size = rect.sizeDelta;
-            var pad = _metrics.Canvas(8f);
-            var iconSize = Mathf.Min(_metrics.Canvas(20f), size.y * 0.6f);
-            var hasLabel = label != null && label.gameObject.activeSelf;
-            var hasIcon = icon != null && icon.gameObject.activeSelf;
-            if (hasIcon)
+            var scale = _metrics.CanvasScale;
+            var u = _unit;
+            var face = button.GetComponent<UiButtonFace>();
+            var width = screen.width / scale;
+            float height;
+            switch (face.Kind)
             {
-                if (hasLabel)
-                    Anchor((RectTransform)icon.transform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(iconSize, iconSize));
-                else
-                    Anchor((RectTransform)icon.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconSize, iconSize));
+                case UiButtonKind.Primary:
+                    height = UiMetrics.PrimaryHeight * u;
+                    break;
+                case UiButtonKind.Icon:
+                    height = UiMetrics.IconButtonBox * u;
+                    width = height;
+                    break;
+                default:
+                    height = UiMetrics.SecondaryHeight * u;
+                    break;
             }
 
-            if (label != null)
-            {
-                var left = hasIcon ? pad + iconSize + pad * 0.5f : pad;
-                var r = label.rectTransform;
-                r.anchorMin = Vector2.zero;
-                r.anchorMax = Vector2.one;
-                r.pivot = new Vector2(0.5f, 0.5f);
-                r.offsetMin = new Vector2(left, 0f);
-                r.offsetMax = new Vector2(-pad, 0f);
-                label.alignment = hasIcon ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
-                label.fontSize = font;
-            }
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, Mathf.Min(height, screen.height / scale));
+            rect.anchoredPosition = new Vector2((screen.center.x - parent.x) / scale, (screen.center.y - parent.y) / scale);
+            face.FitTouch();
+        }
+
+        /// <summary>Places a child by its screen rect about its middle, so a press can shrink it in place.</summary>
+        void PlaceCentred(RectTransform rect, Rect screen, Rect parent)
+        {
+            var scale = _metrics.CanvasScale;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2((screen.center.x - parent.x) / scale, (screen.center.y - parent.y) / scale);
+            rect.sizeDelta = new Vector2(screen.width / scale, screen.height / scale);
+        }
+
+        static void Box(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(Mathf.Max(0f, width), Mathf.Max(0f, height));
         }
 
         void Place(RectTransform rect, Rect screen)
@@ -1568,11 +1714,22 @@ namespace LogistiCore.UI
             var item = rect;
             while (item != null && item != transform)
             {
-                position += item.anchoredPosition;
+                position += item.anchoredPosition - Vector2.Scale(item.pivot, item.sizeDelta);
                 item = item.parent as RectTransform;
             }
 
             return new Rect(position.x * scale, position.y * scale, rect.sizeDelta.x * scale, rect.sizeDelta.y * scale);
+        }
+
+        /// <summary>The screen rect that takes a kit button's touches: its plate grown to 44 pt each way.</summary>
+        internal Rect TouchRect(Button button)
+        {
+            if (button == null || !_placed)
+                return default;
+
+            var rect = ScreenRect((RectTransform)button.transform);
+            var touch = UiButtons.TouchSize(button) * _metrics.CanvasScale;
+            return new Rect(rect.center.x - touch.x * 0.5f, rect.center.y - touch.y * 0.5f, touch.x, touch.y);
         }
 
         // ---- Small helpers ----
@@ -1602,20 +1759,26 @@ namespace LogistiCore.UI
             return text != null ? text.text : string.Empty;
         }
 
-        static void SetInteractable(Button button, Text label, Image icon, bool on)
+        /// <summary>A kit button on or off (off: dimmed, takes no tap); a structure card just stops taking taps.</summary>
+        static void SetInteractable(Button button, bool on)
         {
             if (button == null)
                 return;
 
-            if (button.interactable != on)
-                button.interactable = on;
-            if (label != null)
-                label.color = on ? ShellPalette.Text : ShellPalette.TextMuted;
-            if (icon != null)
-                icon.color = on ? ShellPalette.Accent : ShellPalette.TextMuted;
+            if (!button.TryGetComponent<UiButtonFace>(out var face))
+            {
+                if (button.interactable != on)
+                    button.interactable = on;
+                return;
+            }
+
+            if (on && face.State != UiButtonState.Normal)
+                face.Enable();
+            else if (!on && face.State != UiButtonState.Disabled)
+                face.Disable(null);
         }
 
-        static void ClipLine(Text text)
+        internal static void ClipLine(Text text)
         {
             if (text == null || string.IsNullOrEmpty(text.text))
                 return;
@@ -1671,101 +1834,88 @@ namespace LogistiCore.UI
             rect.offsetMax = new Vector2(-right, -top);
         }
 
-        /// <summary>A panel surface that takes touches, so taps on it never reach the facility gestures.</summary>
-        static RectTransform Panel(Transform parent, string name)
+        /// <summary>
+        /// A glass surface that takes touches, so taps on it never reach the facility gestures: the panel's own
+        /// (tray, confirm) or the lighter chip (construction chip, placement bar, message).
+        /// </summary>
+        static RectTransform Glass(Transform parent, string name, float unit, float radiusPoints, bool panel)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = Surface;
-            image.raycastTarget = true;
-            var outline = item.GetComponent<Outline>();
-            outline.effectColor = ShellPalette.Border;
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.useGraphicAlpha = true;
-            var rect = (RectTransform)item.transform;
+            var rect = panel
+                ? UiGlass.Panel(parent, name, unit, radiusPoints, out _)
+                : UiGlass.Chip(parent, name, unit, radiusPoints, out _);
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
             return rect;
         }
 
-        static Button MakeButton(Transform parent, string name, Font font, string icon, bool primary, bool withLabel, out Text label, out Image glyph)
+        static Text ButtonLabel(Button button)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = Color.white;
-            image.raycastTarget = true;
-            var button = item.GetComponent<Button>();
-            button.targetGraphic = image;
-            var face = primary ? PrimaryFace : ShellPalette.Action;
-            var colors = button.colors;
-            colors.normalColor = face;
-            colors.highlightedColor = ShellPalette.Highlighted;
-            colors.pressedColor = ShellPalette.Pressed;
-            colors.selectedColor = face;
-            colors.disabledColor = ShellPalette.Disabled;
-            colors.colorMultiplier = 1f;
-            colors.fadeDuration = 0.08f;
-            button.colors = colors;
-            var navigation = button.navigation;
-            navigation.mode = Navigation.Mode.None;
-            button.navigation = navigation;
-            var rect = (RectTransform)item.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = Vector2.zero;
-
-            glyph = null;
-            if (!string.IsNullOrEmpty(icon))
-                glyph = Icon(rect, "Icon", icon, ShellPalette.Accent);
-            label = withLabel ? Line(rect, "Label", font, FontStyle.Bold, ShellPalette.Text) : null;
-            return button;
+            return button.GetComponent<UiButtonFace>().Label;
         }
 
-        static Image Icon(Transform parent, string name, string icon, Color color)
+        /// <summary>
+        /// An icon and a label inside a secondary button's face, kept centred as one group by
+        /// <see cref="CentreIconLabel"/>. The face dims them with itself when the button is off.
+        /// </summary>
+        internal static void AddIconLabel(Button button, string icon, float unit, out Image glyph, out Text label)
         {
-            var image = Fill(parent, name, color);
-            image.sprite = UiIcons.Get(icon);
-            image.preserveAspect = true;
+            var face = button.GetComponent<UiButtonFace>().Face;
+            glyph = UiGlass.Icon(face, "Icon", icon, UiMetrics.IconRow, MapHudPalette.Ink, unit);
+            glyph.enabled = glyph.sprite != null;
+            label = UiGlass.Label(face, "Label", UiType.ButtonSecondary, unit);
+        }
+
+        internal static void CentreIconLabel(Image glyph, Text label, float unit)
+        {
+            if (glyph == null || label == null)
+                return;
+
+            var icon = glyph.enabled ? UiMetrics.IconRow * unit : 0f;
+            var gap = glyph.enabled ? UiMetrics.GapIcon * unit : 0f;
+            var width = label.preferredWidth;
+            var start = -(icon + gap + width) * 0.5f;
+            var centre = new Vector2(0.5f, 0.5f);
+            var glyphRect = glyph.rectTransform;
+            glyphRect.anchorMin = centre;
+            glyphRect.anchorMax = centre;
+            glyphRect.pivot = new Vector2(0f, 0.5f);
+            glyphRect.anchoredPosition = new Vector2(start, 0f);
+            var rect = label.rectTransform;
+            rect.anchorMin = centre;
+            rect.anchorMax = centre;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(width, UiType.ButtonSecondary.LineHeight(unit));
+            rect.anchoredPosition = new Vector2(start + icon + gap, 0f);
+        }
+
+        static Image Icon(Transform parent, string name, string icon, float sizePoints, Color color, float unit)
+        {
+            var image = UiGlass.Icon(parent, name, icon, sizePoints, color, unit);
             image.enabled = image.sprite != null;
-            return image;
-        }
-
-        static Image Fill(Transform parent, string name, Color color)
-        {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            var rect = (RectTransform)item.transform;
+            var rect = image.rectTransform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
             return image;
         }
 
-        static Text Line(Transform parent, string name, Font font, FontStyle style, Color color)
+        /// <summary>The 6 pt status dot.</summary>
+        static Image Dot(Transform parent, string name, Color color, float unit)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var text = item.GetComponent<Text>();
-            text.font = font;
-            text.fontStyle = style;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleLeft;
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
+            var image = OverlayWidgets.Image(parent, name, color, false, false);
+            UiShapes.Round(image, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * unit);
+            var rect = image.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            return image;
+        }
+
+        static Text Line(Transform parent, string name, UiTextStyle style, float unit)
+        {
+            var text = UiGlass.Label(parent, name, style, unit);
             text.resizeTextForBestFit = false;
-            text.raycastTarget = false;
-            text.text = string.Empty;
             return text;
         }
     }

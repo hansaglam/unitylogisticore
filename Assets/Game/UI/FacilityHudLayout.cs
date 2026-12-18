@@ -6,48 +6,58 @@ namespace LogistiCore.UI
     /// <summary>
     /// Screen-pixel geometry for the facility HUD. Everything sits inside the band between the
     /// shared top bar and the tab bar (<see cref="ShellFrameLayout.Frame"/>), which already respects
-    /// the safe area. Sizes are points: 1920×1080 and 932×430 are point-sized, 2868×1320 is the 3x
-    /// phone class (<see cref="MapCommandLayout.PointScale"/>). Canvas units are screen pixels divided
-    /// by the shared 1920×1080, match 0.5 canvas scale.
+    /// the safe area. Sizes are design points on the one scale the whole game uses
+    /// (<see cref="UiScale.Screen"/>: screen height / 390, capped by the device's density). Canvas units
+    /// are screen pixels divided by the shared 1920×1080, match 0.5 canvas scale. The pieces hug the
+    /// corners so the middle of the scene stays open: the ramp summary at the top left, the shipment
+    /// summary at the top right (one row; it opens downward into the full card).
     /// </summary>
     public static class FacilityHudLayout
     {
-        public const float MarginPoints = 10f;
+        public const float MarginPoints = UiMetrics.Edge;
+
         /// <summary>
-        /// The ramp summary box: a caption ("Ramps · 2") over up to <see cref="SummaryLines"/> lines of
-        /// counts ("1 loading · 1 free"), wide enough that two lines hold every language's longest case.
+        /// The most room the ramp summary takes: a caption ("Ramps · 2") over up to
+        /// <see cref="SummaryLines"/> lines of counts ("1 loading · 1 free"). The chip drawn hugs its text
+        /// and is one count line high (<see cref="RampRowPoints"/>) unless the counts wrap.
         /// </summary>
-        public const float RampWidthPoints = 320f;
-        public const float RampHeightPoints = 72f;
+        public const float RampWidthPoints = 300f;
+        public const float RampHeightPoints = 60f;
+
+        /// <summary>The ramp summary with one line of counts: a full touch row high.</summary>
+        public const float RampRowPoints = 44f;
+        public const float RampMinWidthPoints = 132f;
         public const int SummaryLines = 2;
 
-        /// <summary>Insets of the summary text column inside the ramp box (icon on the left, pip on the right).</summary>
-        public const float RampTextInsetPoints = 72f;
+        /// <summary>Insets of the summary text column inside the ramp chip (icon and status dot on the left).</summary>
+        public const float RampTextInsetPoints = 56f;
         public const float RampMaxShare = 0.42f;
-        public const float CardWidthPoints = 280f;
-        public const float CardMinWidthPoints = 200f;
-        public const float CardHeaderPoints = 30f;
-        public const float CardRowPoints = 22f;
+        public const float CardWidthPoints = 236f;
+        public const float CardMinWidthPoints = 180f;
+
+        /// <summary>The shipment summary row: the title over one line ("General cargo · Ankara"). A full touch row.</summary>
+        public const float CardHeaderPoints = 44f;
+        public const float CardRowPoints = 20f;
         public const float CardPadPoints = 10f;
         public const int CardRows = 4;
-        /// <summary>
-        /// A short ramp gauge ("R1 · 78%", "R2 · Free"): wide enough for the longest short line
-        /// ("R5 · Yanaşıyor") at <see cref="GaugePoints"/> without clipping, so five gauges still fit
-        /// side by side on a 932×430 phone.
-        /// </summary>
-        public const float GaugeWidthPoints = 154f;
-        public const float GaugeHeightPoints = 30f;
-        public const float SiteWidthPoints = 132f;
-        public const float SiteHeightPoints = 34f;
 
-        /// <summary>Gauge text size: one step over body so the short line reads at a glance.</summary>
-        public const float GaugePoints = 14f;
+        /// <summary>
+        /// A short ramp label ("R1 · 78%", "R2 · Free"): a glass pill with a status dot, wide enough for
+        /// the longest short line ("R5 · Yanaşıyor") at <see cref="GaugePoints"/> without clipping.
+        /// </summary>
+        public const float GaugeWidthPoints = 134f;
+        public const float GaugeHeightPoints = 24f;
+        public const float SiteWidthPoints = 134f;
+        public const float SiteHeightPoints = 24f;
+
+        /// <summary>World label text size: the badge size, the smallest the game draws.</summary>
+        public const float GaugePoints = 12f;
 
         /// <summary>Gap between a world label and its anchor, and between a label and what it moves away from.</summary>
         public const float GaugeGapPoints = 6f;
 
-        public const float TitlePoints = 15f;
-        public const float BodyPoints = 13f;
+        public const float TitlePoints = 12f;
+        public const float BodyPoints = 14f;
         public const float CaptionPoints = 12f;
         public const float StatePoints = 14f;
         public const float PercentPoints = 15f;
@@ -95,7 +105,7 @@ namespace LogistiCore.UI
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
         {
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
-            var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
+            var point = UiScale.Screen(screenHeight);
             var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
             if (scale < 0.0001f)
                 scale = 1f;
@@ -109,8 +119,9 @@ namespace LogistiCore.UI
             var rampH = Mathf.Min(RampHeightPoints * point, inner.height);
             var ramp = new Rect(inner.xMin, inner.yMax - rampH, rampW, rampH);
 
-            var fullH = Mathf.Min((CardHeaderPoints + CardRows * CardRowPoints + CardPadPoints * 2f) * point, inner.height);
-            var emptyH = Mathf.Min((CardHeaderPoints + CardRowPoints + CardPadPoints * 2f) * point, fullH);
+            // Open: the summary row, then the four detail rows. Closed (and with no shipment): the row alone.
+            var fullH = Mathf.Min((CardHeaderPoints + CardRows * CardRowPoints + CardPadPoints) * point, inner.height);
+            var emptyH = Mathf.Min(CardHeaderPoints * point, fullH);
             var beside = inner.width - rampW - margin;
             var cardW = Mathf.Min(CardWidthPoints * point, inner.width);
             Rect card;
@@ -278,6 +289,28 @@ namespace LogistiCore.UI
             bool[] shown,
             int[] priority)
         {
+            return LayoutGauges(metrics, points, count, size, avoid, avoidCount, blocked, order, rects, shown, priority, null);
+        }
+
+        /// <summary>
+        /// Same, with each gauge's own width in <paramref name="widths"/> (screen pixels, at most
+        /// <paramref name="size"/>'s): a gauge takes only the room of what it says, so short labels on doors
+        /// close together do not hide each other. Null or a zero entry means the full width.
+        /// </summary>
+        public static int LayoutGauges(
+            Metrics metrics,
+            Vector3[] points,
+            int count,
+            Vector2 size,
+            Rect[] avoid,
+            int avoidCount,
+            Rect[] blocked,
+            int[] order,
+            Rect[] rects,
+            bool[] shown,
+            int[] priority,
+            float[] widths)
+        {
             if (points == null || rects == null || shown == null || blocked == null || order == null)
                 return 0;
 
@@ -316,10 +349,14 @@ namespace LogistiCore.UI
 
             var gap = GaugeGapPoints * metrics.Point;
             var placed = 0;
+            var whole = size;
             for (var k = 0; k < valid; k++)
             {
+                size = whole;
                 var i = order[k];
                 var p = points[i];
+                if (widths != null && i < widths.Length && widths[i] > 0f && widths[i] < whole.x)
+                    size.x = widths[i];
                 var centred = p.x - size.x * 0.5f;
                 var y = p.y + gap;
                 // Never moved up or down: a gauge that would reach under the top bar or the tab bar hides.

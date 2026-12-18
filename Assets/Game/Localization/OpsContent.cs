@@ -49,6 +49,7 @@ namespace LogistiCore.Localization
         public const string FacilityGaugeDocking = "ops.facility.gauge.docking";
         public const string FacilityGaugeFree = "ops.facility.gauge.free";
         public const string FacilityConstructionLabel = "ops.facility.construction.label";
+        public const string FacilityConstructionProgress = "ops.facility.construction.progress";
         public const string FacilityRampsTitle = "ops.facility.ramps.title";
         public const string FacilityRampsLoading = "ops.facility.ramps.loading";
         public const string FacilityRampsDocking = "ops.facility.ramps.docking";
@@ -93,6 +94,11 @@ namespace LogistiCore.Localization
         public const string StaffBlockedLocked = "ops.staff.blocked.locked";
         public const string StaffBlockedLimit = "ops.staff.blocked.limit_reached";
         public const string StaffBlockedFunds = "ops.staff.blocked.insufficient_funds";
+        public const string StaffUnlocks = "ops.staff.unlocks";
+        public const string StaffUnavailable = "ops.staff.unavailable";
+        public const string StaffFireConfirmTitle = "ops.staff.fire_confirm.title";
+        public const string StaffFireConfirmBody = "ops.staff.fire_confirm.body";
+        public const string StaffFireConfirmKeep = "ops.staff.fire_confirm.keep";
         public const string StaffLimitHint = "ops.staff.limit_hint";
         public const string StaffHold = "ops.staff.hold";
         public const string StaffBusy = "ops.staff.busy";
@@ -658,6 +664,7 @@ namespace LogistiCore.Localization
             FacilityGaugeDocking,
             FacilityGaugeFree,
             FacilityConstructionLabel,
+            FacilityConstructionProgress,
             FacilityCargoElectronics,
             FacilityCargoFood,
             FacilityCargoMachinery,
@@ -779,6 +786,11 @@ namespace LogistiCore.Localization
             StaffBlockedLocked,
             StaffBlockedLimit,
             StaffBlockedFunds,
+            StaffUnlocks,
+            StaffUnavailable,
+            StaffFireConfirmTitle,
+            StaffFireConfirmBody,
+            StaffFireConfirmKeep,
             StaffLimitHint,
             StaffHold,
             StaffBusy,
@@ -1107,6 +1119,7 @@ namespace LogistiCore.Localization
             new Line(FacilityGaugeDocking, "R{0} · Docking", "R{0} · Yanaşıyor", "R{0} · Andocken"),
             new Line(FacilityGaugeFree, "R{0} · Free", "R{0} · Boş", "R{0} · Frei"),
             new Line(FacilityConstructionLabel, "{0} · {1}", "{0} · {1}", "{0} · {1}"),
+            new Line(FacilityConstructionProgress, "Building · {0}", "İnşaat · {0}", "Bau · {0}"),
             new Line(FacilityRampsTitle, "Ramps · {0}", "Rampalar · {0}", "Rampen · {0}"),
             new Line(FacilityRampsLoading, "{0} loading", "{0} yükleniyor", "{0} in Beladung"),
             new Line(FacilityRampsDocking, "{0} docking", "{0} yanaşıyor", "{0} beim Andocken"),
@@ -1151,6 +1164,11 @@ namespace LogistiCore.Localization
             new Line(StaffBlockedLocked, "Locked", "Kilitli", "Gesperrt"),
             new Line(StaffBlockedLimit, "Limit reached", "Sınır doldu", "Limit erreicht"),
             new Line(StaffBlockedFunds, "Not enough LGC", "LGC yetersiz", "Zu wenig LGC"),
+            new Line(StaffUnlocks, "Unlocks at company level {0}", "Şirket seviyesi {0} olunca açılır", "Ab Firmenstufe {0}"),
+            new Line(StaffUnavailable, "Staff details can't be loaded right now.", "Personel bilgisi şu an alınamıyor.", "Personaldaten sind gerade nicht abrufbar."),
+            new Line(StaffFireConfirmTitle, "Dismiss {0}?", "{0} işten çıkarılsın mı?", "{0} entlassen?"),
+            new Line(StaffFireConfirmBody, "This cannot be undone.", "Bu işlem geri alınamaz.", "Das lässt sich nicht rückgängig machen."),
+            new Line(StaffFireConfirmKeep, "Keep", "Vazgeç", "Behalten"),
             new Line(StaffLimitHint, "More ramps and a cold room raise the limits.", "Ek rampa ve soğuk oda sınırları artırır.", "Mehr Rampen und ein Kühlraum erhöhen die Grenzen."),
             new Line(StaffHold, "Hiring and dismissal open with live play.", "İşe alım ve çıkarma canlı oyunla açılır.", "Einstellen und Entlassen kommen mit dem Live-Spiel."),
             new Line(StaffBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),

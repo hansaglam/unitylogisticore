@@ -1751,6 +1751,30 @@ MonoBehaviour:
     m_Key: ops.city.go
     m_Metadata:
       m_Items: []
+  - m_Id: 15066406098735108
+    m_Key: ops.facility.construction.progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735109
+    m_Key: ops.staff.unlocks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735110
+    m_Key: ops.staff.fire_confirm.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735111
+    m_Key: ops.staff.fire_confirm.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735112
+    m_Key: ops.staff.fire_confirm.keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15066406098735113
+    m_Key: ops.staff.unavailable
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

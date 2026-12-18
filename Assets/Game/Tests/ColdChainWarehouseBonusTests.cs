@@ -393,6 +393,8 @@ namespace LogistiCore.Tests
                         LocaleService.TrySelect(LocaleCodes.English);
                     shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
                     shell.Hud.Refresh();
+                    // Visual identity step 7: the card is one summary row; its detail rows show once it is opened.
+                    shell.Hud.SetShipmentExpanded(true);
                     if (shell.Hud.RowLabelText(1).Length == 0)
                         yield return null;
                 }

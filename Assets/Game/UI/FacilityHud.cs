@@ -9,19 +9,22 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas: the ramp summary over
-    /// all ramps at the top left ("Ramps · 2" / "1 loading · 1 free"; a source without per-ramp data
-    /// keeps the single-ramp status Free / Arriving / Loading / Departing), one short gauge above each
-    /// ramp door ("R1 · 78%", muted "R2 · Free" when no truck is there; each anchored to its own door,
-    /// never overlapping or clipped: a gauge with no room at its door hides, free ramps first, see
-    /// <see cref="FacilityHudLayout.LayoutGauges"/>), the label above the ramp slot under construction
-    /// ("%42 · 1:45", refreshed every <see cref="ConstructionRefreshSeconds"/>), and the active shipment
+    /// Facility HUD over the 3D scene, inside the facility shell's overlay canvas, in the same glass as the
+    /// map screen: the ramp summary over all ramps at the top left ("Ramps · 2" / "1 loading · 1 free"; a
+    /// source without per-ramp data keeps the single-ramp status Free / Arriving / Loading / Departing),
+    /// one short label above each ramp door (a glass pill with a status dot: "R1 · 78%", muted "R2 · Free"
+    /// when no truck is there; each anchored to its own door, never overlapping or clipped: a label with
+    /// no room at its door hides, free ramps first, see <see cref="FacilityHudLayout.LayoutGauges"/>), the
+    /// same pill above the ramp slot under construction ("Building · 42%", refreshed every
+    /// <see cref="ConstructionRefreshSeconds"/>; the time left is in the build panel's chip), and the active
+    /// shipment as one row at the top right ("General cargo · Ankara") that a tap opens into the full
     /// card. It only reads an <see cref="IFacilityHudSource"/> and, for the construction label, an
     /// <see cref="IFacilityBuildSource"/>; with no source bound it shows the ramp as free and no shipment.
-    /// Everything stays in the band between the top bar and the tab bar and takes no touches, so the
-    /// facility gestures keep working underneath. World labels keep clear of the rects the shell passes
-    /// in <see cref="SetAvoidRects"/> (the build panel's buttons and panels), of the HUD's own panels
-    /// and of each other; a gauge's text is rewritten only when its whole percent changes.
+    /// Everything stays in the band between the top bar and the tab bar and, but for the shipment row
+    /// while there is a shipment to open, takes no touches, so the facility gestures keep working
+    /// underneath. World labels keep clear of the rects the shell passes in <see cref="SetAvoidRects"/>
+    /// (the build panel's buttons and panels), of the HUD's own panels and of each other; a label's text
+    /// is rewritten only when what it says changes.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityHud : MonoBehaviour
@@ -46,21 +49,24 @@ namespace LogistiCore.UI
         const int KindDocking = 1;
         const int KindLoading = 2;
 
-        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.92f);
-        static readonly Color Bar = new Color(0.016f, 0.034f, 0.058f, 1f);
+        const float RampIconGapPoints = 8f;
+        const float RampDotGapPoints = 6f;
+        const float CardGapPoints = 6f;
+        const float CardBadgePadPoints = 6f;
+        const float CardLabelPoints = 84f;
+        const float CardRowsTopPoints = 2f;
+        const float LabelPadPoints = 8f;
+        const float LabelGapPoints = 5f;
 
-        /// <summary>The cold cargo mark: a cool blue, apart from the accent.</summary>
-        static readonly Color ColdInk = new Color(0.55f, 0.82f, 1f, 1f);
-
-        /// <summary>A world-anchored label: one ramp gauge, or the construction label.</summary>
+        /// <summary>A world-anchored label: one ramp gauge, or the construction label. A glass pill with a status dot.</summary>
         sealed class WorldLabel
         {
             public RectTransform Rect;
             public Text Line;
-            public RectTransform Track;
-            public RectTransform Fill;
+            public Image Dot;
             public bool Shown;
             public Rect Screen;
+            public float Box;
             public int Kind = KindNone;
             public int Number = -1;
             public int Percent = -1;
@@ -86,10 +92,16 @@ namespace LogistiCore.UI
         Image _rampPip;
 
         RectTransform _card;
+        Image _cardFill;
+        Button _cardButton;
         Image _cardIcon;
         Text _cardTitle;
+        Text _cardSummary;
+        Image _cardDemoPlate;
         Text _cardDemo;
         Image _cardCold;
+        Image _cardChevron;
+        Image _cardRule;
         Text _cardEmpty;
         readonly Text[] _rowLabel = new Text[FacilityHudLayout.CardRows];
         readonly Text[] _rowValue = new Text[FacilityHudLayout.CardRows];
@@ -110,6 +122,7 @@ namespace LogistiCore.UI
         readonly bool[] _rampKnown = new bool[MaxRamps];
         readonly Rect[] _gaugeRects = new Rect[MaxRamps];
         readonly bool[] _gaugeShown = new bool[MaxRamps];
+        readonly float[] _gaugeWidths = new float[MaxRamps];
         readonly int[] _gaugeOrder = new int[MaxRamps];
         readonly int[] _gaugePriority = new int[MaxRamps];
 
@@ -132,7 +145,9 @@ namespace LogistiCore.UI
         bool _shownShipment;
         bool _shownDemo;
         FacilityHudShipment _shipment;
-        bool _cardFull = true;
+        bool _cardFull;
+        bool _expanded;
+        float _unit = 1f;
 
         public IFacilityHudSource Source => _source;
 
@@ -177,6 +192,9 @@ namespace LogistiCore.UI
         public Rect GaugeScreenRect(int index) => GaugeVisible(index) ? _gauges[index].Screen : default;
         public Color GaugeColor(int index) => GaugeVisible(index) ? _gauges[index].Line.color : Color.clear;
 
+        /// <summary>The status dot beside the gauge's text: cyan while a truck is at the ramp, muted when it is free.</summary>
+        public Color GaugeDotColor(int index) => GaugeVisible(index) ? _gauges[index].Dot.color : Color.clear;
+
         /// <summary>The whole percent the gauge shows; -1 while it shows no percent (free or docking).</summary>
         public int GaugePercent(int index) => GaugeVisible(index) && _gauges[index].Kind == KindLoading ? _gauges[index].Percent : -1;
 
@@ -187,6 +205,15 @@ namespace LogistiCore.UI
         /// <summary>How many times a world label's text was written; tests check text is not rewritten every frame.</summary>
         internal int LabelWrites { get; private set; }
         public Rect CardScreenRect => ScreenRect(_card);
+
+        /// <summary>True while the shipment summary is open and shows its four detail rows.</summary>
+        public bool ShipmentExpanded => _expanded && _shownShipment;
+
+        /// <summary>The closed summary's line ("General cargo · Ankara"); empty while open or with no shipment.</summary>
+        public string ShipmentSummaryText => _cardSummary != null && _cardSummary.gameObject.activeSelf ? _cardSummary.text : string.Empty;
+
+        /// <summary>The summary row itself: the one part of the HUD that takes a tap, and only while a shipment shows.</summary>
+        internal Button ShipmentButton => _cardButton;
 
         public string RowLabelText(int index)
         {
@@ -223,7 +250,7 @@ namespace LogistiCore.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             var hud = item.AddComponent<FacilityHud>();
-            hud.Build(font);
+            hud.Build();
             return hud;
         }
 
@@ -248,6 +275,27 @@ namespace LogistiCore.UI
         {
             if (_card != null && _card.gameObject.activeSelf == hidden)
                 _card.gameObject.SetActive(!hidden);
+        }
+
+        /// <summary>
+        /// Opens the shipment summary into the full card (contract, cargo, destination, amount) or closes
+        /// it back to its one row. With no shipment there is nothing to open.
+        /// </summary>
+        public void SetShipmentExpanded(bool expanded)
+        {
+            expanded = expanded && _shownShipment;
+            if (_expanded == expanded)
+                return;
+
+            _expanded = expanded;
+            _copyDirty = true;
+            Refresh();
+        }
+
+        /// <summary>A tap on the shipment summary: open if closed, closed if open.</summary>
+        public void ToggleShipment()
+        {
+            SetShipmentExpanded(!_expanded);
         }
 
         /// <summary>
@@ -285,7 +333,7 @@ namespace LogistiCore.UI
 
         void Awake()
         {
-            Build(ShellWidgets.Builtin());
+            Build();
         }
 
         void OnEnable()
@@ -327,16 +375,18 @@ namespace LogistiCore.UI
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
-            Build(ShellWidgets.Builtin());
+            Build();
             _metrics = FacilityHudLayout.Evaluate(screenWidth, screenHeight, safeArea);
             _screenWidth = Mathf.Max(1f, screenWidth);
             _screenHeight = Mathf.Max(1f, screenHeight);
+            _unit = Mathf.Max(0.01f, _metrics.Canvas(1f));
             _placed = true;
+            Refit();
             PlaceRamp();
             PlaceCard(_cardFull);
             for (var i = 0; i < _gauges.Length; i++)
-                PlaceLabelContent(_gauges[i], _metrics.GaugeSize, FacilityHudLayout.GaugePoints);
-            PlaceLabelContent(_site, _metrics.SiteSize, FacilityHudLayout.BodyPoints);
+                PlaceLabelContent(_gauges[i], _metrics.GaugeSize);
+            PlaceLabelContent(_site, _metrics.SiteSize);
             // Lines clipped for the old size are written again at full length, then clipped anew.
             _copyDirty = true;
             Refresh();
@@ -375,44 +425,56 @@ namespace LogistiCore.UI
             PlaceWorldLabels();
         }
 
-        void Build(Font font)
+        void Build()
         {
             if (_built)
                 return;
 
             _built = true;
             var root = (RectTransform)transform;
-            if (font == null)
-                font = ShellWidgets.Builtin();
 
-            _ramp = Panel(root, RampName);
-            _rampIcon = Icon(_ramp, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
-            _rampTitle = Line(_ramp, "Title", font, FontStyle.Normal, ShellPalette.TextMuted);
-            _rampState = Line(_ramp, "State", font, FontStyle.Bold, ShellPalette.Text);
-            _rampPip = Fill(_ramp, "Pip", ShellPalette.TextMuted);
+            _ramp = Glass(root, RampName, UiMetrics.RadiusChip, out _);
+            _rampIcon = UiGlass.Icon(_ramp, "Icon", UiIcons.Warehouse, UiMetrics.IconRow, MapHudPalette.InkSecondary, 1f);
+            _rampTitle = Line(_ramp, "Title", UiType.Label);
+            _rampState = Line(_ramp, "State", UiType.Body);
+            _rampPip = Dot(_ramp, "Pip", MapHudPalette.InkMuted);
 
-            _card = Panel(root, CardName);
-            _cardIcon = Icon(_card, "Icon", UiIcons.Contracts, ShellPalette.Accent);
-            _cardTitle = Line(_card, "Title", font, FontStyle.Bold, ShellPalette.Text);
-            _cardDemo = Line(_card, "Demo", font, FontStyle.Bold, ShellPalette.AccentQuiet);
-            _cardDemo.alignment = TextAnchor.MiddleRight;
-            _cardCold = Icon(_card, "Cold", UiIcons.ColdChain, ColdInk);
+            _card = Glass(root, CardName, UiMetrics.RadiusChip, out _cardFill);
+            _cardButton = _card.gameObject.AddComponent<Button>();
+            _cardButton.targetGraphic = _cardFill;
+            _cardButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            _cardButton.interactable = false;
+            _cardButton.onClick.AddListener(ToggleShipment);
+            _cardIcon = UiGlass.Icon(_card, "Icon", UiIcons.Contracts, UiMetrics.IconRow, MapHudPalette.InkSecondary, 1f);
+            _cardTitle = Line(_card, "Title", UiType.Label);
+            _cardSummary = Line(_card, "Summary", UiType.Body);
+            UiGlass.Badge(_card, "DemoPlate", 1f, out _cardDemoPlate);
+            _cardDemo = Line(_cardDemoPlate.transform, "Demo", UiType.Badge);
+            _cardDemo.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_cardDemo.rectTransform);
+            _cardDemo.gameObject.SetActive(false);
+            _cardDemoPlate.gameObject.SetActive(false);
+            _cardCold = UiGlass.Icon(_card, "Cold", UiIcons.ColdChain, UiMetrics.IconInline, MapHudPalette.Ice, 1f);
+            _cardCold.enabled = _cardCold.sprite != null;
             _cardCold.gameObject.SetActive(false);
-            var rule = Fill(_card, "Rule", ShellPalette.Rule);
-            rule.rectTransform.anchorMin = new Vector2(0f, 1f);
-            rule.rectTransform.anchorMax = new Vector2(1f, 1f);
-            rule.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _cardEmpty = Line(_card, "Empty", font, FontStyle.Normal, ShellPalette.TextMuted);
+            _cardChevron = UiGlass.Icon(_card, "Chevron", UiIcons.ChevronDown, UiMetrics.IconRow, MapHudPalette.InkMuted, 1f);
+            _cardChevron.gameObject.SetActive(false);
+            _cardRule = OverlayWidgets.Image(_card, "Rule", MapHudPalette.LineQuiet, false, false);
+            _cardRule.gameObject.SetActive(false);
+            _cardEmpty = Line(_card, "Empty", UiType.Body);
+            _cardEmpty.color = MapHudPalette.InkSecondary;
             for (var i = 0; i < FacilityHudLayout.CardRows; i++)
             {
-                _rowLabel[i] = Line(_card, "Label" + i, font, FontStyle.Normal, ShellPalette.TextMuted);
-                _rowValue[i] = Line(_card, "Value" + i, font, FontStyle.Bold, ShellPalette.Text);
+                _rowLabel[i] = Line(_card, "Label" + i, UiType.Label);
+                _rowValue[i] = Line(_card, "Value" + i, UiType.Body);
                 _rowValue[i].alignment = TextAnchor.MiddleRight;
+                _rowLabel[i].gameObject.SetActive(false);
+                _rowValue[i].gameObject.SetActive(false);
             }
 
             for (var i = 0; i < _gauges.Length; i++)
-                _gauges[i] = MakeWorldLabel(root, GaugeNamePrefix + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), font);
-            _site = MakeWorldLabel(root, ConstructionName, font);
+                _gauges[i] = MakeWorldLabel(root, GaugeNamePrefix + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            _site = MakeWorldLabel(root, ConstructionName);
             _cardEmpty.gameObject.SetActive(false);
         }
 
@@ -473,6 +535,7 @@ namespace LogistiCore.UI
         }
 
         /// <summary>Writes every localized line. False while the tables are not loaded yet.</summary>
+        /// <summary>Writes every localized line. False while the tables are not loaded yet.</summary>
         bool PresentCopy()
         {
             string title;
@@ -483,7 +546,7 @@ namespace LogistiCore.UI
                 var culture = LocaleService.CurrentCulture;
                 title = Format(Lookup(OpsContent.Table, OpsContent.FacilityRampsTitle), _summaryRamps.ToString("N0", culture), string.Empty);
                 state = SummaryState(culture);
-                _rampPip.color = _summaryLoading > 0 ? ShellPalette.Accent : _summaryDocking > 0 ? ShellPalette.AccentQuiet : ShellPalette.TextMuted;
+                _rampPip.color = _summaryLoading > 0 || _summaryDocking > 0 ? MapHudPalette.Cyan : MapHudPalette.InkMuted;
             }
             else
             {
@@ -494,32 +557,48 @@ namespace LogistiCore.UI
 
             _rampTitle.text = title;
             _rampState.text = state;
-            ClipRamp();
+            PlaceRamp();
 
+            if (!_shownShipment)
+                _expanded = false;
+            var full = _shownShipment && _expanded;
             _cardTitle.text = Lookup(OpsContent.Table, OpsContent.FacilityShipmentTitle);
             _cardDemo.text = _shownDemo ? Lookup(OpsContent.Table, OpsContent.FacilityDemo) : string.Empty;
-            _cardDemo.gameObject.SetActive(_shownDemo && _cardDemo.text.Length > 0);
+            var demo = _shownDemo && _cardDemo.text.Length > 0;
+            _cardDemo.gameObject.SetActive(demo);
+            _cardDemoPlate.gameObject.SetActive(demo);
             _cardEmpty.text = _shownShipment ? string.Empty : Lookup(OpsContent.Table, OpsContent.FacilityShipmentNone);
             _cardEmpty.gameObject.SetActive(!_shownShipment);
+            _cardSummary.text = _shownShipment && !full ? SummaryLine() : string.Empty;
+            _cardSummary.gameObject.SetActive(_shownShipment && !full);
             for (var i = 0; i < FacilityHudLayout.CardRows; i++)
             {
-                _rowLabel[i].gameObject.SetActive(_shownShipment);
-                _rowValue[i].gameObject.SetActive(_shownShipment);
+                _rowLabel[i].gameObject.SetActive(full);
+                _rowValue[i].gameObject.SetActive(full);
+                // Written while the row is closed too, so opening it shows the detail in the same frame.
                 _rowLabel[i].text = _shownShipment ? Lookup(OpsContent.Table, RowKeys[i]) : string.Empty;
                 _rowValue[i].text = _shownShipment ? RowValue(i) : string.Empty;
             }
 
-            var cold = _shownShipment && _shipment.ColdChain && _cardCold.sprite != null;
-            var coldChanged = cold != _cardCold.gameObject.activeSelf;
-            _cardCold.gameObject.SetActive(cold);
-            if (_cardFull != _shownShipment || coldChanged)
-            {
-                _cardFull = _shownShipment;
-                PlaceCard(_cardFull);
-            }
-
-            ClipCard();
+            _cardRule.gameObject.SetActive(full);
+            _cardChevron.gameObject.SetActive(_shownShipment);
+            _cardChevron.sprite = UiIcons.Get(full ? UiIcons.ChevronUp : UiIcons.ChevronDown);
+            _cardChevron.enabled = _cardChevron.sprite != null;
+            // Only a shipment can be opened: with none the chip takes no touches, like the rest of the HUD.
+            _cardFill.raycastTarget = _shownShipment;
+            _cardButton.interactable = _shownShipment;
+            _cardCold.gameObject.SetActive(_shownShipment && _shipment.ColdChain && _cardCold.sprite != null);
+            _cardFull = full;
+            PlaceCard(_cardFull);
             return title.Length > 0 && state.Length > 0;
+        }
+
+        /// <summary>The closed row's line: "General cargo · Ankara". The cold mark is the icon beside the title.</summary>
+        string SummaryLine()
+        {
+            var cargo = Named(OpsContent.Table, _shipment.CargoKey, _shipment.CargoLabel, OpsContent.JobsCargoUnknown);
+            var destination = RowValue(2);
+            return cargo.Length == 0 ? destination : destination.Length == 0 ? cargo : cargo + " · " + destination;
         }
 
         /// <summary>"1 loading · 1 free": only the kinds there are, loading first; empty while the tables load.</summary>
@@ -530,9 +609,11 @@ namespace LogistiCore.UI
             n = Part(n, _summaryLoading, OpsContent.FacilityRampsLoading, culture);
             n = Part(n, _summaryDocking, OpsContent.FacilityRampsDocking, culture);
             n = Part(n, free, OpsContent.FacilityRampsFree, culture);
-            var width = _rampState != null ? _rampState.rectTransform.rect.width : 0f;
-            var font = _rampState != null ? _rampState.fontSize : 0;
-            return FacilityHudLayout.WrapParts(_summaryParts, n, font, width, FacilityHudLayout.SummaryLines);
+            // Wrapped for the widest the chip can be; the chip then hugs what came out.
+            var width = _placed
+                ? _metrics.Ramp.width / _metrics.CanvasScale - FacilityHudLayout.RampTextInsetPoints * _unit
+                : 0f;
+            return FacilityHudLayout.WrapParts(_summaryParts, n, UiType.Body.FontSize(_unit), width, FacilityHudLayout.SummaryLines);
         }
 
         int Part(int n, int count, string key, System.Globalization.CultureInfo culture)
@@ -585,98 +666,153 @@ namespace LogistiCore.UI
             return Lookup(OpsContent.Table, unknownKey);
         }
 
+        /// <summary>
+        /// The ramp chip hugs its text inside the room the layout gives it (<see cref="FacilityHudLayout.Metrics.Ramp"/>),
+        /// from the top left: one line of counts makes it a touch row high, two lines the full height.
+        /// </summary>
         void PlaceRamp()
         {
             if (!_placed || _ramp == null)
                 return;
 
-            Place(_ramp, _metrics.Ramp);
-            var size = _ramp.sizeDelta;
-            var pad = _metrics.Canvas(10f);
-            var icon = Mathf.Min(_metrics.Canvas(22f), size.y * 0.6f);
-            var pip = _metrics.Canvas(10f);
-            var titleFont = _metrics.CanvasFont(FacilityHudLayout.CaptionPoints);
-            var stateFont = _metrics.CanvasFont(FacilityHudLayout.StatePoints);
+            var u = _unit;
+            var scale = _metrics.CanvasScale;
+            var room = _metrics.Ramp;
+            var pad = UiMetrics.PanelPad * u;
+            var icon = UiMetrics.IconRow * u;
+            var dot = UiMetrics.StatusDot * u;
+            var left = pad + icon + RampIconGapPoints * u;
+            var stateLeft = left + dot + RampDotGapPoints * u;
+            _rampTitle.fontSize = UiType.Label.FontSize(u);
+            _rampState.fontSize = UiType.Body.FontSize(u);
+            var titleH = UiType.Label.LineHeight(u);
+            var lineH = UiType.Body.LineHeight(u);
+            var lines = _rampState.text.IndexOf('\n') >= 0 ? FacilityHudLayout.SummaryLines : 1;
 
+            var maxW = room.width / scale;
+            // One unit of slack: the clip measures the same line again and must not find it a hair too long.
+            var want = Mathf.Ceil(Mathf.Max(left + _rampTitle.preferredWidth, stateLeft + _rampState.preferredWidth) + pad) + 1f;
+            var width = Mathf.Min(maxW, Mathf.Max(want, Mathf.Min(maxW, FacilityHudLayout.RampMinWidthPoints * u)));
+            var height = Mathf.Min(room.height / scale, (lines > 1 ? FacilityHudLayout.RampHeightPoints : FacilityHudLayout.RampRowPoints) * u);
+            _ramp.anchoredPosition = new Vector2(room.x / scale, room.yMax / scale - height);
+            _ramp.sizeDelta = new Vector2(width, height);
+
+            var block = titleH + lineH * lines;
+            var top = Mathf.Max(0f, (height - block) * 0.5f);
             Anchor((RectTransform)_rampIcon.transform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(icon, icon));
-            Anchor(_rampPip.rectTransform, new Vector2(1f, 0.5f), new Vector2(-pad, 0f), new Vector2(pip, pip));
-            var left = pad + icon + pad;
-            var right = pad + pip + pad;
-            var titleH = titleFont * 1.25f;
-            // Up to two lines of counts; one line stays centred in the same block.
-            var stateH = stateFont * 1.25f * FacilityHudLayout.SummaryLines;
-            var block = titleH + stateH;
-            var top = Mathf.Max(0f, (size.y - block) * 0.5f);
-            Row(_rampTitle.rectTransform, left, right, top, titleH);
-            Row(_rampState.rectTransform, left, right, top + titleH, stateH);
-            _rampTitle.fontSize = titleFont;
-            _rampState.fontSize = stateFont;
+            Row(_rampTitle.rectTransform, left, pad, top, titleH);
+            Row(_rampState.rectTransform, stateLeft, pad, top + titleH, lineH * lines);
+            var pip = _rampPip.rectTransform;
+            pip.anchorMin = new Vector2(0f, 1f);
+            pip.anchorMax = new Vector2(0f, 1f);
+            pip.pivot = new Vector2(0f, 0.5f);
+            pip.sizeDelta = new Vector2(dot, dot);
+            pip.anchoredPosition = new Vector2(left, -(top + titleH + lineH * 0.5f));
             ClipRamp();
         }
 
+        /// <summary>
+        /// The shipment summary: one row (title over "cargo · destination") at the top right. Open, the same
+        /// glass grows downward and shows the four detail rows under the title.
+        /// </summary>
         void PlaceCard(bool full)
         {
             if (!_placed || _card == null)
                 return;
 
             Place(_card, full ? _metrics.Card : _metrics.CardEmpty);
+            var u = _unit;
             var pad = _metrics.Canvas(FacilityHudLayout.CardPadPoints);
-            var header = _metrics.Canvas(FacilityHudLayout.CardHeaderPoints);
+            var header = Mathf.Min(_metrics.Canvas(FacilityHudLayout.CardHeaderPoints), _card.sizeDelta.y);
             var row = _metrics.Canvas(FacilityHudLayout.CardRowPoints);
-            var icon = Mathf.Min(_metrics.Canvas(20f), header * 0.8f);
-            var titleFont = _metrics.CanvasFont(FacilityHudLayout.TitlePoints);
-            var bodyFont = _metrics.CanvasFont(FacilityHudLayout.BodyPoints);
-            var captionFont = _metrics.CanvasFont(FacilityHudLayout.CaptionPoints);
+            var icon = UiMetrics.IconRow * u;
             var width = _card.sizeDelta.x;
+            _cardTitle.fontSize = (full ? UiType.Body : UiType.Label).FontSize(u);
+            _cardTitle.color = full ? MapHudPalette.Ink : UiType.Label.Color;
+            _cardSummary.fontSize = UiType.Body.FontSize(u);
+            _cardEmpty.fontSize = UiType.Body.FontSize(u);
+            _cardDemo.fontSize = UiType.Badge.FontSize(u);
 
             var iconRect = (RectTransform)_cardIcon.transform;
             iconRect.anchorMin = new Vector2(0f, 1f);
             iconRect.anchorMax = new Vector2(0f, 1f);
             iconRect.pivot = new Vector2(0f, 0.5f);
             iconRect.sizeDelta = new Vector2(icon, icon);
-            iconRect.anchoredPosition = new Vector2(pad, -(pad + header * 0.5f));
+            iconRect.anchoredPosition = new Vector2(pad, -header * 0.5f);
 
-            var demoW = Mathf.Min(width * 0.25f, _metrics.Canvas(56f));
-            // Cold cargo: an ac_unit icon between the title and the demo mark.
-            var cold = _cardCold != null && _cardCold.gameObject.activeSelf;
-            var coldW = cold ? icon + pad * 0.5f : 0f;
-            Row(_cardTitle.rectTransform, pad + icon + pad * 0.6f, pad + demoW + coldW, pad, header);
-            _cardTitle.fontSize = titleFont;
-            if (_cardCold != null)
-            {
-                var coldRect = (RectTransform)_cardCold.transform;
-                coldRect.anchorMin = new Vector2(1f, 1f);
-                coldRect.anchorMax = new Vector2(1f, 1f);
-                coldRect.pivot = new Vector2(1f, 0.5f);
-                coldRect.sizeDelta = new Vector2(icon, icon);
-                coldRect.anchoredPosition = new Vector2(-(pad + demoW + pad * 0.5f), -(pad + header * 0.5f));
-            }
-            Row(_cardDemo.rectTransform, Mathf.Max(pad, width - pad - demoW), pad, pad, header);
-            _cardDemo.fontSize = captionFont;
+            // From the right edge inward: the open/close chevron, the demo badge, the cold cargo icon.
+            var right = pad;
+            var chevron = (RectTransform)_cardChevron.transform;
+            chevron.anchorMin = new Vector2(1f, 1f);
+            chevron.anchorMax = new Vector2(1f, 1f);
+            chevron.pivot = new Vector2(1f, 0.5f);
+            chevron.sizeDelta = new Vector2(icon, icon);
+            chevron.anchoredPosition = new Vector2(-right, -header * 0.5f);
+            if (_cardChevron.gameObject.activeSelf)
+                right += icon + CardGapPoints * u;
 
-            var rule = _card.Find("Rule") as RectTransform;
-            if (rule != null)
-            {
-                rule.sizeDelta = new Vector2(-pad * 2f, Mathf.Max(1f, _metrics.Canvas(1f)));
-                rule.anchoredPosition = new Vector2(0f, -(pad + header));
-            }
+            var demo = _cardDemo.gameObject.activeSelf;
+            var demoW = demo ? _cardDemo.preferredWidth + CardBadgePadPoints * 2f * u : 0f;
+            var plate = _cardDemoPlate.rectTransform;
+            plate.anchorMin = new Vector2(1f, 1f);
+            plate.anchorMax = new Vector2(1f, 1f);
+            plate.pivot = new Vector2(1f, 0.5f);
+            plate.sizeDelta = new Vector2(demoW, UiMetrics.BadgeHeight * u);
+            plate.anchoredPosition = new Vector2(-right, -header * 0.5f);
+            if (demo)
+                right += demoW + CardGapPoints * u;
 
-            Row(_cardEmpty.rectTransform, pad, pad, pad + header, row);
-            _cardEmpty.fontSize = bodyFont;
-            var labelW = Mathf.Min(width * 0.42f, _metrics.Canvas(100f));
+            var left = pad + icon + RampIconGapPoints * u;
+            var titleH = UiType.Label.LineHeight(u);
+            var lineH = UiType.Body.LineHeight(u);
+            var top = full ? Mathf.Max(0f, (header - lineH) * 0.5f) : Mathf.Max(0f, (header - titleH - lineH) * 0.5f);
+            var titleRow = full ? lineH : titleH;
+
+            // Cold cargo: an ac_unit icon on the title's line, before the demo badge.
+            var cold = _cardCold.gameObject.activeSelf;
+            var coldSize = UiMetrics.IconInline * u;
+            var coldRect = (RectTransform)_cardCold.transform;
+            coldRect.anchorMin = new Vector2(1f, 1f);
+            coldRect.anchorMax = new Vector2(1f, 1f);
+            coldRect.pivot = new Vector2(1f, 0.5f);
+            coldRect.sizeDelta = new Vector2(coldSize, coldSize);
+            coldRect.anchoredPosition = new Vector2(-right, -(top + titleRow * 0.5f));
+            Row(_cardTitle.rectTransform, left, right + (cold ? coldSize + CardGapPoints * u : 0f), top, titleRow);
+            Row(_cardSummary.rectTransform, left, right, top + titleH, lineH);
+            Row(_cardEmpty.rectTransform, left, right, top + titleH, lineH);
+
+            var rule = _cardRule.rectTransform;
+            rule.anchorMin = new Vector2(0f, 1f);
+            rule.anchorMax = new Vector2(1f, 1f);
+            rule.pivot = new Vector2(0.5f, 1f);
+            rule.sizeDelta = new Vector2(-pad * 2f, Mathf.Max(1f, UiMetrics.LineWidth * u));
+            rule.anchoredPosition = new Vector2(0f, -header);
+
+            // The label column is as wide as the longest label in this language (at most CardLabelPoints), so a long
+            // value such as "Lebensmittel · Kühlfracht" gets the room short labels leave.
+            var longest = 0f;
             for (var i = 0; i < FacilityHudLayout.CardRows; i++)
             {
-                var y = pad + header + row * i;
+                _rowLabel[i].fontSize = UiType.Label.FontSize(u);
+                _rowValue[i].fontSize = UiType.Body.FontSize(u);
+                if (_rowLabel[i].text.Length > 0)
+                    longest = Mathf.Max(longest, _rowLabel[i].preferredWidth);
+            }
+
+            var labelW = Mathf.Min(width * 0.42f, CardLabelPoints * u);
+            if (longest > 0f)
+                labelW = Mathf.Min(labelW, longest + CardGapPoints * u);
+            for (var i = 0; i < FacilityHudLayout.CardRows; i++)
+            {
+                var y = header + CardRowsTopPoints * u + row * i;
                 Row(_rowLabel[i].rectTransform, pad, Mathf.Max(pad, width - pad - labelW), y, row);
                 Row(_rowValue[i].rectTransform, pad + labelW, pad, y, row);
-                _rowLabel[i].fontSize = bodyFont;
-                _rowValue[i].fontSize = bodyFont;
             }
 
             ClipCard();
         }
 
-        void PlaceLabelContent(WorldLabel label, Vector2 screenSize, float fontPoints)
+        void PlaceLabelContent(WorldLabel label, Vector2 screenSize)
         {
             if (!_placed || label == null)
                 return;
@@ -686,20 +822,36 @@ namespace LogistiCore.UI
             label.Rect.anchorMax = Vector2.zero;
             label.Rect.pivot = Vector2.zero;
             label.Rect.sizeDelta = size;
-            var pad = _metrics.Canvas(6f);
-            var barH = _metrics.Canvas(3f);
-            var textH = Mathf.Max(0f, size.y - pad * 0.25f - barH - pad * 0.75f);
-            Row(label.Line.rectTransform, pad, pad, pad * 0.25f, textH);
-            label.Line.fontSize = _metrics.CanvasFont(fontPoints);
-            label.Track.anchorMin = new Vector2(0f, 0f);
-            label.Track.anchorMax = new Vector2(1f, 0f);
-            label.Track.pivot = new Vector2(0.5f, 0f);
-            label.Track.sizeDelta = new Vector2(-pad * 2f, barH);
-            label.Track.anchoredPosition = new Vector2(0f, pad * 0.75f);
+            label.Box = size.x;
+            label.Line.fontSize = UiType.BadgeStrong.FontSize(_unit);
+            FitLabel(label);
             // Written again (and clipped) for the new size.
             label.Kind = KindNone;
+            label.Percent = -1;
             label.Text = string.Empty;
             _siteDirty = true;
+        }
+
+        /// <summary>Glass corners, lines and shadows keep their points when the screen changes size.</summary>
+        void Refit()
+        {
+            var u = _unit;
+            UiGlass.Refit(_ramp, UiMetrics.RadiusChip, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, u);
+            UiGlass.Refit(_card, UiMetrics.RadiusChip, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, u);
+            Round(_rampPip, UiMetrics.StatusDot * 0.5f * u);
+            Round(_cardDemoPlate, UiMetrics.RadiusBadge * u);
+            for (var i = 0; i < _gauges.Length; i++)
+                RefitLabel(_gauges[i]);
+            RefitLabel(_site);
+        }
+
+        void RefitLabel(WorldLabel label)
+        {
+            if (label == null)
+                return;
+
+            UiGlass.Refit(label.Rect, UiMetrics.RadiusStatus, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, _unit);
+            Round(label.Dot, UiMetrics.StatusDot * 0.5f * _unit);
         }
 
         void ResetWorldText()
@@ -739,12 +891,15 @@ namespace LogistiCore.UI
                         break;
                     _doorPoints[i] = Project(_camera, _ramps[i].DoorWorldPosition, _screenWidth, _screenHeight);
                     _gaugePriority[i] = _ramps[i].HasTruck ? FacilityHudLayout.GaugePriorityBusy : FacilityHudLayout.GaugePriorityFree;
+                    // Written before the layout: each gauge then takes only the room of what it says.
+                    PresentGauge(_gauges[i], _ramps[i]);
+                    _gaugeWidths[i] = _gauges[i].Rect.sizeDelta.x * _metrics.CanvasScale;
                     count = i + 1;
                 }
             }
 
             var shownCount = FacilityHudLayout.LayoutGauges(
-                _metrics, _doorPoints, count, _metrics.GaugeSize, _fixed, fixedCount, _blocked, _gaugeOrder, _gaugeRects, _gaugeShown, _gaugePriority);
+                _metrics, _doorPoints, count, _metrics.GaugeSize, _fixed, fixedCount, _blocked, _gaugeOrder, _gaugeRects, _gaugeShown, _gaugePriority, _gaugeWidths);
             for (var i = 0; i < _gauges.Length; i++)
             {
                 var gauge = _gauges[i];
@@ -752,8 +907,7 @@ namespace LogistiCore.UI
                 if (show)
                 {
                     gauge.Screen = _gaugeRects[i];
-                    MoveTo(gauge.Rect, new Vector2(_gaugeRects[i].x / _metrics.CanvasScale, _gaugeRects[i].y / _metrics.CanvasScale));
-                    PresentGauge(gauge, _ramps[i]);
+                    MoveLabel(gauge);
                 }
 
                 SetShown(gauge, show);
@@ -768,10 +922,11 @@ namespace LogistiCore.UI
                 && !construction.IsEmpty
                 && !construction.IsFinished
                 && _build.TryGetConstructionAnchor(out var anchor)
-                && PlaceAt(_site, anchor, _metrics.SiteSize, blocked))
+                && PlaceSite(anchor, construction.StructureType, blocked))
             {
                 siteShown = true;
                 PresentSite(construction);
+                MoveLabel(_site);
             }
 
             SetShown(_site, siteShown);
@@ -779,14 +934,27 @@ namespace LogistiCore.UI
                 _siteId = string.Empty;
         }
 
-        bool PlaceAt(WorldLabel label, Vector3 world, Vector2 size, int blocked)
+        /// <summary>
+        /// The construction label above its site. A site near the top of the view has the point above it under the
+        /// top bar; while the site's own ground is still in the frame the label then sits at the frame's top edge
+        /// over the site instead of hiding.
+        /// </summary>
+        bool PlaceSite(Vector3 anchor, string structureType, int blocked)
         {
-            var screen = Project(_camera, world, _screenWidth, _screenHeight);
-            if (!FacilityHudLayout.TryAnchoredRect(_metrics, screen, size, _blocked, blocked, out var rect))
+            var screen = Project(_camera, anchor, _screenWidth, _screenHeight);
+            var frame = _metrics.Frame;
+            if (screen.z > 0f && screen.y > frame.yMax)
+            {
+                var ground = anchor - Vector3.up * LogistiCore.Facility.FacilityStructureModels.LabelHeight(structureType);
+                var foot = Project(_camera, ground, _screenWidth, _screenHeight);
+                if (foot.z > 0f && foot.y < frame.yMax)
+                    screen.y = frame.yMax;
+            }
+
+            if (!FacilityHudLayout.TryAnchoredRect(_metrics, screen, _metrics.SiteSize, _blocked, blocked, out var rect))
                 return false;
 
-            label.Screen = rect;
-            MoveTo(label.Rect, new Vector2(rect.x / _metrics.CanvasScale, rect.y / _metrics.CanvasScale));
+            _site.Screen = rect;
             return true;
         }
 
@@ -801,19 +969,23 @@ namespace LogistiCore.UI
             var number = ramp.Number.ToString("N0", culture);
             string text;
             Color color;
+            Color dot;
             switch (kind)
             {
                 case KindLoading:
                     text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeLoading), number, LocalizedFormatting.Percent(percent / 100.0, culture, 0));
-                    color = ShellPalette.Text;
+                    color = MapHudPalette.Ink;
+                    dot = MapHudPalette.Cyan;
                     break;
                 case KindDocking:
                     text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeDocking), number, string.Empty);
-                    color = ShellPalette.AccentQuiet;
+                    color = MapHudPalette.Ink;
+                    dot = MapHudPalette.Cyan;
                     break;
                 default:
                     text = Format(Lookup(OpsContent.Table, OpsContent.FacilityGaugeFree), number, string.Empty);
-                    color = ShellPalette.TextMuted;
+                    color = MapHudPalette.InkSecondary;
+                    dot = MapHudPalette.InkMuted;
                     break;
             }
 
@@ -821,39 +993,75 @@ namespace LogistiCore.UI
             gauge.Kind = text.Length > 0 ? kind : KindNone;
             gauge.Number = ramp.Number;
             gauge.Percent = percent;
-            WriteLabel(gauge, text, color, kind == KindLoading ? percent / 100f : 0f);
+            WriteLabel(gauge, text, color, dot);
         }
 
+        /// <summary>
+        /// The construction label says how far the work is ("Building · 41%"), from the backend's start and
+        /// finish times. The time left and the cancel button are in the build panel's chip, so the same
+        /// number is not on the screen twice.
+        /// </summary>
         void PresentSite(FacilityBuildConstruction construction)
         {
             if (!_siteDirty && string.Equals(construction.StructureId, _siteId, System.StringComparison.Ordinal))
                 return;
 
-            var progress = _build.ConstructionProgress;
-            var percent = FacilityHudLayout.Percent(progress);
-            var seconds = construction.RemainingMs <= 0 ? 0 : (construction.RemainingMs + 999) / 1000;
+            var percent = FacilityHudLayout.Percent(_build.ConstructionProgress);
             var text = Format(
-                Lookup(OpsContent.Table, OpsContent.FacilityConstructionLabel),
+                Lookup(OpsContent.Table, OpsContent.FacilityConstructionProgress),
                 LocalizedFormatting.Percent(percent / 100.0, LocaleService.CurrentCulture, 0),
-                FacilityHudLayout.Clock(seconds));
+                string.Empty);
             if (text.Length == 0)
                 return;
 
             _siteDirty = false;
             _siteClock = 0f;
             _siteId = construction.StructureId;
+            if (percent == _site.Percent && string.Equals(text, _site.Text, System.StringComparison.Ordinal))
+                return;
+
             _site.Percent = percent;
-            WriteLabel(_site, text, ShellPalette.Text, percent / 100f);
+            WriteLabel(_site, text, MapHudPalette.Ink, MapHudPalette.Cyan);
         }
 
-        void WriteLabel(WorldLabel label, string text, Color color, float fill)
+        void WriteLabel(WorldLabel label, string text, Color color, Color dot)
         {
             label.Text = text;
             label.Line.text = text;
             label.Line.color = color;
-            ClipLine(label.Line);
-            label.Fill.anchorMax = new Vector2(Mathf.Clamp01(fill), 1f);
+            label.Dot.color = dot;
+            FitLabel(label);
             LabelWrites++;
+        }
+
+        /// <summary>Centres the dot and the line in the pill as one group; a line too long for it is clipped.</summary>
+        void FitLabel(WorldLabel label)
+        {
+            // The layout keeps a box wide enough for the longest line in any language; the glass itself is only
+            // as wide as what it says, centred in that box.
+            var box = label.Box;
+            var pad = LabelPadPoints * _unit;
+            var dot = UiMetrics.StatusDot * _unit;
+            var gap = LabelGapPoints * _unit;
+            var room = Mathf.Max(0f, box - pad * 2f - dot - gap);
+            var text = Mathf.Min(room, Mathf.Ceil(label.Line.preferredWidth) + 1f);
+            var width = Mathf.Min(box, pad * 2f + dot + gap + text);
+            label.Rect.sizeDelta = new Vector2(width, label.Rect.sizeDelta.y);
+            Anchor(label.Dot.rectTransform, new Vector2(0f, 0.5f), new Vector2(pad, 0f), new Vector2(dot, dot));
+            var line = label.Line.rectTransform;
+            line.anchorMin = Vector2.zero;
+            line.anchorMax = Vector2.one;
+            line.pivot = new Vector2(0f, 0.5f);
+            line.offsetMin = new Vector2(pad + dot + gap, 0f);
+            line.offsetMax = new Vector2(-pad, 0f);
+            ClipLine(label.Line);
+        }
+
+        /// <summary>Puts a label's glass in the middle of the rect the layout gave it.</summary>
+        void MoveLabel(WorldLabel label)
+        {
+            var inset = Mathf.Max(0f, (label.Screen.width / _metrics.CanvasScale - label.Rect.sizeDelta.x) * 0.5f);
+            MoveTo(label.Rect, new Vector2(label.Screen.x / _metrics.CanvasScale + inset, label.Screen.y / _metrics.CanvasScale));
         }
 
         /// <summary>Number of world-label moves written (tests: a still camera writes none).</summary>
@@ -1025,13 +1233,12 @@ namespace LogistiCore.UI
             switch (state)
             {
                 case FacilityHudDockState.Arriving:
-                    return ShellPalette.AccentQuiet;
                 case FacilityHudDockState.Docked:
-                    return ShellPalette.Accent;
+                    return MapHudPalette.Cyan;
                 case FacilityHudDockState.Departing:
-                    return ShellPalette.TextSecondary;
+                    return MapHudPalette.InkSecondary;
                 default:
-                    return ShellPalette.TextMuted;
+                    return MapHudPalette.InkMuted;
             }
         }
 
@@ -1062,81 +1269,46 @@ namespace LogistiCore.UI
             return text;
         }
 
-        static RectTransform Panel(Transform parent, string name)
+        /// <summary>A floating glass chip that takes no touches, placed from the frame's bottom left.</summary>
+        static RectTransform Glass(Transform parent, string name, float radiusPoints, out Image fill)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Outline));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = Surface;
-            image.raycastTarget = false;
-            var outline = item.GetComponent<Outline>();
-            outline.effectColor = ShellPalette.Border;
-            outline.effectDistance = new Vector2(1f, -1f);
-            outline.useGraphicAlpha = true;
-            var rect = (RectTransform)item.transform;
+            var rect = UiGlass.Chip(parent, name, 1f, radiusPoints, out fill);
+            fill.raycastTarget = false;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
             return rect;
         }
 
-        static WorldLabel MakeWorldLabel(Transform parent, string name, Font font)
+        static WorldLabel MakeWorldLabel(Transform parent, string name)
         {
             var label = new WorldLabel();
-            label.Rect = Panel(parent, name);
-            label.Line = Line(label.Rect, "Line", font, FontStyle.Bold, ShellPalette.Text);
-            label.Line.alignment = TextAnchor.MiddleCenter;
-            var track = Fill(label.Rect, "Track", Bar);
-            label.Track = track.rectTransform;
-            var fill = Fill(track.rectTransform, "Fill", ShellPalette.Accent);
-            label.Fill = fill.rectTransform;
-            label.Fill.anchorMin = Vector2.zero;
-            label.Fill.anchorMax = new Vector2(0f, 1f);
-            label.Fill.pivot = new Vector2(0f, 0.5f);
-            label.Fill.offsetMin = Vector2.zero;
-            label.Fill.offsetMax = Vector2.zero;
+            label.Rect = Glass(parent, name, UiMetrics.RadiusStatus, out _);
+            label.Dot = Dot(label.Rect, "Dot", MapHudPalette.InkMuted);
+            label.Line = Line(label.Rect, "Line", UiType.BadgeStrong);
             label.Rect.gameObject.SetActive(false);
             return label;
         }
 
-        static Image Icon(Transform parent, string name, string icon, Color color)
+        /// <summary>The 6 pt status dot: cyan while a truck is there, muted when free.</summary>
+        static Image Dot(Transform parent, string name, Color color)
         {
-            var image = Fill(parent, name, color);
-            image.sprite = UiIcons.Get(icon);
-            image.preserveAspect = true;
-            image.enabled = image.sprite != null;
+            var image = OverlayWidgets.Image(parent, name, color, false, false);
+            UiShapes.Round(image, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f);
             return image;
         }
 
-        static Image Fill(Transform parent, string name, Color color)
+        static Text Line(Transform parent, string name, UiTextStyle style)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        static Text Line(Transform parent, string name, Font font, FontStyle style, Color color)
-        {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var text = item.GetComponent<Text>();
-            text.font = font;
-            text.fontStyle = style;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleLeft;
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
+            var text = UiGlass.Label(parent, name, style, 1f);
             text.resizeTextForBestFit = false;
-            text.raycastTarget = false;
-            text.text = string.Empty;
             return text;
+        }
+
+        static void Round(Image image, float radiusUnits)
+        {
+            if (image != null)
+                image.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, radiusUnits);
         }
     }
 }

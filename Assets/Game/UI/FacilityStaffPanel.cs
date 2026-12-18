@@ -10,76 +10,142 @@ using UnityEngine.UI;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// The facility staff screen (personel işe alım), in the facility shell's overlay canvas. A Staff
-    /// button (bottom right, left of Build) opens it over the frame: the totals (hired / limit, salaries
-    /// per hour), the hired staff with role, level, salary and effect (and Dismiss), and the hire
-    /// options per role with the backend's limit (raised by extra ramps and the cold room), price,
-    /// salary, effect and verdict (and Hire). It reads an <see cref="IFacilityStaffSource"/>; every
-    /// number is the source's. Hire and Dismiss send one intent each and are never retried; without a
-    /// session (the demo) they are drawn disabled with a note, as live commands stay on hold. Texts are
-    /// rewritten only when the roster, the locale or the layout changes; the roster is read again every
-    /// <see cref="RefreshSeconds"/> while open.
-    /// In play only the Staff button is made with the Facility screen; the staff screen itself (header, both
-    /// lists and their rows) is made the first time it opens, in the same frame. In Edit Mode it is made at once.
+    /// The facility staff panel (personel işe alım), in the facility shell's overlay canvas. A Staff
+    /// button (bottom right, left of Build) opens a glass panel on the right edge of the frame, like the map's
+    /// city panel; the facility stays in view beside it. From the top: the title with the totals under it
+    /// (hired / limit, salaries per hour), two tabs, the list and a note line. "Your staff" lists the hired
+    /// staff as cards (role icon, role and level, salary and effect, and a small Dismiss button that asks before
+    /// it sends); "Hire" lists the options per role with the backend's limit, price, salary, effect and verdict:
+    /// a Hire button, or a lock with the condition that opens it. It reads an
+    /// <see cref="IFacilityStaffSource"/>; every number is the source's. Hire and Dismiss send one intent each
+    /// and are never retried; without a session (the demo) they are drawn off with a note, as live commands stay
+    /// on hold. Texts are rewritten only when the roster, the locale or the layout changes; the roster is read
+    /// again every <see cref="RefreshSeconds"/> while open.
+    /// In play only the Staff button is made with the Facility screen; the panel itself is made the first time
+    /// it opens, in the same frame. In Edit Mode it is made at once.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class FacilityStaffPanel : MonoBehaviour
     {
         public const string ObjectName = "FacilityStaffPanel";
+        public const string EntryName = "StaffEntry";
+        public const string ScreenName = "StaffScreen";
+        public const string ConfirmName = "StaffConfirm";
         public const int MaxEmployees = 16;
         public const int MaxRoles = 3;
         public const int MaxLevels = 5;
         public const float RefreshSeconds = 2f;
 
-        static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.97f);
-        static readonly Color RowFill = new Color(0.048f, 0.086f, 0.132f, 1f);
-        static readonly Color Scrim = new Color(0f, 0f, 0f, 0.35f);
+        const float CardPadPoints = 10f;
+        const float CardTopPoints = 6f;
+        const float TabTrackPoints = 32f;
+        const float TabInsetPoints = 2f;
+        const float BadgePadPoints = 6f;
+        const float ReasonPoints = 18f;
+
+        /// <summary>
+        /// The brightest thing that passes behind the panel: a white trailer side or a road arrow in the yard.
+        /// </summary>
+        static readonly Color YardLight = new Color(0xE0 / 255f, 0xDC / 255f, 0xD0 / 255f, 1f);
+
+        /// <summary>
+        /// The panel's glass: the map's glass colour, as full as the city panel. The city panel usually lies over the
+        /// map's middle tone (<see cref="MapHudPalette.MapTone"/>), which shows through it as an even dark; the yard
+        /// behind this panel is far brighter, so the same alpha let trailers and road arrows show through the cards.
+        /// Here the alpha is chosen so the yard's brightest surface leaks no more light than the map's middle tone
+        /// leaks through the city panel (owner, 18 December: as full as the city panel, the text readable).
+        /// </summary>
+        internal static Color PanelGlass
+        {
+            get
+            {
+                var glass = MapHudPalette.Glass;
+                var leak = (1f - glass.a) * Luminance(MapHudPalette.MapTone) / Mathf.Max(1e-4f, Luminance(YardLight));
+                glass.a = Mathf.Clamp01(1f - leak);
+                return glass;
+            }
+        }
+
+        static float Luminance(Color color)
+        {
+            return 0.2126f * Mathf.GammaToLinearSpace(color.r)
+                + 0.7152f * Mathf.GammaToLinearSpace(color.g)
+                + 0.0722f * Mathf.GammaToLinearSpace(color.b);
+        }
 
         sealed class Row
         {
             public RectTransform Rect;
+            public Image Icon;
             public Text Title;
+            public Text Tag;
+            public Image TagIcon;
             public Text Line1;
             public Text Line2;
+            public Text Line3;
             public Button Action;
-            public Image ActionFace;
+            public UiButtonFace Face;
             public Text ActionLabel;
+            public string Reason = string.Empty;
+            public string Pay = string.Empty;
+            public string IconRole;
             public string Id = string.Empty;
             public string Role = string.Empty;
             public int Level;
             public bool CanAct;
         }
 
-        sealed class Column
-        {
-            public RectTransform Rect;
-            public Text Title;
-            public ScrollRect Scroll;
-            public RectTransform Content;
-        }
-
         IFacilityStaffSource _source;
-        Font _font;
 
         Button _entry;
         Text _entryLabel;
         Image _entryIcon;
-        RectTransform _blocker;
         RectTransform _panel;
-        Image _headerIcon;
         Text _title;
+        Image _demoPlate;
         Text _demo;
         Button _close;
         Text _summary;
         Text _note;
-        Column _hired;
-        Column _hire;
+        Image _noteRule;
+        RectTransform _tabs;
+        Button _tabHired;
+        Button _tabHire;
+        Image _tabHiredPlate;
+        Image _tabHirePlate;
+        Text _tabHiredLabel;
+        Text _tabHireLabel;
+        RectTransform _viewport;
+        RectTransform _content;
+        ScrollRect _scroll;
+        RectMask2D _listMask;
+        RectTransform _hiredGroup;
+        RectTransform _hireGroup;
+        Text _hiredTitle;
+        Text _hireTitle;
         Text _empty;
+        Image _veil;
+        RectTransform _confirm;
+        Text _confirmTitle;
+        Text _confirmBody;
+        Button _confirmKeep;
+        Button _confirmFire;
+        Text _confirmKeepLabel;
+        Text _confirmFireLabel;
         readonly Row[] _employees = new Row[MaxEmployees];
         readonly Row[] _roles = new Row[MaxRoles];
         readonly Row[] _options = new Row[MaxRoles * MaxLevels];
 
         FacilityStaffLayout.Metrics _metrics;
+        float _unit;
+        float _builtUnit;
+        float _screenWidth;
+        float _screenHeight;
+        Rect _safeArea;
+        float _viewHeight;
+        int _listSoftness = -1;
+        int _listTop = -1;
+        int _listBottom = -1;
         bool _built;
         bool _screenBuilt;
         bool _placed;
@@ -88,6 +154,12 @@ namespace LogistiCore.UI
         bool _pending;
         bool _dirty = true;
         bool _listening;
+        bool _tabbed = true;
+        bool _noteShown;
+        bool _showHire;
+        bool _confirmOpen;
+        string _confirmId = string.Empty;
+        string _confirmRole = string.Empty;
         float _clock;
         string _messageKey = string.Empty;
         bool _messageIsError;
@@ -110,20 +182,49 @@ namespace LogistiCore.UI
         /// <summary>The key of the note line: the hold note, a result, or an error messageKey.</summary>
         public string MessageKey => _messageKey;
 
+        /// <summary>True while the "Hire" tab is the one shown; false for "Your staff".</summary>
+        public bool HireTabSelected => _showHire;
+        public Button HiredTab => WithScreen()._tabHired;
+        public Button HireTab => WithScreen()._tabHire;
+
+        /// <summary>True while the panel asks whether to dismiss an employee.</summary>
+        public bool FireConfirmOpen => _confirmOpen;
+        public string FireConfirmTitle => Shown(_confirmTitle);
+        public Button FireConfirmKeepButton => WithScreen()._confirmKeep;
+        public Button FireConfirmButton => WithScreen()._confirmFire;
+
         public int EmployeeRows => CountShown(_employees);
         public int RoleRows => CountShown(_roles);
         public int OptionRows => CountShown(_options);
 
         public string EmployeeText(int index) => RowText(_employees, index);
+
+        /// <summary>The sprite on an employee card's role icon (tests: each role has its own).</summary>
+        internal Sprite EmployeeIcon(int index) => index >= 0 && index < _employees.Length && _employees[index].Icon != null ? _employees[index].Icon.sprite : null;
         public string RoleText(int index) => RowText(_roles, index);
         public string OptionText(int index) => RowText(_options, index);
-        public string OptionActionText(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) ? _options[index].ActionLabel.text : string.Empty;
-        public bool OptionInteractable(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) && _options[index].Action.interactable;
+
+        /// <summary>What an option's right-hand side says: the Hire button's label, or the lock's condition.</summary>
+        public string OptionActionText(int index)
+        {
+            if (index < 0 || index >= _options.Length || !Visible(_options[index]))
+                return string.Empty;
+
+            var row = _options[index];
+            return row.Action.gameObject.activeSelf ? row.ActionLabel.text : row.Tag.text;
+        }
+
+        /// <summary>The reason under an option's Hire button while the backend refuses it (limit, funds).</summary>
+        public string OptionReasonText(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) ? _options[index].Reason : string.Empty;
+
+        /// <summary>True while the option shows a lock and its condition instead of a button.</summary>
+        public bool OptionLocked(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) && !_options[index].Action.gameObject.activeSelf;
+        public bool OptionInteractable(int index) => index >= 0 && index < _options.Length && Visible(_options[index]) && Usable(_options[index]);
         public Button OptionButton(int index) => index >= 0 && index < _options.Length ? WithScreen()._options[index].Action : null;
-        public bool EmployeeInteractable(int index) => index >= 0 && index < _employees.Length && Visible(_employees[index]) && _employees[index].Action.interactable;
+        public bool EmployeeInteractable(int index) => index >= 0 && index < _employees.Length && Visible(_employees[index]) && Usable(_employees[index]);
         public Button EmployeeButton(int index) => index >= 0 && index < _employees.Length ? WithScreen()._employees[index].Action : null;
 
-        /// <summary>Every text the screen draws, for the minimum-size and no-key checks (the staff screen is made for it).</summary>
+        /// <summary>Every text the panel draws, for the minimum-size and no-key checks (the panel is made for it).</summary>
         public Text[] Texts => WithScreen().GetComponentsInChildren<Text>(true);
 
         internal RectTransform PanelRect => WithScreen()._panel;
@@ -131,16 +232,36 @@ namespace LogistiCore.UI
         internal RectTransform OptionRect(int index) => index >= 0 && index < _options.Length ? WithScreen()._options[index].Rect : null;
         internal RectTransform OptionActionRect(int index) => index >= 0 && index < _options.Length ? (RectTransform)WithScreen()._options[index].Action.transform : null;
         internal RectTransform EmployeeRect(int index) => index >= 0 && index < _employees.Length ? WithScreen()._employees[index].Rect : null;
-        internal ScrollRect HireScroll => WithScreen()._hire != null ? _hire.Scroll : null;
-        internal ScrollRect HiredScroll => WithScreen()._hired != null ? _hired.Scroll : null;
+        internal RectTransform ListViewport => WithScreen()._viewport;
+        internal RectMask2D ListMask => WithScreen()._listMask;
+        internal ScrollRect HireScroll => WithScreen()._scroll;
+        internal ScrollRect HiredScroll => WithScreen()._scroll;
 
-        /// <summary>True in play: the staff screen is made when first opened. False in Edit Mode: made with the panel.</summary>
+        /// <summary>
+        /// True (the default): two tabs share the list. False: one list, the hired staff and then the hire options,
+        /// each under its own title.
+        /// </summary>
+        internal bool Tabbed
+        {
+            get => _tabbed;
+            set
+            {
+                if (_tabbed == value)
+                    return;
+
+                _tabbed = value;
+                if (_placed)
+                    Apply(_screenWidth, _screenHeight, _safeArea);
+            }
+        }
+
+        /// <summary>True in play: the panel is made when first opened. False in Edit Mode: made with the button.</summary>
         static bool MakesScreenOnDemand => Application.isPlaying;
 
-        /// <summary>True once the staff screen (not only its button) exists.</summary>
+        /// <summary>True once the panel (not only its button) exists.</summary>
         internal bool ScreenBuilt => _screenBuilt;
 
-        /// <summary>This panel, with its staff screen made.</summary>
+        /// <summary>This component, with its panel made.</summary>
         FacilityStaffPanel WithScreen()
         {
             EnsureScreen();
@@ -165,7 +286,7 @@ namespace LogistiCore.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             var panel = item.AddComponent<FacilityStaffPanel>();
-            panel.Build(font);
+            panel.Build();
             return panel;
         }
 
@@ -176,6 +297,7 @@ namespace LogistiCore.UI
             _messageKey = string.Empty;
             _shown = null;
             _dirty = true;
+            CloseFireConfirm();
             Refresh();
         }
 
@@ -200,14 +322,12 @@ namespace LogistiCore.UI
 
             EnsureScreen();
             _open = true;
+            _showHire = false;
             _clock = 0f;
             _dirty = true;
             ApplyVisibility();
             Refresh();
-            if (_hire != null)
-                _hire.Content.anchoredPosition = Vector2.zero;
-            if (_hired != null)
-                _hired.Content.anchoredPosition = Vector2.zero;
+            ScrollToTop();
             return true;
         }
 
@@ -217,10 +337,25 @@ namespace LogistiCore.UI
                 return false;
 
             _open = false;
+            CloseFireConfirm();
             if (!_pending)
                 _messageKey = string.Empty;
             ApplyVisibility();
             return true;
+        }
+
+        /// <summary>Shows "Your staff" (false) or "Hire" (true); the list starts from its top.</summary>
+        public void SelectTab(bool hire)
+        {
+            if (_showHire == hire)
+                return;
+
+            _showHire = hire;
+            if (!_screenBuilt)
+                return;
+
+            Layout();
+            ScrollToTop();
         }
 
         /// <summary>
@@ -264,6 +399,57 @@ namespace LogistiCore.UI
             return true;
         }
 
+        /// <summary>
+        /// Dismissal cannot be taken back, so the Dismiss button only asks: this opens the question for an
+        /// employee row. Nothing is sent until <see cref="ConfirmFire"/>.
+        /// </summary>
+        internal bool OpenFireConfirm(int employeeIndex)
+        {
+            if (!_open || employeeIndex < 0 || employeeIndex >= _employees.Length)
+                return false;
+
+            EnsureScreen();
+            var row = _employees[employeeIndex];
+            if (!Visible(row) || row.Id.Length == 0)
+                return false;
+
+            _confirmId = row.Id;
+            _confirmRole = row.Role;
+            _confirmOpen = true;
+            _dirty = true;
+            Refresh();
+            return true;
+        }
+
+        /// <summary>The player said yes: closes the question and sends the one dismiss intent.</summary>
+        public bool ConfirmFire()
+        {
+            if (!_confirmOpen)
+                return false;
+
+            var id = _confirmId;
+            CloseFireConfirm();
+            for (var i = 0; i < _employees.Length; i++)
+            {
+                if (Visible(_employees[i]) && _employees[i].Id == id)
+                    return Fire(i);
+            }
+
+            return false;
+        }
+
+        /// <summary>The player kept the employee: closes the question, sends nothing.</summary>
+        public void CloseFireConfirm()
+        {
+            if (!_confirmOpen)
+                return;
+
+            _confirmOpen = false;
+            _confirmId = string.Empty;
+            _confirmRole = string.Empty;
+            ApplyVisibility();
+        }
+
         bool CanSend()
         {
             return _open && !_pending && _source != null && _source.CommandsAvailable;
@@ -296,7 +482,7 @@ namespace LogistiCore.UI
 
         void Awake()
         {
-            Build(ShellWidgets.Builtin());
+            Build();
         }
 
         void OnEnable()
@@ -352,8 +538,17 @@ namespace LogistiCore.UI
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
-            Build(ShellWidgets.Builtin());
-            _metrics = FacilityStaffLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            _screenWidth = screenWidth;
+            _screenHeight = screenHeight;
+            _safeArea = safeArea;
+            _metrics = FacilityStaffLayout.Evaluate(screenWidth, screenHeight, safeArea, _tabbed, _noteShown);
+            var unit = Mathf.Max(0.01f, _metrics.Canvas(1f));
+            var remake = _built && Mathf.Abs(unit - _builtUnit) > 0.0005f;
+            _unit = unit;
+            if (remake)
+                Rebuild();
+            else
+                Build();
             _placed = true;
             Layout();
             _dirty = true;
@@ -361,8 +556,8 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Writes the screen rects (pixels) of what the screen shows (the Staff button; the whole
-        /// screen while open) after <paramref name="count"/> rects already in <paramref name="into"/>;
+        /// Writes the screen rects (pixels) of what the panel shows (the Staff button; the whole
+        /// panel while open) after <paramref name="count"/> rects already in <paramref name="into"/>;
         /// returns the new count. The HUD keeps its world labels clear of them. Allocates nothing.
         /// </summary>
         public int CollectSurfaces(Rect[] into, int count)
@@ -400,15 +595,13 @@ namespace LogistiCore.UI
             if (!_built)
                 return;
 
-            var entry = _source != null && !_open && !_entryHidden;
-            if (_entry.gameObject.activeSelf != entry)
-                _entry.gameObject.SetActive(entry);
+            Show(_entry.gameObject, _source != null && !_open && !_entryHidden);
             if (!_screenBuilt)
                 return;
-            if (_panel.gameObject.activeSelf != _open)
-                _panel.gameObject.SetActive(_open);
-            if (_blocker.gameObject.activeSelf != _open)
-                _blocker.gameObject.SetActive(_open);
+
+            Show(_panel.gameObject, _open);
+            Show(_veil.gameObject, _open && _confirmOpen);
+            Show(_confirm.gameObject, _open && _confirmOpen);
         }
 
         /// <summary>Writes every line. False while the tables are not loaded yet (tried again next frame).</summary>
@@ -419,7 +612,7 @@ namespace LogistiCore.UI
             _entryLabel.text = entry;
             if (!_screenBuilt)
             {
-                // Only the Staff button exists so far; opening writes the screen.
+                // Only the Staff button exists so far; opening writes the panel.
                 Layout();
                 return entry.Length > 0;
             }
@@ -428,8 +621,12 @@ namespace LogistiCore.UI
             _title.text = title;
             var demo = _source != null && _source.IsDemo;
             _demo.text = demo ? Lookup(OpsContent.FacilityDemo) : string.Empty;
-            _demo.gameObject.SetActive(demo && _demo.text.Length > 0);
+            Show(_demoPlate.gameObject, demo && _demo.text.Length > 0);
             var commands = _source != null && _source.CommandsAvailable;
+            _hiredTitle.text = Lookup(OpsContent.StaffHired);
+            _hireTitle.text = Lookup(OpsContent.StaffHireTitle);
+            _tabHiredLabel.text = _hiredTitle.text;
+            _tabHireLabel.text = _hireTitle.text;
 
             if (roster == null)
             {
@@ -437,8 +634,12 @@ namespace LogistiCore.UI
                 HideRows(_employees);
                 HideRows(_roles);
                 HideRows(_options);
-                _empty.gameObject.SetActive(false);
-                _note.text = Lookup(OpsContent.StaffHold);
+                Show(_empty.gameObject, false);
+                // No roster to show: the one moment the foot speaks without a command result.
+                _note.text = Lookup(OpsContent.StaffUnavailable);
+                _note.color = MapHudPalette.Warn;
+                CloseFireConfirm();
+                FitNote();
                 Layout();
                 return entry.Length > 0;
             }
@@ -447,11 +648,9 @@ namespace LogistiCore.UI
             var salaries = Format(Lookup(OpsContent.StaffSalaries), Money(roster.SalaryPerHour, roster, culture), string.Empty);
             _summary.text = Join(headcount, salaries);
 
-            _hired.Title.text = Lookup(OpsContent.StaffHired);
-            _hire.Title.text = Lookup(OpsContent.StaffHireTitle);
-
             var fire = Lookup(OpsContent.StaffFire);
             var shownEmployees = 0;
+            var confirmFound = false;
             for (var i = 0; i < _employees.Length; i++)
             {
                 var row = _employees[i];
@@ -464,17 +663,22 @@ namespace LogistiCore.UI
                 var employee = roster.Employees[i];
                 SetRow(row, true);
                 row.Id = employee.StaffId;
-                row.Title.text = Join(RoleName(employee.Role), Format(Lookup(OpsContent.StaffLevel), employee.Level.ToString("N0", culture), string.Empty));
-                row.Line1.text = Format(Lookup(OpsContent.StaffSalary), Money(employee.SalaryPerHour, roster, culture), string.Empty);
+                row.Role = employee.Role;
+                row.Title.text = RoleName(employee.Role);
+                SetRoleIcon(row, employee.Role);
+                row.Tag.text = Format(Lookup(OpsContent.StaffLevel), employee.Level.ToString("N0", culture), string.Empty);
+                row.Pay = Format(Lookup(OpsContent.StaffSalary), Money(employee.SalaryPerHour, roster, culture), string.Empty);
+                row.Line1.text = row.Pay;
                 row.Line2.text = Effect(employee.Effects, culture);
                 row.ActionLabel.text = fire;
                 row.CanAct = true;
-                SetAction(row, commands && !_pending);
+                SetAction(row, commands && !_pending, null);
+                confirmFound |= _confirmOpen && row.Id == _confirmId;
                 shownEmployees++;
             }
 
             _empty.text = shownEmployees == 0 ? Lookup(OpsContent.StaffNone) : string.Empty;
-            _empty.gameObject.SetActive(shownEmployees == 0);
+            Show(_empty.gameObject, shownEmployees == 0);
 
             var hire = Lookup(OpsContent.StaffHire);
             var option = 0;
@@ -491,7 +695,8 @@ namespace LogistiCore.UI
                 SetRow(header, true);
                 header.Role = role.Role;
                 header.Title.text = RoleName(role.Role);
-                header.Line1.text = Format(Lookup(OpsContent.StaffRoleCount), role.Hired.ToString("N0", culture), role.Limit.ToString("N0", culture));
+                SetRoleIcon(header, role.Role);
+                header.Tag.text = Format(Lookup(OpsContent.StaffRoleCount), role.Hired.ToString("N0", culture), role.Limit.ToString("N0", culture));
                 for (var o = 0; o < role.Options.Length && o < MaxLevels && option < _options.Length; o++)
                 {
                     var choice = role.Options[o];
@@ -499,34 +704,79 @@ namespace LogistiCore.UI
                     SetRow(row, true);
                     row.Role = role.Role;
                     row.Level = choice.Level;
-                    row.Title.text = Join(
-                        Format(Lookup(OpsContent.StaffLevel), choice.Level.ToString("N0", culture), string.Empty),
-                        Format(Lookup(OpsContent.StaffRequires), choice.RequiredLevel.ToString("N0", culture), string.Empty));
-                    row.Line1.text = Join(
-                        Format(Lookup(OpsContent.StaffHirePrice), Money(choice.HirePrice, roster, culture), string.Empty),
-                        Format(Lookup(OpsContent.StaffSalary), Money(choice.SalaryPerHour, roster, culture), string.Empty));
-                    row.Line2.text = Effect(choice.Effects, culture);
-                    // The backend's verdict: a blocked option names why instead of "Hire".
-                    var blocked = FacilityStaffRoles.BlockedKey(choice.BlockedReason);
-                    row.CanAct = choice.CanHire && blocked.Length == 0;
-                    row.ActionLabel.text = row.CanAct ? hire : Lookup(blocked.Length > 0 ? blocked : OpsContent.StaffBlockedLocked);
-                    SetAction(row, commands && !_pending && row.CanAct);
+                    row.Title.text = Format(Lookup(OpsContent.StaffLevel), choice.Level.ToString("N0", culture), string.Empty);
+                    // The cost is a cost, not a reward: text colours, never amber.
+                    row.Line1.text = Format(Lookup(OpsContent.StaffHirePrice), Money(choice.HirePrice, roster, culture), string.Empty);
+                    row.Line2.text = Format(Lookup(OpsContent.StaffSalary), Money(choice.SalaryPerHour, roster, culture), string.Empty);
+                    row.Line3.text = Effect(choice.Effects, culture);
+                    PresentVerdict(row, choice, hire, commands, culture);
                 }
             }
 
             for (var i = option; i < _options.Length; i++)
                 SetRow(_options[i], false);
 
+            // The foot says something only for a command's result, or, with live commands, how the limits grow.
+            // With commands off (the demo roster, live commands on hold) it stays quiet, like the map's strip.
             if (_messageKey.Length > 0)
                 _note.text = Lookup(_messageKey);
             else
-                _note.text = commands ? Lookup(OpsContent.StaffLimitHint) : Lookup(OpsContent.StaffHold);
+                _note.text = commands ? Lookup(OpsContent.StaffLimitHint) : string.Empty;
             if (_messageKey.Length > 0 && _note.text.Length == 0)
                 _note.text = Lookup(OpsContent.BuildError);
-            _note.color = _messageIsError && _messageKey.Length > 0 ? ShellPalette.Negative : ShellPalette.TextMuted;
+            _note.color = _messageIsError && _messageKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.InkMuted;
+            FitNote();
+
+            // The employee the question is about is gone (the roster changed): nothing left to ask.
+            if (_confirmOpen && !confirmFound)
+                CloseFireConfirm();
+            if (_confirmOpen)
+            {
+                _confirmTitle.text = Format(Lookup(OpsContent.StaffFireConfirmTitle), RoleName(_confirmRole), string.Empty);
+                _confirmBody.text = Lookup(OpsContent.StaffFireConfirmBody);
+                _confirmKeepLabel.text = Lookup(OpsContent.StaffFireConfirmKeep);
+                _confirmFireLabel.text = fire;
+                SetButton(_confirmFire, commands && !_pending);
+            }
 
             Layout();
             return entry.Length > 0 && title.Length > 0 && headcount.Length > 0;
+        }
+
+        /// <summary>
+        /// The backend's verdict on one option. It can be hired: the Hire button. Refused for now (the role's
+        /// limit, not enough money): the button off, with why under it. Locked: no button at all, a lock and the
+        /// company level that opens it.
+        /// </summary>
+        void PresentVerdict(Row row, FacilityStaffOption choice, string hire, bool commands, CultureInfo culture)
+        {
+            var blocked = FacilityStaffRoles.BlockedKey(choice.BlockedReason);
+            var level = choice.RequiredLevel.ToString("N0", culture);
+            row.CanAct = choice.CanHire && blocked.Length == 0;
+            row.ActionLabel.text = hire;
+            if (row.CanAct)
+            {
+                row.Tag.text = Format(Lookup(OpsContent.StaffRequires), level, string.Empty);
+                Show(row.TagIcon.gameObject, false);
+                Show(row.Action.gameObject, true);
+                SetAction(row, commands && !_pending, null);
+                return;
+            }
+
+            var waits = choice.BlockedReason == FacilityStaffRoles.BlockedLimit || choice.BlockedReason == FacilityStaffRoles.BlockedFunds;
+            if (waits)
+            {
+                row.Tag.text = Format(Lookup(OpsContent.StaffRequires), level, string.Empty);
+                Show(row.TagIcon.gameObject, false);
+                Show(row.Action.gameObject, true);
+                SetAction(row, false, Lookup(blocked));
+                return;
+            }
+
+            row.Tag.text = Format(Lookup(OpsContent.StaffUnlocks), level, string.Empty);
+            Show(row.TagIcon.gameObject, row.TagIcon.sprite != null);
+            Show(row.Action.gameObject, false);
+            SetAction(row, false, null);
         }
 
         string Effect(FacilityStaffEffects effects, CultureInfo culture)
@@ -539,6 +789,35 @@ namespace LogistiCore.UI
             if (effects.OfflineCapBonus)
                 text = Join(text, Lookup(OpsContent.StaffEffectManager));
             return text;
+        }
+
+        /// <summary>The role's own icon on a card or a role header; the staff badge for a role the client does not know.</summary>
+        static void SetRoleIcon(Row row, string role)
+        {
+            if (row.Icon == null || row.IconRole == role)
+                return;
+
+            row.IconRole = role;
+            var sprite = UiIcons.Get(RoleIcon(role));
+            if (sprite == null)
+                sprite = UiIcons.Get(UiIcons.Staff);
+            row.Icon.sprite = sprite;
+            row.Icon.enabled = sprite != null;
+        }
+
+        internal static string RoleIcon(string role)
+        {
+            switch (role)
+            {
+                case FacilityStaffRoles.Worker:
+                    return UiIcons.StaffWorker;
+                case FacilityStaffRoles.Operator:
+                    return UiIcons.StaffOperator;
+                case FacilityStaffRoles.Manager:
+                    return UiIcons.StaffManager;
+                default:
+                    return UiIcons.Staff;
+            }
         }
 
         static string RoleName(string role)
@@ -580,172 +859,389 @@ namespace LogistiCore.UI
                 return;
 
             var m = _metrics;
-            Place(_entry.transform as RectTransform, m.Entry);
-            var buttonFont = m.CanvasFont(FacilityStaffLayout.ButtonPoints);
-            var titleFont = m.CanvasFont(FacilityStaffLayout.TitlePoints);
-            var bodyFont = m.CanvasFont(FacilityStaffLayout.BodyPoints);
-            var captionFont = m.CanvasFont(FacilityStaffLayout.CaptionPoints);
-
-            // Staff button: icon and label side by side.
-            var entrySize = ((RectTransform)_entry.transform).sizeDelta;
-            var icon = Mathf.Min(m.Canvas(22f), entrySize.y * 0.6f);
-            var pad = m.Canvas(FacilityStaffLayout.PadPoints);
-            AnchorLeft((RectTransform)_entryIcon.transform, pad, icon);
-            Inset(_entryLabel.rectTransform, pad + icon + pad * 0.6f, pad * 0.5f);
-            _entryLabel.fontSize = buttonFont;
-            Clip(_entryLabel);
+            var u = _unit;
+            var scale = m.CanvasScale;
+            FitButton(_entry, m.Entry, default);
+            FacilityBuildPanel.CentreIconLabel(_entryIcon, _entryLabel, u);
             if (!_screenBuilt)
                 return;
 
-            Place(_blocker, m.Frame);
-            Place(_panel, m.Panel);
+            var pad = FacilityStaffLayout.PadPoints * u;
+            Box(_panel, m.Panel.x / scale, m.Panel.y / scale, m.Panel.width / scale, m.Panel.height / scale);
 
-            // Header.
-            var header = Local(m.Header, m.Panel);
-            var headerIcon = m.Canvas(24f);
-            PlaceLocal((RectTransform)_headerIcon.transform, new Rect(header.x + pad, header.y + (header.height - headerIcon) * 0.5f, headerIcon, headerIcon));
-            var close = Local(m.Close, m.Panel);
-            PlaceLocal((RectTransform)_close.transform, close);
-            var closeIcon = ((RectTransform)_close.transform).Find("Icon") as RectTransform;
-            if (closeIcon != null)
+            // Header: the title with the demo badge, the totals under it, the close button.
+            FitButton(_close, m.Close, m.Panel);
+            var headerTop = (m.Panel.yMax - m.Header.yMax) / scale + FacilityStaffLayout.HeaderTopPoints * u;
+            var titleH = FacilityStaffLayout.HeaderTitlePoints * u;
+            var closeX = (m.Close.xMin - m.Panel.x) / scale;
+            var titleW = Mathf.Min(_title.preferredWidth + 1f, Mathf.Max(0f, closeX - pad));
+            TopLeft(_title.rectTransform, pad, headerTop, titleW, titleH);
+            var badgeH = UiMetrics.BadgeHeight * u;
+            var badgeX = pad + titleW + UiMetrics.Edge * u;
+            var badgeW = Mathf.Min(_demo.preferredWidth + BadgePadPoints * 2f * u, Mathf.Max(0f, closeX - badgeX));
+            TopLeft(_demoPlate.rectTransform, badgeX, headerTop + (titleH - badgeH) * 0.5f, badgeW, badgeH);
+            Local(_summary.rectTransform, m.Summary);
+            FacilityBuildPanel.ClipLine(_summary);
+            Local(_note.rectTransform, m.Note);
+            FacilityBuildPanel.ClipLine(_note);
+            Show(_noteRule.gameObject, _noteShown);
+            if (_noteShown)
             {
-                closeIcon.anchorMin = closeIcon.anchorMax = closeIcon.pivot = new Vector2(0.5f, 0.5f);
-                closeIcon.sizeDelta = new Vector2(m.Canvas(24f), m.Canvas(24f));
-                closeIcon.anchoredPosition = Vector2.zero;
+                var ruleY = (m.Note.yMax - m.Panel.y) / scale + FacilityStaffLayout.GapPoints * u * 0.5f;
+                Box(_noteRule.rectTransform, pad, ruleY, m.Note.width / scale, UiMetrics.LineWidth * u);
             }
 
-            var demoW = m.Canvas(64f);
-            var titleX = header.x + pad + headerIcon + pad * 0.6f;
-            PlaceLocal(_title.rectTransform, new Rect(titleX, header.y, Mathf.Max(1f, close.x - demoW - pad - titleX), header.height));
-            PlaceLocal(_demo.rectTransform, new Rect(close.x - demoW - pad * 0.5f, header.y, demoW, header.height));
-            _title.fontSize = titleFont;
-            _demo.fontSize = captionFont;
-            Clip(_title);
+            // Tabs: one dark track, the selected half lit.
+            Show(_tabs.gameObject, _tabbed);
+            if (_tabbed)
+            {
+                Local(_tabs, m.Tabs);
+                var track = (RectTransform)_tabs.Find("Track");
+                var trackH = TabTrackPoints * u;
+                var tabsH = m.Tabs.height / scale;
+                Box(track, 0f, (tabsH - trackH) * 0.5f, m.Tabs.width / scale, trackH);
+                LayoutTab(_tabHired, _tabHiredPlate, _tabHiredLabel, m.TabHired, !_showHire);
+                LayoutTab(_tabHire, _tabHirePlate, _tabHireLabel, m.TabHire, _showHire);
+            }
 
-            PlaceLocal(_summary.rectTransform, Local(m.Summary, m.Panel));
-            _summary.fontSize = bodyFont;
-            Clip(_summary);
-            PlaceLocal(_note.rectTransform, Local(m.Note, m.Panel));
-            _note.fontSize = captionFont;
-            Clip(_note);
+            Local(_viewport, m.List);
+            _viewHeight = m.List.height / scale;
+            LayoutList();
 
-            LayoutColumn(_hired, Local(m.Hired, m.Panel), titleFont);
-            LayoutColumn(_hire, Local(m.Hire, m.Panel), titleFont);
+            // The dismiss question, over the foot of the panel.
+            Local(_confirm, m.Confirm);
+            var confirmW = m.Confirm.width / scale;
+            var buttonsTop = (m.ConfirmKeep.yMax - m.Confirm.y) / scale;
+            var bodyH = UiType.Secondary.LineHeight(u);
+            Box(_confirmBody.rectTransform, pad, buttonsTop + UiMetrics.GapCards * u, confirmW - pad * 2f, bodyH);
+            var titleBottom = buttonsTop + UiMetrics.GapCards * u + bodyH + UiMetrics.GapIcon * u;
+            Box(_confirmTitle.rectTransform, pad, titleBottom, confirmW - pad * 2f, Mathf.Max(0f, m.Confirm.height / scale - titleBottom - pad * 0.6f));
+            FitButton(_confirmKeep, m.ConfirmKeep, m.Confirm);
+            FitButton(_confirmFire, m.ConfirmFire, m.Confirm);
+        }
 
-            var rowH = m.Canvas(FacilityStaffLayout.RowPoints);
-            var roleH = m.Canvas(FacilityStaffLayout.RoleRowPoints);
-            var gap = m.Canvas(FacilityStaffLayout.RowGapPoints);
-            var buttonW = m.Canvas(FacilityStaffLayout.ButtonWidthPoints);
-            var touch = m.Touch / m.CanvasScale;
+        void LayoutTab(Button tab, Image plate, Text label, Rect screen, bool selected)
+        {
+            var m = _metrics;
+            var u = _unit;
+            var scale = m.CanvasScale;
+            var rect = (RectTransform)tab.transform;
+            Box(rect, (screen.x - m.Tabs.x) / scale, (screen.y - m.Tabs.y) / scale, screen.width / scale, screen.height / scale);
+            var inset = TabInsetPoints * u;
+            var height = (TabTrackPoints - TabInsetPoints * 2f) * u;
+            var plateRect = plate.rectTransform;
+            plateRect.anchorMin = new Vector2(0f, 0.5f);
+            plateRect.anchorMax = new Vector2(1f, 0.5f);
+            plateRect.pivot = new Vector2(0.5f, 0.5f);
+            plateRect.sizeDelta = new Vector2(-inset * 2f, height);
+            plateRect.anchoredPosition = Vector2.zero;
+            if (plate.gameObject.activeSelf != selected)
+                plate.gameObject.SetActive(selected);
+            label.color = selected ? MapHudPalette.Ink : MapHudPalette.InkMuted;
+        }
 
+        /// <summary>
+        /// Stacks the rows the list shows: one tab's rows, or (without tabs) the hired staff and then the hire
+        /// options, each under its title.
+        /// </summary>
+        void LayoutList()
+        {
+            var u = _unit;
+            var gap = FacilityStaffLayout.RowGapPoints * u;
+            var sectionH = FacilityStaffLayout.SectionPoints * u;
+            var rowH = FacilityStaffLayout.RowPoints * u;
+            var optionH = FacilityStaffLayout.OptionRowPoints * u;
+            var roleH = FacilityStaffLayout.RoleRowPoints * u;
+            var showHired = !_tabbed || !_showHire;
+            var showHire = !_tabbed || _showHire;
+            Show(_hiredGroup.gameObject, showHired);
+            Show(_hireGroup.gameObject, showHire);
+            Show(_hiredTitle.gameObject, !_tabbed);
+            Show(_hireTitle.gameObject, !_tabbed);
+
+            // Your staff.
             var y = 0f;
+            if (!_tabbed)
+            {
+                Top(_hiredTitle.rectTransform, 0f, y, sectionH);
+                y += sectionH;
+            }
+
             for (var i = 0; i < _employees.Length; i++)
             {
                 if (!Visible(_employees[i]))
                     continue;
-                LayoutRow(_employees[i], y, rowH, buttonW, touch, bodyFont, captionFont, pad);
+
+                LayoutEmployee(_employees[i], y, rowH);
                 y += rowH + gap;
             }
 
-            PlaceTop(_empty.rectTransform, pad, 0f, rowH);
-            _empty.fontSize = bodyFont;
-            SetContentHeight(_hired, Mathf.Max(y, _empty.gameObject.activeSelf ? rowH : 0f));
+            if (_empty.gameObject.activeSelf)
+            {
+                Top(_empty.rectTransform, CardPadPoints * u, y, rowH * 0.6f);
+                y += rowH * 0.6f + gap;
+            }
 
+            var hiredH = Mathf.Max(0f, y - gap);
+
+            // Hire.
             y = 0f;
+            if (!_tabbed)
+            {
+                Top(_hireTitle.rectTransform, 0f, y, sectionH);
+                y += sectionH;
+            }
+
             var option = 0;
             for (var r = 0; r < _roles.Length; r++)
             {
                 if (!Visible(_roles[r]))
                     continue;
 
-                var header2 = _roles[r];
-                PlaceTop(header2.Rect, 0f, y, roleH);
-                PlaceTop(header2.Title.rectTransform, pad, 0f, roleH, 0.62f);
-                PlaceTopRight(header2.Line1.rectTransform, pad, 0f, roleH, 0.38f);
-                header2.Title.fontSize = bodyFont;
-                header2.Line1.fontSize = captionFont;
-                Clip(header2.Title);
-                Clip(header2.Line1);
-                y += roleH + gap;
-                while (option < _options.Length && Visible(_options[option]) && _options[option].Role == header2.Role)
+                var header = _roles[r];
+                LayoutRole(header, y, roleH);
+                y += roleH;
+                while (option < _options.Length && Visible(_options[option]) && _options[option].Role == header.Role)
                 {
-                    LayoutRow(_options[option], y, rowH, buttonW, touch, bodyFont, captionFont, pad);
-                    y += rowH + gap;
+                    LayoutOption(_options[option], y, optionH);
+                    y += optionH + gap;
                     option++;
                 }
             }
 
-            SetContentHeight(_hire, y);
-        }
+            var hireH = Mathf.Max(0f, y - gap);
+            var total = 0f;
+            if (showHired)
+            {
+                Top(_hiredGroup, 0f, total, hiredH);
+                total += hiredH;
+            }
 
-        void LayoutRow(Row row, float y, float rowH, float buttonW, float touch, int bodyFont, int captionFont, float pad)
-        {
-            PlaceTop(row.Rect, 0f, y, rowH);
-            var buttonH = Mathf.Max(touch, Mathf.Min(rowH - pad, touch * 1.1f));
-            var button = (RectTransform)row.Action.transform;
-            button.anchorMin = button.anchorMax = button.pivot = new Vector2(1f, 0.5f);
-            button.sizeDelta = new Vector2(Mathf.Max(buttonW, touch), buttonH);
-            button.anchoredPosition = new Vector2(-pad * 0.5f, 0f);
-            Inset(row.ActionLabel.rectTransform, pad * 0.4f, 0f);
-            row.ActionLabel.fontSize = captionFont;
-            Clip(row.ActionLabel);
+            if (showHired && showHire)
+                total += gap;
+            if (showHire)
+            {
+                Top(_hireGroup, 0f, total, hireH);
+                total += hireH;
+            }
 
-            var right = Mathf.Max(buttonW, touch) + pad;
-            var lineH = (rowH - pad * 0.5f) / 3f;
-            PlaceLine(row.Title.rectTransform, pad, right, pad * 0.25f, lineH);
-            PlaceLine(row.Line1.rectTransform, pad, right, pad * 0.25f + lineH, lineH);
-            PlaceLine(row.Line2.rectTransform, pad, right, pad * 0.25f + lineH * 2f, lineH);
-            row.Title.fontSize = bodyFont;
-            row.Line1.fontSize = captionFont;
-            row.Line2.fontSize = captionFont;
-            Clip(row.Title);
-            Clip(row.Line1);
-            Clip(row.Line2);
-        }
-
-        void LayoutColumn(Column column, Rect local, int titleFont)
-        {
-            PlaceLocal(column.Rect, local);
-            var sectionH = _metrics.Canvas(FacilityStaffLayout.SectionPoints);
-            PlaceTop(column.Title.rectTransform, 0f, 0f, sectionH);
-            column.Title.fontSize = Mathf.Max(1, Mathf.RoundToInt(titleFont * 0.9f));
-            var viewport = (RectTransform)column.Scroll.transform;
-            viewport.anchorMin = Vector2.zero;
-            viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = Vector2.zero;
-            viewport.offsetMax = new Vector2(0f, -sectionH);
-        }
-
-        static void SetContentHeight(Column column, float height)
-        {
-            column.Content.sizeDelta = new Vector2(0f, height);
-            var viewport = (RectTransform)column.Scroll.transform;
-            var scrolls = height > viewport.rect.height + 1f;
-            column.Scroll.vertical = scrolls;
+            _content.sizeDelta = new Vector2(0f, total);
+            var scrolls = total > _viewHeight + 1f;
+            _scroll.vertical = scrolls;
             if (!scrolls)
-                column.Content.anchoredPosition = Vector2.zero;
+                _content.anchoredPosition = Vector2.zero;
+            ApplyFade();
+        }
+
+        void LayoutEmployee(Row row, float y, float height)
+        {
+            var u = _unit;
+            var pad = CardPadPoints * u;
+            var top = CardTopPoints * u;
+            Top(row.Rect, 0f, y, height);
+            var icon = UiMetrics.IconNav * u;
+            var titleH = UiType.CardTitleStrong.LineHeight(u);
+            var lineH = UiType.Secondary.LineHeight(u);
+            TopLeft(row.Icon.rectTransform, pad, top + (titleH - icon) * 0.5f, icon, icon);
+            var buttonW = FacilityStaffLayout.ButtonWidthPoints * u;
+            PlaceAction(row, buttonW, 0f);
+            var left = pad + icon + UiMetrics.GapCards * u;
+            var right = pad + buttonW + UiMetrics.GapCards * u;
+            // On a narrow panel a long role name leaves no room for the level beside it: the level then opens
+            // the line under the name instead of being cut.
+            var room = _metrics.List.width / _metrics.CanvasScale - left - right;
+            var beside = row.Title.preferredWidth + row.Tag.preferredWidth + 2f + UiMetrics.Edge * u <= room;
+            Show(row.Tag.gameObject, beside);
+            row.Line1.text = beside ? row.Pay : Join(row.Tag.text, row.Pay);
+            LayoutTitle(row, left, right, top, titleH, false);
+            Line(row.Line1.rectTransform, left, right, top + titleH, lineH);
+            Line(row.Line2.rectTransform, left, right, top + titleH + lineH, lineH);
+            FacilityBuildPanel.ClipLine(row.Line1);
+            FacilityBuildPanel.ClipLine(row.Line2);
+        }
+
+        void LayoutRole(Row row, float y, float height)
+        {
+            var u = _unit;
+            var pad = UiMetrics.GapIcon * u;
+            Top(row.Rect, 0f, y, height);
+            var icon = UiMetrics.IconRow * u;
+            TopLeft(row.Icon.rectTransform, pad, (height - icon) * 0.5f, icon, icon);
+            var left = pad + icon + UiMetrics.GapCards * u;
+            Line(row.Title.rectTransform, left, pad, 0f, height);
+            Line(row.Tag.rectTransform, left, pad, 0f, height);
+        }
+
+        void LayoutOption(Row row, float y, float height)
+        {
+            var u = _unit;
+            var pad = CardPadPoints * u;
+            var top = CardTopPoints * u;
+            Top(row.Rect, 0f, y, height);
+            var titleH = UiType.CardTitleStrong.LineHeight(u);
+            var lineH = UiType.Secondary.LineHeight(u);
+            var buttonW = FacilityStaffLayout.ButtonWidthPoints * u;
+            var button = row.Action.gameObject.activeSelf;
+            // With a reason under it, the button moves up so the pair stays in the card's middle.
+            PlaceAction(row, buttonW, row.Reason.Length > 0 ? ReasonPoints * u * 0.5f : 0f);
+            var right = button ? pad + buttonW + UiMetrics.GapCards * u : pad;
+            LayoutTitle(row, pad, pad, top, titleH, row.TagIcon.gameObject.activeSelf);
+            Line(row.Line1.rectTransform, pad, right, top + titleH, lineH);
+            Line(row.Line2.rectTransform, pad, right, top + titleH + lineH, lineH);
+            Line(row.Line3.rectTransform, pad, right, top + titleH + lineH * 2f, lineH);
+            FacilityBuildPanel.ClipLine(row.Line1);
+            FacilityBuildPanel.ClipLine(row.Line2);
+            FacilityBuildPanel.ClipLine(row.Line3);
+        }
+
+        /// <summary>The title, then its quieter tag (the level, the condition) on the same line, after a lock when there is one.</summary>
+        void LayoutTitle(Row row, float left, float right, float top, float height, bool lockShown)
+        {
+            var u = _unit;
+            var titleW = row.Title.preferredWidth + 1f;
+            TopLeft(row.Title.rectTransform, left, top, titleW, height);
+            var x = left + titleW + UiMetrics.Edge * u;
+            if (lockShown)
+            {
+                var icon = UiMetrics.IconInline * u;
+                TopLeft(row.TagIcon.rectTransform, x, top + (height - icon) * 0.5f, icon, icon);
+                x += icon + UiMetrics.GapIcon * u;
+            }
+
+            Line(row.Tag.rectTransform, x, right, top, height);
+            FacilityBuildPanel.ClipLine(row.Tag);
+        }
+
+        /// <summary>The row's button at its right edge, in the row's middle (moved up by <paramref name="lift"/>).</summary>
+        void PlaceAction(Row row, float width, float lift)
+        {
+            var u = _unit;
+            var rect = (RectTransform)row.Action.transform;
+            rect.anchorMin = new Vector2(1f, 0.5f);
+            rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.pivot = new Vector2(1f, 0.5f);
+            rect.sizeDelta = new Vector2(width, UiMetrics.SecondaryHeight * u);
+            rect.anchoredPosition = new Vector2(-CardPadPoints * u, lift);
+            row.Face.FitTouch();
+        }
+
+        /// <summary>
+        /// The fades along the list's edges: at the bottom as long as what is still to scroll to, at the top as long
+        /// as what has scrolled away, each at most <see cref="FacilityStaffLayout.ListFadePoints"/>; so a list at
+        /// rest starts sharp and whole, and its last card ends whole. The soft mask keeps one softness while the
+        /// list scrolls; an edge that should fade less is pushed out of the window, where the hard mask cuts.
+        /// Written only when a whole number changes.
+        /// </summary>
+        /// <summary>Gives the note its band when it has a line, and the list the room back when it has none.</summary>
+        void FitNote()
+        {
+            var shown = _note.text.Length > 0;
+            Show(_note.gameObject, shown);
+            if (shown == _noteShown)
+                return;
+
+            _noteShown = shown;
+            if (_placed)
+                _metrics = FacilityStaffLayout.Evaluate(_screenWidth, _screenHeight, _safeArea, _tabbed, _noteShown);
+        }
+
+        void ApplyFade()
+        {
+            if (_listMask == null)
+                return;
+
+            var full = FacilityStaffLayout.ListFadePoints * _unit;
+            var scrolled = Mathf.Max(0f, _content.anchoredPosition.y);
+            var left = Mathf.Max(0f, _content.sizeDelta.y - _viewHeight - scrolled);
+            // A rect mask fades over half its softness.
+            var softness = _scroll.vertical ? Mathf.RoundToInt(full * 2f) : 0;
+            var top = _scroll.vertical ? Mathf.RoundToInt(full - Mathf.Min(full, scrolled)) : 0;
+            var bottom = _scroll.vertical ? Mathf.RoundToInt(full - Mathf.Min(full, left)) : 0;
+            if (softness == _listSoftness && top == _listTop && bottom == _listBottom)
+                return;
+
+            _listSoftness = softness;
+            _listTop = top;
+            _listBottom = bottom;
+            _listMask.softness = new Vector2Int(0, softness);
+            _listMask.padding = new Vector4(0f, -bottom, 0f, -top);
+        }
+
+        void OnScrolled(Vector2 position)
+        {
+            ApplyFade();
+        }
+
+        void ScrollToTop()
+        {
+            if (_content == null)
+                return;
+
+            _content.anchoredPosition = Vector2.zero;
+            _scroll.velocity = Vector2.zero;
+            ApplyFade();
         }
 
         // ---- Build ----
 
-        void Build(Font font)
+        void Build()
         {
             if (_built)
                 return;
 
             _built = true;
-            _font = font != null ? font : ShellWidgets.Builtin();
+            if (_unit <= 0f)
+                _unit = FacilityBuildPanel.ScreenUnit();
+            _builtUnit = _unit;
             var root = (RectTransform)transform;
 
-            _entry = MakeButton(root, "StaffEntry", ShellPalette.Action, out _entryLabel);
-            _entryIcon = Icon(_entry.transform, "Icon", UiIcons.Staff, ShellPalette.Accent);
+            _entry = UiButtons.Secondary(root, EntryName, _unit);
+            FacilityBuildPanel.AddIconLabel(_entry, UiIcons.Staff, _unit, out _entryIcon, out _entryLabel);
             _entry.onClick.AddListener(() => Open());
             _entry.gameObject.SetActive(false);
             if (!MakesScreenOnDemand)
                 EnsureScreen();
         }
 
-        /// <summary>Makes the staff screen (once): the frame blocker, the panel, both lists and every row, all hidden.</summary>
+        /// <summary>
+        /// The button kit takes its sizes when a button is made, so everything is made again when the screen's
+        /// scale changes (a resize; never during play on a phone). What the panel shows is kept.
+        /// </summary>
+        void Rebuild()
+        {
+            var screen = _screenBuilt;
+            for (var i = transform.childCount - 1; i >= 0; i--)
+            {
+                var child = transform.GetChild(i).gameObject;
+                if (Application.isPlaying)
+                {
+                    child.transform.SetParent(null, false);
+                    Destroy(child);
+                }
+                else
+                {
+                    DestroyImmediate(child);
+                }
+            }
+
+            for (var i = 0; i < _employees.Length; i++)
+                _employees[i] = null;
+            for (var i = 0; i < _roles.Length; i++)
+                _roles[i] = null;
+            for (var i = 0; i < _options.Length; i++)
+                _options[i] = null;
+            _built = false;
+            _screenBuilt = false;
+            _listMask = null;
+            _listSoftness = -1;
+            _shown = null;
+            _dirty = true;
+            Build();
+            if (screen)
+                EnsureScreen();
+        }
+
+        /// <summary>Makes the panel (once): the glass, the header, the tabs, the list with every row, the dismiss question; all hidden.</summary>
         void EnsureScreen()
         {
             if (_screenBuilt || !_built)
@@ -753,114 +1249,210 @@ namespace LogistiCore.UI
 
             _screenBuilt = true;
             var root = (RectTransform)transform;
+            var u = _unit;
 
-            // Under the screen: the frame takes touches so the facility does not pan behind it.
-            _blocker = Fill(root, "StaffBlocker", Scrim, true).rectTransform;
-            _panel = Fill(root, "StaffScreen", Surface, true).rectTransform;
-            // Opening fades the screen in (Effects quality Low: at once).
+            // The glass takes touches, so the facility does not pan under the panel; beside it the facility stays live.
+            _panel = UiGlass.Panel(root, ScreenName, u, out var panelFill);
+            panelFill.color = PanelGlass;
+            // Opening fades the panel in (Effects quality Low: at once).
             UiPanelFade.Attach(_panel.gameObject);
-            var outline = _panel.gameObject.AddComponent<Outline>();
-            outline.effectColor = ShellPalette.Border;
-            outline.effectDistance = new Vector2(1f, -1f);
-            _headerIcon = Icon(_panel, "HeaderIcon", UiIcons.Team, ShellPalette.Accent);
-            _title = Line(_panel, "Title", FontStyle.Bold, ShellPalette.Text);
-            _demo = Line(_panel, "Demo", FontStyle.Bold, ShellPalette.AccentQuiet);
-            _demo.alignment = TextAnchor.MiddleRight;
-            _close = MakeButton(_panel, "Close", new Color(1f, 1f, 1f, 0f), out var closeLabel);
-            closeLabel.gameObject.SetActive(false);
-            Icon(_close.transform, "Icon", UiIcons.Close, ShellPalette.TextSecondary);
+            _title = Label(_panel, "Title", UiType.PanelTitle, u);
+            UiGlass.Badge(_panel, "DemoPlate", u, out _demoPlate);
+            _demo = Label(_demoPlate.transform, "Demo", UiType.Badge, u);
+            _demo.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_demo.rectTransform);
+            _summary = Label(_panel, "Summary", UiType.Label, u);
+            _summary.color = MapHudPalette.InkSecondary;
+            _close = UiButtons.Icon(_panel, "Close", UiIcons.Close, u);
             _close.onClick.AddListener(() => Close());
-            _summary = Line(_panel, "Summary", FontStyle.Normal, ShellPalette.TextSecondary);
-            _note = Line(_panel, "Note", FontStyle.Normal, ShellPalette.TextMuted);
+            _note = Label(_panel, "Note", UiType.Label, u);
+            // A quiet rule between the list and the note: the list's fading last row never reads as part of the note.
+            _noteRule = OverlayWidgets.Image(_panel, "NoteRule", MapHudPalette.LineQuiet, false, false);
 
-            _hired = MakeColumn(_panel, "Hired");
-            _hire = MakeColumn(_panel, "Hire");
-            _empty = Line(_hired.Content, "Empty", FontStyle.Normal, ShellPalette.TextMuted);
+            // Tabs.
+            _tabs = OverlayWidgets.Node(_panel, "Tabs");
+            var track = OverlayWidgets.Image(_tabs, "Track", MapHudPalette.Well, false, false);
+            UiShapes.Round(track, UiShapes.Fill(), UiMetrics.RadiusCard * u);
+            _tabHired = MakeTab(_tabs, "TabHired", u, out _tabHiredPlate, out _tabHiredLabel);
+            _tabHired.onClick.AddListener(() => SelectTab(false));
+            _tabHire = MakeTab(_tabs, "TabHire", u, out _tabHirePlate, out _tabHireLabel);
+            _tabHire.onClick.AddListener(() => SelectTab(true));
+
+            // The list: a hard mask with the window's own edges (its picture is never drawn) and a soft one for
+            // the fade along the lower edge, as in the map's city panel.
+            _viewport = OverlayWidgets.Node(_panel, "Viewport");
+            var window = _viewport.gameObject.AddComponent<Image>();
+            window.color = Color.white;
+            window.raycastTarget = true;
+            _viewport.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            _listMask = _viewport.gameObject.AddComponent<RectMask2D>();
+            _content = OverlayWidgets.Node(_viewport, "Content");
+            _content.anchorMin = new Vector2(0f, 1f);
+            _content.anchorMax = new Vector2(1f, 1f);
+            _content.pivot = new Vector2(0.5f, 1f);
+            _content.anchoredPosition = Vector2.zero;
+            _content.sizeDelta = Vector2.zero;
+            _scroll = _viewport.gameObject.AddComponent<ScrollRect>();
+            _scroll.viewport = _viewport;
+            _scroll.content = _content;
+            _scroll.horizontal = false;
+            _scroll.vertical = false;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.scrollSensitivity = 24f;
+            _scroll.onValueChanged.AddListener(OnScrolled);
+
+            _hiredGroup = OverlayWidgets.Node(_content, "Hired");
+            _hireGroup = OverlayWidgets.Node(_content, "Hire");
+            _hiredTitle = Label(_hiredGroup, "Title", UiType.Section, u);
+            _hireTitle = Label(_hireGroup, "Title", UiType.Section, u);
+            _empty = Label(_hiredGroup, "Empty", UiType.Secondary, u);
             _empty.gameObject.SetActive(false);
 
             for (var i = 0; i < _employees.Length; i++)
             {
                 var slot = i;
-                _employees[i] = MakeRow(_hired.Content, "Employee" + i, true);
-                _employees[i].Action.onClick.AddListener(() => Fire(slot));
+                _employees[i] = MakeCard(_hiredGroup, "Employee" + i, u, true);
+                // Dismissal cannot be taken back: the button asks first.
+                _employees[i].Action.onClick.AddListener(() => AskFire(slot));
             }
 
             for (var i = 0; i < _roles.Length; i++)
-                _roles[i] = MakeRow(_hire.Content, "Role" + i, false);
+                _roles[i] = MakeRoleRow(_hireGroup, "Role" + i, u);
 
             for (var i = 0; i < _options.Length; i++)
             {
                 var slot = i;
-                _options[i] = MakeRow(_hire.Content, "Option" + i, true);
+                _options[i] = MakeCard(_hireGroup, "Option" + i, u, false);
                 _options[i].Action.onClick.AddListener(() => Hire(slot));
             }
 
+            // The dismiss question: a veil over the panel, then the question on its own glass.
+            _veil = UiGlass.Plate(_panel, "ConfirmVeil", MapHudPalette.Veil, UiMetrics.RadiusPanel, u, true);
+            _confirm = UiGlass.Panel(_panel, ConfirmName, u, UiMetrics.RadiusCard, out _);
+            // Nothing of the list shows through the question.
+            var back = MapHudPalette.Glass;
+            back.a = 1f;
+            UiGlass.Plate(_confirm, "Back", back, UiMetrics.RadiusCard, u, false).transform.SetSiblingIndex(1);
+            _confirmTitle = Label(_confirm, "Title", UiType.CardTitleStrong, u);
+            _confirmTitle.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _confirmTitle.verticalOverflow = VerticalWrapMode.Truncate;
+            _confirmTitle.alignment = TextAnchor.LowerLeft;
+            _confirmBody = Label(_confirm, "Body", UiType.Secondary, u);
+            _confirmKeep = UiButtons.Secondary(_confirm, "Keep", u);
+            _confirmKeepLabel = _confirmKeep.GetComponent<UiButtonFace>().Label;
+            _confirmKeep.onClick.AddListener(() => CloseFireConfirm());
+            _confirmFire = UiButtons.Secondary(_confirm, "Fire", u, true);
+            _confirmFireLabel = _confirmFire.GetComponent<UiButtonFace>().Label;
+            _confirmFire.onClick.AddListener(() => ConfirmFire());
+
             _panel.gameObject.SetActive(false);
-            _blocker.gameObject.SetActive(false);
+            _veil.gameObject.SetActive(false);
+            _confirm.gameObject.SetActive(false);
             // Written and laid out by the next refresh.
             _dirty = true;
         }
 
-        Column MakeColumn(Transform parent, string name)
+        void AskFire(int employeeIndex)
         {
-            var column = new Column();
-            column.Rect = Host(parent, name);
-            column.Title = Line(column.Rect, "Title", FontStyle.Bold, ShellPalette.TextSecondary);
-            var viewport = Fill(column.Rect, "Viewport", new Color(1f, 1f, 1f, 0f), true).rectTransform;
-            viewport.gameObject.AddComponent<RectMask2D>();
-            column.Content = Host(viewport, "Content");
-            column.Content.anchorMin = new Vector2(0f, 1f);
-            column.Content.anchorMax = new Vector2(1f, 1f);
-            column.Content.pivot = new Vector2(0.5f, 1f);
-            column.Content.anchoredPosition = Vector2.zero;
-            column.Scroll = viewport.gameObject.AddComponent<ScrollRect>();
-            column.Scroll.viewport = viewport;
-            column.Scroll.content = column.Content;
-            column.Scroll.horizontal = false;
-            column.Scroll.vertical = false;
-            column.Scroll.movementType = ScrollRect.MovementType.Clamped;
-            column.Scroll.scrollSensitivity = 24f;
-            return column;
+            if (CanSend())
+                OpenFireConfirm(employeeIndex);
         }
 
-        Row MakeRow(Transform parent, string name, bool action)
+        static Button MakeTab(Transform parent, string name, float unit, out Image plate, out Text label)
+        {
+            // The whole half takes the touch (44 pt high); the lit plate is the visible part.
+            var hit = OverlayWidgets.Image(parent, name, OverlayWidgets.Clear, false, true);
+            var button = hit.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = hit;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            plate = OverlayWidgets.Image(hit.transform, "Plate", MapHudPalette.CyanFill, false, false);
+            UiShapes.Round(plate, UiShapes.Fill(), (UiMetrics.RadiusCard - TabInsetPoints) * unit);
+            UiGlass.Outline(plate.transform, MapHudPalette.CyanLine, UiMetrics.RadiusCard - TabInsetPoints, UiMetrics.LineWidth, unit);
+            label = Label(hit.transform, "Label", UiType.Section, unit);
+            label.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(label.rectTransform);
+            UiPressFeel.Add(button).Shrink(UiFeel.SoftPressScale);
+            return button;
+        }
+
+        /// <summary>A card of the list: an employee (with the role icon and Dismiss) or a hire option (with Hire or a lock).</summary>
+        static Row MakeCard(Transform parent, string name, float unit, bool employee)
         {
             var row = new Row();
-            row.Rect = Fill(parent, name, action ? RowFill : new Color(0f, 0f, 0f, 0f), false).rectTransform;
-            row.Title = Line(row.Rect, "Title", FontStyle.Bold, ShellPalette.Text);
-            row.Line1 = Line(row.Rect, "Line1", FontStyle.Normal, ShellPalette.TextSecondary);
-            row.Line2 = Line(row.Rect, "Line2", FontStyle.Normal, ShellPalette.TextMuted);
-            if (!action)
-                row.Line1.alignment = TextAnchor.MiddleRight;
-            row.Action = MakeButton(row.Rect, "Action", ShellPalette.Action, out row.ActionLabel);
-            row.ActionFace = row.Action.GetComponent<Image>();
-            row.Action.gameObject.SetActive(action);
-            row.Line2.gameObject.SetActive(action);
+            row.Rect = UiGlass.Card(parent, name, unit, out var fill);
+            // The list scrolls under a finger that starts on a card.
+            fill.raycastTarget = false;
+            row.Icon = UiGlass.Icon(row.Rect, "Icon", UiIcons.Staff, UiMetrics.IconNav, MapHudPalette.InkSecondary, unit);
+            row.Icon.enabled = row.Icon.sprite != null;
+            row.Icon.gameObject.SetActive(employee);
+            row.Title = Label(row.Rect, "Title", UiType.CardTitleStrong, unit);
+            row.Tag = Label(row.Rect, "Tag", UiType.Label, unit);
+            row.Tag.color = MapHudPalette.InkSecondary;
+            row.TagIcon = UiGlass.Icon(row.Rect, "Lock", UiIcons.Lock, UiMetrics.IconInline, MapHudPalette.InkSecondary, unit);
+            row.TagIcon.gameObject.SetActive(false);
+            row.Line1 = Label(row.Rect, "Line1", UiType.Secondary, unit);
+            row.Line2 = Label(row.Rect, "Line2", UiType.Secondary, unit);
+            row.Line3 = Label(row.Rect, "Line3", UiType.Secondary, unit);
+            row.Line3.gameObject.SetActive(!employee);
+            // Dismissal is the kit's irreversible secondary button (warning pink text and line).
+            row.Action = UiButtons.Secondary(row.Rect, "Action", unit, employee);
+            row.Face = row.Action.GetComponent<UiButtonFace>();
+            row.ActionLabel = row.Face.Label;
             row.Rect.gameObject.SetActive(false);
             return row;
         }
 
-        Button MakeButton(Transform parent, string name, Color face, out Text label)
+        /// <summary>A role's line above its options: icon and name, with how many are hired of the limit at the right.</summary>
+        static Row MakeRoleRow(Transform parent, string name, float unit)
         {
-            var image = Fill(parent, name, face, true);
-            var button = image.gameObject.AddComponent<Button>();
-            button.targetGraphic = image;
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.1f, 1.1f, 1.1f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
-            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.7f);
-            button.colors = colors;
-            label = Line(image.transform, "Label", FontStyle.Bold, ShellPalette.Text);
-            label.alignment = TextAnchor.MiddleCenter;
-            return button;
+            var row = new Row();
+            row.Rect = OverlayWidgets.Node(parent, name);
+            row.Icon = UiGlass.Icon(row.Rect, "Icon", UiIcons.Staff, UiMetrics.IconRow, MapHudPalette.InkSecondary, unit);
+            row.Icon.enabled = row.Icon.sprite != null;
+            row.Title = Label(row.Rect, "Title", UiType.Section, unit);
+            row.Title.color = MapHudPalette.Ink;
+            row.Tag = Label(row.Rect, "Tag", UiType.Label, unit);
+            row.Tag.alignment = TextAnchor.MiddleRight;
+            row.Rect.gameObject.SetActive(false);
+            return row;
         }
 
-        static void SetAction(Row row, bool interactable)
+        static Text Label(Transform parent, string name, UiTextStyle style, float unit)
         {
-            row.Action.interactable = interactable;
-            row.ActionLabel.color = interactable ? ShellPalette.Text : ShellPalette.TextMuted;
-            row.ActionFace.color = interactable ? ShellPalette.Accent * new Color(0.55f, 0.55f, 0.55f, 1f) : ShellPalette.Disabled;
+            var text = UiGlass.Label(parent, name, style, unit);
+            text.resizeTextForBestFit = false;
+            return text;
+        }
+
+        void SetAction(Row row, bool on, string reason)
+        {
+            reason = reason ?? string.Empty;
+            var changed = row.Reason != reason;
+            row.Reason = reason;
+            if (on)
+            {
+                if (row.Face.State != UiButtonState.Normal)
+                    row.Face.Enable();
+            }
+            else if (row.Face.State != UiButtonState.Disabled || changed)
+            {
+                row.Face.Disable(reason.Length > 0 ? reason : null);
+            }
+        }
+
+        static void SetButton(Button button, bool on)
+        {
+            var face = button.GetComponent<UiButtonFace>();
+            if (on && face.State != UiButtonState.Normal)
+                face.Enable();
+            else if (!on && face.State != UiButtonState.Disabled)
+                face.Disable(null);
+        }
+
+        static bool Usable(Row row)
+        {
+            return row.Action != null && row.Action.gameObject.activeSelf && row.Action.interactable;
         }
 
         static void SetRow(Row row, bool shown)
@@ -898,18 +1490,22 @@ namespace LogistiCore.UI
             return n;
         }
 
+        /// <summary>A row as one text: the title with its tag, then each line it shows.</summary>
         static string RowText(Row[] rows, int index)
         {
             if (index < 0 || index >= rows.Length || !Visible(rows[index]))
                 return string.Empty;
 
             var row = rows[index];
-            var text = row.Title.text;
-            if (row.Line1.gameObject.activeSelf && row.Line1.text.Length > 0)
-                text += "\n" + row.Line1.text;
-            if (row.Line2.gameObject.activeSelf && row.Line2.text.Length > 0)
-                text += "\n" + row.Line2.text;
-            return text;
+            var text = Join(row.Title.text, row.Tag.text);
+            text = row.Pay.Length > 0 ? text + "\n" + row.Pay : AddLine(text, row.Line1);
+            text = AddLine(text, row.Line2);
+            return AddLine(text, row.Line3);
+        }
+
+        static string AddLine(string text, Text line)
+        {
+            return line != null && line.gameObject.activeSelf && line.text.Length > 0 ? text + "\n" + line.text : text;
         }
 
         static string Shown(Text text)
@@ -917,129 +1513,83 @@ namespace LogistiCore.UI
             return text != null && text.gameObject.activeInHierarchy ? text.text : string.Empty;
         }
 
-        // ---- Widgets and placement helpers ----
-
-        Text Line(Transform parent, string name, FontStyle style, Color color)
+        static void Show(GameObject item, bool shown)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var text = item.GetComponent<Text>();
-            text.font = _font;
-            text.fontStyle = style;
-            text.color = color;
-            text.alignment = TextAnchor.MiddleLeft;
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.raycastTarget = false;
-            text.text = string.Empty;
-            return text;
+            if (item != null && item.activeSelf != shown)
+                item.SetActive(shown);
         }
 
-        static Image Icon(Transform parent, string name, string icon, Color color)
-        {
-            var image = Fill(parent, name, color, false);
-            image.sprite = UiIcons.Get(icon);
-            image.preserveAspect = true;
-            image.enabled = image.sprite != null;
-            return image;
-        }
+        // ---- Placement helpers ----
 
-        static Image Fill(Transform parent, string name, Color color, bool raycast)
-        {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = color;
-            image.raycastTarget = raycast;
-            return image;
-        }
-
-        static RectTransform Host(Transform parent, string name)
-        {
-            var item = new GameObject(name, typeof(RectTransform));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            return (RectTransform)item.transform;
-        }
-
-        static void Clip(Text text)
-        {
-            if (text == null || string.IsNullOrEmpty(text.text))
-                return;
-
-            var width = text.rectTransform.rect.width;
-            if (width > 8f)
-                text.text = MapManagementLayout.ClipLine(text, text.text, width);
-        }
-
-        void Place(RectTransform rect, Rect screen)
+        /// <summary>
+        /// Puts a kit button on the rect the layout gives it. That rect is the touch area (44 pt or more); the
+        /// button's plate keeps the kit's own height, centred in it.
+        /// </summary>
+        void FitButton(Button button, Rect screen, Rect parent)
         {
             var scale = _metrics.CanvasScale;
+            var u = _unit;
+            var face = button.GetComponent<UiButtonFace>();
+            var width = screen.width / scale;
+            var height = UiMetrics.SecondaryHeight * u;
+            if (face.Kind == UiButtonKind.Icon)
+            {
+                height = UiMetrics.IconButtonBox * u;
+                width = height;
+            }
+
+            var rect = (RectTransform)button.transform;
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
-            rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(screen.x / scale, screen.y / scale);
-            rect.sizeDelta = new Vector2(screen.width / scale, screen.height / scale);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(width, Mathf.Min(height, screen.height / scale));
+            rect.anchoredPosition = new Vector2((screen.center.x - parent.x) / scale, (screen.center.y - parent.y) / scale);
+            face.FitTouch();
         }
 
-        /// <summary>A screen rect relative to the panel's bottom-left, in canvas units.</summary>
-        Rect Local(Rect screen, Rect panel)
+        /// <summary>Places a child of the panel by its screen rect.</summary>
+        void Local(RectTransform rect, Rect screen)
         {
             var scale = _metrics.CanvasScale;
-            return new Rect((screen.x - panel.x) / scale, (screen.y - panel.y) / scale, screen.width / scale, screen.height / scale);
+            var panel = _metrics.Panel;
+            Box(rect, (screen.x - panel.x) / scale, (screen.y - panel.y) / scale, screen.width / scale, screen.height / scale);
         }
 
-        static void PlaceLocal(RectTransform rect, Rect local)
+        static void Box(RectTransform rect, float x, float y, float width, float height)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(local.x, local.y);
-            rect.sizeDelta = new Vector2(local.width, local.height);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(Mathf.Max(0f, width), Mathf.Max(0f, height));
         }
 
-        static void AnchorLeft(RectTransform rect, float left, float size)
-        {
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(size, size);
-            rect.anchoredPosition = new Vector2(left, 0f);
-        }
-
-        static void Inset(RectTransform rect, float left, float right)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, 0f);
-            rect.offsetMax = new Vector2(-right, 0f);
-        }
-
-        /// <summary>A full-width child placed from the top of its parent.</summary>
-        static void PlaceTop(RectTransform rect, float pad, float y, float height, float share = 1f)
-        {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(share, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.offsetMin = new Vector2(pad, -(y + height));
-            rect.offsetMax = new Vector2(0f, -y);
-        }
-
-        static void PlaceTopRight(RectTransform rect, float pad, float y, float height, float share)
-        {
-            rect.anchorMin = new Vector2(1f - share, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(1f, 1f);
-            rect.offsetMin = new Vector2(0f, -(y + height));
-            rect.offsetMax = new Vector2(-pad, -y);
-        }
-
-        static void PlaceLine(RectTransform rect, float left, float right, float top, float height)
+        /// <summary>A full-width child, <paramref name="y"/> below its parent's top.</summary>
+        static void Top(RectTransform rect, float inset, float y, float height)
         {
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(inset, -(y + height));
+            rect.offsetMax = new Vector2(-inset, -y);
+        }
+
+        /// <summary>A fixed-size child measured from its parent's top left.</summary>
+        static void TopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(Mathf.Max(0f, width), Mathf.Max(0f, height));
+        }
+
+        /// <summary>One line of text between a left and a right inset, <paramref name="top"/> below its parent's top.</summary>
+        static void Line(RectTransform rect, float left, float right, float top, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
             rect.offsetMin = new Vector2(left, -(top + height));
             rect.offsetMax = new Vector2(-right, -top);
         }

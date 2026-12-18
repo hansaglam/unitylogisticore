@@ -140,6 +140,8 @@ namespace LogistiCore.UI
                 return;
             }
 
+            // The Build button steps aside while the staff panel is open over its corner.
+            _buildPanel.SetEntryHidden(staffOpen);
             _hud.SetShipmentHidden(buildCovers || staffOpen);
             var count = _buildPanel.CollectSurfaces(_avoid);
             if (_staffPanel != null)
