@@ -7,16 +7,16 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// The facility scene's build mode: owns a <see cref="FacilityBuildController"/> (the API a UI panel drives),
-    /// draws the plot grid, the zones closed to building (red: the entry and exit lanes, the dock apron, the waiting yard)
-    /// and the selected build's assigned place while building, shows the ghost there, and shows placed structures (a
+    /// draws, while building, a thin soft grid over the cells closed to building (the entry and exit lanes, the dock
+    /// apron, the waiting yard) and a thin frame on the selected build's assigned place, shows the ghost there, and shows placed structures (a
     /// construction site until its completion is claimed, the placeholder model after that: an extra ramp's dock with its
     /// building wing, the cold room with its refrigeration unit). The base building and starter ramps are part of the
     /// generated scene.
     /// <list type="bullet">
     /// <item>Plot cells map to the world through <see cref="FacilityPlotLayout"/> (documented there).</item>
     /// <item>The ghost is a see-through model of the selected structure (ramp and wing, or cold room) pinned on the place
-    /// the read assigns: the server places every structure, so the ghost neither moves nor turns. It is green when the
-    /// build can be placed and red when not.</item>
+    /// the read assigns: the server places every structure, so the ghost neither moves nor turns. It is cyan when the
+    /// build can be placed and the warning pink when not.</item>
     /// <item>The active construction's site anchor, progress and time left come from
     /// <see cref="TryGetConstructionSite"/>; world-space labels are the UI's.</item>
     /// </list>
@@ -35,14 +35,33 @@ namespace LogistiCore.Facility
     public sealed class FacilityBuildMode : MonoBehaviour
     {
         public const string ObjectName = "BuildMode";
-        const float PlotLineWidth = 0.08f;
-        const float PlotLineLift = 0.04f;
+        const float ClosedLineWidth = 0.05f;
+        const float FrameLineWidth = 0.1f;
         const float ZoneLift = 0.03f;
-        const float ZoneInset = 0.1f;
+
+        /// <summary>How long a just-placed site takes to settle on its place.</summary>
+        public const float SettleSeconds = 0.3f;
+        internal const float SettleMaxStep = 0.05f;
+        internal const float SettleLift = 0.45f;
+        const float SettleGrow = 0.05f;
+
+        /// <summary>The rising wall is posed again only when the progress moved this much.</summary>
+        const float RiseStep = 0.005f;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly Color ValidColor = new Color(0.25f, 0.85f, 0.35f, 0.55f);
-        static readonly Color InvalidColor = new Color(0.92f, 0.22f, 0.2f, 0.55f);
+
+        // The interface's two state colours: cyan where the build can go, the soft warning pink where it cannot.
+        static readonly Color ValidColor = Tint(LogistiCore.Map.MapHudPalette.Cyan, 0.42f);
+        static readonly Color InvalidColor = Tint(LogistiCore.Map.MapHudPalette.Warn, 0.42f);
+        static readonly Color ValidFrameColor = Tint(LogistiCore.Map.MapHudPalette.Cyan, 0.95f);
+        static readonly Color InvalidFrameColor = Tint(LogistiCore.Map.MapHudPalette.Warn, 0.95f);
+        static readonly Color ClosedLineColor = Tint(LogistiCore.Map.MapHudPalette.Warn, 0.4f);
+
+        static Color Tint(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
+        }
 
         [SerializeField] FacilityGestures gestures;
         [SerializeField] Camera viewCamera;
@@ -68,12 +87,12 @@ namespace LogistiCore.Facility
         bool _layoutReady;
 
         Transform _overlayRoot;
-        GameObject _gridObject;
-        Mesh _gridMesh;
-        int _gridWidth;
-        int _gridHeight;
         GameObject _zoneObject;
         Mesh _zoneMesh;
+        MeshRenderer _zoneRenderer;
+        MaterialPropertyBlock _zoneBlock;
+        bool _zoneColorValid;
+        bool _zoneColorSet;
         ClientFacilityRect _zoneShownRect;
         bool _zoneShown;
         GameObject _closedObject;
@@ -101,12 +120,20 @@ namespace LogistiCore.Facility
         FacilityStructureAppear _appear;
         IFacilityAppearBursts _bursts;
         bool _burstsLooked;
+        bool _settleNext;
+        StructureEntry _rising;
+        string _risingId = "";
+        Transform _settleRoot;
+        Vector3 _settleBase;
+        float _settleSeconds;
 
         sealed class StructureEntry
         {
             public GameObject Root;
             public GameObject Site;
             public GameObject Model;
+            public Transform Rise;
+            public float RiseShown = -1f;
             public bool ShowsCompleted;
             public ClientFacilityStructure Data;
         }
@@ -147,6 +174,7 @@ namespace LogistiCore.Facility
             controller.StateChanged += OnStateChanged;
             controller.GhostChanged += OnGhostChanged;
             controller.ModeChanged += OnModeChanged;
+            controller.CommandFinished += OnCommandFinished;
             _session.Attach();
 
             EnsureObjects();
@@ -161,11 +189,13 @@ namespace LogistiCore.Facility
                 _controller.StateChanged -= OnStateChanged;
                 _controller.GhostChanged -= OnGhostChanged;
                 _controller.ModeChanged -= OnModeChanged;
+                _controller.CommandFinished -= OnCommandFinished;
             }
 
             _session.Detach();
-            // A structure caught mid-rise is left built, not half grown.
+            // A structure caught mid-rise is left built, not half grown; a settling site is left on its place.
             _appear?.FinishAll();
+            FinishSettle();
         }
 
         void Start()
@@ -190,11 +220,91 @@ namespace LogistiCore.Facility
                 return;
             // Signed in or out while the facility is open: switch between the demo and the server's facility.
             if (_session.Consume())
+            {
+                // Another facility's structures are not "just placed".
+                _settleNext = false;
                 _controller.RebindBackend();
+            }
+
             _controller.Tick(deltaSeconds);
             if (!ReferenceEquals(_completionFor, _controller.State))
                 SyncCompletion();
+            if (_rising != null)
+                StepRise();
+            if (_settleRoot != null)
+                StepSettle(deltaSeconds);
             _appear?.Tick(deltaSeconds);
+        }
+
+        /// <summary>
+        /// The active construction's wall follows the backend's progress (the controller counts it from the read's
+        /// times on the server clock; nothing is timed here). Posed only when the progress moved. Does not allocate.
+        /// </summary>
+        void StepRise()
+        {
+            var entry = _rising;
+            if (entry.Rise == null || entry.ShowsCompleted)
+            {
+                _rising = null;
+                return;
+            }
+
+            var progress = _controller.ConstructionProgress(_risingId);
+            if (Mathf.Abs(progress - entry.RiseShown) < RiseStep && (progress < 1f || entry.RiseShown >= 1f))
+                return;
+            entry.RiseShown = progress;
+            FacilityStructureModels.PoseRise(entry.Rise, progress);
+        }
+
+        /// <summary>A just-placed site comes down onto its place and settles, in <see cref="SettleSeconds"/>.</summary>
+        internal void BeginSettle(Transform root)
+        {
+            if (root == null)
+                return;
+            FinishSettle();
+            _settleRoot = root;
+            _settleBase = root.position;
+            _settleSeconds = 0f;
+            PoseSettle(0f);
+        }
+
+        /// <summary>True while a just-placed site is still settling.</summary>
+        internal bool Settling => _settleRoot != null;
+
+        internal void StepSettle(float deltaSeconds)
+        {
+            if (!(deltaSeconds > 0f) || float.IsInfinity(deltaSeconds))
+                return;
+            // One long frame (the site's boxes were just made) does not swallow the whole movement.
+            _settleSeconds += Mathf.Min(deltaSeconds, SettleMaxStep);
+            if (_settleSeconds >= SettleSeconds)
+            {
+                FinishSettle();
+                return;
+            }
+
+            PoseSettle(_settleSeconds / SettleSeconds);
+        }
+
+        void PoseSettle(float t)
+        {
+            // Ease out: fast at first, slow onto the ground.
+            var left = 1f - t;
+            left = left * left * left;
+            _settleRoot.position = _settleBase + Vector3.up * (SettleLift * left);
+            var grow = 1f + SettleGrow * left;
+            _settleRoot.localScale = new Vector3(grow, grow, grow);
+        }
+
+        void FinishSettle()
+        {
+            if (_settleRoot != null)
+            {
+                _settleRoot.position = _settleBase;
+                _settleRoot.localScale = Vector3.one;
+            }
+
+            _settleRoot = null;
         }
 
         /// <summary>The appear effect of finished structures (created on first use, with the device's effects quality).</summary>
@@ -256,7 +366,6 @@ namespace LogistiCore.Facility
         {
             if (_ghostMaterial != null)
                 Destroy(_ghostMaterial);
-            ReleaseMesh(ref _gridMesh);
             ReleaseMesh(ref _zoneMesh);
             ReleaseMesh(ref _closedMesh);
         }
@@ -336,9 +445,15 @@ namespace LogistiCore.Facility
             _overlayRoot.rotation = Quaternion.identity;
             _overlayRoot.localScale = Vector3.one;
 
-            _gridObject = MeshObject("PlotGrid", _overlayRoot, materials.PlotLine, out _gridMesh);
+            // No grid over the whole plot: a thin frame on the place the build goes to, and a thin, soft grid only
+            // over the cells that are closed to building.
             _zoneObject = MeshObject("TargetPlace", _overlayRoot, materials.Zone, out _zoneMesh);
+            _zoneRenderer = _zoneObject.GetComponent<MeshRenderer>();
+            _zoneBlock = new MaterialPropertyBlock();
             _closedObject = MeshObject("ClosedZones", _overlayRoot, materials.Closed, out _closedMesh);
+            var closedBlock = new MaterialPropertyBlock();
+            closedBlock.SetColor(BaseColorId, ClosedLineColor);
+            _closedObject.GetComponent<MeshRenderer>().SetPropertyBlock(closedBlock);
 
             _ghostRoot = new GameObject("Ghost").transform;
             _ghostRoot.SetParent(transform, false);
@@ -398,10 +513,6 @@ namespace LogistiCore.Facility
         {
             if (_overlayRoot == null || _controller == null)
                 return;
-            var building = _controller.IsBuildMode;
-            _gridObject.SetActive(building);
-            if (building)
-                RefreshGrid();
             RefreshClosedZones();
             RefreshZones();
             RefreshGhost();
@@ -411,11 +522,16 @@ namespace LogistiCore.Facility
         {
             if (_overlayRoot == null || _controller == null)
                 return;
-            if (_controller.IsBuildMode)
-                RefreshGrid();
             RefreshClosedZones();
             RefreshZones();
             SyncStructures();
+        }
+
+        /// <summary>A placement went through: the structure the next read brings is the one just placed.</summary>
+        void OnCommandFinished(FacilityBuildCommandResult result)
+        {
+            if (result.Kind == FacilityBuildCommandKind.Place && result.Ok)
+                _settleNext = true;
         }
 
         void OnGhostChanged()
@@ -426,19 +542,7 @@ namespace LogistiCore.Facility
             RefreshGhost();
         }
 
-        void RefreshGrid()
-        {
-            var state = _controller.State;
-            var width = state.FacilityReady ? state.GridWidth : FacilityPlotLayout.DefaultPlotWidth;
-            var height = state.FacilityReady ? state.GridHeight : FacilityPlotLayout.DefaultPlotHeight;
-            if (width == _gridWidth && height == _gridHeight)
-                return;
-            _gridWidth = width;
-            _gridHeight = height;
-            FacilityPlotMeshes.FillGridLines(_gridMesh, Layout, width, height, PlotLineWidth, PlotLineLift);
-        }
-
-        /// <summary>The zones closed to building, red, while in build mode: from the read, or the v3 layout before one.</summary>
+        /// <summary>The zones closed to building, as a thin soft grid over their cells while in build mode: from the read, or the v3 layout before one.</summary>
         void RefreshClosedZones()
         {
             if (!_controller.IsBuildMode)
@@ -465,10 +569,13 @@ namespace LogistiCore.Facility
             var rects = new ClientFacilityRect[zones.Length];
             for (var i = 0; i < zones.Length; i++)
                 rects[i] = zones[i].Rect;
-            FacilityPlotMeshes.FillRects(_closedMesh, Layout, rects, ZoneInset, ZoneLift);
+            FacilityPlotMeshes.FillRectGrids(_closedMesh, Layout, rects, ClosedLineWidth, ZoneLift);
         }
 
-        /// <summary>The selected build's assigned place (the next dock slot's ramp, or the cold room slot).</summary>
+        /// <summary>
+        /// The selected build's assigned place (the next dock slot's ramp, or the cold room slot), as a thin frame: cyan
+        /// when the build can be placed, the warning pink when it cannot.
+        /// </summary>
         void RefreshZones()
         {
             if (!_controller.IsBuildMode || !_controller.TryGetSelectedTarget(out _, out var target))
@@ -483,7 +590,16 @@ namespace LogistiCore.Facility
                 _zoneShown = true;
                 _zoneShownRect = target;
                 _oneRect[0] = target;
-                FacilityPlotMeshes.FillRects(_zoneMesh, Layout, _oneRect, ZoneInset, ZoneLift * 1.5f);
+                FacilityPlotMeshes.FillRectFrames(_zoneMesh, Layout, _oneRect, FrameLineWidth, ZoneLift * 1.5f);
+            }
+
+            var valid = !_controller.HasGhost || _controller.GhostValid;
+            if (!_zoneColorSet || valid != _zoneColorValid)
+            {
+                _zoneColorSet = true;
+                _zoneColorValid = valid;
+                _zoneBlock.SetColor(BaseColorId, valid ? ValidFrameColor : InvalidFrameColor);
+                _zoneRenderer.SetPropertyBlock(_zoneBlock);
             }
 
             _zoneObject.SetActive(true);
@@ -586,6 +702,9 @@ namespace LogistiCore.Facility
                 _structures.Remove(_removals[i]);
             }
 
+            // The structure that shows up after a placement was placed just now: its site settles.
+            var settles = _settleNext && Application.isPlaying;
+            var created = false;
             for (var i = 0; i < rows.Length; i++)
             {
                 var row = rows[i];
@@ -595,9 +714,15 @@ namespace LogistiCore.Facility
                     continue;
                 }
 
-                _structures.Add(row.StructureId, CreateEntry(row));
+                var entry = CreateEntry(row);
+                created = true;
+                _structures.Add(row.StructureId, entry);
+                if (settles && !row.IsClaimed && Appear.Animates)
+                    BeginSettle(entry.Root.transform);
             }
 
+            if (created)
+                _settleNext = false;
             SyncCompletion();
         }
 
@@ -641,6 +766,7 @@ namespace LogistiCore.Facility
                 Root = root.gameObject,
                 Site = site.gameObject,
                 Model = model.gameObject,
+                Rise = site.Find(FacilityStructureModels.RiseName),
                 Data = row
             };
             // Built only once the completion is claimed; a finished, unclaimed structure stays a site.
@@ -654,9 +780,25 @@ namespace LogistiCore.Facility
                 return;
             _completionFor = _controller.State;
             _completionSyncs++;
+            _rising = null;
+            _risingId = "";
+            var active = _controller.State.Construction;
             foreach (var pair in _structures)
             {
                 var completed = _controller.IsBuilt(pair.Key);
+                if (!completed && pair.Value.Rise != null)
+                {
+                    // Every site shows the progress of this read; the active one keeps rising between reads.
+                    var progress = _controller.ConstructionProgress(pair.Key);
+                    pair.Value.RiseShown = progress;
+                    FacilityStructureModels.PoseRise(pair.Value.Rise, progress);
+                    if (active.Active && active.StructureId == pair.Key)
+                    {
+                        _rising = pair.Value;
+                        _risingId = pair.Key;
+                    }
+                }
+
                 if (completed == pair.Value.ShowsCompleted)
                     continue;
                 if (completed)

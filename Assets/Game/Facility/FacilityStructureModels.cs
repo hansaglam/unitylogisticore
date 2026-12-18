@@ -469,9 +469,44 @@ namespace LogistiCore.Facility
             Block("RailMid", parent, new Vector3(0f, ScaffoldHeight * 0.5f, -pz), new Vector3(px * 2f, 0.1f, 0.1f), m.Scaffold, true);
         }
 
+        /// <summary>The name of the wall that goes up inside a construction site's scaffold as the build progresses.</summary>
+        public const string RiseName = "Rise";
+
+        /// <summary>The top of a site's foundation slab: where the rising wall stands.</summary>
+        public const float FoundationTop = 0.3f;
+
+        /// <summary>How far in from the scaffold's posts the rising wall stays, in metres.</summary>
+        const float RiseInset = 0.75f;
+
+        /// <summary>The rising wall's full height: it stops just under the scaffold's top rail.</summary>
+        public static float RiseHeight => ScaffoldHeight - FoundationTop - 0.2f;
+
         /// <summary>
-        /// The construction site on a slot (w × h cells): a foundation slab, the scaffold, red-and-white barriers along
-        /// its south side and construction tape on posts around it. Low poly: about twenty boxes.
+        /// Shows a site's rising wall at <paramref name="progress"/> (0..1, the backend's construction progress): hidden
+        /// before the first course, then a block standing on the foundation, as tall as the progress. Does not allocate.
+        /// </summary>
+        public static void PoseRise(Transform rise, float progress)
+        {
+            if (rise == null)
+                return;
+
+            var height = RiseHeight * Mathf.Clamp01(progress);
+            var shown = height > 0.02f;
+            if (rise.gameObject.activeSelf != shown)
+                rise.gameObject.SetActive(shown);
+            if (!shown)
+                return;
+
+            var scale = rise.localScale;
+            rise.localScale = new Vector3(scale.x, height, scale.z);
+            var position = rise.localPosition;
+            rise.localPosition = new Vector3(position.x, FoundationTop + height * 0.5f, position.z);
+        }
+
+        /// <summary>
+        /// The construction site on a slot (w × h cells): a foundation slab, the scaffold with the wall that rises inside
+        /// it (<see cref="PoseRise"/>), red-and-white barriers along its south side and construction tape on posts
+        /// around it. Low poly: about twenty boxes.
         /// </summary>
         public static void BuildConstructionSite(Transform parent, float cellSize, int w, int h, FacilityBuildMaterials materials)
         {
@@ -479,6 +514,9 @@ namespace LogistiCore.Facility
             var lx = w * cellSize;
             var lz = h * cellSize;
             BuildScaffold(parent, cellSize, w, h, m);
+            // The wall that goes up inside the scaffold; hidden until the build has progress to show.
+            var rise = Block(RiseName, parent, new Vector3(0f, FoundationTop, 0f), new Vector3(Mathf.Max(0.2f, lx - RiseInset * 2f), 0.01f, Mathf.Max(0.2f, lz - RiseInset * 2f)), m.Wall, true);
+            PoseRise(rise.transform, 0f);
 
             var barrier = m.Barrier != null ? m.Barrier : m.Safety;
             var tape = m.Tape != null ? m.Tape : m.Safety;

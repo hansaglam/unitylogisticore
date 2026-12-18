@@ -432,6 +432,80 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Visual identity step 7: inside the scaffold a wall rises with the backend's construction progress. Nothing
+        /// shows before the first course; at 50 % it is half as tall, standing on the foundation; at 100 % it is whole.
+        /// </summary>
+        [Test]
+        public void ConstructionSite_WallRisesWithTheProgress()
+        {
+            var root = new GameObject("RiseTest").transform;
+            try
+            {
+                FacilityStructureModels.BuildConstructionSite(root, 2f, 4, 8, new FacilityBuildMaterials());
+                var rise = root.Find(FacilityStructureModels.RiseName);
+                Assert.IsNotNull(rise, "the rising wall");
+                Assert.IsNull(rise.GetComponent<Collider>());
+
+                FacilityStructureModels.PoseRise(rise, 0f);
+                Assert.IsFalse(rise.gameObject.activeSelf, "nothing built yet");
+                FacilityStructureModels.PoseRise(rise, 0.5f);
+                Assert.IsTrue(rise.gameObject.activeSelf);
+                Assert.AreEqual(FacilityStructureModels.RiseHeight * 0.5f, rise.localScale.y, 1e-4f);
+                Assert.AreEqual(FacilityStructureModels.FoundationTop, rise.localPosition.y - rise.localScale.y * 0.5f, 1e-4f, "stands on the foundation");
+                FacilityStructureModels.PoseRise(rise, 1.4f);
+                Assert.AreEqual(FacilityStructureModels.RiseHeight, rise.localScale.y, 1e-4f, "never past whole");
+                Assert.Less(FacilityStructureModels.FoundationTop + FacilityStructureModels.RiseHeight, FacilityStructureModels.ScaffoldHeight, "under the scaffold's top rail");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// Visual identity step 7: a just-placed site comes down onto its place and settles in about 0.3 s, easing out;
+        /// one long frame does not swallow the movement, and it ends exactly in place.
+        /// </summary>
+        [Test]
+        public void PlacedSite_SettlesInAboutAThirdOfASecond()
+        {
+            var host = new GameObject("SettleHost");
+            var site = new GameObject("Site").transform;
+            try
+            {
+                site.position = new Vector3(3f, 0f, -2f);
+                var mode = host.AddComponent<FacilityBuildMode>();
+                mode.BeginSettle(site);
+                Assert.IsTrue(mode.Settling);
+                Assert.AreEqual(FacilityBuildMode.SettleLift, site.position.y, 1e-4f, "starts a little above its place");
+                Assert.Greater(site.localScale.x, 1f);
+
+                mode.StepSettle(1f);
+                Assert.IsTrue(mode.Settling, "one long frame moves it one step only");
+                var steps = 1;
+                var last = site.position.y;
+                while (mode.Settling && steps < 100)
+                {
+                    mode.StepSettle(1f / 60f);
+                    steps++;
+                    Assert.LessOrEqual(site.position.y, last + 1e-5f, "only ever comes down");
+                    last = site.position.y;
+                }
+
+                Assert.IsFalse(mode.Settling);
+                var seconds = FacilityBuildMode.SettleMaxStep + (steps - 1) / 60f;
+                Assert.AreEqual(FacilityBuildMode.SettleSeconds, seconds, 1f / 30f, "about 0.3 s");
+                Assert.AreEqual(new Vector3(3f, 0f, -2f), site.position, "in place");
+                Assert.AreEqual(Vector3.one, site.localScale);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(site.gameObject);
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
         [Test]
         public void ConstructionSite_HasScaffoldBarriersAndTape()
         {
