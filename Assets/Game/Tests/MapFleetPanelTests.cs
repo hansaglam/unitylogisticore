@@ -149,7 +149,7 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapFleetStatus.Unconfigured, shell.Management.Fleet.Status);
                 Assert.IsFalse(MapFleetStore.HasOverride, "the demo never enters the store");
                 Assert.IsTrue(shell.Management.Fleet.IsDemo);
-                Assert.AreEqual(MapFleetDemo.AssetCount, shell.Management.Fleet.ActiveRowCount);
+                Assert.AreEqual(4, shell.Management.Fleet.ActiveRowCount, "the Trucks tab lists the demo's four trucks");
                 Assert.IsFalse(string.IsNullOrEmpty(shell.Management.Fleet.StatusText));
                 StringAssert.DoesNotContain("starter_truck", shell.Management.Fleet.StatusText);
 
@@ -175,7 +175,7 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(shell.Management.Fleet.DetailVisible);
                 Assert.IsTrue(
                     shell.Management.Fleet.DetailName.Contains("Truck")
-                    || shell.Management.Fleet.DetailName.Contains("Kamyon")
+                    || shell.Management.Fleet.DetailName.Contains("Tır")
                     || shell.Management.Fleet.DetailName.Contains("Lkw"),
                     shell.Management.Fleet.DetailName);
                 Assert.IsFalse(shell.Management.Fleet.FocusActive);

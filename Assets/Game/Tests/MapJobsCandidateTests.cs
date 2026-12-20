@@ -307,8 +307,8 @@ namespace LogistiCore.Tests
             _view.Select(AcceptedId);
             Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
             _view.Refresh();
-            Assert.AreEqual("Kamyon", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Kamyon"));
-            Assert.IsTrue(Contains(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Sürücü"));
+            Assert.AreEqual("Tır", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Tır"));
+            Assert.IsTrue(Contains(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Şoför"));
             Assert.IsTrue(_view.EquipmentMetaText(0).Length > 0);
             Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.English));
             _view.Refresh();
@@ -358,7 +358,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
             _view.Refresh();
             Assert.AreEqual("06 LX 007", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "06 LX 007"));
-            Assert.AreEqual("Sürücü", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Sürücü"));
+            Assert.AreEqual("Şoför", OneOf(_view.EquipmentKindText(0), _view.EquipmentKindText(1), "Şoför"));
         }
 
         [Test]

@@ -60,14 +60,21 @@ namespace LogistiCore.Tests
             _view.Refresh();
             Assert.AreEqual(MapFleetStatus.Ready, _view.Status);
             Assert.IsTrue(_view.ListVisible);
-            Assert.AreEqual(2, _view.ActiveRowCount);
+            // The truck and the driver are on their own tabs, one row each.
+            Assert.AreEqual(MapFleetView.Tab.Trucks, _view.CurrentTab);
+            Assert.AreEqual(1, _view.ActiveRowCount);
             Assert.AreEqual("starter_truck", _view.RowId(0));
-            Assert.AreEqual("starter_driver", _view.RowId(1));
             Assert.AreNotEqual("lc_starter_truck", _view.RowId(0));
             // Rows read "Truck 1" / "Driver 1" with the duty first in the meta ("Idle · city").
-            Assert.IsTrue(IsKind(_view.RowTitle(0), "Truck 1", "Kamyon 1", "Lkw 1"), _view.RowTitle(0));
-            Assert.IsTrue(IsKind(_view.RowTitle(1), "Driver 1", "Sürücü 1", "Fahrer 1"), _view.RowTitle(1));
+            Assert.IsTrue(IsKind(_view.RowTitle(0), "Truck 1", "Tır 1", "Lkw 1"), _view.RowTitle(0));
             Assert.IsTrue(StartsWithKind(_view.RowMetaText(0), "Idle", "Boşta", "Frei"), _view.RowMetaText(0));
+            var truckTitle = _view.RowTitle(0);
+            _view.SetTab(MapFleetView.Tab.Drivers);
+            Assert.AreEqual(1, _view.ActiveRowCount);
+            Assert.AreEqual("starter_driver", _view.RowId(0));
+            Assert.IsTrue(IsKind(_view.RowTitle(0), "Driver 1", "Şoför 1", "Fahrer 1"), _view.RowTitle(0));
+            _view.SetTab(MapFleetView.Tab.Trucks);
+            Assert.AreEqual(truckTitle, _view.RowTitle(0));
             Assert.IsFalse(_view.IsDemo, "a trusted fleet replaces the demo");
             Assert.IsFalse(_view.StatusText.Contains("Filo özeti yüklendi"));
             Assert.IsFalse(_view.StatusText.Contains("Fleet snapshot loaded"));
@@ -86,7 +93,9 @@ namespace LogistiCore.Tests
             var snapshot = ClientStoreBridge.Fleet(parsed);
             Assert.IsTrue(MapFleetStore.TryApplyTrusted(snapshot));
             _view.Place(8f, 40f, 14f, 16f, 44f, 1f, true);
-            Assert.AreEqual(2, _view.ActiveRowCount);
+            Assert.AreEqual(1, _view.ActiveRowCount, "the Trucks tab");
+            _view.SetTab(MapFleetView.Tab.Drivers);
+            Assert.AreEqual(1, _view.ActiveRowCount, "the Drivers tab");
             Assert.IsTrue(MapFleetStore.Current.TryGet("starter_truck", out var truck));
             Assert.IsTrue(truck.Available);
             Assert.IsFalse(truck.HasAssignment);

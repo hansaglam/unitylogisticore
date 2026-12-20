@@ -48,7 +48,7 @@ namespace LogistiCore.Tests
             Assert.AreNotEqual(MapFleetStatus.Empty, shell.Management.Fleet.Status);
             // Without a session the screen shows the marked demo fleet; the store gets none of it.
             Assert.IsTrue(shell.Management.Fleet.IsDemo);
-            Assert.AreEqual(MapFleetDemo.AssetCount, shell.Management.Fleet.ActiveRowCount);
+            Assert.AreEqual(4, shell.Management.Fleet.ActiveRowCount, "the Trucks tab lists the demo's four trucks");
             Assert.AreEqual(MapFleetStatus.Unconfigured, MapFleetStore.Current.Status);
             Assert.AreEqual(1, Count<EventSystem>(scene));
             Assert.AreEqual(1, Count<MapManagementPanel>(scene));

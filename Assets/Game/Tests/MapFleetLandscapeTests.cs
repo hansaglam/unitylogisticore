@@ -208,8 +208,9 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// No session: the screen shows the marked demo fleet with all four duties, the selected
-        /// vehicle's driver and operation, Follow, and driver assignment and maintenance shown but
-        /// disabled with the reason (no backend command yet). Nothing enters the store.
+        /// vehicle's driver and operation and Follow. The Trucks tab is open with the first truck in
+        /// the detail. There are no held driver assignment or maintenance buttons (18 Dec: a button
+        /// that does nothing is not shown). Nothing enters the store.
         /// </summary>
         [Test]
         public void Demo_ShowsDutiesDetailFollowAndHeldActions()
@@ -222,8 +223,10 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapFleetStatus.Unconfigured, view.Status);
             Assert.IsFalse(MapFleetStore.HasOverride);
             Assert.IsTrue(view.IsDemo);
-            Assert.AreEqual(MapFleetDemo.AssetCount, view.ActiveRowCount);
-            Assert.IsFalse(view.DetailVisible, "the demo opens with no truck selected; a tap opens the detail");
+            Assert.AreEqual(MapFleetView.Tab.Trucks, view.CurrentTab);
+            Assert.AreEqual(4, view.ActiveRowCount, "the Trucks tab lists the demo's four trucks");
+            Assert.IsTrue(view.DetailVisible, "the first truck opens in the detail beside the list");
+            Assert.AreEqual(MapFleetDemo.TruckOnDelivery, view.SelectedId);
 
             string[] ids = { MapFleetDemo.TruckOnDelivery, MapFleetDemo.TruckLoading, MapFleetDemo.TruckIdle, MapFleetDemo.TruckMaintenance };
             MapFleetDuty[] duties = { MapFleetDuty.OnDelivery, MapFleetDuty.Active, MapFleetDuty.Idle, MapFleetDuty.Maintenance };
@@ -236,11 +239,9 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(view.DetailIconVisible, ids[i]);
                 Assert.IsFalse(string.IsNullOrEmpty(view.DetailName), ids[i]);
                 Assert.IsFalse(string.IsNullOrEmpty(view.FollowText), ids[i]);
-                Assert.IsTrue(view.AssignVisible, ids[i] + " trucks show driver assignment");
-                Assert.IsFalse(view.AssignInteractable, ids[i] + " no backend command: disabled");
-                Assert.IsTrue(view.MaintenanceVisible, ids[i]);
-                Assert.IsFalse(view.MaintenanceInteractable, ids[i]);
-                Assert.IsFalse(string.IsNullOrEmpty(view.HoldText), ids[i] + " the reason is shown");
+                Assert.IsFalse(view.AssignVisible, ids[i] + " no held driver assignment button");
+                Assert.IsFalse(view.MaintenanceVisible, ids[i] + " no held maintenance button");
+                Assert.AreEqual(string.Empty, view.HoldText, ids[i]);
                 StringAssert.DoesNotContain("ops.", view.DetailBody);
                 StringAssert.DoesNotContain("ops.", view.HoldText);
                 StringAssert.DoesNotContain("cities.", view.DetailBody);
@@ -254,18 +255,22 @@ namespace LogistiCore.Tests
                 StringAssert.DoesNotContain("ops.", view.RowMetaText(i));
             }
 
-            // Drivers have no assignment button; maintenance is for trucks and trailers.
+            // Selecting a driver or the trailer opens its own tab; neither has an action button.
             view.Select(MapFleetDemo.DriverIdle);
+            Assert.AreEqual(MapFleetView.Tab.Drivers, view.CurrentTab);
+            Assert.AreEqual(3, view.ActiveRowCount, "the demo's three drivers");
             Assert.IsFalse(view.AssignVisible);
             Assert.IsFalse(view.MaintenanceVisible);
             view.Select(MapFleetDemo.Trailer);
+            Assert.AreEqual(MapFleetView.Tab.Trailers, view.CurrentTab);
+            Assert.AreEqual(1, view.ActiveRowCount, "the demo's trailer");
             Assert.IsFalse(view.AssignVisible);
-            Assert.IsTrue(view.MaintenanceVisible);
-            Assert.IsFalse(view.MaintenanceInteractable);
+            Assert.IsFalse(view.MaintenanceVisible);
             Assert.IsFalse(MapFleetStore.HasOverride, "selecting in the demo never writes the store");
 
             // A real fleet replaces the demo.
             MapFleetStore.Override(MapFleetFixtures.ReadyThree());
+            view.SetTab(MapFleetView.Tab.Trucks);
             view.Refresh();
             Assert.IsFalse(view.IsDemo);
             Assert.AreEqual(3, view.ActiveRowCount);
