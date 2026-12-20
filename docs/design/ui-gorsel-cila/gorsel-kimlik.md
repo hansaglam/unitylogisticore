@@ -258,6 +258,7 @@ Not (17 Aralık): bu alt bölüm 16 Aralık taslağının kaydıdır. Şehir iş
 - **Beyaz kademe:** kalın beyaz adlar bugün 6 şehir ve depo şehri; 8-10 şehre çıkarılması değerlendirilecek.
 - **iPad deniz adları:** "Karadeniz" gibi adlar hâlâ eski ölçek kuralıyla iri ve geniş aralıklı; pt ölçeğine alınacak.
 - **Yol olayı simgeleri:** ekran yoğunluğundan bağımsız 26 piksel çiziliyor; 3× telefonda yaklaşık 9 pt kalıyor. pt ölçeğine ve taslaktaki rozet görünümüne alınacak.
+- **Filo detay alanı (18 Aralık):** büyük ekranlarda (1920, iPad) Filo'nun detay alanı boş kalıyor, tır görseli küçük bir ikon. Low-poly tır görüntüsü geldiğinde görsel kutusu büyüsün ve alanı doldursun.
 
 ## 7. Ekran kuralları
 
@@ -295,7 +296,7 @@ Bugün (koddan okundu): üç ekran var (harita, Tesis, Şirket), İşler ve Filo
 Üç katman:
 
 1. **Yer:** alt menüdeki beş yer. Alt menü her yerde aynı yerde; haritaya dönüş tek dokunuş.
-2. **Panel:** sağda tek yuva, aynı anda tek panel (şehir, İşler, Filo). İşler ve Filo da bu yuvada açılır; geniş panel yok. Detay aynı panelin içinde açılır, sol üstte "‹ geldiğin yerin adı". Panel açılınca alt menü boş harita alanının ortasına kayar.
+2. **Panel:** sağda tek yuva, aynı anda tek panel (şehir, İşler, Filo). İşler bu yuvada açılır. **İstisna (18 Aralık kararı):** Filo ve Mağaza geniş paneli kullanır (sol kenardan tam genişlik); açıkken altta kalan şehir, deniz ve ülke adları gizlenir, dar paneldeyse adlar panelin sol kenarında kesilir. Geniş Filo panelinin küçült ve kapat düğmeleri cam ikon düğmelerdir (30 pt cam kutu, 20 pt ikon, 44 pt dokunma alanı). Detay aynı panelin içinde açılır, sol üstte "‹ geldiğin yerin adı". Panel açılınca alt menü boş harita alanının ortasına kayar.
 3. **Pencere:** ortada, arkası kararır, her şeyi kapatır (Ayarlar, günlük ödüller, teslimat sonucu, seviye, onay soruları).
 
 Kurallar: × her zaman düz haritaya döner, ‹ bir adım geri gider; Android geri tuşu aynı sırayla en üstteki katmanı kapatır (pencere, detay, panel, yer). Bilgi pencereleri dışına dokununca da kapanır; karar ve sonuç pencereleri yalnız kendi düğmesiyle. Aynı sekmeye tekrar dokunmak o yerin başına döndürür. Boş haritaya dokunmak yalnız şehir panelini kapatır. Açılır menüler dışına dokununca kapanır. Panel içi sekmeler (Açık / Aktif / Geçmiş) geri sırasına girmez. Dokununca bir şey yapmayan düğme gösterilmez.
