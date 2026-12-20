@@ -96,9 +96,9 @@
 
 **Arayüzler:** Üretir `momentsAt(companyId: string, facility: FacilityCapacity, nowMs: number): FacilityMoment[]` (saf, deterministik; `sha256("facility_moments_v1|" + companyId + "|" + bucket)`). Durum filtresi: `pallet_tipped` yalnız teslim alınmış rampa ≥ 1 ve forklift operatörü ≥ 1; `staff_break` yalnız personel ≥ 1; `truck_at_gate` her tesiste.
 
-- [ ] Adım 1: Unit testler: aynı girdi → aynı anlar; personelsiz tesiste `staff_break` yok; aynı anda en fazla 3; Türkiye günü sınırı 21:00Z.
-- [ ] Adım 2: Emulator testleri (İnceleme odağı 2–4): aynı anahtarla iki çağrı → tek ledger kaydı, aynı makbuz; farklı anahtarla ikinci → `MOMENT_ALREADY_RESOLVED`; süresi dolmuş → `MOMENT_NOT_ACTIVE`, bakiye değişmez; 7. çözüm → `MOMENT_DAILY_LIMIT`; sınır dolunca `getMyFacilityMoments` `moments:[]`.
-- [ ] Adım 3–4: Uygula; `npm run check`, emulator testleri.
+- [x] Adım 1: Unit testler: aynı girdi → aynı anlar; personelsiz tesiste `staff_break` yok; aynı anda en fazla 3; Türkiye günü sınırı 21:00Z.
+- [x] Adım 2: Emulator testleri (İnceleme odağı 2–4): aynı anahtarla iki çağrı → tek ledger kaydı, aynı makbuz; farklı anahtarla ikinci → `MOMENT_ALREADY_RESOLVED`; süresi dolmuş → `MOMENT_NOT_ACTIVE`, bakiye değişmez; 7. çözüm → `MOMENT_DAILY_LIMIT`; sınır dolunca `getMyFacilityMoments` `moments:[]`.
+- [x] Adım 3–4: Uygula; `npm run check`, emulator testleri.
 
 ### Görev 6: Görev türleri `road` ve `facility`
 

@@ -30,6 +30,7 @@ const errors = {
   QUEST_EXPIRED: "failed-precondition", LOGIN_REWARD_CLAIMED: "failed-precondition",
   COMMAND_RATE_LIMITED: "resource-exhausted", READ_RATE_LIMITED: "resource-exhausted",
   ROUTE_NOT_AVAILABLE: "failed-precondition", REROUTE_LIMIT_REACHED: "resource-exhausted",
+  MOMENT_NOT_ACTIVE: "failed-precondition", MOMENT_ALREADY_RESOLVED: "already-exists", MOMENT_DAILY_LIMIT: "resource-exhausted",
 } as const satisfies Record<string, FunctionsErrorCode>;
 export type CommandErrorCode = keyof typeof errors;
 

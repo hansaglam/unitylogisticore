@@ -1,5 +1,6 @@
 import { readMyWorldEvents } from "./liveOps";
 import { claimLoginRewardCommand, claimQuestRewardCommand, readMyDailyState } from "./dailyQuests";
+import { readMyFacilityMoments, resolveFacilityMomentCommand } from "./facilityMoments";
 import { cancelConstructionCommand, claimStructureCompletionCommand, placeStructureCommand, provisionCompanyStarterFacilityCommand, readMyFacilityState } from "./facility";
 import { claimOfflineEarningsCommand, readMyOfflineEarnings } from "./offlineEarnings";
 import { fireStaffCommand, hireStaffCommand, readMyStaff, readStaffHiringOptions } from "./staff";
@@ -143,3 +144,5 @@ export const getStaffHiringOptions = read("getStaffHiringOptions", (db, auth, da
 export const getMyDailyState = read("getMyDailyState", (db, auth, data) => readMyDailyState(db, auth, data));
 export const claimLoginReward = command((db, auth, data) => claimLoginRewardCommand(db, auth, data));
 export const claimQuestReward = command((db, auth, data) => claimQuestRewardCommand(db, auth, data));
+export const getMyFacilityMoments = read("getMyFacilityMoments", (db, auth, data) => readMyFacilityMoments(db, auth, data));
+export const resolveFacilityMoment = command((db, auth, data) => resolveFacilityMomentCommand(db, auth, data));

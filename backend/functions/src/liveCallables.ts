@@ -28,4 +28,6 @@ export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.fr
   deleteMyAccount: "İ7: opens at İ9 together with the client sign-in flag (AccountFeatures.SignIn). Both stores require it at launch.",
   rerouteDelivery: "İ3 reroute (ROUTE_CHOICE_CONTRACT §5): opens at İ9 once the client offers route changes.",
   getMyRoadEvents: "İ3 road events (ROUTE_CHOICE_CONTRACT §4): opens at İ9 once the client draws road events.",
+  getMyFacilityMoments: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",
+  resolveFacilityMoment: "İ10 facility moments (FACILITY_MOMENTS_CONTRACT §9): opened in live together with the owner.",
 });

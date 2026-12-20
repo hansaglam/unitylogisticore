@@ -667,3 +667,5 @@ await import('./contractV8.emulators.test.mjs');
 await import('./contractV9.emulators.test.mjs');
 // İ10: getMyDeliveries upcomingEvent (event ahead, reroute preview = result, limit, v8 shape).
 await import('./upcomingEvent.emulators.test.mjs');
+// İ10: facility moments (FACILITY_MOMENTS_CONTRACT): state filter, pay once, expiry, daily limit, 21:00Z day.
+await import('./facilityMoments.emulators.test.mjs');
