@@ -20,7 +20,7 @@ import { arrivalTime, claimPayload, deliveryIdFor, MAX_TIMESTAMP, reroutePayload
 import { ContractTerms } from "./contractModel";
 import { CostCatalog } from "./operatingCosts";
 import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUTE_KINDS, trRoadNetwork } from "./roadNetworkModel";
-import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadEventDto } from "./roadEventsModel";
+import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadDelayDto, roadEventDto } from "./roadEventsModel";
 import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY, reroutePath,
   rerouteQuote, schedule, Schedule, validatePlan } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
@@ -197,8 +197,7 @@ function planDto(road:Road,terms:ContractTerms,costs:CostCatalog|undefined,activ
     const e=activeEventAt(road.network.version,edge,now,road.eventPolicy);return e?[e.eventId]:[];}):[];
   return {policy:ROUTE_PLAN_POLICY,rerouteCount:road.route.rerouteCount,maxReroutes:road.maxReroutes,passedNodeIndex:passed,
     nodeTimes:known.nodeTimes.map(t=>new Date(t).toISOString()),
-    delays:known.delays.filter(d=>d.appliedAt<=now).map(d=>({eventId:d.event.eventId,edgeId:d.event.edgeId,type:d.event.type,extraMinutes:d.event.extraMinutes,
-      extraMs:d.extraMs,appliedAt:new Date(d.appliedAt).toISOString()})),
+    delays:known.delays.filter(d=>d.appliedAt<=now).map(roadDelayDto),
     eventsAhead:ahead,rerouteOptions:active?rerouteChoices(road,terms,costs,now):[]};
 }
 

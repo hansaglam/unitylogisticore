@@ -994,7 +994,20 @@ namespace LogistiCore.EditorTools
                 { MapContent.OceanPacific, Row("Pacific Ocean", "Büyük Okyanus", "Pazifischer Ozean") },
                 { MapContent.OceanIndian, Row("Indian Ocean", "Hint Okyanusu", "Indischer Ozean") },
                 { MapContent.OceanArctic, Row("Arctic Ocean", "Arktik Okyanusu", "Arktischer Ozean") },
-                { MapContent.OceanSouthern, Row("Southern Ocean", "Güney Okyanusu", "Südlicher Ozean") }
+                { MapContent.OceanSouthern, Row("Southern Ocean", "Güney Okyanusu", "Südlicher Ozean") },
+                { MapContent.PlaceBoluDagi, Row("Bolu Mountain", "Bolu Dağı", "Bolu-Berg") },
+                { MapContent.PlaceIlgaz, Row("Ilgaz Mountain", "Ilgaz Dağı", "Ilgaz-Berg") },
+                { MapContent.PlaceAlacabel, Row("Alacabel Pass", "Alacabel Geçidi", "Alacabel-Pass") },
+                { MapContent.PlaceSertavul, Row("Sertavul Pass", "Sertavul Geçidi", "Sertavul-Pass") },
+                { MapContent.PlaceGulek, Row("Cilician Gates", "Gülek Boğazı", "Kilikische Pforte") },
+                { MapContent.PlaceSahara, Row("Sahara Pass", "Sahara Geçidi", "Sahara-Pass") },
+                { MapContent.PlaceTahir, Row("Tahir Pass", "Tahir Geçidi", "Tahir-Pass") },
+                { MapContent.PlaceZigana, Row("Zigana Pass", "Zigana Geçidi", "Zigana-Pass") },
+                { MapContent.PlaceKop, Row("Kop Pass", "Kop Geçidi", "Kop-Pass") },
+                { MapContent.PlaceSipikor, Row("Sipikör Pass", "Sipikör Geçidi", "Sipikör-Pass") },
+                { MapContent.PlaceEgribel, Row("Eğribel Pass", "Eğribel Geçidi", "Eğribel-Pass") },
+                { MapContent.PlaceGuzeldere, Row("Güzeldere Pass", "Güzeldere Geçidi", "Güzeldere-Pass") },
+                { MapContent.PlaceIstanbulBridges, Row("Istanbul bridges", "İstanbul köprüleri", "Istanbuler Brücken") }
             };
         }
 

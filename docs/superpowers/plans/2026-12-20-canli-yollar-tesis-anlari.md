@@ -65,10 +65,10 @@
 
 **Arayüzler:** Üretir `ROAD_PLACE_KEYS: Readonly<Record<string, string>>` (edgeId → placeKey) ve `placeKeyForEdge(edgeId: string): string | undefined`. Adlar ağ hash'ine giren `roadNetwork` verisinin dışında tutulur (yeni ağ sürümü gerekmez). `getMyDeliveries` DTO'sundaki `plan.delays[]` öğelerine isteğe bağlı `placeKey` eklenir (Görev 9'daki gecikme notu için; tür mevcut `type` alanında, ayrı `eventType` yok).
 
-- [ ] Adım 1: Test: bütün `mountainPass` kenarlarının bir `placeKey`'i var; her anahtar `trGeoData` içinde var olan bir kenara işaret ediyor; `e-81-14` → `place.tr.bolu_dagi`; `lc_tr_roads_v1` hash'i değişmedi.
-- [ ] Adım 2: Koş, başarısız olduğunu gör.
-- [ ] Adım 3: Tabloyu yaz (önce dağ geçitleri; Bolu Dağı, Sertavul, Zigana, Kop, İstanbul köprüleri); DTO'ya `placeKey` ekle. Adlar Map tablolarına en/tr/de.
-- [ ] Adım 4: `npm run check` geçer.
+- [x] Adım 1: Test: bütün `mountainPass` kenarlarının bir `placeKey`'i var; her anahtar `trGeoData` içinde var olan bir kenara işaret ediyor; `e-81-14` → `place.tr.bolu_dagi`; `lc_tr_roads_v1` hash'i değişmedi.
+- [x] Adım 2: Koş, başarısız olduğunu gör.
+- [x] Adım 3: Tabloyu yaz (önce dağ geçitleri; Bolu Dağı, Sertavul, Zigana, Kop, İstanbul köprüleri); DTO'ya `placeKey` ekle. Adlar Map tablolarına en/tr/de.
+- [x] Adım 4: `npm run check` geçer.
 
 ### Görev 3: `road_events_v3` ve `clear_road`
 

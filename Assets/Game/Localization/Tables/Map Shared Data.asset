@@ -603,6 +603,58 @@ MonoBehaviour:
     m_Key: map.transport.title
     m_Metadata:
       m_Items: []
+  - m_Id: 23385032472039424
+    m_Key: place.tr.bolu_dagi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788160
+    m_Key: place.tr.ilgaz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788161
+    m_Key: place.tr.alacabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788162
+    m_Key: place.tr.sertavul
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788163
+    m_Key: place.tr.gulek
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788164
+    m_Key: place.tr.sahara
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788165
+    m_Key: place.tr.tahir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788166
+    m_Key: place.tr.zigana
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788167
+    m_Key: place.tr.kop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788168
+    m_Key: place.tr.sipikor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788169
+    m_Key: place.tr.egribel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788170
+    m_Key: place.tr.guzeldere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788171
+    m_Key: place.tr.istanbul_bridges
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

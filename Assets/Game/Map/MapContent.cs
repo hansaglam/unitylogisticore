@@ -73,6 +73,22 @@ namespace LogistiCore.Map
         /// <summary>Short tag on a locked region (Europe in v2.0): "Coming soon" / "Yakında" / "Demnächst".</summary>
         public const string LockedSoon = "map.locked.soon";
 
+        // İ10 (ROUTE_CHOICE_CONTRACT "İ10 eki"): road place names. The backend sends the key on a road event and on a delay
+        // (ROAD_PLACE_KEYS in backend/functions/src/roadPlaceNames.ts); an edge without a key is named from its end cities.
+        public const string PlaceBoluDagi = "place.tr.bolu_dagi";
+        public const string PlaceIlgaz = "place.tr.ilgaz";
+        public const string PlaceAlacabel = "place.tr.alacabel";
+        public const string PlaceSertavul = "place.tr.sertavul";
+        public const string PlaceGulek = "place.tr.gulek";
+        public const string PlaceSahara = "place.tr.sahara";
+        public const string PlaceTahir = "place.tr.tahir";
+        public const string PlaceZigana = "place.tr.zigana";
+        public const string PlaceKop = "place.tr.kop";
+        public const string PlaceSipikor = "place.tr.sipikor";
+        public const string PlaceEgribel = "place.tr.egribel";
+        public const string PlaceGuzeldere = "place.tr.guzeldere";
+        public const string PlaceIstanbulBridges = "place.tr.istanbul_bridges";
+
         /// <summary>
         /// Rows of the bottom-left transport menu, top to bottom: Road, Rail, Sea, Air.
         /// </summary>
@@ -189,8 +205,39 @@ namespace LogistiCore.Map
             OceanPacific,
             OceanIndian,
             OceanArctic,
-            OceanSouthern
+            OceanSouthern,
+            PlaceBoluDagi,
+            PlaceIlgaz,
+            PlaceAlacabel,
+            PlaceSertavul,
+            PlaceGulek,
+            PlaceSahara,
+            PlaceTahir,
+            PlaceZigana,
+            PlaceKop,
+            PlaceSipikor,
+            PlaceEgribel,
+            PlaceGuzeldere,
+            PlaceIstanbulBridges
         });
+
+        /// <summary>Road place names (İ10), the keys the backend may send as <c>placeKey</c>.</summary>
+        public static readonly string[] PlaceKeys =
+        {
+            PlaceBoluDagi,
+            PlaceIlgaz,
+            PlaceAlacabel,
+            PlaceSertavul,
+            PlaceGulek,
+            PlaceSahara,
+            PlaceTahir,
+            PlaceZigana,
+            PlaceKop,
+            PlaceSipikor,
+            PlaceEgribel,
+            PlaceGuzeldere,
+            PlaceIstanbulBridges
+        };
 
         public static readonly string[] WaterKeys =
         {

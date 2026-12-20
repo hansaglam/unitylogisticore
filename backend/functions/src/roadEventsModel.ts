@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { invalid, safe } from "./economyModel";
 import { digest } from "./logisticsModel";
 import type { RoadEdge, RoadNetwork } from "./roadNetworkModel";
+import { placeKeyForEdge } from "./roadPlaceNames";
 
 /**
  * İ3 road events (ROUTE_CHOICE_CONTRACT §4). Nothing is stored: an event is a pure function of the network version, the edge
@@ -111,7 +112,19 @@ export function activeEvents(network: RoadNetwork, timeMs: number, policy: strin
     .flatMap(edge => { const e = activeEventAt(network.version, edge, timeMs, policy); return e ? [e] : []; });
 }
 
+/** İ10: the optional place key (ROUTE_CHOICE_CONTRACT "İ10 eki") is written only for a named edge; never null. */
+function placeKeyField(edgeId: string): { placeKey?: string } {
+  const placeKey = placeKeyForEdge(edgeId);
+  return placeKey ? { placeKey } : {};
+}
+
 export function roadEventDto(e: RoadEvent) {
   return { eventId: e.eventId, edgeId: e.edgeId, type: e.type, extraMinutes: e.extraMinutes,
-    startsAt: new Date(e.startsAt).toISOString(), endsAt: new Date(e.endsAt).toISOString() };
+    startsAt: new Date(e.startsAt).toISOString(), endsAt: new Date(e.endsAt).toISOString(), ...placeKeyField(e.edgeId) };
+}
+
+/** getMyDeliveries plan.delays[] item (ROUTE_CHOICE_CONTRACT §5; İ10 adds the optional placeKey). */
+export function roadDelayDto(d: { event: RoadEvent; appliedAt: number; extraMs: number }) {
+  return { eventId: d.event.eventId, edgeId: d.event.edgeId, type: d.event.type, extraMinutes: d.event.extraMinutes,
+    extraMs: d.extraMs, appliedAt: new Date(d.appliedAt).toISOString(), ...placeKeyField(d.event.edgeId) };
 }
