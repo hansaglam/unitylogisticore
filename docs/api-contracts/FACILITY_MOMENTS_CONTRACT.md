@@ -85,10 +85,11 @@ Doğrulama sırası (sunucu saati `now`, tek transaction):
 Yanıt:
 
 ```json
-{"protocolVersion":1,"serverTime":"...","result":{"momentId":"fm-1477470","status":"resolved","rewardMinor":"15000","rewardXp":5,
-  "balance":"<minor>","xp":1234,"level":4,"resolvedToday":3}}
+{"protocolVersion":1,"serverTime":"...","result":{"momentId":"fm-1477470","type":"pallet_tipped","status":"resolved","rewardMinor":"15000","rewardXp":5,
+  "currency":"LGC","scale":2,"balance":"<minor>","xp":1234,"level":4,"resolvedToday":3}}
 ```
 
+- `type` ödenen anın türüdür (çözüm anındaki durumla, §2.1); `rewardMinor` (minor unit string), `rewardXp`, `currency`, `scale` ödenen ödüldür. İstemci ödülü yalnız bu makbuzdan gösterir.
 - `balance` minor unit string; `xp`, `level`, `resolvedToday` tamsayı. Değerler ödemeden sonraki durumdur.
 - Şirket Puanı olayı yazılmaz.
 

@@ -214,10 +214,12 @@ Durum: **FINAL** (20 Aralık 2026; açık sorular sahibin Claude'a bıraktığı
 | --- | --- | --- |
 | `startDelivery` | `road` / `avoid_event` | Rota seçimli (v3+) sözleşmede başlatılan rotanın kenarlarında `now` anında etkin olay **yok**, aynı sözleşmenin en az bir başka rota seçeneğinde `now` anında etkin olay **var** (`getMyContracts.routeOptions[].activeEventIds` ile aynı hesap) |
 | `rerouteDelivery` | `road` / `reroute_event` | `now` anında eski kalan yolun henüz girilmemiş kenarlarında en az bir etkin olay var ve yeni kalan yol bu olayların kenarlarından hiçbirini içermiyor |
-| `claimDeliveryReward` | `road` / `winter_pass` | Teslimatın sürülen (birleşik) rotası en az bir `mountainPass` kenarı içeriyor ve teslimat kışın başladı (ilk ayağın `startedAtMs`'i, teslimatın kendi olay politikasının kış tanımıyla: Türkiye saatinde Aralık–Mart) |
+| `claimDeliveryReward` | `road` / `winter_pass` | Teslimatın sürülen (birleşik) rotası, yani yeniden rotalamalardan sonraki son planı, en az bir `mountainPass` kenarı içeriyor (geçitli başlayıp geçitsiz rotaya geçen teslimat ilerletmez) ve teslimat kışın başladı (ilk ayağın `startedAtMs`'i, teslimatın kendi olay politikasının kış tanımıyla: Türkiye saatinde Aralık–Mart) |
 | `resolveFacilityMoment` | `facility` | Ödül yazıldı (FACILITY_MOMENTS_CONTRACT §4 adım 5) |
 
 - `startDelivery` ve `rerouteDelivery` bugün görev kancası taşımaz; bu ekle ikisi de kurallar + bugünün belgesini okur ve yazar (§9 maliyetine +2 read / +1 write).
+- `winter_pass` ödül anında ilerler (20 Aralık sahip kararı): istemci `claimDeliveryReward`'ı çağırmaya başlayana kadar (v2.0'ın kalan işlerinde ilk sıra) bu görev ilerlemez.
+- Koşulu sağlayan her komut ilerletir; aynı teslimatın ikinci uygun rota değiştirmesi de sayılır. `lc_dev_daily_quests_v3`'teki `road` görevlerinin hedefi 1 olduğu için bu pratikte tek sayımdır.
 - Her eşleşen claim edilmemiş slot `progress = min(target, progress + 1)` (§4 ile aynı). `QuestEvent` iki tür kazanır: `{kind:"road", roadKind}` ve `{kind:"facility"}`.
 
 ### `getMyDailyState`
