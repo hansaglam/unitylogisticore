@@ -101,6 +101,7 @@ namespace LogistiCore.Map
         bool _shellSearched;
         int _shellSearchFrame;
         bool _placedContextOpen;
+        float _placedNamesEdge = float.PositiveInfinity;
         const int ShellSearchFrames = 20;
         // Map controls the city names keep clear of: the transport button and its open list (fb8 6), and the
         // floating tab bar, the status chip and the road event icons (visual identity step 6: a name without a
@@ -511,7 +512,8 @@ namespace LogistiCore.Map
                 width == _lastWidth &&
                 height == _lastHeight &&
                 !ObstaclesMoved() &&
-                ContextOpen() == _placedContextOpen)
+                ContextOpen() == _placedContextOpen &&
+                NamesEdge().Equals(_placedNamesEdge))
             {
                 return;
             }
@@ -519,6 +521,7 @@ namespace LogistiCore.Map
             // The names keep out of the right-hand panel: place them again when it opens or closes, even when the
             // camera stays where it was.
             _placedContextOpen = ContextOpen();
+            _placedNamesEdge = NamesEdge();
             _placedObstacleCount = _obstacleCount;
             for (var i = 0; i < _obstacleCount; i++)
                 _placedObstacles[i] = _obstacles[i];
@@ -1168,6 +1171,9 @@ namespace LogistiCore.Map
             RefreshPlates(unit);
             RefreshOrder();
             var viewport = LabelViewport(width, height, PosedSafeArea ?? Screen.safeArea, ContextOpen());
+            var namesShell = Shell();
+            if (namesShell != null)
+                viewport = namesShell.KeepNamesOut(viewport);
             if (_canvas == null && labelRoot != null)
                 _canvas = labelRoot.GetComponentInParent<Canvas>();
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera
@@ -1381,6 +1387,13 @@ namespace LogistiCore.Map
         {
             var shell = Shell();
             return shell != null && shell.ContextOpen;
+        }
+
+        /// <summary>Where the names stop while the Fleet panel is open (<see cref="MapCommandShell.KeepNamesOut"/>).</summary>
+        float NamesEdge()
+        {
+            var shell = Shell();
+            return shell != null ? shell.NamesEdge : float.PositiveInfinity;
         }
 
         MapCommandShell Shell()

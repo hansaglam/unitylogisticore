@@ -229,6 +229,33 @@ namespace LogistiCore.Map
         public bool ManagementOpen => _management != null && _management.IsOpen;
 
         /// <summary>
+        /// Owner decision 9 (18 Dec): the Fleet panel (and its Shop) is glass, and no city, sea or country name reads
+        /// through it. The name layers place their names in <paramref name="viewport"/> cut at the panel's left edge:
+        /// the compact panel keeps the names to the map on its left, the expanded one covers the whole map and leaves
+        /// no room for a name. Other panels and a closed panel leave the viewport as it is.
+        /// </summary>
+        internal Rect KeepNamesOut(Rect viewport)
+        {
+            var edge = NamesEdge;
+            if (edge >= viewport.xMax)
+                return viewport;
+            var right = Mathf.Max(viewport.xMin, edge);
+            return new Rect(viewport.xMin, viewport.yMin, right - viewport.xMin, viewport.height);
+        }
+
+        /// <summary>The screen x the names stop at while the Fleet panel is open; +infinity otherwise.</summary>
+        internal float NamesEdge
+        {
+            get
+            {
+                if (_management == null || !_management.IsOpen || _management.Module != MapModule.Fleet)
+                    return float.PositiveInfinity;
+                var frame = _management.PlacedScreenFrame;
+                return frame.width < 1f ? float.PositiveInfinity : frame.xMin;
+            }
+        }
+
+        /// <summary>
         /// Bottom-left transport control that replaced the left rail.
         /// </summary>
         public MapTransportMenu Transport => _transport;

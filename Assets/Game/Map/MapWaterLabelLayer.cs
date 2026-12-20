@@ -297,7 +297,7 @@ namespace LogistiCore.Map
                 glyph,
                 _measured,
                 line,
-                metrics.Viewport,
+                _shell != null ? _shell.KeepNamesOut(metrics.Viewport) : metrics.Viewport,
                 _blockers,
                 blockerCount,
                 lines,

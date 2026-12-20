@@ -234,6 +234,8 @@ namespace LogistiCore.Map
             _heldSize = size;
 
             var metrics = MapCommandLayout.Evaluate(width, height, safe, contextOpen);
+            // Owner decision 9: no name under the Fleet panel.
+            var namesViewport = _shell != null ? _shell.KeepNamesOut(metrics.Viewport) : metrics.Viewport;
             var scale = MapHudLayout.CanvasScale(width, height);
             if (scale < 0.05f)
                 scale = 1f;
@@ -262,7 +264,7 @@ namespace LogistiCore.Map
                 glyph,
                 _measured,
                 line,
-                metrics.Viewport,
+                namesViewport,
                 _chosen,
                 _occupied,
                 scope);
@@ -285,7 +287,7 @@ namespace LogistiCore.Map
                 glyph,
                 _measured,
                 line,
-                metrics.Viewport,
+                namesViewport,
                 _occupied,
                 _obstacles,
                 obstacleCount,
@@ -299,7 +301,7 @@ namespace LogistiCore.Map
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera
                 ? _canvas.worldCamera
                 : null;
-            PlaceAggregateCaption(language, fontSize, canvasScale, line, metrics.Viewport, center, units, width, height, eventCamera);
+            PlaceAggregateCaption(language, fontSize, canvasScale, line, namesViewport, center, units, width, height, eventCamera);
 
             for (var slot = 0; slot < _texts.Length; slot++)
             {
