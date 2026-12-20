@@ -95,8 +95,9 @@ export function resolveFacilityMomentCommand(db: Firestore, auth: { uid: string 
       // Write phase: no further reads. No Company Score event (COMPANY_SCORE_CONTRACT).
       tx.set(ref, { schemaVersion: 1, resolvedIds: [...day.resolvedIds, momentId], count: day.count + 1 });
       const result = plan.apply();
-      return { momentId, status: "resolved", rewardMinor: String(moment.rewardMinor), rewardXp: moment.rewardXp,
-        balance: result.balance, xp: result.xp, level: result.level, resolvedToday: day.count + 1 };
+      // §4: the client shows the reward from this receipt only.
+      return { momentId, type: moment.type, status: "resolved", rewardMinor: String(moment.rewardMinor), rewardXp: moment.rewardXp,
+        currency: result.currency, scale: result.scale, balance: result.balance, xp: result.xp, level: result.level, resolvedToday: day.count + 1 };
     },
   });
 }

@@ -106,8 +106,10 @@ test('facility moments on the emulators', { timeout: 300000 }, async t => {
       const before = await balance(), xpBefore = await xp();
       const first = await resolve('resolve_1', m.momentId);
       assert.deepEqual(await resolve('resolve_1', m.momentId), first);
-      assert.deepEqual(Object.keys(first.result).sort(), ['balance', 'level', 'momentId', 'resolvedToday', 'rewardMinor', 'rewardXp', 'status', 'xp']);
-      assert.equal(first.result.momentId, m.momentId); assert.equal(first.result.status, 'resolved');
+      assert.deepEqual(Object.keys(first.result).sort(), ['balance', 'currency', 'level', 'momentId', 'resolvedToday', 'rewardMinor', 'rewardXp', 'scale',
+        'status', 'type', 'xp']);
+      assert.equal(first.result.momentId, m.momentId); assert.equal(first.result.status, 'resolved'); assert.equal(first.result.type, m.type);
+      assert.equal(first.result.currency, 'LGC'); assert.equal(first.result.scale, 2);
       assert.equal(first.result.rewardMinor, m.rewardMinor); assert.equal(first.result.rewardXp, m.rewardXp); assert.equal(first.result.resolvedToday, 1);
       assert.equal(await balance(), before + Number(m.rewardMinor)); assert.equal(first.result.balance, String(before + Number(m.rewardMinor)));
       assert.equal(await xp(), xpBefore + m.rewardXp); assert.equal(first.result.xp, xpBefore + m.rewardXp);
