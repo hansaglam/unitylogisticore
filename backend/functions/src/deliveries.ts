@@ -20,6 +20,7 @@ import { arrivalTime, claimPayload, deliveryIdFor, MAX_TIMESTAMP, reroutePayload
 import { ContractTerms } from "./contractModel";
 import { CostCatalog } from "./operatingCosts";
 import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUTE_KINDS, trRoadNetwork } from "./roadNetworkModel";
+import { NEW_OFFER_MS_PER_DRIVE_MINUTE } from "./devContractIds";
 import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadDelayDto, roadEventDto } from "./roadEventsModel";
 import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, notEnteredEdges, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY,
   reroutePath, rerouteAvoidsEvent, rerouteQuote, schedule, Schedule, startAvoidsEvent, upcomingEventDto, validatePlan, winterPassDelivery } from "./routePlanModel";
@@ -271,7 +272,7 @@ export async function readMyRoadEvents(db:Firestore,auth:{uid:string}|undefined,
         for(const e of own)if(ahead.has(e.edgeId))onMyRoutes.set(e.eventId,[...(onMyRoutes.get(e.eventId)??[]),delivery.deliveryId]);
       }
       return {serverTime:new Date(now).toISOString(),result:{networkVersion:network.version,eventPolicy:ROAD_EVENT_POLICY,winter:isWinter(now,ROAD_EVENT_POLICY),
-        events:events.map(roadEventDto),onMyRoutes:[...onMyRoutes].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([eventId,deliveryIds])=>({eventId,deliveryIds:deliveryIds.sort()}))}};
+        events:events.map(e=>roadEventDto(e,NEW_OFFER_MS_PER_DRIVE_MINUTE)),onMyRoutes:[...onMyRoutes].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([eventId,deliveryIds])=>({eventId,deliveryIds:deliveryIds.sort()}))}};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:result.result};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error,"getMyRoadEvents");}

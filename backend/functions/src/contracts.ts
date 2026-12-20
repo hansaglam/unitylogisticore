@@ -22,7 +22,7 @@ import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNe
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
 import type { CostCatalog } from "./operatingCosts";
-import { eventIdsOnRoute, optionFor, optionTerms } from "./routePlanModel";
+import { eventsOnRoute, optionFor, optionTerms } from "./routePlanModel";
 
 /** İ2: the pinned road network the catalog names, checked against the source copy (reads only). */
 async function roadContext(tx: Transaction, db: Firestore, config: RoadContractConfig, companyId: string, epoch: number,
@@ -176,7 +176,7 @@ export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,d
         await readPinnedCosts(tx,db,state,contract.terms);
       }
       const now=clockTime(clock);
-      return {items:contracts.map(c=>contractDto(c,now,eventIdsOnRoute(c.terms,now))),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
+      return {items:contracts.map(c=>contractDto(c,now,undefined,eventsOnRoute(c.terms,now))),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyContracts");}

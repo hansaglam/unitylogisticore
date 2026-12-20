@@ -22,6 +22,11 @@ export const LOCAL_DEV_CONTRACT_V8 = "lc_dev_contract_v8";
 /** İ10 (20 Dec): lc_dev_contract_v8 pinned to road_events_v3 (clear roads on motorways) with _v9 template ids (ROUTE_CHOICE_CONTRACT
  * "İ10 eki"). Pay, XP, costs, durations, ranges, pools, routes and the cargo draw unchanged; v1–v8 keep working. */
 export const LOCAL_DEV_CONTRACT_V9 = "lc_dev_contract_v9";
+/** The catalog new offer pools come from (generateCompanyContractOffers). */
+export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V9;
+/** Görev 8 (ROUTE_CHOICE_CONTRACT "Görev 8 eki"): the msPerDriveMinute of NEW_OFFER_CONTRACT_VERSION's roadNetwork. getMyRoadEvents
+ * gives each event's extraMs with it ("for new jobs"); a unit test keeps it equal to the catalog's value. */
+export const NEW_OFFER_MS_PER_DRIVE_MINUTE = 800;
 /** FB12: cargo ids (fixed; the client names them) and weight ranges in kg, multiples of DEV_CARGO_STEP_KG. Every truck the dev
  * world sells is lc_starter_truck (lc_dev_fleet_v2, 5,000 kg), so no range goes above 5,000 kg. */
 export const DEV_CARGO_STEP_KG = 500;

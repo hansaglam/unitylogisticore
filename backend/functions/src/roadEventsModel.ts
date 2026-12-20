@@ -141,8 +141,10 @@ function placeKeyField(edgeId: string): { placeKey?: string } {
   return placeKey ? { placeKey } : {};
 }
 
-export function roadEventDto(e: RoadEvent) {
+/** getMyRoadEvents events[] item. Görev 8: with msPerDriveMinute (the new offers' timing) also extraMs ("Görev 8 eki"). */
+export function roadEventDto(e: RoadEvent, msPerDriveMinute?: number) {
   return { eventId: e.eventId, edgeId: e.edgeId, type: e.type, extraMinutes: e.extraMinutes,
+    ...(msPerDriveMinute === undefined ? {} : { extraMs: e.extraMinutes * msPerDriveMinute }),
     startsAt: new Date(e.startsAt).toISOString(), endsAt: new Date(e.endsAt).toISOString(), ...placeKeyField(e.edgeId) };
 }
 

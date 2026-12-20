@@ -2,6 +2,7 @@ import { Firestore } from "firebase-admin/firestore";
 import { parseCommandRequest } from "./commands";
 import { clockTime, epochFor, ServerClock, serverClock } from "./contractModel";
 import { generateContractOffers } from "./contracts";
+import { NEW_OFFER_CONTRACT_VERSION } from "./devContractIds";
 import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { STARTER_DRIVER, STARTER_TRUCK, validateSelection } from "./fleet";
 import { assertLocalEnvironment } from "./localEnvironment";
@@ -26,7 +27,7 @@ export function generateCompanyContractOffersCommand(
   assertLocalEnvironment(process.env, true);
   parseCommandRequest(data);
   return generateContractOffers(db, auth, data, {
-    configVersion: LOCAL_DEV_CONTRACT_V9,
+    configVersion: NEW_OFFER_CONTRACT_VERSION,
     epoch: epochFor(clockTime(clock), DEV_CONTRACT_V4_POOL.epochDurationMs),
     assets: validateSelection([
       { assetId: STARTER_TRUCK, kind: "truck" },

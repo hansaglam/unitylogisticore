@@ -669,3 +669,5 @@ await import('./contractV9.emulators.test.mjs');
 await import('./upcomingEvent.emulators.test.mjs');
 // İ10: facility moments (FACILITY_MOMENTS_CONTRACT): state filter, pay once, expiry, daily limit, 21:00Z day.
 await import('./facilityMoments.emulators.test.mjs');
+// Görev 8: getMyContracts routeOptions[].activeEvents and getMyRoadEvents events[].extraMs (real-time extra).
+await import('./realTimeExtra.emulators.test.mjs');

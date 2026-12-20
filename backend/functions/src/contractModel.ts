@@ -169,13 +169,22 @@ export function acceptPayload(data: unknown): { contractId: string; routeId?: st
   catch { throw new CommandError("INVALID_ARGUMENT"); }
   return Object.hasOwn(data, "routeId") ? { contractId, routeId: routeIdPayload((data as DocumentData).routeId) } : { contractId };
 }
-/** İ3 route options for the read DTO: each with its own costs (string amounts, warehouse bonus included) and active event ids. */
-export function routeOptionsDto(t: ContractTerms, eventIdsOn?: (edgeIds: string[]) => string[]) {
-  return t.routeChoice ? { routeOptions: t.routeChoice.options.map(o => ({ routeId: o.routeId, kind: o.kind, nodeIds: [...o.nodeIds], edgeIds: [...o.edgeIds],
-    distanceKm: o.distanceKm, motorwayKm: o.motorwayKm, mountainPass: o.mountainPass, driveMinutes: o.driveMinutes, durationMs: o.durationMs, xp: o.xp,
-    settlement: (settlementDto(optionTerms(t, o)) as { settlement?: unknown }).settlement, activeEventIds: eventIdsOn ? eventIdsOn(o.edgeIds) : [] })) } : {};
+/** Görev 8: a route option's active events in real time: extraMinutes × the contract's own msPerDriveMinute (negative for a clear road). */
+export type EventsOn = (edgeIds: string[]) => { eventId: string; extraMinutes: number }[];
+/** İ3 route options for the read DTO: each with its own costs (string amounts, warehouse bonus included) and active event ids.
+ * Görev 8: with eventsOn, also activeEvents [{eventId, extraMs}] (ROUTE_CHOICE_CONTRACT "Görev 8 eki"); the ids come from the same events. */
+export function routeOptionsDto(t: ContractTerms, eventIdsOn?: (edgeIds: string[]) => string[], eventsOn?: EventsOn) {
+  const choice = t.routeChoice;
+  return choice ? { routeOptions: choice.options.map(o => {
+    const events = eventsOn ? eventsOn(o.edgeIds) : undefined;
+    return { routeId: o.routeId, kind: o.kind, nodeIds: [...o.nodeIds], edgeIds: [...o.edgeIds],
+      distanceKm: o.distanceKm, motorwayKm: o.motorwayKm, mountainPass: o.mountainPass, driveMinutes: o.driveMinutes, durationMs: o.durationMs, xp: o.xp,
+      settlement: (settlementDto(optionTerms(t, o)) as { settlement?: unknown }).settlement,
+      activeEventIds: events ? events.map(e => e.eventId) : eventIdsOn ? eventIdsOn(o.edgeIds) : [],
+      activeEvents: (events ?? []).map(e => ({ eventId: e.eventId, extraMs: e.extraMinutes * choice.msPerDriveMinute })) };
+  }) } : {};
 }
-export function contractDto(data: ReturnType<typeof validateContract>, now: number, eventIdsOn?: (edgeIds: string[]) => string[]) {
+export function contractDto(data: ReturnType<typeof validateContract>, now: number, eventIdsOn?: (edgeIds: string[]) => string[], eventsOn?: EventsOn) {
   const t = data.terms;
   return { ...settlementDto(t), ...(t.market?{market:marketDto(t.market)}:{}), contractId: data.contractId as string, status: data.status, expired: expired(data.status,data.expiresAt.toMillis(),now),
     originCityId:t.route.originCityId,destinationCityId:t.route.destinationCityId,routeId:t.route.id,...routeDto(t),cargoId:t.cargo.id,coldChain:t.coldChain??false,
@@ -183,5 +192,5 @@ export function contractDto(data: ReturnType<typeof validateContract>, now: numb
     candidateAssets:candidateAssetsDto(t.candidateAssets),
     minLevel:t.minLevel,configVersion:t.configVersion,logisticsVersion:t.logisticsVersion,economyVersion:t.economyVersion,
     expiresAt:data.expiresAt.toDate().toISOString(),acceptedAt:data.acceptedAt?.toDate().toISOString() ?? null,
-    ...routeOptionsDto(t,eventIdsOn),...(t.routeChoice?{selectedRouteId:data.selectedRouteId}:{}) };
+    ...routeOptionsDto(t,eventIdsOn,eventsOn),...(t.routeChoice?{selectedRouteId:data.selectedRouteId}:{}) };
 }

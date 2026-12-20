@@ -327,9 +327,15 @@ export function rerouteQuote(costs: CostCatalog, terms: ContractTerms, routeId: 
 
 /** İ3: ids of the road events active now on a route's edges (the source network; a route-choice contract pins its hash). */
 export function eventIdsOnRoute(terms: ContractTerms, now: number): ((edgeIds: string[]) => string[]) | undefined {
+  const on = eventsOnRoute(terms, now);
+  return on ? edgeIds => on(edgeIds).map(e => e.eventId) : undefined;
+}
+
+/** Görev 8: the road events active now on a route's edges, in edge order, with their (clamped) extraMinutes. */
+export function eventsOnRoute(terms: ContractTerms, now: number): ((edgeIds: string[]) => RoadEvent[]) | undefined {
   if (!terms.routeChoice) return undefined;
   if (terms.routing?.networkVersion !== TR_ROAD_NETWORK_VERSION || terms.routing.networkHash !== trRoadNetworkDigest()) invalid();
   const network = trRoadNetwork(), edges = new Map(network.edges.map(e => [e.id, e])), policy = terms.routeChoice.eventPolicy;
-  return edgeIds => edgeIds.flatMap(id => { const edge = edges.get(id); if (!edge) invalid(); const e = activeEventAt(network.version, edge, now, policy); return e ? [e.eventId] : []; });
+  return edgeIds => edgeIds.flatMap(id => { const edge = edges.get(id); if (!edge) invalid(); const e = activeEventAt(network.version, edge, now, policy); return e ? [e] : []; });
 }
 

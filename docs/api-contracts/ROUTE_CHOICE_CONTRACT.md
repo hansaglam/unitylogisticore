@@ -56,7 +56,7 @@ Her teklif için çıkıştan varışa en fazla üç rota hesaplanır:
 
 ### `getMyContracts` item ek alanları (protocolVersion 1 aynı)
 
-- `routeOptions` (yalnız v3): `[{"routeId","kind","nodeIds","edgeIds","distanceKm","motorwayKm","mountainPass","driveMinutes","durationMs","xp","settlement":{...},"activeEventIds":["ev-..."]}]`. `settlement` getMyContracts'taki `settlement` ile aynı biçimdedir (string tutarlar, depo bonusu dahil `netReward`). `activeEventIds`: okuma anında bu rotanın kenarlarında etkin olaylar (§4).
+- `routeOptions` (yalnız v3): `[{"routeId","kind","nodeIds","edgeIds","distanceKm","motorwayKm","mountainPass","driveMinutes","durationMs","xp","settlement":{...},"activeEventIds":["ev-..."]}]`. `settlement` getMyContracts'taki `settlement` ile aynı biçimdedir (string tutarlar, depo bonusu dahil `netReward`). `activeEventIds`: okuma anında bu rotanın kenarlarında etkin olaylar (§4). `activeEvents` (Görev 8 eki): aynı olaylar, sunucunun gerçek zamanlı ek süresiyle (`extraMs`).
 - `selectedRouteId` (yalnız v3): kabul edilmiş sözleşmede seçilen rota; teklifte `null`.
 - Eski alanlar (`routeId`, `routing`, `distanceKm`, `settlement`) aynı kalır ve en kısa rotayı gösterir.
 
@@ -95,7 +95,7 @@ Olaylar saklanmaz; **sunucu saatinden** ve kenar kimliğinden hesaplanır (aynı
   "onMyRoutes":[{"eventId":"ev-493000-e-08-75","deliveryIds":["<id>"]}]}}
 ```
 
-- `events`: şu an etkin bütün olaylar (dünya özeti, haritada kenar renklendirme için), kenar kimliği sırasıyla; kenar başına en fazla bir olay. `extraMinutes` sürüş dakikasıdır; oyun süresine çevrimi (`× msPerDriveMinute`) sözleşmeye bağlıdır ve teslimatın `plan.delays[].extraMs` alanında verilir.
+- `events`: şu an etkin bütün olaylar (dünya özeti, haritada kenar renklendirme için), kenar kimliği sırasıyla; kenar başına en fazla bir olay. `extraMinutes` sürüş dakikasıdır; oyun süresine çevrimi (`× msPerDriveMinute`) sözleşmeye bağlıdır ve teslimatın `plan.delays[].extraMs` alanında verilir. Görev 8 eki: her olay ayrıca yeni işlerin zamanlamasıyla `extraMs` taşır.
 - `onMyRoutes`: oyuncunun etkin teslimatlarının **henüz girilmemiş** kenarlarındaki etkin olaylar (en fazla 20 etkin teslimat okunur). Sözleşme seçeneklerindeki olaylar `getMyContracts.routeOptions[].activeEventIds`'tedir.
 - Hiçbir şey yazılmaz; oyuncu başına olay belgesi yoktur.
 
@@ -362,3 +362,34 @@ Yeni callable yoktur. `getMyRoadEvents` ve `rerouteDelivery` `LIVE_CLOSED_CALLAB
 ### Hata kodları
 
 Yeni kod yoktur. `ROUTE_NOT_AVAILABLE` ve `REROUTE_LIMIT_REACHED` §6 ile aynı. Başka şirketin teslimatı bugünkü gibi o şirketin yolunda bulunmaz ve mevcut teslimat komutları gibi `FAILED_PRECONDITION` verir.
+
+## Görev 8 eki — Gerçek zamanlı ek süre: `routeOptions[].activeEvents`, `events[].extraMs` (21 Aralık 2026)
+
+Durum: **APPROVED** (sahip, 21 Aralık 2026). Neden: oyuncu rota süresini gerçek zamanla görüyordu ("3dk 21sn", `durationMs`), olay gecikmesini ise sürüş dakikasıyla ("+1sa 30dk", `extraMinutes`); "3 dakikalık yolda 1,5 saat gecikme mi?" sorusu doğuyordu. İstemci dakikayı ms'e çevirmez (oyun kuralı kopyalanmaz); ms değerini sunucu verir. Yalnız alan eklenir: `protocolVersion` 1, istekler, komutlar, para ve süre kuralları, politika hash'leri ve katalog belgeleri değişmez. Yeni callable ve hata kodu yoktur.
+
+### `getMyContracts`: `routeOptions[].activeEvents`
+
+```json
+"activeEventIds":["ev-493000-e-81-14"],"activeEvents":[{"eventId":"ev-493000-e-81-14","extraMs":72000}]
+```
+
+- Rota seçimli (v3+) her seçenek `activeEvents` taşır. Olaylar ve sıraları `activeEventIds` ile aynıdır (seçeneğin kenar sırası); `activeEventIds` aynen kalır.
+- `extraMs = extraMinutes × msPerDriveMinute`. `msPerDriveMinute` **o sözleşmenin** pinlenmiş `routeChoice.msPerDriveMinute` değeridir (v3 katalogunda 600, v4–v9'da 800). `extraMinutes` olayın DTO'daki değeridir (`clear_road`'da alt sınırla kırpılmış ve negatif); bu yüzden `clear_road`'da `extraMs` de negatiftir.
+- Bu bir önizlemedir: gerçek gecikme §4'teki gibi araç kenara girdiği anda belirlenir ve teslimatın `plan.delays[].extraMs` alanında görünür; olay o ana kadar biterse gecikme hiç uygulanmaz.
+- Olaysız seçenekte `[]`. Rota seçimi olmayan sözleşmede `routeOptions` gibi bu alan da yoktur.
+
+### `getMyRoadEvents`: `events[].extraMs` (yeni işler için)
+
+- Dünya özetindeki her olay `extraMs` taşır: `extraMinutes × msPerDriveMinute`, burada `msPerDriveMinute` **yeni tekliflerin** kataloğununkidir (`generateCompanyContractOffers`'ın kullandığı katalog; bugün `lc_dev_contract_v9`, 800). Haritadaki olay etiketi bu değeri gösterir.
+- Daha eski bir katalogdan çıkmış sözleşme ve teslimatın ek süresi farklı olabilir. Sözleşmenin kendi değeri `routeOptions[].activeEvents[].extraMs`, teslimatın kendi değeri `plan.delays[].extraMs` (uygulanmış) ve `upcomingEvent.continueArrivalDeltaMs` (önizleme) alanlarındadır.
+- Yeni teklif kataloğu değişirse bu değer onunla birlikte değişir; sunucudaki sabit ile kataloğun değeri birim testiyle eşit tutulur.
+- `onMyRoutes` ve olayın öteki alanları değişmez.
+
+### İstemci
+
+- Ek süre her yerde rota süresiyle aynı biçimlendiriciden yazılır (ms → "54sn", "1dk 12sn"); `clear_road` kazancı eksiyle ("−12sn"). Alan yoksa süre yazılmaz; istemci dakikadan çevirmez.
+- Rota değiştirme seçeneklerinin başlığı sürüş dakikası yerine seçeneğin `expectedArrivalAt` değerinden "Varışa X" geri sayımıdır (sunucu saatine göre); yeni alan gerekmez.
+
+### Canlı ortam
+
+`getMyContracts` canlı listededir, yeni alan isteğe bağlıdır ve eski istemci onu yok sayar. `getMyRoadEvents` `LIVE_CLOSED_CALLABLES`'ta kalır.
