@@ -162,8 +162,8 @@ Genel kodlar (`INVALID_ARGUMENT`, `FAILED_PRECONDITION`, `IDEMPOTENCY_CONFLICT`,
 
 ## 10. Seed
 
-- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1` ve `lc_dev_daily_quests_v2`'yi yazar (v1 değişmez; yeni günler v2 ile açılır, §3.2).
-- `npm run seed:emulator-player` gerçek komutlarla oynar (teslimat, işe alım, rampa): bugünün görev belgesi oluşur, kolay slot (her zaman çok adımlı teslimat görevi) **devam eden** (1/2 veya 1/3) görünür; giriş ödülü claim edilmez, **alınabilir** görünür. Gün UTC+3 21:00Z'de döndüğü için ertesi gün görevler yeniden 0'dan başlar.
+- `npm run seed:emulator` dev dünyası `v2DailyQuestRules/lc_dev_daily_quests_v1`, `lc_dev_daily_quests_v2` ve (İ10) `lc_dev_daily_quests_v3`'ü yazar (v1 ve v2 değişmez; yeni günler en yeni seed'li sürümle açılır, §3.2).
+- `npm run seed:emulator-player` gerçek komutlarla oynar (teslimat, işe alım, rampa): bugünün görev belgesi oluşur, kolay slot çok adımlı bir teslimat görevi (**devam eden**, ör. 1/2 veya 2/3) ya da v3'ten beri tesis görevi (`dq_easy_facility_3`, seed an çözmediği için 0/3) olabilir; giriş ödülü claim edilmez, **alınabilir** görünür. Gün UTC+3 21:00Z'de döndüğü için ertesi gün görevler yeniden 0'dan başlar.
 
 ## 11. Durum
 
