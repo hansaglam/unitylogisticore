@@ -87,8 +87,8 @@
 
 **Arayüzler:** Tüketir Görev 1'deki DTO; mevcut `routePlanModel` programı (`plan.nodeTimes` ile aynı). Seçenekler mevcut `plan.rerouteOptions`.
 
-- [ ] Adım 1: Testler: önündeki girilmemiş kenarda olay olan teslimatta `upcomingEvent.eventId`, `enterInMs > 0`, `continueArrivalDeltaMs`; `clear_road` olay sayılmaz; `reroutesLeft:0` iken alan durur, `reroutesLeft` 0; olay yoksa alan yazılmaz; eski (rota seçimsiz) teslimat ve mevcut DTO alanları değişmez.
-- [ ] Adım 2–4: Koş/uygula/koş; `npm run check`, ilgili emulator testleri.
+- [x] Adım 1: Testler: önündeki girilmemiş kenarda olay olan teslimatta `upcomingEvent.eventId`, `enterInMs > 0`, `continueArrivalDeltaMs`; `clear_road` olay sayılmaz; `reroutesLeft:0` iken alan durur, `reroutesLeft` 0; olay yoksa alan yazılmaz; eski (rota seçimsiz) teslimat ve mevcut DTO alanları değişmez.
+- [x] Adım 2–4: Koş/uygula/koş; `npm run check`, ilgili emulator testleri.
 
 ### Görev 5: Tesis Anları backend
 

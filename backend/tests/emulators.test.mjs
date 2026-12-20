@@ -665,3 +665,5 @@ await import('./contractV7.emulators.test.mjs');
 await import('./contractV8.emulators.test.mjs');
 // İ10: lc_dev_contract_v9 (road_events_v3, clear roads on motorways) beside a pinned v8 contract.
 await import('./contractV9.emulators.test.mjs');
+// İ10: getMyDeliveries upcomingEvent (event ahead, reroute preview = result, limit, v8 shape).
+await import('./upcomingEvent.emulators.test.mjs');

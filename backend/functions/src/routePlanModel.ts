@@ -5,6 +5,7 @@ import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
 import { costTotal, makeCostQuote, rateCosts, routeProfitable, validateCostQuote } from "./operatingCosts";
 import { activeEventAt, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
+import { placeKeyForEdge } from "./roadPlaceNames";
 import { meaningfulOption, premiumPolicy, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
   trRoadNetworkDigest } from "./roadNetworkModel";
@@ -183,6 +184,29 @@ export function schedule(network: RoadNetwork, nodeIds: string[], edgeIds: strin
     }
   });
   return { nodeTimes, delays, arrival: nodeTimes[nodeIds.length - 1]! };
+}
+/**
+ * İ10 upcomingEvent (ROUTE_CHOICE_CONTRACT "İ10 eki", getMyDeliveries): on the current route, the first edge the vehicle has not
+ * entered yet (entry in the known schedule > now) whose event is active now and is not a clear road (a good surprise, not an event).
+ * continueArrivalDeltaMs previews that event's extra time if the vehicle keeps its route (0 when it ends before the planned entry);
+ * the real delay is still decided when the vehicle enters the edge. Null when there is no such event (the field is not written).
+ */
+export function upcomingEventDto(network: RoadNetwork, route: Pick<CurrentRoute, "edgeIds" | "legs" | "rerouteCount">, known: Schedule,
+  now: number, msPerDriveMinute: number, maxReroutes: number, eventPolicy: RoadEventPolicy) {
+  const byId = edgeIndexOf(network);
+  for (let i = route.legs[route.legs.length - 1]!.fromNodeIndex; i < route.edgeIds.length; i++) {
+    const enterAt = known.nodeTimes[i]!;
+    if (enterAt <= now) continue;
+    const edge = byId.get(route.edgeIds[i]!);
+    if (!edge) invalid();
+    const event = activeEventAt(network.version, edge, now, eventPolicy);
+    if (!event || event.type === "clear_road") continue;
+    const placeKey = placeKeyForEdge(edge.id);
+    return { eventId: event.eventId, edgeId: edge.id, ...(placeKey ? { placeKey } : {}), enterInMs: enterAt - now,
+      reroutesLeft: Math.max(0, maxReroutes - route.rerouteCount),
+      continueArrivalDeltaMs: event.endsAt <= enterAt ? 0 : event.extraMinutes * msPerDriveMinute };
+  }
+  return null;
 }
 /** Last node reached at `time` (from the current leg's start node on). */
 export function passedNodeIndex(s: Schedule, fromIndex: number, time: number): number {

@@ -22,7 +22,7 @@ import { CostCatalog } from "./operatingCosts";
 import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUTE_KINDS, trRoadNetwork } from "./roadNetworkModel";
 import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadDelayDto, roadEventDto } from "./roadEventsModel";
 import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY, reroutePath,
-  rerouteQuote, schedule, Schedule, validatePlan } from "./routePlanModel";
+  rerouteQuote, schedule, Schedule, upcomingEventDto, validatePlan } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
 
 /** İ3: the road network a route-choice contract pins, read once per transaction and checked against the source copy. */
@@ -166,12 +166,17 @@ export async function readMyDeliveries(db:Firestore,auth:{uid:string}|undefined,
         quantity:String(t.quantity),unit:t.cargo.unit,assets:d.assets,startedAt:d.startedAt.toDate().toISOString(),expectedArrivalAt:new Date(shown).toISOString(),
         arrivalReady:d.status==="active"&&now>=full,completedAt:d.completedAt?.toDate().toISOString()??null,
         reward:String(t.reward),currency:t.currency,scale:t.scale,companyScoreDelta:scoreDelta,
-        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{})};}),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
+        ...(road?{plan:planDto(road,c.terms,costs,d.status==="active",now)}:{}),...(road&&d.status==="active"?upcomingField(road,now):{})};}),nextCursor:docs.size>page.limit?docs.docs[page.limit-1]!.id:null};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyDeliveries");}
 }
 
+/** İ10: the optional upcomingEvent item field, beside plan (absent when no event lies ahead). */
+function upcomingField(road:Road,now:number):{upcomingEvent?:NonNullable<ReturnType<typeof upcomingEventDto>>} {
+  const upcoming=upcomingEventDto(road.network,road.route,timing(road,now),now,road.ms,road.maxReroutes,road.eventPolicy);
+  return upcoming?{upcomingEvent:upcoming}:{};
+}
 /** Remaining reroute choices from the vehicle's last passed node (ROUTE_CHOICE_CONTRACT §5); none once the limit is used. */
 function rerouteChoices(road:Road,terms:ContractTerms,costs:CostCatalog|undefined,now:number) {
   const known=timing(road,now),legs=road.route.legs;
