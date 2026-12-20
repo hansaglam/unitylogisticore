@@ -191,11 +191,12 @@ test('flow on the real dev world: real commands, bonus on the delivery, rerun re
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
     assert.ok(lines.some(l => l.startsWith('pending') && l.includes('extra ramp #1')));
     assert.ok(lines.some(l => l.includes('claim delivery') && l.includes('warehouse bonus 343.39 LGC (1500 bps)')), lines.join('\n'));
-    // DAILY_QUESTS_CONTRACT §10: the login reward is claimable; the easy delivery quest (deliver 2) is complete after two deliveries.
-    assert.equal(first.daily.dailyReady, true); assert.equal(first.daily.level, 3); assert.equal(first.daily.rulesVersion, 'lc_dev_daily_quests_v2');
+    // DAILY_QUESTS_CONTRACT §10: the login reward is claimable; under v3 (İ10) the seed player still sees a claimable quest: the medium
+    // worker-hire quest is complete after the hire (the easy slot is deliver 3, in progress after two deliveries).
+    assert.equal(first.daily.dailyReady, true); assert.equal(first.daily.level, 3); assert.equal(first.daily.rulesVersion, 'lc_dev_daily_quests_v3');
     assert.equal(first.daily.login.claimableToday, true); assert.equal(first.daily.login.todayDay, 1); assert.equal(first.daily.login.todayRewardMinor, '100000');
-    const easy = first.daily.quests.find(q => q.slot === 'easy');
-    assert.equal(easy.type, 'delivery'); assert.equal(easy.progress, 2); assert.ok(easy.completed && easy.claimable);
+    const medium = first.daily.quests.find(q => q.slot === 'medium');
+    assert.equal(medium.type, 'staff'); assert.equal(medium.progress, 1); assert.ok(medium.completed && medium.claimable);
     assert.ok(db.get(`${root}/dailyQuests/${first.daily.dayKey}`)); assert.equal(db.get(`${root}/state/loginStreak`), undefined);
     assert.ok(lines.some(l => l.startsWith('summary') && l.includes('login day 1 claimable')), lines.join('\n'));
 
@@ -282,7 +283,10 @@ test('FB11 top-up: when the near and the cold job are both short (single-route v
     assert.equal(top.status, 'completed'); assert.equal(top.terms.templateId, 'lc_tr_job_long_ankara_v9'); assert.equal(top.terms.coldChain, false);
     assert.ok(lines.some(l => l.startsWith('done') && l.includes('claim top-up delivery') && l.includes('net 3797.30 LGC')), lines.join('\n'));
     assert.equal(db.get(`${root}/staff/state`).employees.length, 1);
-    assert.equal(first.daily.quests.find(q => q.slot === 'easy').progress, 3);
+    // İ10 v3: this day's easy slot is the facility quest (no moment resolved), and the winter top-up over a pass completes winter_pass.
+    const easy = first.daily.quests.find(q => q.slot === 'easy'), hard = first.daily.quests.find(q => q.slot === 'hard');
+    assert.equal(easy.type, 'facility'); assert.equal(easy.progress, 0); assert.equal(easy.target, 3);
+    assert.equal(hard.questId, 'dq_hard_road_winter_1'); assert.equal(hard.progress, 1); assert.ok(hard.completed && hard.claimable);
     lines.length = 0;
     const second = await runPlayerSeed(db, deps);
     assert.ok(Object.values(second.statuses).every(s => s === 'replay'), JSON.stringify(second.statuses));

@@ -21,8 +21,8 @@ import { ContractTerms } from "./contractModel";
 import { CostCatalog } from "./operatingCosts";
 import { nodeKey, ROAD_NETWORK_COLLECTION, RoadNetwork, requireRoadNetwork, ROUTE_KINDS, trRoadNetwork } from "./roadNetworkModel";
 import { activeEventAt, activeEvents, isWinter, ROAD_EVENT_POLICY, RoadEventPolicy, roadDelayDto, roadEventDto } from "./roadEventsModel";
-import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY, reroutePath,
-  rerouteQuote, schedule, Schedule, upcomingEventDto, validatePlan } from "./routePlanModel";
+import { CurrentRoute, currentRoute, effectiveTerms, firstLeg, notEnteredEdges, optionFor, optionTerms, passedNodeIndex, Plan, ROUTE_PLAN_POLICY,
+  reroutePath, rerouteAvoidsEvent, rerouteQuote, schedule, Schedule, startAvoidsEvent, upcomingEventDto, validatePlan, winterPassDelivery } from "./routePlanModel";
 import { validateIdentityRequest } from "./identity";
 
 /** İ3: the road network a route-choice contract pins, read once per transaction and checked against the source copy. */
@@ -96,13 +96,17 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
       safe(rules.rule.xp,state.economy!.config.maxXp);
       const assignment=await prepareAssignment(tx,db,state,assets,id,"reserve");
       const now=clockTime(clock);if(!contract.acceptedAt || now<contract.acceptedAt.toMillis())invalid();
-      let plan:Plan|undefined,arrival:number;
+      let plan:Plan|undefined,arrival:number,quests:Awaited<ReturnType<typeof prepareDailyQuestProgress>>|undefined,avoided=false;
       if(option&&network&&choice){
         plan=firstLeg(option.routeId,now);
         const route=currentRoute(choice,plan,network);
         arrival=arrivalTime(now,schedule(network,route.nodeIds,route.edgeIds,plan.legs,choice.msPerDriveMinute,now,choice.eventPolicy).arrival-now);
+        // DAILY_QUESTS_CONTRACT "İ10 eki": avoid_event. Read before any write.
+        avoided=startAvoidsEvent(network,choice.options,option.routeId,now,choice.eventPolicy);
+        quests=await prepareDailyQuestProgress(tx,db,state,now);
       }else arrival=arrivalTime(now,rules.rule.durationMs);
       assignment.apply();
+      if(avoided)quests!.apply({kind:"road",roadKind:"avoid_event"});
       tx.create(ref,{schemaVersion:contract.schemaVersion,...(terms.settlement?{settlement:terms.settlement}:{}),deliveryId:id,companyId:state.companyId,contractId:payload.contractId,status:"active",assignmentId:assignment.assignmentId,
         assets,termsHash:digest(terms),routeId:terms.route.id,cargoId:terms.cargo.id,startedAt:Timestamp.fromMillis(now),expectedArrivalAt:Timestamp.fromMillis(arrival),
         deliveryRulesVersion:rules.rules.version,deliveryRulesHash:digest(rules.rules),rewardState:"unclaimed",...(plan?{plan}:{})});
@@ -134,7 +138,9 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       const debt=reward.bankRepayment?Number(reward.bankRepayment.debtAfter):debtBefore!;
       const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(paid.balance)-debt,
         deliveryPoints:deliveryPoints(contract.terms.route.distance,contract.terms.coldChain??false,contract.terms.cargo.capability)});
-      quests.apply({kind:"delivery",distanceKm:contract.terms.route.distance,originCityId:contract.terms.route.originCityId,destinationCityId:contract.terms.route.destinationCityId});
+      // "İ10 eki": winter_pass on the final (rerouted) route of a delivery started in winter.
+      const winter=loaded.road&&winterPassDelivery(loaded.road.route,loaded.road.eventPolicy)?[{kind:"road" as const,roadKind:"winter_pass" as const}]:[];
+      quests.apply({kind:"delivery",distanceKm:contract.terms.route.distance,originCityId:contract.terms.route.originCityId,destinationCityId:contract.terms.route.destinationCityId},...winter);
       tx.update(loaded.ref,{status:"completed",rewardState:"claimed",completedAt:Timestamp.fromMillis(now)});
       tx.update(loaded.contractRef,{status:"completed"});
       return {...settlementDto(terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,coldChain:contract.terms.coldChain??false,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
@@ -231,7 +237,11 @@ export function rerouteDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,
       validateDeliveryRules((await tx.get(db.collection("v2DeliveryRules").doc(contract.terms.configVersion))).data(),terms);
       safe(terms.routing!.xp,state.economy!.config.maxXp);
       const arrival=arrivalTime(delivery.startedAt.toMillis(),schedule(road.network,route.nodeIds,route.edgeIds,plan.legs,road.ms,now,road.eventPolicy).arrival-delivery.startedAt.toMillis());
+      // "İ10 eki": reroute_event when the road it leaves has an event ahead that the new road avoids. Read before any write.
+      const avoided=rerouteAvoidsEvent(road.network,notEnteredEdges(road.route,known,now),next.edgeIds.slice(passed),now,road.eventPolicy);
+      const quests=await prepareDailyQuestProgress(tx,db,state,now);
       tx.update(loaded.ref,{plan,routeId:terms.route.id,settlement:quote,termsHash:digest(terms),expectedArrivalAt:Timestamp.fromMillis(arrival)});
+      if(avoided)quests.apply({kind:"road",roadKind:"reroute_event"});
       return {...settlementDto(terms),deliveryId:delivery.deliveryId,routeId:terms.route.id,kind:route.kind,rerouteCount:route.rerouteCount,
         maxReroutes:road.maxReroutes,expectedArrivalAt:new Date(arrival).toISOString()};
     }

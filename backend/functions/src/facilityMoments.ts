@@ -2,6 +2,7 @@ import { Firestore, Transaction } from "firebase-admin/firestore";
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
+import { prepareDailyQuestProgress } from "./dailyQuests";
 import { previousDayKey } from "./dailyQuestsModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { invalid } from "./economyModel";
@@ -92,9 +93,12 @@ export function resolveFacilityMomentCommand(db: Firestore, auth: { uid: string 
       // Listed but unpaid: the counter and the claims disagree (fail closed).
       if (day.resolvedIds.includes(momentId)) invalid();
       const plan = planEconomyMutation(tx, state, economy.config, source, moment.rewardMinor, moment.rewardXp, "facility_moment");
+      // DAILY_QUESTS_CONTRACT "İ10 eki": a paid moment is facility progress. Read before any write.
+      const quests = await prepareDailyQuestProgress(tx, db, state, now);
       // Write phase: no further reads. No Company Score event (COMPANY_SCORE_CONTRACT).
       tx.set(ref, { schemaVersion: 1, resolvedIds: [...day.resolvedIds, momentId], count: day.count + 1 });
       const result = plan.apply();
+      quests.apply({ kind: "facility" });
       // §4: the client shows the reward from this receipt only.
       return { momentId, type: moment.type, status: "resolved", rewardMinor: String(moment.rewardMinor), rewardXp: moment.rewardXp,
         currency: result.currency, scale: result.scale, balance: result.balance, xp: result.xp, level: result.level, resolvedToday: day.count + 1 };

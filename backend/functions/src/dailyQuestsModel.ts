@@ -4,6 +4,7 @@ import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
 import { canonicalCityId } from "./roadNetworkModel";
+import { isWinter, ROAD_EVENT_POLICY } from "./roadEventsModel";
 
 /** DAILY_QUESTS_CONTRACT v1 pure model. Deterministic: no Firestore, clock or randomness. */
 export const DAY_MS = 86400000;
@@ -11,19 +12,27 @@ export const DAY_MS = 86400000;
 export const DAY_OFFSET_MS = 3 * 3600000;
 export const QUEST_SLOTS = ["easy", "medium", "hard"] as const;
 export type QuestSlot = typeof QUEST_SLOTS[number];
-export const QUEST_TYPES = ["delivery", "city", "build", "staff", "fleet"] as const;
+export const QUEST_TYPES = ["delivery", "city", "build", "staff", "fleet", "road", "facility"] as const;
 export type QuestType = typeof QUEST_TYPES[number];
+/** İ10 (DAILY_QUESTS_CONTRACT "İ10 eki"): the kinds of a road quest. */
+export const ROAD_QUEST_KINDS = ["avoid_event", "reroute_event", "winter_pass"] as const;
+export type RoadQuestKind = typeof ROAD_QUEST_KINDS[number];
 export const LOGIN_DAYS = 7;
 const MAX_QUESTS = 32, MAX_TARGET = 100, MAX_LEVEL = 100000;
 
 export type QuestDef = { questId: string; type: QuestType; difficulty: QuestSlot; requiredLevel: number; target: number;
-  rewardMinor: number; rewardXp: number; params: { minDistanceKm?: number; cityId?: string } };
+  rewardMinor: number; rewardXp: number; params: { minDistanceKm?: number; cityId?: string; kind?: RoadQuestKind } };
 export type LoginReward = { day: number; rewardMinor: number; rewardXp: number; altin: number };
 
 function questParams(type: QuestType, raw: unknown): QuestDef["params"] {
   const p = raw as DocumentData;
   if (type === "delivery") { exact(p, "minDistanceKm"); return { minDistanceKm: safe(p.minDistanceKm, 100000) }; }
   if (type === "city") { exact(p, "cityId"); return { cityId: versionId(p.cityId) }; }
+  if (type === "road") {
+    exact(p, "kind");
+    if (!(ROAD_QUEST_KINDS as readonly unknown[]).includes(p.kind)) invalid();
+    return { kind: p.kind as RoadQuestKind };
+  }
   if (typeof p !== "object" || p === null || Array.isArray(p) || Object.keys(p).length !== 0) invalid();
   return {};
 }
@@ -77,11 +86,20 @@ export function isDayKey(value: unknown): value is string {
   return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
 }
 
-/** §4: deterministic pick per slot among the slot's quests unlocked at `level`, ordered by questId. */
+/** İ10: a quest day is a winter day when it starts (UTC+3 midnight) in a winter month of the road events (ROUTE_CHOICE_CONTRACT §4). */
+export function isWinterDay(dayKey: string): boolean {
+  if (!isDayKey(dayKey)) invalid();
+  return isWinter(Date.parse(`${dayKey}T00:00:00.000Z`) - DAY_OFFSET_MS, ROAD_EVENT_POLICY);
+}
+function seasonal(q: QuestDef): boolean { return q.type === "road" && q.params.kind === "winter_pass"; }
+
+/** §4: deterministic pick per slot among the slot's quests unlocked at `level`, ordered by questId. İ10: winter_pass enters the
+ * pool only on winter days (rules without it select exactly as before). */
 export function selectQuests(rules: DailyQuestRules, companyId: string, dayKey: string, level: number): QuestDef[] {
   safe(level, MAX_LEVEL);
+  const winter = rules.quests.some(seasonal) ? isWinterDay(dayKey) : false;
   return QUEST_SLOTS.map(slot => {
-    const pool = rules.quests.filter(q => q.difficulty === slot && q.requiredLevel <= level)
+    const pool = rules.quests.filter(q => q.difficulty === slot && q.requiredLevel <= level && (winter || !seasonal(q)))
       .sort((a, b) => (a.questId < b.questId ? -1 : a.questId > b.questId ? 1 : 0));
     if (pool.length === 0) invalid();
     const h = createHash("sha256").update(`${companyId}:${dayKey}:${rules.version}:${slot}`).digest();
@@ -118,12 +136,14 @@ export function validateDayDoc(raw: DocumentData | undefined, companyId: string,
 /** §4 events. Delivery facts come from the pinned contract terms. */
 export type QuestEvent =
   | { kind: "delivery"; distanceKm: number; originCityId: string; destinationCityId: string }
-  | { kind: "build" } | { kind: "staff" } | { kind: "fleet" };
+  | { kind: "build" } | { kind: "staff" } | { kind: "fleet" }
+  | { kind: "road"; roadKind: RoadQuestKind } | { kind: "facility" };
 export function questMatches(q: QuestDef, e: QuestEvent): boolean {
   switch (q.type) {
     case "delivery": return e.kind === "delivery" && e.distanceKm >= q.params.minDistanceKm!;
     // İ2: legacy dev ids ("istanbul") and network ids ("tr-34-istanbul") name the same city.
     case "city": return e.kind === "delivery" && [e.originCityId, e.destinationCityId].some(id => canonicalCityId(id) === canonicalCityId(q.params.cityId!));
+    case "road": return e.kind === "road" && e.roadKind === q.params.kind;
     default: return e.kind === q.type;
   }
 }

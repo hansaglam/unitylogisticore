@@ -16,8 +16,10 @@ import {
 export const LOCAL_DEV_DAILY_QUEST_RULES_VERSION = "lc_dev_daily_quests_v1";
 /** İ6b (owner APPROVED 12 Dec 2026): quest XP 10 / 20 / 40. Active when seeded; v1 stays readable (§3.2). */
 export const LOCAL_DEV_DAILY_QUEST_RULES_V2 = "lc_dev_daily_quests_v2";
+/** İ10 ("İ10 eki"): v2 + the road and facility quests. Active when seeded. */
+export const LOCAL_DEV_DAILY_QUEST_RULES_V3 = "lc_dev_daily_quests_v3";
 /** Newest first: the first seeded version is active; a day pinned to any of them keeps its own rules (§3.2). */
-export const DEV_DAILY_QUEST_RULES_VERSIONS = [LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION] as const;
+export const DEV_DAILY_QUEST_RULES_VERSIONS = [LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_VERSION] as const;
 export const DAILY_QUEST_RULES_COLLECTION = "v2DailyQuestRules";
 
 /** One rules version, or null when not seeded or seeded for another economy version (rules never apply across economies).
@@ -66,14 +68,15 @@ function writeDay(tx: Transaction, state: CompanyState, rules: DailyQuestRules, 
 }
 
 /** §4 progress hook for an existing command. Call in the command's read phase, after its clock read and before any write;
- * apply() is write-only. Without seeded rules it reads one document and writes nothing.
+ * apply() is write-only and takes every event of the command at once (one write). Without seeded rules it reads one document
+ * and writes nothing.
  */
 export async function prepareDailyQuestProgress(tx: Transaction, db: Firestore, state: CompanyState, nowMs: number) {
   assertLocalEnvironment(process.env, true);
   const rules = await readDailyRules(tx, db, state);
-  if (rules === null) return { apply(_event: QuestEvent) { /* not ready: no progress */ } };
+  if (rules === null) return { apply(..._events: QuestEvent[]) { /* not ready: no progress */ } };
   const { dayKey } = dayWindow(nowMs), { rules: dayRules, day } = await readDay(tx, db, state, rules, dayKey);
-  return { apply(event: QuestEvent) { writeDay(tx, state, dayRules, dayKey, applyQuestEvent(dayRules, day, event)); } };
+  return { apply(...events: QuestEvent[]) { writeDay(tx, state, dayRules, dayKey, events.reduce((d, e) => applyQuestEvent(dayRules, d, e), day)); } };
 }
 
 function dailyCommand<P extends { [key: string]: Json } & { dayKey: string }>(db: Firestore, auth: { uid: string } | undefined, data: unknown, name: string,

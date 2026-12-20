@@ -106,8 +106,8 @@
 
 **Arayüzler:** `selectQuests` `winter_pass` görevini yalnız `isWinter(dayStartsAt)` iken havuza alır (v1/v2 seçimi bayt bayt aynı). Seed `v2DailyQuestRules/lc_dev_daily_quests_v3` (v2 + `dq_easy_facility_3`, `dq_medium_road_avoid_1`, `dq_medium_road_reroute_1`, `dq_hard_road_winter_1`).
 
-- [ ] Adım 1: Testler: olaylı kenarı içermeyen rota seçilip olaylı rota da varken başlatılan teslimat `avoid_event` ilerletir; olay yüzünden yapılan `rerouteDelivery` `reroute_event` ilerletir; kışın dağ geçidi içeren teslimat ödülü `winter_pass` ilerletir; `resolveFacilityMoment` `facility` ilerletir; kış dışı günde `winter_pass` seçilmez; v1/v2 günlerinin seçimi aynı; eski görev türleri aynı.
-- [ ] Adım 2–4: Koş/uygula/koş. **Commit noktası A (backend):** `npm run validate`, sonra commit'ler `feat(backend): ...`.
+- [x] Adım 1: Testler: olaylı kenarı içermeyen rota seçilip olaylı rota da varken başlatılan teslimat `avoid_event` ilerletir; olay yüzünden yapılan `rerouteDelivery` `reroute_event` ilerletir; kışın dağ geçidi içeren teslimat ödülü `winter_pass` ilerletir; `resolveFacilityMoment` `facility` ilerletir; kış dışı günde `winter_pass` seçilmez; v1/v2 günlerinin seçimi aynı; eski görev türleri aynı.
+- [x] Adım 2–4: Koş/uygula/koş. **Commit noktası A (backend):** `npm run validate`, sonra commit'ler `feat(backend): ...`.
 
 ### Görev 7: Haritada yer adlı, animasyonlu olaylar
 

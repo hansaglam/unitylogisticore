@@ -29,7 +29,7 @@ const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fle
   'v2ContractCatalog/lc_dev_contract_v6', 'v2DeliveryRules/lc_dev_contract_v6',
   'v2ContractCatalog/lc_dev_contract_v7', 'v2DeliveryRules/lc_dev_contract_v7',
   'v2ContractCatalog/lc_dev_contract_v8', 'v2DeliveryRules/lc_dev_contract_v8',
-  'v2ContractCatalog/lc_dev_contract_v9', 'v2DeliveryRules/lc_dev_contract_v9'];
+  'v2ContractCatalog/lc_dev_contract_v9', 'v2DeliveryRules/lc_dev_contract_v9', 'v2DailyQuestRules/lc_dev_daily_quests_v3'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');

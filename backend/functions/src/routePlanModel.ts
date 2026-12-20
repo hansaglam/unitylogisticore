@@ -4,7 +4,7 @@ import type { ContractTerms } from "./contractModel";
 import { exact, invalid, safe, versionId } from "./economyModel";
 import type { CostCatalog, CostQuote } from "./operatingCosts";
 import { costTotal, makeCostQuote, rateCosts, routeProfitable, validateCostQuote } from "./operatingCosts";
-import { activeEventAt, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
+import { activeEventAt, isWinter, RoadEvent, RoadEventPolicy, requireRoadEventPolicy, roadEventPolicyHash } from "./roadEventsModel";
 import { placeKeyForEdge } from "./roadPlaceNames";
 import { meaningfulOption, premiumPolicy, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3, withinDetourCap } from "./speedPremium";
 import { edgeIndexOf, nodeKey, pathByKind, pathFacts, RoadNetwork, RoadPath, ROUTE_KINDS, RouteKind, TR_ROAD_NETWORK_VERSION, trRoadNetwork,
@@ -208,6 +208,46 @@ export function upcomingEventDto(network: RoadNetwork, route: Pick<CurrentRoute,
   }
   return null;
 }
+// ---- İ10 quest facts (DAILY_QUESTS_CONTRACT "İ10 eki"); "event" means every road event except clear_road ----------------
+
+/** Edges among `edgeIds` with a road event active at `now` (clear roads are good surprises, not events). */
+export function eventEdgesAt(network: RoadNetwork, edgeIds: readonly string[], now: number, eventPolicy: RoadEventPolicy): Set<string> {
+  const byId = edgeIndexOf(network), out = new Set<string>();
+  for (const id of edgeIds) {
+    const edge = byId.get(id);
+    if (!edge) invalid();
+    const event = activeEventAt(network.version, edge, now, eventPolicy);
+    if (event && event.type !== "clear_road") out.add(id);
+  }
+  return out;
+}
+/** avoid_event at startDelivery: the started route has no event now and at least one other option of the contract has one. */
+export function startAvoidsEvent(network: RoadNetwork, options: readonly { routeId: string; edgeIds: readonly string[] }[], routeId: string,
+  now: number, eventPolicy: RoadEventPolicy): boolean {
+  const chosen = options.find(o => o.routeId === routeId);
+  if (!chosen) invalid();
+  if (eventEdgesAt(network, chosen.edgeIds, now, eventPolicy).size > 0) return false;
+  return options.some(o => o.routeId !== routeId && eventEdgesAt(network, o.edgeIds, now, eventPolicy).size > 0);
+}
+/** Edges of the current route the vehicle has not entered at `now` (entry in the known schedule after now), from the current leg on. */
+export function notEnteredEdges(route: Pick<CurrentRoute, "edgeIds" | "legs">, known: Schedule, now: number): string[] {
+  const out: string[] = [];
+  for (let i = route.legs[route.legs.length - 1]!.fromNodeIndex; i < route.edgeIds.length; i++) if (known.nodeTimes[i]! > now) out.push(route.edgeIds[i]!);
+  return out;
+}
+/** reroute_event at rerouteDelivery: the old not-entered road has an event now and the new remaining road contains none of its edges. */
+export function rerouteAvoidsEvent(network: RoadNetwork, aheadEdgeIds: readonly string[], newRemainingEdgeIds: readonly string[], now: number,
+  eventPolicy: RoadEventPolicy): boolean {
+  const evented = eventEdgesAt(network, aheadEdgeIds, now, eventPolicy);
+  if (evented.size === 0) return false;
+  return !newRemainingEdgeIds.some(id => evented.has(id));
+}
+/** winter_pass at claimDeliveryReward: the final (rerouted) route crosses a mountain pass and the delivery started in winter under its
+ * own event policy (Turkish time, December–March). */
+export function winterPassDelivery(route: { facts: Pick<RoadPath, "mountainPass">; legs: readonly PlanLeg[] }, eventPolicy: RoadEventPolicy): boolean {
+  return route.facts.mountainPass && isWinter(route.legs[0]!.startedAtMs, eventPolicy);
+}
+
 /** Last node reached at `time` (from the current leg's start node on). */
 export function passedNodeIndex(s: Schedule, fromIndex: number, time: number): number {
   let index = fromIndex;
