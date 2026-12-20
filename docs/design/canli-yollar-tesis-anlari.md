@@ -96,7 +96,7 @@ Teslimatlar gerçek zamanda 30 sn – 30 dk sürer (`msPerDriveMinute` 800); bir
   ❄ Bolu Dağı'nda kar · 06 LX 001 3 dk sonra giriyor
   [ Devam et ]  Varış +1 dk          [ Rotayı değiştir ]  Varış +0 dk · gider +700 LGC
   ```
-  Seçenek değerlerini sunucu verir (yeni okuma alanı ya da callable; ad uygulayıcıda). Rota değiştir mevcut `rerouteDelivery`'yi kullanır (teslimat başına en fazla 2); Devam et komut göndermez.
+  Seçenek değerlerini sunucu verir: `getMyDeliveries` öğesindeki `upcomingEvent` ve mevcut `plan.rerouteOptions` (20 Aralık kararı; yeni callable yok, ROUTE_CHOICE_CONTRACT "İ10 eki"). Rota değiştir mevcut `rerouteDelivery`'yi kullanır (teslimat başına en fazla 2); Devam et komut göndermez.
 - **Ceza yok:** geç varan tır o süre boyunca yeni iş alamaz; rota değiştiren uzun rotanın giderini öder. Sözleşme düşmez.
 - **Oyuncu yoksa "devam et" sayılır;** dönünce teslimat satırında not: "Bolu'da kar yüzünden 1 dk geç vardı".
 - Sıklık: aynı teslimat için en fazla bir şerit; kapatılan olay için bir daha sorulmaz. Kısa yolculuklarda şerit çıkmaz, yalnız haritadaki olay ikonu tırın rotasında vurgulanır.
@@ -111,7 +111,7 @@ Teslimatlar gerçek zamanda 30 sn – 30 dk sürer (`msPerDriveMinute` 800); bir
 - Olay türleri, kenar uygunluğu ve olasılıklar politika tablosunda veridir; yeni ağ sürümü (Avrupa) yalnız veri ekler. Gelecekte sınır kapısı türü (`border_queue`) bu tabloya eklenir.
 
 ### 6.5 Günlük görev bağlantısı
-- Yeni görev türü `road` (ör. "Olaylı bir yolu atlayan rotayla teslimat yap", "Yolda bir olayı rota değiştirerek atlat", "Kışın bir dağ geçidinden teslimat yap"). İlerlemeyi backend `rerouteDelivery` ve `claimDeliveryReward` sırasında sayar. DAILY_QUESTS_CONTRACT'a tür eklenir.
+- Yeni görev türü `road` (ör. "Olaylı bir yolu atlayan rotayla teslimat yap", "Yolda bir olayı rota değiştirerek atlat", "Kışın bir dağ geçidinden teslimat yap"). İlerlemeyi backend sayar (20 Aralık kararı): olaylı yolu atlatan rota **teslimat başlatılırken** (`startDelivery`), yolda olayı atlatan rota değiştirme `rerouteDelivery` sırasında, kış geçidi teslimatı `claimDeliveryReward` sırasında. Kış görevi yalnız kış günlerinde seçilir. Ayrıntı DAILY_QUESTS_CONTRACT "İ10 eki".
 
 ## 7. Tesis Anları — tasarım
 

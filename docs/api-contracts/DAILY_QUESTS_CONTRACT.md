@@ -192,7 +192,7 @@ Owner onaylı İ6b ([v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "İ
 
 ## İ10 eki — Görev türleri `road` ve `facility` (20 Aralık 2026)
 
-Durum: **PROPOSED** (sahip incelemesi bekliyor). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §6.5 ve §7.3, uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 6 ve 11. Olaylar ve anlar: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ10 eki", [FACILITY_MOMENTS_CONTRACT](FACILITY_MOMENTS_CONTRACT.md).
+Durum: **FINAL** (20 Aralık 2026; açık sorular sahibin Claude'a bıraktığı kararlarla kapandı). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §6.5 ve §7.3, uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 6 ve 11. Olaylar ve anlar: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ10 eki", [FACILITY_MOMENTS_CONTRACT](FACILITY_MOMENTS_CONTRACT.md).
 
 ### Türler ve params
 
@@ -224,15 +224,19 @@ Durum: **PROPOSED** (sahip incelemesi bekliyor). Tasarım [canli-yollar-tesis-an
 
 Biçim değişmez. `quests[].type` artık `road` ya da `facility` olabilir; `params` `{kind}` ya da `{}`. Görev metni istemcide `type` + `params.kind` + `target`'tan yerelleştirilir (Görev 11); bilinmeyen tür ya da `kind` eskisi gibi genel satıra düşer.
 
-### Dev kataloğu (açık)
+### Mevsime bakan seçim
 
-Yeni türlerin oyuncuya çıkması için yeni bir kurallar sürümü gerekir (aktif sürüm sunucu sabiti, §3.2 geçişi aynen). Sürüm adı ve görev satırları plan ve tasarımda yoktur; sahip kararıyla kesinleşir. Aday (ödüller §3.2 v2 değerleri, LGC kolay 500 / orta 1500 / zor 3000, XP 10 / 20 / 40):
+§4 seçimine tek süzgeç eklenir: `road` / `winter_pass` görevi yalnız **kış günlerinde** aday havuzuna girer. Gün kışsa = günün başlangıcı (`dayStartsAt`) Türkiye saatinde Aralık, Ocak, Şubat ya da Mart'ta; yol olaylarının kış hesabının aynısıdır (`isWinter`, ROUTE_CHOICE_CONTRACT §4). Kış dışında o görev hiç seçilmez; havuzun geri kalanı ve çekiliş (`sha256("companyId:dayKey:rulesVersion:slot")`) aynıdır. `winter_pass` satırı olmayan kurallarda (v1, v2) süzgeç hiçbir şey değiştirmez, seçim bayt bayt aynıdır. Gün belgesi okumada aynı süzgeçle yeniden doğrulanır. Kurallar şeması değişmez.
 
-| questId (aday) | zorluk | tür | hedef | params | min. seviye |
+### Dev kataloğu: `lc_dev_daily_quests_v3`
+
+Aktif sürüm `lc_dev_daily_quests_v3` olur (seed edilmemişse `v2`, o da yoksa `v1`; §3.2 geçişi aynen: belgesi açılmış gün kendi sürümüyle biter, pinli sürüm `v1`, `v2` ya da `v3` olabilir). `v3` = `v2`'nin bütün görevleri, giriş ödülü tablosu ve ekonomi bağı aynen + dört yeni görev (ödüller §3.2 v2 değerleri: LGC kolay 500 / orta 1500 / zor 3000, XP 10 / 20 / 40):
+
+| questId | zorluk | tür | hedef | params | min. seviye |
 | --- | --- | --- | --- | --- | --- |
 | `dq_easy_facility_3` | easy | facility | 3 | — | 1 |
 | `dq_medium_road_avoid_1` | medium | road | 1 | `kind:"avoid_event"` | 1 |
 | `dq_medium_road_reroute_1` | medium | road | 1 | `kind:"reroute_event"` | 1 |
 | `dq_hard_road_winter_1` | hard | road | 1 | `kind:"winter_pass"` | 1 |
 
-Not: görev seçimi mevsime bakmaz (§4); `winter_pass` görevi Nisan–Kasım'da seçilirse tamamlanamaz. Bu yüzden ya seçim mevsime göre süzülür (kurallar şeması değişir) ya da kış bitince `winter_pass` satırı olmayan yeni bir sürüm seed edilir; karar sahipte.
+Sayılar adaydır (ekonomi turu ayarlar).

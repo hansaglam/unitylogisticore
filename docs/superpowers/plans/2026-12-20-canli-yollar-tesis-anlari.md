@@ -15,7 +15,7 @@
 - İstemci niyet gönderir, backend karar verir. İstemcide olay, an, ödül, süre ya da gider hesabı yok.
 - Finansal komutlar (`resolveFacilityMoment`, `rerouteDelivery`) tek idempotency anahtarı kullanır, asla otomatik yeniden denenmez.
 - Sözleşme değişikliği önce `docs/api-contracts/` altında yazılır. Yalnız emulator (`demo-logisticore-local`); deploy, canlı ve migration yok.
-- Yeni callable'lar `LIVE_CLOSED_CALLABLES` listesine girer; canlıda sahiple birlikte açılır.
+- Yeni callable'lar (yalnız `getMyFacilityMoments`, `resolveFacilityMoment`) `LIVE_CLOSED_CALLABLES` listesine girer; canlıda sahiple birlikte açılır.
 - Eski politika ve katalog sürümleri (`road_events_v1/v2`, `lc_dev_contract_v1..v8`) bayt bayt aynı kalır; eski teslimatlar eskisi gibi okunur ve tamamlanır.
 - Yalnız karayolu, yalnız Türkiye içi. Olay türleri ve yer adları veridir; Türkiye'ye özel kod yok.
 - Oyuncuya görünen her metin `*Content.cs` + en/tr/de tablolarında. Süreler geri sayım; saat Türkiye (UTC+3, `LocalizedFormatting.GameUtcOffset`).
@@ -46,14 +46,14 @@
 
 **Arayüzler (sonraki görevlerin dayandığı adlar):**
 - Politika `road_events_v3`, katalog `lc_dev_contract_v9` (v8'in aynısı, yalnız `eventPolicy:"road_events_v3"` ve yeni hash).
-- Olay türü `clear_road`: yalnız `motorway` ve `trunk` kenarları, her mevsim; aday 90 bps/saat, süre 60–120 dk, ek sürüş −10…−25 dk. Kenarın süresi taban sürüşün %50'sinin altına inmez.
+- Olay türü `clear_road`: yalnız `motorway` kenarları (20 Aralık kararı; ağda `trunk` yok), her mevsim; aday 270 bps/saat (kış dışında iyi olay payı ~%17), süre 60–120 dk, ek sürüş −10…−25 dk. Kenarın süresi taban sürüşün %50'sinin altına inmez. Katalog v9 şablon kimlikleri `_v9` sonekini alır.
 - Olay DTO'suna isteğe bağlı `placeKey` (ör. `place.tr.bolu_dagi`); yoksa alan yazılmaz.
-- Okuma `getMyRerouteOptions` istek `{protocolVersion:1, deliveryId}` → `result:{deliveryId, eventId, edgeId, placeKey?, enterInMs, reroutesLeft, continue:{arrivalDeltaMs}, options:[{routeId, routeKind, arrivalDeltaMs, costDeltaMinor:"<string>", currency:"LGC", scale:2}]}`. Etkileyen olay yoksa `eventId:null`, `options:[]`.
+- Yeni callable yok (20 Aralık kararı): `getMyDeliveries` etkin teslimat öğesi isteğe bağlı `upcomingEvent:{eventId, edgeId, placeKey?, enterInMs, reroutesLeft, continueArrivalDeltaMs}` taşır; olay yoksa alan yazılmaz. Seçenekler mevcut `plan.rerouteOptions`; "Rotayı değiştir" yalnız `edgeIds`'i olaylı kenarı içermeyenler.
 - An politikası `facility_moments_v1`: dilim 20 dk; türler `pallet_tipped`, `truck_at_gate`, `staff_break`; an etkin süresi 30 dk; aynı anda en fazla 3 etkin an; günde (Türkiye günü, 21:00Z sınırı) en fazla 6 ödüllü çözüm; ödül aday `pallet_tipped` 150 LGC + 5 XP, diğerleri 100 LGC + 3 XP.
 - Okuma `getMyFacilityMoments` `{protocolVersion:1}` → `result:{policy, dayKey, resolvedToday, dailyLimit, moments:[{momentId, type, anchor:{kind:"ramp"|"gate"|"staff", index}, startsAt, endsAt, rewardMinor:"<string>", rewardXp, currency, scale}]}`.
 - Komut `resolveFacilityMoment` `{momentId}` + idempotencyKey → `result:{momentId, status:"resolved", rewardMinor, rewardXp, balance, xp, level, resolvedToday}`. Hatalar `MOMENT_NOT_ACTIVE` (failed-precondition), `MOMENT_ALREADY_RESOLVED` (already-exists), `MOMENT_DAILY_LIMIT` (resource-exhausted); messageKey'ler `errors.moment_not_active` vb.
 - Saklama: `v2Companies/{companyId}/facilityMoments/{dayKey}` belgesi `{schemaVersion:1, resolvedIds:[...], count}`; ledger reason `facility_moment`, source `moment_{momentId}`.
-- Görev türleri: `road` params `{kind:"avoid_event"|"reroute_event"|"winter_pass"}`, `facility` params `{}`.
+- Görev türleri: `road` params `{kind:"avoid_event"|"reroute_event"|"winter_pass"}`, `facility` params `{}`. `winter_pass` yalnız kış günlerinde seçilir (`isWinter`); yeni kurallar sürümü `lc_dev_daily_quests_v3`.
 
 - [x] Adım 1: Yukarıdaki adları ve kuralları sözleşme belgelerine yaz; eski sürümlerin değişmediğini açıkça belirt.
 - [x] Adım 2: Sahip/Claude incelemesi için rapor ver (kod yok).
@@ -63,7 +63,7 @@
 
 **Dosyalar:** Oluştur `backend/functions/src/roadPlaceNames.ts`; Değiştir `roadEventsModel.ts` (`roadEventDto`), `contracts.ts` (rota seçeneklerindeki olaylar), `Assets/Game/Map/MapContent.cs` + Map tabloları; Test `backend/tests/roadPlaceNames.unit.test.mjs`.
 
-**Arayüzler:** Üretir `ROAD_PLACE_KEYS: Readonly<Record<string, string>>` (edgeId → placeKey) ve `placeKeyForEdge(edgeId: string): string | undefined`. Adlar ağ hash'ine giren `roadNetwork` verisinin dışında tutulur (yeni ağ sürümü gerekmez). `getMyDeliveries` DTO'sundaki `plan.delays[]` öğelerine isteğe bağlı `eventType` ve `placeKey` eklenir (Görev 9'daki gecikme notu için).
+**Arayüzler:** Üretir `ROAD_PLACE_KEYS: Readonly<Record<string, string>>` (edgeId → placeKey) ve `placeKeyForEdge(edgeId: string): string | undefined`. Adlar ağ hash'ine giren `roadNetwork` verisinin dışında tutulur (yeni ağ sürümü gerekmez). `getMyDeliveries` DTO'sundaki `plan.delays[]` öğelerine isteğe bağlı `placeKey` eklenir (Görev 9'daki gecikme notu için; tür mevcut `type` alanında, ayrı `eventType` yok).
 
 - [ ] Adım 1: Test: bütün `mountainPass` kenarlarının bir `placeKey`'i var; her anahtar `trGeoData` içinde var olan bir kenara işaret ediyor; `e-81-14` → `place.tr.bolu_dagi`; `lc_tr_roads_v1` hash'i değişmedi.
 - [ ] Adım 2: Koş, başarısız olduğunu gör.
@@ -76,18 +76,18 @@
 
 **Arayüzler:** Üretir `ROAD_EVENT_POLICY_V3 = "road_events_v3"`, `ROAD_EVENT_RULES_V3`; `activeEventAt(..., policy)` v3'ü tanır. `generateCompanyContractOffers` yeni havuzları v9 ile üretir.
 
-- [ ] Adım 1: Testler: v1/v2 politika hash'leri ve aynı girdideki olaylar değişmedi; v3'te `clear_road` yalnız motorway/trunk kenarlarında; `clear_road` ile kenar süresi taban sürüşün %50'sinin altına inmiyor; aynı girdi → aynı olay; v8 teslimatı tamamlanınca ödeme değişmedi; v9 teklifinde `eventPolicy:"road_events_v3"`.
+- [ ] Adım 1: Testler: v1/v2 politika hash'leri ve aynı girdideki olaylar değişmedi; v3'te `clear_road` yalnız motorway kenarlarında; `clear_road` ile kenar süresi taban sürüşün %50'sinin altına inmiyor; aynı girdi → aynı olay; v8 teslimatı tamamlanınca ödeme değişmedi; v9 teklifinde `eventPolicy:"road_events_v3"`.
 - [ ] Adım 2: Koş, başarısız olduğunu gör.
 - [ ] Adım 3: Uygula.
 - [ ] Adım 4: `npm run check` ve `npm run test:emulators` geçer.
 
-### Görev 4: `getMyRerouteOptions`
+### Görev 4: `getMyDeliveries` `upcomingEvent`
 
-**Dosyalar:** Oluştur `backend/functions/src/rerouteOptions.ts`; Değiştir `index.ts`, `liveCallables.ts` (kapalı listeye ekle); Test `backend/tests/rerouteOptions.emulators.test.mjs`.
+**Dosyalar:** Değiştir `backend/functions/src/deliveries.ts` (öğe DTO'su); Test `backend/tests/upcomingEvent.emulators.test.mjs` (20 Aralık kararı: `getMyRerouteOptions` yazılmaz, yeni callable yok).
 
-**Arayüzler:** Tüketir Görev 1'deki DTO; mevcut `routePlanModel` ve `rerouteDelivery` kurallarıyla aynı hesap (önizleme ile komut aynı sonucu verir).
+**Arayüzler:** Tüketir Görev 1'deki DTO; mevcut `routePlanModel` programı (`plan.nodeTimes` ile aynı). Seçenekler mevcut `plan.rerouteOptions`.
 
-- [ ] Adım 1: Testler: önündeki kenarda olay olan teslimat için `eventId` ve `enterInMs > 0`; dönen seçeneği `rerouteDelivery` ile seçince varış ve gider önizlemeyle aynı; `reroutesLeft:0` ise `options:[]`; başka şirketin teslimatı `NOT_FOUND`; olay yoksa `eventId:null`.
+- [ ] Adım 1: Testler: önündeki girilmemiş kenarda olay olan teslimatta `upcomingEvent.eventId`, `enterInMs > 0`, `continueArrivalDeltaMs`; `clear_road` olay sayılmaz; `reroutesLeft:0` iken alan durur, `reroutesLeft` 0; olay yoksa alan yazılmaz; eski (rota seçimsiz) teslimat ve mevcut DTO alanları değişmez.
 - [ ] Adım 2–4: Koş/uygula/koş; `npm run check`, ilgili emulator testleri.
 
 ### Görev 5: Tesis Anları backend
@@ -104,16 +104,18 @@
 
 **Dosyalar:** Değiştir `dailyQuestsModel.ts`, `dailyQuests.ts`, `devDailyQuests.ts`, `deliveries.ts` (startDelivery/rerouteDelivery ilerleme), `facilityMoments.ts`; Test `backend/tests/dailyQuests.unit.test.mjs`, `dailyQuests.emulators.test.mjs` (yeni testler eklenir, mevcutlar değişmez).
 
-- [ ] Adım 1: Testler: olaylı kenarı içermeyen rota seçilip olaylı rota da varken başlatılan teslimat `avoid_event` ilerletir; olay yüzünden yapılan `rerouteDelivery` `reroute_event` ilerletir; kışın dağ geçidi içeren teslimat ödülü `winter_pass` ilerletir; `resolveFacilityMoment` `facility` ilerletir; eski görev türleri aynı.
+**Arayüzler:** `selectQuests` `winter_pass` görevini yalnız `isWinter(dayStartsAt)` iken havuza alır (v1/v2 seçimi bayt bayt aynı). Seed `v2DailyQuestRules/lc_dev_daily_quests_v3` (v2 + `dq_easy_facility_3`, `dq_medium_road_avoid_1`, `dq_medium_road_reroute_1`, `dq_hard_road_winter_1`).
+
+- [ ] Adım 1: Testler: olaylı kenarı içermeyen rota seçilip olaylı rota da varken başlatılan teslimat `avoid_event` ilerletir; olay yüzünden yapılan `rerouteDelivery` `reroute_event` ilerletir; kışın dağ geçidi içeren teslimat ödülü `winter_pass` ilerletir; `resolveFacilityMoment` `facility` ilerletir; kış dışı günde `winter_pass` seçilmez; v1/v2 günlerinin seçimi aynı; eski görev türleri aynı.
 - [ ] Adım 2–4: Koş/uygula/koş. **Commit noktası A (backend):** `npm run validate`, sonra commit'ler `feat(backend): ...`.
 
 ### Görev 7: Haritada yer adlı, animasyonlu olaylar
 
-**Dosyalar:** Değiştir `Assets/Game/Map/MapRoadEventLayer.cs`, `MapRoadEventChip.cs`, `MapRoadEventsRead.cs` (placeKey, clear_road); Oluştur `Assets/Game/Map/MapRoadEventFx.cs` (+.meta); Değiştir `MapContent.cs`/`OpsContent.cs` ve tablolar; Test `Assets/Game/Tests/MapRoadEventFxTests.cs`, mevcut `MapRoadEvent*` testleri (değişecekler önce listelenir).
+**Dosyalar:** Değiştir `Assets/Game/Map/MapRoadEventLayer.cs`, `MapRoadEventChip.cs`, `MapRoadEventsRead.cs` (placeKey, clear_road), `Assets/Game/Backend/ClientRouteChoice.cs` (negatif `extraMinutes`/`extraMs` olduğu gibi okunur; bugün `extraMs` −1'e dönüyor — 20 Aralık kararıyla Görev 9'dan buraya taşındı); Oluştur `Assets/Game/Map/MapRoadEventFx.cs` (+.meta); Değiştir `MapContent.cs`/`OpsContent.cs` ve tablolar; Test `Assets/Game/Tests/MapRoadEventFxTests.cs`, mevcut `MapRoadEvent*` testleri (değişecekler önce listelenir).
 
 **Arayüzler:** `MapRoadEventFx` tür başına döngü animasyonu: `snow` düşen taneler, `pass_closure` dönen uyarı ışığı, `accident` nabız, `road_works` yavaş dönen uyarı, `clear_road` kenar boyunca akan ışık. Kamera uzakken küçülür ya da durur; ekran dışı çizilmez; havuzlanmış nesneler.
 
-- [ ] Adım 1: Testler: `placeKey` varsa etiket yer adını, yoksa uç şehirleri yazar; bilinmeyen tür hata vermeden genel ikona düşer; 50 olayda `Update` alloc 0 (profiler GC marker); ekran dışı olayın görseli kapalı.
+- [ ] Adım 1: Testler: `placeKey` varsa etiket yer adını, yoksa uç şehirleri yazar; negatif `extraMs` (`clear_road`) olduğu gibi okunur; bilinmeyen tür hata vermeden genel ikona düşer; 50 olayda `Update` alloc 0 (profiler GC marker); ekran dışı olayın görseli kapalı.
 - [ ] Adım 2–4: Koş/uygula/koş. 844×390 öneri görüntüleri `docs/design/canli-yollar/` (commit edilmez).
 
 ### Görev 8: Rota seçiminde olaylar
@@ -125,13 +127,13 @@
 
 ### Görev 9: Yoldaki karar şeridi
 
-**Dosyalar:** Oluştur `Assets/Game/Map/MapRerouteOptionsRead.cs`, `Assets/Game/Map/MapRoadDecisionStrip.cs` (+.meta); Değiştir `ClientProtocol.cs`/`ClientReadModels.cs` (DTO), `MapDispatch.cs` (mevcut reroute komutu); Test `Assets/Game/Tests/MapRoadDecisionStripTests.cs`.
+**Dosyalar:** Oluştur `Assets/Game/Map/MapRoadDecisionStrip.cs` (+.meta); Değiştir `ClientRouteChoice.cs`/`ClientReadModels.cs` (`upcomingEvent` DTO), `MapDispatch.cs` (mevcut reroute komutu); Test `Assets/Game/Tests/MapRoadDecisionStripTests.cs`.
 
-**Arayüzler:** Tetik: `onMyRoutes` içinde bir teslimat + `getMyRerouteOptions.enterInMs ≥ 120000`. Teslimat başına en fazla bir şerit; kapatılan `eventId` oturum boyunca hatırlanır. "Devam et" komut göndermez; "Rotayı değiştir" mevcut `rerouteDelivery`'yi tek anahtarla gönderir, otomatik tekrar yok.
+**Arayüzler:** Tetik: `getMyDeliveries` öğesinde `upcomingEvent` + `upcomingEvent.enterInMs ≥ 120000` (yeni okuma yok). "Rotayı değiştir" seçenekleri `plan.rerouteOptions`'tan, `edgeIds`'i `upcomingEvent.edgeId`'yi içermeyenler; değerler (`expectedArrivalAt`, `settlement`) olduğu gibi. Teslimat başına en fazla bir şerit; kapatılan `eventId` oturum boyunca hatırlanır. "Devam et" komut göndermez; "Rotayı değiştir" mevcut `rerouteDelivery`'yi tek anahtarla gönderir, otomatik tekrar yok.
 
 Ayrıca teslimat satırı ve sonuç ekranı, `plan.delays[]`'te olay kaynaklı gecikme varsa tek satır not gösterir: "Bolu Dağı'nda kar yüzünden 1 dk geç vardı" (değerler DTO'dan; `MapRoadDeliveryItem.cs`, `MapDeliveryResult.cs`).
 
-- [ ] Adım 1: Testler: gecikme notu yalnız `plan.delays[]` doluyken ve yer adıyla görünür, `clear_road` için "erken vardı" yazar; `enterInMs < 120000` iken şerit yok; `reroutesLeft:0` iken yalnız bilgi, düğme yok (İnceleme odağı 5); aynı olay için ikinci şerit yok; değerler DTO'dan aynen.
+- [ ] Adım 1: Testler: gecikme notu yalnız `plan.delays[]` doluyken ve yer adıyla görünür, `clear_road` için "erken vardı" yazar; `enterInMs < 120000` iken şerit yok; `reroutesLeft:0` ya da olayı atlatan seçenek yokken yalnız bilgi, düğme yok (İnceleme odağı 5); aynı olay için ikinci şerit yok; değerler DTO'dan aynen.
 - [ ] Adım 2–4: Koş/uygula/koş.
 
 ### Görev 10: Tesis Anları sahnesi

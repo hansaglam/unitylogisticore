@@ -1,6 +1,6 @@
 # FACILITY_MOMENTS_CONTRACT — `facility_moments_v1`: tesiste dokunup çözülen küçük anlar
 
-Durum: **PROPOSED** (20 Aralık 2026, sahip incelemesi bekliyor). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §7 (sahip onaylı, 20 Aralık), uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 5, 6 ve 10. Yalnız emulator (`demo-logisticore-local`); **production/deploy/migration BLOCK devam eder.** Sayılar adaydır (ekonomi turu ayarlar); her kural değişikliği yeni politika kimliği ister.
+Durum: **FINAL** (20 Aralık 2026). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §7 (sahip onaylı, 20 Aralık), uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 5, 6 ve 10. Yalnız emulator (`demo-logisticore-local`); **production/deploy/migration BLOCK devam eder.** Sayılar adaydır (ekonomi turu ayarlar); her kural değişikliği yeni politika kimliği ister.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci an üretmez: yalnız sunucunun okuduğu anları çizer ve "bu anı çöz" der. An programı, etkinlik, ödül, günlük sınır ve para sunucudadır. UID yalnız Auth context'inden gelir. `resolveFacilityMoment` finansal komuttur: tek idempotency anahtarı, istemci **asla otomatik yeniden denemez**.
 
