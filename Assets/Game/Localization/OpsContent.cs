@@ -513,6 +513,41 @@ namespace LogistiCore.Localization
         // not read as the travel time. {0} is LocalizedFormatting.Countdown.
         public const string CountdownOfferShort = "ops.countdown.offer_short";
 
+        // Visual identity step 7 (18 Dec, proposal round 1): the Fleet screen as list + detail and the Shop inside it.
+        public const string FleetTabTrucks = "ops.fleet.tab.trucks";
+        public const string FleetTabDrivers = "ops.fleet.tab.drivers";
+        public const string FleetTabTrailers = "ops.fleet.tab.trailers";
+        public const string FleetCountTrucks = "ops.fleet.count.trucks";
+        public const string FleetCountDrivers = "ops.fleet.count.drivers";
+        public const string FleetCountIdle = "ops.fleet.count.idle";
+        public const string FleetBuy = "ops.fleet.buy";
+        public const string FleetShowOnMap = "ops.fleet.show_on_map";
+        public const string FleetLabelTruck = "ops.fleet.label.truck";
+        public const string FleetLabelDriver = "ops.fleet.label.driver";
+        public const string FleetLabelTrailer = "ops.fleet.label.trailer";
+        public const string FleetRoute = "ops.fleet.route";
+        public const string FleetArrival = "ops.fleet.arrival";
+        public const string FleetTruckNone = "ops.fleet.truck.none";
+        public const string FleetTrailerNone = "ops.fleet.trailer.none";
+        public const string FleetRouteNone = "ops.fleet.route.none";
+        public const string FleetEmptyTrailers = "ops.fleet.empty.trailers";
+        public const string FleetEmptyShopLink = "ops.fleet.empty.shop_link";
+        public const string FleetErrorTitle = "ops.fleet.error.title";
+        public const string FleetRetry = "ops.fleet.retry";
+        public const string ShopTitle = "ops.shop.title";
+        public const string ShopTruckDriver = "ops.shop.item.truck_driver";
+        public const string ShopLocked = "ops.shop.locked";
+        public const string ShopInsufficient = "ops.shop.insufficient";
+        public const string ShopConfirmTitle = "ops.shop.confirm.title";
+        public const string ShopConfirmBody = "ops.shop.confirm.body";
+        public const string ShopCancel = "ops.shop.cancel";
+        public const string ShopEmpty = "ops.shop.empty";
+        public const string ShopError = "ops.shop.error";
+        // Round 2 (18 Dec): the shop row states the offer read can give, and its loading line.
+        public const string ShopStarterPending = "ops.shop.starter_pending";
+        public const string ShopUnavailable = "ops.shop.unavailable";
+        public const string ShopLoading = "ops.shop.loading";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -949,7 +984,39 @@ namespace LogistiCore.Localization
             CountdownArrivalClock,
             RouteCrewChange,
             HudDemo,
-            CountdownOfferShort
+            CountdownOfferShort,
+            FleetTabTrucks,
+            FleetTabDrivers,
+            FleetTabTrailers,
+            FleetCountTrucks,
+            FleetCountDrivers,
+            FleetCountIdle,
+            FleetBuy,
+            FleetShowOnMap,
+            FleetLabelTruck,
+            FleetLabelDriver,
+            FleetLabelTrailer,
+            FleetRoute,
+            FleetArrival,
+            FleetTruckNone,
+            FleetTrailerNone,
+            FleetRouteNone,
+            FleetEmptyTrailers,
+            FleetEmptyShopLink,
+            FleetErrorTitle,
+            FleetRetry,
+            ShopTitle,
+            ShopTruckDriver,
+            ShopLocked,
+            ShopInsufficient,
+            ShopConfirmTitle,
+            ShopConfirmBody,
+            ShopCancel,
+            ShopEmpty,
+            ShopError,
+            ShopStarterPending,
+            ShopUnavailable,
+            ShopLoading
         };
 
         public readonly struct Line
@@ -989,13 +1056,13 @@ namespace LogistiCore.Localization
             new Line(FleetLoading, "Loading fleet…", "Filo yükleniyor…", "Flotte wird geladen…"),
             new Line(FleetEmpty, "No vehicles in this fleet.", "Bu filoda araç yok.", "Keine Fahrzeuge in dieser Flotte."),
             new Line(FleetError, "Fleet data could not be loaded.", "Filo verisi yüklenemedi.", "Filodaten konnten nicht geladen werden."),
-            new Line(FleetReady, "Owned trucks and drivers are listed.", "Sahip olunan kamyon ve sürücüler listeleniyor.", "Eigene Lkw und Fahrer sind aufgeführt."),
+            new Line(FleetReady, "Owned trucks and drivers are listed.", "Sahip olunan tır ve şoförler listeleniyor.", "Eigene Lkw und Fahrer sind aufgeführt."),
             new Line(FleetAvailable, "Available", "Müsait", "Verfügbar"),
             new Line(FleetBusy, "On assignment", "Görevde", "Im Einsatz"),
             new Line(FleetOutOfService, "Out of service", "Hizmet dışı", "Außer Betrieb"),
             new Line(FleetUnknown, "Unknown", "Bilinmiyor", "Unbekannt"),
-            new Line(FleetKindTruck, "Truck", "Kamyon", "Lkw"),
-            new Line(FleetKindDriver, "Driver", "Sürücü", "Fahrer"),
+            new Line(FleetKindTruck, "Truck", "Tır", "Lkw"),
+            new Line(FleetKindDriver, "Driver", "Şoför", "Fahrer"),
             new Line(FleetKindTrailer, "Trailer", "Dorse", "Anhänger"),
             new Line(FleetAssigned, "Currently assigned", "Şu an görevde", "Derzeit zugewiesen"),
             new Line(FleetUnassigned, "No current assignment", "Aktif görev yok", "Keine aktuelle Zuweisung"),
@@ -1090,7 +1157,7 @@ namespace LogistiCore.Localization
             new Line(RoadReady, "Active road deliveries.", "Aktif karayolu teslimatları.", "Aktive Straßenlieferungen."),
             new Line(RoadActive, "Active", "Aktif", "Aktiv"),
             new Line(RoadUnknown, "Unknown delivery status", "Bilinmeyen teslimat durumu", "Unbekannter Lieferstatus"),
-            new Line(RoadTruckUnknown, "Truck unknown", "Kamyon bilinmiyor", "Lkw unbekannt"),
+            new Line(RoadTruckUnknown, "Truck unknown", "Tır bilinmiyor", "Lkw unbekannt"),
             new Line(RoadArrivalUnknown, "Arrival time not provided", "Varış zamanı yok", "Ankunftszeit nicht angegeben"),
             new Line(RoadShowOrigin, "Show origin", "Kalkışı göster", "Start zeigen"),
             new Line(RoadShowDestination, "Show destination", "Varışı göster", "Ziel zeigen"),
@@ -1128,8 +1195,8 @@ namespace LogistiCore.Localization
             new Line(FleetDutyOnDelivery, "On delivery", "Sevkiyatta", "Unterwegs"),
             new Line(FleetDutyMaintenance, "In maintenance", "Bakımda", "In Wartung"),
             new Line(FleetDutyIdle, "Idle", "Boşta", "Frei"),
-            new Line(FleetDriver, "Driver", "Sürücü", "Fahrer"),
-            new Line(FleetDriverNone, "No driver assigned", "Atanmış sürücü yok", "Kein Fahrer zugewiesen"),
+            new Line(FleetDriver, "Driver", "Şoför", "Fahrer"),
+            new Line(FleetDriverNone, "No driver assigned", "Atanmış şoför yok", "Kein Fahrer zugewiesen"),
             new Line(FleetOperation, "Current operation", "Mevcut operasyon", "Aktueller Einsatz"),
             new Line(FleetOperationRoute, "{0} \u2192 {1}", "{0} \u2192 {1}", "{0} \u2192 {1}"),
             new Line(FleetOperationFacility, "Loading at the facility", "Tesiste yükleniyor", "Wird in der Anlage beladen"),
@@ -1137,9 +1204,9 @@ namespace LogistiCore.Localization
             new Line(FleetOperationNone, "No operation", "Operasyon yok", "Kein Einsatz"),
             new Line(FleetLocation, "Location", "Konum", "Standort"),
             new Line(FleetFollow, "Follow", "Takip Et", "Folgen"),
-            new Line(FleetAssignDriver, "Assign driver", "Sürücü ata", "Fahrer zuweisen"),
+            new Line(FleetAssignDriver, "Assign driver", "Şoför ata", "Fahrer zuweisen"),
             new Line(FleetMaintenance, "Maintenance", "Bakım", "Wartung"),
-            new Line(FleetActionsHold, "Driver assignment and maintenance open with live play.", "Sürücü atama ve bakım canlı oyunla açılır.", "Fahrerzuweisung und Wartung kommen mit dem Live-Spiel."),
+            new Line(FleetActionsHold, "Driver assignment and maintenance open with live play.", "Şoför atama ve bakım canlı oyunla açılır.", "Fahrerzuweisung und Wartung kommen mit dem Live-Spiel."),
             new Line(FleetDemo, "Demo fleet: no live connection.", "Demo filo: canlı bağlantı yok.", "Demo-Flotte: keine Live-Verbindung."),
             new Line(StaffOpen, "Staff", "Personel", "Personal"),
             new Line(StaffTitle, "Staff", "Personel", "Personal"),
@@ -1260,7 +1327,7 @@ namespace LogistiCore.Localization
             new Line(ResultNet, "Net earnings", "Net kazanç", "Nettoertrag"),
             new Line(ResultGross, "Gross reward", "Brüt ödül", "Bruttovergütung"),
             new Line(ResultFuel, "Fuel", "Yakıt", "Kraftstoff"),
-            new Line(ResultDriver, "Driver", "Sürücü", "Fahrer"),
+            new Line(ResultDriver, "Driver", "Şoför", "Fahrer"),
             new Line(ResultMaintenance, "Maintenance", "Bakım", "Wartung"),
             new Line(ResultToll, "Tolls", "Otoyol", "Maut"),
             new Line(ResultWarehouseBonus, "Warehouse bonus", "Depo bonusu", "Lagerbonus"),
@@ -1308,11 +1375,11 @@ namespace LogistiCore.Localization
             new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
             new Line(TutorialMapBody, "Your company starts in Ankara. Contracts come from cities across Türkiye.", "Şirketin Ankara'da başlıyor. Sözleşmeler Türkiye'nin dört bir yanındaki şehirlerden gelir.", "Deine Firma startet in Ankara. Aufträge kommen aus Städten in der ganzen Türkei."),
             new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
-            new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve sürücü belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
+            new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve şoför belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
             new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),
             new Line(TutorialFacilityBody, "Your facility starts with {0} ramps. Build more ramps (up to {1}) and a cold room.", "Tesisin {0} rampayla başlar. Ek rampa (en fazla {1}) ve soğuk oda inşa et.", "Deine Anlage startet mit {0} Rampen. Baue weitere Rampen (bis {1}) und einen Kühlraum."),
             new Line(TutorialFleetTitle, "Fleet", "Filo", "Flotte"),
-            new Line(TutorialFleetBody, "See your trucks and drivers and follow each delivery on the map.", "Tırlarını ve sürücülerini gör, her teslimatı haritada takip et.", "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."),
+            new Line(TutorialFleetBody, "See your trucks and drivers and follow each delivery on the map.", "Tırlarını ve şoförlerini gör, her teslimatı haritada takip et.", "Sieh deine Lkw und Fahrer und verfolge jede Lieferung auf der Karte."),
             new Line(TutorialCompanyTitle, "Company and daily rewards", "Şirket ve günlük ödüller", "Firma und Tagesbelohnungen"),
             new Line(TutorialCompanyBody, "Claim your daily reward, finish daily quests and grow your Company Score.", "Günlük ödülünü al, günlük görevleri bitir ve Şirket Puanını büyüt.", "Hol dir die Tagesbelohnung, erledige Tagesaufgaben und steigere deine Firmenpunkte."),
             new Line(CityPlate, "Plate {0}", "Plaka {0}", "Kennzeichen {0}"),
@@ -1335,7 +1402,7 @@ namespace LogistiCore.Localization
             new Line(CityOffersMore, "+{0} more in Contracts", "+{0} iş daha Sözleşmeler'de", "+{0} weitere unter Aufträge"),
             new Line(RouteTitle, "Choose a route", "Rota seç", "Route wählen"),
             new Line(RouteStepRoute, "Route", "Rota", "Route"),
-            new Line(RouteStepAssign, "Truck & driver", "Araç ve sürücü", "Lkw & Fahrer"),
+            new Line(RouteStepAssign, "Truck & driver", "Araç ve şoför", "Lkw & Fahrer"),
             new Line(RouteStepDepart, "Depart", "Yola çık", "Losfahren"),
             new Line(RouteKindShortest, "Shortest", "En kısa", "Kürzeste"),
             new Line(RouteKindFastest, "Fastest", "En hızlı", "Schnellste"),
@@ -1350,7 +1417,7 @@ namespace LogistiCore.Localization
             new Line(RouteEvents, "Road events on this route: {0}", "Bu rotadaki yol olayları: {0}", "Ereignisse auf dieser Route: {0}"),
             new Line(RouteSelected, "Selected", "Seçildi", "Gewählt"),
             new Line(RouteChooseFirst, "Choose a route first.", "Önce bir rota seç.", "Wähle zuerst eine Route."),
-            new Line(RouteNeedEquipment, "Pick a truck and a driver.", "Bir tır ve sürücü seç.", "Wähle einen Lkw und einen Fahrer."),
+            new Line(RouteNeedEquipment, "Pick a truck and a driver.", "Bir tır ve şoför seç.", "Wähle einen Lkw und einen Fahrer."),
             new Line(RouteDepart, "Depart", "Yola çık", "Losfahren"),
             new Line(RouteSending, "Sending…", "Gönderiliyor…", "Wird gesendet…"),
             new Line(RouteDeparted, "On the way.", "Yola çıktı.", "Unterwegs."),
@@ -1399,12 +1466,44 @@ namespace LogistiCore.Localization
             new Line(CountdownExpired, "Expired", "Süresi doldu", "Abgelaufen"),
             new Line(CountdownArrival, "Arrives in {0}", "Varışa {0}", "Ankunft in {0}"),
             new Line(CountdownArrivalDue, "Arriving now", "Varmak üzere", "Kommt gleich an"),
-            new Line(RouteStepAssignLocked, "Truck and driver are picked once the contract is accepted.", "Araç ve sürücü, sözleşme kabul edilince seçilir.", "Lkw und Fahrer wählst du, sobald der Auftrag angenommen ist."),
-            new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve sürücü seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer."),
+            new Line(RouteStepAssignLocked, "Truck and driver are picked once the contract is accepted.", "Araç ve şoför, sözleşme kabul edilince seçilir.", "Lkw und Fahrer wählst du, sobald der Auftrag angenommen ist."),
+            new Line(RouteStepDepartLocked, "Accept the contract and pick a truck and driver first.", "Önce sözleşmeyi kabul et, sonra araç ve şoför seç.", "Nimm zuerst den Auftrag an und wähle Lkw und Fahrer."),
             new Line(CountdownArrivalClock, "{0} ({1})", "{0} ({1})", "{0} ({1})"),
             new Line(RouteCrewChange, "Change", "Değiştir", "Ändern"),
             new Line(HudDemo, "Demo", "Demo", "Demo"),
-            new Line(CountdownOfferShort, "Offer {0}", "Teklif {0}", "Angebot {0}")
+            new Line(CountdownOfferShort, "Offer {0}", "Teklif {0}", "Angebot {0}"),
+            new Line(FleetTabTrucks, "Trucks", "Tırlar", "Lkw"),
+            new Line(FleetTabDrivers, "Drivers", "Şoförler", "Fahrer"),
+            new Line(FleetTabTrailers, "Trailers", "Dorseler", "Anhänger"),
+            new Line(FleetCountTrucks, "{0} trucks", "{0} tır", "{0} Lkw"),
+            new Line(FleetCountDrivers, "{0} drivers", "{0} şoför", "{0} Fahrer"),
+            new Line(FleetCountIdle, "{0} idle", "{0} boşta", "{0} frei"),
+            new Line(FleetBuy, "Buy", "Satın al", "Kaufen"),
+            new Line(FleetShowOnMap, "Show on map", "Haritada göster", "Auf der Karte zeigen"),
+            new Line(FleetLabelTruck, "Truck", "Tır", "Lkw"),
+            new Line(FleetLabelDriver, "Driver", "Şoför", "Fahrer"),
+            new Line(FleetLabelTrailer, "Trailer", "Dorse", "Anhänger"),
+            new Line(FleetRoute, "Route", "Rota", "Route"),
+            new Line(FleetArrival, "Arrival", "Varış", "Ankunft"),
+            new Line(FleetTruckNone, "No truck", "Tır yok", "Kein Lkw"),
+            new Line(FleetTrailerNone, "No trailer", "Dorse yok", "Kein Anhänger"),
+            new Line(FleetRouteNone, "Not on the road", "Yolda değil", "Nicht unterwegs"),
+            new Line(FleetEmptyTrailers, "No trailers yet", "Henüz dorsen yok", "Noch keine Anhänger"),
+            new Line(FleetEmptyShopLink, "See the shop \u203A", "Mağazaya bak \u203A", "Zum Shop \u203A"),
+            new Line(FleetErrorTitle, "Fleet couldn't load", "Filo yüklenemedi", "Flotte konnte nicht geladen werden"),
+            new Line(FleetRetry, "Try again", "Tekrar Dene", "Erneut versuchen"),
+            new Line(ShopTitle, "Shop", "Mağaza", "Shop"),
+            new Line(ShopTruckDriver, "Truck + driver", "Tır + şoför", "Lkw + Fahrer"),
+            new Line(ShopLocked, "Level {0} required", "Seviye {0} gerekli", "Stufe {0} erforderlich"),
+            new Line(ShopInsufficient, "Not enough LGC", "LGC yetersiz", "Nicht genug LGC"),
+            new Line(ShopConfirmTitle, "Purchase", "Satın alma", "Kauf"),
+            new Line(ShopConfirmBody, "{0} \u2014 {1}. Buy it?", "{0} \u2014 {1}. Satın alınsın mı?", "{0} \u2014 {1}. Kaufen?"),
+            new Line(ShopCancel, "Cancel", "Vazgeç", "Abbrechen"),
+            new Line(ShopEmpty, "Nothing to buy right now", "Şu an satılık bir şey yok", "Gerade gibt es nichts zu kaufen"),
+            new Line(ShopError, "Shop couldn't load", "Mağaza yüklenemedi", "Shop konnte nicht geladen werden"),
+            new Line(ShopStarterPending, "Starter fleet is being set up", "Başlangıç filosu hazırlanıyor", "Startflotte wird eingerichtet"),
+            new Line(ShopUnavailable, "Not available right now", "Şu an alınamaz", "Derzeit nicht verfügbar"),
+            new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…")
         };
 
         public static string CommandErrorKey(string detailsCode)

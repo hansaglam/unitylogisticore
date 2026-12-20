@@ -1778,6 +1778,134 @@ MonoBehaviour:
     m_Localized: Personaldaten sind gerade nicht abrufbar.
     m_Metadata:
       m_Items: []
+  - m_Id: 15829730180632576
+    m_Localized: Lkw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187008
+    m_Localized: Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187009
+    m_Localized: "Anh\xE4nger"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187010
+    m_Localized: '{0} Lkw'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187011
+    m_Localized: '{0} Fahrer'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187012
+    m_Localized: '{0} frei'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187013
+    m_Localized: Kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187014
+    m_Localized: Auf der Karte zeigen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187015
+    m_Localized: Lkw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187016
+    m_Localized: Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187017
+    m_Localized: "Anh\xE4nger"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187018
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187019
+    m_Localized: Ankunft
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187020
+    m_Localized: Kein Lkw
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187021
+    m_Localized: "Kein Anh\xE4nger"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187022
+    m_Localized: Nicht unterwegs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187023
+    m_Localized: "Noch keine Anh\xE4nger"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187024
+    m_Localized: "Zum Shop \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187025
+    m_Localized: Flotte konnte nicht geladen werden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187026
+    m_Localized: Erneut versuchen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187027
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187028
+    m_Localized: Lkw + Fahrer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187029
+    m_Localized: Stufe {0} erforderlich
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187030
+    m_Localized: Nicht genug LGC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187031
+    m_Localized: Kauf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187032
+    m_Localized: "{0} \u2014 {1}. Kaufen?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187033
+    m_Localized: Abbrechen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187034
+    m_Localized: Gerade gibt es nichts zu kaufen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187035
+    m_Localized: Shop konnte nicht geladen werden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058015358976
+    m_Localized: Startflotte wird eingerichtet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719104
+    m_Localized: "Derzeit nicht verf\xFCgbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719105
+    m_Localized: "Angebote werden geladen\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

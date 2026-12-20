@@ -47,6 +47,7 @@ namespace LogistiCore.Backend
 
             Map.MapJobsContractsRead.BeginPlaySession();
             Map.MapFleetStateRead.BeginPlaySession();
+            Map.MapAcquisitionOffersRead.BeginPlaySession();
             Map.MapRoadDeliveriesRead.BeginPlaySession();
             Map.MapCompanyEconomyRead.BeginPlaySession();
             Map.MapFacilityWarehouseRead.BeginPlaySession();
@@ -87,6 +88,7 @@ namespace LogistiCore.Backend
             _authSubscriptions = 0;
             Map.MapJobsContractsRead.ResetForTests();
             Map.MapFleetStateRead.ResetForTests();
+            Map.MapAcquisitionOffersRead.ResetForTests();
             Map.MapRoadDeliveriesRead.ResetForTests();
             Map.MapCompanyEconomyRead.ResetForTests();
             Map.MapFacilityWarehouseRead.ResetForTests();
@@ -158,6 +160,7 @@ namespace LogistiCore.Backend
             {
                 Map.MapJobsContractsRead.SignOut();
                 Map.MapFleetStateRead.SignOut();
+                Map.MapAcquisitionOffersRead.SignOut();
                 Map.MapRoadDeliveriesRead.SignOut();
                 Map.MapCompanyEconomyRead.SignOut();
                 Map.MapFacilityWarehouseRead.SignOut();
@@ -171,6 +174,7 @@ namespace LogistiCore.Backend
                 _commands = new ClientCommandSession();
             Map.MapJobsContractsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFleetStateRead.HandleAuth(uid ?? "", _status, _session);
+            Map.MapAcquisitionOffersRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapRoadDeliveriesRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
@@ -219,6 +223,7 @@ namespace LogistiCore.Backend
             _commands = null;
             Map.MapJobsContractsRead.SignOut();
             Map.MapFleetStateRead.SignOut();
+            Map.MapAcquisitionOffersRead.SignOut();
             Map.MapRoadDeliveriesRead.SignOut();
             Map.MapCompanyEconomyRead.SignOut();
             Map.MapFacilityWarehouseRead.SignOut();

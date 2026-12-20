@@ -223,6 +223,64 @@ namespace LogistiCore.Backend
         public string UsedCapacity { get; }
     }
 
+    /// <summary>
+    /// One getMyAcquisitionOffers row (COMMERCE_CONTRACT). Every value is the server's: the client shows the price,
+    /// the level and the eligibility as sent and never works them out. Fields the client does not show are not kept.
+    /// </summary>
+    public readonly struct ClientAcquisitionOffer
+    {
+        public ClientAcquisitionOffer(
+            string offerId,
+            string kind,
+            string price,
+            string currency,
+            int scale,
+            int requiredLevel,
+            string status,
+            bool expired,
+            bool eligible,
+            string ineligibilityCode)
+        {
+            OfferId = offerId ?? "";
+            Kind = kind ?? "";
+            Price = price ?? "";
+            Currency = currency ?? "";
+            Scale = scale;
+            RequiredLevel = requiredLevel;
+            Status = status ?? "";
+            Expired = expired;
+            Eligible = eligible;
+            IneligibilityCode = ineligibilityCode ?? "";
+        }
+
+        public string OfferId { get; }
+
+        /// <summary>The command the offer is for: buyVehicle, hireDriver, acquireTrailer (warehouse kinds too).</summary>
+        public string Kind { get; }
+
+        /// <summary>Decimal minor-unit string.</summary>
+        public string Price { get; }
+        public string Currency { get; }
+        public int Scale { get; }
+        public int RequiredLevel { get; }
+        public string Status { get; }
+        public bool Expired { get; }
+        public bool Eligible { get; }
+        public string IneligibilityCode { get; }
+    }
+
+    public readonly struct ClientAcquisitionOfferPage
+    {
+        public ClientAcquisitionOfferPage(ClientAcquisitionOffer[] items, string nextCursor)
+        {
+            Items = items ?? new ClientAcquisitionOffer[0];
+            NextCursor = nextCursor ?? "";
+        }
+
+        public ClientAcquisitionOffer[] Items { get; }
+        public string NextCursor { get; }
+    }
+
     public readonly struct ClientWarehouseState
     {
         public ClientWarehouseState(bool hasCompany, bool economyReady, ClientWarehouseRow[] items, string nextCursor)
@@ -893,6 +951,54 @@ namespace LogistiCore.Backend
             ClientValue.TryBool(ClientValue.Get(map, "hasCompany"), out var hasCompany);
             ClientValue.TryBool(ClientValue.Get(map, "economyReady"), out var economyReady);
             parsed = new ClientWarehouseState(hasCompany, economyReady, items, ClientValue.Get(map, "nextCursor") as string ?? "");
+            return true;
+        }
+
+        /// <summary>
+        /// getMyAcquisitionOffers: <c>{items,nextCursor}</c>. A row without an offerId, or with a price that is not a
+        /// whole minor-unit number, fails the read (the server rejects corrupt rows rather than hiding them, and so
+        /// does the client). Unknown fields are ignored.
+        /// </summary>
+        public static bool TryAcquisitionOffers(object result, out ClientAcquisitionOfferPage parsed)
+        {
+            parsed = default;
+            if (!ClientValue.TryMap(result, out var map) || !TryItems(map, out var rows))
+                return false;
+            var items = new ClientAcquisitionOffer[rows.Count];
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (!ClientValue.TryMap(rows[i], out var row))
+                    return false;
+                if (!ClientValue.TryString(ClientValue.Get(row, "offerId"), out var offerId) || offerId.Length == 0)
+                    return false;
+                var price = StringOrNumber(ClientValue.Get(row, "price"));
+                if (!WholeDigits(price))
+                    return false;
+                ClientValue.TryString(ClientValue.Get(row, "kind"), out var kind);
+                ClientValue.TryString(ClientValue.Get(row, "currency"), out var currency);
+                ClientValue.TryInt(ClientValue.Get(row, "scale"), out var scale);
+                ClientValue.TryInt(ClientValue.Get(row, "requiredLevel"), out var requiredLevel);
+                ClientValue.TryString(ClientValue.Get(row, "status"), out var status);
+                ClientValue.TryBool(ClientValue.Get(row, "expired"), out var expired);
+                ClientValue.TryBool(ClientValue.Get(row, "eligible"), out var eligible);
+                var code = ClientValue.Get(row, "ineligibilityCode") as string ?? "";
+                items[i] = new ClientAcquisitionOffer(offerId, kind, price, currency, scale, requiredLevel, status, expired, eligible, code);
+            }
+
+            parsed = new ClientAcquisitionOfferPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
+            return true;
+        }
+
+        static bool WholeDigits(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length > 18)
+                return false;
+            for (var i = 0; i < value.Length; i++)
+            {
+                if (value[i] < '0' || value[i] > '9')
+                    return false;
+            }
+
             return true;
         }
 

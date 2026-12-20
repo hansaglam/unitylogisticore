@@ -1778,6 +1778,134 @@ MonoBehaviour:
     m_Localized: Staff details can't be loaded right now.
     m_Metadata:
       m_Items: []
+  - m_Id: 15829730180632576
+    m_Localized: Trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187008
+    m_Localized: Drivers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187009
+    m_Localized: Trailers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187010
+    m_Localized: '{0} trucks'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187011
+    m_Localized: '{0} drivers'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187012
+    m_Localized: '{0} idle'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187013
+    m_Localized: Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187014
+    m_Localized: Show on map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187015
+    m_Localized: Truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187016
+    m_Localized: Driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187017
+    m_Localized: Trailer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187018
+    m_Localized: Route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187019
+    m_Localized: Arrival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187020
+    m_Localized: No truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187021
+    m_Localized: No trailer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187022
+    m_Localized: Not on the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187023
+    m_Localized: No trailers yet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187024
+    m_Localized: "See the shop \u203A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187025
+    m_Localized: Fleet couldn't load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187026
+    m_Localized: Try again
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187027
+    m_Localized: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187028
+    m_Localized: Truck + driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187029
+    m_Localized: Level {0} required
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187030
+    m_Localized: Not enough LGC
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187031
+    m_Localized: Purchase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187032
+    m_Localized: "{0} \u2014 {1}. Buy it?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187033
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187034
+    m_Localized: Nothing to buy right now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187035
+    m_Localized: Shop couldn't load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058015358976
+    m_Localized: Starter fleet is being set up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719104
+    m_Localized: Not available right now
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719105
+    m_Localized: "Loading offers\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -38,6 +38,9 @@ namespace LogistiCore.Map
         Text _chipLabel;
         Image _expandIcon;
         Image _closeIcon;
+        RectTransform _expandFace;
+        RectTransform _closeFace;
+        float _faceUnit;
         bool _built;
         bool _listening;
         bool _menuOpen;
@@ -56,6 +59,8 @@ namespace LogistiCore.Map
         readonly string[] _titles = new string[5];
         readonly string[] _bodies = new string[5];
         string _expandCopy = string.Empty;
+        float _chipWidth;
+        bool _switchHidden;
         string _collapseCopy = string.Empty;
 
         public MapModule Module => _module;
@@ -552,6 +557,7 @@ namespace LogistiCore.Map
             if (_chipLabel != null)
                 _chipLabel.text = _titles[index] ?? string.Empty;
             MakeShown();
+            ApplyModuleChrome(_placedScale > 0.0001f ? ChromeTouch(_placedWidth, _placedHeight, _placedScale) : 44f);
             if (_fleet != null)
             {
                 var fleet = _module == MapModule.Fleet && IsOpen;
@@ -599,10 +605,30 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>
+        /// The 44 pt touch size in canvas units for the panel's chrome. The Fleet glass follows the visual
+        /// identity's point scale (<see cref="UiScale"/>, as the top bar and the tab bar do), so on a large
+        /// screen it grows with them; the other modules keep the map layout's touch size.
+        /// </summary>
+        float ChromeTouch(float screenWidth, float screenHeight, float scale)
+        {
+            var touch = MapManagementLayout.CanvasTouch(screenWidth, screenHeight, scale);
+            if (!FleetGlass)
+                return touch;
+            return Mathf.Max(touch, UiMetrics.MinTouch * UiScale.Unit(screenHeight, scale < 0.0001f ? 1f : scale));
+        }
+
+        /// <summary>The panel's inner margin: 8 pt on the Fleet glass, the map layout's gap elsewhere.</summary>
+        float ChromePad(MapCommandLayout.Metrics metrics, float scale, float canvasTouch)
+        {
+            var pad = Mathf.Max(8f, metrics.Gap / scale);
+            return FleetGlass ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
+        }
+
         void PlaceChrome(MapCommandLayout.Metrics metrics, float scale, float touchPixels, float screenWidth, float screenHeight)
         {
-            var canvasTouch = MapManagementLayout.CanvasTouch(screenWidth, screenHeight, scale);
-            var pad = Mathf.Max(8f, metrics.Gap / scale);
+            var canvasTouch = ChromeTouch(screenWidth, screenHeight, scale);
+            var pad = ChromePad(metrics, scale, canvasTouch);
             var close = (RectTransform)_close.transform;
             close.anchorMin = new Vector2(1f, 1f);
             close.anchorMax = new Vector2(1f, 1f);
@@ -624,6 +650,9 @@ namespace LogistiCore.Map
             chip.anchorMax = new Vector2(0f, 1f);
             chip.pivot = new Vector2(0f, 1f);
             var chipWidth = Mathf.Max(canvasTouch, MapCommandLayout.TextWidth(OpsContent.LongestTitle, metrics.CanvasTitle) / scale + pad * 2f);
+            ApplyModuleChrome(canvasTouch);
+            if (FleetGlass && _chipLabel != null)
+                chipWidth = Mathf.Max(canvasTouch, _chipLabel.preferredWidth + pad);
             var inner = _panel.sizeDelta.x - pad * 4f - canvasTouch * 2f;
             if (inner >= canvasTouch)
                 chipWidth = Mathf.Min(chipWidth, inner);
@@ -631,6 +660,7 @@ namespace LogistiCore.Map
                 chipWidth = canvasTouch;
             chip.sizeDelta = new Vector2(chipWidth, canvasTouch);
             chip.anchoredPosition = new Vector2(pad, -pad);
+            _chipWidth = chipWidth;
 
             if (_title != null)
             {
@@ -654,7 +684,7 @@ namespace LogistiCore.Map
                 _body.alignment = TextAnchor.UpperLeft;
             }
 
-            if (_chipLabel != null)
+            if (_chipLabel != null && !FleetGlass)
                 _chipLabel.fontSize = Mathf.Max(12, metrics.CanvasFont);
 
             if (_menu != null)
@@ -702,9 +732,12 @@ namespace LogistiCore.Map
             if (_fleet == null || _panel == null || _module != MapModule.Fleet || !IsOpen)
                 return;
 
-            var canvasTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
-            var pad = Mathf.Max(8f, metrics.Gap / scale);
-            var top = pad + canvasTouch + 8f;
+            var canvasTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var pad = ChromePad(metrics, scale, canvasTouch);
+            var top = pad + canvasTouch + 8f * canvasTouch / UiMetrics.MinTouch;
+            // The Fleet screen's counters and its Buy button share the title row, between the title and the
+            // expand and close buttons.
+            _fleet.SetHeaderBand(pad + _chipWidth + pad, pad * 3f + canvasTouch * 2f);
             _fleet.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
@@ -757,6 +790,120 @@ namespace LogistiCore.Map
             image.color = color;
             image.raycastTarget = raycast;
             return (RectTransform)item.transform;
+        }
+
+        /// <summary>True while the Fleet screen (or its Shop) is shown: the panel is glass, drawn by the screen itself.</summary>
+        bool FleetGlass => _module == MapModule.Fleet && IsOpen;
+
+        /// <summary>
+        /// The Fleet screen's Shop page puts its own way back ("‹ Fleet") where the module title sits, so the title
+        /// button steps aside while the Shop is open.
+        /// </summary>
+        internal void SetSwitchHidden(bool hidden)
+        {
+            _switchHidden = hidden;
+            if (_chip != null)
+                _chip.gameObject.SetActive(!hidden || _module != MapModule.Fleet);
+            if (hidden)
+                CloseMenu();
+        }
+
+        /// <summary>
+        /// Visual identity step 8 (owner decision 2, 18 Dec): the Fleet screen is a wide glass panel. Its backdrop is
+        /// drawn by <see cref="MapFleetView"/>; the panel's flat surface and side stroke step back, and the module
+        /// button reads as the panel title. Other modules keep the opaque surface.
+        /// </summary>
+        void ApplyModuleChrome(float canvasTouch)
+        {
+            if (_panel == null)
+                return;
+
+            var glass = FleetGlass;
+            _panel.GetComponent<Image>().color = glass ? new Color(Surface.r, Surface.g, Surface.b, 0f) : Surface;
+            var stroke = _panel.Find("Stroke");
+            if (stroke != null)
+                stroke.gameObject.SetActive(!glass);
+            if (_chip != null)
+            {
+                _chip.gameObject.SetActive(!(glass && _switchHidden));
+                var face = _chip.GetComponent<Image>();
+                if (face != null)
+                    face.color = glass ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
+            }
+
+            var unit = canvasTouch / UiMetrics.MinTouch;
+            var refit = !Mathf.Approximately(_faceUnit, unit);
+            _faceUnit = unit;
+            GlassIconFace(_expand, _expandIcon, ref _expandFace, glass, refit, unit);
+            GlassIconFace(_close, _closeIcon, ref _closeFace, glass, refit, unit);
+            if (_chipLabel == null)
+                return;
+
+            var label = _chipLabel.rectTransform;
+            label.anchorMin = Vector2.zero;
+            label.anchorMax = Vector2.one;
+            label.offsetMin = Vector2.zero;
+            label.offsetMax = Vector2.zero;
+            if (glass)
+            {
+                _chipLabel.font = UiFonts.SemiBold;
+                _chipLabel.fontStyle = FontStyle.Normal;
+                _chipLabel.fontSize = UiType.PanelTitle.FontSize(unit);
+                _chipLabel.color = UiType.PanelTitle.Color;
+                _chipLabel.alignment = TextAnchor.MiddleLeft;
+                label.offsetMin = new Vector2(2f * unit, 0f);
+            }
+            else
+            {
+                _chipLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                _chipLabel.fontStyle = FontStyle.Bold;
+                _chipLabel.color = MapHudPalette.Text;
+                _chipLabel.alignment = TextAnchor.MiddleCenter;
+            }
+        }
+
+        /// <summary>
+        /// On the Fleet glass the expand and close buttons are glass icon buttons (as <see cref="UiButtons.Icon"/>): a
+        /// 30 pt glass box with a 20 pt icon in the text colour, centred in the same 44 pt touch square. Other modules
+        /// keep the opaque square.
+        /// </summary>
+        void GlassIconFace(Button button, Image icon, ref RectTransform face, bool glass, bool refit, float unit)
+        {
+            if (button == null)
+                return;
+
+            var root = button.GetComponent<Image>();
+            root.color = glass ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
+            if (face != null && (!glass || refit))
+            {
+                face.gameObject.SetActive(false);
+                if (Application.isPlaying)
+                    Destroy(face.gameObject);
+                else
+                    DestroyImmediate(face.gameObject);
+                face = null;
+            }
+
+            if (glass && face == null)
+            {
+                var plate = UiGlass.Plate(button.transform, "GlassFace", MapHudPalette.CardGlass, UiMetrics.RadiusIconButton, unit, false);
+                face = (RectTransform)plate.transform;
+                face.gameObject.hideFlags = HideFlags.DontSave;
+                face.anchorMin = new Vector2(0.5f, 0.5f);
+                face.anchorMax = new Vector2(0.5f, 0.5f);
+                face.pivot = new Vector2(0.5f, 0.5f);
+                face.anchoredPosition = Vector2.zero;
+                face.sizeDelta = new Vector2(UiMetrics.IconButtonBox * unit, UiMetrics.IconButtonBox * unit);
+                UiGlass.Outline(face, MapHudPalette.Line, UiMetrics.RadiusIconButton, UiMetrics.LineWidth, unit);
+                face.SetAsFirstSibling();
+            }
+
+            if (icon == null)
+                return;
+
+            icon.color = glass ? MapHudPalette.Ink : MapHudPalette.Accent;
+            if (glass)
+                ((RectTransform)icon.transform).sizeDelta = new Vector2(UiMetrics.IconNav * unit, UiMetrics.IconNav * unit);
         }
 
         void RaiseChrome()

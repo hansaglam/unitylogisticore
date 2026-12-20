@@ -1775,6 +1775,134 @@ MonoBehaviour:
     m_Key: ops.staff.unavailable
     m_Metadata:
       m_Items: []
+  - m_Id: 15829730180632576
+    m_Key: ops.fleet.tab.trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187008
+    m_Key: ops.fleet.tab.drivers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187009
+    m_Key: ops.fleet.tab.trailers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187010
+    m_Key: ops.fleet.count.trucks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187011
+    m_Key: ops.fleet.count.drivers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187012
+    m_Key: ops.fleet.count.idle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187013
+    m_Key: ops.fleet.buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187014
+    m_Key: ops.fleet.show_on_map
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187015
+    m_Key: ops.fleet.label.truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187016
+    m_Key: ops.fleet.label.driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187017
+    m_Key: ops.fleet.label.trailer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187018
+    m_Key: ops.fleet.route
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187019
+    m_Key: ops.fleet.arrival
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187020
+    m_Key: ops.fleet.truck.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187021
+    m_Key: ops.fleet.trailer.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187022
+    m_Key: ops.fleet.route.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187023
+    m_Key: ops.fleet.empty.trailers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187024
+    m_Key: ops.fleet.empty.shop_link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187025
+    m_Key: ops.fleet.error.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187026
+    m_Key: ops.fleet.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187027
+    m_Key: ops.shop.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187028
+    m_Key: ops.shop.item.truck_driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187029
+    m_Key: ops.shop.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187030
+    m_Key: ops.shop.insufficient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187031
+    m_Key: ops.shop.confirm.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187032
+    m_Key: ops.shop.confirm.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187033
+    m_Key: ops.shop.cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187034
+    m_Key: ops.shop.empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15829730214187035
+    m_Key: ops.shop.error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058015358976
+    m_Key: ops.shop.starter_pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719104
+    m_Key: ops.shop.unavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15863058044719105
+    m_Key: ops.shop.loading
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

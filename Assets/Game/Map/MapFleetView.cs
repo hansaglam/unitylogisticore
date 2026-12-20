@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Globalization;
+using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -6,161 +9,189 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The Fleet (Filo) screen inside MapManagementPanel; the Fleet tab opens it expanded. The list
-    /// shows every asset with its duty (Active, On delivery, In maintenance, Idle; see
-    /// <see cref="MapFleetDuties"/>), the selected vehicle gets a big view with its assigned driver,
-    /// current operation and location, and "Follow" focuses it on the map. Driver assignment and
-    /// maintenance have no client command yet (assignment is server-internal, maintenance is not in the
-    /// contract): the buttons are shown disabled with a note, as live commands stay on hold. Data comes
-    /// from <see cref="MapFleetStore"/> and <see cref="MapRoadDeliveryStore"/>; only while there is no
-    /// session (Unconfigured) does it show <see cref="MapFleetDemo"/>, marked as demo, without putting
-    /// it in the stores. No purchases.
+    /// The Fleet (Filo) screen inside MapManagementPanel, in the visual identity's glass (step 8, approved 18 Dec:
+    /// docs/design/ui-gorsel-cila/filo-magaza.md). The Fleet tab opens it wide: the title row carries the counters
+    /// (trucks, drivers, idle) and "Buy"; under it the Trucks / Drivers / Trailers tabs and the list of that kind on
+    /// the left, the selected asset on the right (its picture, status, driver or truck, trailer, route and arrival)
+    /// with "Show on map". A narrow panel stacks the detail with a way back to the list.
+    ///
+    /// "Buy" opens the Shop page in the same panel (no tab of its own): one row per getMyAcquisitionOffers offer, with
+    /// the price, the level and whether it can be bought exactly as the server sends them. A row that can be bought
+    /// asks for confirmation; nothing is sent yet: the purchase commands come with the server plan
+    /// (docs/backend/filo-magaza-sunucu-plani.md) and live commands stay on hold.
+    ///
+    /// Data comes from <see cref="MapFleetStore"/>, <see cref="MapRoadDeliveryStore"/> and <see cref="MapShopStore"/>;
+    /// only while there is no session (Unconfigured) does it show <see cref="MapFleetDemo"/> and
+    /// <see cref="MapShopDemo"/>, marked as demo, without putting them in the stores. The screen is built again from
+    /// its state on every change (not per frame).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MapFleetView : MonoBehaviour
     {
         public const int MaxRows = 20;
-        static readonly Color Row = new Color(0.045f, 0.086f, 0.125f, 0.35f);
-        static readonly Color RowSelected = new Color(0.070f, 0.155f, 0.190f, 0.45f);
-        static readonly Color Well = new Color(0.016f, 0.034f, 0.058f, 0.85f);
-        static readonly Color Held = new Color(0.060f, 0.090f, 0.120f, 0.6f);
-        static readonly Color MaintenanceInk = new Color(0.93f, 0.62f, 0.36f, 1f);
 
-        RectTransform _status;
-        Text _statusText;
-        RectTransform _list;
-        ScrollRect _scroll;
+        public enum Page { Fleet, Shop }
+        public enum Tab { Trucks, Drivers, Trailers }
+
+        const float TabsHeight = 32f;
+        const float CardHeight = 48f;
+        const float CardGap = 6f;
+        const float DetailPad = 12f;
+        const float FactRow = 38f;
+        const float WellWidth = 112f;
+        const float WellHeight = 60f;
+        const float ShopRowHeight = 64f;
+        const float ShopButtonWidth = 168f;
+
+        // Built again on every change.
         RectTransform _content;
+        RectTransform _head;
+        RectTransform _backdrop;
+        RectTransform _list;
+        RectTransform _listContent;
         RectTransform _detail;
         RectTransform _detailScroll;
         ScrollRect _detailScrollRect;
-        RectTransform _detailContent;
         Text _detailName;
-        Text _detailBody;
+        Image _detailIcon;
         Button _focus;
         Text _focusLabel;
         Button _back;
         Text _backLabel;
-        RectTransform _detailWell;
-        Image _detailIcon;
-        Button _assign;
-        Text _assignLabel;
-        Button _maintain;
-        Text _maintainLabel;
-        Text _hold;
+        RectTransform _confirm;
+        readonly List<string> _facts = new List<string>(8);
+        readonly List<RectTransform> _rows = new List<RectTransform>(MaxRows);
+        readonly List<Text> _rowTitle = new List<Text>(MaxRows);
+        readonly List<Text> _rowMeta = new List<Text>(MaxRows);
+        readonly List<string> _rowIds = new List<string>(MaxRows);
+        readonly List<Button> _shopButtons = new List<Button>(4);
+
+        Page _page = Page.Fleet;
+        Tab _tab = Tab.Trucks;
+        int _confirmIndex = -1;
         string _demoSelected = "";
         bool _demo;
-        readonly Button[] _rows = new Button[MaxRows];
-        readonly Text[] _rowTitle = new Text[MaxRows];
-        readonly Text[] _rowMeta = new Text[MaxRows];
-        readonly string[] _rowIds = new string[MaxRows];
-        bool _built;
         bool _placed;
         bool _detailPage;
         bool _expanded;
-        float _pad;
-        float _top;
-        float _font;
-        float _title;
-        float _touch;
-        float _scale = 1f;
-        MapFleetSnapshot _shown;
-        string _detailLaidOutId = "";
         bool _split;
         float _listFraction = MapJobsLayout.ListShare;
+        float _pad;
+        float _top;
+        float _touch = 44f;
+        float _scale = 1f;
+        float _unit = 1f;
+        float _bandLeft = -1f;
+        float _bandRight;
+        float _listScroll;
+        string _statusText = "";
+        System.DateTime _demoArrival;
+        bool _hasDemoArrival;
+        MapFleetSnapshot _shown;
+        BuildKey _builtFor;
+        bool _hasBuilt;
+        bool _dirty = true;
 
         public MapFleetStatus Status => MapFleetStore.Current.Status;
-        public string SelectedId => CurrentFleet(out _).SelectedId;
+
+        /// <summary>The asset the screen shows as selected: the chosen one, else the first of the open tab.</summary>
+        public string SelectedId => EffectiveSelection(CurrentFleet(out _));
 
         /// <summary>True while the screen shows the demo fleet (no session).</summary>
-        public bool IsDemo => _demo;
+        public bool IsDemo { get { EnsureBuilt(); return _demo; } }
 
-        /// <summary>The selected vehicle's duty as shown; Unknown when nothing is selected.</summary>
+        public Page CurrentPage => _page;
+        public Tab CurrentTab => _tab;
+
+        /// <summary>The selected asset's duty as shown; Unknown when nothing is selected.</summary>
         public MapFleetDuty SelectedDuty
         {
             get
             {
                 var fleet = CurrentFleet(out var demo);
-                return fleet.TryGet(fleet.SelectedId, out var asset) ? MapFleetDuties.Of(fleet, asset, CurrentRoad(demo)) : MapFleetDuty.Unknown;
+                return fleet.TryGet(EffectiveSelection(fleet), out var asset) ? MapFleetDuties.Of(fleet, asset, CurrentRoad(demo)) : MapFleetDuty.Unknown;
             }
         }
 
-        public string FollowText => _focus != null && _focus.gameObject.activeInHierarchy ? _focusLabel.text : string.Empty;
-        public bool AssignVisible => _assign != null && _assign.gameObject.activeInHierarchy;
-        public bool AssignInteractable => AssignVisible && _assign.interactable;
-        public bool MaintenanceVisible => _maintain != null && _maintain.gameObject.activeInHierarchy;
-        public bool MaintenanceInteractable => MaintenanceVisible && _maintain.interactable;
-        public string AssignText => AssignVisible ? _assignLabel.text : string.Empty;
-        public string MaintenanceText => MaintenanceVisible ? _maintainLabel.text : string.Empty;
-        public string HoldText => _hold != null && _hold.gameObject.activeInHierarchy ? _hold.text : string.Empty;
-        public bool DetailIconVisible => _detailIcon != null && _detailIcon.gameObject.activeInHierarchy && _detailIcon.sprite != null;
-        internal RectTransform FollowRect => _focus != null ? (RectTransform)_focus.transform : null;
-        internal RectTransform AssignRect => _assign != null ? (RectTransform)_assign.transform : null;
-        internal RectTransform MaintenanceRect => _maintain != null ? (RectTransform)_maintain.transform : null;
-        internal RectTransform HoldRect => _hold != null ? _hold.rectTransform : null;
-        internal RectTransform DetailScrollRect => _detailScroll;
-        internal Text DetailBodyLabel => _detailBody;
-        public string StatusText => _statusText != null ? _statusText.text : string.Empty;
-        public string DetailName => _detailName != null && _detail.gameObject.activeSelf ? _detailName.text : string.Empty;
-        public string DetailBody => _detailBody != null && _detail.gameObject.activeSelf ? _detailBody.text : string.Empty;
-        public bool FocusActive => _focus != null && _focus.gameObject.activeInHierarchy && _focus.interactable;
-        public bool DetailVisible => _detail != null && _detail.gameObject.activeInHierarchy;
-        public bool ListVisible => _list != null && _list.gameObject.activeSelf;
+        public string FollowText { get { EnsureBuilt(); return _focus != null && _focus.gameObject.activeInHierarchy ? _focusLabel.text : string.Empty; } }
+
+        // Owner decision 3 (18 Dec): the held "Assign driver" and "Maintenance" buttons and their note are gone.
+        public bool AssignVisible => false;
+        public bool AssignInteractable => false;
+        public bool MaintenanceVisible => false;
+        public bool MaintenanceInteractable => false;
+        public string AssignText => string.Empty;
+        public string MaintenanceText => string.Empty;
+        public string HoldText => string.Empty;
+
+        public bool DetailIconVisible { get { EnsureBuilt(); return _detailIcon != null && _detailIcon.gameObject.activeInHierarchy && _detailIcon.sprite != null; } }
+        internal RectTransform FollowRect { get { EnsureBuilt(); return _focus != null ? (RectTransform)_focus.transform : null; } }
+        internal RectTransform DetailScrollRect { get { EnsureBuilt(); return _detailScroll; } }
+        public string StatusText { get { EnsureBuilt(); return _statusText ?? string.Empty; } }
+        public string DetailName => DetailVisible && _detailName != null ? _detailName.text : string.Empty;
+
+        /// <summary>The detail's facts as one text: the status, then "label: value" lines.</summary>
+        public string DetailBody
+        {
+            get
+            {
+                if (!DetailVisible)
+                    return string.Empty;
+                return string.Join("\n", _facts);
+            }
+        }
+
+        public bool FocusActive { get { EnsureBuilt(); return _focus != null && _focus.gameObject.activeInHierarchy && _focus.interactable; } }
+        public bool DetailVisible { get { EnsureBuilt(); return _detail != null && _detail.gameObject.activeInHierarchy; } }
+        public bool ListVisible { get { EnsureBuilt(); return _list != null && _list.gameObject.activeInHierarchy; } }
+
+        /// <summary>Offers on the Shop page as shown (demo or read).</summary>
+        public int ShopRowCount { get { EnsureBuilt(); return _page == Page.Shop ? _shopButtons.Count : 0; } }
+
+        /// <summary>True while the purchase confirmation is open.</summary>
+        public bool ConfirmOpen { get { EnsureBuilt(); return _confirm != null; } }
 
         public string RowId(int index)
         {
-            if (index < 0 || index >= _rowIds.Length)
-                return "";
-            return _rowIds[index] ?? "";
+            EnsureBuilt();
+            return index >= 0 && index < _rowIds.Count ? _rowIds[index] ?? "" : "";
         }
 
         public string RowTitle(int index)
         {
-            if (index < 0 || index >= _rowTitle.Length || _rowTitle[index] == null || !_rows[index].gameObject.activeSelf)
-                return "";
-            return _rowTitle[index].text ?? "";
+            EnsureBuilt();
+            return index >= 0 && index < _rowTitle.Count && _rowTitle[index] != null ? _rowTitle[index].text ?? "" : "";
         }
 
         public string RowMetaText(int index)
         {
-            if (index < 0 || index >= _rowMeta.Length || _rowMeta[index] == null || !_rows[index].gameObject.activeSelf)
-                return "";
-            return _rowMeta[index].text ?? "";
+            EnsureBuilt();
+            return index >= 0 && index < _rowMeta.Count && _rowMeta[index] != null ? _rowMeta[index].text ?? "" : "";
         }
-        public int ActiveRowCount
-        {
-            get
-            {
-                var count = 0;
-                for (var i = 0; i < _rows.Length; i++)
-                {
-                    if (_rows[i] != null && _rows[i].gameObject.activeSelf)
-                        count++;
-                }
 
-                return count;
-            }
-        }
+        public int ActiveRowCount { get { EnsureBuilt(); return _rows.Count; } }
 
         /// <summary>The expanded panel is wide enough for the list and the detail side by side.</summary>
-        internal bool SplitActive => _split;
+        internal bool SplitActive { get { EnsureBuilt(); return _split; } }
 
         /// <summary>The list and the detail are both shown, the list on the left of the detail.</summary>
         internal bool ListBesideDetail =>
             ListVisible && DetailVisible && _list.anchorMax.x < 1f && _list.anchorMax.x <= _detail.anchorMin.x + 0.0001f;
 
-        internal float ListFractionShown => _listFraction;
-        internal bool BackVisible => _back != null && _back.gameObject.activeInHierarchy;
-        internal bool DetailScrollEnabled => _detailScrollRect != null && _detailScrollRect.vertical;
+        internal float ListFractionShown { get { EnsureBuilt(); return _listFraction; } }
+        internal bool BackVisible { get { EnsureBuilt(); return _back != null && _back.gameObject.activeInHierarchy; } }
+        internal bool DetailScrollEnabled { get { EnsureBuilt(); return _detailScrollRect != null && _detailScrollRect.vertical; } }
 
         internal Rect BackHitPixels()
         {
-            return _back == null ? default : MapManagementLayout.HitRect((RectTransform)_back.transform, PlacedScale());
+            EnsureBuilt();
+            return _back == null ? default : MapManagementLayout.HitRect(TouchArea(_back), PlacedScale());
         }
 
-        /// <summary>True when the scrolling detail text reaches under the focus button.</summary>
+        /// <summary>True when the scrolling detail reaches under the "Show on map" button.</summary>
         internal bool DetailTextUnderFocus()
         {
+            EnsureBuilt();
             if (!DetailVisible || _focus == null || !_focus.gameObject.activeInHierarchy)
                 return false;
             var text = WorldRect(_detailScroll);
@@ -170,10 +201,11 @@ namespace LogistiCore.Map
             return x > 0.5f && y > 0.5f;
         }
 
-        /// <summary>True when a row's kind and its state line overlap.</summary>
+        /// <summary>True when a card's name and its state line overlap.</summary>
         internal bool RowTitleOverlapsMeta(int index)
         {
-            if (index < 0 || index >= _rows.Length || _rows[index] == null || !_rows[index].gameObject.activeSelf)
+            EnsureBuilt();
+            if (index < 0 || index >= _rows.Count)
                 return false;
             var title = WorldRect(_rowTitle[index].rectTransform);
             var meta = WorldRect(_rowMeta[index].rectTransform);
@@ -193,34 +225,48 @@ namespace LogistiCore.Map
             item.hideFlags = HideFlags.DontSave;
             item.transform.SetParent(panel, false);
             var view = item.AddComponent<MapFleetView>();
-            view.BuildIfNeeded();
+            view.Rebuild();
             return view;
-        }
-
-        void Awake()
-        {
-            BuildIfNeeded();
         }
 
         void OnEnable()
         {
-            MapFleetStateRead.Applied -= OnFleetApplied;
-            MapFleetStateRead.Applied += OnFleetApplied;
-            MapRoadDeliveriesRead.Applied -= OnFleetApplied;
-            MapRoadDeliveriesRead.Applied += OnFleetApplied;
+            MapFleetStateRead.Applied -= OnApplied;
+            MapFleetStateRead.Applied += OnApplied;
+            MapRoadDeliveriesRead.Applied -= OnApplied;
+            MapRoadDeliveriesRead.Applied += OnApplied;
+            MapAcquisitionOffersRead.Applied -= OnApplied;
+            MapAcquisitionOffersRead.Applied += OnApplied;
             MapFleetStateRead.TryRefresh();
             Refresh();
         }
 
         void OnDisable()
         {
-            MapFleetStateRead.Applied -= OnFleetApplied;
-            MapRoadDeliveriesRead.Applied -= OnFleetApplied;
+            MapFleetStateRead.Applied -= OnApplied;
+            MapRoadDeliveriesRead.Applied -= OnApplied;
+            MapAcquisitionOffersRead.Applied -= OnApplied;
+            CloseConfirmWindow();
+            // The panel shows another module next time: the Shop page and its title step back to the Fleet page.
+            _page = Page.Fleet;
+            var panel = GetComponentInParent<MapManagementPanel>();
+            if (panel != null)
+                panel.SetSwitchHidden(false);
+        }
+
+        void OnDestroy()
+        {
+            CloseConfirmWindow();
+        }
+
+        void OnApplied()
+        {
+            Refresh();
         }
 
         /// <summary>
-        /// The fleet the screen shows: the store's, or the demo fleet while there is no session
-        /// (Unconfigured). The demo never enters the store.
+        /// The fleet the screen shows: the store's, or the demo fleet while there is no session (Unconfigured). The
+        /// demo never enters the store.
         /// </summary>
         MapFleetSnapshot CurrentFleet(out bool demo)
         {
@@ -234,44 +280,107 @@ namespace LogistiCore.Map
             return demo ? MapFleetDemo.Road() : MapRoadDeliveryStore.Current;
         }
 
-        void OnFleetApplied()
+        /// <summary>The offers the Shop page shows: the demo's without a session, else the store's.</summary>
+        static MapShopSnapshot CurrentShop()
         {
-            Refresh();
+            if (MapShopStore.HasOverride)
+                return MapShopStore.Current;
+            return MapFleetStore.Current.Status == MapFleetStatus.Unconfigured ? MapShopDemo.Shop() : MapShopStore.Current;
         }
 
         public void Refresh()
         {
-            BuildIfNeeded();
-            Present(CurrentFleet(out _));
-            if (_placed)
-                Layout();
+            Rebuild();
         }
 
+        /// <summary>Selects an asset: its tab opens and, on a narrow panel, its detail.</summary>
         public void Select(string assetId)
         {
-            if (MapFleetStore.Current.Status == MapFleetStatus.Unconfigured)
-                _demoSelected = assetId ?? "";
+            assetId = assetId ?? "";
+            var fleet = CurrentFleet(out var demo);
+            if (demo)
+                _demoSelected = assetId;
             else
                 MapFleetStore.Select(assetId);
-            if (!string.IsNullOrEmpty(assetId))
+            if (fleet.TryGet(assetId, out var asset))
+                _tab = TabOf(asset.Kind);
+            if (assetId.Length > 0)
                 _detailPage = true;
-            Refresh();
+            _page = Page.Fleet;
+            Rebuild();
+        }
+
+        /// <summary>Opens a tab; its first asset is selected (the detail beside the list shows it).</summary>
+        public void SetTab(Tab tab)
+        {
+            _tab = tab;
+            _detailPage = false;
+            _listScroll = 0f;
+            var fleet = CurrentFleet(out var demo);
+            var first = FirstOf(fleet, KindOf(tab));
+            if (demo)
+                _demoSelected = first;
+            else
+                MapFleetStore.Select(first);
+            Rebuild();
         }
 
         public void ShowList()
         {
             _detailPage = false;
-            Refresh();
+            Rebuild();
+        }
+
+        /// <summary>"Buy": the Shop page in the same panel. Every opening reads the offers again.</summary>
+        public void OpenShop()
+        {
+            _page = Page.Shop;
+            _confirmIndex = -1;
+            MapAcquisitionOffersRead.TryRefresh();
+            Rebuild();
+        }
+
+        /// <summary>"‹ Fleet": back from the Shop page.</summary>
+        public void OpenFleet()
+        {
+            _page = Page.Fleet;
+            _confirmIndex = -1;
+            Rebuild();
+        }
+
+        /// <summary>A row's Buy: asks for confirmation first (rule 1 of the purchase rules).</summary>
+        public void AskToBuy(int index)
+        {
+            var offers = CurrentShop().Offers;
+            if (index < 0 || index >= offers.Length || !offers[index].Eligible)
+                return;
+            _confirmIndex = index;
+            Rebuild();
         }
 
         /// <summary>
-        /// "Follow": centres the map on the selected asset (its reported position, else its city). The
-        /// expanded Fleet screen first steps down to the compact panel so the map is in view.
+        /// The confirmation's Buy. Nothing is sent in this round: the purchase commands come once the server plan is
+        /// approved, and live commands stay on hold. The window closes.
+        /// </summary>
+        public void ConfirmPurchase()
+        {
+            CloseConfirm();
+        }
+
+        public void CloseConfirm()
+        {
+            _confirmIndex = -1;
+            Rebuild();
+        }
+
+        /// <summary>
+        /// "Show on map": centres the map on the selected asset (its reported position, else its city). The expanded
+        /// Fleet screen first steps down to the compact panel so the map is in view.
         /// </summary>
         public bool TryFocusSelected()
         {
             var snapshot = CurrentFleet(out _);
-            if (!snapshot.TryGet(snapshot.SelectedId, out var asset))
+            if (!snapshot.TryGet(EffectiveSelection(snapshot), out var asset))
                 return false;
 
             var shell = GetComponentInParent<MapCommandShell>();
@@ -303,17 +412,16 @@ namespace LogistiCore.Map
 
         public Rect RowHitPixels(int index)
         {
-            if (index < 0 || index >= _rows.Length || _rows[index] == null)
+            EnsureBuilt();
+            if (index < 0 || index >= _rows.Count)
                 return default;
-
-            var panel = GetComponentInParent<MapManagementPanel>();
-            var scale = panel != null ? panel.PlacedCanvasScale : _scale;
-            return MapManagementLayout.HitRect((RectTransform)_rows[index].transform, scale);
+            return MapManagementLayout.HitRect(_rows[index], PlacedScale());
         }
 
         public Rect FocusHitPixels()
         {
-            return MapManagementLayout.HitRect((RectTransform)_focus.transform, PlacedScale());
+            EnsureBuilt();
+            return _focus == null ? default : MapManagementLayout.HitRect(TouchArea(_focus), PlacedScale());
         }
 
         float PlacedScale()
@@ -322,511 +430,973 @@ namespace LogistiCore.Map
             return panel != null ? panel.PlacedCanvasScale : _scale;
         }
 
+        /// <summary>
+        /// The management panel's title row, in canvas units from the panel's left and right edges: the counters and
+        /// "Buy" go between the title and the expand and close buttons. Without it (a bare view in tests) they take a
+        /// row of their own at the top.
+        /// </summary>
+        internal void SetHeaderBand(float left, float right)
+        {
+            _bandLeft = left;
+            _bandRight = right;
+        }
+
         public void Place(float pad, float top, float font, float title, float touch, float scale, bool expanded)
         {
-            BuildIfNeeded();
             _pad = pad;
             _top = top;
-            _font = font;
-            _title = title;
-            _touch = touch;
+            _touch = touch > 0.0001f ? touch : 44f;
             _scale = scale < 0.0001f ? 1f : scale;
             _expanded = expanded;
             _placed = true;
-            Present(CurrentFleet(out _));
-            Layout();
+            Rebuild();
         }
 
-        void Layout()
-        {
-            if (!_placed || _list == null || _status == null)
-                return;
+        // ---------------------------------------------------------------- Build
 
+        /// <summary>
+        /// Everything the screen is drawn from. Opening the panel places it several times in one frame (shown, placed,
+        /// expanded); when nothing here changed the screen is not built again.
+        /// </summary>
+        readonly struct BuildKey : System.IEquatable<BuildKey>
+        {
+            readonly Page _page;
+            readonly Tab _tab;
+            readonly int _confirm;
+            readonly bool _detailPage;
+            readonly bool _expanded;
+            readonly Vector2 _size;
+            readonly Vector4 _frame;
+            readonly string _locale;
+            readonly MapFleetStatus _fleetStatus;
+            readonly object _fleetAssets;
+            readonly string _selected;
+            readonly object _road;
+            readonly MapShopStatus _shopStatus;
+            readonly object _offers;
+            readonly bool _rateLimited;
+
+            public BuildKey(MapFleetView view, MapFleetSnapshot fleet, bool demo, Vector2 size)
+            {
+                _page = view._page;
+                _tab = view._tab;
+                _confirm = view._confirmIndex;
+                _detailPage = view._detailPage;
+                _expanded = view._expanded;
+                _size = size;
+                _frame = new Vector4(view._pad, view._top, view._touch, view._bandLeft + view._bandRight * 7919f);
+                _locale = LocaleService.CurrentCode ?? "";
+                _fleetStatus = fleet.Status;
+                // The demo is the same every time; a store snapshot is a new array whenever it changes.
+                _fleetAssets = demo ? (object)typeof(MapFleetDemo) : fleet.Assets;
+                _selected = fleet.SelectedId ?? "";
+                _road = demo ? (object)typeof(MapFleetDemo) : MapRoadDeliveryStore.Current.Items;
+                var shop = CurrentShop();
+                _shopStatus = shop.Status;
+                _offers = demo && !MapShopStore.HasOverride ? (object)typeof(MapShopDemo) : shop.Offers;
+                _rateLimited = MapFleetStateRead.RateLimited || MapAcquisitionOffersRead.RateLimited;
+            }
+
+            public bool Equals(BuildKey other)
+            {
+                return _page == other._page && _tab == other._tab && _confirm == other._confirm && _detailPage == other._detailPage
+                    && _expanded == other._expanded && _size == other._size && _frame == other._frame && _locale == other._locale
+                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleetAssets, other._fleetAssets) && _selected == other._selected
+                    && ReferenceEquals(_road, other._road) && _shopStatus == other._shopStatus && ReferenceEquals(_offers, other._offers)
+                    && _rateLimited == other._rateLimited;
+            }
+        }
+
+        /// <summary>
+        /// Marks the screen for building. It is built once, at the end of the frame (several placements in one frame
+        /// cost one build), or at once when something reads it.
+        /// </summary>
+        void Rebuild()
+        {
+            _dirty = true;
+        }
+
+        void LateUpdate()
+        {
+            if (_dirty)
+                BuildNow();
+        }
+
+        void EnsureBuilt()
+        {
+            if (_dirty)
+                BuildNow();
+        }
+
+        void BuildNow()
+        {
+            _dirty = false;
             var root = (RectTransform)transform;
             root.anchorMin = Vector2.zero;
             root.anchorMax = Vector2.one;
             root.offsetMin = new Vector2(_pad, _pad);
             root.offsetMax = new Vector2(-_pad, -_top);
+            _unit = MapJobsLayout.CanvasPerPoint(_touch);
 
-            var type = ReadType();
-            var statusH = Mathf.Max(_touch * 0.55f, type.Label * 1.6f);
-            _status.anchorMin = new Vector2(0f, 1f);
-            _status.anchorMax = new Vector2(1f, 1f);
-            _status.pivot = new Vector2(0.5f, 1f);
-            _status.anchoredPosition = Vector2.zero;
-            _status.sizeDelta = new Vector2(0f, statusH);
-            _statusText.fontSize = type.Label;
-            _statusText.alignment = TextAnchor.UpperLeft;
+            var key = new BuildKey(this, CurrentFleet(out var isDemo), isDemo, root.rect.size);
+            if (_hasBuilt && _content != null && key.Equals(_builtFor) && (_confirmIndex < 0 || _confirm != null))
+                return;
+            _builtFor = key;
+            _hasBuilt = true;
 
-            // Decided in points like the Contracts panel, so a 932x430 phone and a 3x 2868x1320 phone
-            // both get the list and the selected vehicle side by side.
-            var canvasPerPoint = MapJobsLayout.CanvasPerPoint(_touch);
-            var split = _expanded && MapJobsLayout.Split(root.rect.width, canvasPerPoint);
-            var listFraction = MapJobsLayout.ListFraction(root.rect.width, canvasPerPoint);
-            _split = split;
-            _listFraction = listFraction;
-            var stackedDetail = _expanded && _detailPage && !split;
-            var ready = _shown.Status == MapFleetStatus.Ready && _shown.Assets != null && _shown.Assets.Length > 0;
-            var showList = !stackedDetail && ready;
-            var showDetail = ready
-                && _expanded
-                && !string.IsNullOrEmpty(_shown.SelectedId)
-                && (split || stackedDetail);
+            if (_listContent != null)
+                _listScroll = _listContent.anchoredPosition.y;
+            Clear();
 
-            _list.gameObject.SetActive(showList);
-            _detail.gameObject.SetActive(showDetail);
-            _back.gameObject.SetActive(stackedDetail && showDetail);
-            var top = statusH + 6f;
-            if (showList)
+            var fleet = CurrentFleet(out _demo);
+            _shown = fleet;
+            _statusText = _demo ? Line(OpsContent.FleetDemo) : StatusCopy(fleet);
+
+            _content = Node(root, "FleetContent");
+            Stretch(_content);
+
+            // The glass panel behind everything, over the management panel's whole frame (its chrome stays above).
+            var w = root.rect.width / _unit;
+            var h = root.rect.height / _unit;
+            _backdrop = UiGlass.Panel(_content, "FleetGlass", _unit, out _);
+            PutCanvas(_backdrop, -_pad, _top, root.rect.width + _pad * 2f, root.rect.height + _top + _pad);
+
+            // The title row: in the management panel's chrome row, else a row of its own.
+            float bodyTop;
+            float headX;
+            float headW;
+            if (_bandLeft >= 0f)
             {
-                _list.anchorMin = new Vector2(0f, 0f);
-                _list.anchorMax = showDetail && split ? new Vector2(listFraction, 1f) : new Vector2(1f, 1f);
-                _list.offsetMin = Vector2.zero;
-                _list.offsetMax = new Vector2(showDetail && split ? -8f : 0f, -top);
-            }
-
-            _focusLabel.fontSize = type.Action;
-            _backLabel.fontSize = type.Action;
-            if (showDetail)
-            {
-                _detail.anchorMin = split ? new Vector2(listFraction, 0f) : new Vector2(0f, 0f);
-                _detail.anchorMax = Vector2.one;
-                _detail.offsetMin = new Vector2(split ? 10f : 0f, stackedDetail ? _touch + 8f : 0f);
-                _detail.offsetMax = new Vector2(0f, -top);
-
-                // Follow, Assign driver and Maintenance share one row along the bottom of the detail,
-                // one touch target high, with the hold note over them; the text above scrolls when it
-                // does not fit, so nothing runs under the buttons.
-                var actions = LayoutActions(type);
-
-                _detailScroll.anchorMin = Vector2.zero;
-                _detailScroll.anchorMax = Vector2.one;
-                _detailScroll.offsetMin = new Vector2(0f, actions);
-                _detailScroll.offsetMax = Vector2.zero;
-                var contentHeight = LayoutDetail(type) + 8f;
-                _detailContent.anchorMin = new Vector2(0f, 1f);
-                _detailContent.anchorMax = new Vector2(1f, 1f);
-                _detailContent.pivot = new Vector2(0.5f, 1f);
-                _detailContent.sizeDelta = new Vector2(0f, contentHeight);
-                var selectedId = _shown.SelectedId ?? "";
-                if (selectedId != _detailLaidOutId)
-                {
-                    _detailLaidOutId = selectedId;
-                    _detailContent.anchoredPosition = Vector2.zero;
-                }
-
-                var scrolls = contentHeight > _detailScroll.rect.height + 1f;
-                _detailScrollRect.horizontal = false;
-                _detailScrollRect.vertical = scrolls;
-                if (!scrolls)
-                    _detailContent.anchoredPosition = Vector2.zero;
+                headX = (_bandLeft - _pad) / _unit;
+                headW = Mathf.Max(0f, w + (_pad * 2f - _bandLeft - _bandRight) / _unit);
+                _head = Node(_content, "FleetHead");
+                PutCanvas(_head, _bandLeft - _pad, _top - _pad, headW * _unit, _touch);
+                bodyTop = 0f;
             }
             else
             {
-                _detailScrollRect.vertical = false;
-                _detailLaidOutId = "";
+                headX = 0f;
+                headW = w;
+                _head = Node(_content, "FleetHead");
+                Put(_head, 0f, 0f, w, UiMetrics.MinTouch);
+                bodyTop = UiMetrics.MinTouch + 6f;
             }
 
-            if (stackedDetail && showDetail)
-            {
-                var back = (RectTransform)_back.transform;
-                back.anchorMin = new Vector2(0f, 0f);
-                back.anchorMax = new Vector2(0f, 0f);
-                back.pivot = new Vector2(0f, 0f);
-                back.sizeDelta = new Vector2(
-                    Mathf.Min(
-                        Mathf.Max(_touch * 2f, MapManagementLayout.ControlWidth(_backLabel.text, type.Action, _touch, 12f)),
-                        Mathf.Max(_touch * 2f, root.rect.width * 0.48f)),
-                    _touch);
-                back.anchoredPosition = Vector2.zero;
-            }
+            var panel = GetComponentInParent<MapManagementPanel>();
+            if (panel != null)
+                panel.SetSwitchHidden(_page == Page.Shop);
 
-            var titleH = type.Value * 1.22f;
-            var metaH = type.Label * 1.22f;
-            var rowH = Mathf.Max(_touch, 8f + titleH + 4f + metaH + 8f);
-            var used = 0;
-            for (var i = 0; i < _rows.Length; i++)
-            {
-                if (_rows[i] == null || !_rows[i].gameObject.activeSelf)
-                    continue;
+            if (_page == Page.Shop)
+                BuildShop(w, h, bodyTop);
+            else
+                BuildFleet(fleet, w, h, bodyTop, headW);
 
-                var row = (RectTransform)_rows[i].transform;
-                row.anchorMin = new Vector2(0f, 1f);
-                row.anchorMax = new Vector2(1f, 1f);
-                row.pivot = new Vector2(0.5f, 1f);
-                row.sizeDelta = new Vector2(0f, rowH);
-                row.anchoredPosition = new Vector2(0f, -used * (rowH + 6f));
-                // Title and state stacked from the top of the row, so larger type never overlaps.
-                var inner = 8f + titleH + 4f + metaH + 8f;
-                var y = Mathf.Max(0f, (rowH - inner) * 0.5f) + 8f;
-                PlaceTop(_rowTitle[i].rectTransform, 10f, y, titleH);
-                PlaceTop(_rowMeta[i].rectTransform, 10f, y + titleH + 4f, metaH);
-                _rowTitle[i].fontSize = type.Value;
-                _rowMeta[i].fontSize = type.Label;
-                _rowTitle[i].alignment = TextAnchor.UpperLeft;
-                _rowMeta[i].alignment = TextAnchor.UpperLeft;
-                MapManagementLayout.ClipLabel(_rowTitle[i]);
-                MapManagementLayout.ClipLabel(_rowMeta[i]);
-                used++;
-            }
-
-            _content.sizeDelta = new Vector2(0f, used * (rowH + 6f));
-            _scroll.vertical = showList && _content.sizeDelta.y > _list.rect.height + 1f;
+            if (_confirmIndex >= 0)
+                BuildConfirm();
         }
 
-        /// <summary>
-        /// Lays out the action row (Follow, then the held Assign driver and Maintenance) and the hold
-        /// note above it; returns the height they take from the bottom of the detail.
-        /// </summary>
-        float LayoutActions(FleetType type)
+        void Clear()
         {
-            var buttons = 0;
-            if (_focus.gameObject.activeSelf)
-                buttons++;
-            if (_assign.gameObject.activeSelf)
-                buttons++;
-            if (_maintain.gameObject.activeSelf)
-                buttons++;
-            if (buttons == 0)
-                return 0f;
-
-            const float gap = 8f;
-            var width = Mathf.Max(0f, _detail.rect.width);
-            var each = Mathf.Max(1f, (width - gap * (buttons - 1)) / buttons);
-            var x = 0f;
-            PlaceAction(_focus, _focusLabel, ref x, each, gap, type);
-            PlaceAction(_assign, _assignLabel, ref x, each, gap, type);
-            PlaceAction(_maintain, _maintainLabel, ref x, each, gap, type);
-            var height = _touch + gap;
-            if (_hold.gameObject.activeSelf)
-            {
-                _hold.fontSize = type.Label;
-                var holdH = type.Label * 2.5f;
-                var hold = _hold.rectTransform;
-                hold.anchorMin = new Vector2(0f, 0f);
-                hold.anchorMax = new Vector2(1f, 0f);
-                hold.pivot = new Vector2(0f, 0f);
-                hold.sizeDelta = new Vector2(-20f, holdH);
-                hold.anchoredPosition = new Vector2(10f, _touch + 4f);
-                height += holdH + 4f;
-            }
-
-            return height;
-        }
-
-        void PlaceAction(Button button, Text label, ref float x, float each, float gap, FleetType type)
-        {
-            if (!button.gameObject.activeSelf)
+            CloseConfirmWindow();
+            _rows.Clear();
+            _rowTitle.Clear();
+            _rowMeta.Clear();
+            _rowIds.Clear();
+            _facts.Clear();
+            _shopButtons.Clear();
+            _list = null;
+            _listContent = null;
+            _detail = null;
+            _detailScroll = null;
+            _detailScrollRect = null;
+            _detailName = null;
+            _detailIcon = null;
+            _focus = null;
+            _focusLabel = null;
+            _back = null;
+            _backLabel = null;
+            _split = false;
+            if (_content == null)
                 return;
-
-            var rect = (RectTransform)button.transform;
-            rect.anchorMin = new Vector2(0f, 0f);
-            rect.anchorMax = new Vector2(0f, 0f);
-            rect.pivot = new Vector2(0f, 0f);
-            rect.sizeDelta = new Vector2(each, _touch);
-            rect.anchoredPosition = new Vector2(x, 0f);
-            label.fontSize = type.Action;
-            if (label.rectTransform.rect.width > 8f)
-                MapManagementLayout.ClipLabel(label);
-            x += each + gap;
+            Discard(_content.gameObject);
+            _content = null;
         }
 
-        /// <summary>Stacks the big vehicle view, the name and its facts in the scrolling detail; returns the height.</summary>
-        float LayoutDetail(FleetType type)
+        static void Discard(GameObject item)
         {
-            var y = 8f;
-            // The big view: the vehicle's icon in a well across the top of the detail.
-            var wellH = Mathf.Clamp(_detail.rect.height * 0.32f, _touch * 1.4f, _touch * 3f);
-            PlaceTop(_detailWell, 10f, y, wellH);
-            var icon = (RectTransform)_detailIcon.transform;
-            icon.anchorMin = icon.anchorMax = icon.pivot = new Vector2(0.5f, 0.5f);
-            icon.sizeDelta = new Vector2(wellH * 0.8f, wellH * 0.8f);
-            icon.anchoredPosition = Vector2.zero;
-            y += wellH + 8f;
-            var nameH = type.Title * 1.3f;
-            _detailName.fontSize = type.Title;
-            PlaceTop(_detailName.rectTransform, 10f, y, nameH);
-            if (_detailName.rectTransform.rect.width > 8f)
-                MapManagementLayout.ClipLabel(_detailName);
-            y += nameH + 8f;
-
-            _detailBody.fontSize = type.Value;
-            _detailBody.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _detailBody.verticalOverflow = VerticalWrapMode.Truncate;
-            PlaceTop(_detailBody.rectTransform, 10f, y, type.Value * 1.3f);
-            var lines = 1;
-            var body = _detailBody.text ?? "";
-            for (var i = 0; i < body.Length; i++)
-            {
-                if (body[i] == '\n')
-                    lines++;
-            }
-
-            var bodyH = Mathf.Max(_detailBody.preferredHeight, lines * type.Value * 1.3f) + 4f;
-            PlaceTop(_detailBody.rectTransform, 10f, y, bodyH);
-            return y + bodyH;
-        }
-
-        readonly struct FleetType
-        {
-            public readonly int Title;
-            public readonly int Value;
-            public readonly int Label;
-            public readonly int Action;
-
-            public FleetType(int title, int value, int label, int action)
-            {
-                Title = title;
-                Value = value;
-                Label = label;
-                Action = action;
-            }
-        }
-
-        /// <summary>
-        /// Type sizes in canvas units. The old canvas clamps stay as a floor; on a phone, where the
-        /// canvas scale is small, the point sizes win (names 17 pt, values 15 pt, labels 13 pt).
-        /// </summary>
-        FleetType ReadType()
-        {
-            var cpp = MapJobsLayout.CanvasPerPoint(_touch);
-            var title = MapJobsLayout.Font(MapJobsLayout.RoutePoints, cpp, Mathf.Max(13, Mathf.RoundToInt(_title)));
-            var value = MapJobsLayout.Font(MapJobsLayout.ValuePoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
-            var label = MapJobsLayout.Font(MapJobsLayout.LabelPoints, cpp, Mathf.Max(11, Mathf.RoundToInt(_font * 0.92f)));
-            var action = MapJobsLayout.Font(MapJobsLayout.TabPoints, cpp, Mathf.Max(12, Mathf.RoundToInt(_font)));
-            return new FleetType(title, value, label, action);
-        }
-
-        static void PlaceTop(RectTransform rect, float pad, float y, float height)
-        {
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.anchoredPosition = new Vector2(pad, -y);
-            rect.sizeDelta = new Vector2(-pad * 2f, height);
-        }
-
-        static Rect WorldRect(RectTransform rect)
-        {
-            var corners = new Vector3[4];
-            rect.GetWorldCorners(corners);
-            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
-        }
-
-        void BuildIfNeeded()
-        {
-            if (_built)
+            if (item == null)
                 return;
-
-            _built = true;
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var root = (RectTransform)transform;
-            root.anchorMin = Vector2.zero;
-            root.anchorMax = Vector2.one;
-            root.offsetMin = Vector2.zero;
-            root.offsetMax = Vector2.zero;
-
-            _statusText = Label(root, "ManagementFleetStatus", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            _status = _statusText.rectTransform;
-            _statusText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _statusText.verticalOverflow = VerticalWrapMode.Truncate;
-
-            _list = Host("ManagementFleetList", root);
-            var viewport = Host("ManagementFleetViewport", _list);
-            var image = viewport.gameObject.AddComponent<Image>();
-            image.color = new Color(1f, 1f, 1f, 0f);
-            image.raycastTarget = true;
-            viewport.gameObject.AddComponent<RectMask2D>();
-            viewport.anchorMin = Vector2.zero;
-            viewport.anchorMax = Vector2.one;
-            viewport.offsetMin = Vector2.zero;
-            viewport.offsetMax = Vector2.zero;
-            _content = Host("ManagementFleetContent", viewport);
-            _content.anchorMin = new Vector2(0f, 1f);
-            _content.anchorMax = new Vector2(1f, 1f);
-            _content.pivot = new Vector2(0.5f, 1f);
-            _content.anchoredPosition = Vector2.zero;
-            _scroll = _list.gameObject.AddComponent<ScrollRect>();
-            _scroll.viewport = viewport;
-            _scroll.content = _content;
-            _scroll.horizontal = false;
-            _scroll.movementType = ScrollRect.MovementType.Clamped;
-            _scroll.scrollSensitivity = 24f;
-            for (var i = 0; i < MaxRows; i++)
-            {
-                var slot = i;
-                _rows[i] = Action(_content, "ManagementFleetRow" + i, font, out _rowTitle[i]);
-                _rowMeta[i] = Label(_rows[i].transform, "Meta", font, FontStyle.Normal, MapHudPalette.TextMuted);
-                _rowTitle[i].alignment = TextAnchor.UpperLeft;
-                _rowTitle[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _rowMeta[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _rowTitle[i].verticalOverflow = VerticalWrapMode.Truncate;
-                _rowMeta[i].verticalOverflow = VerticalWrapMode.Truncate;
-                _rowMeta[i].alignment = TextAnchor.MiddleLeft;
-                Inset(_rowTitle[i].rectTransform, 10f, 24f, 6f, 8f);
-                Inset(_rowMeta[i].rectTransform, 10f, 6f, 26f, 8f);
-                _rows[i].onClick.AddListener(() => Select(_rowIds[slot]));
-                _rows[i].gameObject.SetActive(false);
-            }
-
-            _detail = Host("ManagementFleetDetail", root);
-            var detailImage = _detail.gameObject.AddComponent<Image>();
-            detailImage.color = new Color(0.035f, 0.067f, 0.110f, 0.08f);
-            detailImage.raycastTarget = true;
-            // The detail text scrolls above the focus button on short landscape screens.
-            _detailScroll = Host("ManagementFleetDetailScroll", _detail);
-            Inset(_detailScroll, 0f, 0f, 0f, 0f);
-            var detailViewport = Host("ManagementFleetDetailViewport", _detailScroll);
-            var detailViewportImage = detailViewport.gameObject.AddComponent<Image>();
-            detailViewportImage.color = new Color(1f, 1f, 1f, 0f);
-            detailViewportImage.raycastTarget = true;
-            detailViewport.gameObject.AddComponent<RectMask2D>();
-            Inset(detailViewport, 0f, 0f, 0f, 0f);
-            _detailContent = Host("ManagementFleetDetailContent", detailViewport);
-            _detailContent.anchorMin = new Vector2(0f, 1f);
-            _detailContent.anchorMax = new Vector2(1f, 1f);
-            _detailContent.pivot = new Vector2(0.5f, 1f);
-            _detailContent.sizeDelta = Vector2.zero;
-            _detailContent.anchoredPosition = Vector2.zero;
-            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
-            _detailScrollRect.viewport = detailViewport;
-            _detailScrollRect.content = _detailContent;
-            _detailScrollRect.horizontal = false;
-            _detailScrollRect.vertical = false;
-            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
-            _detailScrollRect.scrollSensitivity = 24f;
-            _detailName = Label(_detailContent, "ManagementFleetDetailName", font, FontStyle.Bold, MapHudPalette.Text);
-            _detailBody = Label(_detailContent, "ManagementFleetDetailBody", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            _detailName.alignment = TextAnchor.UpperLeft;
-            _detailBody.alignment = TextAnchor.UpperLeft;
-            PlaceTop(_detailName.rectTransform, 10f, 8f, 32f);
-            PlaceTop(_detailBody.rectTransform, 10f, 48f, 32f);
-            _detailWell = Host("ManagementFleetDetailWell", _detailContent);
-            var wellImage = _detailWell.gameObject.AddComponent<Image>();
-            wellImage.color = Well;
-            wellImage.raycastTarget = false;
-            var iconObject = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            iconObject.hideFlags = HideFlags.DontSave;
-            iconObject.transform.SetParent(_detailWell, false);
-            _detailIcon = iconObject.GetComponent<Image>();
-            _detailIcon.preserveAspect = true;
-            _detailIcon.raycastTarget = false;
-            _focus = Action(_detail, "ManagementFleetFocus", font, out _focusLabel);
-            _focus.onClick.AddListener(() => TryFocusSelected());
-            _assign = Action(_detail, "ManagementFleetAssignDriver", font, out _assignLabel);
-            _maintain = Action(_detail, "ManagementFleetMaintenance", font, out _maintainLabel);
-            HoldButton(_assign, _assignLabel);
-            HoldButton(_maintain, _maintainLabel);
-            _hold = Label(_detail, "ManagementFleetHold", font, FontStyle.Normal, MapHudPalette.TextMuted);
-            _hold.alignment = TextAnchor.LowerLeft;
-            _hold.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _hold.verticalOverflow = VerticalWrapMode.Truncate;
-            _back = Action(root, "ManagementFleetBack", font, out _backLabel);
-            _back.onClick.AddListener(ShowList);
-            _back.gameObject.SetActive(false);
-            _detail.gameObject.SetActive(false);
+            item.SetActive(false);
+            if (Application.isPlaying)
+                Destroy(item);
+            else
+                DestroyImmediate(item);
         }
 
-        void Present(MapFleetSnapshot snapshot)
+        void CloseConfirmWindow()
         {
-            _demo = MapFleetStore.Current.Status == MapFleetStatus.Unconfigured;
-            var road = CurrentRoad(_demo);
-            _shown = snapshot;
-            if (_statusText != null)
-                _statusText.text = _demo ? Line(OpsContent.FleetDemo) : StatusCopy(snapshot);
+            if (_confirm == null)
+                return;
+            Discard(_confirm.gameObject);
+            _confirm = null;
+        }
 
-            var assets = snapshot.Assets;
-            var count = assets != null ? assets.Length : 0;
-            var shown = 0;
-            for (var i = 0; i < MaxRows; i++)
-            {
-                MapFleetAsset asset = default;
-                var has = NextAsset(snapshot, ref shown, out asset);
-                if (!has)
-                {
-                    _rows[i].gameObject.SetActive(false);
-                    _rowIds[i] = "";
-                    continue;
-                }
+        // ---------------------------------------------------------------- Fleet page
 
-                var duty = MapFleetDuties.Of(snapshot, asset, road);
-                _rows[i].gameObject.SetActive(true);
-                _rowIds[i] = asset.AssetId;
-                _rowTitle[i].text = NameCopy(snapshot, asset);
-                _rowMeta[i].text = RowMeta(asset, duty);
-                _rowMeta[i].color = DutyColor(duty);
-                var image = _rows[i].GetComponent<Image>();
-                image.color = asset.AssetId == snapshot.SelectedId ? RowSelected : Row;
-            }
-
-            var ready = snapshot.Status == MapFleetStatus.Ready && count > 0;
-            if (_list != null)
-                _list.gameObject.SetActive(ready && !(_expanded && _detailPage));
-
+        void BuildFleet(MapFleetSnapshot fleet, float w, float h, float bodyTop, float headW)
+        {
+            var ready = fleet.Status == MapFleetStatus.Ready && fleet.Assets != null && fleet.Assets.Length > 0;
+            BuildFleetHead(fleet, headW, ready);
+            var bodyH = h - bodyTop;
             if (!ready)
             {
-                if (_detail != null)
-                    _detail.gameObject.SetActive(false);
-                if (_back != null)
-                    _back.gameObject.SetActive(false);
+                FleetStateBlock(fleet, 0f, bodyTop, w, bodyH);
                 return;
             }
 
-            MapFleetAsset selected;
-            var hasSelected = snapshot.TryGet(snapshot.SelectedId, out selected);
-            if (!hasSelected)
+            var cpp = _unit;
+            var widthCanvas = w * _unit;
+            _split = _expanded && MapJobsLayout.Split(widthCanvas, cpp);
+            _listFraction = MapJobsLayout.ListFraction(widthCanvas, cpp);
+            var kind = KindOf(_tab);
+            var selected = EffectiveSelection(fleet);
+            var hasSelection = fleet.TryGet(selected, out var asset);
+            var stacked = _expanded && _detailPage && !_split && hasSelection;
+            var showDetail = _expanded && hasSelection && (_split || stacked);
+
+            if (stacked)
             {
-                if (_detail != null)
-                    _detail.gameObject.SetActive(false);
-                if (_focus != null)
-                    _focus.gameObject.SetActive(false);
+                // A narrow panel: the detail alone, with the way back to the list at its top.
+                _back = UiButtons.Link(_content, "FleetBack", _unit);
+                var face = _back.GetComponent<UiButtonFace>();
+                _backLabel = face.Label;
+                _backLabel.text = "\u2039 " + Line(OpsContent.FleetBack);
+                _backLabel.alignment = TextAnchor.MiddleLeft;
+                _back.onClick.AddListener(ShowList);
+                var backW = Mathf.Min(w, Mathf.Max(UiMetrics.MinTouch * 2f, _backLabel.preferredWidth / _unit + 12f));
+                Put((RectTransform)_back.transform, 0f, bodyTop, backW, UiMetrics.MinTouch);
+                Detail(fleet, asset, 0f, bodyTop + UiMetrics.MinTouch + 4f, w, bodyH - UiMetrics.MinTouch - 4f);
                 return;
             }
 
-            var selectedDuty = MapFleetDuties.Of(snapshot, selected, road, out var delivery);
-            _detailName.text = NameCopy(snapshot, selected);
-            _detailBody.text = DetailCopy(snapshot, selected, selectedDuty, delivery);
-            _detailIcon.sprite = UiIcons.Get(selected.Kind == MapFleetKind.Driver ? UiIcons.Staff : UiIcons.Truck);
-            _detailIcon.color = DutyColor(selectedDuty) == MapHudPalette.TextMuted ? MapHudPalette.Text : DutyColor(selectedDuty);
-            _detailIcon.enabled = _detailIcon.sprite != null;
+            var listW = showDetail && _split ? _listFraction * w - 5f : w;
+            Tabs(0f, bodyTop, listW);
+            var listTop = bodyTop + TabsHeight + 8f;
+            var listH = bodyH - TabsHeight - 8f;
+            if (Count(fleet, kind) == 0)
+            {
+                // Only an empty tab can be empty here (a fleet with no asset at all shows the state block above).
+                // Trailers are not sold in v2.0 (18 Dec): an empty Trailers tab has no way to the Shop.
+                var shopLink = kind != MapFleetKind.Trailer;
+                StateBlock(0f, listTop, w, listH, KindIcon(kind), MapHudPalette.InkSecondary, EmptyTabCopy(kind),
+                    shopLink ? Line(OpsContent.FleetEmptyShopLink) : string.Empty, false, shopLink ? OpenShop : (UnityEngine.Events.UnityAction)null);
+                return;
+            }
 
-            // Follow: the map centres on the vehicle (reported position, else its city).
-            var canFocus = selected.HasGps || selected.HasKnownCity;
-            _focus.gameObject.SetActive(canFocus);
-            _focus.interactable = canFocus;
-            if (canFocus)
-                _focusLabel.text = Line(OpsContent.FleetFollow);
-
-            // Driver assignment (trucks) and maintenance (trucks and trailers): no client command yet.
-            var vehicle = selected.Kind == MapFleetKind.Truck || selected.Kind == MapFleetKind.Trailer;
-            _assign.gameObject.SetActive(selected.Kind == MapFleetKind.Truck);
-            _maintain.gameObject.SetActive(vehicle);
-            _assign.interactable = false;
-            _maintain.interactable = false;
-            _assignLabel.text = Line(OpsContent.FleetAssignDriver);
-            _maintainLabel.text = Line(OpsContent.FleetMaintenance);
-            _hold.gameObject.SetActive(vehicle);
-            _hold.text = vehicle ? Line(OpsContent.FleetActionsHold) : "";
-            _backLabel.text = Line(OpsContent.FleetBack);
+            List(fleet, kind, selected, listTop, listW, listH, showDetail && _split);
+            if (showDetail)
+            {
+                var x = _listFraction * w + 5f;
+                Detail(fleet, asset, x, bodyTop, w - x, bodyH);
+                _detail.anchorMin = new Vector2(_listFraction, 0f);
+                _detail.anchorMax = Vector2.one;
+                _detail.offsetMin = new Vector2(5f * _unit, 0f);
+                _detail.offsetMax = new Vector2(0f, -bodyTop * _unit);
+            }
         }
 
-        static bool NextAsset(MapFleetSnapshot snapshot, ref int index, out MapFleetAsset asset)
+        /// <summary>The title row: the counters (when there is room) and "Buy"; with the demo note if it fits.</summary>
+        void BuildFleetHead(MapFleetSnapshot fleet, float headW, bool ready)
         {
-            var seen = 0;
-            for (var i = 0; i < snapshot.Assets.Length; i++)
+            var buyText = Line(OpsContent.FleetBuy);
+            var buy = UiButtons.Secondary(_head, "FleetBuy", _unit);
+            var face = buy.GetComponent<UiButtonFace>();
+            face.Label.text = buyText;
+            var buyW = Mathf.Max(88f, face.Label.preferredWidth / _unit + 32f);
+            var headH = ((RectTransform)_head).rect.height / _unit;
+            var buyX = headW - buyW;
+            if (buyX >= 0f)
             {
-                if (seen == index)
-                {
-                    index++;
-                    asset = snapshot.Assets[i];
-                    return true;
-                }
-
-                seen++;
+                Put((RectTransform)buy.transform, buyX, (headH - UiMetrics.SecondaryHeight) * 0.5f, buyW, UiMetrics.SecondaryHeight);
+                buy.onClick.AddListener(OpenShop);
+            }
+            else
+            {
+                Discard(buy.gameObject);
+                buyX = headW;
             }
 
-            asset = default;
-            return false;
+            if (!ready)
+                return;
+
+            var room = buyX - 12f;
+            var x = 0f;
+            x = Counter(x, room, headH, UiIcons.Truck, Format(OpsContent.FleetCountTrucks, Count(fleet, MapFleetKind.Truck)));
+            if (x < 0f)
+                return;
+            x = Counter(x, room, headH, UiIcons.Staff, Format(OpsContent.FleetCountDrivers, Count(fleet, MapFleetKind.Driver)));
+            if (x < 0f)
+                return;
+            x = Counter(x, room, headH, UiIcons.Duration, Format(OpsContent.FleetCountIdle, fleet.AvailableVehicleCount));
+            if (x < 0f || !_demo)
+                return;
+
+            // No session: the demo note, quiet, when it fits.
+            var note = UiGlass.Label(_head, "FleetDemoNote", UiType.Label, _unit);
+            note.text = _statusText;
+            var noteW = note.preferredWidth / _unit + 2f;
+            if (x + 4f + noteW > room)
+            {
+                Discard(note.gameObject);
+                return;
+            }
+
+            Put(note.rectTransform, x + 4f, 0f, noteW, headH);
+        }
+
+        /// <summary>One counter (icon and "4 trucks"); returns where the next one starts, or -1 when it did not fit.</summary>
+        float Counter(float x, float room, float headH, string icon, string text)
+        {
+            var label = UiGlass.Label(_head, "FleetCounter", UiType.Secondary, _unit);
+            label.text = text;
+            var width = label.preferredWidth / _unit + 2f;
+            if (x + UiMetrics.IconRow + UiMetrics.GapIcon + width > room)
+            {
+                Discard(label.gameObject);
+                return -1f;
+            }
+
+            var image = UiGlass.Icon(_head, "FleetCounterIcon", icon, UiMetrics.IconRow, MapHudPalette.InkSecondary, _unit);
+            Put((RectTransform)image.transform, x, (headH - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow);
+            Put(label.rectTransform, x + UiMetrics.IconRow + UiMetrics.GapIcon, 0f, width, headH);
+            return x + UiMetrics.IconRow + UiMetrics.GapIcon + width + 12f;
+        }
+
+        void Tabs(float x, float y, float width)
+        {
+            var segment = UiGlass.Badge(_content, "FleetTabs", _unit, out _);
+            Put(segment, x, y, width, TabsHeight);
+            var cell = (width - 4f) / 3f;
+            TabCell(segment, 2f, cell, Tab.Trucks, OpsContent.FleetTabTrucks);
+            TabCell(segment, 2f + cell, cell, Tab.Drivers, OpsContent.FleetTabDrivers);
+            TabCell(segment, 2f + cell * 2f, cell, Tab.Trailers, OpsContent.FleetTabTrailers);
+        }
+
+        void TabCell(RectTransform segment, float x, float width, Tab tab, string key)
+        {
+            var on = _tab == tab;
+            var cell = OverlayWidgets.Image(segment, "FleetTab" + tab, on ? MapHudPalette.CyanFill : OverlayWidgets.Clear, false, true);
+            UiShapes.Round(cell, UiShapes.Fill(), UiMetrics.RadiusBadge * _unit);
+            Put((RectTransform)cell.transform, x, 2f, width, TabsHeight - 4f);
+            // The cell is 28 pt high; an invisible area takes touches on 44 pt (8 pt above and below).
+            var hit = OverlayWidgets.Image(cell.transform, "Hit", OverlayWidgets.Clear, false, true);
+            var hitRect = (RectTransform)hit.transform;
+            Stretch(hitRect);
+            var grow = (UiMetrics.MinTouch - (TabsHeight - 4f)) * 0.5f * _unit;
+            hitRect.offsetMin = new Vector2(0f, -grow);
+            hitRect.offsetMax = new Vector2(0f, grow);
+            var button = cell.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.onClick.AddListener(() => SetTab(tab));
+            var label = UiGlass.Label(cell.transform, "Label", on ? UiType.TabSelected : UiType.Tab, _unit);
+            label.fontSize = UiType.Secondary.FontSize(_unit);
+            label.color = on ? MapHudPalette.Cyan : MapHudPalette.InkSecondary;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.text = Line(key);
+            Stretch(label.rectTransform);
+            MapManagementLayout.ClipLabel(label);
+        }
+
+        void List(MapFleetSnapshot fleet, MapFleetKind kind, string selected, float y, float listW, float listH, bool beside)
+        {
+            _list = Node(_content, "FleetList");
+            if (beside)
+            {
+                _list.anchorMin = new Vector2(0f, 0f);
+                _list.anchorMax = new Vector2(_listFraction, 1f);
+                _list.offsetMin = Vector2.zero;
+                _list.offsetMax = new Vector2(-5f * _unit, -y * _unit);
+            }
+            else
+            {
+                Put(_list, 0f, y, listW, listH);
+            }
+
+            _list.gameObject.AddComponent<RectMask2D>();
+            var hit = _list.gameObject.AddComponent<Image>();
+            hit.color = OverlayWidgets.Clear;
+            _listContent = Node(_list, "FleetCards");
+            // Full width before the cards: a card's labels are fitted to the width they have when they are made.
+            _listContent.anchorMin = new Vector2(0f, 1f);
+            _listContent.anchorMax = new Vector2(1f, 1f);
+            _listContent.pivot = new Vector2(0.5f, 1f);
+            _listContent.sizeDelta = Vector2.zero;
+            _listContent.anchoredPosition = Vector2.zero;
+            var scroll = _list.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = _list;
+            scroll.content = _listContent;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 24f;
+
+            var road = CurrentRoad(_demo);
+            var top = 0f;
+            for (var i = 0; i < fleet.Assets.Length && _rows.Count < MaxRows; i++)
+            {
+                var asset = fleet.Assets[i];
+                if (KindForTab(asset.Kind) != kind)
+                    continue;
+                AssetCard(top, listW, fleet, road, asset, asset.AssetId == selected);
+                top += CardHeight + CardGap;
+            }
+
+            var height = Mathf.Max(0f, top - CardGap);
+            _listContent.sizeDelta = new Vector2(0f, height * _unit);
+            var max = Mathf.Max(0f, (height - listH) * _unit);
+            _listContent.anchoredPosition = new Vector2(0f, Mathf.Clamp(_listScroll, 0f, max));
+            scroll.vertical = height > listH + 0.5f;
+        }
+
+        void AssetCard(float y, float width, MapFleetSnapshot fleet, MapRoadDeliverySnapshot road, MapFleetAsset asset, bool selected)
+        {
+            var card = UiGlass.Card(_listContent, "FleetCard", _unit, out var fill);
+            card.anchorMin = new Vector2(0f, 1f);
+            card.anchorMax = new Vector2(1f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.sizeDelta = new Vector2(0f, CardHeight * _unit);
+            card.anchoredPosition = new Vector2(0f, -y * _unit);
+            if (selected)
+            {
+                fill.color = MapHudPalette.CyanFill;
+                var line = card.Find("Line");
+                if (line != null)
+                    line.GetComponent<Image>().color = MapHudPalette.Cyan;
+            }
+
+            var button = card.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.targetGraphic = fill;
+            var id = asset.AssetId;
+            button.onClick.AddListener(() => Select(id));
+
+            var icon = UiGlass.Icon(card, "Icon", KindIcon(asset.Kind), UiMetrics.IconNav, selected ? MapHudPalette.Cyan : MapHudPalette.InkSecondary, _unit);
+            PutLeft((RectTransform)icon.transform, 10f, (CardHeight - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav);
+            var name = UiGlass.Label(card, "Name", UiType.CardTitleStrong, _unit);
+            name.text = NameCopy(fleet, asset);
+            PutRow(name.rectTransform, 40f, 6f, 10f, 20f);
+            MapManagementLayout.ClipLabel(name);
+
+            var duty = MapFleetDuties.Of(fleet, asset, road);
+            var dot = OverlayWidgets.Image(card, "Dot", DutyColor(duty), false, false);
+            UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
+            PutLeft((RectTransform)dot.transform, 40f, 31f, UiMetrics.StatusDot, UiMetrics.StatusDot);
+            var meta = UiGlass.Label(card, "Meta", UiType.Label, _unit);
+            meta.color = MapHudPalette.InkSecondary;
+            meta.text = RowMeta(asset, duty);
+            PutRow(meta.rectTransform, 40f + UiMetrics.StatusDot + 5f, 26f, 10f, 16f);
+            MapManagementLayout.ClipLabel(meta);
+
+            _rows.Add(card);
+            _rowTitle.Add(name);
+            _rowMeta.Add(meta);
+            _rowIds.Add(asset.AssetId);
+        }
+
+        void Detail(MapFleetSnapshot fleet, MapFleetAsset asset, float x, float y, float w, float h)
+        {
+            var demo = _demo;
+            var road = CurrentRoad(demo);
+            _detail = UiGlass.Card(_content, "FleetDetail", _unit, out _);
+            Put(_detail, x, y, w, h);
+            var duty = MapFleetDuties.Of(fleet, asset, road, out var delivery);
+
+            // One action along the bottom: show it on the map (its reported position, else its city).
+            var actionH = 0f;
+            if (asset.HasGps || asset.HasKnownCity)
+            {
+                _focus = UiButtons.Secondary(_detail, "FleetShowOnMap", _unit);
+                var face = _focus.GetComponent<UiButtonFace>();
+                _focusLabel = face.Label;
+                _focusLabel.text = Line(OpsContent.FleetShowOnMap);
+                var bw = Mathf.Min(w - DetailPad * 2f, Mathf.Max(150f, _focusLabel.preferredWidth / _unit + 32f));
+                Put((RectTransform)_focus.transform, w - DetailPad - bw, h - DetailPad - UiMetrics.SecondaryHeight, bw, UiMetrics.SecondaryHeight);
+                _focus.onClick.AddListener(() => TryFocusSelected());
+                actionH = UiMetrics.SecondaryHeight + DetailPad + 4f;
+            }
+
+            // The rest scrolls above it when a short panel cannot hold it.
+            _detailScroll = Node(_detail, "FleetDetailScroll");
+            _detailScroll.anchorMin = Vector2.zero;
+            _detailScroll.anchorMax = Vector2.one;
+            _detailScroll.offsetMin = new Vector2(0f, actionH * _unit);
+            _detailScroll.offsetMax = Vector2.zero;
+            _detailScroll.gameObject.AddComponent<RectMask2D>();
+            var hit = _detailScroll.gameObject.AddComponent<Image>();
+            hit.color = OverlayWidgets.Clear;
+            var content = Node(_detailScroll, "FleetDetailContent");
+            content.anchorMin = new Vector2(0f, 1f);
+            content.anchorMax = new Vector2(1f, 1f);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = Vector2.zero;
+            _detailScrollRect = _detailScroll.gameObject.AddComponent<ScrollRect>();
+            _detailScrollRect.viewport = _detailScroll;
+            _detailScrollRect.content = content;
+            _detailScrollRect.horizontal = false;
+            _detailScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            _detailScrollRect.scrollSensitivity = 24f;
+
+            // The picture: the kind's icon large in a well (no rendered truck art exists for the interface yet).
+            var well = UiGlass.Badge(content, "Picture", _unit, out _);
+            Put(well, DetailPad, DetailPad, WellWidth, WellHeight);
+            _detailIcon = UiGlass.Icon(well, "Icon", KindIcon(asset.Kind), UiMetrics.IconReward, MapHudPalette.Ink, _unit);
+            ((RectTransform)_detailIcon.transform).anchoredPosition = Vector2.zero;
+
+            var textX = DetailPad + WellWidth + 12f;
+            _detailName = UiGlass.Label(content, "Name", UiType.PanelTitle, _unit);
+            _detailName.text = NameCopy(fleet, asset);
+            Put(_detailName.rectTransform, textX, DetailPad + 4f, Mathf.Max(8f, w - textX - DetailPad), 24f);
+            MapManagementLayout.ClipLabel(_detailName);
+
+            var pill = UiGlass.Badge(content, "Status", _unit, out _);
+            var status = UiGlass.Label(pill, "Text", UiType.BadgeStrong, _unit);
+            status.text = DutyCopy(asset, duty);
+            status.color = duty == MapFleetDuty.OnDelivery ? MapHudPalette.Cyan : duty == MapFleetDuty.Maintenance ? MapHudPalette.Warn : MapHudPalette.Ink;
+            var pillW = Mathf.Min(w - textX - DetailPad, status.preferredWidth / _unit + 26f);
+            var pillH = UiMetrics.BadgeHeight + 4f;
+            Put(pill, textX, DetailPad + 32f, Mathf.Max(8f, pillW), pillH);
+            var dot = OverlayWidgets.Image(pill, "Dot", DutyColor(duty), false, false);
+            UiShapes.Round(dot, UiShapes.Fill(), UiMetrics.StatusDot * 0.5f * _unit);
+            Put((RectTransform)dot.transform, 8f, (pillH - UiMetrics.StatusDot) * 0.5f, UiMetrics.StatusDot, UiMetrics.StatusDot);
+            Put(status.rectTransform, 18f, 0f, Mathf.Max(8f, pillW - 20f), pillH);
+            MapManagementLayout.ClipLabel(status);
+            _facts.Add(status.text);
+
+            // Facts, label over value, two columns (one on a narrow detail).
+            var rowTop = DetailPad + WellHeight + 10f;
+            var inner = w - DetailPad * 2f;
+            var twoColumns = inner >= 300f;
+            var colW = twoColumns ? inner * 0.5f : inner;
+            var hasDelivery = duty == MapFleetDuty.OnDelivery;
+            var cells = new List<KeyValuePair<string, string>>(4);
+            if (asset.Kind == MapFleetKind.Truck)
+            {
+                cells.Add(Pair(OpsContent.FleetLabelDriver, PartnerName(fleet, asset, MapFleetKind.Driver, OpsContent.FleetDriverNone)));
+                cells.Add(Pair(OpsContent.FleetLabelTrailer, PartnerName(fleet, asset, MapFleetKind.Trailer, OpsContent.FleetTrailerNone)));
+            }
+            else
+            {
+                cells.Add(Pair(OpsContent.FleetLabelTruck, PartnerName(fleet, asset, MapFleetKind.Truck, OpsContent.FleetTruckNone)));
+                cells.Add(Pair(OpsContent.FleetLocation, LocationCopy(asset)));
+            }
+
+            cells.Add(Pair(OpsContent.FleetRoute, hasDelivery ? RouteCopy(delivery) : Line(OpsContent.FleetRouteNone)));
+            var arrivalIndex = -1;
+            if (hasDelivery && TryArrival(delivery, demo, out var arrival))
+            {
+                arrivalIndex = cells.Count;
+                cells.Add(Pair(OpsContent.FleetArrival, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line)));
+            }
+
+            var bottom = rowTop;
+            for (var i = 0; i < cells.Count; i++)
+            {
+                var column = twoColumns ? i % 2 : 0;
+                var row = twoColumns ? i / 2 : i;
+                var fy = rowTop + row * FactRow;
+                Fact(content, DetailPad + column * colW, fy, colW, cells[i].Key, cells[i].Value, i == arrivalIndex ? MapHudPalette.Cyan : MapHudPalette.Ink);
+                bottom = Mathf.Max(bottom, fy + FactRow);
+            }
+
+            var contentH = bottom + 4f;
+            content.sizeDelta = new Vector2(0f, contentH * _unit);
+            content.anchoredPosition = Vector2.zero;
+            var viewH = h - actionH;
+            _detailScrollRect.vertical = contentH > viewH + 0.5f;
+        }
+
+        static KeyValuePair<string, string> Pair(string key, string value)
+        {
+            return new KeyValuePair<string, string>(key, value);
+        }
+
+        void Fact(RectTransform parent, float x, float y, float w, string labelKey, string value, Color ink)
+        {
+            var label = UiGlass.Label(parent, "FactLabel", UiType.Label, _unit);
+            label.text = Line(labelKey);
+            Put(label.rectTransform, x, y, Mathf.Max(8f, w - 8f), 15f);
+            MapManagementLayout.ClipLabel(label);
+            var text = UiGlass.Label(parent, "FactValue", UiType.Body, _unit);
+            text.text = value;
+            text.color = ink;
+            Put(text.rectTransform, x, y + 16f, Mathf.Max(8f, w - 8f), 19f);
+            MapManagementLayout.ClipLabel(text);
+            _facts.Add(Line(labelKey) + ": " + value);
+        }
+
+        bool TryArrival(MapRoadDeliveryItem delivery, bool demo, out System.DateTime utc)
+        {
+            if (MapCountdownCopy.TryUtc(delivery.ExpectedArrivalAt, out utc))
+                return true;
+
+            // The demo delivery carries no arrival time; the demo shows one twelve minutes out (demo only).
+            if (!demo)
+                return false;
+            if (!_hasDemoArrival)
+            {
+                _demoArrival = ClientServerClock.UtcNow.AddMinutes(12.4);
+                _hasDemoArrival = true;
+            }
+
+            utc = _demoArrival;
+            return true;
+        }
+
+        void FleetStateBlock(MapFleetSnapshot fleet, float x, float y, float w, float h)
+        {
+            switch (fleet.Status)
+            {
+                case MapFleetStatus.Loading:
+                    StateBlock(x, y, w, h, UiIcons.Duration, MapHudPalette.InkSecondary, Line(OpsContent.FleetLoading), "", false, null);
+                    return;
+                case MapFleetStatus.Error:
+                    var title = MapFleetStateRead.RateLimited ? Line(OpsContent.ReadErrorKey(true, OpsContent.FleetError)) : Line(OpsContent.FleetErrorTitle);
+                    StateBlock(x, y, w, h, UiIcons.Offline, MapHudPalette.Warn, title, Line(OpsContent.FleetRetry), true, RetryFleet);
+                    return;
+                default:
+                    StateBlock(x, y, w, h, UiIcons.Truck, MapHudPalette.InkSecondary, Line(OpsContent.FleetEmpty), Line(OpsContent.FleetEmptyShopLink), false, OpenShop);
+                    return;
+            }
+        }
+
+        void RetryFleet()
+        {
+            MapFleetStateRead.TryRefresh();
+            Rebuild();
+        }
+
+        // ---------------------------------------------------------------- Shop page
+
+        void BuildShop(float w, float h, float bodyTop)
+        {
+            // "‹ Fleet" and the title where the module title sits (it steps aside while the Shop is open).
+            var headH = ((RectTransform)_head).rect.height / _unit;
+            var back = UiButtons.Link(_content, "ShopBack", _unit);
+            var backFace = back.GetComponent<UiButtonFace>();
+            backFace.Label.text = "\u2039 " + Line(OpsContent.TitleFleet);
+            backFace.Label.alignment = TextAnchor.MiddleLeft;
+            back.onClick.AddListener(OpenFleet);
+            var backW = backFace.Label.preferredWidth / _unit + 8f;
+            var headTop = _bandLeft >= 0f ? -(_top - _pad) / _unit : 0f;
+            Put((RectTransform)back.transform, 0f, headTop, Mathf.Max(UiMetrics.MinTouch, backW), headH);
+            var title = UiGlass.Label(_content, "ShopTitle", UiType.PanelTitle, _unit);
+            title.text = Line(OpsContent.ShopTitle);
+            var titleX = Mathf.Max(UiMetrics.MinTouch, backW) + 18f;
+            var titleW = title.preferredWidth / _unit + 2f;
+            Put(title.rectTransform, titleX, headTop, titleW, headH);
+
+            var bodyH = h - bodyTop;
+            var shop = CurrentShop();
+            switch (shop.Status)
+            {
+                case MapShopStatus.Loading:
+                    StateBlock(0f, bodyTop, w, bodyH, UiIcons.Duration, MapHudPalette.InkSecondary, Line(OpsContent.ShopLoading), "", false, null);
+                    return;
+                case MapShopStatus.Error:
+                case MapShopStatus.Unconfigured:
+                    StateBlock(0f, bodyTop, w, bodyH, UiIcons.Offline, MapHudPalette.Warn, Line(OpsContent.ShopError), Line(OpsContent.FleetRetry), true, RetryShop);
+                    return;
+            }
+
+            if (shop.Offers.Length == 0)
+            {
+                StateBlock(0f, bodyTop, w, bodyH, UiIcons.Truck, MapHudPalette.InkSecondary, Line(OpsContent.ShopEmpty), "", false, null);
+                return;
+            }
+
+            var viewport = Node(_content, "ShopList");
+            Put(viewport, 0f, bodyTop, w, bodyH);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var hit = viewport.gameObject.AddComponent<Image>();
+            hit.color = OverlayWidgets.Clear;
+            var rows = Node(viewport, "ShopRows");
+            // Full width before the rows: a row's labels are fitted to the width they have when they are made.
+            rows.anchorMin = new Vector2(0f, 1f);
+            rows.anchorMax = new Vector2(1f, 1f);
+            rows.pivot = new Vector2(0.5f, 1f);
+            rows.sizeDelta = Vector2.zero;
+            rows.anchoredPosition = Vector2.zero;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = rows;
+            scroll.horizontal = false;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 24f;
+
+            // Three rows fill a phone's panel; more scroll.
+            var count = Mathf.Min(MaxRows, shop.Offers.Length);
+            var rowH = Mathf.Clamp((bodyH - CardGap * 2f) / 3f, UiMetrics.MinTouch + 8f, ShopRowHeight + 6f);
+            for (var i = 0; i < count; i++)
+                OfferRow(rows, i * (rowH + CardGap), w, rowH, shop.Offers[i], i);
+            var height = count * (rowH + CardGap) - CardGap;
+            rows.sizeDelta = new Vector2(0f, height * _unit);
+            scroll.vertical = height > bodyH + 0.5f;
+        }
+
+        void RetryShop()
+        {
+            MapAcquisitionOffersRead.TryRefresh();
+            Rebuild();
+        }
+
+        /// <summary>Card layout B (owner decision 1): one wide row per offer; picture, name and price, then its button or lock line.</summary>
+        void OfferRow(RectTransform rows, float y, float w, float h, MapShopOffer offer, int index)
+        {
+            var card = UiGlass.Card(rows, "ShopOffer", _unit, out _);
+            Put(card, 0f, y, w, h);
+            const float pad = 10f;
+            var well = UiGlass.Badge(card, "Picture", _unit, out _);
+            var wellW = Mathf.Min(76f, h * 1.4f);
+            Put(well, pad, pad * 0.8f, wellW, h - pad * 1.6f);
+            OfferIcons(well, offer, h - pad * 1.6f);
+
+            var textX = pad + wellW + 12f;
+            var actionW = Mathf.Min(ShopButtonWidth, w * 0.36f);
+            var textW = Mathf.Max(8f, w - textX - actionW - pad - 12f);
+            var name = UiGlass.Label(card, "Name", UiType.CardTitleStrong, _unit);
+            name.text = OfferName(offer);
+            Put(name.rectTransform, textX, h * 0.5f - 20f, textW, 20f);
+            MapManagementLayout.ClipLabel(name);
+            var price = UiGlass.Label(card, "Price", UiType.Balance, _unit);
+            price.text = PriceCopy(offer);
+            price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
+            Put(price.rectTransform, textX, h * 0.5f + 1f, textW, 20f);
+            MapManagementLayout.ClipLabel(price);
+            OfferAction(card, w - pad - actionW, h, actionW, offer, index);
+        }
+
+        void OfferIcons(RectTransform well, MapShopOffer offer, float h)
+        {
+            var size = Mathf.Min(UiMetrics.IconReward, h - 14f);
+            if (offer.WithDriver)
+            {
+                var truck = UiGlass.Icon(well, "Truck", UiIcons.Truck, size, MapHudPalette.Ink, _unit);
+                ((RectTransform)truck.transform).anchoredPosition = new Vector2(-size * 0.55f * _unit, 0f);
+                var plus = UiGlass.Icon(well, "Plus", UiIcons.Add, UiMetrics.IconInline, MapHudPalette.InkMuted, _unit);
+                ((RectTransform)plus.transform).anchoredPosition = new Vector2(size * 0.1f * _unit, 0f);
+                var driver = UiGlass.Icon(well, "Driver", UiIcons.Staff, size * 0.75f, MapHudPalette.Ink, _unit);
+                ((RectTransform)driver.transform).anchoredPosition = new Vector2(size * 0.7f * _unit, 0f);
+                return;
+            }
+
+            var icon = UiGlass.Icon(well, "Icon", KindIcon(offer.Kind), size, offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink, _unit);
+            ((RectTransform)icon.transform).anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>
+        /// The row's state, from the offer alone: buy (amber), off with its reason (short of LGC, starter fleet being
+        /// set up, not available), or the level lock line with no button.
+        /// </summary>
+        void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index)
+        {
+            if (offer.LevelLocked)
+            {
+                var text = UiGlass.Label(card, "Locked", UiType.Secondary, _unit);
+                text.text = Format(OpsContent.ShopLocked, offer.RequiredLevel);
+                var tw = Mathf.Min(w - UiMetrics.IconRow - 6f, text.preferredWidth / _unit + 2f);
+                var start = x + w - UiMetrics.IconRow - 6f - tw;
+                var icon = UiGlass.Icon(card, "Lock", UiIcons.Lock, UiMetrics.IconRow, MapHudPalette.InkMuted, _unit);
+                Put((RectTransform)icon.transform, start, (h - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow);
+                Put(text.rectTransform, start + UiMetrics.IconRow + 6f, (h - 20f) * 0.5f, tw, 20f);
+                MapManagementLayout.ClipLabel(text);
+                _shopButtons.Add(null);
+                return;
+            }
+
+            var buy = UiButtons.Primary(card, "ShopBuy", _unit);
+            var face = buy.GetComponent<UiButtonFace>();
+            face.Label.text = Line(OpsContent.FleetBuy);
+            var reason = ReasonKey(offer);
+            var y = reason.Length > 0 ? Mathf.Max(4f, (h - UiMetrics.PrimaryHeight - 18f) * 0.5f) : (h - UiMetrics.PrimaryHeight) * 0.5f;
+            Put((RectTransform)buy.transform, x, y, w, UiMetrics.PrimaryHeight);
+            _shopButtons.Add(buy);
+            if (reason.Length > 0)
+            {
+                face.Disable(Line(reason));
+                return;
+            }
+
+            face.Enable();
+            buy.onClick.AddListener(() => AskToBuy(index));
+        }
+
+        static string ReasonKey(MapShopOffer offer)
+        {
+            if (offer.Eligible)
+                return "";
+            if (offer.ShortOfFunds)
+                return OpsContent.ShopInsufficient;
+            if (offer.StarterPending)
+                return OpsContent.ShopStarterPending;
+            return OpsContent.ShopUnavailable;
+        }
+
+        /// <summary>The confirmation: a dim over the whole screen and an opaque window; Cancel, and Buy (sends nothing yet).</summary>
+        void BuildConfirm()
+        {
+            var offers = CurrentShop().Offers;
+            if (_page != Page.Shop || _confirmIndex < 0 || _confirmIndex >= offers.Length)
+            {
+                _confirmIndex = -1;
+                return;
+            }
+
+            var offer = offers[_confirmIndex];
+            var canvas = GetComponentInParent<Canvas>();
+            var host = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
+            _confirm = Node(host, "ShopConfirm");
+            Stretch(_confirm);
+            _confirm.SetAsLastSibling();
+            var dim = MapHudPalette.Ground;
+            dim.a = MapHudPalette.LinearAlpha(MapHudPalette.Ground, 0.62f, MapHudPalette.MapTone);
+            var veil = OverlayWidgets.Image(_confirm, "Veil", dim, false, true);
+            Stretch((RectTransform)veil.transform);
+
+            const float w = 340f;
+            const float pad = 16f;
+            var body = UiGlass.Label(_confirm, "Body", UiType.Body, _unit);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.verticalOverflow = VerticalWrapMode.Overflow;
+            body.alignment = TextAnchor.UpperLeft;
+            body.text = ConfirmCopy(offer);
+            ((RectTransform)body.transform).sizeDelta = new Vector2((w - pad * 2f) * _unit, 100f * _unit);
+            var bodyH = Mathf.Max(UiType.Body.Line, body.preferredHeight / _unit) + 2f;
+            // Title, the sentence, then the buttons close under it (owner, round 2: a tighter gap).
+            var h = pad + 24f + 6f + bodyH + 14f + UiMetrics.PrimaryHeight + pad;
+            var hostW = host.rect.width / _unit;
+            var hostH = host.rect.height / _unit;
+            var window = UiGlass.Panel(_confirm, "Window", _unit, out var fill);
+            fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
+            Put(window, (hostW - w) * 0.5f, (hostH - h) * 0.5f, w, h);
+            body.transform.SetParent(window, false);
+            Put(body.rectTransform, pad, pad + 30f, w - pad * 2f, bodyH);
+
+            var title = UiGlass.Label(window, "Title", UiType.PanelTitle, _unit);
+            title.text = Line(OpsContent.ShopConfirmTitle);
+            Put(title.rectTransform, pad, pad, w - pad * 2f, 24f);
+
+            var bw = (w - pad * 2f - 10f) * 0.5f;
+            var buttonsY = h - pad - UiMetrics.PrimaryHeight;
+            var cancel = UiButtons.Secondary(window, "Cancel", _unit);
+            cancel.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ShopCancel);
+            cancel.onClick.AddListener(CloseConfirm);
+            Put((RectTransform)cancel.transform, pad, buttonsY + UiMetrics.PrimaryHeight - UiMetrics.SecondaryHeight - UiMetrics.PrimaryEdge, bw, UiMetrics.SecondaryHeight);
+            var buy = UiButtons.Primary(window, "Buy", _unit);
+            buy.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.FleetBuy);
+            buy.onClick.AddListener(ConfirmPurchase);
+            Put((RectTransform)buy.transform, pad + bw + 10f, buttonsY, bw, UiMetrics.PrimaryHeight);
+        }
+
+        string ConfirmCopy(MapShopOffer offer)
+        {
+            try
+            {
+                return string.Format(LocaleService.CurrentCulture, Line(OpsContent.ShopConfirmBody), OfferName(offer), PriceCopy(offer));
+            }
+            catch (System.FormatException)
+            {
+                return OfferName(offer) + " \u2014 " + PriceCopy(offer);
+            }
+        }
+
+        // ---------------------------------------------------------------- Shared
+
+        /// <summary>The state block of the guide: 24 pt icon, a title, at most one button (Try again is secondary; a link otherwise).</summary>
+        void StateBlock(float x, float y, float w, float h, string iconName, Color tint, string titleText, string action, bool secondary, UnityEngine.Events.UnityAction onAction)
+        {
+            var block = UiGlass.Card(_content, "FleetState", _unit, out _);
+            Put(block, x, y, w, h);
+            var total = UiMetrics.IconTitle + 10f + 20f + (action.Length > 0 ? 12f + UiMetrics.SecondaryHeight : 0f);
+            var top = Mathf.Max(6f, (h - total) * 0.5f);
+            var icon = UiGlass.Icon(block, "Icon", iconName, UiMetrics.IconTitle, tint, _unit);
+            Put((RectTransform)icon.transform, (w - UiMetrics.IconTitle) * 0.5f, top, UiMetrics.IconTitle, UiMetrics.IconTitle);
+            var title = UiGlass.Label(block, "Title", UiType.CardTitleStrong, _unit);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.text = titleText;
+            Put(title.rectTransform, 8f, top + UiMetrics.IconTitle + 10f, Mathf.Max(8f, w - 16f), 20f);
+            MapManagementLayout.ClipLabel(title);
+            if (action.Length == 0)
+                return;
+
+            var button = secondary ? UiButtons.Secondary(block, "Action", _unit) : UiButtons.Link(block, "Action", _unit);
+            var face = button.GetComponent<UiButtonFace>();
+            face.Label.text = action;
+            if (onAction != null)
+                button.onClick.AddListener(onAction);
+            var bw = Mathf.Min(w - 16f, Mathf.Max(150f, face.Label.preferredWidth / _unit + 32f));
+            Put((RectTransform)button.transform, (w - bw) * 0.5f, top + UiMetrics.IconTitle + 42f, bw, secondary ? UiMetrics.SecondaryHeight : 22f);
+        }
+
+        string EffectiveSelection(MapFleetSnapshot fleet)
+        {
+            if (fleet.Assets == null || fleet.Status != MapFleetStatus.Ready)
+                return "";
+            var kind = KindOf(_tab);
+            if (fleet.TryGet(fleet.SelectedId, out var chosen) && KindForTab(chosen.Kind) == kind)
+                return chosen.AssetId;
+            return FirstOf(fleet, kind);
+        }
+
+        static string FirstOf(MapFleetSnapshot fleet, MapFleetKind kind)
+        {
+            if (fleet.Assets == null)
+                return "";
+            for (var i = 0; i < fleet.Assets.Length; i++)
+            {
+                if (KindForTab(fleet.Assets[i].Kind) == kind)
+                    return fleet.Assets[i].AssetId;
+            }
+
+            return "";
+        }
+
+        static int Count(MapFleetSnapshot fleet, MapFleetKind kind)
+        {
+            if (fleet.Assets == null)
+                return 0;
+            var n = 0;
+            for (var i = 0; i < fleet.Assets.Length; i++)
+            {
+                if (KindForTab(fleet.Assets[i].Kind) == kind)
+                    n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>Drivers and trailers have their tabs; trucks and anything the client does not know go under Trucks.</summary>
+        static MapFleetKind KindForTab(MapFleetKind kind)
+        {
+            return kind == MapFleetKind.Driver || kind == MapFleetKind.Trailer ? kind : MapFleetKind.Truck;
+        }
+
+        static MapFleetKind KindOf(Tab tab)
+        {
+            return tab == Tab.Drivers ? MapFleetKind.Driver : tab == Tab.Trailers ? MapFleetKind.Trailer : MapFleetKind.Truck;
+        }
+
+        static Tab TabOf(MapFleetKind kind)
+        {
+            return kind == MapFleetKind.Driver ? Tab.Drivers : kind == MapFleetKind.Trailer ? Tab.Trailers : Tab.Trucks;
+        }
+
+        static string KindIcon(MapFleetKind kind)
+        {
+            return kind == MapFleetKind.Driver ? UiIcons.Staff : kind == MapFleetKind.Trailer ? UiIcons.Trailer : UiIcons.Truck;
+        }
+
+        string EmptyTabCopy(MapFleetKind kind)
+        {
+            return kind == MapFleetKind.Trailer ? Line(OpsContent.FleetEmptyTrailers) : Line(OpsContent.FleetEmpty);
         }
 
         string StatusCopy(MapFleetSnapshot snapshot)
@@ -854,71 +1424,45 @@ namespace LogistiCore.Map
             {
                 var city = CityCopy(asset.LocationCityId);
                 if (city.Length > 0)
-                    text += " · " + city;
+                    text += " \u00b7 " + city;
             }
 
             return text;
         }
 
-        /// <summary>"Truck 2": the kind and the asset's number among its kind.</summary>
-        string NameCopy(MapFleetSnapshot snapshot, MapFleetAsset asset)
+        /// <summary>The backend's plate or driver name; else the kind and its number among its kind ("Truck 2").</summary>
+        static string NameCopy(MapFleetSnapshot snapshot, MapFleetAsset asset)
         {
+            if (!string.IsNullOrEmpty(asset.Identity))
+                return asset.Identity;
             var kind = KindCopy(asset.Kind);
             var number = MapFleetDuties.Number(snapshot, asset);
             return number > 0 ? kind + " " + number.ToString("N0", LocaleService.CurrentCulture) : kind;
         }
 
-        string DetailCopy(MapFleetSnapshot snapshot, MapFleetAsset asset, MapFleetDuty duty, MapRoadDeliveryItem delivery)
+        static string PartnerName(MapFleetSnapshot fleet, MapFleetAsset asset, MapFleetKind kind, string noneKey)
         {
-            var text = DutyCopy(asset, duty);
-            if (asset.Kind == MapFleetKind.Truck)
-            {
-                var driver = MapFleetDuties.TryPartner(snapshot, asset, MapFleetKind.Driver, out var partner)
-                    ? NameCopy(snapshot, partner)
-                    : Line(OpsContent.FleetDriverNone);
-                text += "\n" + Line(OpsContent.FleetDriver) + ": " + driver;
-            }
+            return MapFleetDuties.TryPartner(fleet, asset, kind, out var partner) ? NameCopy(fleet, partner) : Line(noneKey);
+        }
 
-            text += "\n" + Line(OpsContent.FleetOperation) + ": " + OperationCopy(duty, delivery);
-            if (asset.HasCapacity)
-                text += "\n" + Line(OpsContent.FleetCapacity) + ": " + asset.Capacity;
-            string location;
+        static string LocationCopy(MapFleetAsset asset)
+        {
             if (asset.HasKnownCity)
-                location = CityCopy(asset.LocationCityId);
-            else if (asset.HasGps)
-                location = Line(OpsContent.FleetLocationGps);
-            else
-                location = Line(OpsContent.FleetLocationUnknown);
-            text += "\n" + Line(OpsContent.FleetLocation) + ": " + location;
-            return text;
-        }
-
-        string OperationCopy(MapFleetDuty duty, MapRoadDeliveryItem delivery)
-        {
-            switch (duty)
             {
-                case MapFleetDuty.OnDelivery:
-                    var template = Line(OpsContent.FleetOperationRoute);
-                    var from = CityOrUnknown(delivery.OriginCityId, OpsContent.JobsOriginUnknown);
-                    var to = CityOrUnknown(delivery.DestinationCityId, OpsContent.JobsDestinationUnknown);
-                    try
-                    {
-                        return string.Format(LocaleService.CurrentCulture, template, from, to);
-                    }
-                    catch (System.FormatException)
-                    {
-                        return from + " → " + to;
-                    }
-                case MapFleetDuty.Active:
-                    return Line(OpsContent.FleetOperationFacility);
-                case MapFleetDuty.Maintenance:
-                    return Line(OpsContent.FleetOperationWorkshop);
-                default:
-                    return Line(OpsContent.FleetOperationNone);
+                var city = CityCopy(asset.LocationCityId);
+                if (city.Length > 0)
+                    return city;
             }
+
+            return asset.HasGps ? Line(OpsContent.FleetLocationGps) : Line(OpsContent.FleetLocationUnknown);
         }
 
-        string CityOrUnknown(string cityId, string unknownKey)
+        static string RouteCopy(MapRoadDeliveryItem delivery)
+        {
+            return CityOrUnknown(delivery.OriginCityId, OpsContent.JobsOriginUnknown) + "  \u203a  " + CityOrUnknown(delivery.DestinationCityId, OpsContent.JobsDestinationUnknown);
+        }
+
+        static string CityOrUnknown(string cityId, string unknownKey)
         {
             var city = MapCities.TryGet(cityId, out _) ? CityCopy(cityId) : "";
             return city.Length > 0 ? city : Line(unknownKey);
@@ -931,7 +1475,7 @@ namespace LogistiCore.Map
             return text == key ? "" : text;
         }
 
-        string DutyCopy(MapFleetAsset asset, MapFleetDuty duty)
+        static string DutyCopy(MapFleetAsset asset, MapFleetDuty duty)
         {
             switch (duty)
             {
@@ -940,8 +1484,8 @@ namespace LogistiCore.Map
                 case MapFleetDuty.Active:
                     return Line(OpsContent.FleetDutyActive);
                 case MapFleetDuty.Maintenance:
-                    // A driver is not "in maintenance": the backend's out-of-service.
-                    return asset.Kind == MapFleetKind.Driver ? Line(OpsContent.FleetOutOfService) : Line(OpsContent.FleetDutyMaintenance);
+                    // Owner decision 4 (18 Dec): the backend's out_of_service reads "Out of service" for every kind.
+                    return Line(OpsContent.FleetOutOfService);
                 case MapFleetDuty.Idle:
                     return Line(OpsContent.FleetDutyIdle);
                 default:
@@ -954,17 +1498,17 @@ namespace LogistiCore.Map
             switch (duty)
             {
                 case MapFleetDuty.OnDelivery:
-                    return MapHudPalette.Accent;
+                    return MapHudPalette.Cyan;
                 case MapFleetDuty.Active:
-                    return MapHudPalette.AccentQuiet;
+                    return MapHudPalette.CyanLine;
                 case MapFleetDuty.Maintenance:
-                    return MaintenanceInk;
+                    return MapHudPalette.Warn;
                 default:
-                    return MapHudPalette.TextMuted;
+                    return MapHudPalette.InkMuted;
             }
         }
 
-        string KindCopy(MapFleetKind kind)
+        static string KindCopy(MapFleetKind kind)
         {
             switch (kind)
             {
@@ -979,6 +1523,30 @@ namespace LogistiCore.Map
             }
         }
 
+        static string OfferName(MapShopOffer offer)
+        {
+            if (offer.WithDriver)
+                return Line(OpsContent.ShopTruckDriver);
+            return KindCopy(offer.Kind);
+        }
+
+        static string PriceCopy(MapShopOffer offer)
+        {
+            return MapJobsMoney.TryFormatWhole(offer.Price, offer.Currency, offer.Scale, LocaleService.CurrentCulture, out var text) ? text : "";
+        }
+
+        static string Format(string key, int value)
+        {
+            try
+            {
+                return string.Format(LocaleService.CurrentCulture, Line(key), value.ToString("N0", LocaleService.CurrentCulture));
+            }
+            catch (System.FormatException)
+            {
+                return value.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+
         static string Line(string key)
         {
             return LineIn(OpsContent.Table, key);
@@ -986,22 +1554,15 @@ namespace LogistiCore.Map
 
         static string LineIn(string tableName, string key)
         {
-            var database = LocalizationSettingsDatabase();
+            var database = UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase;
             if (database == null)
                 return key;
 
             var locale = UnityEngine.Localization.Settings.LocalizationSettings.SelectedLocale;
-            var table = locale != null
-                ? database.GetTable(tableName, locale) as UnityEngine.Localization.Tables.StringTable
-                : null;
+            var table = locale != null ? database.GetTable(tableName, locale) as UnityEngine.Localization.Tables.StringTable : null;
             var entry = table != null ? table.GetEntry(key) : null;
             var text = entry != null ? entry.GetLocalizedString() : "";
             return string.IsNullOrWhiteSpace(text) ? key : text;
-        }
-
-        static UnityEngine.Localization.Settings.LocalizedStringDatabase LocalizationSettingsDatabase()
-        {
-            return UnityEngine.Localization.Settings.LocalizationSettings.StringDatabase;
         }
 
         static MapCameraRig FindRig(MapCommandShell shell)
@@ -1020,65 +1581,69 @@ namespace LogistiCore.Map
             return null;
         }
 
-        static RectTransform Host(string name, Transform parent)
+        /// <summary>The area a button takes touches on: its 44 pt hit area when it has one, else itself.</summary>
+        static RectTransform TouchArea(Button button)
         {
-            var item = new GameObject(name, typeof(RectTransform));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            return (RectTransform)item.transform;
+            var face = button.GetComponent<UiButtonFace>();
+            if (face != null && face.Hit != null && face.Hit.rect.height > ((RectTransform)button.transform).rect.height)
+                return face.Hit;
+            return (RectTransform)button.transform;
         }
 
-        static Button Action(Transform parent, string name, Font font, out Text label)
+        static RectTransform Node(Transform parent, string name)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var image = item.GetComponent<Image>();
-            image.color = Row;
-            image.raycastTarget = true;
-            var button = item.GetComponent<Button>();
-            button.targetGraphic = image;
-            label = Label(item.transform, "Label", font, FontStyle.Bold, MapHudPalette.Text);
-            label.alignment = TextAnchor.MiddleCenter;
-            label.raycastTarget = false;
-            Inset(label.rectTransform, 8f, 0f, 0f, 8f);
-            return button;
+            return OverlayWidgets.Node(parent, name);
         }
 
-        /// <summary>A held action: drawn disabled, greyed, no handler (no client command exists yet).</summary>
-        static void HoldButton(Button button, Text label)
-        {
-            button.interactable = false;
-            var colors = button.colors;
-            colors.disabledColor = new Color(1f, 1f, 1f, 1f);
-            button.colors = colors;
-            button.GetComponent<Image>().color = Held;
-            label.color = MapHudPalette.TextMuted;
-        }
-
-        static Text Label(Transform parent, string name, Font font, FontStyle style, Color color)
-        {
-            var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
-            item.hideFlags = HideFlags.DontSave;
-            item.transform.SetParent(parent, false);
-            var text = item.GetComponent<Text>();
-            text.font = font;
-            text.fontStyle = style;
-            text.color = color;
-            text.raycastTarget = false;
-            text.supportRichText = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            text.alignment = TextAnchor.MiddleLeft;
-            return text;
-        }
-
-        static void Inset(RectTransform rect, float left, float bottom, float top, float right)
+        static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
-            rect.offsetMin = new Vector2(left, bottom);
-            rect.offsetMax = new Vector2(-right, -top);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        static Rect WorldRect(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        /// <summary>Places <paramref name="rect"/> at a top-left point inside its parent, in design points.</summary>
+        void Put(RectTransform rect, float x, float y, float w, float h)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x * _unit, -y * _unit);
+            rect.sizeDelta = new Vector2(w * _unit, h * _unit);
+        }
+
+        /// <summary>Like <see cref="Put"/>, in canvas units (y downward from the parent's top).</summary>
+        static void PutCanvas(RectTransform rect, float x, float y, float w, float h)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, y);
+            rect.sizeDelta = new Vector2(w, h);
+        }
+
+        /// <summary>A fixed-size item from the left of a stretched row (cards fill the list's width).</summary>
+        void PutLeft(RectTransform rect, float x, float y, float w, float h)
+        {
+            Put(rect, x, y, w, h);
+        }
+
+        /// <summary>A text that runs from <paramref name="x"/> to <paramref name="right"/> points short of the parent's right edge.</summary>
+        void PutRow(RectTransform rect, float x, float y, float right, float h)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x * _unit, -y * _unit);
+            rect.sizeDelta = new Vector2(-(x + right) * _unit, h * _unit);
         }
     }
 }
