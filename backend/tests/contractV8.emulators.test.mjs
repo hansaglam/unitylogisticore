@@ -1,8 +1,9 @@
 // FB12 (CONTRACT_CONTRACT "FB12 eki") against the real Firestore emulator: a v7 contract (placeholder cargo, 1,000 kg) accepted
-// before the switch is delivered and paid as pinned, while the dev generator issues lc_dev_contract_v8 pools: every offer has its
+// before the switch is delivered and paid as pinned beside lc_dev_contract_v8 pools: every offer has its
 // own cargo (cold slots cold-chain cargo, the others general cargo) and weight in kg (500 kg steps, at most the 5,000 kg starter
 // truck). A cold v8 job is accepted (the truck capacity check runs on its weight), delivered and paid with its pinned settlement;
-// the delivery read shows the same cargo and weight.
+// the delivery read shows the same cargo and weight. İ10: the dev generator issues lc_dev_contract_v9 now, so this FB12 flow
+// generates its v8 pools explicitly (older catalogs keep working).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -61,11 +62,11 @@ test('FB12 on the emulator: v7 contract paid as pinned beside lc_dev_contract_v8
     const oldAccepted = (await acceptContractCommand(db, auth, req('v7_accept', { contractId: oldItem.contractId }), tick)).result;
     assert.deepEqual(oldAccepted.settlement, oldItem.routeOptions[0].settlement);
 
-    // Next epochs: the dev generator issues v8; every offer names one of its slot's cargo types and a weight in range.
+    // Next epochs: v8 pools (generated explicitly since İ10); every offer names one of its slot's cargo types and a weight in range.
     const seen = new Set(); let cold = null;
     for (let i = 0; i < 4; i++) {
       clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
-      const pool = (await generateCompanyContractOffersCommand(db, auth, req(`v8_offers_${i}`), tick)).result;
+      const pool = (await generateContractOffers(db, auth, req(`v8_offers_${i}`), { configVersion: 'lc_dev_contract_v8', epoch: Math.floor(clock.now / EPOCH), assets }, tick)).result;
       const items = (await allContracts(db, auth, tick)).filter(x => pool.contractIds.includes(x.contractId));
       assert.equal(items.length, 5);
       for (const x of items) {

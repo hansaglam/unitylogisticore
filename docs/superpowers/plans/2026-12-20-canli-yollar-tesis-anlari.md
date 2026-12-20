@@ -76,10 +76,10 @@
 
 **Arayüzler:** Üretir `ROAD_EVENT_POLICY_V3 = "road_events_v3"`, `ROAD_EVENT_RULES_V3`; `activeEventAt(..., policy)` v3'ü tanır. `generateCompanyContractOffers` yeni havuzları v9 ile üretir.
 
-- [ ] Adım 1: Testler: v1/v2 politika hash'leri ve aynı girdideki olaylar değişmedi; v3'te `clear_road` yalnız motorway kenarlarında; `clear_road` ile kenar süresi taban sürüşün %50'sinin altına inmiyor; aynı girdi → aynı olay; v8 teslimatı tamamlanınca ödeme değişmedi; v9 teklifinde `eventPolicy:"road_events_v3"`.
-- [ ] Adım 2: Koş, başarısız olduğunu gör.
-- [ ] Adım 3: Uygula.
-- [ ] Adım 4: `npm run check` ve `npm run test:emulators` geçer.
+- [x] Adım 1: Testler: v1/v2 politika hash'leri ve aynı girdideki olaylar değişmedi; v3'te `clear_road` yalnız motorway kenarlarında; `clear_road` ile kenar süresi taban sürüşün %50'sinin altına inmiyor; aynı girdi → aynı olay; v8 teslimatı tamamlanınca ödeme değişmedi; v9 teklifinde `eventPolicy:"road_events_v3"`.
+- [x] Adım 2: Koş, başarısız olduğunu gör.
+- [x] Adım 3: Uygula.
+- [x] Adım 4: `npm run check` ve `npm run test:emulators` geçer.
 
 ### Görev 4: `getMyDeliveries` `upcomingEvent`
 

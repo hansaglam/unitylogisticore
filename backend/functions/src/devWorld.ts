@@ -8,8 +8,8 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1 } from "./devContractIds";
-import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, roadEventPolicyHash } from "./roadEventsModel";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1 } from "./devContractIds";
+import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, validateRoadContractConfig } from "./roadContractModel";
@@ -134,6 +134,9 @@ export const DEV_ROAD_JOBS_V7 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.repl
  * slot's set (cold slots from the cold-chain set, the others from the general set). */
 export const DEV_ROAD_JOBS_V8 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.replace(/_v4$/, "_v8"), minRouteOptions: 1 as const,
   cargoOptions: (j.coldChain ? DEV_COLD_CARGO_V1 : DEV_GENERAL_CARGO_V1).map(o => ({ ...o })) }));
+
+/** İ10 (20 Dec): pool slots of lc_dev_contract_v9, the v8 slots (cargo options included) under new ids. */
+export const DEV_ROAD_JOBS_V9 = DEV_ROAD_JOBS_V8.map(j => ({ ...j, id: j.id.replace(/_v8$/, "_v9"), cargoOptions: j.cargoOptions.map(o => ({ ...o })) }));
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
@@ -264,6 +267,14 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV8, road, costsV3, economy.maxXp);
   const rulesV8Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V8, contractConfigHash: digest(configV8) };
   validateRoutingDeliveryRules(rulesV8Doc, { configVersion: configV8.version, configHash: digest(configV8), logisticsHash: configV8.logisticsHash, economyHash: configV8.economyHash });
+  // İ10: v8 pinned to road_events_v3 (clear roads on motorways), _v9 template ids; pay, XP, costs, routes and cargo draw unchanged.
+  const contractV9Doc = { ...contractV8Doc, version: LOCAL_DEV_CONTRACT_V9,
+    roadNetwork: { ...contractV8Doc.roadNetwork, eventPolicy: ROAD_EVENT_POLICY_V3, eventPolicyHash: roadEventPolicyHash(ROAD_EVENT_POLICY_V3) },
+    templates: contractV8Doc.templates.map((t, slot) => ({ ...t, id: DEV_ROAD_JOBS_V9[slot]!.id })) };
+  const configV9 = validateRoadContractConfig(contractV9Doc, LOCAL_DEV_CONTRACT_V9, logistics, economy);
+  assertRoadConfigOnNetwork(configV9, road, costsV3, economy.maxXp);
+  const rulesV9Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V9, contractConfigHash: digest(configV9) };
+  validateRoutingDeliveryRules(rulesV9Doc, { configVersion: configV9.version, configHash: digest(configV9), logisticsHash: configV9.logisticsHash, economyHash: configV9.economyHash });
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
@@ -308,5 +319,7 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V7}`, data: rulesV7Doc },
     { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V8}`, data: contractV8Doc },
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V8}`, data: rulesV8Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V9}`, data: contractV9Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V9}`, data: rulesV9Doc },
   ];
 }

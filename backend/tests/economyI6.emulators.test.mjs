@@ -1,5 +1,5 @@
 // İ6 economy tuning against the real Firestore emulator (ROUTE_CHOICE_CONTRACT "İ6 eki"): the dev generator issues
-// lc_dev_contract_v8 (FB12: v7 with varied cargo; FB8: İ6b pay and XP under route_choice_v3; 20-minute pools, road_events_v2, lc_dev_operating_cost_v3); FB11: every slot may offer one route;
+// lc_dev_contract_v9 (İ10: v8 under road_events_v3; FB12: v7 with varied cargo; FB8: İ6b pay and XP under route_choice_v3; 20-minute pools, lc_dev_operating_cost_v3); FB11: every slot may offer one route;
 // a route faster than the job's standard (shortest) route carries a speed premium in the read and in the accept response,
 // and the claim pays cost net + warehouse bonus + speed premium in one ledger delta.
 import test from 'node:test';
@@ -56,11 +56,11 @@ test('İ6 economy on the emulator: v5 pools (v4 rules), single-route slot 0, spe
     for (let i = 0; i < 200 && !fast; i++) {
       const offers = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       const pool = (await root.collection('contractPools').doc(`epoch_${Math.floor(clock.now / EPOCH)}`).get()).data();
-      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v8'); assert.equal(offers.contractIds.length, 5);
+      assert.equal(pool.epochDurationMs, EPOCH); assert.equal(pool.configVersion, 'lc_dev_contract_v9'); assert.equal(offers.contractIds.length, 5);
       const items = (await allContracts(db, auth, tick)).filter(x => offers.contractIds.includes(x.contractId));
       for (const x of items) {
         const slot = offers.contractIds.indexOf(x.contractId);
-        assert.equal(x.configVersion, 'lc_dev_contract_v8');
+        assert.equal(x.configVersion, 'lc_dev_contract_v9');
         assert.ok(x.routeOptions.length >= 1 && x.routeOptions.length <= 3, `${slot} ${x.routeOptions.length}`);
         const shortest = x.routeOptions[0];
         assert.equal(shortest.kind, 'shortest'); assert.equal(shortest.settlement.speedPremium, '0'); assert.equal(shortest.settlement.speedPremiumBps, 0);

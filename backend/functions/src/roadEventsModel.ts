@@ -12,8 +12,10 @@ import { placeKeyForEdge } from "./roadPlaceNames";
 export const ROAD_EVENT_POLICY_V1 = "road_events_v1";
 /** İ6: milder winter (snow, pass closures) and fewer road works; new route-choice catalogs (lc_dev_contract_v4) pin it. */
 export const ROAD_EVENT_POLICY_V2 = "road_events_v2";
+/** İ10: road_events_v2 plus clear_road, a good surprise on motorway edges (ROUTE_CHOICE_CONTRACT "İ10 eki"); lc_dev_contract_v9 pins it. */
+export const ROAD_EVENT_POLICY_V3 = "road_events_v3";
 /** The policy of new world summaries (getMyRoadEvents). Contracts and deliveries always use the policy they pinned. */
-export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V2;
+export const ROAD_EVENT_POLICY = ROAD_EVENT_POLICY_V3;
 export const ROAD_EVENT_RULES_V1 = {
   policy: ROAD_EVENT_POLICY_V1, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3],
   types: [
@@ -32,11 +34,26 @@ export const ROAD_EVENT_RULES_V2 = {
     { type: "road_works", mountainPassOnly: false, winterOnly: false, chanceBps: 120, durationMinutes: [90, 180], extraMinutes: [30, 60] },
   ],
 } as const;
+/** İ10: v2's rows (with an explicit motorwayOnly), then clear_road: negative extra minutes, clamped per edge so an edge never takes
+ * less than minEdgeDurationPct of its base drive. The clamp is part of the rules (and of the hash); events need roadClass and driveMinutes. */
+export const ROAD_EVENT_RULES_V3 = {
+  policy: ROAD_EVENT_POLICY_V3, bucketMs: 3600000, rollScale: 10000, utcOffsetMinutes: 180, winterMonths: [12, 1, 2, 3], minEdgeDurationPct: 50,
+  types: [
+    { type: "pass_closure", mountainPassOnly: true, motorwayOnly: false, winterOnly: true, chanceBps: 200, durationMinutes: [60, 150], extraMinutes: [120, 180] },
+    { type: "snow", mountainPassOnly: true, motorwayOnly: false, winterOnly: true, chanceBps: 800, durationMinutes: [120, 240], extraMinutes: [45, 90] },
+    { type: "accident", mountainPassOnly: false, motorwayOnly: false, winterOnly: false, chanceBps: 40, durationMinutes: [20, 45], extraMinutes: [20, 45] },
+    { type: "road_works", mountainPassOnly: false, motorwayOnly: false, winterOnly: false, chanceBps: 120, durationMinutes: [90, 180], extraMinutes: [30, 60] },
+    { type: "clear_road", mountainPassOnly: false, motorwayOnly: true, winterOnly: false, chanceBps: 270, durationMinutes: [60, 120], extraMinutes: [-25, -10] },
+  ],
+} as const;
 /** Kept for callers of İ3: the v1 rule set. */
 export const ROAD_EVENT_RULES = ROAD_EVENT_RULES_V1;
-type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2;
+type Rules = typeof ROAD_EVENT_RULES_V1 | typeof ROAD_EVENT_RULES_V2 | typeof ROAD_EVENT_RULES_V3;
 export type RoadEventPolicy = Rules["policy"];
-const RULES: Record<string, Rules> = { [ROAD_EVENT_POLICY_V1]: ROAD_EVENT_RULES_V1, [ROAD_EVENT_POLICY_V2]: ROAD_EVENT_RULES_V2 };
+const RULES: Record<string, Rules> = { [ROAD_EVENT_POLICY_V1]: ROAD_EVENT_RULES_V1, [ROAD_EVENT_POLICY_V2]: ROAD_EVENT_RULES_V2,
+  [ROAD_EVENT_POLICY_V3]: ROAD_EVENT_RULES_V3 };
+/** v1/v2 read only the id and the pass flag; v3 also needs the road class (clear_road) and the base drive (its clamp). */
+export type EventEdge = Pick<RoadEdge, "id" | "mountainPass"> & Partial<Pick<RoadEdge, "roadClass" | "driveMinutes">>;
 export type RoadEventType = Rules["types"][number]["type"];
 export type RoadEvent = { eventId: string; edgeId: string; type: RoadEventType; extraMinutes: number; startsAt: number; endsAt: number };
 
@@ -72,27 +89,33 @@ function word(h: Buffer, i: number): number { return h.readUInt32BE(i * 4); }
 function between(range: readonly [number, number], value: number): number { return range[0] + value % (range[1] - range[0] + 1); }
 
 /** The (at most one) event an edge rolls in one hour bucket. */
-export function eventInBucket(networkVersion: string, edge: Pick<RoadEdge, "id" | "mountainPass">, bucket: number,
+export function eventInBucket(networkVersion: string, edge: EventEdge, bucket: number,
   policy: string = ROAD_EVENT_POLICY_V1): RoadEvent | null {
   safe(bucket);
   const R = rulesOf(policy);
+  const floorPct = "minEdgeDurationPct" in R ? R.minEdgeDurationPct : null;
+  if (floorPct !== null && (edge.roadClass === undefined || edge.driveMinutes === undefined)) invalid();
   const winter = isWinter(bucket * R.bucketMs, policy);
   const h = createHash("sha256").update(`${R.policy}|${networkVersion}|${edge.id}|${bucket}`).digest();
   const roll = word(h, 0) % R.rollScale;
   let threshold = 0;
   for (const t of R.types) {
-    if ((t.mountainPassOnly && !edge.mountainPass) || (t.winterOnly && !winter)) continue;
+    if ((t.mountainPassOnly && !edge.mountainPass) || ("motorwayOnly" in t && t.motorwayOnly && edge.roadClass !== "motorway") ||
+      (t.winterOnly && !winter)) continue;
     threshold += t.chanceBps;
     if (roll >= threshold) continue;
     const startsAt = bucket * R.bucketMs + (word(h, 1) % 60) * 60000;
-    return { eventId: `ev-${bucket}-${edge.id}`, edgeId: edge.id, type: t.type, extraMinutes: between(t.extraMinutes, word(h, 3)),
+    let extraMinutes = between(t.extraMinutes, word(h, 3));
+    // v3: a shortening never takes the edge below floorPct of its base drive (0 - … keeps a +0, never −0).
+    if (floorPct !== null && extraMinutes < 0) extraMinutes = 0 - Math.min(-extraMinutes, Math.floor(edge.driveMinutes! * (100 - floorPct) / 100));
+    return { eventId: `ev-${bucket}-${edge.id}`, edgeId: edge.id, type: t.type, extraMinutes,
       startsAt, endsAt: startsAt + between(t.durationMinutes, word(h, 2)) * 60000 };
   }
   return null;
 }
 
 /** The event that counts on an edge at a time: largest extra minutes, then the earlier start, then the id. */
-export function activeEventAt(networkVersion: string, edge: Pick<RoadEdge, "id" | "mountainPass">, timeMs: number,
+export function activeEventAt(networkVersion: string, edge: EventEdge, timeMs: number,
   policy: string = ROAD_EVENT_POLICY_V1): RoadEvent | null {
   const R = rulesOf(policy);
   const bucket = Math.floor(safe(timeMs) / R.bucketMs);

@@ -19,6 +19,9 @@ export const LOCAL_DEV_CONTRACT_V7 = "lc_dev_contract_v7";
 /** FB12 (14 Dec): lc_dev_contract_v7 with varied cargo (cargo_draw_v1): each offer draws its cargo and weight (kg) from its slot's
  * set (CONTRACT_CONTRACT "FB12 eki"). Pay, XP, costs, durations, ranges, pools and routes unchanged; v1–v7 keep working. */
 export const LOCAL_DEV_CONTRACT_V8 = "lc_dev_contract_v8";
+/** İ10 (20 Dec): lc_dev_contract_v8 pinned to road_events_v3 (clear roads on motorways) with _v9 template ids (ROUTE_CHOICE_CONTRACT
+ * "İ10 eki"). Pay, XP, costs, durations, ranges, pools, routes and the cargo draw unchanged; v1–v8 keep working. */
+export const LOCAL_DEV_CONTRACT_V9 = "lc_dev_contract_v9";
 /** FB12: cargo ids (fixed; the client names them) and weight ranges in kg, multiples of DEV_CARGO_STEP_KG. Every truck the dev
  * world sells is lc_starter_truck (lc_dev_fleet_v2, 5,000 kg), so no range goes above 5,000 kg. */
 export const DEV_CARGO_STEP_KG = 500;
