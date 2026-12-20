@@ -27,6 +27,8 @@ Kurallar kod sabitidir; politika kimliği ve kural nesnesinin sha256 özeti (`po
 | Ödül `pallet_tipped` | 150 LGC (`15000` minor) + 5 XP |
 | Ödül `truck_at_gate`, `staff_break` | 100 LGC (`10000` minor) + 3 XP |
 
+Ödüller LGC minor unit (scale 2) olarak sabittir. Şirketin ekonomisi başka bir para birimi ya da ölçekteyse okuma ve komut `FAILED_PRECONDITION` verir (fail-closed).
+
 ### 2.1 Durum filtresi
 
 Bir tür yalnız tesisin **şu anki** sunucu durumu uygunsa çıkar (yeni durum eklenmez; tesis ve personel okumalarındaki değerler):
@@ -38,12 +40,12 @@ Bir tür yalnız tesisin **şu anki** sunucu durumu uygunsa çıkar (yeni durum 
 | `staff_break` | personel ≥ 1 | `{kind:"staff", index}`; `index` 0..personel−1, işe alım sırasıyla (`hireSeq` artan) |
 
 - "Teslim alınmış rampa" = `facilityCapacity.loadingDocks` (FACILITY_CONTRACT §0.9: yalnız claim edilmiş yapılar; 2 sabit rampa dahil). Sabit rampalar hep sayıldığı için bu koşul bugün her tesiste doğrudur; `pallet_tipped`'in pratik koşulu forklift operatörüdür.
-- Filtre okuma/komut anındaki durumla uygulanır. Örn. son personel işten çıkarılırsa o anki `staff_break` anı kaybolur.
+- Filtre okuma/komut anındaki durumla uygulanır ve tür §2.2'deki gibi uygun türler arasından seçildiği için dilimin anı (aynı `momentId`) durum değişince yeniden seçilir. Örn. son personel işten çıkarılırsa o dilimin `staff_break` anı kaybolur; yerine kalan uygun türlerden biri (ör. `truck_at_gate`, kendi ödülüyle) gelir. İstemci okumada geleni çizer.
 - Tesis hazır değilse (FACILITY_CONTRACT) hiç an yoktur.
 
 ### 2.2 Program (deterministik)
 
-Her dilim `b = floor(t / 1200000)` için tek zar: `h = sha256("facility_moments_v1|" + companyId + "|" + b)`.
+Her dilim `b = floor(t / 1200000)` için tek zar: `h = sha256("facility_moments_v1|" + companyId + "|" + b)`. `uint32(h[i..j])`, özetin o baytlarının big-endian okunuşudur (yol olaylarıyla aynı).
 
 - `momentId = "fm-<b>"` (şirket içinde tekil; istemci için opak).
 - `startsAt = b × 20 dk + (uint32(h[4..7]) mod 20) dk`, `endsAt = startsAt + 30 dk`. Etkin: `startsAt ≤ t < endsAt`.
@@ -54,7 +56,7 @@ Her dilim `b = floor(t / 1200000)` için tek zar: `h = sha256("facility_moments_
 
 ## 3. Okuma: `getMyFacilityMoments`
 
-İstek `{"protocolVersion":1}` (başka alan yok). Şirket gerekir. Salt okunur: hiçbir şey yazmaz. Yanıt:
+İstek `{"protocolVersion":1}` (başka alan yok). Şirket gerekir (yoksa `FAILED_PRECONDITION`). Salt okunur: hiçbir şey yazmaz. Yanıt:
 
 ```json
 {"protocolVersion":1,"serverTime":"...","result":{"policy":"facility_moments_v1","dayKey":"2026-12-20","resolvedToday":2,"dailyLimit":6,
@@ -74,11 +76,11 @@ Zarf COMMAND_CONTRACT: `{protocolVersion:1, idempotencyKey, payload}`. Payload `
 
 Doğrulama sırası (sunucu saati `now`, tek transaction):
 
-1. Şirket, ekonomi ve tesis hazır (değilse mevcut kodlar; tesis için `FACILITY_NOT_READY`).
+1. Şirket, ekonomi ve tesis hazır (şirket yoksa mevcut kodlar; ekonomi ya da tesis hazır değilse `FACILITY_NOT_READY`).
 2. Bu an daha önce ödendiyse (`claims/moment_{momentId}` var) → `MOMENT_ALREADY_RESOLVED`. Bu kontrol etkinlikten önce gelir: farklı anahtarla gelen ikinci çağrı, an o arada bitmiş olsa bile `MOMENT_ALREADY_RESOLVED` alır.
 3. `momentId` `now` anında §2.2 programında etkin ve §2.1 filtresinden geçen bir an değilse → `MOMENT_NOT_ACTIVE` (bakiye değişmez).
 4. Bugünün `count` değeri `dailyLimit`'e ulaştıysa → `MOMENT_DAILY_LIMIT`.
-5. Ödül: kaynak `moment_{momentId}`, ledger reason **`facility_moment`**, delta `+rewardMinor`, XP `+rewardXp` (DAILY_QUESTS_CONTRACT §6 ile aynı kalıp: `claims/{source}` ve `ledger/{opId}`, `opId = sha256("companyId:source")`, create-only). Bugünün sayaç belgesine `momentId` eklenir, `count + 1`. Günlük görev kancası `facility` türünü ilerletir (DAILY_QUESTS_CONTRACT "İ10 eki").
+5. Ödül: kaynak `moment_{momentId}`, ledger reason **`facility_moment`**, delta `+rewardMinor`, XP `+rewardXp` (DAILY_QUESTS_CONTRACT §6 ile aynı kalıp: `claims/{source}` ve `ledger/{opId}`, `opId = sha256("companyId:source")`, create-only). Bugünün sayaç belgesine `momentId` eklenir, `count + 1`. Günlük görev kancası `facility` türünü ilerletir (DAILY_QUESTS_CONTRACT "İ10 eki"; plan Görev 6 ile gelir, o zamana kadar komut görev ilerletmez).
 
 Yanıt:
 
@@ -92,7 +94,7 @@ Yanıt:
 
 ## 5. Saklama
 
-- Sayaç: `v2Companies/{companyId}/facilityMoments/{dayKey}` = `{schemaVersion:1, resolvedIds:[...], count}` (Rules: default-deny). `count = resolvedIds.length ≤ dailyLimit`; her okumada doğrulanır, uyuşmazlık `FAILED_PRECONDITION` (fail-closed). Gün, çözüm anının `dayKey`'idir.
+- Sayaç: `v2Companies/{companyId}/facilityMoments/{dayKey}` = `{schemaVersion:1, resolvedIds:[...], count}` (Rules: default-deny). `count = resolvedIds.length ≤ dailyLimit`; her okumada doğrulanır, uyuşmazlık `FAILED_PRECONDITION` (fail-closed). Sayaçta listelenip ödenmemiş (`claims/moment_{momentId}` yok) bir an da uyuşmazlıktır. Gün, çözüm anının `dayKey`'idir.
 - Ödeme: `claims/moment_{momentId}` ve `ledger/{opId}` (reason `facility_moment`, source `moment_{momentId}`), komut receipt'i.
 - An programı yazılmaz; okuma ve komut aynı saf fonksiyonla (`momentsAt`) hesaplar.
 
