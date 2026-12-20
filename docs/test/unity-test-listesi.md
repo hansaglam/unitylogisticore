@@ -1225,3 +1225,19 @@ Sahibin 6312d80 koşusundaki ui kırmızıları ve iki yeni istek (yalnız telef
 | FB15U.5 | 1920×1080, tr: Ankara | Değişmedi: görsel üstte tam genişlik, "Burada deponuz var", büyük başlık | `fix/fb15-kirmizi-ui` |
 | FB15U.6 | Emülatörlü (**LogistiCore → Dev → Emulator Auth Test**, LIVE_HOLD kapalı), 844×390 ve 932×430: Ankara (5 teklif), Kayseri ya da 2 teklifli şehir | Ankara'da "Deponuz var", depo olmayan şehirde "Deponuz yok", tek satır; ilk iki kart bütün | `fix/fb15-kirmizi-ui` + backend |
 | FB15U.7 | Tesis sahnesi, dil tr, kabul edilmiş soğuk iş yanaşınca | Kartta "Dondurulmuş gıda · Soğuk yük" ve "14,5 t" | `fix/fb15-kirmizi-ui` |
+
+### Unity koşusu: `feature/ui-gorsel-cila` (`cf1cce9`), 21 Aralık — dal: `integration/v2-isler`
+
+Ana klasörde, Unity 6000.3.23f1 (Mac), yönetici tarafından Unity MCP ile çalıştırıldı. Kod değiştirilmedi.
+
+| Adım | Sonuç |
+|---|---|
+| Derleme (yenileme sonrası) | 0 hata; 6 uyarı (4 eski, 2 yeni CS0414: `MapCommandShell._cityRight`, `MapFleetView._placed`) |
+| LogistiCore/Foundation/Setup | Hatasız |
+| LogistiCore/Map/Bake Türkiye Network | "Türkiye network is up to date" |
+| LogistiCore/Map/Setup World Map | Hatasız |
+| EditMode Run All | 1625 test: 1616 geçti, 0 kaldı, 9 atlandı (elle çalıştırılan canlı emulator testleri) |
+| PlayMode Run All | 28 test: 28 geçti, 0 kaldı |
+| Console | Yeni hata yok; yalnız beklenen "google-services.json / GoogleService-Info.plist bulunamadı" bilgisi |
+
+Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu, ülke adı bellek ölçümü) bu koşuda çıkmadı. Unity'siz kontroller: 4 assembly 0 hata, Unity mesaj kontrolü 0 bulgu, motorsuz testler 503/0; backend birim 336/336, emulator 188/188.
