@@ -6,7 +6,7 @@ import { trRoadNetwork, trRoadNetworkDigest } from '../functions/lib/roadNetwork
 import { validateRouteChoice, optionTerms } from '../functions/lib/routePlanModel.js';
 import { makeTerms, validateAnyContractConfig } from '../functions/lib/contractModel.js';
 import { paidNetReward, settlementDto, validateCostCatalog } from '../functions/lib/operatingCosts.js';
-import { meaningfulOption, premiumPolicy, speedPremiumOf, ROUTE_CHOICE_V3_RULES } from '../functions/lib/speedPremium.js';
+import { meaningfulOption, premiumPolicy, speedPremiumOf, speedPremiumAmount, speedPremiumBps, ROUTE_CHOICE_V3_RULES } from '../functions/lib/speedPremium.js';
 import { devWorldDocuments } from '../functions/lib/devWorld.js';
 import { validateConfig } from '../functions/lib/economyModel.js';
 import { validateCatalog } from '../functions/lib/logisticsModel.js';
@@ -98,4 +98,20 @@ test('slots with minRouteOptions 2 draw only pairs that keep two meaningful opti
   let single = 0;
   for (let i = 0; i < 60; i++) if (offer(v6, 0, `min_${i}`, 9000 + i).routeChoice.options.length === 1) single++;
   assert.ok(single > 0);
+});
+
+test('premium cap, fixed inputs: a v5 fastest route saving 5–10 % (offered before FB8) is paid the 15 % cap, not 3 × its saving', () => {
+  // co_42 / epoch 1042 / slot 2 (long Ankara job): Ankara–Kilis, shortest 661 drive minutes, fastest 597 (9.68 % saved, 3 × = 2904 bps).
+  const t = offer(v5, 2, 'co_42', 1042), choice = t.routeChoice;
+  assert.equal(t.route.originCityId, 'tr-06-ankara'); assert.equal(t.route.destinationCityId, 'tr-79-kilis'); assert.equal(t.reward, 843000);
+  const s = choice.options[0], f = choice.options.find(o => o.kind === 'fastest');
+  assert.equal(s.kind, 'shortest'); assert.equal(s.driveMinutes, 661); assert.equal(f.driveMinutes, 597);
+  assert.ok((s.driveMinutes - f.driveMinutes) * 10 < s.driveMinutes, 'less than 10 % faster: route_choice_v3 would not offer it');
+  assert.equal(speedPremiumBps(661, 597), 1500);
+  const eff = optionTerms(t, f), premium = speedPremiumAmount(t.reward, 1500);
+  assert.equal(premium, 126450);
+  const dto = settlementDto(eff).settlement;
+  assert.equal(dto.speedPremiumBps, 1500); assert.equal(dto.speedPremium, '126450');
+  assert.equal(paidNetReward(eff), f.settlement.netReward + eff.warehouse.bonus + premium);
+  assert.equal(dto.netReward, String(paidNetReward(eff)));
 });

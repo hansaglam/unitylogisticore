@@ -41,7 +41,9 @@ test('FB8 on the emulator: a v5 short-gain fastest route is paid as pinned besid
     await repinCompanyLogisticsCatalogCommand(db, auth, req('repin'));
     await F.provisionCompanyStarterFacilityCommand(db, auth, req('facility'), tick);
 
-    // v5 pools (what an emulator seeded before FB8 holds) until an Ankara job offers a fastest route less than 10 % faster.
+    // v5 pools (what an emulator seeded before FB8 holds) until an Ankara job offers a fastest route less than 10 % faster whose
+    // premium stays below the 15 % cap (a 5–10 % saving reaches the cap; that case is pinned in routeChoiceV3.unit with fixed inputs,
+    // so this search no longer depends on the random company id).
     const assets = [{ assetId: STARTER_DRIVER, kind: 'driver' }, { assetId: STARTER_TRUCK, kind: 'truck' }];
     let item = null, fast = null;
     for (let i = 0; i < 40 && !fast; i++) {
@@ -50,7 +52,8 @@ test('FB8 on the emulator: a v5 short-gain fastest route is paid as pinned besid
       for (const x of items) {
         assert.equal(x.configVersion, 'lc_dev_contract_v5');
         const s = x.routeOptions[0], f = x.routeOptions.find(o => o.kind === 'fastest');
-        if (!fast && f && x.routing.nodeIds[0] === 'tr-06-ankara' && (s.driveMinutes - f.driveMinutes) * 10 < s.driveMinutes) { item = x; fast = f; }
+        if (!fast && f && x.routing.nodeIds[0] === 'tr-06-ankara' && (s.driveMinutes - f.driveMinutes) * 10 < s.driveMinutes &&
+          f.settlement.speedPremiumBps < 1500) { item = x; fast = f; }
       }
       if (!fast) clock.now += EPOCH;
     }
