@@ -284,3 +284,82 @@ Yeni alan yoktur. İstemci seçenek listesini sunucudan aldığı gibi gösterir
 ## FB12 eki — `lc_dev_contract_v8` (14 Aralık 2026)
 
 `lc_dev_contract_v8`, `lc_dev_contract_v7` ile aynı rota kurallarını kullanır (`route_choice_v3`, her slotta `minRouteOptions` 1). Tek fark teklif başına çekilen yük ve ağırlıktır (CONTRACT_CONTRACT "FB12 eki"). Rota seçimi, seçenekler, hız primi ve rota değiştirme değişmez. Rota seçeneklerinin gider teklifi yükten bağımsızdır, çünkü oran kataloğu yük kimliğine bakmaz.
+
+## İ10 eki — `road_events_v3`, yer adları, rota değiştirme önizlemesi (20 Aralık 2026)
+
+Durum: **PROPOSED** (sahip incelemesi bekliyor). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §6 (sahip onaylı, 20 Aralık), uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 2–4 ve 6. Sayılar adaydır (ekonomi turu ayarlar); her kural değişikliği yeni politika kimliği ister. Yalnız karayolu, yalnız Türkiye içi; yalnız emulator (`demo-logisticore-local`).
+
+### Değişmeyenler
+
+- `road_events_v1` ve `road_events_v2` kural nesneleri ve `eventPolicyHash` değerleri **bayt bayt aynı** kalır; aynı girdi aynı olayı verir. `clear_road` yalnız `road_events_v3`'te vardır.
+- `lc_dev_contract_v1`–`lc_dev_contract_v8` katalog ve `v2DeliveryRules` belgeleri **değişmez** ve seed'de kalır. Onlardan çıkmış teklif, sözleşme ve teslimatlar kendi pinlenmiş politikasıyla (`road_events_v1`/`v2`) eskisi gibi okunur, kabul edilir, rota değiştirilir ve ödenir. Eski bir teslimatta iyi sürpriz olay hiç çıkmaz.
+- `lc_tr_roads_v1` ağ verisi ve hash'i değişmez: yer adları ağ hash'ine giren `roadNetwork` verisinin dışında tutulur (yeni ağ sürümü gerekmez).
+- `acceptContract`, `startDelivery`, `rerouteDelivery`, `claimDeliveryReward` istek ve yanıtları değişmez. Para kuralları (kazanç, gider, hız primi, depo bonusu) değişmez: olaylar yalnız süreyi değiştirir.
+
+### Katalog: `lc_dev_contract_v9`
+
+`generateCompanyContractOffers` yeni havuzları `v2ContractCatalog/lc_dev_contract_v9` ile üretir. Katalog `lc_dev_contract_v8`'in aynısıdır; yalnız `roadNetwork.eventPolicy` `"road_events_v3"` ve `roadNetwork.eventPolicyHash` `road_events_v3` kurallarının sha256 özetidir. Teklif terms'indeki `routeChoice.eventPolicy` / `eventPolicyHash` buna göre `road_events_v3` olur. Teslimat kuralları `v2DeliveryRules/lc_dev_contract_v9` (v8 ile aynı biçim). Pinlenen hash koddakiyle tutmazsa §1'deki gibi `FAILED_PRECONDITION` (sessizce yeniden hesaplanmaz).
+
+### `road_events_v3` kuralları
+
+Biçim ve hesap §4 ile aynıdır; zar özeti `sha256("road_events_v3|<ağ>|<kenar>|<dilim>")`, dilim 1 saat, kış Türkiye saatinde Aralık–Mart. Türler ve sıra (eşik toplamı bu sırayla; yalnız kenara ve mevsime uyan türler sayılır):
+
+| Tür | Kenar | Mevsim | Olasılık (bps/saat) | Süre (dk, gerçek) | Ek sürüş (dk) |
+| --- | --- | --- | --- | --- | --- |
+| `pass_closure` | yalnız `mountainPass` | yalnız kış | 200 | 60–150 | 120–180 |
+| `snow` | yalnız `mountainPass` | yalnız kış | 800 | 120–240 | 45–90 |
+| `accident` | hepsi | her zaman | 40 | 20–45 | 20–45 |
+| `road_works` | hepsi | her zaman | 120 | 90–180 | 30–60 |
+| `clear_road` (yeni, iyi sürpriz) | `motorway` ve `trunk` (bkz. not) | her mevsim | 90 | 60–120 | **−10…−25** |
+
+İlk dört satır `road_events_v2` ile aynıdır.
+
+**`clear_road` kuralları**
+
+- Kenara giren aracın o kenardaki süresini kısaltır: `extraMinutes` negatiftir (−25 ile −10 arası, aralıktan `uint32(h[12..15])` ile seçilir).
+- **Alt sınır:** kenarın süresi taban sürüşünün %50'sinin altına inmez: uygulanan değer `max(extraMinutes, −floor(edge.driveMinutes / 2))`. Olay kenara özgü olduğu için DTO'daki `extraMinutes` bu sınırlanmış değerdir. Sınır kural nesnesinde (`minEdgeDurationPct: 50`) durur ve politika hash'ine girer.
+- Para değişmez: gider, kazanç ve hız primi rotaya bağlıdır, süreye değil (hız primi yalnız planlanan sürüş dakikasını sayar; İ6 eki).
+- Aynı kenarda aynı anda birden çok olay etkinse §4 kuralı aynen geçerlidir: ek dakikası büyük olan sayılır. Bu yüzden kenarda kötü bir olay varsa `clear_road` sayılmaz.
+- `clear_road` bir "olay" değil sürprizdir: `getMyRerouteOptions`'ta etkileyen olay sayılmaz, günlük görevlerin `avoid_event` / `reroute_event` koşullarında olay sayılmaz (DAILY_QUESTS_CONTRACT "İ10 eki").
+- **Not (açık soru):** plan uygun kenarları `motorway` ve `trunk` diye yazar; `lc_tr_roads_v1`'de yol sınıfları yalnız `motorway` (23 kenar) ve `state_road` (129 kenar), `trunk` yok. Hangi kenarların uygun olduğu sahip kararıyla kesinleşir. Ölçüt olarak tasarımdaki "olayların %15–20'si iyi" hedefi: aynı anda etkin olay payı yalnız `motorway` ile kışın ≈ %4, kış dışında ≈ %6,5; `motorway` + `state_road` ile kışın ≈ %21, kış dışında ≈ %32 (90 bps ile).
+
+**Politikalar arası:** her sözleşme ve teslimat kendi `eventPolicy`'sini kullanır (v3–v8 kataloglar: `road_events_v1`/`v2`; v9: `road_events_v3`). `getMyRoadEvents.eventPolicy` ve dünya özeti (`events`) artık `road_events_v3`'tür; `onMyRoutes` her teslimatın kendi politikasıyla hesaplanır (İ6 eki geçiş notu aynen geçerli).
+
+### Yer adları: `placeKey`
+
+- Kenar başına isteğe bağlı görünen ad anahtarı, biçim `^place\.[a-z]{2}\.[a-z0-9_]+$` (ör. `e-81-14` → `place.tr.bolu_dagi`). Tablo sunucu kodunda ağ verisinin dışındadır (`ROAD_PLACE_KEYS`); önce dağ geçitleri ve bilinen noktalar (Bolu Dağı, Sertavul, Zigana, Kop, İstanbul köprüleri). Adlar istemcinin Map tablolarında (en/tr/de); sunucu metin göndermez.
+- Anahtar politika kuralı değildir, hash'e girmez; bu yüzden olayın politikasından bağımsız olarak (v1/v2/v3) adı olan kenarın olayında bulunur.
+- **Olay DTO'su** (`getMyRoadEvents.events[]` ve ondan türeyen bütün olay satırları): `"placeKey":"place.tr.bolu_dagi"` isteğe bağlı. Kenarın adı yoksa alan **yazılmaz** (`null` değil). İstemci adı yoksa etiketi uç şehirlerden kurar ("Düzce – Bolu").
+- **`getMyDeliveries` `plan.delays[]`**: her öğeye aynı kuralla isteğe bağlı `placeKey` eklenir. Gecikme notu ("Bolu Dağı'nda kar yüzünden 1 dk geç vardı"; `clear_road` için "erken vardı") istemcide bu alanlardan yerelleştirilir; değerler DTO'dan aynen alınır.
+- **Not (açık soru):** plan `plan.delays[]`'e isteğe bağlı `eventType` alanı da ekler. Öğeler bugün olayın türünü `type` alanında zaten taşır (§5 `getMyDeliveries`; `deliveries.ts` `planDto`). Ayrı bir `eventType` alanı eklenip eklenmeyeceği sahip kararıyla kesinleşir; o zamana kadar tür `type`'tan okunur.
+- `clear_road` gecikmesi `plan.delays[]`'te negatif `extraMinutes` ve negatif `extraMs` ile görünür. İstemci notu: bugünkü `ClientRouteChoiceParser` negatif `extraMs`'i −1'e çeviriyor; Görev 9 negatif değeri olduğu gibi okur.
+
+### `getMyRerouteOptions` (yeni okuma callable'ı)
+
+Yoldaki karar şeridinin değerleri. Değerlerin hepsi sunucudan gelir; istemci süre, gider ya da olay hesaplamaz. Hiçbir şey yazılmaz.
+
+İstek `{"protocolVersion":1,"deliveryId":"<id>"}` (başka alan yok). Şirket gerekir. Yanıt:
+
+```json
+{"protocolVersion":1,"serverTime":"...","result":{"deliveryId":"<id>","eventId":"ev-493000-e-81-14","edgeId":"e-81-14","placeKey":"place.tr.bolu_dagi",
+  "enterInMs":180000,"reroutesLeft":2,"continue":{"arrivalDeltaMs":72000},
+  "options":[{"routeId":"rt-14-34-nomotorway","routeKind":"nomotorway","arrivalDeltaMs":0,"costDeltaMinor":"70000","currency":"LGC","scale":2}]}}
+```
+
+- **Etkileyen olay:** teslimatın kalan yolunda, aracın **henüz girmediği** (giriş zamanı `> now`) kenarlarda `now` anında etkin, `clear_road` olmayan olaylardan aracın en önce gireceği kenarınki. `eventId`, `edgeId`, `placeKey` (varsa) o olayın; `enterInMs` = programdaki giriş zamanı − `now` (> 0).
+- `reroutesLeft` = `maxReroutes − rerouteCount` (0 ya da daha büyük).
+- `continue.arrivalDeltaMs`: rota değiştirilmezse bu olayın eklemesi beklenen süre (`extraMinutes × msPerDriveMinute`; olay planlanan girişten önce biterse 0). Bu bir önizlemedir: gerçek gecikme §4'teki gibi araç kenara girdiği anda belirlenir.
+- `options[]`: aracın şu anki ilerleme noktasından geçerli rota değiştirme seçenekleri (aynı küme ve sıra `plan.rerouteOptions`), yalnız kalan yolu olaylı kenarı **içermeyenler**. `routeKind` ∈ `shortest|fastest|nomotorway`. `arrivalDeltaMs` = seçenek şimdi seçilirse varış − teslimatın şimdiki `expectedArrivalAt`'i (ikisi de `getMyDeliveries` ile aynı "bilinen olaylarla" hesap; negatif olabilir). `costDeltaMinor` = seçeneğin `settlement.totalOperatingCosts` − şimdiki `settlement.totalOperatingCosts`, minor unit **string** (negatif olabilir). `currency:"LGC"`, `scale:2`.
+- **Önizleme = komut:** aynı `now` anında bir seçenek `rerouteDelivery` ile seçilirse yanıttaki `expectedArrivalAt` ve `settlement` bu önizlemeyle aynıdır (aynı `routePlanModel` ve §5 kuralları). Komut ayrı bir anda gönderildiği için sunucu yine §5 doğrulamasını yapar; seçenek artık geçerli değilse `ROUTE_NOT_AVAILABLE` döner ve istemci yeniden okur, komutu tekrar göndermez.
+- **Boş durumlar:** etkileyen olay yoksa ya da teslimat etkin değilse, rota seçimli (v3+) değilse veya araç varmışsa `{"deliveryId", "eventId":null, "edgeId":null, "enterInMs":null, "reroutesLeft", "continue":null, "options":[]}` (`placeKey` yazılmaz). `reroutesLeft` 0 ise olay bilgisi döner ama `options:[]`: istemci yalnız bilgi gösterir, "Rotayı değiştir" düğmesi göstermez.
+- **Hatalar:** `deliveryId` yoksa ya da biçimi yanlışsa `INVALID_ARGUMENT`. Teslimat bu şirkette yoksa (başka şirketin teslimatı dahil) **açık soru:** plan `NOT_FOUND` der; kodda `NOT_FOUND` kodu yok, mevcut teslimat komutları aynı durumda `FAILED_PRECONDITION` verir. Kod sahip kararıyla kesinleşir; iki durumda da başka şirketin teslimatı hakkında bilgi sızmaz.
+- **İstemci tetiği** (sözleşme değil, Görev 9): `getMyRoadEvents.onMyRoutes` içinde bir teslimat varsa ve `enterInMs ≥ 120000` ise şerit açılır; teslimat başına en fazla bir şerit; kapatılan `eventId` oturum boyunca hatırlanır. "Devam et" komut göndermez; "Rotayı değiştir" mevcut `rerouteDelivery`'yi tek idempotency anahtarıyla gönderir, otomatik yeniden denenmez.
+- Maliyet: `getMyDeliveries` tek teslimat okuması kadar (teslimat + sözleşme + ağ + gider kataloğu). Okuma sınırı mevcut politikayla aynı.
+
+### Canlı ortam
+
+`getMyRerouteOptions` `LIVE_CLOSED_CALLABLES` listesine girer (sebep: "İ10 reroute preview; opens with the owner at live launch"). `getMyRoadEvents` ve `rerouteDelivery` kapalı kalır. Canlıya geçişte sahiple birlikte açılır.
+
+### Hata kodları
+
+Yeni kod yoktur (`getMyRerouteOptions` için teslimat bulunamadı kodu yukarıdaki açık soruya bağlı). `ROUTE_NOT_AVAILABLE` ve `REROUTE_LIMIT_REACHED` §6 ile aynı.

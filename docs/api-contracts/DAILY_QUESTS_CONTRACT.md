@@ -189,3 +189,50 @@ Owner onaylı İ6b ([v2-ekonomi-tablosu.md](../design/v2-ekonomi-tablosu.md) "İ
 - **Gün pinlemesi:** gün belgesi kendi `rulesVersion`/`rulesHash`'ini taşır. Bir gün v1 ile açıldıysa (belge yazıldıysa) o gün sonuna kadar **v1 kurallarıyla** sürer: seçim, ilerleme, claim ödülü (20/40/80 XP) ve `getMyDailyState` (`rulesVersion: "lc_dev_daily_quests_v1"`, `quests[].rewardXp` v1). Belgesi olmayan gün aktif sürümle açılır. Pinli sürüm yalnız bilinen dev sürümlerinden (`v1`, `v2`) biri olabilir ve aynı ekonomiye bağlı olmalıdır; aksi halde FAILED_PRECONDITION.
 - **Giriş ödülü** her zaman aktif sürümün tablosundan ödenir (iki sürümde aynı).
 - İstemci için yeni alan yok: `rulesVersion` ve `rewardXp` zaten okunur; değerler sunucudan gelir.
+
+## İ10 eki — Görev türleri `road` ve `facility` (20 Aralık 2026)
+
+Durum: **PROPOSED** (sahip incelemesi bekliyor). Tasarım [canli-yollar-tesis-anlari.md](../design/canli-yollar-tesis-anlari.md) §6.5 ve §7.3, uygulama planı `docs/superpowers/plans/2026-12-20-canli-yollar-tesis-anlari.md` Görev 6 ve 11. Olaylar ve anlar: [ROUTE_CHOICE_CONTRACT](ROUTE_CHOICE_CONTRACT.md) "İ10 eki", [FACILITY_MOMENTS_CONTRACT](FACILITY_MOMENTS_CONTRACT.md).
+
+### Türler ve params
+
+`QUEST_TYPES` iki tür kazanır; `params` türe göre strict kalır:
+
+| Tür | params | Anlamı |
+| --- | --- | --- |
+| `road` | `{kind:"avoid_event"\|"reroute_event"\|"winter_pass"}` | Canlı Yollar görevleri |
+| `facility` | `{}` | Tesiste an çözme |
+
+- Mevcut türler (`delivery`, `city`, `build`, `staff`, `fleet`), params'ları ve ilerleme kuralları **değişmez**. `lc_dev_daily_quests_v1` ve `lc_dev_daily_quests_v2` belgeleri ve `rulesHash`'leri değişmez; onlarla açılmış günler kendi kurallarıyla sürer (§3.2 gün pinlemesi).
+- Yeni türler yalnız yeni bir kurallar sürümünün görev listesinde bulunur (aşağıda "Dev kataloğu").
+
+### İlerleme
+
+§4 tablosuna eklenen satırlar (aynı transaction, aynı +2 read / +1 write kancası; komutun kendisi başarısızsa ilerleme yazılmaz; istek ve yanıtlar değişmez). "Olay" burada `clear_road` dışındaki yol olaylarıdır (`clear_road` iyi sürprizdir, atlatılacak bir şey değildir).
+
+| Olay (komut) | İlerleyen görev | Koşul (sunucu saati `now`) |
+| --- | --- | --- |
+| `startDelivery` | `road` / `avoid_event` | Rota seçimli (v3+) sözleşmede başlatılan rotanın kenarlarında `now` anında etkin olay **yok**, aynı sözleşmenin en az bir başka rota seçeneğinde `now` anında etkin olay **var** (`getMyContracts.routeOptions[].activeEventIds` ile aynı hesap) |
+| `rerouteDelivery` | `road` / `reroute_event` | `now` anında eski kalan yolun henüz girilmemiş kenarlarında en az bir etkin olay var ve yeni kalan yol bu olayların kenarlarından hiçbirini içermiyor |
+| `claimDeliveryReward` | `road` / `winter_pass` | Teslimatın sürülen (birleşik) rotası en az bir `mountainPass` kenarı içeriyor ve teslimat kışın başladı (ilk ayağın `startedAtMs`'i, teslimatın kendi olay politikasının kış tanımıyla: Türkiye saatinde Aralık–Mart) |
+| `resolveFacilityMoment` | `facility` | Ödül yazıldı (FACILITY_MOMENTS_CONTRACT §4 adım 5) |
+
+- `startDelivery` ve `rerouteDelivery` bugün görev kancası taşımaz; bu ekle ikisi de kurallar + bugünün belgesini okur ve yazar (§9 maliyetine +2 read / +1 write).
+- Her eşleşen claim edilmemiş slot `progress = min(target, progress + 1)` (§4 ile aynı). `QuestEvent` iki tür kazanır: `{kind:"road", roadKind}` ve `{kind:"facility"}`.
+
+### `getMyDailyState`
+
+Biçim değişmez. `quests[].type` artık `road` ya da `facility` olabilir; `params` `{kind}` ya da `{}`. Görev metni istemcide `type` + `params.kind` + `target`'tan yerelleştirilir (Görev 11); bilinmeyen tür ya da `kind` eskisi gibi genel satıra düşer.
+
+### Dev kataloğu (açık)
+
+Yeni türlerin oyuncuya çıkması için yeni bir kurallar sürümü gerekir (aktif sürüm sunucu sabiti, §3.2 geçişi aynen). Sürüm adı ve görev satırları plan ve tasarımda yoktur; sahip kararıyla kesinleşir. Aday (ödüller §3.2 v2 değerleri, LGC kolay 500 / orta 1500 / zor 3000, XP 10 / 20 / 40):
+
+| questId (aday) | zorluk | tür | hedef | params | min. seviye |
+| --- | --- | --- | --- | --- | --- |
+| `dq_easy_facility_3` | easy | facility | 3 | — | 1 |
+| `dq_medium_road_avoid_1` | medium | road | 1 | `kind:"avoid_event"` | 1 |
+| `dq_medium_road_reroute_1` | medium | road | 1 | `kind:"reroute_event"` | 1 |
+| `dq_hard_road_winter_1` | hard | road | 1 | `kind:"winter_pass"` | 1 |
+
+Not: görev seçimi mevsime bakmaz (§4); `winter_pass` görevi Nisan–Kasım'da seçilirse tamamlanamaz. Bu yüzden ya seçim mevsime göre süzülür (kurallar şeması değişir) ya da kış bitince `winter_pass` satırı olmayan yeni bir sürüm seed edilir; karar sahipte.

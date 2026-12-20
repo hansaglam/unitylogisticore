@@ -39,6 +39,17 @@ Financial commands are never auto-retried.
 - `getMyFleetState` items may carry `result.items[i].plate` (trucks only, e.g. `06 LX 001`, regex `^06 LX [0-9]{3}$`) and `result.items[i].driverName` (drivers only, e.g. `Murat K.`). Both are optional and fictional; the field is absent (not null) on other kinds. Protocol and request are unchanged.
 - The job card shows the auto-picked pair as `plate · driverName` by joining the contract's `candidateAssets` (`assetId`) with the fleet read (`MapJobsCandidateJoin`); `candidateAssets` itself carries no names. Without the field (older backend or a bad value) the client falls back to what it shows today. The client never generates a plate or a name.
 
+## Live roads and facility moments (20 Dec, PROPOSED; ROUTE_CHOICE_CONTRACT "İ10 eki", FACILITY_MOMENTS_CONTRACT, DAILY_QUESTS_CONTRACT "İ10 eki")
+
+- New callables, all in `LIVE_CLOSED_CALLABLES` (closed in live; opened with the owner at live launch), emulator only:
+  - `getMyRerouteOptions` (read) `{protocolVersion:1, deliveryId}` → `{deliveryId, eventId, edgeId, placeKey?, enterInMs, reroutesLeft, continue:{arrivalDeltaMs}, options:[{routeId, routeKind, arrivalDeltaMs, costDeltaMinor, currency, scale}]}`. No affecting event → `eventId:null`, `options:[]`. The on-road decision strip shows these values as given; "Change route" sends the existing `rerouteDelivery` with one idempotency key, never auto-retried; "Continue" sends nothing.
+  - `getMyFacilityMoments` (read) `{protocolVersion:1}` → `{policy, dayKey, resolvedToday, dailyLimit, moments:[{momentId, type, anchor:{kind, index}, startsAt, endsAt, rewardMinor, rewardXp, currency, scale}]}`.
+  - `resolveFacilityMoment` (financial command) payload `{momentId}`. One idempotency key, never auto-retried. `MOMENT_NOT_ACTIVE` and `MOMENT_DAILY_LIMIT` remove the marker silently (no dialog); `MOMENT_ALREADY_RESOLVED` removes it and re-reads.
+- `road_events_v3` (new pools from `lc_dev_contract_v9`) adds `clear_road`, a good surprise with **negative** `extraMinutes` and negative `plan.delays[].extraMs`. The parser must keep negative values (today `ClientRouteChoiceParser` turns a negative `extraMs` into −1). Older contracts and deliveries keep `road_events_v1`/`v2`, unchanged.
+- Road events and `plan.delays[]` items may carry `placeKey` (e.g. `place.tr.bolu_dagi`); the client names it from the Map tables and falls back to the edge's end cities when the field is absent.
+- Daily quests may carry `type` `road` (`params.kind`: `avoid_event`, `reroute_event`, `winter_pass`) or `facility`; an unknown type or kind falls back to the generic row.
+- The client never computes events, moments, rewards, durations or costs; all values come from the server.
+
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.

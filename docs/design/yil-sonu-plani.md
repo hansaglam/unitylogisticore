@@ -70,6 +70,8 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | 6 | Oyuncuyu tutan sistemler | Çevrimdışı kazanç, günlük görevler, bildirimler, ilk oyun rehberi (ayrıntı: sonraki bölüm) |
 | 7 | Ekonomi dengesi | Para kazanma ve harcama tablosu; ilk 7 günün ilerleme hızı ayarlanır |
 | 8 | Ölçüm | Firebase Analytics açılır: oturum süresi, 1. ve 7. gün geri dönüş, döngünün hangi adımında bırakıldığı |
+| 9 | Canlı Yollar (20 Aralık kararı) | Türkiye haritasında yer adlı, animasyonlu yol olayları; iyi sürpriz olay ("yol bomboş"); rota seçerken olaylı yolu görme, uzun yolculukta yolda "Devam et / Rotayı değiştir" kararı; ceza yok. Backend `road_events_v3` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §6, ROUTE_CHOICE_CONTRACT "İ10 eki") |
+| 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v1` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
 
 ### Personel sistemi (v2.0'ın temeli)
 
@@ -147,7 +149,7 @@ Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimd
 | --- | --- | --- |
 | Çevrimdışı kazanç | Oyun kapalıyken de tesis çalışır; dönünce "Yokken 45.000 LGC kazandın" ekranı | Oyunda zaten var; v2.0'da personele bağlanır (depo müdürü birikme süresini uzatır) |
 | Bildirimler | "Sevkiyat tamamlandı", "Rampa inşaatı bitti" ile oyuncuyu geri çağırır | Sevkiyat ve inşaat bitişi, günde en fazla 3 bildirim |
-| Günlük görevler | Her gün 3 kısa hedef (örn. 5 sevkiyat yap) ve giriş ödülü | Oyunda var; çeşitlendirilir: 5 görev türü (sevkiyat, inşa, personel, filo, şehir), 3 zorluk seviyesi, haftalık görev zinciri, ödül çeşitleri (LGC, Altın, hızlandırma, kozmetik). Giriş ödülü 7 günde Altın'la biter |
+| Günlük görevler | Her gün 3 kısa hedef (örn. 5 sevkiyat yap) ve giriş ödülü | Oyunda var; çeşitlendirilir: 7 görev türü (sevkiyat, inşa, personel, filo, şehir; 20 Aralık'tan yol ve tesis), 3 zorluk seviyesi, haftalık görev zinciri, ödül çeşitleri (LGC, Altın, hızlandırma, kozmetik). Giriş ödülü 7 günde Altın'la biter |
 | İlk oyun rehberi | İlk 5 dakikada döngüyü bir kez eksiksiz oynatır | Adım adım: ilk sözleşme, ilk yükleme, ilk sevkiyat, ilk inşa |
 
 Oturum içinde oyuncuyu ekranda tutan küçük dokunuşlar da eklenmeli:
@@ -164,7 +166,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, yol olayları (arıza, trafik, acil teslimat), kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
 | v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep, **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
