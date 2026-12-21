@@ -1,6 +1,6 @@
 # CITY_UNLOCK_CONTRACT — merkez şehir ve şehir açma (v2.0)
 
-Durum: **PROPOSED (21 Aralık 2026, Ş1).** Kaynak: sahibin 21 Aralık kararı (madde 4) ve onaylı v2.0 planı (Ş1–Ş12). Ş2'de §2–§5'teki saf hesap (fiyat, halka, seviye kilidi, ücretsiz komşular) backend'de uygulandı; komutlar, okuma ve yazımlar (Ş3–Ş7) sahibin §10'daki açık kararlarını bekler. Tek proje `demo-logisticore-local`; **production/deploy/migration BLOCK.** İstemcide komutlar `LIVE_HOLD` arkasındadır.
+Durum: **Ş2–Ş7 IMPLEMENTED (emülatör), §10 kararları verildi (21 Aralık 2026), §12.** Kaynak: sahibin 21 Aralık kararı (madde 4) ve onaylı v2.0 planı (Ş1–Ş12). Ş2'de §2–§5'teki saf hesap (fiyat, halka, seviye kilidi, ücretsiz komşular) backend'de uygulandı; Ş3–Ş7'de merkez seçimi, şehir açma, okuma, depo bonusu, iş üretimi ve ilk sevkiyat bonusu uygulandı (sahibin §10 kararlarıyla). Tek proje `demo-logisticore-local`; **production/deploy/migration BLOCK.** İstemcide komutlar `LIVE_HOLD` arkasındadır.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "şu şehri merkez seç" ve "şu şehri aç" der. Fiyat, halka, seviye şartı, ücretsiz komşular, bakiye ve bonus server'dadır. UID yalnız Auth context'inden gelir. İki komut da finansal/kalıcıdır: **istemci asla otomatik yeniden denemez.**
 
@@ -41,58 +41,123 @@ Merkezden en kısa karayoluyla **en yakın 2 kapalı şehir** ücretsiz açılı
 
 Örnekler (en kısa yol km): Ankara → Kırıkkale 76, Çankırı 132. İstanbul → Yalova 86, Kocaeli 113. Ağrı → Iğdır 142, Erzurum 177. Nevşehir → Aksaray 75, Kayseri 80 (Niğde de 80; `tr-38` < `tr-51`).
 
-## 6. Komutlar (Ş3, Ş4 — PROPOSED)
+## 6. Saklama: şehir durumu (Ş3 yazar, Ş4 günceller)
 
-Zarf ve idempotency BACKEND-03 ile aynıdır (`{protocolVersion:1, idempotencyKey, payload}`; aynı key aynı sonucu döndürür).
+`v2Companies/{companyId}/state/cities` — strict şema, her okumada yeniden doğrulanır:
 
-`selectHeadquarters` payload `{cityId}`. Server doğrular: şehir katalogda, oyuncunun şirketi ekonomi hazır, merkez daha önce seçilmemiş. Tek transaction'da: merkez kaydı, merkez + 2 ücretsiz komşu açık, merkezde 2 rampalı tesis. Sonuç: `{headquartersCityId, openedCityIds, freeNeighbourCityIds}`. Hatalar: `HEADQUARTERS_ALREADY_SELECTED`, `CITY_NOT_FOUND`, `FAILED_PRECONDITION`.
-
-`unlockCity` payload `{cityId}`. Server doğrular: merkez seçilmiş, şehir kapalı, seviye ≥ şart, bakiye ≥ fiyat. Tek transaction'da `planEconomyMutation` ile negatif delta, ledger reason **`city_unlock`**, source `city_unlock_{cityId}` (kalıcı tek kullanım). Sonuç: `{cityId, price, balance, currency, scale}` (para decimal minor-unit string). Hatalar: `CITY_ALREADY_OPEN`, `LEVEL_TOO_LOW`, `INSUFFICIENT_FUNDS`, `HEADQUARTERS_REQUIRED`, `CITY_NOT_FOUND`. Kısmi yazı yoktur.
-
-## 7. Okuma (Ş4 — PROPOSED)
-
-`getMyCityState` istek `{protocolVersion:1}`. Sonuç: `headquartersCityId` (seçilmemişse `null`), `rulesVersion`, ve 81 şehir için `{cityId, open, ring, price, requiredLevel, freeNeighbour, firstDeliveryBonus, firstDeliveryBonusPaid}`; başlangıç şehirlerinde `ring/price/requiredLevel` `null`. Para string, seviye/halka number.
-
-Alan adları (Ş8 istemci okuyucusu bunlara göre yazıldı; 21 Aralık):
-
-```json
-{
-  "headquartersCityId": "tr-06-ankara" | null,
-  "rulesVersion": "city_unlock_v1",
-  "currency": "LGC",
-  "scale": 2,
-  "cities": [
-    { "cityId": "tr-71-kirikkale", "open": true, "ring": 1, "price": "620000", "requiredLevel": 2,
-      "freeNeighbour": true, "firstDeliveryBonus": "155000", "firstDeliveryBonusPaid": false }
-  ]
-}
+```text
+schemaVersion: 1, rulesVersion: "city_unlock_v1"
+headquartersCityId: "tr-NN-ad"            katalogda
+freeNeighbourCityIds: [2 id]              §5'ten yeniden hesaplanan değere birebir eşit olmalı
+unlockedCityIds: [id, …]                  parayla açılanlar, açılış sırasıyla; tekrarsız, ≤73; başlangıç/merkez/ücretsiz komşu olamaz
+selectedAt, updatedAt: Timestamp          server zamanı
 ```
 
-- `price` ve `firstDeliveryBonus` minor-unit decimal string'dir, `currency`/`scale` üst düzeydedir. Bonus yoksa (başlangıç şehri, merkez; §10 karar 2) `firstDeliveryBonus` `null`'dır.
-- `ring` doluysa `price` ve `requiredLevel` (≥ 1) de doludur; üçü birlikte `null` olur.
-- Merkez seçilmişse `headquartersCityId` listede ve `open: true` olarak bulunur. Bir `cityId` listede bir kez geçer.
-- İstemci bilinmeyen alanları yok sayar; bu kurallara uymayan yanıtı (eksik `cities`, geçersiz para, tekrarlanan şehir) okunamadı sayar, tahmin etmez.
+Açık şehirler = 8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ `unlockedCityIds`. Belge yoksa oyuncunun merkezi yoktur; açık şehirler yalnız 8 başlangıç şehridir. Belge yalnız `selectHeadquarters` (§6a) ile oluşur. Bozuk belge `FAILED_PRECONDITION`; onarılmaz.
 
-Komut sonuçları (§6) aynı biçimdedir: `selectHeadquarters` → `{headquartersCityId, openedCityIds: string[], freeNeighbourCityIds: string[]}`, `unlockCity` → `{cityId, price, balance, currency, scale}`. İstemci bir komuttan sonra durumu kendisi değiştirmez, `getMyCityState`'i yeniden okur.
+## 6a. selectHeadquarters (Ş3 — IMPLEMENTED, emülatör)
 
-## 8. İş üretimi (Ş6 — PROPOSED)
+Gen 2 callable, komut hız sınırlı, zarf BACKEND-03 (`{protocolVersion:1, idempotencyKey, payload}`; aynı anahtar özgün sonucu döndürür). Payload yalnız `{cityId}` (`tr-NN-ad`, değilse `INVALID_ARGUMENT`). 81 ilin hepsi seçilebilir (başlangıç şehirleri dahil); para alınmaz. **Oyuncu başına bir kez**, geri alınmaz.
 
-Yeni teklifler yalnız oyuncunun açık şehirleri arasında üretilir: çıkış ve varış açık olmalı. Mesafe kademesinde açık varış yoksa davranış §10 karar 3'e bağlıdır.
+| Sıra | Koşul | details.code | Callable code |
+|---|---|---|---|
+| 1 | Şirket/ekonomi hazır değil | `FAILED_PRECONDITION` | failed-precondition |
+| 2 | Şehir katalogda yok | `CITY_NOT_FOUND` | failed-precondition |
+| 3 | `state/cities` zaten var | `HEADQUARTERS_ALREADY_SELECTED` | already-exists |
 
-## 9. İlk sevkiyat bonusu (Ş7 — PROPOSED)
+Başarıda tek transaction'da `state/cities` oluşur: merkez + §5'in 2 ücretsiz komşusu, `unlockedCityIds: []`. Sonuç:
 
-- Şehir açıldıktan sonra (ücretsiz açılanlar dahil, §10 karar 2'ye bağlı), çıkışı ya da varışı o şehir olan **ilk tamamlanan teslimata bir kez**: açma fiyatının %25'i, **50 LGC'ye yuvarlanır** (tam ortada yukarı: 9.300 → 2.325 → 2.350).
-- Ledger'da teslimattan ayrı satır: reason `city_first_delivery_bonus`, source `city_bonus_{cityId}` (şehir başına tek). Başlangıç şehirleri bonus almaz (açılmadılar).
+```json
+{"headquartersCityId":"tr-50-nevsehir","freeNeighbourCityIds":["tr-68-aksaray","tr-38-kayseri"],"openCityCount":11}
+```
+
+**Tesis merkeze taşınır (karar 1).** Şirketin tek tesisi vardır (`facility/state`: rampalar, soğuk oda, inşaat kuyruğu; çalışanlar `staff/state`, çevrimdışı kazanç `state/offlineEarnings`). Taşıma mantıksaldır: belgeler yerinde kalır, tesisin şehri `state/cities.headquartersCityId` olur. Rampalar, soğuk oda, çalışanlar, süren inşaat ve birikmiş çevrimdışı kazanç kayıpsız gelir; Ankara'da ayrı depo kalmaz (depo bonusu yalnız merkezden çıkan işlere, §10a). Tesis belgesindeki `facilityCityId` alanı yerleşim kataloğunun başlangıç şehridir (`ankara`) ve değişmez; oyuncunun gördüğü şehir `getMyFacilityState.facilityCityId`'dir: merkez varsa merkez (başlangıç şehriyse eski biçimde, ör. `ankara`), yoksa katalog şehri.
+
+**Yeni oyuncu:** tesisi yoksa mevcut `provisionCompanyStarterFacility` (2 rampa) kurar; sıra önemli değildir, tesis her durumda merkezdedir. `selectHeadquarters` tesis kurmaz, tesis kurmak için merkez de gerekmez.
+
+## 6b. unlockCity (Ş4 — IMPLEMENTED, emülatör)
+
+Gen 2 callable, `us-central1`, komut hız sınırlı. Zarf BACKEND-03: aynı `idempotencyKey` + aynı payload özgün sonucu (receipt) döndürür, farklı payload `IDEMPOTENCY_CONFLICT`. Payload yalnız `{cityId}`; `cityId` `tr-NN-ad` biçiminde değilse `INVALID_ARGUMENT`.
+
+Server sırayla doğrular (ilk tutan hata döner, hiçbir şey yazılmaz):
+
+| Sıra | Koşul | details.code | Callable code |
+|---|---|---|---|
+| 1 | Şirket/ekonomi hazır değil | `FAILED_PRECONDITION` | failed-precondition |
+| 2 | Şehir katalogda yok | `CITY_NOT_FOUND` | failed-precondition |
+| 3 | Başlangıç şehri (herkese açık, satın alınamaz) | `CITY_ALREADY_OPEN` | already-exists |
+| 4 | Merkez seçilmemiş | `HEADQUARTERS_REQUIRED` | failed-precondition |
+| 5 | Merkez, ücretsiz komşu ya da zaten açılmış | `CITY_ALREADY_OPEN` | already-exists |
+| 6 | Seviye < halkanın şartı | `LEVEL_TOO_LOW` | failed-precondition |
+| 7 | Bakiye < fiyat | `INSUFFICIENT_FUNDS` | failed-precondition |
+
+Başarıda tek transaction: `planEconomyMutation` ile `-price` delta (XP 0), ledger reason **`city_unlock`**, kalıcı source `city_unlock_{cityId}` (claim + ledger; aynı şehir ikinci kez ödenemez), `state/cities.unlockedCityIds` sonuna şehir eklenir, receipt. Kısmi yazı yoktur. Şirket Puanı ve günlük görev ilerlemesi vermez. Sonuç:
+
+```json
+{"cityId":"tr-71-kirikkale","price":"620000","balance":"880000","currency":"LGC","scale":2,"operationId":"<sha256>","openCityCount":12}
+```
+
+Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denemez**; istemcide `LIVE_HOLD` arkasındadır, canlıda `LIVE_CLOSED_CALLABLES` içindedir.
+
+## 7. getMyCityState (Ş4 — IMPLEMENTED, emülatör)
+
+İstek yalnız `{"protocolVersion":1}`. Salt-okunur transaction; yazı yok. Şirket/ekonomi hazır değilse `{"hasCompany":bool,"economyReady":false}`. Hazırsa:
+
+```json
+{"hasCompany":true,"economyReady":true,"rulesVersion":"city_unlock_v1","headquartersCityId":null,"currency":"LGC","scale":2,
+ "openCityCount":8,"cities":[
+  {"cityId":"tr-01-adana","open":true,"start":true,"headquarters":false,"freeNeighbour":false,"ring":null,"price":null,"requiredLevel":null,"firstDeliveryBonus":null,"firstDeliveryBonusPaid":null},
+  {"cityId":"tr-02-adiyaman","open":false,"start":false,"headquarters":false,"freeNeighbour":false,"ring":2,"price":"1240000","requiredLevel":4,"firstDeliveryBonus":"310000","firstDeliveryBonusPaid":false}
+ ]}
+```
+
+- `cities` 81 il, id sırasıyla. Başlangıç şehirlerinde `ring/price/requiredLevel/firstDeliveryBonus` `null`; diğerlerinde merkez ya da açık olsalar da katalog değerleri gelir (görüntü için; ödenmez).
+- `headquartersCityId: null` = merkez yok (merkez seçmemiş oyuncular); açık şehirler 8 başlangıç şehridir.
+- `firstDeliveryBonus` kataloğun tutarıdır; `firstDeliveryBonusPaid` (bool) o şehrin bonusu ödendiyse `true`, başlangıç şehirlerinde ve merkezde `null` (hiç ödenmez). Ş7 ile eklendi.
+- Seviye/bakiye uygunluğu istemcide hesaplanmaz; panel `requiredLevel`'ı gösterir, karar `unlockCity`'dedir.
+
+**İstemci okuyucusu (Ş8, 21 Aralık; Ş9 birleştirmesinde backend'in uyguladığı biçime eşitlendi):**
+
+- `price` ve `firstDeliveryBonus` minor-unit decimal string'dir; `currency`/`scale` üst düzeydedir. `ring` doluysa `price` ve `requiredLevel` (≥ 1) de doludur; üçü birlikte `null` olur.
+- Merkez seçilmişse `headquartersCityId` listede `open: true` olarak bulunur; bir `cityId` listede bir kez geçer.
+- `firstDeliveryBonusPaid` bool ya da `null`'dır (`null` = bu şehirde bonus hiç ödenmez); istemci `null`'ı "ödenmedi" değil "bonus yok" okur ve bonus etiketini göstermez.
+- `{"hasCompany":…,"economyReady":false}` yanıtı okunamadı sayılmaz: istemci "henüz hazır değil" durumuna geçer ve yavaş yeniden okumayla (10 sn) tekrar dener.
+- İstemci bilinmeyen alanları (`start`, `headquarters`, `openCityCount`, `operationId`) yok sayar; kurallara uymayan yanıtı (eksik `cities`, geçersiz para, tekrarlanan şehir) okunamadı sayar, tahmin etmez.
+- Komut sonuçları §6a/§6b'deki gibidir: `selectHeadquarters` → `{headquartersCityId, freeNeighbourCityIds, openCityCount}`, `unlockCity` → `{cityId, price, balance, currency, scale, operationId, openCityCount}`. İstemci bir komuttan sonra durumu kendisi değiştirmez; `getMyCityState`'i ve ekonomiyi (üst bar bakiyesi) yeniden okur.
+
+## 8. İş üretimi (Ş6 — IMPLEMENTED, emülatör)
+
+Yalnız yol ağı kataloglarında (`roadNetwork`; lc_dev_contract_v2 ve sonrası) ve yalnız merkezi olan oyuncuda. Merkezi olmayan oyuncunun teklifleri bugünküyle aynıdır (Ş9 ilk açılışta merkez seçtirir).
+
+- Teklif üretilirken açık şehirler (§6) terms'e pinlenir: `cityAccess: {rulesVersion:"city_unlock_v1", openCityIds:[…]}` (id sırasıyla, tekrarsız). Kabul bu pinle aynı terms'i yeniden üretir; teklif ile kabul arasında açılan şehir teklifi değiştirmez.
+- Çıkış ve varış açık şehirlerdendir. Şablonun çıkışı `any` ise bütün açık şehirler, belirli ve açık ise o şehir, belirli ve kapalı ise ona en kısa yolla en yakın açık şehir (eşitlikte küçük id).
+- **Kademe yedeği (karar 3):** şablonun `minKm–maxKm` bandında açık varış yoksa her çıkış için en yakın açık şehir (en kısa yol km, eşitlikte küçük id) aday olur. Rota seçimi kataloglarında (İ3) aday yine en az `minRouteOptions` seçenek ister; tutmayan sıradaki en yakın açık şehre geçer. Ağırlık ve seçim mevcut `pickRoute` kuralıyla aynıdır. Ödül km'ye göre olduğundan yedek iş kısa ve düşük ücretlidir.
+- **Eski teklifler (karar 4):** `cityAccess` taşımayan teklif ve teslimatlar bugünkü kurallarla, şehir kapalı olsa da biter.
+
+## 9. İlk sevkiyat bonusu (Ş7 — IMPLEMENTED, emülatör)
+
+- `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), çıkış ve varış şehirlerinin her biri için: şehir `state/cities`'te ücretsiz komşu ya da parayla açılmış **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.
+- Tutar: açma fiyatının %25'i, **50 LGC'ye yuvarlanır** (tam ortada yukarı: 9.300 → 2.325 → 2.350), `cityUnlockModel.firstDeliveryBonusMinor`.
+- Ledger'da teslimattan ayrı satır: reason `city_first_delivery_bonus`, kalıcı source `city_bonus_{cityId}` (şehir başına tek; claim + ledger). XP vermez, günlük görev ilerletmez; Şirket Puanı'nın teslimat anı net değeri bonus dahil bakiyeyle hesaplanır.
+- Sonuçta isteğe bağlı alan (yalnız ödeme olduysa): `"cityBonuses":[{"cityId":"tr-40-kirsehir","bonus":"310000","operationId":"<sha256>"}]`; `balance` bonus dahildir.
 - Etiket anahtarları üç dilde: tr "Yeni şehir bonusu: +{X} LGC · yalnız bu şehre ilk sevkiyatta", en "New city bonus: +{X} LGC · first delivery only", de "Neue-Stadt-Bonus: +{X} LGC · nur bei der ersten Lieferung".
 
-## 10. Açık kararlar (sahip) — PENDING, önerilen varsayılanlarla
+## 10. Sahip kararları — DECIDED (21 Aralık 2026, önerilerin hepsi onaylandı)
 
-Bu kısımlar sahip cevaplayana kadar uygulanmaz.
+1. **Eski tesis:** rampaları, soğuk odası ve çalışanlarıyla seçilen merkeze taşınır; Ankara'da depo kalmaz (§6a).
+2. **Merkezin ilk sevkiyat bonusu:** merkez almaz; iki ücretsiz komşu kendi fiyatlarının %25'ini alır (§9).
+3. **Açık varışı olmayan kademe:** iş en yakın açık şehre gider (§8).
+4. **Eski açık teklif ve teslimatlar:** dokunulmadan biter; yeni kurallar yalnız yeni tekliflere uygulanır (§8, §9).
 
-1. **Eski Ankara tesisi.** Öneri: eski oyuncunun Ankara tesisi rampaları, soğuk odası ve çalışanlarıyla birlikte seçilen merkeze taşınır (kayıp yok; merkez Ankara ise yerinde kalır). Ücretsiz 2 rampalı yeni tesis ayrıca verilmez.
-2. **Merkezin ilk sevkiyat bonusu.** Öneri: merkezin kendisi bonus almaz, ücretsiz komşular alır.
-3. **Mesafe kademesinde açık varış yoksa.** Öneri: o kademe için en yakın açık şehre düşülür (teklif yine açık şehirler arasında kalır).
-4. **Eski açık teklif ve teslimatlar.** Öneri: v2.0 öncesi açık teklif/teslimatlar dokunulmadan biter (şehir kapalı olsa da).
+## 10a. Depo bonusu merkeze bağlanır (Ş5 — IMPLEMENTED, emülatör)
+
+SETTLEMENT_CONTRACT "Gün 5" kuralı değişmez (`warehouse_bonus_v1`: %15, 2'nin üstündeki her rampa +%2, en çok 5 rampa; soğuk yükte soğuk oda yoksa %5, varsa %15 + rampa payı). Değişen yalnız tesisin şehri:
+
+- `state/cities` varsa tesisin şehri **merkezdir**: bonus çıkışı merkez olan tekliflere uygulanır; rampa ve soğuk oda oyuncunun mevcut tesisinden sayılır.
+- `state/cities` yoksa (merkez seçmemiş oyuncular) davranış aynen sürer: tesisin şehri tesis kataloğunun `starterCityId`'sidir (Ankara).
+- Tesis kurulmamışsa bonus yoktur (değişmedi).
+- Pinlenen `warehouse.facilityCityId` teklif anındaki değerdir; kabul ve teslimat pinlenmiş değerle yeniden doğrulanır, sonradan seçilen merkez eski teklifi değiştirmez. Merkez bir başlangıç şehriyse pinlenen id eski biçimdedir (`ankara`), böylece merkezi Ankara olan oyuncunun teklifleri bugünküyle bayt bayt aynıdır; yol ağı teklifleri id'yi zaten kanonik biçime çevirir.
+- Tesisin yapıları ve çalışanları merkeze taşınır (§10 karar 1, §6a).
 
 ## 11. Analytics (Ş12)
 
@@ -100,4 +165,4 @@ Bu kısımlar sahip cevaplayana kadar uygulanmaz.
 
 ## 12. Durum
 
-IMPLEMENTED (Ş2, saf, emülatörsüz): §2–§5 hesabı `backend/functions/src/cityUnlockModel.ts` (`CITY_UNLOCK_RULES_V1`, `startCityIds`, `cityTermsTable`/`cityTerms`, `ringForKm`, `levelAllowsUnlock`, `freeNeighbourCityIds`, `firstDeliveryBonusMinor`); `tests/cityUnlock.unit.test.mjs` sayıları sabitler. PROPOSED: §6–§9 ve §11 (Ş3–Ş7 sahibin §10 kararlarını bekler). Production/deploy BLOCK.
+IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). PROPOSED: §11 (Ş12). §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD`. Production/deploy BLOCK.

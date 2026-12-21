@@ -233,12 +233,46 @@ export function routeCandidates(network: RoadNetwork, origin: string, minKm: num
   return out;
 }
 
+/** Ş6 (CITY_UNLOCK_CONTRACT §8): both ends open. Origins: all open cities for "any", the template's origin when open,
+ * otherwise the open city nearest to it. The band's open pairs (same weights as routeCandidates); when the band has
+ * none, each origin's nearest accepted open destination (owner decision 3). Shortest-road km, ties by smaller id. */
+export function openRouteCandidates(network: RoadNetwork, origin: string, minKm: number, maxKm: number, open: ReadonlySet<string>,
+  accept: (c: { originCityId: string; destinationCityId: string }) => boolean) {
+  const cities = new Map(network.cities.map(c => [c.id, c.tier]));
+  const openIds = [...open].sort();
+  if (openIds.length < 2 || openIds.some(id => !cities.has(id))) invalid();
+  if (origin !== "any" && !cities.has(origin)) invalid();
+  const byDistance = (from: string) => {
+    const tree = treeFrom(network, from);
+    return openIds.filter(id => id !== from).map(id => ({ id, km: tree.get(id)!.km }))
+      .sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1));
+  };
+  const origins = origin === "any" ? openIds : open.has(origin) ? [origin] : [byDistance(origin)[0]!.id];
+  const pair = (o: string, d: string) => ({ originCityId: o, destinationCityId: d, weight: (5 - cities.get(o)!) * (5 - cities.get(d)!) });
+  const band: ReturnType<typeof pair>[] = [];
+  for (const o of origins) {
+    const tree = treeFrom(network, o);
+    for (const d of openIds) {
+      if (d === o) continue;
+      const km = tree.get(d)!.km;
+      if (km >= minKm && km <= maxKm && accept(pair(o, d))) band.push(pair(o, d));
+    }
+  }
+  if (band.length > 0) return band;
+  const fallback: ReturnType<typeof pair>[] = [];
+  for (const o of origins) {
+    const nearest = byDistance(o).find(d => accept(pair(o, d.id)));
+    if (nearest) fallback.push(pair(o, nearest.id));
+  }
+  return fallback;
+}
+
 /** Deterministic weighted pick for one pool slot: sha256({domain, companyId, epoch, slot}).
  * İ3: `filter` keeps only the pairs a route-choice catalog can offer (at least two route options), with its own domain. */
 export function pickRoute(network: RoadNetwork, origin: string, minKm: number, maxKm: number, companyId: string, epoch: number, slot: number,
-  filter?: { domain: string; accept(originCityId: string, destinationCityId: string): boolean }): RoadRoute {
-  const all = routeCandidates(network, origin, minKm, maxKm);
-  const candidates = filter ? all.filter(c => filter.accept(c.originCityId, c.destinationCityId)) : all;
+  filter?: { domain: string; accept(originCityId: string, destinationCityId: string): boolean }, open?: ReadonlySet<string>): RoadRoute {
+  const accept = (c: { originCityId: string; destinationCityId: string }) => !filter || filter.accept(c.originCityId, c.destinationCityId);
+  const candidates = open ? openRouteCandidates(network, origin, minKm, maxKm, open, accept) : routeCandidates(network, origin, minKm, maxKm).filter(accept);
   if (candidates.length < 1) invalid();
   const total = candidates.reduce((sum, c) => sum + c.weight, 0);
   let ticket = Number(BigInt(`0x${digest({ domain: filter?.domain ?? "road_route_pick_v1", companyId, epoch: safe(epoch), slot: safe(slot, 4) }).slice(0, 13)}`) % BigInt(total));
@@ -271,4 +305,9 @@ const LEGACY_TO_ID = new Map(TR_CITY_ROWS.flatMap(r => r[6] === null ? [] : [[r[
 /** Old dev city ids ("ankara") map to the İ2 ids ("tr-06-ankara"); everything else is returned unchanged. */
 export function canonicalCityId(id: string): string {
   return LEGACY_TO_ID.get(id) ?? id;
+}
+const ID_TO_LEGACY = new Map(TR_CITY_ROWS.flatMap(r => r[6] === null ? [] : [[r[0], r[6]] as const]));
+/** The inverse: a start city's İ2 id ("tr-06-ankara") as its old dev id ("ankara"); every other id unchanged. */
+export function legacyCityId(id: string): string {
+  return ID_TO_LEGACY.get(id) ?? id;
 }

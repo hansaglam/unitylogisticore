@@ -178,13 +178,25 @@ function shortestKm(network: RoadNetwork, o: string, d: string): number {
 
 export type RoadContext = { companyId: string; epoch: number; network: RoadNetwork; networkHash: string };
 
+/** Ş6 (CITY_UNLOCK_CONTRACT §8): the player's open cities at offer time, pinned in terms; absent without an HQ. */
+export type CityAccess = { rulesVersion: string; openCityIds: string[] };
+export const CITY_ACCESS_RULES = "city_unlock_v1";
+export function validateCityAccess(value: DocumentData | undefined, route: DocumentData): CityAccess {
+  exact(value, "rulesVersion,openCityIds");
+  const ids = value.openCityIds as unknown;
+  if (value.rulesVersion !== CITY_ACCESS_RULES || !Array.isArray(ids) || ids.length < 2 || ids.length > 81 ||
+      ids.some((id, i) => typeof id !== "string" || !/^tr-\d{2}-[a-z]{2,32}$/.test(id) || (i > 0 && ids[i - 1] >= id)) ||
+      !ids.includes(route.originCityId) || !ids.includes(route.destinationCityId)) invalid();
+  return { rulesVersion: CITY_ACCESS_RULES, openCityIds: ids as string[] };
+}
+
 export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: Selection, economy: EconomyConfig,
-  costs: CostCatalog | undefined, warehouse: WarehouseInputs | undefined, road: RoadContext | undefined) {
+  costs: CostCatalog | undefined, warehouse: WarehouseInputs | undefined, road: RoadContext | undefined, access?: CityAccess) {
   const template = config.templates[slot];
   if (!template || !road || !costs || !warehouse || road.networkHash !== config.roadNetwork.hash ||
       costs.version !== config.costCatalogVersion || digest(costs) !== config.costCatalogHash) invalid();
   const route = pickRoute(road.network, template.originCityId, template.minKm, template.maxKm, road.companyId, road.epoch, slot,
-    choiceFilter(config, slot, road.network, costs, economy.maxXp));
+    choiceFilter(config, slot, road.network, costs, economy.maxXp), access ? new Set(access.openCityIds) : undefined);
   const reward = rewardFor(template.quantity, template.rewardPerUnitPerKmMilli, route.distanceKm, economy.maxBalance);
   if (reward < 1) invalid();
   const n = config.roadNetwork;
@@ -215,6 +227,7 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
     candidateAssets: validateSelection(assets), configVersion: config.version, configHash: digest(config),
     logisticsVersion: config.logisticsVersion, logisticsHash: config.logisticsHash, economyVersion: config.economyVersion, economyHash: config.economyHash,
     ...(routeChoice ? { routeChoice } : {}),
+    ...(access ? { cityAccess: { rulesVersion: CITY_ACCESS_RULES, openCityIds: [...access.openCityIds] } } : {}),
   };
 }
 export type RoadTerms = ReturnType<typeof makeRoadTerms>;

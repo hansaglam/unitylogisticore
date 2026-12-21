@@ -672,6 +672,8 @@ await import('./facilityMoments.emulators.test.mjs');
 // Görev 8: getMyContracts routeOptions[].activeEvents and getMyRoadEvents events[].extraMs (real-time extra).
 await import('./realTimeExtra.emulators.test.mjs');
 // İ9: production Firestore rules matrix (default deny for every actor and collection the functions use).
+// CITY_UNLOCK_CONTRACT §6b/§7 (Ş4): unlockCity races and getMyCityState.
+await import('./cities.emulators.test.mjs');
 // PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
 await import('./pushTokens.emulators.test.mjs');
 await import('./firestoreRules.emulators.test.mjs');

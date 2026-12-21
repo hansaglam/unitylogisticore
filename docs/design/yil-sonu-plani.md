@@ -156,11 +156,11 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 
 İşler: Ş1 sözleşme ve belgeler, Ş2 saf fiyat/halka/komşu/seviye hesabı, Ş3 `selectHeadquarters`, Ş4 `unlockCity` + açık şehir okuması, Ş5 Ankara → merkez (tesis ve bonus), Ş6 teklifler yalnız açık şehirler arasında, Ş7 ilk sevkiyat bonusu, Ş8 istemci okuma modelleri ve komutlar, Ş9 merkez seçim ekranı, Ş10 haritada kilitli şehirler ve açma akışı, Ş11 istemcide Ankara → merkez, Ş12 analytics.
 
-**Açık kararlar (sahip cevaplayana kadar bu kısımlar uygulanmaz; önerilen varsayılanlar):**
-1. Eski Ankara tesisi merkeze rampaları, soğuk odası ve çalışanlarıyla taşınır.
-2. Merkezin kendisi ilk sevkiyat bonusu almaz; ücretsiz komşular alır.
-3. Bir mesafe kademesinde açık varış yoksa en yakın açık şehre düşülür.
-4. Eski açık teklif ve teslimatlar dokunulmadan biter.
+**Sahip kararları (21 Aralık, önerilerin hepsi onaylandı):**
+1. Eski tesis merkeze rampaları, soğuk odası ve çalışanlarıyla taşınır; Ankara'da depo kalmaz.
+2. Merkezin kendisi ilk sevkiyat bonusu almaz; iki ücretsiz komşu kendi fiyatlarının %25'ini alır.
+3. Bir mesafe kademesinde açık varış yoksa iş en yakın açık şehre gider.
+4. Eski açık teklif ve teslimatlar dokunulmadan biter; yeni kurallar yalnız yeni tekliflere uygulanır.
 
 ## Oyuncuyu tutacak sistemler
 
@@ -461,4 +461,4 @@ Kararlı çalışma için:
 - [x] Canlı geçiş ayarları: Analytics, npm güncellemesi, App Check, açık callable'lar, maxInstances, bütçe, kayıt süresi (10 Aralık)
 - [ ] Kenney modelleri: kullanıcı modellere bakınca karar verilecek
 - [ ] Canlı Firebase proje kimliği ve bölge: yönetici bulacak, kullanıcı onaylayacak
-- [ ] Şehir açma açık kararları (21 Aralık): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda
+- [x] Şehir açma kararları (21 Aralık, onaylandı): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda
