@@ -97,6 +97,42 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"));
         }
 
+        /// <summary>
+        /// Owner's Play at c21851b: Merkez said "—" while signed in, and the emulator saw no getMyFacilityState. The
+        /// read had a retry (TryRefresh) that nothing called; the Company screen's "Try again" (and its showing, and
+        /// the map's panel reads) now call it.
+        /// </summary>
+        [Test]
+        public void SignInReadFails_CompanyTryAgain_ReadsTheFacilityAgain()
+        {
+            ClientConnectionAuthorization.ApproveForTests();
+            var calls = new List<string>();
+            var fail = true;
+            UseSession(calls, (completed, failed) =>
+            {
+                if (fail)
+                    failed(new Exception("server"));
+                else
+                    completed(F.Envelope(F.ReadyState()));
+            });
+            MapFacilityWarehouseRead.HandleAuth(Uid, ReadyStatus());
+            Assert.AreEqual(MapWarehouseStatus.Error, MapWarehouseStore.Current.Status);
+
+            fail = false;
+            var host = new UnityEngine.GameObject("CompanyShellTest");
+            try
+            {
+                host.AddComponent<LogistiCore.UI.CompanyShell>().Retry();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+
+            Assert.AreEqual(2, calls.Count, "Try again read the facility again");
+            Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"));
+        }
+
         [Test]
         public void WithoutApproval_OrAfterSignOut_NothingIsRead_AndTheStoreIsClear()
         {

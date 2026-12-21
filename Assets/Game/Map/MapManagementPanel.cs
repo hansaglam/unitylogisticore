@@ -374,6 +374,8 @@ namespace LogistiCore.Map
             MapFleetStateRead.TryRefresh();
             MapJobsContractsRead.TryRefresh();
             MapRoadDeliveriesRead.TryRefresh();
+            // The owned facility (Merkez, the warehouse bonus city): read again when the sign-in read did not land.
+            MapFacilityWarehouseRead.TryRefresh();
         }
 
         MapFleetView MakeFleet()

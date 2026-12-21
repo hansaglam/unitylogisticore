@@ -375,6 +375,8 @@ namespace LogistiCore.UI
                 if (_scoreSource == null || _scoreSource.IsDemo)
                     _scoreSource = CompanyScoreSource.Live();
                 _scoreSource.Refresh();
+                // Merkez is the map's facility read: read again if the sign-in read did not land.
+                MapFacilityWarehouseRead.TryRefresh();
             }
             else if (_scoreSource == null || !_scoreSource.IsDemo)
             {
@@ -396,6 +398,7 @@ namespace LogistiCore.UI
             if (_scoreSource != null)
                 _scoreSource.Refresh();
             MapFleetStateRead.TryRefresh();
+            MapFacilityWarehouseRead.TryRefresh();
             _hasPresented = false;
             PresentScore();
         }
