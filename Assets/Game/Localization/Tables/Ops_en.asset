@@ -1926,6 +1926,74 @@ MonoBehaviour:
     m_Localized: "Company data couldn't be loaded."
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "Choose your headquarters"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Chosen once. Your facility moves here and the 2 nearest cities open for free."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "Search city"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "No city found"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "Pick a city"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "Make {0} my HQ"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} as your headquarters?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "This choice is final. Your facility, ramps and staff move to {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Confirm"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Saving\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Your headquarters was not saved. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "No connection to the game server. Try again later."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Your headquarters: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} and {1} are now open for free."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Your facility is here now."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Continue"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

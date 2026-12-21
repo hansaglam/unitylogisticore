@@ -553,6 +553,25 @@ namespace LogistiCore.Localization
         public const string ShopUnavailable = "ops.shop.unavailable";
         public const string ShopLoading = "ops.shop.loading";
 
+        // Ş9 (21 Dec): the headquarters screen, chosen once.
+        public const string HqTitle = "ops.hq.title";
+        public const string HqBody = "ops.hq.body";
+        public const string HqSearch = "ops.hq.search";
+        public const string HqNone = "ops.hq.none";
+        public const string HqPick = "ops.hq.pick";
+        public const string HqChoose = "ops.hq.choose";
+        public const string HqConfirmTitle = "ops.hq.confirm_title";
+        public const string HqConfirmBody = "ops.hq.confirm_body";
+        public const string HqConfirmYes = "ops.hq.confirm_yes";
+        public const string HqConfirmNo = "ops.hq.confirm_no";
+        public const string HqBusy = "ops.hq.busy";
+        public const string HqFailed = "ops.hq.failed";
+        public const string HqOffline = "ops.hq.offline";
+        public const string HqDoneTitle = "ops.hq.done_title";
+        public const string HqDoneBody = "ops.hq.done_body";
+        public const string HqDoneBodyNone = "ops.hq.done_body_none";
+        public const string HqContinue = "ops.hq.continue";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1026,7 +1045,24 @@ namespace LogistiCore.Localization
             ShopError,
             ShopStarterPending,
             ShopUnavailable,
-            ShopLoading
+            ShopLoading,
+            HqTitle,
+            HqBody,
+            HqSearch,
+            HqNone,
+            HqPick,
+            HqChoose,
+            HqConfirmTitle,
+            HqConfirmBody,
+            HqConfirmYes,
+            HqConfirmNo,
+            HqBusy,
+            HqFailed,
+            HqOffline,
+            HqDoneTitle,
+            HqDoneBody,
+            HqDoneBodyNone,
+            HqContinue,
         };
 
         public readonly struct Line
@@ -1518,7 +1554,24 @@ namespace LogistiCore.Localization
             new Line(ShopError, "Shop couldn't load", "Mağaza yüklenemedi", "Shop konnte nicht geladen werden"),
             new Line(ShopStarterPending, "Starter fleet is being set up", "Başlangıç filosu hazırlanıyor", "Startflotte wird eingerichtet"),
             new Line(ShopUnavailable, "Not available right now", "Şu an alınamaz", "Derzeit nicht verfügbar"),
-            new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…")
+            new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…"),
+            new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
+            new Line(HqBody, "Chosen once. Your facility moves here and the 2 nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın 2 şehir ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die 2 nächsten Städte öffnen kostenlos."),
+            new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),
+            new Line(HqNone, "No city found", "Şehir bulunamadı", "Keine Stadt gefunden"),
+            new Line(HqPick, "Pick a city", "Bir şehir seç", "Wähle eine Stadt"),
+            new Line(HqChoose, "Make {0} my HQ", "{0} merkezim olsun", "{0} als Hauptsitz"),
+            new Line(HqConfirmTitle, "{0} as your headquarters?", "{0} merkezin olsun mu?", "{0} als Hauptsitz?"),
+            new Line(HqConfirmBody, "This choice is final. Your facility, ramps and staff move to {0}.", "Bu seçim geri alınamaz. Tesisin, rampaların ve çalışanların {0} şehrine taşınır.", "Diese Wahl ist endgültig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."),
+            new Line(HqConfirmYes, "Confirm", "Onayla", "Bestätigen"),
+            new Line(HqConfirmNo, "Back", "Vazgeç", "Zurück"),
+            new Line(HqBusy, "Saving…", "Kaydediliyor…", "Wird gespeichert…"),
+            new Line(HqFailed, "Your headquarters was not saved. Try again.", "Merkez kaydedilemedi. Tekrar dene.", "Hauptsitz nicht gespeichert. Versuche es erneut."),
+            new Line(HqOffline, "No connection to the game server. Try again later.", "Oyun sunucusuna bağlanılamadı. Daha sonra tekrar dene.", "Keine Verbindung zum Spielserver. Versuche es später erneut."),
+            new Line(HqDoneTitle, "Your headquarters: {0}", "Merkezin: {0}", "Dein Hauptsitz: {0}"),
+            new Line(HqDoneBody, "{0} and {1} are now open for free.", "{0} ve {1} ücretsiz açıldı.", "{0} und {1} sind jetzt kostenlos geöffnet."),
+            new Line(HqDoneBodyNone, "Your facility is here now.", "Tesisin artık burada.", "Deine Anlage ist jetzt hier."),
+            new Line(HqContinue, "Continue", "Devam", "Weiter"),
         };
 
         public static string CommandErrorKey(string detailsCode)

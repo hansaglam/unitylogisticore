@@ -1673,6 +1673,9 @@ namespace LogistiCore.Map
 
         void OnSelectionChanged()
         {
+            // Ş9: while the headquarters screen is choosing, a city tap selects the city there, not the city panel.
+            if (MapHeadquartersPanel.Choosing)
+                return;
             ShowCity(_markers != null ? _markers.SelectedId : null);
         }
 

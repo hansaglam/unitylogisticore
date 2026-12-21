@@ -1929,6 +1929,74 @@ MonoBehaviour:
     m_Localized: "\u015Eirket verisi al\u0131namad\u0131."
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "Merkez \u015Fehrini se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Bir kez se\xE7ilir. Tesisin buraya ta\u015F\u0131n\u0131r, en yak\u0131n 2 \u015Fehir \xFCcretsiz a\xE7\u0131l\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "\u015Eehir ara"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "\u015Eehir bulunamad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "Bir \u015Fehir se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "{0} merkezim olsun"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} merkezin olsun mu?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin, rampalar\u0131n ve \xE7al\u0131\u015Fanlar\u0131n {0} \u015Fehrine ta\u015F\u0131n\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Onayla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Vazge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Kaydediliyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Merkez kaydedilemedi. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "Oyun sunucusuna ba\u011Flan\u0131lamad\u0131. Daha sonra tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Merkezin: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} ve {1} \xFCcretsiz a\xE7\u0131ld\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Tesisin art\u0131k burada."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Devam"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

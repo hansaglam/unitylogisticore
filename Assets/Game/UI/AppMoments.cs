@@ -9,7 +9,9 @@ namespace LogistiCore.UI
     /// <summary>
     /// Rides on every screen's bottom tab bar and opens the screen-wide moments lazily, without adding widgets
     /// until they are needed:
-    /// - the first-run guide (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
+    /// - the first run on the world map, in the owner's order (<see cref="AppFirstRun"/>): the headquarters screen
+    ///   (<see cref="MapHeadquartersPanel"/>, Ş9) while the backend's city state has none, then the first-run guide
+    ///   (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
     /// - a level-up popup (<see cref="RewardOverlay"/>) when a trusted getMyEconomyState read in this scene shows
     ///   the same company at a higher level than the previous read (the first read is only a baseline, so
     ///   opening a screen never celebrates an old level). Claims that already showed the level are not repeated;
@@ -30,6 +32,8 @@ namespace LogistiCore.UI
 
         AppTabBar _bar;
         bool _guideChecked;
+        float _held;
+        AppTutorial _tutorial;
         readonly List<Button> _buttons = new List<Button>(64);
         float _sweep;
         FacilityEffectsSettings _effects;
@@ -121,22 +125,63 @@ namespace LogistiCore.UI
             _sweep += Time.unscaledDeltaTime;
             if (_sweep >= PressSweepSeconds)
                 SweepButtons();
-            CheckGuide();
+            CheckFirstRun();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
-        void CheckGuide()
+        /// <summary>
+        /// One look at the first run (<see cref="AppFirstRun"/>), every frame on the world map: integer and bool reads,
+        /// no allocation once the screens exist. The city read's slow retry is pumped here too (Ş8: nothing else asks
+        /// for it before the city screens).
+        /// </summary>
+        void CheckFirstRun()
         {
-            if (_guideChecked || _bar == null)
+            if (_bar == null || _bar.Active != AppTab.WorldMap)
                 return;
 
-            _guideChecked = true;
-            if (!AppTutorial.AutoOpenEnabled || _bar.Active != AppTab.WorldMap || AppTutorial.HasSeen())
-                return;
+            MapCityStateRead.TryRefresh();
+            var city = MapCityStore.Current;
+            // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
+            if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
+                _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
+            var overlayOpen = MapHeadquartersPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+            var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
+            var step = AppFirstRun.Next(
+                true,
+                overlayOpen,
+                false,
+                HeadquartersDue(city),
+                city.Status == MapCityStateStatus.Loading,
+                guideDue,
+                _held);
+            switch (step)
+            {
+                case FirstRunStep.Headquarters:
+                    MapHeadquartersPanel.Open(ScreenRoot);
+                    break;
+                case FirstRunStep.Wait:
+                    _held += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Guide:
+                    _guideChecked = true;
+                    _tutorial = AppTutorial.Attach(ScreenRoot);
+                    if (_tutorial != null && !_tutorial.IsOpen)
+                        _tutorial.Open();
+                    break;
+                default:
+                    if (!guideDue)
+                        _guideChecked = true;
+                    break;
+            }
+        }
 
-            var tutorial = AppTutorial.Attach(ScreenRoot);
-            if (tutorial != null && !tutorial.IsOpen)
-                tutorial.Open();
+        /// <summary>
+        /// The headquarters screen is due when the backend's own city state (never a fixture or the demo) says the
+        /// player has none (Ş9; players from before v2.0 too).
+        /// </summary>
+        internal static bool HeadquartersDue(MapCitySnapshot city)
+        {
+            return city.Ready && !city.Synthetic && !city.HasHeadquarters;
         }
 
         /// <summary>

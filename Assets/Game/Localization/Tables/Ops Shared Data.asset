@@ -1923,6 +1923,74 @@ MonoBehaviour:
     m_Key: ops.company.error
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000005
+    m_Key: ops.hq.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Key: ops.hq.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Key: ops.hq.search
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Key: ops.hq.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Key: ops.hq.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Key: ops.hq.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Key: ops.hq.confirm_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Key: ops.hq.confirm_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Key: ops.hq.confirm_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Key: ops.hq.confirm_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Key: ops.hq.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Key: ops.hq.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Key: ops.hq.offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Key: ops.hq.done_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Key: ops.hq.done_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Key: ops.hq.done_body_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Key: ops.hq.continue
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

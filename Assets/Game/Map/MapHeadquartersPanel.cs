@@ -1,0 +1,713 @@
+using System;
+using System.Collections.Generic;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+using LogistiCore.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// Ş9 headquarters screen (owner, 21 Dec: first run, after sign-in and before the guide; once for players from
+    /// before v2.0 too). Fleet's glass side panel over the map's right side (<see cref="MapHeadquartersLayout"/>), so
+    /// the map stays in view: the title, one line on what the choice does, a search field and the 81 province centres
+    /// in alphabetical order. A tap on a row, or on a city on the map, selects it and centres the map on it. The one
+    /// primary button ("Make Nevşehir my HQ") opens an irreversible confirmation; its Confirm sends
+    /// <c>selectHeadquarters</c> once (<see cref="MapCityCommands"/>: one intent per tap, never retried, behind
+    /// LIVE_HOLD). On success the card names the headquarters and the two free neighbours from the backend's result
+    /// and "Continue" closes it. The client neither computes the free neighbours nor opens a city: the city state is
+    /// read again. There is no close button: the screen opens again on the map until the backend has a headquarters.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MapHeadquartersPanel : MonoBehaviour
+    {
+        public const string ObjectName = "HeadquartersPanel";
+        public const string CardName = "HeadquartersCard";
+        public const string SearchName = "HeadquartersSearch";
+        public const string ListName = "HeadquartersList";
+        public const string ChooseName = "HeadquartersChoose";
+        public const string ConfirmName = "HeadquartersConfirm";
+        public const string ConfirmYesName = "HeadquartersConfirmYes";
+        public const string ConfirmNoName = "HeadquartersConfirmNo";
+        public const string RowPrefix = "City_";
+
+        public enum Phase
+        {
+            Choosing = 0,
+            Confirming = 1,
+            Sending = 2,
+            Done = 3
+        }
+
+        static MapHeadquartersPanel _open;
+
+        /// <summary>True while a headquarters screen is open and not yet done: map city taps select a city here.</summary>
+        public static bool Choosing => _open != null && _open.isActiveAndEnabled && _open._phase != Phase.Done;
+
+        /// <summary>True while a headquarters screen is open in any phase.</summary>
+        public static bool AnyOpen => _open != null && _open.isActiveAndEnabled;
+
+        /// <summary>Raised when the player closes the done card (the first run moves on to the guide).</summary>
+        public static event Action Finished;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _open = null;
+            Finished = null;
+        }
+
+        /// <summary>Test seam: the command path (MapCityCommands.SelectHeadquarters in the game).</summary>
+        internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.SelectHeadquarters;
+
+        readonly List<int> _shown = new List<int>(81);
+        RectTransform[] _rows;
+        Image[] _rowFills;
+        Text[] _rowNames;
+        Text[] _rowPlates;
+        int[] _order;
+        int _selected = -1;
+        Phase _phase;
+        bool _built;
+        string _painted;
+        string _statusKey = string.Empty;
+        string[] _freeNeighbours = new string[0];
+        Vector2Int _fittedScreen;
+        Rect _fittedSafe;
+        MapHeadquartersLayout _layout;
+        float _unit = 1f;
+        MapMarkerLayer _markers;
+
+        RectTransform _card;
+        Text _title;
+        Text _body;
+        InputField _search;
+        Text _searchText;
+        Text _searchHint;
+        ScrollRect _scroll;
+        RectTransform _content;
+        Text _empty;
+        Text _status;
+        Button _choose;
+        Text _chooseLabel;
+        RectTransform _confirm;
+        RectTransform _confirmCard;
+        Text _confirmTitle;
+        Text _confirmBody;
+        Button _confirmYes;
+        Button _confirmNo;
+
+        public bool IsOpen => gameObject.activeSelf;
+        public Phase Current => _phase;
+        public string SelectedCityId => _selected >= 0 ? MapCities.All[_selected].Id : string.Empty;
+        public int ShownCount => _shown.Count;
+        public Button ChooseButton => _choose;
+        public Button ConfirmYes => _confirmYes;
+        public Button ConfirmNo => _confirmNo;
+        public InputField Search => _search;
+        public string TitleText => _title != null ? _title.text : string.Empty;
+        public string BodyText => _body != null && _body.gameObject.activeSelf ? _body.text : string.Empty;
+        public string ChooseText => _chooseLabel != null ? _chooseLabel.text : string.Empty;
+        public string StatusText => _status != null ? _status.text : string.Empty;
+        public string ConfirmTitleText => _confirmTitle != null ? _confirmTitle.text : string.Empty;
+        public bool ConfirmOpen => _confirm != null && _confirm.gameObject.activeSelf;
+        internal RectTransform CardRect => _card;
+        internal MapHeadquartersLayout Layout => _layout;
+
+        /// <summary>The city id shown at list position <paramref name="index"/> (after the search), or "".</summary>
+        public string ShownCityId(int index) => index >= 0 && index < _shown.Count ? MapCities.All[_shown[index]].Id : string.Empty;
+
+        /// <summary>The row button for <paramref name="cityId"/> (tests tap it), or null.</summary>
+        public Button RowButton(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rows != null && _rows[i] != null ? _rows[i].GetComponent<Button>() : null;
+        }
+
+        /// <summary>Opens the screen on the root canvas above <paramref name="anchor"/>.</summary>
+        public static MapHeadquartersPanel Open(Transform anchor)
+        {
+            var panel = AccountOverlay.FindOrCreate<MapHeadquartersPanel>(anchor, ObjectName);
+            if (panel != null)
+                panel.SetOpen(true);
+            return panel;
+        }
+
+        public void SetOpen(bool open)
+        {
+            BuildIfNeeded();
+            if (open)
+            {
+                transform.SetAsLastSibling();
+                _phase = Phase.Choosing;
+                _statusKey = string.Empty;
+                _open = this;
+                HookMarkers();
+                Fit(Screen.width, Screen.height, Screen.safeArea);
+                Paint();
+            }
+            else if (_open == this)
+            {
+                _open = null;
+                UnhookMarkers();
+            }
+
+            if (gameObject.activeSelf != open)
+                gameObject.SetActive(open);
+        }
+
+        void OnDestroy()
+        {
+            if (_open == this)
+                _open = null;
+            UnhookMarkers();
+        }
+
+        void HookMarkers()
+        {
+            if (_markers == null)
+                _markers = FindAnyObjectByType<MapMarkerLayer>();
+            if (_markers != null)
+            {
+                _markers.SelectionChanged -= OnMapSelection;
+                _markers.SelectionChanged += OnMapSelection;
+            }
+        }
+
+        void UnhookMarkers()
+        {
+            if (_markers != null)
+                _markers.SelectionChanged -= OnMapSelection;
+        }
+
+        void OnMapSelection()
+        {
+            if (_phase != Phase.Choosing || _markers == null)
+                return;
+            var id = _markers.SelectedId;
+            if (!string.IsNullOrEmpty(id))
+                Select(id, false);
+        }
+
+        /// <summary>Selects <paramref name="cityId"/> (a row's or the map's tap): the row lights up and comes into view.</summary>
+        public void Select(string cityId, bool focusMap = true)
+        {
+            if (_phase != Phase.Choosing)
+                return;
+            var index = MapCities.IndexOf(cityId);
+            if (index < 0)
+                return;
+            _selected = index;
+            _statusKey = string.Empty;
+            if (!_shown.Contains(index) && _search != null && _search.text.Length > 0)
+            {
+                _search.SetTextWithoutNotify(string.Empty);
+                ApplyFilter();
+            }
+
+            PaintSelection();
+            ScrollIntoView(index);
+            Paint();
+            if (focusMap)
+                FocusMap(index);
+        }
+
+        void FocusMap(int index)
+        {
+            if (!Application.isPlaying)
+                return;
+            var rig = FindAnyObjectByType<MapCameraRig>();
+            if (rig == null)
+                return;
+            var city = MapCities.All[index];
+            rig.FocusWorldPoint(MapProjection.Project(city.Latitude, city.Longitude));
+        }
+
+        /// <summary>The primary button: opens the irreversible confirmation for the selected city.</summary>
+        public void Choose()
+        {
+            if (_phase == Phase.Done)
+            {
+                Close();
+                return;
+            }
+
+            if (_phase != Phase.Choosing || _selected < 0)
+                return;
+            _phase = Phase.Confirming;
+            Paint();
+        }
+
+        /// <summary>The confirmation's Back: nothing was sent, the choice stays open.</summary>
+        public void Back()
+        {
+            if (_phase != Phase.Confirming)
+                return;
+            _phase = Phase.Choosing;
+            Paint();
+        }
+
+        /// <summary>The confirmation's Confirm: one selectHeadquarters for the selected city.</summary>
+        public void Confirm()
+        {
+            if (_phase != Phase.Confirming || _selected < 0 || Send == null)
+                return;
+            _phase = Phase.Sending;
+            _statusKey = OpsContent.HqBusy;
+            Paint();
+            var cityId = MapCities.All[_selected].Id;
+            Send(cityId, outcome => OnSent(cityId, outcome));
+        }
+
+        void OnSent(string cityId, MapCityCommandOutcome outcome)
+        {
+            if (this == null)
+                return;
+            if (outcome.Ok)
+            {
+                _phase = Phase.Done;
+                _statusKey = string.Empty;
+                _freeNeighbours = outcome.Headquarters != null ? outcome.Headquarters.FreeNeighbourCityIds : new string[0];
+                AppAnalytics.Events.HeadquartersSelected(cityId);
+                Paint();
+                return;
+            }
+
+            if (outcome.DetailsCode == "HEADQUARTERS_ALREADY_SELECTED")
+            {
+                // Chosen already (another device, an earlier tap whose answer was lost): show what the backend has.
+                MapCityStateRead.RequestTrustedRefresh();
+                Close();
+                return;
+            }
+
+            _phase = Phase.Choosing;
+            _statusKey = outcome.LiveHold || outcome.Fault == ClientCallableFault.NetworkUnavailable
+                || outcome.Fault == ClientCallableFault.Timeout || outcome.Fault == ClientCallableFault.ServerUnavailable
+                ? OpsContent.HqOffline
+                : OpsContent.HqFailed;
+            Paint();
+        }
+
+        void Close()
+        {
+            SetOpen(false);
+            Finished?.Invoke();
+        }
+
+        void LateUpdate()
+        {
+            if (!_built)
+                return;
+            if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height || _fittedSafe != Screen.safeArea)
+                Fit(Screen.width, Screen.height, Screen.safeArea);
+            if (_painted != LocaleService.CurrentCode)
+            {
+                _order = MapHeadquartersList.Order(LocaleService.CurrentCode);
+                ApplyFilter();
+                Paint();
+            }
+
+            // Chosen elsewhere while this was open: nothing to choose any more.
+            if (_phase == Phase.Choosing && MapCityStore.Current.HasHeadquarters)
+                Close();
+        }
+
+        static string Lookup(string key) => FacilityHud.Lookup(OpsContent.Table, key);
+
+        string SelectedName => _selected >= 0 ? MapCities.Name(MapCities.All[_selected], LocaleService.CurrentCode) : string.Empty;
+
+        static string CityName(string cityId)
+        {
+            return MapCities.TryGet(cityId, out var city) ? MapCities.Name(city, LocaleService.CurrentCode) : cityId;
+        }
+
+        void Paint()
+        {
+            if (!_built)
+                return;
+            _painted = LocaleService.CurrentCode;
+            var done = _phase == Phase.Done;
+            if (done)
+            {
+                var hq = _selected >= 0 ? MapCities.All[_selected].Id : string.Empty;
+                _title.text = OverlayWidgets.Format(Lookup(OpsContent.HqDoneTitle), CityName(hq));
+                _body.text = _freeNeighbours.Length >= 2
+                    ? OverlayWidgets.Format(Lookup(OpsContent.HqDoneBody), CityName(_freeNeighbours[0]), CityName(_freeNeighbours[1]))
+                    : Lookup(OpsContent.HqDoneBodyNone);
+            }
+            else
+            {
+                _title.text = Lookup(OpsContent.HqTitle);
+                _body.text = Lookup(OpsContent.HqBody);
+            }
+
+            // The done card says what opened in the list's place, so it shows the body whatever the layout.
+            SetActive(_body.gameObject, done || _layout.ShowsBody);
+            SetActive(_search.gameObject, !done);
+            SetActive(_scroll.gameObject, !done);
+            _searchHint.text = Lookup(OpsContent.HqSearch);
+            _empty.text = Lookup(OpsContent.HqNone);
+            SetActive(_empty.gameObject, !done && _shown.Count == 0);
+            _chooseLabel.text = done
+                ? Lookup(OpsContent.HqContinue)
+                : _selected >= 0 ? OverlayWidgets.Format(Lookup(OpsContent.HqChoose), SelectedName) : Lookup(OpsContent.HqPick);
+            _choose.interactable = done || (_phase == Phase.Choosing && _selected >= 0);
+            _status.text = _statusKey.Length > 0 ? Lookup(_statusKey) : string.Empty;
+            var confirming = _phase == Phase.Confirming || _phase == Phase.Sending;
+            SetActive(_confirm.gameObject, confirming);
+            if (confirming)
+            {
+                _confirm.SetAsLastSibling();
+                _confirmTitle.text = OverlayWidgets.Format(Lookup(OpsContent.HqConfirmTitle), SelectedName);
+                _confirmBody.text = _phase == Phase.Sending ? Lookup(OpsContent.HqBusy) : OverlayWidgets.Format(Lookup(OpsContent.HqConfirmBody), SelectedName);
+                _confirmYes.interactable = _phase == Phase.Confirming;
+                _confirmNo.interactable = _phase == Phase.Confirming;
+                SetLabel(_confirmYes, Lookup(OpsContent.HqConfirmYes));
+                SetLabel(_confirmNo, Lookup(OpsContent.HqConfirmNo));
+            }
+
+            PaintRows();
+            PlaceDoneBody(done);
+        }
+
+        void PaintRows()
+        {
+            if (_rows == null)
+                return;
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                _rowNames[i].text = MapCities.Name(MapCities.All[i], LocaleService.CurrentCode);
+                _rowPlates[i].text = MapCities.All[i].Plate;
+            }
+
+            PaintSelection();
+        }
+
+        void PaintSelection()
+        {
+            if (_rowFills == null)
+                return;
+            for (var i = 0; i < _rowFills.Length; i++)
+                _rowFills[i].color = i == _selected ? MapHudPalette.CyanFill : MapHudPalette.CardGlass;
+        }
+
+        static void SetLabel(Button button, string text)
+        {
+            var face = button.GetComponent<UiButtonFace>();
+            if (face != null && face.Label != null)
+                face.Label.text = text;
+        }
+
+        static void SetActive(GameObject item, bool active)
+        {
+            if (item.activeSelf != active)
+                item.SetActive(active);
+        }
+
+        void OnSearch(string _)
+        {
+            ApplyFilter();
+            Paint();
+        }
+
+        void ApplyFilter()
+        {
+            if (_order == null)
+                _order = MapHeadquartersList.Order(LocaleService.CurrentCode);
+            MapHeadquartersList.Filter(_order, _search != null ? _search.text : string.Empty, LocaleService.CurrentCode, _shown);
+            PlaceRows();
+        }
+
+        void PlaceRows()
+        {
+            if (_rows == null)
+                return;
+            for (var i = 0; i < _rows.Length; i++)
+                SetActive(_rows[i].gameObject, false);
+            var row = MapHeadquartersLayout.Row * _unit;
+            var gap = MapHeadquartersLayout.Gap * _unit;
+            for (var i = 0; i < _shown.Count; i++)
+            {
+                var rect = _rows[_shown[i]];
+                SetActive(rect.gameObject, true);
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(0.5f, 1f);
+                rect.offsetMin = new Vector2(0f, -(i * (row + gap) + row));
+                rect.offsetMax = new Vector2(0f, -(i * (row + gap)));
+            }
+
+            _content.sizeDelta = new Vector2(0f, Mathf.Max(0f, _shown.Count * (row + gap) - gap));
+        }
+
+        void ScrollIntoView(int index)
+        {
+            var at = _shown.IndexOf(index);
+            if (at < 0 || _scroll == null)
+                return;
+            var row = (MapHeadquartersLayout.Row + MapHeadquartersLayout.Gap) * _unit;
+            var view = ((RectTransform)_scroll.viewport.transform).rect.height;
+            var top = at * row;
+            var max = Mathf.Max(0f, _content.sizeDelta.y - view);
+            var y = _content.anchoredPosition.y;
+            if (top < y)
+                y = top;
+            else if (top + MapHeadquartersLayout.Row * _unit > y + view)
+                y = top + MapHeadquartersLayout.Row * _unit - view;
+            _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, max));
+        }
+
+        /// <summary>Lays the card out for the screen (the game calls it on open and when the screen changes; tests call it).</summary>
+        public void Fit(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            BuildIfNeeded();
+            _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            _fittedSafe = safeArea;
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+            var point = Application.isPlaying ? UiScale.Screen(screenHeight) : UiScale.Factor(screenHeight);
+            _layout = MapHeadquartersLayout.Evaluate(screenWidth, screenHeight, safeArea, point);
+            _unit = point / scale;
+            var u = _unit;
+
+            var card = _layout.Card;
+            _card.anchorMin = new Vector2(0.5f, 0.5f);
+            _card.anchorMax = new Vector2(0.5f, 0.5f);
+            _card.pivot = new Vector2(0.5f, 0.5f);
+            _card.sizeDelta = card.size / scale;
+            _card.anchoredPosition = (card.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
+
+            var pad = MapHeadquartersLayout.Pad;
+            Top(_title.rectTransform, pad, _layout.TitleTop, MapHeadquartersLayout.TitleHeight);
+            _title.fontSize = UiType.PanelTitle.FontSize(u);
+            Top(_body.rectTransform, pad, _layout.BodyTop, MapHeadquartersLayout.BodyHeight);
+            _body.fontSize = UiType.Label.FontSize(u);
+            Top((RectTransform)_search.transform, pad, _layout.SearchTop, MapHeadquartersLayout.SearchHeight);
+            _searchText.fontSize = UiType.Body.FontSize(u);
+            _searchHint.fontSize = UiType.Body.FontSize(u);
+            var searchIcon = (RectTransform)_search.transform.Find("Icon");
+            if (searchIcon != null)
+            {
+                searchIcon.sizeDelta = new Vector2(UiMetrics.IconRow * u, UiMetrics.IconRow * u);
+                searchIcon.anchoredPosition = new Vector2(pad * u, 0f);
+            }
+
+            Inset(_searchText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
+            Inset(_searchHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
+            Top((RectTransform)_scroll.transform, pad, _layout.ListTop, _layout.ListHeight);
+            _scroll.scrollSensitivity = MapHeadquartersLayout.Row * u * 0.5f;
+            Top(_empty.rectTransform, pad, _layout.ListTop, MapHeadquartersLayout.Row);
+            _empty.fontSize = UiType.Secondary.FontSize(u);
+            Top(_status.rectTransform, pad, _layout.StatusTop, MapHeadquartersLayout.StatusHeight);
+            _status.fontSize = UiType.Label.FontSize(u);
+            Top((RectTransform)_choose.transform, pad, _layout.ButtonTop, MapHeadquartersLayout.ButtonHeight);
+
+            for (var i = 0; i < _rows.Length; i++)
+            {
+                var plateWidth = 30f * u;
+                var badge = (RectTransform)_rowPlates[i].transform.parent;
+                badge.anchorMin = new Vector2(0f, 0.5f);
+                badge.anchorMax = new Vector2(0f, 0.5f);
+                badge.pivot = new Vector2(0f, 0.5f);
+                badge.sizeDelta = new Vector2(plateWidth, UiMetrics.BadgeHeight * u);
+                badge.anchoredPosition = new Vector2(pad * u, 0f);
+                _rowPlates[i].fontSize = UiType.BadgeStrong.FontSize(u);
+                _rowNames[i].fontSize = UiType.CardTitleStrong.FontSize(u);
+                var name = _rowNames[i].rectTransform;
+                name.anchorMin = new Vector2(0f, 0f);
+                name.anchorMax = new Vector2(1f, 1f);
+                name.offsetMin = new Vector2(pad * u * 2f + plateWidth, 0f);
+                name.offsetMax = new Vector2(-pad * u, 0f);
+            }
+
+            FitConfirm(screenWidth, screenHeight, scale, u);
+            PlaceRows();
+            PlaceDoneBody(_phase == Phase.Done);
+        }
+
+        void PlaceDoneBody(bool done)
+        {
+            if (!_built || _layout.PointPixels <= 0f)
+                return;
+            var height = done ? Mathf.Max(MapHeadquartersLayout.BodyHeight, _layout.StatusTop - _layout.BodyTop) : MapHeadquartersLayout.BodyHeight;
+            Top(_body.rectTransform, MapHeadquartersLayout.Pad, _layout.BodyTop, height);
+            _body.fontSize = done ? UiType.Body.FontSize(_unit) : UiType.Label.FontSize(_unit);
+        }
+
+        void FitConfirm(float screenWidth, float screenHeight, float scale, float u)
+        {
+            OverlayWidgets.Stretch(_confirm);
+            var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
+            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + UiMetrics.PrimaryHeight + MapHeadquartersLayout.Gap;
+            _confirmCard.anchorMin = new Vector2(0.5f, 0.5f);
+            _confirmCard.anchorMax = new Vector2(0.5f, 0.5f);
+            _confirmCard.pivot = new Vector2(0.5f, 0.5f);
+            _confirmCard.sizeDelta = new Vector2(width, height * u);
+            _confirmCard.anchoredPosition = Vector2.zero;
+            UiGlass.Refit(_confirmCard, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
+            var pad = MapHeadquartersLayout.Pad;
+            Top(_confirmTitle.rectTransform, pad, pad, MapHeadquartersLayout.TitleHeight);
+            _confirmTitle.fontSize = UiType.PanelTitle.FontSize(u);
+            Top(_confirmBody.rectTransform, pad, pad + MapHeadquartersLayout.TitleHeight, 52f);
+            _confirmBody.fontSize = UiType.Body.FontSize(u);
+            var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + 52f + MapHeadquartersLayout.Gap;
+            var half = (width / u - pad * 3f) * 0.5f;
+            Slot((RectTransform)_confirmNo.transform, pad, buttonsTop, half, UiMetrics.PrimaryHeight);
+            Slot((RectTransform)_confirmYes.transform, pad * 2f + half, buttonsTop, half, UiMetrics.PrimaryHeight);
+        }
+
+        /// <summary>Places <paramref name="rect"/> across the card less its padding, <paramref name="top"/> points from the top.</summary>
+        void Top(RectTransform rect, float pad, float top, float height)
+        {
+            var u = _unit;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(pad * u, -(top + height) * u);
+            rect.offsetMax = new Vector2(-pad * u, -top * u);
+        }
+
+        void Slot(RectTransform rect, float left, float top, float width, float height)
+        {
+            var u = _unit;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(width * u, height * u);
+            rect.anchoredPosition = new Vector2(left * u, -top * u);
+        }
+
+        void BuildIfNeeded()
+        {
+            if (_built)
+                return;
+            _built = true;
+            var root = (RectTransform)transform;
+            OverlayWidgets.Stretch(root);
+            // The map stays in view and takes taps (a city on the map selects it); only the card takes touches.
+            var backdrop = GetComponent<Image>();
+            if (backdrop != null)
+            {
+                backdrop.color = OverlayWidgets.Clear;
+                backdrop.raycastTarget = false;
+            }
+
+            const float u = 1f;
+            _card = UiGlass.Panel(root, CardName, u, out var fill);
+            fill.raycastTarget = true;
+            _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
+            _body = UiGlass.Label(_card, "Body", UiType.Label, u);
+            _body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _body.verticalOverflow = VerticalWrapMode.Truncate;
+            _body.alignment = TextAnchor.UpperLeft;
+
+            var searchFace = UiGlass.Card(_card, SearchName, u, out var searchFill);
+            searchFill.raycastTarget = true;
+            _searchText = UiGlass.Label(searchFace, "Text", UiType.Body, u);
+            _searchText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _searchHint = UiGlass.Label(searchFace, "Hint", UiType.Body, u);
+            _searchHint.color = MapHudPalette.InkMuted;
+            var searchIcon = UiGlass.Icon(searchFace, "Icon", UiIcons.Pin, UiMetrics.IconRow, MapHudPalette.InkMuted, u);
+            var iconRect = (RectTransform)searchIcon.transform;
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(8f, 0f);
+            Inset(_searchText.rectTransform, 34f, 8f);
+            Inset(_searchHint.rectTransform, 34f, 8f);
+            _search = searchFace.gameObject.AddComponent<InputField>();
+            _search.targetGraphic = searchFill;
+            _search.textComponent = _searchText;
+            _search.placeholder = _searchHint;
+            _search.lineType = InputField.LineType.SingleLine;
+            _search.characterLimit = 24;
+            _search.contentType = InputField.ContentType.Standard;
+            _search.keyboardType = TouchScreenKeyboardType.Default;
+            _search.onValueChanged.AddListener(OnSearch);
+
+            var scrollRect = OverlayWidgets.Node(_card, ListName);
+            _scroll = scrollRect.gameObject.AddComponent<ScrollRect>();
+            var viewport = OverlayWidgets.Node(scrollRect, "Viewport");
+            OverlayWidgets.Stretch(viewport);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var viewportHit = viewport.gameObject.AddComponent<Image>();
+            viewportHit.color = OverlayWidgets.Clear;
+            _content = OverlayWidgets.Node(viewport, "Content");
+            _content.anchorMin = new Vector2(0f, 1f);
+            _content.anchorMax = new Vector2(1f, 1f);
+            _content.pivot = new Vector2(0.5f, 1f);
+            _content.offsetMin = Vector2.zero;
+            _content.offsetMax = Vector2.zero;
+            _scroll.viewport = viewport;
+            _scroll.content = _content;
+            _scroll.horizontal = false;
+            _scroll.vertical = true;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            var cities = MapCities.All;
+            _rows = new RectTransform[cities.Length];
+            _rowFills = new Image[cities.Length];
+            _rowNames = new Text[cities.Length];
+            _rowPlates = new Text[cities.Length];
+            for (var i = 0; i < cities.Length; i++)
+            {
+                var row = UiGlass.Card(_content, RowPrefix + cities[i].Id, u, out var rowFill);
+                rowFill.raycastTarget = true;
+                _rows[i] = row;
+                _rowFills[i] = rowFill;
+                var button = row.gameObject.AddComponent<Button>();
+                button.targetGraphic = rowFill;
+                var id = cities[i].Id;
+                button.onClick.AddListener(() => Select(id));
+                var badge = UiGlass.Badge(row, "Plate", u, out _);
+                _rowPlates[i] = UiGlass.Label(badge, "Text", UiType.BadgeStrong, u);
+                _rowPlates[i].alignment = TextAnchor.MiddleCenter;
+                OverlayWidgets.Stretch(_rowPlates[i].rectTransform);
+                _rowNames[i] = UiGlass.Label(row, "Name", UiType.CardTitleStrong, u);
+                _rowNames[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _rowNames[i].verticalOverflow = VerticalWrapMode.Truncate;
+            }
+
+            _empty = UiGlass.Label(_card, "Empty", UiType.Secondary, u);
+            _status = UiGlass.Label(_card, "Status", UiType.Label, u);
+            _status.color = MapHudPalette.Warn;
+            _status.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _status.verticalOverflow = VerticalWrapMode.Truncate;
+            _choose = UiButtons.Primary(_card, ChooseName, u);
+            _choose.onClick.AddListener(Choose);
+            _chooseLabel = _choose.GetComponent<UiButtonFace>().Label;
+
+            _confirm = OverlayWidgets.Node(root, ConfirmName);
+            var dim = _confirm.gameObject.AddComponent<Image>();
+            dim.color = OverlayWidgets.Dim;
+            dim.raycastTarget = true;
+            _confirmCard = UiGlass.Panel(_confirm, "Card", u, out var confirmFill);
+            confirmFill.raycastTarget = true;
+            _confirmTitle = UiGlass.Label(_confirmCard, "Title", UiType.PanelTitle, u);
+            _confirmBody = UiGlass.Label(_confirmCard, "Body", UiType.Body, u);
+            _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _confirmBody.verticalOverflow = VerticalWrapMode.Truncate;
+            _confirmBody.alignment = TextAnchor.UpperLeft;
+            _confirmNo = UiButtons.Secondary(_confirmCard, ConfirmNoName, u);
+            _confirmNo.onClick.AddListener(Back);
+            _confirmYes = UiButtons.Primary(_confirmCard, ConfirmYesName, u);
+            _confirmYes.onClick.AddListener(Confirm);
+            _confirm.gameObject.SetActive(false);
+
+            UiPanelFade.Attach(gameObject);
+            _order = MapHeadquartersList.Order(LocaleService.CurrentCode);
+            ApplyFilter();
+        }
+
+        static void Inset(RectTransform rect, float left, float right)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, 0f);
+            rect.offsetMax = new Vector2(-right, 0f);
+        }
+    }
+}

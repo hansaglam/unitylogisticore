@@ -1926,6 +1926,74 @@ MonoBehaviour:
     m_Localized: Firmendaten konnten nicht geladen werden.
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "W\xE4hle deinen Hauptsitz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die 2 n\xE4chsten St\xE4dte \xF6ffnen kostenlos."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "Stadt suchen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "Keine Stadt gefunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "W\xE4hle eine Stadt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "{0} als Hauptsitz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} als Hauptsitz?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Best\xE4tigen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Wird gespeichert\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Hauptsitz nicht gespeichert. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "Keine Verbindung zum Spielserver. Versuche es sp\xE4ter erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Dein Hauptsitz: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} und {1} sind jetzt kostenlos ge\xF6ffnet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Deine Anlage ist jetzt hier."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Weiter"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
