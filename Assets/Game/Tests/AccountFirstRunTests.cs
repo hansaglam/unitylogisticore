@@ -36,6 +36,42 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Apple_TokenNonceAndHash()
+        {
+            Assert.AreEqual("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", AppleNativeTokenSource.Sha256Hex("abc"), "Apple gets the SHA-256 in lowercase hex");
+            var nonce = AppleNativeTokenSource.NewNonce(32);
+            Assert.AreEqual(32, nonce.Length);
+            StringAssert.IsMatch("^[0-9A-Za-z._-]+$", nonce);
+            Assert.AreNotEqual(nonce, AppleNativeTokenSource.NewNonce(32), "fresh each time");
+
+            var token = AppleNativeTokenSource.TokenOf(AppleNativeTokenSource.StatusToken, "id-token", nonce);
+            Assert.IsTrue(token.HasToken);
+            Assert.AreEqual(nonce, token.RawNonce, "Firebase gets the raw nonce");
+            Assert.IsTrue(AppleNativeTokenSource.TokenOf(AppleNativeTokenSource.StatusCancelled, "", nonce).Cancelled);
+            Assert.IsFalse(AppleNativeTokenSource.TokenOf(AppleNativeTokenSource.StatusFailed, "", nonce).HasToken);
+            Assert.IsFalse(AppleNativeTokenSource.TokenOf(AppleNativeTokenSource.StatusToken, "", nonce).HasToken, "no token is a failure");
+            Assert.IsFalse(AppleNativeTokenSource.TokenOf(AppleNativeTokenSource.StatusUnavailable, "", nonce).Cancelled);
+        }
+
+        [Test]
+        public void Providers_NeedAFirebaseAppThisBuildMayUse()
+        {
+            var before = AccountFeatures.SignIn;
+            try
+            {
+                AccountFeatures.SignIn = true;
+                AccountProviders.Register(new AppleNativeTokenSource());
+                Assert.IsTrue(AccountProviders.IsAvailable(AccountProvider.Apple));
+                Assert.IsFalse(new FirebaseAccountAuthenticator(() => null).IsAvailable(AccountProvider.Apple), "no Firebase app: no Apple button, no native sheet");
+            }
+            finally
+            {
+                AccountFeatures.SignIn = before;
+                AccountProviders.Clear();
+            }
+        }
+
+        [Test]
         public void FirstRun_TheWelcomeComesBeforeTheHeadquarters()
         {
             Assert.AreEqual(FirstRunStep.Welcome, AppFirstRun.Next(true, false, true, true, false, true, 0f));

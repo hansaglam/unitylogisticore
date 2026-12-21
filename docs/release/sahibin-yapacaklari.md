@@ -20,8 +20,9 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] **Services ID**: Firebase sayfası kurulumda bir Service ID istiyor (dönüş URL'si `https://<proje>.firebaseapp.com/__/auth/handler`). Eski repoda `docs/release-audit/APPLE_SIGNIN_SECRET_*.md` raporları var; mevcut değerler oradan kontrol edilebilir.
 - [ ] Firebase Console > Authentication > Sign-in method > **Apple** etkin: "specify your Apple Team ID and the private key and key ID you created in the previous section." — aynı Firebase sayfası.
 - [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. İ7'de yöntem yazıldı, kod İ9'da: `.p8` anahtarının sunucuda (Secret Manager) tutulmasına karar ver (`docs/release/giris.md` bölüm 6).
-- [ ] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (öneri) ya da `lupidan/apple-signin-unity` (MIT). Karar: `docs/release/giris.md` bölüm 2.
-- [ ] Xcode'da `Unity-iPhone` hedefine **Sign in with Apple** capability (build belgesi, iOS adım 6).
+- [x] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (sahip kararı 21 Aralık, G4). Kod: `Assets/Game/Plugins/iOS/LogistiCoreAppleSignIn.mm` + `AppleNativeTokenSource`. Ek paket yok.
+- [x] Xcode'da **Sign in with Apple** capability: her iOS build'inde `IosBuildCapabilities` (post-process) `Unity-iPhone/LogistiCore.entitlements` dosyasına yazar; elle eklemek gerekmez. İmzalama Xcode'da seçilir.
+- [ ] İlk cihaz denemesi (canlı geçişte, LIVE_HOLD kalktıktan sonra): Ayarlar → Hesap → "Apple ile giriş" → Apple sayfası açılır → misafir şirket Apple'a bağlanır ("Apple ile bağlı"). Firebase'e bağlanılamayan build'de (bugünkü durum) Apple düğmesi görünmez.
 
 ## 3. Google ile giriş
 

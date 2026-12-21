@@ -189,10 +189,12 @@ namespace LogistiCore.UI
         {
             if (!AccountFeatures.SignIn || AccountWelcome.Seen)
                 return false;
-            var anyProvider = AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google);
-            if (!anyProvider)
+            if (!AccountProviders.IsAvailable(AccountProvider.Apple) && !AccountProviders.IsAvailable(AccountProvider.Google))
                 return false;
             _welcomeAuth ??= new FirebaseAccountAuthenticator();
+            var anyProvider = _welcomeAuth.IsAvailable(AccountProvider.Apple) || _welcomeAuth.IsAvailable(AccountProvider.Google);
+            if (!anyProvider)
+                return false;
             return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
         }
 

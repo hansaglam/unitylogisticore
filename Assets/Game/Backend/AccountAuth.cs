@@ -217,7 +217,12 @@ namespace LogistiCore.Backend
             }
         }
 
-        public bool IsAvailable(AccountProvider provider) => AccountProviders.IsAvailable(provider);
+        /// <summary>
+        /// A provider's button: the flag, a token source on this device and, G4, a Firebase app this build may use
+        /// (the emulator today; the live project only after the live switch). Without one the native sheet is never
+        /// opened for a sign-in that cannot finish.
+        /// </summary>
+        public bool IsAvailable(AccountProvider provider) => AccountProviders.IsAvailable(provider) && _auth() != null;
 
         public bool IsSignedIn
         {
