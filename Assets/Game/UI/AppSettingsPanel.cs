@@ -52,6 +52,7 @@ namespace LogistiCore.UI
         public const string ContentName = "SettingsContent";
         public const string GuideName = "SettingsGuide";
         public const string EffectsName = "SettingsEffects";
+        public const string NotificationsName = "SettingsNotifications";
         public const string MusicName = "SettingsMusic";
         public const string SfxName = "SettingsSfx";
         public const string VibrationName = "SettingsVibration";
@@ -139,6 +140,11 @@ namespace LogistiCore.UI
         Text _effectsLabel;
         Text _effectsValue;
         Image _effectsIcon;
+        // B3 (owner, 21 Dec): the notifications switch, the left column's row under Effects quality.
+        Button _notify;
+        Text _notifyLabel;
+        Text _notifyValue;
+        Image _notifyIcon;
         LocalizedString _effectsSource;
         readonly LocalizedString[] _qualitySources = new LocalizedString[3];
         readonly string[] _qualityTexts = { string.Empty, string.Empty, string.Empty };
@@ -287,6 +293,29 @@ namespace LogistiCore.UI
         }
 
         /// <summary>The Vibration row's tap: on ↔ off, confirmed with the select sound.</summary>
+        /// <summary>
+        /// B3: the notifications switch. On asks the system (at once when it was allowed before); off leaves every topic.
+        /// The value shows the player's choice once the system answers.
+        /// </summary>
+        public void ToggleNotifications()
+        {
+            AppNotifications.SetEnabled(!AppNotifications.Enabled, _ =>
+            {
+                if (this != null)
+                    PaintNotifications();
+            });
+            PaintNotifications();
+            UiSoundPlayer.Play(this, UiSoundCue.Select);
+        }
+
+        void PaintNotifications()
+        {
+            if (_notifyValue != null)
+                _notifyValue.text = AppNotifications.Enabled ? _onText : _offText;
+            if (_notify != null)
+                _notify.interactable = !AppNotifications.Asking;
+        }
+
         public void ToggleVibration()
         {
             var preferences = AudioPreferences;
@@ -815,6 +844,10 @@ namespace LogistiCore.UI
         internal RectTransform LanguageRow(int index) => index >= 0 && index < _rows.Length ? _rows[index] : null;
         internal RectTransform GuideRow => _guide != null ? (RectTransform)_guide.transform : null;
         internal RectTransform EffectsRow => _effects != null ? (RectTransform)_effects.transform : null;
+        internal RectTransform NotificationsRow => _notify != null ? (RectTransform)_notify.transform : null;
+        internal Button NotificationsButton => _notify;
+        internal string NotificationsText => _notifyLabel != null ? _notifyLabel.text : string.Empty;
+        internal string NotificationsValueText => _notifyValue != null ? _notifyValue.text : string.Empty;
         internal Text EffectsLabel => _effectsLabel;
         internal Text EffectsValue => _effectsValue;
         internal RectTransform AudioRow(int row) => row >= 0 && row < AudioRowCount ? _audioRows[row] : null;
@@ -944,7 +977,8 @@ namespace LogistiCore.UI
             // the first makes the rows a row and a gap taller (v2.0 G3: a guest has Apple, Google, Delete account).
             var accountRows = AccountButtonOrder(AccountFeatures.SignIn, AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
             _fittedAccountRows = accountRows;
-            var extraRows = accountRows - 1;
+            // B3: the notifications row under Effects quality takes the first extra band in the left column.
+            var extraRows = Mathf.Max(accountRows - 1, 1);
             var cardH = measure.CardHeight + extraRows * (measure.Row + measure.Gap);
             var leftRight = measure.SoundLeft;
             var rightLeft = measure.SoundLeft;
@@ -1019,6 +1053,17 @@ namespace LogistiCore.UI
             var effectsIcon = _effectsIcon.rectTransform;
             effectsIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
             effectsIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+
+            // B3: the notifications switch under the effects row, laid out like it (the first extra row band).
+            var notify = (RectTransform)_notify.transform;
+            Place(notify, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap + (row + gap) * 2f, row);
+            Pin(_notifyLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
+            var notifyValue = _notifyValue.rectTransform;
+            notifyValue.sizeDelta = new Vector2(row * EffectsValueRows, row);
+            notifyValue.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
+            var notifyIcon = _notifyIcon.rectTransform;
+            notifyIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            notifyIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
 
             // The Sound column: its rows level with the language rows. Vibration is laid out like the effects row;
             // a volume row puts label and value in its top band and the slider under them, all inside the row.
@@ -1137,6 +1182,8 @@ namespace LogistiCore.UI
             changed |= Resize(_guideLabel, _labelSize);
             changed |= Resize(_effectsLabel, _labelSize);
             changed |= Resize(_effectsValue, _labelSize);
+            changed |= Resize(_notifyLabel, _labelSize);
+            changed |= Resize(_notifyValue, _labelSize);
             for (var i = 0; i < AudioRowCount; i++)
             {
                 changed |= Resize(_audioLabels[i], _labelSize);
@@ -1365,6 +1412,29 @@ namespace LogistiCore.UI
             valueRect.sizeDelta = new Vector2(150f, 64f);
             valueRect.anchoredPosition = new Vector2(-20f, 0f);
 
+            var notifyRow = Box(body, NotificationsName, Row);
+            Place(notifyRow, 24f, 24f, 136f + Codes.Length * 76f + 12f + 152f, 64f);
+            _notify = notifyRow.gameObject.AddComponent<Button>();
+            _notify.targetGraphic = notifyRow.GetComponent<Image>();
+            _notify.onClick.AddListener(ToggleNotifications);
+            _notifyIcon = Glyph(notifyRow, "Icon", UiIcons.Get(UiIcons.Notifications), MapHudPalette.Accent);
+            var notifyIconRect = _notifyIcon.rectTransform;
+            notifyIconRect.anchorMin = new Vector2(0f, 0.5f);
+            notifyIconRect.anchorMax = new Vector2(0f, 0.5f);
+            notifyIconRect.pivot = new Vector2(0f, 0.5f);
+            notifyIconRect.sizeDelta = new Vector2(32f, 32f);
+            notifyIconRect.anchoredPosition = new Vector2(20f, 0f);
+            _notifyLabel = Label(notifyRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_notifyLabel.rectTransform, 64f, 0f, -160f, 64f, true);
+            _notifyValue = Label(notifyRow, "Value", font, 24, FontStyle.Bold, MapHudPalette.Accent);
+            _notifyValue.alignment = TextAnchor.MiddleRight;
+            var notifyValueRect = _notifyValue.rectTransform;
+            notifyValueRect.anchorMin = new Vector2(1f, 0.5f);
+            notifyValueRect.anchorMax = new Vector2(1f, 0.5f);
+            notifyValueRect.pivot = new Vector2(1f, 0.5f);
+            notifyValueRect.sizeDelta = new Vector2(150f, 64f);
+            notifyValueRect.anchoredPosition = new Vector2(-20f, 0f);
+
             var soundIcon = Glyph(body, "SoundIcon", UiIcons.Get(UiIcons.Volume), MapHudPalette.Accent);
             _soundIcon = soundIcon;
             soundIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
@@ -1535,6 +1605,7 @@ namespace LogistiCore.UI
             _audioValues[AudioMusic].text = VolumeText(music);
             _audioValues[AudioSfx].text = VolumeText(sfx);
             _audioValues[AudioVibration].text = preferences.HapticsEnabled ? _onText : _offText;
+            PaintNotifications();
             _sliders[AudioMusic].SetValueWithoutNotify(music);
             _sliders[AudioSfx].SetValueWithoutNotify(sfx);
         }
@@ -1676,6 +1747,7 @@ namespace LogistiCore.UI
                 Copy(_languageLabels[i], CodeKeys[i]);
             Copy(_guideLabel, ShellContent.SettingsGuide);
             Copy(_effectsLabel, ShellContent.SettingsEffects);
+            Copy(_notifyLabel, ShellContent.SettingsNotifications);
             for (var i = 0; i < QualityKeys.Length; i++)
             {
                 var quality = FacilityHud.Lookup(ShellContent.Table, QualityKeys[i]);

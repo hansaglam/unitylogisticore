@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using LogistiCore.Backend;
 using LogistiCore.Facility;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.UI;
@@ -128,6 +129,7 @@ namespace LogistiCore.UI
             if (_sweep >= PressSweepSeconds)
                 SweepButtons();
             CheckFirstRun();
+            CheckNotifications();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
@@ -179,6 +181,25 @@ namespace LogistiCore.UI
                         _guideChecked = true;
                     break;
             }
+        }
+
+        /// <summary>
+        /// B3/B4 every frame: the topics follow the switch and the language (cheap when nothing changed), a tap on a
+        /// notification opens the world map, and the one-time explainer comes after the first collected delivery,
+        /// on the map, when nothing else is open.
+        /// </summary>
+        void CheckNotifications()
+        {
+            AppNotifications.Tick(LocaleService.CurrentCode);
+            if (AppNotifications.TakeOpened() && _bar != null && _bar.Active != AppTab.WorldMap)
+                _bar.Select(AppTab.WorldMap);
+            if (_bar == null || _bar.Active != AppTab.WorldMap || NotificationPromptDialog.AnyOpen)
+                return;
+            if (!NotificationPrompt.Due(AppNotifications.Available, AppNotifications.Asked, MapContractResultView.CollectedThisSession > 0))
+                return;
+            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen))
+                return;
+            NotificationPromptDialog.Open(ScreenRoot);
         }
 
         /// <summary>

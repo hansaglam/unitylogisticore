@@ -354,6 +354,26 @@ MonoBehaviour:
     m_Localized: "Continue as guest"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236421
+    m_Localized: "Don't miss events and announcements"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236422
+    m_Localized: "We'll let you know about new events, seasons and important news. You can turn this off any time in Settings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236423
+    m_Localized: "Turn on notifications"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236424
+    m_Localized: "Not now"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236425
+    m_Localized: "Notifications"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

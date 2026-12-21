@@ -354,6 +354,26 @@ MonoBehaviour:
     m_Localized: "Als Gast fortfahren"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236421
+    m_Localized: "Verpasse keine Events und Ank\u00FCndigungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236422
+    m_Localized: "Wir informieren dich \u00FCber neue Events, Saisons und wichtige Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236423
+    m_Localized: "Benachrichtigungen an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236424
+    m_Localized: "Nicht jetzt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236425
+    m_Localized: "Benachrichtigungen"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -107,6 +107,13 @@ namespace LogistiCore.Localization
         public const string WelcomeBody = "shell.welcome.body";
         public const string WelcomeGuest = "shell.welcome.guest";
 
+        // B3 (owner, 21 Dec): the one-time notifications explainer after the first delivery, and the Settings switch.
+        public const string NotifyTitle = "shell.notify.title";
+        public const string NotifyBody = "shell.notify.body";
+        public const string NotifyYes = "shell.notify.yes";
+        public const string NotifyNo = "shell.notify.no";
+        public const string SettingsNotifications = "shell.settings.notifications";
+
         public static readonly string[] Keys =
         {
             Brand,
@@ -175,6 +182,11 @@ namespace LogistiCore.Localization
             WelcomeTitle,
             WelcomeBody,
             WelcomeGuest,
+            NotifyTitle,
+            NotifyBody,
+            NotifyYes,
+            NotifyNo,
+            SettingsNotifications,
         };
 
         public readonly struct Line
@@ -269,6 +281,11 @@ namespace LogistiCore.Localization
             new Line(WelcomeTitle, "Welcome to LogistiCore", "LogistiCore'a hoş geldin", "Willkommen bei LogistiCore"),
             new Line(WelcomeBody, "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings.", "Şirketini her cihazda sürdürmek için giriş yap ya da hemen misafir olarak başla. Sonra Ayarlar'dan da giriş yapabilirsin.", "Melde dich an, um dein Unternehmen auf jedem Gerät weiterzuführen, oder starte gleich als Gast. Du kannst dich später in den Einstellungen anmelden."),
             new Line(WelcomeGuest, "Continue as guest", "Misafir olarak devam et", "Als Gast fortfahren"),
+            new Line(NotifyTitle, "Don't miss events and announcements", "Etkinlikleri ve duyuruları kaçırma", "Verpasse keine Events und Ankündigungen"),
+            new Line(NotifyBody, "We'll let you know about new events, seasons and important news. You can turn this off any time in Settings.", "Yeni etkinlikler, sezonlar ve önemli haberler için sana haber verelim. İstediğin zaman Ayarlar'dan kapatabilirsin.", "Wir informieren dich über neue Events, Saisons und wichtige Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."),
+            new Line(NotifyYes, "Turn on notifications", "Bildirimleri aç", "Benachrichtigungen an"),
+            new Line(NotifyNo, "Not now", "Şimdi değil", "Nicht jetzt"),
+            new Line(SettingsNotifications, "Notifications", "Bildirimler", "Benachrichtigungen"),
         };
     }
 }
