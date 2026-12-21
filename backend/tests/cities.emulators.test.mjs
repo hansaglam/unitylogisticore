@@ -1,9 +1,8 @@
 // CITY_UNLOCK_CONTRACT §6b/§7 (Ş4) against the real Firestore emulator: concurrent unlocks of one city pay once,
-// concurrent unlocks of different cities never overdraw, refusals write nothing, the read matches.
+// concurrent unlocks of different cities never overdraw, the HQ is selected once, refusals write nothing, the read matches.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { Timestamp } from 'firebase-admin/firestore';
 import { assertLocalEnvironment } from '../functions/lib/localEnvironment.js';
 assertLocalEnvironment(process.env);
 const { createLocalFirestore, initializeIdentity } = await import('../functions/lib/identity.js');
@@ -41,10 +40,17 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
       await assert.rejects(unlock('tr-40-kirsehir', 'early'), code('HEADQUARTERS_REQUIRED'));
       assert.equal((await db.doc(`v2Players/${uid}/commands/early`).get()).exists, false);
     });
-    // Ş3 will write this document; until it lands the test writes it in the same shape.
-    const now = Timestamp.now();
-    await db.doc(`v2Companies/${co}/state/cities`).set({ schemaVersion: 1, rulesVersion: 'city_unlock_v1', headquartersCityId: 'tr-06-ankara',
-      freeNeighbourCityIds: freeNeighbourCityIds(network, 'tr-06-ankara'), unlockedCityIds: [], selectedAt: now, updatedAt: now });
+    await t.test('selectHeadquarters: eight concurrent first selections, one wins; once per player', async () => {
+      const results = await Promise.allSettled(Array.from({ length: 8 }, (_, i) =>
+        C.selectHeadquartersCommand(db, auth, req(`hq_${i}`, { cityId: 'tr-06-ankara' }))));
+      assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+      for (const r of results.filter(r => r.status === 'rejected')) assert.equal(r.reason.details?.code, 'HEADQUARTERS_ALREADY_SELECTED');
+      await assert.rejects(C.selectHeadquartersCommand(db, auth, req('hq_other', { cityId: 'tr-50-nevsehir' })), code('HEADQUARTERS_ALREADY_SELECTED'));
+      const state = (await db.doc(`v2Companies/${co}/state/cities`).get()).data();
+      assert.equal(state.headquartersCityId, 'tr-06-ankara');
+      assert.deepEqual(state.freeNeighbourCityIds, freeNeighbourCityIds(network, 'tr-06-ankara'));
+      cleanup.push(...Array.from({ length: 8 }, (_, i) => db.doc(`v2Players/${uid}/commands/hq_${i}`)), db.doc(`v2Players/${uid}/commands/hq_other`));
+    });
     await t.test('eight concurrent unlocks of one city with different keys: one payment, one ledger row', async () => {
       const results = await Promise.allSettled(Array.from({ length: 8 }, (_, i) => unlock('tr-40-kirsehir', `same_${i}`)));
       assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);

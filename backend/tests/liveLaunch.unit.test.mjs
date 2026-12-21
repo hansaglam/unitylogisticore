@@ -42,11 +42,11 @@ test('10 Dec: Firestore TTL on expiresAt for command receipts and command rate c
 test('10 Dec: live callable list closes getMyMarketState, getMyWorldEvents (unused by the client), the dev offer generator and localHealth; İ3 reroute and road events stay closed until İ9', async () => {
   const source = await readFile(new URL('../functions/src/index.ts', import.meta.url), 'utf8');
   const exported = [...source.matchAll(/^export const (\w+) = /gm)].map(m => m[1]);
-  assert.equal(exported.length, 51);
+  assert.equal(exported.length, 52);
   assert.ok(Object.isFrozen(LIVE_CALLABLES) && Object.isFrozen(LIVE_CLOSED_CALLABLES));
   assert.deepEqual(Object.keys(LIVE_CLOSED_CALLABLES).sort(), ['clearMyPushToken', 'deleteMyAccount', 'generateCompanyContractOffers', 'getMyCityState',
     'getMyFacilityMoments', 'getMyMarketState', 'getMyRoadEvents', 'getMyWorldEvents', 'localHealth', 'registerMyPushToken', 'rerouteDelivery',
-    'resolveFacilityMoment', 'unlockCity']);
+    'resolveFacilityMoment', 'selectHeadquarters', 'unlockCity']);
   for (const name of Object.keys(LIVE_CLOSED_CALLABLES)) assert.ok(!LIVE_CALLABLES.includes(name), name);
   assert.equal(new Set(LIVE_CALLABLES).size, LIVE_CALLABLES.length);
   assert.equal(LIVE_CALLABLES.length, 38);

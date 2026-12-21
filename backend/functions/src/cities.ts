@@ -72,6 +72,38 @@ export function unlockBlocker(cityId: string, cities: CityState | null, level: n
   return null;
 }
 
+export function validateSelectHeadquartersPayload(payload: unknown): { cityId: string } {
+  return validateUnlockCityPayload(payload);
+}
+
+/** selectHeadquarters (§6a): once per player, any of the 81 cities, free. The facility moves with it logically
+ * (its city becomes the HQ: ramps, cold room, staff and queue stay in their documents). */
+export function selectHeadquartersCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+  const attempts = new WeakMap<Transaction, { state: CompanyState; exists: boolean }>();
+  return executeCommand(db, auth, data, {
+    name: "selectHeadquarters",
+    validate: validateSelectHeadquartersPayload,
+    async resolveCompany(tx, uid) {
+      const state = await readFoundation(tx, db, uid);
+      if (!state.economy) invalid();
+      attempts.set(tx, { state, exists: (await tx.get(cityStateRef(state))).exists });
+      return state.companyId;
+    },
+    async apply(tx, _uid, payload) {
+      const { state, exists } = attempts.get(tx)!;
+      const network = trRoadNetwork();
+      if (!cityTermsTable(network).has(payload.cityId)) throw new CommandError("CITY_NOT_FOUND");
+      if (exists) throw new CommandError("HEADQUARTERS_ALREADY_SELECTED");
+      const free = freeNeighbourCityIds(network, payload.cityId);
+      const timestamp = FieldValue.serverTimestamp();
+      tx.create(cityStateRef(state), { schemaVersion: 1, rulesVersion: CITY_UNLOCK_RULES_V1.version, headquartersCityId: payload.cityId,
+        freeNeighbourCityIds: free, unlockedCityIds: [], selectedAt: timestamp, updatedAt: timestamp });
+      return { headquartersCityId: payload.cityId, freeNeighbourCityIds: free,
+        openCityCount: openCityIds({ headquartersCityId: payload.cityId, freeNeighbourCityIds: free, unlockedCityIds: [] }, network).size };
+    },
+  });
+}
+
 /** unlockCity (§6b). Financial: BACKEND-03 receipt idempotency, never retried by the client. */
 export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
   const attempts = new WeakMap<Transaction, { state: CompanyState; cities: CityState | null }>();

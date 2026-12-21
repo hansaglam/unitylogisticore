@@ -11,7 +11,7 @@ const errors = {
   UNAUTHENTICATED: "unauthenticated", INVALID_ARGUMENT: "invalid-argument",
   // CITY_UNLOCK_CONTRACT §6b (Ş4).
   CITY_NOT_FOUND: "failed-precondition", CITY_ALREADY_OPEN: "already-exists", HEADQUARTERS_REQUIRED: "failed-precondition",
-  LEVEL_TOO_LOW: "failed-precondition",
+  LEVEL_TOO_LOW: "failed-precondition", HEADQUARTERS_ALREADY_SELECTED: "already-exists",
   UNSUPPORTED_PROTOCOL: "failed-precondition", IDEMPOTENCY_CONFLICT: "already-exists",
   PERMISSION_DENIED: "permission-denied", FAILED_PRECONDITION: "failed-precondition",
   RETRY_LATER: "unavailable", INTERNAL: "internal",

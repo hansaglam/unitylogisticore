@@ -18,6 +18,7 @@ import { readOffline, readOfflineStaff, writeOfflineRebase } from "./offlineEarn
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
 import { legacyCityId } from "./roadNetworkModel";
+import { readCityState } from "./cities";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
 export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v4";
@@ -306,10 +307,13 @@ export async function readMyFacilityState(db: Firestore, auth: { uid: string } |
         result: { hasCompany: !!state.companyData, economyReady: false, facilityReady: false } };
       const facility = await readFacility(tx, db, state);
       const counter = facility.ready ? (await tx.get(adCancelCounterRef(state))).data() : undefined;
+      // Ş3 (CITY_UNLOCK_CONTRACT §6a): the facility moved to the HQ; the shown city is the HQ's (old id form for a start city).
+      const cities = facility.ready ? await readCityState(tx, state) : null;
       const now = clockTime(clock), { currency, scale } = state.economy.config;
       return { protocolVersion: 1, serverTime: iso(now), result: facility.ready
         ? { hasCompany: true, economyReady: true, facilityReady: true, ...facilityDto(facility.catalog, facility.facility, state.economy.level, now,
-          adCancelUsedToday(counter, state.companyId, now)), currency, scale }
+          adCancelUsedToday(counter, state.companyId, now)),
+          facilityCityId: warehouseInputs(facility, cities?.headquartersCityId ?? null).facilityCityId, currency, scale }
         : { hasCompany: true, economyReady: true, facilityReady: false, currency, scale } };
     }, { readOnly: true });
   } catch (error) {
