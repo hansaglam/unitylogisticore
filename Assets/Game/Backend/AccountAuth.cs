@@ -326,7 +326,7 @@ namespace LogistiCore.Backend
         static void Complete(FirebaseAuth auth, Credential credential, Action<AccountSignInResult> done)
         {
             var current = auth.CurrentUser;
-            var link = current != null && current.IsAnonymous;
+            var link = LinksToCurrentUser(current != null, current != null && current.IsAnonymous);
             Task<AuthResult> task;
             try
             {
@@ -438,6 +438,15 @@ namespace LogistiCore.Backend
             if (!hasFirebaseAuth)
                 return GuestStep.Unavailable;
             return hasUser ? GuestStep.KeepSession : GuestStep.SignInAnonymously;
+        }
+
+        /// <summary>
+        /// Pure (owner, 22 Dec, item 4): a provider sign-in links to the current user when it is a guest (anonymous), so
+        /// the UID and its company stay (IDENTITY_CONTRACT); otherwise it signs in.
+        /// </summary>
+        internal static bool LinksToCurrentUser(bool hasUser, bool isAnonymous)
+        {
+            return hasUser && isAnonymous;
         }
 
         static Credential UpdatedCredential(AggregateException exception)

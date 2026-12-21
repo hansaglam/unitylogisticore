@@ -164,6 +164,27 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Guest_LaterSignsInFromSettings_TheProviderTapReachesTheAuthenticator()
+        {
+            // Owner, 22 Dec (item 4): the guest's anonymous user is what the Apple/Google sign-in links to
+            // (FirebaseAccountAuthenticator.LinksToCurrentUser); here the guest path reaches that sign-in.
+            var welcome = Welcome();
+            welcome.GuestButton.onClick.Invoke();
+            _auth.ReplyGuest(new AccountSignInResult(AccountSignInOutcome.SignedIn, "uid"));
+            Assert.IsFalse(welcome.IsOpen);
+
+            var settings = AccountSignInPanel.Open(_root.transform);
+            settings.UseAuthenticator(_auth);
+            Assert.IsTrue(settings.AppleButton.gameObject.activeSelf, "a guest (no link) is offered Apple");
+            Assert.IsTrue(settings.GoogleButton.gameObject.activeSelf, "and Google");
+            settings.AppleButton.onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { AccountProvider.Apple }, _auth.SignIns);
+            Assert.AreEqual(1, _auth.Guests, "no second guest session");
+            _auth.Reply(new AccountSignInResult(AccountSignInOutcome.Linked, "uid"));
+            Assert.IsFalse(settings.IsOpen);
+        }
+
+        [Test]
         public void Welcome_ASignInMarksItSeen()
         {
             var panel = Welcome();
