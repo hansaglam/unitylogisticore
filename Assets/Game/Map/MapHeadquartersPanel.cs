@@ -97,6 +97,8 @@ namespace LogistiCore.Map
         Text _confirmBody;
         Button _confirmYes;
         Button _confirmNo;
+        Image _cardFill;
+        Image _confirmFill;
 
         public bool IsOpen => gameObject.activeSelf;
         public Phase Current => _phase;
@@ -111,6 +113,8 @@ namespace LogistiCore.Map
         public string ChooseText => _chooseLabel != null ? _chooseLabel.text : string.Empty;
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string ConfirmTitleText => _confirmTitle != null ? _confirmTitle.text : string.Empty;
+        internal Image CardFill => _cardFill;
+        internal Image ConfirmFill => _confirmFill;
         public bool ConfirmOpen => _confirm != null && _confirm.gameObject.activeSelf;
         internal RectTransform CardRect => _card;
         internal MapHeadquartersLayout Layout => _layout;
@@ -603,6 +607,8 @@ namespace LogistiCore.Map
             const float u = 1f;
             _card = UiGlass.Panel(root, CardName, u, out var fill);
             fill.raycastTarget = true;
+            fill.color = OverlayWidgets.OpaqueCard;
+            _cardFill = fill;
             _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
             _body = UiGlass.Label(_card, "Body", UiType.Label, u);
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -691,6 +697,8 @@ namespace LogistiCore.Map
             dim.raycastTarget = true;
             _confirmCard = UiGlass.Panel(_confirm, "Card", u, out var confirmFill);
             confirmFill.raycastTarget = true;
+            confirmFill.color = OverlayWidgets.OpaqueCard;
+            _confirmFill = confirmFill;
             _confirmTitle = UiGlass.Label(_confirmCard, "Title", UiType.PanelTitle, u);
             _confirmBody = UiGlass.Label(_confirmCard, "Body", UiType.Body, u);
             _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;

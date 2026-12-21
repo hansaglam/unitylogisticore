@@ -119,6 +119,7 @@ namespace LogistiCore.Map
         Text _body;
         Text _status;
         Button _yes;
+        Image _cardFill;
         Button _no;
         bool _built;
         Phase _phase;
@@ -141,6 +142,7 @@ namespace LogistiCore.Map
         public Button Yes => _yes;
         public Button No => _no;
         internal RectTransform CardRect => _card;
+        internal Image CardFill => _cardFill;
 
         /// <summary>Opens the confirmation for a locked city of the backend's city state; false when it is not locked.</summary>
         public static MapCityUnlockDialog Open(Transform anchor, string cityId)
@@ -388,6 +390,8 @@ namespace LogistiCore.Map
             const float u = 1f;
             _card = UiGlass.Panel(root, "Card", u, out var fill);
             fill.raycastTarget = true;
+            fill.color = OverlayWidgets.OpaqueCard;
+            _cardFill = fill;
             _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
             _body = UiGlass.Label(_card, "Body", UiType.Body, u);
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;

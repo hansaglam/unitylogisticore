@@ -130,6 +130,35 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
+        /// Owner's Play at 75076f6 (2a, 2b, 4): city names and the map's event icons showed through the HQ panel and
+        /// the dialogs. Every card is opaque, and each overlay opens as the root canvas's last child, above the HUD
+        /// and the city panel. (The map's markers and event icons are world sprites under a Screen Space Overlay
+        /// canvas, so an opaque card is enough to hide them.)
+        /// </summary>
+        [Test]
+        public void Cards_AreOpaque_AndOpenAboveTheRestOfTheCanvas()
+        {
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
+            Root(844f, 390f);
+            var hud = new GameObject("HudAfter", typeof(RectTransform));
+            hud.transform.SetParent(_root.transform, false);
+            var panel = MapHeadquartersPanel.Open(_root.transform);
+            panel.Fit(844f, 390f, new Rect(0f, 0f, 844f, 390f));
+            Assert.AreEqual(1f, panel.CardFill.color.a, 0.0001f, "the HQ card is opaque");
+            Assert.AreEqual(_root.transform.childCount - 1, panel.transform.GetSiblingIndex(), "the HQ panel draws last");
+            panel.Select("tr-42-konya", false);
+            panel.ChooseButton.onClick.Invoke();
+            Assert.IsTrue(panel.ConfirmOpen);
+            Assert.AreEqual(1f, panel.ConfirmFill.color.a, 0.0001f, "the HQ confirm card is opaque");
+            panel.SetOpen(false);
+
+            var dialog = MapCityUnlockDialog.Open(_root.transform, "tr-35-izmir");
+            Assert.IsNotNull(dialog);
+            Assert.AreEqual(1f, dialog.CardFill.color.a, 0.0001f, "the unlock card is opaque");
+            Assert.AreEqual(_root.transform.childCount - 1, dialog.transform.GetSiblingIndex(), "the unlock dialog draws last");
+        }
+
+        /// <summary>
         /// Screen pixels: the face at least a secondary button's 36 pt, the touch area 44 pt, the label at its
         /// style's size and inside its box. A design point is <see cref="UiScale.Factor(float)"/> pixels.
         /// </summary>

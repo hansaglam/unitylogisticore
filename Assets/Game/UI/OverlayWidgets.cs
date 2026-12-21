@@ -20,6 +20,12 @@ namespace LogistiCore.UI
         public static readonly Color PanelBackdrop = MapHudPalette.Ground;
         public static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
 
+        /// <summary>
+        /// A panel or dialog card's fill: the panel glass colour made opaque (owner's rule: panels are opaque), so no
+        /// map label, marker or event icon shows through it (as Settings' card).
+        /// </summary>
+        public static readonly Color OpaqueCard = new Color(MapHudPalette.Glass.r, MapHudPalette.Glass.g, MapHudPalette.Glass.b, 1f);
+
         public static RectTransform Node(Transform parent, string name)
         {
             var item = new GameObject(name, typeof(RectTransform));
