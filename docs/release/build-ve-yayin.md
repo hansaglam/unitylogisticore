@@ -1,6 +1,6 @@
 # Android ve iOS build ve yayın (İ8)
 
-12 Aralık 2026'da yazıldı. Bu belge bilgi ve adım listesidir. `ProjectSettings/` bu işte **değiştirilmedi**: aşağıdaki "Sahibin yapacağı ayar değişiklikleri" listesindeki ayarları sahibi Unity'de kendisi yapar. Mağaza hesapları, imza anahtarları ve Firebase dosyaları için ayrıca bkz. `docs/release/sahibin-yapacaklari.md`.
+12 Aralık 2026'da yazıldı, 21 Aralık'ta (İ9) güncellendi. Bu belge bilgi ve adım listesidir. İ9'da `ProjectSettings.asset` içinde yalnız `bundleVersion` `2.0.0` yapıldı (sahibinin isteğiyle, metin düzenlemesi); geri kalanı için aşağıdaki "Sahibin yapacağı ayar değişiklikleri" listesindeki ayarları sahibi Unity'de kendisi yapar. Mağaza hesapları, imza anahtarları ve Firebase dosyaları için ayrıca bkz. `docs/release/sahibin-yapacaklari.md`.
 
 ## 1. Canlı uygulamayla karşılaştırma
 
@@ -10,10 +10,10 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 | --- | --- | --- | --- | --- |
 | Android paket adı | `com.ethemsincar.logisticore` | `app.json:18`, `app.config.js` (android.package), `android/app/build.gradle:90,92` | `applicationIdentifier.Android: com.ethemsincar.logisticore` (satır 173) | Aynı |
 | iOS bundle id | `com.ethemsincar.logisticore` | `app.json:27`, `app.config.js:166`, `ios/LogistiCore.xcodeproj/project.pbxproj:408,443` | `applicationIdentifier.iPhone: com.ethemsincar.logisticore` (satır 175) | Aynı |
-| Android versionCode | **33** | `app.json:19`, `android/app/build.gradle:95`; `docs/release-audit/V1_1_PHASE_5_COMBINED_INTERNAL_QA_RELEASE_READINESS.md:42` "`1.0.32 (33)`" | `AndroidBundleVersionCode: 1` | **Yükseltilmeli** (> 33) |
-| Android versionName | `1.0.32` | `app.json:5`, `build.gradle:96` | `bundleVersion: 1.0` | **Yükseltilmeli** (`2.0.0`) |
-| iOS CFBundleShortVersionString | Repoda çelişkili: `app.json` 1.0.32, `project.pbxproj:401,436` `MARKETING_VERSION = 1.0.1` | — | `bundleVersion: 1.0` | **2.0.0** olmalı; App Store Connect'teki son sürümden büyük |
-| iOS CFBundleVersion (build) | Repoda `2` (`app.json:28` `"buildNumber": "2"`, `project.pbxproj:387,427`). Eski raporlar App Store Connect geçmişinin repoda olmadığını söylüyor (`docs/release-audit/APP_STORE_REJECTION_DEPLOY_AND_RESUBMIT_REPORT.md:128`) | — | `buildNumber.iPhone: 0` | **Sahibi App Store Connect > TestFlight'tan son build numarasını okumalı** |
+| Android versionCode | **33** | `app.json:19`, `android/app/build.gradle:95`; `docs/release-audit/V1_1_PHASE_5_COMBINED_INTERNAL_QA_RELEASE_READINESS.md:42` "`1.0.32 (33)`" | `AndroidBundleVersionCode: 1` (yer tutucu) | **Bekliyor:** gerçek sayıyı sahibi verir (> 33, öneri 200). 1 bilerek bırakıldı; kontrol menüsü MISSING der |
+| Android versionName | `1.0.32` | `app.json:5`, `build.gradle:96` | `bundleVersion: 2.0.0` | **Yapıldı** (İ9) |
+| iOS CFBundleShortVersionString | Repoda çelişkili: `app.json` 1.0.32, `project.pbxproj:401,436` `MARKETING_VERSION = 1.0.1` | — | `bundleVersion: 2.0.0` | **Yapıldı** (İ9); App Store Connect'teki son sürümden büyük olduğu yüklemede görülür |
+| iOS CFBundleVersion (build) | Repoda `2` (`app.json:28` `"buildNumber": "2"`, `project.pbxproj:387,427`). Eski raporlar App Store Connect geçmişinin repoda olmadığını söylüyor (`docs/release-audit/APP_STORE_REJECTION_DEPLOY_AND_RESUBMIT_REPORT.md:128`) | — | `buildNumber.iPhone: 0` (yer tutucu) | **Bekliyor:** sahibi App Store Connect > TestFlight'tan son build numarasını okuyup verir. 0 bilerek bırakıldı; kontrol menüsü MISSING der |
 | iOS cihaz ailesi | **Yalnız iPhone** | bkz. bölüm 2 | `targetDevice: 2` (iPhone + iPad) | Karar: bölüm 2 |
 | iOS en düşük sürüm | 15.1 | `project.pbxproj:395` `IPHONEOS_DEPLOYMENT_TARGET = 15.1` | `iOSTargetOSVersionString: 15.0` | Sorun değil (daha geniş) |
 | Android minSdk / targetSdk | 24 / 36 (Expo/React Native varsayılanı; `node_modules/react-native/gradle/libs.versions.toml:3-4`, değer build çıktısından doğrulanmadı) | — | `AndroidMinSdkVersion: 25`, `AndroidTargetSdkVersion: 0` (yüklü en yüksek) | minSdk 25: Android 7.0 (API 24) cihazlar güncellemeyi almaz. Bilinçli karar olarak kalabilir |
@@ -48,11 +48,11 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 
 ## 4. Sahibin yapacağı ayar değişiklikleri (Player Settings)
 
-Hiçbiri bu dalda yapılmadı. Sahibi Unity'de `Edit > Project Settings > Player` altında yapar, sonra `ProjectSettings.asset` farkını kendisi commit eder.
+Yalnız 1. satır yapıldı (İ9, `bundleVersion: 2.0.0`). Diğerlerini sahibi Unity'de `Edit > Project Settings > Player` altında yapar, sonra `ProjectSettings.asset` farkını kendisi commit eder.
 
 | # | Yer | Bugün | Olması gereken | Neden |
 | --- | --- | --- | --- | --- |
-| 1 | Other Settings > Version (her iki platform) | `1.0` | `2.0.0` | Canlı 1.0.32'den büyük |
+| 1 | Other Settings > Version (her iki platform) | `2.0.0` (İ9'da yapıldı) | `2.0.0` | Canlı 1.0.32'den büyük |
 | 2 | Android > Other Settings > Bundle Version Code | `1` | `200` (bkz. bölüm 5) | Canlı 33'ten büyük olmalı |
 | 3 | iOS > Other Settings > Build | `0` | `200` veya App Store Connect'teki son build'den büyük bir tamsayı | Aynı sürüm içinde build numarası tekrar kullanılamaz |
 | 4 | iOS > Other Settings > Target Device | iPhone + iPad | iPhone Only (öneri, bölüm 2) | Canlı uygulamayla aynı |
@@ -64,6 +64,26 @@ Hiçbiri bu dalda yapılmadı. Sahibi Unity'de `Edit > Project Settings > Player
 | 10 | iOS > Other Settings > Signing Team ID | boş | Apple Team ID (isteğe bağlı) | Boş kalırsa imza Xcode'da elle seçilir |
 
 Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backend IL2CPP (Android `scriptingBackend.Android: 1`; iOS her zaman IL2CPP), Target Architectures ARM64 (`AndroidTargetArchitectures: 2`), Minimum API Level 25, iOS 15.0, yalnız yatay yön.
+
+## 4a. Kontrol menüsü: LogistiCore/Release/Check Release Settings (İ9)
+
+`Assets/Game/Editor/ReleaseSettingsMenu.cs`. Player Settings'i okur, Console'a tek bir rapor yazar, **hiçbir ayarı değiştirmez**. Keystore ve anahtar şifrelerini okumaz; keystore için yalnız dosya adı ve alias görünür. Kurallar saf mantıkta (`ReleaseSettingsCheck.cs`), testleri `ReleaseSettingsCheckTests`.
+
+| Satır | OK şartı |
+| --- | --- |
+| Version | `MAJOR.MINOR.PATCH` ve canlı `1.0.32`'den büyük |
+| Android versionCode | 33'ten büyük |
+| iOS build number | Pozitif tamsayı; Android versionCode'dan farklıysa DECIDE (kural ikisini aynı tutar) |
+| Android application id / iOS bundle id | `com.ethemsincar.logisticore` |
+| Android keystore | Custom Keystore açık, dosya ve alias seçili |
+| Apple team id | Dolu (boşsa imza Xcode'da elle seçilir) |
+| Splash logo | Splash kapalı, ya da Unity logosu kapalı ve en az bir kendi logomuz var |
+| iOS target device | iPhone Only; değilse DECIDE (bölüm 2) |
+| Client environment | `ClientEnvironmentSettings.Load()` (yerel override önce) `Production` ise. LIVE_HOLD kapalı kaldıkça MISSING beklenir |
+| iOS app icon | Application ve App Store (Marketing) ikonları dolu |
+| Android app icon | Legacy dolu (adaptive boşsa detayda yazar); Android Build Support yoksa MISSING |
+
+Bugünkü beklenen rapor (21 Aralık): Version ve iki id OK; versionCode, iOS build, keystore, team id, splash, environment, iki ikon MISSING; target device DECIDE.
 
 ## 5. Sürüm numarası kuralı
 

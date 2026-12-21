@@ -1261,3 +1261,14 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 |---|---|---|---|
 | İ9L.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientLiveHoldSwitchTests` (8) yeşil; mevcut LIVE_HOLD testleri (`LiveHoldMessageTests`, `ClientCommandSessionTests.LiveFunctionsInvoker_StaysHold`, `FacilityCommandFailuresTests`, `ClientDailyTests`, `AccountTests`, `MapJobsAcceptTests`) değişmeden yeşil | `feat/i9-ortam-livehold` |
 | İ9L.2 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**): bir iş kabul et, günlük ödül al, tesiste inşa dene | Öncekiyle aynı: komutlar LIVE_HOLD mesajıyla düşer, okumalar çalışır | `feat/i9-ortam-livehold` |
+
+#### İ9 sürüm (ui). Sürüm 2.0.0 ve sürüm ayarları kontrol menüsü — dal: `feat/i9-surum-build`
+
+`ProjectSettings.asset` içinde yalnız `bundleVersion` `1.0` → `2.0.0` oldu. Android versionCode (1) ve iOS Build (0) bilerek yer tutucu kaldı; gerçek sayıları sahibi verir. Paket adı/bundle id değişmedi (`com.ethemsincar.logisticore`). Yeni salt okunur menü: **LogistiCore/Release/Check Release Settings** (ayrıntı `docs/release/build-ve-yayin.md` bölüm 4a).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9S.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (28 test), yeni kırmızı yok | `feat/i9-surum-build` |
+| İ9S.2 | Player Settings > Other Settings > Version | `2.0.0` (iOS ve Android) | `feat/i9-surum-build` |
+| İ9S.3 | **LogistiCore/Release/Check Release Settings** | Console'da tek sarı rapor: Version, Android application id, iOS bundle id OK; versionCode, iOS build, keystore, team id, splash, environment, iOS/Android ikon MISSING; iOS target device DECIDE. Şifre hiçbir yerde görünmez | `feat/i9-surum-build` |
+| İ9S.4 | Menüden sonra `git status` | `ProjectSettings/` değişmemiş (menü salt okunur) | `feat/i9-surum-build` |
