@@ -424,7 +424,12 @@ namespace LogistiCore.UI
             var labelsMissing = _tileLabels[TileScore].text.Length == 0 || _dailyLabel.text.Length == 0 || _title.text.Length == 0;
             var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed);
             if (!labelsMissing && _hasPresented && key.Same(_presented))
+            {
+                // The Daily card's source is not part of the key: a source bound since the last present (the demo,
+                // or a live read that landed) still shows its countdown.
+                PresentCountdown(false);
                 return;
+            }
             _presented = key;
             _hasPresented = true;
 
@@ -559,7 +564,13 @@ namespace LogistiCore.UI
                 return;
             var live = ClientFacilityFunctionsInvoker.SessionReady();
             if (live && (_daily.Source == null || _daily.Source.IsDemo))
-                _daily.Bind(new DailyLiveSource());
+            {
+                // The card counts down from this source before the Daily screen is ever opened, so it reads once
+                // now (opening the screen reads again; the source keeps one read in flight).
+                var source = new DailyLiveSource();
+                _daily.Bind(source);
+                source.Refresh();
+            }
             else if (!live && (_daily.Source == null || !_daily.Source.IsDemo))
                 _daily.BindDemo();
         }
