@@ -1,4 +1,5 @@
 using System;
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -809,21 +810,10 @@ namespace LogistiCore.Map
             center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             if (scope == MapScope.Turkey)
             {
-                FitCitiesInside(
-                    center,
-                    size,
-                    aspect,
-                    Screen.width,
-                    Screen.height,
-                    Screen.safeArea,
-                    _worldMin,
-                    _worldMax,
-                    out center,
-                    out size);
-                // The play area (owner, 21 Dec) has the last word: never farther, never past its edge.
-                size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(scope, aspect));
+                // Owner, 21 Dec: the whole of Türkiye with a little room, clear of the top chips and the tab bar,
+                // inside the play area.
+                TurkeyOpening(aspect, Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height), out center, out size);
                 Travel(scope, size, out travelMin, out travelMax);
-                center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             }
 
             // A selected city stays in the map the open panel leaves free: the frame slides for it, never zooms.
@@ -894,6 +884,20 @@ namespace LogistiCore.Map
                 travelMin.x -= Mathf.Max(0f, hole.xMin) * units;
             else if (scope == MapScope.SouthAmerica)
                 travelMin.y -= Mathf.Max(0f, hole.yMin) * units;
+        }
+
+        /// <summary>
+        /// The opening Türkiye view (pure): Türkiye's extent with <see cref="MapPlayArea.OpeningMargin"/> fitted
+        /// into the map the HUD leaves free (<see cref="MapPlayArea.FreeMap"/>: below the top chips, above the
+        /// floating tab bar), at the play area's farthest zoom at most and inside the play area.
+        /// <paramref name="point"/> is screen pixels per design point (<see cref="UiScale.Screen"/>).
+        /// </summary>
+        public static void TurkeyOpening(float aspect, float screenWidth, float screenHeight, Rect safeArea, float point, out Vector2 center, out float size)
+        {
+            var free = MapPlayArea.FreeMap(screenWidth, screenHeight, safeArea, point);
+            MapPlayArea.OpeningFrame(aspect, screenWidth, screenHeight, free, out center, out size);
+            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(MapScope.Turkey, aspect));
+            center = MapPlayArea.Clamp(center, size, aspect);
         }
 
         /// <summary>

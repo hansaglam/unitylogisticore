@@ -110,21 +110,16 @@ namespace LogistiCore.Tests
                 camera.aspect = aspect;
                 var rig = cameraObject.AddComponent<MapCameraRig>();
                 rig.FocusTurkey();
-                MapFrames.WorldPresentation(out var worldMin, out var worldMax);
-                MapCameraRig.FitCitiesInside(
-                    center,
-                    size,
+                // Owner, 21 Dec: the opening view is the whole of Türkiye with a little room, clear of the top chips
+                // and the tab bar, inside the play area (MapCameraRig.TurkeyOpening), not the old FitCitiesInside frame.
+                MapCameraRig.TurkeyOpening(
                     aspect,
                     Screen.width,
                     Screen.height,
                     Screen.safeArea,
-                    worldMin,
-                    worldMax,
+                    LogistiCore.UI.UiScale.Screen(Screen.height),
                     out var framedCenter,
                     out var framedSize);
-                // Owner, 21 Dec: the play area has the last word on the frame.
-                framedSize = Mathf.Min(framedSize, MapPlayArea.MaximumOrthographicSize(aspect));
-                framedCenter = MapPlayArea.Clamp(framedCenter, framedSize, aspect);
                 Assert.AreEqual(framedCenter.x, rig.TargetCenter.x, 0.02f);
                 Assert.AreEqual(framedCenter.y, rig.TargetCenter.y, 0.02f);
                 Assert.AreEqual(framedSize, rig.TargetOrthographicSize, 0.02f);

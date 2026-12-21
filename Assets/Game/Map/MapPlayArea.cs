@@ -1,3 +1,4 @@
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -7,7 +8,8 @@ namespace LogistiCore.Map
     /// far Aegean shore (23°E) to the Caspian's west shore (49°E), and from just south of Cyprus (34°N) to the middle
     /// of the Black Sea (44°N), in the map's Web Mercator projection. The view never shows past it: the farthest zoom
     /// fits the rectangle's limiting side for the screen's aspect, and a pan eases into the edge instead of stopping
-    /// dead. Pure and allocation-free.
+    /// dead. The opening view fits Türkiye with a little room inside the map the top chips and the floating tab bar
+    /// leave free. Pure and allocation-free.
     /// </summary>
     public static class MapPlayArea
     {
@@ -15,6 +17,12 @@ namespace LogistiCore.Map
         public const double MaxLongitude = 49d;
         public const double MinLatitude = 34d;
         public const double MaxLatitude = 44d;
+
+        /// <summary>Türkiye's extent times this fits the free map at the opening: a little room on every side.</summary>
+        public const float OpeningMargin = 1.06f;
+
+        /// <summary>Design points kept between Türkiye's frame and the top chips, and above the tab bar.</summary>
+        public const float HudGapPoints = 4f;
 
         /// <summary>A pan slows down within this share of the visible half extent from the edge…</summary>
         public const float SoftZoneShare = 0.12f;
@@ -58,6 +66,61 @@ namespace LogistiCore.Map
             var halfWidth = size * aspect;
             return center.x - halfWidth >= min.x - tolerance && center.x + halfWidth <= max.x + tolerance
                 && center.y - size >= min.y - tolerance && center.y + size <= max.y + tolerance;
+        }
+
+        /// <summary>
+        /// The map the HUD leaves free, in screen pixels: the safe area less the top chips' band
+        /// (<see cref="UiMetrics.TopBand"/>, at most 34 % of the safe height, as <see cref="MapCommandLayout"/> keeps
+        /// it) and the floating tab bar (<see cref="AppTabBarLayout"/>: 8 pt above the lower edge, 48 pt high), each
+        /// with <see cref="HudGapPoints"/> more, and an 8 pt edge at the sides. <paramref name="point"/> is screen
+        /// pixels per design point (<see cref="UiScale.Screen"/>; tests pass <see cref="UiScale.Factor(float)"/>).
+        /// </summary>
+        public static Rect FreeMap(float screenWidth, float screenHeight, Rect safeArea, float point)
+        {
+            var width = Mathf.Max(1f, screenWidth);
+            var height = Mathf.Max(1f, screenHeight);
+            var safe = safeArea.width < 1f || safeArea.height < 1f ? new Rect(0f, 0f, width, height) : safeArea;
+            if (point < 1f)
+                point = 1f;
+
+            var edge = UiMetrics.Edge * point;
+            var gap = HudGapPoints * point;
+            var band = Mathf.Min(UiMetrics.TopBand * point, safe.height * 0.34f);
+            var top = safe.yMax - band - gap;
+            var bottom = Mathf.Max(safe.yMin, edge) + UiMetrics.TabBarHeight * point + gap;
+            var left = safe.xMin + edge;
+            var right = safe.xMax - edge;
+            if (top - bottom < 48f || right - left < 48f)
+                return safe;
+            return Rect.MinMaxRect(left, bottom, right, top);
+        }
+
+        /// <summary>
+        /// The opening view: Türkiye's extent (<see cref="MapFrames.Turkey"/>) times <see cref="OpeningMargin"/>
+        /// fitted into <paramref name="free"/>, never farther than <see cref="MaximumOrthographicSize"/>, and moved
+        /// the least it needs to stay inside the rectangle.
+        /// </summary>
+        public static void OpeningFrame(float aspect, float screenWidth, float screenHeight, Rect free, out Vector2 center, out float size)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            MapFrames.Turkey(out var turkeyMin, out var turkeyMax);
+            MapViewMath.FitInViewport(turkeyMin, turkeyMax, aspect, OpeningMargin, free, screenWidth, screenHeight, out center, out size);
+            var farthest = MaximumOrthographicSize(aspect);
+            if (size > farthest)
+            {
+                // Too little room for the margin: keep Türkiye centred in the free map at the farthest zoom.
+                size = farthest;
+                if (screenWidth >= 1f && screenHeight >= 1f)
+                {
+                    var focus = (turkeyMin + turkeyMax) * 0.5f;
+                    var nx = free.center.x / screenWidth;
+                    var ny = free.center.y / screenHeight;
+                    center = new Vector2(focus.x - (nx - 0.5f) * 2f * size * aspect, focus.y - (ny - 0.5f) * 2f * size);
+                }
+            }
+
+            center = Clamp(center, size, aspect);
         }
 
         /// <summary>
