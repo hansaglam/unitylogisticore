@@ -1,0 +1,19 @@
+/* LogistiCore account deletion page. Local file only: no web fonts, no images, no remote resources. */
+:root { color-scheme: light dark; --text: #1d2430; --muted: #5a6474; --line: #d9dee6; --accent: #0b6bcb; --bg: #ffffff; --panel: #f4f6f9; }
+@media (prefers-color-scheme: dark) {
+  :root { --text: #e6e9ee; --muted: #a3acb9; --line: #333b47; --accent: #6cb2ff; --bg: #12161c; --panel: #1b2129; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+header { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1rem; }
+h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.3rem; margin: 2.5rem 0 .75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; }
+nav ul { list-style: none; display: flex; gap: 1rem; padding: 0; margin: 0; }
+a { color: var(--accent); }
+ol, ul { padding-left: 1.4rem; }
+li { margin: .25rem 0; }
+.note { background: var(--panel); border-radius: .5rem; padding: .75rem 1rem; }
+.muted { color: var(--muted); font-size: .9rem; }
+kbd, code { font: inherit; font-weight: 600; }

@@ -1,4 +1,4 @@
-# Canlı Firestore kuralları ve indeksler (İ9)
+# Canlı Firestore kuralları, indeksler ve hesap silme sayfası (İ9)
 
 21 Aralık 2026. Dal: `feat/i9-kurallar-indeks`. **Deploy yapılmadı.** Bu belgedeki komutları yalnız sahip, kendi makinesinde ve kendi Firebase oturumuyla, canlı geçiş günü çalıştırır. Planın tamamı: `docs/backend/PRODUCTION_ENTRYPOINT_PLAN.md` (adım 7 bu belgedir).
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | `backend/firestore.rules` | Tek kural: her yol için `allow read, write: if false;` | İstemci Firestore'u hiç okumaz ve yazmaz; her şey Cloud Functions callable'larından geçer (Admin SDK kurallara tabi değildir). Emulator ve canlı aynı dosyayı kullanır; emulator/demo dalı yok. |
 | `backend/firestore.indexes.json` | Bileşik indeks yok; iki TTL politikası (`commands.expiresAt`, `rateLimits.expiresAt`, 30 gün) | Aşağıdaki sorgu listesine bakın. |
-| `backend/firebase.production.json` | Canlı yapılandırması: yalnız `firestore` (kurallar + indeksler). Proje kimliği **yok**. | `firebase.json` emulator için kalır. `functions` bölümü canlı giriş noktası (`PRODUCTION_ENTRYPOINT_PLAN` bölüm 1.2) yazılınca eklenir; bugünkü `index.ts` emulator dışında yüklenmeyi reddeder, bu yüzden bu dosyadan functions deploy edilemez. |
+| `backend/firebase.production.json` | Canlı yapılandırması: `firestore` (kurallar + indeksler) ve `hosting` (hesap silme sayfası, bölüm 4). Proje kimliği **yok**. | `firebase.json` emulator için kalır. `functions` bölümü canlı giriş noktası (`PRODUCTION_ENTRYPOINT_PLAN` bölüm 1.2) yazılınca eklenir; bugünkü `index.ts` emulator dışında yüklenmeyi reddeder, bu yüzden bu dosyadan functions deploy edilemez. |
 
 `.firebaserc` repoya girmez (`.gitignore`). Proje her komutta `--project <PROJECT_ID>` ile açıkça seçilir.
 
@@ -55,3 +55,29 @@ npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --o
 
 - **Kurallar:** Console > Firestore > Rules > geçmişten önceki sürümü seçip yayınlayın; ya da 2. adımda kopyaladığınız dosyayı `firestore.rules` yerine koyup aynı deploy komutunu `--only firestore:rules` ile çalıştırın. Repodaki dosya değişmez.
 - **İndeksler:** Bu deploy bileşik indeks eklemez ve (`--force` olmadan) silmez; geri alınacak bir şey yoktur. TTL politikası istenmezse Console > Firestore > TTL'den kaldırılır (belgeler silinmez, yalnız otomatik silme durur).
+
+## 4. Hesap silme sayfası (Firebase Hosting)
+
+Dosyalar: `backend/hosting/public/hesap-silme/index.html` ve `style.css`. Tek sayfa, üç dil (tr, en, de; üstteki bağlantılar `#tr`, `#en`, `#de`). JavaScript, form, görsel, web fontu, çerez veya izleme yok; sayfa hiçbir dış adrese istek yapmaz. Hosting yapılandırması yalnız `firebase.production.json`'da (`firebase.json` emulator için kalır).
+
+İçerik `docs/api-contracts/ACCOUNT_CONTRACT.md`'ye göredir: oyunda Ayarlar → Hesap → Hesabı sil, onay kelimesi (SİL / DELETE / LÖSCHEN), silinenler, saklanmayanlar, 30 günlük işlem kaydı kuralı (silmede beklemeden silinir), oyunu açamayanlar için e-posta yolu.
+
+**Sahip doldurur:** sayfada üç yerde `<DESTEK_EPOSTA>` yer tutucusu var (HTML'de `&lt;DESTEK_EPOSTA&gt;`). Gerçek adres yazılınca isteğe bağlı olarak `<a href="mailto:...">` bağlantısı yapılabilir (test `mailto:` bağlantısına izin verir, başka dış bağlantıya izin vermez).
+
+**Yapılandırma** (`firebase.production.json` `hosting`): `public: hosting/public`; `/` ve `/delete-account` → `/hesap-silme/` yönlendirmesi; başlıklar: `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` (kamera, mikrofon, konum kapalı), 5 dakikalık önbellek.
+
+**Mağazanın istediği adres biçimi:** `https://<PROJECT_ID>.web.app/hesap-silme/` (aynı sayfa `https://<PROJECT_ID>.firebaseapp.com/hesap-silme/` adresinden de açılır; özel alan adı bağlanırsa `https://<ALAN_ADI>/hesap-silme/`). Bu adres:
+- Google Play Console > App content > **Data safety** > "Delete account URL" alanına girilir (Play şartı: oyunu kurmadan silme isteği yapılabilen, uygulama adını gösteren sayfa);
+- oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (`Assets/Game/Backend/AccountAuth.cs`; canlı geçişte sahibiyle, bu dalda değiştirilmedi);
+- App Store Connect'te zorunlu değildir (Apple uygulama içi silmeyi ister), ama destek sayfası olarak kullanılabilir.
+
+**Deploy (sahip çalıştırır, `backend/` klasöründe):**
+
+```sh
+npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --only hosting --dry-run
+npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --only hosting
+```
+
+Kontrol: `https://<PROJECT_ID>.web.app/hesap-silme/` açılır, üç dil görünür, tarayıcı geliştirici araçlarında başka adrese istek yok.
+
+**Geri dönüş:** Firebase Console > Hosting > Release history > önceki sürümde **Rollback**. Projede önceden Hosting yayını yoksa: `npx firebase hosting:disable --project <PROJECT_ID>` siteyi kapatır (sahibin kararı).

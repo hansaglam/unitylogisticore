@@ -1289,3 +1289,7 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 ### İ9 backend: Firestore kuralları ve indeksler — dal: `feat/i9-kurallar-indeks`
 
 Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm run check` ve `npm run test:emulators` (yeni `firestoreRules` testleri). Deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.
+
+### İ9 backend: hesap silme web sayfası — dal: `feat/i9-kurallar-indeks`
+
+Unity'de kontrol edilecek bir şey yok. Sahip isterse `backend/hosting/public/hesap-silme/index.html` dosyasını tarayıcıda açıp üç dili okuyabilir (sayfa dış adrese istek yapmaz). Test: `npm run check` içinde `deletionPage.unit.test.mjs`.
