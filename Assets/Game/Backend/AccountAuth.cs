@@ -176,6 +176,13 @@ namespace LogistiCore.Backend
     {
         bool IsAvailable(AccountProvider provider);
         void SignIn(AccountProvider provider, Action<AccountSignInResult> done);
+
+        /// <summary>
+        /// "Continue as guest" (owner, 22 Dec): an anonymous Firebase session, so the backend reads carry a user. Keeps an
+        /// existing session (guest or linked) instead of making a second user.
+        /// </summary>
+        void SignInAsGuest(Action<AccountSignInResult> done);
+
         bool IsSignedIn { get; }
 
         /// <summary>The provider the current user is linked to; <see cref="AccountLink.None"/> for a guest (anonymous) or no user.</summary>
@@ -372,6 +379,65 @@ namespace LogistiCore.Backend
                 var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
                 done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
             });
+        }
+
+        /// <summary>
+        /// Owner, 22 Dec: "Continue as guest" signs in anonymously. Only where this build has a Firebase app
+        /// (<see cref="FirebaseClient.SdkAppReady"/>: the validated local emulator today, the live project only after
+        /// the live switch), so the decision follows the environment, not a build flag. Never a second user.
+        /// </summary>
+        public void SignInAsGuest(Action<AccountSignInResult> done)
+        {
+            if (done == null)
+                return;
+            var auth = _auth();
+            var current = auth != null ? auth.CurrentUser : null;
+            switch (GuestStepFor(auth != null, current != null))
+            {
+                case GuestStep.Unavailable:
+                    done(new AccountSignInResult(AccountSignInOutcome.Unavailable, ""));
+                    return;
+                case GuestStep.KeepSession:
+                    done(new AccountSignInResult(AccountSignInOutcome.SignedIn, current.UserId));
+                    return;
+            }
+
+            Task<AuthResult> task;
+            try
+            {
+                task = auth.SignInAnonymouslyAsync();
+            }
+            catch (Exception)
+            {
+                done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
+                return;
+            }
+
+            task.ContinueWithOnMainThread(t =>
+            {
+                var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
+            });
+        }
+
+        internal enum GuestStep
+        {
+            /// <summary>No Firebase app in this build or environment: the guest plays on in the demo.</summary>
+            Unavailable = 0,
+
+            /// <summary>A user is already signed in (a guest from an earlier run, or a linked player): kept.</summary>
+            KeepSession = 1,
+
+            /// <summary>No user yet: a new anonymous one.</summary>
+            SignInAnonymously = 2
+        }
+
+        /// <summary>Pure: what "Continue as guest" does.</summary>
+        internal static GuestStep GuestStepFor(bool hasFirebaseAuth, bool hasUser)
+        {
+            if (!hasFirebaseAuth)
+                return GuestStep.Unavailable;
+            return hasUser ? GuestStep.KeepSession : GuestStep.SignInAnonymously;
         }
 
         static Credential UpdatedCredential(AggregateException exception)

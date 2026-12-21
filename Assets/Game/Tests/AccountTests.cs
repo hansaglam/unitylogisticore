@@ -840,6 +840,13 @@ namespace LogistiCore.Tests
                 _done = done;
             }
 
+            public int Guests;
+
+            public void SignInAsGuest(Action<AccountSignInResult> done)
+            {
+                Guests++;
+            }
+
             public void Finish(AccountSignInOutcome outcome)
             {
                 if (outcome == AccountSignInOutcome.SignedIn || outcome == AccountSignInOutcome.Linked)

@@ -212,6 +212,10 @@ namespace LogistiCore.Tests
             {
             }
 
+            public void SignInAsGuest(Action<AccountSignInResult> done)
+            {
+            }
+
             public void SignOut()
             {
             }

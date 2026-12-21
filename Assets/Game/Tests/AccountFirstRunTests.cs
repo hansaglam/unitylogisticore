@@ -134,16 +134,33 @@ namespace LogistiCore.Tests
             Assert.IsFalse(panel.CloseButton.gameObject.activeSelf, "a choice, not a dismissal");
             Assert.IsTrue(AccountSignInPanel.AnyOpen);
 
+            // Owner, 22 Dec: the guest gets an anonymous session; no provider sheet opens.
             panel.GuestButton.onClick.Invoke();
+            Assert.AreEqual(1, _auth.Guests, "one anonymous sign-in");
+            Assert.AreEqual(0, _auth.SignIns.Count, "no provider sign-in");
+            Assert.IsTrue(panel.Busy, "waits for the session");
+            panel.GuestButton.onClick.Invoke();
+            Assert.AreEqual(1, _auth.Guests, "one at a time");
+            _auth.ReplyGuest(new AccountSignInResult(AccountSignInOutcome.SignedIn, "uid"));
             Assert.IsFalse(panel.IsOpen);
             Assert.IsTrue(AccountWelcome.Seen, "once: the guest is not asked again");
-            Assert.AreEqual(0, _auth.SignIns.Count, "a guest sends nothing");
 
             // Settings opens the same panel without the welcome.
             var settings = AccountSignInPanel.Open(_root.transform);
             Assert.IsFalse(settings.Welcome);
             Assert.IsFalse(settings.GuestButton.gameObject.activeSelf);
             Assert.IsTrue(settings.CloseButton.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void Welcome_AGuestWithoutABackendStillPlaysOn()
+        {
+            var panel = Welcome();
+            panel.GuestButton.onClick.Invoke();
+            _auth.ReplyGuest(new AccountSignInResult(AccountSignInOutcome.Unavailable, ""));
+            Assert.IsFalse(panel.IsOpen, "the demo: closes as before");
+            Assert.IsTrue(AccountWelcome.Seen);
+            Assert.IsFalse(panel.Busy);
         }
 
         [Test]
@@ -233,6 +250,17 @@ namespace LogistiCore.Tests
             }
 
             public void Reply(AccountSignInResult result) => _done(result);
+
+            public int Guests;
+            Action<AccountSignInResult> _guest;
+
+            public void SignInAsGuest(Action<AccountSignInResult> done)
+            {
+                Guests++;
+                _guest = done;
+            }
+
+            public void ReplyGuest(AccountSignInResult result) => _guest(result);
 
             public void SignOut()
             {

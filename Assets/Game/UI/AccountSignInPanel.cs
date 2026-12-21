@@ -195,11 +195,26 @@ namespace LogistiCore.UI
             Fit(Screen.width, Screen.height);
         }
 
-        /// <summary>G1: "Continue as guest": the welcome is seen and closes; the guest plays on.</summary>
+        /// <summary>
+        /// G1, owner 22 Dec: "Continue as guest" opens an anonymous Firebase session (or keeps the one there is); then
+        /// the welcome is seen and closes and the guest plays on. Without a Firebase app (the demo) it closes as before.
+        /// </summary>
         public void ContinueAsGuest()
         {
             if (_busy)
                 return;
+            _busy = true;
+            _statusKey = ShellContent.SignInBusy;
+            Paint();
+            Authenticator.SignInAsGuest(OnGuest);
+        }
+
+        void OnGuest(AccountSignInResult result)
+        {
+            _busy = false;
+            if (this == null)
+                return;
+            _statusKey = string.Empty;
             FinishWelcome();
             SetOpen(false);
         }
