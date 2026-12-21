@@ -37,6 +37,7 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
     await t.test('before an HQ: the read shows the 8 start cities; unlock asks for an HQ and writes nothing', async () => {
       const r = (await C.readMyCityState(db, auth, { protocolVersion: 1 })).result;
       assert.equal(r.headquartersCityId, null); assert.equal(r.openCityCount, 8); assert.equal(r.cities.length, 81);
+      assert.equal(r.headquartersOptions.length, 81, 'HQ preview while no HQ');
       await assert.rejects(unlock('tr-40-kirsehir', 'early'), code('HEADQUARTERS_REQUIRED'));
       assert.equal((await db.doc(`v2Players/${uid}/commands/early`).get()).exists, false);
     });
@@ -73,12 +74,50 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
     await t.test('the read reflects the purchases; start cities and the HQ stay unbuyable', async () => {
       const r = (await C.readMyCityState(db, auth, { protocolVersion: 1 })).result;
       assert.equal(r.headquartersCityId, 'tr-06-ankara'); assert.equal(r.openCityCount, 8 + 2 + 2);
+      assert.equal('headquartersOptions' in r, false, 'no preview once the HQ exists');
       assert.equal(r.cities.find(c => c.cityId === 'tr-40-kirsehir').open, true);
       await assert.rejects(unlock('tr-06-ankara', 'hq'), code('CITY_ALREADY_OPEN'));
       await assert.rejects(unlock('tr-35-izmir', 'start'), code('CITY_ALREADY_OPEN'));
       await assert.rejects(unlock('tr-71-kirikkale', 'free'), code('CITY_ALREADY_OPEN'));
       assert.equal(await balance(), 100);
     });
+  } finally {
+    for (const ref of cleanup) await db.recursiveDelete(ref);
+    await db.terminate(); if (previous === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previous;
+  }
+});
+
+test('cities: real emulator HQ preview equals selectHeadquarters for all 81 cities', { timeout: 300000 }, async () => {
+  const previous = process.env.FUNCTIONS_EMULATOR; process.env.FUNCTIONS_EMULATOR = 'true';
+  const db = createLocalFirestore();
+  const version = `synthetic_hq_preview_${randomUUID()}`;
+  const config = { schemaVersion: 1, version, approval: 'synthetic_emulator_only', currency: 'LGC', scale: 2, maxBalance: 100000000,
+    startingBalance: 100, maxXp: 1000, initialXp: 7, thresholds: [0, 1, 2, 3, 4, 5, 6, 7], rulesVersion: 'synthetic_v1' };
+  const cleanup = [db.doc(`v2WorldConfig/${version}`)];
+  const player = async () => {
+    const uid = `synthetic-hq-preview-${randomUUID()}`, auth = { uid };
+    cleanup.push(db.doc(`v2Players/${uid}`), db.doc(`v2Companies/${companyIdForUid(uid)}`));
+    await initializeIdentity(db, auth, { protocolVersion: 1 });
+    await createCompanyCommand(db, auth, req('create', { name: 'Synthetic Preview' }));
+    await runEconomyCommand(db, auth, req('economy'), { kind: 'initialize', id: version });
+    return { auth, read: async () => (await C.readMyCityState(db, auth, { protocolVersion: 1 })).result };
+  };
+  try {
+    await db.doc(`v2WorldConfig/${version}`).set(config);
+    const options = (await (await player()).read()).headquartersOptions;
+    assert.equal(options.length, 81);
+    assert.deepEqual(options.map(o => o.cityId), [...new Set(options.map(o => o.cityId))].sort(), 'unique, cityId order');
+    for (let i = 0; i < options.length; i += 9) {
+      await Promise.all(options.slice(i, i + 9).map(async ({ cityId, freeNeighbourCityIds: shown }) => {
+        const p = await player();
+        assert.deepEqual((await p.read()).headquartersOptions, options, `${cityId}: same preview for a fresh player`);
+        const out = (await C.selectHeadquartersCommand(db, p.auth, req(`hq_${cityId}`, { cityId }))).result;
+        assert.deepEqual(out.freeNeighbourCityIds, shown, `${cityId}: preview == selectHeadquarters`);
+        const after = await p.read();
+        assert.equal(after.headquartersCityId, cityId);
+        assert.equal('headquartersOptions' in after, false, `${cityId}: absent after the HQ`);
+      }));
+    }
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);
     await db.terminate(); if (previous === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previous;
