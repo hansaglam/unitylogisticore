@@ -155,6 +155,7 @@ namespace LogistiCore.UI
         Text _accountSection;
         Image _accountSectionIcon;
         float _deleteUnit;
+        Text _deleteReason;
         float _accountLeft;
         float _accountRight;
         float _accountTop;
@@ -401,6 +402,15 @@ namespace LogistiCore.UI
         internal Text AccountSignInLabel => _accountLabels[AccountSignInRow];
         internal Text AccountSectionLabel => _accountSection;
 
+        /// <summary>
+        /// The delete button's disabled-reason line (the kit's hidden "Reason" label, <see cref="UiButtons"/>): it keeps
+        /// its own designed size, <see cref="UiType.Reason"/> at the button's unit, not one of the fitted sizes.
+        /// </summary>
+        internal Text AccountDeleteReason => _deleteReason;
+
+        /// <summary>The delete button's reason line size: <see cref="UiType.Reason"/> at the unit the button was made at.</summary>
+        internal int ReasonTextSize => _deleteUnit > 0f ? UiType.Reason.FontSize(_deleteUnit) : 0;
+
         /// <summary>The rows' text size from the last <see cref="Fit"/>: every row label, value and account button label.</summary>
         internal int RowTextSize => _labelSize;
 
@@ -562,8 +572,10 @@ namespace LogistiCore.UI
             var button = UiButtons.Secondary(_card, AccountDeleteName, unit, true);
             button.onClick.AddListener(() => AccountDelete());
             _account[AccountDeleteRow] = button;
-            var label = button.GetComponent<UiButtonFace>().Label;
+            var face = button.GetComponent<UiButtonFace>();
+            var label = face.Label;
             _accountLabels[AccountDeleteRow] = label;
+            _deleteReason = face.Reason;
             Copy(label, ShellContent.AccountDelete);
             PlaceAccountButtons();
         }
@@ -829,6 +841,11 @@ namespace LogistiCore.UI
             // The delete button's label too: the kit made it at this size (DeleteButtonUnit), the shell's relayout does not keep it.
             for (var i = 0; i < AccountRowCount; i++)
                 changed |= Resize(_accountLabels[i], _labelSize);
+
+            // The button's reason line keeps the kit's designed size at the button's unit; it is under the delete
+            // button, so it does not move the account row (no relayout for it).
+            if (ReasonTextSize > 0)
+                Resize(_deleteReason, ReasonTextSize);
             return changed;
         }
 

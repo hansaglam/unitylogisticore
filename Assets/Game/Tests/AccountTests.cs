@@ -513,6 +513,8 @@ namespace LogistiCore.Tests
         /// <summary>
         /// Every text of the panel is at the size of its last Fit: the title, the three section headers ("Hesap" among
         /// them), and the rows' labels and values, the sign-in/out row and the delete button ("Konto löschen") included.
+        /// The delete button's hidden reason line (the kit's "Reason" label) is the one text at its own designed size,
+        /// UiType.Reason at the button's unit, and is checked against exactly that.
         /// </summary>
         static void AssertFittedTextSizes(AppSettingsPanel settings, string context)
         {
@@ -525,11 +527,17 @@ namespace LogistiCore.Tests
             Assert.AreEqual(row, settings.AccountDeleteLabel.fontSize, context + ": delete account at the rows' size ('" + settings.AccountDeleteLabel.text + "')");
             Assert.AreEqual(row, settings.AccountSignInLabel.fontSize, context + ": sign in/out at the rows' size ('" + settings.AccountSignInLabel.text + "')");
             Assert.AreEqual(section, settings.AccountSectionLabel.fontSize, context + ": Account header at the headers' size ('" + settings.AccountSectionLabel.text + "')");
+            var reason = settings.AccountDeleteReason;
+            Assert.IsNotNull(reason, context + ": the delete button's reason line");
+            Assert.AreEqual(UiType.Reason.FontSize(AppSettingsPanel.DeleteButtonUnit(row)), settings.ReasonTextSize, context + ": reason size is UiType.Reason at the delete button's unit");
+            Assert.AreEqual(settings.ReasonTextSize, reason.fontSize, context + ": the delete button's reason line at its designed size");
             var texts = settings.GetComponentsInChildren<Text>(true);
             var titles = 0;
             for (var i = 0; i < texts.Length; i++)
             {
                 var size = texts[i].fontSize;
+                if (texts[i] == reason)
+                    continue;
                 if (size == settings.TitleTextSize)
                     titles++;
                 Assert.IsTrue(size == row || size == section || size == settings.TitleTextSize,
