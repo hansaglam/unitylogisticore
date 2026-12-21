@@ -35,8 +35,10 @@ namespace LogistiCore.Map
         readonly string[] _eventIds = new string[MaxIcons];
         readonly MapRoadEventType[] _types = new MapRoadEventType[MaxIcons];
         readonly int[] _minutes = new int[MaxIcons];
+        // A script reload keeps private fields but not readonly arrays or static events (Unity's hot-reload
+        // serialization): these flags must start over with them, or Build would skip refilling the arrays.
+        [System.NonSerialized] bool _built;
         Camera _camera;
-        bool _built;
         bool _dirty = true;
         int _version = -1;
         int _shown;
@@ -173,7 +175,7 @@ namespace LogistiCore.Map
 
         void Update()
         {
-            if (!Application.isPlaying)
+            if (!Application.isPlaying || MapSceneOwned.Orphaned(this))
                 return;
             _poll += Time.unscaledDeltaTime;
             if (_poll >= RefreshPollSeconds)
@@ -252,6 +254,7 @@ namespace LogistiCore.Map
             if (_built)
                 return;
             _built = true;
+            MapSceneOwned.ClearChildren(transform, "Event");
             for (var i = 0; i < MaxIcons; i++)
             {
                 var item = new GameObject("Event" + i, typeof(SpriteRenderer));
