@@ -1,0 +1,136 @@
+// CITY_UNLOCK_CONTRACT §6 (city state), §6b unlockCity and §7 getMyCityState (Ş4). Prices, rings, levels and free
+// neighbours come from cityUnlockModel (Ş2); the client sends only a city id.
+import { DocumentData, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { CommandError, executeCommand, unexpectedReadError } from "./commands";
+import { readFoundation } from "./company";
+import { operationId, planEconomyMutation } from "./economy";
+import { exact, invalid } from "./economyModel";
+import { requireUid, validateIdentityRequest } from "./identity";
+import { assertLocalEnvironment } from "./localEnvironment";
+import { CompanyState } from "./logisticsContext";
+import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, levelAllowsUnlock, startCityIds } from "./cityUnlockModel";
+import { RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
+
+export const CITY_UNLOCK_REASON = "city_unlock";
+const CITY_ID = /^tr-\d{2}-[a-z]{2,32}$/;
+
+export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[] };
+
+/** Strict §6 schema, re-proven on every read: free neighbours are recomputed, unlocked cities must be purchasable. */
+export function validateCityState(data: DocumentData | undefined, network: RoadNetwork = trRoadNetwork()): CityState {
+  exact(data, "schemaVersion,rulesVersion,headquartersCityId,freeNeighbourCityIds,unlockedCityIds,selectedAt,updatedAt");
+  if (data.schemaVersion !== 1 || data.rulesVersion !== CITY_UNLOCK_RULES_V1.version || typeof data.headquartersCityId !== "string" ||
+      !Array.isArray(data.freeNeighbourCityIds) || !Array.isArray(data.unlockedCityIds) ||
+      !(data.selectedAt instanceof Timestamp) || !(data.updatedAt instanceof Timestamp)) invalid();
+  const headquartersCityId = cityTerms(network, data.headquartersCityId).cityId;
+  const free = freeNeighbourCityIds(network, headquartersCityId);
+  if (data.freeNeighbourCityIds.length !== free.length || data.freeNeighbourCityIds.some((id: unknown, i: number) => id !== free[i])) invalid();
+  const unlocked = data.unlockedCityIds as unknown[];
+  if (unlocked.length > cityTermsTable(network).size || new Set(unlocked).size !== unlocked.length) invalid();
+  for (const id of unlocked) {
+    if (typeof id !== "string" || cityTerms(network, id).start || id === headquartersCityId || free.includes(id)) invalid();
+  }
+  return { headquartersCityId, freeNeighbourCityIds: free, unlockedCityIds: unlocked as string[] };
+}
+
+export function cityStateRef(state: CompanyState) {
+  return state.companyRef.collection("state").doc("cities");
+}
+
+/** The company's city state, or null when no headquarters was selected (every player before Ş3). */
+export async function readCityState(tx: Transaction, state: CompanyState): Promise<CityState | null> {
+  const doc = await tx.get(cityStateRef(state));
+  return doc.exists ? validateCityState(doc.data()) : null;
+}
+
+/** §6: start cities ∪ HQ ∪ free neighbours ∪ unlocked; only the start cities without an HQ. */
+export function openCityIds(cities: CityState | null, network: RoadNetwork = trRoadNetwork()): Set<string> {
+  const open = new Set(startCityIds(network));
+  if (cities) for (const id of [cities.headquartersCityId, ...cities.freeNeighbourCityIds, ...cities.unlockedCityIds]) open.add(id);
+  return open;
+}
+
+export function validateUnlockCityPayload(payload: unknown): { cityId: string } {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload) || Object.keys(payload).join(",") !== "cityId" ||
+      typeof (payload as { cityId: unknown }).cityId !== "string" || !CITY_ID.test((payload as { cityId: string }).cityId)) {
+    throw new CommandError("INVALID_ARGUMENT");
+  }
+  return { cityId: (payload as { cityId: string }).cityId };
+}
+
+type UnlockCode = "CITY_NOT_FOUND" | "CITY_ALREADY_OPEN" | "HEADQUARTERS_REQUIRED" | "LEVEL_TOO_LOW" | "INSUFFICIENT_FUNDS";
+/** §6b checks in contract order; null when the city may be bought now. Pure. */
+export function unlockBlocker(cityId: string, cities: CityState | null, level: number, balance: number,
+  network: RoadNetwork = trRoadNetwork()): UnlockCode | null {
+  const terms = cityTermsTable(network).get(cityId);
+  if (!terms) return "CITY_NOT_FOUND";
+  if (terms.start) return "CITY_ALREADY_OPEN";
+  if (!cities) return "HEADQUARTERS_REQUIRED";
+  if (openCityIds(cities, network).has(cityId)) return "CITY_ALREADY_OPEN";
+  if (!levelAllowsUnlock(level, terms)) return "LEVEL_TOO_LOW";
+  if (balance < terms.priceMinor) return "INSUFFICIENT_FUNDS";
+  return null;
+}
+
+/** unlockCity (§6b). Financial: BACKEND-03 receipt idempotency, never retried by the client. */
+export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+  const attempts = new WeakMap<Transaction, { state: CompanyState; cities: CityState | null }>();
+  return executeCommand(db, auth, data, {
+    name: "unlockCity",
+    validate: validateUnlockCityPayload,
+    async resolveCompany(tx, uid) {
+      const state = await readFoundation(tx, db, uid);
+      if (!state.economy) invalid();
+      attempts.set(tx, { state, cities: await readCityState(tx, state) });
+      return state.companyId;
+    },
+    async apply(tx, _uid, payload) {
+      const { state, cities } = attempts.get(tx)!;
+      const economy = state.economy!;
+      const blocker = unlockBlocker(payload.cityId, cities, economy.level, economy.balance);
+      if (blocker) throw new CommandError(blocker);
+      const terms = cityTerms(trRoadNetwork(), payload.cityId);
+      if (terms.start || !cities) invalid();
+      const source = `city_unlock_${payload.cityId}`;
+      const [claim, ledger] = await tx.getAll(state.companyRef.collection("claims").doc(source),
+        state.companyRef.collection("ledger").doc(operationId(state.companyId, source)));
+      // A permanent source: the same city is never paid twice, even if the city state were rewritten.
+      if (claim!.exists || ledger!.exists) invalid();
+      const spending = planEconomyMutation(tx, state, economy.config, source, -terms.priceMinor, 0, CITY_UNLOCK_REASON);
+      // Write phase: no further reads.
+      const unlockedCityIds = [...cities.unlockedCityIds, payload.cityId];
+      tx.update(cityStateRef(state), { unlockedCityIds, updatedAt: FieldValue.serverTimestamp() });
+      const paid = spending.apply();
+      return { cityId: payload.cityId, price: String(terms.priceMinor), balance: paid.balance, currency: paid.currency, scale: paid.scale,
+        operationId: paid.operationId, openCityCount: openCityIds({ ...cities, unlockedCityIds }).size };
+    },
+  });
+}
+
+/** getMyCityState (§7). Read-only; every number comes from cityUnlockModel. */
+export async function readMyCityState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+  assertLocalEnvironment(process.env, true);
+  const uid = requireUid(auth); validateIdentityRequest(data);
+  try {
+    const { state, cities } = await db.runTransaction(async tx => {
+      const state = await readFoundation(tx, db, uid);
+      return { state, cities: state.economy ? await readCityState(tx, state) : null };
+    }, { readOnly: true });
+    const serverTime = new Date().toISOString();
+    if (!state.economy) return { protocolVersion: 1, serverTime, result: { hasCompany: !!state.companyData, economyReady: false } };
+    const network = trRoadNetwork(), open = openCityIds(cities, network);
+    const free = new Set(cities?.freeNeighbourCityIds ?? []);
+    const rows = [...cityTermsTable(network).values()].map(t => ({
+      cityId: t.cityId, open: open.has(t.cityId), start: t.start, headquarters: t.cityId === cities?.headquartersCityId,
+      freeNeighbour: free.has(t.cityId),
+      ring: t.start ? null : t.ring, price: t.start ? null : String(t.priceMinor), requiredLevel: t.start ? null : t.requiredLevel,
+      firstDeliveryBonus: t.start ? null : String(t.firstDeliveryBonusMinor),
+    }));
+    return { protocolVersion: 1, serverTime, result: { hasCompany: true, economyReady: true, rulesVersion: CITY_UNLOCK_RULES_V1.version,
+      headquartersCityId: cities?.headquartersCityId ?? null, currency: state.economy.config.currency, scale: state.economy.config.scale,
+      openCityCount: open.size, cities: rows } };
+  } catch (error) {
+    if (error instanceof CommandError) throw error;
+    throw unexpectedReadError(error, "getMyCityState");
+  }
+}

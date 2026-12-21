@@ -23,6 +23,7 @@ import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateL
 import { unexpectedReadError } from "./commands";
 import { deleteMyAccountCommand } from "./account";
 import { clearMyPushTokenCommand, registerMyPushTokenCommand } from "./pushTokens";
+import { readMyCityState, unlockCityCommand } from "./cities";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -87,6 +88,9 @@ export const deleteMyAccount = command((db, auth, data) => deleteMyAccountComman
 // PUSH_TOKEN_CONTRACT (B2): bind this device's FCM token to the trusted user, or forget it.
 export const registerMyPushToken = command((db, auth, data) => registerMyPushTokenCommand(db, auth, data));
 export const clearMyPushToken = command((db, auth, data) => clearMyPushTokenCommand(db, auth, data));
+// CITY_UNLOCK_CONTRACT §6b/§7 (Ş4): buy a city with LGC; read the 81 cities' open state and terms.
+export const unlockCity = command((db, auth, data) => unlockCityCommand(db, auth, data));
+export const getMyCityState = read("getMyCityState", (db, auth, data) => readMyCityState(db, auth, data));
 
 export const createCompany = command(createCompanyCommand);
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));
