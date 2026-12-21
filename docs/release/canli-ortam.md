@@ -26,11 +26,13 @@ Production'ın açılması için iki şart:
 | Production profili: proje kimliği | Sahibin kararı (21 Aralık): `logisticore-53ab4`; yalnız yerel `LocalClientEnvironment.asset`'e girilir | Boş (repoya yazılmaz) |
 | Production profili: iOS app id / API key | `GoogleService-Info.plist` içindeki `GOOGLE_APP_ID` / `API_KEY` | Boş |
 | Production profili: Android app id / API key | `google-services.json` içindeki `mobilesdk_app_id` / `api_key.current_key` | Boş |
+| `messagingSenderId` (isteğe bağlı, her ortamda) | Canlıda projenin GCM gönderen kimliği = proje numarası: `GoogleService-Info.plist` içindeki `GCM_SENDER_ID` (`google-services.json` içinde `project_info.project_number`, Firebase Console > Project settings > Cloud Messaging > Sender ID); yalnız yerel `LocalClientEnvironment.asset`'e girilir | Boş (repoya yazılmaz) |
 | Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.FunctionsRegion` (`us-central1`) | Sabit; canlı bölge kararı (21 Aralık) `us-central1`, sabitle aynı, değişiklik gerekmedi |
 | `ProductionApproved` | `ClientLaunchSwitches.cs` (commit'li sabit) | `false` |
 
 - `Assets/Game/Backend/Resources/LocalClientEnvironment.asset` gitignore'ludur ve varsa her zaman kazanır. Production profili yalnız sürüm build'ini alan makinede, bu dosyanın Inspector'ında doldurulur.
 - `Assets/Game/Backend/Resources/ClientEnvironment.asset` commit'lidir, `Unconfigured` ve tüm değerleri boştur. Testler bunu dosya metninden denetler (`ClientEnvironmentLaunchTests`).
+- `messagingSenderId` boşsa Firebase uygulaması gönderen kimliği olmadan kurulur ve bildirimler (Firebase Cloud Messaging) hiç başlatılmaz: izin sorulmaz, konuya abone olunmaz (`FirebaseNotificationPlatform.AvailableFor`). Doluysa `AppOptions.MessageSenderId` olarak verilir. Emülatör ayarlarında yoktur; emülatörde bildirim yoktur. Sebep (6154137 iOS simülatör denemesi): iOS SDK'sı gönderen kimliği olmadan Messaging kurulduğunda "GCMSenderID must not be nil or empty" ile uygulamayı kapatır; bu yerel (native) bir istisnadır, C# yakalayamaz.
 - Build anında dosyadan doldurma (ör. CI'nın ortam değişkenleri) bu işte yapılmadı; şimdilik tek kaynak yerel asset'tir.
 
 ## Etkin ortamı görmek
@@ -50,7 +52,7 @@ Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HO
 
 ## Canlı geçişte (sahiple birlikte)
 
-1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
+1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur ve `messagingSenderId` alanına projenin GCM gönderen kimliğini (proje numarası, `GoogleService-Info.plist` > `GCM_SENDER_ID`) gir; boş kalırsa canlıda bildirim olmaz. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
 2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
 
 ## Açık kararlar (canlıdan önce)

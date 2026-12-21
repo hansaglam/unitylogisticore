@@ -7,8 +7,9 @@ namespace LogistiCore.Backend
 {
     /// <summary>
     /// Firebase Cloud Messaging on a phone (v2.0 plan B1/B4). Used only when this build may use Firebase
-    /// (<see cref="FirebaseClient.SdkAppReady"/>: the emulator today, the live project after the live switch) and only
-    /// on iOS and Android players. Nothing is logged: no token, no message content.
+    /// (<see cref="FirebaseClient.SdkAppReady"/>: the emulator today, the live project after the live switch), only
+    /// when that app was created with the project's messaging sender id (<see cref="AvailableFor"/>), and only on iOS
+    /// and Android players. Nothing is logged: no token, no message content.
     /// <list type="bullet">
     /// <item>Android 13+: the runtime POST_NOTIFICATIONS request (the FCM library declares the permission).</item>
     /// <item>iOS: <c>FirebaseMessaging.RequestPermissionAsync</c>; push and background modes come from IosBuildCapabilities.</item>
@@ -21,7 +22,17 @@ namespace LogistiCore.Backend
         Action _opened;
         bool _started;
 
-        public bool Available => Application.isMobilePlatform && !Application.isEditor && FirebaseClient.SdkAppReady;
+        public bool Available => AvailableFor(Application.isMobilePlatform, Application.isEditor, FirebaseClient.SdkAppReady, FirebaseClient.SdkAppHasMessagingSender);
+
+        /// <summary>
+        /// Pure: Messaging may start only on a phone player whose Firebase app is ready AND was created with a sender
+        /// id. The iOS SDK ends the app with a native exception ("GCMSenderID must not be nil or empty") when FCM is
+        /// configured without one, which no C# catch can stop; the emulator settings carry none, so there it is off.
+        /// </summary>
+        internal static bool AvailableFor(bool mobilePlayer, bool editor, bool sdkAppReady, bool hasMessagingSender)
+        {
+            return mobilePlayer && !editor && sdkAppReady && hasMessagingSender;
+        }
 
         public void Start(Action opened)
         {

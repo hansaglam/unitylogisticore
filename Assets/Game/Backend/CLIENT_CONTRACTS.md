@@ -4,6 +4,8 @@ UNITY-01A remains the Firebase connection gate. CLIENT-API-01 adds typed read pa
 
 The committed environment asset is Unconfigured and empty, including its Production profile. `LocalClientEnvironment` is gitignored and wins when present. One field, `environment` (Unconfigured | LocalEmulator | Development | Production), selects the backend. Production is refused unless the committed switch `ClientLaunchSwitches.ProductionApproved` is on (it is off) **and** the Production profile (project id, iOS and Android app id and API key, not a `demo-` project) is complete; it never falls back to another environment. `LogistiCore/Backend/Show Active Environment` logs the active environment and why it would be refused, without printing values. Details: `docs/release/canli-ortam.md`.
 
+Notifications (Firebase Cloud Messaging) start only on a phone player whose Firebase app was created with the settings' optional `messagingSenderId` (the project's GCM sender id, i.e. its project number; empty in the committed asset, never committed). The emulator settings carry none, so notifications are unavailable there: no permission prompt, no topic subscription. The live settings must carry the project's sender id. Without it the iOS SDK would end the app ("GCMSenderID must not be nil or empty").
+
 Verified public callables exist only on `demo-logisticore-local` / Functions emulator `us-central1`. Unity does not invoke them until a later connection approval.
 
 ## Read callables (documented + backend-implemented, Unity unwired)

@@ -33,7 +33,7 @@ namespace LogistiCore.Tests
             var fields = new[]
             {
                 "environment", "projectId", "appId", "apiKey", "emulatorHost", "emulatorFirestorePort",
-                "emulatorAuthPort", "functionsEmulatorOrigin", "functionsRegion", "production",
+                "emulatorAuthPort", "functionsEmulatorOrigin", "functionsRegion", "messagingSenderId", "production",
                 "iosAppId", "iosApiKey", "androidAppId", "androidApiKey"
             };
 

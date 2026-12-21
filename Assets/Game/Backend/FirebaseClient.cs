@@ -60,6 +60,7 @@ namespace LogistiCore.Backend
         static int _mainThreadId;
         static int _connectAttempts;
         static bool _sdkAppReady;
+        static bool _sdkAppHasMessagingSender;
         static ClientBackendPhase _phase = ClientBackendPhase.Idle;
         static ClientBackendStatus _status;
         static bool _heldOffline;
@@ -104,6 +105,34 @@ namespace LogistiCore.Backend
                 lock (Sync)
                     return _sdkAppReady && !_heldOffline;
             }
+        }
+
+        /// <summary>True when the SDK app was created with a messaging sender id (Firebase Messaging may start).</summary>
+        internal static bool SdkAppHasMessagingSender
+        {
+            get
+            {
+                lock (Sync)
+                    return _sdkAppHasMessagingSender;
+            }
+        }
+
+        /// <summary>
+        /// The app's options from the active settings. The sender id is set only when one is given: an empty one is
+        /// left unset, and <see cref="FirebaseNotificationPlatform"/> then never starts Messaging.
+        /// </summary>
+        internal static AppOptions OptionsFor(ClientEnvironmentSettings settings)
+        {
+            var options = new AppOptions
+            {
+                ProjectId = settings.ConnectionProjectId,
+                AppId = settings.ConnectionAppId,
+                ApiKey = settings.ConnectionApiKey
+            };
+            var sender = settings.ConnectionMessagingSenderId;
+            if (sender.Length > 0)
+                options.MessageSenderId = sender;
+            return options;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -231,6 +260,7 @@ namespace LogistiCore.Backend
                 _mainThreadId = Thread.CurrentThread.ManagedThreadId;
                 _connectAttempts = 0;
                 _sdkAppReady = false;
+                _sdkAppHasMessagingSender = false;
                 _phase = ClientBackendPhase.Idle;
                 _status = default;
                 _heldOffline = false;
@@ -345,15 +375,13 @@ namespace LogistiCore.Backend
                         return;
                     }
 
-                    var options = new AppOptions
-                    {
-                        ProjectId = settings.ConnectionProjectId,
-                        AppId = settings.ConnectionAppId,
-                        ApiKey = settings.ConnectionApiKey
-                    };
+                    var options = OptionsFor(settings);
                     var app = FirebaseApp.Create(options);
                     lock (Sync)
+                    {
                         _sdkAppReady = true;
+                        _sdkAppHasMessagingSender = settings.ConnectionMessagingSenderId.Length > 0;
+                    }
                     if (decision == ClientConnectionDecision.ConnectToEmulator)
                         ApplyEmulator(app, settings);
                     completed(ClientSdkResult.Ready);

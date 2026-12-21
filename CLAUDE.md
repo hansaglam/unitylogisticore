@@ -112,7 +112,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.google.firebase.firestore | 13.17.0 | `file:` tgz |
 | com.google.firebase.functions | 13.17.0 | `file:` tgz; Runtime asmdef `Firebase.Functions` referanslar |
 | com.google.firebase.analytics | 13.17.0 | `file:` tgz (10 Aralık kararı); gönderim `AnalyticsUpload.Enabled` ile kapalı, canlı geçişte açılır |
-| com.google.firebase.messaging | 13.17.0 | `file:` tgz (v2.0 plan B1, 21 Aralık); yalnız konu (topic) bildirimi, Firebase kullanılabildiğinde çalışır |
+| com.google.firebase.messaging | 13.17.0 | `file:` tgz (v2.0 plan B1, 21 Aralık); yalnız konu (topic) bildirimi, Firebase kullanılabildiğinde ve ayarlarda `messagingSenderId` varken çalışır |
 | com.google.external-dependency-manager | 1.2.186 | EDM4U: iOS CocoaPods / Android Gradle bağımlılık çözümü |
 | com.unity.render-pipelines.universal | 17.3.0 | URP 2D |
 | com.unity.localization | 1.5.13 | Kendi `link.xml`'ini taşır |

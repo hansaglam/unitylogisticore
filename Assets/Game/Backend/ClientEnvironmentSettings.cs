@@ -137,6 +137,10 @@ namespace LogistiCore.Backend
         [SerializeField] string functionsRegion = "";
 
         [SerializeField]
+        [Tooltip("Optional: the Firebase project's GCM sender id (its project number). Empty: no push notifications. Never commit a real one.")]
+        string messagingSenderId = "";
+
+        [SerializeField]
         [Header("Production profile: leave EMPTY here. Fill only in the gitignored LocalClientEnvironment.")]
         ClientProductionProfile production = new ClientProductionProfile();
 
@@ -150,6 +154,13 @@ namespace LogistiCore.Backend
         internal int EmulatorAuthPort => emulatorAuthPort;
         internal string FunctionsEmulatorOrigin => functionsEmulatorOrigin ?? "";
         internal string FunctionsRegion => functionsRegion ?? "";
+
+        /// <summary>
+        /// The sender id the SDK app is created with (iOS GCMSenderID, the project number), in every environment; empty
+        /// by default. Without it Firebase Messaging is never started: the iOS SDK throws a native exception that
+        /// ends the app when FCM is configured with no sender id.
+        /// </summary>
+        internal string ConnectionMessagingSenderId => (messagingSenderId ?? "").Trim();
 
         public ClientProductionProfile Production => production ?? (production = new ClientProductionProfile());
 
@@ -219,6 +230,12 @@ namespace LogistiCore.Backend
             emulatorAuthPort = nextEmulatorAuthPort;
             functionsEmulatorOrigin = nextFunctionsEmulatorOrigin ?? "";
             functionsRegion = nextFunctionsRegion ?? "";
+        }
+
+        /// <summary>Test and editor seam: the optional messaging sender id. Never called with a real value in committed code.</summary>
+        internal void ConfigureMessaging(string nextMessagingSenderId)
+        {
+            messagingSenderId = nextMessagingSenderId ?? "";
         }
 
         /// <summary>Test and editor seam: fills the Production profile. Never called with real values in committed code.</summary>

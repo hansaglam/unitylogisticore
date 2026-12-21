@@ -21,6 +21,7 @@ MonoBehaviour:
   emulatorAuthPort: 0
   functionsEmulatorOrigin: 
   functionsRegion: 
+  messagingSenderId: 
   production:
     projectId: 
     iosAppId: 

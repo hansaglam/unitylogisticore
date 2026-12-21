@@ -197,6 +197,7 @@ namespace LogistiCore.Tests
             Assert.IsFalse(request.HasAppConfiguration);
             Assert.IsFalse(request.HasEmulatorEndpoint);
             Assert.AreEqual(ClientConnectionDecision.StayOffline, ClientConnectionPolicy.Decide(request));
+            Assert.AreEqual("", settings.ConnectionMessagingSenderId, "no sender id in the committed asset");
             Assert.AreEqual(ClientEnvironmentAssetSetup.AssetPath, AssetDatabase.GetAssetPath(settings));
         }
     }
