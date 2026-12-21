@@ -113,6 +113,11 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 
 - `cities` 81 il, id sırasıyla. Başlangıç şehirlerinde `ring/price/requiredLevel/firstDeliveryBonus` `null`; diğerlerinde merkez ya da açık olsalar da katalog değerleri gelir (görüntü için; ödenmez).
 - `headquartersCityId: null` = merkez yok (merkez seçmemiş oyuncular); açık şehirler 8 başlangıç şehridir.
+- **Merkez önizlemesi (akış bulgusu 7, 21 Aralık):** `headquartersCityId: null` iken sonuçta `headquartersOptions` da gelir: 81 il, id sırasıyla, her biri `{"cityId":"tr-NN-ad","freeNeighbourCityIds":["tr-…","tr-…"]}`. Liste `selectHeadquarters`'ın kullandığı aynı §5 hesabıyla (`cityUnlockModel.freeNeighbourCityIds`) üretilir; o şehir seçilirse komutun döndürdüğü `freeNeighbourCityIds` ile birebir aynıdır (sıra dahil). Merkez seçildikten sonra alan **hiç gelmez** (`null` değil, yok). İstemci merkez ekranında seçilen şehrin iki ücretsiz komşusunu onaydan önce bu alandan gösterir, kendisi hesaplamaz.
+
+```json
+"headquartersOptions":[{"cityId":"tr-01-adana","freeNeighbourCityIds":["tr-33-mersin","tr-80-osmaniye"]}, …]
+```
 - `firstDeliveryBonus` kataloğun tutarıdır; `firstDeliveryBonusPaid` (bool) o şehrin bonusu ödendiyse `true`, başlangıç şehirlerinde ve merkezde `null` (hiç ödenmez). Ş7 ile eklendi.
 - Seviye/bakiye uygunluğu istemcide hesaplanmaz; panel `requiredLevel`'ı gösterir, karar `unlockCity`'dedir.
 
@@ -122,6 +127,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 - Merkez seçilmişse `headquartersCityId` listede `open: true` olarak bulunur; bir `cityId` listede bir kez geçer.
 - `firstDeliveryBonusPaid` bool ya da `null`'dır (`null` = bu şehirde bonus hiç ödenmez); istemci `null`'ı "ödenmedi" değil "bonus yok" okur ve bonus etiketini göstermez.
 - `{"hasCompany":…,"economyReady":false}` yanıtı okunamadı sayılmaz: istemci "henüz hazır değil" durumuna geçer ve yavaş yeniden okumayla (10 sn) tekrar dener.
+- `headquartersOptions` yalnız `headquartersCityId: null` iken okunur; varsa 81 ili birer kez içermeli ve her satırda 2 farklı, katalogdaki, başlangıç şehri ve o satırın şehri olmayan id bulunmalıdır, değilse okunamadı sayılır.
 - İstemci bilinmeyen alanları (`start`, `headquarters`, `openCityCount`, `operationId`) yok sayar; kurallara uymayan yanıtı (eksik `cities`, geçersiz para, tekrarlanan şehir) okunamadı sayar, tahmin etmez.
 - Komut sonuçları §6a/§6b'deki gibidir: `selectHeadquarters` → `{headquartersCityId, freeNeighbourCityIds, openCityCount}`, `unlockCity` → `{cityId, price, balance, currency, scale, operationId, openCityCount}`. İstemci bir komuttan sonra durumu kendisi değiştirmez; `getMyCityState`'i ve ekonomiyi (üst bar bakiyesi) yeniden okur.
 
@@ -165,4 +171,4 @@ SETTLEMENT_CONTRACT "Gün 5" kuralı değişmez (`warehouse_bonus_v1`: %15, 2'ni
 
 ## 12. Durum
 
-IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD`. Production/deploy BLOCK.
+IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4; merkez önizlemesi `headquartersOptions`, akış bulgusu 7), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD`. Production/deploy BLOCK.
