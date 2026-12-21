@@ -1,0 +1,155 @@
+using LogistiCore.EditorTools;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// One design pattern (owner, 21 Dec, item 3): Settings keeps its content but becomes a Fleet-style card: centred,
+    /// bordered and round-cornered with an opaque fill, on a dark scrim that lets the map show faintly; its title row
+    /// has "Settings" on the left and the close button on the right. Nothing of it sits under the tab bar or the top
+    /// chips: it draws above both. Checked at 844×390 and 1920×1080 in English, Turkish and German.
+    /// </summary>
+    public sealed class SettingsCardTests
+    {
+        GameObject _canvas;
+
+        [SetUp]
+        public void SetUp()
+        {
+            FoundationSetup.EnsureLocalization();
+            MapSceneSetup.EnsureLocalization();
+            LocalizationSettings.InitializationOperation.WaitForCompletion();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_canvas != null)
+                Object.DestroyImmediate(_canvas);
+            _canvas = null;
+            if (LocaleService.IsReady)
+                LocaleService.TrySelect(LocaleCodes.English);
+        }
+
+        [TestCase(844f, 390f, LocaleCodes.English)]
+        [TestCase(844f, 390f, LocaleCodes.Turkish)]
+        [TestCase(844f, 390f, LocaleCodes.German)]
+        [TestCase(1920f, 1080f, LocaleCodes.English)]
+        [TestCase(1920f, 1080f, LocaleCodes.Turkish)]
+        [TestCase(1920f, 1080f, LocaleCodes.German)]
+        public void Settings_IsAnOpaqueBorderedCardOnAScrim_AboveTheBarAndChips(float width, float height, string code)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(code), code);
+            var settings = Open(width, height, out var shell, out var bar);
+            var root = (RectTransform)_canvas.transform;
+
+            // The scrim: dark and see-through (the map shows faintly), and it closes the panel.
+            var scrim = settings.GetComponent<Image>();
+            Assert.AreEqual(OverlayWidgets.Dim, scrim.color, code);
+            Assert.Less(scrim.color.a, 1f, "the map shows through the scrim");
+            Assert.Greater(scrim.color.a, 0.5f, "the scrim darkens the map");
+            Assert.IsTrue(scrim.raycastTarget, "a tap on the scrim closes Settings");
+
+            // The card: Fleet's panel glass with an opaque fill and a border line, round corners.
+            var fill = settings.CardFillImage;
+            Assert.IsNotNull(fill, "card fill");
+            Assert.AreEqual(1f, fill.color.a, 1e-4f, "the card is opaque");
+            Assert.IsNotNull(fill.sprite, "round corners");
+            var line = settings.CardLineImage;
+            Assert.IsNotNull(line, "card border");
+            Assert.Greater(line.color.a, 0f, "the border shows");
+            Assert.AreEqual(MapHudPalette.Line, line.color, "Fleet's panel line");
+            Assert.IsNotNull(settings.CardRect.Find("Shadow"), "Fleet's panel shadow");
+
+            // The card fits the screen.
+            var card = settings.CardRect.sizeDelta;
+            Assert.LessOrEqual(card.x, width + 0.5f, "card width");
+            Assert.LessOrEqual(card.y, height + 0.5f, "card height");
+
+            // The title row: the title on the left, the close button on the right, the title not clipped.
+            var title = settings.TitleLabel;
+            Assert.IsFalse(string.IsNullOrEmpty(title.text), "title copy");
+            Assert.AreEqual(UiFonts.SemiBold, title.font, "the panel-title font");
+            var titleRect = Local(settings.CardRect, title.rectTransform);
+            var closeRect = Local(settings.CardRect, settings.CloseRect);
+            Assert.Less(titleRect.xMin, closeRect.xMin, "title left of close");
+            Assert.LessOrEqual(titleRect.xMax, closeRect.xMin + 0.5f, "the title stops before the close button");
+            Assert.LessOrEqual(title.preferredWidth, titleRect.width + 0.5f, code + " title fits");
+            Assert.Greater(closeRect.center.x, card.x * 0.5f, "close on the right half");
+            Assert.Less(Mathf.Abs(closeRect.center.y - titleRect.center.y), closeRect.height * 0.5f, "close on the title row");
+            Assert.IsNotNull(settings.CloseRect.Find(AppSettingsPanel.CloseFaceName), "the glass icon-button face");
+
+            // Nothing under the tab bar or the top chips: Settings draws above both, however often they lay out again.
+            bar.Apply(width, height, new Rect(0f, 0f, width, height));
+            shell.Apply(width, height, new Rect(0f, 0f, width, height));
+            Assert.AreEqual(root.childCount - 1, settings.transform.GetSiblingIndex(), "Settings drawn last");
+            Assert.Greater(settings.transform.GetSiblingIndex(), bar.transform.GetSiblingIndex(), "above the tab bar");
+            Assert.Greater(settings.transform.GetSiblingIndex(), shell.transform.GetSiblingIndex(), "above the top chips");
+        }
+
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        public void Settings_KeepsItsContent(float width, float height)
+        {
+            var settings = Open(width, height, out _, out _);
+            for (var i = 0; i < 3; i++)
+                Assert.IsNotNull(settings.Language(i), "language " + i);
+            Assert.IsNotNull(settings.GuideButton, "guide");
+            Assert.IsNotNull(settings.EffectsButton, "effects");
+            Assert.IsNotNull(settings.AudioSlider(AppSettingsPanel.AudioMusic), "music");
+            Assert.IsNotNull(settings.AudioSlider(AppSettingsPanel.AudioSfx), "sound effects");
+            Assert.IsNotNull(settings.AudioButton(AppSettingsPanel.AudioVibration), "vibration");
+            Assert.IsNotNull(settings.AccountButton(AppSettingsPanel.AccountDeleteRow), "delete account");
+
+            // Every row sits inside the card, under the title row.
+            var cardHeight = settings.CardRect.sizeDelta.y;
+            var titleBottom = Local(settings.CardRect, settings.TitleLabel.rectTransform).yMin;
+            var rows = new[]
+            {
+                (RectTransform)settings.Language(0).transform,
+                (RectTransform)settings.EffectsButton.transform,
+                (RectTransform)settings.AccountButton(AppSettingsPanel.AccountDeleteRow).transform
+            };
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var rect = Local(settings.CardRect, rows[i]);
+                Assert.LessOrEqual(rect.yMax, titleBottom + 0.5f, rows[i].name + " under the title row");
+                Assert.GreaterOrEqual(rect.yMin, -cardHeight * 0.5f - 0.5f, rows[i].name + " inside the card");
+            }
+        }
+
+        AppSettingsPanel Open(float width, float height, out MapCommandShell shell, out AppTabBar bar)
+        {
+            _canvas = new GameObject("SettingsCardRoot", typeof(RectTransform), typeof(Canvas));
+            var root = (RectTransform)_canvas.transform;
+            var safe = new Rect(0f, 0f, width, height);
+            var shellObject = new GameObject("CommandShell", typeof(RectTransform));
+            shellObject.transform.SetParent(root, false);
+            shell = shellObject.AddComponent<MapCommandShell>();
+            shell.Apply(width, height, safe);
+            bar = shell.AttachTabBar(root);
+            bar.Apply(width, height, safe);
+            var settings = AppSettingsPanel.Toggle(shell.transform);
+            Assert.IsTrue(settings.IsOpen);
+            settings.Fit(width, height);
+            return settings;
+        }
+
+        /// <summary><paramref name="rect"/> in <paramref name="card"/>'s local space (centre pivot, y up).</summary>
+        static Rect Local(RectTransform card, RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            var min = card.InverseTransformPoint(corners[0]);
+            var max = card.InverseTransformPoint(corners[2]);
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+    }
+}

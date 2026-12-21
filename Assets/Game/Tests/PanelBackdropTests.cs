@@ -15,6 +15,8 @@ namespace LogistiCore.Tests
     /// ground, <see cref="OverlayWidgets.PanelBackdrop"/>), so the map and its city names never show through, and an
     /// open panel draws above the city labels even after the label layer brings a name to the front or a map name
     /// layer attaches late. The first-run guide keeps its see-through dim (it points at a tab).
+    /// One design pattern (owner, 21 Dec) changed Settings alone: it is a bordered card on a dark scrim that lets the
+    /// map show faintly; the card itself is opaque (see SettingsCardTests).
     /// </summary>
     public sealed class PanelBackdropTests
     {
@@ -66,7 +68,10 @@ namespace LogistiCore.Tests
         {
             var root = (RectTransform)_root.transform;
             var settings = AppSettingsPanel.Toggle(_shell.transform);
-            Expect(settings.GetComponent<Image>(), "Settings");
+            // Owner, 21 Dec: Settings' full-screen ground became a see-through scrim around an opaque card.
+            Assert.AreEqual(OverlayWidgets.Dim, settings.GetComponent<Image>().color, "Settings scrim");
+            Assert.Less(settings.GetComponent<Image>().color.a, 1f, "the map shows faintly around Settings");
+            Assert.AreEqual(1f, settings.CardFillImage.color.a, 1e-4f, "the Settings card is opaque");
             Expect(settings.AccountDelete().GetComponent<Image>(), "Delete account dialog");
             Expect(SignInBackdrop(settings), "Sign-in dialog");
 

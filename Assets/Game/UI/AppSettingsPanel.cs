@@ -32,6 +32,11 @@ namespace LogistiCore.UI
     /// sits in the header's band, right of the "Account" header, up to the column's right edge. The delete button
     /// always spans the whole column (half of it was too narrow for the German label), with the flag on or off. The card
     /// keeps its size, so nothing moves or shrinks on short screens.
+    /// One design pattern (owner, 21 Dec): Settings is a card like the Fleet screen's, centred on a dark scrim
+    /// (<see cref="OverlayWidgets.Dim"/>) that lets the map show faintly instead of the opaque full-screen ground.
+    /// The card is the Fleet glass's bordered, round-cornered panel (<see cref="UiGlass"/>: shadow, line, top light)
+    /// with an opaque fill, so no map text shows through it; its title row has "Settings" on the left and the close
+    /// button, a glass icon button as on Fleet, on the right. The content is unchanged.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -93,9 +98,17 @@ namespace LogistiCore.UI
             LocalizationContent.LanguageGerman
         };
 
-        // A property, not a field: the palette needs the engine, and the pure Measure/AccountLayout must not.
-        static Color Backdrop => OverlayWidgets.PanelBackdrop;
-        static readonly Color Card = new Color(0.035f, 0.075f, 0.11f, 0.98f);
+        // Properties, not fields: the palette needs the engine, and the pure Measure/AccountLayout must not.
+        /// <summary>The scrim around the card: dark, the map faintly visible through it (owner, 21 Dec).</summary>
+        internal static Color Backdrop => OverlayWidgets.Dim;
+
+        /// <summary>The card's fill: the Fleet glass colour made opaque, so the map never shows through the card.</summary>
+        internal static Color CardFill => new Color(MapHudPalette.Glass.r, MapHudPalette.Glass.g, MapHudPalette.Glass.b, 1f);
+
+        /// <summary>The card's own parts (Fleet's panel glass), named as <see cref="UiGlass"/> names them.</summary>
+        public const string CardFillName = "Fill";
+        public const string CardLineName = "Line";
+        public const string CloseFaceName = "GlassFace";
         static readonly Color Row = new Color(0.07f, 0.13f, 0.18f, 1f);
 
         Text _title;
@@ -163,6 +176,8 @@ namespace LogistiCore.UI
         float _accountGap;
         float _accountSignInTop;
         float _accountHeaderLeft;
+        float _cardUnit;
+        RectTransform _closeFace;
         // The text sizes of the last Fit (0 before it): the panel owns them and puts them back (KeepTextSizes).
         int _titleSize;
         int _sectionSize;
@@ -588,6 +603,21 @@ namespace LogistiCore.UI
 
         public RectTransform CardRect => _card;
 
+        /// <summary>The card's opaque fill (the Fleet glass plate) and its border line.</summary>
+        internal Image CardFillImage => _card != null ? _card.Find(CardFillName)?.GetComponent<Image>() : null;
+        internal Image CardLineImage => _card != null ? _card.Find(CardLineName)?.GetComponent<Image>() : null;
+        internal Text TitleLabel => _title;
+        internal RectTransform CloseRect => _closeRect;
+
+        /// <summary>
+        /// Canvas units per design point for the card's glass (corner, line, shadow) and the close button's face: the
+        /// card's rows are one touch target high, so a row is <see cref="UiMetrics.MinTouch"/> points.
+        /// </summary>
+        internal static float CardUnit(float row)
+        {
+            return Mathf.Max(0.01f, row / UiMetrics.MinTouch);
+        }
+
         internal RectTransform LanguageRow(int index) => index >= 0 && index < _rows.Length ? _rows[index] : null;
         internal RectTransform GuideRow => _guide != null ? (RectTransform)_guide.transform : null;
         internal RectTransform EffectsRow => _effects != null ? (RectTransform)_effects.transform : null;
@@ -696,6 +726,7 @@ namespace LogistiCore.UI
             var rightLeft = measure.SoundLeft;
 
             _card.sizeDelta = new Vector2(cardW, cardH);
+            FitGlass(CardUnit(row));
             _titleSize = title;
             _sectionSize = section;
             _labelSize = label;
@@ -705,7 +736,10 @@ namespace LogistiCore.UI
             _closeRect.anchoredPosition = new Vector2(-pad * 0.25f, -pad * 0.25f);
             var glyph = _closeRect.Find("Glyph") as RectTransform;
             if (glyph != null)
-                glyph.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            {
+                var glyphSize = UiMetrics.IconNav * CardUnit(row);
+                glyph.sizeDelta = new Vector2(glyphSize, glyphSize);
+            }
 
             var sectionTop = pad * 0.5f + row;
             var sectionH = row * 0.75f;
@@ -800,6 +834,29 @@ namespace LogistiCore.UI
                 BuildDeleteButton(unit);
             else
                 PlaceAccountButtons();
+        }
+
+        /// <summary>
+        /// Fits the card's glass and the close button's glass face to <paramref name="unit"/>: corners, line and shadow
+        /// keep their points (<see cref="UiGlass.Refit"/>), the face is the kit's 30 pt icon-button box.
+        /// </summary>
+        void FitGlass(float unit)
+        {
+            if (Mathf.Abs(unit - _cardUnit) < 0.0005f)
+                return;
+            _cardUnit = unit;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
+            if (_closeFace == null)
+                return;
+            var box = UiMetrics.IconButtonBox * unit;
+            _closeFace.sizeDelta = new Vector2(box, box);
+            var plate = _closeFace.GetComponent<Image>();
+            if (plate != null)
+                plate.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, UiMetrics.RadiusIconButton * unit);
+            var line = _closeFace.Find(CardLineName);
+            var lineImage = line != null ? line.GetComponent<Image>() : null;
+            if (lineImage != null)
+                lineImage.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, UiMetrics.RadiusIconButton * unit);
         }
 
         /// <summary>
@@ -910,8 +967,11 @@ namespace LogistiCore.UI
             dismiss.targetGraphic = backdrop;
             dismiss.onClick.AddListener(() => SetOpen(false));
 
-            var card = Box(transform, CardName, Card);
+            // The card: Fleet's panel glass (shadow, fill, line, top light) with an opaque fill. Its own image is clear
+            // and only takes taps; Fit refits the glass to the screen.
+            var card = Box(transform, CardName, OverlayWidgets.Clear);
             _card = card;
+            BuildGlass(card, 1f);
             // Opening fades the overlay in (Effects quality Low: at once).
             UiPanelFade.Attach(gameObject);
             card.anchorMin = new Vector2(0.5f, 0.5f);
@@ -927,7 +987,8 @@ namespace LogistiCore.UI
             swallow.navigation = new Navigation { mode = Navigation.Mode.None };
             swallow.targetGraphic = card.GetComponent<Image>();
 
-            _title = Label(card, "Title", font, 30, FontStyle.Bold, MapHudPalette.Text);
+            // The title row as on Fleet: the title in the panel-title style on the left, the close button on the right.
+            _title = Label(card, "Title", UiFonts.For(UiType.PanelTitle.SemiBold), 30, FontStyle.Normal, UiType.PanelTitle.Color);
             Pin(_title.rectTransform, 28f, -24f, -96f, 44f);
             _close = IconButton(card, CloseName, UiIcons.Get(UiIcons.Close));
             var closeRect = (RectTransform)_close.transform;
@@ -938,6 +999,7 @@ namespace LogistiCore.UI
             closeRect.sizeDelta = new Vector2(64f, 64f);
             closeRect.anchoredPosition = new Vector2(-12f, -12f);
             _close.onClick.AddListener(() => SetOpen(false));
+            _closeFace = CloseFace(_close.transform, 1f);
 
             var sectionIcon = Glyph(card, "LanguageIcon", UiIcons.Get(UiIcons.Language), MapHudPalette.Accent);
             _sectionIcon = sectionIcon;
@@ -1384,6 +1446,30 @@ namespace LogistiCore.UI
             return (RectTransform)item.transform;
         }
 
+        /// <summary>The card's glass, built as <see cref="UiGlass.Panel(Transform,string,float,out Image)"/> builds it, with an opaque fill.</summary>
+        static void BuildGlass(RectTransform card, float unit)
+        {
+            UiGlass.Shadow(card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, MapHudPalette.Shadow, unit);
+            UiGlass.Plate(card, CardFillName, CardFill, UiMetrics.RadiusPanel, unit, false);
+            UiGlass.Outline(card, MapHudPalette.Line, UiMetrics.RadiusPanel, UiMetrics.LineWidth, unit);
+            UiGlass.TopLight(card, MapHudPalette.TopLight, UiMetrics.RadiusPanel, unit);
+        }
+
+        /// <summary>The close button's face as on Fleet's title row: a 30 pt glass box with a line, under the glyph.</summary>
+        static RectTransform CloseFace(Transform button, float unit)
+        {
+            var plate = UiGlass.Plate(button, CloseFaceName, MapHudPalette.CardGlass, UiMetrics.RadiusIconButton, unit, false);
+            var face = (RectTransform)plate.transform;
+            face.anchorMin = new Vector2(0.5f, 0.5f);
+            face.anchorMax = new Vector2(0.5f, 0.5f);
+            face.pivot = new Vector2(0.5f, 0.5f);
+            face.anchoredPosition = Vector2.zero;
+            face.sizeDelta = new Vector2(UiMetrics.IconButtonBox * unit, UiMetrics.IconButtonBox * unit);
+            UiGlass.Outline(face, MapHudPalette.Line, UiMetrics.RadiusIconButton, UiMetrics.LineWidth, unit);
+            face.SetAsFirstSibling();
+            return face;
+        }
+
         static Image Glyph(Transform parent, string name, Sprite sprite, Color color)
         {
             var item = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -1407,7 +1493,7 @@ namespace LogistiCore.UI
             face.raycastTarget = true;
             var button = item.GetComponent<Button>();
             button.targetGraphic = face;
-            var glyph = Glyph(item.transform, "Glyph", sprite, MapHudPalette.TextMuted);
+            var glyph = Glyph(item.transform, "Glyph", sprite, MapHudPalette.Ink);
             glyph.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
             glyph.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             glyph.rectTransform.sizeDelta = new Vector2(32f, 32f);
