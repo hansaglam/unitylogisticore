@@ -4,6 +4,7 @@ using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
 using UnityEngine.UI;
 
 namespace LogistiCore.Map
@@ -518,6 +519,32 @@ namespace LogistiCore.Map
             Present();
         }
 
+        static readonly string[] TitleKeys = { OpsContent.TitleFleet, OpsContent.TitleJobs, OpsContent.TitleWarehouses, null, OpsContent.TitleRoad };
+
+        /// <summary>
+        /// A module's title in the selected language: read from the loaded table at once, so the title row is never
+        /// blank while the bind's first <c>StringChanged</c> is still on its way (the bind only stores the value and
+        /// shows nothing until the next <see cref="Present"/>); the bind's value when the table is not loaded yet.
+        /// </summary>
+        string Title(int index)
+        {
+            var bound = index >= 0 && index < _titles.Length ? _titles[index] ?? string.Empty : string.Empty;
+            var key = index >= 0 && index < TitleKeys.Length ? TitleKeys[index] : null;
+            if (string.IsNullOrEmpty(key) || !LocaleService.IsReady)
+                return bound;
+            var database = LocalizationSettings.StringDatabase;
+            var locale = LocalizationSettings.SelectedLocale;
+            if (database == null || locale == null)
+                return bound;
+            var handle = database.GetTableAsync(OpsContent.Table, locale);
+            if (!handle.IsDone)
+                return bound;
+            var table = handle.Result as StringTable;
+            var entry = table != null ? table.GetEntry(key) : null;
+            var text = entry != null ? entry.GetLocalizedString() : string.Empty;
+            return string.IsNullOrWhiteSpace(text) || text.StartsWith("ops.", System.StringComparison.Ordinal) ? bound : text;
+        }
+
         void Track(string key, System.Action<string> extra)
         {
             _binds.Add(new CopyBind(OpsContent.Table, key, extra));
@@ -555,7 +582,7 @@ namespace LogistiCore.Map
             }
 
             if (_chipLabel != null)
-                _chipLabel.text = _titles[index] ?? string.Empty;
+                _chipLabel.text = Title(index);
             MakeShown();
             ApplyModuleChrome(_placedScale > 0.0001f ? ChromeTouch(_placedWidth, _placedHeight, _placedScale) : 44f);
             if (_fleet != null)
@@ -601,7 +628,7 @@ namespace LogistiCore.Map
             {
                 var label = _choices[i] != null ? _choices[i].GetComponentInChildren<Text>(true) : null;
                 if (label != null)
-                    label.text = _titles[i] ?? string.Empty;
+                    label.text = Title(i);
             }
         }
 
