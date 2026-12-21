@@ -313,7 +313,7 @@ namespace LogistiCore.Map
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
 
-            _blocker = Graphic("ManagementBlocker", transform, new Color(0.01f, 0.03f, 0.05f, 0.45f), true);
+            _blocker = Graphic("ManagementBlocker", transform, OverlayWidgets.PanelBackdrop, true);
             _panel = Graphic("ManagementPanel", transform, Surface, true);
             Stroke(_panel);
             _title = Label(_panel, "ManagementTitle", font, FontStyle.Bold, MapHudPalette.Text);

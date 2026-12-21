@@ -93,7 +93,8 @@ namespace LogistiCore.UI
             LocalizationContent.LanguageGerman
         };
 
-        static readonly Color Backdrop = new Color(0f, 0f, 0f, 0.55f);
+        // A property, not a field: the palette needs the engine, and the pure Measure/AccountLayout must not.
+        static Color Backdrop => OverlayWidgets.PanelBackdrop;
         static readonly Color Card = new Color(0.035f, 0.075f, 0.11f, 0.98f);
         static readonly Color Row = new Color(0.07f, 0.13f, 0.18f, 1f);
 

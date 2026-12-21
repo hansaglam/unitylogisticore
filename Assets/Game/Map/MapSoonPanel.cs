@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LogistiCore.Localization;
+using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
@@ -15,7 +16,7 @@ namespace LogistiCore.Map
     {
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.96f);
         static readonly Color Raised = new Color(0.055f, 0.102f, 0.138f, 1f);
-        static readonly Color Dim = new Color(0.01f, 0.03f, 0.05f, 0.35f);
+        static readonly Color Dim = OverlayWidgets.PanelBackdrop;
 
         RectTransform _blocker;
         RectTransform _card;

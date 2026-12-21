@@ -30,7 +30,7 @@ namespace LogistiCore.UI
         static readonly Color RowFill = new Color(0.048f, 0.086f, 0.132f, 1f);
         static readonly Color TileFill = new Color(0.048f, 0.086f, 0.132f, 1f);
         static readonly Color TileClaimed = new Color(0.040f, 0.070f, 0.100f, 1f);
-        static readonly Color Scrim = new Color(0f, 0f, 0f, 0.35f);
+        static readonly Color Scrim = OverlayWidgets.PanelBackdrop;
         static readonly Color BarBack = new Color(0.016f, 0.034f, 0.058f, 1f);
 
         sealed class Tile

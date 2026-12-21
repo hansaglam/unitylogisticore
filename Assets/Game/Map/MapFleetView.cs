@@ -1256,8 +1256,7 @@ namespace LogistiCore.Map
             _confirm = Node(host, "ShopConfirm");
             Stretch(_confirm);
             _confirm.SetAsLastSibling();
-            var dim = MapHudPalette.Ground;
-            dim.a = MapHudPalette.LinearAlpha(MapHudPalette.Ground, 0.62f, MapHudPalette.MapTone);
+            var dim = OverlayWidgets.PanelBackdrop;
             var veil = OverlayWidgets.Image(_confirm, "Veil", dim, false, true);
             Stretch((RectTransform)veil.transform);
 

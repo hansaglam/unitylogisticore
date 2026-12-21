@@ -653,7 +653,7 @@ namespace LogistiCore.UI
                 _group = gameObject.AddComponent<CanvasGroup>();
             // The dimmed backdrop takes every tap: it is how the player skips.
             _backdrop = gameObject.AddComponent<Image>();
-            _backdrop.color = OverlayWidgets.Dim;
+            _backdrop.color = OverlayWidgets.PanelBackdrop;
             _backdrop.raycastTarget = true;
 
             _cardFace = OverlayWidgets.Image(root, "RewardCard", CardFace, true, false);

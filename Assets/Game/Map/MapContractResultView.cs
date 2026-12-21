@@ -29,7 +29,7 @@ namespace LogistiCore.Map
         public const float RewardMomentSeconds = 0.45f;
         const float RewardStartScale = 0.82f;
 
-        static readonly Color Blocker = new Color(0.01f, 0.03f, 0.05f, 0.55f);
+        static readonly Color Blocker = OverlayWidgets.PanelBackdrop;
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.97f);
 
         static readonly string[] CostKeys =
