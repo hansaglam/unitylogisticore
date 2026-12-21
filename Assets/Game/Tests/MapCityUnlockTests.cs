@@ -56,7 +56,11 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FirstDeliveryBonus_TheDestinationsElseTheOriginsUnpaidAmount()
+        /// <summary>
+        /// Owner decision (21 Dec, backend fix/bonus-varis, contract §9): the bonus is the destination's only. This
+        /// test used to expect the origin's amount when the destination had none; that expectation is outdated.
+        /// </summary>
+        public void FirstDeliveryBonus_OnlyTheDestinationsUnpaidAmount()
         {
             var cities = new[]
             {
@@ -67,15 +71,16 @@ namespace LogistiCore.Tests
                 new ClientCityTerms("tr-35-izmir", false, 2, "2480000", 4, false, "620000", false)
             };
             var read = MapCitySnapshot.Fixture(new ClientCityState("tr-50-nevsehir", "city_unlock_v1", "LGC", 2, cities));
-            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-40-kirsehir", "tr-38-kayseri", out var city, out var bonus));
-            Assert.AreEqual("tr-38-kayseri", city, "the destination first");
+            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-38-kayseri", out var city, out var bonus));
+            Assert.AreEqual("tr-38-kayseri", city, "the destination's");
             Assert.AreEqual("620000", bonus);
-            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-40-kirsehir", "ankara", out city, out bonus), "an old id (ankara) is read too");
-            Assert.AreEqual("tr-40-kirsehir", city, "else the origin (a free neighbour's quarter)");
+            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-40-kirsehir", out city, out bonus), "a free neighbour as the destination");
             Assert.AreEqual("310000", bonus);
-            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-06-ankara", "tr-42-konya", out _, out _), "paid already; a start city has none");
-            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-06-ankara", "tr-35-izmir", out _, out _), "a locked city earns nothing yet");
-            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(MapCitySnapshot.Unconfigured(), "tr-40-kirsehir", "tr-38-kayseri", out _, out _), "no read: no line");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "ankara", out _, out _), "Kırşehir → Ankara (an old id) only leaves a bonus city: no line, no mark");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-42-konya", out _, out _), "paid already");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-06-ankara", out _, out _), "a start city has none");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-35-izmir", out _, out _), "a locked city earns nothing yet");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(MapCitySnapshot.Unconfigured(), "tr-38-kayseri", out _, out _), "no read: no line");
         }
 
         [Test]

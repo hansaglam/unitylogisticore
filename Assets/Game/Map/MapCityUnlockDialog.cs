@@ -61,22 +61,17 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// Ş11 (contract §9): the first-delivery bonus a job's card names: the destination's, else the origin's, when
-        /// the backend's city state lists an amount for an open city that has not been paid yet. The amount is the
-        /// read's; whether it is paid is the backend's decision at the claim (a legacy offer gets none), so the card
-        /// says "first delivery only". False when there is nothing to name.
+        /// Ş11 (contract §9): the first-delivery bonus a job's card names: the destination's only (owner decision,
+        /// 21 Dec: the backend pays it for delivering into the city, never for leaving it), when the backend's city
+        /// state lists an amount for an open city that has not been paid yet. The amount is the read's; whether it is
+        /// paid is the backend's decision at the claim (a legacy offer gets none), so the card says "first delivery
+        /// only". False when there is nothing to name: a job that only leaves a bonus city has no line and no mark.
         /// </summary>
-        public static bool FirstDeliveryBonus(MapCitySnapshot cities, string originCityId, string destinationCityId, out string cityId, out string bonusMinor)
+        public static bool FirstDeliveryBonus(MapCitySnapshot cities, string destinationCityId, out string cityId, out string bonusMinor)
         {
             if (Unpaid(cities, destinationCityId, out bonusMinor))
             {
                 cityId = MapCities.Canonical(destinationCityId);
-                return true;
-            }
-
-            if (Unpaid(cities, originCityId, out bonusMinor))
-            {
-                cityId = MapCities.Canonical(originCityId);
                 return true;
             }
 

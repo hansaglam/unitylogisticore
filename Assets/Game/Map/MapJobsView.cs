@@ -3029,7 +3029,7 @@ namespace LogistiCore.Map
             var open = !item.Expired && (item.ContractStatus == MapJobContractStatus.Offered
                 || item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
             var cities = MapCityStore.Current;
-            if (!open || !MapCityUnlockCopy.FirstDeliveryBonus(cities, item.OriginCityId, item.DestinationCityId, out _, out var bonus))
+            if (!open || !MapCityUnlockCopy.FirstDeliveryBonus(cities, item.DestinationCityId, out _, out var bonus))
                 return "";
             return MapDispatchCopy.Money(bonus, cities.Currency, cities.Scale, LocaleService.CurrentCulture);
         }
