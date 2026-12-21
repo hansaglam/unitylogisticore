@@ -8,8 +8,10 @@ namespace LogistiCore.EditorTools
 {
     /// <summary>
     /// iOS capabilities the game's code needs, written into the generated Xcode project after every iOS build:
-    /// Sign in with Apple (G4, our AuthenticationServices bridge). Nothing else is changed; signing stays in Xcode.
-    /// The entitlements file sits next to the project's other files and is regenerated with each build.
+    /// Sign in with Apple (G4, our AuthenticationServices bridge), Push Notifications and the remote-notification
+    /// background mode (B1, Firebase Cloud Messaging; development push in a Development build, production otherwise).
+    /// Nothing else is changed; signing stays in Xcode. An entitlements file the project already names (another
+    /// plugin's) is extended rather than replaced.
     /// </summary>
     public static class IosBuildCapabilities
     {
@@ -26,8 +28,12 @@ namespace LogistiCore.EditorTools
             var project = new PBXProject();
             project.ReadFromFile(projectPath);
             var main = project.GetUnityMainTargetGuid();
-            var capabilities = new ProjectCapabilityManager(projectPath, EntitlementsPath, null, main);
+            var existing = project.GetBuildPropertyForAnyConfig(main, "CODE_SIGN_ENTITLEMENTS");
+            var entitlements = string.IsNullOrEmpty(existing) ? EntitlementsPath : existing;
+            var capabilities = new ProjectCapabilityManager(projectPath, entitlements, null, main);
             capabilities.AddSignInWithApple();
+            capabilities.AddPushNotifications(EditorUserBuildSettings.development);
+            capabilities.AddBackgroundModes(BackgroundModesOptions.RemoteNotifications);
             capabilities.WriteToFile();
 #endif
         }
