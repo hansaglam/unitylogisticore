@@ -68,3 +68,14 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 ## 6. Unity lisansı
 
 - [ ] Unity Hub > Licenses: lisans **Personal**, ve son 12 ayda gelir + yatırım 200.000 USD altında. Bu, Unity logosunu kapatmanın şartı (build belgesi bölüm 3).
+
+## 7. Bildirimler (v2.0 plan B5)
+
+Kod hazır (B1–B4): Firebase Cloud Messaging 13.17.0, ilk teslimattan sonra bir kez sorulan açıklama ("Etkinlikleri ve duyuruları kaçırma"), Ayarlar → Bildirimler anahtarı, `all` ve `lang_tr` / `lang_en` / `lang_de` konuları, bildirime dokununca dünya haritası. Cihaz belirteci okunmaz, backend'e gitmez; gönderim yalnız konuya yapılır. Firebase'e bağlanılamayan build'de (bugünkü durum, LIVE_HOLD) hiçbir şey sorulmaz ve hiçbir konuya abone olunmaz.
+
+- [ ] **APNs anahtarı (iOS).** developer.apple.com > Keys > yeni anahtar, **Apple Push Notifications service (APNs)** işaretli. `.p8` bir kez indirilir; parola yöneticisinde veya şifreli yedekte saklanır, **repoya ve paylaşılan klasörlere konmaz**. Key ID ve Team ID (`BJ24XW4P9M`) not edilir. Sign in with Apple anahtarıyla aynı anahtar da olabilir (iki yetki birden işaretlenirse).
+- [ ] Firebase Console > Project settings > **Cloud Messaging** > Apple app configuration > **APNs Authentication Key**: `.p8` dosyası, Key ID, Team ID yüklenir. Anahtar yalnız Firebase'de durur.
+- [ ] developer.apple.com > Identifiers > `com.ethemsincar.logisticore`: **Push Notifications** yeteneği açık. Xcode tarafı her build'de `IosBuildCapabilities` ile gelir (Push Notifications + Background Modes → Remote notifications); Development build'de development, diğerlerinde production APNs ortamı.
+- [ ] Android: ek iş yok. FCM kütüphanesi `POST_NOTIFICATIONS` iznini kendi manifest'inde bildirir; Android 13+ cihazda izin açıklamadan sonra sorulur. İlk Android build'inde `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir; Firebase eklentisi `Assets/Plugins/Android` altına dosya üretirse inceleyip commit kararını birlikte verelim.
+- [ ] İlk deneme (canlı geçişte): cihazda bir teslimat bitir → açıklamada "Bildirimleri aç" → sistem izni. Firebase Console > **Messaging** > New campaign > Notification, hedef **Topic** `lang_tr` (önce yalnız kendi cihazının dili), başlık/metin Türkçe. Bildirime dokununca oyun dünya haritasında açılmalı. Herkese gönderim `all`; dile göre gönderim `lang_tr` / `lang_en` / `lang_de`.
+- [ ] Gönderim kuralı önerisi: duyuru metni üç dilde ayrı kampanya olarak konulara gönderilir (`all`'a tek dilde metin gönderilmez). Sıklık ve saat kararı sahipte.
