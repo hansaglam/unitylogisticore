@@ -586,6 +586,9 @@ namespace LogistiCore.Map
             MapDispatchDemo.Changed += OnJobsApplied;
             MapRoadEventsStore.Changed -= OnJobsApplied;
             MapRoadEventsStore.Changed += OnJobsApplied;
+            // Ş11: the new-city bonus line follows the city state.
+            MapCityStore.Changed -= OnJobsApplied;
+            MapCityStore.Changed += OnJobsApplied;
             MapDispatch.SoundAnchor = this;
             LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
             LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
@@ -598,6 +601,7 @@ namespace LogistiCore.Map
         {
             MapJobsContractsRead.Applied -= OnJobsApplied;
             MapJobsAccept.Changed -= OnJobsApplied;
+            MapCityStore.Changed -= OnJobsApplied;
             MapFleetStateRead.Applied -= OnJobsApplied;
             MapRoadDeliveriesRead.Applied -= OnJobsApplied;
             MapDispatch.Changed -= OnJobsApplied;
@@ -2955,6 +2959,16 @@ namespace LogistiCore.Map
                 text = AppendLine(text, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line));
             if (item.HasVehicle)
                 text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + VehicleName(item.AssignedVehicleId));
+            // Ş11: the new-city bonus from the backend's city state, while the job can still earn it.
+            var open = !item.Expired && (item.ContractStatus == MapJobContractStatus.Offered
+                || item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
+            var cities = MapCityStore.Current;
+            if (open && MapCityUnlockCopy.FirstDeliveryBonus(cities, item.OriginCityId, item.DestinationCityId, out _, out var bonus))
+            {
+                var money = MapDispatchCopy.Money(bonus, cities.Currency, cities.Scale, LocaleService.CurrentCulture);
+                if (money.Length > 0)
+                    text = AppendLine(text, MapDispatchCopy.Format(Line(OpsContent.JobsCityBonus), money, LocaleService.CurrentCulture));
+            }
             if (!item.HasOriginCity)
                 text = AppendLine(text, Line(OpsContent.JobsOriginUnknown));
             if (!item.HasDestinationCity)

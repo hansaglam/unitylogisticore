@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "\u015Eirketin Ankara'da ba\u015Fl\u0131yor. S\xF6zle\u015Fmeler T\xFCrkiye'nin d\xF6rt bir yan\u0131ndaki \u015Fehirlerden gelir."
+    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler T\xFCrkiye'nin d\xF6rt bir yan\u0131ndaki \u015Fehirlerden gelir."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -2055,6 +2055,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000036
     m_Localized: "\u015Eehir a\xE7\u0131lamad\u0131. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "Yeni \u015Fehir bonusu: +{0} \xB7 yaln\u0131z bu \u015Fehre ilk sevkiyatta"
     m_Metadata:
       m_Items: []
   references:

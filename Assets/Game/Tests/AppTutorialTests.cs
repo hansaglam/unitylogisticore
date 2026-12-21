@@ -63,7 +63,13 @@ namespace LogistiCore.Tests
 
             Day8Keys.AssertOps(new[] { OpsContent.TutorialStep, OpsContent.TutorialSkip, OpsContent.TutorialNext, OpsContent.TutorialDone });
             Day8Keys.AssertShell(new[] { ShellContent.SettingsGuide });
-            StringAssert.Contains("Ankara", Day8Keys.OpsLine(OpsContent.TutorialMapBody).English);
+            // Ş11 (owner, 21 Dec): the map step names the player's headquarters, no longer a fixed Ankara.
+            var map = Day8Keys.OpsLine(OpsContent.TutorialMapBody);
+            StringAssert.Contains("{0}", map.English);
+            StringAssert.Contains("{0}", map.Turkish);
+            StringAssert.Contains("{0}", map.German);
+            StringAssert.DoesNotContain("Ankara", map.English);
+            Assert.AreEqual("Your headquarters is Nevşehir. Contracts come from cities across Türkiye.", AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
             var facility = Day8Keys.OpsLine(OpsContent.TutorialFacilityBody);
             StringAssert.Contains("{1}", facility.Turkish, "the largest ramp count comes from the game");
             StringAssert.Contains("5", AppTutorial.Body(OpsContent.TutorialFacilityBody, facility.Turkish), "ramps up to 5");

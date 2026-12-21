@@ -54,6 +54,29 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapCityUnlockRefusal.Failed, MapCityUnlockCopy.Refusal(new MapCityCommandOutcome(ClientCallableFault.MalformedResponse, "", 1, null, null)));
         }
 
+        [Test]
+        public void FirstDeliveryBonus_TheDestinationsElseTheOriginsUnpaidAmount()
+        {
+            var cities = new[]
+            {
+                new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                new ClientCityTerms("tr-40-kirsehir", true, 1, "1240000", 2, true, "310000", false),
+                new ClientCityTerms("tr-38-kayseri", true, 2, "2480000", 4, false, "620000", false),
+                new ClientCityTerms("tr-42-konya", true, 2, "2480000", 4, false, "620000", true),
+                new ClientCityTerms("tr-35-izmir", false, 2, "2480000", 4, false, "620000", false)
+            };
+            var read = MapCitySnapshot.Fixture(new ClientCityState("tr-50-nevsehir", "city_unlock_v1", "LGC", 2, cities));
+            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-40-kirsehir", "tr-38-kayseri", out var city, out var bonus));
+            Assert.AreEqual("tr-38-kayseri", city, "the destination first");
+            Assert.AreEqual("620000", bonus);
+            Assert.IsTrue(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-40-kirsehir", "ankara", out city, out bonus), "an old id (ankara) is read too");
+            Assert.AreEqual("tr-40-kirsehir", city, "else the origin (a free neighbour's quarter)");
+            Assert.AreEqual("310000", bonus);
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-06-ankara", "tr-42-konya", out _, out _), "paid already; a start city has none");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(read, "tr-06-ankara", "tr-35-izmir", out _, out _), "a locked city earns nothing yet");
+            Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(MapCitySnapshot.Unconfigured(), "tr-40-kirsehir", "tr-38-kayseri", out _, out _), "no read: no line");
+        }
+
         static MapCityCommandOutcome Refused(string code)
         {
             return new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, code, 1, null, null);

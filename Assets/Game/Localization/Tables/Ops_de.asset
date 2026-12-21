@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Deine Firma startet in Ankara. Auftr\xE4ge kommen aus St\xE4dten in der ganzen T\xFCrkei."
+    m_Localized: "Der Hauptsitz deiner Firma ist {0}. Auftr\xE4ge kommen aus St\xE4dten in der ganzen T\xFCrkei."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -2052,6 +2052,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000036
     m_Localized: "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "Neue-Stadt-Bonus: +{0} \xB7 nur bei der ersten Lieferung"
     m_Metadata:
       m_Items: []
   references:

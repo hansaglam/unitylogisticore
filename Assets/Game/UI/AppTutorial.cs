@@ -301,12 +301,31 @@ namespace LogistiCore.UI
         /// </summary>
         internal static string Body(string key, string text)
         {
-            if (key != OpsContent.TutorialFacilityBody || string.IsNullOrEmpty(text))
+            return Body(key, text, HeadquartersName());
+        }
+
+        /// <summary>
+        /// Ş11: the map step names the player's headquarters from the backend's city state (Ankara, v2.0's start
+        /// city, until the read arrives; the guide opens after the headquarters screen).
+        /// </summary>
+        internal static string Body(string key, string text, string headquarters)
+        {
+            if (string.IsNullOrEmpty(text))
+                return text;
+            if (key == OpsContent.TutorialMapBody)
+                return OverlayWidgets.Format(text, headquarters ?? string.Empty);
+            if (key != OpsContent.TutorialFacilityBody)
                 return text;
             return OverlayWidgets.Format(
                 text,
                 LogistiCore.Facility.FacilityTruckYard.DefaultRamps.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 LogistiCore.Facility.FacilityTruckYard.MaxRamps.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        static string HeadquartersName()
+        {
+            var id = LogistiCore.Map.MapCityStore.HeadquartersOrFallback;
+            return LogistiCore.Map.MapCities.TryGet(id, out var city) ? LogistiCore.Map.MapCities.Name(city, LocaleService.CurrentCode) : string.Empty;
         }
 
         static string Copy(string key, ref bool pending)

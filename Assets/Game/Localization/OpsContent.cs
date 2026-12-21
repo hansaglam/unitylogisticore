@@ -589,6 +589,9 @@ namespace LogistiCore.Localization
         public const string CityUnlockFunds = "ops.city.unlock_funds";
         public const string CityUnlockFailed = "ops.city.unlock_failed";
 
+        // Ş11 (contract §9): the job card's first-delivery bonus line; {0} is the backend's amount with its currency.
+        public const string JobsCityBonus = "ops.jobs.city_bonus";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1095,6 +1098,7 @@ namespace LogistiCore.Localization
             CityUnlockLevel,
             CityUnlockFunds,
             CityUnlockFailed,
+            JobsCityBonus,
         };
 
         public readonly struct Line
@@ -1456,7 +1460,7 @@ namespace LogistiCore.Localization
             new Line(TutorialNext, "Next", "İleri", "Weiter"),
             new Line(TutorialDone, "Let's go", "Başlayalım", "Los geht's"),
             new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
-            new Line(TutorialMapBody, "Your company starts in Ankara. Contracts come from cities across Türkiye.", "Şirketin Ankara'da başlıyor. Sözleşmeler Türkiye'nin dört bir yanındaki şehirlerden gelir.", "Deine Firma startet in Ankara. Aufträge kommen aus Städten in der ganzen Türkei."),
+            new Line(TutorialMapBody, "Your headquarters is {0}. Contracts come from cities across Türkiye.", "Şirketinin merkezi {0}. Sözleşmeler Türkiye'nin dört bir yanındaki şehirlerden gelir.", "Der Hauptsitz deiner Firma ist {0}. Aufträge kommen aus Städten in der ganzen Türkei."),
             new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
             new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve şoför belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
             new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),
@@ -1619,6 +1623,7 @@ namespace LogistiCore.Localization
             new Line(CityUnlockLevel, "Reach level {0} to unlock this city.", "Bu şehri açmak için {0}. seviyeye ulaş.", "Erreiche Stufe {0}, um diese Stadt freizuschalten."),
             new Line(CityUnlockFunds, "Not enough LGC for this city yet.", "Bu şehir için henüz yeterli LGC yok.", "Noch nicht genug LGC für diese Stadt."),
             new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
+            new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
         };
 
         public static string CommandErrorKey(string detailsCode)

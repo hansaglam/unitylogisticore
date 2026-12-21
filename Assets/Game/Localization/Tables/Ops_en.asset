@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Your company starts in Ankara. Contracts come from cities across T\xFCrkiye."
+    m_Localized: "Your headquarters is {0}. Contracts come from cities across T\xFCrkiye."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -2052,6 +2052,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15990000000000036
     m_Localized: "The city was not unlocked. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "New city bonus: +{0} \xB7 first delivery only"
     m_Metadata:
       m_Items: []
   references:

@@ -48,6 +48,41 @@ namespace LogistiCore.Map
             terms = default;
             return !string.IsNullOrEmpty(cityId) && cities.TryGet(cityId, out terms) && !terms.Open;
         }
+
+        /// <summary>
+        /// Ş11 (contract §9): the first-delivery bonus a job's card names: the destination's, else the origin's, when
+        /// the backend's city state lists an amount for an open city that has not been paid yet. The amount is the
+        /// read's; whether it is paid is the backend's decision at the claim (a legacy offer gets none), so the card
+        /// says "first delivery only". False when there is nothing to name.
+        /// </summary>
+        public static bool FirstDeliveryBonus(MapCitySnapshot cities, string originCityId, string destinationCityId, out string cityId, out string bonusMinor)
+        {
+            if (Unpaid(cities, destinationCityId, out bonusMinor))
+            {
+                cityId = MapCities.Canonical(destinationCityId);
+                return true;
+            }
+
+            if (Unpaid(cities, originCityId, out bonusMinor))
+            {
+                cityId = MapCities.Canonical(originCityId);
+                return true;
+            }
+
+            cityId = string.Empty;
+            return false;
+        }
+
+        static bool Unpaid(MapCitySnapshot cities, string id, out string bonusMinor)
+        {
+            bonusMinor = string.Empty;
+            if (string.IsNullOrEmpty(id) || !cities.TryGet(id, out var terms))
+                return false;
+            if (!terms.Open || !terms.HasFirstDeliveryBonus || terms.FirstDeliveryBonusPaid)
+                return false;
+            bonusMinor = terms.FirstDeliveryBonusMinor;
+            return true;
+        }
     }
 
     /// <summary>
