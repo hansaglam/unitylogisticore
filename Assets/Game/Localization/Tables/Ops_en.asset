@@ -1994,6 +1994,66 @@ MonoBehaviour:
     m_Localized: "Continue"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Locked \xB7 level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Unlock this city to take jobs here."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "Unlock \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "Unlock {0}?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "{0} is paid from your balance. Then you can take jobs from and to this city."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "First delivery here: +{0} bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "Unlock"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "Unlocking\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} is open!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "You can now take jobs from and to {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Great"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Reach level {0} to unlock this city."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Not enough LGC for this city yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "The city was not unlocked. Try again."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

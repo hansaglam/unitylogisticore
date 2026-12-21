@@ -1997,6 +1997,66 @@ MonoBehaviour:
     m_Localized: "Devam"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Kilitli \xB7 {0}. seviye"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Buradan i\u015F almak i\xE7in \u015Fehri a\xE7."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "A\xE7 \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "{0} a\xE7\u0131ls\u0131n m\u0131?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "Bakiyenden {0} \xF6denir. Sonra bu \u015Fehirden ve bu \u015Fehre i\u015F alabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "Bu \u015Fehre ilk sevkiyatta +{0} bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "A\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Vazge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "A\xE7\u0131l\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} a\xE7\u0131ld\u0131!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "Art\u0131k {0} \u015Fehrinden ve \u015Fehrine i\u015F alabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Harika"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Bu \u015Fehri a\xE7mak i\xE7in {0}. seviyeye ula\u015F."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Bu \u015Fehir i\xE7in hen\xFCz yeterli LGC yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "\u015Eehir a\xE7\u0131lamad\u0131. Tekrar dene."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

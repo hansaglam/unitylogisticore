@@ -660,6 +660,8 @@ namespace LogistiCore.Map
             MapFacilityWarehouseRead.Applied += OnStoresChanged;
             MapDispatchDemo.Changed -= OnStoresChanged;
             MapDispatchDemo.Changed += OnStoresChanged;
+            MapCityStore.Changed -= OnStoresChanged;
+            MapCityStore.Changed += OnStoresChanged;
             _marksDirty = true;
             _subscribed = true;
         }
@@ -691,6 +693,7 @@ namespace LogistiCore.Map
             MapJobsContractsRead.Applied -= OnStoresChanged;
             MapFacilityWarehouseRead.Applied -= OnStoresChanged;
             MapDispatchDemo.Changed -= OnStoresChanged;
+            MapCityStore.Changed -= OnStoresChanged;
             for (var i = 0; i < _bindings.Count; i++)
                 _bindings[i].Source.StringChanged -= _bindings[i].Handler;
 
@@ -807,6 +810,7 @@ namespace LogistiCore.Map
             var jobItems = jobs.Status == MapJobsStatus.Ready ? jobs.Items : null;
             var warehouses = MapWarehouseStore.Current;
             var warehouseItems = warehouses.Status == MapWarehouseStatus.Ready ? warehouses.Items : null;
+            var cities = MapCityStore.Current;
             var changed = false;
             for (var i = 0; i < markers.Length && i < _mark.Length; i++)
             {
@@ -821,7 +825,9 @@ namespace LogistiCore.Map
                         hasJobs = jobItems[j].InCategory(MapJobCategory.Available) && MapCities.Same(jobItems[j].OriginCityId, id);
                 }
 
-                var mark = MapCityMarks.Of(hasWarehouse, hasJobs);
+                // Ş10: closed only when the city read has arrived and says so; no read leaves every city as before.
+                var locked = !string.IsNullOrEmpty(id) && cities.TryGet(id, out var terms) && !terms.Open;
+                var mark = MapCityMarks.Of(hasWarehouse, hasJobs, locked);
                 if (_mark[i] == mark)
                     continue;
                 _mark[i] = mark;

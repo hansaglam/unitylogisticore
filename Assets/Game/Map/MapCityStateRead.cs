@@ -315,7 +315,12 @@ namespace LogistiCore.Map
                 var result = Result(callable, outcome);
                 // The backend took it (even when its answer did not parse): read what it decided.
                 if (outcome.Ok)
+                {
                     MapCityStateRead.RequestTrustedRefresh();
+                    // Ş10: an unlock paid from the balance; the top bar shows the backend's balance, never a client subtraction.
+                    if (callable == ClientCityCallables.UnlockCity)
+                        MapCompanyEconomyRead.RequestTrustedRefresh();
+                }
                 completed(result);
             });
         }

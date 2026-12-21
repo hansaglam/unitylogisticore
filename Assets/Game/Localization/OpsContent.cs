@@ -572,6 +572,23 @@ namespace LogistiCore.Localization
         public const string HqDoneBodyNone = "ops.hq.done_body_none";
         public const string HqContinue = "ops.hq.continue";
 
+        // Ş10 (21 Dec): a locked city's panel row, its Unlock button and the unlock dialog.
+        public const string CityLocked = "ops.city.locked";
+        public const string CityLockedEmpty = "ops.city.locked_empty";
+        public const string CityUnlock = "ops.city.unlock";
+        public const string CityUnlockTitle = "ops.city.unlock_title";
+        public const string CityUnlockBody = "ops.city.unlock_body";
+        public const string CityUnlockBonus = "ops.city.unlock_bonus";
+        public const string CityUnlockYes = "ops.city.unlock_yes";
+        public const string CityUnlockNo = "ops.city.unlock_no";
+        public const string CityUnlockBusy = "ops.city.unlock_busy";
+        public const string CityUnlockDoneTitle = "ops.city.unlock_done_title";
+        public const string CityUnlockDoneBody = "ops.city.unlock_done_body";
+        public const string CityUnlockOk = "ops.city.unlock_ok";
+        public const string CityUnlockLevel = "ops.city.unlock_level";
+        public const string CityUnlockFunds = "ops.city.unlock_funds";
+        public const string CityUnlockFailed = "ops.city.unlock_failed";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1063,6 +1080,21 @@ namespace LogistiCore.Localization
             HqDoneBody,
             HqDoneBodyNone,
             HqContinue,
+            CityLocked,
+            CityLockedEmpty,
+            CityUnlock,
+            CityUnlockTitle,
+            CityUnlockBody,
+            CityUnlockBonus,
+            CityUnlockYes,
+            CityUnlockNo,
+            CityUnlockBusy,
+            CityUnlockDoneTitle,
+            CityUnlockDoneBody,
+            CityUnlockOk,
+            CityUnlockLevel,
+            CityUnlockFunds,
+            CityUnlockFailed,
         };
 
         public readonly struct Line
@@ -1572,6 +1604,21 @@ namespace LogistiCore.Localization
             new Line(HqDoneBody, "{0} and {1} are now open for free.", "{0} ve {1} ücretsiz açıldı.", "{0} und {1} sind jetzt kostenlos geöffnet."),
             new Line(HqDoneBodyNone, "Your facility is here now.", "Tesisin artık burada.", "Deine Anlage ist jetzt hier."),
             new Line(HqContinue, "Continue", "Devam", "Weiter"),
+            new Line(CityLocked, "Locked · level {0}", "Kilitli · {0}. seviye", "Gesperrt · Stufe {0}"),
+            new Line(CityLockedEmpty, "Unlock this city to take jobs here.", "Buradan iş almak için şehri aç.", "Schalte die Stadt frei, um hier Aufträge zu nehmen."),
+            new Line(CityUnlock, "Unlock · {0}", "Aç · {0}", "Freischalten · {0}"),
+            new Line(CityUnlockTitle, "Unlock {0}?", "{0} açılsın mı?", "{0} freischalten?"),
+            new Line(CityUnlockBody, "{0} is paid from your balance. Then you can take jobs from and to this city.", "Bakiyenden {0} ödenir. Sonra bu şehirden ve bu şehre iş alabilirsin.", "{0} werden von deinem Guthaben bezahlt. Danach kannst du Aufträge von und nach dieser Stadt nehmen."),
+            new Line(CityUnlockBonus, "First delivery here: +{0} bonus.", "Bu şehre ilk sevkiyatta +{0} bonus.", "Erste Lieferung hierher: +{0} Bonus."),
+            new Line(CityUnlockYes, "Unlock", "Aç", "Freischalten"),
+            new Line(CityUnlockNo, "Back", "Vazgeç", "Zurück"),
+            new Line(CityUnlockBusy, "Unlocking…", "Açılıyor…", "Wird freigeschaltet…"),
+            new Line(CityUnlockDoneTitle, "{0} is open!", "{0} açıldı!", "{0} ist frei!"),
+            new Line(CityUnlockDoneBody, "You can now take jobs from and to {0}.", "Artık {0} şehrinden ve şehrine iş alabilirsin.", "Du kannst jetzt Aufträge von und nach {0} nehmen."),
+            new Line(CityUnlockOk, "Great", "Harika", "Super"),
+            new Line(CityUnlockLevel, "Reach level {0} to unlock this city.", "Bu şehri açmak için {0}. seviyeye ulaş.", "Erreiche Stufe {0}, um diese Stadt freizuschalten."),
+            new Line(CityUnlockFunds, "Not enough LGC for this city yet.", "Bu şehir için henüz yeterli LGC yok.", "Noch nicht genug LGC für diese Stadt."),
+            new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
         };
 
         public static string CommandErrorKey(string detailsCode)

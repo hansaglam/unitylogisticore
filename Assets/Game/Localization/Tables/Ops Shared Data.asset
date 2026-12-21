@@ -1991,6 +1991,66 @@ MonoBehaviour:
     m_Key: ops.hq.continue
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000022
+    m_Key: ops.city.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Key: ops.city.locked_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Key: ops.city.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Key: ops.city.unlock_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Key: ops.city.unlock_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Key: ops.city.unlock_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Key: ops.city.unlock_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Key: ops.city.unlock_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Key: ops.city.unlock_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Key: ops.city.unlock_done_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Key: ops.city.unlock_done_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Key: ops.city.unlock_ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Key: ops.city.unlock_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Key: ops.city.unlock_funds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Key: ops.city.unlock_failed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

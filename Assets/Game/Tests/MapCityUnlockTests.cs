@@ -1,0 +1,221 @@
+using System;
+using System.Collections.Generic;
+using LogistiCore.Backend;
+using LogistiCore.EditorTools;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
+using Object = UnityEngine.Object;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>Ş10 city unlock without the engine: which city is locked, and how the backend's refusals read.</summary>
+    public sealed class MapCityUnlockPureTests
+    {
+        internal static ClientCityState State()
+        {
+            var cities = new[]
+            {
+                new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                new ClientCityTerms("tr-50-nevsehir", true, 1, "620000", 2, false, "", false),
+                new ClientCityTerms("tr-35-izmir", false, 2, "1240000", 4, false, "310000", false)
+            };
+            return new ClientCityState("tr-50-nevsehir", "city_unlock_v1", "LGC", 2, cities);
+        }
+
+        [Test]
+        public void IsLocked_OnlyWhenTheReadSaysTheCityIsNotOpen()
+        {
+            var ready = MapCitySnapshot.Fixture(State());
+            Assert.IsTrue(MapCityUnlockCopy.IsLocked(ready, "tr-35-izmir", out var terms));
+            Assert.AreEqual("1240000", terms.PriceMinor);
+            Assert.AreEqual(4, terms.RequiredLevel);
+            Assert.IsTrue(MapCityUnlockCopy.IsLocked(ready, "izmir", out _), "the old ids too");
+            Assert.IsFalse(MapCityUnlockCopy.IsLocked(ready, "tr-50-nevsehir", out _), "open");
+            Assert.IsFalse(MapCityUnlockCopy.IsLocked(ready, "tr-34-istanbul", out _), "not in the read: never guessed");
+            Assert.IsFalse(MapCityUnlockCopy.IsLocked(ready, "", out _));
+            Assert.IsFalse(MapCityUnlockCopy.IsLocked(MapCitySnapshot.Unconfigured(), "tr-35-izmir", out _), "no read: nothing is locked");
+            Assert.IsFalse(MapCityUnlockCopy.IsLocked(new MapCitySnapshot(MapCityStateStatus.Loading, null, false), "tr-35-izmir", out _));
+        }
+
+        [Test]
+        public void Refusal_NamesTheBackendsReason()
+        {
+            Assert.AreEqual(MapCityUnlockRefusal.Level, MapCityUnlockCopy.Refusal(Refused("LEVEL_TOO_LOW")));
+            Assert.AreEqual(MapCityUnlockRefusal.Funds, MapCityUnlockCopy.Refusal(Refused("INSUFFICIENT_FUNDS")));
+            Assert.AreEqual(MapCityUnlockRefusal.AlreadyOpen, MapCityUnlockCopy.Refusal(Refused("CITY_ALREADY_OPEN")));
+            Assert.AreEqual(MapCityUnlockRefusal.Failed, MapCityUnlockCopy.Refusal(Refused("CITY_NOT_FOUND")));
+            Assert.AreEqual(MapCityUnlockRefusal.Offline, MapCityUnlockCopy.Refusal(new MapCityCommandOutcome(ClientCallableFault.ConnectionHold, "LIVE_HOLD", 0, null, null)));
+            Assert.AreEqual(MapCityUnlockRefusal.Offline, MapCityUnlockCopy.Refusal(new MapCityCommandOutcome(ClientCallableFault.NetworkUnavailable, "", 1, null, null)));
+            Assert.AreEqual(MapCityUnlockRefusal.Offline, MapCityUnlockCopy.Refusal(new MapCityCommandOutcome(ClientCallableFault.Timeout, "", 1, null, null)));
+            Assert.AreEqual(MapCityUnlockRefusal.Failed, MapCityUnlockCopy.Refusal(new MapCityCommandOutcome(ClientCallableFault.MalformedResponse, "", 1, null, null)));
+        }
+
+        static MapCityCommandOutcome Refused(string code)
+        {
+            return new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, code, 1, null, null);
+        }
+    }
+
+    /// <summary>Ş10 in the engine: the city panel of a locked city, the unlock dialog, one command, the celebration and the refusals.</summary>
+    public sealed class MapCityUnlockTests
+    {
+        GameObject _root;
+        readonly List<string> _sent = new List<string>();
+        Action<MapCityCommandOutcome> _reply;
+
+        [SetUp]
+        public void SetUp()
+        {
+            FoundationSetup.EnsureLocalization();
+            MapSceneSetup.EnsureLocalization();
+            LocalizationSettings.InitializationOperation.WaitForCompletion();
+            LocaleService.TrySelect(LocaleCodes.English);
+            LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
+            MapDispatch.ResetForTests();
+            MapCityBanners.DisableForTests();
+            MapCityStore.Override(MapCitySnapshot.Fixture(MapCityUnlockPureTests.State()));
+            _root = new GameObject("UnlockRoot", typeof(RectTransform), typeof(Canvas));
+            ((RectTransform)_root.transform).sizeDelta = new Vector2(844f, 390f);
+            _sent.Clear();
+            _reply = null;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_root != null)
+                Object.DestroyImmediate(_root);
+            _root = null;
+            MapCityStore.ClearOverride();
+            MapCityBanners.ResetForTests();
+            MapDispatch.ResetForTests();
+            if (LocaleService.IsReady)
+                LocaleService.TrySelect(LocaleCodes.English);
+        }
+
+        MapCityPanel Panel(string cityId)
+        {
+            var panel = MapCityPanel.Create((RectTransform)_root.transform, ShellWidgets.Builtin(), null);
+            panel.Present(cityId);
+            panel.Layout(0f, 16f, 16f, 16, 20, 44f);
+            return panel;
+        }
+
+        MapCityUnlockDialog Dialog()
+        {
+            var dialog = MapCityUnlockDialog.Open(_root.transform, "tr-35-izmir");
+            Assert.IsNotNull(dialog);
+            dialog.Send = (city, done) =>
+            {
+                _sent.Add(city);
+                _reply = done;
+            };
+            return dialog;
+        }
+
+        [Test]
+        public void LockedCity_ShowsItsLevelAndAnUnlockButtonWithTheBackendsPrice()
+        {
+            var panel = Panel("tr-35-izmir");
+            Assert.IsTrue(panel.Locked);
+            Assert.AreEqual("Locked · level 4", panel.WarehouseText);
+            Assert.IsTrue(panel.GoVisible, "the unlock button, even without jobs");
+            StringAssert.StartsWith("Unlock · ", panel.GoText);
+            StringAssert.Contains("12,400", panel.GoText, "the backend's price, formatted");
+
+            var open = Panel("tr-50-nevsehir");
+            Assert.IsFalse(open.Locked);
+            StringAssert.DoesNotStartWith("Unlock", open.GoText);
+        }
+
+        [Test]
+        public void NoCityRead_NothingIsLocked()
+        {
+            MapCityStore.ClearOverride();
+            var panel = Panel("tr-35-izmir");
+            Assert.IsFalse(panel.Locked);
+            Assert.IsNull(MapCityUnlockDialog.Open(_root.transform, "tr-35-izmir"), "no dialog without the backend's terms");
+        }
+
+        [Test]
+        public void Unlock_AsksFirstSendsOnce_AndCelebrates()
+        {
+            var dialog = Dialog();
+            Assert.AreEqual("Unlock İzmir?", dialog.TitleText);
+            StringAssert.Contains("12,400", dialog.BodyText);
+            StringAssert.Contains("3,100", dialog.BodyText, "the first-delivery bonus from the read");
+            Assert.AreEqual(0, _sent.Count, "the first tap only asks");
+
+            dialog.Back();
+            Assert.IsFalse(dialog.IsOpen, "Back: nothing sent");
+            Assert.AreEqual(0, _sent.Count);
+
+            dialog = Dialog();
+            dialog.Yes.onClick.Invoke();
+            dialog.Yes.onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { "tr-35-izmir" }, _sent, "one command, however often Confirm is tapped");
+            Assert.AreEqual(MapCityUnlockDialog.Phase.Sending, dialog.Current);
+
+            _reply(new MapCityCommandOutcome(ClientCallableFault.None, "", 1,
+                null, new ClientCityUnlockResult("tr-35-izmir", "1240000", "260000", "LGC", 2)));
+            Assert.AreEqual(MapCityUnlockDialog.Phase.Done, dialog.Current);
+            Assert.AreEqual("İzmir is open!", dialog.TitleText);
+            Assert.AreEqual("Great", dialog.YesText);
+            Assert.IsFalse(dialog.No.gameObject.activeSelf);
+            dialog.Yes.onClick.Invoke();
+            Assert.IsFalse(dialog.IsOpen);
+        }
+
+        [Test]
+        public void Refusals_KeepTheDialogOpenWithOneLine()
+        {
+            var dialog = Dialog();
+            dialog.Confirm();
+            _reply(new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, "LEVEL_TOO_LOW", 1, null, null));
+            Assert.AreEqual(MapCityUnlockDialog.Phase.Confirming, dialog.Current);
+            Assert.AreEqual("Reach level 4 to unlock this city.", dialog.StatusText);
+
+            dialog.Confirm();
+            _reply(new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, "INSUFFICIENT_FUNDS", 1, null, null));
+            Assert.AreEqual("Not enough LGC for this city yet.", dialog.StatusText);
+
+            dialog.Confirm();
+            _reply(new MapCityCommandOutcome(ClientCallableFault.ConnectionHold, "LIVE_HOLD", 0, null, null));
+            Assert.AreEqual("No connection to the game server. Try again later.", dialog.StatusText);
+            Assert.AreEqual(3, _sent.Count, "each try is the player's own tap; nothing retries");
+
+            dialog.Confirm();
+            _reply(new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, "CITY_ALREADY_OPEN", 1, null, null));
+            Assert.IsFalse(dialog.IsOpen, "open already: nothing to buy");
+        }
+
+        [TestCase(LocaleCodes.Turkish, "İzmir açılsın mı?", "Aç", "Vazgeç")]
+        [TestCase(LocaleCodes.German, "İzmir freischalten?", "Freischalten", "Zurück")]
+        public void Copy_InTurkishAndGerman(string code, string title, string yes, string no)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(code));
+            LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
+            var dialog = Dialog();
+            Assert.AreEqual(title, dialog.TitleText);
+            Assert.AreEqual(yes, dialog.YesText);
+            Assert.AreEqual(no, dialog.NoText);
+        }
+
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        public void Dialog_FitsTheScreenAndItsButtonsAreTouchTargets(float width, float height)
+        {
+            var dialog = Dialog();
+            dialog.Fit(width, height);
+            var card = dialog.CardRect.rect;
+            var scale = dialog.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            Assert.LessOrEqual(card.width * scale, width);
+            Assert.LessOrEqual(card.height * scale, height);
+            Assert.GreaterOrEqual(((RectTransform)dialog.Yes.transform).rect.height * scale, UiMetrics.MinTouch - 1f);
+        }
+    }
+}

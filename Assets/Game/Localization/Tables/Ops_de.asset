@@ -1994,6 +1994,66 @@ MonoBehaviour:
     m_Localized: "Weiter"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Gesperrt \xB7 Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Schalte die Stadt frei, um hier Auftr\xE4ge zu nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "Freischalten \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "{0} freischalten?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "{0} werden von deinem Guthaben bezahlt. Danach kannst du Auftr\xE4ge von und nach dieser Stadt nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "Erste Lieferung hierher: +{0} Bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "Freischalten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "Wird freigeschaltet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} ist frei!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "Du kannst jetzt Auftr\xE4ge von und nach {0} nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Super"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Erreiche Stufe {0}, um diese Stadt freizuschalten."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Noch nicht genug LGC f\xFCr diese Stadt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

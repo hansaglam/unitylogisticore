@@ -115,6 +115,24 @@ namespace LogistiCore.Map
             return TryLoad(true);
         }
 
+        /// <summary>
+        /// One read after a command that changed the balance (Ş10 unlockCity), so the top bar shows the backend's
+        /// balance; the client never subtracts a price itself. A read in flight is followed by one more.
+        /// </summary>
+        public static void RequestTrustedRefresh()
+        {
+            if (string.IsNullOrEmpty(_uid) || _session == null)
+                return;
+            _settled = false;
+            if (_inFlight)
+            {
+                _queued = true;
+                return;
+            }
+
+            TryLoad(true);
+        }
+
         static double DefaultClock()
         {
             return Watch.Elapsed.TotalSeconds;

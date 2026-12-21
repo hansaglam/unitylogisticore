@@ -1,0 +1,367 @@
+using System;
+using LogistiCore.Backend;
+using LogistiCore.Localization;
+using LogistiCore.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LogistiCore.Map
+{
+    /// <summary>What the unlock dialog says after a refusal; pure, so the outcome's copy is tested without the engine.</summary>
+    public enum MapCityUnlockRefusal
+    {
+        /// <summary>The city is open after all (another device, an earlier tap): read the state again and close.</summary>
+        AlreadyOpen = 0,
+        Level = 1,
+        Funds = 2,
+        Offline = 3,
+        Failed = 4
+    }
+
+    public static class MapCityUnlockCopy
+    {
+        /// <summary>The backend's refusal as the dialog's one line; the backend decided, the client only names it.</summary>
+        public static MapCityUnlockRefusal Refusal(MapCityCommandOutcome outcome)
+        {
+            switch (outcome.DetailsCode)
+            {
+                case "CITY_ALREADY_OPEN":
+                    return MapCityUnlockRefusal.AlreadyOpen;
+                case "LEVEL_TOO_LOW":
+                    return MapCityUnlockRefusal.Level;
+                case "INSUFFICIENT_FUNDS":
+                    return MapCityUnlockRefusal.Funds;
+            }
+
+            return outcome.LiveHold || outcome.Fault == ClientCallableFault.NetworkUnavailable
+                || outcome.Fault == ClientCallableFault.Timeout || outcome.Fault == ClientCallableFault.ServerUnavailable
+                ? MapCityUnlockRefusal.Offline
+                : MapCityUnlockRefusal.Failed;
+        }
+
+        /// <summary>
+        /// A locked city on the city panel: true only when the backend's city state has arrived and says the city is
+        /// not open. No read, a fixture with the city open, or an unknown city leave the panel as before.
+        /// </summary>
+        public static bool IsLocked(MapCitySnapshot cities, string cityId, out ClientCityTerms terms)
+        {
+            terms = default;
+            return !string.IsNullOrEmpty(cityId) && cities.TryGet(cityId, out terms) && !terms.Open;
+        }
+    }
+
+    /// <summary>
+    /// Ş10 city unlock: the confirmation (price from the backend's city state, the first-delivery bonus when it has
+    /// one), one <c>unlockCity</c> per Confirm (<see cref="MapCityCommands"/>: never retried, behind LIVE_HOLD), and
+    /// the celebration card. After an unlock the city state and the balance are read again: the client never opens
+    /// a city or subtracts a price itself. A refusal keeps the dialog open with one line.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MapCityUnlockDialog : MonoBehaviour
+    {
+        public const string ObjectName = "CityUnlockDialog";
+        public const string YesName = "CityUnlockYes";
+        public const string NoName = "CityUnlockNo";
+
+        public enum Phase
+        {
+            Confirming = 0,
+            Sending = 1,
+            Done = 2
+        }
+
+        const float Pad = 10f;
+        const float TitleHeight = 26f;
+        const float BodyHeight = 58f;
+        const float StatusHeight = 18f;
+        const float Gap = 6f;
+
+        /// <summary>Test seam: the command. The game sends <see cref="MapCityCommands.UnlockCity"/>.</summary>
+        internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.UnlockCity;
+
+        RectTransform _card;
+        Text _title;
+        Text _body;
+        Text _status;
+        Button _yes;
+        Button _no;
+        bool _built;
+        Phase _phase;
+        string _cityId = string.Empty;
+        ClientCityTerms _terms;
+        string _currency = "LGC";
+        int _scale = 2;
+        string _statusLine = string.Empty;
+        string _painted = string.Empty;
+        Vector2Int _fitted;
+
+        public Phase Current => _phase;
+        public bool IsOpen => gameObject.activeSelf;
+        public string CityId => _cityId;
+        public string TitleText => _title != null ? _title.text : string.Empty;
+        public string BodyText => _body != null ? _body.text : string.Empty;
+        public string StatusText => _status != null ? _status.text : string.Empty;
+        public string YesText => Label(_yes);
+        public string NoText => Label(_no);
+        public Button Yes => _yes;
+        public Button No => _no;
+        internal RectTransform CardRect => _card;
+
+        /// <summary>Opens the confirmation for a locked city of the backend's city state; false when it is not locked.</summary>
+        public static MapCityUnlockDialog Open(Transform anchor, string cityId)
+        {
+            var cities = MapCityStore.Current;
+            if (!MapCityUnlockCopy.IsLocked(cities, cityId, out var terms) || !terms.HasPrice)
+                return null;
+            var dialog = AccountOverlay.FindOrCreate<MapCityUnlockDialog>(anchor, ObjectName);
+            if (dialog == null)
+                return null;
+            dialog._cityId = cityId;
+            dialog._terms = terms;
+            dialog._currency = cities.State != null ? cities.State.Currency : "LGC";
+            dialog._scale = cities.State != null ? cities.State.Scale : 2;
+            dialog.Show();
+            return dialog;
+        }
+
+        void Show()
+        {
+            BuildIfNeeded();
+            _phase = Phase.Confirming;
+            _statusLine = string.Empty;
+            transform.SetAsLastSibling();
+            if (!gameObject.activeSelf)
+                gameObject.SetActive(true);
+            Fit(Screen.width, Screen.height);
+            Paint();
+        }
+
+        public void Close()
+        {
+            if (gameObject.activeSelf)
+                gameObject.SetActive(false);
+        }
+
+        /// <summary>Back: nothing is sent.</summary>
+        public void Back()
+        {
+            if (_phase == Phase.Confirming)
+                Close();
+        }
+
+        /// <summary>Confirm: one unlockCity; in the done card it closes.</summary>
+        public void Confirm()
+        {
+            if (_phase == Phase.Done)
+            {
+                Close();
+                return;
+            }
+
+            if (_phase != Phase.Confirming || Send == null)
+                return;
+            _phase = Phase.Sending;
+            _statusLine = string.Empty;
+            Paint();
+            var cityId = _cityId;
+            var terms = _terms;
+            Send(cityId, outcome => OnSent(cityId, terms, outcome));
+        }
+
+        void OnSent(string cityId, ClientCityTerms terms, MapCityCommandOutcome outcome)
+        {
+            if (this == null)
+                return;
+            if (outcome.Ok)
+            {
+                _phase = Phase.Done;
+                _statusLine = string.Empty;
+                // MapCityCommands has asked for the city state and the balance again.
+                var price = outcome.Unlock != null && outcome.Unlock.PriceMinor.Length > 0 ? outcome.Unlock.PriceMinor : terms.PriceMinor;
+                AppAnalytics.Events.CityUnlocked(cityId, terms.Ring, price, false);
+                Paint();
+                return;
+            }
+
+            var refusal = MapCityUnlockCopy.Refusal(outcome);
+            if (refusal == MapCityUnlockRefusal.AlreadyOpen)
+            {
+                MapCityStateRead.RequestTrustedRefresh();
+                Close();
+                return;
+            }
+
+            _phase = Phase.Confirming;
+            switch (refusal)
+            {
+                case MapCityUnlockRefusal.Level:
+                    _statusLine = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockLevel), terms.RequiredLevel.ToString(LocaleService.CurrentCulture));
+                    break;
+                case MapCityUnlockRefusal.Funds:
+                    _statusLine = Lookup(OpsContent.CityUnlockFunds);
+                    break;
+                case MapCityUnlockRefusal.Offline:
+                    _statusLine = Lookup(OpsContent.HqOffline);
+                    break;
+                default:
+                    _statusLine = Lookup(OpsContent.CityUnlockFailed);
+                    break;
+            }
+
+            Paint();
+        }
+
+        void LateUpdate()
+        {
+            if (!_built)
+                return;
+            if (_fitted.x != Screen.width || _fitted.y != Screen.height)
+                Fit(Screen.width, Screen.height);
+            if (_painted != LocaleService.CurrentCode)
+                Paint();
+        }
+
+        static string Lookup(string key) => FacilityHud.Lookup(OpsContent.Table, key);
+
+        string CityName => MapCities.TryGet(_cityId, out var city) ? MapCities.Name(city, LocaleService.CurrentCode) : _cityId;
+
+        string Money(string minor) => MapDispatchCopy.Money(minor, _currency, _scale, LocaleService.CurrentCulture);
+
+        void Paint()
+        {
+            if (!_built)
+                return;
+            _painted = LocaleService.CurrentCode;
+            var name = CityName;
+            if (_phase == Phase.Done)
+            {
+                _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockDoneTitle), name);
+                _title.color = MapHudPalette.Amber;
+                _body.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockDoneBody), name);
+                _status.text = string.Empty;
+                SetLabel(_yes, Lookup(OpsContent.CityUnlockOk));
+                _yes.interactable = true;
+                _no.gameObject.SetActive(false);
+                Fit(Screen.width, Screen.height);
+                return;
+            }
+
+            _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockTitle), name);
+            _title.color = UiType.PanelTitle.Color;
+            var body = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBody), Money(_terms.PriceMinor));
+            if (_terms.HasFirstDeliveryBonus)
+                body += " " + OverlayWidgets.Format(Lookup(OpsContent.CityUnlockBonus), Money(_terms.FirstDeliveryBonusMinor));
+            _body.text = body;
+            _status.text = _phase == Phase.Sending ? Lookup(OpsContent.CityUnlockBusy) : _statusLine;
+            SetLabel(_yes, Lookup(OpsContent.CityUnlockYes));
+            SetLabel(_no, Lookup(OpsContent.CityUnlockNo));
+            _yes.interactable = _phase == Phase.Confirming;
+            _no.interactable = _phase == Phase.Confirming;
+            if (!_no.gameObject.activeSelf)
+            {
+                _no.gameObject.SetActive(true);
+                Fit(Screen.width, Screen.height);
+            }
+        }
+
+        static void SetLabel(Button button, string text)
+        {
+            var face = button != null ? button.GetComponent<UiButtonFace>() : null;
+            if (face != null && face.Label != null)
+                face.Label.text = text;
+        }
+
+        static string Label(Button button)
+        {
+            var face = button != null ? button.GetComponent<UiButtonFace>() : null;
+            return face != null && face.Label != null ? face.Label.text : string.Empty;
+        }
+
+        /// <summary>Lays the card out in the middle of the screen (the game calls it on open and when the screen changes; tests call it).</summary>
+        public void Fit(float screenWidth, float screenHeight)
+        {
+            BuildIfNeeded();
+            _fitted = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+            var point = Application.isPlaying ? UiScale.Screen(screenHeight) : UiScale.Factor(screenHeight);
+            var u = point / scale;
+            OverlayWidgets.Stretch((RectTransform)transform);
+            var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
+            var height = Pad * 2f + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.PrimaryHeight;
+            _card.anchorMin = new Vector2(0.5f, 0.5f);
+            _card.anchorMax = new Vector2(0.5f, 0.5f);
+            _card.pivot = new Vector2(0.5f, 0.5f);
+            _card.sizeDelta = new Vector2(width, height * u);
+            _card.anchoredPosition = Vector2.zero;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
+            Top(_title.rectTransform, Pad, TitleHeight, u);
+            _title.fontSize = UiType.PanelTitle.FontSize(u);
+            Top(_body.rectTransform, Pad + TitleHeight, BodyHeight, u);
+            _body.fontSize = UiType.Body.FontSize(u);
+            Top(_status.rectTransform, Pad + TitleHeight + BodyHeight, StatusHeight, u);
+            _status.fontSize = UiType.Label.FontSize(u);
+            var buttonsTop = Pad + TitleHeight + BodyHeight + StatusHeight + Gap;
+            var inner = width / u - Pad * 2f;
+            if (_no.gameObject.activeSelf)
+            {
+                var half = (inner - Pad) * 0.5f;
+                Slot((RectTransform)_no.transform, Pad, buttonsTop, half, u);
+                Slot((RectTransform)_yes.transform, Pad * 2f + half, buttonsTop, half, u);
+            }
+            else
+            {
+                Slot((RectTransform)_yes.transform, Pad, buttonsTop, inner, u);
+            }
+        }
+
+        static void Top(RectTransform rect, float top, float height, float u)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(Pad * u, -(top + height) * u);
+            rect.offsetMax = new Vector2(-Pad * u, -top * u);
+        }
+
+        static void Slot(RectTransform rect, float left, float top, float width, float u)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.sizeDelta = new Vector2(width * u, UiMetrics.PrimaryHeight * u);
+            rect.anchoredPosition = new Vector2(left * u, -top * u);
+        }
+
+        void BuildIfNeeded()
+        {
+            if (_built)
+                return;
+            _built = true;
+            var root = (RectTransform)transform;
+            OverlayWidgets.Stretch(root);
+            var dim = GetComponent<Image>();
+            if (dim != null)
+            {
+                dim.color = OverlayWidgets.Dim;
+                dim.raycastTarget = true;
+            }
+
+            const float u = 1f;
+            _card = UiGlass.Panel(root, "Card", u, out var fill);
+            fill.raycastTarget = true;
+            _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
+            _body = UiGlass.Label(_card, "Body", UiType.Body, u);
+            _body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _body.verticalOverflow = VerticalWrapMode.Truncate;
+            _body.alignment = TextAnchor.UpperLeft;
+            _status = UiGlass.Label(_card, "Status", UiType.Label, u);
+            _status.color = MapHudPalette.Warn;
+            _no = UiButtons.Secondary(_card, NoName, u);
+            _no.onClick.AddListener(Back);
+            _yes = UiButtons.Primary(_card, YesName, u);
+            _yes.onClick.AddListener(Confirm);
+            UiPanelFade.Attach(gameObject);
+        }
+    }
+}

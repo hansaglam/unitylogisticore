@@ -1,4 +1,5 @@
 using System;
+using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Facility;
 using LogistiCore.Localization;
@@ -88,6 +89,12 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapCityMark.Warehouse, MapCityMarks.Of(true, false));
             Assert.AreEqual(MapCityMark.Jobs, MapCityMarks.Of(false, true));
             Assert.AreEqual(MapCityMark.Quiet, MapCityMarks.Of(false, false));
+            // Ş10: the warehouse and open jobs still win over a locked city (an older offer may leave it).
+            Assert.AreEqual(MapCityMark.Locked, MapCityMarks.Of(false, false, true));
+            Assert.AreEqual(MapCityMark.Jobs, MapCityMarks.Of(false, true, true));
+            Assert.AreEqual(MapCityMark.Warehouse, MapCityMarks.Of(true, false, true));
+            Assert.Less(MapCityMarks.Points(MapCityMark.Locked), MapCityMarks.Points(MapCityMark.Quiet));
+            Assert.Less(MapCityMarks.ColorOf(MapCityMark.Locked).a, MapCityMarks.ColorOf(MapCityMark.Quiet).a);
 
             Assert.Less(MapCityMarks.Points(MapCityMark.Quiet), MapCityMarks.Points(MapCityMark.Jobs));
             Assert.Less(MapCityMarks.Points(MapCityMark.Jobs), MapCityMarks.Points(MapCityMark.Warehouse));
@@ -318,6 +325,39 @@ namespace LogistiCore.Tests
                 layer.ApplyViewport(844, 390, true);
                 Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("ankara"));
                 Assert.IsFalse(layer.HaloOf(ankara).enabled);
+            });
+        }
+
+        [Test]
+        public void Dots_LockedCitiesAreFaint_OnlyWhenTheCityStateSaysSo()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                try
+                {
+                    var izmir = layer.IndexOfCity("izmir");
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("izmir"), "no city read: as before");
+                    var cities = new[]
+                    {
+                        new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                        new ClientCityTerms("tr-35-izmir", false, 2, "1240000", 4, false, "310000", false)
+                    };
+                    MapCityStore.Override(MapCitySnapshot.Fixture(new ClientCityState("tr-06-ankara", "city_unlock_v1", "LGC", 2, cities)));
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Locked, layer.MarkOf("izmir"));
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("ankara"), "an open city stays quiet");
+                    AssertDot(layer, camera, izmir, MapCityMark.Locked, 390f);
+                    Assert.Less(layer.DotOf(izmir).color.a, MapCityMarks.Quiet.a, "fainter than an open city");
+
+                    MapCityStore.ClearOverride();
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("izmir"));
+                }
+                finally
+                {
+                    MapCityStore.ClearOverride();
+                }
             });
         }
 
