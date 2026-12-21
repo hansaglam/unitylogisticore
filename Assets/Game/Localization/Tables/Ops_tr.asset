@@ -2081,6 +2081,58 @@ MonoBehaviour:
     m_Localized: "+{0} ilk sevkiyat bonusu"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000043
+    m_Localized: "\u015Eirketine bir ad ver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Localized: "\u015Eirket kart\u0131nda g\xF6r\xFCn\xFCr, sonradan de\u011Fi\u015Ftirilemez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Localized: "\u015Eirket ad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Localized: "Y\u0131ld\u0131z Lojistik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Localized: "Devam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Localized: "\u015Eirketin kuruluyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Localized: "\u015Eirketin kuruluyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Localized: "Kurulum tamamlanamad\u0131. Ba\u011Flant\u0131n\u0131 kontrol edip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Localized: "Tekrar dene"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Localized: "Ad en az 3 karakter olmal\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Localized: "Ad en fazla 20 karakter olabilir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Localized: "Yaln\u0131z harf, rakam ve bo\u015Fluk."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Localized: "Bu ad kullan\u0131lamaz."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -2078,6 +2078,58 @@ MonoBehaviour:
     m_Localized: "+{0} Bonus bei erster Lieferung"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000043
+    m_Localized: "Gib deinem Unternehmen einen Namen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Localized: "Er steht auf deiner Firmenkarte und l\xE4sst sich sp\xE4ter nicht \xE4ndern."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Localized: "Firmenname"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Localized: "Stern Logistik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Localized: "Weiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Localized: "Dein Unternehmen wird eingerichtet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Localized: "Dein Unternehmen wird eingerichtet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Localized: "Die Einrichtung ist nicht fertig geworden. Pr\xFCfe deine Verbindung und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Localized: "Erneut versuchen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Localized: "Der Name braucht mindestens 3 Zeichen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Localized: "Der Name darf h\xF6chstens 20 Zeichen haben."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Localized: "Nur Buchstaben, Ziffern und Leerzeichen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Localized: "Dieser Name kann nicht verwendet werden."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

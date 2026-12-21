@@ -1,0 +1,426 @@
+using LogistiCore.Localization;
+using LogistiCore.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace LogistiCore.Map
+{
+    /// <summary>
+    /// The company name card's layout in design points (owner, 22 Dec, second round): Fleet's glass side card over the
+    /// map's right side, the same frame as the headquarters screen (<see cref="MapHeadquartersLayout"/>), only as tall
+    /// as its content. On a short screen the line under the title gives way first.
+    /// </summary>
+    public readonly struct CompanyNameLayout
+    {
+        public const float Pad = MapHeadquartersLayout.Pad;
+        public const float Gap = MapHeadquartersLayout.Gap;
+        public const float TitleHeight = MapHeadquartersLayout.TitleHeight;
+        public const float BodyHeight = MapHeadquartersLayout.BodyHeight;
+        public const float FieldHeight = UiMetrics.SecondaryHeight;
+
+        /// <summary>Two lines of the status (a localized reason or the busy line).</summary>
+        public const float StatusHeight = 32f;
+
+        public const float ButtonHeight = MapHeadquartersLayout.ButtonHeight;
+
+        CompanyNameLayout(Rect card, float pointPixels, bool body)
+        {
+            Card = card;
+            PointPixels = pointPixels;
+            ShowsBody = body;
+        }
+
+        /// <summary>The card in screen pixels (y up).</summary>
+        public Rect Card { get; }
+
+        public float PointPixels { get; }
+        public float Width => Card.width / PointPixels;
+        public float Height => Card.height / PointPixels;
+        public bool ShowsBody { get; }
+
+        public float TitleTop => Pad;
+        public float BodyTop => TitleTop + TitleHeight;
+        public float FieldTop => ShowsBody ? BodyTop + BodyHeight + Gap : BodyTop + Gap;
+        public float StatusTop => FieldTop + FieldHeight + Gap;
+        public float ButtonTop => StatusTop + StatusHeight + Gap;
+        public float Bottom => ButtonTop + ButtonHeight + Pad;
+        public float Inner => Width - Pad * 2f;
+
+        /// <summary>The whole card's height with the line under the title.</summary>
+        public static float FullHeight => Pad + TitleHeight + BodyHeight + Gap + FieldHeight + Gap + StatusHeight + Gap + ButtonHeight + Pad;
+
+        public static CompanyNameLayout Evaluate(float screenWidth, float screenHeight, Rect safeArea, float pointPixels)
+        {
+            var point = pointPixels > 0.0001f ? pointPixels : 1f;
+            var frame = MapHeadquartersLayout.Evaluate(screenWidth, screenHeight, safeArea, point).Card;
+            var body = frame.height / point >= FullHeight;
+            var height = Mathf.Min(frame.height, (body ? FullHeight : FullHeight - BodyHeight) * point);
+            var card = new Rect(frame.x, frame.yMax - height, frame.width, height);
+            return new CompanyNameLayout(card, point, body);
+        }
+    }
+
+    /// <summary>
+    /// The company name screen (owner, 22 Dec, second round): first setup's one question, before the headquarters.
+    /// The field holds a localized suggestion ("Yıldız Lojistik"), so one tap on Continue goes on. The client only
+    /// trims the name: the backend validates it (3–20 letters, digits and spaces; a blocked-word list) and a rejection
+    /// comes back here with its reason in the player's language. While setup runs (createCompany, the economy, the
+    /// starter fleet and facility, <see cref="MapCompanySetup"/>) the card shows that it is working; a failed step
+    /// offers "Try again". The name cannot be changed in v2.0. There is no close button: the screen comes back on the
+    /// map until the company exists.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CompanyNamePanel : MonoBehaviour
+    {
+        public const string ObjectName = "CompanyNamePanel";
+        public const string CardName = "CompanyNameCard";
+        public const string FieldName = "CompanyNameField";
+        public const string ContinueName = "CompanyNameContinue";
+
+        /// <summary>
+        /// The field's typing bound: well above the backend's 20 code points (so its own reason shows) and far below
+        /// its 512-byte request bound. Not a rule: the backend decides what a valid name is.
+        /// </summary>
+        public const int FieldCharacterLimit = 64;
+
+        public enum Mode
+        {
+            Name = 0,
+            Busy = 1,
+            Failed = 2
+        }
+
+        static CompanyNamePanel _open;
+
+        /// <summary>True while the name screen is open.</summary>
+        public static bool AnyOpen => _open != null && _open.isActiveAndEnabled;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            _open = null;
+        }
+
+        bool _built;
+        bool _edited;
+        bool _filling;
+        bool _submitted;
+        string _painted;
+        int _setupVersion = -1;
+        Vector2Int _fittedScreen;
+        Rect _fittedSafe;
+        CompanyNameLayout _layout;
+        float _unit = 1f;
+        Mode _mode;
+
+        RectTransform _card;
+        Text _title;
+        Text _body;
+        InputField _field;
+        Text _fieldText;
+        Text _fieldHint;
+        Text _status;
+        Button _continue;
+        Text _continueLabel;
+
+        public bool IsOpen => gameObject.activeSelf;
+        public Mode Current => _mode;
+        public InputField Field => _field;
+        public Button ContinueButton => _continue;
+        public string TitleText => _title != null ? _title.text : string.Empty;
+        public string BodyText => _body != null && _body.gameObject.activeSelf ? _body.text : string.Empty;
+        public string StatusText => _status != null ? _status.text : string.Empty;
+        public string ContinueText => _continueLabel != null ? _continueLabel.text : string.Empty;
+        internal RectTransform CardRect => _card;
+        internal CompanyNameLayout Layout => _layout;
+
+        /// <summary>Opens the screen on the root canvas above <paramref name="anchor"/>.</summary>
+        public static CompanyNamePanel Open(Transform anchor)
+        {
+            var panel = AccountOverlay.FindOrCreate<CompanyNamePanel>(anchor, ObjectName);
+            if (panel != null)
+                panel.SetOpen(true);
+            return panel;
+        }
+
+        public void SetOpen(bool open)
+        {
+            BuildIfNeeded();
+            if (open)
+            {
+                transform.SetAsLastSibling();
+                _open = this;
+                _submitted = false;
+                Fit(Screen.width, Screen.height, Screen.safeArea);
+                Paint();
+            }
+            else if (_open == this)
+            {
+                _open = null;
+            }
+
+            if (gameObject.activeSelf != open)
+                gameObject.SetActive(open);
+        }
+
+        void OnDestroy()
+        {
+            if (_open == this)
+                _open = null;
+        }
+
+        /// <summary>
+        /// Pure: the screen stays while setup needs the player, and after a Continue until setup is done (it shows
+        /// that it is working, so nothing else opens over a company being made).
+        /// </summary>
+        internal static bool ShouldShow(CompanySetupStep step, bool needsPlayer, bool submitted)
+        {
+            return needsPlayer || (submitted && step != CompanySetupStep.Done && step != CompanySetupStep.Idle);
+        }
+
+        /// <summary>Pure: the localized line for a backend code ("" for none). A LIVE_HOLD has its own line.</summary>
+        internal static string StatusKey(string code)
+        {
+            switch (code)
+            {
+                case "COMPANY_NAME_TOO_SHORT": return OpsContent.SetupNameTooShort;
+                case "COMPANY_NAME_TOO_LONG": return OpsContent.SetupNameTooLong;
+                case "COMPANY_NAME_INVALID_CHARACTERS": return OpsContent.SetupNameInvalidCharacters;
+                case "COMPANY_NAME_BLOCKED": return OpsContent.SetupNameBlocked;
+                case "LIVE_HOLD": return OpsContent.ErrorLiveHold;
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>Pure: what the card shows for the setup's state.</summary>
+        internal static Mode ModeFor(bool failed, CompanySetupStep step, bool inFlight)
+        {
+            if (failed)
+                return Mode.Failed;
+            return step == CompanySetupStep.NeedName && !inFlight ? Mode.Name : Mode.Busy;
+        }
+
+        /// <summary>Continue (the trimmed field goes to createCompany) or, after a failure, Try again.</summary>
+        void Continue()
+        {
+            if (_mode == Mode.Failed)
+            {
+                if (MapCompanySetup.Retry())
+                    _submitted = true;
+            }
+            else if (_mode == Mode.Name && MapCompanySetup.SubmitName(_field.text))
+            {
+                _submitted = true;
+            }
+
+            Paint();
+        }
+
+        void OnEdit(string value)
+        {
+            if (!_filling)
+                _edited = true;
+        }
+
+        void LateUpdate()
+        {
+            if (!_built)
+                return;
+            if (!ShouldShow(MapCompanySetup.Step, MapCompanySetup.NeedsPlayer, _submitted))
+            {
+                SetOpen(false);
+                return;
+            }
+
+            if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height || _fittedSafe != Screen.safeArea)
+                Fit(Screen.width, Screen.height, Screen.safeArea);
+            if (_painted != LocaleService.CurrentCode || _setupVersion != MapCompanySetup.Version || (!_edited && _field.text.Length == 0))
+                Paint();
+        }
+
+        static string Lookup(string key) => FacilityHud.Lookup(OpsContent.Table, key);
+
+        /// <summary>What LateUpdate does when the setup or the language changes; edit mode tests call it.</summary>
+        internal void PaintForTests() => Paint();
+
+        void Paint()
+        {
+            if (!_built)
+                return;
+            var languageChanged = _painted != LocaleService.CurrentCode;
+            _painted = LocaleService.CurrentCode;
+            _setupVersion = MapCompanySetup.Version;
+            _mode = ModeFor(MapCompanySetup.Failed, MapCompanySetup.Step, MapCompanySetup.InFlight);
+            var failed = _mode == Mode.Failed;
+
+            // The suggestion follows the language until the player types; one tap on Continue takes it.
+            if (!_edited && (languageChanged || _field.text.Length == 0))
+            {
+                _filling = true;
+                _field.SetTextWithoutNotify(Lookup(OpsContent.SetupSuggestion));
+                _filling = false;
+            }
+
+            _title.text = Lookup(failed ? OpsContent.SetupFailedTitle : OpsContent.SetupTitle);
+            _body.text = failed ? string.Empty : Lookup(OpsContent.SetupBody);
+            SetActive(_body.gameObject, _layout.ShowsBody && !failed);
+            _fieldHint.text = Lookup(OpsContent.SetupHint);
+            SetActive(_field.gameObject, !failed);
+            _field.interactable = _mode == Mode.Name;
+
+            var code = MapCompanySetup.ErrorCode;
+            var reason = StatusKey(code);
+            if (failed)
+            {
+                _status.text = Lookup(code == "LIVE_HOLD" ? OpsContent.ErrorLiveHold : OpsContent.SetupFailed);
+                _status.color = MapHudPalette.Warn;
+            }
+            else if (_mode == Mode.Busy)
+            {
+                _status.text = Lookup(OpsContent.SetupBusy);
+                _status.color = MapHudPalette.InkMuted;
+            }
+            else
+            {
+                _status.text = reason.Length > 0 ? Lookup(reason) : string.Empty;
+                _status.color = MapHudPalette.Warn;
+            }
+
+            _continueLabel.text = Lookup(failed ? OpsContent.SetupRetry : OpsContent.SetupContinue);
+            _continue.interactable = _mode != Mode.Busy;
+        }
+
+        /// <summary>Lays the card out for the screen (the game calls it on open and when the screen changes; tests call it).</summary>
+        public void Fit(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            BuildIfNeeded();
+            _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            _fittedSafe = safeArea;
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+            var point = Application.isPlaying ? UiScale.Screen(screenHeight) : UiScale.Factor(screenHeight);
+            _layout = CompanyNameLayout.Evaluate(screenWidth, screenHeight, safeArea, point);
+            _unit = point / scale;
+            var u = _unit;
+
+            var card = _layout.Card;
+            _card.anchorMin = new Vector2(0.5f, 0.5f);
+            _card.anchorMax = new Vector2(0.5f, 0.5f);
+            _card.pivot = new Vector2(0.5f, 0.5f);
+            _card.sizeDelta = card.size / scale;
+            _card.anchoredPosition = (card.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
+
+            var pad = CompanyNameLayout.Pad;
+            Top(_title.rectTransform, pad, _layout.TitleTop, CompanyNameLayout.TitleHeight);
+            _title.fontSize = UiType.PanelTitle.FontSize(u);
+            Top(_body.rectTransform, pad, _layout.BodyTop, CompanyNameLayout.BodyHeight);
+            _body.fontSize = UiType.Label.FontSize(u);
+            Top((RectTransform)_field.transform, pad, _layout.FieldTop, CompanyNameLayout.FieldHeight);
+            _fieldText.fontSize = UiType.Body.FontSize(u);
+            _fieldHint.fontSize = UiType.Body.FontSize(u);
+            var icon = (RectTransform)_field.transform.Find("Icon");
+            if (icon != null)
+            {
+                icon.sizeDelta = new Vector2(UiMetrics.IconRow * u, UiMetrics.IconRow * u);
+                icon.anchoredPosition = new Vector2(pad * u, 0f);
+            }
+
+            Inset(_fieldText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
+            Inset(_fieldHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
+            Top(_status.rectTransform, pad, _layout.StatusTop, CompanyNameLayout.StatusHeight);
+            _status.fontSize = UiType.Label.FontSize(u);
+            // The button's face is drawn at the unit it is built with: build it at this layout's unit.
+            _continue = UiButtons.AtUnit(_continue, u);
+            _continueLabel = _continue.GetComponent<UiButtonFace>().Label;
+            Top((RectTransform)_continue.transform, pad, _layout.ButtonTop, CompanyNameLayout.ButtonHeight);
+            UiButtons.FillHeight(_continue);
+            SetActive(_body.gameObject, _layout.ShowsBody && _mode != Mode.Failed);
+        }
+
+        void Top(RectTransform rect, float pad, float top, float height)
+        {
+            var u = _unit;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(pad * u, -(top + height) * u);
+            rect.offsetMax = new Vector2(-pad * u, -top * u);
+        }
+
+        static void Inset(RectTransform rect, float left, float right)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(left, 0f);
+            rect.offsetMax = new Vector2(-right, 0f);
+        }
+
+        static void SetActive(GameObject item, bool active)
+        {
+            if (item.activeSelf != active)
+                item.SetActive(active);
+        }
+
+        void BuildIfNeeded()
+        {
+            if (_built)
+                return;
+            _built = true;
+            var root = (RectTransform)transform;
+            OverlayWidgets.Stretch(root);
+            // The map stays in view, dimmed a little; only the card takes touches.
+            var backdrop = GetComponent<Image>();
+            if (backdrop != null)
+            {
+                backdrop.color = OverlayWidgets.Clear;
+                backdrop.raycastTarget = true;
+            }
+
+            const float u = 1f;
+            _card = UiGlass.Panel(root, CardName, u, out var fill);
+            fill.raycastTarget = true;
+            fill.color = OverlayWidgets.OpaqueCard;
+            _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
+            _body = UiGlass.Label(_card, "Body", UiType.Label, u);
+            _body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _body.verticalOverflow = VerticalWrapMode.Truncate;
+            _body.alignment = TextAnchor.UpperLeft;
+
+            var face = UiGlass.Card(_card, FieldName, u, out var faceFill);
+            faceFill.raycastTarget = true;
+            _fieldText = UiGlass.Label(face, "Text", UiType.Body, u);
+            _fieldText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            _fieldHint = UiGlass.Label(face, "Hint", UiType.Body, u);
+            _fieldHint.color = MapHudPalette.InkMuted;
+            var icon = UiGlass.Icon(face, "Icon", UiIcons.Company, UiMetrics.IconRow, MapHudPalette.InkMuted, u);
+            var iconRect = (RectTransform)icon.transform;
+            iconRect.anchorMin = new Vector2(0f, 0.5f);
+            iconRect.anchorMax = new Vector2(0f, 0.5f);
+            iconRect.pivot = new Vector2(0f, 0.5f);
+            iconRect.anchoredPosition = new Vector2(8f, 0f);
+            Inset(_fieldText.rectTransform, 34f, 8f);
+            Inset(_fieldHint.rectTransform, 34f, 8f);
+            _field = face.gameObject.AddComponent<InputField>();
+            _field.targetGraphic = faceFill;
+            _field.textComponent = _fieldText;
+            _field.placeholder = _fieldHint;
+            _field.lineType = InputField.LineType.SingleLine;
+            _field.characterLimit = FieldCharacterLimit;
+            _field.contentType = InputField.ContentType.Standard;
+            _field.keyboardType = TouchScreenKeyboardType.Default;
+            _field.onValueChanged.AddListener(OnEdit);
+
+            _status = UiGlass.Label(_card, "Status", UiType.Label, u);
+            _status.color = MapHudPalette.Warn;
+            _status.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _status.verticalOverflow = VerticalWrapMode.Truncate;
+            _status.alignment = TextAnchor.UpperLeft;
+            _continue = UiButtons.Primary(_card, ContinueName, u);
+            _continue.onClick.AddListener(Continue);
+            _continueLabel = _continue.GetComponent<UiButtonFace>().Label;
+
+            UiPanelFade.Attach(gameObject);
+        }
+    }
+}

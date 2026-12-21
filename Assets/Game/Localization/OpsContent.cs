@@ -607,6 +607,21 @@ namespace LogistiCore.Localization
         // Akış-2 (c): a free neighbour's card on the headquarters done card; {0} is the backend's amount
         public const string HqNeighbourBonus = "ops.hq.neighbour_bonus";
 
+        // First setup (22 Dec, second round): the company name screen and its setup states.
+        public const string SetupTitle = "ops.setup.title";
+        public const string SetupBody = "ops.setup.body";
+        public const string SetupHint = "ops.setup.hint";
+        public const string SetupSuggestion = "ops.setup.suggestion";
+        public const string SetupContinue = "ops.setup.continue";
+        public const string SetupBusy = "ops.setup.busy";
+        public const string SetupFailedTitle = "ops.setup.failed_title";
+        public const string SetupFailed = "ops.setup.failed";
+        public const string SetupRetry = "ops.setup.retry";
+        public const string SetupNameTooShort = "ops.setup.name_too_short";
+        public const string SetupNameTooLong = "ops.setup.name_too_long";
+        public const string SetupNameInvalidCharacters = "ops.setup.name_invalid_characters";
+        public const string SetupNameBlocked = "ops.setup.name_blocked";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1119,6 +1134,19 @@ namespace LogistiCore.Localization
             HqFreePreview,
             CityLockedJobs,
             HqNeighbourBonus,
+            SetupTitle,
+            SetupBody,
+            SetupHint,
+            SetupSuggestion,
+            SetupContinue,
+            SetupBusy,
+            SetupFailedTitle,
+            SetupFailed,
+            SetupRetry,
+            SetupNameTooShort,
+            SetupNameTooLong,
+            SetupNameInvalidCharacters,
+            SetupNameBlocked,
         };
 
         public readonly struct Line
@@ -1649,6 +1677,19 @@ namespace LogistiCore.Localization
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
             new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
             new Line(HqNeighbourBonus, "+{0} first delivery bonus", "+{0} ilk sevkiyat bonusu", "+{0} Bonus bei erster Lieferung"),
+            new Line(SetupTitle, "Name your company", "Şirketine bir ad ver", "Gib deinem Unternehmen einen Namen"),
+            new Line(SetupBody, "It shows on your company card and can't be changed later.", "Şirket kartında görünür, sonradan değiştirilemez.", "Er steht auf deiner Firmenkarte und lässt sich später nicht ändern."),
+            new Line(SetupHint, "Company name", "Şirket adı", "Firmenname"),
+            new Line(SetupSuggestion, "Star Logistics", "Yıldız Lojistik", "Stern Logistik"),
+            new Line(SetupContinue, "Continue", "Devam", "Weiter"),
+            new Line(SetupBusy, "Setting up your company…", "Şirketin kuruluyor…", "Dein Unternehmen wird eingerichtet…"),
+            new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
+            new Line(SetupFailed, "Setup didn't finish. Check your connection and try again.", "Kurulum tamamlanamadı. Bağlantını kontrol edip tekrar dene.", "Die Einrichtung ist nicht fertig geworden. Prüfe deine Verbindung und versuche es erneut."),
+            new Line(SetupRetry, "Try again", "Tekrar dene", "Erneut versuchen"),
+            new Line(SetupNameTooShort, "The name needs at least 3 characters.", "Ad en az 3 karakter olmalı.", "Der Name braucht mindestens 3 Zeichen."),
+            new Line(SetupNameTooLong, "The name can have at most 20 characters.", "Ad en fazla 20 karakter olabilir.", "Der Name darf höchstens 20 Zeichen haben."),
+            new Line(SetupNameInvalidCharacters, "Letters, digits and spaces only.", "Yalnız harf, rakam ve boşluk.", "Nur Buchstaben, Ziffern und Leerzeichen."),
+            new Line(SetupNameBlocked, "This name can't be used.", "Bu ad kullanılamaz.", "Dieser Name kann nicht verwendet werden."),
         };
 
         public static string CommandErrorKey(string detailsCode)

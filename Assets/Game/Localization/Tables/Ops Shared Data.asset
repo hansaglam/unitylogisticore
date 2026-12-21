@@ -2075,6 +2075,58 @@ MonoBehaviour:
     m_Key: ops.hq.neighbour_bonus
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000043
+    m_Key: ops.setup.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Key: ops.setup.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Key: ops.setup.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Key: ops.setup.suggestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Key: ops.setup.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Key: ops.setup.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Key: ops.setup.failed_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Key: ops.setup.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Key: ops.setup.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Key: ops.setup.name_too_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Key: ops.setup.name_too_long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Key: ops.setup.name_invalid_characters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Key: ops.setup.name_blocked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
