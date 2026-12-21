@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { assertLocalEnvironment } from '../functions/lib/localEnvironment.js';
 assertLocalEnvironment(process.env);
 const { createLocalFirestore, initializeIdentity } = await import('../functions/lib/identity.js');
-const { companyIdForUid, createCompanyCommand } = await import('../functions/lib/company.js');
+const { companyIdForUid, createCompanyCommand, readFoundation } = await import('../functions/lib/company.js');
 const { runEconomyCommand } = await import('../functions/lib/economy.js');
 const C = await import('../functions/lib/cities.js');
 const { cityTerms, freeNeighbourCityIds } = await import('../functions/lib/cityUnlockModel.js');
@@ -80,6 +80,40 @@ test('cities: real emulator unlocks, races and reads', { timeout: 120000 }, asyn
       await assert.rejects(unlock('tr-35-izmir', 'start'), code('CITY_ALREADY_OPEN'));
       await assert.rejects(unlock('tr-71-kirikkale', 'free'), code('CITY_ALREADY_OPEN'));
       assert.equal(await balance(), 100);
+    });
+    await t.test('first-delivery bonus (owner decision a): destination only, once under concurrent claims; origin and HQ never', async () => {
+      // The read + write phases claimDeliveryReward runs, in real emulator transactions (HQ Ankara: free Kırıkkale, Çankırı; bought Kırşehir).
+      const free = freeNeighbourCityIds(network, 'tr-06-ankara');
+      const access = { rulesVersion: 'city_unlock_v1', openCityIds: ['tr-06-ankara', 'tr-35-izmir', 'tr-40-kirsehir', ...free].sort() };
+      const pay = (originCityId, destinationCityId) => db.runTransaction(async tx => {
+        const state = await readFoundation(tx, db, uid);
+        const prepared = await C.prepareCityFirstDeliveryBonus(tx, state, { route: { originCityId, destinationCityId }, cityAccess: access });
+        return prepared.apply({ balance: String(state.economy.balance), xp: state.economy.xp });
+      });
+      const bonusLines = async () => (await db.collection(`v2Companies/${co}/ledger`).where('reason', '==', 'city_first_delivery_bonus').get()).docs.map(d => d.data());
+      const start = await balance();
+      // Origin only: leaving Kırşehir (bought) or Kırıkkale (free) into the HQ or a start city pays nothing.
+      for (const [o, d] of [['tr-40-kirsehir', 'tr-06-ankara'], [free[0], 'tr-35-izmir'], ['tr-40-kirsehir', 'tr-35-izmir']]) {
+        assert.deepEqual((await pay(o, d)).bonuses, [], `${o} -> ${d}`);
+      }
+      assert.equal(await balance(), start); assert.deepEqual(await bonusLines(), []);
+      // Into Kırşehir from Kırıkkale (both new): eight concurrent claims, one payment, the destination's.
+      const results = await Promise.all(Array.from({ length: 8 }, () => pay(free[0], 'tr-40-kirsehir')));
+      assert.equal(results.flatMap(r => r.bonuses).length, 1);
+      assert.equal(results.flatMap(r => r.bonuses)[0].cityId, 'tr-40-kirsehir');
+      const bonus = cityTerms(network, 'tr-40-kirsehir').firstDeliveryBonusMinor;
+      assert.equal(await balance(), start + bonus);
+      assert.deepEqual((await bonusLines()).map(l => [l.source, l.delta]), [['city_bonus_tr-40-kirsehir', bonus]]);
+      assert.equal((await db.doc(`v2Companies/${co}/claims/city_bonus_${free[0]}`).get()).exists, false, 'the origin is not claimed');
+      // HQ as destination: none, even from the unpaid free neighbour.
+      assert.deepEqual((await pay(free[1], 'tr-06-ankara')).bonuses, []);
+      // Into the free neighbour: its own 25%, once.
+      assert.deepEqual((await pay('tr-06-ankara', free[0])).bonuses.map(b => b.cityId), [free[0]]);
+      assert.deepEqual((await pay('tr-35-izmir', free[0])).bonuses, []);
+      assert.equal(await balance(), start + bonus + cityTerms(network, free[0]).firstDeliveryBonusMinor);
+      // Legacy (no cityAccess): nothing, even into the unpaid free neighbour.
+      assert.equal(await db.runTransaction(async tx =>
+        C.prepareCityFirstDeliveryBonus(tx, await readFoundation(tx, db, uid), { route: { originCityId: 'tr-06-ankara', destinationCityId: free[1] } })), null);
     });
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);
