@@ -158,8 +158,14 @@ namespace LogistiCore.Tests
                 held = completed;
             }, null);
 
+            // No approved connection, whatever this machine's settings are: a ready Production connection is refused
+            // while the committed launch switches are off, and the emulator gate never takes a Production status. (A
+            // Ready emulator status is approved in an editor that has the local emulator settings.)
+            var production = new ClientBackendStatus(
+                ClientBackendEnvironment.Production, ClientConnectionDecision.ConnectToProduction, ClientBackendPhase.Ready, "");
+            Assert.IsFalse(ClientLaunchSwitches.ProductionApproved && ClientLaunchSwitches.LiveCommands, "the launch switches are off");
             ClientSetupReadOutcome outcome = default;
-            session.ReadAsync("getMyCompanyState", Ready, true, o => outcome = o);
+            session.ReadAsync("getMyCompanyState", production, true, o => outcome = o);
             Assert.AreEqual(ClientCallableFault.ConnectionHold, outcome.Fault, "no approved connection");
             Assert.AreEqual(0, calls);
 
