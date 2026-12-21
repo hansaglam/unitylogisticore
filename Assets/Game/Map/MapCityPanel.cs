@@ -676,15 +676,7 @@ namespace LogistiCore.Map
                 : _locked
                 ? MapDispatchCopy.Format(Line(OpsContent.CityUnlock), MapDispatchCopy.Money(cityTerms.PriceMinor, cities.Currency, cities.Scale, culture), culture)
                 : Line(OpsContent.CityGoToJob);
-            var goFace = _go != null ? _go.GetComponent<UiButtonFace>() : null;
-            if (goFace != null)
-            {
-                // The label says why; no second line under the button.
-                if (_levelGated)
-                    goFace.Disable(string.Empty);
-                else if (goFace.State == UiButtonState.Disabled)
-                    goFace.Enable();
-            }
+            ApplyGoState();
             var jobs = MapDispatch.Jobs;
             var offers = MapCityPanelModel.Offers(jobs, cityId);
             _rowCount = Mathf.Min(offers.Count, MaxOfferRows);
@@ -1786,6 +1778,24 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// Below the city's level the button is the kit's disabled primary (muted glass, no edge or shadow, held
+        /// down, not interactable); otherwise on. Akış-2 (1): the owner's Play at dac6e41 showed the bright orange
+        /// button below the level: <see cref="BuildButtons"/> makes a fresh, enabled button when the layout's unit
+        /// changes, after the paint had disabled the old one, so both call this.
+        /// </summary>
+        void ApplyGoState()
+        {
+            var goFace = _go != null ? _go.GetComponent<UiButtonFace>() : null;
+            if (goFace == null)
+                return;
+            // The label says why; no second line under the button.
+            if (_levelGated)
+                goFace.Disable(string.Empty);
+            else if (goFace.State == UiButtonState.Disabled)
+                goFace.Enable();
+        }
+
+        /// <summary>
         /// The primary button, the "All jobs" link and the route demo's button, at <paramref name="u"/> units per
         /// point. The button kit takes its sizes when a button is made, so they are made again when the screen's
         /// scale changes (a resize; never during play on a phone).
@@ -1803,6 +1813,7 @@ namespace LogistiCore.Map
             _goLabel = _go.GetComponent<UiButtonFace>().Label;
             _go.onClick.AddListener(() => TapGo());
             _go.gameObject.SetActive(false);
+            ApplyGoState();
             _allJobs = UiButtons.Link(_content, "CityAllJobs", u);
             _allJobsLabel = _allJobs.GetComponent<UiButtonFace>().Label;
             _allJobs.onClick.AddListener(() => TapAllJobs());

@@ -187,8 +187,19 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(panel.LevelGated);
                 Assert.IsTrue(panel.GoVisible, "the button stays, saying why");
                 Assert.AreEqual(label, panel.GoText);
-                Assert.AreEqual(UiButtonState.Disabled, panel.GoButton.GetComponent<UiButtonFace>().State);
-                Assert.IsFalse(panel.GoButton.interactable);
+                AssertDisabledLook(panel, code + " unit 1");
+
+                // Akış-2 (1), owner's Play at dac6e41: at the phone's unit the layout makes the button again, and the
+                // new one came up bright orange and interactable. Laid out at the map's unit for 844x390 and 1920x1080.
+                foreach (var screen in new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) })
+                {
+                    var touch = UiMetrics.MinTouch * UiScale.Factor(screen.y) / MapHudLayout.CanvasScale(screen.x, screen.y);
+                    panel.Layout(0f, 16f, 16f, 16, 20, touch);
+                    Assert.IsTrue(panel.GoVisible, code + " " + screen);
+                    Assert.AreEqual(label, panel.GoText, code + " " + screen);
+                    AssertDisabledLook(panel, code + " " + screen);
+                }
+
                 Assert.IsFalse(panel.TapGo(), "no dialog below the level");
                 var shown = _root.transform.Find(MapCityUnlockDialog.ObjectName);
                 Assert.IsTrue(shown == null || !shown.gameObject.activeSelf, "no dialog shows");
@@ -206,6 +217,25 @@ namespace LogistiCore.Tests
             {
                 MapCompanyStore.ClearTrusted();
             }
+        }
+
+        /// <summary>The kit's disabled primary (as Fleet and the shell draw it): not interactable, muted, flat, no press.</summary>
+        static void AssertDisabledLook(MapCityPanel panel, string label)
+        {
+            var face = panel.GoButton.GetComponent<UiButtonFace>();
+            Assert.AreEqual(UiButtonState.Disabled, face.State, label);
+            Assert.IsFalse(panel.GoButton.interactable, label + " CityGo.interactable");
+            Assert.AreEqual(MapHudPalette.CardGlass, face.Plate.color, label + " muted fill, not the amber");
+            Assert.IsFalse(face.Gradient.enabled, label + " no amber gradient");
+            Assert.IsFalse(face.Edge.enabled, label + " no raised edge");
+            Assert.IsFalse(face.Shadow.enabled, label + " no shadow");
+            Assert.IsFalse(face.Shine.enabled, label + " no shine");
+            Assert.IsTrue(face.DisabledLine.enabled, label + " the quiet outline");
+            Assert.Less(face.Group.alpha, 1f, label + " drawn faded");
+            Assert.AreEqual(MapHudPalette.InkMuted, face.Label.color, label + " muted label");
+            face.Feel.Press(true);
+            Assert.IsFalse(face.Feel.IsDown, label + " no press feel");
+            face.Feel.Press(false);
         }
 
         /// <summary>
