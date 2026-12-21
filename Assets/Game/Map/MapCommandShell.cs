@@ -751,6 +751,8 @@ namespace LogistiCore.Map
                 ShowRailRows(true);
                 Place(_metrics, screenWidth, screenHeight, _layoutSafe);
                 transform.SetAsLastSibling();
+                // An open Settings panel, popup or guide on the same parent stays above the shell.
+                AppTabBar.RaiseOpenOverlays(transform.parent);
                 Present();
                 PlaceManagement();
                 PlaceSoon();
