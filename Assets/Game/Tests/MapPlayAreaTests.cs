@@ -1,0 +1,214 @@
+using LogistiCore.Map;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner, 21 Dec (item 2): the player moves the map only around Türkiye, 23–49°E and 34–44°N. The view never
+    /// shows past that rectangle, the farthest zoom fits its limiting side, and a pan eases into the edge. Engine-free:
+    /// the rig's own pan and zoom steps (<see cref="MapCameraRig.PanStep"/>, <see cref="MapCameraRig.ZoomStep"/>).
+    /// </summary>
+    public sealed class MapPlayAreaTests
+    {
+        internal static readonly Vector2[] Screens =
+        {
+            new Vector2(844f, 390f),
+            new Vector2(1920f, 1080f),
+            new Vector2(932f, 430f),
+            new Vector2(2868f, 1320f),
+            new Vector2(1280f, 720f)
+        };
+
+        const float Tolerance = 0.0005f;
+
+        [Test]
+        public void Bounds_AreTheOwnersRectangle()
+        {
+            MapPlayArea.Bounds(out var min, out var max);
+            Assert.IsTrue(MapProjection.TryUnproject(min, out var south, out var west));
+            Assert.IsTrue(MapProjection.TryUnproject(max, out var north, out var east));
+            Assert.AreEqual(23d, west, 0.001d);
+            Assert.AreEqual(49d, east, 0.001d);
+            Assert.AreEqual(34d, south, 0.001d);
+            Assert.AreEqual(44d, north, 0.001d);
+
+            // Türkiye and every one of its 81 provinces lie inside.
+            MapFrames.Turkey(out var turkeyMin, out var turkeyMax);
+            Assert.Less(min.x, turkeyMin.x);
+            Assert.Less(min.y, turkeyMin.y);
+            Assert.Greater(max.x, turkeyMax.x);
+            Assert.Greater(max.y, turkeyMax.y);
+            for (var i = 0; i < MapCities.All.Length; i++)
+            {
+                var city = MapProjection.Project(MapCities.All[i].Latitude, MapCities.All[i].Longitude);
+                Assert.IsTrue(city.x > min.x && city.x < max.x && city.y > min.y && city.y < max.y, MapCities.All[i].Id);
+            }
+
+            Assert.AreEqual(MapScope.Turkey, (MapScope)MapLockedRegions.OpenRegion);
+            MapCameraRig.TravelFor(MapScope.Turkey, 1f, 844f, 390f, new Rect(0f, 0f, 844f, 390f), Vector2.zero, Vector2.one, out var travelMin, out var travelMax);
+            Assert.AreEqual(min, travelMin);
+            Assert.AreEqual(max, travelMax);
+        }
+
+        [Test]
+        public void FarthestZoom_FitsTheLimitingSideAndNeverShowsPastIt()
+        {
+            MapPlayArea.Bounds(out var min, out var max);
+            var spanX = max.x - min.x;
+            var spanY = max.y - min.y;
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var aspect = Screens[s].x / Screens[s].y;
+                var farthest = MapPlayArea.MaximumOrthographicSize(aspect);
+                Assert.AreEqual(farthest, MapCameraRig.MaxSize(MapScope.Turkey, aspect), 0.00001f, Screens[s].ToString());
+                Assert.Less(farthest, MapFrames.MaximumOrthographicSize(aspect), Screens[s].ToString());
+                Assert.GreaterOrEqual(farthest, MapFrames.MinimumOrthographicSize(aspect), Screens[s].ToString());
+                var center = (min + max) * 0.5f;
+                Assert.IsTrue(MapPlayArea.Contains(center, farthest, aspect, Tolerance), Screens[s].ToString());
+                var widthLimited = spanX / aspect < spanY;
+                if (widthLimited)
+                    Assert.AreEqual(spanX, farthest * 2f * aspect, 0.001f, Screens[s] + " fills the width");
+                else
+                    Assert.AreEqual(spanY, farthest * 2f, 0.001f, Screens[s] + " fills the height");
+            }
+
+            // 844×390 is wider than the rectangle (width limits); 1920×1080 is taller (height limits).
+            Assert.Less(spanX / (844f / 390f), spanY);
+            Assert.Greater(spanX / (1920f / 1080f), spanY);
+
+            // Zooming out at the farthest view from anywhere goes no farther and stays inside.
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var w = Screens[s].x;
+                var h = Screens[s].y;
+                var aspect = w / h;
+                var farthest = MapPlayArea.MaximumOrthographicSize(aspect);
+                var center = MapPlayArea.Clamp(new Vector2(min.x, max.y), farthest, aspect);
+                for (var i = 0; i < 40; i++)
+                {
+                    MapCameraRig.ZoomStep(MapScope.Turkey, center, farthest, new Vector2(w * 0.1f, h * 0.9f), 0.5f, aspect, w, h, new Rect(0f, 0f, w, h), Vector2.zero, Vector2.zero, out center, out var size);
+                    Assert.AreEqual(farthest, size, 0.00001f, Screens[s].ToString());
+                    Assert.IsTrue(MapPlayArea.Contains(center, size, aspect, Tolerance), Screens[s].ToString());
+                }
+            }
+        }
+
+        [Test]
+        public void RandomPansAndZooms_NeverLeaveTheRectangle()
+        {
+            var random = new System.Random(2112);
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var w = Screens[s].x;
+                var h = Screens[s].y;
+                var aspect = w / h;
+                var safe = new Rect(0f, 0f, w, h);
+                MapPlayArea.Bounds(out var min, out var max);
+                var center = (min + max) * 0.5f;
+                var size = MapPlayArea.MaximumOrthographicSize(aspect) * 0.7f;
+                for (var step = 0; step < 4000; step++)
+                {
+                    if (random.NextDouble() < 0.6d)
+                    {
+                        var delta = new Vector2((float)(random.NextDouble() * 2d - 1d) * w, (float)(random.NextDouble() * 2d - 1d) * h);
+                        center = MapCameraRig.PanStep(MapScope.Turkey, center, delta, size, aspect, w, h, safe, Vector2.zero, Vector2.zero);
+                    }
+                    else
+                    {
+                        var focus = new Vector2((float)random.NextDouble() * w, (float)random.NextDouble() * h);
+                        var factor = (float)(0.3d + random.NextDouble() * 2.2d);
+                        MapCameraRig.ZoomStep(MapScope.Turkey, center, size, focus, factor, aspect, w, h, safe, Vector2.zero, Vector2.zero, out center, out size);
+                    }
+
+                    var at = Screens[s] + " step " + step;
+                    Assert.IsTrue(MapPlayArea.Contains(center, size, aspect, Tolerance), at + " center " + center.ToString("F4") + " size " + size);
+                    Assert.LessOrEqual(size, MapPlayArea.MaximumOrthographicSize(aspect) + 0.00001f, at);
+                    Assert.GreaterOrEqual(size, MapFrames.MinimumOrthographicSize(aspect) - 0.00001f, at);
+                }
+            }
+        }
+
+        [Test]
+        public void Pan_EasesIntoTheEdgeWithoutJitterAndLeavesItAtFullSpeed()
+        {
+            const float w = 844f;
+            const float h = 390f;
+            var aspect = w / h;
+            var safe = new Rect(0f, 0f, w, h);
+            MapPlayArea.Bounds(out var min, out var max);
+            var size = MapPlayArea.MaximumOrthographicSize(aspect) * 0.5f;
+            var edge = max.x - size * aspect;
+            var center = new Vector2((min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f);
+            // A finger dragging left moves the view east, 30 px a frame.
+            var drag = new Vector2(-30f, 0f);
+            var full = 30f * size * 2f / h;
+            var lastStep = float.MaxValue;
+            var reached = -1;
+            var slowed = false;
+            for (var frame = 0; frame < 400; frame++)
+            {
+                var next = MapCameraRig.PanStep(MapScope.Turkey, center, drag, size, aspect, w, h, safe, Vector2.zero, Vector2.zero);
+                var step = next.x - center.x;
+                Assert.GreaterOrEqual(step, 0f, "never backs off: frame " + frame);
+                Assert.LessOrEqual(next.x, edge + 0.00001f, "never past the edge: frame " + frame);
+                Assert.LessOrEqual(step, lastStep + 0.000001f, "never speeds up towards the edge: frame " + frame);
+                Assert.AreEqual(center.y, next.y, 0.000001f);
+                if (step < full - 0.000001f && step > 0f)
+                    slowed = true;
+                lastStep = step;
+                center = next;
+                if (Mathf.Abs(center.x - edge) < 0.000001f)
+                {
+                    reached = frame;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(slowed, "the pan slows down before the edge");
+            Assert.GreaterOrEqual(reached, 0, "the pan reaches the edge");
+
+            // Resting at the edge: more pushing does not move or shake the view.
+            for (var frame = 0; frame < 10; frame++)
+                Assert.AreEqual(center, MapCameraRig.PanStep(MapScope.Turkey, center, drag, size, aspect, w, h, safe, Vector2.zero, Vector2.zero));
+
+            // Away from the edge at full speed.
+            var back = MapCameraRig.PanStep(MapScope.Turkey, center, -drag, size, aspect, w, h, safe, Vector2.zero, Vector2.zero);
+            Assert.AreEqual(full, center.x - back.x, 0.00001f);
+        }
+
+        [Test]
+        public void ZoomOut_SlowsNearTheFarthestViewAndRestsThere()
+        {
+            var farthest = MapPlayArea.MaximumOrthographicSize(844f / 390f);
+            var size = farthest * 0.5f;
+            var last = 0f;
+            for (var i = 0; i < 200 && size < farthest; i++)
+            {
+                var next = MapPlayArea.SoftZoomOut(size, size * 1.25f, farthest);
+                Assert.Greater(next, size);
+                Assert.LessOrEqual(next, farthest);
+                if (size > farthest * (1f - MapPlayArea.SoftZoneShare))
+                    Assert.Less(next - size, size * 0.25f, "slowed near the farthest view");
+                last = next;
+                size = next;
+            }
+
+            Assert.AreEqual(farthest, last, 0.00001f);
+            Assert.AreEqual(farthest, MapPlayArea.SoftZoomOut(farthest, farthest * 2f, farthest));
+            Assert.AreEqual(farthest * 0.4f, MapPlayArea.SoftZoomOut(farthest * 0.5f, farthest * 0.4f, farthest), 0.00001f, "zooming in is not slowed");
+        }
+
+        [Test]
+        public void OtherScopes_KeepTheWorldLimits()
+        {
+            var aspect = 844f / 390f;
+            Assert.AreEqual(MapFrames.MaximumOrthographicSize(aspect), MapCameraRig.MaxSize(MapScope.World, aspect));
+            Assert.AreEqual(MapFrames.MaximumOrthographicSize(aspect), MapCameraRig.MaxSize(MapScope.Europe, aspect));
+            MapFrames.WorldPresentation(out var worldMin, out var worldMax);
+            MapCameraRig.TravelFor(MapScope.Europe, 10f, 844f, 390f, new Rect(0f, 0f, 844f, 390f), worldMin, worldMax, out var min, out var max);
+            Assert.AreEqual(worldMin, min);
+            Assert.AreEqual(worldMax, max);
+        }
+    }
+}

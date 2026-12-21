@@ -72,6 +72,8 @@ namespace LogistiCore.Map
                 && (Screen.width != _appliedWidth || Screen.height != _appliedHeight || safe != _appliedSafe);
             if (!_userAdjusted && (Mathf.Abs(aspect - _appliedAspect) > 0.01f || turkeyScreenChanged))
                 ApplyImmediate(_scope);
+            else if (_userAdjusted && _scope == MapScope.Turkey && Mathf.Abs(aspect - _appliedAspect) > 0.01f)
+                KeepInPlayArea(aspect);
 
             if (!_moving)
                 return;
@@ -88,6 +90,22 @@ namespace LogistiCore.Map
 
             transform.position = new Vector3(next.x, next.y, CameraZ);
             _camera.orthographicSize = nextSize;
+        }
+
+        /// <summary>
+        /// The player's own view after the screen changed shape (a rotation, a resize): it keeps its zoom and centre
+        /// where it can and moves the least it needs to stay inside the play area.
+        /// </summary>
+        void KeepInPlayArea(float aspect)
+        {
+            _appliedAspect = aspect;
+            var size = MapViewMath.ClampSize(_camera.orthographicSize, MapFrames.MinimumOrthographicSize(aspect), MaxSize(_scope, aspect));
+            var center = MapPlayArea.Clamp(new Vector2(transform.position.x, transform.position.y), size, aspect);
+            _targetCenter = center;
+            _targetSize = size;
+            _moving = false;
+            transform.position = new Vector3(center.x, center.y, CameraZ);
+            _camera.orthographicSize = size;
         }
 
         public static float RegionTransitionEase(float t)
@@ -165,31 +183,18 @@ namespace LogistiCore.Map
             if (_camera == null)
                 return;
 
-            var aspect = Aspect();
-            var center = new Vector2(transform.position.x, transform.position.y);
-            var size = _camera.orthographicSize;
-            PresentationTravel(
+            ZoomStep(
                 _scope,
-                size,
+                new Vector2(transform.position.x, transform.position.y),
+                _camera.orthographicSize,
+                screen,
+                zoomInFactor,
+                Aspect(),
                 Screen.width,
                 Screen.height,
                 Screen.safeArea,
                 _worldMin,
                 _worldMax,
-                out var travelMin,
-                out var travelMax);
-            MapViewMath.ZoomAbout(
-                center,
-                size,
-                screen,
-                zoomInFactor,
-                aspect,
-                Screen.width,
-                Screen.height,
-                MapFrames.MinimumOrthographicSize(aspect),
-                MapFrames.MaximumOrthographicSize(aspect),
-                travelMin,
-                travelMax,
                 out var newCenter,
                 out var newSize);
 
@@ -201,27 +206,67 @@ namespace LogistiCore.Map
             _camera.orthographicSize = newSize;
         }
 
+        /// <summary>
+        /// One zoom about <paramref name="screen"/> (pure; <see cref="ZoomAtScreen"/> applies it). Around Türkiye
+        /// (owner, 21 Dec) a zoom-out slows down near the play area's farthest view and rests there, and the view
+        /// stays inside the play area; elsewhere it is the world's limits, as before.
+        /// </summary>
+        public static void ZoomStep(
+            MapScope scope,
+            Vector2 center,
+            float size,
+            Vector2 screen,
+            float zoomInFactor,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            var farthest = MaxSize(scope, aspect);
+            if (scope == MapScope.Turkey && zoomInFactor > 0.01f && zoomInFactor < 1f)
+            {
+                var wanted = MapPlayArea.SoftZoomOut(size, size / zoomInFactor, farthest);
+                if (wanted > 0.0001f)
+                    zoomInFactor = size / wanted;
+            }
+
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            MapViewMath.ZoomAbout(
+                center,
+                size,
+                screen,
+                zoomInFactor,
+                aspect,
+                screenWidth,
+                screenHeight,
+                MapFrames.MinimumOrthographicSize(aspect),
+                farthest,
+                travelMin,
+                travelMax,
+                out newCenter,
+                out newSize);
+        }
+
         public void PanScreenDelta(Vector2 screenDelta)
         {
             if (_camera == null)
                 return;
 
-            var height = Screen.height < 1 ? 1f : Screen.height;
-            var unitsPerPixel = (_camera.orthographicSize * 2f) / height;
-            var center = new Vector2(transform.position.x, transform.position.y);
-            center.x -= screenDelta.x * unitsPerPixel;
-            center.y -= screenDelta.y * unitsPerPixel;
-            PresentationTravel(
+            var center = PanStep(
                 _scope,
+                new Vector2(transform.position.x, transform.position.y),
+                screenDelta,
                 _camera.orthographicSize,
+                Aspect(),
                 Screen.width,
                 Screen.height,
                 Screen.safeArea,
                 _worldMin,
-                _worldMax,
-                out var travelMin,
-                out var travelMax);
-            center = MapViewMath.ClampCenter(center, _camera.orthographicSize, Aspect(), travelMin, travelMax);
+                _worldMax);
             transform.position = new Vector3(center.x, center.y, CameraZ);
             _targetCenter = center;
             _targetSize = _camera.orthographicSize;
@@ -229,21 +274,38 @@ namespace LogistiCore.Map
             _userAdjusted = true;
         }
 
+        /// <summary>
+        /// The centre after one pan of <paramref name="screenDelta"/> pixels (pure; <see cref="PanScreenDelta"/>
+        /// applies it). Around Türkiye (owner, 21 Dec) it eases into the play area's edge and rests there
+        /// (<see cref="MapPlayArea.SoftPan"/>); elsewhere it stops at the world's limits, as before.
+        /// </summary>
+        public static Vector2 PanStep(
+            MapScope scope,
+            Vector2 center,
+            Vector2 screenDelta,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax)
+        {
+            var height = screenHeight < 1f ? 1f : screenHeight;
+            var unitsPerPixel = (size * 2f) / height;
+            var wanted = new Vector2(center.x - screenDelta.x * unitsPerPixel, center.y - screenDelta.y * unitsPerPixel);
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            return scope == MapScope.Turkey
+                ? MapPlayArea.SoftPan(center, wanted, size, aspect, travelMin, travelMax)
+                : MapViewMath.ClampCenter(wanted, size, aspect, travelMin, travelMax);
+        }
+
         public void FocusWorldPoint(Vector2 world)
         {
             if (_camera == null)
                 return;
 
-            PresentationTravel(
-                _scope,
-                _camera.orthographicSize,
-                Screen.width,
-                Screen.height,
-                Screen.safeArea,
-                _worldMin,
-                _worldMax,
-                out var travelMin,
-                out var travelMax);
+            Travel(_scope, _camera.orthographicSize, out var travelMin, out var travelMax);
             var center = MapViewMath.ClampCenter(world, _camera.orthographicSize, Aspect(), travelMin, travelMax);
             transform.position = new Vector3(center.x, center.y, CameraZ);
             _targetCenter = center;
@@ -284,7 +346,7 @@ namespace LogistiCore.Map
             var size = _moving ? _targetSize : _camera.orthographicSize;
             var from = _moving ? _targetCenter : new Vector2(transform.position.x, transform.position.y);
             var center = CenterKeeping(world, from, size, Screen.width, Screen.height, window);
-            PresentationTravel(_scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out var travelMin, out var travelMax);
+            Travel(_scope, size, out var travelMin, out var travelMax);
             center = MapViewMath.ClampCenter(center, size, Aspect(), travelMin, travelMax);
             if ((center - from).sqrMagnitude < 0.0000001f)
                 return;
@@ -742,8 +804,8 @@ namespace LogistiCore.Map
                 MapViewMath.Fit(_worldMin, _worldMax, aspect, MapFrames.WorldFocusPadding, out center, out size);
             }
 
-            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MapFrames.MaximumOrthographicSize(aspect));
-            PresentationTravel(scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out var travelMin, out var travelMax);
+            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(scope, aspect));
+            Travel(scope, size, out var travelMin, out var travelMax);
             center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             if (scope == MapScope.Turkey)
             {
@@ -758,6 +820,10 @@ namespace LogistiCore.Map
                     _worldMax,
                     out center,
                     out size);
+                // The play area (owner, 21 Dec) has the last word: never farther, never past its edge.
+                size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(scope, aspect));
+                Travel(scope, size, out travelMin, out travelMax);
+                center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             }
 
             // A selected city stays in the map the open panel leaves free: the frame slides for it, never zooms.
@@ -828,6 +894,42 @@ namespace LogistiCore.Map
                 travelMin.x -= Mathf.Max(0f, hole.xMin) * units;
             else if (scope == MapScope.SouthAmerica)
                 travelMin.y -= Mathf.Max(0f, hole.yMin) * units;
+        }
+
+        /// <summary>
+        /// Where the camera may travel in <paramref name="scope"/>: <see cref="PresentationTravel"/>, except around
+        /// Türkiye, the one open region in v2.0, where it is the play area (<see cref="MapPlayArea"/>, owner 21 Dec).
+        /// </summary>
+        void Travel(MapScope scope, float size, out Vector2 travelMin, out Vector2 travelMax)
+        {
+            TravelFor(scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out travelMin, out travelMax);
+        }
+
+        /// <summary><see cref="Travel"/> for any screen (pure).</summary>
+        public static void TravelFor(
+            MapScope scope,
+            float orthographicSize,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 travelMin,
+            out Vector2 travelMax)
+        {
+            if (scope == MapScope.Turkey)
+            {
+                MapPlayArea.Bounds(out travelMin, out travelMax);
+                return;
+            }
+
+            PresentationTravel(scope, orthographicSize, screenWidth, screenHeight, safeArea, worldMin, worldMax, out travelMin, out travelMax);
+        }
+
+        /// <summary>The farthest zoom in <paramref name="scope"/>: the play area's around Türkiye, the world's elsewhere.</summary>
+        public static float MaxSize(MapScope scope, float aspect)
+        {
+            return scope == MapScope.Turkey ? MapPlayArea.MaximumOrthographicSize(aspect) : MapFrames.MaximumOrthographicSize(aspect);
         }
 
         void CacheBounds()

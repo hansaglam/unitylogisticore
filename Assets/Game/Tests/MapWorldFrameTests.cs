@@ -73,9 +73,11 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < 24; i++)
                     rig.ZoomOut();
 
+                // Owner, 21 Dec: around Türkiye the farthest zoom is the play area's, not the world's.
                 var aspect = 844f / 390f;
                 var maxSize = MapFrames.MaximumOrthographicSize(aspect);
-                Assert.AreEqual(maxSize, rig.TargetOrthographicSize, 0.05f);
+                Assert.AreEqual(MapPlayArea.MaximumOrthographicSize(aspect), rig.TargetOrthographicSize, 0.0005f);
+                Assert.IsTrue(MapPlayArea.Contains(rig.TargetCenter, rig.TargetOrthographicSize, aspect, 0.0005f));
                 AssertView(rig.TargetCenter, rig.TargetOrthographicSize, aspect);
 
                 rig.ApplyImmediate(MapScope.World);
@@ -120,11 +122,15 @@ namespace LogistiCore.Tests
                     worldMax,
                     out var framedCenter,
                     out var framedSize);
+                // Owner, 21 Dec: the play area has the last word on the frame.
+                framedSize = Mathf.Min(framedSize, MapPlayArea.MaximumOrthographicSize(aspect));
+                framedCenter = MapPlayArea.Clamp(framedCenter, framedSize, aspect);
                 Assert.AreEqual(framedCenter.x, rig.TargetCenter.x, 0.02f);
                 Assert.AreEqual(framedCenter.y, rig.TargetCenter.y, 0.02f);
                 Assert.AreEqual(framedSize, rig.TargetOrthographicSize, 0.02f);
                 Assert.GreaterOrEqual(rig.TargetOrthographicSize, size - 0.02f);
-                Assert.LessOrEqual(rig.TargetOrthographicSize, MapFrames.MaximumOrthographicSize(aspect) + 0.02f);
+                Assert.LessOrEqual(rig.TargetOrthographicSize, MapPlayArea.MaximumOrthographicSize(aspect) + 0.0005f);
+                Assert.IsTrue(MapPlayArea.Contains(rig.TargetCenter, rig.TargetOrthographicSize, aspect, 0.0005f));
                 Assert.AreEqual(size * 0.46f, MapFrames.MinimumOrthographicSize(aspect), 0.0001f);
             }
             finally
