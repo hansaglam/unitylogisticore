@@ -1343,6 +1343,9 @@ namespace LogistiCore.Map
                 var text = texts[i];
                 if (text == _cityName || text == _summaryText || text == _prompt || text == _section)
                     continue;
+                // Settings and the dialogs it opens size their own text (AppSettingsPanel.Fit).
+                if (OnRootOverlay(text))
+                    continue;
                 // The city panel sizes its own text from the type scale.
                 if (_cityPanel != null && text.transform.IsChildOf(_cityPanel.transform))
                     continue;
@@ -3539,6 +3542,19 @@ namespace LogistiCore.Map
                 return false;
 
             return parent.name.Length == 5 && parent.name.StartsWith("Mode");
+        }
+
+        /// <summary>
+        /// True for a text of Settings, its account dialogs or the guide: they open on the root canvas, which is this
+        /// shell only where the shell is the canvas itself (Edit Mode fixtures; in the game the shell is a child of it).
+        /// </summary>
+        bool OnRootOverlay(Text text)
+        {
+            var item = text.transform;
+            while (item.parent != null && item.parent != transform)
+                item = item.parent;
+            return item.parent == transform && (item.TryGetComponent<AppSettingsPanel>(out _) || item.TryGetComponent<AccountSignInPanel>(out _)
+                || item.TryGetComponent<AccountDeletePanel>(out _) || item.TryGetComponent<AppTutorial>(out _));
         }
 
         static bool IsRailStatus(Text text)

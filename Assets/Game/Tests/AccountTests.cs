@@ -424,9 +424,9 @@ namespace LogistiCore.Tests
             var codes = new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
             for (var i = 0; i < codes.Length; i++)
             {
-                // The player's tap on the language row. Switching the language lays the map shell out again,
-                // which sets every Text on the root canvas to the map's canvas font (37 pt here): the panel puts its
-                // own sizes back (KeepTextSizes), so every text checked below is at the size Fit gave it.
+                // The player's tap on the language row. Switching the language lays the map shell out again, and
+                // here the shell is the root canvas Settings sits on: every text checked below stays at the size
+                // Fit gave it (the shell skips Settings; KeepTextSizes is the panel's own safety net).
                 Assert.AreEqual(codes[i], AppSettingsPanel.LanguageCode(i));
                 settings.Choose(i);
                 Assert.AreEqual(codes[i], LocaleService.CurrentCode);
@@ -461,23 +461,52 @@ namespace LogistiCore.Tests
         [Test]
         public void SettingsTexts_KeepTheirSize_WhenTheMapShellLaysOutAgain()
         {
-            // The owner's 37 pt (21 Dec) without a language switch: the shell's relayout sets every Text on the root
-            // canvas, Settings' included, to the map's canvas font; the panel's next frame (KeepTextSizes, from
-            // LateUpdate) puts the sizes of its last Fit back and places the sign-in row after the header again.
+            // The owner's 37 pt (21 Dec): here the shell is the root canvas, so Settings and its dialogs sit under it,
+            // and the shell's relayout (Place) used to set their texts to the map's canvas font. Now it skips them
+            // (MapCommandShell.OnRootOverlay); KeepTextSizes is not called, so this checks the shell alone.
             AccountFeatures.SignIn = true;
             var settings = AppSettingsPanel.Toggle(_shell.transform);
             settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
             settings.Fit(844f, 390f);
             AssertFittedTextSizes(settings, "after Fit");
-            var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
-            var signInLeft = signIn.offsetMin.x;
+            var dialog = settings.AccountDelete();
+            Assert.IsNotNull(dialog);
+            Assert.AreSame(_root.transform, dialog.transform.parent, "the delete dialog on the root canvas, the shell here");
+            var dialogTexts = dialog.GetComponentsInChildren<Text>(true);
+            Assert.Greater(dialogTexts.Length, 0);
+            var dialogSizes = new int[dialogTexts.Length];
+            for (var i = 0; i < dialogTexts.Length; i++)
+                dialogSizes[i] = dialogTexts[i].fontSize;
+            // Guard: a plain text of the shell's own is still set to the canvas font, so the relayout did run.
+            var guard = new GameObject("Guard", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text)).GetComponent<Text>();
+            guard.transform.SetParent(_root.transform, false);
+            guard.fontSize = 1;
 
             _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
-            Assert.AreNotEqual(settings.RowTextSize, settings.AccountSignInLabel.fontSize, "the shell's relayout reaches the panel (else this test proves nothing)");
-            Assert.AreNotEqual(settings.SectionTextSize, settings.AccountSectionLabel.fontSize, "and the Account header");
+            Assert.AreNotEqual(1, guard.fontSize, "the shell's relayout re-fonts its own texts (else this test proves nothing)");
+            Assert.AreNotEqual(settings.RowTextSize, guard.fontSize, "at a size other than the Settings rows'");
+            AssertFittedTextSizes(settings, "after the shell's relayout");
+            for (var i = 0; i < dialogTexts.Length; i++)
+                Assert.AreEqual(dialogSizes[i], dialogTexts[i].fontSize, dialogTexts[i].name + " of the delete dialog keeps its size");
+        }
+
+        [Test]
+        public void SettingsTexts_KeepTextSizes_PutsTheFittedSizesBack()
+        {
+            // The safety net (Paint and LateUpdate): whatever resizes the panel's texts from outside, the next frame
+            // puts the sizes of the last Fit back and places the sign-in row after the header measured at its own size.
+            AccountFeatures.SignIn = true;
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
+            settings.Fit(844f, 390f);
+            var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
+            var signInLeft = signIn.offsetMin.x;
+            var texts = settings.GetComponentsInChildren<Text>(true);
+            for (var i = 0; i < texts.Length; i++)
+                texts[i].fontSize = 37;
 
             settings.KeepTextSizes();
-            AssertFittedTextSizes(settings, "after the shell's relayout");
+            AssertFittedTextSizes(settings, "after an outside resize");
             Assert.AreEqual(signInLeft, signIn.offsetMin.x, 0.01f, "sign in after the header measured at its own size");
         }
 
@@ -515,7 +544,8 @@ namespace LogistiCore.Tests
         /// of its font's glyph advances, which is how a legacy Text lays out a line (no kerning; canvas scale 1 here).
         /// The owner's run at 60d092c printed both measures: "Çıkış yap" at 37 pt, glyphs 164 and preferredWidth 164, so
         /// preferredWidth was right and the label's fontSize itself was 37. The map shell's relayout on the language
-        /// switch had set it (see AppSettingsPanel.KeepTextSizes); AssertFittedTextSizes now checks every size.
+        /// switch had set it, because these fixtures make the shell the root canvas (MapCommandShell.OnRootOverlay now
+        /// skips Settings); AssertFittedTextSizes checks every size.
         /// </summary>
         static float GlyphWidth(Text label)
         {

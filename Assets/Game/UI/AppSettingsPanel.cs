@@ -792,12 +792,13 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// Puts the sizes of the last <see cref="Fit"/> back on every text of the panel and, when one had changed, places
-        /// the account buttons again (the sign-in row starts after the header's measured text). Settings sits on the
-        /// map's root canvas, and the map shell's relayout (<c>MapCommandShell.Place</c>, run on a language change by
-        /// its <c>OnLocale</c>) sets every Text under that canvas to the map's canvas font: about 37 pt at 1920 × 1080,
-        /// where these rows are 16 to 18 pt. That made "Çıkış yap", "Konto löschen" and the "Hesap" header 37 pt
-        /// after a language switch (owner's run, 21 Dec). <see cref="Paint"/> (the language tap) and every
-        /// <see cref="LateUpdate"/> run this; it allocates nothing and Text ignores a size it already has.
+        /// the account buttons again (the sign-in row starts after the header's measured text). A safety net: where the
+        /// map shell is the root canvas Settings sits on (Edit Mode fixtures), its relayout (<c>MapCommandShell.Place</c>,
+        /// run on a language change) set every Text under it to the map's canvas font, about 37 pt at 1920 × 1080, and
+        /// made "Çıkış yap", "Konto löschen" and the "Hesap" header 37 pt (owner's run, 21 Dec). The shell now skips
+        /// Settings (<c>OnRootOverlay</c>); this puts the sizes back after any other outside change. <see cref="Paint"/>
+        /// (the language tap) and every <see cref="LateUpdate"/> run it; it allocates nothing and Text ignores a size
+        /// it already has.
         /// </summary>
         internal void KeepTextSizes()
         {
