@@ -1,14 +1,21 @@
 using System;
+using System.Diagnostics;
 using LogistiCore.Backend;
 using UnityEngine;
 
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Auth-gated getMyEconomyState → MapCompanyStore.
+    /// Auth-gated getMyEconomyState → MapCompanyStore. Reads on sign-in; while no trusted economy is loaded (the
+    /// read failed, did not parse or could not go out yet) <see cref="TryRefresh"/> reads again, at most once every
+    /// <see cref="RetrySeconds"/>. Once a trusted economy is loaded nothing reads again until the account changes.
     /// </summary>
     public static class MapCompanyEconomyRead
     {
+        /// <summary>Least time between two reads while no trusted economy is loaded (never a tight retry loop).</summary>
+        public const double RetrySeconds = 10d;
+
+        static readonly Stopwatch Watch = Stopwatch.StartNew();
         static ClientReadSession _session;
         static ClientBackendStatus _status;
         static string _uid = "";
@@ -16,6 +23,10 @@ namespace LogistiCore.Map
         static bool _inFlight;
         static bool _settled;
         static bool _queued;
+        static double _lastAttempt = double.NegativeInfinity;
+
+        /// <summary>Seconds on a monotonic clock; tests replace it to step past <see cref="RetrySeconds"/>.</summary>
+        internal static Func<double> Clock = DefaultClock;
 
         public static event Action Applied;
 
@@ -37,6 +48,8 @@ namespace LogistiCore.Map
             _inFlight = false;
             _settled = false;
             _queued = false;
+            _lastAttempt = double.NegativeInfinity;
+            Clock = DefaultClock;
             MapCompanyStore.ClearTrusted();
         }
 
@@ -46,6 +59,7 @@ namespace LogistiCore.Map
             _inFlight = false;
             _queued = false;
             _settled = false;
+            _lastAttempt = double.NegativeInfinity;
             MapCompanyStore.ClearTrusted();
             Notify();
         }
@@ -66,6 +80,7 @@ namespace LogistiCore.Map
                 _generation++;
                 _uid = uid;
                 _settled = false;
+                _lastAttempt = double.NegativeInfinity;
                 MapCompanyStore.ClearTrusted();
             }
 
@@ -81,20 +96,40 @@ namespace LogistiCore.Map
             _settled = false;
             _queued = false;
             _session = null;
+            _lastAttempt = double.NegativeInfinity;
             MapCompanyStore.ClearTrusted();
             Notify();
         }
 
-        static void TryLoad(bool retryError)
+        /// <summary>
+        /// Reads again while the signed-in session has no trusted economy and the last attempt is at least
+        /// <see cref="RetrySeconds"/> old. Cheap and allocation-free when there is nothing to do, so the top bar may
+        /// call it every frame. Returns true when a read went out.
+        /// </summary>
+        public static bool TryRefresh()
+        {
+            if (_settled || _inFlight || string.IsNullOrEmpty(_uid) || _session == null)
+                return false;
+            if (Clock() - _lastAttempt < RetrySeconds)
+                return false;
+            return TryLoad(true);
+        }
+
+        static double DefaultClock()
+        {
+            return Watch.Elapsed.TotalSeconds;
+        }
+
+        static bool TryLoad(bool retryError)
         {
             if (string.IsNullOrEmpty(_uid) || _session == null)
-                return;
+                return false;
             if (_inFlight)
-                return;
+                return false;
             if (_settled && !retryError)
-                return;
+                return false;
             if (!_session.HasInvoker)
-                return;
+                return false;
 
             var gate = ClientConnectionGate.Inspect(
                 _status,
@@ -103,26 +138,28 @@ namespace LogistiCore.Map
             if (gate == ClientCallableFault.ConnectionHold
                 || gate == ClientCallableFault.Unconfigured
                 || gate == ClientCallableFault.Refused)
-                return;
+                return false;
             if (gate == ClientCallableFault.MissingAuth)
             {
                 SignOut();
-                return;
+                return false;
             }
 
             if (_status.Phase == ClientBackendPhase.Starting)
-                return;
+                return false;
             if (gate != ClientCallableFault.None && gate != ClientCallableFault.ServerUnavailable)
-                return;
+                return false;
 
             var gen = _generation;
             _inFlight = true;
+            _lastAttempt = Clock();
             _session.ReadAsync(
                 ClientCallableCatalog.GetMyEconomyState,
                 _status,
                 true,
                 ClientValue.ReadRequest(),
                 outcome => Complete(gen, outcome));
+            return true;
         }
 
         static void Complete(int gen, ClientReadOutcome outcome)
@@ -156,10 +193,11 @@ namespace LogistiCore.Map
                 return;
             }
 
-            if (ClientReadParser.TryEconomy(outcome.Envelope.Result, out var economy))
-                MapCompanyStore.TryApplyTrusted(economy);
-
-            _settled = true;
+            // Settled only once a trusted economy is in the store: a result that does not parse leaves the read
+            // open for TryRefresh, as a failed read does, instead of ending the session on dashes.
+            if (ClientReadParser.TryEconomy(outcome.Envelope.Result, out var economy)
+                && MapCompanyStore.TryApplyTrusted(economy))
+                _settled = true;
             Notify();
         }
 

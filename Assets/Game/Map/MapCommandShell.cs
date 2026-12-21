@@ -563,7 +563,12 @@ namespace LogistiCore.Map
         void Update()
         {
             if (Application.isPlaying)
+            {
                 TickRegionToast(Time.unscaledDeltaTime);
+                // The top bar's economy has no other retry: a sign-in read that failed is asked again here (throttled).
+                MapCompanyEconomyRead.TryRefresh();
+            }
+
             if (!_menuAnimating || !Application.isPlaying || _regionMenu == null)
                 return;
 

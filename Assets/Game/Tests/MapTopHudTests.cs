@@ -46,6 +46,7 @@ namespace LogistiCore.Tests
         {
             MapTransportMenu.LiveModesForTests = null;
             MapCompanyEconomyRead.ResetForTests();
+            ClientConnectionAuthorization.ResetForTests();
             MapOperationStrip.ClearOverride();
             if (_root != null)
                 Object.DestroyImmediate(_root);
@@ -473,6 +474,174 @@ namespace LogistiCore.Tests
             text.alignment = TextAnchor.MiddleRight;
             text.raycastTarget = false;
             return rect;
+        }
+
+        [Test]
+        public void EconomyParser_TakesGetMyEconomyStateAsTheEmulatorSendsIt()
+        {
+            // getMyEconomyState for the seeded emulator account (21 Dec), with whole numbers as the Firebase SDK
+            // hands them over (long). The parser was not the cause of "Sv —": this shape is accepted whole.
+            Assert.IsTrue(ClientReadParser.TryEconomy(SeededEconomyResult(), out var economy));
+            Assert.IsTrue(economy.HasCompany);
+            Assert.IsTrue(economy.EconomyReady);
+            Assert.AreEqual("232936", economy.Balance);
+            Assert.AreEqual("LGC", economy.Currency);
+            Assert.AreEqual(2, economy.Scale);
+            Assert.AreEqual(281, economy.Xp);
+            Assert.AreEqual(3, economy.Level);
+        }
+
+        [Test]
+        public void SignInReadFails_EconomyIsReadAgainAfterTheRetryWait_AndThenStops()
+        {
+            // 21 Dec: the sign-in getMyEconomyState did not land, and nothing ever read it again (every other map
+            // read has a retry: the panel's AskReads, the road-event poll, the Company screen). The top bar stayed
+            // on "Sv —" and "–" for the whole session.
+            var now = 100d;
+            MapCompanyEconomyRead.Clock = () => now;
+            var calls = 0;
+            var fail = true;
+            var session = EconomySession(() => calls++, () => fail, SeededEconomyResult());
+            ClientConnectionAuthorization.ApproveForTests();
+            MapCompanyEconomyRead.HandleAuth("uid-a", ReadyStatus(), session);
+            Assert.AreEqual(1, calls);
+            Assert.IsFalse(MapCompanyStore.HasTrusted);
+
+            fail = false;
+            Assert.IsFalse(MapCompanyEconomyRead.TryRefresh(), "no tight retry loop");
+            now += MapCompanyEconomyRead.RetrySeconds - 0.5d;
+            Assert.IsFalse(MapCompanyEconomyRead.TryRefresh());
+            Assert.AreEqual(1, calls);
+
+            now += 0.5d;
+            Assert.IsTrue(MapCompanyEconomyRead.TryRefresh());
+            Assert.AreEqual(2, calls);
+            Assert.IsTrue(MapCompanyStore.HasTrusted);
+            Assert.AreEqual(3, MapCompanyStore.Economy.Level);
+            Assert.AreEqual("232936", MapCompanyStore.Economy.Balance);
+
+            // Loaded: nothing reads again until the account changes.
+            now += MapCompanyEconomyRead.RetrySeconds * 10d;
+            Assert.IsFalse(MapCompanyEconomyRead.TryRefresh());
+            Assert.AreEqual(2, calls);
+        }
+
+        [Test]
+        public void EconomyThatDoesNotParse_StaysOpenForTheRetry()
+        {
+            // A result that does not parse used to mark the read settled with nothing in the store, the same dead end.
+            var now = 0d;
+            MapCompanyEconomyRead.Clock = () => now;
+            var calls = 0;
+            var broken = MapResult("hasCompany", true, "economyReady", true, "currency", "LGC", "scale", 2L);
+            object result = broken;
+            var session = EconomySession(() => calls++, () => false, null, () => result);
+            ClientConnectionAuthorization.ApproveForTests();
+            MapCompanyEconomyRead.HandleAuth("uid-a", ReadyStatus(), session);
+            Assert.AreEqual(1, calls);
+            Assert.IsFalse(MapCompanyStore.HasTrusted);
+
+            result = SeededEconomyResult();
+            now += MapCompanyEconomyRead.RetrySeconds;
+            Assert.IsTrue(MapCompanyEconomyRead.TryRefresh());
+            Assert.IsTrue(MapCompanyStore.HasTrusted);
+            Assert.AreEqual(281, MapCompanyStore.Economy.Xp);
+        }
+
+        [Test]
+        public void SignedOut_TryRefreshReadsNothing()
+        {
+            var calls = 0;
+            MapCompanyEconomyRead.Clock = () => 1000d;
+            var session = EconomySession(() => calls++, () => true, SeededEconomyResult());
+            ClientConnectionAuthorization.ApproveForTests();
+            MapCompanyEconomyRead.HandleAuth("", ReadyStatus(), session);
+            Assert.IsFalse(MapCompanyEconomyRead.TryRefresh());
+            Assert.AreEqual(0, calls);
+        }
+
+        [Test]
+        public void SignInReadFails_TheTopBarShowsLevelAndWalletOnceTheRetryLands()
+        {
+            // Store → top bar: the retry's Applied repaints the bar from dashes to the seeded account's values.
+            var now = 0d;
+            MapCompanyEconomyRead.Clock = () => now;
+            var fail = true;
+            var session = EconomySession(() => { }, () => fail, SeededEconomyResult());
+            ClientConnectionAuthorization.ApproveForTests();
+            MapCompanyEconomyRead.HandleAuth("uid-a", ReadyStatus(), session);
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreEqual(MapTopHud.NoValue, Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("–", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
+
+            fail = false;
+            now += MapCompanyEconomyRead.RetrySeconds;
+            // What the map shell's Update and the bar's own Present ask for; no shell call in between.
+            Assert.IsTrue(MapCompanyEconomyRead.TryRefresh());
+            Assert.AreEqual("2,329 LGC", Find(_shell.transform, "Economy").GetComponent<Text>().text);
+            Assert.AreEqual("3", Find(_shell.transform, "LevelValue").GetComponent<Text>().text);
+            StringAssert.Contains("3", Find(_shell.transform, "LevelLabel").GetComponent<Text>().text);
+            StringAssert.Contains("281", Find(_shell.transform, "Progress").GetComponent<Text>().text);
+        }
+
+        static ClientBackendStatus ReadyStatus()
+        {
+            return new ClientBackendStatus(
+                ClientBackendEnvironment.LocalEmulator,
+                ClientConnectionDecision.ConnectToEmulator,
+                ClientBackendPhase.Ready,
+                "");
+        }
+
+        /// <summary>A session whose getMyEconomyState answers at once: a transport failure while <paramref name="fails"/>, else the result.</summary>
+        static ClientReadSession EconomySession(
+            System.Action counted,
+            System.Func<bool> fails,
+            object result,
+            System.Func<object> resultNow = null)
+        {
+            var session = new ClientReadSession();
+            session.SetAsyncInvoker((name, payload, ok, fail) =>
+            {
+                if (name != ClientCallableCatalog.GetMyEconomyState)
+                    return;
+                counted();
+                if (fails())
+                {
+                    fail(new System.TimeoutException());
+                    return;
+                }
+
+                ok(MapResult(
+                    "protocolVersion", 1L,
+                    "serverTime", "2026-12-21T13:06:03.496Z",
+                    "result", resultNow != null ? resultNow() : result));
+            });
+            return session;
+        }
+
+        /// <summary>The emulator's getMyEconomyState result for the seeded account (wallet 2329.36 LGC, level 3, XP 281).</summary>
+        static System.Collections.Generic.Dictionary<string, object> SeededEconomyResult()
+        {
+            return MapResult(
+                "hasCompany", true,
+                "economyReady", true,
+                "companyId", "co_17ce1ad2a587a7088af4e54b18b6a347e754ed7e04f60cf2b72e1e9f186e3153",
+                "balance", "232936",
+                "currency", "LGC",
+                "scale", 2L,
+                "xp", 281L,
+                "level", 3L,
+                "configVersion", "lc_dev_economy_v1",
+                "rulesVersion", "synthetic_v1");
+        }
+
+        static System.Collections.Generic.Dictionary<string, object> MapResult(params object[] pairs)
+        {
+            var map = new System.Collections.Generic.Dictionary<string, object>();
+            for (var i = 0; i < pairs.Length; i += 2)
+                map[(string)pairs[i]] = pairs[i + 1];
+            return map;
         }
 
         static ClientEconomyState ReadyEconomy(string balance, string currency, int scale, int xp, int level)
