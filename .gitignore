@@ -94,3 +94,7 @@ GoogleService-Info.plist.meta
 *.jks
 keystore.properties
 *.p8
+
+# EDM4U Android Resolver copies the Firebase Unity AARs here on every resolve; regenerated, not committed.
+/[Aa]ssets/GeneratedLocalRepo/
+/[Aa]ssets/GeneratedLocalRepo.meta
