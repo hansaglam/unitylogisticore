@@ -57,7 +57,8 @@ namespace LogistiCore.EditorTools
 
     /// <summary>
     /// Release settings rules from docs/release/build-ve-yayin.md, as pure logic: the live app is 1.0.32 (33), the
-    /// application id never changes. Reports only; the menu that feeds it changes nothing.
+    /// application id never changes, v2.0 is 2.0.0 with Android versionCode 200 and iOS build 1 on iPhone only.
+    /// Reports only; the menu that feeds it changes nothing.
     /// </summary>
     internal static class ReleaseSettingsCheck
     {
@@ -72,7 +73,7 @@ namespace LogistiCore.EditorTools
             {
                 Version(s.BundleVersion),
                 AndroidVersionCode(s.AndroidVersionCode),
-                IosBuild(s.IosBuildNumber, s.AndroidVersionCode),
+                IosBuild(s.IosBuildNumber),
                 Id("Android application id", s.AndroidApplicationId),
                 Id("iOS bundle id", s.IosApplicationId),
                 Keystore(s),
@@ -192,20 +193,22 @@ namespace LogistiCore.EditorTools
                     $"{code} must be above the live {LiveVersionCode} (v2.0 starts at 200)");
         }
 
-        static ReleaseCheckLine IosBuild(string value, int androidCode)
+        /// <summary>
+        /// App Store Connect build numbers restart with each version, so the owner's rule (21 Dec) is build 1 for
+        /// 2.0.0, independent of the Android versionCode. An uploaded or rejected build needs the next number.
+        /// </summary>
+        static ReleaseCheckLine IosBuild(string value)
         {
             const string Title = "iOS build number";
             var text = value ?? "";
             if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var build) || build <= 0)
             {
                 return new ReleaseCheckLine(Title, ReleaseCheckStatus.Missing,
-                    $"'{text}' is not set (positive integer above the last App Store Connect build)");
+                    $"'{text}' is not set (positive integer, 1 for a new version)");
             }
 
-            return build == androidCode
-                ? new ReleaseCheckLine(Title, ReleaseCheckStatus.Ok, $"{build} (same as Android versionCode)")
-                : new ReleaseCheckLine(Title, ReleaseCheckStatus.Decide,
-                    $"{build}; the rule uses the Android versionCode ({androidCode}) for both");
+            return new ReleaseCheckLine(Title, ReleaseCheckStatus.Ok,
+                $"{build} (restarts per version; +1 after each upload)");
         }
 
         static ReleaseCheckLine Id(string title, string value)

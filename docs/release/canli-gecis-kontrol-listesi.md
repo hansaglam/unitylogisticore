@@ -13,7 +13,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 
 | # | Adım | Kim | Durum / bağlantı |
 |---|---|---|---|
-| 0.1 | Sürüm `2.0.0`; Android versionCode ve iOS Build için yer tutucu; uygulama kimlikleri `com.ethemsincar.logisticore` | Yönetici | **Yapıldı** `48113e0`: sürüm `2.0.0`; versionCode `1` ve iOS Build `0` yer tutucu, kontrol menüsü bunları MISSING gösterir; [build-ve-yayin.md](build-ve-yayin.md) bölüm 4–5 |
+| 0.1 | Sürüm `2.0.0`; Android versionCode ve iOS Build; uygulama kimlikleri `com.ethemsincar.logisticore` | Yönetici | **Yapıldı** `48113e0` (sürüm `2.0.0`) ve `feat/i9-surum-degerleri` (sahibin numaraları: versionCode `200`, iOS Build `1`, iPhone Only); [build-ve-yayin.md](build-ve-yayin.md) bölüm 4–5 |
 | 0.2 | Release ayar kontrolü menüsü (`LogistiCore/Release/Check Release Settings`, salt okunur) | Yönetici | **Yapıldı** `48113e0`; [build-ve-yayin.md](build-ve-yayin.md) §4a |
 | 0.3 | İstemci ortamı tek yerden (Unconfigured / LocalEmulator / Production), canlı değerler boş | Yönetici | **Yapıldı** `1cc7cd7`; menü `LogistiCore/Backend/Show Active Environment`; [canli-ortam.md](canli-ortam.md) |
 | 0.4 | LIVE_HOLD'un ortama göre açılma mekanizması (anahtar kapalı) | Yönetici | **Yapıldı** `499df6c`: `ClientLaunchSwitches.ProductionApproved` ve `LiveCommands`, ikisi de `false`; [canli-ortam.md](canli-ortam.md) |
@@ -27,9 +27,9 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | # | Gereken | Kim | Neden / nerede kullanılır |
 |---|---|---|---|
 | 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | Deploy komutu, istemci canlı profili. CLAUDE.md "Canlı proje kimliği/bölge kararı bekliyor" |
-| 1.2 | Android versionCode ve iOS Build numarası (canlı 1.0.32 (33)'ten büyük; öneri 200) | Sahip | `[i9-surum]` yer tutucularının yerine |
+| 1.2 | Android versionCode ve iOS Build numarası | Sahip | **Karar verildi** (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son kod 33, yenisi `200`. `ProjectSettings.asset`'e yazıldı; kural [build-ve-yayin.md](build-ve-yayin.md) bölüm 5 |
 | 1.3 | Uygulama ikonu seçimi (A rampa ve tır / B "LC" monogramı / C koli ve rota oku) | Sahip | `LogistiCore/Release/Apply App Icon/<A|B|C>` |
-| 1.4 | Target Device: yalnız iPhone (canlı uygulama gibi, öneri) mi, iPhone + iPad mi | Sahip | [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
+| 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
 | 1.5 | Giriş: Apple için kendi iOS köprümüz mü, `lupidan/apple-signin-unity` mi; Google için `siwg-mobile-unity-plugin` kurulsun mu (paket onayı) | Sahip | [giris.md](giris.md) "Karar bekleyenler" 1–4 |
 | 1.6 | İlk açılış: anonim başla + Ayarlar'dan bağla mı, ilk açılışta giriş paneli mi | Sahip | [giris.md](giris.md) karar 4 |
 | 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | Silme sayfasındaki `<DESTEK_EPOSTA>` |

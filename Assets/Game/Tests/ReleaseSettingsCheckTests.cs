@@ -19,7 +19,7 @@ namespace LogistiCore.Tests
             {
                 BundleVersion = "2.0.0",
                 AndroidVersionCode = 200,
-                IosBuildNumber = "200",
+                IosBuildNumber = "1",
                 AndroidApplicationId = ReleaseSettingsCheck.ApplicationId,
                 IosApplicationId = ReleaseSettingsCheck.ApplicationId,
                 UseCustomKeystore = true,
@@ -79,7 +79,6 @@ namespace LogistiCore.Tests
         {
             var s = Ready();
             s.AndroidVersionCode = code;
-            s.IosBuildNumber = code.ToString();
             Assert.AreEqual(expected, Line(s, "Android versionCode").Status.ToString());
         }
 
@@ -87,13 +86,29 @@ namespace LogistiCore.Tests
         [TestCase("", "Missing")]
         [TestCase("-5", "Missing")]
         [TestCase("2a", "Missing")]
-        [TestCase("201", "Decide")]
-        [TestCase("200", "Ok")]
-        public void IosBuild_IsAPositiveIntegerMatchingAndroid(string build, string expected)
+        [TestCase("1", "Ok")]
+        [TestCase("2", "Ok")]
+        [TestCase("201", "Ok")]
+        public void IosBuild_IsAPositiveInteger(string build, string expected)
         {
             var s = Ready();
             s.IosBuildNumber = build;
             Assert.AreEqual(expected, Line(s, "iOS build number").Status.ToString());
+        }
+
+        /// <summary>
+        /// The owner's rule (21 Dec): iOS build restarts at 1 per version, so it need not match the Android
+        /// versionCode.
+        /// </summary>
+        [Test]
+        public void IosBuild_DoesNotFollowTheAndroidVersionCode()
+        {
+            var s = Ready();
+            s.AndroidVersionCode = 200;
+            s.IosBuildNumber = "1";
+            var line = Line(s, "iOS build number");
+            Assert.AreEqual(ReleaseCheckStatus.Ok, line.Status);
+            StringAssert.DoesNotContain("versionCode", line.Detail);
         }
 
         [Test]
@@ -180,31 +195,38 @@ namespace LogistiCore.Tests
         {
             var s = Ready();
             s.AndroidVersionCode = 1;
+            s.IosBuildNumber = "0";
             s.IosTargetDevice = "iPhoneAndiPad";
             var text = ReleaseSettingsCheck.Format(ReleaseSettingsCheck.Evaluate(s));
-            StringAssert.StartsWith("[LogistiCore] Release settings: 9 OK, 1 MISSING, 2 DECIDE", text);
+            StringAssert.StartsWith("[LogistiCore] Release settings: 9 OK, 2 MISSING, 1 DECIDE", text);
             StringAssert.Contains("\nMISSING  Android versionCode: 1 must be above the live 33", text);
-            StringAssert.Contains("\nDECIDE   iOS build number: 200", text);
+            StringAssert.Contains("\nMISSING  iOS build number: '0' is not set", text);
+            StringAssert.Contains("\nDECIDE   iOS target device: iPhoneAndiPad", text);
         }
 
         /// <summary>
-        /// The committed player settings: version 2.0.0, live ids, and the build numbers still placeholders that the
-        /// check rejects until the owner sets the real ones.
+        /// The committed player settings carry the owner's numbers (21 Dec): version 2.0.0, Android versionCode 200
+        /// (live is 33), iOS build 1, iPhone only, and the live ids. The check accepts all of them.
         /// </summary>
         [Test]
-        public void CommittedProjectSettings_HaveTheV2VersionAndPlaceholderBuildNumbers()
+        public void CommittedProjectSettings_HaveTheOwnersV2Numbers()
         {
             var values = ReadPlayerSettings("ProjectSettings/ProjectSettings.asset");
             Assert.AreEqual("2.0.0", values["bundleVersion"]);
+            Assert.AreEqual("200", values["AndroidBundleVersionCode"]);
+            Assert.AreEqual("1", values["buildNumber.iPhone"]);
+            Assert.AreEqual("0", values["targetDevice"], "iOSTargetDevice.iPhoneOnly is 0");
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.Android"]);
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.iPhone"]);
             var s = Ready();
+            s.BundleVersion = values["bundleVersion"];
             s.AndroidVersionCode = int.Parse(values["AndroidBundleVersionCode"]);
             s.IosBuildNumber = values["buildNumber.iPhone"];
-            Assert.AreEqual(ReleaseCheckStatus.Missing, Line(s, "Android versionCode").Status,
-                "the real versionCode comes from the owner");
-            Assert.AreEqual(ReleaseCheckStatus.Missing, Line(s, "iOS build number").Status,
-                "the real iOS build number comes from the owner");
+            s.IosTargetDevice = ReleaseSettingsCheck.IphoneOnly;
+            Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "Version").Status);
+            Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "Android versionCode").Status);
+            Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "iOS build number").Status);
+            Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "iOS target device").Status);
             Assert.AreEqual("", values["cloudProjectId"]);
             Assert.AreEqual("", values["organizationId"]);
         }

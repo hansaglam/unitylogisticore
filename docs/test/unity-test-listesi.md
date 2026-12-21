@@ -1286,6 +1286,17 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 | İ9I.5 | Ardından **LogistiCore/Release/Check Release Settings** | iOS app icon ve Android app icon OK; `git diff ProjectSettings` yalnız ikon satırlarını gösterir, sahibi commit eder | `feat/i9-surum-build` |
 | İ9I.6 | Cancel ile çık | Hiçbir şey değişmez | `feat/i9-surum-build` |
 
+#### İ9 sürüm değerleri. Sahibin numaraları ve iPhone Only — dal: `feat/i9-surum-degerleri`
+
+Sahibin kararı (21 Aralık): iOS sürüm 2.0.0, build 1; Android versionCode 200 (son canlı kod 33); iPhone Only. `ProjectSettings.asset`'te yalnız üç satır değişti: `targetDevice: 0`, `buildNumber.iPhone: 1`, `AndroidBundleVersionCode: 200`. Kontrol artık iOS build'i Android versionCode'la karşılaştırmaz (iOS build her sürümde 1'den başlar). Bu satırlar İ9S.3'ün yerine geçer.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9V.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (30 test), yeni kırmızı yok | `feat/i9-surum-degerleri` |
+| İ9V.2 | Player Settings > iOS > Other Settings | Build `1`, Target Device **iPhone Only**; Android > Bundle Version Code `200`; Version `2.0.0` | `feat/i9-surum-degerleri` |
+| İ9V.3 | **LogistiCore/Release/Check Release Settings** | Sarı rapor `6 OK, 6 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore, Apple team id, splash logo, client environment, iOS app icon, Android app icon (ikonu sahibi sonra seçecek) | `feat/i9-surum-degerleri` |
+| İ9V.4 | Unity'yi açıp kapattıktan sonra `git diff ProjectSettings` | Fark yok (Unity değerleri yeniden yazmaz) | `feat/i9-surum-degerleri` |
+
 ### İ9 backend: Firestore kuralları ve indeksler — dal: `feat/i9-kurallar-indeks`
 
 Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm run check` ve `npm run test:emulators` (yeni `firestoreRules` testleri). Deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.

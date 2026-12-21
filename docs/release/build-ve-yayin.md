@@ -10,11 +10,11 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 | --- | --- | --- | --- | --- |
 | Android paket adı | `com.ethemsincar.logisticore` | `app.json:18`, `app.config.js` (android.package), `android/app/build.gradle:90,92` | `applicationIdentifier.Android: com.ethemsincar.logisticore` (satır 173) | Aynı |
 | iOS bundle id | `com.ethemsincar.logisticore` | `app.json:27`, `app.config.js:166`, `ios/LogistiCore.xcodeproj/project.pbxproj:408,443` | `applicationIdentifier.iPhone: com.ethemsincar.logisticore` (satır 175) | Aynı |
-| Android versionCode | **33** | `app.json:19`, `android/app/build.gradle:95`; `docs/release-audit/V1_1_PHASE_5_COMBINED_INTERNAL_QA_RELEASE_READINESS.md:42` "`1.0.32 (33)`" | `AndroidBundleVersionCode: 1` (yer tutucu) | **Bekliyor:** gerçek sayıyı sahibi verir (> 33, öneri 200). 1 bilerek bırakıldı; kontrol menüsü MISSING der |
+| Android versionCode | **33** | `app.json:19`, `android/app/build.gradle:95`; `docs/release-audit/V1_1_PHASE_5_COMBINED_INTERNAL_QA_RELEASE_READINESS.md:42` "`1.0.32 (33)`" | `AndroidBundleVersionCode: 200` | **Yapıldı** (İ9, sahibin kararı 21 Aralık: son kod 33, yenisi 200) |
 | Android versionName | `1.0.32` | `app.json:5`, `build.gradle:96` | `bundleVersion: 2.0.0` | **Yapıldı** (İ9) |
 | iOS CFBundleShortVersionString | Repoda çelişkili: `app.json` 1.0.32, `project.pbxproj:401,436` `MARKETING_VERSION = 1.0.1` | — | `bundleVersion: 2.0.0` | **Yapıldı** (İ9); App Store Connect'teki son sürümden büyük olduğu yüklemede görülür |
-| iOS CFBundleVersion (build) | Repoda `2` (`app.json:28` `"buildNumber": "2"`, `project.pbxproj:387,427`). Eski raporlar App Store Connect geçmişinin repoda olmadığını söylüyor (`docs/release-audit/APP_STORE_REJECTION_DEPLOY_AND_RESUBMIT_REPORT.md:128`) | — | `buildNumber.iPhone: 0` (yer tutucu) | **Bekliyor:** sahibi App Store Connect > TestFlight'tan son build numarasını okuyup verir. 0 bilerek bırakıldı; kontrol menüsü MISSING der |
-| iOS cihaz ailesi | **Yalnız iPhone** | bkz. bölüm 2 | `targetDevice: 2` (iPhone + iPad) | Karar: bölüm 2 |
+| iOS CFBundleVersion (build) | Repoda `2` (`app.json:28` `"buildNumber": "2"`, `project.pbxproj:387,427`). Eski raporlar App Store Connect geçmişinin repoda olmadığını söylüyor (`docs/release-audit/APP_STORE_REJECTION_DEPLOY_AND_RESUBMIT_REPORT.md:128`) | — | `buildNumber.iPhone: 1` | **Yapıldı** (İ9, sahibin kararı 21 Aralık: sürüm 2.0.0, build 1). Build numarası her sürümde 1'den başlar (bölüm 5) |
+| iOS cihaz ailesi | **Yalnız iPhone** | bkz. bölüm 2 | `targetDevice: 0` (iPhone Only) | **Yapıldı** (İ9, sahibin kararı 21 Aralık: iPhone Only; bölüm 2) |
 | iOS en düşük sürüm | 15.1 | `project.pbxproj:395` `IPHONEOS_DEPLOYMENT_TARGET = 15.1` | `iOSTargetOSVersionString: 15.0` | Sorun değil (daha geniş) |
 | Android minSdk / targetSdk | 24 / 36 (Expo/React Native varsayılanı; `node_modules/react-native/gradle/libs.versions.toml:3-4`, değer build çıktısından doğrulanmadı) | — | `AndroidMinSdkVersion: 25`, `AndroidTargetSdkVersion: 0` (yüklü en yüksek) | minSdk 25: Android 7.0 (API 24) cihazlar güncellemeyi almaz. Bilinçli karar olarak kalabilir |
 | Yön | Eski uygulama dikey | `app.json` `"orientation": "portrait"` | Yalnız yatay | Mağaza görüntüleri yeniden çekilecek (vitrin README) |
@@ -35,7 +35,9 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 - Canlı uygulama yalnız iPhone olduğu için **iPad'i bırakma sorunu yok.** iPad eklemek serbest, ama eklendikten sonra bir daha geri alınamaz.
 - App Store Review Guideline 2.4.1: "To ensure people get the most out of your app, iPhone apps should run on iPad whenever possible." — https://developer.apple.com/app-store/review/guidelines/ (16 Ekim 2026 sürümü). iPhone uygulamaları iPad'de zaten uyumluluk modunda çalışır; bu yüzden iPhone-only uygulama da iPad'de açılabilir, yatay düzenin orada kırılmadığına bir kez bakılmalı.
 
-**Öneri:** v2.0'da Unity'de `Target Device = iPhone Only` (bugün `iPhone + iPad`). Gerekçe: canlı uygulamayla aynı kalır, 13" iPad ekran görüntüsü (2752×2064) ve iPad testi gerekmez, karar v2.1'de iPad eklenerek değiştirilebilir. Tersi (şimdi iPad açıp sonra kapatmak) mümkün değil. **Karar sahibinin.**
+**Öneri:** v2.0'da Unity'de `Target Device = iPhone Only` (bugün `iPhone + iPad`). Gerekçe: canlı uygulamayla aynı kalır, 13" iPad ekran görüntüsü (2752×2064) ve iPad testi gerekmez, karar v2.1'de iPad eklenerek değiştirilebilir. Tersi (şimdi iPad açıp sonra kapatmak) mümkün değil.
+
+**Karar (sahip, 21 Aralık): iPhone Only.** `targetDevice: 0` (Unity 6000.3 `iOSTargetDevice.iPhoneOnly = 0`, kurulu `UnityEditor.dll`'den yansımayla doğrulandı) İ9'da yazıldı.
 
 ## 3. Unity 6 Personal ve "Made with Unity" açılış logosu
 
@@ -48,14 +50,14 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 
 ## 4. Sahibin yapacağı ayar değişiklikleri (Player Settings)
 
-Yalnız 1. satır yapıldı (İ9, `bundleVersion: 2.0.0`). Diğerlerini sahibi Unity'de `Edit > Project Settings > Player` altında yapar, sonra `ProjectSettings.asset` farkını kendisi commit eder.
+1–4. satırlar yapıldı (İ9: `bundleVersion: 2.0.0`, sahibin 21 Aralık kararıyla versionCode `200`, iOS Build `1`, iPhone Only). Diğerlerini sahibi Unity'de `Edit > Project Settings > Player` altında yapar, sonra `ProjectSettings.asset` farkını kendisi commit eder.
 
 | # | Yer | Bugün | Olması gereken | Neden |
 | --- | --- | --- | --- | --- |
 | 1 | Other Settings > Version (her iki platform) | `2.0.0` (İ9'da yapıldı) | `2.0.0` | Canlı 1.0.32'den büyük |
-| 2 | Android > Other Settings > Bundle Version Code | `1` | `200` (bkz. bölüm 5) | Canlı 33'ten büyük olmalı |
-| 3 | iOS > Other Settings > Build | `0` | `200` veya App Store Connect'teki son build'den büyük bir tamsayı | Aynı sürüm içinde build numarası tekrar kullanılamaz |
-| 4 | iOS > Other Settings > Target Device | iPhone + iPad | iPhone Only (öneri, bölüm 2) | Canlı uygulamayla aynı |
+| 2 | Android > Other Settings > Bundle Version Code | `200` (İ9'da yapıldı) | `200` (bkz. bölüm 5) | Canlı 33'ten büyük olmalı |
+| 3 | iOS > Other Settings > Build | `1` (İ9'da yapıldı) | `1` (2.0.0'ın ilk build'i; bölüm 5) | Aynı sürüm içinde build numarası tekrar kullanılamaz |
+| 4 | iOS > Other Settings > Target Device | iPhone Only (İ9'da yapıldı) | iPhone Only (sahibin kararı, bölüm 2) | Canlı uygulamayla aynı |
 | 5 | Splash Image > Show Unity Logo | açık | kapalı; kendi logomuz | Bölüm 3 |
 | 6 | Other Settings > Company Name | `DefaultCompany` | Şirket/geliştirici adı | Kayıt yolu ve görünen bilgi |
 | 7 | Android > Other Settings > Target API Level | Automatic (highest installed) | Kurulu SDK'da **API 36** olmalı | Google Play: "Starting August 31 2026: New apps and app updates must target Android 16 (API level 36) or higher" — https://developer.android.com/google/play/requirements/target-sdk |
@@ -73,7 +75,7 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 | --- | --- |
 | Version | `MAJOR.MINOR.PATCH` ve canlı `1.0.32`'den büyük |
 | Android versionCode | 33'ten büyük |
-| iOS build number | Pozitif tamsayı; Android versionCode'dan farklıysa DECIDE (kural ikisini aynı tutar) |
+| iOS build number | Pozitif tamsayı (her sürümde 1'den başlar; Android versionCode'la eşleşmesi gerekmez) |
 | Android application id / iOS bundle id | `com.ethemsincar.logisticore` |
 | Android keystore | Custom Keystore açık, dosya ve alias seçili |
 | Apple team id | Dolu (boşsa imza Xcode'da elle seçilir) |
@@ -83,7 +85,7 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 | iOS app icon | Application ve App Store (Marketing) ikonları dolu |
 | Android app icon | Legacy dolu (adaptive boşsa detayda yazar); Android Build Support yoksa MISSING |
 
-Bugünkü beklenen rapor (21 Aralık): Version ve iki id OK; versionCode, iOS build, keystore, team id, splash, environment, iki ikon MISSING; target device DECIDE.
+Bugünkü beklenen rapor (21 Aralık, sahibin sürüm kararlarından sonra): `6 OK, 6 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, iOS target device. MISSING: Android keystore, Apple team id, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
 
 ## 4b. Uygulama ikonu (İ9): seçime hazır, seçilmedi
 
@@ -103,8 +105,17 @@ Bugünkü beklenen rapor (21 Aralık): Version ve iki id OK; versionCode, iOS bu
 ## 5. Sürüm numarası kuralı
 
 - **Görünen sürüm** (`bundleVersion`, iOS CFBundleShortVersionString / Android versionName): `MAJOR.MINOR.PATCH`. v2.0 → `2.0.0`, düzeltme → `2.0.1`, Ocak güncellemesi → `2.1.0`.
-- **Android versionCode**: tek yönlü artan tamsayı. Play her yüklemede önceki tüm yüklemelerden büyük ister. v2.0 için **200**'den başla; her yeni AAB yüklemesinde (iç test dahil) +1. v2.1 → 210'dan başla.
-- **iOS Build** (CFBundleVersion): Android'le aynı sayı kullanılır (200, 201, ...). App Store Connect aynı sürüm içinde aynı build numarasını kabul etmez; reddedilen build tekrar yüklenemez, numara artırılır.
+Sahibin kararı (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son sürüm kodu 33, yenisi `200`. İki numara birbirinden bağımsızdır.
+
+- **Android versionCode**: tek yönlü artan tamsayı. Play her yüklemede önceki tüm yüklemelerden büyük ister. v2.0 **200**'le başlar; her yeni AAB yüklemesinde (iç test dahil) +1 (201, 202, ...). v2.1 → 210'dan başla.
+- **iOS Build** (CFBundleVersion): her yeni sürümde **1**'den başlar (2.0.0 → 1, 2, 3, ...; 2.0.1 → yine 1). App Store Connect aynı sürüm içinde aynı build numarasını kabul etmez; yüklenmiş ya da reddedilmiş build tekrar yüklenemez, numara +1 artırılır.
+- Kullanılan numaralar (güncel tutulur):
+
+| Platform | Sürüm | Numara | Durum |
+| --- | --- | --- | --- |
+| Android | 2.0.0 | versionCode 200 | Ayarda, henüz yüklenmedi |
+| iOS | 2.0.0 | build 1 | Ayarda, henüz yüklenmedi |
+
 - Her yüklemeden sonra kullanılan numara commit mesajına veya `docs/test/unity-test-listesi.md` notuna yazılır.
 
 ## 6. Android build adımları
@@ -137,7 +148,7 @@ Bugünkü beklenen rapor (21 Aralık): Version ve iki id OK; versionCode, iOS bu
 
 1. `File > Build Profiles` > iOS > Switch Platform. `GoogleService-Info.plist` `Assets/` altında olmalı.
 2. `Assets > External Dependency Manager > iOS Resolver > Settings`: Podfile Generation açık, **Cocoapods Integration = Xcode Workspace**.
-3. Build Profile'da Development Build kapalı (mağaza için). Hedef klasör `Builds/iOS/LogistiCore-2.0.0-200/` gibi her seferinde yeni bir klasör olsun (`MapDeviceBuild` yalnız cihaz test build'idir ve tek sahneyle Development build üretir; mağaza build'i Build Profiles'tan alınır).
+3. Build Profile'da Development Build kapalı (mağaza için). Hedef klasör `Builds/iOS/LogistiCore-2.0.0-1/` gibi her seferinde yeni bir klasör olsun (`MapDeviceBuild` yalnız cihaz test build'idir ve tek sahneyle Development build üretir; mağaza build'i Build Profiles'tan alınır).
 4. Build bittiğinde EDM4U `pod install` çalıştırır. Çalışmadıysa: `cd Builds/iOS/<klasör> && pod install`.
 5. Xcode'da **`Unity-iPhone.xcworkspace`** açılır (`.xcodeproj` değil; Firebase pod'ları workspace'te).
 6. `Unity-iPhone` hedefi > Signing & Capabilities: Team seç, "Automatically manage signing" açık, Bundle Identifier `com.ethemsincar.logisticore`. İ7 Apple ile giriş açıldığında **+ Capability > Sign in with Apple** eklenir (İ7 bunu bir post-process betiğiyle otomatik yapabilir).
