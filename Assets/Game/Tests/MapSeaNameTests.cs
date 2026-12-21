@@ -361,6 +361,53 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner, 21 Dec (second request): the play area reaches 51°E. At the farthest view moved all the way east
+        /// the Caspian is on screen: on 16:9 its name shows, in every language; on the wide phones the name is
+        /// wider than the strip of Caspian inside the safe area, so it waits (off screen, never on the edge).
+        /// Moved all the way north, Karadeniz shows in the middle of the sea on every screen. Nothing overlaps.
+        /// </summary>
+        [TestCase(844, 390)]
+        [TestCase(932, 430)]
+        [TestCase(1920, 1080)]
+        [TestCase(2868, 1320)]
+        public void WiderPlayArea_EastShowsTheCaspian_NorthShowsKaradeniz(int width, int height)
+        {
+            var safe = SafeFor(width, height);
+            var aspect = width / (float)height;
+            var farthest = MapPlayArea.MaximumOrthographicSize(aspect);
+            MapCameraRig.TurkeyOpening(aspect, width, height, safe, UiScale.Factor(height), out var opening, out _);
+            var caspian = MapWaterCatalog.IndexOf("caspian_sea");
+
+            var east = MapPlayArea.Clamp(opening + new Vector2(1000f, 0f), farthest, aspect);
+            Assert.IsTrue(MapProjection.TryUnproject(new Vector2(east.x + farthest * aspect, east.y), out _, out var eastEdge));
+            Assert.AreEqual(MapPlayArea.MaxLongitude, eastEdge, 0.01d, "the view reaches the area's east edge");
+            Assert.Greater(eastEdge, 49.87d, "past Baku, on the Caspian's west shore");
+            PoseAt(width, height, safe, east, farthest, out var frame);
+            foreach (var locale in new[] { "tr", "en", "de" })
+            {
+                var waters = MapWaterCatalog.All;
+                for (var i = 0; i < waters.Length; i++)
+                    frame.Inputs.Names[i] = NameIn(locale, waters[i].Id);
+                frame.Inputs.Names[caspian] = locale == "tr" ? "Hazar Denizi" : locale == "en" ? "Caspian Sea" : "Kaspisches Meer";
+                var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+                Log(width + "x" + height + " east " + locale + " caspian=" + MapWaterLabels.ReasonOf(caspian) + " " + Describe(frame.Inputs, count));
+                if (width == 1920)
+                    AssertShown(frame.Inputs, count, "caspian_sea");
+                else
+                    Assert.AreEqual(MapWaterLabels.Reject.Offscreen, MapWaterLabels.ReasonOf(caspian), locale);
+                AssertClear(frame, count);
+            }
+
+            var north = MapPlayArea.Clamp(opening + new Vector2(0f, 1000f), farthest, aspect);
+            PoseAt(width, height, safe, north, farthest, out frame);
+            var shown = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+            Log(width + "x" + height + " north " + Describe(frame.Inputs, shown));
+            AssertShown(frame.Inputs, shown, "black_sea");
+            Assert.Less(MapWaterLabels.PlaceOf(MapWaterCatalog.IndexOf("black_sea")), 3, "a middle-of-the-sea lane");
+            AssertClear(frame, shown);
+        }
+
         [TestCase(844, 390)]
         [TestCase(932, 430)]
         [TestCase(1920, 1080)]

@@ -4,19 +4,36 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// v2.0 map limits (owner, 21 Dec): the player moves the map only around Türkiye. The rectangle runs from the
-    /// far Aegean shore (23°E) to the Caspian's west shore (49°E), and from just south of Cyprus (34°N) to the middle
-    /// of the Black Sea (44°N), in the map's Web Mercator projection. The view never shows past it: the farthest zoom
-    /// fits the rectangle's limiting side for the screen's aspect, and a pan eases into the edge instead of stopping
-    /// dead. The opening view fits Türkiye with a little room inside the map the top chips and the floating tab bar
-    /// leave free. Pure and allocation-free.
+    /// v2.0 map limits (owner, 21 Dec): the player moves the map only around Türkiye. The rectangle runs from 21°E
+    /// (west of the Greek mainland) to 51°E (past the Caspian's west shore, so the Caspian shows when the map is
+    /// moved east), and from just south of Cyprus (34°N) to the middle of the Black Sea (44°N), in the map's Web
+    /// Mercator projection (owner's second request, 21 Dec: 2° wider each side, north and south unchanged). The
+    /// view never shows past it, and a pan eases into the edge instead of stopping dead. The farthest zoom leaves
+    /// at least <see cref="FarthestPanRoom"/> to move on both axes. The opening view fits Türkiye with a little room
+    /// inside the map the top chips and the floating tab bar leave free; it is framed in the first rectangle
+    /// (<see cref="OpeningMinLongitude"/>-<see cref="OpeningMaxLongitude"/>), so the wider area does not change it.
+    /// Pure and allocation-free.
     /// </summary>
     public static class MapPlayArea
     {
-        public const double MinLongitude = 23d;
-        public const double MaxLongitude = 49d;
+        public const double MinLongitude = 21d;
+        public const double MaxLongitude = 51d;
         public const double MinLatitude = 34d;
         public const double MaxLatitude = 44d;
+
+        /// <summary>The first rectangle's west edge (23°E): the opening view is framed in it, as before.</summary>
+        public const double OpeningMinLongitude = 23d;
+
+        /// <summary>The first rectangle's east edge (49°E).</summary>
+        public const double OpeningMaxLongitude = 49d;
+
+        /// <summary>
+        /// World units the farthest view leaves free on each side of each axis (about a third of a degree of
+        /// latitude): the farthest zoom never fills the rectangle's height or width, so the map still moves there.
+        /// The phones' opening view (Türkiye clear of the top chips and the tab bar) is the closest the farthest
+        /// zoom may come, which leaves this much room vertically.
+        /// </summary>
+        public const float FarthestPanRoom = 0.75f;
 
         /// <summary>Türkiye's extent times this fits the free map at the opening: a little room on every side.</summary>
         public const float OpeningMargin = 1.06f;
@@ -35,19 +52,56 @@ namespace LogistiCore.Map
             MapFrames.ProjectedBounds(MinLatitude, MaxLatitude, MinLongitude, MaxLongitude, out min, out max);
         }
 
+        /// <summary>The first rectangle (23-49°E, 34-44°N) the opening view is framed in.</summary>
+        public static void OpeningBounds(out Vector2 min, out Vector2 max)
+        {
+            MapFrames.ProjectedBounds(MinLatitude, MaxLatitude, OpeningMinLongitude, OpeningMaxLongitude, out min, out max);
+        }
+
         /// <summary>
-        /// The farthest zoom: the orthographic size that fits the rectangle's limiting side. The other side then
-        /// shows less than the rectangle, never more.
+        /// The farthest zoom: the largest orthographic size that still leaves <see cref="FarthestPanRoom"/> on both
+        /// sides of both axes for the screen's aspect.
         /// </summary>
         public static float MaximumOrthographicSize(float aspect)
         {
             if (aspect < 0.05f)
                 aspect = 1f;
             Bounds(out var min, out var max);
+            var forHeight = (max.y - min.y) * 0.5f - FarthestPanRoom;
+            var forWidth = ((max.x - min.x) * 0.5f - FarthestPanRoom) / aspect;
+            var size = forHeight < forWidth ? forHeight : forWidth;
+            return size < 0.0001f ? 0.0001f : size;
+        }
+
+        /// <summary>
+        /// The opening view's farthest size: the first rectangle's limiting side (as before the area was widened),
+        /// and never farther than <see cref="MaximumOrthographicSize"/>.
+        /// </summary>
+        public static float OpeningMaximumSize(float aspect)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            OpeningBounds(out var min, out var max);
             var halfHeight = (max.y - min.y) * 0.5f;
             var forWidth = (max.x - min.x) * 0.5f / aspect;
             var size = halfHeight < forWidth ? halfHeight : forWidth;
+            var farthest = MaximumOrthographicSize(aspect);
+            size = size < farthest ? size : farthest;
             return size < 0.0001f ? 0.0001f : size;
+        }
+
+        /// <summary>
+        /// World units the view (<paramref name="size"/>, <paramref name="aspect"/>) can still move from the
+        /// rectangle's centre to either side: x is east-west, y is north-south.
+        /// </summary>
+        public static Vector2 PanRoom(float size, float aspect)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            Bounds(out var min, out var max);
+            return new Vector2(
+                Mathf.Max(0f, (max.x - min.x) * 0.5f - size * aspect),
+                Mathf.Max(0f, (max.y - min.y) * 0.5f - size));
         }
 
         /// <summary>The nearest centre at which the view (<paramref name="size"/>, <paramref name="aspect"/>) stays inside.</summary>
@@ -116,8 +170,9 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// The opening view: Türkiye's extent (<see cref="MapFrames.Turkey"/>) times <see cref="OpeningMargin"/>
-        /// fitted into <paramref name="free"/>, never farther than <see cref="MaximumOrthographicSize"/>, and moved
-        /// the least it needs to stay inside the rectangle.
+        /// fitted into <paramref name="free"/>, never farther than <see cref="OpeningMaximumSize"/>, and moved
+        /// the least it needs to stay inside the first rectangle (<see cref="OpeningBounds"/>), which lies inside
+        /// the play area: the same view as before the area was widened.
         /// </summary>
         public static void OpeningFrame(float aspect, float screenWidth, float screenHeight, Rect free, out Vector2 center, out float size)
         {
@@ -125,7 +180,7 @@ namespace LogistiCore.Map
                 aspect = 1f;
             MapFrames.Turkey(out var turkeyMin, out var turkeyMax);
             MapViewMath.FitInViewport(turkeyMin, turkeyMax, aspect, OpeningMargin, free, screenWidth, screenHeight, out center, out size);
-            var farthest = MaximumOrthographicSize(aspect);
+            var farthest = OpeningMaximumSize(aspect);
             if (size > farthest)
             {
                 // Too little room for the margin: keep Türkiye centred in the free map at the farthest zoom.
@@ -139,7 +194,8 @@ namespace LogistiCore.Map
                 }
             }
 
-            center = Clamp(center, size, aspect);
+            OpeningBounds(out var openMin, out var openMax);
+            center = MapViewMath.ClampCenter(center, size, aspect, openMin, openMax);
         }
 
         /// <summary>

@@ -29,10 +29,23 @@ namespace LogistiCore.Tests
             MapPlayArea.Bounds(out var min, out var max);
             Assert.IsTrue(MapProjection.TryUnproject(min, out var south, out var west));
             Assert.IsTrue(MapProjection.TryUnproject(max, out var north, out var east));
-            Assert.AreEqual(23d, west, 0.001d);
-            Assert.AreEqual(49d, east, 0.001d);
+            // Owner, 21 Dec (second request): 21°E to 51°E, so the Caspian's west shore shows when the map is moved
+            // east; north and south unchanged.
+            Assert.AreEqual(21d, west, 0.001d);
+            Assert.AreEqual(51d, east, 0.001d);
             Assert.AreEqual(34d, south, 0.001d);
             Assert.AreEqual(44d, north, 0.001d);
+            var caspianWestShore = MapProjection.Project(40.4d, 49.87d); // Baku
+            Assert.Greater(max.x, caspianWestShore.x + 1f, "the Caspian's west shore is inside");
+
+            // The opening view is framed in the first rectangle (23-49°E, 34-44°N), which lies inside.
+            MapPlayArea.OpeningBounds(out var openMin, out var openMax);
+            Assert.IsTrue(MapProjection.TryUnproject(openMin, out var openSouth, out var openWest));
+            Assert.IsTrue(MapProjection.TryUnproject(openMax, out var openNorth, out var openEast));
+            Assert.AreEqual(23d, openWest, 0.001d);
+            Assert.AreEqual(49d, openEast, 0.001d);
+            Assert.AreEqual(34d, openSouth, 0.001d);
+            Assert.AreEqual(44d, openNorth, 0.001d);
 
             // Türkiye and every one of its 81 provinces lie inside.
             MapFrames.Turkey(out var turkeyMin, out var turkeyMax);
@@ -53,7 +66,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void FarthestZoom_FitsTheLimitingSideAndNeverShowsPastIt()
+        public void FarthestZoom_LeavesRoomToMoveOnBothAxesAndNeverShowsPastIt()
         {
             MapPlayArea.Bounds(out var min, out var max);
             var spanX = max.x - min.x;
@@ -67,16 +80,32 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(farthest, MapFrames.MinimumOrthographicSize(aspect), Screens[s].ToString());
                 var center = (min + max) * 0.5f;
                 Assert.IsTrue(MapPlayArea.Contains(center, farthest, aspect, Tolerance), Screens[s].ToString());
-                var widthLimited = spanX / aspect < spanY;
-                if (widthLimited)
-                    Assert.AreEqual(spanX, farthest * 2f * aspect, 0.001f, Screens[s] + " fills the width");
-                else
-                    Assert.AreEqual(spanY, farthest * 2f, 0.001f, Screens[s] + " fills the height");
+
+                // Owner, 21 Dec (second request): at the farthest view the map still moves left-right and up-down.
+                // The limiting side keeps exactly FarthestPanRoom each way, the other side at least that.
+                var room = MapPlayArea.PanRoom(farthest, aspect);
+                Assert.GreaterOrEqual(room.x, MapPlayArea.FarthestPanRoom - Tolerance, Screens[s] + " east-west room");
+                Assert.GreaterOrEqual(room.y, MapPlayArea.FarthestPanRoom - Tolerance, Screens[s] + " north-south room");
+                Assert.AreEqual(MapPlayArea.FarthestPanRoom, Mathf.Min(room.x, room.y), 0.001f, Screens[s] + " the limiting side");
+                Assert.AreEqual(spanX * 0.5f - farthest * aspect, room.x, 0.001f, Screens[s].ToString());
+                Assert.AreEqual(spanY * 0.5f - farthest, room.y, 0.001f, Screens[s].ToString());
+
+                // A pan at the farthest view moves the camera on both axes, and stays inside.
+                var w = Screens[s].x;
+                var h = Screens[s].y;
+                var moved = MapCameraRig.PanStep(MapScope.Turkey, center, new Vector2(-w * 0.2f, -h * 0.2f), farthest, aspect, w, h, new Rect(0f, 0f, w, h), Vector2.zero, Vector2.zero);
+                Assert.Greater(moved.x - center.x, 0.1f, Screens[s] + " moves east");
+                Assert.Greater(moved.y - center.y, 0.1f, Screens[s] + " moves north");
+                Assert.IsTrue(MapPlayArea.Contains(moved, farthest, aspect, Tolerance), Screens[s].ToString());
+
+                // The opening view is never farther than the farthest zoom (a zoom-out from it never jumps in).
+                MapCameraRig.TurkeyOpening(aspect, w, h, new Rect(0f, 0f, w, h), UiScale.Factor(h), out _, out var opening);
+                Assert.LessOrEqual(opening, farthest + Tolerance, Screens[s] + " opening");
             }
 
-            // 844×390 is wider than the rectangle (width limits); 1920×1080 is taller (height limits).
-            Assert.Less(spanX / (844f / 390f), spanY);
-            Assert.Greater(spanX / (1920f / 1080f), spanY);
+            // On both target screens the height limits the farthest view now.
+            Assert.Greater((spanX - 2f * MapPlayArea.FarthestPanRoom) / (844f / 390f), spanY - 2f * MapPlayArea.FarthestPanRoom);
+            Assert.Greater((spanX - 2f * MapPlayArea.FarthestPanRoom) / (1920f / 1080f), spanY - 2f * MapPlayArea.FarthestPanRoom);
 
             // Zooming out at the farthest view from anywhere goes no farther and stays inside.
             for (var s = 0; s < Screens.Length; s++)
@@ -220,13 +249,12 @@ namespace LogistiCore.Tests
                 MapCameraRig.TurkeyOpening(aspect, screen.x, screen.y, safe, UiScale.Factor(screen.y), out _, out var openingSize);
                 var closest = MapFrames.MinimumOrthographicSize(aspect);
 
-                // The cause: at the opening zoom both cities clamp to the same centre.
-                if (s < 2)
-                {
-                    var keptAnkara = MapPlayArea.Clamp(ankara, openingSize, aspect);
-                    var keptYalova = MapPlayArea.Clamp(yalova, openingSize, aspect);
-                    Assert.Less(Vector2.Distance(keptAnkara, keptYalova), 0.01f, screen + " the old focus could not move");
-                }
+                // The cause: at the opening zoom the old focus (zoom kept, centre clamped) cannot centre either city.
+                // (In the first, narrower play area both clamped to the same centre on 844×390 and 1920×1080.)
+                var keptAnkara = MapPlayArea.Clamp(ankara, openingSize, aspect);
+                var keptYalova = MapPlayArea.Clamp(yalova, openingSize, aspect);
+                Assert.Greater(Vector2.Distance(keptAnkara, ankara), 0.5f, screen + " the old focus left Ankara off centre");
+                Assert.Greater(Vector2.Distance(keptYalova, yalova), 0.5f, screen + " the old focus left Yalova off centre");
 
                 Focus(ankara, openingSize, aspect, screen, out var atAnkara, out var ankaraSize);
                 Assert.AreEqual(ankara.x, atAnkara.x, Tolerance, screen + " Ankara centred");
