@@ -24,7 +24,16 @@ namespace LogistiCore.UI
         /// The welcome cannot be decided yet (Firebase is still starting, so it is not known whether a sign-in can
         /// finish): nothing else opens, at most <see cref="AppFirstRun.WelcomeHoldSeconds"/>.
         /// </summary>
-        WaitWelcome = 5
+        WaitWelcome = 5,
+
+        /// <summary>The company name screen (owner, 22 Dec, second round): setup needs the player (a name, or "Try again").</summary>
+        Company = 6,
+
+        /// <summary>
+        /// First setup is under way without the player (an existing company's state is being read or completed):
+        /// the headquarters and the guide wait, at most <see cref="AppFirstRun.SetupHoldSeconds"/>.
+        /// </summary>
+        WaitSetup = 7
     }
 
     /// <summary>What the first run knows this frame (<see cref="AppFirstRun.Next(AppFirstRunFacts)"/>).</summary>
@@ -40,6 +49,15 @@ namespace LogistiCore.UI
         /// <summary>Seconds the first run has waited for the welcome to become decidable.</summary>
         public float WelcomeHeldSeconds;
 
+        /// <summary>First setup needs the player: the name screen (<see cref="LogistiCore.Map.MapCompanySetup.NeedsPlayer"/>).</summary>
+        public bool CompanyDue;
+
+        /// <summary>First setup is under way and not done; the headquarters needs its economy first.</summary>
+        public bool SetupPending;
+
+        /// <summary>Seconds the first run has waited for first setup.</summary>
+        public float SetupHeldSeconds;
+
         public bool HeadquartersDue;
         public bool HeadquartersLoading;
         public bool GuideDue;
@@ -49,8 +67,8 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
-    /// The first run's order (owner, 21 Dec): sign in or continue as a guest, then choose the headquarters, then the
-    /// guide. Pure, so every combination is tested; <see cref="AppMoments"/> asks it once a frame on the world map and
+    /// The first run's order (owner, 21 Dec; the company name added 22 Dec): sign in or continue as a guest, then name
+    /// the company (only without one), then choose the headquarters, then the guide. Pure, so every combination is tested; <see cref="AppMoments"/> asks it once a frame on the world map and
     /// opens what it answers. The headquarters screen is due whenever the trusted city state has no headquarters, so
     /// a player from before v2.0 sees it once too, and it keeps coming back until the backend has one. A city read
     /// still on its way holds the guide (so the guide does not open under the headquarters screen) for at most
@@ -67,6 +85,9 @@ namespace LogistiCore.UI
         /// </summary>
         public const float WelcomeHoldSeconds = 20f;
 
+        /// <summary>The longest the guide waits for first setup that runs without the player.</summary>
+        public const float SetupHoldSeconds = 20f;
+
         public static FirstRunStep Next(AppFirstRunFacts facts)
         {
             if (!facts.OnMap || facts.OverlayOpen)
@@ -76,7 +97,13 @@ namespace LogistiCore.UI
             // Device bug (22 Dec): the guide opened while Firebase was starting, when the welcome was not yet known.
             if (facts.WelcomePending && facts.WelcomeHeldSeconds < WelcomeHoldSeconds)
                 return FirstRunStep.WaitWelcome;
-            if (facts.HeadquartersDue)
+            // Owner, 22 Dec: sign-in, then the company name, then the headquarters (selectHeadquarters needs the
+            // company's economy, so never before setup is done), then the guide.
+            if (facts.CompanyDue)
+                return FirstRunStep.Company;
+            if (facts.SetupPending && facts.SetupHeldSeconds < SetupHoldSeconds)
+                return FirstRunStep.WaitSetup;
+            if (facts.HeadquartersDue && !facts.SetupPending)
                 return FirstRunStep.Headquarters;
             if (!facts.GuideDue)
                 return FirstRunStep.None;

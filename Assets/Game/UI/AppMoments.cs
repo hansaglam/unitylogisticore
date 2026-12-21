@@ -11,7 +11,9 @@ namespace LogistiCore.UI
     /// <summary>
     /// Rides on every screen's bottom tab bar and opens the screen-wide moments lazily, without adding widgets
     /// until they are needed:
-    /// - the first run on the world map, in the owner's order (<see cref="AppFirstRun"/>): the headquarters screen
+    /// - the first run on the world map, in the owner's order (<see cref="AppFirstRun"/>): the welcome, the company
+    ///   name screen (<see cref="CompanyNamePanel"/>, only without a company; <see cref="MapCompanySetup"/> runs first
+    ///   setup and is pumped here), the headquarters screen
     ///   (<see cref="MapHeadquartersPanel"/>, Ş9) while the backend's city state has none, then the first-run guide
     ///   (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
     /// - a level-up popup (<see cref="RewardOverlay"/>) when a trusted getMyEconomyState read in this scene shows
@@ -36,6 +38,7 @@ namespace LogistiCore.UI
         bool _guideChecked;
         float _held;
         float _welcomeHeld;
+        float _setupHeld;
         AppTutorial _tutorial;
         IAccountAuthenticator _welcomeAuth;
         readonly List<Button> _buttons = new List<Button>(64);
@@ -145,13 +148,14 @@ namespace LogistiCore.UI
                 return;
 
             MapCityStateRead.TryRefresh();
+            MapCompanySetup.TryRefresh();
             var city = MapCityStore.Current;
             // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
             if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
             // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
-            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || AppTutorial.AnyOpen
-                || (_tutorial != null && _tutorial.IsOpen);
+            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen
+                || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var welcomeDue = !overlayOpen && WelcomeDue();
             var step = AppFirstRun.Next(new AppFirstRunFacts
@@ -161,6 +165,9 @@ namespace LogistiCore.UI
                 WelcomeDue = welcomeDue,
                 WelcomePending = !overlayOpen && !welcomeDue && WelcomePending(),
                 WelcomeHeldSeconds = _welcomeHeld,
+                CompanyDue = MapCompanySetup.NeedsPlayer,
+                SetupPending = SetupPending(MapCompanySetup.Step, MapCompanySetup.NeedsPlayer),
+                SetupHeldSeconds = _setupHeld,
                 HeadquartersDue = HeadquartersDue(city),
                 HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
                 GuideDue = guideDue,
@@ -170,6 +177,12 @@ namespace LogistiCore.UI
             {
                 case FirstRunStep.WaitWelcome:
                     _welcomeHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Company:
+                    CompanyNamePanel.Open(ScreenRoot);
+                    break;
+                case FirstRunStep.WaitSetup:
+                    _setupHeld += Time.unscaledDeltaTime;
                     break;
                 case FirstRunStep.Welcome:
                     if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
@@ -208,7 +221,8 @@ namespace LogistiCore.UI
                 return;
             if (!NotificationPrompt.Due(AppNotifications.Available, AppNotifications.Asked, MapContractResultView.CollectedThisSession > 0))
                 return;
-            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen))
+            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || AppTutorial.AnyOpen
+                || (_tutorial != null && _tutorial.IsOpen))
                 return;
             NotificationPromptDialog.Open(ScreenRoot);
         }
@@ -243,6 +257,12 @@ namespace LogistiCore.UI
                 AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google),
                 FirebaseClient.SdkAppReady,
                 status.Phase);
+        }
+
+        /// <summary>First setup is under way without the player (not signed in, done or waiting for the name: not pending).</summary>
+        internal static bool SetupPending(CompanySetupStep step, bool needsPlayer)
+        {
+            return !needsPlayer && step != CompanySetupStep.Idle && step != CompanySetupStep.Done;
         }
 
         /// <summary>

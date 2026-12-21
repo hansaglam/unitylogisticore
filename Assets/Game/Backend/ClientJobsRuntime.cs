@@ -52,6 +52,7 @@ namespace LogistiCore.Backend
             Map.MapCompanyEconomyRead.BeginPlaySession();
             Map.MapFacilityWarehouseRead.BeginPlaySession();
             Map.MapCityStateRead.BeginPlaySession();
+            Map.MapCompanySetup.BeginPlaySession();
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
@@ -97,6 +98,7 @@ namespace LogistiCore.Backend
             // NotifyAuth also reads getMyRoadEvents (dfaa95d); without this reset its uid and
             // 60 s refresh clock leaked from the previous test, so the read count depended on test order.
             Map.MapRoadEventsRead.ResetForTests();
+            Map.MapCompanySetup.ResetForTests();
         }
 
         internal static void OverrideSettingsForTests(ClientEnvironmentSettings settings)
@@ -166,6 +168,7 @@ namespace LogistiCore.Backend
                 Map.MapCompanyEconomyRead.SignOut();
                 Map.MapFacilityWarehouseRead.SignOut();
                 Map.MapCityStateRead.SignOut();
+            Map.MapCompanySetup.SignOut();
                 Map.MapJobsAccept.SignOut();
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
@@ -181,6 +184,8 @@ namespace LogistiCore.Backend
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
             Map.MapCityStateRead.HandleAuth(uid ?? "", _status);
+            // First setup (22 Dec): identity, company, economy, starter fleet and facility, in the contracts' order.
+            Map.MapCompanySetup.HandleAuth(uid ?? "", _status);
             Map.MapJobsAccept.HandleAuth(uid ?? "", _status, _commands);
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
@@ -231,6 +236,7 @@ namespace LogistiCore.Backend
             Map.MapCompanyEconomyRead.SignOut();
             Map.MapFacilityWarehouseRead.SignOut();
             Map.MapCityStateRead.SignOut();
+            Map.MapCompanySetup.SignOut();
             Map.MapJobsAccept.SignOut();
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();
