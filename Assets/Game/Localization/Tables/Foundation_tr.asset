@@ -374,6 +374,14 @@ MonoBehaviour:
     m_Localized: "Bildirimler"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236426
+    m_Localized: "Apple ile giri\u015F yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236427
+    m_Localized: "Google ile oturum a\u00E7\u0131n"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

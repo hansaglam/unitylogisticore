@@ -374,6 +374,14 @@ MonoBehaviour:
     m_Localized: "Notifications"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236426
+    m_Localized: "Sign in with Apple"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236427
+    m_Localized: "Sign in with Google"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

@@ -758,7 +758,7 @@ namespace LogistiCore.Tests
                 ShellContent.SignInBusy, ShellContent.SignInFailed, ShellContent.DeleteTitle, ShellContent.DeleteBody,
                 ShellContent.DeletePrompt, ShellContent.DeleteWord, ShellContent.DeleteConfirm, ShellContent.DeleteCancel,
                 ShellContent.DeleteBusy, ShellContent.DeleteFailed, ShellContent.DeleteDone, ShellContent.DeleteWeb,
-                ShellContent.DeleteGuest
+                ShellContent.DeleteGuest, ShellContent.SignInAppleButton, ShellContent.SignInGoogleButton
             };
             for (var i = 0; i < keys.Length; i++)
             {

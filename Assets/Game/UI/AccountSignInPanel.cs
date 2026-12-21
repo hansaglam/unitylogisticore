@@ -56,9 +56,11 @@ namespace LogistiCore.UI
     /// <summary>
     /// İ7 sign-in panel (landscape, safe area): a title, one line of copy, "Sign in with Apple" and "Sign in with
     /// Google" and a status line. A provider button shows only when <see cref="AccountFeatures.SignIn"/> is on and
-    /// the authenticator has a token source for it (none in the player today: see docs/release/giris.md), so with the
-    /// flag off nothing here is reachable and both buttons stay hidden. Buttons use Material Symbols only; the
-    /// official Apple/Google button artwork is an open owner decision (brand assets, licence row).
+    /// the authenticator has a token source for it, so with the flag off nothing here is reachable and both buttons
+    /// stay hidden. Akış 9 (owner): the provider buttons follow Apple's and Google's own rules
+    /// (<see cref="SignInBrandButtons"/>, docs/release/giris-dugmeleri.md), Apple first and both the same size; the
+    /// welcome shows the dimmed map behind it and the top bar's "LogistiCore" mark on top. Laid out in points
+    /// (<see cref="Fit"/>), every button 44 pt tall.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AccountSignInPanel : MonoBehaviour
@@ -75,7 +77,28 @@ namespace LogistiCore.UI
         /// <summary>True while a sign-in panel (the welcome included) is on screen.</summary>
         public static bool AnyOpen => _shown != null && _shown.gameObject.activeSelf;
 
+        public const float Pad = 14f;
+        public const float WordRow = 34f;
+        public const float TitleRow = 24f;
+        public const float BodyRow = 44f;
+        public const float MinBodyRow = 30f;
+        public const float StatusRow = 18f;
+        public const float Gap = 8f;
+        public const float ButtonWidth = 320f;
+        public const float CardMaxWidth = 460f;
+
+        /// <summary>The welcome's wordmark: the top bar's brand style, this much larger.</summary>
+        public const float WordScale = 1.5f;
+
         IAccountAuthenticator _authenticator;
+        RectTransform _card;
+        Image _backdrop;
+        Text _wordLead;
+        Text _wordTail;
+        Image _appleLogo;
+        Image _googleLogo;
+        Vector2Int _fitted;
+        float _unit = 1f;
         Text _title;
         Text _body;
         Text _status;
@@ -102,6 +125,15 @@ namespace LogistiCore.UI
         public string TitleText => _title != null ? _title.text : string.Empty;
         public string StatusText => _status != null ? _status.text : string.Empty;
         internal string StatusKey => _statusKey;
+        internal RectTransform CardRect => _card;
+        internal Image Backdrop => _backdrop;
+        internal Text WordLead => _wordLead;
+        internal Text WordTail => _wordTail;
+        internal Text AppleLabel => _appleLabel;
+        internal Text GoogleLabel => _googleLabel;
+        internal Image AppleLogo => _appleLogo;
+        internal Image GoogleLogo => _googleLogo;
+        internal float Unit => _unit;
         internal bool Busy => _busy;
 
         /// <summary>Raised after a successful sign-in or link (Settings repaints its account rows).</summary>
@@ -155,25 +187,12 @@ namespace LogistiCore.UI
             _welcome = welcome;
             _close.gameObject.SetActive(!welcome);
             _guest.gameObject.SetActive(welcome);
-            if (welcome)
-            {
-                AccountOverlay.Band(_title.rectTransform, 0.06f, 0.84f, 0.94f, 0.96f);
-                AccountOverlay.Band(_body.rectTransform, 0.06f, 0.62f, 0.94f, 0.83f);
-                AccountOverlay.Band((RectTransform)_apple.transform, 0.12f, 0.46f, 0.88f, 0.59f);
-                AccountOverlay.Band((RectTransform)_google.transform, 0.12f, 0.31f, 0.88f, 0.44f);
-                AccountOverlay.Band((RectTransform)_guest.transform, 0.12f, 0.15f, 0.88f, 0.28f);
-                AccountOverlay.Band(_status.rectTransform, 0.06f, 0.02f, 0.94f, 0.13f);
-            }
-            else
-            {
-                AccountOverlay.Band(_title.rectTransform, 0.06f, 0.82f, 0.84f, 0.95f);
-                AccountOverlay.Band(_body.rectTransform, 0.06f, 0.64f, 0.94f, 0.8f);
-                AccountOverlay.Band((RectTransform)_apple.transform, 0.12f, 0.42f, 0.88f, 0.58f);
-                AccountOverlay.Band((RectTransform)_google.transform, 0.12f, 0.22f, 0.88f, 0.38f);
-                AccountOverlay.Band(_status.rectTransform, 0.06f, 0.04f, 0.94f, 0.18f);
-            }
-
+            _wordLead.gameObject.SetActive(welcome);
+            _wordTail.gameObject.SetActive(welcome);
+            // Akış 9: the welcome lets the map show through, dimmed; the Settings sign-in keeps the panel backdrop.
+            _backdrop.color = welcome ? OverlayWidgets.Dim : OverlayWidgets.PanelBackdrop;
             Paint();
+            Fit(Screen.width, Screen.height);
         }
 
         /// <summary>G1: "Continue as guest": the welcome is seen and closes; the guest plays on.</summary>
@@ -200,6 +219,7 @@ namespace LogistiCore.UI
                 _statusKey = string.Empty;
                 _shown = this;
                 Paint();
+                Fit(Screen.width, Screen.height);
             }
 
             if (gameObject.activeSelf != open)
@@ -257,7 +277,117 @@ namespace LogistiCore.UI
         void LateUpdate()
         {
             if (_painted != LocaleService.CurrentCode || (_title != null && _title.text.Length == 0))
+            {
                 Paint();
+                Fit(Screen.width, Screen.height);
+            }
+            else if (_built && (_fitted.x != Screen.width || _fitted.y != Screen.height))
+            {
+                Fit(Screen.width, Screen.height);
+            }
+        }
+
+        /// <summary>
+        /// Lays the card out in points (the game calls it on open and when the screen or the language changes; tests
+        /// call it): the welcome's wordmark, the title, the copy, Apple then Google (44 pt, the same width), the
+        /// guest button and the status line, centred in the safe area. The copy gives up height first on a short screen.
+        /// </summary>
+        public void Fit(float screenWidth, float screenHeight)
+        {
+            BuildIfNeeded();
+            _fitted = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+            var point = Application.isPlaying ? UiScale.Screen(screenHeight) : UiScale.Factor(screenHeight);
+            var u = point / scale;
+            _unit = u;
+
+            // The safe area in play; the given screen in the editor (tests), where the game view's size is not the screen's.
+            var area = ((RectTransform)_card.parent).rect;
+            var live = Application.isPlaying && area.width > 1f && area.height > 1f;
+            var areaWidth = live ? area.width : screenWidth / scale;
+            var areaHeight = live ? area.height : screenHeight / scale;
+            var buttons = _welcome ? 3 : 2;
+            var fixedRows = Pad * 2f + (_welcome ? WordRow : 0f) + TitleRow + Gap + buttons * SignInBrandButtons.Height
+                + (buttons - 1) * Gap + Gap + StatusRow;
+            var room = areaHeight * 0.96f / u;
+            var body = Mathf.Clamp(room - fixedRows, MinBodyRow, BodyRow);
+            var height = fixedRows + body;
+            var width = Mathf.Min(CardMaxWidth * u, areaWidth * 0.9f);
+            _card.anchorMin = new Vector2(0.5f, 0.5f);
+            _card.anchorMax = new Vector2(0.5f, 0.5f);
+            _card.pivot = new Vector2(0.5f, 0.5f);
+            _card.sizeDelta = new Vector2(width, height * u);
+            _card.anchoredPosition = Vector2.zero;
+
+            var y = Pad;
+            if (_welcome)
+            {
+                var word = (WordRow - 2f) * u;
+                UiTopChips.Style(_wordLead, UiTopChips.Brand, u * WordScale);
+                UiTopChips.Style(_wordTail, UiTopChips.Brand, u * WordScale);
+                _wordTail.color = MapHudPalette.Cyan;
+                var lead = _wordLead.preferredWidth + 1f;
+                var tail = _wordTail.preferredWidth + u * 2f;
+                var start = (width - lead - tail) * 0.5f;
+                Word(_wordLead, start, y * u, lead, word);
+                Word(_wordTail, start + lead, y * u, tail, word);
+                y += WordRow;
+            }
+
+            Row(_title.rectTransform, y, TitleRow, u, Pad, 0f);
+            y += TitleRow;
+            Row(_body.rectTransform, y, body, u, Pad, 0f);
+            y += body + Gap;
+            var buttonWidth = Mathf.Min(ButtonWidth * u, width - Pad * 2f * u);
+            var side = (width - buttonWidth) * 0.5f / u;
+            Row((RectTransform)_apple.transform, y, SignInBrandButtons.Height, u, side, side);
+            y += SignInBrandButtons.Height + Gap;
+            Row((RectTransform)_google.transform, y, SignInBrandButtons.Height, u, side, side);
+            y += SignInBrandButtons.Height + Gap;
+            if (_welcome)
+            {
+                Row((RectTransform)_guest.transform, y, SignInBrandButtons.Height, u, side, side);
+                y += SignInBrandButtons.Height + Gap;
+            }
+
+            Row(_status.rectTransform, y, StatusRow, u, Pad, 0f);
+            SignInBrandButtons.FitApple(_apple, _appleLabel, _appleLogo, u);
+            SignInBrandButtons.FitGoogle(_google, _googleLabel, _googleLogo, u);
+            _title.resizeTextMaxSize = Mathf.Max(_title.resizeTextMinSize, Mathf.RoundToInt(UiType.PanelTitle.Size * u));
+            _body.resizeTextMaxSize = Mathf.Max(_body.resizeTextMinSize, Mathf.RoundToInt(UiType.Body.Size * u));
+            _status.resizeTextMaxSize = Mathf.Max(_status.resizeTextMinSize, Mathf.RoundToInt(UiType.Label.Size * u));
+            var close = (RectTransform)_close.transform;
+            close.anchorMin = new Vector2(1f, 1f);
+            close.anchorMax = new Vector2(1f, 1f);
+            close.pivot = new Vector2(1f, 1f);
+            close.sizeDelta = new Vector2(UiMetrics.MinTouch * u, UiMetrics.MinTouch * u);
+            close.anchoredPosition = Vector2.zero;
+        }
+
+        /// <summary>A row from <paramref name="top"/> points down, inset <paramref name="left"/> / <paramref name="right"/> points (right defaults to left).</summary>
+        static void Row(RectTransform rect, float top, float height, float u, float left, float right)
+        {
+            if (right <= 0f)
+                right = left;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left * u, -(top + height) * u);
+            rect.offsetMax = new Vector2(-right * u, -top * u);
+        }
+
+        static void Word(Text text, float x, float y, float width, float height)
+        {
+            var rect = text.rectTransform;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+            text.alignment = TextAnchor.MiddleLeft;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         void Paint()
@@ -268,8 +398,8 @@ namespace LogistiCore.UI
             _title.text = Text(_welcome ? ShellContent.WelcomeTitle : ShellContent.SignInTitle);
             _body.text = Text(_welcome ? ShellContent.WelcomeBody : ShellContent.SignInBody);
             _guestLabel.text = Text(ShellContent.WelcomeGuest);
-            _appleLabel.text = Text(ShellContent.SignInApple);
-            _googleLabel.text = Text(ShellContent.SignInGoogle);
+            _appleLabel.text = Text(ShellContent.SignInAppleButton);
+            _googleLabel.text = Text(ShellContent.SignInGoogleButton);
             _status.text = _statusKey.Length > 0 ? Text(_statusKey) : string.Empty;
             PaintButtons();
         }
@@ -298,13 +428,20 @@ namespace LogistiCore.UI
             _built = true;
             var font = ShellWidgets.Builtin();
             var card = AccountOverlay.Frame((RectTransform)transform, CardName, new Vector2(0.22f, 0.12f), new Vector2(0.78f, 0.88f));
+            _card = card;
+            _backdrop = GetComponent<Image>();
             UiPanelFade.Attach(gameObject);
+            _wordLead = OverlayWidgets.Label(card, "WordLogisti", font, FontStyle.Bold, MapHudPalette.Ink, TextAnchor.MiddleLeft);
+            _wordTail = OverlayWidgets.Label(card, "WordCore", font, FontStyle.Bold, MapHudPalette.Cyan, TextAnchor.MiddleLeft);
+            // The top bar's brand mark (ShellTopBar / MapTopHud): never translated.
+            _wordLead.text = "Logisti";
+            _wordTail.text = "Core";
 
             _title = AccountOverlay.Label(card, "Title", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.06f, 0.82f, 0.84f, 0.95f);
             _body = AccountOverlay.Label(card, "Body", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.UpperLeft, 0.06f, 0.64f, 0.94f, 0.8f);
-            _apple = AccountOverlay.Button(card, AppleName, font, UiIcons.SignIn, AccountOverlay.Face, 0.12f, 0.42f, 0.88f, 0.58f, out _appleLabel);
+            _apple = SignInBrandButtons.Apple(card, AppleName, out _appleLabel, out _appleLogo);
             _apple.onClick.AddListener(() => SignIn((int)AccountProvider.Apple));
-            _google = AccountOverlay.Button(card, GoogleName, font, UiIcons.SignIn, AccountOverlay.Face, 0.12f, 0.22f, 0.88f, 0.38f, out _googleLabel);
+            _google = SignInBrandButtons.Google(card, GoogleName, out _googleLabel, out _googleLogo);
             _google.onClick.AddListener(() => SignIn((int)AccountProvider.Google));
             _status = AccountOverlay.Label(card, "Status", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.MiddleCenter, 0.06f, 0.04f, 0.94f, 0.18f);
 

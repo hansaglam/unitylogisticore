@@ -114,6 +114,10 @@ namespace LogistiCore.Localization
         public const string NotifyNo = "shell.notify.no";
         public const string SettingsNotifications = "shell.settings.notifications";
 
+        // Akış 9: the welcome's brand buttons, in the providers' own wording (docs/release/giris-dugmeleri.md)
+        public const string SignInAppleButton = "shell.account.apple_button";
+        public const string SignInGoogleButton = "shell.account.google_button";
+
         public static readonly string[] Keys =
         {
             Brand,
@@ -187,6 +191,8 @@ namespace LogistiCore.Localization
             NotifyYes,
             NotifyNo,
             SettingsNotifications,
+            SignInAppleButton,
+            SignInGoogleButton,
         };
 
         public readonly struct Line
@@ -286,6 +292,8 @@ namespace LogistiCore.Localization
             new Line(NotifyYes, "Turn on notifications", "Bildirimleri aç", "Benachrichtigungen an"),
             new Line(NotifyNo, "Not now", "Şimdi değil", "Nicht jetzt"),
             new Line(SettingsNotifications, "Notifications", "Bildirimler", "Benachrichtigungen"),
+            new Line(SignInAppleButton, "Sign in with Apple", "Apple ile giriş yap", "Mit Apple anmelden"),
+            new Line(SignInGoogleButton, "Sign in with Google", "Google ile oturum açın", "Über Google anmelden"),
         };
     }
 }
