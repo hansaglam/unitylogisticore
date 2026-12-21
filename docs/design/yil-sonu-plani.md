@@ -148,7 +148,7 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 - **Başlangıç şehirleri:** Ankara, İstanbul, İzmir, Bursa, Antalya, Adana, Diyarbakır, Trabzon herkese açık (`tr-cities.json`'da `legacyId`'li 8 il).
 - **Merkez şehir:** ilk açılışta, giriş ekranından sonra ve rehberden önce, 81 ilden biri bir kez seçilir ("sonradan değiştirilemez" uyarısı ve onay). Depo (2 rampa) orada kurulur, Ankara deposu verilmez. Depo bonusu merkezden çıkan işlere uygulanır. Kodda "tesis şehri herkes için Ankara" olan her yer (tesis, depo bonusu, şehir panelindeki depo satırı, harita açılış odağı) merkeze bağlanır. Eski oyuncular v2.0'a ilk girişte bir kez seçer.
 - **Ücretsiz komşular:** merkeze en kısa karayoluyla en yakın 2 kapalı şehir ücretsiz açılır (eşitlikte küçük id); seviye şartı yok.
-- **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok.
+- **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok (22 Aralık: gerçek parayla satılan şehir paketleri ayrı bir yoldur, "22 Aralık kararları").
 - **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış).
 - **İlk sevkiyat bonusu:** açılan şehre **varışlı** ilk tamamlanan teslimatta bir kez (çıkışı yeni şehir olan teslimat bonus almaz; sahip kararı a, 21 Aralık), fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
 - **Arayüz:** kapalı şehir haritada soluk ve kilitli; şehir panelinde fiyat, gereken seviye, "Aç" (yetmiyorsa "Seviye N'de açılır"), onay, kısa kutlama. Merkez seçim ekranı Filo kalıbında (harita, liste/arama, ücretsiz komşu önizlemesi).
@@ -161,6 +161,27 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 2. Merkezin kendisi ilk sevkiyat bonusu almaz; iki ücretsiz komşu kendi fiyatlarının %25'ini alır.
 3. Bir mesafe kademesinde açık varış yoksa iş en yakın açık şehre gider.
 4. Eski açık teklif ve teslimatlar dokunulmadan biter; yeni kurallar yalnız yeni tekliflere uygulanır.
+
+### 22 Aralık kararları
+
+Sahibin 22 Aralık kararları. Aşağıdaki yol haritası ve v2.1 listeleri bu sıraya göre güncellendi.
+
+**Açılış ekranı (yayın öncesi).** Açılıştaki "Made with Unity" ekranı kaldırılacak (Unity 6 Personal'da izinli). Yeni açılış görselini biz hazırlıyoruz. Görsel gelene kadar açılış ekranına ve diğer görsellere dokunulmaz, bu iş başlamaz.
+
+**v2.0 sonrası sıra.** İlk iş Altın, uygulama içi satın alma ve şehir paketleri; hemen ardından haftalık sıralama tablosu. Diğer v2.1 işleri bunlardan sonra gelir.
+
+**Şehir paketleri.**
+- Gerçek parayla, uygulama içi satın almayla doğrudan satılır; Altın'la alınmaz.
+- Her paket birkaç şehri açar, yanında LGC ve Altın verir (örnek: 10 şehir + LGC + 5 Altın; 5 şehir + 50.000 LGC + 10 Altın).
+- Paket içeriğini, fiyatını ve hangi şehirlerin açılacağını biz belirleriz (örnek: Ege'den 5 şehir). Oyuncu şehir seçmez.
+- Satın alınan LGC ve Altın Şirket Puanı'na eklenmez.
+- LGC ile tek tek şehir açma yolu aynen kalır (21 Aralık kararları).
+- Satın alma yalnız sunucu doğrulamasıyla işlenir.
+- Karar bekleyenler: paket fiyatları ve sayısı; paketteki şehirlerin bir kısmı oyuncuda zaten açıksa karşılığı; paketle açılan şehirlerde seviye şartı ve ilk sevkiyat bonusu.
+
+**Android testi.** Android testini sahibin arkadaşı yapacak. Android build notu: `docs/release/android-deneme.md`.
+
+**Misafir girişi (aynı gün).** Misafir girişi anonim bir Firebase oturumu açar. `createCompany` ve `selectHeadquarters` yalnız emülatör ortamında izinlidir; bu ortamdan anlaşılır, build bayrağından değil. Canlıda LIVE_HOLD kapalı kalır. Sıra: giriş ya da misafir → merkez seçimi → rehber. Oyuncu sonradan Apple ya da Google ile girerse anonim hesap bu hesaba bağlanır. Canlı Firebase'de Anonymous girişini açma adımı `docs/release/sahibin-yapacaklari.md`'dedir.
 
 ## Oyuncuyu tutacak sistemler
 
@@ -187,8 +208,8 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
-| v2.2 — Şubat | Başarılar ve rozetler, şirket kuruluşu (şehir seçimi), şehir atmosferleri: önce Ankara, İstanbul, İzmir |
+| v2.1 — Ocak | Önce Altın, uygulama içi satın alma ve şehir paketleri, hemen ardından haftalık sıralama tablosu (22 Aralık kararı); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.2 — Şubat | Başarılar ve rozetler, şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bölgesel talep, **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
 | Demiryolu/denizyolu ile | Yurt dışı sözleşmeler ve teslimatlar (ilk aşamada yalnız yurt içi karayolu) |
@@ -371,7 +392,7 @@ Toplam yaklaşık 8–10 ajan günü; 22 Aralık gönderimine kadar paralel çal
 - **Pazar (9 Aralık kararı):** Eski depo ticareti (soğuk/normal depo alım-satım ekranı) kaldırıldı. Şirket ekranındaki düğmenin adı "Pazar"; görünür, kilitli ve "Yakında" etiketli. Pazar, oyuncuların birbirine araç satıp aldığı sistemdir ve v2.3'te (Mart) gelir: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı ve yeni alınan araç için birkaç günlük satış bekleme süresi olur. Bu sürümde backend'e ve ekranlara Pazar için başka bir şey eklenmez.
 - **Modeller (9 Aralık):** Araç, bina ve konveyör görselleri prefab slotlarından gelir; şimdilik basit modeller. Kenney (CC0) uygun çıkarsa yalnız model dosyası değişir, çıkmazsa kendi low-poly modellerimiz yapılır (karar bekliyor, işi durdurmaz).
 - **Test akışı (9 Aralık):** Kullanıcı Unity testlerini sonda topluca yapar (`docs/test/unity-test-listesi.md`). Günler `integration/v2-dayN` dallarında üst üste kurulur; `main`'e birleştirme testlerden sonra "Tamam" ile yapılır.
-- **10 Aralık kararı:** Öneri onaylandı. Giriş, canlı Firebase, LIVE_HOLD'un açılması ve iki build v2.0'da (15–18 Aralık). Haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması, ayrıntılı rehber ve Analytics ayrıntısı v2.1'e kaydı. v2.0'da Şirket Puanı birikmeye devam eder; oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu gösterilir. Reklamlı seçenekler gizli kalır.
+- **10 Aralık kararı:** Öneri onaylandı. Giriş, canlı Firebase, LIVE_HOLD'un açılması ve iki build v2.0'da (15–18 Aralık). Haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması, ayrıntılı rehber ve Analytics ayrıntısı v2.1'e kaydı. v2.0'da Şirket Puanı birikmeye devam eder; oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu gösterilir. Reklamlı seçenekler gizli kalır. (22 Aralık: v2.1'de önce Altın, uygulama içi satın alma ve şehir paketleri, hemen ardından haftalık sıralama tablosu gelir; "22 Aralık kararları".)
 
 Her özellik ana dala girmeden önce derleme hatası olmamalı ve Unity'de çalışır durumda görülmeli.
 
@@ -461,4 +482,5 @@ Kararlı çalışma için:
 - [x] Canlı geçiş ayarları: Analytics, npm güncellemesi, App Check, açık callable'lar, maxInstances, bütçe, kayıt süresi (10 Aralık)
 - [ ] Kenney modelleri: kullanıcı modellere bakınca karar verilecek
 - [ ] Canlı Firebase proje kimliği ve bölge: yönetici bulacak, kullanıcı onaylayacak
+- [ ] Şehir paketleri: fiyatlar ve paket sayısı, pakette zaten açık şehirlerin karşılığı, paketle açılan şehirlerde seviye şartı ve ilk sevkiyat bonusu (22 Aralık kararları)
 - [x] Şehir açma kararları (21 Aralık, onaylandı): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda
