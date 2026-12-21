@@ -698,3 +698,102 @@ Kanıt (`backend/` içinde, `npm run build` sonrası): `node tools/i6-sim/run.mj
 Çekiliş dağılımı (5 slot × 2.000 teklif): genel yüklerin her biri genel slotlarda ≈ %20, soğuk yüklerin her biri soğuk slotlarda ≈ %25. Ortalama ağırlık: genel 3.256 kg, tekstil 2.303, makine 3.746, yapı malzemesi 4.009, mobilya 2.022, dondurulmuş gıda 3.538, taze ürün 2.995, süt ürünü 3.484, ilaç 1.243 kg.
 
 Açık karar (owner): daha gerçekçi tır yükleri (ör. 6.000–24.000 kg) ve ağırlığın ödemeye etkisi. İkisi de daha büyük kapasiteli tır tanımı ve yeni bir filo kataloğu (`lc_dev_fleet_v3`, repin) ister, ekonomi tablosunu da etkiler.
+
+
+## Şehir açma — `city_unlock_v1` (21 Aralık 2026, PROPOSED)
+
+Sahibin 21 Aralık kararı; sözleşme [CITY_UNLOCK_CONTRACT](../api-contracts/CITY_UNLOCK_CONTRACT.md). Yeni bir **harcama** kalemi (ledger reason `city_unlock`) ve yeni bir **gelir** kalemi (`city_first_delivery_bonus`) getirir.
+
+**Kural.** Halka = en yakın başlangıç şehrine (8 `legacyId`'li il) en kısa karayolu km'si. 1. halka ≤150 km 2 birim, sv. 2; 2. halka 151–300 km 4 birim, sv. 4; 3. halka 301–450 km 6 birim, sv. 6; 4. halka ≥451 km 8 birim, sv. 8. Nüfus kademesi 1–2: +1 birim. 1 birim = 3.100 LGC. Fiyatlar herkes için sabittir, merkezden bağımsızdır. Merkez ve en yakın 2 kapalı komşusu ücretsiz açılır.
+
+**İlk sevkiyat bonusu** = fiyat × %25, 50 LGC'ye yuvarlanır (tam ortada yukarı). Şehir başına bir kez, ayrı ledger satırı. Birime göre: 2 → 1.550, 3 → 2.350, 4 → 3.100, 5 → 3.900, 6 → 4.650, 7 → 5.450, 8 → 6.200 LGC.
+
+| Halka | Şehir | Fiyat aralığı (LGC) | Halka toplamı (LGC) | Seviye |
+|---|---|---|---|---|
+| 1 | 19 | 6.200 – 9.300 | 130.200 | 2 |
+| 2 | 39 | 12.400 – 15.500 | 511.500 | 4 |
+| 3 | 13 | 18.600 – 21.700 | 251.100 | 6 |
+| 4 | 2 | 24.800 | 49.600 | 8 |
+| **Toplam** | **73** | | **942.400** | |
+
+73 şehrin hepsi parayla açılırsa ilk sevkiyat bonuslarının toplamı 236.000 LGC'dir (ücretsiz açılan 2 komşunun bonusu ayrıca verilir; merkezin bonusu açık karar 2'ye bağlı).
+
+Etki (yorum, simülasyon değil): Gün 1 kasası 4.845 LGC (8a) ile 1. halkanın en ucuz şehri (6.200) seviye 2'de ve ilk birkaç günde açılabilir; 4. halka 8. seviyeyi ve 24.800 LGC'yi ister. İ6 simülasyonu teklifleri Ankara'dan ve bütün iller arasında üretir; Ş6 sonrası teklifler yalnız açık şehirler arasında olacağından kazanç tabloları Ş6 ile yeniden koşulmalıdır (`tools/i6-sim`).
+
+Şehir başına tablo (sıra: halka, km, id). Kaynak `data/geo` + `trGeoData`; Ş2 birim testleri bu sayıları sabitler.
+
+| Halka | Şehir | En yakın başlangıç | km | Nüfus kademesi | Birim | Fiyat (LGC) | İlk sevkiyat bonusu (LGC) | Seviye |
+|---|---|---|---|---|---|---|---|---|
+| 1 | tr-45-manisa | izmir | 44 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-77-yalova | bursa | 66 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-33-mersin | adana | 70 | 2 | 3 | 9.300 | 2.350 | 2 |
+| 1 | tr-53-rize | trabzon | 76 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-71-kirikkale | ankara | 76 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-29-gumushane | trabzon | 90 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-47-mardin | diyarbakir | 90 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-11-bilecik | bursa | 97 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-72-batman | diyarbakir | 100 | 2 | 3 | 9.300 | 2.350 | 2 |
+| 1 | tr-09-aydin | izmir | 103 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-80-osmaniye | adana | 104 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-41-kocaeli | istanbul | 113 | 2 | 3 | 9.300 | 2.350 | 2 |
+| 1 | tr-15-burdur | antalya | 115 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-18-cankiri | ankara | 132 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-28-giresun | trabzon | 133 | 4 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-32-isparta | antalya | 143 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-26-eskisehir | bursa | 146 | 2 | 3 | 9.300 | 2.350 | 2 |
+| 1 | tr-23-elazig | diyarbakir | 148 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 1 | tr-59-tekirdag | istanbul | 148 | 3 | 2 | 6.200 | 1.550 | 2 |
+| 2 | tr-10-balikesir | bursa | 151 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-69-bayburt | trabzon | 161 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-54-sakarya | istanbul | 164 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-43-kutahya | bursa | 167 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-51-nigde | adana | 179 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-52-ordu | trabzon | 182 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-63-sanliurfa | diyarbakir | 185 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-56-siirt | diyarbakir | 186 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-40-kirsehir | ankara | 188 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-14-bolu | ankara | 193 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-48-mugla | izmir | 208 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-08-artvin | trabzon | 215 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-66-yozgat | ankara | 215 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-62-tunceli | diyarbakir | 217 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-78-karabuk | ankara | 220 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-24-erzincan | trabzon | 224 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-46-kahramanmaras | adana | 224 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-31-hatay | adana | 225 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-13-bitlis | diyarbakir | 229 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-27-gaziantep | adana | 229 | 1 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-68-aksaray | ankara | 229 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-22-edirne | istanbul | 233 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-37-kastamonu | ankara | 234 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-81-duzce | ankara | 235 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-19-corum | ankara | 239 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-20-denizli | izmir | 239 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-42-konya | antalya | 239 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-44-malatya | diyarbakir | 255 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-39-kirklareli | istanbul | 257 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-50-nevsehir | adana | 259 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-64-usak | izmir | 259 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-03-afyonkarahisar | ankara | 269 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-73-sirnak | diyarbakir | 273 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-25-erzurum | trabzon | 278 | 2 | 5 | 15.500 | 3.900 | 4 |
+| 2 | tr-17-canakkale | izmir | 286 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-79-kilis | adana | 287 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-70-karaman | adana | 288 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-12-bingol | diyarbakir | 289 | 4 | 4 | 12.400 | 3.100 | 4 |
+| 2 | tr-02-adiyaman | diyarbakir | 294 | 3 | 4 | 12.400 | 3.100 | 4 |
+| 3 | tr-74-bartin | ankara | 301 | 3 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-38-kayseri | adana | 311 | 2 | 7 | 21.700 | 5.450 | 6 |
+| 3 | tr-75-ardahan | trabzon | 311 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-49-mus | diyarbakir | 312 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-05-amasya | ankara | 329 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-55-samsun | trabzon | 341 | 2 | 7 | 21.700 | 5.450 | 6 |
+| 3 | tr-67-zonguldak | ankara | 344 | 3 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-65-van | diyarbakir | 382 | 2 | 7 | 21.700 | 5.450 | 6 |
+| 3 | tr-58-sivas | trabzon | 393 | 3 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-36-kars | trabzon | 396 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-30-hakkari | diyarbakir | 407 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-57-sinop | ankara | 414 | 4 | 6 | 18.600 | 4.650 | 6 |
+| 3 | tr-60-tokat | ankara | 440 | 3 | 6 | 18.600 | 4.650 | 6 |
+| 4 | tr-04-agri | trabzon | 455 | 4 | 8 | 24.800 | 6.200 | 8 |
+| 4 | tr-76-igdir | trabzon | 528 | 3 | 8 | 24.800 | 6.200 | 8 |

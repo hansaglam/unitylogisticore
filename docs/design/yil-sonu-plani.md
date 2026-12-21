@@ -141,6 +141,27 @@ Kullanıcı ve yönetici 10 Aralık'ta onayladı. Kararlar uygulama izni verir. 
 - **Ödül ekranı:** Tutarlar küsuratsız gösterilir.
 - **Pazar:** v2.3'te (Mart) gelir. Şimdilik kilitli ve "Yakında" etiketli kalır (9 Aralık kararı geçerli).
 
+### 21 Aralık kararları — merkez şehir ve şehir açma (v2.0)
+
+Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). Sözleşme: [CITY_UNLOCK_CONTRACT](../api-contracts/CITY_UNLOCK_CONTRACT.md); fiyat tablosu: [v2-ekonomi-tablosu.md](v2-ekonomi-tablosu.md) "Şehir açma". 9 Aralık'taki "herkes Ankara'dan başlar, şehir seçimi v2.2" kararının yerini alır.
+
+- **Başlangıç şehirleri:** Ankara, İstanbul, İzmir, Bursa, Antalya, Adana, Diyarbakır, Trabzon herkese açık (`tr-cities.json`'da `legacyId`'li 8 il).
+- **Merkez şehir:** ilk açılışta, giriş ekranından sonra ve rehberden önce, 81 ilden biri bir kez seçilir ("sonradan değiştirilemez" uyarısı ve onay). Depo (2 rampa) orada kurulur, Ankara deposu verilmez. Depo bonusu merkezden çıkan işlere uygulanır. Kodda "tesis şehri herkes için Ankara" olan her yer (tesis, depo bonusu, şehir panelindeki depo satırı, harita açılış odağı) merkeze bağlanır. Eski oyuncular v2.0'a ilk girişte bir kez seçer.
+- **Ücretsiz komşular:** merkeze en kısa karayoluyla en yakın 2 kapalı şehir ücretsiz açılır (eşitlikte küçük id); seviye şartı yok.
+- **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok.
+- **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış).
+- **İlk sevkiyat bonusu:** açılan şehre (çıkış ya da varış) ilk tamamlanan teslimatta bir kez, fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
+- **Arayüz:** kapalı şehir haritada soluk ve kilitli; şehir panelinde fiyat, gereken seviye, "Aç" (yetmiyorsa "Seviye N'de açılır"), onay, kısa kutlama. Merkez seçim ekranı Filo kalıbında (harita, liste/arama, ücretsiz komşu önizlemesi).
+- **Backend:** merkez seçimi ve açma sunucuda doğrulanır (seviye, bakiye, zaten açık, merkez bir kez); ledger reason `city_unlock`; istemcide LIVE_HOLD arkasında. Analytics `hq_selected`, `city_unlocked`.
+
+İşler: Ş1 sözleşme ve belgeler, Ş2 saf fiyat/halka/komşu/seviye hesabı, Ş3 `selectHeadquarters`, Ş4 `unlockCity` + açık şehir okuması, Ş5 Ankara → merkez (tesis ve bonus), Ş6 teklifler yalnız açık şehirler arasında, Ş7 ilk sevkiyat bonusu, Ş8 istemci okuma modelleri ve komutlar, Ş9 merkez seçim ekranı, Ş10 haritada kilitli şehirler ve açma akışı, Ş11 istemcide Ankara → merkez, Ş12 analytics.
+
+**Açık kararlar (sahip cevaplayana kadar bu kısımlar uygulanmaz; önerilen varsayılanlar):**
+1. Eski Ankara tesisi merkeze rampaları, soğuk odası ve çalışanlarıyla taşınır.
+2. Merkezin kendisi ilk sevkiyat bonusu almaz; ücretsiz komşular alır.
+3. Bir mesafe kademesinde açık varış yoksa en yakın açık şehre düşülür.
+4. Eski açık teklif ve teslimatlar dokunulmadan biter.
+
 ## Oyuncuyu tutacak sistemler
 
 Tycoon oyunlarında geri dönüşü en çok bu dört sistem belirliyor. Çevrimdışı kazanç ve günlük görevler oyunda zaten var, v2.0'da genişletiliyor; bildirimler ve ilk oyun rehberi yeni ekleniyor.
@@ -432,7 +453,7 @@ Kararlı çalışma için:
 - [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
-- [x] Başlangıç: v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2 (9 Aralık)
+- [x] Başlangıç: v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2 (9 Aralık) — 21 Aralık'ta değişti: v2.0'da merkez şehir seçimi ve şehir açma (yukarıda "21 Aralık kararları")
 - [x] Personel 2–3. seviye maaşları, tazminat, negatif dönem (8 Aralık: onaylandı)
 - [x] 1. gün kasası: başlangıç 15.000 LGC, ilk inşa ödülü yok, gün sonu 4.845 LGC (9 Aralık)
 - [x] Günlük görevler: UTC+3, seri kırılınca 1. gün, 7. gün büyük LGC ödülü (8 Aralık)
@@ -440,3 +461,4 @@ Kararlı çalışma için:
 - [x] Canlı geçiş ayarları: Analytics, npm güncellemesi, App Check, açık callable'lar, maxInstances, bütçe, kayıt süresi (10 Aralık)
 - [ ] Kenney modelleri: kullanıcı modellere bakınca karar verilecek
 - [ ] Canlı Firebase proje kimliği ve bölge: yönetici bulacak, kullanıcı onaylayacak
+- [ ] Şehir açma açık kararları (21 Aralık): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda
