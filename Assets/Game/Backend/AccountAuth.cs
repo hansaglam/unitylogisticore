@@ -7,16 +7,19 @@ using UnityEngine;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// İ7 switch for Apple/Google sign-in and account deletion in the game UI. Default false: Settings shows no
-    /// account rows, the sign-in panel is never opened and the game behaves exactly as before. It is turned on at
-    /// the live launch (İ9) together with moving <c>deleteMyAccount</c> into the backend's LIVE_CALLABLES, once a
-    /// provider token source (native bridge or plugin, docs/release/giris.md) exists. Tests may turn it on and must
-    /// turn it off again. Same pattern as AnalyticsUpload.Enabled and UiFeatures.RewardedAds.
+    /// İ7 switch for Apple/Google sign-in in the game UI. v2.0 plan G3 (owner, 21 Dec): on, so Settings → Account
+    /// shows the Apple and Google buttons to a guest and the linked provider and "Sign out" to a signed-in player.
+    /// A provider's button works only once its token source exists (G4, docs/release/giris.md); until then it shows
+    /// disabled. Delete account (İ9) never followed this switch. Tests set it as they need and put it back.
+    /// Same pattern as AnalyticsUpload.Enabled and UiFeatures.RewardedAds.
     /// </summary>
     internal static class AccountFeatures
     {
-        /// <summary>True only when the account UI (sign in, delete account) may be shown. Default false.</summary>
-        internal static bool SignIn { get; set; }
+        /// <summary>The switch's value in v2.0 (plan G3): on.</summary>
+        internal const bool V20Default = true;
+
+        /// <summary>True when the account UI (sign in with Apple or Google, sign out) may be shown.</summary>
+        internal static bool SignIn { get; set; } = V20Default;
 
         /// <summary>
         /// The web page where a player can ask for deletion without the app (Google Play requirement; the same URL
@@ -28,7 +31,7 @@ namespace LogistiCore.Backend
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
-            SignIn = false;
+            SignIn = V20Default;
             AccountProviders.Clear();
         }
     }
@@ -141,6 +144,16 @@ namespace LogistiCore.Backend
         public bool Succeeded => Outcome == AccountSignInOutcome.SignedIn || Outcome == AccountSignInOutcome.Linked;
     }
 
+    /// <summary>What the signed-in Firebase user is linked to: nothing (no user, or a guest), Apple, Google or another provider.</summary>
+    internal enum AccountLink
+    {
+        None = 0,
+        Apple = 1,
+        Google = 2,
+        /// <summary>Signed in with another provider: in practice the emulator's synthetic e-mail test user.</summary>
+        Other = 3
+    }
+
     /// <summary>
     /// The sign-in seam the UI talks to. Implementations never log tokens, e-mail addresses or UIDs.
     /// </summary>
@@ -149,6 +162,10 @@ namespace LogistiCore.Backend
         bool IsAvailable(AccountProvider provider);
         void SignIn(AccountProvider provider, Action<AccountSignInResult> done);
         bool IsSignedIn { get; }
+
+        /// <summary>The provider the current user is linked to; <see cref="AccountLink.None"/> for a guest (anonymous) or no user.</summary>
+        AccountLink Link { get; }
+
         void SignOut();
     }
 
@@ -162,6 +179,7 @@ namespace LogistiCore.Backend
     internal sealed class FirebaseAccountAuthenticator : IAccountAuthenticator
     {
         internal const string AppleProviderId = "apple.com";
+        internal const string GoogleProviderId = "google.com";
 
         readonly Func<FirebaseAuth> _auth;
 
@@ -193,6 +211,45 @@ namespace LogistiCore.Backend
                 var auth = _auth();
                 return auth != null && auth.CurrentUser != null;
             }
+        }
+
+        public AccountLink Link
+        {
+            get
+            {
+                var auth = _auth();
+                var user = auth != null ? auth.CurrentUser : null;
+                if (user == null || user.IsAnonymous)
+                    return AccountLink.None;
+                return LinkOf(ProviderIds(user));
+            }
+        }
+
+        static System.Collections.Generic.IEnumerable<string> ProviderIds(FirebaseUser user)
+        {
+            foreach (var info in user.ProviderData)
+            {
+                if (info != null)
+                    yield return info.ProviderId;
+            }
+        }
+
+        /// <summary>Pure: a non-anonymous user's link from its provider ids (Apple first, then Google, else another).</summary>
+        internal static AccountLink LinkOf(System.Collections.Generic.IEnumerable<string> providerIds)
+        {
+            var google = false;
+            if (providerIds != null)
+            {
+                foreach (var id in providerIds)
+                {
+                    if (id == AppleProviderId)
+                        return AccountLink.Apple;
+                    if (id == GoogleProviderId)
+                        google = true;
+                }
+            }
+
+            return google ? AccountLink.Google : AccountLink.Other;
         }
 
         public void SignIn(AccountProvider provider, Action<AccountSignInResult> done)

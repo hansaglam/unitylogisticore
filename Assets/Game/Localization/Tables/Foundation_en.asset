@@ -310,6 +310,22 @@ MonoBehaviour:
     m_Localized: "Playing as a guest? Your progress on this device is lost too."
     m_Metadata:
       m_Items: []
+  - m_Id: 372236410
+    m_Localized: "Linked to Apple"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Localized: "Linked to Google"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Localized: "Signed in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Localized: "Not signed in"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

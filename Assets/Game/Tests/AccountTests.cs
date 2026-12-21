@@ -57,8 +57,10 @@ namespace LogistiCore.Tests
         // ---- flag and providers ----
 
         [Test]
-        public void Flag_IsOffByDefault_AndProvidersNeedFlagAndSource()
+        public void Flag_IsOnInV20_AndProvidersNeedFlagAndSource()
         {
+            // v2.0 plan G3 (owner, 21 Dec): the account rows are on; SetUp turns the switch off for each test.
+            Assert.IsTrue(AccountFeatures.V20Default);
             Assert.IsFalse(AccountFeatures.SignIn);
             Assert.AreEqual("", AccountFeatures.DeletionWebUrl, "owner fills the URL at the live launch");
             AccountProviders.Register(new FakeSource(AccountProvider.Apple));
@@ -285,41 +287,119 @@ namespace LogistiCore.Tests
         public void Settings_FlagOff_HidesSignInButShowsDelete()
         {
             var settings = AppSettingsPanel.Toggle(_shell.transform);
-            settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
-            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf, "sign in keeps its gate");
-            Assert.IsNull(settings.AccountSignIn());
+            var auth = new FakeAuthenticator { SignedIn = true, Linked = AccountLink.Apple };
+            auth.Available.Add(AccountProvider.Apple);
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountSignOutRow).gameObject.activeSelf, "sign out keeps its gate");
+            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountAppleRow).gameObject.activeSelf, "Apple keeps its gate");
+            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountGoogleRow).gameObject.activeSelf, "Google keeps its gate");
+            Assert.AreEqual("", settings.AccountStatusText, "no status");
+            settings.AccountSignOut();
+            settings.AccountProviderSignIn(AccountProvider.Apple);
+            Assert.AreEqual(0, auth.SignOuts);
+            Assert.AreEqual(0, auth.SignIns.Count);
             // İ9 (owner, 21 Dec): Delete account no longer follows the flag.
             Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
             Assert.IsNotNull(settings.AccountDelete());
         }
 
+        /// <summary>
+        /// v2.0 G3 (owner, 21 Dec): Settings → Account. A guest gets "Sign in with Apple" and "Sign in with Google" (a
+        /// provider without its token source shows disabled) and Delete account last; a tap signs in once, the button
+        /// says "Signing in…", a failure shows the short line beside the header, a cancel nothing. A linked player reads
+        /// "Linked to Apple" / "Linked to Google" (another provider, the emulator's e-mail user: "Signed in") and gets
+        /// "Sign out", Delete account under it.
+        /// </summary>
         [Test]
-        public void Settings_FlagOn_SignInRowOpensThePanel_DeleteAlwaysShown()
+        public void Settings_FlagOn_GuestGetsAppleAndGoogle_LinkedGetsItsProviderAndSignOut()
         {
             AccountFeatures.SignIn = true;
             var auth = new FakeAuthenticator();
+            auth.Available.Add(AccountProvider.Apple);
             var settings = AppSettingsPanel.Toggle(_shell.transform);
             settings.UseAccount(auth, new FakeInvoker().Invoke);
-            Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf);
-            // İ9: shown before signing in too (a guest, or no session yet).
-            Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
-            Assert.AreEqual("Sign in", settings.AccountText(AppSettingsPanel.AccountSignInRow));
+            var apple = settings.AccountButton(AppSettingsPanel.AccountAppleRow);
+            var google = settings.AccountButton(AppSettingsPanel.AccountGoogleRow);
+            var signOut = settings.AccountButton(AppSettingsPanel.AccountSignOutRow);
+            var delete = settings.AccountButton(AppSettingsPanel.AccountDeleteRow);
+            Assert.IsTrue(apple.gameObject.activeSelf, "a guest: Apple");
+            Assert.IsTrue(google.gameObject.activeSelf, "a guest: Google");
+            Assert.IsFalse(signOut.gameObject.activeSelf, "a guest cannot sign out");
+            Assert.IsTrue(delete.gameObject.activeSelf, "İ9: Delete account for everyone");
+            Assert.AreEqual("Sign in with Apple", settings.AccountText(AppSettingsPanel.AccountAppleRow));
+            Assert.AreEqual("Sign in with Google", settings.AccountText(AppSettingsPanel.AccountGoogleRow));
+            Assert.IsTrue(apple.interactable, "Apple has its token source");
+            Assert.IsFalse(google.interactable, "no Google token source yet (G4): disabled");
+            Assert.AreEqual("", settings.AccountStatusText);
 
-            settings.AccountButton(AppSettingsPanel.AccountSignInRow).onClick.Invoke();
-            var signIn = _root.transform.Find(AccountSignInPanel.ObjectName).GetComponent<AccountSignInPanel>();
-            Assert.IsTrue(signIn.IsOpen);
+            // A failed sign-in: busy while it runs, one at a time, then the short line.
+            apple.onClick.Invoke();
+            CollectionAssert.AreEqual(new[] { AccountProvider.Apple }, auth.SignIns);
+            Assert.AreEqual("Signing in…", settings.AccountText(AppSettingsPanel.AccountAppleRow));
+            Assert.IsFalse(apple.interactable, "busy");
+            settings.AccountProviderSignIn(AccountProvider.Apple);
+            Assert.AreEqual(1, auth.SignIns.Count, "one sign-in at a time");
+            auth.Finish(AccountSignInOutcome.Failed);
+            Assert.AreEqual("Not signed in", settings.AccountStatusText);
+            Assert.AreEqual("Sign in with Apple", settings.AccountText(AppSettingsPanel.AccountAppleRow));
+            Assert.IsTrue(apple.interactable);
 
-            auth.SignedIn = true;
-            settings.UseAccount(auth, new FakeInvoker().Invoke);
-            Assert.AreEqual("Sign out", settings.AccountText(AppSettingsPanel.AccountSignInRow));
-            Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
+            // A cancelled sheet says nothing.
+            apple.onClick.Invoke();
+            auth.Finish(AccountSignInOutcome.Cancelled);
+            Assert.AreEqual("", settings.AccountStatusText);
+
+            // Linked: the provider beside the header, Sign out, Delete account under it.
+            apple.onClick.Invoke();
+            auth.Finish(AccountSignInOutcome.Linked);
+            Assert.AreEqual(AccountLink.Apple, auth.Link);
+            Assert.AreEqual("Linked to Apple", settings.AccountStatusText);
+            Assert.IsFalse(apple.gameObject.activeSelf);
+            Assert.IsFalse(google.gameObject.activeSelf);
+            Assert.IsTrue(signOut.gameObject.activeSelf);
+            Assert.AreEqual("Sign out", settings.AccountText(AppSettingsPanel.AccountSignOutRow));
+            Assert.IsTrue(delete.gameObject.activeSelf);
             Assert.AreEqual("Delete account", settings.AccountText(AppSettingsPanel.AccountDeleteRow));
-            settings.AccountButton(AppSettingsPanel.AccountDeleteRow).onClick.Invoke();
+            delete.onClick.Invoke();
             Assert.IsTrue(_root.transform.Find(AccountDeletePanel.ObjectName).GetComponent<AccountDeletePanel>().IsOpen);
 
-            settings.AccountButton(AppSettingsPanel.AccountSignInRow).onClick.Invoke();
+            signOut.onClick.Invoke();
             Assert.AreEqual(1, auth.SignOuts);
-            Assert.AreEqual("Sign in", settings.AccountText(AppSettingsPanel.AccountSignInRow));
+            Assert.IsTrue(apple.gameObject.activeSelf, "a guest again");
+            Assert.AreEqual("", settings.AccountStatusText);
+
+            auth.SignedIn = true;
+            auth.Linked = AccountLink.Google;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual("Linked to Google", settings.AccountStatusText);
+            auth.Linked = AccountLink.Other;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual("Signed in", settings.AccountStatusText, "the emulator's e-mail user");
+            Assert.IsTrue(signOut.gameObject.activeSelf, "and it can sign out (owner's Play at c21851b had no sign-out row)");
+        }
+
+        [TestCase("tr", "Apple ile bağlı", "Google ile bağlı", "Giriş yapıldı", "Apple ile giriş", "Çıkış yap")]
+        [TestCase("de", "Mit Apple verbunden", "Mit Google verbunden", "Angemeldet", "Mit Apple anmelden", "Abmelden")]
+        public void Settings_AccountCopy_InTurkishAndGerman(string code, string apple, string google, string other, string signIn, string signOut)
+        {
+            AccountFeatures.SignIn = true;
+            Assert.IsTrue(LocaleService.TrySelect(code), code);
+            LocalizationSettings.StringDatabase.GetTableAsync(ShellContent.Table).WaitForCompletion();
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            var auth = new FakeAuthenticator();
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual(signIn, settings.AccountText(AppSettingsPanel.AccountAppleRow));
+            auth.SignedIn = true;
+            auth.Linked = AccountLink.Apple;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual(apple, settings.AccountStatusText);
+            Assert.AreEqual(signOut, settings.AccountText(AppSettingsPanel.AccountSignOutRow));
+            auth.Linked = AccountLink.Google;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual(google, settings.AccountStatusText);
+            auth.Linked = AccountLink.Other;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            Assert.AreEqual(other, settings.AccountStatusText);
         }
 
         [Test]
@@ -327,22 +407,38 @@ namespace LogistiCore.Tests
         {
             AccountFeatures.SignIn = true;
             var settings = AppSettingsPanel.Toggle(_shell.transform);
-            settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
+            var auth = new FakeAuthenticator { SignedIn = true, Linked = AccountLink.Apple };
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
             settings.Fit(1920f, 1080f);
             var vibration = settings.AudioRow(AppSettingsPanel.AudioVibration);
-            var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
+            var status = settings.AccountStatusRect;
+            var signOut = settings.AccountRow(AppSettingsPanel.AccountSignOutRow);
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
             var header = settings.AccountSectionRect;
-            Assert.Less(signIn.offsetMax.y, vibration.offsetMin.y, "below Vibration");
-            // İ9 fix: sign in sits after the Account header in the guide row's band, so delete keeps the whole
-            // effects band (half of it was too narrow for "Konto löschen").
-            Assert.AreEqual(settings.GuideRow.offsetMin.y, signIn.offsetMin.y, 0.01f, "level with the guide row");
-            Assert.AreEqual(vibration.offsetMax.x, signIn.offsetMax.x, 0.01f, "to the column's right edge");
-            Assert.GreaterOrEqual(signIn.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, "after the header's text");
+            Assert.Less(status.offsetMax.y, vibration.offsetMin.y, "below Vibration");
+            // İ9 fix, kept by G3: the status ("Linked to Apple") sits after the Account header in the guide row's band,
+            // so every button keeps the whole column (half of it was too narrow for "Konto löschen").
+            Assert.AreEqual(settings.GuideRow.offsetMin.y, status.offsetMin.y, 0.01f, "level with the guide row");
+            Assert.AreEqual(vibration.offsetMax.x, status.offsetMax.x, 0.01f, "to the column's right edge");
+            Assert.GreaterOrEqual(status.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, "after the header's text");
+            // G3: Sign out level with the effects row, Delete account a row and a gap under it, both across the column.
+            Assert.AreEqual(settings.EffectsRow.offsetMin.y, signOut.offsetMin.y, 0.01f, "sign out level with the effects row");
+            var step = settings.EffectsRow.offsetMin.y - settings.GuideRow.offsetMin.y;
+            Assert.AreEqual(signOut.offsetMin.y + step, delete.offsetMin.y, 0.01f, "delete a row under sign out");
+            Assert.AreEqual(vibration.offsetMin.x, signOut.offsetMin.x, 0.01f, "sign out from the column's left edge");
+            Assert.AreEqual(vibration.offsetMax.x, signOut.offsetMax.x, 0.01f, "to its right edge");
             Assert.AreEqual(vibration.offsetMin.x, delete.offsetMin.x, 0.01f, "delete from the column's left edge");
             Assert.AreEqual(vibration.offsetMax.x, delete.offsetMax.x, 0.01f, "to its right edge");
-            Assert.LessOrEqual(delete.offsetMax.y, signIn.offsetMin.y + 0.01f, "delete under sign in");
-            Assert.AreEqual(settings.EffectsRow.offsetMin.y, delete.offsetMin.y, 0.01f, "level with the effects row");
+
+            // A guest: Apple level with the effects row, Google under it, Delete account last.
+            auth.SignedIn = false;
+            auth.Linked = AccountLink.None;
+            settings.UseAccount(auth, new FakeInvoker().Invoke);
+            var apple = settings.AccountRow(AppSettingsPanel.AccountAppleRow);
+            var google = settings.AccountRow(AppSettingsPanel.AccountGoogleRow);
+            Assert.AreEqual(settings.EffectsRow.offsetMin.y, apple.offsetMin.y, 0.01f, "Apple level with the effects row");
+            Assert.AreEqual(apple.offsetMin.y + step, google.offsetMin.y, 0.01f, "Google under Apple");
+            Assert.AreEqual(google.offsetMin.y + step, delete.offsetMin.y, 0.01f, "Delete account last");
             // The rows are placed from the top of the card's scrolled content (owner, 21 Dec: the card keeps to its
             // frame and its rows scroll), so "inside" is inside that content.
             Assert.LessOrEqual(-delete.offsetMin.y, settings.ContentRect.rect.height, "inside the card's rows");
@@ -365,7 +461,10 @@ namespace LogistiCore.Tests
             Assert.IsTrue(delete.gameObject.activeInHierarchy);
             Assert.IsTrue(delete.interactable);
             Assert.AreEqual("Delete account", settings.AccountText(AppSettingsPanel.AccountDeleteRow));
-            Assert.AreEqual(flag, settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf, "sign in keeps its gate");
+            // v2.0 G3: with the flag, a signed-in player gets Sign out, a guest Apple and Google.
+            Assert.AreEqual(flag && signedIn, settings.AccountButton(AppSettingsPanel.AccountSignOutRow).gameObject.activeSelf, "sign out");
+            Assert.AreEqual(flag && !signedIn, settings.AccountButton(AppSettingsPanel.AccountAppleRow).gameObject.activeSelf, "Apple");
+            Assert.AreEqual(flag && !signedIn, settings.AccountButton(AppSettingsPanel.AccountGoogleRow).gameObject.activeSelf, "Google");
         }
 
         [Test]
@@ -445,21 +544,32 @@ namespace LogistiCore.Tests
                 if (!flag)
                     continue;
 
-                // With the flag on, sign in (and sign out) fits its row after the header, at the rows' text size.
-                // The label is measured at its own size and style (GlyphWidth), not with preferredWidth: see there.
-                var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
-                Assert.GreaterOrEqual(signIn.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, codes[i] + " sign in after the header's text");
-                var signInLabel = settings.AccountSignInLabel;
-                Assert.AreEqual(settings.EffectsLabel.fontSize, signInLabel.fontSize, codes[i] + " sign in at the rows' text size");
-                var room = card.x - signIn.offsetMin.x + signIn.offsetMax.x - signInLabel.rectTransform.offsetMin.x + signInLabel.rectTransform.offsetMax.x;
-                var signedIn = new FakeAuthenticator { SignedIn = true };
-                settings.UseAccount(signedIn, new FakeInvoker().Invoke);
-                AssertFittedTextSizes(settings, codes[i] + " signed in");
-                Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign out fits its row" + Measured(signInLabel));
-                signedIn.SignedIn = false;
-                settings.UseAccount(signedIn, new FakeInvoker().Invoke);
-                AssertFittedTextSizes(settings, codes[i] + " signed out");
-                Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign in fits its row" + Measured(signInLabel));
+                // With the flag on (v2.0 G3): the status fits its slot after the header, and Sign in with Apple /
+                // Google and Sign out fit the column's buttons, all at the rows' text size. Labels are measured at
+                // their own size and style (GlyphWidth), not with preferredWidth: see there.
+                var guest = new FakeAuthenticator();
+                settings.UseAccount(guest, new FakeInvoker().Invoke);
+                AssertFittedTextSizes(settings, codes[i] + " a guest");
+                int[] guestRows = { AppSettingsPanel.AccountAppleRow, AppSettingsPanel.AccountGoogleRow };
+                for (var r = 0; r < guestRows.Length; r++)
+                {
+                    var rowRect = settings.AccountRow(guestRows[r]);
+                    var rowLabel = rowRect.Find("Label").GetComponent<Text>();
+                    var rowRoom = card.x - rowRect.offsetMin.x + rowRect.offsetMax.x - rowLabel.rectTransform.offsetMin.x + rowLabel.rectTransform.offsetMax.x;
+                    Assert.LessOrEqual(GlyphWidth(rowLabel), rowRoom, codes[i] + " " + rowLabel.text + " fits its button" + Measured(rowLabel));
+                }
+
+                guest.SignedIn = true;
+                guest.Linked = AccountLink.Google;
+                settings.UseAccount(guest, new FakeInvoker().Invoke);
+                AssertFittedTextSizes(settings, codes[i] + " linked");
+                var status = settings.AccountStatusRect;
+                Assert.GreaterOrEqual(status.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, codes[i] + " status after the header's text");
+                var statusLabel = settings.AccountStatusLabel;
+                var statusRoom = card.x - status.offsetMin.x + status.offsetMax.x - statusLabel.rectTransform.offsetMin.x + statusLabel.rectTransform.offsetMax.x;
+                Assert.LessOrEqual(GlyphWidth(statusLabel), statusRoom, codes[i] + " the linked line fits" + Measured(statusLabel));
+                var signOutLabel = settings.AccountSignOutLabel;
+                Assert.AreEqual(settings.EffectsLabel.fontSize, signOutLabel.fontSize, codes[i] + " sign out at the rows' text size");
             }
         }
 
@@ -502,9 +612,9 @@ namespace LogistiCore.Tests
             // puts the sizes of the last Fit back and places the sign-in row after the header measured at its own size.
             AccountFeatures.SignIn = true;
             var settings = AppSettingsPanel.Toggle(_shell.transform);
-            settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
+            settings.UseAccount(new FakeAuthenticator { SignedIn = true, Linked = AccountLink.Apple }, new FakeInvoker().Invoke);
             settings.Fit(844f, 390f);
-            var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
+            var signIn = settings.AccountStatusRect;
             var signInLeft = signIn.offsetMin.x;
             var texts = settings.GetComponentsInChildren<Text>(true);
             for (var i = 0; i < texts.Length; i++)
@@ -512,7 +622,7 @@ namespace LogistiCore.Tests
 
             settings.KeepTextSizes();
             AssertFittedTextSizes(settings, "after an outside resize");
-            Assert.AreEqual(signInLeft, signIn.offsetMin.x, 0.01f, "sign in after the header measured at its own size");
+            Assert.AreEqual(signInLeft, signIn.offsetMin.x, 0.01f, "the status after the header measured at its own size");
         }
 
         /// <summary>
@@ -530,7 +640,8 @@ namespace LogistiCore.Tests
             Assert.Greater(settings.TitleTextSize, 0, context + ": fitted");
             Assert.AreEqual(row, settings.EffectsLabel.fontSize, context + ": effects row");
             Assert.AreEqual(row, settings.AccountDeleteLabel.fontSize, context + ": delete account at the rows' size ('" + settings.AccountDeleteLabel.text + "')");
-            Assert.AreEqual(row, settings.AccountSignInLabel.fontSize, context + ": sign in/out at the rows' size ('" + settings.AccountSignInLabel.text + "')");
+            Assert.AreEqual(row, settings.AccountSignOutLabel.fontSize, context + ": sign out at the rows' size ('" + settings.AccountSignOutLabel.text + "')");
+            Assert.AreEqual(row, settings.AccountStatusLabel.fontSize, context + ": the status at the rows' size ('" + settings.AccountStatusLabel.text + "')");
             Assert.AreEqual(section, settings.AccountSectionLabel.fontSize, context + ": Account header at the headers' size ('" + settings.AccountSectionLabel.text + "')");
             var reason = settings.AccountDeleteReason;
             Assert.IsNotNull(reason, context + ": the delete button's reason line");
@@ -717,7 +828,11 @@ namespace LogistiCore.Tests
             Action<AccountSignInResult> _done;
 
             public bool IsAvailable(AccountProvider provider) => Available.Contains(provider);
+            public AccountLink Linked;
             public bool IsSignedIn => SignedIn;
+
+            /// <summary>Signed in without a provider set reads as another provider (the emulator's e-mail user).</summary>
+            public AccountLink Link => !SignedIn ? AccountLink.None : Linked == AccountLink.None ? AccountLink.Other : Linked;
 
             public void SignIn(AccountProvider provider, Action<AccountSignInResult> done)
             {
@@ -728,7 +843,11 @@ namespace LogistiCore.Tests
             public void Finish(AccountSignInOutcome outcome)
             {
                 if (outcome == AccountSignInOutcome.SignedIn || outcome == AccountSignInOutcome.Linked)
+                {
                     SignedIn = true;
+                    Linked = SignIns[SignIns.Count - 1] == AccountProvider.Apple ? AccountLink.Apple : AccountLink.Google;
+                }
+
                 _done(new AccountSignInResult(outcome, "uid"));
             }
 
@@ -736,6 +855,7 @@ namespace LogistiCore.Tests
             {
                 SignOuts++;
                 SignedIn = false;
+                Linked = AccountLink.None;
             }
         }
     }
@@ -749,6 +869,59 @@ namespace LogistiCore.Tests
     /// </summary>
     public sealed class AccountLayoutTests
     {
+        [Test]
+        public void FirebaseLink_ReadsTheProviderIds()
+        {
+            Assert.AreEqual(AccountLink.Apple, FirebaseAccountAuthenticator.LinkOf(new[] { "google.com", "apple.com" }), "Apple first");
+            Assert.AreEqual(AccountLink.Google, FirebaseAccountAuthenticator.LinkOf(new[] { "google.com" }));
+            Assert.AreEqual(AccountLink.Other, FirebaseAccountAuthenticator.LinkOf(new[] { "password" }), "the emulator's e-mail user");
+            Assert.AreEqual(AccountLink.Other, FirebaseAccountAuthenticator.LinkOf(new string[0]));
+            Assert.AreEqual(AccountLink.None, new FirebaseAccountAuthenticator(() => null).Link, "no Firebase: no user");
+        }
+
+        [Test]
+        public void AccountRows_GuestGetsAppleGoogleDelete_LinkedGetsSignOutDelete_DeleteLast()
+        {
+            CollectionAssert.AreEqual(new[] { AppSettingsPanel.AccountDeleteRow }, AppSettingsPanel.AccountButtonOrder(false, AccountLink.Apple), "flag off: delete only");
+            CollectionAssert.AreEqual(new[] { AppSettingsPanel.AccountAppleRow, AppSettingsPanel.AccountGoogleRow, AppSettingsPanel.AccountDeleteRow }, AppSettingsPanel.AccountButtonOrder(true, AccountLink.None));
+            foreach (var link in new[] { AccountLink.Apple, AccountLink.Google, AccountLink.Other })
+                CollectionAssert.AreEqual(new[] { AppSettingsPanel.AccountSignOutRow, AppSettingsPanel.AccountDeleteRow }, AppSettingsPanel.AccountButtonOrder(true, link), link.ToString());
+        }
+
+        [Test]
+        public void AccountStatus_NamesTheLinkedProvider_OrAFailure()
+        {
+            Assert.AreEqual(ShellContent.AccountLinkedApple, AppSettingsPanel.AccountStatusKey(true, AccountLink.Apple, false));
+            Assert.AreEqual(ShellContent.AccountLinkedGoogle, AppSettingsPanel.AccountStatusKey(true, AccountLink.Google, true));
+            Assert.AreEqual(ShellContent.AccountLinkedOther, AppSettingsPanel.AccountStatusKey(true, AccountLink.Other, false));
+            Assert.AreEqual(ShellContent.AccountSignInFailedShort, AppSettingsPanel.AccountStatusKey(true, AccountLink.None, true));
+            Assert.AreEqual("", AppSettingsPanel.AccountStatusKey(true, AccountLink.None, false));
+            Assert.AreEqual("", AppSettingsPanel.AccountStatusKey(false, AccountLink.Apple, true), "flag off: no status");
+        }
+
+        [TestCase(844f, 390f, 1f, 2)]
+        [TestCase(844f, 390f, 1f, 1)]
+        [TestCase(932f, 430f, 1f, 2)]
+        [TestCase(2868f, 1320f, 3f, 2)]
+        public void CutRow_WithTheGuestsExtraRows_NeverEndsInAGap(float width, float height, float scale, int extraRows)
+        {
+            // The guest's Apple and Google rows (and a linked player's Sign out) are bands too: wherever the card's
+            // edge falls among the rows, it ends inside a row with at least a third of it showing, never in a gap.
+            var m = AppSettingsPanel.Measure(width, height, scale);
+            var bands = AppSettingsPanel.RowBands(m.Row, m.Pad, m.Gap, extraRows);
+            Assert.AreEqual((AppSettingsPanel.LanguageCount + 2 + extraRows) * 2, bands.Length);
+            var last = bands[bands.Length - 1];
+            for (var shown = bands[0] + m.Row; shown < last; shown += 0.5f)
+            {
+                var cut = AppSettingsPanel.CutRow(shown, m.Row, m.Pad, m.Gap, extraRows);
+                Assert.LessOrEqual(cut, shown + 0.01f, "never taller than the room at " + shown);
+                var inRow = false;
+                for (var i = 0; i < bands.Length; i += 2)
+                    inRow |= cut >= bands[i] + m.Row / 3f - 0.01f && cut <= bands[i + 1] + 0.01f;
+                Assert.IsTrue(inRow, "edge " + shown + " ends at " + cut + ", in a gap or a sliver");
+            }
+        }
+
         [TestCase(844f, 390f, 1f)]
         [TestCase(932f, 430f, 1f)]
         [TestCase(1920f, 1080f, 1f)]

@@ -310,6 +310,22 @@ MonoBehaviour:
     m_Localized: "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir."
     m_Metadata:
       m_Items: []
+  - m_Id: 372236410
+    m_Localized: "Apple ile ba\u011Fl\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Localized: "Google ile ba\u011Fl\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Localized: "Giri\u015F yap\u0131ld\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Localized: "Giri\u015F yap\u0131lamad\u0131"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

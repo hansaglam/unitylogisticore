@@ -69,8 +69,8 @@ namespace LogistiCore.Localization
         public const string SettingsPercent = "shell.settings.percent";
 
         // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Sign in / Sign out show
-        // only while AccountFeatures.SignIn is on (off until the live launch); since İ9 (21 Dec) the Account section
-        // and Delete account show for every player, guests included.
+        // only while AccountFeatures.SignIn is on (on for v2.0, plan G3); since İ9 (21 Dec) the Account section and
+        // Delete account show for every player, guests included.
         public const string AccountSection = "shell.account.section";
         public const string AccountSignIn = "shell.account.sign_in";
         public const string AccountSignOut = "shell.account.sign_out";
@@ -81,6 +81,11 @@ namespace LogistiCore.Localization
         public const string SignInGoogle = "shell.account.sign_in_google";
         public const string SignInBusy = "shell.account.sign_in_busy";
         public const string SignInFailed = "shell.account.sign_in_failed";
+        // v2.0 G3 (21 Dec): the Account section's status beside its header: the linked provider, or a short failure.
+        public const string AccountLinkedApple = "shell.account.linked_apple";
+        public const string AccountLinkedGoogle = "shell.account.linked_google";
+        public const string AccountLinkedOther = "shell.account.linked_other";
+        public const string AccountSignInFailedShort = "shell.account.sign_in_failed_short";
         public const string DeleteTitle = "shell.account.delete_title";
         public const string DeleteBody = "shell.account.delete_body";
         public const string DeletePrompt = "shell.account.delete_prompt";
@@ -139,6 +144,10 @@ namespace LogistiCore.Localization
             SignInGoogle,
             SignInBusy,
             SignInFailed,
+            AccountLinkedApple,
+            AccountLinkedGoogle,
+            AccountLinkedOther,
+            AccountSignInFailedShort,
             DeleteTitle,
             DeleteBody,
             DeletePrompt,
@@ -222,6 +231,10 @@ namespace LogistiCore.Localization
             new Line(SignInGoogle, "Sign in with Google", "Google ile giriş", "Mit Google anmelden"),
             new Line(SignInBusy, "Signing in…", "Giriş yapılıyor…", "Anmeldung läuft…"),
             new Line(SignInFailed, "Sign-in did not work. Try again.", "Giriş yapılamadı. Tekrar dene.", "Anmeldung fehlgeschlagen. Versuche es erneut."),
+            new Line(AccountLinkedApple, "Linked to Apple", "Apple ile bağlı", "Mit Apple verbunden"),
+            new Line(AccountLinkedGoogle, "Linked to Google", "Google ile bağlı", "Mit Google verbunden"),
+            new Line(AccountLinkedOther, "Signed in", "Giriş yapıldı", "Angemeldet"),
+            new Line(AccountSignInFailedShort, "Not signed in", "Giriş yapılamadı", "Nicht angemeldet"),
             new Line(DeleteTitle, "Delete account?", "Hesap silinsin mi?", "Konto löschen?"),
             new Line(DeleteBody, "Your company, fleet, facility, deliveries, money and score are deleted for good. This cannot be undone.", "Şirketin, filon, tesisin, teslimatların, paran ve puanın kalıcı olarak silinir. Bu işlem geri alınamaz.", "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld und Punkte werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden."),
             new Line(DeletePrompt, "Type {0} to confirm", "Onaylamak için {0} yaz", "Zur Bestätigung {0} eingeben"),

@@ -368,10 +368,16 @@ namespace LogistiCore.Tests
             // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
             var card = panel.ContentRect;
 
-            // The card keeps its height (the Sound column is shorter than the left one) and fits the screen.
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f;
+            // The card keeps its height (the Sound column is shorter than the left one) and fits the screen. v2.0 G3:
+            // every Account button past the first (a guest's Apple and Google above Delete account) adds a row and a
+            // gap under the effects row's band; the shown card keeps to its frame and the rows scroll (cbd7752).
+            var accountButtons = 0;
+            for (var i = 0; i < AppSettingsPanel.AccountRowCount; i++)
+                accountButtons += panel.AccountButton(i).gameObject.activeSelf ? 1 : 0;
+            Assert.GreaterOrEqual(accountButtons, 1, "Delete account at least");
+            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f + (accountButtons - 1) * 1.2f;
             Assert.AreEqual(row * units, card.rect.height, 0.5f, "card height at " + screen);
-            Assert.LessOrEqual(card.rect.height, canvasH * 0.94f + 0.5f);
+            Assert.LessOrEqual(panel.CardRect.sizeDelta.y, canvasH * 0.94f + 0.5f);
             Assert.LessOrEqual(card.rect.width, canvasW * 0.9f + 0.5f, "card fits the width at " + screen);
 
             // The approved rows keep their height and width.

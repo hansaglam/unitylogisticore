@@ -14,8 +14,8 @@ namespace LogistiCore.EditorTools
     /// İ7 Play Mode tool against the local emulators only (same gate as Emulator Auth Test): signs in with Google or
     /// Apple using the Auth emulator's JSON ID tokens, calls ensurePlayerIdentity, deletes the account with
     /// deleteMyAccount (typed confirmation, one call per click, never retried) and signs out. "Flag on" turns
-    /// <see cref="AccountFeatures.SignIn"/> on for this Play session only (it resets when Play starts again) and
-    /// registers the emulator token sources, so Settings shows its account rows and the sign-in panel its buttons.
+    /// <see cref="AccountFeatures.SignIn"/> on (its v2.0 value since plan G3; Play resets it to that) and registers the
+    /// emulator token sources for this Play session, so Settings' Apple and Google buttons and the sign-in panel work.
     /// The game's own delete call stays behind LIVE_HOLD; this window calls the emulator directly.
     /// </summary>
     public sealed class AccountEmulatorTestWindow : EditorWindow
@@ -83,7 +83,7 @@ namespace LogistiCore.EditorTools
                 EditorGUILayout.HelpBox(fault ?? NotEmulator, MessageType.Warning);
 
             EditorGUI.BeginDisabledGroup(true);
-            EditorGUILayout.TextField("Flag (AccountFeatures.SignIn)", AccountFeatures.SignIn ? "on (this Play session)" : "off");
+            EditorGUILayout.TextField("Flag (AccountFeatures.SignIn)", AccountFeatures.SignIn ? "on" : "off");
             EditorGUILayout.TextField("Signed in", CurrentUserLabel());
             EditorGUI.EndDisabledGroup();
 

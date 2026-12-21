@@ -189,9 +189,10 @@ namespace LogistiCore.Tests
             var effectsBottom = -effects.anchoredPosition.y + effects.rect.height;
             Assert.LessOrEqual(effectsBottom, card.rect.height + 0.5f, "inside the card at " + screen);
 
-            // The card still fits the screen.
+            // The card still fits the screen. Since the card keeps to its frame and its rows scroll (cbd7752), and a
+            // guest's Apple and Google rows make the rows taller (v2.0 G3), that is the shown card, not its rows.
             var canvasHeight = screen.y / scale;
-            Assert.LessOrEqual(card.rect.height, canvasHeight * 0.94f + 0.5f, "card fits at " + screen);
+            Assert.LessOrEqual(panel.CardRect.sizeDelta.y, canvasHeight * 0.94f + 0.5f, "card fits at " + screen);
 
             // The longest label and level fit their boxes, at a readable size, and the boxes do not overlap.
             var label = panel.EffectsLabel;

@@ -303,6 +303,22 @@ MonoBehaviour:
     m_Key: shell.account.delete_guest
     m_Metadata:
       m_Items: []
+  - m_Id: 372236410
+    m_Key: shell.account.linked_apple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Key: shell.account.linked_google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Key: shell.account.linked_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Key: shell.account.sign_in_failed_short
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

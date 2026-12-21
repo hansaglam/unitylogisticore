@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Localization;
 using LogistiCore.Map;
@@ -36,6 +38,7 @@ namespace LogistiCore.Tests
             _canvas = null;
             if (LocaleService.IsReady)
                 LocaleService.TrySelect(LocaleCodes.English);
+            AccountFeatures.SignIn = AccountFeatures.V20Default;
         }
 
         [TestCase(844f, 390f, LocaleCodes.English)]
@@ -156,7 +159,11 @@ namespace LogistiCore.Tests
         public void EveryRow_ScrollsFullyIntoView_At844x390(string code)
         {
             Assert.IsTrue(LocaleService.TrySelect(code), code);
+            // v2.0 (G3): the account rows are on; a guest has Apple, Google and Delete account, the most rows.
+            AccountFeatures.SignIn = true;
             var settings = Open(844f, 390f, out _, out _);
+            Assert.IsTrue(settings.AccountRow(AppSettingsPanel.AccountAppleRow).gameObject.activeSelf, "a guest's Apple row");
+            Assert.IsTrue(settings.AccountRow(AppSettingsPanel.AccountGoogleRow).gameObject.activeSelf, "a guest's Google row");
             var scroll = settings.BodyScroll;
             Assert.IsTrue(scroll.vertical, code + " the rows are taller than the card: the body scrolls");
             Assert.IsFalse(scroll.horizontal);
@@ -231,16 +238,25 @@ namespace LogistiCore.Tests
             }
         }
 
-        /// <summary>The card's rows, top to bottom per column, Delete account last.</summary>
+        /// <summary>The card's rows, top to bottom per column, every shown Account button, Delete account last.</summary>
         static RectTransform[] Rows(AppSettingsPanel settings)
         {
-            return new[]
+            var rows = new List<RectTransform>
             {
                 settings.LanguageRow(0), settings.LanguageRow(1), settings.LanguageRow(2),
                 settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx), settings.AudioRow(AppSettingsPanel.AudioVibration),
-                settings.GuideRow, settings.AccountSectionRect, settings.EffectsRow,
-                settings.AccountRow(AppSettingsPanel.AccountDeleteRow)
+                settings.GuideRow, settings.AccountSectionRect, settings.EffectsRow
             };
+            int[] account = { AppSettingsPanel.AccountAppleRow, AppSettingsPanel.AccountGoogleRow, AppSettingsPanel.AccountSignOutRow };
+            for (var i = 0; i < account.Length; i++)
+            {
+                var row = settings.AccountRow(account[i]);
+                if (row != null && row.gameObject.activeSelf)
+                    rows.Add(row);
+            }
+
+            rows.Add(settings.AccountRow(AppSettingsPanel.AccountDeleteRow));
+            return rows.ToArray();
         }
 
         /// <summary>True when <paramref name="row"/> shows whole between the title band and the card's bottom edge.</summary>

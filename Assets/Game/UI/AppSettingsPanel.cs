@@ -27,11 +27,11 @@ namespace LogistiCore.UI
     /// (anonymous) included: its header (the same icon-and-label style as Language and Sound) level with the guide
     /// row, and under it, level with the effects row, the destructive "Delete account" button (the button kit's
     /// irreversible secondary button, <see cref="UiButtons.Secondary"/>, warning colour). It opens
-    /// <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says. The İ7 "Sign in" /
-    /// "Sign out" row (opens <see cref="AccountSignInPanel"/>) keeps its gate: only with the flag on, and then it
-    /// sits in the header's band, right of the "Account" header, up to the column's right edge. The delete button
-    /// always spans the whole column (half of it was too narrow for the German label), with the flag on or off. The card
-    /// keeps its size, so nothing moves or shrinks on short screens.
+    /// <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says. v2.0 G3 (owner, 21 Dec), with
+    /// the flag on: a guest gets "Sign in with Apple" and "Sign in with Google" from the effects row's band down the
+    /// column, Delete account under them; a linked player reads "Linked to Apple" / "Linked to Google" beside the
+    /// header and gets "Sign out", Delete account under it. Delete account is always the last row and spans the whole
+    /// column (half of it was too narrow for the German label). Extra rows make the scrolled rows taller.
     /// One design pattern (owner, 21 Dec): Settings is a card like the Fleet screen's, centred on a dark scrim
     /// (<see cref="OverlayWidgets.Dim"/>) that lets the map show faintly instead of the opaque full-screen ground.
     /// The card is the Fleet glass's bordered, round-cornered panel (<see cref="UiGlass"/>: shadow, line, top light)
@@ -55,15 +55,23 @@ namespace LogistiCore.UI
         public const string MusicName = "SettingsMusic";
         public const string SfxName = "SettingsSfx";
         public const string VibrationName = "SettingsVibration";
-        public const string AccountSignInName = "SettingsAccountSignIn";
+        public const string AccountSignOutName = "SettingsAccountSignOut";
+        public const string AccountAppleName = "SettingsAccountApple";
+        public const string AccountGoogleName = "SettingsAccountGoogle";
+        public const string AccountStatusName = "SettingsAccountStatus";
         public const string AccountDeleteName = "SettingsAccountDelete";
         public const string AccountSectionName = "SettingsAccountSection";
         public const string AccountSectionIconName = "AccountIcon";
 
-        /// <summary>The Account section's two buttons: the İ7 sign-in row and the İ9 delete button.</summary>
-        public const int AccountSignInRow = 0;
+        /// <summary>
+        /// The Account section's buttons (v2.0 G3): Sign out (a linked player), the İ9 delete button (everyone), and
+        /// Sign in with Apple / with Google (a guest). The first and the last two follow <see cref="AccountFeatures.SignIn"/>.
+        /// </summary>
+        public const int AccountSignOutRow = 0;
         public const int AccountDeleteRow = 1;
-        public const int AccountRowCount = 2;
+        public const int AccountAppleRow = 2;
+        public const int AccountGoogleRow = 3;
+        public const int AccountRowCount = 4;
 
         /// <summary>The Sound column's rows, top to bottom.</summary>
         public const int AudioMusic = 0;
@@ -148,7 +156,7 @@ namespace LogistiCore.UI
         RectTransform _closeRect;
         Image _sectionIcon;
         /// <summary>The language rows: English, Türkçe, Deutsch.</summary>
-        const int LanguageCount = 3;
+        internal const int LanguageCount = 3;
 
         readonly RectTransform[] _rows = new RectTransform[LanguageCount];
         Vector2Int _fittedScreen;
@@ -189,6 +197,14 @@ namespace LogistiCore.UI
         float _accountGap;
         float _accountSignInTop;
         float _accountHeaderLeft;
+        RectTransform _accountStatus;
+        Text _accountStatusLabel;
+        Image _accountStatusIcon;
+        bool _accountBusy;
+        bool _accountFailed;
+        int _accountBusyRow = -1;
+        int _fittedAccountRows = -1;
+        Rect _fittedSafe;
         float _cardUnit;
         RectTransform _closeFace;
         // The text sizes of the last Fit (0 before it): the panel owns them and puts them back (KeepTextSizes).
@@ -427,7 +443,12 @@ namespace LogistiCore.UI
         public string AccountSectionText => _accountSection != null ? _accountSection.text : string.Empty;
         internal RectTransform AccountSectionRect => _accountSection != null ? _accountSection.rectTransform : null;
         internal Text AccountDeleteLabel => _accountLabels[AccountDeleteRow];
-        internal Text AccountSignInLabel => _accountLabels[AccountSignInRow];
+        internal Text AccountSignOutLabel => _accountLabels[AccountSignOutRow];
+
+        /// <summary>The status beside the Account header: the linked provider, or a short failure line; empty when hidden.</summary>
+        public string AccountStatusText => _accountStatus != null && _accountStatus.gameObject.activeSelf ? _accountStatusLabel.text : string.Empty;
+        internal RectTransform AccountStatusRect => _accountStatus;
+        internal Text AccountStatusLabel => _accountStatusLabel;
         internal Text AccountSectionLabel => _accountSection;
 
         /// <summary>
@@ -458,26 +479,68 @@ namespace LogistiCore.UI
             PaintAccount();
         }
 
-        /// <summary>The sign-in row's tap: signs out when signed in, else opens the sign-in panel.</summary>
-        public AccountSignInPanel AccountSignIn()
+        /// <summary>Sign out's tap (a linked player): signs out and shows the guest's buttons again.</summary>
+        public void AccountSignOut()
         {
-            if (!AccountFeatures.SignIn)
-                return null;
-            if (Authenticator.IsSignedIn)
+            if (!AccountFeatures.SignIn || Authenticator.Link == AccountLink.None)
+                return;
+            Authenticator.SignOut();
+            _accountFailed = false;
+            PaintAccount();
+        }
+
+        /// <summary>
+        /// Sign in with Apple's or Google's tap (a guest): one sign-in at a time, only with the provider's token source;
+        /// a guest's company is linked, not replaced (<see cref="FirebaseAccountAuthenticator"/>). The tapped button says
+        /// "Signing in…" meanwhile; a failure shows the short line beside the header, a cancel shows nothing.
+        /// </summary>
+        internal void AccountProviderSignIn(AccountProvider provider)
+        {
+            if (!AccountFeatures.SignIn || _accountBusy || Authenticator.Link != AccountLink.None || !Authenticator.IsAvailable(provider))
+                return;
+            _accountBusy = true;
+            _accountFailed = false;
+            _accountBusyRow = provider == AccountProvider.Apple ? AccountAppleRow : AccountGoogleRow;
+            PaintAccount();
+            Authenticator.SignIn(provider, OnAccountSignedIn);
+        }
+
+        void OnAccountSignedIn(AccountSignInResult result)
+        {
+            _accountBusy = false;
+            _accountBusyRow = -1;
+            if (this == null)
+                return;
+            _accountFailed = !result.Succeeded && result.Outcome != AccountSignInOutcome.Cancelled;
+            PaintAccount();
+        }
+
+        /// <summary>The Account section's buttons below its header, top to bottom, for the flag and the link; Delete account last.</summary>
+        internal static int[] AccountButtonOrder(bool flag, AccountLink link)
+        {
+            if (!flag)
+                return new[] { AccountDeleteRow };
+            if (link != AccountLink.None)
+                return new[] { AccountSignOutRow, AccountDeleteRow };
+            return new[] { AccountAppleRow, AccountGoogleRow, AccountDeleteRow };
+        }
+
+        /// <summary>The status key beside the Account header: the linked provider, else a failure; empty for none.</summary>
+        internal static string AccountStatusKey(bool flag, AccountLink link, bool failed)
+        {
+            if (!flag)
+                return string.Empty;
+            switch (link)
             {
-                Authenticator.SignOut();
-                PaintAccount();
-                return null;
+                case AccountLink.Apple:
+                    return ShellContent.AccountLinkedApple;
+                case AccountLink.Google:
+                    return ShellContent.AccountLinkedGoogle;
+                case AccountLink.Other:
+                    return ShellContent.AccountLinkedOther;
             }
 
-            var panel = AccountOverlay.FindOrCreate<AccountSignInPanel>(transform, AccountSignInPanel.ObjectName);
-            if (panel == null)
-                return null;
-            panel.UseAuthenticator(Authenticator);
-            panel.SignedIn -= PaintAccount;
-            panel.SignedIn += PaintAccount;
-            panel.SetOpen(true);
-            return panel;
+            return failed ? ShellContent.AccountSignInFailedShort : string.Empty;
         }
 
         /// <summary>
@@ -505,16 +568,30 @@ namespace LogistiCore.UI
             if (_account[0] == null)
                 return;
             var on = AccountFeatures.SignIn;
-            SetActive(_account[AccountSignInRow].gameObject, on);
-            SetActive(_account[AccountDeleteRow].gameObject, true);
+            var link = on ? Authenticator.Link : AccountLink.None;
+            var order = AccountButtonOrder(on, link);
+            for (var i = 0; i < AccountRowCount; i++)
+                SetActive(_account[i].gameObject, System.Array.IndexOf(order, i) >= 0);
             Copy(_accountSection, ShellContent.AccountSection);
             Copy(_accountLabels[AccountDeleteRow], ShellContent.AccountDelete);
-            PlaceAccountButtons();
-            if (!on)
-                return;
-            var signedIn = Authenticator.IsSignedIn;
-            _accountLabels[AccountSignInRow].text = FacilityHud.Lookup(ShellContent.Table, signedIn ? ShellContent.AccountSignOut : ShellContent.AccountSignIn);
-            _accountIcons[AccountSignInRow].sprite = UiIcons.Get(signedIn ? UiIcons.SignOut : UiIcons.SignIn);
+            Copy(_accountLabels[AccountSignOutRow], ShellContent.AccountSignOut);
+            Copy(_accountLabels[AccountAppleRow], _accountBusyRow == AccountAppleRow ? ShellContent.SignInBusy : ShellContent.SignInApple);
+            Copy(_accountLabels[AccountGoogleRow], _accountBusyRow == AccountGoogleRow ? ShellContent.SignInBusy : ShellContent.SignInGoogle);
+            _account[AccountAppleRow].interactable = !_accountBusy && Authenticator.IsAvailable(AccountProvider.Apple);
+            _account[AccountGoogleRow].interactable = !_accountBusy && Authenticator.IsAvailable(AccountProvider.Google);
+            var status = AccountStatusKey(on, link, _accountFailed);
+            SetActive(_accountStatus.gameObject, status.Length > 0);
+            if (status.Length > 0)
+            {
+                Copy(_accountStatusLabel, status);
+                _accountStatusIcon.sprite = UiIcons.Get(link != AccountLink.None ? UiIcons.Check : UiIcons.SignIn);
+            }
+
+            // A different number of rows changes the card's height: lay it out again.
+            if (_fittedAccountRows >= 0 && order.Length != _fittedAccountRows && _fittedScreen.x > 0)
+                Fit(_fittedScreen.x, _fittedScreen.y, _fittedSafe);
+            else
+                PlaceAccountButtons();
         }
 
         /// <summary>
@@ -529,9 +606,11 @@ namespace LogistiCore.UI
                 return;
             var headerEnd = _accountHeaderLeft + (_accountSection != null ? _accountSection.preferredWidth : 0f);
             var slots = AccountLayout(_card.sizeDelta.x, _accountLeft, _accountRight, headerEnd, _accountGap);
-            Place((RectTransform)_account[AccountDeleteRow].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop, _accountHeight);
-            if (AccountFeatures.SignIn)
-                Place((RectTransform)_account[AccountSignInRow].transform, slots.SignInLeft, slots.SignInRight, _accountSignInTop, _accountHeight);
+            var order = AccountButtonOrder(AccountFeatures.SignIn, AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None);
+            for (var i = 0; i < order.Length; i++)
+                Place((RectTransform)_account[order[i]].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop + i * (_accountHeight + _accountGap), _accountHeight);
+            if (_accountStatus != null)
+                Place(_accountStatus, slots.SignInLeft, slots.SignInRight, _accountSignInTop, _accountHeight);
         }
 
         /// <summary>The Account section's two slots, as insets from the card's left and right edges.</summary>
@@ -632,10 +711,10 @@ namespace LogistiCore.UI
         /// The tops and bottoms (from the content's top) of the rows of the left column, which the right column's rows
         /// sit level with: three languages, the guide row, the effects row.
         /// </summary>
-        static float[] RowBands(float row, float pad, float gap)
+        internal static float[] RowBands(float row, float pad, float gap, int extraRows)
         {
             var rowsTop = pad * 0.5f + row + row * 0.75f + gap;
-            var bands = new float[(LanguageCount + 2) * 2];
+            var bands = new float[(LanguageCount + 2 + extraRows) * 2];
             for (var i = 0; i < LanguageCount; i++)
             {
                 bands[i * 2] = rowsTop + i * (row + gap);
@@ -647,6 +726,14 @@ namespace LogistiCore.UI
             bands[LanguageCount * 2 + 1] = guide + row;
             bands[LanguageCount * 2 + 2] = guide + row + gap;
             bands[LanguageCount * 2 + 3] = guide + row + gap + row;
+            // The Account section's further buttons, under the effects row's band in the Sound column.
+            for (var i = 0; i < extraRows; i++)
+            {
+                var top = guide + (row + gap) * (2 + i);
+                bands[(LanguageCount + 2 + i) * 2] = top;
+                bands[(LanguageCount + 2 + i) * 2 + 1] = top + row;
+            }
+
             return bands;
         }
 
@@ -655,9 +742,9 @@ namespace LogistiCore.UI
         /// from the top) would fall in a gap, or show under a third of the next row, it moves up into the row above,
         /// cutting it in half, so a scrolling card always ends on a cut row.
         /// </summary>
-        internal static float CutRow(float shown, float row, float pad, float gap)
+        internal static float CutRow(float shown, float row, float pad, float gap, int extraRows = 0)
         {
-            var bands = RowBands(row, pad, gap);
+            var bands = RowBands(row, pad, gap, extraRows);
             for (var i = 0; i < bands.Length; i += 2)
             {
                 var top = bands[i];
@@ -826,6 +913,7 @@ namespace LogistiCore.UI
         {
             BuildIfNeeded();
             _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            _fittedSafe = safeArea;
             var canvas = GetComponentInParent<Canvas>();
             var scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
             if (scale < 0.0001f)
@@ -839,7 +927,12 @@ namespace LogistiCore.UI
             var title = measure.Title;
             var section = measure.Section;
             var cardW = measure.CardWidth;
-            var cardH = measure.CardHeight;
+            // The Account section's buttons run down the Sound column from the effects row's band; each one past
+            // the first makes the rows a row and a gap taller (v2.0 G3: a guest has Apple, Google, Delete account).
+            var accountRows = AccountButtonOrder(AccountFeatures.SignIn, AccountFeatures.SignIn ? Authenticator.Link : AccountLink.None).Length;
+            _fittedAccountRows = accountRows;
+            var extraRows = accountRows - 1;
+            var cardH = measure.CardHeight + extraRows * (measure.Row + measure.Gap);
             var leftRight = measure.SoundLeft;
             var rightLeft = measure.SoundLeft;
 
@@ -847,7 +940,7 @@ namespace LogistiCore.UI
             var frame = Frame(screenWidth, screenHeight, safeArea);
             var shown = Mathf.Min(cardH, Mathf.Max(row * 2f, frame.height / scale));
             if (cardH > shown + 0.5f)
-                shown = CutRow(shown, row, pad, gap);
+                shown = CutRow(shown, row, pad, gap, extraRows);
             _card.sizeDelta = new Vector2(cardW, shown);
             _card.anchoredPosition = (frame.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
             _content.offsetMin = new Vector2(0f, -cardH);
@@ -949,8 +1042,8 @@ namespace LogistiCore.UI
             _accountSectionIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(headerTop + (sectionH - iconSize) * 0.5f));
             Pin(_accountSection.rectTransform, measure.AccountHeaderLeft, -headerTop, -pad, sectionH);
 
-            // The buttons (PlaceAccountButtons): sign in (flag on) beside the header in the guide row's band, delete
-            // across the whole column level with the effects row, the card's lowest element.
+            // The Account section (PlaceAccountButtons): the status beside the header in the guide row's band; the
+            // buttons across the whole column from the effects row's band down, a row and a gap apart, Delete last.
             _accountLeft = rightLeft;
             _accountRight = pad;
             _accountHeaderLeft = measure.AccountHeaderLeft;
@@ -958,10 +1051,19 @@ namespace LogistiCore.UI
             _accountTop = guideTop + row + gap;
             _accountHeight = row;
             _accountGap = gap;
-            Pin(_accountLabels[AccountSignInRow].rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
-            var accountIcon = _accountIcons[AccountSignInRow].rectTransform;
-            accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            for (var i = 0; i < AccountRowCount; i++)
+            {
+                if (i == AccountDeleteRow)
+                    continue;
+                Pin(_accountLabels[i].rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
+                var accountIcon = _accountIcons[i].rectTransform;
+                accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+                accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            }
+
+            Pin(_accountStatusLabel.rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
+            _accountStatusIcon.rectTransform.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            _accountStatusIcon.rectTransform.anchoredPosition = new Vector2(pad * 0.6f, 0f);
             var unit = DeleteButtonUnit(label);
             if (Mathf.Abs(unit - _deleteUnit) > 0.0005f)
                 BuildDeleteButton(unit);
@@ -1031,6 +1133,7 @@ namespace LogistiCore.UI
             // The delete button's label too: the kit made it at this size (DeleteButtonUnit), the shell's relayout does not keep it.
             for (var i = 0; i < AccountRowCount; i++)
                 changed |= Resize(_accountLabels[i], _labelSize);
+            changed |= Resize(_accountStatusLabel, _labelSize);
 
             // The button's reason line keeps the kit's designed size at the button's unit; it is under the delete
             // button, so it does not move the account row (no relayout for it).
@@ -1302,22 +1405,16 @@ namespace LogistiCore.UI
             accountIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
             _accountSection = Label(body, AccountSectionName, font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
 
-            var signInRow = Box(body, AccountSignInName, Row);
-            Place(signInRow, 24f, 24f, 136f + AudioRowCount * 76f + 12f, 64f);
-            var signIn = signInRow.gameObject.AddComponent<Button>();
-            signIn.targetGraphic = signInRow.GetComponent<Image>();
-            signIn.onClick.AddListener(() => AccountSignIn());
-            _account[AccountSignInRow] = signIn;
-            _accountIcons[AccountSignInRow] = Glyph(signInRow, "Icon", UiIcons.Get(UiIcons.SignIn), MapHudPalette.Accent);
-            var signInIcon = _accountIcons[AccountSignInRow].rectTransform;
-            signInIcon.anchorMin = new Vector2(0f, 0.5f);
-            signInIcon.anchorMax = new Vector2(0f, 0.5f);
-            signInIcon.pivot = new Vector2(0f, 0.5f);
-            signInIcon.sizeDelta = new Vector2(32f, 32f);
-            signInIcon.anchoredPosition = new Vector2(20f, 0f);
-            _accountLabels[AccountSignInRow] = Label(signInRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-            Pin(_accountLabels[AccountSignInRow].rectTransform, 64f, 0f, -20f, 64f, true);
-            signInRow.gameObject.SetActive(false);
+            AccountRowButton(body, AccountSignOutRow, AccountSignOutName, UiIcons.SignOut, font, () => AccountSignOut());
+            AccountRowButton(body, AccountAppleRow, AccountAppleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Apple));
+            AccountRowButton(body, AccountGoogleRow, AccountGoogleName, UiIcons.SignIn, font, () => AccountProviderSignIn(AccountProvider.Google));
+            // The status beside the header: the row's look without its plate, not a button.
+            _accountStatus = Box(body, AccountStatusName, OverlayWidgets.Clear);
+            _accountStatus.GetComponent<Image>().raycastTarget = false;
+            _accountStatusIcon = RowIcon(_accountStatus, UiIcons.Check);
+            _accountStatusLabel = Label(_accountStatus, "Label", font, 24, FontStyle.Normal, MapHudPalette.TextMuted);
+            Pin(_accountStatusLabel.rectTransform, 64f, 0f, -20f, 64f, true);
+            _accountStatus.gameObject.SetActive(false);
             // Made again at the rows' size by the first Fit.
             BuildDeleteButton(DeleteButtonUnit(24));
 
@@ -1592,6 +1689,33 @@ namespace LogistiCore.UI
             var text = FacilityHud.Lookup(ShellContent.Table, key);
             if (text.Length > 0)
                 label.text = text;
+        }
+
+        /// <summary>An Account row button like the other rows: the row plate, an icon on the left, a bold label.</summary>
+        void AccountRowButton(Transform parent, int index, string name, string icon, Font font, UnityEngine.Events.UnityAction tap)
+        {
+            var rowRect = Box(parent, name, Row);
+            Place(rowRect, 24f, 24f, 136f + AudioRowCount * 76f + 12f, 64f);
+            var button = rowRect.gameObject.AddComponent<Button>();
+            button.targetGraphic = rowRect.GetComponent<Image>();
+            button.onClick.AddListener(tap);
+            _account[index] = button;
+            _accountIcons[index] = RowIcon(rowRect, icon);
+            _accountLabels[index] = Label(rowRect, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_accountLabels[index].rectTransform, 64f, 0f, -20f, 64f, true);
+            rowRect.gameObject.SetActive(false);
+        }
+
+        Image RowIcon(RectTransform rowRect, string icon)
+        {
+            var glyph = Glyph(rowRect, "Icon", UiIcons.Get(icon), MapHudPalette.Accent);
+            var rect = glyph.rectTransform;
+            rect.anchorMin = new Vector2(0f, 0.5f);
+            rect.anchorMax = new Vector2(0f, 0.5f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(32f, 32f);
+            rect.anchoredPosition = new Vector2(20f, 0f);
+            return glyph;
         }
 
         static RectTransform Box(Transform parent, string name, Color color)

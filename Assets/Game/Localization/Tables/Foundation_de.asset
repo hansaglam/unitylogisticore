@@ -310,6 +310,22 @@ MonoBehaviour:
     m_Localized: "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Ger\u00E4t verloren."
     m_Metadata:
       m_Items: []
+  - m_Id: 372236410
+    m_Localized: "Mit Apple verbunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Localized: "Mit Google verbunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Localized: "Angemeldet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Localized: "Nicht angemeldet"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
