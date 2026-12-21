@@ -1931,7 +1931,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Chosen once. Your facility moves here and the 2 nearest cities open for free."
+    m_Localized: "Chosen once. Your facility moves here and the nearest cities open for free."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007

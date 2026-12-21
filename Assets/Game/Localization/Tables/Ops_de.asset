@@ -1931,7 +1931,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000006
-    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die 2 n\xE4chsten St\xE4dte \xF6ffnen kostenlos."
+    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die n\xE4chsten St\xE4dte \xF6ffnen kostenlos."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000007

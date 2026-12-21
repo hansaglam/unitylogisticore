@@ -1592,7 +1592,7 @@ namespace LogistiCore.Localization
             new Line(ShopUnavailable, "Not available right now", "Şu an alınamaz", "Derzeit nicht verfügbar"),
             new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…"),
             new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
-            new Line(HqBody, "Chosen once. Your facility moves here and the 2 nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın 2 şehir ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die 2 nächsten Städte öffnen kostenlos."),
+            new Line(HqBody, "Chosen once. Your facility moves here and the nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın şehirler ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die nächsten Städte öffnen kostenlos."),
             new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),
             new Line(HqNone, "No city found", "Şehir bulunamadı", "Keine Stadt gefunden"),
             new Line(HqPick, "Pick a city", "Bir şehir seç", "Wähle eine Stadt"),
