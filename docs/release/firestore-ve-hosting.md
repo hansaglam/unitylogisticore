@@ -62,7 +62,7 @@ Dosyalar: `backend/hosting/public/hesap-silme/index.html` ve `style.css`. Tek sa
 
 İçerik `docs/api-contracts/ACCOUNT_CONTRACT.md`'ye göredir: oyunda Ayarlar → Hesap → Hesabı sil, onay kelimesi (SİL / DELETE / LÖSCHEN), silinenler, saklanmayanlar, 30 günlük işlem kaydı kuralı (silmede beklemeden silinir), oyunu açamayanlar için e-posta yolu.
 
-**Sahip doldurur:** sayfada üç yerde `<DESTEK_EPOSTA>` yer tutucusu var (HTML'de `&lt;DESTEK_EPOSTA&gt;`). Gerçek adres yazılınca isteğe bağlı olarak `<a href="mailto:...">` bağlantısı yapılabilir (test `mailto:` bağlantısına izin verir, başka dış bağlantıya izin vermez).
+**Destek adresi** (sahibin 21 Aralık kararı): `ethemsincarbusiness@gmail.com`, sayfada üç dilde `mailto:` bağlantısı. Test sayfadaki tek e-posta adresinin bu olduğunu ve yer tutucu kalmadığını denetler.
 
 **Yapılandırma** (`firebase.production.json` `hosting`): `public: hosting/public`; `/` ve `/delete-account` → `/hesap-silme/` yönlendirmesi; başlıklar: `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` (kamera, mikrofon, konum kapalı), 5 dakikalık önbellek.
 

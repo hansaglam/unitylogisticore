@@ -18,7 +18,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | 0.3 | İstemci ortamı tek yerden (Unconfigured / LocalEmulator / Production), canlı değerler boş | Yönetici | **Yapıldı** `1cc7cd7`; menü `LogistiCore/Backend/Show Active Environment`; [canli-ortam.md](canli-ortam.md) |
 | 0.4 | LIVE_HOLD'un ortama göre açılma mekanizması (anahtar kapalı) | Yönetici | **Yapıldı** `499df6c`: `ClientLaunchSwitches.ProductionApproved` ve `LiveCommands`, ikisi de `false`; [canli-ortam.md](canli-ortam.md) |
 | 0.5 | Firestore kuralları ve indeksleri canlıya hazır; deploy komut şablonu | Yönetici | **Yapıldı** `d08dd4c`: kurallar tamamen kapalı (istemci Firestore'a doğrudan erişmez), bileşik indeks gerekmiyor, `backend/firebase.production.json` proje adı içermez; [firestore-ve-hosting.md](firestore-ve-hosting.md) |
-| 0.6 | Hesap silme web sayfası (Firebase Hosting için, tr/en/de) | Yönetici | **Yapıldı** `b78dc08`: `backend/hosting/public/hesap-silme/`; destek adresi `<DESTEK_EPOSTA>` yer tutucu; [firestore-ve-hosting.md](firestore-ve-hosting.md) §4 |
+| 0.6 | Hesap silme web sayfası (Firebase Hosting için, tr/en/de) | Yönetici | **Yapıldı** `b78dc08`: `backend/hosting/public/hesap-silme/`; destek adresi `ethemsincarbusiness@gmail.com`; [firestore-ve-hosting.md](firestore-ve-hosting.md) §4 |
 | 0.7 | Uygulama ikonu üç taslağı Assets'te hazır; "Apply App Icon" menüsü | Yönetici | **Yapıldı** `2dd2323`: `Assets/Game/AppIcon/{A-Dock,B-Monogram,C-Crate}`, menü `LogistiCore/Release/Apply App Icon/<A|B|C>` (çalıştırılmadı); B ve C için Android uyarlanabilir katmanlar henüz yok |
 | 0.8 | Arayüzün son hali, açık beş karar (karttaki yük, "İşe git", yarı saydam panel, afişler, gizli altın/zil) | Arkadaş + Sahip | Sahibin onayı bekleniyor |
 
@@ -32,7 +32,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
 | 1.5 | Giriş: Apple için kendi iOS köprümüz mü, `lupidan/apple-signin-unity` mi; Google için `siwg-mobile-unity-plugin` kurulsun mu (paket onayı) | Sahip | [giris.md](giris.md) "Karar bekleyenler" 1–4 |
 | 1.6 | İlk açılış: anonim başla + Ayarlar'dan bağla mı, ilk açılışta giriş paneli mi | Sahip | [giris.md](giris.md) karar 4 |
-| 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | Silme sayfasındaki `<DESTEK_EPOSTA>` |
+| 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | **Karar verildi:** `ethemsincarbusiness@gmail.com`; silme sayfasına yazıldı. Mağaza destek alanlarına da girilir |
 | 1.8 | Analytics gönderimi açılsın mı (`AnalyticsUpload.Enabled`) | Sahip | CLAUDE.md "Paketler" |
 | 1.9 | Gönderim tarihi (22 Aralık ve 19 Aralık kod dondurma geçti) | Sahip | Plan |
 | 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | 1.1 ile birlikte |

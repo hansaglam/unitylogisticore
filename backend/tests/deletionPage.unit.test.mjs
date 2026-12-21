@@ -3,6 +3,8 @@
 // and the production config serves it without naming a project. Nothing here deploys.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+
+const SUPPORT = 'ethemsincarbusiness@gmail.com';
 import { readFile, readdir } from 'node:fs/promises';
 
 const backend = new URL('../', import.meta.url);
@@ -49,13 +51,16 @@ test('İ9 deletion page: Turkish, English and German sections with the same cont
   for (const [lang, { words }] of Object.entries(expected)) {
     const body = section(lang);
     for (const word of words) assert.ok(body.includes(word), `${lang}: ${word}`);
-    // The owner fills in the support address; no address is invented here.
-    assert.ok(body.includes('&lt;DESTEK_EPOSTA&gt;') || /mailto:[^"@\s]+@[^"\s]+/.test(body), `${lang}: contact route`);
+    // The owner's support address (21 Dec), as a mailto link in every language.
+    assert.ok(body.includes(`<a href="mailto:${SUPPORT}">${SUPPORT}</a>`), `${lang}: contact route`);
     shape[lang] = ['h2', 'h3', 'ol', 'li', 'p'].map(tag => (body.match(new RegExp(`<${tag}\\b`, 'g')) ?? []).length);
   }
   assert.deepEqual(shape.en, shape.tr);
   assert.deepEqual(shape.de, shape.tr);
-  assert.doesNotMatch(html, /@[a-z0-9-]+\.[a-z]{2,}/i, 'no e-mail address until the owner adds one');
+  assert.doesNotMatch(html, /DESTEK_EPOSTA/, 'no placeholder left');
+  const addresses = html.match(/[a-z0-9._+-]+@[a-z0-9-]+\.[a-z]{2,}/gi) ?? [];
+  assert.deepEqual([...new Set(addresses)], [SUPPORT], 'the support address is the only e-mail address');
+  assert.equal(addresses.length, 6, 'three mailto links, each with the visible address');
 });
 
 test('İ9 deletion page: served only by the production config, with a strict CSP and no project id', async () => {
