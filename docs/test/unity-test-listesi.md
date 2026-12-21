@@ -1328,3 +1328,14 @@ Sahibin kararı (21 Aralık): Ayarlar'ın en altında "Hesap" başlığı ve "He
 | İ9M.4 | "Hesabı sil"e dokun | Onay penceresi: "Bu işlem geri alınamaz." metni, uyarı renginde "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Onaylamak için SİL yaz"; "Kalıcı olarak sil" SİL yazılana kadar kapalı | `feat/i9-misafir-silme` |
 | İ9M.5 | SİL yaz, "Kalıcı olarak sil"e bir kez dokun | "Silme tamamlanmadı. Tekrar dene." (LIVE_HOLD; oyundan çağrı çıkmaz). Kendiliğinden tekrar denemez; ikinci dokunuş yeni bir deneme | `feat/i9-misafir-silme` |
 | İ9M.6 | (İsteğe bağlı) **LogistiCore → Dev → Account Emulator Test** ile ayar açıkken Ayarlar | "Giriş yap" solda, "Hesabı sil" sağda, aynı hizada; ikisi de sığar | `feat/i9-misafir-silme` |
+
+#### Şirket kartı XP eşiği ve kuruluş tarihi — dal: `feat/xp-esik-kurulus`
+
+Sahibin kararı (21 Aralık): Şirket kartında XP çubuğu ve "Kuruluş" dolsun. `getMyEconomyState` artık `levelFloorXp` ve `nextLevelXp` (son seviyede `null`) gönderir; değerler şirketin config'indeki `thresholds` eğrisinden gelir. `getMyCompanyState` `foundedAt` gönderir; kaynak şirket belgesinde zaten saklanan `createdAt` sunucu zaman damgasıdır. Çubuk `(xp - taban) / (sonraki - taban)` kadar dolar, son seviyede tam doludur. Kuruluş Türkiye saatine göre yalnız tarih olarak görünür, ham ISO görünmez. Alanları göndermeyen eski backend'de çubuk boş kalır, Kuruluş "—" yazar. Kart düzeni c21851b ile aynıdır. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 608/0 (yeni 2 kart testi motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| XPK.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `CompanyLevelBandTests` (6) ve `CompanyCardTests` yeşil; yeni `ReadBandAndFoundedAt_FillTheXpBarAndFounded` ve `FoundedAt_FollowsTheLanguage` dahil; yeni kırmızı yok | `feat/xp-esik-kurulus` |
+| XPK.2 | Emülatörü bu dalın backend'iyle başlat, dev oyuncuyla Play → Şirket sekmesi (844×390 ve 1920×1080) | XP çubuğu seviye içindeki ilerleme kadar dolu; "Kuruluş" altında şirketin kurulduğu gün (ör. 21.12.2026). Kesilmiş metin yok | `feat/xp-esik-kurulus` |
+| XPK.3 | Dili English ve Deutsch yap | Tarih dilin kısa tarih biçiminde (en: 12/21/2026); çubuk değişmez | `feat/xp-esik-kurulus` |
+| XPK.4 | Emülatörsüz Play → Şirket sekmesi | Demo: çubuk boş, Kuruluş "—" (eskisi gibi) | `feat/xp-esik-kurulus` |
