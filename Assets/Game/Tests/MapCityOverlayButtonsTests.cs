@@ -130,6 +130,50 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
+        /// Owner's Play at 75076f6 (2a): after Select("tr-42-konya") the list showed Kütahya and Malatya, Konya out
+        /// of view and unmarked. The chosen row shows whole in the list with Fleet's selection mark (cyan fill and
+        /// outline, no other row marked), and stays in view when the screen size changes.
+        /// </summary>
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        [TestCase(2868f, 1320f)]
+        public void HeadquartersList_TheChosenRowShowsAndIsMarked(float width, float height)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.Turkish));
+            Root(width, height);
+            var panel = MapHeadquartersPanel.Open(_root.transform);
+            panel.Fit(width, height, new Rect(0f, 0f, width, height));
+            panel.Select("tr-42-konya", false);
+            AssertInView(panel, "tr-42-konya", width + "x" + height);
+            Assert.AreEqual(MapHudPalette.Cyan, panel.RowLine("tr-42-konya").color, "the chosen row's outline");
+            Assert.AreEqual(MapHudPalette.CyanFill, panel.RowFill("tr-42-konya").color, "the chosen row's fill");
+            Assert.AreNotEqual(MapHudPalette.Cyan, panel.RowLine("tr-43-kutahya").color, "no other row marked");
+
+            // The far end of the list, then a new screen size: the chosen row comes back into view.
+            panel.Select("tr-67-zonguldak", false);
+            AssertInView(panel, "tr-67-zonguldak", "Zonguldak, the end of the list");
+            Assert.AreNotEqual(MapHudPalette.Cyan, panel.RowLine("tr-42-konya").color, "the old mark goes");
+            panel.Select("tr-42-konya", false);
+            panel.Fit(932f, 430f, new Rect(0f, 0f, 932f, 430f));
+            AssertInView(panel, "tr-42-konya", "after a refit");
+        }
+
+        static void AssertInView(MapHeadquartersPanel panel, string cityId, string what)
+        {
+            var row = panel.Row(cityId);
+            Assert.IsNotNull(row, cityId);
+            Assert.IsTrue(row.gameObject.activeSelf, what + ": the row is in the list");
+            var list = panel.List;
+            var view = ((RectTransform)list.viewport.transform).rect.height;
+            Assert.Greater(view, row.rect.height, what + ": the list shows at least a row");
+            var y = list.content.anchoredPosition.y;
+            var top = -row.offsetMax.y;
+            var bottom = -row.offsetMin.y;
+            Assert.GreaterOrEqual(top, y - 0.5f, what + ": " + cityId + " not above the list");
+            Assert.LessOrEqual(bottom, y + view + 0.5f, what + ": " + cityId + " not below the list");
+        }
+
+        /// <summary>
         /// Owner's Play at 75076f6 (2a, 2b, 4): city names and the map's event icons showed through the HQ panel and
         /// the dialogs. Every card is opaque, and each overlay opens as the root canvas's last child, above the HUD
         /// and the city panel. (The map's markers and event icons are world sprites under a Screen Space Overlay

@@ -99,6 +99,7 @@ namespace LogistiCore.Map
         Button _confirmNo;
         Image _cardFill;
         Image _confirmFill;
+        Image[] _rowLines;
 
         public bool IsOpen => gameObject.activeSelf;
         public Phase Current => _phase;
@@ -114,6 +115,27 @@ namespace LogistiCore.Map
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string ConfirmTitleText => _confirmTitle != null ? _confirmTitle.text : string.Empty;
         internal Image CardFill => _cardFill;
+        internal ScrollRect List => _scroll;
+
+        /// <summary>The row of <paramref name="cityId"/> and its outline (tests check the selection mark).</summary>
+        internal RectTransform Row(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rows != null ? _rows[i] : null;
+        }
+
+        internal Image RowLine(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rowLines != null ? _rowLines[i] : null;
+        }
+
+        internal Image RowFill(string cityId)
+        {
+            var i = MapCities.IndexOf(cityId);
+            return i >= 0 && _rowFills != null ? _rowFills[i] : null;
+        }
+
         internal Image ConfirmFill => _confirmFill;
         public bool ConfirmOpen => _confirm != null && _confirm.gameObject.activeSelf;
         internal RectTransform CardRect => _card;
@@ -393,8 +415,14 @@ namespace LogistiCore.Map
         {
             if (_rowFills == null)
                 return;
+            // Fleet's selected card: the cyan fill and a cyan outline (the fill alone hardly shows on the glass).
             for (var i = 0; i < _rowFills.Length; i++)
-                _rowFills[i].color = i == _selected ? MapHudPalette.CyanFill : MapHudPalette.CardGlass;
+            {
+                var selected = i == _selected;
+                _rowFills[i].color = selected ? MapHudPalette.CyanFill : MapHudPalette.CardGlass;
+                if (_rowLines != null && _rowLines[i] != null)
+                    _rowLines[i].color = selected ? MapHudPalette.Cyan : MapHudPalette.LineQuiet;
+            }
         }
 
         static void SetLabel(Button button, string text)
@@ -446,20 +474,25 @@ namespace LogistiCore.Map
             _content.sizeDelta = new Vector2(0f, Mathf.Max(0f, _shown.Count * (row + gap) - gap));
         }
 
+        /// <summary>
+        /// Brings the selected row to the middle of the list (or as near as the list's ends allow) and stops any
+        /// fling, so a tap on the map shows the chosen row. Fit calls it again: a new size or unit moves every row
+        /// while the scroll offset stays (owner's Play at 75076f6: Konya chosen, Kütahya and Malatya in view).
+        /// </summary>
         void ScrollIntoView(int index)
         {
             var at = _shown.IndexOf(index);
             if (at < 0 || _scroll == null)
                 return;
-            var row = (MapHeadquartersLayout.Row + MapHeadquartersLayout.Gap) * _unit;
+            var step = (MapHeadquartersLayout.Row + MapHeadquartersLayout.Gap) * _unit;
+            var row = MapHeadquartersLayout.Row * _unit;
             var view = ((RectTransform)_scroll.viewport.transform).rect.height;
-            var top = at * row;
+            if (view <= 0.5f)
+                return;
+            var top = at * step;
             var max = Mathf.Max(0f, _content.sizeDelta.y - view);
-            var y = _content.anchoredPosition.y;
-            if (top < y)
-                y = top;
-            else if (top + MapHeadquartersLayout.Row * _unit > y + view)
-                y = top + MapHeadquartersLayout.Row * _unit - view;
+            var y = top + row * 0.5f - view * 0.5f;
+            _scroll.StopMovement();
             _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, max));
         }
 
@@ -532,6 +565,8 @@ namespace LogistiCore.Map
 
             FitConfirm(screenWidth, screenHeight, scale, u);
             PlaceRows();
+            if (_selected >= 0)
+                ScrollIntoView(_selected);
             PlaceDoneBody(_phase == Phase.Done);
         }
 
@@ -663,12 +698,15 @@ namespace LogistiCore.Map
             _rowFills = new Image[cities.Length];
             _rowNames = new Text[cities.Length];
             _rowPlates = new Text[cities.Length];
+            _rowLines = new Image[cities.Length];
             for (var i = 0; i < cities.Length; i++)
             {
                 var row = UiGlass.Card(_content, RowPrefix + cities[i].Id, u, out var rowFill);
                 rowFill.raycastTarget = true;
                 _rows[i] = row;
                 _rowFills[i] = rowFill;
+                var line = row.Find("Line");
+                _rowLines[i] = line != null ? line.GetComponent<Image>() : null;
                 var button = row.gameObject.AddComponent<Button>();
                 button.targetGraphic = rowFill;
                 var id = cities[i].Id;
