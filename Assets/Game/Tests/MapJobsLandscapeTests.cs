@@ -322,10 +322,10 @@ namespace LogistiCore.Tests
             });
             var cases = new[]
             {
-                new { Name = "error", Snapshot = MapJobsSnapshot.Error(), Key = OpsContent.JobsError, Retry = true, Category = MapJobCategory.Available },
+                new { Name = "error", Snapshot = MapJobsFixtures.Error(), Key = OpsContent.JobsError, Retry = true, Category = MapJobCategory.Available },
                 new { Name = "empty", Snapshot = MapJobsFixtures.Empty(), Key = OpsContent.JobsEmpty, Retry = true, Category = MapJobCategory.Available },
                 new { Name = "empty tab", Snapshot = offerOnly, Key = OpsContent.JobsCategoryEmpty, Retry = true, Category = MapJobCategory.History },
-                new { Name = "loading", Snapshot = MapJobsSnapshot.Loading(), Key = OpsContent.JobsLoading, Retry = false, Category = MapJobCategory.Available }
+                new { Name = "loading", Snapshot = MapJobsFixtures.Loading(), Key = OpsContent.JobsLoading, Retry = false, Category = MapJobCategory.Available }
             };
 
             foreach (var c in cases)
