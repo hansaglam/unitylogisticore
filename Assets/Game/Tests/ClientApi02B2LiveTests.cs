@@ -22,7 +22,7 @@ namespace LogistiCore.Tests
         const string EvidenceDir = "/tmp/logisticore-client-api-02b2";
         const string EvidencePath = EvidenceDir + "/live-call-evidence.json";
         const string RetainedPath = EvidenceDir + "/retained-session.json";
-        const string CompanyName = "LogistiCore Test Logistics";
+        const string CompanyName = "LogistiCore Test";
         const float StepSeconds = 90f;
 
         [SetUp]
