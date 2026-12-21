@@ -2271,6 +2271,8 @@ namespace LogistiCore.Map
             _frame = UiGlass.Panel(root, "ManagementJobsCard", 1f, out _frameFill);
             _frame.gameObject.hideFlags = HideFlags.DontSave;
             _frameFill.color = Opaque(MapHudPalette.Glass);
+            // The card only draws: the management panel under it (ManagementPanel) already takes the touch.
+            _frameFill.raycastTarget = false;
             _frame.SetAsFirstSibling();
             _status = Host("ManagementJobsStatus", root);
             _statusText = Label(_status, "Text", font, FontStyle.Normal, InkMuted);
