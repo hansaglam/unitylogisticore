@@ -27,5 +27,26 @@ namespace LogistiCore.Tests
 
             return EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         }
+
+        /// <summary>
+        /// Closes a scene a test opened, even when it is the last one loaded. Unity never closes the last scene (an
+        /// additive open can replace the runner's empty untitled scene), so an empty scene is added first; otherwise
+        /// the closed-over scene stays loaded and active for every later fixture (ShellTopBarTests expects the map
+        /// not to be the active scene).
+        /// </summary>
+        internal static void Close(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return;
+            if (SceneManager.sceneCount == 1)
+                NewAdditive();
+            EditorSceneManager.CloseScene(scene, true);
+        }
+
+        /// <summary>Closes the scene at <paramref name="path"/> when an earlier test left it loaded (see <see cref="Close"/>).</summary>
+        internal static void CloseLeftover(string path)
+        {
+            Close(SceneManager.GetSceneByPath(path));
+        }
     }
 }
