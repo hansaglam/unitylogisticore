@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -304,6 +305,59 @@ namespace LogistiCore.Tests
                 AssertHidden(frame.Inputs, count, "marmara_sea");
                 AssertClear(frame, count);
                 AssertBigSeasCentredAndWide(frame, count);
+            }
+        }
+
+        /// <summary>
+        /// Owner, 21 Dec: the map opens on all of Türkiye inside the play area, which stops at 44N, so the three
+        /// middle lanes lie under the top chips. On 16:9 the name takes the last lane (42.1N, the open water of the
+        /// eastern basin), in every language, clear of every marker, plate, route and button. On the wide phones the
+        /// strip of sea left there is the coastal plates' (owner decision 13 Dec: hidden rather than on the coast).
+        /// </summary>
+        [TestCase(844, 390)]
+        [TestCase(932, 430)]
+        [TestCase(1920, 1080)]
+        [TestCase(2868, 1320)]
+        public void OpeningView_ShowsKaradenizOn16By9(int width, int height)
+        {
+            var safe = SafeFor(width, height);
+            var aspect = width / (float)height;
+            MapCameraRig.TurkeyOpening(aspect, width, height, safe, UiScale.Factor(height), out var center, out var size);
+            PoseAt(width, height, safe, center, size, out var frame);
+            var black = MapWaterCatalog.IndexOf("black_sea");
+            foreach (var locale in new[] { "tr", "en", "de" })
+            {
+                var waters = MapWaterCatalog.All;
+                for (var i = 0; i < waters.Length; i++)
+                    frame.Inputs.Names[i] = NameIn(locale, waters[i].Id);
+                var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+                Log(width + "x" + height + " opening " + locale + " zoom=" + frame.Zoom.ToString("0.00") + " " + Describe(frame.Inputs, count));
+                if (width == 1920)
+                {
+                    AssertShown(frame.Inputs, count, "black_sea");
+                    Assert.AreEqual(3, MapWaterLabels.PlaceOf(black), "the opening view's lane");
+                }
+                else
+                {
+                    AssertHidden(frame.Inputs, count, "black_sea");
+                    Assert.AreNotEqual(MapWaterLabels.Reject.Zoom, MapWaterLabels.ReasonOf(black));
+                }
+
+                AssertHidden(frame.Inputs, count, "marmara_sea");
+                AssertClear(frame, count);
+                AssertBigSeasCentredAndWide(frame, count);
+            }
+
+            // The Editor's Game view (MapWaterLabelTests opens the scene there): Türkiye × OpeningMargin over the
+            // whole screen. The name shows too.
+            if (width == 1920)
+            {
+                MapFrames.Turkey(out var min, out var max);
+                MapViewMath.Fit(min, max, aspect, MapPlayArea.OpeningMargin, out var whole, out var wholeSize);
+                PoseAt(width, height, safe, MapPlayArea.Clamp(whole, wholeSize, aspect), wholeSize, out frame);
+                var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+                AssertShown(frame.Inputs, count, "black_sea");
+                AssertClear(frame, count);
             }
         }
 
