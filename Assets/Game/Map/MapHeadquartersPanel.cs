@@ -503,6 +503,9 @@ namespace LogistiCore.Map
             _empty.fontSize = UiType.Secondary.FontSize(u);
             Top(_status.rectTransform, pad, _layout.StatusTop, MapHeadquartersLayout.StatusHeight);
             _status.fontSize = UiType.Label.FontSize(u);
+            // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
+            _choose = UiButtons.AtUnit(_choose, u);
+            _chooseLabel = _choose.GetComponent<UiButtonFace>().Label;
             Top((RectTransform)_choose.transform, pad, _layout.ButtonTop, MapHeadquartersLayout.ButtonHeight);
 
             for (var i = 0; i < _rows.Length; i++)
@@ -555,6 +558,8 @@ namespace LogistiCore.Map
             _confirmBody.fontSize = UiType.Body.FontSize(u);
             var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + 52f + MapHeadquartersLayout.Gap;
             var half = (width / u - pad * 3f) * 0.5f;
+            _confirmNo = UiButtons.AtUnit(_confirmNo, u);
+            _confirmYes = UiButtons.AtUnit(_confirmYes, u);
             Slot((RectTransform)_confirmNo.transform, pad, buttonsTop, half, UiMetrics.PrimaryHeight);
             Slot((RectTransform)_confirmYes.transform, pad * 2f + half, buttonsTop, half, UiMetrics.PrimaryHeight);
         }

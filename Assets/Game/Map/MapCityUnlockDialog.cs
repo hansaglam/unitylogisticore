@@ -338,6 +338,9 @@ namespace LogistiCore.Map
             _status.fontSize = UiType.Label.FontSize(u);
             var buttonsTop = Pad + TitleHeight + BodyHeight + StatusHeight + Gap;
             var inner = width / u - Pad * 2f;
+            // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
+            _no = UiButtons.AtUnit(_no, u);
+            _yes = UiButtons.AtUnit(_yes, u);
             if (_no.gameObject.activeSelf)
             {
                 var half = (inner - Pad) * 0.5f;

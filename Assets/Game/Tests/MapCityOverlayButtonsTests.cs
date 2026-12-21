@@ -1,0 +1,157 @@
+using System;
+using LogistiCore.Backend;
+using LogistiCore.EditorTools;
+using LogistiCore.Localization;
+using LogistiCore.Map;
+using LogistiCore.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner's Play at 75076f6 (844x390, tr): every button of the city overlays was about 15 px tall with 6 px text,
+    /// because they were built at unit 1 while the cards were laid out at the map canvas's unit. On the map's own
+    /// canvas scale (1920x1080 reference, match 0.5), every button of the HQ panel, its confirm, and the unlock
+    /// dialog (confirm and done) must have its face and touch height and a label that fits, in tr/en/de.
+    /// </summary>
+    public sealed class MapCityOverlayButtonsTests
+    {
+        static readonly string[] Codes = { LocaleCodes.Turkish, LocaleCodes.English, LocaleCodes.German };
+
+        GameObject _root;
+        Action<MapCityCommandOutcome> _reply;
+
+        [SetUp]
+        public void SetUp()
+        {
+            FoundationSetup.EnsureLocalization();
+            MapSceneSetup.EnsureLocalization();
+            LocalizationSettings.InitializationOperation.WaitForCompletion();
+            LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
+            MapDispatch.ResetForTests();
+            MapCityBanners.DisableForTests();
+            MapCityStore.Override(MapCitySnapshot.Fixture(MapCityUnlockPureTests.State()));
+            _reply = null;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_root != null)
+                Object.DestroyImmediate(_root);
+            _root = null;
+            MapCityStore.ClearOverride();
+            MapCityBanners.ResetForTests();
+            MapDispatch.ResetForTests();
+            if (LocaleService.IsReady)
+                LocaleService.TrySelect(LocaleCodes.English);
+        }
+
+        /// <summary>A root canvas at the map canvas's scale for that screen, as the map scene's CanvasScaler sets it.</summary>
+        float Root(float width, float height)
+        {
+            if (_root != null)
+                Object.DestroyImmediate(_root);
+            _root = new GameObject("OverlayRoot", typeof(RectTransform), typeof(Canvas), typeof(MapCommandShell));
+            var canvas = _root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scale = MapHudLayout.CanvasScale(width, height);
+            canvas.scaleFactor = scale;
+            Assert.AreEqual(scale, canvas.rootCanvas.scaleFactor, 0.0001f, "the test canvas takes the map's scale");
+            _root.GetComponent<MapCommandShell>().Apply(width, height, new Rect(0f, 0f, width, height));
+            return scale;
+        }
+
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        [TestCase(2868f, 1320f)]
+        public void HeadquartersPanelAndConfirm_ButtonsAreFullSizeAndTheirLabelsFit(float width, float height)
+        {
+            for (var c = 0; c < Codes.Length; c++)
+            {
+                Assert.IsTrue(LocaleService.TrySelect(Codes[c]), Codes[c]);
+                var scale = Root(width, height);
+                var at = Codes[c] + " " + width + "x" + height;
+                var panel = MapHeadquartersPanel.Open(_root.transform);
+                panel.Send = (city, done) => _reply = done;
+                panel.Fit(width, height, new Rect(0f, 0f, width, height));
+                panel.Select("tr-42-konya", false);
+                AssertButton(panel.ChooseButton, scale, height, at + " choose");
+
+                panel.ChooseButton.onClick.Invoke();
+                Assert.IsTrue(panel.ConfirmOpen);
+                AssertButton(panel.ConfirmNo, scale, height, at + " confirm no");
+                AssertButton(panel.ConfirmYes, scale, height, at + " confirm yes");
+
+                // After a screen change the rebuilt buttons still answer their taps.
+                panel.Fit(width + 1f, height, new Rect(0f, 0f, width + 1f, height));
+                panel.Fit(width, height, new Rect(0f, 0f, width, height));
+                panel.ConfirmYes.onClick.Invoke();
+                Assert.IsNotNull(_reply, at + " the confirm still sends");
+                _reply(new MapCityCommandOutcome(ClientCallableFault.None, "", 1,
+                    new ClientHeadquartersResult("tr-42-konya", null, new[] { "tr-70-karaman", "tr-68-aksaray" }), null));
+                Assert.AreEqual(MapHeadquartersPanel.Phase.Done, panel.Current);
+                AssertButton(panel.ChooseButton, scale, height, at + " continue");
+                _reply = null;
+            }
+        }
+
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        [TestCase(2868f, 1320f)]
+        public void UnlockDialog_ConfirmAndDoneButtonsAreFullSizeAndTheirLabelsFit(float width, float height)
+        {
+            for (var c = 0; c < Codes.Length; c++)
+            {
+                Assert.IsTrue(LocaleService.TrySelect(Codes[c]), Codes[c]);
+                var scale = Root(width, height);
+                var at = Codes[c] + " " + width + "x" + height;
+                var dialog = MapCityUnlockDialog.Open(_root.transform, "tr-35-izmir");
+                Assert.IsNotNull(dialog);
+                dialog.Send = (city, done) => _reply = done;
+                dialog.Fit(width, height);
+                AssertButton(dialog.No, scale, height, at + " no");
+                AssertButton(dialog.Yes, scale, height, at + " yes");
+
+                dialog.Yes.onClick.Invoke();
+                Assert.IsNotNull(_reply, at + " the rebuilt Yes still sends");
+                _reply(new MapCityCommandOutcome(ClientCallableFault.None, "", 1,
+                    null, new ClientCityUnlockResult("tr-35-izmir", "1240000", "260000", "LGC", 2)));
+                Assert.AreEqual(MapCityUnlockDialog.Phase.Done, dialog.Current);
+                dialog.Fit(width, height);
+                Assert.IsFalse(dialog.No.gameObject.activeSelf, at + " the done card has one button");
+                AssertButton(dialog.Yes, scale, height, at + " done");
+                _reply = null;
+            }
+        }
+
+        /// <summary>
+        /// Screen pixels: the face at least a secondary button's 36 pt, the touch area 44 pt, the label at its
+        /// style's size and inside its box. A design point is <see cref="UiScale.Factor(float)"/> pixels.
+        /// </summary>
+        static void AssertButton(Button button, float scale, float screenHeight, string what)
+        {
+            Assert.IsNotNull(button, what);
+            Assert.IsTrue(button.gameObject.activeInHierarchy, what + " shows");
+            var point = UiScale.Factor(screenHeight);
+            var face = button.GetComponent<UiButtonFace>();
+            Assert.IsNotNull(face, what);
+            Assert.AreEqual(point / scale, face.Unit, 0.001f, what + ": built at the layout's unit");
+            var plate = face.Face != null ? face.Face : (RectTransform)button.transform;
+            Assert.GreaterOrEqual(plate.rect.height * scale, UiMetrics.SecondaryHeight * point - 1f, what + ": face height");
+            Assert.GreaterOrEqual(((RectTransform)button.transform).rect.height * scale, UiMetrics.SecondaryHeight * point - 1f, what + ": button height");
+            Assert.GreaterOrEqual(UiButtons.TouchSize(button).y * scale, UiMetrics.MinTouch * point - 1f, what + ": touch height");
+
+            var label = face.Label;
+            Assert.IsNotNull(label, what);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(label.text), what + ": a label");
+            Assert.GreaterOrEqual(label.fontSize * scale, face.LabelStyle.Size * point - 1f, what + ": label size");
+            Assert.LessOrEqual(label.preferredWidth, label.rectTransform.rect.width + 0.5f, what + ": '" + label.text + "' fits across");
+            Assert.LessOrEqual(label.preferredHeight, label.rectTransform.rect.height + 0.5f, what + ": '" + label.text + "' fits in height");
+        }
+    }
+}
