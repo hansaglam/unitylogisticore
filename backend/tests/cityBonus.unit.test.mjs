@@ -61,13 +61,13 @@ async function company() {
     for (;;) { const d = await x.item(deliveryId); if (d.arrivalReady) break; clock.now = Math.max(clock.now + 1, Date.parse(d.expectedArrivalAt)); }
     return (await claimDeliveryRewardCommand(db, auth, req(x.key('claim'), { deliveryId }), tick)).result;
   };
-  /** The next pool's first road offer touching `city` (as origin or destination). */
-  x.offerTouching = async (city, other = () => true) => {
-    for (let i = 0; i < 40; i++) for (const id of await x.pool()) {
+  /** The next pool's first road offer whose route matches `want` (origin, destination). */
+  x.offerWhere = async (label, want) => {
+    for (let i = 0; i < 60; i++) for (const id of await x.pool()) {
       const t = x.terms(id);
-      if (t.routing && (t.route.originCityId === city || t.route.destinationCityId === city) && other(t)) return id;
+      if (t.routing && want(t.route.originCityId, t.route.destinationCityId)) return id;
     }
-    assert.fail(`no offer touching ${city}`);
+    assert.fail(`no offer: ${label}`);
   };
   x.ledger = () => [...db.docs.entries()].filter(([p]) => p.startsWith(`v2Companies/${cid}/ledger/`)).map(([, d]) => d);
   x.balance = () => db.get(`v2Companies/${cid}/state/finance`).balance;
@@ -78,11 +78,11 @@ async function company() {
 const bonusOf = id => cityTerms(network, id).firstDeliveryBonusMinor;
 const VAN_FREE = freeNeighbourCityIds(network, 'tr-65-van'); // Bitlis, Hakkari
 
-test('a free neighbour pays 25% (rounded to 50) once, as its own ledger line; the HQ never does', async () => {
+test('destination: a free neighbour pays 25% (rounded to 50) once, as its own ledger line; the HQ as destination never does', async () => {
   const x = await company();
   await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
   const free = VAN_FREE[0];
-  const id = await x.offerTouching(free, t => ![t.route.originCityId, t.route.destinationCityId].includes(VAN_FREE[1]));
+  const id = await x.offerWhere(`into ${free}`, (o, d) => d === free && !VAN_FREE.includes(o));
   const ledgerBefore = x.ledger().length, before = x.balance();
   const first = await x.deliver(id);
   assert.deepEqual(first.cityBonuses, [{ cityId: free, bonus: String(bonusOf(free)), operationId: operationId(x.cid, `city_bonus_${free}`) }]);
@@ -93,16 +93,33 @@ test('a free neighbour pays 25% (rounded to 50) once, as its own ledger line; th
   assert.equal(bonusLine.balanceAfter, deliveryLine.balanceAfter + bonusOf(free), 'chained on the paid balance');
   assert.equal(String(x.balance()), first.balance); assert.equal(x.balance(), before + deliveryLine.delta + bonusOf(free));
   // Second delivery to the same city: no bonus.
-  const again = await x.deliver(await x.offerTouching(free, t => ![t.route.originCityId, t.route.destinationCityId].includes(VAN_FREE[1])));
+  const again = await x.deliver(await x.offerWhere(`into ${free} again`, (o, d) => d === free && !VAN_FREE.includes(o)));
   assert.equal('cityBonuses' in again, false);
   assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 1);
   // The read: paid true for that city, false for the other neighbour, null for the HQ and start cities.
   const read = (await C.readMyCityState(db, x.auth, { protocolVersion: 1 })).result.cities, row = c => read.find(r => r.cityId === c);
   assert.equal(row(free).firstDeliveryBonusPaid, true); assert.equal(row(VAN_FREE[1]).firstDeliveryBonusPaid, false);
   assert.equal(row('tr-65-van').firstDeliveryBonusPaid, null); assert.equal(row('tr-06-ankara').firstDeliveryBonusPaid, null);
-  // A delivery touching only the HQ and start cities pays none.
-  const hqOnly = await x.deliver(await x.offerTouching('tr-65-van', t => !VAN_FREE.includes(t.route.originCityId) && !VAN_FREE.includes(t.route.destinationCityId)));
-  assert.equal('cityBonuses' in hqOnly, false);
+  // The HQ as the destination pays none, even from the still-unpaid free neighbour (origin never counts).
+  const hqDest = await x.deliver(await x.offerWhere('into the HQ from the other free neighbour', (o, d) => d === 'tr-65-van' && o === VAN_FREE[1]));
+  assert.equal('cityBonuses' in hqDest, false);
+  assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 1);
+});
+
+test('origin only (owner decision a): leaving a new city pays nothing; the first delivery INTO it later pays once', async () => {
+  const x = await company();
+  await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
+  const free = VAN_FREE[1];
+  const out = await x.deliver(await x.offerWhere(`out of ${free}`, (o, d) => o === free && !VAN_FREE.includes(d)));
+  assert.equal('cityBonuses' in out, false, 'origin is not paid');
+  assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 0);
+  const read = (await C.readMyCityState(db, x.auth, { protocolVersion: 1 })).result.cities;
+  assert.equal(read.find(r => r.cityId === free).firstDeliveryBonusPaid, false, 'still unpaid after leaving it');
+  const into = await x.deliver(await x.offerWhere(`into ${free}`, (o, d) => d === free && !VAN_FREE.includes(o)));
+  assert.deepEqual(into.cityBonuses, [{ cityId: free, bonus: String(bonusOf(free)), operationId: operationId(x.cid, `city_bonus_${free}`) }]);
+  const twice = await x.deliver(await x.offerWhere(`into ${free} again`, (o, d) => d === free && !VAN_FREE.includes(o)));
+  assert.equal('cityBonuses' in twice, false);
+  assert.equal(x.ledger().filter(l => l.reason === 'city_first_delivery_bonus').length, 1);
 });
 
 test('legacy delivery (offer made before the HQ) gets no bonus even into a free neighbour', async () => {
@@ -125,7 +142,7 @@ test('legacy delivery (offer made before the HQ) gets no bonus even into a free 
 });
 
 // ---- Rules on a seeded company --------------------------------------------------------------------------------------------------
-test('prepare: both cities qualify -> two chained lines; a city unlocked after the offer does not; a half-written claim fails closed', async () => {
+test('prepare: only the destination is paid (owner decision a); HQ destination none; a city unlocked after the offer does not; a half-written claim fails closed', async () => {
   const x = await company();
   await C.selectHeadquartersCommand(db, x.auth, req('hq', { cityId: 'tr-65-van' }));
   const citiesPath = `v2Companies/${x.cid}/state/cities`;
@@ -136,10 +153,20 @@ test('prepare: both cities qualify -> two chained lines; a city unlocked after t
     return prepared.apply({ balance: String(state.economy.balance), xp: state.economy.xp });
   });
   const before = x.balance();
+  // Both ends qualify (free neighbour -> bought city): one line, the destination's.
   const both = await run({ originCityId: 'tr-13-bitlis', destinationCityId: 'tr-49-mus' }, ['tr-13-bitlis', 'tr-49-mus', 'tr-65-van']);
-  assert.deepEqual(both.bonuses.map(b => b.cityId), ['tr-13-bitlis', 'tr-49-mus']);
-  assert.equal(Number(both.balance), before + bonusOf('tr-13-bitlis') + bonusOf('tr-49-mus'));
+  assert.deepEqual(both.bonuses.map(b => b.cityId), ['tr-49-mus']);
+  assert.equal(Number(both.balance), before + bonusOf('tr-49-mus'));
   assert.equal(x.balance(), Number(both.balance));
+  assert.equal(db.get(`v2Companies/${x.cid}/claims/city_bonus_tr-13-bitlis`), undefined, 'the origin is not claimed');
+  // Origin-only new city (into the HQ, into a start city): nothing.
+  for (const destinationCityId of ['tr-65-van', 'tr-21-diyarbakir']) {
+    assert.deepEqual((await run({ originCityId: 'tr-13-bitlis', destinationCityId }, ['tr-13-bitlis', 'tr-21-diyarbakir', 'tr-65-van'])).bonuses, [], destinationCityId);
+  }
+  assert.equal(x.balance(), Number(both.balance));
+  // Into the free neighbour: paid once, then never again.
+  assert.deepEqual((await run({ originCityId: 'tr-65-van', destinationCityId: 'tr-13-bitlis' }, ['tr-13-bitlis', 'tr-65-van'])).bonuses.map(b => b.cityId), ['tr-13-bitlis']);
+  assert.deepEqual((await run({ originCityId: 'tr-49-mus', destinationCityId: 'tr-13-bitlis' }, ['tr-13-bitlis', 'tr-49-mus', 'tr-65-van'])).bonuses, []);
   // Hakkari is a free neighbour, but the pin says it was not open at offer time: nothing.
   const pinned = await run({ originCityId: 'tr-65-van', destinationCityId: 'tr-30-hakkari' }, ['tr-34-istanbul', 'tr-65-van']);
   assert.deepEqual(pinned.bonuses, []);
@@ -147,6 +174,6 @@ test('prepare: both cities qualify -> two chained lines; a city unlocked after t
   assert.equal(bonusOf('tr-49-mus') % 5000, 0);
   // A claim without its ledger line (or the reverse) is corrupt.
   db.docs.delete(`v2Companies/${x.cid}/ledger/${operationId(x.cid, 'city_bonus_tr-13-bitlis')}`);
-  await assert.rejects(run({ originCityId: 'tr-13-bitlis', destinationCityId: 'tr-65-van' }, ['tr-13-bitlis', 'tr-65-van']),
+  await assert.rejects(run({ originCityId: 'tr-65-van', destinationCityId: 'tr-13-bitlis' }, ['tr-13-bitlis', 'tr-65-van']),
     e => e.details?.code === 'FAILED_PRECONDITION');
 });
