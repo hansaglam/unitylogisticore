@@ -224,10 +224,15 @@ namespace LogistiCore.Tests
             }
         }
 
-        /// <summary>The kit's disabled primary (as Fleet and the shell draw it): not interactable, muted, flat, no press.</summary>
+        /// <summary>
+        /// The kit's disabled primary (as Fleet and the shell draw it): not interactable, muted, flat, no press, and
+        /// drawn exactly as a primary the kit builds and disables at the same unit. A primary has no CanvasGroup
+        /// (UiButtons.Primary; only secondary and icon buttons fade), so its disabled look is the muted plate.
+        /// </summary>
         static void AssertDisabledLook(MapCityPanel panel, string label)
         {
             var face = panel.GoButton.GetComponent<UiButtonFace>();
+            Assert.AreEqual(UiButtonKind.Primary, face.Kind, label);
             Assert.AreEqual(UiButtonState.Disabled, face.State, label);
             Assert.IsFalse(panel.GoButton.interactable, label + " CityGo.interactable");
             Assert.AreEqual(MapHudPalette.CardGlass, face.Plate.color, label + " muted fill, not the amber");
@@ -236,8 +241,29 @@ namespace LogistiCore.Tests
             Assert.IsFalse(face.Shadow.enabled, label + " no shadow");
             Assert.IsFalse(face.Shine.enabled, label + " no shine");
             Assert.IsTrue(face.DisabledLine.enabled, label + " the quiet outline");
-            Assert.Less(face.Group.alpha, 1f, label + " drawn faded");
             Assert.AreEqual(MapHudPalette.InkMuted, face.Label.color, label + " muted label");
+
+            var reference = UiButtons.Primary(panel.transform, "DisabledReference", face.Unit);
+            try
+            {
+                var kit = reference.GetComponent<UiButtonFace>();
+                kit.Disable(string.Empty);
+                Assert.AreEqual(kit.Plate.color, face.Plate.color, label + " as the kit's disabled primary");
+                Assert.AreEqual(kit.Gradient.enabled, face.Gradient.enabled, label);
+                Assert.AreEqual(kit.Edge.enabled, face.Edge.enabled, label);
+                Assert.AreEqual(kit.Shadow.enabled, face.Shadow.enabled, label);
+                Assert.AreEqual(kit.Shine.enabled, face.Shine.enabled, label);
+                Assert.AreEqual(kit.DisabledLine.enabled, face.DisabledLine.enabled, label);
+                Assert.AreEqual(kit.DisabledLine.color, face.DisabledLine.color, label);
+                Assert.AreEqual(kit.Label.color, face.Label.color, label);
+                Assert.AreEqual(kit.Group == null, face.Group == null, label);
+                Assert.AreEqual(kit.Face.anchoredPosition.y, face.Face.anchoredPosition.y, 0.001f, label + " held down like the kit's");
+            }
+            finally
+            {
+                Object.DestroyImmediate(reference.gameObject);
+            }
+
             face.Feel.Press(true);
             Assert.IsFalse(face.Feel.IsDown, label + " no press feel");
             face.Feel.Press(false);
