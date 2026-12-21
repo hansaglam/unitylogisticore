@@ -123,6 +123,51 @@ namespace LogistiCore.UI
         public const float RightMin = 200f;
         public const float RightMax = 320f;
 
+        /// <summary>The least a vertical gap (frame inset, strip gap, title gap) shrinks to on a short frame, in points.</summary>
+        public const float MinGap = 2f;
+
+        /// <summary>Points taken from each vertical gap so a <paramref name="framePoints"/> high frame still holds the body.</summary>
+        internal readonly struct GapSqueeze
+        {
+            public readonly float InsetY;
+            public readonly float StripGap;
+            public readonly float HeaderGap;
+
+            public GapSqueeze(float insetY, float stripGap, float headerGap)
+            {
+                InsetY = insetY;
+                StripGap = stripGap;
+                HeaderGap = headerGap;
+            }
+        }
+
+        /// <summary>
+        /// The body needs the identity, a gap and the smallest tiles on the left, and two touch-high buttons and a gap
+        /// on the right. When the frame is shorter than that with the natural gaps, the shortfall is taken from the
+        /// frame's two insets first, then the strip's gap, then the title's gap, none below <see cref="MinGap"/>.
+        /// </summary>
+        internal static GapSqueeze Squeeze(float framePoints, bool announcement)
+        {
+            var need = Mathf.Max(IdentityHeight + StackGap + TileMin, UiMetrics.MinTouch * 2f + StackGap);
+            var strip = announcement ? StripHeight + StripGap : 0f;
+            var natural = framePoints - InsetY * 2f - strip - CardPad * 2f - HeaderHeight - HeaderGap;
+            var shortfall = need - natural;
+            if (shortfall <= 0f)
+                return default;
+
+            var inset = Mathf.Min(shortfall * 0.5f, InsetY - MinGap);
+            shortfall -= inset * 2f;
+            var stripGap = 0f;
+            if (announcement && shortfall > 0f)
+            {
+                stripGap = Mathf.Min(shortfall, StripGap - MinGap);
+                shortfall -= stripGap;
+            }
+
+            var headerGap = shortfall > 0f ? Mathf.Min(shortfall, HeaderGap - MinGap) : 0f;
+            return new GapSqueeze(inset, stripGap, headerGap);
+        }
+
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool announcement = false)
         {
             var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
@@ -133,7 +178,13 @@ namespace LogistiCore.UI
 
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
             var padding = InsetX * p;
-            var paddingY = InsetY * p;
+            // A frame shortened by the safe area (2868×1320 with 60 px insets top and bottom) gives back the
+            // vertical gaps first, down to MinGap each, so the identity and the tiles keep their sizes.
+            var squeeze = Squeeze(frame.height / p, announcement);
+            var insetY = InsetY - squeeze.InsetY;
+            var stripGap = StripGap - squeeze.StripGap;
+            var headerGap = HeaderGap - squeeze.HeaderGap;
+            var paddingY = insetY * p;
             var content = new Rect(
                 frame.xMin + padding,
                 frame.yMin + paddingY,
@@ -143,13 +194,13 @@ namespace LogistiCore.UI
             // The season strip on top while it shows; the card takes the rest.
             var stripH = announcement ? StripHeight * p : 0f;
             var band = new Rect(content.xMin, content.yMax - stripH, content.width, stripH);
-            var cardTop = announcement ? band.yMin - StripGap * p : content.yMax;
+            var cardTop = announcement ? band.yMin - stripGap * p : content.yMax;
             var card = Rect.MinMaxRect(content.xMin, content.yMin, content.xMax, Mathf.Max(content.yMin + 1f, cardTop));
 
             var pad = CardPad * p;
             var inner = Rect.MinMaxRect(card.xMin + pad, card.yMin + pad, card.xMax - pad, Mathf.Max(card.yMin + pad + 1f, card.yMax - pad));
             var header = new Rect(inner.xMin, inner.yMax - HeaderHeight * p, inner.width, HeaderHeight * p);
-            var body = Rect.MinMaxRect(inner.xMin, inner.yMin, inner.xMax, Mathf.Max(inner.yMin + 1f, header.yMin - HeaderGap * p));
+            var body = Rect.MinMaxRect(inner.xMin, inner.yMin, inner.xMax, Mathf.Max(inner.yMin + 1f, header.yMin - headerGap * p));
 
             var rightW = Mathf.Clamp(body.width * RightShare, RightMin * p, RightMax * p);
             rightW = Mathf.Min(rightW, body.width * 0.5f);

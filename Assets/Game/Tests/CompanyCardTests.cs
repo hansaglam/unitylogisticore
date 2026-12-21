@@ -80,6 +80,31 @@ namespace LogistiCore.Tests
             Assert.GreaterOrEqual(m.MarketButton.height, UiMetrics.MinTouch * m.Point - 0.5f, label + " Marketplace is a touch target");
         }
 
+        /// <summary>
+        /// Owner's run at c21851b: at 2868×1320 with 60 px safe insets top and bottom the strip left the identity
+        /// 313 px of the 332 it needs (Overflow). A short frame now gives back its vertical gaps first; a frame with
+        /// room keeps every gap (844×390 is exactly the design).
+        /// </summary>
+        [Test]
+        public void ShortFrame_GivesBackItsGaps_AndTheBodyKeepsItsSizes()
+        {
+            var safe = new Rect(186f, 60f, 2496f, 1200f);
+            var m = CompanyShellLayout.Evaluate(2868f, 1320f, safe, true);
+            Assert.IsFalse(m.Overflow, "2868x1320 with the strip");
+            Assert.GreaterOrEqual(m.Identity.height, CompanyShellLayout.IdentityHeight * m.Point - 0.5f, "the identity's height");
+            Assert.GreaterOrEqual(m.Tiles.height, CompanyShellLayout.TileMin * m.Point - 0.5f, "the tiles' height");
+            Assert.GreaterOrEqual(m.DailyButton.height, UiMetrics.MinTouch * m.Point - 0.5f, "Daily is a touch target");
+            Assert.GreaterOrEqual(m.Content.yMin - m.Frame.yMin, CompanyShellLayout.MinGap * m.Point - 0.5f, "an inset at the bottom");
+            Assert.GreaterOrEqual(m.Frame.yMax - m.Content.yMax, CompanyShellLayout.MinGap * m.Point - 0.5f, "an inset on top");
+            Assert.GreaterOrEqual(m.Announcement.yMin - m.Notice.yMax, CompanyShellLayout.MinGap * m.Point - 0.5f, "a gap under the strip");
+            Assert.LessOrEqual(m.Notice.yMax, m.Announcement.yMin + 0.5f, "the strip above the card");
+
+            var design = CompanyShellLayout.Evaluate(844f, 390f, new Rect(0f, 0f, 844f, 390f), true);
+            var squeeze = CompanyShellLayout.Squeeze(design.Frame.height / design.Point, true);
+            Assert.AreEqual(0f, squeeze.InsetY + squeeze.StripGap + squeeze.HeaderGap, 0.001f, "844x390 keeps every gap");
+            Assert.AreEqual(CompanyShellLayout.InsetY * design.Point, design.Content.yMin - design.Frame.yMin, 0.01f, "844x390: the design's inset");
+        }
+
         // ---- The read source (engine-free) ----
 
         [Test]
