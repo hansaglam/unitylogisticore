@@ -41,6 +41,11 @@ export function levelFor(xp: number, config: EconomyConfig): number {
   safe(xp, config.maxXp);
   return config.thresholds.filter(n => xp >= n).length;
 }
+/** ECONOMY_CONTRACT "Seviye bandı": floor of the level and the next threshold (null at the last level), from the same curve as levelFor. */
+export function levelBand(xp: number, config: EconomyConfig): { levelFloorXp: number; nextLevelXp: number | null } {
+  const level = levelFor(xp, config);
+  return { levelFloorXp: config.thresholds[level - 1]!, nextLevelXp: level < config.thresholds.length ? config.thresholds[level]! : null };
+}
 export function validateEconomy(finance: DocumentData | undefined, progression: DocumentData | undefined, config: EconomyConfig) {
   exact(finance, "schemaVersion,balance,currency,scale,configVersion,configHash,updatedAt");
   exact(progression, "schemaVersion,xp,level,rulesVersion,configVersion,configHash,updatedAt");

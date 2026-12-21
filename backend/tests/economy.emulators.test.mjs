@@ -79,6 +79,18 @@ test('economy: real emulator atomic initialization, finance, rewards, isolation 
       await assert.rejects(createCompanyCommand(db, auth, request('create_other', { name: 'Other Company' })), e => e.details.code === 'COMPANY_EXISTS');
       assert.equal((await readMyCompanyState(db, auth, readRequest)).result.economyReady, true);
     });
+    await t.test('reads carry the level band from the pinned thresholds and foundedAt from the stored createdAt', async () => {
+      const economy = (await readMyEconomyState(db, auth, readRequest)).result;
+      assert.equal(economy.xp, 0); assert.equal(economy.level, 1);
+      assert.equal(economy.levelFloorXp, 0); assert.equal(economy.nextLevelXp, 10);
+      const before = await snapshot();
+      const companyRead = (await readMyCompanyState(db, auth, readRequest, () => Date.parse('2001-01-01T00:00:00.000Z'))).result;
+      const stored = (await company.get()).data().createdAt.toDate().toISOString();
+      // Server-stamped creation time, not the read clock or a re-stamp; ISO UTC with milliseconds.
+      assert.equal(companyRead.foundedAt, stored); assert.match(companyRead.foundedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      assert.equal((await readMyCompanyState(db, auth, readRequest)).result.foundedAt, stored);
+      assert.deepEqual(await snapshot(), before);
+    });
     await t.test('real concurrent spending cannot overdraw; losing operation has no partial writes', async () => {
       await entitlement('spend_a', -80); await entitlement('spend_b', -80);
       const outcomes = await Promise.allSettled([run('spend_a','entitlement','spend_a'), run('spend_b','entitlement','spend_b')]);
@@ -101,6 +113,8 @@ test('economy: real emulator atomic initialization, finance, rewards, isolation 
       const response = outcomes[i].value;
       assert.deepEqual(await run(key,'entitlement','reward'),response);
       assert.equal(response.result.balance,'50'); assert.equal(response.result.xp,50); assert.equal(response.result.level,3);
+      const top=(await readMyEconomyState(db,auth,readRequest)).result;
+      assert.equal(top.level,3); assert.equal(top.levelFloorXp,50); assert.equal(top.nextLevelXp,null);
       assert.equal((await own(`${root}/claims/entitlement_reward`).get()).data().operationId,response.result.operationId);
     });
     await t.test('malformed/foreign entitlements, currency, negative funds and overflow fail atomically', async () => {
@@ -192,10 +206,13 @@ test('economy: real emulator atomic initialization, finance, rewards, isolation 
       assert.equal((await post('getMyEconomyState',{...readRequest,uid},authToken)).status,400);
       assert.equal((await post('createCompany',request('api_create',{name:'Synthetic API'}),authToken)).status,200);
       assert.deepEqual((await post('getMyEconomyState',readRequest,authToken)).body.result.result,{hasCompany:true,economyReady:false});
+      const pendingCompany=(await post('getMyCompanyState',readRequest,authToken)).body.result.result;
+      assert.equal(pendingCompany.foundedAt,(await db.doc(`v2Companies/${apiCompany}`).get()).data().createdAt.toDate().toISOString());
       own(`v2Companies/${apiCompany}/state/finance`); own(`v2Companies/${apiCompany}/state/progression`); own(`v2Players/${apiUid}/commands/api_init`);
       const ready=await runEconomyCommand(db,{uid:apiUid},request('api_init'),{kind:'initialize',id:version});
       own(`v2Companies/${apiCompany}/ledger/${ready.result.operationId}`);own(`v2Companies/${apiCompany}/claims/initialization`);
       const response=await post('getMyEconomyState',readRequest,authToken);assert.equal(response.status,200);assert.equal(response.body.result.result.balance,'100');
+      assert.equal(response.body.result.result.levelFloorXp,0);assert.equal(response.body.result.result.nextLevelXp,10);
     });
   } finally {
     if(authToken) await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:delete?key=synthetic-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:authToken})});

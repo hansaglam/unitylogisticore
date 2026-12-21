@@ -389,7 +389,7 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
     errorCode(await create(first,'another-key'),'COMPANY_EXISTS');
     assert.equal((await receipt(first.uid,'another-key').get()).exists,false);
     const state = await read(first);
-    assert.deepEqual(state.body.result.result,{hasCompany:true,...results[0].body.result.result});
+    assert.deepEqual(state.body.result.result,{hasCompany:true,...results[0].body.result.result,foundedAt:companyData.createdAt.toDate().toISOString()});
     assert.deepEqual((await player(first.uid).get()).updateTime,stablePlayer.updateTime);
     assert.deepEqual((await companyRef.get()).updateTime,stableCompany.updateTime);
     assert.deepEqual((await receipt(first.uid,'concurrent').get()).updateTime,stableReceipt.updateTime);

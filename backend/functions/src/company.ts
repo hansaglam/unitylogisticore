@@ -121,6 +121,8 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
     const company = state.companyData;
     return { protocolVersion: 1, serverTime: new Date(now).toISOString(), result: company ? {
       hasCompany: true, companyId: state.companyId, name: company.name as string,
+      // COMPANY_CONTRACT foundedAt: the stored server timestamp (readFoundation enforces Timestamp), never a client clock.
+      foundedAt: (company.createdAt as Timestamp).toDate().toISOString(),
       schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy, ...(companyScore ? { companyScore } : {}),
     } : { hasCompany: false } };
   } catch (error) {

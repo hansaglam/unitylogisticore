@@ -5,7 +5,7 @@ import { EconomyConfig } from "./economyModel";
 import { readFoundation } from "./company";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
-import { checkedAdd, configHash, ECONOMY_READY, exact, invalid, levelFor, safe, validateConfig, versionId } from "./economyModel";
+import { checkedAdd, configHash, ECONOMY_READY, exact, invalid, levelBand, levelFor, safe, validateConfig, versionId } from "./economyModel";
 
 export function operationId(companyId: string, source: string): string {
   return createHash("sha256").update(`${companyId}:${source}`).digest("hex");
@@ -84,6 +84,7 @@ export async function readMyEconomyState(db: Firestore, auth: { uid: string } | 
     return { protocolVersion: 1, serverTime: new Date().toISOString(), result: economy ? {
       hasCompany: true, economyReady: true, companyId: state.companyId, balance: String(economy.balance),
       currency: economy.config.currency, scale: economy.config.scale, xp: economy.xp, level: economy.level,
+      ...levelBand(economy.xp, economy.config),
       configVersion: economy.config.version, rulesVersion: economy.config.rulesVersion,
     } : { hasCompany: !!state.companyData, economyReady: false } };
   } catch (error) {
