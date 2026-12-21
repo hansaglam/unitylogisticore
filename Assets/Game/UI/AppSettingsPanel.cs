@@ -29,8 +29,9 @@ namespace LogistiCore.UI
     /// irreversible secondary button, <see cref="UiButtons.Secondary"/>, warning colour). It opens
     /// <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says. The İ7 "Sign in" /
     /// "Sign out" row (opens <see cref="AccountSignInPanel"/>) keeps its gate: only with the flag on, and then it
-    /// shares the bottom slot with the delete button, left half and right half. The card keeps its size, so nothing
-    /// moves or shrinks on short screens.
+    /// sits in the header's band, right of the "Account" header, up to the column's right edge. The delete button
+    /// always spans the whole column (half of it was too narrow for the German label), with the flag on or off. The card
+    /// keeps its size, so nothing moves or shrinks on short screens.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -158,6 +159,8 @@ namespace LogistiCore.UI
         float _accountTop;
         float _accountHeight;
         float _accountGap;
+        float _accountSignInTop;
+        float _accountHeaderLeft;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
@@ -388,6 +391,8 @@ namespace LogistiCore.UI
         public string AccountSectionText => _accountSection != null ? _accountSection.text : string.Empty;
         internal RectTransform AccountSectionRect => _accountSection != null ? _accountSection.rectTransform : null;
         internal Text AccountDeleteLabel => _accountLabels[AccountDeleteRow];
+        internal Text AccountSignInLabel => _accountLabels[AccountSignInRow];
+        internal Text AccountSectionLabel => _accountSection;
 
         IAccountAuthenticator Authenticator => _authenticator ??= new FirebaseAccountAuthenticator();
 
@@ -459,24 +464,51 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// The Account section's bottom slot (level with the effects row): the delete button alone across the column,
-        /// or with the flag on the sign-in row on the left half and the delete button on the right half.
+        /// Places the Account section's buttons (<see cref="AccountLayout"/>): the delete button across the whole column
+        /// in the bottom slot (level with the effects row), and with the flag on the sign-in row in the header's band,
+        /// from just after the header's text to the column's right edge. The header's width is measured in the current
+        /// language, so this runs again when the copy changes (<see cref="PaintAccount"/>).
         /// </summary>
         void PlaceAccountButtons()
         {
             if (_accountHeight <= 0f || _account[AccountDeleteRow] == null)
                 return;
-            var delete = (RectTransform)_account[AccountDeleteRow].transform;
-            if (!AccountFeatures.SignIn)
-            {
-                Place(delete, _accountLeft, _accountRight, _accountTop, _accountHeight);
-                return;
-            }
+            var headerEnd = _accountHeaderLeft + (_accountSection != null ? _accountSection.preferredWidth : 0f);
+            var slots = AccountLayout(_card.sizeDelta.x, _accountLeft, _accountRight, headerEnd, _accountGap);
+            Place((RectTransform)_account[AccountDeleteRow].transform, slots.DeleteLeft, slots.DeleteRight, _accountTop, _accountHeight);
+            if (AccountFeatures.SignIn)
+                Place((RectTransform)_account[AccountSignInRow].transform, slots.SignInLeft, slots.SignInRight, _accountSignInTop, _accountHeight);
+        }
 
-            var column = Mathf.Max(1f, _card.sizeDelta.x - _accountLeft - _accountRight);
-            var half = Mathf.Max(1f, (column - _accountGap) * 0.5f);
-            Place((RectTransform)_account[AccountSignInRow].transform, _accountLeft, _accountRight + half + _accountGap, _accountTop, _accountHeight);
-            Place(delete, _accountLeft + half + _accountGap, _accountRight, _accountTop, _accountHeight);
+        /// <summary>The Account section's two slots, as insets from the card's left and right edges.</summary>
+        internal readonly struct AccountSlots
+        {
+            public readonly float SignInLeft;
+            public readonly float SignInRight;
+            public readonly float DeleteLeft;
+            public readonly float DeleteRight;
+
+            public AccountSlots(float signInLeft, float signInRight, float deleteLeft, float deleteRight)
+            {
+                SignInLeft = signInLeft;
+                SignInRight = signInRight;
+                DeleteLeft = deleteLeft;
+                DeleteRight = deleteRight;
+            }
+        }
+
+        /// <summary>
+        /// Where the Account section's buttons go in a <paramref name="cardWidth"/> card whose Sound column runs from
+        /// <paramref name="left"/> to <paramref name="right"/> (insets): plain arithmetic, so tests check it without
+        /// Unity. The delete button always gets the whole column, with the flag on or off, so its label keeps the
+        /// width that fits every language. The sign-in row shares the header's band instead: it starts a
+        /// <paramref name="gap"/> after the header's text ends (<paramref name="headerEnd"/>, from the card's left edge)
+        /// and runs to the column's right edge.
+        /// </summary>
+        internal static AccountSlots AccountLayout(float cardWidth, float left, float right, float headerEnd, float gap)
+        {
+            var signInLeft = Mathf.Clamp(headerEnd + gap, left, Mathf.Max(left, cardWidth - right - 1f));
+            return new AccountSlots(signInLeft, right, left, right);
         }
 
         /// <summary>
@@ -546,19 +578,45 @@ namespace LogistiCore.UI
             return Mathf.Max(row * 8f, 360f);
         }
 
-        /// <summary>
-        /// Sizes the card from the screen's touch target so every row and the close button stay at
-        /// least one touch target and the text stays readable; shrinks to fit very short screens.
-        /// </summary>
-        public void Fit(float screenWidth, float screenHeight)
+        /// <summary>The card's measures for one screen, in canvas units (see <see cref="Measure"/>).</summary>
+        internal readonly struct CardMeasure
         {
-            BuildIfNeeded();
-            _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
-            var canvas = GetComponentInParent<Canvas>();
-            var scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            public readonly float Row;
+            public readonly float Pad;
+            public readonly float Gap;
+            public readonly int Label;
+            public readonly int Title;
+            public readonly int Section;
+            public readonly float CardWidth;
+            public readonly float CardHeight;
+            public readonly float ColumnWidth;
+
+            public CardMeasure(float row, float pad, float gap, int label, int title, int section, float cardWidth, float cardHeight, float columnWidth)
+            {
+                Row = row;
+                Pad = pad;
+                Gap = gap;
+                Label = label;
+                Title = title;
+                Section = section;
+                CardWidth = cardWidth;
+                CardHeight = cardHeight;
+                ColumnWidth = columnWidth;
+            }
+
+            /// <summary>The Sound column's left edge, from the card's left edge (the Language column's right inset too).</summary>
+            public float SoundLeft => Pad * 2f + ColumnWidth;
+        }
+
+        /// <summary>
+        /// The card's measures for a <paramref name="screenWidth"/> × <paramref name="screenHeight"/> screen whose root
+        /// canvas has <paramref name="scale"/>: plain arithmetic with no engine calls, so tests can check the layout
+        /// without Unity (the Account section's widths, for one: <see cref="AccountLayout"/>).
+        /// </summary>
+        internal static CardMeasure Measure(float screenWidth, float screenHeight, float scale)
+        {
             if (scale < 0.0001f)
                 scale = 1f;
-
             var canvasW = Mathf.Max(1f, screenWidth / scale);
             var canvasH = Mathf.Max(1f, screenHeight / scale);
             var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
@@ -574,10 +632,34 @@ namespace LogistiCore.UI
             var section = Mathf.Max(MapTopHud.MinReadableFont, label - 2);
             // Two columns (Language, guide and effects | Sound) of the width one column had, side by side.
             var cardW = Mathf.Min(canvasW * 0.9f, ColumnCardWidth(row) * 2f - pad);
-            var cardH = row * units;
             var columnW = Mathf.Max(1f, (cardW - pad * 3f) * 0.5f);
-            var leftRight = pad * 2f + columnW;
-            var rightLeft = pad * 2f + columnW;
+            return new CardMeasure(row, pad, gap, label, title, section, cardW, row * units, columnW);
+        }
+
+        /// <summary>
+        /// Sizes the card from the screen's touch target so every row and the close button stay at
+        /// least one touch target and the text stays readable; shrinks to fit very short screens.
+        /// </summary>
+        public void Fit(float screenWidth, float screenHeight)
+        {
+            BuildIfNeeded();
+            _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
+            var canvas = GetComponentInParent<Canvas>();
+            var scale = canvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale < 0.0001f)
+                scale = 1f;
+
+            var measure = Measure(screenWidth, screenHeight, scale);
+            var row = measure.Row;
+            var pad = measure.Pad;
+            var gap = measure.Gap;
+            var label = measure.Label;
+            var title = measure.Title;
+            var section = measure.Section;
+            var cardW = measure.CardWidth;
+            var cardH = measure.CardHeight;
+            var leftRight = measure.SoundLeft;
+            var rightLeft = measure.SoundLeft;
 
             _card.sizeDelta = new Vector2(cardW, cardH);
             _title.fontSize = title;
@@ -663,7 +745,8 @@ namespace LogistiCore.UI
             }
 
             // İ9 Account section, the last one in the Sound column: its header in the guide row's band (sitting on
-            // its bottom, like the Language and Sound headers sit on their rows), its buttons level with the effects row.
+            // its bottom, like the Language and Sound headers sit on their rows), with the sign-in row (flag on) after
+            // it in the same band; the delete button level with the effects row.
             var guideTop = rowsTop + _rows.Length * (row + gap) + gap;
             var headerTop = guideTop + row - sectionH;
             _accountSectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
@@ -671,8 +754,12 @@ namespace LogistiCore.UI
             _accountSection.fontSize = section;
             Pin(_accountSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -headerTop, -pad, sectionH);
 
+            // The buttons (PlaceAccountButtons): sign in (flag on) beside the header in the guide row's band, delete
+            // across the whole column level with the effects row, the card's lowest element.
             _accountLeft = rightLeft;
             _accountRight = pad;
+            _accountHeaderLeft = rightLeft + iconSize + pad * 0.5f;
+            _accountSignInTop = guideTop;
             _accountTop = guideTop + row + gap;
             _accountHeight = row;
             _accountGap = gap;

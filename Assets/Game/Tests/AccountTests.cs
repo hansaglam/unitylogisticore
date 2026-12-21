@@ -332,11 +332,16 @@ namespace LogistiCore.Tests
             var vibration = settings.AudioRow(AppSettingsPanel.AudioVibration);
             var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
-            Assert.AreEqual(vibration.offsetMin.x, signIn.offsetMin.x, 0.01f);
+            var header = settings.AccountSectionRect;
             Assert.Less(signIn.offsetMax.y, vibration.offsetMin.y, "below Vibration");
-            // İ9: the Account header takes the guide row's band, so sign in and delete share the effects row's band.
-            Assert.AreEqual(signIn.offsetMin.y, delete.offsetMin.y, 0.01f, "sign in and delete side by side");
-            Assert.GreaterOrEqual(delete.offsetMin.x, settings.CardRect.sizeDelta.x + signIn.offsetMax.x, "delete right of sign in");
+            // İ9 fix: sign in sits after the Account header in the guide row's band, so delete keeps the whole
+            // effects band (half of it was too narrow for "Konto löschen").
+            Assert.AreEqual(settings.GuideRow.offsetMin.y, signIn.offsetMin.y, 0.01f, "level with the guide row");
+            Assert.AreEqual(vibration.offsetMax.x, signIn.offsetMax.x, 0.01f, "to the column's right edge");
+            Assert.GreaterOrEqual(signIn.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, "after the header's text");
+            Assert.AreEqual(vibration.offsetMin.x, delete.offsetMin.x, 0.01f, "delete from the column's left edge");
+            Assert.AreEqual(vibration.offsetMax.x, delete.offsetMax.x, 0.01f, "to its right edge");
+            Assert.LessOrEqual(delete.offsetMax.y, signIn.offsetMin.y + 0.01f, "delete under sign in");
             Assert.AreEqual(settings.EffectsRow.offsetMin.y, delete.offsetMin.y, 0.01f, "level with the effects row");
             Assert.LessOrEqual(-delete.offsetMin.y, settings.CardRect.sizeDelta.y, "inside the card");
         }
@@ -426,6 +431,21 @@ namespace LogistiCore.Tests
                 Assert.Greater(label.text.Length, 0, codes[i]);
                 Assert.AreEqual(settings.EffectsLabel.fontSize, label.fontSize, codes[i] + " same text size as the other rows");
                 Assert.LessOrEqual(label.preferredWidth, buttonWidth, codes[i] + " label fits its button");
+                if (!flag)
+                    continue;
+
+                // With the flag on, sign in (and sign out) fits its row after the header, at the rows' text size.
+                var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
+                Assert.GreaterOrEqual(signIn.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, codes[i] + " sign in after the header's text");
+                var signInLabel = settings.AccountSignInLabel;
+                Assert.AreEqual(settings.EffectsLabel.fontSize, signInLabel.fontSize, codes[i] + " sign in at the rows' text size");
+                var room = card.x - signIn.offsetMin.x + signIn.offsetMax.x - signInLabel.rectTransform.offsetMin.x + signInLabel.rectTransform.offsetMax.x;
+                var signedIn = new FakeAuthenticator { SignedIn = true };
+                settings.UseAccount(signedIn, new FakeInvoker().Invoke);
+                Assert.LessOrEqual(signInLabel.preferredWidth, room, codes[i] + " sign out fits its row");
+                signedIn.SignedIn = false;
+                settings.UseAccount(signedIn, new FakeInvoker().Invoke);
+                Assert.LessOrEqual(signInLabel.preferredWidth, room, codes[i] + " sign in fits its row");
             }
         }
 
@@ -584,6 +604,67 @@ namespace LogistiCore.Tests
                 SignOuts++;
                 SignedIn = false;
             }
+        }
+    }
+
+    /// <summary>
+    /// The İ9 Account section's widths as plain arithmetic (<see cref="AppSettingsPanel.Measure"/>,
+    /// <see cref="AppSettingsPanel.AccountLayout"/>), so they also run without Unity; the Text measures in
+    /// <see cref="AccountTests"/> need the engine. The delete button gets the whole Sound column with the flag on or
+    /// off, and every language's label fits it even at one em per character: Barlow SemiBold, the button kit's font,
+    /// has no glyph wider than 0.95 em (Æ). The old half-width slot failed this bound in every language.
+    /// </summary>
+    public sealed class AccountLayoutTests
+    {
+        [TestCase(844f, 390f, 1f)]
+        [TestCase(932f, 430f, 1f)]
+        [TestCase(1920f, 1080f, 1f)]
+        [TestCase(2868f, 1320f, 3f)]
+        public void Delete_SpansTheWholeSoundColumn_SignInStaysInIt(float width, float height, float scale)
+        {
+            var measure = AppSettingsPanel.Measure(width, height, scale);
+            var left = measure.SoundLeft;
+            var right = measure.Pad;
+            Assert.AreEqual(measure.ColumnWidth, measure.CardWidth - left - right, 0.01f, "the Sound column");
+            // Wherever the header's text ends (it depends on the language), delete keeps the column.
+            for (var headerEnd = left; headerEnd <= measure.CardWidth + measure.Row; headerEnd += measure.Row * 0.25f)
+            {
+                var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, left, right, headerEnd, measure.Gap);
+                Assert.AreEqual(left, slots.DeleteLeft, 0.001f, "delete from the column's left edge");
+                Assert.AreEqual(right, slots.DeleteRight, 0.001f, "to its right edge");
+                Assert.AreEqual(right, slots.SignInRight, 0.001f, "sign in to the column's right edge");
+                Assert.GreaterOrEqual(slots.SignInLeft, left, "sign in inside the column");
+                Assert.Less(slots.SignInLeft, measure.CardWidth - slots.SignInRight, "sign in keeps a width");
+                if (headerEnd + measure.Gap <= measure.CardWidth - right - 1f)
+                    Assert.AreEqual(headerEnd + measure.Gap, slots.SignInLeft, 0.001f, "sign in a gap after the header");
+            }
+        }
+
+        [TestCase(844f, 390f, 1f)]
+        [TestCase(932f, 430f, 1f)]
+        [TestCase(1920f, 1080f, 1f)]
+        [TestCase(2868f, 1320f, 3f)]
+        public void DeleteLabel_FitsItsButton_AtOneEmPerCharacter(float width, float height, float scale)
+        {
+            var measure = AppSettingsPanel.Measure(width, height, scale);
+            var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, measure.SoundLeft, measure.Pad, measure.SoundLeft, measure.Gap);
+            var button = measure.CardWidth - slots.DeleteLeft - slots.DeleteRight;
+            var line = Line(ShellContent.AccountDelete);
+            var texts = new[] { line.English, line.Turkish, line.German };
+            for (var i = 0; i < texts.Length; i++)
+                Assert.LessOrEqual(texts[i].Length * measure.Label, button, texts[i] + " at the rows' text size");
+        }
+
+        static ShellContent.Line Line(string key)
+        {
+            for (var i = 0; i < ShellContent.Lines.Length; i++)
+            {
+                if (ShellContent.Lines[i].Key == key)
+                    return ShellContent.Lines[i];
+            }
+
+            Assert.Fail("No line " + key);
+            return default;
         }
     }
 }
