@@ -15,7 +15,7 @@ LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
 - v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
 - v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de. v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
-- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje kimliği/bölge kararı bekliyor. Tesis modelleri Kenney değil, ProBuilder ile ürettiğimiz kendi low-poly modellerimizdir (12 Aralık kararı).
+- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje logisticore-53ab4, bölge us-central1 (21 Aralık); kimlik yapılandırmaya ve koda yazılmaz, deploy'da --project ile verilir. Tesis modelleri Kenney değil, ProBuilder ile ürettiğimiz kendi low-poly modellerimizdir (12 Aralık kararı).
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
@@ -131,7 +131,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
 
 ### iOS
-- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore` (Android application id ile aynı; App Store Connect kaydıyla uyuşmalı, onaysız değiştirme), minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
+- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore` (Android application id ile aynı; App Store Connect kaydıyla uyuşmalı, onaysız değiştirme), minimum iOS **15.0**. `appleDeveloperTeamID` `BJ24XW4P9M` (sahibin 21 Aralık kararı); `appleEnableAutomaticSigning` kapalı kaldı, imzalama yöntemi Xcode'da seçilir.
 - Cihaz test build'i: `LogistiCore.EditorTools.MapDeviceBuild` (`Assets/Game/Editor/MapDeviceBuild.cs`). Yalnız `WorldMapVerticalSlice.unity` sahnesini Development build olarak `Builds/iOS/MapDeviceTest*` altına üretir.
   - Sahnenin SHA-256'sı koddaki `SceneSha` ile eşleşmezse build reddedilir (exit 2). Sahneyi bilerek değiştirdiysen hash'i de güncelle.
   - Çıktı klasörü doluysa build reddedilir (exit 3); yeni bir hedef klasör/metod kullan, eskisini silme.

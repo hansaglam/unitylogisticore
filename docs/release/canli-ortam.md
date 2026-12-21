@@ -23,10 +23,10 @@ Production'ın açılması için iki şart:
 |---|---|---|
 | `environment` | `LocalClientEnvironment.asset` (yoksa `ClientEnvironment.asset`) | Commit'li asset'te `Unconfigured` (0) |
 | Emülatör değerleri (proje, app id, key, host, portlar, Functions adresi/bölgesi) | `LogistiCore/Backend/Ensure Local Emulator Environment` menüsünün ürettiği `LocalClientEnvironment.asset` | Boş |
-| Production profili: proje kimliği | Firebase Console > Project settings | Boş |
+| Production profili: proje kimliği | Sahibin kararı (21 Aralık): `logisticore-53ab4`; yalnız yerel `LocalClientEnvironment.asset`'e girilir | Boş (repoya yazılmaz) |
 | Production profili: iOS app id / API key | `GoogleService-Info.plist` içindeki `GOOGLE_APP_ID` / `API_KEY` | Boş |
 | Production profili: Android app id / API key | `google-services.json` içindeki `mobilesdk_app_id` / `api_key.current_key` | Boş |
-| Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.FunctionsRegion` (`us-central1`) | Sabit; canlı bölge kararı bekliyor |
+| Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.FunctionsRegion` (`us-central1`) | Sabit; canlı bölge kararı (21 Aralık) `us-central1`, sabitle aynı, değişiklik gerekmedi |
 | `ProductionApproved` | `ClientLaunchSwitches.cs` (commit'li sabit) | `false` |
 
 - `Assets/Game/Backend/Resources/LocalClientEnvironment.asset` gitignore'ludur ve varsa her zaman kazanır. Production profili yalnız sürüm build'ini alan makinede, bu dosyanın Inspector'ında doldurulur.

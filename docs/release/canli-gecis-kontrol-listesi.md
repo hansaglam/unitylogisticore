@@ -26,7 +26,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 
 | # | Gereken | Kim | Neden / nerede kullanılır |
 |---|---|---|---|
-| 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | Deploy komutu, istemci canlı profili. CLAUDE.md "Canlı proje kimliği/bölge kararı bekliyor" |
+| 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | **Karar verildi** (21 Aralık): proje `logisticore-53ab4`, bölge `us-central1`. Kimlik yapılandırmaya ve koda yazılmaz; deploy'da `--project logisticore-53ab4` ile sahip yazar ([firestore-ve-hosting.md](firestore-ve-hosting.md)). Yalnız yerel `LocalClientEnvironment.asset` canlı profiline girer (3.1) |
 | 1.2 | Android versionCode ve iOS Build numarası | Sahip | **Karar verildi** (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son kod 33, yenisi `200`. `ProjectSettings.asset`'e yazıldı; kural [build-ve-yayin.md](build-ve-yayin.md) bölüm 5 |
 | 1.3 | Uygulama ikonu seçimi (A rampa ve tır / B "LC" monogramı / C koli ve rota oku) | Sahip | `LogistiCore/Release/Apply App Icon/<A|B|C>` |
 | 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
@@ -35,7 +35,7 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | **Karar verildi:** `ethemsincarbusiness@gmail.com`; silme sayfasına yazıldı. Mağaza destek alanlarına da girilir |
 | 1.8 | Analytics gönderimi açılsın mı (`AnalyticsUpload.Enabled`) | Sahip | CLAUDE.md "Paketler" |
 | 1.9 | Gönderim tarihi (22 Aralık ve 19 Aralık kod dondurma geçti) | Sahip | Plan |
-| 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | 1.1 ile birlikte |
+| 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | **Karar verildi** (21 Aralık): `us-central1`. İstemci sabiti `ClientProtocol.FunctionsRegion` ve backend `CALLABLE_OPTIONS.region` (`backend/functions/src/index.ts`) zaten `us-central1`; kod değişmedi |
 | 1.11 | Silme sayfası adresi: eski GitHub Pages adresi (`…/logisticore-legal/account-deletion/`) güncellenip kalsın mı, yeni Hosting adresine (`/hesap-silme/`) mi geçilsin | Sahip | Play Data safety ve `AccountFeatures.DeletionWebUrl` |
 | 1.12 | Eski oyunun 5 bileşik indeksi deploy'da silinmesin (öneri) mi, eski oyun tamamen kalkınca mı silinsin | Sahip | [firestore-ve-hosting.md](firestore-ve-hosting.md) |
 | 1.13 | Canlı profilin değerleri nereden gelsin: yalnız yerel `LocalClientEnvironment.asset` (bugün) mi, build anında okunan dosya mı | Sahip | [canli-ortam.md](canli-ortam.md) |
@@ -47,7 +47,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | # | Adım | Kim | Gereken bilgi |
 |---|---|---|---|
 | 2.1 | Firebase'de Android ve iOS uygulamaları kayıtlı mı kontrol | Sahip | Firebase Console erişimi |
-| 2.2 | Apple ile giriş: App ID yeteneği, `.p8` anahtar, Services ID, Firebase'de Apple sağlayıcısı | Sahip | Apple Team ID, Key ID, `.p8` (repo dışında) |
+| 2.2 | Apple ile giriş: App ID yeteneği, `.p8` anahtar, Services ID, Firebase'de Apple sağlayıcısı | Sahip | Apple Team ID `BJ24XW4P9M` (21 Aralık; `ProjectSettings.asset` `appleDeveloperTeamID`'ye yazıldı), Key ID, `.p8` (repo dışında) |
 | 2.3 | Google ile giriş: OAuth istemcileri, dört SHA parmak izi, Firebase'de Google sağlayıcısı, OAuth onay ekranı | Sahip | Yükleme ve Play imzalama anahtarlarının SHA-1/SHA-256'sı |
 | 2.4 | `google-services.json` ve `GoogleService-Info.plist`'i giriş ayarlarından **sonra** indirip yalnız yerelde `Assets/` altına koymak | Sahip | — (`git status`'ta görünmemeli) |
 | 2.5 | Android yükleme anahtarını bulmak; yoksa Play'den sıfırlama istemek (onay günler sürebilir) | Sahip | Eski `logisticore-upload.keystore` ve şifreleri |

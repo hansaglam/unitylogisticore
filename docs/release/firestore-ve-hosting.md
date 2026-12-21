@@ -12,6 +12,8 @@
 
 `.firebaserc` repoya girmez (`.gitignore`). Proje her komutta `--project <PROJECT_ID>` ile açıkça seçilir.
 
+**Canlı proje (sahibin 21 Aralık kararı):** `<PROJECT_ID>` = `logisticore-53ab4`, bölge `us-central1`. Bu değer yalnız bu belgelerde karar olarak durur; `firebase.production.json`, `.firebaserc`, `ClientEnvironment.asset` ve C# kodu proje kimliği içermez (backend testleri `firebase.production.json` için bunu denetler). Sahip deploy anında komuta kendisi yazar.
+
 ### Fonksiyonların çalıştırdığı sorgular
 
 | Dosya | Koleksiyon | Sorgu | Hangi indeks |
@@ -47,7 +49,7 @@ npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --o
 npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --only firestore:rules,firestore:indexes
 ```
 
-- `<PROJECT_ID>` yerine canlı proje kimliği yazılır (karar bekliyor); hiçbir dosyaya kaydedilmez.
+- `<PROJECT_ID>` yerine canlı proje kimliği yazılır: `logisticore-53ab4` (21 Aralık kararı); hiçbir dosyaya kaydedilmez.
 - `--force` **kullanılmaz.** CLI, projede olup dosyada olmayan eski bileşik indeksleri (eski oyunun 5 indeksi) listeleyip silinsin mi diye sorar: **Hayır**. Eski indeksler zararsızdır; eski oyun tamamen kalkınca ayrıca karar verilir.
 - Kontrol: Console > Firestore > Rules'ta tek `allow read, write: if false;`; Indexes > Single field > Exemptions'ta `commands.expiresAt` ve `rateLimits.expiresAt` TTL'i "Serving"/"Active".
 
@@ -66,7 +68,7 @@ Dosyalar: `backend/hosting/public/hesap-silme/index.html` ve `style.css`. Tek sa
 
 **Yapılandırma** (`firebase.production.json` `hosting`): `public: hosting/public`; `/` ve `/delete-account` → `/hesap-silme/` yönlendirmesi; başlıklar: `Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `Permissions-Policy` (kamera, mikrofon, konum kapalı), 5 dakikalık önbellek.
 
-**Mağazanın istediği adres biçimi:** `https://<PROJECT_ID>.web.app/hesap-silme/` (aynı sayfa `https://<PROJECT_ID>.firebaseapp.com/hesap-silme/` adresinden de açılır; özel alan adı bağlanırsa `https://<ALAN_ADI>/hesap-silme/`). Bu adres:
+**Mağazanın istediği adres biçimi:** `https://<PROJECT_ID>.web.app/hesap-silme/`, canlı projeyle `https://logisticore-53ab4.web.app/hesap-silme/` (sahip eski GitHub Pages adresini korumayı seçmezse; karar açık, [kontrol listesi](canli-gecis-kontrol-listesi.md) 1.11) (aynı sayfa `https://<PROJECT_ID>.firebaseapp.com/hesap-silme/` adresinden de açılır; özel alan adı bağlanırsa `https://<ALAN_ADI>/hesap-silme/`). Bu adres:
 - Google Play Console > App content > **Data safety** > "Delete account URL" alanına girilir (Play şartı: oyunu kurmadan silme isteği yapılabilen, uygulama adını gösteren sayfa);
 - oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (`Assets/Game/Backend/AccountAuth.cs`; canlı geçişte sahibiyle, bu dalda değiştirilmedi);
 - App Store Connect'te zorunlu değildir (Apple uygulama içi silmeyi ister), ama destek sayfası olarak kullanılabilir.
@@ -78,6 +80,6 @@ npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --o
 npx firebase deploy --config firebase.production.json --project <PROJECT_ID> --only hosting
 ```
 
-Kontrol: `https://<PROJECT_ID>.web.app/hesap-silme/` açılır, üç dil görünür, tarayıcı geliştirici araçlarında başka adrese istek yok.
+Kontrol: `https://logisticore-53ab4.web.app/hesap-silme/` açılır, üç dil görünür, tarayıcı geliştirici araçlarında başka adrese istek yok.
 
 **Geri dönüş:** Firebase Console > Hosting > Release history > önceki sürümde **Rollback**. Projede önceden Hosting yayını yoksa: `npx firebase hosting:disable --project <PROJECT_ID>` siteyi kapatır (sahibin kararı).

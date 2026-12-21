@@ -63,7 +63,7 @@ Kaynak: eski repo `/Users/ethemsincar/Desktop/Apps/-Cursor/logisticoreyeni` (sal
 | 7 | Android > Other Settings > Target API Level | Automatic (highest installed) | Kurulu SDK'da **API 36** olmalı | Google Play: "Starting August 31 2026: New apps and app updates must target Android 16 (API level 36) or higher" — https://developer.android.com/google/play/requirements/target-sdk |
 | 8 | Android > Publishing Settings > Custom Keystore | kapalı | açık, mevcut yükleme anahtarı (bölüm 6) | Play'e yüklenen AAB imzalı olmalı |
 | 9 | Android > Publishing Settings > Minify (Release) | proje varsayılanı | Değiştirmeyin; ancak cihaz build'iyle doğrulanırsa açın | CLAUDE.md: stripping/minify player build ile doğrulanmadan yükseltilmez |
-| 10 | iOS > Other Settings > Signing Team ID | boş | Apple Team ID (isteğe bağlı) | Boş kalırsa imza Xcode'da elle seçilir |
+| 10 | iOS > Other Settings > Signing Team ID | `BJ24XW4P9M` (İ9'da yapıldı, sahibin 21 Aralık kararı) | `BJ24XW4P9M` | Xcode projesinde takım önceden seçili gelir. "Automatically manage signing" (`appleEnableAutomaticSigning`) değişmedi: imzalama yöntemi yine Xcode'da seçilir (bölüm 7 adım 6) |
 
 Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backend IL2CPP (Android `scriptingBackend.Android: 1`; iOS her zaman IL2CPP), Target Architectures ARM64 (`AndroidTargetArchitectures: 2`), Minimum API Level 25, iOS 15.0, yalnız yatay yön.
 
@@ -85,7 +85,7 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 | iOS app icon | Application ve App Store (Marketing) ikonları dolu |
 | Android app icon | Legacy dolu (adaptive boşsa detayda yazar); Android Build Support yoksa MISSING |
 
-Bugünkü beklenen rapor (21 Aralık, sahibin sürüm kararlarından sonra): `6 OK, 6 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, iOS target device. MISSING: Android keystore, Apple team id, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
+Bugünkü beklenen rapor (21 Aralık, sahibin sürüm kararları ve Team ID'den sonra): `7 OK, 5 MISSING, 0 DECIDE`. OK: Version, Android versionCode, iOS build number, iki id, Apple team id, iOS target device. MISSING: Android keystore, splash logo, client environment, iOS ve Android ikonu (ikonu sahibi sonra seçecek).
 
 ## 4b. Uygulama ikonu (İ9): seçime hazır, seçilmedi
 
@@ -151,7 +151,7 @@ Sahibin kararı (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son sürü
 3. Build Profile'da Development Build kapalı (mağaza için). Hedef klasör `Builds/iOS/LogistiCore-2.0.0-1/` gibi her seferinde yeni bir klasör olsun (`MapDeviceBuild` yalnız cihaz test build'idir ve tek sahneyle Development build üretir; mağaza build'i Build Profiles'tan alınır).
 4. Build bittiğinde EDM4U `pod install` çalıştırır. Çalışmadıysa: `cd Builds/iOS/<klasör> && pod install`.
 5. Xcode'da **`Unity-iPhone.xcworkspace`** açılır (`.xcodeproj` değil; Firebase pod'ları workspace'te).
-6. `Unity-iPhone` hedefi > Signing & Capabilities: Team seç, "Automatically manage signing" açık, Bundle Identifier `com.ethemsincar.logisticore`. İ7 Apple ile giriş açıldığında **+ Capability > Sign in with Apple** eklenir (İ7 bunu bir post-process betiğiyle otomatik yapabilir).
+6. `Unity-iPhone` hedefi > Signing & Capabilities: Team (`BJ24XW4P9M`, Player Settings'ten gelir; değilse seç), "Automatically manage signing" açık, Bundle Identifier `com.ethemsincar.logisticore`. İ7 Apple ile giriş açıldığında **+ Capability > Sign in with Apple** eklenir (İ7 bunu bir post-process betiğiyle otomatik yapabilir).
 7. Hedef cihaz "Any iOS Device (arm64)" > `Product > Archive` > Organizer > **Distribute App** > App Store Connect > Upload.
 8. Şifreleme sorusu: oyun yalnız HTTPS/Firebase kullanıyorsa her gönderimde sorulmaması için `Info.plist`'e `ITSAppUsesNonExemptEncryption = NO` eklenebilir (bkz. sahibin listesi, "İhracat uyumu"). Unity bunu kendisi eklemez; Xcode'da elle veya post-process ile eklenir.
 9. TestFlight'ta build "Processing" bittikten sonra iç test grubuna açılır.

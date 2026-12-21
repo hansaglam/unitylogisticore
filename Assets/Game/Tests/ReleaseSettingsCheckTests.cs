@@ -206,7 +206,8 @@ namespace LogistiCore.Tests
 
         /// <summary>
         /// The committed player settings carry the owner's numbers (21 Dec): version 2.0.0, Android versionCode 200
-        /// (live is 33), iOS build 1, iPhone only, and the live ids. The check accepts all of them.
+        /// (live is 33), iOS build 1, iPhone only, the live ids and the owner's Apple Team ID. The check accepts all
+        /// of them.
         /// </summary>
         [Test]
         public void CommittedProjectSettings_HaveTheOwnersV2Numbers()
@@ -218,15 +219,18 @@ namespace LogistiCore.Tests
             Assert.AreEqual("0", values["targetDevice"], "iOSTargetDevice.iPhoneOnly is 0");
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.Android"]);
             Assert.AreEqual(ReleaseSettingsCheck.ApplicationId, values["applicationIdentifier.iPhone"]);
+            Assert.AreEqual("BJ24XW4P9M", values["appleDeveloperTeamID"]);
             var s = Ready();
             s.BundleVersion = values["bundleVersion"];
             s.AndroidVersionCode = int.Parse(values["AndroidBundleVersionCode"]);
             s.IosBuildNumber = values["buildNumber.iPhone"];
             s.IosTargetDevice = ReleaseSettingsCheck.IphoneOnly;
+            s.AppleTeamId = values["appleDeveloperTeamID"];
             Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "Version").Status);
             Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "Android versionCode").Status);
             Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "iOS build number").Status);
             Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "iOS target device").Status);
+            Assert.AreEqual(ReleaseCheckStatus.Ok, Line(s, "Apple team id").Status);
             Assert.AreEqual("", values["cloudProjectId"]);
             Assert.AreEqual("", values["organizationId"]);
         }

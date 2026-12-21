@@ -1297,6 +1297,17 @@ Sahibin kararı (21 Aralık): iOS sürüm 2.0.0, build 1; Android versionCode 20
 | İ9V.3 | **LogistiCore/Release/Check Release Settings** | Sarı rapor `6 OK, 6 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore, Apple team id, splash logo, client environment, iOS app icon, Android app icon (ikonu sahibi sonra seçecek) | `feat/i9-surum-degerleri` |
 | İ9V.4 | Unity'yi açıp kapattıktan sonra `git diff ProjectSettings` | Fark yok (Unity değerleri yeniden yazmaz) | `feat/i9-surum-degerleri` |
 
+#### İ9 canlı proje ve Team ID. Sahibin kararları — dal: `feat/i9-proje-team`
+
+Sahibin kararı (21 Aralık): canlı proje `logisticore-53ab4`, bölge `us-central1`, Apple Team ID `BJ24XW4P9M`. `ProjectSettings.asset`'te yalnız `appleDeveloperTeamID` satırı değişti (`appleEnableAutomaticSigning`, `cloudProjectId`, `organizationId` aynı). Proje kimliği yalnız belgelerde karar olarak durur; yapılandırma, `ClientEnvironment.asset` ve C# kodu değişmedi. Bölge istemci sabiti ve backend varsayılanıyla aynı. Bu satırlar İ9V.3'ün yerine geçer.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9T.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (30 test; `CommittedProjectSettings_HaveTheOwnersV2Numbers` Team ID'yi de denetler), yeni kırmızı yok | `feat/i9-proje-team` |
+| İ9T.2 | Player Settings > iOS > Other Settings > Signing Team ID | `BJ24XW4P9M`; Automatically Sign kapalı (değişmedi) | `feat/i9-proje-team` |
+| İ9T.3 | **LogistiCore/Release/Check Release Settings** | Sarı rapor `7 OK, 5 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore, splash logo, client environment, iOS app icon, Android app icon | `feat/i9-proje-team` |
+| İ9T.4 | Unity'yi açıp kapattıktan sonra `git diff ProjectSettings` | Fark yok | `feat/i9-proje-team` |
+
 ### İ9 backend: Firestore kuralları ve indeksler — dal: `feat/i9-kurallar-indeks`
 
 Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm run check` ve `npm run test:emulators` (yeni `firestoreRules` testleri). Deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.
