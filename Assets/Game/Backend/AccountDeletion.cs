@@ -178,8 +178,8 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// The game's deleteMyAccount adapter. Behind <see cref="ClientCommandAuthorization.AllowsLiveFunctions"/>, which
-    /// stays false (LIVE_HOLD) until the live launch; the editor emulator test calls the emulator through its own gate.
+    /// The game's deleteMyAccount adapter. Behind <see cref="ClientCommandAuthorization.AllowsDispatch"/>, closed while
+    /// <see cref="ClientLaunchSwitches.LiveCommands"/> is off (LIVE_HOLD) until the live launch; the editor emulator test calls the emulator through its own gate.
     /// </summary>
     internal static class ClientAccountFunctionsInvoker
     {
@@ -204,9 +204,10 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !FirebaseClient.SdkAppReady)
+            if (!ClientCommandAuthorization.AllowsDispatch(
+                    ClientJobsRuntime.Settings,
+                    FirebaseClient.Current,
+                    FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

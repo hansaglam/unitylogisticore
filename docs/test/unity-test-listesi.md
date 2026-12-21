@@ -1252,3 +1252,12 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 | İ9O.2 | **LogistiCore → Backend → Show Active Environment** (yerel emülatör asset'i varken) | Console: "Source: LocalClientEnvironment", "Environment: LocalEmulator", "Decision: ConnectToEmulator", "Local emulator values pass"; hiçbir değer yazılmaz ("set/empty") | `feat/i9-ortam-livehold` |
 | İ9O.3 | `LocalClientEnvironment` Inspector'ı | Yeni "Production" bölümü boş görünür; commit'li `ClientEnvironment` asset'i değişmez, `git status` temiz | `feat/i9-ortam-livehold` |
 | İ9O.4 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**) | Öncekiyle aynı: bağlanır, okur; komutlar LIVE_HOLD | `feat/i9-ortam-livehold` |
+
+### İ9 [i9-livehold]: LIVE_HOLD ortama bağlı — dal: `feat/i9-ortam-livehold`
+
+`ClientCommandAuthorization.AllowsLiveFunctions` artık sabit `false` değil: yalnız Production + eksiksiz profil + hazır `ConnectToProduction` bağlantısı + commit'li `ClientLaunchSwitches.LiveCommands` açıkken `true`. Anahtar kapalı, yani davranış aynı: her canlı komut `LIVE_HOLD`. Dört komut çağırıcısı (harita, tesis, günlük, hesap silme) tek kontrol `AllowsDispatch` kullanıyor; emülatör kapısı değişmedi. Ayrıntı: `docs/release/canli-ortam.md`. Unity'siz: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz 515/0 (başlangıçta geçen hiçbir test düşmedi; 3 yeni test motor ister).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9L.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientLiveHoldSwitchTests` (8) yeşil; mevcut LIVE_HOLD testleri (`LiveHoldMessageTests`, `ClientCommandSessionTests.LiveFunctionsInvoker_StaysHold`, `FacilityCommandFailuresTests`, `ClientDailyTests`, `AccountTests`, `MapJobsAcceptTests`) değişmeden yeşil | `feat/i9-ortam-livehold` |
+| İ9L.2 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**): bir iş kabul et, günlük ödül al, tesiste inşa dene | Öncekiyle aynı: komutlar LIVE_HOLD mesajıyla düşer, okumalar çalışır | `feat/i9-ortam-livehold` |

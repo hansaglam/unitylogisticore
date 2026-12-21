@@ -110,8 +110,10 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// Command gates reuse the read environment bar and never open production.
-    /// Live Functions command dispatch stays HOLD unless a later owner window flips it.
+    /// Command gates. Outside Production they reuse the local emulator read bar (unchanged). Live Functions
+    /// dispatch (LIVE_HOLD) opens only in Production, with a complete Production profile, a ready ConnectToProduction
+    /// connection and the committed <see cref="ClientLaunchSwitches.LiveCommands"/> switch on. The switch is off, so
+    /// every live command still fails with LIVE_HOLD.
     /// </summary>
     public static class ClientCommandAuthorization
     {
@@ -120,13 +122,51 @@ namespace LogistiCore.Backend
         public static bool IsApproved(ClientBackendStatus status)
         {
             if (status.Environment == ClientBackendEnvironment.Production)
-                return false;
+                return AllowsLiveFunctions(ClientJobsRuntime.Settings, status);
             return ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, status);
         }
 
         public static bool AllowsLiveFunctions(ClientEnvironmentSettings settings, ClientBackendStatus status)
         {
-            return false;
+            if (settings == null)
+                return false;
+            return AllowsLiveFunctions(
+                settings.Environment,
+                settings.Production.IsComplete,
+                status,
+                ClientLaunchSwitches.LiveCommands);
+        }
+
+        /// <summary>Test seam: the live-command decision with the settings facts and the committed switch given explicitly.</summary>
+        internal static bool AllowsLiveFunctions(
+            ClientBackendEnvironment settingsEnvironment,
+            bool productionProfileComplete,
+            ClientBackendStatus status,
+            bool liveCommands)
+        {
+            if (!liveCommands)
+                return false;
+            if (settingsEnvironment != ClientBackendEnvironment.Production
+                || status.Environment != ClientBackendEnvironment.Production)
+                return false;
+            if (!productionProfileComplete)
+                return false;
+            return status.Decision == ClientConnectionDecision.ConnectToProduction
+                && status.Phase == ClientBackendPhase.Ready;
+        }
+
+        /// <summary>
+        /// The one dispatch check every command invoker runs before CallAsync; false means LIVE_HOLD.
+        /// Needs <see cref="AllowsLiveFunctions(ClientEnvironmentSettings, ClientBackendStatus)"/> and a ready SDK app;
+        /// outside Production the existing local emulator gate still applies on top.
+        /// </summary>
+        public static bool AllowsDispatch(ClientEnvironmentSettings settings, ClientBackendStatus status, bool sdkAppReady)
+        {
+            if (!AllowsLiveFunctions(settings, status) || !sdkAppReady)
+                return false;
+            if (status.Environment == ClientBackendEnvironment.Production)
+                return true;
+            return ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status);
         }
     }
 }

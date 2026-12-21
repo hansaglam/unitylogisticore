@@ -37,7 +37,24 @@ Production'ın açılması için iki şart:
 
 Unity menüsü **LogistiCore → Backend → Show Active Environment** salt okunurdur, hiçbir şeyi değiştirmez. Console'a şunları yazar: hangi asset'in kullanıldığı (yerel/commit'li/yok), ortam, bağlantı kararı, neden reddedileceği (anahtar kapalı, profil eksik, emülatör değerleri hatalı), `ProductionApproved` durumu ve her değerin **dolu/boş** olduğu. Değerlerin kendisini (proje kimliği, app id, key, host) asla yazmaz.
 
+## LIVE_HOLD: canlı komutlar
+
+Oyun komutları (sözleşme kabul, teslimat başlat, ödül, tesis, günlük görev, hesap silme) `CallAsync`'ten önce tek kontrolden geçer: `ClientCommandAuthorization.AllowsDispatch`. Kontrol yalnız şunların hepsi doğruysa açılır:
+
+- ayardaki `environment` Production ve Production profili eksiksiz,
+- bağlantı durumu Production / `ConnectToProduction` / Ready (bu da `ProductionApproved` ister),
+- Firebase uygulaması hazır,
+- commit'li anahtar `ClientLaunchSwitches.LiveCommands` açık.
+
+Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HOLD` ile düşer. LocalEmulator, Development ve Unconfigured'da komutlar anahtardan bağımsız kapalı kalır (önceki davranış). Production'da canlı **okumalar** hâlâ yalnız emülatöre açık; onları açmak ayrı bir karardır (aşağıda).
+
 ## Canlı geçişte (sahiple birlikte)
 
 1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
-2. `ClientLaunchSwitches.ProductionApproved = true` (tek satır). Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır.
+2. **Tek satır:** `Assets/Game/Backend/ClientLaunchSwitches.cs` içinde `ProductionApproved` ve `LiveCommands` sabitlerini `true` yap. Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır; backend'deki `LIVE_CLOSED_CALLABLES` ayrıca açılır.
+
+## Açık kararlar (canlıdan önce)
+
+- Production'da canlı okumalar (`ClientReadAuthorization`, `ClientLocalEmulatorSecurity.AllowsLiveReads`) bugün yalnız emülatöre açık. Canlıda oyunun veri okuyabilmesi için okuma kapısının da aynı anahtarlara bağlanması gerekir; bunun bir kısmı `Assets/Game/Map/**` okuyucularına dokunur (arkadaşın alanı).
+- Canlı Functions bölgesi: `ClientProtocol.FunctionsRegion` şimdilik `us-central1`.
+- Profil değerlerinin build anında bir dosyadan/CI'dan gelmesi istenirse ayrı iş.

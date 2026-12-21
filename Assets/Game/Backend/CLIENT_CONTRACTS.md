@@ -53,6 +53,7 @@ Financial commands are never auto-retried.
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.
+- LIVE_HOLD (İ9 mechanism, 21 Dec): every command invoker runs `ClientCommandAuthorization.AllowsDispatch` before `CallAsync`; false fails the command with `LIVE_HOLD` and never retries. It is true only when the settings `environment` is Production, the Production profile is complete, the connection status is Production / `ConnectToProduction` / Ready, the SDK app is ready **and** the committed `ClientLaunchSwitches.LiveCommands` is on. `LiveCommands` and `ProductionApproved` are off, so every live command still fails with `LIVE_HOLD` exactly as before. LocalEmulator, Development and Unconfigured keep their gates unchanged (live commands closed). At launch the owner sets both switches in `ClientLaunchSwitches.cs` to `true` (`docs/release/canli-ortam.md`). Live **reads** in Production stay closed (emulator-only gate); opening them is a separate decision.
 - AUTH HOLD: no sign-in / UID bootstrap in this milestone.
 - ROAD FILTER CONTRACT HOLD: `getMyDeliveries` has no `transportMode`.
 - Region-chip overlap UX debt on the physical iPhone.
