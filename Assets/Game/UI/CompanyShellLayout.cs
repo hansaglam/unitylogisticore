@@ -8,10 +8,12 @@ namespace LogistiCore.UI
     /// it shows, the season notice ("The weekly leaderboard returns with a new season in January", v2.0) is a thin
     /// strip above the card (<see cref="Metrics.Band"/>, <see cref="Metrics.Announcement"/>). In the card
     /// (<see cref="Metrics.Notice"/>): the title row on top (<see cref="Metrics.Header"/>); under it on the left the
-    /// company's identity (<see cref="Metrics.Identity"/>: name, level and XP bar, headquarters, founded) over a
-    /// row of small stat tiles (<see cref="Metrics.Tiles"/>, the Company Score tile first, <see cref="Metrics.Score"/>);
-    /// on the right Daily rewards with its countdown (<see cref="Metrics.DailyButton"/>) over the locked
-    /// Marketplace (<see cref="Metrics.MarketButton"/>). Sizes are design points (<see cref="UiScale.Factor(float)"/>
+    /// company's identity (<see cref="Metrics.Identity"/>: name, level and XP bar, headquarters, founded), on the
+    /// right Daily rewards with its countdown (<see cref="Metrics.DailyButton"/>) over the locked Marketplace
+    /// (<see cref="Metrics.MarketButton"/>); at the bottom, across the whole card under both columns, one row of
+    /// four stat tiles (<see cref="Metrics.Tiles"/>, the Company Score tile first, <see cref="Metrics.Score"/>;
+    /// owner's decision 5, 21 Dec: on notch phones, 16:9 and 4:3 the tiles beside the column left no room for their
+    /// captions or for "Marketplace · Coming soon"). Sizes are design points (<see cref="UiScale.Factor(float)"/>
     /// pixels each), as on the map's Fleet card; 844×390 is exactly the design. Pure arithmetic.
     /// </summary>
     public static class CompanyShellLayout
@@ -118,10 +120,23 @@ namespace LogistiCore.UI
         public const float TileMin = 44f;
         public const float TileMax = 64f;
 
-        /// <summary>The right column's width: this share of the card, between the two bounds (points).</summary>
+        /// <summary>
+        /// The right column's width: this share of the card, between the two bounds (points), and never narrower
+        /// than <see cref="LongestButtonLabel"/> needs beside its icon, while the identity keeps
+        /// <see cref="IdentityMinWidth"/>.
+        /// </summary>
         public const float RightShare = 0.36f;
         public const float RightMin = 200f;
         public const float RightMax = 320f;
+
+        /// <summary>The longest label on the right column's buttons, in any language ("Marketplace · Coming soon").</summary>
+        public const string LongestButtonLabel = "Marketplace \u00b7 Coming soon";
+
+        /// <summary>Points beside a button's label: 12 before its 20 pt icon, 8 after it, 12 after the label.</summary>
+        public const float ButtonLabelInset = 52f;
+
+        /// <summary>The least width the identity keeps beside the right column (points).</summary>
+        public const float IdentityMinWidth = 160f;
 
         /// <summary>The least a vertical gap (frame inset, strip gap, title gap) shrinks to on a short frame, in points.</summary>
         public const float MinGap = 2f;
@@ -142,13 +157,13 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// The body needs the identity, a gap and the smallest tiles on the left, and two touch-high buttons and a gap
-        /// on the right. When the frame is shorter than that with the natural gaps, the shortfall is taken from the
+        /// The body needs its top row (the identity beside two touch-high buttons and their gap), a gap and the
+        /// smallest tiles. When the frame is shorter than that with the natural gaps, the shortfall is taken from the
         /// frame's two insets first, then the strip's gap, then the title's gap, none below <see cref="MinGap"/>.
         /// </summary>
-        internal static GapSqueeze Squeeze(float framePoints, bool announcement)
+        internal static GapSqueeze Squeeze(float framePoints, bool announcement, float point = 1f)
         {
-            var need = Mathf.Max(IdentityHeight + StackGap + TileMin, UiMetrics.MinTouch * 2f + StackGap);
+            var need = TopRowHeight(point) + StackGap + TileMin;
             var strip = announcement ? StripHeight + StripGap : 0f;
             var natural = framePoints - InsetY * 2f - strip - CardPad * 2f - HeaderHeight - HeaderGap;
             var shortfall = need - natural;
@@ -168,6 +183,16 @@ namespace LogistiCore.UI
             return new GapSqueeze(inset, stripGap, headerGap);
         }
 
+        /// <summary>
+        /// The top row's least height in points at <paramref name="point"/> pixels per point: the identity, or the two
+        /// buttons and their gap, each button a touch target and at least <see cref="ShellFrameLayout.MinButtonPixels"/>.
+        /// </summary>
+        public static float TopRowHeight(float point)
+        {
+            var button = Mathf.Max(UiMetrics.MinTouch, ShellFrameLayout.MinButtonPixels / Mathf.Max(0.0001f, point));
+            return Mathf.Max(IdentityHeight, button * 2f + StackGap);
+        }
+
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool announcement = false)
         {
             var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
@@ -180,7 +205,7 @@ namespace LogistiCore.UI
             var padding = InsetX * p;
             // A frame shortened by the safe area (2868×1320 with 60 px insets top and bottom) gives back the
             // vertical gaps first, down to MinGap each, so the identity and the tiles keep their sizes.
-            var squeeze = Squeeze(frame.height / p, announcement);
+            var squeeze = Squeeze(frame.height / p, announcement, p);
             var insetY = InsetY - squeeze.InsetY;
             var stripGap = StripGap - squeeze.StripGap;
             var headerGap = HeaderGap - squeeze.HeaderGap;
@@ -202,18 +227,23 @@ namespace LogistiCore.UI
             var header = new Rect(inner.xMin, inner.yMax - HeaderHeight * p, inner.width, HeaderHeight * p);
             var body = Rect.MinMaxRect(inner.xMin, inner.yMin, inner.xMax, Mathf.Max(inner.yMin + 1f, header.yMin - headerGap * p));
 
-            var rightW = Mathf.Clamp(body.width * RightShare, RightMin * p, RightMax * p);
-            rightW = Mathf.Min(rightW, body.width * 0.5f);
-            var right = new Rect(body.xMax - rightW, body.yMin, rightW, body.height);
-            var left = Rect.MinMaxRect(body.xMin, body.yMin, Mathf.Max(body.xMin + 1f, right.xMin - ColumnGap * p), body.yMax);
+            // The tiles: one row across the whole card at the bottom; the identity and the column above them.
+            var tilesH = Mathf.Clamp(body.height - TopRowHeight(p) * p - StackGap * p, TileMin * p, TileMax * p);
+            var tiles = new Rect(body.xMin, body.yMin, body.width, tilesH);
+            var top = Rect.MinMaxRect(body.xMin, Mathf.Min(body.yMax - 1f, tiles.yMax + StackGap * p), body.xMax, body.yMax);
+
+            var buttonLabelSize = UiType.CardTitleStrong.FontSize(unit);
+            var labelNeed = (LongestButtonLabel.Length * buttonLabelSize * 0.62f + ButtonLabelInset * unit) * scale + 1f;
+            var rightW = Mathf.Clamp(top.width * RightShare, RightMin * p, RightMax * p);
+            rightW = Mathf.Max(rightW, labelNeed);
+            rightW = Mathf.Min(rightW, top.width - (ColumnGap + IdentityMinWidth) * p);
+            var right = new Rect(top.xMax - rightW, top.yMin, rightW, top.height);
+            var identity = Rect.MinMaxRect(top.xMin, top.yMin, Mathf.Max(top.xMin + 1f, right.xMin - ColumnGap * p), top.yMax);
             var stackH = Mathf.Max(1f, (right.height - StackGap * p) * 0.5f);
             var daily = new Rect(right.xMin, right.yMax - stackH, right.width, stackH);
             var market = new Rect(right.xMin, right.yMin, right.width, stackH);
-
-            var tilesH = Mathf.Clamp(left.height - IdentityHeight * p - StackGap * p, TileMin * p, TileMax * p);
-            var tiles = new Rect(left.xMin, left.yMin, left.width, tilesH);
-            var identity = Rect.MinMaxRect(left.xMin, tiles.yMax + StackGap * p, left.xMax, left.yMax);
-            var overflow = identity.height < IdentityHeight * p - 0.5f || stackH < UiMetrics.MinTouch * p - 0.5f;
+            var overflow = identity.height < IdentityHeight * p - 0.5f
+                || stackH < Mathf.Max(UiMetrics.MinTouch * p, ShellFrameLayout.MinButtonPixels) - 0.5f;
 
             var gap = TileGap * p;
             var tileW = Mathf.Max(1f, (tiles.width - gap * (TileCount - 1)) / TileCount);

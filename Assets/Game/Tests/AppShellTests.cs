@@ -389,7 +389,8 @@ namespace LogistiCore.Tests
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Content, metrics.MarketButton), label);
 
             // One design pattern (owner, 21 Dec): one card under the (here closed) season strip. In it the title
-            // row on top, the identity over the stat tiles on the left, Daily rewards over the Marketplace on the right.
+            // row on top, the identity on the left, Daily rewards over the Marketplace on the right, and the stat
+            // tiles in one row under both (owner's decision 5).
             Assert.AreEqual(metrics.Content.yMax, metrics.Band.yMax, 0.5f, label);
             Assert.LessOrEqual(metrics.Notice.yMax, metrics.Band.yMin + 0.5f, label);
             Assert.IsTrue(ShellFrameLayout.Contains(metrics.Notice, metrics.Header), label);
@@ -402,7 +403,10 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(metrics.Tiles.yMax, metrics.Identity.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.MarketButton.yMax, metrics.DailyButton.yMin + 0.5f, label);
             Assert.LessOrEqual(metrics.Identity.xMax, metrics.DailyButton.xMin + 0.5f, label);
-            Assert.LessOrEqual(metrics.Tiles.xMax, metrics.MarketButton.xMin + 0.5f, label);
+            // Owner's decision 5 (21 Dec): the tiles are one row across the whole card, under both columns.
+            Assert.LessOrEqual(metrics.Tiles.yMax, metrics.MarketButton.yMin + 0.5f, label);
+            Assert.LessOrEqual(metrics.Tiles.xMin, metrics.Identity.xMin + 0.5f, label);
+            Assert.GreaterOrEqual(metrics.Tiles.xMax, metrics.MarketButton.xMax - 0.5f, label);
             Assert.AreEqual(metrics.DailyButton.width, metrics.MarketButton.width, 0.5f, label);
             Assert.AreEqual(metrics.ButtonHeight, metrics.MarketButton.height, 0.01f, label);
             Assert.AreEqual(metrics.ButtonHeight, metrics.DailyButton.height, 0.01f, label);

@@ -100,7 +100,7 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(m.Notice.yMax, m.Announcement.yMin + 0.5f, "the strip above the card");
 
             var design = CompanyShellLayout.Evaluate(844f, 390f, new Rect(0f, 0f, 844f, 390f), true);
-            var squeeze = CompanyShellLayout.Squeeze(design.Frame.height / design.Point, true);
+            var squeeze = CompanyShellLayout.Squeeze(design.Frame.height / design.Point, true, design.Point);
             Assert.AreEqual(0f, squeeze.InsetY + squeeze.StripGap + squeeze.HeaderGap, 0.001f, "844x390 keeps every gap");
             Assert.AreEqual(CompanyShellLayout.InsetY * design.Point, design.Content.yMin - design.Frame.yMin, 0.01f, "844x390: the design's inset");
         }
