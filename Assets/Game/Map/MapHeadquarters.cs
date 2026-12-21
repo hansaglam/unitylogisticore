@@ -74,6 +74,23 @@ namespace LogistiCore.Map
         public static float MinList => Row * MinListRows + Gap;
 
         /// <summary>
+        /// Akış-2 (2): where the chosen city and its two free neighbours must sit, in screen pixels: the map the HUD
+        /// leaves free (<see cref="MapPlayArea.FreeMap"/>) left of this card, with the city panel's room for a dot's
+        /// rings and its name (<see cref="MapCommandShell.CityWindow"/>).
+        /// </summary>
+        public static Rect MapWindow(float screenWidth, float screenHeight, Rect safeArea, float pointPixels)
+        {
+            var point = pointPixels > 0.0001f ? pointPixels : 1f;
+            var free = MapPlayArea.FreeMap(screenWidth, screenHeight, safeArea, point);
+            var card = Evaluate(screenWidth, screenHeight, safeArea, point).Card;
+            var side = (MapCommandShell.CityNameRoomPoints + UiMetrics.Edge) * point;
+            var top = (MapCityMarks.OuterRingPoints * 0.5f + MapMarkerLayer.SelectedName.Line + UiMetrics.Edge) * point;
+            var right = card.width > 0f ? Mathf.Min(free.xMax, card.xMin) : free.xMax;
+            var window = Rect.MinMaxRect(free.xMin + side, free.yMin + side, right - side, free.yMax - top);
+            return window.width < 1f || window.height < 1f ? free : window;
+        }
+
+        /// <summary>
         /// The layout for a <paramref name="screenWidth"/> × <paramref name="screenHeight"/> screen at
         /// <paramref name="pointPixels"/> screen pixels per design point (<see cref="UiScale.Screen"/> in the game).
         /// </summary>

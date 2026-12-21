@@ -331,6 +331,106 @@ namespace LogistiCore.Map
             _userAdjusted = true;
         }
 
+        /// <summary>
+        /// Akış-2 (2): shows the first <paramref name="count"/> of <paramref name="points"/> (the headquarters
+        /// choice: the city and its two free neighbours) inside <paramref name="window"/> (screen pixels: the map
+        /// left of the panel), sliding there. Returns false when the zoom limits leave one of them outside.
+        /// </summary>
+        public bool FramePoints(Vector2[] points, int count, Rect window)
+        {
+            if (_camera == null || points == null || count <= 0)
+                return false;
+
+            var size = _moving ? _targetSize : _camera.orthographicSize;
+            var shown = FrameStep(_scope, points, count, size, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out var center, out var newSize);
+            _targetCenter = center;
+            _targetSize = newSize;
+            _userAdjusted = true;
+            SlideTo(CitySlideSeconds);
+            return shown;
+        }
+
+        /// <summary>
+        /// The view after <see cref="FramePoints"/> (pure): the points' middle at the middle of
+        /// <paramref name="window"/>, keeping the zoom when they fit there, else zooming in to the size that fits
+        /// them and, when the travel limits push one out, closer still (never past the closest zoom nor beyond the
+        /// farthest). True when every point lands inside the window.
+        /// </summary>
+        public static bool FrameStep(
+            MapScope scope,
+            Vector2[] points,
+            int count,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Rect window,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            count = points == null ? 0 : Mathf.Min(count, points.Length);
+            newCenter = Vector2.zero;
+            newSize = size;
+            if (count <= 0 || screenWidth < 1f || screenHeight < 1f || window.width < 1f || window.height < 1f)
+                return false;
+
+            var min = points[0];
+            var max = points[0];
+            for (var i = 1; i < count; i++)
+            {
+                min = Vector2.Min(min, points[i]);
+                max = Vector2.Max(max, points[i]);
+            }
+
+            var closest = MapFrames.MinimumOrthographicSize(aspect);
+            var farthest = Mathf.Max(closest, MaxSize(scope, aspect));
+            MapViewMath.FitInViewport(min, max, aspect, 1f, window, screenWidth, screenHeight, out _, out var fit);
+            var needed = Mathf.Clamp(fit, closest, farthest);
+            var current = Mathf.Clamp(size, closest, farthest);
+            // Keep the player's zoom when the three fit at it; otherwise the size that fits them.
+            var trial = current >= needed ? current : needed;
+            for (var step = 0; step < 24; step++)
+            {
+                newSize = trial;
+                newCenter = FrameCenter(scope, min, max, trial, aspect, screenWidth, screenHeight, safeArea, window, worldMin, worldMax);
+                if (AllInside(points, count, newCenter, trial, screenWidth, screenHeight, window))
+                    return true;
+                if (trial <= closest + 0.0001f)
+                    break;
+                // Closer: the travel limits leave a nearer view more room to bring the points over.
+                trial = Mathf.Max(closest, trial > needed ? needed : trial * 0.85f);
+            }
+
+            return false;
+        }
+
+        static Vector2 FrameCenter(MapScope scope, Vector2 min, Vector2 max, float size, float aspect, float screenWidth, float screenHeight, Rect safeArea, Rect window, Vector2 worldMin, Vector2 worldMax)
+        {
+            var nx = window.center.x / screenWidth;
+            var ny = window.center.y / screenHeight;
+            var focus = (min + max) * 0.5f;
+            var center = new Vector2(focus.x - (nx - 0.5f) * 2f * size * aspect, focus.y - (ny - 0.5f) * 2f * size);
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            return MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
+        }
+
+        static bool AllInside(Vector2[] points, int count, Vector2 center, float size, float screenWidth, float screenHeight, Rect window)
+        {
+            var units = MapMarkerLod.UnitsPerPixel(size, screenHeight);
+            for (var i = 0; i < count; i++)
+            {
+                if (!window.Contains(MapMarkerLod.ToScreen(points[i], center, units, screenWidth, screenHeight)))
+                    return false;
+            }
+
+            return true;
+        }
+
         /// <summary>The view after <see cref="FocusWorldPoint"/> (pure).</summary>
         public static void FocusStep(
             MapScope scope,

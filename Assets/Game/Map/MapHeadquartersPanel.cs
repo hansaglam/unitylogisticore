@@ -245,6 +245,9 @@ namespace LogistiCore.Map
             var id = _markers.SelectedId;
             if (!string.IsNullOrEmpty(id))
                 Select(id, false);
+            // Akış-2 (2): a tap on the map frames the city and its neighbours too (the city itself is already in view).
+            if (!string.IsNullOrEmpty(id) && _selected >= 0 && MapCities.All[_selected].Id == id)
+                FocusMap(_selected);
         }
 
         /// <summary>Selects <paramref name="cityId"/> (a row's or the map's tap): the row lights up and comes into view.</summary>
@@ -270,6 +273,11 @@ namespace LogistiCore.Map
                 FocusMap(index);
         }
 
+        /// <summary>
+        /// Akış-2 (2), owner's Play at dac6e41 (2a): the two lit free neighbours sat under this panel at 844x390.
+        /// The map now pans and zooms so the city and both neighbours (the backend's preview, when it has come) show
+        /// in the map left of the panel (<see cref="MapHeadquartersLayout.MapWindow"/>).
+        /// </summary>
         void FocusMap(int index)
         {
             if (!Application.isPlaying)
@@ -277,8 +285,26 @@ namespace LogistiCore.Map
             var rig = FindAnyObjectByType<MapCameraRig>();
             if (rig == null)
                 return;
+            var count = FramePoints(index, _previewFirst, _previewSecond, _framePoints);
+            var window = MapHeadquartersLayout.MapWindow(Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height));
+            rig.FramePoints(_framePoints, count, window);
+        }
+
+        readonly Vector2[] _framePoints = new Vector2[3];
+
+        /// <summary>The projected city at <paramref name="index"/> and the neighbours that are known cities; returns how many.</summary>
+        internal static int FramePoints(int index, string first, string second, Vector2[] points)
+        {
+            var count = 0;
+            if (index < 0 || index >= MapCities.All.Length || points == null || points.Length < 3)
+                return 0;
             var city = MapCities.All[index];
-            rig.FocusWorldPoint(MapProjection.Project(city.Latitude, city.Longitude));
+            points[count++] = MapProjection.Project(city.Latitude, city.Longitude);
+            if (!string.IsNullOrEmpty(first) && MapCities.TryGet(first, out var a))
+                points[count++] = MapProjection.Project(a.Latitude, a.Longitude);
+            if (!string.IsNullOrEmpty(second) && MapCities.TryGet(second, out var b))
+                points[count++] = MapProjection.Project(b.Latitude, b.Longitude);
+            return count;
         }
 
         /// <summary>The primary button: opens the irreversible confirmation for the selected city.</summary>
