@@ -366,6 +366,7 @@ namespace LogistiCore.Tests
         /// the Caspian is on screen: on 16:9 its name shows, in every language; on the wide phones the name is
         /// wider than the strip of Caspian inside the safe area, so it waits (off screen, never on the edge).
         /// Moved all the way north, Karadeniz shows in the middle of the sea on every screen. Nothing overlaps.
+        /// (Third request: the area is also taller, 33-45°N; this view is the farthest zoom.)
         /// </summary>
         [TestCase(844, 390)]
         [TestCase(932, 430)]
@@ -406,6 +407,83 @@ namespace LogistiCore.Tests
             AssertShown(frame.Inputs, shown, "black_sea");
             Assert.Less(MapWaterLabels.PlaceOf(MapWaterCatalog.IndexOf("black_sea")), 3, "a middle-of-the-sea lane");
             AssertClear(frame, shown);
+        }
+
+        /// <summary>
+        /// Owner, 21 Dec (third request): "the area grows a little north-south (north ~45°N, south ~33°N). The opening
+        /// does not change, Türkiye fills the screen; scrolled up the Black Sea shows, scrolled down Cyprus shows.
+        /// Karadeniz may stay hidden at the opening on the phone; it shows when scrolled up or zoomed in." From the
+        /// opening view, at the opening's zoom: moved all the way north, Karadeniz shows in the middle of the sea in
+        /// every language, clear of everything; moved all the way south, Cyprus is on screen (on the phones its south
+        /// coast, 34.56N, lies under the floating tab bar; Nicosia and the north coast are on the free map). Zoomed in
+        /// one step (the + button, × 1.25 about the screen's centre) the sea moves further under the top chips, so
+        /// on the phones Karadeniz shows once the zoomed-in map is moved north (no single zoom-in step about any
+        /// point of the free map shows it on its own; measured, see the 21 Dec report).
+        /// </summary>
+        [TestCase(844, 390)]
+        [TestCase(932, 430)]
+        [TestCase(1920, 1080)]
+        [TestCase(2868, 1320)]
+        public void TallerPlayArea_NorthShowsKaradeniz_SouthShowsCyprus_ZoomedInNorthShowsKaradeniz(int width, int height)
+        {
+            var safe = SafeFor(width, height);
+            var aspect = width / (float)height;
+            MapCameraRig.TurkeyOpening(aspect, width, height, safe, UiScale.Factor(height), out var opening, out var size);
+            var black = MapWaterCatalog.IndexOf("black_sea");
+
+            var north = MapPlayArea.Clamp(opening + new Vector2(0f, 1000f), size, aspect);
+            Assert.IsTrue(MapProjection.TryUnproject(new Vector2(north.x, north.y + size), out var top, out _));
+            Assert.AreEqual(MapPlayArea.MaxLatitude, top, 0.01d, "the view reaches the area's north edge");
+            PoseAt(width, height, safe, north, size, out var frame);
+            foreach (var locale in new[] { "tr", "en", "de" })
+            {
+                var waters = MapWaterCatalog.All;
+                for (var i = 0; i < waters.Length; i++)
+                    frame.Inputs.Names[i] = NameIn(locale, waters[i].Id);
+                var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+                Log(width + "x" + height + " north " + locale + " zoom=" + frame.Zoom.ToString("0.00") + " " + Describe(frame.Inputs, count));
+                AssertShown(frame.Inputs, count, "black_sea");
+                Assert.Less(MapWaterLabels.PlaceOf(black), 3, locale + " a middle-of-the-sea lane");
+                AssertClear(frame, count);
+                AssertBigSeasCentredAndWide(frame, count);
+            }
+
+            // Moved all the way south: Cyprus (34.56-35.70N, 32.27-34.60E) is on screen, inside the safe area, and
+            // Nicosia (35.17N) and the north coast are on the free map, above the floating tab bar.
+            var south = MapPlayArea.Clamp(opening - new Vector2(0f, 1000f), size, aspect);
+            Assert.IsTrue(MapProjection.TryUnproject(new Vector2(south.x, south.y - size), out var bottom, out _));
+            Assert.AreEqual(MapPlayArea.MinLatitude, bottom, 0.01d, "the view reaches the area's south edge");
+            var free = MapPlayArea.FreeMap(width, height, safe, UiScale.Factor(height));
+            var units = MapMarkerLod.UnitsPerPixel(size, height);
+            var cyprusLow = MapMarkerLod.ToScreen(MapProjection.Project(34.56d, 32.27d), south, units, width, height);
+            var cyprusHigh = MapMarkerLod.ToScreen(MapProjection.Project(35.70d, 34.60d), south, units, width, height);
+            var nicosia = MapMarkerLod.ToScreen(MapProjection.Project(35.17d, 33.36d), south, units, width, height);
+            Log(width + "x" + height + " south cyprus " + cyprusLow + "-" + cyprusHigh + " nicosia " + nicosia + " free " + free);
+            Assert.GreaterOrEqual(cyprusLow.y, safe.yMin, "all of Cyprus is on screen");
+            Assert.GreaterOrEqual(nicosia.y, free.yMin, "Nicosia is above the tab bar");
+            Assert.LessOrEqual(cyprusHigh.y, free.yMax, "under the top chips");
+            Assert.GreaterOrEqual(cyprusLow.x, free.xMin);
+            Assert.LessOrEqual(cyprusHigh.x, free.xMax);
+            if (width >= 1920 && width < 2000)
+                Assert.GreaterOrEqual(cyprusLow.y, free.yMin, "on 16:9 all of Cyprus is above the tab bar");
+
+            // One zoom-in step (MapCameraRig.ZoomIn: × 1.25 about the screen's centre) from the opening, then moved
+            // all the way north at that zoom.
+            MapCameraRig.ZoomStep(MapScope.Turkey, opening, size, new Vector2(width * 0.5f, height * 0.5f), 1.25f, aspect, width, height, safe, Vector2.zero, Vector2.zero, out var closer, out var closerSize);
+            Assert.AreEqual(size / 1.25f, closerSize, 0.001f);
+            var closerNorth = MapPlayArea.Clamp(closer + new Vector2(0f, 1000f), closerSize, aspect);
+            PoseAt(width, height, safe, closerNorth, closerSize, out frame);
+            foreach (var locale in new[] { "tr", "en", "de" })
+            {
+                var waters = MapWaterCatalog.All;
+                for (var i = 0; i < waters.Length; i++)
+                    frame.Inputs.Names[i] = NameIn(locale, waters[i].Id);
+                var count = frame.Inputs.Choose(frame.Zoom, MapScope.Turkey);
+                Log(width + "x" + height + " zoomed-in north " + locale + " zoom=" + frame.Zoom.ToString("0.00") + " " + Describe(frame.Inputs, count));
+                AssertShown(frame.Inputs, count, "black_sea");
+                Assert.Less(MapWaterLabels.PlaceOf(black), 3, locale + " a middle-of-the-sea lane");
+                AssertClear(frame, count);
+            }
         }
 
         [TestCase(844, 390)]

@@ -6,8 +6,9 @@ using UnityEngine;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// Owner, 21 Dec (item 2): the player moves the map only around Türkiye, 23–49°E and 34–44°N. The view never
-    /// shows past that rectangle, the farthest zoom fits its limiting side, and a pan eases into the edge. Engine-free:
+    /// Owner, 21 Dec (item 2): the player moves the map only around Türkiye, now 21–51°E and 33–45°N (second and
+    /// third requests). The view never shows past that rectangle, the farthest zoom leaves room to move on both axes,
+    /// and a pan eases into the edge. Engine-free:
     /// the rig's own pan and zoom steps (<see cref="MapCameraRig.PanStep"/>, <see cref="MapCameraRig.ZoomStep"/>).
     /// </summary>
     public sealed class MapPlayAreaTests
@@ -30,13 +31,17 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapProjection.TryUnproject(min, out var south, out var west));
             Assert.IsTrue(MapProjection.TryUnproject(max, out var north, out var east));
             // Owner, 21 Dec (second request): 21°E to 51°E, so the Caspian's west shore shows when the map is moved
-            // east; north and south unchanged.
+            // east. Third request: 33°N to 45°N, so the map moves up to the Black Sea and down past Cyprus.
             Assert.AreEqual(21d, west, 0.001d);
             Assert.AreEqual(51d, east, 0.001d);
-            Assert.AreEqual(34d, south, 0.001d);
-            Assert.AreEqual(44d, north, 0.001d);
+            Assert.AreEqual(33d, south, 0.001d);
+            Assert.AreEqual(45d, north, 0.001d);
             var caspianWestShore = MapProjection.Project(40.4d, 49.87d); // Baku
             Assert.Greater(max.x, caspianWestShore.x + 1f, "the Caspian's west shore is inside");
+            var cyprusSouth = MapProjection.Project(34.56d, 32.95d); // Cape Gata, Cyprus's southern tip
+            Assert.Less(min.y, cyprusSouth.y - 1f, "all of Cyprus is inside");
+            var crimeaSouth = MapProjection.Project(44.39d, 33.75d); // Crimea's southern tip, across the Black Sea
+            Assert.Greater(max.y, crimeaSouth.y + 1f, "the Black Sea is inside up to Crimea");
 
             // The opening view is framed in the first rectangle (23-49°E, 34-44°N), which lies inside.
             MapPlayArea.OpeningBounds(out var openMin, out var openMax);
@@ -103,8 +108,8 @@ namespace LogistiCore.Tests
                 Assert.LessOrEqual(opening, farthest + Tolerance, Screens[s] + " opening");
             }
 
-            // On both target screens the height limits the farthest view now.
-            Assert.Greater((spanX - 2f * MapPlayArea.FarthestPanRoom) / (844f / 390f), spanY - 2f * MapPlayArea.FarthestPanRoom);
+            // With the taller area (33-45°N) the width limits the wide phones' farthest view, the height the 16:9 one.
+            Assert.Less((spanX - 2f * MapPlayArea.FarthestPanRoom) / (844f / 390f), spanY - 2f * MapPlayArea.FarthestPanRoom);
             Assert.Greater((spanX - 2f * MapPlayArea.FarthestPanRoom) / (1920f / 1080f), spanY - 2f * MapPlayArea.FarthestPanRoom);
 
             // Zooming out at the farthest view from anywhere goes no farther and stays inside.
@@ -249,12 +254,17 @@ namespace LogistiCore.Tests
                 MapCameraRig.TurkeyOpening(aspect, screen.x, screen.y, safe, UiScale.Factor(screen.y), out _, out var openingSize);
                 var closest = MapFrames.MinimumOrthographicSize(aspect);
 
-                // The cause: at the opening zoom the old focus (zoom kept, centre clamped) cannot centre either city.
-                // (In the first, narrower play area both clamped to the same centre on 844×390 and 1920×1080.)
-                var keptAnkara = MapPlayArea.Clamp(ankara, openingSize, aspect);
-                var keptYalova = MapPlayArea.Clamp(yalova, openingSize, aspect);
-                Assert.Greater(Vector2.Distance(keptAnkara, ankara), 0.5f, screen + " the old focus left Ankara off centre");
-                Assert.Greater(Vector2.Distance(keptYalova, yalova), 0.5f, screen + " the old focus left Yalova off centre");
+                // The cause, in the first play area (23-49°E, 34-44°N, now MapPlayArea.OpeningBounds): at the opening
+                // zoom the old focus (zoom kept, centre clamped) took both cities to the same centre on 844×390 and
+                // 1920×1080. (The later, larger areas leave more room, so the clamp alone now centres some cities; the
+                // focus below centres every one of them either way.)
+                if (s < 2)
+                {
+                    MapPlayArea.OpeningBounds(out var firstMin, out var firstMax);
+                    var keptAnkara = MapViewMath.ClampCenter(ankara, openingSize, aspect, firstMin, firstMax);
+                    var keptYalova = MapViewMath.ClampCenter(yalova, openingSize, aspect, firstMin, firstMax);
+                    Assert.Less(Vector2.Distance(keptAnkara, keptYalova), 0.01f, screen + " the old focus could not move");
+                }
 
                 Focus(ankara, openingSize, aspect, screen, out var atAnkara, out var ankaraSize);
                 Assert.AreEqual(ankara.x, atAnkara.x, Tolerance, screen + " Ankara centred");

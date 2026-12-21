@@ -6,26 +6,33 @@ namespace LogistiCore.Map
     /// <summary>
     /// v2.0 map limits (owner, 21 Dec): the player moves the map only around Türkiye. The rectangle runs from 21°E
     /// (west of the Greek mainland) to 51°E (past the Caspian's west shore, so the Caspian shows when the map is
-    /// moved east), and from just south of Cyprus (34°N) to the middle of the Black Sea (44°N), in the map's Web
-    /// Mercator projection (owner's second request, 21 Dec: 2° wider each side, north and south unchanged). The
+    /// moved east), and from 33°N (south of Cyprus, so all of Cyprus shows when the map is moved south) to 45°N (the
+    /// Black Sea's north part, so Karadeniz shows when the map is moved north), in the map's Web Mercator projection
+    /// (owner's second request, 21 Dec: 2° wider each side; third request, 21 Dec: about 1° taller each way). The
     /// view never shows past it, and a pan eases into the edge instead of stopping dead. The farthest zoom leaves
     /// at least <see cref="FarthestPanRoom"/> to move on both axes. The opening view fits Türkiye with a little room
     /// inside the map the top chips and the floating tab bar leave free; it is framed in the first rectangle
-    /// (<see cref="OpeningMinLongitude"/>-<see cref="OpeningMaxLongitude"/>), so the wider area does not change it.
+    /// (<see cref="OpeningBounds"/>: 23-49°E, 34-44°N), so the larger area does not change it.
     /// Pure and allocation-free.
     /// </summary>
     public static class MapPlayArea
     {
         public const double MinLongitude = 21d;
         public const double MaxLongitude = 51d;
-        public const double MinLatitude = 34d;
-        public const double MaxLatitude = 44d;
+        public const double MinLatitude = 33d;
+        public const double MaxLatitude = 45d;
 
         /// <summary>The first rectangle's west edge (23°E): the opening view is framed in it, as before.</summary>
         public const double OpeningMinLongitude = 23d;
 
         /// <summary>The first rectangle's east edge (49°E).</summary>
         public const double OpeningMaxLongitude = 49d;
+
+        /// <summary>The first rectangle's south edge (34°N).</summary>
+        public const double OpeningMinLatitude = 34d;
+
+        /// <summary>The first rectangle's north edge (44°N).</summary>
+        public const double OpeningMaxLatitude = 44d;
 
         /// <summary>
         /// World units the farthest view leaves free on each side of each axis (about a third of a degree of
@@ -55,7 +62,7 @@ namespace LogistiCore.Map
         /// <summary>The first rectangle (23-49°E, 34-44°N) the opening view is framed in.</summary>
         public static void OpeningBounds(out Vector2 min, out Vector2 max)
         {
-            MapFrames.ProjectedBounds(MinLatitude, MaxLatitude, OpeningMinLongitude, OpeningMaxLongitude, out min, out max);
+            MapFrames.ProjectedBounds(OpeningMinLatitude, OpeningMaxLatitude, OpeningMinLongitude, OpeningMaxLongitude, out min, out max);
         }
 
         /// <summary>
@@ -74,15 +81,16 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// The opening view's farthest size: the first rectangle's limiting side (as before the area was widened),
-        /// and never farther than <see cref="MaximumOrthographicSize"/>.
+        /// The opening view's farthest size, as before the area grew: the first rectangle's limiting side, its height
+        /// less <see cref="FarthestPanRoom"/> (the farthest zoom of the 34-44°N area), and never farther than
+        /// <see cref="MaximumOrthographicSize"/>.
         /// </summary>
         public static float OpeningMaximumSize(float aspect)
         {
             if (aspect < 0.05f)
                 aspect = 1f;
             OpeningBounds(out var min, out var max);
-            var halfHeight = (max.y - min.y) * 0.5f;
+            var halfHeight = (max.y - min.y) * 0.5f - FarthestPanRoom;
             var forWidth = (max.x - min.x) * 0.5f / aspect;
             var size = halfHeight < forWidth ? halfHeight : forWidth;
             var farthest = MaximumOrthographicSize(aspect);

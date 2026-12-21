@@ -59,7 +59,8 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// Owner, 21 Dec (second request): the play area grew to 21-51°E, and the opening view did not change. The
+        /// Owner, 21 Dec (second and third requests): the play area grew to 21-51°E and then to 33-45°N, and the
+        /// opening view did not change. The
         /// values are the opening at 60d092c (before the area was widened): 844×390, 1920×1080, 844×390 with phone
         /// insets, 932×430, 2868×1320 (both with insets) and 1280×720.
         /// </summary>
@@ -117,16 +118,18 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(room, 2f, screen + " room " + room);
 
                 // The old opening fitted Türkiye × 1.28 to the whole screen. On the phone the new view is a little
-                // farther out. On 1920×1080 the old frame was wider than the play area allows (item 2), so the new
-                // view is the margin fit there, at most the play area's farthest view.
+                // farther out. On 1920×1080 the old frame was wider than the first play area allowed (item 2), so the
+                // new view is the margin fit there, at most the opening's farthest size. (The opening keeps the first
+                // area's cap, OpeningMaximumSize; the larger area of the later requests does not move it.)
                 MapViewMath.Fit(min, max, aspect, MapFrames.TurkeyFocusPadding, out _, out var old);
-                if (old < MapPlayArea.MaximumOrthographicSize(aspect))
+                if (old < MapPlayArea.OpeningMaximumSize(aspect))
                 {
                     Assert.Greater(size, old, screen.ToString());
                     Assert.Less(size, old * 1.25f, screen + " only a little farther");
                 }
                 else
                 {
+                    Assert.LessOrEqual(size, MapPlayArea.OpeningMaximumSize(aspect), screen.ToString());
                     Assert.LessOrEqual(size, MapPlayArea.MaximumOrthographicSize(aspect), screen.ToString());
                 }
             }

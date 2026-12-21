@@ -126,6 +126,72 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner, 21 Dec (second and third requests): the play area is 21-51°E, 33-45°N. Moved to each edge and
+        /// corner, at the opening zoom and at the farthest zoom, a label that shows sits inside the free map, on its
+        /// own side of Türkiye, and off every province; one whose land is off the free map waits.
+        /// </summary>
+        [Test]
+        public void PannedToTheEdges_ShownLabelsStayClearOfTheProvinces()
+        {
+            var screens = new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+            string[] longest = { "Avrupa · Yakında", "Europe · Soon", "Europa · Bald", "Asya · Yakında", "Asien · Bald" };
+            var shown = 0;
+            for (var s = 0; s < screens.Length; s++)
+            {
+                var w = screens[s].x;
+                var h = screens[s].y;
+                var aspect = w / h;
+                var safe = new Rect(0f, 0f, w, h);
+                var point = UiScale.Factor(h);
+                MapCameraRig.TurkeyOpening(aspect, w, h, safe, point, out var opening, out var openingSize);
+                var free = MapPlayArea.FreeMap(w, h, safe, point);
+                var scale = MapHudLayout.CanvasScale(w, h);
+                var pixels = MapMarkerLayer.LabelFontSize(scale, false) * scale;
+                var sizes = new[] { openingSize, MapPlayArea.MaximumOrthographicSize(aspect) };
+                for (var z = 0; z < sizes.Length; z++)
+                {
+                    var size = sizes[z];
+                    var units = MapMarkerLod.UnitsPerPixel(size, h);
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        for (var dy = -1; dy <= 1; dy++)
+                        {
+                            var center = MapPlayArea.Clamp(opening + new Vector2(dx * 1000f, dy * 1000f), size, aspect);
+                            for (var i = 0; i < MapLockedRegionLabels.Anchors.Length; i++)
+                            {
+                                var anchor = MapLockedRegionLabels.Anchors[i];
+                                var world = MapProjection.Project(anchor.Latitude, anchor.Longitude);
+                                for (var t = 0; t < longest.Length; t++)
+                                {
+                                    var at = screens[s] + " size " + size + " pan " + dx + "," + dy + " " + anchor.Region + " " + i + " '" + longest[t] + "'";
+                                    var textWidth = MapCountryLabels.Width(longest[t], pixels * MapCountryLabels.GlyphFactor);
+                                    var textHeight = pixels * MapCountryLabels.LineFactor;
+                                    if (!MapLockedRegionLabels.TryPlace(world, center, size, w, h, free, textWidth, textHeight, out var placed))
+                                        continue;
+                                    shown++;
+                                    var rect = new Rect(placed.x - textWidth * 0.5f, placed.y - textHeight * 0.5f, textWidth, textHeight);
+                                    Assert.GreaterOrEqual(rect.xMin, free.xMin, at);
+                                    Assert.LessOrEqual(rect.xMax, free.xMax, at);
+                                    Assert.GreaterOrEqual(rect.yMin, free.yMin, at);
+                                    Assert.LessOrEqual(rect.yMax, free.yMax, at);
+                                    var marker = MapMarkerLod.MarkerHitPixels * 0.25f;
+                                    var near = new Rect(rect.xMin - marker, rect.yMin - marker, rect.width + marker * 2f, rect.height + marker * 2f);
+                                    for (var c = 0; c < MapCities.All.Length; c++)
+                                    {
+                                        var city = MapMarkerLod.ToScreen(MapProjection.Project(MapCities.All[c].Latitude, MapCities.All[c].Longitude), center, units, w, h);
+                                        Assert.IsFalse(near.Contains(city), at + " covers " + MapCities.All[c].Id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Assert.Greater(shown, 0);
+        }
+
         [Test]
         public void TryPlace_HidesWhatIsOffTheFreeMapAndSlidesInAtTheSides()
         {
@@ -141,6 +207,10 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapLockedRegionLabels.TryPlace(World(-200f, 200f), center, size, 844f, 390f, free, 100f, 16f, out _), "its land is off screen");
             Assert.IsFalse(MapLockedRegionLabels.TryPlace(World(400f, 350f), center, size, 844f, 390f, free, 100f, 16f, out _), "under the top chips");
             Assert.IsFalse(MapLockedRegionLabels.TryPlace(World(400f, 50f), center, size, 844f, 390f, free, 100f, 16f, out _), "over the tab bar");
+
+            // A label that would cover a province's marker waits (slid in from the side at the play area's edges).
+            var bingol = MapProjection.Project(38.885d, 40.498d);
+            Assert.IsFalse(MapLockedRegionLabels.TryPlace(bingol, bingol, size, 844f, 390f, free, 100f, 16f, out _), "on Bingöl");
         }
 
         [Test]

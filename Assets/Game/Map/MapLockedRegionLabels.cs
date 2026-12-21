@@ -56,7 +56,13 @@ namespace LogistiCore.Map
         /// <summary>Screen pixels a label keeps from the free map's sides when it is slid in from the edge.</summary>
         public const float EdgePixels = 6f;
 
+        /// <summary>A label keeps this share of a city marker's touch size (<see cref="MapMarkerLod.MarkerHitPixels"/>) from every province.</summary>
+        public const float MarkerClearShare = 0.25f;
+
         static MapLockedRegionLabels _current;
+
+        /// <summary>The 81 provinces' world positions, projected once.</summary>
+        static Vector2[] _cityWorld;
 
         Camera _camera;
         MapCameraRig _rig;
@@ -150,7 +156,9 @@ namespace LogistiCore.Map
         /// Where a label of <paramref name="textWidth"/> × <paramref name="textHeight"/> screen pixels for the anchor at
         /// <paramref name="world"/> goes: on the anchor, slid sideways to stay inside <paramref name="free"/> (the map
         /// the HUD leaves free). False when the anchor is above or below the free map, or so far beyond a side that
-        /// its land is not on screen.
+        /// its land is not on screen, or when the label would cover a Turkish province's marker (within
+        /// <see cref="MarkerClearShare"/> of its touch size): moved to the play area's west or east edge, a label slid
+        /// in from the screen's side reaches Türkiye, so it waits (owner, 21 Dec: the play area grew to 21-51°E, 33-45°N).
         /// </summary>
         public static bool TryPlace(
             Vector2 world,
@@ -180,7 +188,33 @@ namespace LogistiCore.Map
                 screen.x = left;
             else if (screen.x > right)
                 screen.x = right;
-            return true;
+            return !CoversAProvince(screen, halfWidth, halfHeight, cameraCenter, units, screenWidth, screenHeight);
+        }
+
+        static bool CoversAProvince(Vector2 screen, float halfWidth, float halfHeight, Vector2 cameraCenter, float units, float screenWidth, float screenHeight)
+        {
+            var cities = MapCities.All;
+            if (_cityWorld == null || _cityWorld.Length != cities.Length)
+            {
+                var world = new Vector2[cities.Length];
+                for (var i = 0; i < cities.Length; i++)
+                    world[i] = MapProjection.Project(cities[i].Latitude, cities[i].Longitude);
+                _cityWorld = world;
+            }
+
+            var margin = MapMarkerLod.MarkerHitPixels * MarkerClearShare;
+            var xMin = screen.x - halfWidth - margin;
+            var xMax = screen.x + halfWidth + margin;
+            var yMin = screen.y - halfHeight - margin;
+            var yMax = screen.y + halfHeight + margin;
+            for (var i = 0; i < _cityWorld.Length; i++)
+            {
+                var city = MapMarkerLod.ToScreen(_cityWorld[i], cameraCenter, units, screenWidth, screenHeight);
+                if (city.x >= xMin && city.x < xMax && city.y >= yMin && city.y < yMax)
+                    return true;
+            }
+
+            return false;
         }
 
         void OnEnable()
