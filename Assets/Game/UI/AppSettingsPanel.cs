@@ -37,6 +37,9 @@ namespace LogistiCore.UI
     /// The card is the Fleet glass's bordered, round-cornered panel (<see cref="UiGlass"/>: shadow, line, top light)
     /// with an opaque fill, so no map text shows through it; its title row has "Settings" on the left and the close
     /// button, a glass icon button as on Fleet, on the right. The content is unchanged.
+    /// Owner, 21 Dec (Play at c21851b): nothing sits under the top chips or the tab bar. The card keeps to Fleet's
+    /// frame between the top band and the tab bar (<see cref="Frame"/>); where its rows are taller than that frame
+    /// they scroll under the fixed title row, as Fleet's list does.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -44,6 +47,9 @@ namespace LogistiCore.UI
         public const string ObjectName = "SettingsPanel";
         public const string CardName = "SettingsCard";
         public const string CloseName = "SettingsClose";
+        /// <summary>The scrolling body under the title row (Fleet's list pattern) and the content it moves.</summary>
+        public const string BodyName = "SettingsBody";
+        public const string ContentName = "SettingsContent";
         public const string GuideName = "SettingsGuide";
         public const string EffectsName = "SettingsEffects";
         public const string MusicName = "SettingsMusic";
@@ -135,6 +141,10 @@ namespace LogistiCore.UI
         bool _built;
         string _painted;
         RectTransform _card;
+        RectTransform _body;
+        RectTransform _content;
+        ScrollRect _scroll;
+        RectMask2D _bodyMask;
         RectTransform _closeRect;
         Image _sectionIcon;
         readonly RectTransform[] _rows = new RectTransform[3];
@@ -584,7 +594,7 @@ namespace LogistiCore.UI
             }
 
             _deleteUnit = unit;
-            var button = UiButtons.Secondary(_card, AccountDeleteName, unit, true);
+            var button = UiButtons.Secondary(_content, AccountDeleteName, unit, true);
             button.onClick.AddListener(() => AccountDelete());
             _account[AccountDeleteRow] = button;
             var face = button.GetComponent<UiButtonFace>();
@@ -602,6 +612,12 @@ namespace LogistiCore.UI
         }
 
         public RectTransform CardRect => _card;
+
+        /// <summary>The body's scroll (Fleet's list pattern): on when the rows are taller than the card's frame.</summary>
+        internal ScrollRect BodyScroll => _scroll;
+
+        /// <summary>The rows' parent: it has the card's full logical height and scrolls under the title row.</summary>
+        internal RectTransform ContentRect => _content;
 
         /// <summary>The card's opaque fill (the Fleet glass plate) and its border line.</summary>
         internal Image CardFillImage => _card != null ? _card.Find(CardFillName)?.GetComponent<Image>() : null;
@@ -706,6 +722,30 @@ namespace LogistiCore.UI
         /// </summary>
         public void Fit(float screenWidth, float screenHeight)
         {
+            var whole = new Rect(0f, 0f, screenWidth, screenHeight);
+            var safe = Application.isPlaying
+                && Mathf.RoundToInt(screenWidth) == Screen.width
+                && Mathf.RoundToInt(screenHeight) == Screen.height
+                    ? Screen.safeArea
+                    : whole;
+            Fit(screenWidth, screenHeight, safe);
+        }
+
+        /// <summary>
+        /// The card's frame in screen pixels: Fleet's expanded panel frame (the map viewport under the top band and
+        /// above the tab bar, a small inset in), so nothing of the card sits under the top chips or the tab bar.
+        /// </summary>
+        internal static Rect Frame(float screenWidth, float screenHeight, Rect safeArea)
+        {
+            var safe = safeArea.width < 1f || safeArea.height < 1f
+                ? new Rect(0f, 0f, Mathf.Max(1f, screenWidth), Mathf.Max(1f, screenHeight))
+                : safeArea;
+            var metrics = MapCommandLayout.Evaluate(screenWidth, screenHeight, AppTabBarLayout.Above(screenWidth, screenHeight, safe), false);
+            return MapManagementLayout.Expanded(metrics.Viewport, metrics.FontPixels);
+        }
+
+        public void Fit(float screenWidth, float screenHeight, Rect safeArea)
+        {
             BuildIfNeeded();
             _fittedScreen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             var canvas = GetComponentInParent<Canvas>();
@@ -725,7 +765,18 @@ namespace LogistiCore.UI
             var leftRight = measure.SoundLeft;
             var rightLeft = measure.SoundLeft;
 
-            _card.sizeDelta = new Vector2(cardW, cardH);
+            // The card fills at most its frame (centred in it); taller rows scroll under the title row.
+            var frame = Frame(screenWidth, screenHeight, safeArea);
+            var shown = Mathf.Min(cardH, Mathf.Max(row * 2f, frame.height / scale));
+            _card.sizeDelta = new Vector2(cardW, shown);
+            _card.anchoredPosition = (frame.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
+            _content.offsetMin = new Vector2(0f, -cardH);
+            _content.offsetMax = Vector2.zero;
+            var scrolls = cardH > shown + 0.5f;
+            _scroll.vertical = scrolls;
+            if (!scrolls)
+                _content.anchoredPosition = Vector2.zero;
+            _bodyMask.padding = new Vector4(0f, 0f, 0f, pad * 0.5f + row);
             FitGlass(CardUnit(row));
             _titleSize = title;
             _sectionSize = section;
@@ -987,6 +1038,34 @@ namespace LogistiCore.UI
             swallow.navigation = new Navigation { mode = Navigation.Mode.None };
             swallow.targetGraphic = card.GetComponent<Image>();
 
+            // Owner, 21 Dec: the card sits between the top band and the tab bar like Fleet's card, so on a short
+            // screen its rows scroll under the fixed title row, as Fleet's list does. The body covers the whole card
+            // and its mask's top padding keeps the title band clear, so every row keeps its place from the card's top.
+            _body = Box(card, BodyName, OverlayWidgets.Clear);
+            _body.anchorMin = Vector2.zero;
+            _body.anchorMax = Vector2.one;
+            _body.offsetMin = Vector2.zero;
+            _body.offsetMax = Vector2.zero;
+            _body.GetComponent<Image>().raycastTarget = true;
+            _bodyMask = _body.gameObject.AddComponent<RectMask2D>();
+            var contentObject = new GameObject(ContentName, typeof(RectTransform));
+            contentObject.hideFlags = HideFlags.DontSave;
+            contentObject.transform.SetParent(_body, false);
+            _content = (RectTransform)contentObject.transform;
+            _content.anchorMin = new Vector2(0f, 1f);
+            _content.anchorMax = new Vector2(1f, 1f);
+            _content.pivot = new Vector2(0.5f, 1f);
+            _content.offsetMin = new Vector2(0f, -380f);
+            _content.offsetMax = Vector2.zero;
+            _scroll = _body.gameObject.AddComponent<ScrollRect>();
+            _scroll.viewport = _body;
+            _scroll.content = _content;
+            _scroll.horizontal = false;
+            _scroll.vertical = false;
+            _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.inertia = true;
+            var body = _content;
+
             // The title row as on Fleet: the title in the panel-title style on the left, the close button on the right.
             _title = Label(card, "Title", UiFonts.For(UiType.PanelTitle.SemiBold), 30, FontStyle.Normal, UiType.PanelTitle.Color);
             Pin(_title.rectTransform, 28f, -24f, -96f, 44f);
@@ -1001,19 +1080,19 @@ namespace LogistiCore.UI
             _close.onClick.AddListener(() => SetOpen(false));
             _closeFace = CloseFace(_close.transform, 1f);
 
-            var sectionIcon = Glyph(card, "LanguageIcon", UiIcons.Get(UiIcons.Language), MapHudPalette.Accent);
+            var sectionIcon = Glyph(body, "LanguageIcon", UiIcons.Get(UiIcons.Language), MapHudPalette.Accent);
             _sectionIcon = sectionIcon;
             sectionIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
             sectionIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
             sectionIcon.rectTransform.pivot = new Vector2(0f, 1f);
             sectionIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
             sectionIcon.rectTransform.anchoredPosition = new Vector2(28f, -92f);
-            _section = Label(card, "Section", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            _section = Label(body, "Section", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
             Pin(_section.rectTransform, 66f, -88f, -28f, 36f);
 
             for (var i = 0; i < Codes.Length; i++)
             {
-                var row = Box(card, "Language" + i, Row);
+                var row = Box(body, "Language" + i, Row);
                 _rows[i] = row;
                 row.anchorMin = new Vector2(0f, 1f);
                 row.anchorMax = new Vector2(1f, 1f);
@@ -1038,7 +1117,7 @@ namespace LogistiCore.UI
                 checkRect.anchoredPosition = new Vector2(-20f, 0f);
             }
 
-            var guideRow = Box(card, GuideName, Row);
+            var guideRow = Box(body, GuideName, Row);
             guideRow.anchorMin = new Vector2(0f, 1f);
             guideRow.anchorMax = new Vector2(1f, 1f);
             guideRow.pivot = new Vector2(0.5f, 1f);
@@ -1059,7 +1138,7 @@ namespace LogistiCore.UI
             _guideLabel = Label(guideRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
             Pin(_guideLabel.rectTransform, 64f, 0f, -20f, 64f, true);
 
-            var effectsRow = Box(card, EffectsName, Row);
+            var effectsRow = Box(body, EffectsName, Row);
             effectsRow.anchorMin = new Vector2(0f, 1f);
             effectsRow.anchorMax = new Vector2(1f, 1f);
             effectsRow.pivot = new Vector2(0.5f, 1f);
@@ -1088,16 +1167,16 @@ namespace LogistiCore.UI
             valueRect.sizeDelta = new Vector2(150f, 64f);
             valueRect.anchoredPosition = new Vector2(-20f, 0f);
 
-            var soundIcon = Glyph(card, "SoundIcon", UiIcons.Get(UiIcons.Volume), MapHudPalette.Accent);
+            var soundIcon = Glyph(body, "SoundIcon", UiIcons.Get(UiIcons.Volume), MapHudPalette.Accent);
             _soundIcon = soundIcon;
             soundIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
             soundIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
             soundIcon.rectTransform.pivot = new Vector2(0f, 1f);
             soundIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
-            _soundSection = Label(card, "SoundSection", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            _soundSection = Label(body, "SoundSection", font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
             for (var i = 0; i < AudioRowCount; i++)
             {
-                var audioRow = Box(card, AudioNames[i], Row);
+                var audioRow = Box(body, AudioNames[i], Row);
                 _audioRows[i] = audioRow;
                 Place(audioRow, 24f, 24f, 136f + i * 76f, 64f);
                 if (i < _sliders.Length)
@@ -1133,15 +1212,15 @@ namespace LogistiCore.UI
 
             // İ9 Account section: header like Language and Sound, then the İ7 sign-in row (behind the flag) and the
             // always-shown delete button from the button kit. Fit places them.
-            var accountIcon = Glyph(card, AccountSectionIconName, UiIcons.Get(UiIcons.StaffManager), MapHudPalette.Accent);
+            var accountIcon = Glyph(body, AccountSectionIconName, UiIcons.Get(UiIcons.StaffManager), MapHudPalette.Accent);
             _accountSectionIcon = accountIcon;
             accountIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
             accountIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
             accountIcon.rectTransform.pivot = new Vector2(0f, 1f);
             accountIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
-            _accountSection = Label(card, AccountSectionName, font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+            _accountSection = Label(body, AccountSectionName, font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
 
-            var signInRow = Box(card, AccountSignInName, Row);
+            var signInRow = Box(body, AccountSignInName, Row);
             Place(signInRow, 24f, 24f, 136f + AudioRowCount * 76f + 12f, 64f);
             var signIn = signInRow.gameObject.AddComponent<Button>();
             signIn.targetGraphic = signInRow.GetComponent<Image>();

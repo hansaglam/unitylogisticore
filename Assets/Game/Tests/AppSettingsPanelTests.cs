@@ -216,10 +216,13 @@ namespace LogistiCore.Tests
 
                 if (width >= 1920f)
                 {
-                    // Screen pixels, y up: the card is centred; the bar is AppTabBarLayout's rect.
+                    // Screen pixels, y up: the card is placed from the screen's centre (owner, 21 Dec: in its frame between
+                    // the top band and the tab bar, no longer at the centre); the bar is AppTabBarLayout's rect. The
+                    // delete row is placed from the top of the card's scrolled rows, which starts at the card's top.
                     var scale = settings.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
                     var card = settings.CardRect.sizeDelta * scale;
-                    var cardRect = new Rect((width - card.x) * 0.5f, (height - card.y) * 0.5f, card.x, card.y);
+                    var centre = new Vector2(width, height) * 0.5f + settings.CardRect.anchoredPosition * scale;
+                    var cardRect = new Rect(centre.x - card.x * 0.5f, centre.y - card.y * 0.5f, card.x, card.y);
                     var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
                     var deleteRect = Rect.MinMaxRect(
                         cardRect.xMin + delete.offsetMin.x * scale,

@@ -343,7 +343,9 @@ namespace LogistiCore.Tests
             Assert.AreEqual(vibration.offsetMax.x, delete.offsetMax.x, 0.01f, "to its right edge");
             Assert.LessOrEqual(delete.offsetMax.y, signIn.offsetMin.y + 0.01f, "delete under sign in");
             Assert.AreEqual(settings.EffectsRow.offsetMin.y, delete.offsetMin.y, 0.01f, "level with the effects row");
-            Assert.LessOrEqual(-delete.offsetMin.y, settings.CardRect.sizeDelta.y, "inside the card");
+            // The rows are placed from the top of the card's scrolled content (owner, 21 Dec: the card keeps to its
+            // frame and its rows scroll), so "inside" is inside that content.
+            Assert.LessOrEqual(-delete.offsetMin.y, settings.ContentRect.rect.height, "inside the card's rows");
         }
 
         // ---- İ9 account section (owner, 21 Dec) ----
@@ -412,11 +414,14 @@ namespace LogistiCore.Tests
             var card = settings.CardRect.sizeDelta;
             Assert.LessOrEqual(card.x * scale, width, "card fits the screen");
             Assert.LessOrEqual(card.y * scale, height, "card fits the screen");
+            // Rows are placed from the top of the card's scrolled content (owner, 21 Dec: the card keeps to its frame
+            // between the top band and the tab bar, and its rows scroll), so "inside" is inside that content.
+            var rows = settings.ContentRect.rect.height;
             var header = settings.AccountSectionRect;
-            Assert.LessOrEqual(-header.offsetMin.y, card.y, "header inside the card");
+            Assert.LessOrEqual(-header.offsetMin.y, rows, "header inside the card's rows");
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
             Assert.GreaterOrEqual(-delete.offsetMax.y, 0f);
-            Assert.LessOrEqual(-delete.offsetMin.y, card.y, "button inside the card");
+            Assert.LessOrEqual(-delete.offsetMin.y, rows, "button inside the card's rows");
             Assert.GreaterOrEqual(delete.offsetMin.x, 0f);
             Assert.GreaterOrEqual(-delete.offsetMax.x, 0f);
             var buttonWidth = card.x - delete.offsetMin.x + delete.offsetMax.x;

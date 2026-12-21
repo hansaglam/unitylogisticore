@@ -168,7 +168,9 @@ namespace LogistiCore.Tests
             var touch = MapCommandLayout.TouchPixels(screen.x, screen.y) / scale;
             var expectedRow = Mathf.Max(touch, 48f);
 
-            var card = panel.CardRect;
+            // The rows' parent: the card's scrolled content, with the card's full logical size (owner, 21 Dec: the
+            // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
+            var card = panel.ContentRect;
             var effects = panel.EffectsRow;
             var guide = panel.GuideRow;
             Assert.IsNotNull(effects);

@@ -73,6 +73,17 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(card.x, width + 0.5f, "card width");
             Assert.LessOrEqual(card.y, height + 0.5f, "card height");
 
+            // Owner, 21 Dec (Play at c21851b): the card covered the top chips and the tab bar. Like Fleet's card it
+            // now sits between the top band and the tab bar: it overlaps neither.
+            var cardScreen = ScreenRect(settings, width, height);
+            var safe = new Rect(0f, 0f, width, height);
+            var tabBar = AppTabBarLayout.Evaluate(width, height, safe).Bar;
+            var band = MapCommandLayout.Evaluate(width, height, AppTabBarLayout.Above(width, height, safe), false).Header;
+            Assert.IsFalse(cardScreen.Overlaps(tabBar), code + " the card clears the tab bar " + cardScreen + " / " + tabBar);
+            Assert.IsFalse(cardScreen.Overlaps(band), code + " the card clears the top chips' band " + cardScreen + " / " + band);
+            Assert.GreaterOrEqual(cardScreen.yMin, tabBar.yMax - 0.5f, code + " above the tab bar");
+            Assert.LessOrEqual(cardScreen.yMax, band.yMin + 0.5f, code + " under the top band");
+
             // The title row: the title on the left, the close button on the right, the title not clipped.
             var title = settings.TitleLabel;
             Assert.IsFalse(string.IsNullOrEmpty(title.text), "title copy");
@@ -111,8 +122,13 @@ namespace LogistiCore.Tests
             Assert.IsNotNull(settings.AudioButton(AppSettingsPanel.AudioVibration), "vibration");
             Assert.IsNotNull(settings.AccountButton(AppSettingsPanel.AccountDeleteRow), "delete account");
 
-            // Every row sits inside the card, under the title row.
-            var cardHeight = settings.CardRect.sizeDelta.y;
+            // Every row sits in the card's body under the title row. A card that its frame (between the top band and
+            // the tab bar) makes shorter than its rows scrolls them, as Fleet's list does: then the rows sit in the
+            // scrolled content and the body scrolls.
+            var cardHeight = settings.ContentRect.rect.height;
+            var shownHeight = settings.CardRect.sizeDelta.y;
+            Assert.AreEqual(cardHeight > shownHeight + 0.5f, settings.BodyScroll.vertical, "the body scrolls only when its rows are taller than the card");
+            Assert.IsFalse(settings.BodyScroll.horizontal, "never sideways");
             var titleBottom = Local(settings.CardRect, settings.TitleLabel.rectTransform).yMin;
             var rows = new[]
             {
@@ -124,7 +140,8 @@ namespace LogistiCore.Tests
             {
                 var rect = Local(settings.CardRect, rows[i]);
                 Assert.LessOrEqual(rect.yMax, titleBottom + 0.5f, rows[i].name + " under the title row");
-                Assert.GreaterOrEqual(rect.yMin, -cardHeight * 0.5f - 0.5f, rows[i].name + " inside the card");
+                Assert.GreaterOrEqual(rect.yMin, shownHeight * 0.5f - cardHeight - 0.5f, rows[i].name + " inside the card's rows");
+                Assert.IsTrue(rows[i].IsChildOf(settings.ContentRect), rows[i].name + " scrolls with the body");
             }
         }
 
@@ -143,6 +160,19 @@ namespace LogistiCore.Tests
             Assert.IsTrue(settings.IsOpen);
             settings.Fit(width, height);
             return settings;
+        }
+
+        /// <summary>
+        /// The card in screen pixels (y up) on a <paramref name="width"/> × <paramref name="height"/> screen: the overlay
+        /// spans the screen and Fit places the card from its centre.
+        /// </summary>
+        static Rect ScreenRect(AppSettingsPanel settings, float width, float height)
+        {
+            var scale = settings.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            var overlay = new Vector2(width, height);
+            var size = settings.CardRect.sizeDelta * scale;
+            var centre = overlay * 0.5f + settings.CardRect.anchoredPosition * scale;
+            return new Rect(centre - size * 0.5f, size);
         }
 
         /// <summary><paramref name="rect"/> in <paramref name="card"/>'s local space (centre pivot, y up).</summary>
