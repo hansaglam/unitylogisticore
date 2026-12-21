@@ -746,11 +746,15 @@ namespace LogistiCore.Map
             if (_jobs == null || _panel == null || _module != MapModule.Jobs || !IsOpen)
                 return;
 
-            // The Fleet pattern: the same title row, margins and point scale as the Fleet screen.
-            var canvasTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
-            var pad = ChromePad(metrics, scale, canvasTouch);
-            var top = pad + canvasTouch + 8f * canvasTouch / UiMetrics.MinTouch;
-            _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
+            // The Fleet pattern: the card and its title row take the Fleet screen's margins and point scale.
+            var chromeTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var pad = ChromePad(metrics, scale, chromeTouch);
+            var top = pad + chromeTouch + 8f * chromeTouch / UiMetrics.MinTouch;
+            // The content under the title row keeps the map layout's touch size (fb13, owner decision): its points
+            // decide the compact head, so 1920×1080 keeps the full detail with the route row in view and only a
+            // short viewport (a landscape phone) gets the compact head. In Fleet's scale 1080 px is 390 pt, a phone.
+            var contentTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
+            _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, contentTouch, scale, _expanded);
         }
 
         void PlaceWarehouses(MapCommandLayout.Metrics metrics, float scale, float touchPixels)
