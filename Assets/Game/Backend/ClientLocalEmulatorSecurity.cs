@@ -277,5 +277,47 @@ namespace LogistiCore.Backend
                 return true;
             return ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status);
         }
+
+        /// <summary>
+        /// Owner, 22 Dec, decision 2 (a): the guest's first-run commands (<see cref="EmulatorFirstRunCallables"/>). They go
+        /// out only on the local emulator. Every other command, and these two in every other environment, stay behind
+        /// <see cref="AllowsDispatch(ClientEnvironmentSettings, ClientBackendStatus, bool)"/> (LIVE_HOLD).
+        /// </summary>
+        public static readonly string[] EmulatorFirstRunCallables =
+        {
+            ClientCallableCatalog.CreateCompany,
+            ClientCityCallables.SelectHeadquarters
+        };
+
+        /// <summary>
+        /// The dispatch check for <paramref name="callable"/>: <see cref="AllowsDispatch(ClientEnvironmentSettings, ClientBackendStatus, bool)"/>,
+        /// or, for <see cref="EmulatorFirstRunCallables"/> only, a connection to the local emulator. The emulator check
+        /// comes from the environment, not from a build flag: validated LocalEmulator settings (demo project, loopback
+        /// host, approved ports), a ready ConnectToEmulator connection and never Production
+        /// (<see cref="ClientLocalEmulatorSecurity.AllowsLiveReads"/>).
+        /// </summary>
+        public static bool AllowsDispatch(string callable, ClientEnvironmentSettings settings, ClientBackendStatus status, bool sdkAppReady)
+        {
+            if (AllowsDispatch(settings, status, sdkAppReady))
+                return true;
+            return AllowsEmulatorFirstRun(callable, ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status), sdkAppReady);
+        }
+
+        /// <summary>Pure: a first-run command on a validated emulator connection with a ready Firebase app.</summary>
+        internal static bool AllowsEmulatorFirstRun(string callable, bool emulatorConnection, bool sdkAppReady)
+        {
+            return sdkAppReady && emulatorConnection && IsEmulatorFirstRunCallable(callable);
+        }
+
+        public static bool IsEmulatorFirstRunCallable(string callable)
+        {
+            for (var i = 0; i < EmulatorFirstRunCallables.Length; i++)
+            {
+                if (string.Equals(EmulatorFirstRunCallables[i], callable, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
+        }
     }
 }

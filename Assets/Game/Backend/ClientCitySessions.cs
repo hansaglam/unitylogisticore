@@ -227,7 +227,8 @@ namespace LogistiCore.Backend
     /// Firebase Functions adapters for the city unlock callables. The read passes ClientReadAuthorization.AllowsLiveReads
     /// (approved local emulator, or Production with both launch switches on; off). The commands stay behind
     /// <see cref="ClientCommandAuthorization.AllowsDispatch"/>, closed while <see cref="ClientLaunchSwitches.LiveCommands"/>
-    /// is off, so they fail with LIVE_HOLD until the owner opens live commands.
+    /// is off, so they fail with LIVE_HOLD until the owner opens live commands. Owner, 22 Dec (a): selectHeadquarters
+    /// alone also goes out on the validated local emulator (<see cref="ClientCommandAuthorization.EmulatorFirstRunCallables"/>).
     /// </summary>
     public static class ClientCityFunctionsInvoker
     {
@@ -283,6 +284,7 @@ namespace LogistiCore.Backend
             }
 
             if (!ClientCommandAuthorization.AllowsDispatch(
+                    callable,
                     ClientJobsRuntime.Settings,
                     FirebaseClient.Current,
                     FirebaseClient.SdkAppReady))
