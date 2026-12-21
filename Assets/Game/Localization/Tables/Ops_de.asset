@@ -2074,6 +2074,10 @@ MonoBehaviour:
     m_Localized: "Schalte diese Stadt frei, um hier Auftr\xE4ge anzunehmen"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000042
+    m_Localized: "+{0} Bonus bei erster Lieferung"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

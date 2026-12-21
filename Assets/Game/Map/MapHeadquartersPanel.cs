@@ -31,6 +31,13 @@ namespace LogistiCore.Map
         public const string ConfirmYesName = "HeadquartersConfirmYes";
         public const string ConfirmNoName = "HeadquartersConfirmNo";
         public const string RowPrefix = "City_";
+        public const string NeighbourPrefix = "HeadquartersNeighbour_";
+
+        /// <summary>A free neighbour's card on the done card: its icon, in points.</summary>
+        public const float NeighbourIcon = 20f;
+
+        /// <summary>The smallest a neighbour card gets on a short card (two lines of copy still fit).</summary>
+        public const float NeighbourMinHeight = 36f;
 
         public enum Phase
         {
@@ -79,6 +86,11 @@ namespace LogistiCore.Map
         int _cityVersion = -1;
         bool _confirmFreeShown;
         const float FreeHeight = 20f;
+        readonly RectTransform[] _neighbourCards = new RectTransform[2];
+        readonly Image[] _neighbourIcons = new Image[2];
+        readonly Text[] _neighbourNames = new Text[2];
+        readonly Text[] _neighbourBonus = new Text[2];
+        string[] _framed = new string[0];
         Vector2Int _fittedScreen;
         Rect _fittedSafe;
         MapHeadquartersLayout _layout;
@@ -129,6 +141,17 @@ namespace LogistiCore.Map
         public string ConfirmFreeText => _confirmFree != null && _confirmFree.gameObject.activeSelf ? _confirmFree.text : string.Empty;
 
         internal Text StatusLabel => _status;
+        internal RectTransform NeighbourCard(int index) => index >= 0 && index < 2 ? _neighbourCards[index] : null;
+        internal Image NeighbourIconImage(int index) => index >= 0 && index < 2 ? _neighbourIcons[index] : null;
+        internal Text NeighbourName(int index) => index >= 0 && index < 2 ? _neighbourNames[index] : null;
+        internal Text NeighbourBonus(int index) => index >= 0 && index < 2 ? _neighbourBonus[index] : null;
+        internal Text BodyLabel => _body;
+
+        /// <summary>The cities the map was last asked to frame (the selected city first); tests read it.</summary>
+        internal string[] FramedCityIds => _framed;
+
+        /// <summary>What LateUpdate does when the city read changes; edit mode tests call it.</summary>
+        internal void PaintForTests() => Paint();
         internal Text ConfirmFreeLabel => _confirmFree;
         internal RectTransform ConfirmCardRect => _confirmCard;
 
@@ -278,14 +301,20 @@ namespace LogistiCore.Map
         /// The map now pans and zooms so the city and both neighbours (the backend's preview, when it has come) show
         /// in the map left of the panel (<see cref="MapHeadquartersLayout.MapWindow"/>).
         /// </summary>
-        void FocusMap(int index)
+        void FocusMap(int index) => FocusMap(index, _previewFirst, _previewSecond);
+
+        /// <summary>Frames the city at <paramref name="index"/> and the given neighbours (Akış-2 (2) and (c)).</summary>
+        void FocusMap(int index, string first, string second)
         {
+            if (index < 0 || index >= MapCities.All.Length)
+                return;
+            _framed = new[] { MapCities.All[index].Id, first ?? "", second ?? "" };
             if (!Application.isPlaying)
                 return;
             var rig = FindAnyObjectByType<MapCameraRig>();
             if (rig == null)
                 return;
-            var count = FramePoints(index, _previewFirst, _previewSecond, _framePoints);
+            var count = FramePoints(index, first, second, _framePoints);
             var window = MapHeadquartersLayout.MapWindow(Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height));
             rig.FramePoints(_framePoints, count, window);
         }
@@ -354,6 +383,9 @@ namespace LogistiCore.Map
                 _freeNeighbours = outcome.Headquarters != null ? outcome.Headquarters.FreeNeighbourCityIds : new string[0];
                 AppAnalytics.Events.HeadquartersSelected(cityId);
                 Paint();
+                // Akış-2 (c): the map shows the headquarters and both free neighbours left of the done card.
+                var hasTwo = _freeNeighbours.Length >= 2;
+                FocusMap(_selected, hasTwo ? _freeNeighbours[0] : "", hasTwo ? _freeNeighbours[1] : "");
                 return;
             }
 
@@ -431,6 +463,8 @@ namespace LogistiCore.Map
                 _title.text = Lookup(OpsContent.HqTitle);
                 _body.text = Lookup(OpsContent.HqBody);
             }
+
+            PaintNeighbours(done);
 
             // The done card says what opened in the list's place, so it shows the body whatever the layout.
             SetActive(_body.gameObject, done || _layout.ShowsBody);
@@ -665,13 +699,114 @@ namespace LogistiCore.Map
             PlaceDoneBody(_phase == Phase.Done);
         }
 
+        /// <summary>
+        /// Akış-2 (c): the done card names each free neighbour on its own small card: the city icon, the name and,
+        /// once the city state read after the choice has come (it knows the headquarters), "+X first delivery
+        /// bonus" with the backend's amount for that city. Before that read, or for a paid bonus, no amount line;
+        /// the amount is never computed here.
+        /// </summary>
+        void PaintNeighbours(bool done)
+        {
+            var shows = done && _freeNeighbours.Length >= 2;
+            for (var i = 0; i < 2; i++)
+            {
+                SetActive(_neighbourCards[i].gameObject, shows);
+                if (!shows)
+                    continue;
+                _neighbourNames[i].text = CityName(_freeNeighbours[i]);
+                var bonus = NeighbourBonusText(_freeNeighbours[i]);
+                _neighbourBonus[i].text = bonus;
+                SetActive(_neighbourBonus[i].gameObject, bonus.Length > 0);
+            }
+
+            PlaceDoneBody(done);
+        }
+
+        /// <summary>"+X first delivery bonus" from the backend's read after the choice; "" before it or when paid.</summary>
+        internal static string NeighbourBonusText(string cityId)
+        {
+            var cities = MapCityStore.Current;
+            if (!cities.HasHeadquarters || !cities.TryGet(cityId, out var terms) || !terms.HasFirstDeliveryBonus || terms.FirstDeliveryBonusPaid)
+                return string.Empty;
+            var culture = LocaleService.CurrentCulture;
+            var money = MapDispatchCopy.Money(terms.FirstDeliveryBonusMinor, cities.Currency, cities.Scale, culture);
+            return money.Length > 0 ? MapDispatchCopy.Format(Lookup(OpsContent.HqNeighbourBonus), money, culture) : string.Empty;
+        }
+
+        /// <summary>
+        /// The done card's body and, under it, the two neighbour cards (at most <see cref="UiMetrics.CardHeight"/>
+        /// each, down to <see cref="NeighbourMinHeight"/> on a short card) above the status line.
+        /// </summary>
         void PlaceDoneBody(bool done)
         {
             if (!_built || _layout.PointPixels <= 0f)
                 return;
-            var height = done ? Mathf.Max(MapHeadquartersLayout.BodyHeight, _layout.StatusTop - _layout.BodyTop) : MapHeadquartersLayout.BodyHeight;
-            Top(_body.rectTransform, MapHeadquartersLayout.Pad, _layout.BodyTop, height);
+            var cards = done && _neighbourCards[0] != null && _neighbourCards[0].gameObject.activeSelf;
+            var pad = MapHeadquartersLayout.Pad;
+            var gap = MapHeadquartersLayout.Gap;
+            var region = _layout.StatusTop - _layout.BodyTop;
+            var cardHeight = 0f;
+            if (cards)
+            {
+                var room = region - MapHeadquartersLayout.BodyHeight - gap * 2f;
+                cardHeight = Mathf.Clamp((room - gap) * 0.5f, NeighbourMinHeight, UiMetrics.CardHeight);
+            }
+
+            var cardsHeight = cards ? cardHeight * 2f + gap * 2f : 0f;
+            var height = done ? Mathf.Max(MapHeadquartersLayout.BodyHeight, region - cardsHeight) : MapHeadquartersLayout.BodyHeight;
+            Top(_body.rectTransform, pad, _layout.BodyTop, height);
             _body.fontSize = done ? UiType.Body.FontSize(_unit) : UiType.Label.FontSize(_unit);
+            if (!cards)
+                return;
+
+            var top = _layout.BodyTop + height + gap;
+            for (var i = 0; i < 2; i++)
+            {
+                Top(_neighbourCards[i], pad, top + i * (cardHeight + gap), cardHeight);
+                PlaceNeighbour(i, cardHeight);
+            }
+        }
+
+        void PlaceNeighbour(int index, float cardHeight)
+        {
+            var u = _unit;
+            UiGlass.Refit(_neighbourCards[index], UiMetrics.RadiusCard, 0f, 0f, u);
+            var inset = MapHeadquartersLayout.Pad;
+            var icon = (RectTransform)_neighbourIcons[index].transform;
+            icon.anchorMin = new Vector2(0f, 0.5f);
+            icon.anchorMax = new Vector2(0f, 0.5f);
+            icon.pivot = new Vector2(0f, 0.5f);
+            icon.sizeDelta = new Vector2(NeighbourIcon * u, NeighbourIcon * u);
+            icon.anchoredPosition = new Vector2(inset * u, 0f);
+            var left = inset * 2f + NeighbourIcon;
+            var name = _neighbourNames[index];
+            var bonus = _neighbourBonus[index];
+            var withBonus = bonus.gameObject.activeSelf;
+            var nameLine = UiType.CardTitleStrong.Line;
+            var bonusLine = UiType.Label.Line;
+            var lines = withBonus ? nameLine + bonusLine : nameLine;
+            var top = Mathf.Max(0f, (cardHeight - lines) * 0.5f);
+            Line(name.rectTransform, left, inset, top, nameLine);
+            name.fontSize = UiType.CardTitleStrong.FontSize(u);
+            name.resizeTextMaxSize = name.fontSize;
+            name.resizeTextMinSize = Mathf.Min(name.fontSize, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
+            if (!withBonus)
+                return;
+            Line(bonus.rectTransform, left, inset, top + nameLine, bonusLine);
+            bonus.fontSize = UiType.Label.FontSize(u);
+            bonus.resizeTextMaxSize = bonus.fontSize;
+            bonus.resizeTextMinSize = Mathf.Min(bonus.fontSize, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
+        }
+
+        /// <summary>A line <paramref name="top"/> points under a card's top, inset left and right, in points.</summary>
+        void Line(RectTransform rect, float left, float right, float top, float height)
+        {
+            var u = _unit;
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.offsetMin = new Vector2(left * u, -(top + height) * u);
+            rect.offsetMax = new Vector2(-right * u, -top * u);
         }
 
         void FitConfirm(float screenWidth, float screenHeight, float scale, float u)
@@ -822,6 +957,26 @@ namespace LogistiCore.Map
             }
 
             _empty = UiGlass.Label(_card, "Empty", UiType.Secondary, u);
+            for (var i = 0; i < 2; i++)
+            {
+                var neighbour = UiGlass.Card(_card, NeighbourPrefix + i, u, out var neighbourFill);
+                neighbourFill.raycastTarget = false;
+                _neighbourCards[i] = neighbour;
+                _neighbourIcons[i] = UiGlass.Icon(neighbour, "Icon", UiIcons.City, NeighbourIcon, MapHudPalette.Cyan, u);
+                _neighbourNames[i] = UiGlass.Label(neighbour, "Name", UiType.CardTitleStrong, u);
+                _neighbourBonus[i] = UiGlass.Label(neighbour, "Bonus", UiType.Label, u);
+                _neighbourBonus[i].color = MapHudPalette.Amber;
+                foreach (var text in new[] { _neighbourNames[i], _neighbourBonus[i] })
+                {
+                    text.alignment = TextAnchor.MiddleLeft;
+                    text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    text.verticalOverflow = VerticalWrapMode.Truncate;
+                    text.resizeTextForBestFit = true;
+                }
+
+                neighbour.gameObject.SetActive(false);
+            }
+
             _status = UiGlass.Label(_card, "Status", UiType.Label, u);
             _status.color = MapHudPalette.Warn;
             _status.horizontalOverflow = HorizontalWrapMode.Wrap;

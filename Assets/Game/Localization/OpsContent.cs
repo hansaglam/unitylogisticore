@@ -604,6 +604,9 @@ namespace LogistiCore.Localization
         // Akış 10: a locked city's panel instead of the jobs list (loaded or not)
         public const string CityLockedJobs = "ops.city.locked_jobs";
 
+        // Akış-2 (c): a free neighbour's card on the headquarters done card; {0} is the backend's amount
+        public const string HqNeighbourBonus = "ops.hq.neighbour_bonus";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1115,6 +1118,7 @@ namespace LogistiCore.Localization
             JobsCityBonusShort,
             HqFreePreview,
             CityLockedJobs,
+            HqNeighbourBonus,
         };
 
         public readonly struct Line
@@ -1644,6 +1648,7 @@ namespace LogistiCore.Localization
             new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
             new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
+            new Line(HqNeighbourBonus, "+{0} first delivery bonus", "+{0} ilk sevkiyat bonusu", "+{0} Bonus bei erster Lieferung"),
         };
 
         public static string CommandErrorKey(string detailsCode)

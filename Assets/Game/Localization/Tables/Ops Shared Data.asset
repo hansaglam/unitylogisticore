@@ -2071,6 +2071,10 @@ MonoBehaviour:
     m_Key: ops.city.locked_jobs
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000042
+    m_Key: ops.hq.neighbour_bonus
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
