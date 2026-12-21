@@ -301,18 +301,55 @@ namespace LogistiCore.Map
                 : MapViewMath.ClampCenter(wanted, size, aspect, travelMin, travelMax);
         }
 
+        /// <summary>
+        /// Centres <paramref name="world"/> ("show on map"). Around Türkiye the play area leaves the opening view
+        /// almost no room to move, so the view zooms in just enough to centre the point inside it
+        /// (<see cref="MapPlayArea.FocusSize"/>), never past the closest zoom; elsewhere the zoom is kept, as before.
+        /// </summary>
         public void FocusWorldPoint(Vector2 world)
         {
             if (_camera == null)
                 return;
 
-            Travel(_scope, _camera.orthographicSize, out var travelMin, out var travelMax);
-            var center = MapViewMath.ClampCenter(world, _camera.orthographicSize, Aspect(), travelMin, travelMax);
+            FocusStep(
+                _scope,
+                world,
+                _camera.orthographicSize,
+                Aspect(),
+                Screen.width,
+                Screen.height,
+                Screen.safeArea,
+                _worldMin,
+                _worldMax,
+                out var center,
+                out var size);
             transform.position = new Vector3(center.x, center.y, CameraZ);
+            _camera.orthographicSize = size;
             _targetCenter = center;
-            _targetSize = _camera.orthographicSize;
+            _targetSize = size;
             _moving = false;
             _userAdjusted = true;
+        }
+
+        /// <summary>The view after <see cref="FocusWorldPoint"/> (pure).</summary>
+        public static void FocusStep(
+            MapScope scope,
+            Vector2 world,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            newSize = scope == MapScope.Turkey
+                ? MapPlayArea.FocusSize(world, size, aspect, MapFrames.MinimumOrthographicSize(aspect))
+                : size;
+            TravelFor(scope, newSize, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            newCenter = MapViewMath.ClampCenter(world, newSize, aspect, travelMin, travelMax);
         }
 
         public void ApplyImmediate(MapScope scope)

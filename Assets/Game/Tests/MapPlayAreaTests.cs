@@ -1,4 +1,5 @@
 using LogistiCore.Map;
+using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -197,6 +198,77 @@ namespace LogistiCore.Tests
             Assert.AreEqual(farthest, last, 0.00001f);
             Assert.AreEqual(farthest, MapPlayArea.SoftZoomOut(farthest, farthest * 2f, farthest));
             Assert.AreEqual(farthest * 0.4f, MapPlayArea.SoftZoomOut(farthest * 0.5f, farthest * 0.4f, farthest), 0.00001f, "zooming in is not slowed");
+        }
+
+        /// <summary>
+        /// PlayMode red at 60d092c (MapJobDetailButtonsPlayModeTests:140): "Varışı göster" did not move the camera.
+        /// At the opening view the play area leaves the centre almost no room, so Ankara (origin) and Yalova
+        /// (destination) both clamped to the same corner. "Show on map" now zooms in just enough to centre the city.
+        /// </summary>
+        [Test]
+        public void ShowOnMap_CentresTheCityInsideThePlayArea_FromTheOpeningView()
+        {
+            Assert.IsTrue(MapCities.TryGet("tr-06-ankara", out var ankaraCity));
+            Assert.IsTrue(MapCities.TryGet("tr-77-yalova", out var yalovaCity));
+            var ankara = MapProjection.Project(ankaraCity.Latitude, ankaraCity.Longitude);
+            var yalova = MapProjection.Project(yalovaCity.Latitude, yalovaCity.Longitude);
+            for (var s = 0; s < Screens.Length; s++)
+            {
+                var screen = Screens[s];
+                var aspect = screen.x / screen.y;
+                var safe = new Rect(0f, 0f, screen.x, screen.y);
+                MapCameraRig.TurkeyOpening(aspect, screen.x, screen.y, safe, UiScale.Factor(screen.y), out _, out var openingSize);
+                var closest = MapFrames.MinimumOrthographicSize(aspect);
+
+                // The cause: at the opening zoom both cities clamp to the same centre.
+                if (s < 2)
+                {
+                    var keptAnkara = MapPlayArea.Clamp(ankara, openingSize, aspect);
+                    var keptYalova = MapPlayArea.Clamp(yalova, openingSize, aspect);
+                    Assert.Less(Vector2.Distance(keptAnkara, keptYalova), 0.01f, screen + " the old focus could not move");
+                }
+
+                Focus(ankara, openingSize, aspect, screen, out var atAnkara, out var ankaraSize);
+                Assert.AreEqual(ankara.x, atAnkara.x, Tolerance, screen + " Ankara centred");
+                Assert.AreEqual(ankara.y, atAnkara.y, Tolerance, screen + " Ankara centred");
+                Assert.LessOrEqual(ankaraSize, openingSize + Tolerance, screen + " it never zooms out");
+                Assert.IsTrue(MapPlayArea.Contains(atAnkara, ankaraSize, aspect, Tolerance), screen.ToString());
+
+                Focus(yalova, ankaraSize, aspect, screen, out var atYalova, out var yalovaSize);
+                Assert.AreEqual(yalova.x, atYalova.x, Tolerance, screen + " Yalova centred");
+                Assert.AreEqual(yalova.y, atYalova.y, Tolerance, screen + " Yalova centred");
+                Assert.Greater(Vector2.Distance(atAnkara, atYalova), 0.01f, screen + " the camera moved to the destination");
+                Assert.GreaterOrEqual(yalovaSize, closest - Tolerance, screen.ToString());
+                Assert.IsTrue(MapPlayArea.Contains(atYalova, yalovaSize, aspect, Tolerance), screen.ToString());
+
+                // Every province from the opening view: inside the play area, never past the closest zoom, the city
+                // on screen, and centred wherever the closest zoom allows it.
+                for (var i = 0; i < MapCities.All.Length; i++)
+                {
+                    var city = MapProjection.Project(MapCities.All[i].Latitude, MapCities.All[i].Longitude);
+                    var id = screen + " " + MapCities.All[i].Id;
+                    Focus(city, openingSize, aspect, screen, out var center, out var size);
+                    Assert.IsTrue(MapPlayArea.Contains(center, size, aspect, Tolerance), id);
+                    Assert.LessOrEqual(size, openingSize + Tolerance, id);
+                    Assert.GreaterOrEqual(size, closest - Tolerance, id);
+                    Assert.LessOrEqual(Mathf.Abs(city.x - center.x), size * aspect, id + " on screen");
+                    Assert.LessOrEqual(Mathf.Abs(city.y - center.y), size, id + " on screen");
+                    if (size > closest + Tolerance)
+                        Assert.Less(Vector2.Distance(city, center), Tolerance, id + " centred");
+                }
+            }
+
+            // Other scopes keep the zoom, as before (no screen: the world limits without the HUD's bleed).
+            MapFrames.WorldPresentation(out var worldMin, out var worldMax);
+            MapCameraRig.FocusStep(MapScope.World, ankara, 40f, 844f / 390f, 0f, 0f, default, worldMin, worldMax, out var worldCenter, out var worldSize);
+            Assert.AreEqual(40f, worldSize);
+            Assert.AreEqual(MapViewMath.ClampCenter(ankara, 40f, 844f / 390f, worldMin, worldMax), worldCenter);
+        }
+
+        static void Focus(Vector2 city, float size, float aspect, Vector2 screen, out Vector2 newCenter, out float newSize)
+        {
+            MapFrames.WorldPresentation(out var worldMin, out var worldMax);
+            MapCameraRig.FocusStep(MapScope.Turkey, city, size, aspect, screen.x, screen.y, new Rect(0f, 0f, screen.x, screen.y), worldMin, worldMax, out newCenter, out newSize);
         }
 
         [Test]

@@ -69,6 +69,25 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// The orthographic size for centring <paramref name="point"/> ("show on map"): <paramref name="size"/> when
+        /// the view centred there stays inside the rectangle, otherwise the largest size at which it does, never
+        /// below <paramref name="minimum"/> (then <see cref="Clamp"/> keeps the view inside, the point as near the
+        /// centre as it can be). It only zooms in.
+        /// </summary>
+        public static float FocusSize(Vector2 point, float size, float aspect, float minimum)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            Bounds(out var min, out var max);
+            var roomX = Mathf.Min(point.x - min.x, max.x - point.x) / aspect;
+            var roomY = Mathf.Min(point.y - min.y, max.y - point.y);
+            var fits = Mathf.Min(roomX, roomY);
+            if (fits >= size)
+                return size;
+            return Mathf.Min(size, Mathf.Max(fits, minimum));
+        }
+
+        /// <summary>
         /// The map the HUD leaves free, in screen pixels: the safe area less the top chips' band
         /// (<see cref="UiMetrics.TopBand"/>, at most 34 % of the safe height, as <see cref="MapCommandLayout"/> keeps
         /// it) and the floating tab bar (<see cref="AppTabBarLayout"/>: 8 pt above the lower edge, 48 pt high), each
