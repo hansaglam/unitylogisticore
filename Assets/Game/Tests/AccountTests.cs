@@ -424,9 +424,15 @@ namespace LogistiCore.Tests
             var codes = new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
             for (var i = 0; i < codes.Length; i++)
             {
-                LocaleService.TrySelect(codes[i]);
-                LocalizationSettings.StringDatabase.GetTableAsync(ShellContent.Table).WaitForCompletion();
+                // The player's tap on the language row. Switching the language lays the map shell out again,
+                // which sets every Text on the root canvas to the map's canvas font (37 pt here): the panel puts its
+                // own sizes back (KeepTextSizes), so every text checked below is at the size Fit gave it.
+                Assert.AreEqual(codes[i], AppSettingsPanel.LanguageCode(i));
+                settings.Choose(i);
+                Assert.AreEqual(codes[i], LocaleService.CurrentCode);
+                AssertFittedTextSizes(settings, codes[i] + " after the switch");
                 settings.UseAccount(new FakeAuthenticator(), new FakeInvoker().Invoke);
+                AssertFittedTextSizes(settings, codes[i]);
                 var label = settings.AccountDeleteLabel;
                 Assert.Greater(label.text.Length, 0, codes[i]);
                 Assert.AreEqual(settings.EffectsLabel.fontSize, label.fontSize, codes[i] + " same text size as the other rows");
@@ -443,20 +449,73 @@ namespace LogistiCore.Tests
                 var room = card.x - signIn.offsetMin.x + signIn.offsetMax.x - signInLabel.rectTransform.offsetMin.x + signInLabel.rectTransform.offsetMax.x;
                 var signedIn = new FakeAuthenticator { SignedIn = true };
                 settings.UseAccount(signedIn, new FakeInvoker().Invoke);
+                AssertFittedTextSizes(settings, codes[i] + " signed in");
                 Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign out fits its row" + Measured(signInLabel));
                 signedIn.SignedIn = false;
                 settings.UseAccount(signedIn, new FakeInvoker().Invoke);
+                AssertFittedTextSizes(settings, codes[i] + " signed out");
                 Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign in fits its row" + Measured(signInLabel));
             }
+        }
+
+        [Test]
+        public void SettingsTexts_KeepTheirSize_WhenTheMapShellLaysOutAgain()
+        {
+            // The owner's 37 pt (21 Dec) without a language switch: the shell's relayout sets every Text on the root
+            // canvas, Settings' included, to the map's canvas font; the panel's next frame (KeepTextSizes, from
+            // LateUpdate) puts the sizes of its last Fit back and places the sign-in row after the header again.
+            AccountFeatures.SignIn = true;
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
+            settings.Fit(844f, 390f);
+            AssertFittedTextSizes(settings, "after Fit");
+            var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
+            var signInLeft = signIn.offsetMin.x;
+
+            _shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            Assert.AreNotEqual(settings.RowTextSize, settings.AccountSignInLabel.fontSize, "the shell's relayout reaches the panel (else this test proves nothing)");
+            Assert.AreNotEqual(settings.SectionTextSize, settings.AccountSectionLabel.fontSize, "and the Account header");
+
+            settings.KeepTextSizes();
+            AssertFittedTextSizes(settings, "after the shell's relayout");
+            Assert.AreEqual(signInLeft, signIn.offsetMin.x, 0.01f, "sign in after the header measured at its own size");
+        }
+
+        /// <summary>
+        /// Every text of the panel is at the size of its last Fit: the title, the three section headers ("Hesap" among
+        /// them), and the rows' labels and values, the sign-in/out row and the delete button ("Konto löschen") included.
+        /// </summary>
+        static void AssertFittedTextSizes(AppSettingsPanel settings, string context)
+        {
+            var row = settings.RowTextSize;
+            var section = settings.SectionTextSize;
+            Assert.Greater(row, 0, context + ": fitted");
+            Assert.Greater(section, 0, context + ": fitted");
+            Assert.Greater(settings.TitleTextSize, 0, context + ": fitted");
+            Assert.AreEqual(row, settings.EffectsLabel.fontSize, context + ": effects row");
+            Assert.AreEqual(row, settings.AccountDeleteLabel.fontSize, context + ": delete account at the rows' size ('" + settings.AccountDeleteLabel.text + "')");
+            Assert.AreEqual(row, settings.AccountSignInLabel.fontSize, context + ": sign in/out at the rows' size ('" + settings.AccountSignInLabel.text + "')");
+            Assert.AreEqual(section, settings.AccountSectionLabel.fontSize, context + ": Account header at the headers' size ('" + settings.AccountSectionLabel.text + "')");
+            var texts = settings.GetComponentsInChildren<Text>(true);
+            var titles = 0;
+            for (var i = 0; i < texts.Length; i++)
+            {
+                var size = texts[i].fontSize;
+                if (size == settings.TitleTextSize)
+                    titles++;
+                Assert.IsTrue(size == row || size == section || size == settings.TitleTextSize,
+                    context + ": " + texts[i].name + " ('" + texts[i].text + "') at " + size + " pt, not the fitted " + row + " / " + section + " / " + settings.TitleTextSize);
+            }
+
+            Assert.GreaterOrEqual(titles, 1, context + ": the title");
         }
 
         /// <summary>
         /// The width <paramref name="label"/>'s one line of text takes at the label's own fontSize and fontStyle: the sum
         /// of its font's glyph advances, which is how a legacy Text lays out a line (no kerning; canvas scale 1 here).
-        /// Not Text.preferredWidth: in the owner's run at 54ed86a it read the labels as if they were about 37 pt
-        /// whatever their fontSize, once the loop had switched away from English ("Çıkış yap" 164 at 16 and 18 pt,
-        /// where its glyphs give 70.3 and 79.0; the header "Hesap" 109 at 14 and 16 pt, glyphs 40.5 and 46.2). English,
-        /// measured before the first switch, read its real size and passed.
+        /// The owner's run at 60d092c printed both measures: "Çıkış yap" at 37 pt, glyphs 164 and preferredWidth 164, so
+        /// preferredWidth was right and the label's fontSize itself was 37. The map shell's relayout on the language
+        /// switch had set it (see AppSettingsPanel.KeepTextSizes); AssertFittedTextSizes now checks every size.
         /// </summary>
         static float GlyphWidth(Text label)
         {

@@ -162,6 +162,10 @@ namespace LogistiCore.UI
         float _accountGap;
         float _accountSignInTop;
         float _accountHeaderLeft;
+        // The text sizes of the last Fit (0 before it): the panel owns them and puts them back (KeepTextSizes).
+        int _titleSize;
+        int _sectionSize;
+        int _labelSize;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
@@ -376,6 +380,8 @@ namespace LogistiCore.UI
         {
             if (_painted != LocaleService.CurrentCode)
                 Paint();
+            else
+                KeepTextSizes();
             if (_fittedScreen.x != Screen.width || _fittedScreen.y != Screen.height)
                 Fit(Screen.width, Screen.height);
         }
@@ -394,6 +400,15 @@ namespace LogistiCore.UI
         internal Text AccountDeleteLabel => _accountLabels[AccountDeleteRow];
         internal Text AccountSignInLabel => _accountLabels[AccountSignInRow];
         internal Text AccountSectionLabel => _accountSection;
+
+        /// <summary>The rows' text size from the last <see cref="Fit"/>: every row label, value and account button label.</summary>
+        internal int RowTextSize => _labelSize;
+
+        /// <summary>The section headers' text size from the last <see cref="Fit"/> (Language, Sound, Account).</summary>
+        internal int SectionTextSize => _sectionSize;
+
+        /// <summary>The title's text size from the last <see cref="Fit"/>.</summary>
+        internal int TitleTextSize => _titleSize;
 
         IAccountAuthenticator Authenticator => _authenticator ??= new FirebaseAccountAuthenticator();
 
@@ -669,7 +684,10 @@ namespace LogistiCore.UI
             var rightLeft = measure.SoundLeft;
 
             _card.sizeDelta = new Vector2(cardW, cardH);
-            _title.fontSize = title;
+            _titleSize = title;
+            _sectionSize = section;
+            _labelSize = label;
+            ApplyTextSizes();
             Pin(_title.rectTransform, pad, -pad * 0.5f, -(row + pad * 0.5f), row);
             _closeRect.sizeDelta = new Vector2(row, row);
             _closeRect.anchoredPosition = new Vector2(-pad * 0.25f, -pad * 0.25f);
@@ -682,11 +700,9 @@ namespace LogistiCore.UI
             var iconSize = sectionH * 0.6f;
             _sectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             _sectionIcon.rectTransform.anchoredPosition = new Vector2(pad, -(sectionTop + (sectionH - iconSize) * 0.5f));
-            _section.fontSize = section;
             Pin(_section.rectTransform, pad + iconSize + pad * 0.5f, -sectionTop, -leftRight, sectionH);
             _soundIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             _soundIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(sectionTop + (sectionH - iconSize) * 0.5f));
-            _soundSection.fontSize = section;
             Pin(_soundSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -sectionTop, -pad, sectionH);
 
             var rowsTop = sectionTop + sectionH + gap;
@@ -694,7 +710,6 @@ namespace LogistiCore.UI
             {
                 var rect = _rows[i];
                 Place(rect, pad, leftRight, rowsTop + i * (row + gap), row);
-                _languageLabels[i].fontSize = label;
                 Pin(_languageLabels[i].rectTransform, pad, 0f, -(row * 0.9f), row, true);
                 var check = _checks[i].rectTransform;
                 check.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
@@ -704,7 +719,6 @@ namespace LogistiCore.UI
             // The guide row under the languages, a row and a gap further down.
             var guide = (RectTransform)_guide.transform;
             Place(guide, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap, row);
-            _guideLabel.fontSize = label;
             Pin(_guideLabel.rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
             var guideIcon = _guideIcon.rectTransform;
             guideIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
@@ -713,9 +727,7 @@ namespace LogistiCore.UI
             // The effects row under the guide: label on the left, the current level on the right.
             var effects = (RectTransform)_effects.transform;
             Place(effects, pad, leftRight, rowsTop + _rows.Length * (row + gap) + gap + row + gap, row);
-            _effectsLabel.fontSize = label;
             Pin(_effectsLabel.rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
-            _effectsValue.fontSize = label;
             var value = _effectsValue.rectTransform;
             value.sizeDelta = new Vector2(row * EffectsValueRows, row);
             value.anchoredPosition = new Vector2(-pad * 0.6f, 0f);
@@ -731,12 +743,10 @@ namespace LogistiCore.UI
                 var audio = _audioRows[i];
                 Place(audio, rightLeft, pad, rowsTop + i * (row + gap), row);
                 var slider = i < _sliders.Length;
-                _audioLabels[i].fontSize = label;
                 if (slider)
                     Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), band);
                 else
                     Pin(_audioLabels[i].rectTransform, pad + row * 0.6f, 0f, -(row * EffectsValueRows + pad), row, true);
-                _audioValues[i].fontSize = label;
                 var audioValue = _audioValues[i].rectTransform;
                 var valueY = slider ? 1f : 0.5f;
                 audioValue.anchorMin = new Vector2(1f, valueY);
@@ -758,7 +768,6 @@ namespace LogistiCore.UI
             var headerTop = guideTop + row - sectionH;
             _accountSectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             _accountSectionIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(headerTop + (sectionH - iconSize) * 0.5f));
-            _accountSection.fontSize = section;
             Pin(_accountSection.rectTransform, measure.AccountHeaderLeft, -headerTop, -pad, sectionH);
 
             // The buttons (PlaceAccountButtons): sign in (flag on) beside the header in the guide row's band, delete
@@ -770,7 +779,6 @@ namespace LogistiCore.UI
             _accountTop = guideTop + row + gap;
             _accountHeight = row;
             _accountGap = gap;
-            _accountLabels[AccountSignInRow].fontSize = label;
             Pin(_accountLabels[AccountSignInRow].rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
             var accountIcon = _accountIcons[AccountSignInRow].rectTransform;
             accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
@@ -780,6 +788,55 @@ namespace LogistiCore.UI
                 BuildDeleteButton(unit);
             else
                 PlaceAccountButtons();
+        }
+
+        /// <summary>
+        /// Puts the sizes of the last <see cref="Fit"/> back on every text of the panel and, when one had changed, places
+        /// the account buttons again (the sign-in row starts after the header's measured text). Settings sits on the
+        /// map's root canvas, and the map shell's relayout (<c>MapCommandShell.Place</c>, run on a language change by
+        /// its <c>OnLocale</c>) sets every Text under that canvas to the map's canvas font: about 37 pt at 1920 × 1080,
+        /// where these rows are 16 to 18 pt. That made "Çıkış yap", "Konto löschen" and the "Hesap" header 37 pt
+        /// after a language switch (owner's run, 21 Dec). <see cref="Paint"/> (the language tap) and every
+        /// <see cref="LateUpdate"/> run this; it allocates nothing and Text ignores a size it already has.
+        /// </summary>
+        internal void KeepTextSizes()
+        {
+            if (ApplyTextSizes())
+                PlaceAccountButtons();
+        }
+
+        /// <summary>Sets every text of the panel to its size from the last <see cref="Fit"/>; true when one had changed.</summary>
+        bool ApplyTextSizes()
+        {
+            if (_labelSize <= 0 || !_built)
+                return false;
+            var changed = Resize(_title, _titleSize);
+            changed |= Resize(_section, _sectionSize);
+            changed |= Resize(_soundSection, _sectionSize);
+            changed |= Resize(_accountSection, _sectionSize);
+            for (var i = 0; i < _languageLabels.Length; i++)
+                changed |= Resize(_languageLabels[i], _labelSize);
+            changed |= Resize(_guideLabel, _labelSize);
+            changed |= Resize(_effectsLabel, _labelSize);
+            changed |= Resize(_effectsValue, _labelSize);
+            for (var i = 0; i < AudioRowCount; i++)
+            {
+                changed |= Resize(_audioLabels[i], _labelSize);
+                changed |= Resize(_audioValues[i], _labelSize);
+            }
+
+            // The delete button's label too: the kit made it at this size (DeleteButtonUnit), the shell's relayout does not keep it.
+            for (var i = 0; i < AccountRowCount; i++)
+                changed |= Resize(_accountLabels[i], _labelSize);
+            return changed;
+        }
+
+        static bool Resize(Text text, int size)
+        {
+            if (text == null || text.fontSize == size)
+                return false;
+            text.fontSize = size;
+            return true;
         }
 
         /// <summary>The slider of volume row <paramref name="index"/>: from the label's left edge to the value's right edge, under the text.</summary>
@@ -1227,6 +1284,9 @@ namespace LogistiCore.UI
             if (!_built)
                 return;
 
+            // A language change has just relaid the map shell, which resizes every text on the canvas: sizes first, so
+            // PaintAccount places the sign-in row after the header at its own size.
+            ApplyTextSizes();
             var current = LocaleService.CurrentCode;
             for (var i = 0; i < Codes.Length; i++)
             {
