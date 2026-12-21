@@ -168,6 +168,9 @@ namespace LogistiCore.Map
         string _stateKey = "";
         Text _stateTitle;
         Button _stateRetry;
+        int _stateTitleSize;
+        string _stateTitleShown = "";
+        int _stateRetrySize;
 
         /// <summary>The contracts the panel shows: the trusted store, or the opt-in route demo's sample offers.</summary>
         static MapJobsSnapshot Jobs => MapDispatch.Jobs;
@@ -1192,6 +1195,7 @@ namespace LogistiCore.Map
             {
                 _state.gameObject.SetActive(true);
                 PlaceState(top);
+                RestoreStateText();
                 return;
             }
 
@@ -1249,6 +1253,35 @@ namespace LogistiCore.Map
             }
 
             MapTextFit.Line(_stateTitle, title, _stateTitle.fontSize, Mathf.Max(10, _stateTitle.fontSize - 3));
+            _stateTitleSize = _stateTitle.fontSize;
+            _stateTitleShown = _stateTitle.text;
+            _stateRetrySize = _stateRetry != null ? _stateRetry.GetComponent<UiButtonFace>().Label.fontSize : 0;
+        }
+
+        /// <summary>
+        /// The shell's layout pass (MapCommandShell.Place) sets every Text under it to the map's font size before the
+        /// panels are placed; the state block is kept while what it shows is the same, so its fitted sizes are put
+        /// back here. Without this a 15 pt message stood at the map's 30-unit font on 1920×1080, one line 35 units
+        /// tall in its 20-unit box (Fleet builds its state block anew on every layout, so it never kept a stale size).
+        /// </summary>
+        void RestoreStateText()
+        {
+            if (_stateTitle != null && _stateTitleSize > 0)
+            {
+                _stateTitle.resizeTextForBestFit = false;
+                _stateTitle.fontSize = _stateTitleSize;
+                _stateTitle.text = _stateTitleShown;
+            }
+
+            if (_stateRetry != null && _stateRetrySize > 0)
+            {
+                var label = _stateRetry.GetComponent<UiButtonFace>().Label;
+                if (label != null)
+                {
+                    label.resizeTextForBestFit = false;
+                    label.fontSize = _stateRetrySize;
+                }
+            }
         }
 
         void PlaceState(float top)
@@ -1314,6 +1347,9 @@ namespace LogistiCore.Map
                 _stateRetry.onClick.RemoveAllListeners();
             _stateRetry = null;
             _stateTitle = null;
+            _stateTitleSize = 0;
+            _stateTitleShown = "";
+            _stateRetrySize = 0;
             _stateKey = "";
             if (_state == null)
                 return;
