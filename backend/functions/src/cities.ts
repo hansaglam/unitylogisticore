@@ -9,9 +9,12 @@ import { requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, levelAllowsUnlock, startCityIds } from "./cityUnlockModel";
-import { RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
+import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
+import { CityAccess } from "./roadContractModel";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
+export const CITY_BONUS_REASON = "city_first_delivery_bonus";
+const bonusSource = (cityId: string) => `city_bonus_${cityId}`;
 const CITY_ID = /^tr-\d{2}-[a-z]{2,32}$/;
 
 export type CityState = { headquartersCityId: string; freeNeighbourCityIds: string[]; unlockedCityIds: string[] };
@@ -139,14 +142,55 @@ export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefin
   });
 }
 
+/** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonuses due for this contract's two cities.
+ * Only offers made under the new rules (pinned cityAccess; decision 4). A city qualifies when it is a free neighbour or a
+ * bought city now and was open at offer time; never the HQ or a start city (decision 2). Each city is paid once. */
+export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: CompanyState,
+  terms: { route: { originCityId: string; destinationCityId: string }; cityAccess?: CityAccess }) {
+  const access = terms.cityAccess;
+  if (!access || !state.economy) return null;
+  const cities = await readCityState(tx, state);
+  if (!cities) invalid();
+  const network = trRoadNetwork();
+  const candidates = [...new Set([terms.route.originCityId, terms.route.destinationCityId].map(canonicalCityId))].sort()
+    .filter(id => access.openCityIds.includes(id) && (cities.freeNeighbourCityIds.includes(id) || cities.unlockedCityIds.includes(id)));
+  const due: { cityId: string; amount: number }[] = [];
+  for (const cityId of candidates) {
+    const source = bonusSource(cityId);
+    const [claim, ledger] = await tx.getAll(state.companyRef.collection("claims").doc(source),
+      state.companyRef.collection("ledger").doc(operationId(state.companyId, source)));
+    if (claim!.exists !== ledger!.exists) invalid();
+    if (claim!.exists) continue;
+    const t = cityTerms(network, cityId);
+    if (t.start) invalid();
+    due.push({ cityId, amount: t.firstDeliveryBonusMinor });
+  }
+  /** Write phase, after the delivery payment: one separate ledger line per city, chained on the paid balance. */
+  return { apply(paid: { balance: string; xp: number }) {
+    let economy = { ...state.economy!, balance: Number(paid.balance), xp: paid.xp }, balance = paid.balance;
+    const bonuses: { cityId: string; bonus: string; operationId: string }[] = [];
+    for (const { cityId, amount } of due) {
+      const done = planEconomyMutation(tx, { ...state, economy }, economy.config, bonusSource(cityId), amount, 0, CITY_BONUS_REASON).apply();
+      economy = { ...economy, balance: Number(done.balance) }; balance = done.balance;
+      bonuses.push({ cityId, bonus: String(amount), operationId: done.operationId });
+    }
+    return { bonuses, balance };
+  } };
+}
+
 /** getMyCityState (§7). Read-only; every number comes from cityUnlockModel. */
 export async function readMyCityState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
   assertLocalEnvironment(process.env, true);
   const uid = requireUid(auth); validateIdentityRequest(data);
   try {
-    const { state, cities } = await db.runTransaction(async tx => {
+    const { state, cities, paid } = await db.runTransaction(async tx => {
       const state = await readFoundation(tx, db, uid);
-      return { state, cities: state.economy ? await readCityState(tx, state) : null };
+      const cities = state.economy ? await readCityState(tx, state) : null;
+      // §9: paid bonuses are their permanent claims; nothing can be paid before an HQ.
+      const ids = cities ? [...cityTermsTable(trRoadNetwork()).values()].filter(t => !t.start).map(t => t.cityId) : [];
+      const docs = ids.length ? await tx.getAll(...ids.map(id => state.companyRef.collection("claims").doc(bonusSource(id)))) : [];
+      const paid = new Set(ids.filter((_, i) => docs[i]!.exists));
+      return { state, cities, paid };
     }, { readOnly: true });
     const serverTime = new Date().toISOString();
     if (!state.economy) return { protocolVersion: 1, serverTime, result: { hasCompany: !!state.companyData, economyReady: false } };
@@ -157,6 +201,7 @@ export async function readMyCityState(db: Firestore, auth: { uid: string } | und
       freeNeighbour: free.has(t.cityId),
       ring: t.start ? null : t.ring, price: t.start ? null : String(t.priceMinor), requiredLevel: t.start ? null : t.requiredLevel,
       firstDeliveryBonus: t.start ? null : String(t.firstDeliveryBonusMinor),
+      firstDeliveryBonusPaid: t.start || t.cityId === cities?.headquartersCityId ? null : paid.has(t.cityId),
     }));
     return { protocolVersion: 1, serverTime, result: { hasCompany: true, economyReady: true, rulesVersion: CITY_UNLOCK_RULES_V1.version,
       headquartersCityId: cities?.headquartersCityId ?? null, currency: state.economy.config.currency, scale: state.economy.config.scale,
