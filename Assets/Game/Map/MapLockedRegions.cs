@@ -18,6 +18,18 @@ namespace LogistiCore.Map
 
         const double EarthKm = 6371d;
 
+        /// <summary>The one region the player can choose in v2.0 (owner, 21 Dec): Türkiye.</summary>
+        public const int OpenRegion = (int)MapScope.Turkey;
+
+        /// <summary>
+        /// True for a region menu row (<see cref="MapContent.RegionViews"/>) the player cannot choose yet: every row but
+        /// Türkiye. Out-of-range indexes are not rows and are not locked.
+        /// </summary>
+        public static bool IsRegionLocked(int index)
+        {
+            return index >= 0 && index < MapContent.RegionViews.Length && index != OpenRegion;
+        }
+
         /// <summary>True for a country v2.0 shows but keeps locked (every Natural Earth Europe country).</summary>
         public static bool IsLocked(MapCountryCatalog.Entry entry)
         {

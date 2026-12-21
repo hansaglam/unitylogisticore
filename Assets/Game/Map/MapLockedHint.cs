@@ -264,22 +264,43 @@ namespace LogistiCore.Map
             _root.offsetMin = Vector2.zero;
             _root.offsetMax = Vector2.zero;
 
-            var chip = new GameObject("LockChip", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            _chip = BuildChip(transform, "LockChip", 16, 18f, out _text, out _group);
+            var chip = _chip.gameObject;
+
+            _copy = new LocalizedString(MapContent.Table, MapContent.LockedSoon);
+            _handler = value =>
+            {
+                if (_text != null)
+                    _text.text = value ?? string.Empty;
+            };
+            if (isActiveAndEnabled)
+                _copy.StringChanged += _handler;
+            chip.SetActive(false);
+        }
+
+        /// <summary>
+        /// The lock chip: glass (<see cref="MapHudPalette.Chip"/>) with a thin rule, the Material Symbols lock and a
+        /// bold line of text, sized to its content and blind to touches. Shared with the region menu's locked notice
+        /// (<see cref="MapCommandShell"/>), so both read the same. Starts inactive in the caller's hands.
+        /// </summary>
+        internal static RectTransform BuildChip(Transform parent, string name, int fontSize, float iconSize, out Text text, out CanvasGroup group)
+        {
+            var chip = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
             chip.hideFlags = HideFlags.DontSave;
-            chip.transform.SetParent(transform, false);
-            _chip = (RectTransform)chip.transform;
-            _chip.anchorMin = new Vector2(0.5f, 0.5f);
-            _chip.anchorMax = new Vector2(0.5f, 0.5f);
-            _chip.pivot = new Vector2(0.5f, 0.5f);
+            chip.transform.SetParent(parent, false);
+            var rect = (RectTransform)chip.transform;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
             var background = chip.GetComponent<Image>();
             background.color = MapHudPalette.Chip;
             background.raycastTarget = false;
             var outline = chip.AddComponent<Outline>();
             outline.effectColor = MapHudPalette.Rule;
             outline.effectDistance = new Vector2(1f, -1f);
-            _group = chip.GetComponent<CanvasGroup>();
-            _group.blocksRaycasts = false;
-            _group.interactable = false;
+            group = chip.GetComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
             var layout = chip.GetComponent<HorizontalLayoutGroup>();
             layout.padding = new RectOffset(10, 12, 5, 5);
             layout.spacing = 6f;
@@ -300,32 +321,23 @@ namespace LogistiCore.Map
             iconImage.color = MapHudPalette.Accent;
             iconImage.preserveAspect = true;
             iconImage.raycastTarget = false;
-            var iconSize = icon.GetComponent<LayoutElement>();
-            iconSize.preferredWidth = 18f;
-            iconSize.preferredHeight = 18f;
+            var iconLayout = icon.GetComponent<LayoutElement>();
+            iconLayout.preferredWidth = iconSize;
+            iconLayout.preferredHeight = iconSize;
 
             var label = new GameObject("Soon", typeof(RectTransform), typeof(Text));
             label.hideFlags = HideFlags.DontSave;
             label.transform.SetParent(chip.transform, false);
-            _text = label.GetComponent<Text>();
-            _text.font = ShellWidgets.Builtin();
-            _text.fontSize = 16;
-            _text.fontStyle = FontStyle.Bold;
-            _text.color = MapHudPalette.Text;
-            _text.alignment = TextAnchor.MiddleLeft;
-            _text.raycastTarget = false;
-            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _text.verticalOverflow = VerticalWrapMode.Overflow;
-
-            _copy = new LocalizedString(MapContent.Table, MapContent.LockedSoon);
-            _handler = value =>
-            {
-                if (_text != null)
-                    _text.text = value ?? string.Empty;
-            };
-            if (isActiveAndEnabled)
-                _copy.StringChanged += _handler;
-            chip.SetActive(false);
+            text = label.GetComponent<Text>();
+            text.font = ShellWidgets.Builtin();
+            text.fontSize = fontSize;
+            text.fontStyle = FontStyle.Bold;
+            text.color = MapHudPalette.Text;
+            text.alignment = TextAnchor.MiddleLeft;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            return rect;
         }
     }
 }

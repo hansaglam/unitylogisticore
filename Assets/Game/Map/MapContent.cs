@@ -73,6 +73,12 @@ namespace LogistiCore.Map
         /// <summary>Short tag on a locked region (Europe in v2.0): "Coming soon" / "Yakında" / "Demnächst".</summary>
         public const string LockedSoon = "map.locked.soon";
 
+        /// <summary>The short lock tag on a locked region menu row (owner, 21 Dec): "Soon" / "Yakında" / "Bald".</summary>
+        public const string LockedSoonShort = "map.locked.soon_short";
+
+        /// <summary>The short notice when a locked region is tapped in the menu: "Opening soon" / "Yakında açılacak" / "Bald verfügbar".</summary>
+        public const string LockedOpensSoon = "map.locked.opens_soon";
+
         // İ10 (ROUTE_CHOICE_CONTRACT "İ10 eki"): road place names. The backend sends the key on a road event and on a delay
         // (ROAD_PLACE_KEYS in backend/functions/src/roadPlaceNames.ts); an edge without a key is named from its end cities.
         public const string PlaceBoluDagi = "place.tr.bolu_dagi";
@@ -185,6 +191,8 @@ namespace LogistiCore.Map
             RailAir,
             TransportTitle,
             LockedSoon,
+            LockedSoonShort,
+            LockedOpensSoon,
             WaterBlackSea,
             WaterAegean,
             WaterMediterranean,

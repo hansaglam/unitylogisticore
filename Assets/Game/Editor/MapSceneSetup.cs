@@ -974,6 +974,8 @@ namespace LogistiCore.EditorTools
                 { MapContent.RailAir, Row("Air", "Havayolu", "Luft") },
                 { MapContent.TransportTitle, Row("Transport", "Ulaşım", "Verkehr") },
                 { MapContent.LockedSoon, Row("Coming soon", "Yakında", "Demnächst") },
+                { MapContent.LockedSoonShort, Row("Soon", "Yakında", "Bald") },
+                { MapContent.LockedOpensSoon, Row("Opening soon", "Yakında açılacak", "Bald verfügbar") },
                 { MapContent.WaterBlackSea, Row("Black Sea", "Karadeniz", "Schwarzes Meer") },
                 { MapContent.WaterAegean, Row("Aegean Sea", "Ege Denizi", "Ägäisches Meer") },
                 { MapContent.WaterMediterranean, Row("Mediterranean Sea", "Akdeniz", "Mittelmeer") },

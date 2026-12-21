@@ -80,10 +80,17 @@ namespace LogistiCore.Tests
                 var rig = Rig(scene);
                 Assert.IsNotNull(rig);
                 shell.ToggleRegionMenu();
+                shell.PreviewRegionCopy(EnglishRegions, "Soon", "Opening soon");
                 for (var i = 0; i < 8; i++)
                 {
-                    Assert.IsTrue(Find(shell.transform, "Region" + i).GetComponent<Button>().interactable, "region " + i);
-                    Assert.IsFalse(Find(shell.transform, "Region" + i).Find("Soon").gameObject.activeSelf, "region " + i);
+                    // Owner, 21 Dec: Türkiye is the one open region; every other row shows a lock and "Soon" but still
+                    // takes the tap (for the "Opening soon" notice).
+                    var row = Find(shell.transform, "Region" + i);
+                    Assert.IsTrue(row.GetComponent<Button>().interactable, "region " + i);
+                    Assert.AreEqual(i != 1, row.Find("Soon").gameObject.activeSelf, "region " + i);
+                    Assert.AreEqual(i != 1, row.Find("Lock").gameObject.activeSelf, "region " + i);
+                    if (i != 1)
+                        Assert.AreEqual("Soon", row.Find("Soon").GetComponent<Text>().text, "region " + i);
                 }
 
                 Assert.IsTrue(shell.SelectRegion(2));
@@ -396,13 +403,15 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(heldRegion, shell.RegionIndex);
                 Assert.IsTrue(shell.RegionMenuOpen);
                 pointer.dragging = false;
+                var heldScope = rig.Scope;
                 tap.OnPointerClick(pointer);
-                Assert.AreEqual(7, shell.RegionIndex);
-                Assert.AreEqual(MapScope.Oceania, rig.Scope);
-                Assert.IsFalse(shell.RegionMenuOpen);
-                Assert.IsFalse(Find(shell.transform, "RegionMenu").GetComponent<CanvasGroup>().blocksRaycasts);
+                // Owner, 21 Dec: Oceania is locked. The tap leaves the region and the map, keeps the list open and
+                // shows the notice.
+                Assert.AreEqual(heldRegion, shell.RegionIndex);
+                Assert.AreEqual(heldScope, rig.Scope);
+                Assert.IsTrue(shell.RegionMenuOpen);
+                Assert.IsTrue(shell.RegionLockedNoticeShowing);
 
-                shell.ToggleRegionMenu();
                 var group = Find(shell.transform, "RegionMenu").GetComponent<CanvasGroup>();
                 var lastLabel = Find(shell.transform, "Region7").Find("Name").GetComponent<Text>().text;
                 Assert.IsTrue(group.blocksRaycasts);
@@ -631,6 +640,184 @@ namespace LogistiCore.Tests
             }
 
             return true;
+        }
+
+        static readonly string[] EnglishRegions = { "World", "Turkey", "Europe", "Asia", "Africa", "North America", "South America", "Oceania" };
+
+        static readonly string[][] RegionCopy =
+        {
+            new[] { "Dünya", "Türkiye", "Avrupa", "Asya", "Afrika", "Kuzey Amerika", "Güney Amerika", "Okyanusya", "Yakında", "Yakında açılacak" },
+            new[] { "World", "Turkey", "Europe", "Asia", "Africa", "North America", "South America", "Oceania", "Soon", "Opening soon" },
+            new[] { "Welt", "Türkei", "Europa", "Asien", "Afrika", "Nordamerika", "Südamerika", "Ozeanien", "Bald", "Bald verfügbar" }
+        };
+
+        static void PreviewCopy(MapCommandShell shell, string[] copy)
+        {
+            var names = new string[8];
+            System.Array.Copy(copy, names, 8);
+            shell.PreviewRegionCopy(names, copy[8], copy[9]);
+            Canvas.ForceUpdateCanvases();
+        }
+
+        /// <summary>
+        /// Owner, 21 Dec: a locked region (every row but Türkiye) leaves the map where it is: the camera, its scope
+        /// and the chosen region do not move, the list stays open and "Opening soon" shows beside the row, inside
+        /// the safe area, then goes. Türkiye still frames the map.
+        /// </summary>
+        [Test]
+        public void RegionMenu_LockedRowTapKeepsTheMapAndShowsTheNotice()
+        {
+            Assert.AreEqual(SceneSha, Sha(ScenePath));
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                var rig = Rig(scene);
+                var screens = new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+                for (var s = 0; s < screens.Length; s++)
+                {
+                    var safe = new Rect(0f, 0f, screens[s].x, screens[s].y);
+                    shell.Apply(screens[s].x, screens[s].y, safe);
+                    Assert.IsTrue(shell.SelectRegion(1));
+                    rig.ApplyImmediate(MapScope.Turkey);
+                    if (!shell.RegionMenuOpen)
+                        shell.ToggleRegionMenu();
+                    for (var copy = 0; copy < RegionCopy.Length; copy++)
+                    {
+                        PreviewCopy(shell, RegionCopy[copy]);
+                        var camera = rig.GetComponent<Camera>();
+                        var position = rig.transform.position;
+                        var size = camera.orthographicSize;
+                        var center = rig.TargetCenter;
+                        var target = rig.TargetOrthographicSize;
+                        for (var region = 0; region < 8; region++)
+                        {
+                            if (region == 1)
+                                continue;
+                            var at = screens[s] + " " + RegionCopy[copy][9] + " region " + region;
+                            Assert.IsTrue(MapLockedRegions.IsRegionLocked(region), at);
+                            var row = Find(shell.transform, "Region" + region).GetComponent<MapRegionRowTap>();
+                            Assert.IsNotNull(row, at);
+                            row.OnPointerClick(new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left });
+                            Assert.AreEqual(1, shell.RegionIndex, at);
+                            Assert.AreEqual(MapScope.Turkey, rig.Scope, at);
+                            Assert.AreEqual(position, rig.transform.position, at);
+                            Assert.AreEqual(size, camera.orthographicSize, 0.00001f, at);
+                            Assert.AreEqual(center, rig.TargetCenter, at);
+                            Assert.AreEqual(target, rig.TargetOrthographicSize, 0.00001f, at);
+                            Assert.IsTrue(shell.RegionMenuOpen, at);
+                            Assert.IsTrue(shell.RegionLockedNoticeShowing, at);
+                            Assert.AreEqual(RegionCopy[copy][9], shell.RegionLockedNoticeText, at);
+                            Assert.IsFalse(shell.ChooseRegion(region), at);
+                            Assert.AreEqual(1, shell.RegionIndex, at);
+
+                            Canvas.ForceUpdateCanvases();
+                            var notice = Find(shell.transform, "RegionLockedToast") as RectTransform;
+                            var corners = new Vector3[4];
+                            notice.GetWorldCorners(corners);
+                            var canvas = notice.GetComponentInParent<Canvas>();
+                            var eventCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+                            var low = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[0]);
+                            var high = RectTransformUtility.WorldToScreenPoint(eventCamera, corners[2]);
+                            Assert.GreaterOrEqual(low.x, safe.xMin - 0.5f, at);
+                            Assert.LessOrEqual(high.x, safe.xMax + 0.5f, at);
+                            Assert.GreaterOrEqual(low.y, safe.yMin - 0.5f, at);
+                            Assert.LessOrEqual(high.y, safe.yMax + 0.5f, at);
+                        }
+
+                        shell.TickRegionToast(MapCommandShell.RegionToastSeconds + 0.1f);
+                        Assert.IsFalse(shell.RegionLockedNoticeShowing);
+                    }
+
+                    Assert.IsTrue(shell.ChooseRegion(1));
+                    Assert.AreEqual(MapScope.Turkey, rig.Scope);
+                    Assert.IsFalse(shell.RegionMenuOpen);
+                    Assert.IsFalse(shell.RegionLockedNoticeShowing);
+                }
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+
+            Assert.AreEqual(SceneSha, Sha(ScenePath));
+        }
+
+        /// <summary>
+        /// Owner, 21 Dec: the list is not cut at 844×390. Every row, the last included, can be reached with its name,
+        /// lock and "Soon" whole inside the list in each language, and a drag or the wheel over a row reaches the
+        /// list's ScrollRect (a row takes the click only).
+        /// </summary>
+        [Test]
+        public void RegionMenu_LastRowIsReachableInEveryLanguage()
+        {
+            Assert.AreEqual(SceneSha, Sha(ScenePath));
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                var screens = new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+                var problems = new System.Text.StringBuilder();
+                for (var s = 0; s < screens.Length; s++)
+                {
+                    var safe = new Rect(0f, 0f, screens[s].x, screens[s].y);
+                    shell.Apply(screens[s].x, screens[s].y, safe);
+                    if (!shell.RegionMenuOpen)
+                        shell.ToggleRegionMenu();
+                    for (var copy = 0; copy < RegionCopy.Length; copy++)
+                    {
+                        PreviewCopy(shell, RegionCopy[copy]);
+                        var at = screens[s] + " " + RegionCopy[copy][1];
+                        var menu = Find(shell.transform, "RegionMenu") as RectTransform;
+                        var scroll = menu.GetComponent<ScrollRect>();
+                        var last = Find(shell.transform, "Region7") as RectTransform;
+                        if (scroll.vertical)
+                        {
+                            scroll.verticalNormalizedPosition = 0f;
+                            Canvas.ForceUpdateCanvases();
+                            DriveScrollbar(scroll);
+                        }
+
+                        if (!Contains(scroll.viewport, last))
+                            problems.AppendLine(at + " last row outside the list");
+                        var name = last.Find("Name").GetComponent<Text>();
+                        var soon = last.Find("Soon").GetComponent<Text>();
+                        var lockIcon = last.Find("Lock") as RectTransform;
+                        if (!soon.gameObject.activeSelf || !lockIcon.gameObject.activeSelf)
+                            problems.AppendLine(at + " last row is not marked locked");
+                        if (name.preferredWidth > name.rectTransform.rect.width + 1f)
+                            problems.AppendLine(at + " name clipped " + name.preferredWidth.ToString("0.0") + " > " + name.rectTransform.rect.width.ToString("0.0"));
+                        var lockLeft = WorldRect(lockIcon).xMin;
+                        var nameRight = WorldRect(name.rectTransform).xMax;
+                        if (nameRight > lockLeft + 0.5f)
+                            problems.AppendLine(at + " name runs under the lock");
+                        var rowRect = WorldRect(last);
+                        var soonRight = WorldRect(soon.rectTransform).xMax;
+                        if (WorldRect(lockIcon).xMin < rowRect.xMin || soonRight > rowRect.xMax + 0.5f)
+                            problems.AppendLine(at + " lock or Soon outside the row");
+                        for (var i = 0; i < 8; i++)
+                        {
+                            var row = Find(shell.transform, "Region" + i).Find("Name").gameObject;
+                            if (ExecuteEvents.GetEventHandler<IScrollHandler>(row) != menu.gameObject)
+                                problems.AppendLine(at + " wheel over row " + i + " misses the list");
+                            if (ExecuteEvents.GetEventHandler<IDragHandler>(row) != menu.gameObject)
+                                problems.AppendLine(at + " drag over row " + i + " misses the list");
+                        }
+                    }
+                }
+
+                Assert.AreEqual(string.Empty, problems.ToString());
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                    EditorSceneManager.CloseScene(scene, true);
+            }
+
+            Assert.AreEqual(SceneSha, Sha(ScenePath));
         }
 
         [Test]

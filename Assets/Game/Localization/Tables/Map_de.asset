@@ -314,6 +314,14 @@ MonoBehaviour:
     m_Localized: "Demn\xE4chst"
     m_Metadata:
       m_Items: []
+  - m_Id: 23385032509788172
+    m_Localized: Bald
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788173
+    m_Localized: "Bald verf\xFCgbar"
+    m_Metadata:
+      m_Items: []
   - m_Id: 120578120
     m_Localized: "Ad\u0131yaman"
     m_Metadata:

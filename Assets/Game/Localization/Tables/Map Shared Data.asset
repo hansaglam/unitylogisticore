@@ -23,6 +23,14 @@ MonoBehaviour:
     m_Key: map.locked.soon
     m_Metadata:
       m_Items: []
+  - m_Id: 23385032509788172
+    m_Key: map.locked.soon_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 23385032509788173
+    m_Key: map.locked.opens_soon
+    m_Metadata:
+      m_Items: []
   - m_Id: 120578120
     m_Key: cities.tr-02-adiyaman
     m_Metadata:
