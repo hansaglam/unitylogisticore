@@ -48,8 +48,8 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 2.1 | Firebase'de Android ve iOS uygulamaları kayıtlı mı kontrol | Sahip | Firebase Console erişimi |
 | 2.2 | Apple ile giriş: App ID yeteneği, `.p8` anahtar, Services ID, Firebase'de Apple sağlayıcısı | Sahip | Apple Team ID `BJ24XW4P9M` (21 Aralık; `ProjectSettings.asset` `appleDeveloperTeamID`'ye yazıldı), Key ID, `.p8` (repo dışında) |
 | 2.3 | Google ile giriş: OAuth istemcileri, dört SHA parmak izi, Firebase'de Google sağlayıcısı, OAuth onay ekranı | Sahip | Yükleme ve Play imzalama anahtarlarının SHA-1/SHA-256'sı |
-| 2.4 | `google-services.json` ve `GoogleService-Info.plist`'i giriş ayarlarından **sonra** indirip yalnız yerelde `Assets/` altına koymak | Sahip | — (`git status`'ta görünmemeli) |
-| 2.5 | Android yükleme anahtarını bulmak; yoksa Play'den sıfırlama istemek (onay günler sürebilir) | Arkadaş (sahip bekliyor) | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
+| 2.4 | `google-services.json` ve `GoogleService-Info.plist`: 21 Aralık'ta indirildi (proje `logisticore-53ab4`, paket/bundle `com.ethemsincar.logisticore`). Canlı build günü ana klasörde `Assets/Firebase/`'e konur; o güne kadar repo dışında (`~/Keys/LogistiCore-firebase/`). Giriş sağlayıcıları ve SHA parmak izleri eklenince yeniden indirilir | Sahip | `.gitignore` doğrulandı (iki dosya, `.meta`'ları, `FirebaseApp.androidlib`, `google-services-desktop.json`) |
+| 2.5 | Android yükleme anahtarını bulmak; yoksa Play'den sıfırlama istemek (onay günler sürebilir) | Arkadaş (sahip ondan bekliyor) | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
 | 2.6 | Apple Developer üyeliği, App Store Connect'te mevcut uygulamada 2.0.0 sürümü | Sahip | — |
 | 2.7 | Gizlilik politikası URL'si, App Privacy, Data safety, yaş derecelendirmesi, IARC, ihracat uyumu | Sahip | v2.0'da toplanan veriler (sahibin listesi bölüm 5) |
 
@@ -65,6 +65,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 3.6 | Eski oyunun kayıtlarının keşfi (canlı projede v2'nin bilmediği koleksiyonlar) ve silme sözleşmesine eklenmesi | Yönetici (salt okuma, sahibin izniyle) | Proje erişimi |
 | 3.7 | Giriş bayrağı (`AccountFeatures.SignIn`) ve token kaynaklarının açılması | Yönetici | 1.5 kararı |
 | 3.8 | **LIVE_HOLD'un açılması:** `ClientLaunchSwitches.cs`'te `ProductionApproved` ve `LiveCommands` → `true` | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
+| 3.9 | Uygulama içi "Hesabı sil" girişten bağımsız (misafir dahil), Ayarlar'ın en altında "Hesap" başlığı, kırmızı düğme, geri alınamaz uyarılı onay | Yönetici ya da Arkadaş (Ayarlar arayüzü) | Karar verildi 21 Aralık; canlıda `deleteMyAccount` `LIVE_CALLABLES`'a taşınır |
 
 ## 4. Build ve cihaz testi
 
@@ -73,7 +74,7 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
 | # | Adım | Kim | Gereken bilgi |
 |---|---|---|---|
 | 4.1 | `LogistiCore/Release/Check Release Settings`: her satır OK | Sahip (Unity'de) | — |
-| 4.2 | Android: Switch Platform, Force Resolve, Custom Keystore, App Bundle, build | Sahip | Keystore yolu ve şifreleri (yalnız Unity'de girilir) |
+| 4.2 | Android (Android Build Support kuruldu, 21 Aralık): Switch Platform, Force Resolve, Custom Keystore, App Bundle, build | Sahip | Keystore yolu ve şifreleri (yalnız Unity'de girilir) |
 | 4.3 | iOS: Switch Platform, build, `pod install`, Xcode'da imza ve Sign in with Apple capability, Archive | Sahip | Apple Team |
 | 4.4 | Cihazda: açılış, giriş, bir teslimat, hesap silme, yatay ekran, yazı boyları | Sahip + Arkadaş (arayüz bulguları) | Test hesabı |
 | 4.5 | İç test (Play Internal testing, TestFlight) | Sahip | — |
