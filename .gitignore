@@ -73,6 +73,8 @@ crashlytics-buildid.txt
 /backend/**/*.key
 /backend/**/*.local.json
 /backend/emulator-export/
+# A live project id never enters the repo: the owner passes --project at deploy time (docs/release/firestore-ve-hosting.md).
+.firebaserc
 # Local non-production Firebase client override. Never commit project ids or keys.
 /Assets/Game/Backend/Resources/LocalClientEnvironment.asset
 /Assets/Game/Backend/Resources/LocalClientEnvironment.asset.meta

@@ -1285,3 +1285,7 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 | İ9I.4 | (Seçim yapıldığında) **LogistiCore/Release/Apply App Icon/<seçilen>** → Apply | Console'da iOS Application/Settings/Notifications/Spotlight/Marketing ve Android Legacy/Round/Adaptive satırları; Player Settings → iOS/Android → Icon alanları dolu. Android'de Adaptive'in arka planı arkada, işaret önde | `feat/i9-surum-build` |
 | İ9I.5 | Ardından **LogistiCore/Release/Check Release Settings** | iOS app icon ve Android app icon OK; `git diff ProjectSettings` yalnız ikon satırlarını gösterir, sahibi commit eder | `feat/i9-surum-build` |
 | İ9I.6 | Cancel ile çık | Hiçbir şey değişmez | `feat/i9-surum-build` |
+
+### İ9 backend: Firestore kuralları ve indeksler — dal: `feat/i9-kurallar-indeks`
+
+Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm run check` ve `npm run test:emulators` (yeni `firestoreRules` testleri). Deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.
