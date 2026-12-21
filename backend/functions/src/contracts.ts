@@ -18,7 +18,8 @@ import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { assertLogisticsRepinComplete } from "./repinCatalog";
 import { readFacility, warehouseInputs } from "./facility";
 import { warehouseInputsOf } from "./warehouseBonus";
-import { readCityState } from "./cities";
+import { openCityIds, readCityState } from "./cities";
+import { CITY_ACCESS_RULES, CityAccess } from "./roadContractModel";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
@@ -104,7 +105,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       // Warehouse bonus facts are read before the trusted clock; a corrupt facility rejects the whole pool.
       const facility=config.warehouseBonusPolicy?await readFacility(tx,db,state):undefined;
       // Ş5 (CITY_UNLOCK_CONTRACT §10a): the bonus city is the HQ when one was selected; a corrupt city state rejects the pool.
-      const cities=facility?await readCityState(tx,state):null;
+      const cities=facility||road?await readCityState(tx,state):null;
       const now=clockTime(clock);
       const warehouse=facility?warehouseInputs(facility,cities?.headquartersCityId??null):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
       if(epochFor(now,config.epochDurationMs)!==epoch || now>=expiry) throw new CommandError("OFFER_EXPIRED");
@@ -119,7 +120,9 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
         if(pinnedEventState!==undefined&&(pinnedEventState!==eventState||now<pinnedEventTime!))invalid();
         pinnedEventState=eventState;pinnedEventTime??=now;
       }
-      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road));
+      // Ş6 (CITY_UNLOCK_CONTRACT §8): with an HQ, road offers run between open cities only; the set is pinned in terms.
+      const access=road&&cities?{rulesVersion:CITY_ACCESS_RULES,openCityIds:[...openCityIds(cities)].sort()}:undefined;
+      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road,access));
       const refs=terms.map((_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot)));
       if((await tx.getAll(...refs)).some(doc=>doc.exists)) invalid();
       for(const term of terms) await requireContractEligibility(tx,db,state,term);
@@ -146,7 +149,8 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
       const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,contract.terms.configVersion);
       const road="roadNetwork" in config?await roadContext(tx,db,config,state.companyId,contract.epoch,costs,state.economy!.config.maxXp):undefined;
       if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt,
-        contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road))!==digest(contract.terms)) invalid();
+        contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road,
+        (contract.terms as {cityAccess?:CityAccess}).cityAccess))!==digest(contract.terms)) invalid();
       await requireContractEligibility(tx,db,state,contract.terms);
       const now=clockTime(clock);
       if(now<contract.createdAt.toMillis() || expired(contract.status,contract.expiresAt.toMillis(),now)) throw new CommandError("OFFER_EXPIRED");
