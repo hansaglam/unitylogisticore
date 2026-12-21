@@ -46,7 +46,7 @@ test('daily quests: progress hook, claims, idempotency, rollback, callables',{ti
   for(const [collection,value] of Object.entries({v2WorldConfig:f.economy,v2LogisticsCatalog:f.logistics,v2OperatingCostCatalog:f.costCatalog,v2ContractCatalog:f.config,v2DeliveryRules:f.rules})){
    const ref=db.collection(collection).doc(version);cleanup.push(ref);await ref.set(value);
   }
-  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Daily Company'}));
+  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Daily Co'}));
   await runEconomyCommand(db,auth,req('economy'),{kind:'initialize',id:version});await provisionStarterFleet(db,auth,req('starter'),version);
   // Real time keeps the direct calls and the callables on the same UTC+3 day.
   const x={f,uid,token,auth,cid,root,version,economy:validateConfig(f.economy,version),now:Date.now()};x.clock=()=>x.now;

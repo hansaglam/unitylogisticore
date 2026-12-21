@@ -28,7 +28,7 @@ test('BANK-01: real emulator lifecycle, financial conservation, V3 and concurren
   for(const [collection,value] of Object.entries({v2WorldConfig:f.economy,v2LogisticsCatalog:f.logistics,v2OperatingCostCatalog:f.costCatalog,v2ContractCatalog:f.config,v2DeliveryRules:f.rules,v2BankCatalog:f.bank})){
    const ref=db.collection(collection).doc(version);configs.push(ref);await ref.set(value);
   }
-  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Bank Company'}));
+  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Bank Co'}));
   await runEconomyCommand(db,auth,req('economy'),{kind:'initialize',id:version});if(!options.pending)await provisionStarterFleet(db,auth,req('starter'),version);
   const x={...f,uid,token,auth,cid,root,version,now:Math.floor(Date.now()/600000)*600000+1000,finance:root.collection('state').doc('finance'),progression:root.collection('state').doc('progression'),anchor:root.collection('bank').doc('current'),catalog:db.collection('v2BankCatalog').doc(version)};
   x.clock=()=>x.now;x.command=(kind,key,payload,database=db)=>bankCommand(database,auth,req(key,payload),kind,x.clock);

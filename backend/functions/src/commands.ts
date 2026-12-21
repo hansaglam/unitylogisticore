@@ -17,6 +17,9 @@ const errors = {
   RETRY_LATER: "unavailable", INTERNAL: "internal",
   COMPANY_EXISTS: "already-exists", COMPANY_STATE_INVALID: "failed-precondition",
   MIGRATION_REQUIRED: "failed-precondition",
+  // COMPANY_CONTRACT "Şirket adı kuralları" (22 Aralık): createCompany name rejections the client localizes.
+  COMPANY_NAME_TOO_SHORT: "invalid-argument", COMPANY_NAME_TOO_LONG: "invalid-argument",
+  COMPANY_NAME_INVALID_CHARACTERS: "invalid-argument", COMPANY_NAME_BLOCKED: "invalid-argument",
   DELIVERY_STATE_INVALID: "failed-precondition", DELIVERY_NOT_ARRIVED: "failed-precondition",
   OFFER_CONSUMED: "failed-precondition", OFFER_NOT_ACTIVE: "failed-precondition", ACQUISITION_INELIGIBLE: "failed-precondition",
   WAREHOUSE_UPGRADE_INVALID: "failed-precondition", ACQUISITION_TARGET_EXISTS: "already-exists", INSUFFICIENT_FUNDS: "failed-precondition",

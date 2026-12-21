@@ -56,7 +56,7 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       catalogs.push(db.doc(path)); await db.doc(path).set(data);
     }
     await initializeIdentity(db, auth, { protocolVersion: 1 });
-    await createCompanyCommand(db, auth, req('create', { name: 'Synthetic Facility Co' }));
+    await createCompanyCommand(db, auth, req('create', { name: 'Synthetic Facility' }));
     await runEconomyCommand(db, auth, req('init'), { kind: 'initialize', id: V.economy });
     let now = Date.now();
     const clock = () => now;
