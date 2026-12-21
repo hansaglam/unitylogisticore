@@ -82,7 +82,10 @@ namespace LogistiCore.Tests
             Assert.Less(titleRect.xMin, closeRect.xMin, "title left of close");
             Assert.LessOrEqual(titleRect.xMax, closeRect.xMin + 0.5f, "the title stops before the close button");
             Assert.LessOrEqual(title.preferredWidth, titleRect.width + 0.5f, code + " title fits");
-            Assert.Greater(closeRect.center.x, card.x * 0.5f, "close on the right half");
+            // Local() is the card's centre-pivot space (x from -w/2 to +w/2): the right half is x > 0. The old bound,
+            // > w/2, was the card's right edge itself and could never hold (owner's run at c21851b).
+            Assert.Greater(closeRect.center.x, 0f, "close on the right half");
+            Assert.LessOrEqual(closeRect.xMax, card.x * 0.5f + 0.5f, "close inside the card");
             Assert.Less(Mathf.Abs(closeRect.center.y - titleRect.center.y), closeRect.height * 0.5f, "close on the title row");
             Assert.IsNotNull(settings.CloseRect.Find(AppSettingsPanel.CloseFaceName), "the glass icon-button face");
 
