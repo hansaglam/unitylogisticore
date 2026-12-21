@@ -1909,6 +1909,26 @@ MonoBehaviour:
     m_Localized: "Teklifler y\xFCkleniyor\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000000
+    m_Localized: "Seviye {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Localized: Merkez
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Localized: "Kurulu\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Localized: "\u015Eirket verisi al\u0131namad\u0131."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

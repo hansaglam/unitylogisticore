@@ -171,24 +171,25 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(Copy(OpsContent.CompanyScoreWeekly), shell.ScoreWeeklyLabel, label);
                 Assert.AreEqual(Copy(OpsContent.CompanyDaily), shell.DailyButtonText, label);
 
+                // One design pattern (owner, 21 Dec): the score is the first stat tile in the card; the season notice
+                // is a thin strip above the card (it used to sit beside the score on one band).
                 var m = CompanyShellLayout.Evaluate(w, h, Safes[s], true);
                 Assert.IsTrue(ShellFrameLayout.Contains(Safes[s], m.Score), label + " score in safe area");
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, m.Score), label + " score in frame");
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Frame, m.Announcement), label + " notice in frame");
-                Assert.IsFalse(m.Score.Overlaps(m.Announcement), label + " score beside the notice");
-                Assert.AreEqual(m.Score.yMin, m.Announcement.yMin, 0.5f, label + " on the same band");
-                Assert.Less(m.Score.xMax, m.Announcement.xMin + 0.5f, label + " score left of the notice");
-                Assert.IsFalse(m.Score.Overlaps(m.Notice), label);
+                Assert.IsFalse(m.Score.Overlaps(m.Announcement), label + " score clear of the notice");
+                Assert.IsTrue(ShellFrameLayout.Contains(m.Notice, m.Score), label + " score in the card");
+                Assert.LessOrEqual(m.Notice.yMax, m.Announcement.yMin + 0.5f, label + " the strip above the card");
                 Assert.IsFalse(m.DailyButton.Overlaps(m.MarketButton), label);
+                Assert.IsFalse(m.Score.Overlaps(m.DailyButton), label);
                 Assert.GreaterOrEqual(m.DailyButton.height, ShellFrameLayout.MinButtonPixels, label);
                 Assert.IsFalse(m.Overflow, label);
 
-                // Two caption-over-number columns fit beside the 56-unit icon in the tile.
-                var tileW = m.Score.width / m.CanvasScale - 44f - 56f - ShellTypography.CardPad * 2f;
-                var column = tileW * 0.5f;
-                Assert.IsTrue(ShellFrameLayout.LabelFits("Firmenpunkte", ShellTypography.Caption, column), label);
+                // The caption over the number fits in the tile (10 points each side).
+                var column = m.Score.width / m.CanvasScale - 20f * m.Unit;
+                Assert.IsTrue(ShellFrameLayout.LabelFits("Firmenpunkte", UiType.Label.FontSize(m.Unit), column), label);
                 Assert.IsTrue(ShellFrameLayout.LabelFits("112.000", m.StatusSize, column), label + " the largest total fits");
-                Assert.GreaterOrEqual(ShellTypography.Caption * m.CanvasScale, 12f * MapCommandLayout.PointScale(w, h) - 0.6f, label + " readable");
+                Assert.GreaterOrEqual(UiType.Label.FontSize(m.Unit) * m.CanvasScale, 12f * MapCommandLayout.PointScale(w, h) - 0.6f, label + " readable");
             }
 
             // The score stays after the notice is closed; a missing backend score shows the dash.

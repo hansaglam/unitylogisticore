@@ -3,12 +3,16 @@ using UnityEngine;
 namespace LogistiCore.UI
 {
     /// <summary>
-    /// Landscape geometry for the company overview, in the frame between the shared top bar and
-    /// the tab bar. The top bar carries the brand, so the column has no title block of its own.
-    /// A band at the top holds the Company Score tile (total and this week's score, day 7) and, while
-    /// it shows, the weekly leaderboard notice next to it (v2.0: "The weekly leaderboard returns with a
-    /// new season in January", where the leaderboard will be). The overview card fills the middle; the
-    /// Daily rewards and Market actions sit side by side under it.
+    /// Landscape geometry for the Company tab, in the frame between the shared top bar and the tab bar, in screen
+    /// pixels (y up). One design pattern (owner, 21 Dec, item 2): the Company screen is one Fleet-style card. While
+    /// it shows, the season notice ("The weekly leaderboard returns with a new season in January", v2.0) is a thin
+    /// strip above the card (<see cref="Metrics.Band"/>, <see cref="Metrics.Announcement"/>). In the card
+    /// (<see cref="Metrics.Notice"/>): the title row on top (<see cref="Metrics.Header"/>); under it on the left the
+    /// company's identity (<see cref="Metrics.Identity"/>: name, level and XP bar, headquarters, founded) over a
+    /// row of small stat tiles (<see cref="Metrics.Tiles"/>, the Company Score tile first, <see cref="Metrics.Score"/>);
+    /// on the right Daily rewards with its countdown (<see cref="Metrics.DailyButton"/>) over the locked
+    /// Marketplace (<see cref="Metrics.MarketButton"/>). Sizes are design points (<see cref="UiScale.Factor(float)"/>
+    /// pixels each), as on the map's Fleet card; 844×390 is exactly the design. Pure arithmetic.
     /// </summary>
     public static class CompanyShellLayout
     {
@@ -31,6 +35,10 @@ namespace LogistiCore.UI
             public readonly int ButtonLabelSize;
             public readonly float ButtonHeight;
             public readonly bool Overflow;
+            public readonly float Point;
+            public readonly Rect Header;
+            public readonly Rect Identity;
+            public readonly Rect Tiles;
 
             public Metrics(
                 float canvasScale,
@@ -49,7 +57,11 @@ namespace LogistiCore.UI
                 int statusSize,
                 int buttonLabelSize,
                 float buttonHeight,
-                bool overflow)
+                bool overflow,
+                float point,
+                Rect header,
+                Rect identity,
+                Rect tiles)
             {
                 CanvasScale = canvasScale;
                 Padding = padding;
@@ -68,57 +80,94 @@ namespace LogistiCore.UI
                 ButtonLabelSize = buttonLabelSize;
                 ButtonHeight = buttonHeight;
                 Overflow = overflow;
+                Point = point;
+                Header = header;
+                Identity = identity;
+                Tiles = tiles;
+            }
+
+            /// <summary>Canvas units per design point.</summary>
+            public float Unit => Point / (CanvasScale < 0.0001f ? 1f : CanvasScale);
+
+            /// <summary>The stat tile <paramref name="index"/> (0 to <see cref="TileCount"/> - 1) of the tiles row.</summary>
+            public Rect Tile(int index)
+            {
+                var gap = TileGap * Point;
+                var width = Mathf.Max(1f, (Tiles.width - gap * (TileCount - 1)) / TileCount);
+                return new Rect(Tiles.xMin + index * (width + gap), Tiles.yMin, width, Tiles.height);
             }
         }
 
-        /// <summary>The notice band: two lines of body type with its padding.</summary>
-        public const float AnnouncementCanvasHeight = ShellTypography.NoticeCard;
+        /// <summary>The stat tiles: Company Score, this week, trucks, drivers (the data the client really has).</summary>
+        public const int TileCount = 4;
 
-        /// <summary>The score tile's width: the icon and two caption-over-number columns.</summary>
-        public const float ScoreCanvasWidth = 720f;
+        /// <summary>Design points: the frame's inset, the strip, the card's padding, its title row and gaps.</summary>
+        public const float InsetX = 12f;
+        public const float InsetY = 8f;
+        public const float StripHeight = 32f;
+        public const float StripGap = 6f;
+        public const float CardPad = 12f;
+        public const float HeaderHeight = 36f;
+        public const float HeaderGap = 6f;
+        public const float ColumnGap = 12f;
+        public const float TileGap = 8f;
+        public const float StackGap = 8f;
 
-        /// <summary>The most of the band the score tile takes, so the notice keeps two readable lines.</summary>
-        public const float ScoreMaxShare = 0.42f;
+        /// <summary>The identity block: name, level and XP bar, then headquarters and founded as label over value.</summary>
+        public const float IdentityHeight = 98f;
+        public const float TileMin = 44f;
+        public const float TileMax = 64f;
+
+        /// <summary>The right column's width: this share of the card, between the two bounds (points).</summary>
+        public const float RightShare = 0.36f;
+        public const float RightMin = 200f;
+        public const float RightMax = 320f;
 
         public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, bool announcement = false)
         {
             var scale = ShellFrameLayout.CanvasScale(screenWidth, screenHeight);
             if (scale < 0.0001f)
                 scale = 1f;
+            var p = UiScale.Factor(screenHeight);
+            var unit = p / scale;
 
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
-            var padding = ShellTypography.Padding * scale;
-            // Landscape height is the scarce side, so the vertical inset is the header gap, not the block gap.
-            var paddingY = ShellTypography.HeaderGap * scale;
+            var padding = InsetX * p;
+            var paddingY = InsetY * p;
             var content = new Rect(
                 frame.xMin + padding,
                 frame.yMin + paddingY,
                 Mathf.Max(1f, frame.width - padding * 2f),
                 Mathf.Max(1f, frame.height - paddingY * 2f));
-            var buttonHeight = Mathf.Max(ShellTypography.ActionHeight * scale, ShellFrameLayout.MinButtonPixels);
-            var gap = ShellTypography.BlockGap * scale;
-            // The top band is always there: it holds the score tile, and the notice beside it while it shows.
-            var bandH = Mathf.Max(AnnouncementCanvasHeight * scale, ShellFrameLayout.MinButtonPixels);
-            var announcementH = announcement ? bandH : 0f;
-            var reserved = buttonHeight + gap + bandH + gap;
-            var room = Mathf.Max(0f, content.height - reserved);
-            var overview = Mathf.Clamp(
-                room,
-                Mathf.Min(ShellTypography.OverviewMin * scale, room),
-                Mathf.Min(ShellTypography.OverviewMax * scale, room));
-            var overflow = ShellTypography.OverviewMin * scale + reserved > content.height + 1f;
-            var band = new Rect(content.xMin, content.yMax - bandH, content.width, bandH);
-            var scoreW = Mathf.Min(ScoreCanvasWidth * scale, content.width * ScoreMaxShare);
-            var score = new Rect(content.xMin, band.yMin, scoreW, bandH);
-            var notice = announcement
-                ? new Rect(score.xMax + gap, band.yMin, Mathf.Max(1f, content.xMax - score.xMax - gap), bandH)
-                : new Rect(score.xMax + gap, content.yMax, Mathf.Max(1f, content.xMax - score.xMax - gap), 0f);
-            var overviewTop = band.yMin - gap;
-            var card = new Rect(content.xMin, overviewTop - overview, content.width, overview);
-            var half = Mathf.Max(1f, (content.width - gap) * 0.5f);
-            var actionsY = card.yMin - gap - buttonHeight;
-            var daily = new Rect(content.xMin, actionsY, half, buttonHeight);
-            var market = new Rect(daily.xMax + gap, actionsY, Mathf.Max(1f, content.xMax - daily.xMax - gap), buttonHeight);
+
+            // The season strip on top while it shows; the card takes the rest.
+            var stripH = announcement ? StripHeight * p : 0f;
+            var band = new Rect(content.xMin, content.yMax - stripH, content.width, stripH);
+            var cardTop = announcement ? band.yMin - StripGap * p : content.yMax;
+            var card = Rect.MinMaxRect(content.xMin, content.yMin, content.xMax, Mathf.Max(content.yMin + 1f, cardTop));
+
+            var pad = CardPad * p;
+            var inner = Rect.MinMaxRect(card.xMin + pad, card.yMin + pad, card.xMax - pad, Mathf.Max(card.yMin + pad + 1f, card.yMax - pad));
+            var header = new Rect(inner.xMin, inner.yMax - HeaderHeight * p, inner.width, HeaderHeight * p);
+            var body = Rect.MinMaxRect(inner.xMin, inner.yMin, inner.xMax, Mathf.Max(inner.yMin + 1f, header.yMin - HeaderGap * p));
+
+            var rightW = Mathf.Clamp(body.width * RightShare, RightMin * p, RightMax * p);
+            rightW = Mathf.Min(rightW, body.width * 0.5f);
+            var right = new Rect(body.xMax - rightW, body.yMin, rightW, body.height);
+            var left = Rect.MinMaxRect(body.xMin, body.yMin, Mathf.Max(body.xMin + 1f, right.xMin - ColumnGap * p), body.yMax);
+            var stackH = Mathf.Max(1f, (right.height - StackGap * p) * 0.5f);
+            var daily = new Rect(right.xMin, right.yMax - stackH, right.width, stackH);
+            var market = new Rect(right.xMin, right.yMin, right.width, stackH);
+
+            var tilesH = Mathf.Clamp(left.height - IdentityHeight * p - StackGap * p, TileMin * p, TileMax * p);
+            var tiles = new Rect(left.xMin, left.yMin, left.width, tilesH);
+            var identity = Rect.MinMaxRect(left.xMin, tiles.yMax + StackGap * p, left.xMax, left.yMax);
+            var overflow = identity.height < IdentityHeight * p - 0.5f || stackH < UiMetrics.MinTouch * p - 0.5f;
+
+            var gap = TileGap * p;
+            var tileW = Mathf.Max(1f, (tiles.width - gap * (TileCount - 1)) / TileCount);
+            var score = new Rect(tiles.xMin, tiles.yMin, tileW, tiles.height);
+
             return new Metrics(
                 scale,
                 padding,
@@ -130,13 +179,17 @@ namespace LogistiCore.UI
                 daily,
                 score,
                 band,
-                notice,
-                announcementH,
-                ShellTypography.Body,
-                ShellTypography.Section,
-                ShellTypography.Button,
-                buttonHeight,
-                overflow);
+                band,
+                stripH,
+                UiType.Body.FontSize(unit),
+                UiType.Balance.FontSize(unit),
+                UiType.CardTitleStrong.FontSize(unit),
+                stackH,
+                overflow,
+                p,
+                header,
+                identity,
+                tiles);
         }
     }
 }

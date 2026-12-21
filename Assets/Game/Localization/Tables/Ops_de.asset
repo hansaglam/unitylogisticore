@@ -1906,6 +1906,26 @@ MonoBehaviour:
     m_Localized: "Angebote werden geladen\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000000
+    m_Localized: "Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Localized: Hauptsitz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Localized: "Gegr\xFCndet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Localized: Firmendaten konnten nicht geladen werden.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

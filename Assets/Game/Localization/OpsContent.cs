@@ -107,6 +107,11 @@ namespace LogistiCore.Localization
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
         public const string CompanyDaily = "ops.company.daily";
+        public const string CompanyLevel = "ops.company.level";
+        public const string CompanyXp = "ops.company.xp";
+        public const string CompanyHq = "ops.company.hq";
+        public const string CompanyFounded = "ops.company.founded";
+        public const string CompanyError = "ops.company.error";
         public const string DailyTitle = "ops.daily.title";
         public const string DailyLoginTitle = "ops.daily.login.title";
         public const string DailyLoginDay = "ops.daily.login.day";
@@ -834,6 +839,11 @@ namespace LogistiCore.Localization
             CompanyScoreTotal,
             CompanyScoreWeekly,
             CompanyDaily,
+            CompanyLevel,
+            CompanyXp,
+            CompanyHq,
+            CompanyFounded,
+            CompanyError,
             DailyTitle,
             DailyLoginTitle,
             DailyLoginDay,
@@ -1244,6 +1254,11 @@ namespace LogistiCore.Localization
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),
             new Line(CompanyDaily, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
+            new Line(CompanyLevel, "Level {0}", "Seviye {0}", "Stufe {0}"),
+            new Line(CompanyXp, "{0} XP", "{0} XP", "{0} XP"),
+            new Line(CompanyHq, "Headquarters", "Merkez", "Hauptsitz"),
+            new Line(CompanyFounded, "Founded", "Kuruluş", "Gegründet"),
+            new Line(CompanyError, "Company data couldn't be loaded.", "Şirket verisi alınamadı.", "Firmendaten konnten nicht geladen werden."),
             new Line(DailyTitle, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
             new Line(DailyLoginTitle, "Login reward", "Giriş ödülü", "Login-Belohnung"),
             new Line(DailyLoginDay, "Day {0}", "{0}. gün", "Tag {0}"),

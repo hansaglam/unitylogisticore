@@ -1903,6 +1903,26 @@ MonoBehaviour:
     m_Key: ops.shop.loading
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000000
+    m_Key: ops.company.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Key: ops.company.xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Key: ops.company.hq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Key: ops.company.founded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Key: ops.company.error
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

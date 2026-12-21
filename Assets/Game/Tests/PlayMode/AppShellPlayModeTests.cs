@@ -189,20 +189,23 @@ namespace LogistiCore.Tests
                     Assert.IsNotNull(company.TopBar);
                     Assert.AreEqual("LogistiCore", company.TopBar.BrandText);
                     Assert.IsTrue(company.TopBar.RegionChip.interactable);
-                    yield return WaitForLabel(company.MarketButton, "Marketplace", "Pazar", "Marktplatz");
+                    // One design pattern (owner, 21 Dec): the locked Marketplace reads "Marketplace · Coming soon".
+                    yield return WaitForLabel(company.MarketButton, "Marketplace \u00b7 Coming soon", "Pazar \u00b7 Yakında", "Marktplatz \u00b7 Demnächst");
                     var ready = 0f;
-                    while (ready < 8f && string.IsNullOrEmpty(company.Body))
+                    while (ready < 8f && string.IsNullOrEmpty(company.TitleText))
                     {
                         ready += Time.unscaledDeltaTime;
                         yield return null;
                     }
 
-                    Assert.That(
-                        company.Body,
-                        Is.EqualTo("Company data is not connected yet.")
-                            .Or.EqualTo("Şirket verisi henüz bağlı değil.")
-                            .Or.EqualTo("Unternehmensdaten sind noch nicht verbunden."));
-                    StringAssert.DoesNotContain("no company", company.Body.ToLowerInvariant());
+                    // The card's title row; the old "Not connected yet" box is gone (values read "—" in place).
+                    Assert.That(company.TitleText, Is.EqualTo("Company").Or.EqualTo("Şirket").Or.EqualTo("Unternehmen"));
+                    var texts = company.CardTexts();
+                    for (var t = 0; t < texts.Length; t++)
+                    {
+                        StringAssert.DoesNotContain("not connected", texts[t].text.ToLowerInvariant());
+                        StringAssert.DoesNotContain("bağlı değil", texts[t].text.ToLowerInvariant());
+                    }
 
                     company.TabBar.TabButton(AppTab.WorldMap).onClick.Invoke();
                     yield return WaitSettled(AppNavigation.MapSceneName);
