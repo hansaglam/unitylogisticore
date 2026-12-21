@@ -97,7 +97,7 @@ export function selectHeadquartersCommand(db: Firestore, auth: { uid: string } |
       const network = trRoadNetwork();
       if (!cityTermsTable(network).has(payload.cityId)) throw new CommandError("CITY_NOT_FOUND");
       if (exists) throw new CommandError("HEADQUARTERS_ALREADY_SELECTED");
-      const free = freeNeighbourCityIds(network, payload.cityId);
+      const free = headquartersFreeNeighbours(network, payload.cityId);
       const timestamp = FieldValue.serverTimestamp();
       tx.create(cityStateRef(state), { schemaVersion: 1, rulesVersion: CITY_UNLOCK_RULES_V1.version, headquartersCityId: payload.cityId,
         freeNeighbourCityIds: free, unlockedCityIds: [], selectedAt: timestamp, updatedAt: timestamp });
@@ -178,6 +178,16 @@ export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: Comp
   } };
 }
 
+/** The free neighbours selectHeadquarters gives a headquarters; getMyCityState's preview uses the same function (§7). */
+export function headquartersFreeNeighbours(network: RoadNetwork, cityId: string): string[] {
+  return freeNeighbourCityIds(network, cityId);
+}
+
+/** The HQ screen's preview (§7 headquartersOptions): every catalogue city with the free neighbours it would get. */
+export function headquartersOptions(network: RoadNetwork): { cityId: string; freeNeighbourCityIds: string[] }[] {
+  return [...cityTermsTable(network).keys()].map(cityId => ({ cityId, freeNeighbourCityIds: headquartersFreeNeighbours(network, cityId) }));
+}
+
 /** getMyCityState (§7). Read-only; every number comes from cityUnlockModel. */
 export async function readMyCityState(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
   assertLocalEnvironment(process.env, true);
@@ -205,7 +215,7 @@ export async function readMyCityState(db: Firestore, auth: { uid: string } | und
     }));
     return { protocolVersion: 1, serverTime, result: { hasCompany: true, economyReady: true, rulesVersion: CITY_UNLOCK_RULES_V1.version,
       headquartersCityId: cities?.headquartersCityId ?? null, currency: state.economy.config.currency, scale: state.economy.config.scale,
-      openCityCount: open.size, cities: rows } };
+      openCityCount: open.size, cities: rows, ...(cities ? {} : { headquartersOptions: headquartersOptions(network) }) } };
   } catch (error) {
     if (error instanceof CommandError) throw error;
     throw unexpectedReadError(error, "getMyCityState");

@@ -140,3 +140,32 @@ test('new player: HQ first, then the 2-ramp starter facility is at the HQ (eithe
     assert.equal((await s.read(F.readMyFacilityState)).result.facilityCityId, 'izmir');
   }
 });
+
+test('getMyCityState headquartersOptions: the preview equals selectHeadquarters for all 81 cities; absent after an HQ', async () => {
+  const preview = (await (await setup({ provision: false })).read(C.readMyCityState)).result;
+  assert.equal(preview.headquartersCityId, null);
+  const options = preview.headquartersOptions;
+  assert.equal(options.length, 81);
+  assert.deepEqual(options.map(o => o.cityId), preview.cities.map(c => c.cityId), 'every catalogue city, in cityId order');
+  for (const o of options) assert.deepEqual(Object.keys(o), ['cityId', 'freeNeighbourCityIds']);
+  for (const { cityId, freeNeighbourCityIds: shown } of options) {
+    const s = await setup({ provision: false });
+    assert.deepEqual((await s.read(C.readMyCityState)).result.headquartersOptions, options, 'same preview for every player');
+    const out = (await select(s, cityId)).result;
+    assert.deepEqual(out.freeNeighbourCityIds, shown, `${cityId}: preview == selectHeadquarters`);
+    assert.deepEqual(C.validateCityState(s.db.get(`v2Companies/${CO}/state/cities`)).freeNeighbourCityIds, shown, `${cityId}: stored`);
+    const after = (await s.read(C.readMyCityState)).result;
+    assert.equal(after.headquartersCityId, cityId);
+    assert.equal('headquartersOptions' in after, false, `${cityId}: absent once the HQ exists`);
+    assert.deepEqual(after.cities.filter(c => c.freeNeighbour).map(c => c.cityId).sort(), [...shown].sort(), `${cityId}: rows agree`);
+  }
+  assert.deepEqual(options.find(o => o.cityId === 'tr-50-nevsehir').freeNeighbourCityIds, ['tr-68-aksaray', 'tr-38-kayseri']);
+  assert.deepEqual(options.find(o => o.cityId === 'tr-01-adana').freeNeighbourCityIds, ['tr-33-mersin', 'tr-80-osmaniye'], 'contract example');
+});
+
+test('getMyCityState headquartersOptions: not shown before the economy is ready', async () => {
+  const s = await setup({ provision: false });
+  s.db.docs.delete(`v2Companies/${CO}/state/finance`);
+  const r = await s.read(C.readMyCityState).then(x => x.result, e => e);
+  assert.equal(r?.headquartersOptions, undefined);
+});
