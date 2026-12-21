@@ -35,6 +35,7 @@ namespace LogistiCore.UI
         AppTabBar _bar;
         bool _guideChecked;
         float _held;
+        float _welcomeHeld;
         AppTutorial _tutorial;
         IAccountAuthenticator _welcomeAuth;
         readonly List<Button> _buttons = new List<Button>(64);
@@ -148,18 +149,28 @@ namespace LogistiCore.UI
             // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
             if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
-            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+            // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
+            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || AppTutorial.AnyOpen
+                || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
-            var step = AppFirstRun.Next(
-                true,
-                overlayOpen,
-                !overlayOpen && WelcomeDue(),
-                HeadquartersDue(city),
-                city.Status == MapCityStateStatus.Loading,
-                guideDue,
-                _held);
+            var welcomeDue = !overlayOpen && WelcomeDue();
+            var step = AppFirstRun.Next(new AppFirstRunFacts
+            {
+                OnMap = true,
+                OverlayOpen = overlayOpen,
+                WelcomeDue = welcomeDue,
+                WelcomePending = !overlayOpen && !welcomeDue && WelcomePending(),
+                WelcomeHeldSeconds = _welcomeHeld,
+                HeadquartersDue = HeadquartersDue(city),
+                HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
+                GuideDue = guideDue,
+                HeldSeconds = _held
+            });
             switch (step)
             {
+                case FirstRunStep.WaitWelcome:
+                    _welcomeHeld += Time.unscaledDeltaTime;
+                    break;
                 case FirstRunStep.Welcome:
                     if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
                         AccountWelcome.MarkSeen();
@@ -217,6 +228,21 @@ namespace LogistiCore.UI
             if (!anyProvider)
                 return false;
             return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
+        }
+
+        /// <summary>
+        /// The welcome may still become due: Firebase has not finished starting, so <see cref="WelcomeDue"/> cannot
+        /// say yet (device bug, 22 Dec: the guide opened first and the welcome came over it).
+        /// </summary>
+        static bool WelcomePending()
+        {
+            var status = FirebaseClient.Current;
+            return AppFirstRun.WelcomePending(
+                AccountFeatures.SignIn,
+                AccountWelcome.Seen,
+                AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google),
+                FirebaseClient.SdkAppReady,
+                status.Phase);
         }
 
         /// <summary>

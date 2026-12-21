@@ -80,6 +80,26 @@ namespace LogistiCore.UI
         Text _nextLabel;
 
         public bool IsOpen => _open;
+
+        static AppTutorial _shown;
+
+        /// <summary>
+        /// A guide is open on any screen. The first run asks this, not one screen's own reference, so the welcome
+        /// never opens over an open guide (device bug, 22 Dec).
+        /// </summary>
+        public static bool AnyOpen => _shown != null && _shown._open && _shown.gameObject.activeInHierarchy;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetShown()
+        {
+            _shown = null;
+        }
+
+        void OnDestroy()
+        {
+            if (_shown == this)
+                _shown = null;
+        }
         public int StepIndex => _index;
         public int StepCount => Steps.Length;
         public AppTab Highlighted => _open ? Steps[_index].Tab : AppTab.None;
@@ -158,6 +178,7 @@ namespace LogistiCore.UI
             Build();
             _replay = HasSeen();
             _open = true;
+            _shown = this;
             _index = 0;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();

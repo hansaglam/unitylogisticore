@@ -1,3 +1,5 @@
+using LogistiCore.Backend;
+
 namespace LogistiCore.UI
 {
     /// <summary>What the first run shows next on the world map.</summary>
@@ -16,7 +18,34 @@ namespace LogistiCore.UI
         Wait = 3,
 
         /// <summary>The first-run guide (<see cref="AppTutorial"/>).</summary>
-        Guide = 4
+        Guide = 4,
+
+        /// <summary>
+        /// The welcome cannot be decided yet (Firebase is still starting, so it is not known whether a sign-in can
+        /// finish): nothing else opens, at most <see cref="AppFirstRun.WelcomeHoldSeconds"/>.
+        /// </summary>
+        WaitWelcome = 5
+    }
+
+    /// <summary>What the first run knows this frame (<see cref="AppFirstRun.Next(AppFirstRunFacts)"/>).</summary>
+    public struct AppFirstRunFacts
+    {
+        public bool OnMap;
+        public bool OverlayOpen;
+        public bool WelcomeDue;
+
+        /// <summary>The welcome may still become due: sign-in is on, it is unseen, a provider is on this device and Firebase is starting.</summary>
+        public bool WelcomePending;
+
+        /// <summary>Seconds the first run has waited for the welcome to become decidable.</summary>
+        public float WelcomeHeldSeconds;
+
+        public bool HeadquartersDue;
+        public bool HeadquartersLoading;
+        public bool GuideDue;
+
+        /// <summary>Seconds the guide has waited for the city read.</summary>
+        public float HeldSeconds;
     }
 
     /// <summary>
@@ -32,6 +61,31 @@ namespace LogistiCore.UI
         /// <summary>The longest the guide waits for the city read on the first run.</summary>
         public const float HoldSeconds = 8f;
 
+        /// <summary>
+        /// The longest the first run waits for Firebase to start before it decides that no welcome is coming (a
+        /// device that never gets there still sees the guide).
+        /// </summary>
+        public const float WelcomeHoldSeconds = 20f;
+
+        public static FirstRunStep Next(AppFirstRunFacts facts)
+        {
+            if (!facts.OnMap || facts.OverlayOpen)
+                return FirstRunStep.None;
+            if (facts.WelcomeDue)
+                return FirstRunStep.Welcome;
+            // Device bug (22 Dec): the guide opened while Firebase was starting, when the welcome was not yet known.
+            if (facts.WelcomePending && facts.WelcomeHeldSeconds < WelcomeHoldSeconds)
+                return FirstRunStep.WaitWelcome;
+            if (facts.HeadquartersDue)
+                return FirstRunStep.Headquarters;
+            if (!facts.GuideDue)
+                return FirstRunStep.None;
+            if (facts.HeadquartersLoading && facts.HeldSeconds < HoldSeconds)
+                return FirstRunStep.Wait;
+            return FirstRunStep.Guide;
+        }
+
+        /// <summary>The order without the welcome's startup hold (kept for its callers and tests).</summary>
         public static FirstRunStep Next(
             bool onMap,
             bool overlayOpen,
@@ -41,17 +95,27 @@ namespace LogistiCore.UI
             bool guideDue,
             float heldSeconds)
         {
-            if (!onMap || overlayOpen)
-                return FirstRunStep.None;
-            if (welcomeDue)
-                return FirstRunStep.Welcome;
-            if (headquartersDue)
-                return FirstRunStep.Headquarters;
-            if (!guideDue)
-                return FirstRunStep.None;
-            if (headquartersLoading && heldSeconds < HoldSeconds)
-                return FirstRunStep.Wait;
-            return FirstRunStep.Guide;
+            return Next(new AppFirstRunFacts
+            {
+                OnMap = onMap,
+                OverlayOpen = overlayOpen,
+                WelcomeDue = welcomeDue,
+                HeadquartersDue = headquartersDue,
+                HeadquartersLoading = headquartersLoading,
+                GuideDue = guideDue,
+                HeldSeconds = heldSeconds
+            });
+        }
+
+        /// <summary>
+        /// Pure: the welcome may still become due. Sign-in is on, the welcome is unseen, a provider's token source is
+        /// on this device, and Firebase has not finished starting (Idle or Starting), so whether a sign-in can finish
+        /// is not known yet. Offline, refused or failed: no welcome is coming.
+        /// </summary>
+        public static bool WelcomePending(bool signInOn, bool seen, bool providerOnDevice, bool sdkReady, ClientBackendPhase phase)
+        {
+            return signInOn && !seen && providerOnDevice && !sdkReady
+                && (phase == ClientBackendPhase.Idle || phase == ClientBackendPhase.Starting);
         }
     }
 }

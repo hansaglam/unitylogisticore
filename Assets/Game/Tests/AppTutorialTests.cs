@@ -183,6 +183,27 @@ namespace LogistiCore.Tests
             Assert.IsNull(Root().Find(AppTutorial.ObjectName));
         }
 
+        /// <summary>
+        /// Device bug (22 Dec): the welcome came over an open guide. Every screen asks AnyOpen, so no screen
+        /// opens the welcome over a guide that another screen's reference does not know about.
+        /// </summary>
+        [Test]
+        public void AnyOpen_FollowsTheGuideOnEveryScreen()
+        {
+            Assert.IsFalse(AppTutorial.AnyOpen);
+            var tutorial = AppTutorial.Attach(Root());
+            Assert.IsFalse(AppTutorial.AnyOpen, "attached but closed");
+            tutorial.Open();
+            Assert.IsTrue(AppTutorial.AnyOpen);
+            tutorial.Skip();
+            Assert.IsFalse(AppTutorial.AnyOpen, "skipped");
+            tutorial.Open();
+            Assert.IsTrue(AppTutorial.AnyOpen);
+            Object.DestroyImmediate(_root);
+            _root = null;
+            Assert.IsFalse(AppTutorial.AnyOpen, "its screen is gone");
+        }
+
         RectTransform Root()
         {
             if (_root == null)
