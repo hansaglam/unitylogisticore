@@ -63,7 +63,7 @@ namespace LogistiCore.Map
         {
             uid = uid ?? "";
             _status = status;
-            if (ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, status))
+            if (ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, status))
                 MapWarehouseStore.ClearOverride();
             if (string.IsNullOrEmpty(uid))
             {

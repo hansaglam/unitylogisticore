@@ -62,7 +62,7 @@ namespace LogistiCore.Map
             uid = uid ?? "";
             _status = status;
             _session = session;
-            if (ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, status))
+            if (ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, status))
                 MapFleetStore.ClearOverride();
             if (string.IsNullOrEmpty(uid))
             {

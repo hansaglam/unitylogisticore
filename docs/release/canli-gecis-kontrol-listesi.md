@@ -88,9 +88,12 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
 | 5.3 | `integration/v2-isler` → `main` birleştirmesi | Yönetici, sahibin "Tamam"ından sonra |
 | 5.4 | Kullanılan build numaralarının `docs/test/unity-test-listesi.md`'ye yazılması | Yönetici |
 
+## Kapanan engeller
+
+- **Canlıda okuma kapısı (karar (a), 21 Aralık):** okumalar artık komutlarla aynı iki anahtara (`ProductionApproved`, `LiveCommands`) ve aynı koşula (`ClientLiveLaunchGate`) bağlı; anahtarlar kapalı. Harita okuyucularında yalnız kapı çağrısı değişti (`feat/i9-okuma-kapisi`).
+
 ## Bilinen engeller (21 Aralık)
 
-- **Canlıda okuma kapısı:** iki anahtar açılınca komutlar açılır, ama okumalar (`ClientReadAuthorization`, `AllowsLiveReads`) hâlâ yalnız emulator içindir; oyun canlıda veri göstermez. Kapının bir kısmı `Assets/Game/Map/**` okuyucularında (arkadaşın alanı). Ayrı bir iş, arkadaşla birlikte yapılır.
 - **Kural geçişinin zamanı:** canlı projede eski oyunun kuralları eski uygulamanın Firestore'a doğrudan yazmasına izin veriyor. Kapalı kuralların deploy'u eski sürümleri hemen bozar; Functions ile aynı gün, aynı pencerede yapılır.
 - **Silme sayfasındaki uygulama içi yol** (Ayarlar → Hesap → Hesabı sil) `AccountFeatures.SignIn` açılınca görünür; sayfa ancak o zaman doğru olur.
 

@@ -151,7 +151,7 @@ namespace LogistiCore.Backend
             _session = session;
             _commands = new ClientCommandSession();
             _settings = settings;
-            _liveAttached = ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status);
+            _liveAttached = ClientReadAuthorization.AllowsLiveReads(settings, status);
         }
 
         public static void NotifyAuth(string uid)
@@ -190,7 +190,7 @@ namespace LogistiCore.Backend
             _settings = _settingsOverride != null
                 ? _settingsOverride
                 : ClientEnvironmentSettings.Load();
-            if (!ClientLocalEmulatorSecurity.AllowsLiveReads(_settings, status))
+            if (!ClientReadAuthorization.AllowsLiveReads(_settings, status))
             {
                 if (_liveAttached)
                     Detach();

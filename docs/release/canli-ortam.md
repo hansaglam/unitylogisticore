@@ -46,7 +46,7 @@ Oyun komutları (sözleşme kabul, teslimat başlat, ödül, tesis, günlük gö
 - Firebase uygulaması hazır,
 - commit'li anahtar `ClientLaunchSwitches.LiveCommands` açık.
 
-Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HOLD` ile düşer. LocalEmulator, Development ve Unconfigured'da komutlar anahtardan bağımsız kapalı kalır (önceki davranış). Production'da canlı **okumalar** hâlâ yalnız emülatöre açık; onları açmak ayrı bir karardır (aşağıda).
+Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HOLD` ile düşer. LocalEmulator, Development ve Unconfigured'da komutlar anahtardan bağımsız kapalı kalır (önceki davranış). İki anahtar artık okumaları ve komutları birlikte açar: Production'da canlı okumalar (`ClientReadAuthorization.AllowsLiveReads`) komutlarla aynı koşulu (`ClientLiveLaunchGate`) kullanır; repoda ikisi de kapalı (sahibin 21 Aralık kararı (a)).
 
 ## Canlı geçişte (sahiple birlikte)
 
@@ -55,6 +55,5 @@ Repoda `LiveCommands` kapalı: her ortamda her canlı komut eskisi gibi `LIVE_HO
 
 ## Açık kararlar (canlıdan önce)
 
-- Production'da canlı okumalar (`ClientReadAuthorization`, `ClientLocalEmulatorSecurity.AllowsLiveReads`) bugün yalnız emülatöre açık. Canlıda oyunun veri okuyabilmesi için okuma kapısının da aynı anahtarlara bağlanması gerekir; bunun bir kısmı `Assets/Game/Map/**` okuyucularına dokunur (arkadaşın alanı).
 - Canlı Functions bölgesi: `ClientProtocol.FunctionsRegion` şimdilik `us-central1`.
 - Profil değerlerinin build anında bir dosyadan/CI'dan gelmesi istenirse ayrı iş.

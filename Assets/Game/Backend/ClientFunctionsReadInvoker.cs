@@ -7,7 +7,7 @@ using Firebase.Functions;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// Read-only Functions adapter. Commands are not dispatched.
+    /// Read-only Functions adapter. Commands are not dispatched. Reads pass ClientReadAuthorization.AllowsLiveReads.
     /// Offline tests must not call Invoke; they inject a mock session instead.
     /// </summary>
     public static class ClientFunctionsReadInvoker
@@ -24,7 +24,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current))
+            if (!ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current))
             {
                 failed(new InvalidOperationException("hold"));
                 return;

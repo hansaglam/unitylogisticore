@@ -10,8 +10,9 @@ namespace LogistiCore.Backend
         public const bool ProductionApproved = false;
 
         /// <summary>
-        /// Live gameplay commands may be sent in Production (with ProductionApproved and a complete profile).
-        /// Off: every live command fails with LIVE_HOLD, in every environment.
+        /// Live gameplay commands may be sent and live reads made in Production (with ProductionApproved and a complete
+        /// profile; one shared predicate, ClientLiveLaunchGate). Off: every live command fails with LIVE_HOLD, in every
+        /// environment, and every Production read is refused.
         /// </summary>
         public const bool LiveCommands = false;
     }
