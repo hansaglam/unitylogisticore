@@ -595,6 +595,9 @@ namespace LogistiCore.Localization
         // Akış 4: below the city's level, the panel's disabled button
         public const string CityUnlockAtLevel = "ops.city.unlock_at_level";
 
+        // Akış 5: the new-city bonus mark on a Jobs list card
+        public const string JobsCityBonusShort = "ops.jobs.city_bonus_short";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1103,6 +1106,7 @@ namespace LogistiCore.Localization
             CityUnlockFailed,
             JobsCityBonus,
             CityUnlockAtLevel,
+            JobsCityBonusShort,
         };
 
         public readonly struct Line
@@ -1629,6 +1633,7 @@ namespace LogistiCore.Localization
             new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
             new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
             new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
+            new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
         };
 
         public static string CommandErrorKey(string detailsCode)

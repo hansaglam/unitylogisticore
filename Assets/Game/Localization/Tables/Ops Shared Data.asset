@@ -2059,6 +2059,10 @@ MonoBehaviour:
     m_Key: ops.city.unlock_at_level
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000039
+    m_Key: ops.jobs.city_bonus_short
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

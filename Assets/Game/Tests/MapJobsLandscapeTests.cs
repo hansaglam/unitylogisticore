@@ -310,6 +310,76 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
+        /// Owner's Play at 75076f6 (5): "Yeni şehir bonusu: +1.550 LGC · yalnız bu şehre ilk sevkiyatta" was the last
+        /// line of the Route tab's facts, below the fold in the first frame at 844×390. It is now its own line right
+        /// under the head, inside the detail's viewport before any scroll, and the list card carries "+1.550 LGC bonus"
+        /// on its title line, whole. 844×390 and 1920×1080, en/tr/de; the amounts are the backend's city read.
+        /// </summary>
+        [Test]
+        public void CityBonus_ShowsInTheDetailsFirstFrame_AndOnTheCard_844And1920_EnTrDe()
+        {
+            var cities = new[]
+            {
+                new LogistiCore.Backend.ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                new LogistiCore.Backend.ClientCityTerms("tr-35-izmir", true, 1, "620000", 2, true, "155000", true),
+                new LogistiCore.Backend.ClientCityTerms("tr-34-istanbul", true, 2, "1240000", 4, false, "155000", false)
+            };
+            MapCityStore.Override(MapCitySnapshot.Fixture(new LogistiCore.Backend.ClientCityState("tr-06-ankara", "city_unlock_v1", "LGC", 2, cities)));
+            try
+            {
+                WithPatternScene(MapJobsFixtures.Mixed(), (shell, bar, w, h, safe, label) =>
+                {
+                    var jobs = shell.Management.Jobs;
+                    Assert.AreEqual("offer_izmir_istanbul", jobs.SelectedId, label);
+                    var money = MapDispatchCopy.Money("155000", "LGC", 2, LocaleService.CurrentCulture);
+                    Assert.IsNotEmpty(money, label);
+
+                    // The detail: its own line, whole, in the viewport of the first frame (no scroll).
+                    var line = jobs.DetailBonusLabel;
+                    Assert.IsTrue(line.gameObject.activeInHierarchy, label);
+                    Assert.AreEqual(MapDispatchCopy.Format(Copy(OpsContent.JobsCityBonus), money, LocaleService.CurrentCulture), line.text, label);
+                    StringAssert.DoesNotContain(money, jobs.DetailBodyLabel.text, label + " not twice");
+                    Assert.LessOrEqual(line.preferredHeight, line.rectTransform.rect.height + 0.5f, label + " whole");
+                    var viewport = WorldOf(jobs.DetailViewport);
+                    var bonus = WorldOf(line.rectTransform);
+                    Assert.GreaterOrEqual(bonus.yMin, viewport.yMin - 0.5f, label + " shown in the first frame");
+                    Assert.LessOrEqual(bonus.yMax, viewport.yMax + 0.5f, label);
+                    var status = WorldOf(jobs.DetailStatusLabel.rectTransform);
+                    Assert.GreaterOrEqual(bonus.yMin, status.yMax - 0.5f, label + " above the status");
+                    Assert.IsFalse(jobs.DetailBlocksOverlap(), label);
+
+                    // The card: "+X bonus" on the title line, whole, beside the title and the reward.
+                    var index = -1;
+                    for (var i = 0; i < jobs.ActiveRowCount; i++)
+                    {
+                        if (jobs.RowBonusText(i).Length > 0)
+                        {
+                            Assert.AreEqual(-1, index, label + " only the bonus job's card");
+                            index = i;
+                        }
+                    }
+
+                    Assert.GreaterOrEqual(index, 0, label + " the card carries the mark");
+                    var mark = jobs.RowBonusLabel(index);
+                    Assert.AreEqual(MapDispatchCopy.Format(Copy(OpsContent.JobsCityBonusShort), money, LocaleService.CurrentCulture), mark.text, label);
+                    Assert.LessOrEqual(mark.preferredWidth, mark.rectTransform.rect.width + 0.5f, label + " the mark whole");
+                    var row = WorldOf(jobs.RowRect(index));
+                    var markRect = WorldOf(mark.rectTransform);
+                    AssertInside(row, markRect, label + " mark in its card");
+                    Assert.LessOrEqual(WorldOf(jobs.RowTitleLabel(index).rectTransform).xMax, markRect.xMin + 0.5f, label + " the title ends before the mark");
+                    var reward = jobs.RowRewardLabel(index);
+                    if (reward.gameObject.activeSelf)
+                        Assert.LessOrEqual(markRect.xMax, WorldOf(reward.rectTransform).xMin + 0.5f, label + " the mark ends before the reward");
+                    AssertReadable(jobs, w, h, label);
+                });
+            }
+            finally
+            {
+                MapCityStore.ClearOverride();
+            }
+        }
+
+        /// <summary>
         /// With nothing to list the card shows Fleet's state in its middle: an icon, the message whole, and "Try again"
         /// (a read asked again, never a command); while loading there is no button. 844×390 and 1920×1080, en/tr/de.
         /// </summary>

@@ -2065,6 +2065,10 @@ MonoBehaviour:
     m_Localized: "{0}. seviyede a\xE7\u0131l\u0131r"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000039
+    m_Localized: "+{0} bonus"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

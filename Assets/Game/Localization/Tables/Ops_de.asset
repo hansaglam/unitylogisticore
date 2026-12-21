@@ -2062,6 +2062,10 @@ MonoBehaviour:
     m_Localized: "Ab Stufe {0} freischaltbar"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000039
+    m_Localized: "+{0} Bonus"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

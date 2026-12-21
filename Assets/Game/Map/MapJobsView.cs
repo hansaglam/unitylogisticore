@@ -63,6 +63,8 @@ namespace LogistiCore.Map
         Text _detailRewardLabel;
         Text _detailRewardValue;
         Text _detailBody;
+        // Akış 5: the new-city bonus, its own line at the top of the facts (first frame), and its mark on the card.
+        Text _detailBonus;
         Button _origin;
         Text _originLabel;
         Button _destination;
@@ -111,6 +113,8 @@ namespace LogistiCore.Map
         readonly Text[] _rowReward = new Text[MaxRows];
         readonly Text[] _rowFacts = new Text[MaxRows];
         readonly string[] _rowRewardFull = new string[MaxRows];
+        readonly Text[] _rowBonus = new Text[MaxRows];
+        readonly string[] _rowBonusFull = new string[MaxRows];
         readonly string[] _rowFactsFull = new string[MaxRows];
         readonly string[] _rowIds = new string[MaxRows];
         bool _built;
@@ -245,6 +249,7 @@ namespace LogistiCore.Map
                     return string.Empty;
                 return JoinDetail(
                     Field(_detailHeadTail),
+                    Field(_detailBonus),
                     Field(_detailStatus),
                     Field(_detailCargoLabel),
                     Field(_detailCargoValue),
@@ -488,6 +493,11 @@ namespace LogistiCore.Map
         internal RectTransform DetailCloseRect => _detailClose != null ? (RectTransform)_detailClose.transform : null;
         internal Text DetailStatusLabel => _detailStatus;
         internal Text DetailBodyLabel => _detailBody;
+        internal Text DetailBonusLabel => _detailBonus;
+
+        /// <summary>The bonus mark on the card of list row <paramref name="index"/> ("" when the job has none).</summary>
+        internal string RowBonusText(int index) => index >= 0 && index < MaxRows && _rowBonus[index] != null && _rowBonus[index].gameObject.activeSelf ? _rowBonus[index].text : "";
+        internal Text RowBonusLabel(int index) => index >= 0 && index < MaxRows ? _rowBonus[index] : null;
         internal Text DetailRewardLabel => _detailRewardValue;
         internal Text DetailCargoTitleLabel => _detailCargoLabel;
         internal Text DetailCargoValueLabel => _detailCargoValue;
@@ -523,6 +533,7 @@ namespace LogistiCore.Map
             {
                 _detailName,
                 _detailHeadTail,
+                _detailBonus,
                 _detailStatus,
                 _detailCargoLabel,
                 _detailCargoValue,
@@ -1675,7 +1686,8 @@ namespace LogistiCore.Map
             LayoutRowRight(index, type, pad, gap, titleH, metaH, out var rewardW, out var factsW);
             var rightReserve = rewardW > 0f ? rewardW + 8f : 0f;
             var factsReserve = factsW > 0f ? factsW + 8f : 0f;
-            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
+            var bonusReserve = LayoutRowBonus(index, type, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
+            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f) + bonusReserve);
             PlaceTop(_rowMeta[index].rectTransform, pad, pad + titleH + gap, metaH, factsReserve);
             // One line each at the panel's sizes: the title may step down 3 points, then both end with "…"
             // instead of wrapping into the hidden second line (owner feedback on the 2nd İ4 test).
@@ -1691,6 +1703,29 @@ namespace LogistiCore.Map
                 icon.anchoredPosition = new Vector2(-(pad + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
             }
             return Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
+        }
+
+        /// <summary>
+        /// Akış 5: the card's "+X bonus" mark on the title's line, left of the cold icon and the reward, at the meta's
+        /// size (down to the smallest readable), at most 40% of the card. Returns the room it takes (0 without one).
+        /// </summary>
+        float LayoutRowBonus(int index, JobsType type, float pad, float titleH, float right)
+        {
+            var bonus = _rowBonus[index];
+            if (bonus == null)
+                return 0f;
+            var text = _rowBonusFull[index] ?? "";
+            bonus.gameObject.SetActive(text.Length > 0);
+            if (text.Length == 0)
+                return 0f;
+            var row = (RectTransform)_rows[index].transform;
+            var inner = Mathf.Max(1f, row.rect.width - pad * 2f);
+            var floor = Mathf.Max(1, Mathf.RoundToInt(MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(_touch)));
+            var width = Mathf.Min(inner * 0.4f, FitRight(bonus, text, type.Support, Mathf.Min(type.Support, floor), inner * 0.4f));
+            PlaceRight(bonus.rectTransform, pad + right, pad, width, titleH);
+            bonus.alignment = TextAnchor.MiddleRight;
+            MapTextFit.Line(bonus, text, bonus.fontSize, bonus.fontSize);
+            return width + 8f;
         }
 
         /// <summary>
@@ -1948,6 +1983,10 @@ namespace LogistiCore.Map
         /// <summary>The job's facts from <paramref name="y"/>: status, cargo, cold, reward and the facts line.</summary>
         float LayoutFacts(JobsType type, float y)
         {
+            // Akış 5: the new-city bonus first, right under the head, so the first frame shows it.
+            var bonusEnd = StackDetail(_detailBonus, type.Label, FontStyle.Bold, MapHudPalette.Amber, y, 2.5f, 0f);
+            if (bonusEnd > y)
+                y = bonusEnd + 6f;
             y = StackDetail(_detailStatus, type.Value, FontStyle.Bold, Ink, y, 1.5f, 0f);
             y = StackDetail(_detailCargoLabel, type.Label, FontStyle.Normal, InkMuted, y + 8f, 1.35f, 0f);
             // fb12 follow-up (owner rule fb8-4, no row is cut): the cargo line ("Frisches Obst und Gemüse · 14,5 t")
@@ -2460,6 +2499,9 @@ namespace LogistiCore.Map
                 _rowReward[i].alignment = TextAnchor.UpperRight;
                 _rowFacts[i] = Label(_rows[i].transform, "Facts", font, FontStyle.Normal, InkMuted);
                 _rowFacts[i].alignment = TextAnchor.UpperRight;
+                _rowBonus[i] = Label(_rows[i].transform, "Bonus", font, FontStyle.Bold, MapHudPalette.Amber);
+                _rowBonus[i].alignment = TextAnchor.MiddleRight;
+                _rowBonus[i].gameObject.SetActive(false);
                 _rowTitle[i].alignment = TextAnchor.UpperLeft;
                 _rowMeta[i].alignment = TextAnchor.UpperLeft;
                 _rows[i].onClick.AddListener(() => TapRow(slot));
@@ -2512,6 +2554,8 @@ namespace LogistiCore.Map
             _detailRewardLabel = Label(_detailContent, "ManagementJobsDetailRewardLabel", font, FontStyle.Normal, InkMuted);
             _detailRewardValue = Label(_detailContent, "ManagementJobsDetailRewardValue", font, FontStyle.Bold, MapHudPalette.Accent);
             _detailBody = Label(_detailContent, "ManagementJobsDetailBody", font, FontStyle.Normal, InkMuted);
+            _detailBonus = Label(_detailContent, "ManagementJobsDetailBonus", font, FontStyle.Bold, MapHudPalette.Amber);
+            _detailBonus.alignment = TextAnchor.UpperLeft;
             _detailName.alignment = TextAnchor.UpperLeft;
             _detailStatus.alignment = TextAnchor.UpperLeft;
             _detailCargoLabel.alignment = TextAnchor.UpperLeft;
@@ -2637,6 +2681,10 @@ namespace LogistiCore.Map
                 _rowMeta[i].text = _rowMetaFull[i];
                 _rowRewardFull[i] = item.HasSafeReward ? RewardCopy(item) : "";
                 _rowFactsFull[i] = RowFacts(item);
+                var rowBonus = BonusMoney(item);
+                _rowBonusFull[i] = rowBonus.Length > 0 ? MapDispatchCopy.Format(Line(OpsContent.JobsCityBonusShort), rowBonus, LocaleService.CurrentCulture) : "";
+                if (_rowBonus[i] != null)
+                    _rowBonus[i].text = _rowBonusFull[i];
                 _rowReward[i].text = _rowRewardFull[i];
                 _rowFacts[i].text = _rowFactsFull[i];
                 _rowCold[i].gameObject.SetActive(item.ColdChain && _rowCold[i].sprite != null);
@@ -2695,6 +2743,8 @@ namespace LogistiCore.Map
             _detailRewardLabel.text = _rewardLabelCopy;
             _detailRewardValue.text = _rewardValueCopy;
             _detailBody.text = _bodyCopy;
+            var bonusMoney = BonusMoney(selected);
+            _detailBonus.text = bonusMoney.Length > 0 ? MapDispatchCopy.Format(Line(OpsContent.JobsCityBonus), bonusMoney, LocaleService.CurrentCulture) : "";
             TrackCountdown(selected);
             _origin.gameObject.SetActive(selected.HasOriginCity);
             _origin.interactable = selected.HasOriginCity;
@@ -2969,6 +3019,21 @@ namespace LogistiCore.Map
                 : MapCountdownCopy.Short(remaining, LocaleService.CurrentCulture, Line);
         }
 
+        /// <summary>
+        /// Ş11: the new-city bonus from the backend's city state, formatted, while the job can still earn it; "" when
+        /// there is none. Akış 5 (owner's Play at 75076f6): the detail shows it on its own line at the top of the facts
+        /// (it was the last line of the facts, below the fold at 844x390) and the list card carries "+X bonus".
+        /// </summary>
+        static string BonusMoney(MapJobsItem item)
+        {
+            var open = !item.Expired && (item.ContractStatus == MapJobContractStatus.Offered
+                || item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
+            var cities = MapCityStore.Current;
+            if (!open || !MapCityUnlockCopy.FirstDeliveryBonus(cities, item.OriginCityId, item.DestinationCityId, out _, out var bonus))
+                return "";
+            return MapDispatchCopy.Money(bonus, cities.Currency, cities.Scale, LocaleService.CurrentCulture);
+        }
+
         string DetailCopy(MapJobsItem item, bool offerCountdown)
         {
             var text = "";
@@ -2996,16 +3061,6 @@ namespace LogistiCore.Map
                 text = AppendLine(text, MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line));
             if (item.HasVehicle)
                 text = AppendLine(text, Line(OpsContent.JobsVehicle) + " " + VehicleName(item.AssignedVehicleId));
-            // Ş11: the new-city bonus from the backend's city state, while the job can still earn it.
-            var open = !item.Expired && (item.ContractStatus == MapJobContractStatus.Offered
-                || item.ContractStatus == MapJobContractStatus.Accepted || item.ContractStatus == MapJobContractStatus.InProgress);
-            var cities = MapCityStore.Current;
-            if (open && MapCityUnlockCopy.FirstDeliveryBonus(cities, item.OriginCityId, item.DestinationCityId, out _, out var bonus))
-            {
-                var money = MapDispatchCopy.Money(bonus, cities.Currency, cities.Scale, LocaleService.CurrentCulture);
-                if (money.Length > 0)
-                    text = AppendLine(text, MapDispatchCopy.Format(Line(OpsContent.JobsCityBonus), money, LocaleService.CurrentCulture));
-            }
             if (!item.HasOriginCity)
                 text = AppendLine(text, Line(OpsContent.JobsOriginUnknown));
             if (!item.HasDestinationCity)
@@ -3182,6 +3237,7 @@ namespace LogistiCore.Map
             SetText(_detailRewardLabel, "");
             SetText(_detailRewardValue, "");
             SetText(_detailBody, "");
+            SetText(_detailBonus, "");
             if (_origin != null)
                 _origin.gameObject.SetActive(false);
             if (_destination != null)
@@ -3241,7 +3297,7 @@ namespace LogistiCore.Map
             if (!Alive(_frame) || !Alive(_frameFill) || !Alive(_catWell) || !Alive(_status) || !Alive(_statusText) || !Alive(_cats) || !Alive(_list)
                 || !Alive(_content) || !Alive(_detail) || !Alive(_detailName) || !Alive(_detailStatus)
                 || !Alive(_detailCargoLabel) || !Alive(_detailCargoValue) || !Alive(_detailCold) || !Alive(_detailColdIcon)
-                || !Alive(_detailRewardLabel) || !Alive(_detailRewardValue) || !Alive(_detailBody)
+                || !Alive(_detailRewardLabel) || !Alive(_detailRewardValue) || !Alive(_detailBody) || !Alive(_detailBonus)
                 || !Alive(_origin) || !Alive(_originLabel) || !Alive(_destination) || !Alive(_destinationLabel)
                 || !Alive(_back) || !Alive(_backLabel) || !Alive(_detailClose) || !Alive(_detailCloseIcon)
                 || !Alive(_accept) || !Alive(_acceptLabel)
@@ -3294,6 +3350,7 @@ namespace LogistiCore.Map
                 _rowCold[i] = null;
                 _rowReward[i] = null;
                 _rowFacts[i] = null;
+                _rowBonus[i] = null;
                 _rowIds[i] = "";
             }
 
@@ -3381,6 +3438,7 @@ namespace LogistiCore.Map
             _detailRewardLabel = null;
             _detailRewardValue = null;
             _detailBody = null;
+            _detailBonus = null;
             _origin = null;
             _originLabel = null;
             _destination = null;
