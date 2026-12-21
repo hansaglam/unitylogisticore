@@ -255,6 +255,26 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1431.ToString("N0", culture), shell.ScoreWeeklyText);
         }
 
+        /// <summary>
+        /// The name screen (22 Dec, second round): the card shows the name exactly as createCompany stored it (the
+        /// backend normalizes it; the client never re-cases or shortens it), Turkish letters and the 20-character
+        /// maximum included.
+        /// </summary>
+        [TestCase("Yıldız Lojistik")]
+        [TestCase("Şahin Çağrı Nakliyat")]
+        public void CreatedCompanyName_ShowsAsTheBackendStoredIt(string name)
+        {
+            Assert.LessOrEqual(name.Length, 20, "the backend's maximum");
+            var shell = Open(LocaleCodes.Turkish);
+            shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
+            var source = CompanyScoreSource.Live(new ClientReadSession());
+            var company = CompanyScoreParserTests.Company();
+            company["name"] = name;
+            Assert.IsTrue(source.ApplyResult(company));
+            shell.BindScore(source);
+            Assert.AreEqual(name, shell.CompanyNameText);
+        }
+
         [Test]
         public void ReadBandAndFoundedAt_FillTheXpBarAndFounded()
         {
