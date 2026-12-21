@@ -53,6 +53,19 @@ Ready sentetik result (sayılar yalnız test örneği):
 ```json
 {"hasCompany":true,"economyReady":true,"companyId":"co_<sha256>","balance":"100","currency":"TST","scale":2,"xp":0,"level":1,"configVersion":"synthetic_fixture","rulesVersion":"synthetic_v1"}
 ```
+### Seviye bandı ek alanları (21 Aralık 2026, additive)
+
+Ready result'a iki alan eklenir; istek değişmez, pending/companiesiz result'ta yoktur:
+
+```json
+{"xp":40,"level":2,"levelFloorXp":10,"nextLevelXp":50}
+```
+
+- `levelFloorXp`: mevcut seviyenin XP tabanı, `config.thresholds[level-1]` (JSON number, safe integer). `thresholds[0]=0` olduğundan seviye 1'in tabanı 0'dır.
+- `nextLevelXp`: bir sonraki seviyenin eşiği, `config.thresholds[level]`; son seviyede (`level == thresholds.length`) `null`.
+- Değerler okumada şirketin pinlenmiş config'inin `thresholds` dizisinden, `levelFor` ile aynı eğriden türetilir; ayrı kopya/sabit yoktur. Her zaman `levelFloorXp <= xp` ve `nextLevelXp` doluysa `xp < nextLevelXp`.
+- İstemci çubuk oranını yalnız sunum için hesaplar: `(xp - levelFloorXp) / (nextLevelXp - levelFloorXp)`, `nextLevelXp:null` iken dolu. Alanlar yoksa (eski backend) çubuk gizli/boş kalır; eski istemciler bilinmeyen alanları tolere eder.
+
 Read `serverTime` response anıdır; command replay ilk commit zamanıdır. Unity EN/TR/DE sunum ve yerelleştirmeyi yapar, wire değerlerini otorite veya fiyat kaynağı olarak kullanmaz. balance string'i float para aritmetiğine çevrilmez. Sabit `details.code/messageKey`: mevcut `UNAUTHENTICATED/errors.unauthenticated`, `INVALID_ARGUMENT/errors.invalid_argument`, `UNSUPPORTED_PROTOCOL`, `IDEMPOTENCY_CONFLICT`, `COMPANY_EXISTS`, `COMPANY_STATE_INVALID`, `MIGRATION_REQUIRED`, `FAILED_PRECONDITION`, `RETRY_LATER`, `INTERNAL` (diğer key'ler `errors.` + lowercase code). Ekonomi/config/claim/bounds hataları generic FAILED_PRECONDITION; özel veri sızdırmaz. Receipt retry yalnız aynı key ve aynı intent ile yapılır.
 
 ## Maliyet ve operasyon sınırı

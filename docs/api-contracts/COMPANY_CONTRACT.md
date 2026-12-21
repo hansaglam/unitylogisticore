@@ -70,6 +70,18 @@ Request yalnız:
 
 Şirketi olan oyuncu `hasCompany:true` ile createCompany result alanlarını alır. Ad/ID yalnız canonical mapping ve ownerUid aynı trusted UID için tutarlıysa döner. Read-only Firestore transaction beş sabit belgeyi tutarlı snapshot'tan okur; create/update/receipt yazısı yapmaz. Taze response serverTime üretir; create replay zamanından farklıdır. Arbitrary UID/companyId kabul etmez; list/query scan yoktur. Foreign/missing/malformed kayıtlar ortak COMPANY_STATE_INVALID ile reddedilir; başka şirket adı/owner/veri dönmez.
 
+### `foundedAt` ek alanı (21 Aralık 2026, additive)
+
+`hasCompany:true` result'una `foundedAt` eklenir; istek değişmez:
+
+```json
+"foundedAt":"2026-12-01T09:30:00.000Z"
+```
+
+- Kaynak, `createCompany` transaction'ının yazdığı mevcut `v2Companies/{companyId}.createdAt` alanıdır (`FieldValue.serverTimestamp()`, sunucu saati). Yeni alan saklanmaz; okuma bu Timestamp'i ISO 8601 UTC string'e (`toDate().toISOString()`, milisaniyeli, `Z`) çevirir. İstemci saati hiçbir aşamada kullanılmaz.
+- `readFoundation` şirket belgesinde `createdAt`'in Timestamp olmasını zaten zorunlu tutar; geçersizse okuma `COMPANY_STATE_INVALID` ile reddedilir, yani `hasCompany:true` iken alan her zaman vardır. Pending ve ready şirkette aynıdır.
+- Unity bunu oyuncuya ham ISO olarak göstermez: Şirket kartındaki "Kuruluş" satırı yalnız tarihi, Türkiye saatine (sabit UTC+3, `LocalizedFormatting`) göre gösterir. Alan yoksa (eski backend) satır boş kalır.
+
 ## Migration ve progress koruması
 
 Legacy `users/{uid}` veya parent yokken bile `users/{uid}/serverState/current` varlığı; `v2MigrationRecords/{uid}` belgesinin herhangi bir varlığı; player veya company üzerindeki `migration` ile başlayan herhangi bir field (case-insensitive, false/completed dahil) MIGRATION_REQUIRED üretir. Bu konservatif yerel gate'tir: marker anlamını yorumlamaz, tamamlandığını varsaymaz. Unknown legacy money/cash, level/companyLevel değerleri dönüştürülmez. Mapping inconsistency otomatik repair edilmez. Missing/suspended/malformed identity FAILED_PRECONDITION'dır.
