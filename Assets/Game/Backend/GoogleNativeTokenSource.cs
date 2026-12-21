@@ -37,11 +37,15 @@ namespace LogistiCore.Backend
 
         public AccountProvider Provider => AccountProvider.Google;
 
+#if UNITY_IOS && !UNITY_EDITOR
+        // The plugin's iOS half exists only in an iOS player; elsewhere IL2CPP must not link these symbols (the
+        // Android build failed in ld.lld on them). Same guard as the plugin's own iOSGoogleSignIn.cs.
         [DllImport("__Internal")]
         static extern void _IOSGoogleSignIn_Initialize(string iosClientId);
 
         [DllImport("__Internal")]
         static extern void _IOSGoogleSignIn_SignIn();
+#endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -77,8 +81,12 @@ namespace LogistiCore.Backend
 
         static Action StartIos(string clientId)
         {
+#if UNITY_IOS && !UNITY_EDITOR
             _IOSGoogleSignIn_Initialize(clientId);
             return _IOSGoogleSignIn_SignIn;
+#else
+            return null;
+#endif
         }
 
         static Action StartAndroid(string clientId)

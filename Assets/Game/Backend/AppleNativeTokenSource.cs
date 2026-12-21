@@ -28,11 +28,15 @@ namespace LogistiCore.Backend
 
         public AccountProvider Provider => AccountProvider.Apple;
 
+#if UNITY_IOS && !UNITY_EDITOR
+        // The bridge exists only in an iOS player; elsewhere IL2CPP must not link these symbols (the Android build
+        // failed in ld.lld on them). Same guard as Google's plugin (iOSGoogleSignIn.cs).
         [DllImport("__Internal")]
         static extern int LCAppleSignInAvailable();
 
         [DllImport("__Internal")]
         static extern void LCAppleSignInStart(string hashedNonce, NativeCallback callback);
+#endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -50,6 +54,7 @@ namespace LogistiCore.Backend
         {
             if (Application.platform != RuntimePlatform.IPhonePlayer)
                 return;
+#if UNITY_IOS && !UNITY_EDITOR
             try
             {
                 if (LCAppleSignInAvailable() == 1)
@@ -59,6 +64,7 @@ namespace LogistiCore.Backend
             {
                 // The bridge is not in this build: no Apple button.
             }
+#endif
         }
 
         public void RequestToken(Action<ProviderToken> done)
@@ -73,6 +79,7 @@ namespace LogistiCore.Backend
 
             _rawNonce = NewNonce(32);
             _pending = done;
+#if UNITY_IOS && !UNITY_EDITOR
             try
             {
                 LCAppleSignInStart(Sha256Hex(_rawNonce), OnNative);
@@ -81,6 +88,10 @@ namespace LogistiCore.Backend
             {
                 OnNative(StatusUnavailable, string.Empty);
             }
+#else
+            // No bridge outside an iOS player: the same answer the failed native call gave before.
+            OnNative(StatusUnavailable, string.Empty);
+#endif
         }
 
         [AOT.MonoPInvokeCallback(typeof(NativeCallback))]
