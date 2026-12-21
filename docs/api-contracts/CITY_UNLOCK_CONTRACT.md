@@ -144,10 +144,10 @@ Yalnız yol ağı kataloglarında (`roadNetwork`; lc_dev_contract_v2 ve sonrası
 
 ## 9. İlk sevkiyat bonusu (Ş7 — IMPLEMENTED, emülatör)
 
-- `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), çıkış ve varış şehirlerinin her biri için: şehir `state/cities`'te ücretsiz komşu ya da parayla açılmış **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.
+- `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), **yalnız varış şehri** için (sahip kararı a, 21 Aralık: yeni açılan şehir teslimatın çıkışıysa bonus yoktur): şehir `state/cities`'te ücretsiz komşu ya da parayla açılmış **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Teslimat başına en çok bir bonus. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.
 - Tutar: açma fiyatının %25'i, **50 LGC'ye yuvarlanır** (tam ortada yukarı: 9.300 → 2.325 → 2.350), `cityUnlockModel.firstDeliveryBonusMinor`.
 - Ledger'da teslimattan ayrı satır: reason `city_first_delivery_bonus`, kalıcı source `city_bonus_{cityId}` (şehir başına tek; claim + ledger). XP vermez, günlük görev ilerletmez; Şirket Puanı'nın teslimat anı net değeri bonus dahil bakiyeyle hesaplanır.
-- Sonuçta isteğe bağlı alan (yalnız ödeme olduysa): `"cityBonuses":[{"cityId":"tr-40-kirsehir","bonus":"310000","operationId":"<sha256>"}]`; `balance` bonus dahildir.
+- Sonuçta isteğe bağlı alan (yalnız ödeme olduysa; biçim dizi olarak kalır, en çok bir öğe): `"cityBonuses":[{"cityId":"tr-40-kirsehir","bonus":"310000","operationId":"<sha256>"}]`; `balance` bonus dahildir.
 - Etiket anahtarları üç dilde: tr "Yeni şehir bonusu: +{X} LGC · yalnız bu şehre ilk sevkiyatta", en "New city bonus: +{X} LGC · first delivery only", de "Neue-Stadt-Bonus: +{X} LGC · nur bei der ersten Lieferung".
 
 ## 10. Sahip kararları — DECIDED (21 Aralık 2026, önerilerin hepsi onaylandı)

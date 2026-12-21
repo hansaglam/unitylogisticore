@@ -706,7 +706,7 @@ Sahibin 21 Aralık kararı; sözleşme [CITY_UNLOCK_CONTRACT](../api-contracts/C
 
 **Kural.** Halka = en yakın başlangıç şehrine (8 `legacyId`'li il) en kısa karayolu km'si. 1. halka ≤150 km 2 birim, sv. 2; 2. halka 151–300 km 4 birim, sv. 4; 3. halka 301–450 km 6 birim, sv. 6; 4. halka ≥451 km 8 birim, sv. 8. Nüfus kademesi 1–2: +1 birim. 1 birim = 3.100 LGC. Fiyatlar herkes için sabittir, merkezden bağımsızdır. Merkez ve en yakın 2 kapalı komşusu ücretsiz açılır.
 
-**İlk sevkiyat bonusu** = fiyat × %25, 50 LGC'ye yuvarlanır (tam ortada yukarı). Şehir başına bir kez, ayrı ledger satırı. Birime göre: 2 → 1.550, 3 → 2.350, 4 → 3.100, 5 → 3.900, 6 → 4.650, 7 → 5.450, 8 → 6.200 LGC.
+**İlk sevkiyat bonusu** = fiyat × %25, 50 LGC'ye yuvarlanır (tam ortada yukarı). Şehir başına bir kez, yalnız varışı o şehir olan ilk teslimatta (çıkış sayılmaz; sahip kararı a, 21 Aralık), ayrı ledger satırı. Birime göre: 2 → 1.550, 3 → 2.350, 4 → 3.100, 5 → 3.900, 6 → 4.650, 7 → 5.450, 8 → 6.200 LGC.
 
 | Halka | Şehir | Fiyat aralığı (LGC) | Halka toplamı (LGC) | Seviye |
 |---|---|---|---|---|

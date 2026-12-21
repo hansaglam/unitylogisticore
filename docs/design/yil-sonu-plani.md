@@ -150,7 +150,7 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 - **Ücretsiz komşular:** merkeze en kısa karayoluyla en yakın 2 kapalı şehir ücretsiz açılır (eşitlikte küçük id); seviye şartı yok.
 - **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok.
 - **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış).
-- **İlk sevkiyat bonusu:** açılan şehre (çıkış ya da varış) ilk tamamlanan teslimatta bir kez, fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
+- **İlk sevkiyat bonusu:** açılan şehre **varışlı** ilk tamamlanan teslimatta bir kez (çıkışı yeni şehir olan teslimat bonus almaz; sahip kararı a, 21 Aralık), fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
 - **Arayüz:** kapalı şehir haritada soluk ve kilitli; şehir panelinde fiyat, gereken seviye, "Aç" (yetmiyorsa "Seviye N'de açılır"), onay, kısa kutlama. Merkez seçim ekranı Filo kalıbında (harita, liste/arama, ücretsiz komşu önizlemesi).
 - **Backend:** merkez seçimi ve açma sunucuda doğrulanır (seviye, bakiye, zaten açık, merkez bir kez); ledger reason `city_unlock`; istemcide LIVE_HOLD arkasında. Analytics `hq_selected`, `city_unlocked`.
 
