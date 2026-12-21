@@ -238,6 +238,37 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// The guide row's band also holds the Account header in the Sound column (three quarters of a row, on the
+        /// band's bottom): wherever the edge falls, a cut header shows at least a third of itself (red at 9562591,
+        /// 0.31 at 844x390). Plain arithmetic, with and without the guest's two extra Account rows.
+        /// </summary>
+        [TestCase(844f, 390f, 0)]
+        [TestCase(844f, 390f, 2)]
+        [TestCase(932f, 430f, 2)]
+        [TestCase(2868f, 1320f, 1)]
+        public void CutRow_TheAccountHeaderShowsAThirdWhenCut(float width, float height, int extraRows)
+        {
+            var m = AppSettingsPanel.Measure(width, height, 1f);
+            var rowsTop = m.Pad * 0.5f + m.Row * 1.75f + m.Gap;
+            var guideTop = rowsTop + 3f * (m.Row + m.Gap) + m.Gap;
+            var header = m.Row * 0.75f;
+            var headerTop = guideTop + m.Row - header;
+            var cuts = 0;
+            for (var edge = rowsTop + m.Row; edge < m.CardHeight + extraRows * (m.Row + m.Gap); edge += m.Row * 0.01f)
+            {
+                var shown = AppSettingsPanel.CutRow(edge, m.Row, m.Pad, m.Gap, extraRows);
+                Assert.LessOrEqual(shown, edge + 0.001f, "the card never grows past its frame");
+                if (shown > headerTop && shown < headerTop + header)
+                {
+                    Assert.GreaterOrEqual((shown - headerTop) / header, 1f / 3f - 0.001f, "edge " + edge + ": the header shows a third");
+                    cuts++;
+                }
+            }
+
+            Assert.Greater(cuts, 0, "some edges do cut the header");
+        }
+
         /// <summary>The card's rows, top to bottom per column, every shown Account button, Delete account last.</summary>
         static RectTransform[] Rows(AppSettingsPanel settings)
         {

@@ -783,17 +783,23 @@ namespace LogistiCore.UI
         /// Fleet's cue that a list goes on: its edge cuts a card. When the card's bottom edge (<paramref name="shown"/>
         /// from the top) would fall in a gap, or show under a third of the next row, it moves up into the row above,
         /// cutting it in half, so a scrolling card always ends on a cut row.
+        /// The guide row's band also holds, in the Sound column, the Account header: a section header (three quarters
+        /// of a row) sitting on the band's bottom. An edge there must show a third of the header too, not only of the
+        /// guide row (owner's red at 9562591: at 844x390 the header showed 0.31 of itself).
         /// </summary>
         internal static float CutRow(float shown, float row, float pad, float gap, int extraRows = 0)
         {
             var bands = RowBands(row, pad, gap, extraRows);
+            var guideBand = LanguageCount * 2;
+            var header = row * 0.75f;
             for (var i = 0; i < bands.Length; i += 2)
             {
                 var top = bands[i];
                 var bottom = bands[i + 1];
                 if (bottom <= shown)
                     continue;
-                if (shown - top >= row / 3f)
+                var needed = i == guideBand ? Mathf.Max(row / 3f, row - header + header / 3f) : row / 3f;
+                if (shown - top >= needed)
                     return shown;
                 return i > 0 ? Mathf.Max(row * 2f, bands[i - 2] + row * 0.5f) : shown;
             }
