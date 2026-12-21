@@ -1359,3 +1359,16 @@ Görünen bir değişiklik yok; Ş9–Ş11 ekranları bunu okuyacak. İstemci `g
 | MA.2 | Emülatörle, yeni kurulum (PlayerPrefs ve Auth emülatörü temiz): Play → hoş geldin → **Misafir olarak devam et** | Düğme kısa süre meşgul, ekran kapanır. Auth emülatöründe yeni bir **anonim** kullanıcı (arayüz kapalı; terminalde `curl -s -H 'Authorization: Bearer owner' -X POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-logisticore-local/accounts:query -H 'Content-Type: application/json' -d '{}'` sayıyı ve sağlayıcısız kullanıcıyı gösterir); Functions emülatör günlüğünde okumalar artık kimlikli (auth MISSING yok) | `feature/misafir-anonim` |
 | MA.3 | MA.2'den sonra Stop/Play | Hoş geldin bir daha çıkmaz; Auth emülatöründe ikinci anonim kullanıcı açılmaz | `feature/misafir-anonim` |
 | MA.4 | Emülatörsüz Play → Misafir olarak devam et | Ekran eskisi gibi kapanır, demo oynanır; Console'da yeni hata yok | `feature/misafir-anonim` |
+
+#### İlk kurulum ve şirket adı (sahip kararları 22 Aralık, ikinci tur) — dal: `feature/ilk-kurulum`
+
+Giriş/misafir → şirket yoksa şirket adı ekranı → `createCompany` → ekonomi → başlangıç filosu ve tesisi → merkez seçimi → rehber. Şirketi olan ad ekranını görmez. Açılışta rehber artık hoş geldinden önce açılmaz.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İK.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | Yeşil: `MapCompanySetupTests` (12), `ClientCompanySetupPureTests` (6), `ClientCompanySetupSessionTests` (5), `ClientEmulatorFirstRunCommandsTests`, `CompanyNamePureTests`, `CompanyNamePanelTests` (844×390 ve 1920×1080 dahil), `AppFirstRunStartupTests` (5), `AppFirstRunCompanyTests` (6), `AppTutorialTests.AnyOpen_FollowsTheGuideOnEveryScreen`, `CompanyCardTests.CreatedCompanyName_ShowsAsTheBackendStoredIt` (2) | `feature/ilk-kurulum` |
+| İK.2 | Emülatörle (backend `feature/sirket-adi` ile), yeni kurulum (PlayerPrefs ve Auth emülatörü temiz): Play → hoş geldin → **Misafir olarak devam et** | Hoş geldinden önce rehber açılmaz. Sonra şirket adı kartı açılır, alanda "Star Logistics" (tr: "Yıldız Lojistik"). **Devam** → kart "Şirketin kuruluyor…" der, Functions günlüğünde sırayla `createCompany`, `initializeCompanyEconomy`, `provisionCompanyStarterFleet`, `provisionCompanyStarterFacility` birer kez; kart kapanır, merkez seçimi açılır; seçimden sonra rehber | `feature/ilk-kurulum` |
+| İK.3 | İK.2'de **Devam**'dan önce alana `Ab` yaz | "Ad en az 3 karakter olmalı." (en: "The name needs at least 3 characters."); yazı alanda kalır; düzeltip Devam → şirket kurulur. `Ab@c` → "Yalnız harf, rakam ve boşluk."; 21+ karakter → "Ad en fazla 20 karakter olabilir." | `feature/ilk-kurulum` |
+| İK.4 | İK.2'den sonra Stop/Play | Ad ekranı çıkmaz (şirket var); merkez seçildiyse hiçbir ilk kurulum ekranı çıkmaz; Functions günlüğünde yalnız okumalar, yeni komut yok. Şirket sekmesinde ad görünür | `feature/ilk-kurulum` |
+| İK.5 | Emülatörsüz Play | Ad ekranı çıkmaz, demo eskisi gibi; rehber hemen gelir (Firebase "Offline": bekleme yok); Console'da yeni hata yok | `feature/ilk-kurulum` |
+| İK.6 | Yeni şirkette İşler sekmesi | Teklif yoksa boş: teklifleri `npm run seed:emulator-offers` (onaylı test kullanıcısı) üretir; istemci `generateCompanyContractOffers` göndermez | `feature/ilk-kurulum` |
