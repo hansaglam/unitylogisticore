@@ -375,8 +375,16 @@ namespace LogistiCore.Tests
             for (var i = 0; i < AppSettingsPanel.AccountRowCount; i++)
                 accountButtons += panel.AccountButton(i).gameObject.activeSelf ? 1 : 0;
             Assert.GreaterOrEqual(accountButtons, 1, "Delete account at least");
-            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f + (accountButtons - 1) * 1.2f;
+            // v2.0 B3 (341c4fe): the Notifications row sits under the effects row in the left column, in the first of
+            // those extra bands, so there is always at least one (a player with Delete account alone included).
+            Assert.IsTrue(panel.NotificationsRow.gameObject.activeSelf, "the Notifications row");
+            var extraBands = Mathf.Max(accountButtons - 1, 1);
+            var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f + extraBands * 1.2f;
             Assert.AreEqual(row * units, card.rect.height, 0.5f, "card height at " + screen);
+            Assert.AreEqual(Top(panel.EffectsRow) + row * 1.2f, Top(panel.NotificationsRow), 0.5f, "Notifications a row and a gap under Effects at " + screen);
+            Assert.AreEqual(row, panel.NotificationsRow.rect.height, 0.5f);
+            Assert.AreEqual(oldRowWidth, panel.NotificationsRow.rect.width, 0.5f, "Notifications row as wide as the others at " + screen);
+            Assert.LessOrEqual(Top(panel.NotificationsRow) + row, card.rect.height + 0.5f, "inside the rows at " + screen);
             Assert.LessOrEqual(panel.CardRect.sizeDelta.y, canvasH * 0.94f + 0.5f);
             Assert.LessOrEqual(card.rect.width, canvasW * 0.9f + 0.5f, "card fits the width at " + screen);
 
