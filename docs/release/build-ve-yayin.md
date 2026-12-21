@@ -85,6 +85,21 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 
 Bugünkü beklenen rapor (21 Aralık): Version ve iki id OK; versionCode, iOS build, keystore, team id, splash, environment, iki ikon MISSING; target device DECIDE.
 
+## 4b. Uygulama ikonu (İ9): seçime hazır, seçilmedi
+
+Üç konsept (`docs/design/vitrin/icon`) `python3 -I tools/copy-app-icons.py` ile `Assets/Game/AppIcon/` altına kopyalandı (`--check` farkı denetler). **Henüz hiçbir ikon Player Settings'e atanmadı.**
+
+| Klasör | iOS | Android Legacy/Round | Android Adaptive |
+| --- | --- | --- | --- |
+| `A-Dock/` (favori) | `ios-marketing-1024.png` | `android-legacy-512.png` | `android-adaptive-background-432.png`, `-foreground-432.png`, `-monochrome-432.png` |
+| `B-Monogram/` | `ios-marketing-1024.png` | `android-legacy-512.png` | **yok** |
+| `C-Crate/` | `ios-marketing-1024.png` | `android-legacy-512.png` | **yok** |
+
+- Adaptive katmanlar yalnız favori (A) için çizilmişti; B ya da C seçilirse katmanlar `vitrin_gen.py` (`FAVOURITE`, Pillow gerekir) ile yeniden üretilir ve kopyalama betiği yeniden çalıştırılır. Bunu yapmadan B/C uygulanırsa menü Adaptive alanını boşaltır; Android 8+ başlatıcıları o zaman legacy ikonu kendi maskesine sığdırır (kenarlarda beyaz/küçük görünebilir).
+- Diğer boyutlar (iOS 180/120/…, Android mdpi…xxxhdpi) ayrı dosya olarak üretilmedi: menü her alana en büyük dosyayı atar, Unity build'de ölçekler.
+- Sahibi seçince Unity'de **LogistiCore → Release → Apply App Icon → A (Dock) / B (Monogram) / C (Crate)** çalıştırır. Menü onay ister, yalnız iOS ve Android ikon alanlarını yazar (`ProjectSettings.asset`), Console'a hangi dosyanın hangi alana gittiğini yazar. Android Build Support kurulu değilse Android atlanır ve raporda yazar.
+- Adaptive katman sırası Unity'nin iç `customLayerLabels` değerinden yansımayla okunur; okunamazsa Unity'nin varsayılan sırası (Background, Foreground) kullanılır. Bu sıra Android modülü kurulu bir editörde doğrulanmadı (bu makinede 6000.3.23f1 altında `PlaybackEngines/AndroidPlayer` bulunamadı): Player Settings → Android → Icon'da arka planın arkada, işaretin önde olduğuna bir kez bakın.
+
 ## 5. Sürüm numarası kuralı
 
 - **Görünen sürüm** (`bundleVersion`, iOS CFBundleShortVersionString / Android versionName): `MAJOR.MINOR.PATCH`. v2.0 → `2.0.0`, düzeltme → `2.0.1`, Ocak güncellemesi → `2.1.0`.

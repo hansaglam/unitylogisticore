@@ -1272,3 +1272,16 @@ Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu,
 | İ9S.2 | Player Settings > Other Settings > Version | `2.0.0` (iOS ve Android) | `feat/i9-surum-build` |
 | İ9S.3 | **LogistiCore/Release/Check Release Settings** | Console'da tek sarı rapor: Version, Android application id, iOS bundle id OK; versionCode, iOS build, keystore, team id, splash, environment, iOS/Android ikon MISSING; iOS target device DECIDE. Şifre hiçbir yerde görünmez | `feat/i9-surum-build` |
 | İ9S.4 | Menüden sonra `git status` | `ProjectSettings/` değişmemiş (menü salt okunur) | `feat/i9-surum-build` |
+
+#### İ9 ikon (ui). Üç uygulama ikonu konsepti projede, seçim yapılmadı — dal: `feat/i9-surum-build`
+
+`tools/copy-app-icons.py` üç konsepti `Assets/Game/AppIcon/<A-Dock|B-Monogram|C-Crate>/` altına kopyaladı (iOS 1024, Android legacy 512; Android adaptive katmanları yalnız A'da). Player Settings'te ikon atanmadı. Yeni menü **LogistiCore/Release/Apply App Icon/A (Dock) | B (Monogram) | C (Crate)** yalnız sahibi çalıştırınca ve onaylayınca `ProjectSettings.asset` yazar (ayrıntı `docs/release/build-ve-yayin.md` bölüm 4b).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9I.1 | Unity açılınca Console | `Assets/Game/AppIcon` içe aktarılırken hata/uyarı yok; `.meta` dosyaları değişmiyor (`git status` temiz) | `feat/i9-surum-build` |
+| İ9I.2 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AppIconPlanTests` yeşil (6 test) | `feat/i9-surum-build` |
+| İ9I.3 | Project penceresinde `Assets/Game/AppIcon/A-Dock/ios-marketing-1024.png` | Inspector: Texture Type Default, Mip Maps kapalı, Compression None, Non-Power of 2 None | `feat/i9-surum-build` |
+| İ9I.4 | (Seçim yapıldığında) **LogistiCore/Release/Apply App Icon/<seçilen>** → Apply | Console'da iOS Application/Settings/Notifications/Spotlight/Marketing ve Android Legacy/Round/Adaptive satırları; Player Settings → iOS/Android → Icon alanları dolu. Android'de Adaptive'in arka planı arkada, işaret önde | `feat/i9-surum-build` |
+| İ9I.5 | Ardından **LogistiCore/Release/Check Release Settings** | iOS app icon ve Android app icon OK; `git diff ProjectSettings` yalnız ikon satırlarını gösterir, sahibi commit eder | `feat/i9-surum-build` |
+| İ9I.6 | Cancel ile çık | Hiçbir şey değişmez | `feat/i9-surum-build` |
