@@ -55,6 +55,8 @@ selectedAt, updatedAt: Timestamp          server zamanı
 
 Açık şehirler = 8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ `unlockedCityIds`. Belge yoksa oyuncunun merkezi yoktur; açık şehirler yalnız 8 başlangıç şehridir. Belge yalnız `selectHeadquarters` (§6a) ile oluşur. Bozuk belge `FAILED_PRECONDITION`; onarılmaz.
 
+Teklif üretimi §8'e bakar: açık şehir süzgeci yalnız merkezi olan oyuncuya uygulanır; merkezi olmayan oyuncunun teklifleri 81 ilin hepsini kullanabilir.
+
 ## 6a. selectHeadquarters (Ş3 — IMPLEMENTED, emülatör)
 
 Gen 2 callable, komut hız sınırlı, zarf BACKEND-03 (`{protocolVersion:1, idempotencyKey, payload}`; aynı anahtar özgün sonucu döndürür). Payload yalnız `{cityId}` (`tr-NN-ad`, değilse `INVALID_ARGUMENT`). 81 ilin hepsi seçilebilir (başlangıç şehirleri dahil); para alınmaz. **Oyuncu başına bir kez**, geri alınmaz.
