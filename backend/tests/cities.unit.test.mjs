@@ -166,3 +166,12 @@ test('getMyCityState: 81 cities, terms from the model; no HQ means the 8 start c
   await assert.rejects(corrupt.read(), code('FAILED_PRECONDITION'));
   await assert.rejects(C.readMyCityState(corrupt.db, { uid: UID }, { protocolVersion: 1, cityId: 'x' }), code('INVALID_ARGUMENT'));
 });
+
+test('legacyCityId: start cities back to their old dev id, every other id unchanged (Ş5 pinning)', async () => {
+  const { legacyCityId, canonicalCityId } = await import('../functions/lib/roadNetworkModel.js');
+  assert.equal(legacyCityId('tr-06-ankara'), 'ankara');
+  assert.equal(legacyCityId('tr-50-nevsehir'), 'tr-50-nevsehir');
+  assert.equal(legacyCityId('ankara'), 'ankara');
+  for (const id of network.cities.map(c => c.id)) assert.equal(canonicalCityId(legacyCityId(id)), id, id);
+  assert.equal(network.cities.filter(c => legacyCityId(c.id) !== c.id).length, 8);
+});

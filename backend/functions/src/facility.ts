@@ -17,6 +17,7 @@ import { assertLocalEnvironment } from "./localEnvironment";
 import { readOffline, readOfflineStaff, writeOfflineRebase } from "./offlineEarnings";
 import { offlineRulesHash, validateOfflineRules } from "./offlineEarningsModel";
 import { NO_WAREHOUSE, WarehouseInputs } from "./warehouseBonus";
+import { legacyCityId } from "./roadNetworkModel";
 
 /** Emulator onboarding ids. Not a production publish; documents are seeded by local fixtures only. */
 export const LOCAL_DEV_FACILITY_VERSION = "lc_dev_facility_v4";
@@ -64,11 +65,15 @@ export type ReadyFacility = Extract<Awaited<ReturnType<typeof readFacility>>, { 
 
 /** Warehouse bonus facts (SETTLEMENT_CONTRACT Gün 5): read-only, no materialize. Not provisioned = no facility, no bonus.
  * Ramps and the cold room count only once claimed (FACILITY_CONTRACT §0.9), so the result does not depend on the clock.
+ * Ş5 (CITY_UNLOCK_CONTRACT §10a): with a headquarters the facility's city is the HQ; without one (every player before Ş3)
+ * it stays the catalog's starterCityId (Ankara). A start-city HQ is pinned in its old id form ("ankara"), so an Ankara HQ
+ * quotes byte for byte as today; road terms canonicalize the id anyway.
  */
-export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>): WarehouseInputs {
+export function warehouseInputs(facility: Awaited<ReturnType<typeof readFacility>>, headquartersCityId: string | null = null): WarehouseInputs {
   if (!facility.ready) return NO_WAREHOUSE;
   const capacity = facilityCapacity(facility.catalog, facility.facility.structures);
-  return { facilityCityId: facility.facility.facilityCityId, loadingDocks: capacity.loadingDocks, coldRoom: capacity.coldRoom };
+  const facilityCityId = headquartersCityId === null ? facility.facility.facilityCityId : legacyCityId(headquartersCityId);
+  return { facilityCityId, loadingDocks: capacity.loadingDocks, coldRoom: capacity.coldRoom };
 }
 
 /** Reads claim+ledger uniqueness for a trusted source, then returns the write-only economy plan. */

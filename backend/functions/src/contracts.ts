@@ -18,6 +18,7 @@ import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { assertLogisticsRepinComplete } from "./repinCatalog";
 import { readFacility, warehouseInputs } from "./facility";
 import { warehouseInputsOf } from "./warehouseBonus";
+import { readCityState } from "./cities";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
@@ -102,8 +103,10 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       if((await tx.get(poolRef(state,epoch))).exists) invalid();
       // Warehouse bonus facts are read before the trusted clock; a corrupt facility rejects the whole pool.
       const facility=config.warehouseBonusPolicy?await readFacility(tx,db,state):undefined;
+      // Ş5 (CITY_UNLOCK_CONTRACT §10a): the bonus city is the HQ when one was selected; a corrupt city state rejects the pool.
+      const cities=facility?await readCityState(tx,state):null;
       const now=clockTime(clock);
-      const warehouse=facility?warehouseInputs(facility):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
+      const warehouse=facility?warehouseInputs(facility,cities?.headquartersCityId??null):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
       if(epochFor(now,config.epochDurationMs)!==epoch || now>=expiry) throw new CommandError("OFFER_EXPIRED");
       const currentMarketEpoch=market?marketEpoch(now,market.periodMs):undefined;
       if(currentMarketEpoch!==undefined){

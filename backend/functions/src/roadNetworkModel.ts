@@ -272,3 +272,8 @@ const LEGACY_TO_ID = new Map(TR_CITY_ROWS.flatMap(r => r[6] === null ? [] : [[r[
 export function canonicalCityId(id: string): string {
   return LEGACY_TO_ID.get(id) ?? id;
 }
+const ID_TO_LEGACY = new Map(TR_CITY_ROWS.flatMap(r => r[6] === null ? [] : [[r[0], r[6]] as const]));
+/** The inverse: a start city's İ2 id ("tr-06-ankara") as its old dev id ("ankara"); every other id unchanged. */
+export function legacyCityId(id: string): string {
+  return ID_TO_LEGACY.get(id) ?? id;
+}
