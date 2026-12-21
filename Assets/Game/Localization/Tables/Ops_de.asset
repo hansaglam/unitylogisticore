@@ -2070,6 +2070,10 @@ MonoBehaviour:
     m_Localized: "Kostenlos dazu: {0}, {1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Schalte diese Stadt frei, um hier Auftr\xE4ge anzunehmen"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

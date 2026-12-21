@@ -601,6 +601,9 @@ namespace LogistiCore.Localization
         // Akış 7: the HQ screen's free-neighbour preview, from getMyCityState headquartersOptions
         public const string HqFreePreview = "ops.hq.free_preview";
 
+        // Akış 10: a locked city's panel instead of the jobs list (loaded or not)
+        public const string CityLockedJobs = "ops.city.locked_jobs";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1111,6 +1114,7 @@ namespace LogistiCore.Localization
             CityUnlockAtLevel,
             JobsCityBonusShort,
             HqFreePreview,
+            CityLockedJobs,
         };
 
         public readonly struct Line
@@ -1639,6 +1643,7 @@ namespace LogistiCore.Localization
             new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
             new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
             new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
+            new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
         };
 
         public static string CommandErrorKey(string detailsCode)

@@ -2073,6 +2073,10 @@ MonoBehaviour:
     m_Localized: "\xDCcretsiz a\xE7\u0131lacak: {0}, {1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Bu \u015Fehri a\xE7\u0131nca buradan i\u015F alabilirsin"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

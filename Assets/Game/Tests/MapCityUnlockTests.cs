@@ -126,6 +126,7 @@ namespace LogistiCore.Tests
                 Object.DestroyImmediate(_root);
             _root = null;
             MapCityStore.ClearOverride();
+            MapJobsStore.ClearOverride();
             MapCityBanners.ResetForTests();
             MapDispatch.ResetForTests();
             if (LocaleService.IsReady)
@@ -205,6 +206,31 @@ namespace LogistiCore.Tests
             {
                 MapCompanyStore.ClearTrusted();
             }
+        }
+
+        /// <summary>
+        /// Owner addition 10: a locked city's panel said "İşler yüklenmedi" where its jobs would be. It now says how to
+        /// get them, whether the jobs read has arrived or not; an open city keeps its own lines.
+        /// </summary>
+        [TestCase(LocaleCodes.English, "Unlock this city to take jobs from here")]
+        [TestCase(LocaleCodes.Turkish, "Bu şehri açınca buradan iş alabilirsin")]
+        [TestCase(LocaleCodes.German, "Schalte diese Stadt frei, um hier Aufträge anzunehmen")]
+        public void LockedCity_SaysUnlockingBringsItsJobs_NotThatJobsAreNotLoaded(string code, string line)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(code));
+            MapJobsStore.ClearOverride();
+            var panel = Panel("tr-35-izmir");
+            Assert.IsTrue(panel.Locked);
+            Assert.AreEqual(line, panel.EmptyText, "no jobs read");
+
+            MapJobsStore.Override(MapJobsFixtures.Empty());
+            panel.Present("tr-35-izmir");
+            Assert.AreEqual(line, panel.EmptyText, "an empty jobs read");
+
+            MapJobsStore.ClearOverride();
+            var open = Panel("tr-50-nevsehir");
+            Assert.IsFalse(open.Locked);
+            Assert.AreNotEqual(line, open.EmptyText, "an open city keeps its own line");
         }
 
         static ClientEconomyState Economy(int level)

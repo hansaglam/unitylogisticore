@@ -724,8 +724,11 @@ namespace LogistiCore.Map
             PreviewSelected();
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
-            _emptyFull = !ready ? Line(OpsContent.CityOffersUnavailable)
-                : offers.Count == 0 ? Line(_locked ? OpsContent.CityLockedEmpty : OpsContent.CityOffersEmpty)
+            // Akış 10 (owner): a locked city has no jobs for the player yet, read or not: it says how to get them,
+            // never "Jobs aren't loaded".
+            _emptyFull = _locked && offers.Count == 0 ? Line(OpsContent.CityLockedJobs)
+                : !ready ? Line(OpsContent.CityOffersUnavailable)
+                : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty)
                 : "";
             _moreFull = offers.Count > MaxOfferRows
                 ? MapDispatchCopy.Format(Line(OpsContent.CityOffersMore), (offers.Count - MaxOfferRows).ToString(culture), culture)

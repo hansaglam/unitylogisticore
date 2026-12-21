@@ -2067,6 +2067,10 @@ MonoBehaviour:
     m_Key: ops.hq.free_preview
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000041
+    m_Key: ops.city.locked_jobs
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

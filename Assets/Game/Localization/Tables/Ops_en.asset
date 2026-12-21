@@ -2070,6 +2070,10 @@ MonoBehaviour:
     m_Localized: "Opens free: {0}, {1}"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Unlock this city to take jobs from here"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
