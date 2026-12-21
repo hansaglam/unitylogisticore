@@ -110,6 +110,11 @@ namespace LogistiCore.Map
         readonly Rect[] _placedObstacles = new Rect[4 + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
+        // Owner, 21 Dec: the HUD a name may never sit under (the top chips' band and the floating tab bar); a name
+        // there hides and its dot stays (MapCityLabelLod.HideUnderChrome).
+        readonly Rect[] _chrome = new Rect[2];
+        Rect _tabBarRect;
+        bool _hasTabBar;
         bool[] _eligible;
         int[] _order;
         int[] _tier;
@@ -1078,13 +1083,18 @@ namespace LogistiCore.Map
 
         internal static Rect LabelViewport(float width, float height, Rect safe, bool contextOpen)
         {
+            return MapCommandLayout.Evaluate(width, height, LabelSafe(width, height, safe), contextOpen).Viewport;
+        }
+
+        /// <summary>The safe area the names are laid out in; an implausible one (an Editor view's) is the whole screen.</summary>
+        static Rect LabelSafe(float width, float height, Rect safe)
+        {
             var widthFits = safe.width >= width * 0.82f && safe.width <= width + 1.5f;
             var heightFits = safe.height >= height * 0.8f && safe.height <= height + 1.5f;
             var inside = safe.xMin >= -1f && safe.yMin >= -1f && safe.xMax <= width + 1.5f && safe.yMax <= height + 1.5f;
-            if (!widthFits || !heightFits || !inside)
-                safe = new Rect(0f, 0f, Mathf.Max(1f, width), Mathf.Max(1f, height));
-
-            return MapCommandLayout.Evaluate(width, height, safe, contextOpen).Viewport;
+            return !widthFits || !heightFits || !inside
+                ? new Rect(0f, 0f, Mathf.Max(1f, width), Mathf.Max(1f, height))
+                : safe;
         }
 
         /// <summary>
@@ -1170,7 +1180,8 @@ namespace LogistiCore.Map
             EnsureLabelCache();
             RefreshPlates(unit);
             RefreshOrder();
-            var viewport = LabelViewport(width, height, PosedSafeArea ?? Screen.safeArea, ContextOpen());
+            var safe = PosedSafeArea ?? Screen.safeArea;
+            var viewport = LabelViewport(width, height, safe, ContextOpen());
             var namesShell = Shell();
             if (namesShell != null)
                 viewport = namesShell.KeepNamesOut(viewport);
@@ -1212,6 +1223,12 @@ namespace LogistiCore.Map
 
             var clear = NameClearRadius(_point);
             MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount, clear, _reach);
+            // No name under the top chips or the tab bar, not even the selected one pushed into the viewport.
+            MapPlayArea.Chrome(width, height, LabelSafe(width, height, safe), _point, out _chrome[0], out _);
+            var chromeCount = 1;
+            if (_hasTabBar)
+                _chrome[chromeCount++] = _tabBarRect;
+            MapCityLabelLod.HideUnderChrome(n, _labelOpen, _labelCenter, _labelHalf, _labelSide, _chrome, chromeCount);
             for (var i = n; i < labels.Length; i++)
                 _labelOpen[i] = false;
 
@@ -1327,11 +1344,23 @@ namespace LogistiCore.Map
                         _obstacles[_obstacleCount++] = list;
                 }
 
-                if (shell.TryTabBarScreenRect(width, height, out var bar))
-                    _obstacles[_obstacleCount++] = bar;
                 if (shell.TryStatusScreenRect(width, height, out var chip))
                     _obstacles[_obstacleCount++] = chip;
             }
+
+            // The tab bar as the shell last laid it out; in play mode, before the shell is found or the bar is laid
+            // out for this screen, where the bar's own layout puts it (MapPlayArea.Chrome), so a name never sits
+            // under it while the lookup catches up (owner, 21 Dec).
+            _hasTabBar = shell != null && shell.TryTabBarScreenRect(width, height, out _tabBarRect);
+            if (!_hasTabBar && Application.isPlaying)
+            {
+                var safe = LabelSafe(width, height, PosedSafeArea ?? Screen.safeArea);
+                MapPlayArea.Chrome(width, height, safe, UiScale.Screen(height), out _, out _tabBarRect);
+                _hasTabBar = true;
+            }
+
+            if (_hasTabBar)
+                _obstacles[_obstacleCount++] = _tabBarRect;
 
             // Road event icons, where the sea names already keep off them.
             var events = MapRoadEventLayer.Current;
@@ -1409,7 +1438,8 @@ namespace LogistiCore.Map
             // panel too (found in visual identity step 5, when the panel became glass). Look again, a few times a
             // second at most, until it is there.
             var frame = Time.frameCount;
-            if (_shellSearched && frame - _shellSearchFrame < ShellSearchFrames)
+            // A count that went back (Play entered with Reload Domain off) is a reason to look again, not to wait.
+            if (_shellSearched && frame >= _shellSearchFrame && frame - _shellSearchFrame < ShellSearchFrames)
                 return null;
 
             _shellSearched = true;

@@ -455,6 +455,74 @@ namespace LogistiCore.Tests
             });
         }
 
+        /// <summary>
+        /// Owner, 21 Dec: at 844×390 with the map moved as far north as it goes, Mersin, Adana, Gaziantep, Şanlıurfa
+        /// and Antalya were drawn under the tab bar. With all 81 cities (as in play mode), on 844×390 and 1920×1080:
+        /// moved north, no name overlaps the tab bar or the top chips' band and every dot still shows; back at the
+        /// opening, every name that showed before shows again. Engine-free twin: <see cref="MapCityNameChromeTests"/>.
+        /// </summary>
+        [Test]
+        public void Names_HideUnderTheTabBarAndTheTopChips_WhenTheMapIsMovedNorth_AndComeBack()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                layer.CompleteCities();
+                Assert.AreEqual(MapCities.All.Length, layer.MarkerCount, "every city, as in play mode");
+                for (var i = 0; i < layer.MarkerCount; i++)
+                    layer.ReceiveCityName(i, MapCities.All[i].NameTr);
+
+                for (var s = 0; s < 2; s++)
+                {
+                    var width = (int)Screens[s].x;
+                    var height = (int)Screens[s].y;
+                    var label = width + "x" + height;
+                    Pose(shell, bar, layer, camera, canvas, s);
+                    var aspect = width / (float)height;
+                    MapCameraRig.TurkeyOpening(aspect, width, height, Safes[s], UiScale.Screen(height), out var opening, out var size);
+                    camera.orthographicSize = size;
+                    camera.transform.position = new Vector3(opening.x, opening.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    var before = new bool[layer.MarkerCount];
+                    var shown = 0;
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                    {
+                        before[i] = layer.TryLabelCenter(i, out _);
+                        if (before[i])
+                            shown++;
+                    }
+
+                    Assert.GreaterOrEqual(shown, 4, label + " names show at the opening");
+
+                    MapPlayArea.Bounds(out _, out var max);
+                    var north = MapPlayArea.Clamp(new Vector2(opening.x, max.y), size, aspect);
+                    camera.transform.position = new Vector3(north.x, north.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    Assert.IsTrue(shell.TryTabBarScreenRect(width, height, out var tabs), label + " the tab bar is laid out");
+                    var chips = MapCommandLayout.Evaluate(width, height, Safes[s], false).Header;
+                    var underBar = 0;
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                    {
+                        var id = IdAt(layer, i);
+                        Assert.IsTrue(layer.DotOf(i).enabled, label + " north: " + id + " keeps its dot");
+                        Assert.IsTrue(layer.TryMarkerScreen(i, out var dot), id);
+                        if (tabs.Contains(dot))
+                            underBar++;
+                        if (!layer.TryLabelRect(id, out var name))
+                            continue;
+                        Assert.IsFalse(name.Overlaps(tabs), label + " north: " + id + " sits under the tab bar " + name + " " + tabs);
+                        Assert.IsFalse(name.Overlaps(chips), label + " north: " + id + " sits under the top chips " + name + " " + chips);
+                    }
+
+                    Assert.Greater(underBar, 0, label + " north: some dots are at the tab bar");
+
+                    camera.transform.position = new Vector3(opening.x, opening.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                        Assert.AreEqual(before[i], layer.TryLabelCenter(i, out _), label + " back at the opening: " + IdAt(layer, i) + " shown");
+                }
+            });
+        }
+
         [Test]
         public void SeaNames_NeverSitUnderTheTabBar_ThreeSizes()
         {

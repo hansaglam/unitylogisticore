@@ -183,14 +183,37 @@ namespace LogistiCore.Map
 
             var edge = UiMetrics.Edge * point;
             var gap = HudGapPoints * point;
-            var band = Mathf.Min(UiMetrics.TopBand * point, safe.height * 0.34f);
-            var top = safe.yMax - band - gap;
-            var bottom = Mathf.Max(safe.yMin, edge) + UiMetrics.TabBarHeight * point + gap;
+            Chrome(width, height, safe, point, out var topBand, out var tabBar);
+            var top = topBand.yMin - gap;
+            var bottom = tabBar.yMax + gap;
             var left = safe.xMin + edge;
             var right = safe.xMax - edge;
             if (top - bottom < 48f || right - left < 48f)
                 return safe;
             return Rect.MinMaxRect(left, bottom, right, top);
+        }
+
+        /// <summary>
+        /// The HUD that floats over the map, in screen pixels, as <see cref="FreeMap"/> leaves it out: the top chips'
+        /// band (brand, region, level, wallet, settings: <see cref="UiMetrics.TopBand"/>, at most 34 % of the safe
+        /// height, across the safe width and up to the screen's top) and the floating tab bar as
+        /// <see cref="AppTabBarLayout"/> places it with the panel closed (<see cref="UiMetrics.TabBarWidth"/> by
+        /// <see cref="UiMetrics.TabBarHeight"/>, centred in the safe area, 8 pt above the lower edge or on the safe
+        /// area's edge). City names hide where they would sit under either (owner, 21 Dec). Pure, no allocation.
+        /// </summary>
+        public static void Chrome(float screenWidth, float screenHeight, Rect safeArea, float point, out Rect topBand, out Rect tabBar)
+        {
+            var width = Mathf.Max(1f, screenWidth);
+            var height = Mathf.Max(1f, screenHeight);
+            var safe = safeArea.width < 1f || safeArea.height < 1f ? new Rect(0f, 0f, width, height) : safeArea;
+            if (point < 1f)
+                point = 1f;
+
+            var edge = UiMetrics.Edge * point;
+            var band = Mathf.Min(UiMetrics.TopBand * point, safe.height * 0.34f);
+            topBand = Rect.MinMaxRect(safe.xMin, safe.yMax - band, safe.xMax, Mathf.Max(safe.yMax, height));
+            var barWidth = Mathf.Min(UiMetrics.TabBarWidth * point, Mathf.Max(1f, safe.width - edge * 2f));
+            tabBar = new Rect(safe.xMin + (safe.width - barWidth) * 0.5f, Mathf.Max(safe.yMin, edge), barWidth, UiMetrics.TabBarHeight * point);
         }
 
         /// <summary>
