@@ -716,7 +716,7 @@ Sahibin 21 Aralık kararı; sözleşme [CITY_UNLOCK_CONTRACT](../api-contracts/C
 | 4 | 2 | 24.800 | 49.600 | 8 |
 | **Toplam** | **73** | | **942.400** | |
 
-73 şehrin hepsi parayla açılırsa ilk sevkiyat bonuslarının toplamı 236.000 LGC'dir (ücretsiz açılan 2 komşunun bonusu ayrıca verilir; merkezin bonusu açık karar 2'ye bağlı).
+73 şehrin hepsi parayla açılırsa ilk sevkiyat bonuslarının toplamı 236.000 LGC'dir (ücretsiz açılan 2 komşunun bonusu ayrıca verilir, kendi fiyatlarının %25'i; merkez bonus almaz — 21 Aralık kararı 2).
 
 Etki (yorum, simülasyon değil): Gün 1 kasası 4.845 LGC (8a) ile 1. halkanın en ucuz şehri (6.200) seviye 2'de ve ilk birkaç günde açılabilir; 4. halka 8. seviyeyi ve 24.800 LGC'yi ister. İ6 simülasyonu teklifleri Ankara'dan ve bütün iller arasında üretir; Ş6 sonrası teklifler yalnız açık şehirler arasında olacağından kazanç tabloları Ş6 ile yeniden koşulmalıdır (`tools/i6-sim`).
 
