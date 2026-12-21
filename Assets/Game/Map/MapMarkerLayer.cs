@@ -776,6 +776,7 @@ namespace LogistiCore.Map
 
                     if (_iconSprite == null && view.Core != null)
                         _iconSprite = view.Core.sprite;
+                    view.Lock = LockOf(marker);
                 }
 
                 _views[i] = view;
@@ -818,6 +819,24 @@ namespace LogistiCore.Map
                         color = MapCityMarks.Preview;
                     color.a *= shown;
                     view.Core.color = color;
+                }
+            }
+
+            if (view.Lock != null)
+            {
+                var locked = visible && mark == MapCityMark.Locked && view.Lock.sprite != null;
+                if (view.Lock.enabled != locked)
+                    view.Lock.enabled = locked;
+                if (locked)
+                {
+                    // The dot's sprite spans its points; the lock spans LockPoints, over it (akış 8).
+                    var dotUnits = view.Core != null && view.Core.sprite != null ? view.Core.sprite.bounds.size.x * view.Core.transform.localScale.x : 1f;
+                    var lockUnits = Mathf.Max(0.0001f, view.Lock.sprite.bounds.size.x);
+                    var s = MapCityMarks.LockPoints / points * dotUnits / lockUnits;
+                    view.Lock.transform.localScale = new Vector3(s, s, 1f);
+                    var ink = MapCityMarks.LockInk;
+                    ink.a *= shown;
+                    view.Lock.color = ink;
                 }
             }
 
@@ -925,6 +944,35 @@ namespace LogistiCore.Map
             var color = MapCityMarks.Ring;
             color.a = alpha;
             ring.color = color;
+        }
+
+        /// <summary>
+        /// Akış 8: the marker's lock (Material Symbols "lock"), made once per marker and never saved with the scene;
+        /// hidden until the city read says the city is locked.
+        /// </summary>
+        static SpriteRenderer LockOf(MapCityMarker marker)
+        {
+            var existing = marker.transform.Find(LockName);
+            if (existing != null && existing.TryGetComponent<SpriteRenderer>(out var found))
+                return found;
+            var item = new GameObject(LockName);
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(marker.transform, false);
+            var renderer = item.AddComponent<SpriteRenderer>();
+            renderer.sprite = UiIcons.Get(UiIcons.Lock);
+            // Over its dot (20), with the rings, below the vehicles (22).
+            renderer.sortingOrder = 21;
+            renderer.color = MapCityMarks.LockInk;
+            renderer.enabled = false;
+            return renderer;
+        }
+
+        internal const string LockName = "Lock";
+
+        /// <summary>The lock of marker <paramref name="index"/> (tests read whether it shows).</summary>
+        internal SpriteRenderer LockOf(int index)
+        {
+            return _views != null && index >= 0 && index < _views.Length ? _views[index].Lock : null;
         }
 
         SpriteRenderer NewRing(string name, Sprite sprite)
@@ -1158,7 +1206,7 @@ namespace LogistiCore.Map
         {
             return selected
                 ? (MapCityMarks.OuterRingPoints * 0.5f + MapCityMarks.NameGapPoints * 0.5f) * point
-                : (MapCityMarks.Points(mark) * 0.5f + MapCityMarks.NameGapPoints) * point;
+                : (MapCityMarks.ReachPoints(mark) * 0.5f + MapCityMarks.NameGapPoints) * point;
         }
 
         /// <summary>Screen pixels around every other city's dot that a name keeps clear: the largest plain dot and a gap.</summary>
@@ -1671,6 +1719,7 @@ namespace LogistiCore.Map
             public MapCityMarker Marker;
             public SpriteRenderer Core;
             public SpriteRenderer Glow;
+            public SpriteRenderer Lock;
         }
 
         sealed class GroupMark

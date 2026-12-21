@@ -36,6 +36,20 @@ namespace LogistiCore.Map
         public const float WarehousePoints = 12f;
         public const float LockedPoints = 5f;
 
+        /// <summary>
+        /// Owner decision (akış 8): a locked city carries a small lock (Material Symbols "lock") over its faint dot;
+        /// its name stays. Across, in design points, and its ink.
+        /// </summary>
+        public const float LockPoints = 9f;
+
+        public static readonly Color LockInk = new Color(0.72f, 0.80f, 0.86f, 0.9f);
+
+        /// <summary>How far the mark reaches from the city's centre, across: the dot, or the lock over a locked dot.</summary>
+        public static float ReachPoints(MapCityMark mark)
+        {
+            return mark == MapCityMark.Locked ? Mathf.Max(LockedPoints, LockPoints) : Points(mark);
+        }
+
         /// <summary>The warehouse mark's soft halo, across.</summary>
         public const float HaloPoints = 34f;
 

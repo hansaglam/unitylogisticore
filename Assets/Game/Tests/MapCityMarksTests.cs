@@ -419,6 +419,64 @@ namespace LogistiCore.Tests
             });
         }
 
+        /// <summary>
+        /// Owner decision (akış 8): a locked city carries a small Material Symbols lock over its faint dot; an open city
+        /// never does, and without a city read no city does.
+        /// </summary>
+        [Test]
+        public void Dots_LockedCitiesCarryALock_OpenCitiesNever()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                try
+                {
+                    var izmir = layer.IndexOfCity("izmir");
+                    var ankara = layer.IndexOfCity("ankara");
+                    AssertNoLock(layer, -1, "no city read");
+
+                    var cities = new[]
+                    {
+                        new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                        new ClientCityTerms("tr-35-izmir", false, 2, "1240000", 4, false, "310000", false)
+                    };
+                    MapCityStore.Override(MapCitySnapshot.Fixture(new ClientCityState("tr-06-ankara", "city_unlock_v1", "LGC", 2, cities)));
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Locked, layer.MarkOf("izmir"));
+                    var mark = layer.LockOf(izmir);
+                    Assert.IsNotNull(mark);
+                    Assert.IsTrue(mark.enabled, "the locked city shows its lock");
+                    Assert.IsNotNull(mark.sprite);
+                    Assert.AreSame(UiIcons.Get(UiIcons.Lock), mark.sprite, "Material Symbols 'lock'");
+                    Assert.Greater(mark.sortingOrder, layer.DotOf(izmir).sortingOrder, "over its dot");
+                    Assert.AreEqual(HideFlags.DontSave, mark.gameObject.hideFlags & HideFlags.DontSave, "never saved with the scene");
+                    var lockPixels = mark.bounds.size.x / (2f * camera.orthographicSize) * 390f;
+                    Assert.AreEqual(MapCityMarks.LockPoints * UiScale.Screen(390f), lockPixels, 1.5f, "LockPoints across");
+                    AssertNoLock(layer, izmir, "only the locked city");
+                    Assert.IsFalse(layer.LockOf(ankara) != null && layer.LockOf(ankara).enabled, "an open city never");
+
+                    MapCityStore.ClearOverride();
+                    layer.ApplyViewport(844, 390, true);
+                    AssertNoLock(layer, -1, "the read goes, the lock goes");
+                }
+                finally
+                {
+                    MapCityStore.ClearOverride();
+                }
+            });
+        }
+
+        static void AssertNoLock(MapMarkerLayer layer, int except, string what)
+        {
+            for (var i = 0; i < layer.MarkerCount; i++)
+            {
+                if (i == except)
+                    continue;
+                var mark = layer.LockOf(i);
+                Assert.IsFalse(mark != null && mark.enabled, what + ": marker " + i);
+            }
+        }
+
         [Test]
         public void SelectedCity_WearsTwoRings_TheOuterSpreadsOnce_WithoutAllocating()
         {
