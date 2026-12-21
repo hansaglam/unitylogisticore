@@ -28,8 +28,10 @@ namespace LogistiCore.UI
     /// (<see cref="CompanyScoreSource"/>, the signed-in session; the trusted map read in
     /// <see cref="MapCompanyStore"/> as a fallback for level and XP), trucks and drivers from
     /// <see cref="MapFleetStore"/>, the headquarters from the owned facility in <see cref="MapWarehouseStore"/>. The
-    /// XP bar stays empty: getMyEconomyState sends no next-level threshold (as on the top bar). No read sends a
-    /// founding date, so it reads "—".
+    /// XP bar fills from getMyEconomyState's level band (<see cref="ClientEconomyState.LevelProgress"/>: the share of
+    /// the way from this level's floor to the next threshold, full at the last level; empty when the backend sent no
+    /// band). "Founded" is getMyCompanyState's <c>foundedAt</c> as a date in Türkiye time
+    /// (<see cref="LocalizedFormatting.GameDate"/>), never raw ISO; "—" when none was read.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CompanyShell : MonoBehaviour
@@ -64,12 +66,16 @@ namespace LogistiCore.UI
             readonly bool _hasEconomy;
             readonly int _level;
             readonly int _xp;
+            readonly int _floor;
+            readonly int _next;
+            readonly bool _atMax;
+            readonly long _foundedTicks;
             readonly MapFleetStatus _fleetStatus;
             readonly object _fleet;
             readonly string _hq;
             readonly bool _failed;
 
-            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, MapFleetSnapshot fleet, string hq, bool failed)
+            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed)
             {
                 _locale = locale;
                 _hasScore = hasScore;
@@ -79,6 +85,10 @@ namespace LogistiCore.UI
                 _hasEconomy = hasEconomy;
                 _level = hasEconomy ? economy.Level : 0;
                 _xp = hasEconomy ? economy.Xp : 0;
+                _floor = hasEconomy ? economy.LevelFloorXp : 0;
+                _next = hasEconomy ? economy.NextLevelXp : 0;
+                _atMax = hasEconomy && economy.AtMaxLevel;
+                _foundedTicks = foundedTicks;
                 _fleetStatus = fleet.Status;
                 _fleet = fleet.Assets;
                 _hq = hq;
@@ -89,6 +99,7 @@ namespace LogistiCore.UI
             {
                 return _locale == other._locale && _hasScore == other._hasScore && _total == other._total && _weekly == other._weekly
                     && _name == other._name && _hasEconomy == other._hasEconomy && _level == other._level && _xp == other._xp
+                    && _floor == other._floor && _next == other._next && _atMax == other._atMax && _foundedTicks == other._foundedTicks
                     && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed;
             }
         }
@@ -404,12 +415,14 @@ namespace LogistiCore.UI
             var name = string.Empty;
             var hasName = _scoreSource != null && _scoreSource.TryGetName(out name);
             var hasEconomy = TryEconomy(out var economy);
+            var founded = default(System.DateTime);
+            var hasFounded = _scoreSource != null && _scoreSource.TryGetFoundedUtc(out founded);
             var fleet = MapFleetStore.Current;
             var fleetReady = fleet.Status == MapFleetStatus.Ready && fleet.Assets != null;
             var hq = HeadquartersCity();
             var failed = _scoreSource != null && _scoreSource.Failed;
             var labelsMissing = _tileLabels[TileScore].text.Length == 0 || _dailyLabel.text.Length == 0 || _title.text.Length == 0;
-            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, fleet, hq, failed);
+            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed);
             if (!labelsMissing && _hasPresented && key.Same(_presented))
                 return;
             _presented = key;
@@ -431,12 +444,12 @@ namespace LogistiCore.UI
             _level.text = OverlayWidgets.Format(Ops(OpsContent.CompanyLevel), level);
             var xp = hasEconomy && culture != null ? economy.Xp.ToString("N0", culture) : missing;
             _xp.text = OverlayWidgets.Format(Ops(OpsContent.CompanyXp), xp);
-            // getMyEconomyState sends no next-level threshold: the bar keeps its place, empty (as on the top bar).
-            _xpFill.anchorMax = new Vector2(0f, 1f);
+            // The backend's level band; an older backend sends none and the bar keeps its place, empty.
+            _xpFill.anchorMax = new Vector2(hasEconomy ? economy.LevelProgress : 0f, 1f);
             _hqLabel.text = Ops(OpsContent.CompanyHq);
             _hqValue.text = hq.Length > 0 ? hq : missing;
             _foundedLabel.text = Ops(OpsContent.CompanyFounded);
-            _foundedValue.text = missing;
+            _foundedValue.text = hasFounded && culture != null ? LocalizedFormatting.GameDate(founded, culture) : missing;
 
             _dailyLabel.text = Ops(OpsContent.CompanyDaily);
             _soonText = Shell(ShellContent.CompanySoon);

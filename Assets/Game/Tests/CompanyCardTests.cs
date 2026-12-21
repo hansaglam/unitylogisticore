@@ -195,11 +195,11 @@ namespace LogistiCore.Tests
             Assert.AreEqual(missing, shell.ScoreWeeklyText);
             Assert.AreEqual(missing, shell.CompanyNameText);
             Assert.AreEqual(missing, shell.HeadquartersText);
-            Assert.AreEqual(missing, shell.FoundedText, "no read sends a founding date");
+            Assert.AreEqual(missing, shell.FoundedText, "no founding date was read");
             StringAssert.Contains(missing, shell.LevelText);
             StringAssert.Contains(missing, shell.XpText);
             Assert.IsTrue(shell.XpBarVisible, "the bar keeps its place");
-            Assert.AreEqual(0f, shell.XpFill, 1e-4f, "no next-level threshold is read: the bar stays empty");
+            Assert.AreEqual(0f, shell.XpFill, 1e-4f, "no level band was read: the bar stays empty");
             Assert.IsFalse(shell.RetryVisible, "nothing failed");
 
             // The old "Not connected yet" box is gone.
@@ -228,6 +228,55 @@ namespace LogistiCore.Tests
             Assert.AreEqual(281.ToString("N0", culture) + " XP", shell.XpText);
             Assert.AreEqual(1431.ToString("N0", culture), shell.ScoreTotalText);
             Assert.AreEqual(1431.ToString("N0", culture), shell.ScoreWeeklyText);
+        }
+
+        [Test]
+        public void ReadBandAndFoundedAt_FillTheXpBarAndFounded()
+        {
+            var shell = Open(LocaleCodes.Turkish);
+            shell.Apply(844f, 390f, new Rect(0f, 0f, 844f, 390f));
+            var source = CompanyScoreSource.Live(new ClientReadSession());
+            var company = CompanyScoreParserTests.Company();
+            // 22:30 UTC on 1 Dec is 2 Dec in Türkiye.
+            company["foundedAt"] = "2026-12-01T22:30:00.000Z";
+            Assert.IsTrue(source.ApplyResult(company));
+            Assert.IsTrue(source.ApplyEconomy(CompanyLevelBandTests.Economy(2, 40, 10L, 50L)));
+            shell.BindScore(source);
+            Assert.AreEqual(0.75f, shell.XpFill, 1e-4f, "(40 - 10) / (50 - 10)");
+            Assert.AreEqual(new System.DateTime(2026, 12, 2).ToString("d", LocaleService.CurrentCulture), shell.FoundedText, "the date in Türkiye, no time, no raw ISO");
+            Assert.IsTrue(source.TryGetFoundedUtc(out _));
+
+            // A new read moves the bar; the last level is full.
+            Assert.IsTrue(source.ApplyEconomy(CompanyLevelBandTests.Economy(3, 1000, 50L, null)));
+            shell.PresentScore();
+            Assert.AreEqual(1f, shell.XpFill, 1e-4f, "the last level: full");
+
+            // An older backend sends neither: the bar keeps its place, empty, and Founded reads "—".
+            var old = CompanyLevelBandTests.Economy(3, 281, 0, 0);
+            old.Remove("levelFloorXp");
+            old.Remove("nextLevelXp");
+            Assert.IsTrue(source.ApplyEconomy(old));
+            Assert.IsTrue(source.ApplyResult(CompanyScoreParserTests.Company()));
+            shell.PresentScore();
+            Assert.AreEqual(0f, shell.XpFill, 1e-4f);
+            Assert.IsTrue(shell.XpBarVisible);
+            Assert.AreEqual(LocalizedFormatting.Missing, shell.FoundedText);
+        }
+
+        [Test]
+        public void FoundedAt_FollowsTheLanguage()
+        {
+            var shell = Open(LocaleCodes.German);
+            shell.Apply(1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f));
+            var source = CompanyScoreSource.Live(new ClientReadSession());
+            var company = CompanyScoreParserTests.Company();
+            company["foundedAt"] = "2026-12-01T09:30:00.000Z";
+            Assert.IsTrue(source.ApplyResult(company));
+            shell.BindScore(source);
+            Assert.AreEqual(new System.DateTime(2026, 12, 1).ToString("d", LocaleService.CurrentCulture), shell.FoundedText);
+            Assert.IsTrue(LocaleService.TrySelect(LocaleCodes.English));
+            shell.PresentScore();
+            Assert.AreEqual(new System.DateTime(2026, 12, 1).ToString("d", LocaleService.CurrentCulture), shell.FoundedText);
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using System;
 using LogistiCore.Backend;
 
 namespace LogistiCore.UI
@@ -8,7 +9,8 @@ namespace LogistiCore.UI
     /// backend computes every number and the client never adds, derives or ranks them.
     /// The Company card (owner, 21 Dec) also shows who the company is: its name from the same getMyCompanyState
     /// result and its level and XP from getMyEconomyState, read right after it through the same session and gate.
-    /// Without a session (the demo) neither is known: the card shows "—" for them.
+    /// The same reads carry the founding time (<c>foundedAt</c>) and the level band (<c>levelFloorXp</c>,
+    /// <c>nextLevelXp</c>) for the XP bar. Without a session (the demo) none is known: the card shows "—" for them.
     /// </summary>
     public sealed class CompanyScoreSource
     {
@@ -23,6 +25,7 @@ namespace LogistiCore.UI
         bool _loading;
         bool _failed;
         string _name = "";
+        string _foundedAt = "";
         ClientEconomyState _economy;
         bool _hasEconomy;
 
@@ -65,6 +68,12 @@ namespace LogistiCore.UI
         {
             name = _name;
             return _name.Length > 0;
+        }
+
+        /// <summary>getMyCompanyState <c>foundedAt</c> as a UTC instant; false while none was read or the backend sent none.</summary>
+        public bool TryGetFoundedUtc(out DateTime utc)
+        {
+            return ClientReadParser.TryUtcInstant(_foundedAt, out utc);
         }
 
         /// <summary>getMyEconomyState as read (level and XP); false while none was read or the economy is not ready.</summary>
@@ -154,6 +163,7 @@ namespace LogistiCore.UI
                 return false;
             _score = company.CompanyScore;
             _name = company.HasCompany ? company.Name ?? "" : "";
+            _foundedAt = company.HasCompany ? company.FoundedAt : "";
             _has = true;
             return true;
         }
