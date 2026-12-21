@@ -8,12 +8,16 @@ namespace LogistiCore.Backend
 {
     public readonly struct ClientCityReadOutcome
     {
-        public ClientCityReadOutcome(ClientCallableFault fault, ClientCityState state, string serverTime = "")
+        public ClientCityReadOutcome(ClientCallableFault fault, ClientCityState state, string serverTime = "", bool notReady = false)
         {
             Fault = fault;
             State = state;
             ServerTime = serverTime ?? "";
+            NotReady = notReady;
         }
+
+        /// <summary>The backend answered that the company's economy is not ready yet (§7): read again later, not an error.</summary>
+        public bool NotReady { get; }
 
         public ClientCallableFault Fault { get; }
 
@@ -168,6 +172,8 @@ namespace LogistiCore.Backend
         {
             if (!ClientEnvelope.TryParse(raw, out var envelope, out var fault))
                 return new ClientCityReadOutcome(fault, null);
+            if (ClientCityParser.IsNotReady(envelope.Result))
+                return new ClientCityReadOutcome(ClientCallableFault.ServerUnavailable, null, envelope.ServerTime, true);
             if (!ClientCityParser.TryParseState(envelope.Result, out var state))
                 return new ClientCityReadOutcome(ClientCallableFault.MalformedResponse, null);
             return new ClientCityReadOutcome(ClientCallableFault.None, state, envelope.ServerTime);

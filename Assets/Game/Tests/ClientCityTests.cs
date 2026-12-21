@@ -79,6 +79,65 @@ namespace LogistiCore.Tests
             Assert.IsFalse(state.TryGet("tr-99-nowhere", out _));
         }
 
+        /// <summary>
+        /// The backend's implemented getMyCityState and selectHeadquarters (cities.ts, merged with Ş9): extra fields
+        /// (hasCompany, start, headquarters, openCityCount), a headquarters row that carries the catalog bonus with
+        /// firstDeliveryBonusPaid null (never paid there: no bonus), no openedCityIds, and the not-ready answer.
+        /// </summary>
+        [Test]
+        public void State_ParsesTheBackendsImplementedShape()
+        {
+            var raw = new Dictionary<string, object>
+            {
+                { "hasCompany", true }, { "economyReady", true }, { "rulesVersion", "city_unlock_v1" },
+                { "headquartersCityId", "tr-50-nevsehir" }, { "currency", "LGC" }, { "scale", 2L }, { "openCityCount", 11L },
+                {
+                    "cities", new List<object>
+                    {
+                        Backend("tr-01-adana", true, true, false, false, null, null, null, null, null),
+                        Backend("tr-50-nevsehir", true, false, true, false, 1L, "620000", 2L, "155000", null),
+                        Backend("tr-68-aksaray", true, false, false, true, 1L, "620000", 2L, "155000", false),
+                        Backend("tr-02-adiyaman", false, false, false, false, 2L, "1240000", 4L, "310000", false)
+                    }
+                }
+            };
+            Assert.IsTrue(ClientCityParser.TryParseState(raw, out var state));
+            Assert.AreEqual("tr-50-nevsehir", state.HeadquartersCityId);
+            Assert.IsTrue(state.TryGet("tr-50-nevsehir", out var hq));
+            Assert.IsFalse(hq.HasFirstDeliveryBonus, "the headquarters gets no first-delivery bonus (decision 2)");
+            Assert.IsTrue(state.TryGet("tr-68-aksaray", out var free));
+            Assert.AreEqual("155000", free.FirstDeliveryBonusMinor);
+            Assert.IsFalse(free.FirstDeliveryBonusPaid);
+            Row(raw, 2)["firstDeliveryBonusPaid"] = "no";
+            Assert.IsFalse(ClientCityParser.TryParseState(raw, out _), "paid must be a bool or null");
+
+            var notReady = new Dictionary<string, object> { { "hasCompany", true }, { "economyReady", false } };
+            Assert.IsTrue(ClientCityParser.IsNotReady(notReady));
+            Assert.IsFalse(ClientCityParser.TryParseState(notReady, out _));
+            Assert.IsFalse(ClientCityParser.IsNotReady(raw));
+
+            var hqResult = new Dictionary<string, object>
+            {
+                { "headquartersCityId", "tr-50-nevsehir" },
+                { "freeNeighbourCityIds", new List<object> { "tr-68-aksaray", "tr-38-kayseri" } },
+                { "openCityCount", 11L }
+            };
+            Assert.IsTrue(ClientCityParser.TryParseHeadquarters(hqResult, out var parsed));
+            CollectionAssert.AreEqual(new[] { "tr-68-aksaray", "tr-38-kayseri" }, parsed.FreeNeighbourCityIds);
+            Assert.AreEqual(0, parsed.OpenedCityIds.Length);
+        }
+
+        static Dictionary<string, object> Backend(string id, bool open, bool start, bool headquarters, bool free,
+            object ring, object price, object level, object bonus, object paid)
+        {
+            return new Dictionary<string, object>
+            {
+                { "cityId", id }, { "open", open }, { "start", start }, { "headquarters", headquarters },
+                { "freeNeighbour", free }, { "ring", ring }, { "price", price }, { "requiredLevel", level },
+                { "firstDeliveryBonus", bonus }, { "firstDeliveryBonusPaid", paid }
+            };
+        }
+
         [Test]
         public void State_ToleratesUnknownFieldsAndNoHeadquartersYet()
         {

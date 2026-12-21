@@ -164,6 +164,15 @@ namespace LogistiCore.Backend
     /// </summary>
     public static class ClientCityParser
     {
+        /// <summary>§7: <c>{hasCompany, economyReady:false}</c>, a company whose economy is not set up yet. Not a bad read.</summary>
+        public static bool IsNotReady(object result)
+        {
+            return ClientValue.TryMap(result, out var map)
+                && ClientValue.TryBool(ClientValue.Get(map, "economyReady"), out var ready)
+                && !ready
+                && ClientValue.Get(map, "cities") == null;
+        }
+
         public static bool TryParseState(object result, out ClientCityState state)
         {
             state = null;
@@ -226,7 +235,14 @@ namespace LogistiCore.Backend
             if (bonusRaw != null && (!ClientValue.TryString(bonusRaw, out bonus) || !ClientMoney.TryValidate(bonus, currency, scale)))
                 return false;
             ClientValue.TryBool(ClientValue.Get(row, "freeNeighbour"), out var free);
-            ClientValue.TryBool(ClientValue.Get(row, "firstDeliveryBonusPaid"), out var paid);
+            // §7: firstDeliveryBonusPaid is null where the bonus is never paid (start cities, the headquarters), which
+            // still carry the catalog's amount for display: no bonus for this player there.
+            var paidRaw = ClientValue.Get(row, "firstDeliveryBonusPaid");
+            var paid = false;
+            if (paidRaw == null)
+                bonus = "";
+            else if (!ClientValue.TryBool(paidRaw, out paid))
+                return false;
             terms = new ClientCityTerms(cityId, open, ring, price, level, free, bonus, paid);
             return true;
         }
@@ -238,7 +254,12 @@ namespace LogistiCore.Backend
                 return false;
             if (!ClientValue.TryString(ClientValue.Get(map, "headquartersCityId"), out var hq) || !IsCityId(hq))
                 return false;
-            if (!TryIds(ClientValue.Get(map, "openedCityIds"), out var opened) || !TryIds(ClientValue.Get(map, "freeNeighbourCityIds"), out var free))
+            // §6a: the backend sends freeNeighbourCityIds (and openCityCount); openedCityIds is optional.
+            if (!TryIds(ClientValue.Get(map, "freeNeighbourCityIds"), out var free))
+                return false;
+            var openedRaw = ClientValue.Get(map, "openedCityIds");
+            var opened = new string[0];
+            if (openedRaw != null && !TryIds(openedRaw, out opened))
                 return false;
             parsed = new ClientHeadquartersResult(hq, opened, free);
             return true;

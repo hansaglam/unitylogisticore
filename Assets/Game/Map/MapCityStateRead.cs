@@ -202,7 +202,9 @@ namespace LogistiCore.Map
                     return;
                 }
 
-                MapCityStore.MarkError();
+                // A company whose economy is not ready yet stays Loading; TryRefresh reads again after RetrySeconds.
+                if (!outcome.NotReady)
+                    MapCityStore.MarkError();
                 return;
             }
 
