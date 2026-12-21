@@ -145,6 +145,112 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner's Play at 3eac5a9 (ayarlar-844x390): between the top band and the tab bar the card ends at the guide
+        /// row and the whole Account section is below the fold. The body scrolls (touch and wheel), its edge cuts a row
+        /// as Fleet's list does, and every row, "Delete account" last, scrolls fully into view under the title band.
+        /// </summary>
+        [TestCase(LocaleCodes.Turkish)]
+        [TestCase(LocaleCodes.English)]
+        [TestCase(LocaleCodes.German)]
+        public void EveryRow_ScrollsFullyIntoView_At844x390(string code)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(code), code);
+            var settings = Open(844f, 390f, out _, out _);
+            var scroll = settings.BodyScroll;
+            Assert.IsTrue(scroll.vertical, code + " the rows are taller than the card: the body scrolls");
+            Assert.IsFalse(scroll.horizontal);
+            Assert.AreSame(settings.ContentRect, scroll.content);
+            Assert.IsTrue(scroll.enabled && scroll.isActiveAndEnabled, "touch drags and the wheel reach the scroll");
+            Assert.GreaterOrEqual(scroll.scrollSensitivity, settings.LanguageRow(0).rect.height * 0.25f, "a wheel notch moves a fair part of a row");
+            Assert.AreEqual(0f, settings.ContentRect.anchoredPosition.y, 0.01f, "opens at the top");
+
+            var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
+            Assert.IsNotNull(delete);
+            Assert.IsTrue(delete.gameObject.activeSelf);
+            Assert.IsFalse(Shown(settings, delete), code + " Delete account starts below the fold (owner's screenshot)");
+
+            // Fleet's cue that there is more: the card's bottom edge cuts a row, a third to two thirds of it showing.
+            var rows = Rows(settings);
+            var cut = false;
+            var shown = settings.CardRect.sizeDelta.y;
+            for (var i = 0; i < rows.Length; i++)
+            {
+                var r = Local(settings.CardRect, rows[i]);
+                var bottomEdge = -shown * 0.5f;
+                if (r.yMin < bottomEdge - 0.5f && r.yMax > bottomEdge + 0.5f)
+                {
+                    var part = (r.yMax - bottomEdge) / r.height;
+                    Assert.GreaterOrEqual(part, 1f / 3f - 0.01f, rows[i].name + " shows enough to read as cut");
+                    cut = true;
+                }
+            }
+
+            Assert.IsTrue(cut, code + " the card's edge cuts a row");
+
+            // Every row, from the first language to Delete account, scrolls fully into view.
+            for (var i = 0; i < rows.Length; i++)
+            {
+                Assert.IsTrue(settings.ScrollIntoView(rows[i]), code + " " + rows[i].name + " scrolls into view");
+                Assert.IsTrue(Shown(settings, rows[i]), code + " " + rows[i].name + " shows whole after the scroll");
+                Assert.LessOrEqual(settings.ContentRect.anchoredPosition.y, settings.MaxScroll + 0.01f, "inside the scroll range");
+                Assert.GreaterOrEqual(settings.ContentRect.anchoredPosition.y, -0.01f);
+            }
+
+            Assert.Greater(settings.ContentRect.anchoredPosition.y, 0.5f, "the last row needed a scroll");
+        }
+
+        /// <summary>
+        /// Wherever the frame puts the card's bottom edge, a scrolling card ends on a row cut a third to two thirds of
+        /// the way, never in a gap or on a sliver (Fleet's list cue). Plain arithmetic at the phones' sizes.
+        /// </summary>
+        [TestCase(844f, 390f)]
+        [TestCase(932f, 430f)]
+        [TestCase(2868f, 1320f)]
+        public void CutRow_AlwaysEndsTheCardOnACutRow(float width, float height)
+        {
+            var m = AppSettingsPanel.Measure(width, height, 1f);
+            var rowsTop = m.Pad * 0.5f + m.Row * 1.75f + m.Gap;
+            for (var edge = rowsTop + m.Row; edge < m.CardHeight; edge += m.Row * 0.05f)
+            {
+                var shown = AppSettingsPanel.CutRow(edge, m.Row, m.Pad, m.Gap);
+                Assert.LessOrEqual(shown, edge + 0.001f, "the card never grows past its frame");
+                // The left column's rows: three languages, the guide row (a gap more), the effects row.
+                var cut = false;
+                for (var i = 0; i < 5; i++)
+                {
+                    var top = rowsTop + i * (m.Row + m.Gap) + (i >= 3 ? m.Gap : 0f);
+                    if (top < shown && top + m.Row > shown)
+                    {
+                        Assert.GreaterOrEqual(shown - top, m.Row / 3f - 0.01f, "edge " + edge + ": a third of the row shows");
+                        cut = true;
+                    }
+                }
+
+                Assert.IsTrue(cut || shown >= rowsTop + 4f * (m.Row + m.Gap) + m.Gap + m.Row, "edge " + edge + " ends on a cut row");
+            }
+        }
+
+        /// <summary>The card's rows, top to bottom per column, Delete account last.</summary>
+        static RectTransform[] Rows(AppSettingsPanel settings)
+        {
+            return new[]
+            {
+                settings.LanguageRow(0), settings.LanguageRow(1), settings.LanguageRow(2),
+                settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx), settings.AudioRow(AppSettingsPanel.AudioVibration),
+                settings.GuideRow, settings.AccountSectionRect, settings.EffectsRow,
+                settings.AccountRow(AppSettingsPanel.AccountDeleteRow)
+            };
+        }
+
+        /// <summary>True when <paramref name="row"/> shows whole between the title band and the card's bottom edge.</summary>
+        static bool Shown(AppSettingsPanel settings, RectTransform row)
+        {
+            var r = Local(settings.CardRect, row);
+            var half = settings.CardRect.sizeDelta.y * 0.5f;
+            return r.yMax <= half - settings.VisibleTop + 0.5f && r.yMin >= -half - 0.5f;
+        }
+
         AppSettingsPanel Open(float width, float height, out MapCommandShell shell, out AppTabBar bar)
         {
             _canvas = new GameObject("SettingsCardRoot", typeof(RectTransform), typeof(Canvas));

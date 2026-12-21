@@ -147,7 +147,10 @@ namespace LogistiCore.UI
         RectMask2D _bodyMask;
         RectTransform _closeRect;
         Image _sectionIcon;
-        readonly RectTransform[] _rows = new RectTransform[3];
+        /// <summary>The language rows: English, Türkçe, Deutsch.</summary>
+        const int LanguageCount = 3;
+
+        readonly RectTransform[] _rows = new RectTransform[LanguageCount];
         Vector2Int _fittedScreen;
         Text _soundSection;
         Image _soundIcon;
@@ -619,6 +622,81 @@ namespace LogistiCore.UI
         /// <summary>The rows' parent: it has the card's full logical height and scrolls under the title row.</summary>
         internal RectTransform ContentRect => _content;
 
+        /// <summary>The title band the body's mask keeps clear, from the card's top (canvas units).</summary>
+        internal float VisibleTop => _bodyMask != null ? _bodyMask.padding.w : 0f;
+
+        /// <summary>How far the rows scroll at most (canvas units): their height less the card's.</summary>
+        internal float MaxScroll => _content != null && _card != null ? Mathf.Max(0f, _content.rect.height - _card.sizeDelta.y) : 0f;
+
+        /// <summary>
+        /// The tops and bottoms (from the content's top) of the rows of the left column, which the right column's rows
+        /// sit level with: three languages, the guide row, the effects row.
+        /// </summary>
+        static float[] RowBands(float row, float pad, float gap)
+        {
+            var rowsTop = pad * 0.5f + row + row * 0.75f + gap;
+            var bands = new float[(LanguageCount + 2) * 2];
+            for (var i = 0; i < LanguageCount; i++)
+            {
+                bands[i * 2] = rowsTop + i * (row + gap);
+                bands[i * 2 + 1] = bands[i * 2] + row;
+            }
+
+            var guide = rowsTop + LanguageCount * (row + gap) + gap;
+            bands[LanguageCount * 2] = guide;
+            bands[LanguageCount * 2 + 1] = guide + row;
+            bands[LanguageCount * 2 + 2] = guide + row + gap;
+            bands[LanguageCount * 2 + 3] = guide + row + gap + row;
+            return bands;
+        }
+
+        /// <summary>
+        /// Fleet's cue that a list goes on: its edge cuts a card. When the card's bottom edge (<paramref name="shown"/>
+        /// from the top) would fall in a gap, or show under a third of the next row, it moves up into the row above,
+        /// cutting it in half, so a scrolling card always ends on a cut row.
+        /// </summary>
+        internal static float CutRow(float shown, float row, float pad, float gap)
+        {
+            var bands = RowBands(row, pad, gap);
+            for (var i = 0; i < bands.Length; i += 2)
+            {
+                var top = bands[i];
+                var bottom = bands[i + 1];
+                if (bottom <= shown)
+                    continue;
+                if (shown - top >= row / 3f)
+                    return shown;
+                return i > 0 ? Mathf.Max(row * 2f, bands[i - 2] + row * 0.5f) : shown;
+            }
+
+            return shown;
+        }
+
+        /// <summary>
+        /// Scrolls the rows so <paramref name="item"/> (a row of the card) shows whole between the title band and the
+        /// card's bottom edge; true when it does.
+        /// </summary>
+        internal bool ScrollIntoView(RectTransform item)
+        {
+            if (item == null || _content == null || !item.IsChildOf(_content))
+                return false;
+            var corners = new Vector3[4];
+            item.GetWorldCorners(corners);
+            var low = _content.InverseTransformPoint(corners[0]).y;
+            var high = _content.InverseTransformPoint(corners[2]).y;
+            var top = _content.rect.yMax - high;
+            var bottom = _content.rect.yMax - low;
+            var shown = _card.sizeDelta.y;
+            var scroll = _content.anchoredPosition.y;
+            if (bottom > scroll + shown)
+                scroll = bottom - shown;
+            if (top < scroll + VisibleTop)
+                scroll = top - VisibleTop;
+            scroll = Mathf.Clamp(scroll, 0f, MaxScroll);
+            _content.anchoredPosition = new Vector2(0f, scroll);
+            return top >= scroll + VisibleTop - 0.5f && bottom <= scroll + shown + 0.5f;
+        }
+
         /// <summary>The card's opaque fill (the Fleet glass plate) and its border line.</summary>
         internal Image CardFillImage => _card != null ? _card.Find(CardFillName)?.GetComponent<Image>() : null;
         internal Image CardLineImage => _card != null ? _card.Find(CardLineName)?.GetComponent<Image>() : null;
@@ -768,12 +846,16 @@ namespace LogistiCore.UI
             // The card fills at most its frame (centred in it); taller rows scroll under the title row.
             var frame = Frame(screenWidth, screenHeight, safeArea);
             var shown = Mathf.Min(cardH, Mathf.Max(row * 2f, frame.height / scale));
+            if (cardH > shown + 0.5f)
+                shown = CutRow(shown, row, pad, gap);
             _card.sizeDelta = new Vector2(cardW, shown);
             _card.anchoredPosition = (frame.center - new Vector2(screenWidth, screenHeight) * 0.5f) / scale;
             _content.offsetMin = new Vector2(0f, -cardH);
             _content.offsetMax = Vector2.zero;
             var scrolls = cardH > shown + 0.5f;
             _scroll.vertical = scrolls;
+            // Fleet's lists move 24 units a wheel notch on their canvas; here half a row, whatever the scale.
+            _scroll.scrollSensitivity = row * 0.5f;
             if (!scrolls)
                 _content.anchoredPosition = Vector2.zero;
             _bodyMask.padding = new Vector4(0f, 0f, 0f, pad * 0.5f + row);
