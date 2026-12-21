@@ -10,6 +10,9 @@
 //   FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-player
 // Password: only needed when the Auth account does not exist yet; read from LOGISTICORE_EMU_AUTH_PASSWORD or the file
 // named by LOGISTICORE_EMU_AUTH_FILE (absolute, outside the repository), the same variables Unity uses. Never logged.
+// Optional HQ (CITY_UNLOCK_CONTRACT §6a/§8): LOGISTICORE_SEED_HQ=tr-NN-ad (e.g. tr-42-konya) selects that headquarters with the
+// real selectHeadquarters command as the last step, after the Ankara deliveries, so later offer pools (seed:emulator-offers) run
+// between open cities only. Unset (the default) = no HQ, exactly as before. Once selected it cannot change (one HQ per player).
 // Idempotent: every command uses a fixed idempotency key and a fixed payload, so a rerun replays receipts (no double
 // charge) and reports what already exists. The only direct write is the synthetic entitlement (ECONOMY_CONTRACT Gün 5).
 import { existsSync, readFileSync } from 'node:fs';
@@ -54,7 +57,7 @@ export const KEYS = {
   facility: 'devseed_starter_facility', level: 'devseed_level3_entitlement', offers: 'devseed_contract_offers',
   acceptDeliver: 'devseed_accept_ankara_bursa', acceptCold: 'devseed_accept_ankara_antalya_cold', start: 'devseed_start_delivery',
   claim: 'devseed_claim_delivery', hire: 'devseed_hire_worker', place: 'devseed_place_extra_ramp_1', complete: 'devseed_complete_extra_ramp_1',
-  startCold: 'devseed_start_cold_delivery', claimCold: 'devseed_claim_cold_delivery',
+  startCold: 'devseed_start_cold_delivery', claimCold: 'devseed_claim_cold_delivery', headquarters: 'devseed_select_headquarters',
   acceptTopUp: 'devseed_accept_top_up', startTopUp: 'devseed_start_top_up_delivery', claimTopUp: 'devseed_claim_top_up_delivery',
 };
 /** Worker (3000 LGC) + extra ramp #1 (15500 LGC), in minor units: what the seed spends after its deliveries. */
@@ -118,6 +121,15 @@ export function assertPlayerSeedEnvironment(env, argv = []) {
   for (const key of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
     if (env[key] !== LOCAL_ENDPOINTS[key]) throw new Error(`${key}=${LOCAL_ENDPOINTS[key]} is required; refusing to run.`);
   }
+}
+
+export const HQ_ENV = 'LOGISTICORE_SEED_HQ';
+/** The optional seed HQ from LOGISTICORE_SEED_HQ: null when unset or empty; a tr-NN-ad id; anything else refuses to run. */
+export function seedHeadquarters(env) {
+  const value = env[HQ_ENV];
+  if (value === undefined || value === '') return null;
+  if (!/^tr-\d{2}-[a-z]{2,32}$/.test(value)) throw new Error(`${HQ_ENV} must be a city id like tr-42-konya; refusing to run.`);
+  return value;
 }
 
 /** Password for creating the Auth account: env var first, then an owner file outside the repository. Never logged. */
@@ -206,6 +218,7 @@ const lgc = minor => (Number(minor) / 100).toFixed(2);
 
 async function main() {
   assertPlayerSeedEnvironment(process.env, process.argv.slice(2));
+  const headquartersCityId = seedHeadquarters(process.env);
   Object.assign(process.env, { GCLOUD_PROJECT: LOCAL_PROJECT, FUNCTIONS_EMULATOR: 'true',
     FUNCTIONS_EMULATOR_HOST: LOCAL_ENDPOINTS.FUNCTIONS_EMULATOR_HOST, FIRESTORE_ENABLE_TRACING: 'off' });
   const log = (status, step, detail = '') => console.log(`${status.padEnd(9)} ${step}${detail ? `: ${detail}` : ''}`);
@@ -214,7 +227,7 @@ async function main() {
   const { createLocalFirestore } = await import('../functions/lib/identity.js');
   const db = createLocalFirestore();
   try {
-    await runPlayerSeed(db, { log, sleep, now: () => Date.now(),
+    await runPlayerSeed(db, { log, sleep, now: () => Date.now(), headquartersCityId,
       read: async p => (await db.doc(p).get()).data(), create: (p, data) => db.doc(p).create(data) });
   } finally {
     await db.terminate();
@@ -226,7 +239,7 @@ async function main() {
  * accessors; clock (optional) is passed to every command that accepts one, now/sleep drive the arrival wait (on the backend's
  * getMyDeliveries view, so road events that extend a delivery after its start are waited for too).
  */
-export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }) {
+export async function runPlayerSeed(db, { read, create, log, clock, now, sleep, headquartersCityId = null }) {
   const { initializeIdentity } = await import('../functions/lib/identity.js');
   const { companyIdForUid, createCompanyCommand } = await import('../functions/lib/company.js');
   const { initializeCompanyEconomyCommand, runEconomyCommand, LOCAL_DEV_ECONOMY_VERSION } = await import('../functions/lib/economy.js');
@@ -240,6 +253,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
   const { deliveryIdFor } = await import('../functions/lib/deliveryModel.js');
   const { hireStaffCommand } = await import('../functions/lib/staff.js');
   const { readMyDailyState } = await import('../functions/lib/dailyQuests.js');
+  const { selectHeadquartersCommand } = await import('../functions/lib/cities.js');
 
   const auth = { uid: PLAYER_UID }, cid = companyIdForUid(PLAYER_UID), root = `v2Companies/${cid}`;
   const request = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
@@ -346,6 +360,16 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
         r => F.claimStructureCompletionCommand(db, auth, { ...r, payload: { structureId: placed.structureId } }, clock), out => `+${out.xp} XP, company score +${out.companyScore.delta}`);
     } else log('pending', 'extra ramp #1', `under construction until ${placed.finishAt}; rerun after that to claim its XP`);
   }
+  if (headquartersCityId !== null) {
+    // Last, so the seeded Ankara jobs and their warehouse bonus stay as without an HQ; only later pools see the open cities.
+    const existing = (await read(`${root}/state/cities`))?.headquartersCityId;
+    if (existing !== undefined && existing !== headquartersCityId) {
+      throw new Error(`The seed player's HQ is already ${existing}; an HQ is selected once and cannot change to ${headquartersCityId}.`);
+    }
+    await step(`select headquarters ${headquartersCityId}`, KEYS.headquarters, async () => existing !== undefined,
+      r => selectHeadquartersCommand(db, auth, { ...r, payload: { cityId: headquartersCityId } }),
+      out => `free neighbours ${out.freeNeighbourCityIds.join(', ')}, ${out.openCityCount} open cities`);
+  }
   const finance = await read(`${root}/state/finance`), progression = await read(`${root}/state/progression`);
   log('summary', 'wallet', `${lgc(finance.balance)} ${economy.currency}, XP ${progression.xp}, level ${progression.level}`);
   const score = await read(`${root}/state/companyScore`);
@@ -356,7 +380,7 @@ export async function runPlayerSeed(db, { read, create, log, clock, now, sleep }
     log('summary', 'daily', `${daily.dayKey} login day ${daily.login.todayDay} ${daily.login.claimableToday ? 'claimable' : 'claimed'}, quests ` +
       daily.quests.map(q => `${q.slot} ${q.questId} ${q.progress}/${q.target}`).join(', '));
   } else log('summary', 'daily', 'not ready (run npm run seed:emulator)');
-  return { companyId: cid, statuses, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, daily,
+  return { companyId: cid, statuses, headquartersCityId: (await read(`${root}/state/cities`))?.headquartersCityId ?? null, balance: finance.balance, xp: progression.xp, companyScore: score?.total ?? 0, deliveryId, daily,
     contracts: { deliver: deliver.contractId, cold: cold.contractId, ...(topUp ? { topUp: topUp.contractId } : {}) } };
 }
 

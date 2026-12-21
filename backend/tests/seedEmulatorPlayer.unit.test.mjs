@@ -8,7 +8,7 @@ import { FakeFirestore } from './fakeFirestore.mjs';
 import {
   assertPlayerSeedEnvironment, assertCurrentFacility, loadPassword, stepStatus, chooseContracts, chooseTopUp, entitlementDocument, runPlayerSeed, KEYS,
   PLAYER_UID, PLAYER_EMAIL, PASSWORD_ENV, PASSWORD_FILE_ENV, COLD_TEMPLATE, DELIVER_TEMPLATE, LEGACY_TEMPLATES, NETWORK_V1_TEMPLATES, V4_TEMPLATES, V5_TEMPLATES, V6_TEMPLATES, V7_TEMPLATES, START_CITY_ID,
-  needsColdDelivery, FACILITY_SPEND_MINOR, waitForArrival, claimWhenArrived, ARRIVAL_MARGIN_MS,
+  seedHeadquarters, HQ_ENV, needsColdDelivery, FACILITY_SPEND_MINOR, waitForArrival, claimWhenArrived, ARRIVAL_MARGIN_MS,
 } from '../scripts/seed-emulator-player.mjs';
 
 const OK_ENV = { FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080', FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099' };
@@ -295,4 +295,16 @@ test('FB11 top-up: when the near and the cold job are both short (single-route v
     for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
     Object.assign(process.env, saved);
   }
+});
+
+test('optional HQ: LOGISTICORE_SEED_HQ unset or empty = no HQ (default unchanged); a tr-NN-ad id; anything else refuses', () => {
+  assert.equal(HQ_ENV, 'LOGISTICORE_SEED_HQ');
+  assert.equal(KEYS.headquarters, 'devseed_select_headquarters');
+  assert.equal(seedHeadquarters({}), null);
+  assert.equal(seedHeadquarters({ LOGISTICORE_SEED_HQ: '' }), null);
+  assert.equal(seedHeadquarters({ LOGISTICORE_SEED_HQ: 'tr-42-konya' }), 'tr-42-konya');
+  for (const bad of ['konya', 'tr-42-Konya', ' tr-42-konya', 'tr-4-konya', 'tr-42-konya/x', 'tr-42-k']) {
+    assert.throws(() => seedHeadquarters({ LOGISTICORE_SEED_HQ: bad }), /LOGISTICORE_SEED_HQ/, bad);
+  }
+  assert.doesNotThrow(() => assertPlayerSeedEnvironment({ ...OK_ENV, LOGISTICORE_SEED_HQ: 'tr-42-konya' }, []));
 });
