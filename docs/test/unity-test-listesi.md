@@ -1315,3 +1315,16 @@ Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm
 ### İ9 backend: hesap silme web sayfası — dal: `feat/i9-kurallar-indeks`
 
 Unity'de kontrol edilecek bir şey yok. Sahip isterse `backend/hosting/public/hesap-silme/index.html` dosyasını tarayıcıda açıp üç dili okuyabilir (sayfa dış adrese istek yapmaz). Test: `npm run check` içinde `deletionPage.unit.test.mjs`.
+
+#### İ9 uygulama içi hesap silme, misafir dahil — dal: `feat/i9-misafir-silme`
+
+Sahibin kararı (21 Aralık): Ayarlar'ın en altında "Hesap" başlığı ve "Hesabı sil" düğmesi herkese görünür, misafir (anonim) dahil, `AccountFeatures.SignIn` kapalı olsa da. Başlık Ses sütununda Oyun rehberi hizasında; düğme Efekt kalitesi hizasında. Düğme ortak düğme setinin geri alınamaz ikincil düğmesidir (`UiButtons.Secondary(..., true)`, paletin uyarı rengi `MapHudPalette.Warn`; palette ayrı bir kırmızı yok). "Giriş yap / Çıkış yap" satırı İ7'deki gibi yalnız ayar açıkken görünür; o zaman aynı hizayı paylaşırlar (solda giriş, sağda silme). Kartın boyu değişmedi, hiçbir satır küçülmedi. Onay penceresinde "Bu işlem geri alınamaz." metni ve altında uyarı renginde misafir satırı var. SİL yazarak onay, bir dokunuş = bir çağrı ve otomatik yeniden denemenin olmaması aynı kaldı. Canlı komutlar kapalıyken çağrı LIVE_HOLD ile reddedilir; pencere "Silme tamamlanmadı. Tekrar dene." der. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 551/0 (yeni 14 test vakası motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9M.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AccountTests` yeşil: yeni `AccountSection_*` (11 vaka) ve `DeleteDialog_SaysItCannotBeUndone_AndWarnsGuests` (3 dil), güncellenen 4 İ7 testi; yeni kırmızı yok | `feat/i9-misafir-silme` |
+| İ9M.2 | Play, haritada dişli → Ayarlar (Game view 844×390 ve 1920×1080) | Sağ sütunun altında "Hesap" başlığı, altında pembe çizgili/yazılı "Hesabı sil" düğmesi. Kesilmiş metin yok; Dil, Ses ve diğer satırlar eskisiyle aynı yerde ve boyda | `feat/i9-misafir-silme` |
+| İ9M.3 | Dili English ve Deutsch yap | Başlık "Account" / "Konto", düğme "Delete account" / "Konto löschen"; yazı düğmeye sığar | `feat/i9-misafir-silme` |
+| İ9M.4 | "Hesabı sil"e dokun | Onay penceresi: "Bu işlem geri alınamaz." metni, uyarı renginde "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Onaylamak için SİL yaz"; "Kalıcı olarak sil" SİL yazılana kadar kapalı | `feat/i9-misafir-silme` |
+| İ9M.5 | SİL yaz, "Kalıcı olarak sil"e bir kez dokun | "Silme tamamlanmadı. Tekrar dene." (LIVE_HOLD; oyundan çağrı çıkmaz). Kendiliğinden tekrar denemez; ikinci dokunuş yeni bir deneme | `feat/i9-misafir-silme` |
+| İ9M.6 | (İsteğe bağlı) **LogistiCore → Dev → Account Emulator Test** ile ayar açıkken Ayarlar | "Giriş yap" solda, "Hesabı sil" sağda, aynı hizada; ikisi de sığar | `feat/i9-misafir-silme` |

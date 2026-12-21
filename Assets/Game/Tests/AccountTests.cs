@@ -8,6 +8,7 @@ using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace LogistiCore.Tests
@@ -16,7 +17,9 @@ namespace LogistiCore.Tests
     /// İ7 sign-in and account deletion (docs/api-contracts/ACCOUNT_CONTRACT.md, docs/release/giris.md): the flag is off
     /// by default and then nothing changes; the request and typed confirmation; one call per tap and no automatic
     /// retry; LIVE_HOLD in the game; the sign-in panel's buttons follow the flag and the token sources; Settings shows
-    /// its account rows only with the flag on; the editor emulator token is the documented JSON form.
+    /// its sign-in row only with the flag on; the editor emulator token is the documented JSON form.
+    /// İ9 (owner, 21 Dec): Settings ends with an Account section whose Delete account button shows for every player,
+    /// guests included, with the flag on or off; the dialog says the deletion cannot be undone, in every language.
     /// </summary>
     public sealed class AccountTests
     {
@@ -188,7 +191,8 @@ namespace LogistiCore.Tests
         {
             Assert.IsNull(AccountSignInPanel.Open(_shell.transform));
             Assert.IsNull(_root.transform.Find(AccountSignInPanel.ObjectName));
-            Assert.IsNull(AccountDeletePanel.Open(_shell.transform));
+            // İ9 (owner, 21 Dec): the delete dialog is no longer behind the flag; guests can delete too.
+            Assert.IsNotNull(AccountDeletePanel.Open(_shell.transform));
         }
 
         [Test]
@@ -278,25 +282,27 @@ namespace LogistiCore.Tests
         // ---- settings ----
 
         [Test]
-        public void Settings_FlagOff_HasNoVisibleAccountRows()
+        public void Settings_FlagOff_HidesSignInButShowsDelete()
         {
             var settings = AppSettingsPanel.Toggle(_shell.transform);
             settings.UseAccount(new FakeAuthenticator { SignedIn = true }, new FakeInvoker().Invoke);
-            for (var i = 0; i < AppSettingsPanel.AccountRowCount; i++)
-                Assert.IsFalse(settings.AccountButton(i).gameObject.activeSelf, "row " + i);
+            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf, "sign in keeps its gate");
             Assert.IsNull(settings.AccountSignIn());
-            Assert.IsNull(settings.AccountDelete());
+            // İ9 (owner, 21 Dec): Delete account no longer follows the flag.
+            Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
+            Assert.IsNotNull(settings.AccountDelete());
         }
 
         [Test]
-        public void Settings_FlagOn_SignInRowOpensThePanel_DeleteRowOnlyWhenSignedIn()
+        public void Settings_FlagOn_SignInRowOpensThePanel_DeleteAlwaysShown()
         {
             AccountFeatures.SignIn = true;
             var auth = new FakeAuthenticator();
             var settings = AppSettingsPanel.Toggle(_shell.transform);
             settings.UseAccount(auth, new FakeInvoker().Invoke);
             Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf);
-            Assert.IsFalse(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
+            // İ9: shown before signing in too (a guest, or no session yet).
+            Assert.IsTrue(settings.AccountButton(AppSettingsPanel.AccountDeleteRow).gameObject.activeSelf);
             Assert.AreEqual("Sign in", settings.AccountText(AppSettingsPanel.AccountSignInRow));
 
             settings.AccountButton(AppSettingsPanel.AccountSignInRow).onClick.Invoke();
@@ -328,9 +334,152 @@ namespace LogistiCore.Tests
             var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
             Assert.AreEqual(vibration.offsetMin.x, signIn.offsetMin.x, 0.01f);
             Assert.Less(signIn.offsetMax.y, vibration.offsetMin.y, "below Vibration");
-            Assert.Less(delete.offsetMax.y, signIn.offsetMin.y, "delete under sign in");
+            // İ9: the Account header takes the guide row's band, so sign in and delete share the effects row's band.
+            Assert.AreEqual(signIn.offsetMin.y, delete.offsetMin.y, 0.01f, "sign in and delete side by side");
+            Assert.GreaterOrEqual(delete.offsetMin.x, settings.CardRect.sizeDelta.x + signIn.offsetMax.x, "delete right of sign in");
             Assert.AreEqual(settings.EffectsRow.offsetMin.y, delete.offsetMin.y, 0.01f, "level with the effects row");
             Assert.LessOrEqual(-delete.offsetMin.y, settings.CardRect.sizeDelta.y, "inside the card");
+        }
+
+        // ---- İ9 account section (owner, 21 Dec) ----
+
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void AccountSection_HeaderAndDeleteShowForEveryPlayer(bool flag, bool signedIn)
+        {
+            AccountFeatures.SignIn = flag;
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            settings.UseAccount(new FakeAuthenticator { SignedIn = signedIn }, new FakeInvoker().Invoke);
+            Assert.AreEqual("Account", settings.AccountSectionText);
+            Assert.IsTrue(settings.AccountSectionRect.gameObject.activeInHierarchy);
+            var delete = settings.AccountButton(AppSettingsPanel.AccountDeleteRow);
+            Assert.IsTrue(delete.gameObject.activeInHierarchy);
+            Assert.IsTrue(delete.interactable);
+            Assert.AreEqual("Delete account", settings.AccountText(AppSettingsPanel.AccountDeleteRow));
+            Assert.AreEqual(flag, settings.AccountButton(AppSettingsPanel.AccountSignInRow).gameObject.activeSelf, "sign in keeps its gate");
+        }
+
+        [Test]
+        public void AccountSection_IsTheLastSection()
+        {
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            settings.UseAccount(new FakeAuthenticator(), new FakeInvoker().Invoke);
+            settings.Fit(1920f, 1080f);
+            var header = settings.AccountSectionRect;
+            var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
+            Assert.Less(header.offsetMax.y, settings.SoundSectionRect.offsetMin.y, "under the Sound header");
+            Assert.Less(header.offsetMax.y, settings.AudioRow(AppSettingsPanel.AudioVibration).offsetMin.y, "under Vibration");
+            Assert.LessOrEqual(delete.offsetMax.y, header.offsetMin.y, "the button under its header");
+            var rows = new[]
+            {
+                settings.LanguageRow(0), settings.LanguageRow(1), settings.LanguageRow(2), settings.GuideRow, settings.EffectsRow,
+                settings.AudioRow(AppSettingsPanel.AudioMusic), settings.AudioRow(AppSettingsPanel.AudioSfx),
+                settings.AudioRow(AppSettingsPanel.AudioVibration)
+            };
+            for (var i = 0; i < rows.Length; i++)
+                Assert.LessOrEqual(delete.offsetMin.y, rows[i].offsetMin.y + 0.01f, rows[i].name + " is not under Delete account");
+        }
+
+        [Test]
+        public void AccountSection_DeleteUsesTheButtonKitsIrreversibleStyle()
+        {
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            var face = settings.AccountButton(AppSettingsPanel.AccountDeleteRow).GetComponent<UiButtonFace>();
+            Assert.IsNotNull(face, "made by UiButtons");
+            Assert.AreEqual(UiButtonKind.Secondary, face.Kind);
+            Assert.AreEqual(MapHudPalette.Warn, face.Label.color, "the palette's warning colour");
+            Assert.AreEqual(MapHudPalette.WarnLine, face.Face.Find("Line").GetComponent<Image>().color);
+        }
+
+        [TestCase(844f, 390f, false)]
+        [TestCase(844f, 390f, true)]
+        [TestCase(1920f, 1080f, false)]
+        [TestCase(1920f, 1080f, true)]
+        public void AccountSection_IsNotClipped(float width, float height, bool flag)
+        {
+            AccountFeatures.SignIn = flag;
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            settings.UseAccount(new FakeAuthenticator(), new FakeInvoker().Invoke);
+            settings.Fit(width, height);
+            var scale = settings.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+            var card = settings.CardRect.sizeDelta;
+            Assert.LessOrEqual(card.x * scale, width, "card fits the screen");
+            Assert.LessOrEqual(card.y * scale, height, "card fits the screen");
+            var header = settings.AccountSectionRect;
+            Assert.LessOrEqual(-header.offsetMin.y, card.y, "header inside the card");
+            var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
+            Assert.GreaterOrEqual(-delete.offsetMax.y, 0f);
+            Assert.LessOrEqual(-delete.offsetMin.y, card.y, "button inside the card");
+            Assert.GreaterOrEqual(delete.offsetMin.x, 0f);
+            Assert.GreaterOrEqual(-delete.offsetMax.x, 0f);
+            var buttonWidth = card.x - delete.offsetMin.x + delete.offsetMax.x;
+            Assert.Greater(buttonWidth, 0f);
+            var codes = new[] { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
+            for (var i = 0; i < codes.Length; i++)
+            {
+                LocaleService.TrySelect(codes[i]);
+                LocalizationSettings.StringDatabase.GetTableAsync(ShellContent.Table).WaitForCompletion();
+                settings.UseAccount(new FakeAuthenticator(), new FakeInvoker().Invoke);
+                var label = settings.AccountDeleteLabel;
+                Assert.Greater(label.text.Length, 0, codes[i]);
+                Assert.AreEqual(settings.EffectsLabel.fontSize, label.fontSize, codes[i] + " same text size as the other rows");
+                Assert.LessOrEqual(label.preferredWidth, buttonWidth, codes[i] + " label fits its button");
+            }
+        }
+
+        [Test]
+        public void AccountSection_GuestTapOpensTheDialog_LiveHoldAnswersAndNothingRetries()
+        {
+            var settings = AppSettingsPanel.Toggle(_shell.transform);
+            // A guest: no flag; the game invoker (null here means the default one), which LIVE_HOLD closes.
+            settings.UseAccount(new FakeAuthenticator(), null);
+            settings.AccountButton(AppSettingsPanel.AccountDeleteRow).onClick.Invoke();
+            var panel = _root.transform.Find(AccountDeletePanel.ObjectName).GetComponent<AccountDeletePanel>();
+            Assert.IsTrue(panel.IsOpen);
+            Assert.AreEqual("Type DELETE to confirm", panel.PromptText, "the typed confirmation stays");
+            Assert.IsFalse(panel.ConfirmButton.interactable);
+
+            panel.Input.text = "DELETE";
+            panel.ConfirmButton.onClick.Invoke();
+            Assert.AreEqual(1, panel.Session.InvokeCount);
+            Assert.AreEqual(AccountDeletionState.Failed, panel.Session.State);
+            Assert.AreEqual("LIVE_HOLD", panel.Session.ErrorCode);
+            Assert.AreEqual(0, ClientAccountFunctionsInvoker.CallAsyncAttempts, "nothing leaves the game");
+            Assert.AreEqual("Deletion did not finish. Try again.", panel.StatusText);
+            Assert.AreEqual(1, panel.Session.InvokeCount, "no automatic retry");
+            panel.ConfirmButton.onClick.Invoke();
+            Assert.AreEqual(2, panel.Session.InvokeCount, "a second tap is a second call");
+        }
+
+        [TestCase(LocaleCodes.English, "This cannot be undone.", "guest")]
+        [TestCase(LocaleCodes.Turkish, "Bu işlem geri alınamaz.", "Misafir")]
+        [TestCase(LocaleCodes.German, "Das kann nicht rückgängig gemacht werden.", "Gast")]
+        public void DeleteDialog_SaysItCannotBeUndone_AndWarnsGuests(string code, string irreversible, string guest)
+        {
+            LocaleService.TrySelect(code);
+            LocalizationSettings.StringDatabase.GetTableAsync(ShellContent.Table).WaitForCompletion();
+            var panel = AccountDeletePanel.Open(_shell.transform);
+            panel.Use(new FakeInvoker().Invoke, () => { });
+            panel.SetOpen(true);
+            StringAssert.Contains(irreversible, panel.BodyText);
+            StringAssert.Contains(guest, panel.GuestText);
+            StringAssert.Contains(irreversible, Line(ShellContent.DeleteBody, code));
+            StringAssert.Contains(guest, Line(ShellContent.DeleteGuest, code));
+        }
+
+        static string Line(string key, string code)
+        {
+            for (var i = 0; i < ShellContent.Lines.Length; i++)
+            {
+                var line = ShellContent.Lines[i];
+                if (line.Key == key)
+                    return code == LocaleCodes.Turkish ? line.Turkish : code == LocaleCodes.German ? line.German : line.English;
+            }
+
+            Assert.Fail("No line " + key);
+            return null;
         }
 
         // ---- keys and editor emulator token ----
@@ -344,7 +493,8 @@ namespace LogistiCore.Tests
                 ShellContent.SignInTitle, ShellContent.SignInBody, ShellContent.SignInApple, ShellContent.SignInGoogle,
                 ShellContent.SignInBusy, ShellContent.SignInFailed, ShellContent.DeleteTitle, ShellContent.DeleteBody,
                 ShellContent.DeletePrompt, ShellContent.DeleteWord, ShellContent.DeleteConfirm, ShellContent.DeleteCancel,
-                ShellContent.DeleteBusy, ShellContent.DeleteFailed, ShellContent.DeleteDone, ShellContent.DeleteWeb
+                ShellContent.DeleteBusy, ShellContent.DeleteFailed, ShellContent.DeleteDone, ShellContent.DeleteWeb,
+                ShellContent.DeleteGuest
             };
             for (var i = 0; i < keys.Length; i++)
             {

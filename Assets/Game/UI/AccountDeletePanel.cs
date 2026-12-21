@@ -13,6 +13,9 @@ namespace LogistiCore.UI
     /// player may tap again. On success the session is signed out and the dialog shows the done line. When the owner
     /// has published the web deletion page (<see cref="AccountFeatures.DeletionWebUrl"/>) a line names it. In the
     /// game the call is behind LIVE_HOLD until the live launch.
+    /// İ9 (owner, 21 Dec): the dialog opens for every player, guests (anonymous) included, whatever
+    /// <see cref="AccountFeatures.SignIn"/> says. The body says the deletion cannot be undone; a warning line under it
+    /// (<see cref="GuestName"/>) tells a guest that the progress on this device is lost too.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AccountDeletePanel : MonoBehaviour
@@ -23,6 +26,7 @@ namespace LogistiCore.UI
         public const string ConfirmName = "DeleteConfirm";
         public const string CancelName = "DeleteCancel";
         public const string WebName = "DeleteWeb";
+        public const string GuestName = "DeleteGuest";
 
         AccountDeletionSession _session;
         ClientCommandAsyncInvoker _invoker;
@@ -30,6 +34,7 @@ namespace LogistiCore.UI
         string _webUrl = AccountFeatures.DeletionWebUrl;
         Text _title;
         Text _body;
+        Text _guest;
         Text _prompt;
         Text _web;
         Text _status;
@@ -47,6 +52,8 @@ namespace LogistiCore.UI
         public Button CancelButton => _cancel;
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string PromptText => _prompt != null ? _prompt.text : string.Empty;
+        public string BodyText => _body != null ? _body.text : string.Empty;
+        public string GuestText => _guest != null ? _guest.text : string.Empty;
         public bool WebLineShown => _web != null && _web.gameObject.activeSelf;
         public string WebText => _web != null ? _web.text : string.Empty;
         internal AccountDeletionSession Session => _session;
@@ -66,11 +73,12 @@ namespace LogistiCore.UI
             Paint();
         }
 
-        /// <summary>Opens the dialog on the root canvas above <paramref name="anchor"/>; null when the flag is off.</summary>
+        /// <summary>
+        /// Opens the dialog on the root canvas above <paramref name="anchor"/>, for guests and signed-in players alike
+        /// (İ9: no longer behind <see cref="AccountFeatures.SignIn"/>); null only without an anchor.
+        /// </summary>
         public static AccountDeletePanel Open(Transform anchor)
         {
-            if (!AccountFeatures.SignIn)
-                return null;
             var panel = AccountOverlay.FindOrCreate<AccountDeletePanel>(anchor, ObjectName);
             if (panel != null)
                 panel.SetOpen(true);
@@ -141,6 +149,7 @@ namespace LogistiCore.UI
             _painted = LocaleService.CurrentCode;
             _title.text = Text(ShellContent.DeleteTitle);
             _body.text = Text(ShellContent.DeleteBody);
+            _guest.text = Text(ShellContent.DeleteGuest);
             _prompt.text = OverlayWidgets.Format(Text(ShellContent.DeletePrompt), Word);
             _confirmLabel.text = Text(ShellContent.DeleteConfirm);
             _cancelLabel.text = Text(ShellContent.DeleteCancel);
@@ -172,11 +181,13 @@ namespace LogistiCore.UI
             UiPanelFade.Attach(gameObject);
 
             _title = AccountOverlay.Label(card, "Title", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.05f, 0.86f, 0.95f, 0.97f);
-            _body = AccountOverlay.Label(card, "Body", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.UpperLeft, 0.05f, 0.66f, 0.95f, 0.85f);
-            _prompt = AccountOverlay.Label(card, "Prompt", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.05f, 0.56f, 0.95f, 0.65f);
+            _body = AccountOverlay.Label(card, "Body", font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.UpperLeft, 0.05f, 0.7f, 0.95f, 0.85f);
+            // The guest line in the palette's warning colour, the one the button kit gives work that cannot be undone.
+            _guest = AccountOverlay.Label(card, GuestName, font, FontStyle.Bold, MapHudPalette.Warn, TextAnchor.MiddleLeft, 0.05f, 0.62f, 0.95f, 0.7f);
+            _prompt = AccountOverlay.Label(card, "Prompt", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft, 0.05f, 0.53f, 0.95f, 0.61f);
             _input = BuildInput(card, font);
-            _web = AccountOverlay.Label(card, WebName, font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.MiddleLeft, 0.05f, 0.33f, 0.95f, 0.42f);
-            _status = AccountOverlay.Label(card, "Status", font, FontStyle.Normal, MapHudPalette.Accent, TextAnchor.MiddleCenter, 0.05f, 0.22f, 0.95f, 0.32f);
+            _web = AccountOverlay.Label(card, WebName, font, FontStyle.Normal, MapHudPalette.TextMuted, TextAnchor.MiddleLeft, 0.05f, 0.32f, 0.95f, 0.41f);
+            _status = AccountOverlay.Label(card, "Status", font, FontStyle.Normal, MapHudPalette.Accent, TextAnchor.MiddleCenter, 0.05f, 0.21f, 0.95f, 0.31f);
             _cancel = AccountOverlay.Button(card, CancelName, font, UiIcons.Close, AccountOverlay.Face, 0.05f, 0.04f, 0.47f, 0.19f, out _cancelLabel);
             _cancel.onClick.AddListener(() => SetOpen(false));
             _confirm = AccountOverlay.Button(card, ConfirmName, font, UiIcons.DeleteAccount, AccountOverlay.Danger, 0.53f, 0.04f, 0.95f, 0.19f, out _confirmLabel);
@@ -187,7 +198,7 @@ namespace LogistiCore.UI
         static InputField BuildInput(RectTransform card, Font font)
         {
             var face = OverlayWidgets.Image(card, InputName, AccountOverlay.Face, true, true);
-            AccountOverlay.Band(face.rectTransform, 0.05f, 0.44f, 0.6f, 0.55f);
+            AccountOverlay.Band(face.rectTransform, 0.05f, 0.42f, 0.6f, 0.52f);
             var text = OverlayWidgets.Label(face.transform, "Text", font, FontStyle.Bold, MapHudPalette.Text, TextAnchor.MiddleLeft);
             text.resizeTextForBestFit = true;
             text.resizeTextMinSize = MapTopHud.MinReadableFont;

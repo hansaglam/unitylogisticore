@@ -68,8 +68,9 @@ namespace LogistiCore.Localization
         /// </summary>
         public const string SettingsPercent = "shell.settings.percent";
 
-        // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Shown only while
-        // AccountFeatures.SignIn is on (off until the live launch).
+        // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Sign in / Sign out show
+        // only while AccountFeatures.SignIn is on (off until the live launch); since İ9 (21 Dec) the Account section
+        // and Delete account show for every player, guests included.
         public const string AccountSection = "shell.account.section";
         public const string AccountSignIn = "shell.account.sign_in";
         public const string AccountSignOut = "shell.account.sign_out";
@@ -90,6 +91,7 @@ namespace LogistiCore.Localization
         public const string DeleteFailed = "shell.account.delete_failed";
         public const string DeleteDone = "shell.account.delete_done";
         public const string DeleteWeb = "shell.account.delete_web";
+        public const string DeleteGuest = "shell.account.delete_guest";
 
         public static readonly string[] Keys =
         {
@@ -146,7 +148,8 @@ namespace LogistiCore.Localization
             DeleteBusy,
             DeleteFailed,
             DeleteDone,
-            DeleteWeb
+            DeleteWeb,
+            DeleteGuest
         };
 
         public readonly struct Line
@@ -228,7 +231,8 @@ namespace LogistiCore.Localization
             new Line(DeleteBusy, "Deleting…", "Siliniyor…", "Wird gelöscht…"),
             new Line(DeleteFailed, "Deletion did not finish. Try again.", "Silme tamamlanmadı. Tekrar dene.", "Löschen nicht abgeschlossen. Versuche es erneut."),
             new Line(DeleteDone, "Your account was deleted.", "Hesabın silindi.", "Dein Konto wurde gelöscht."),
-            new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}")
+            new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}"),
+            new Line(DeleteGuest, "Playing as a guest? Your progress on this device is lost too.", "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Gerät verloren.")
         };
     }
 }

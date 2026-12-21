@@ -299,6 +299,10 @@ MonoBehaviour:
     m_Key: shell.account.delete_web
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Key: shell.account.delete_guest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

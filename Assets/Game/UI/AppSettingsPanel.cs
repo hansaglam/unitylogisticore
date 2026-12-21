@@ -23,10 +23,14 @@ namespace LogistiCore.UI
     /// per language. The column sits beside the existing rows: every row keeps its size and the card keeps its
     /// height; only the card gets wider. Each slider fills its whole row as the hit area.
     /// Built on the screen's root canvas when first opened; a tap on the dimmed backdrop closes it.
-    /// İ7: with <see cref="AccountFeatures.SignIn"/> on, the Sound column gets two account rows level with the guide
-    /// and effects rows: "Sign in" (opens <see cref="AccountSignInPanel"/>) or "Sign out", and "Delete account" (opens
-    /// <see cref="AccountDeletePanel"/>; only while signed in). With the flag off both rows stay inactive and the
-    /// panel looks and works exactly as before.
+    /// İ9 (owner, 21 Dec): the bottom of the Sound column is the "Account" section for every player, guests
+    /// (anonymous) included: its header (the same icon-and-label style as Language and Sound) level with the guide
+    /// row, and under it, level with the effects row, the destructive "Delete account" button (the button kit's
+    /// irreversible secondary button, <see cref="UiButtons.Secondary"/>, warning colour). It opens
+    /// <see cref="AccountDeletePanel"/> whatever <see cref="AccountFeatures.SignIn"/> says. The İ7 "Sign in" /
+    /// "Sign out" row (opens <see cref="AccountSignInPanel"/>) keeps its gate: only with the flag on, and then it
+    /// shares the bottom slot with the delete button, left half and right half. The card keeps its size, so nothing
+    /// moves or shrinks on short screens.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AppSettingsPanel : MonoBehaviour
@@ -41,8 +45,10 @@ namespace LogistiCore.UI
         public const string VibrationName = "SettingsVibration";
         public const string AccountSignInName = "SettingsAccountSignIn";
         public const string AccountDeleteName = "SettingsAccountDelete";
+        public const string AccountSectionName = "SettingsAccountSection";
+        public const string AccountSectionIconName = "AccountIcon";
 
-        /// <summary>The account rows (İ7), in the Sound column under Vibration.</summary>
+        /// <summary>The Account section's two buttons: the İ7 sign-in row and the İ9 delete button.</summary>
         public const int AccountSignInRow = 0;
         public const int AccountDeleteRow = 1;
         public const int AccountRowCount = 2;
@@ -144,6 +150,14 @@ namespace LogistiCore.UI
         readonly Image[] _accountIcons = new Image[AccountRowCount];
         IAccountAuthenticator _authenticator;
         ClientCommandAsyncInvoker _deleteInvoker;
+        Text _accountSection;
+        Image _accountSectionIcon;
+        float _deleteUnit;
+        float _accountLeft;
+        float _accountRight;
+        float _accountTop;
+        float _accountHeight;
+        float _accountGap;
 
         public bool IsOpen => gameObject.activeSelf;
         public Button CloseButton => _close;
@@ -362,10 +376,18 @@ namespace LogistiCore.UI
                 Fit(Screen.width, Screen.height);
         }
 
-        /// <summary>An account row's button (İ7); inactive while <see cref="AccountFeatures.SignIn"/> is off.</summary>
+        /// <summary>
+        /// An account button: the sign-in row (İ7; inactive while <see cref="AccountFeatures.SignIn"/> is off) or the
+        /// delete button (İ9; always active).
+        /// </summary>
         public Button AccountButton(int row) => row >= 0 && row < AccountRowCount ? _account[row] : null;
         public string AccountText(int row) => row >= 0 && row < AccountRowCount && _accountLabels[row] != null ? _accountLabels[row].text : string.Empty;
         internal RectTransform AccountRow(int row) => row >= 0 && row < AccountRowCount && _account[row] != null ? (RectTransform)_account[row].transform : null;
+
+        /// <summary>The Account section header's text ("Account", "Hesap", "Konto").</summary>
+        public string AccountSectionText => _accountSection != null ? _accountSection.text : string.Empty;
+        internal RectTransform AccountSectionRect => _accountSection != null ? _accountSection.rectTransform : null;
+        internal Text AccountDeleteLabel => _accountLabels[AccountDeleteRow];
 
         IAccountAuthenticator Authenticator => _authenticator ??= new FirebaseAccountAuthenticator();
 
@@ -399,11 +421,13 @@ namespace LogistiCore.UI
             return panel;
         }
 
-        /// <summary>The delete row's tap: opens the typed-confirmation dialog above Settings.</summary>
+        /// <summary>
+        /// The delete button's tap: opens the typed-confirmation dialog above Settings, for guests and signed-in
+        /// players alike (İ9). The dialog sends deleteMyAccount once per confirmed tap; LIVE_HOLD answers it while
+        /// live commands are off.
+        /// </summary>
         public AccountDeletePanel AccountDelete()
         {
-            if (!AccountFeatures.SignIn || !Authenticator.IsSignedIn)
-                return null;
             var panel = AccountOverlay.FindOrCreate<AccountDeletePanel>(transform, AccountDeletePanel.ObjectName);
             if (panel == null)
                 return null;
@@ -422,14 +446,78 @@ namespace LogistiCore.UI
             if (_account[0] == null)
                 return;
             var on = AccountFeatures.SignIn;
-            var signedIn = on && Authenticator.IsSignedIn;
             SetActive(_account[AccountSignInRow].gameObject, on);
-            SetActive(_account[AccountDeleteRow].gameObject, signedIn);
+            SetActive(_account[AccountDeleteRow].gameObject, true);
+            Copy(_accountSection, ShellContent.AccountSection);
+            Copy(_accountLabels[AccountDeleteRow], ShellContent.AccountDelete);
+            PlaceAccountButtons();
             if (!on)
                 return;
+            var signedIn = Authenticator.IsSignedIn;
             _accountLabels[AccountSignInRow].text = FacilityHud.Lookup(ShellContent.Table, signedIn ? ShellContent.AccountSignOut : ShellContent.AccountSignIn);
             _accountIcons[AccountSignInRow].sprite = UiIcons.Get(signedIn ? UiIcons.SignOut : UiIcons.SignIn);
-            _accountLabels[AccountDeleteRow].text = FacilityHud.Lookup(ShellContent.Table, ShellContent.AccountDelete);
+        }
+
+        /// <summary>
+        /// The Account section's bottom slot (level with the effects row): the delete button alone across the column,
+        /// or with the flag on the sign-in row on the left half and the delete button on the right half.
+        /// </summary>
+        void PlaceAccountButtons()
+        {
+            if (_accountHeight <= 0f || _account[AccountDeleteRow] == null)
+                return;
+            var delete = (RectTransform)_account[AccountDeleteRow].transform;
+            if (!AccountFeatures.SignIn)
+            {
+                Place(delete, _accountLeft, _accountRight, _accountTop, _accountHeight);
+                return;
+            }
+
+            var column = Mathf.Max(1f, _card.sizeDelta.x - _accountLeft - _accountRight);
+            var half = Mathf.Max(1f, (column - _accountGap) * 0.5f);
+            Place((RectTransform)_account[AccountSignInRow].transform, _accountLeft, _accountRight + half + _accountGap, _accountTop, _accountHeight);
+            Place(delete, _accountLeft + half + _accountGap, _accountRight, _accountTop, _accountHeight);
+        }
+
+        /// <summary>
+        /// Canvas units per design point for the kit's delete button: Settings sizes its rows from the touch target,
+        /// not from <see cref="UiScale"/>, so the button takes the unit at which its label (<see cref="UiType.ButtonSecondary"/>)
+        /// is exactly the size of the other rows' labels (<paramref name="labelSize"/>), and fits their row height.
+        /// </summary>
+        internal static float DeleteButtonUnit(int labelSize)
+        {
+            return Mathf.Max(0.01f, labelSize / UiType.ButtonSecondary.Size);
+        }
+
+        /// <summary>
+        /// Makes the delete button with the button kit at <paramref name="unit"/>: the kit takes its sizes when a
+        /// button is made, so a screen whose scale changed gets a new one (as the Facility panels do).
+        /// </summary>
+        void BuildDeleteButton(float unit)
+        {
+            var old = _account[AccountDeleteRow];
+            if (old != null)
+            {
+                var item = old.gameObject;
+                if (Application.isPlaying)
+                {
+                    item.transform.SetParent(null, false);
+                    Destroy(item);
+                }
+                else
+                {
+                    DestroyImmediate(item);
+                }
+            }
+
+            _deleteUnit = unit;
+            var button = UiButtons.Secondary(_card, AccountDeleteName, unit, true);
+            button.onClick.AddListener(() => AccountDelete());
+            _account[AccountDeleteRow] = button;
+            var label = button.GetComponent<UiButtonFace>().Label;
+            _accountLabels[AccountDeleteRow] = label;
+            Copy(label, ShellContent.AccountDelete);
+            PlaceAccountButtons();
         }
 
         static void SetActive(GameObject item, bool active)
@@ -574,17 +662,30 @@ namespace LogistiCore.UI
                     FitSlider(i, row, pad + row * 0.6f, pad * 0.6f);
             }
 
-            // İ7 account rows: level with the guide and effects rows in the left column.
-            for (var i = 0; i < AccountRowCount; i++)
-            {
-                var account = (RectTransform)_account[i].transform;
-                Place(account, rightLeft, pad, rowsTop + _rows.Length * (row + gap) + gap + i * (row + gap), row);
-                _accountLabels[i].fontSize = label;
-                Pin(_accountLabels[i].rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
-                var accountIcon = _accountIcons[i].rectTransform;
-                accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-                accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
-            }
+            // İ9 Account section, the last one in the Sound column: its header in the guide row's band (sitting on
+            // its bottom, like the Language and Sound headers sit on their rows), its buttons level with the effects row.
+            var guideTop = rowsTop + _rows.Length * (row + gap) + gap;
+            var headerTop = guideTop + row - sectionH;
+            _accountSectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
+            _accountSectionIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(headerTop + (sectionH - iconSize) * 0.5f));
+            _accountSection.fontSize = section;
+            Pin(_accountSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -headerTop, -pad, sectionH);
+
+            _accountLeft = rightLeft;
+            _accountRight = pad;
+            _accountTop = guideTop + row + gap;
+            _accountHeight = row;
+            _accountGap = gap;
+            _accountLabels[AccountSignInRow].fontSize = label;
+            Pin(_accountLabels[AccountSignInRow].rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
+            var accountIcon = _accountIcons[AccountSignInRow].rectTransform;
+            accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
+            accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            var unit = DeleteButtonUnit(label);
+            if (Mathf.Abs(unit - _deleteUnit) > 0.0005f)
+                BuildDeleteButton(unit);
+            else
+                PlaceAccountButtons();
         }
 
         /// <summary>The slider of volume row <paramref name="index"/>: from the label's left edge to the value's right edge, under the text.</summary>
@@ -799,29 +900,34 @@ namespace LogistiCore.UI
                 audioValueRect.anchoredPosition = new Vector2(-20f, 0f);
             }
 
-            for (var i = 0; i < AccountRowCount; i++)
-            {
-                var accountRow = Box(card, i == AccountSignInRow ? AccountSignInName : AccountDeleteName, Row);
-                Place(accountRow, 24f, 24f, 136f + (AudioRowCount + i) * 76f + 12f, 64f);
-                var button = accountRow.gameObject.AddComponent<Button>();
-                button.targetGraphic = accountRow.GetComponent<Image>();
-                if (i == AccountSignInRow)
-                    button.onClick.AddListener(() => AccountSignIn());
-                else
-                    button.onClick.AddListener(() => AccountDelete());
-                _account[i] = button;
-                _accountIcons[i] = Glyph(accountRow, "Icon", UiIcons.Get(i == AccountSignInRow ? UiIcons.SignIn : UiIcons.DeleteAccount),
-                    i == AccountSignInRow ? MapHudPalette.Accent : AccountOverlay.Danger);
-                var iconRect = _accountIcons[i].rectTransform;
-                iconRect.anchorMin = new Vector2(0f, 0.5f);
-                iconRect.anchorMax = new Vector2(0f, 0.5f);
-                iconRect.pivot = new Vector2(0f, 0.5f);
-                iconRect.sizeDelta = new Vector2(32f, 32f);
-                iconRect.anchoredPosition = new Vector2(20f, 0f);
-                _accountLabels[i] = Label(accountRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
-                Pin(_accountLabels[i].rectTransform, 64f, 0f, -20f, 64f, true);
-                accountRow.gameObject.SetActive(false);
-            }
+            // İ9 Account section: header like Language and Sound, then the İ7 sign-in row (behind the flag) and the
+            // always-shown delete button from the button kit. Fit places them.
+            var accountIcon = Glyph(card, AccountSectionIconName, UiIcons.Get(UiIcons.StaffManager), MapHudPalette.Accent);
+            _accountSectionIcon = accountIcon;
+            accountIcon.rectTransform.anchorMin = new Vector2(0f, 1f);
+            accountIcon.rectTransform.anchorMax = new Vector2(0f, 1f);
+            accountIcon.rectTransform.pivot = new Vector2(0f, 1f);
+            accountIcon.rectTransform.sizeDelta = new Vector2(28f, 28f);
+            _accountSection = Label(card, AccountSectionName, font, 22, FontStyle.Normal, MapHudPalette.TextMuted);
+
+            var signInRow = Box(card, AccountSignInName, Row);
+            Place(signInRow, 24f, 24f, 136f + AudioRowCount * 76f + 12f, 64f);
+            var signIn = signInRow.gameObject.AddComponent<Button>();
+            signIn.targetGraphic = signInRow.GetComponent<Image>();
+            signIn.onClick.AddListener(() => AccountSignIn());
+            _account[AccountSignInRow] = signIn;
+            _accountIcons[AccountSignInRow] = Glyph(signInRow, "Icon", UiIcons.Get(UiIcons.SignIn), MapHudPalette.Accent);
+            var signInIcon = _accountIcons[AccountSignInRow].rectTransform;
+            signInIcon.anchorMin = new Vector2(0f, 0.5f);
+            signInIcon.anchorMax = new Vector2(0f, 0.5f);
+            signInIcon.pivot = new Vector2(0f, 0.5f);
+            signInIcon.sizeDelta = new Vector2(32f, 32f);
+            signInIcon.anchoredPosition = new Vector2(20f, 0f);
+            _accountLabels[AccountSignInRow] = Label(signInRow, "Label", font, 24, FontStyle.Bold, MapHudPalette.Text);
+            Pin(_accountLabels[AccountSignInRow].rectTransform, 64f, 0f, -20f, 64f, true);
+            signInRow.gameObject.SetActive(false);
+            // Made again at the rows' size by the first Fit.
+            BuildDeleteButton(DeleteButtonUnit(24));
 
             _soundSource = new LocalizedString(ShellContent.Table, ShellContent.SettingsSound);
             for (var i = 0; i < AudioRowCount; i++)
@@ -1073,6 +1179,7 @@ namespace LogistiCore.UI
             }
 
             Copy(_soundSection, ShellContent.SettingsSound);
+            Copy(_accountSection, ShellContent.AccountSection);
             for (var i = 0; i < AudioRowCount; i++)
                 Copy(_audioLabels[i], AudioKeys[i]);
             var on = FacilityHud.Lookup(ShellContent.Table, ShellContent.SettingsOn);

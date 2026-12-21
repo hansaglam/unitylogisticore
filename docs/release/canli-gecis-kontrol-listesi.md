@@ -65,7 +65,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 3.6 | Eski oyunun kayıtlarının keşfi (canlı projede v2'nin bilmediği koleksiyonlar) ve silme sözleşmesine eklenmesi | Yönetici (salt okuma, sahibin izniyle) | Proje erişimi |
 | 3.7 | Giriş bayrağı (`AccountFeatures.SignIn`) ve token kaynaklarının açılması | Yönetici | 1.5 kararı |
 | 3.8 | **LIVE_HOLD'un açılması:** `ClientLaunchSwitches.cs`'te `ProductionApproved` ve `LiveCommands` → `true` | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
-| 3.9 | Uygulama içi "Hesabı sil" girişten bağımsız (misafir dahil), Ayarlar'ın en altında "Hesap" başlığı, kırmızı düğme, geri alınamaz uyarılı onay | Yönetici ya da Arkadaş (Ayarlar arayüzü) | Karar verildi 21 Aralık; canlıda `deleteMyAccount` `LIVE_CALLABLES`'a taşınır |
+| 3.9 | Uygulama içi "Hesabı sil" girişten bağımsız (misafir dahil), Ayarlar'ın en altında "Hesap" başlığı, kırmızı düğme, geri alınamaz uyarılı onay | Yönetici ya da Arkadaş (Ayarlar arayüzü) | **İstemci yapıldı** (21 Aralık, `feat/i9-misafir-silme`; sahibin Unity testi bekliyor, `unity-test-listesi.md` İ9M). Kalan: canlıda `deleteMyAccount` `LIVE_CALLABLES`'a taşınır (3.3) ve LIVE_HOLD açılır (3.8); o zamana kadar onay penceresi "Silme tamamlanmadı" der |
 
 ## 4. Build ve cihaz testi
 

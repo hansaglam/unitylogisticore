@@ -306,6 +306,10 @@ MonoBehaviour:
     m_Localized: "You can also ask for deletion on the web: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Localized: "Playing as a guest? Your progress on this device is lost too."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

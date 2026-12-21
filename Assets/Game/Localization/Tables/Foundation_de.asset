@@ -306,6 +306,10 @@ MonoBehaviour:
     m_Localized: "Du kannst die L\u00F6schung auch im Web anfordern: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Localized: "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Ger\u00E4t verloren."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
