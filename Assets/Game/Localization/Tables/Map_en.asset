@@ -322,6 +322,10 @@ MonoBehaviour:
     m_Localized: Opening soon
     m_Metadata:
       m_Items: []
+  - m_Id: 23385032509788174
+    m_Localized: "{0} \xB7 Soon"
+    m_Metadata:
+      m_Items: []
   - m_Id: 120578120
     m_Localized: "Ad\u0131yaman"
     m_Metadata:

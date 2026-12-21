@@ -323,6 +323,10 @@ MonoBehaviour:
     m_Localized: "Yak\u0131nda a\xE7\u0131lacak"
     m_Metadata:
       m_Items: []
+  - m_Id: 23385032509788174
+    m_Localized: "{0} \xB7 Yak\u0131nda"
+    m_Metadata:
+      m_Items: []
   - m_Id: 120578120
     m_Localized: "Ad\u0131yaman"
     m_Metadata:

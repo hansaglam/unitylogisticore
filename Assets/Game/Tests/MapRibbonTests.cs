@@ -21,7 +21,7 @@ namespace LogistiCore.Tests
         const string LandSha = "3fd92747aa7a3c45772e1377928d6a0b969311a85fa4e75a9efdcfba603be463";
         const string ReliefSha = "4fea8f86af213c7a6875b2e40b8ef1edaa0273a6bf97d30c4876da7e4934e1e7";
         const string RegionSha = "803d2e945c4afef11b38ef1264896fd42d1c3dde80eedd852be6323188f2faa8";
-        const string ReliefShaderSha = "e201abb3effec643ec74b82e1aa19d596dacf207c84aaec03e1a0a59e00646ac";
+        const string ReliefShaderSha = "1155d1a4c4581b2337f385b1046406fe8eb1c09d772635b8589ba3eeecca1f2b";
         const double CapeLatitude = -55.784766;
         const double CapeLongitude = -67.325293;
 

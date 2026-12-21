@@ -188,6 +188,7 @@ namespace LogistiCore.Map
             runtime.SetVector("_RegionMax", MapRegionalRelief.RegionMaxVector());
             runtime.SetVector("_HaloMin", MapRegionalRelief.HaloMinVector());
             runtime.SetVector("_HaloMax", MapRegionalRelief.HaloMaxVector());
+            runtime.SetColor("_OutsideTint", MapRegionalRelief.OutsideTint);
             var texture = Resources.Load<Texture2D>(MapRegionalRelief.TextureResource);
             if (texture != null)
                 runtime.SetTexture("_RegionalTex", texture);
