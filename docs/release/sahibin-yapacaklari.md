@@ -43,6 +43,12 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] İlk deneme (canlı geçişte): cihazda Ayarlar → Hesap → "Google ile giriş"; Android'de hesap seçim sayfası, iOS'ta Google sayfası açılır, dönünce hesap bağlanır.
 - [ ] OAuth onay ekranı (Google Cloud Console > OAuth consent screen): uygulama adı, gizlilik politikası URL'si, yayın durumu "In production".
 
+## 3a. Misafir girişi (anonim, sahip kararı 22 Aralık)
+
+"Misafir olarak devam et" anonim bir Firebase oturumu açar; misafir sonra Apple/Google ile giriş yaparsa aynı kullanıcıya bağlanır (UID ve şirket korunur, `docs/release/giris.md`).
+
+- [ ] Canlı Firebase Console > **Authentication > Sign-in method** > **Anonymous** sağlayıcısını etkinleştir. Kapalıysa canlıda misafir oturumu açılamaz ve oyun demo verisinde kalır. Emülatörde ek iş yok: Auth emülatörü anonim girişi her zaman kabul eder. Repoya kimlik/kimlik bilgisi yazılmaz.
+
 ## 4. Android yükleme anahtarı
 
 - [ ] Eski `logisticore-upload.keystore` dosyasını ve şifrelerini bulun (eski repoda `android/app/logisticore-upload.keystore` diye geçiyor ama klasörde yok). **Yeni uygulama değil, güncelleme olduğu için aynı yükleme anahtarı gerekir.**

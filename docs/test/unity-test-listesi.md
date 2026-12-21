@@ -1348,3 +1348,14 @@ Görünen bir değişiklik yok; Ş9–Ş11 ekranları bunu okuyacak. İstemci `g
 | --- | --- | --- | --- |
 | Ş8.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientCityTests` (13) yeşil; özellikle motor isteyen `Session_CommandIsOneIntentAndLiveHoldIsNeverRetried`, `FunctionsInvoker_HoldsCommandsWhileLiveCommandsAreOff`, `Commands_GoOutOnlyOnATrustedStateOncePerTapAndReadAgain`; yeni kırmızı yok | `feat/sehir-acma-s8` |
 | Ş8.2 | Play (emülatörsüz ve emülatörle) | Harita, İşler, Şirket eskisi gibi; Console'da yeni hata yok (backend `getMyCityState` henüz yoksa okuma sessizce hata durumunda kalır; girişte bir kez okunur, yeniden okuma Ş10 ekranlarıyla bağlanır) | `feat/sehir-acma-s8` |
+
+#### Misafir anonim oturum (sahip kararları 22 Aralık) — dal: `feature/misafir-anonim`
+
+"Misafir olarak devam et" anonim Firebase oturumu açar; `createCompany` ve `selectHeadquarters` yalnız yerel emülatörde gönderilir; sonraki Apple/Google girişi misafire bağlanır. Yepyeni misafirde merkez ekranı henüz açılmaz (şirket adı ve ekonomi kurulumu için sahip kararı bekleniyor, `docs/release/giris.md` "Açık (22 Aralık)").
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| MA.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AccountGuestSessionTests`, `AccountGuestLinkTests`, `ClientEmulatorFirstRunCommandsPureTests`, `ClientEmulatorFirstRunCommandsTests` (3), `AccountFirstRunTests` (yeni: `Welcome_AGuestWithoutABackendStillPlaysOn`, `Guest_LaterSignsInFromSettings_TheProviderTapReachesTheAuthenticator`) yeşil | `feature/misafir-anonim` |
+| MA.2 | Emülatörle, yeni kurulum (PlayerPrefs ve Auth emülatörü temiz): Play → hoş geldin → **Misafir olarak devam et** | Düğme kısa süre meşgul, ekran kapanır. Auth emülatöründe yeni bir **anonim** kullanıcı (arayüz kapalı; terminalde `curl -s -H 'Authorization: Bearer owner' -X POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-logisticore-local/accounts:query -H 'Content-Type: application/json' -d '{}'` sayıyı ve sağlayıcısız kullanıcıyı gösterir); Functions emülatör günlüğünde okumalar artık kimlikli (auth MISSING yok) | `feature/misafir-anonim` |
+| MA.3 | MA.2'den sonra Stop/Play | Hoş geldin bir daha çıkmaz; Auth emülatöründe ikinci anonim kullanıcı açılmaz | `feature/misafir-anonim` |
+| MA.4 | Emülatörsüz Play → Misafir olarak devam et | Ekran eskisi gibi kapanır, demo oynanır; Console'da yeni hata yok | `feature/misafir-anonim` |
