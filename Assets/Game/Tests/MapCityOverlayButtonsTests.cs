@@ -330,9 +330,11 @@ namespace LogistiCore.Tests
             var face = button.GetComponent<UiButtonFace>();
             Assert.IsNotNull(face, what);
             Assert.AreEqual(point / scale, face.Unit, 0.001f, what + ": built at the layout's unit");
+            // Akış 11 (owner): the shared action height, at least 44 pt, drawn as well as touched.
             var plate = face.Face != null ? face.Face : (RectTransform)button.transform;
-            Assert.GreaterOrEqual(plate.rect.height * scale, UiMetrics.SecondaryHeight * point - 1f, what + ": face height");
-            Assert.GreaterOrEqual(((RectTransform)button.transform).rect.height * scale, UiMetrics.SecondaryHeight * point - 1f, what + ": button height");
+            var drawn = plate.rect.height + (face.Kind == UiButtonKind.Primary ? UiMetrics.PrimaryEdge * face.Unit : 0f);
+            Assert.GreaterOrEqual(drawn * scale, UiMetrics.MinTouch * point - 1f, what + ": drawn height >= 44 pt");
+            Assert.GreaterOrEqual(((RectTransform)button.transform).rect.height * scale, UiMetrics.MinTouch * point - 1f, what + ": button height >= 44 pt");
             Assert.GreaterOrEqual(UiButtons.TouchSize(button).y * scale, UiMetrics.MinTouch * point - 1f, what + ": touch height");
 
             var label = face.Label;

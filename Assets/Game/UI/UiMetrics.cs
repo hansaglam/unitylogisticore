@@ -45,6 +45,13 @@ namespace LogistiCore.UI
         public const float PrimaryEdge = 3f;
         public const float PrimaryHeight = PrimaryFace + PrimaryEdge;
         public const float SecondaryHeight = 36f;
+
+        /// <summary>
+        /// Akış 11 (owner): the shared height of a card's action row (a dialog's Back / Confirm, the headquarters
+        /// screen's button): the touch height, so the drawn button is as tall as what takes the tap. A Primary there
+        /// fills it (<see cref="UiButtons.FillHeight"/>).
+        /// </summary>
+        public const float ActionHeight = MinTouch;
         public const float IconButtonBox = 30f;
 
         public const float TabBarWidth = 316f;

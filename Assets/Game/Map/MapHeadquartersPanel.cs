@@ -612,6 +612,7 @@ namespace LogistiCore.Map
             _choose = UiButtons.AtUnit(_choose, u);
             _chooseLabel = _choose.GetComponent<UiButtonFace>().Label;
             Top((RectTransform)_choose.transform, pad, _layout.ButtonTop, MapHeadquartersLayout.ButtonHeight);
+            UiButtons.FillHeight(_choose);
 
             for (var i = 0; i < _rows.Length; i++)
             {
@@ -653,7 +654,7 @@ namespace LogistiCore.Map
             var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
             _confirmFreeShown = _previewFirst.Length > 0;
             var free = _confirmFreeShown ? FreeHeight : 0f;
-            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + free + UiMetrics.PrimaryHeight + MapHeadquartersLayout.Gap;
+            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + free + UiMetrics.ActionHeight + MapHeadquartersLayout.Gap;
             _confirmCard.anchorMin = new Vector2(0.5f, 0.5f);
             _confirmCard.anchorMax = new Vector2(0.5f, 0.5f);
             _confirmCard.pivot = new Vector2(0.5f, 0.5f);
@@ -671,8 +672,10 @@ namespace LogistiCore.Map
             var half = (width / u - pad * 3f) * 0.5f;
             _confirmNo = UiButtons.AtUnit(_confirmNo, u);
             _confirmYes = UiButtons.AtUnit(_confirmYes, u);
-            Slot((RectTransform)_confirmNo.transform, pad, buttonsTop, half, UiMetrics.PrimaryHeight);
-            Slot((RectTransform)_confirmYes.transform, pad * 2f + half, buttonsTop, half, UiMetrics.PrimaryHeight);
+            Slot((RectTransform)_confirmNo.transform, pad, buttonsTop, half, UiMetrics.ActionHeight);
+            Slot((RectTransform)_confirmYes.transform, pad * 2f + half, buttonsTop, half, UiMetrics.ActionHeight);
+            UiButtons.FillHeight(_confirmNo);
+            UiButtons.FillHeight(_confirmYes);
         }
 
         /// <summary>Places <paramref name="rect"/> across the card less its padding, <paramref name="top"/> points from the top.</summary>

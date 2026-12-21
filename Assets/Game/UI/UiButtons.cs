@@ -177,6 +177,32 @@ namespace LogistiCore.UI
             return fresh;
         }
 
+        /// <summary>
+        /// Akış 11: makes the drawn button as tall as its placed rect. A Secondary's plate already stretches; a
+        /// Primary's face and edge (built at <see cref="UiMetrics.PrimaryFace"/>) grow so face + edge fill the rect.
+        /// Call after placing the button.
+        /// </summary>
+        public static void FillHeight(Button button)
+        {
+            var face = button != null ? button.GetComponent<UiButtonFace>() : null;
+            if (face == null)
+                return;
+            if (face.Kind == UiButtonKind.Primary && face.Face != null)
+            {
+                var height = ((RectTransform)button.transform).rect.height;
+                var edge = UiMetrics.PrimaryEdge * face.Unit;
+                var faceHeight = Mathf.Max(UiMetrics.PrimaryFace * face.Unit, height - edge);
+                face.Face.sizeDelta = new Vector2(face.Face.sizeDelta.x, faceHeight);
+                if (face.Edge != null)
+                {
+                    var rect = (RectTransform)face.Edge.transform;
+                    rect.sizeDelta = new Vector2(rect.sizeDelta.x, faceHeight);
+                }
+            }
+
+            face.FitTouch();
+        }
+
         /// <summary>The size of the area that takes a button's touches, in canvas units.</summary>
         internal static Vector2 TouchSize(Button button)
         {

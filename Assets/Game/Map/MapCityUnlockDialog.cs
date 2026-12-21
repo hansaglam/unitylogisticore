@@ -370,7 +370,7 @@ namespace LogistiCore.Map
             var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
             // The done card leads with the city badge (Akış 6).
             var lead = _badge.gameObject.activeSelf ? BadgeSize + Gap : 0f;
-            var height = Pad * 2f + lead + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.PrimaryHeight;
+            var height = Pad * 2f + lead + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.ActionHeight;
             _card.anchorMin = new Vector2(0.5f, 0.5f);
             _card.anchorMax = new Vector2(0.5f, 0.5f);
             _card.pivot = new Vector2(0.5f, 0.5f);
@@ -404,6 +404,9 @@ namespace LogistiCore.Map
             {
                 Slot((RectTransform)_yes.transform, Pad, buttonsTop, inner, u);
             }
+
+            UiButtons.FillHeight(_no);
+            UiButtons.FillHeight(_yes);
         }
 
         static void Top(RectTransform rect, float top, float height, float u)
@@ -420,7 +423,7 @@ namespace LogistiCore.Map
             rect.anchorMin = new Vector2(0f, 1f);
             rect.anchorMax = new Vector2(0f, 1f);
             rect.pivot = new Vector2(0f, 1f);
-            rect.sizeDelta = new Vector2(width * u, UiMetrics.PrimaryHeight * u);
+            rect.sizeDelta = new Vector2(width * u, UiMetrics.ActionHeight * u);
             rect.anchoredPosition = new Vector2(left * u, -top * u);
         }
 

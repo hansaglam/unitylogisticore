@@ -22,7 +22,7 @@ namespace LogistiCore.Map
         public const float BodyHeight = 30f;
         public const float SearchHeight = UiMetrics.SecondaryHeight;
         public const float StatusHeight = 16f;
-        public const float ButtonHeight = UiMetrics.PrimaryHeight;
+        public const float ButtonHeight = UiMetrics.ActionHeight;
         public const float Row = UiMetrics.CardHeight;
 
         /// <summary>
