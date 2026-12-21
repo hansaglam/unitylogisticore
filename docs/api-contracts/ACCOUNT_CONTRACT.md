@@ -36,7 +36,8 @@ Başarılı cevap:
 | `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims, settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
 | `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa |
 | `v2MigrationRecords/{uid}` | Taşıma işareti, varsa |
-| `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`) |
+| `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`), bildirim token listesi (`push/devices`) |
+| `v2PushTokens/{tokenId}` (listede olup `uid`'si bu kullanıcı olanlar) | Bildirim cihaz token'ları ([PUSH_TOKEN_CONTRACT](PUSH_TOKEN_CONTRACT.md) §5); oyuncu ağaçlarından önce silinir |
 | Firebase Auth kullanıcısı | Giriş kaydı (e-posta, sağlayıcı bağlantıları) |
 
 Ortak kataloglar (`v2WorldConfig`, `v2*Catalog`, `v2*Rules`) oyuncu verisi taşımaz, dokunulmaz.
