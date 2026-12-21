@@ -107,6 +107,11 @@ namespace LogistiCore.Map
         readonly string[] _rowTitleFull = new string[MaxRows];
         readonly string[] _rowMetaFull = new string[MaxRows];
         readonly Image[] _rowCold = new Image[MaxRows];
+        // Owner (21 Dec, İ1): at the right of every card the reward, and under it the distance and the duration.
+        readonly Text[] _rowReward = new Text[MaxRows];
+        readonly Text[] _rowFacts = new Text[MaxRows];
+        readonly string[] _rowRewardFull = new string[MaxRows];
+        readonly string[] _rowFactsFull = new string[MaxRows];
         readonly string[] _rowIds = new string[MaxRows];
         bool _built;
         bool _watchingLocalization;
@@ -440,6 +445,19 @@ namespace LogistiCore.Map
         }
 
         internal Text RowTitleLabel(int index) => index >= 0 && index < _rowTitle.Length ? _rowTitle[index] : null;
+        /// <summary>The 44 pt touch size in canvas units the view was placed with (its point scale).</summary>
+        internal float CanvasTouch => _touch;
+
+        /// <summary>The contract shown in row <paramref name="index"/>; "" for a hidden row.</summary>
+        internal string RowContractId(int index) => index >= 0 && index < _rowIds.Length ? _rowIds[index] ?? "" : "";
+        internal Text RowRewardLabel(int index) => index >= 0 && index < _rowReward.Length ? _rowReward[index] : null;
+        internal Text RowFactsLabel(int index) => index >= 0 && index < _rowFacts.Length ? _rowFacts[index] : null;
+
+        /// <summary>Row <paramref name="index"/>'s reward as built, before any fitting ("" when the backend gave none).</summary>
+        internal string RowRewardFull(int index) => index >= 0 && index < _rowRewardFull.Length ? _rowRewardFull[index] ?? "" : "";
+
+        /// <summary>Row <paramref name="index"/>'s "km · duration" as built, before any fitting.</summary>
+        internal string RowFactsFull(int index) => index >= 0 && index < _rowFactsFull.Length ? _rowFactsFull[index] ?? "" : "";
         internal Text RowMetaLabel(int index) => index >= 0 && index < _rowMeta.Length ? _rowMeta[index] : null;
         internal Text DetailNameLabel => _detailName;
 
@@ -1610,8 +1628,14 @@ namespace LogistiCore.Map
             var metaH = Mathf.Max(type.Support * 1.22f, 16f);
             var cold = _rowCold[index] != null && _rowCold[index].gameObject.activeSelf;
             var coldSize = Mathf.Max(14f, titleH * 0.9f);
-            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, cold ? coldSize + 4f : 0f);
-            PlaceTop(_rowMeta[index].rectTransform, pad, pad + titleH + gap, metaH);
+            // Owner (21 Dec, İ1): the right column, never cut: the reward on the title's line, "km · duration" on the
+            // meta line, each at its measured width (at most 60% of the card); the title and the meta take the rest
+            // of their own line.
+            LayoutRowRight(index, type, pad, gap, titleH, metaH, out var rewardW, out var factsW);
+            var rightReserve = rewardW > 0f ? rewardW + 8f : 0f;
+            var factsReserve = factsW > 0f ? factsW + 8f : 0f;
+            PlaceTop(_rowTitle[index].rectTransform, pad, pad, titleH, rightReserve + (cold ? coldSize + 4f : 0f));
+            PlaceTop(_rowMeta[index].rectTransform, pad, pad + titleH + gap, metaH, factsReserve);
             // One line each at the panel's sizes: the title may step down 3 points, then both end with "…"
             // instead of wrapping into the hidden second line (owner feedback on the 2nd İ4 test).
             MapTextFit.Line(_rowTitle[index], _rowTitleFull[index] ?? _rowTitle[index].text, type.Route, type.Route - 3);
@@ -1623,9 +1647,69 @@ namespace LogistiCore.Map
                 icon.anchorMax = new Vector2(1f, 1f);
                 icon.pivot = new Vector2(1f, 1f);
                 icon.sizeDelta = new Vector2(coldSize, coldSize);
-                icon.anchoredPosition = new Vector2(-pad, -(pad + (titleH - coldSize) * 0.5f));
+                icon.anchoredPosition = new Vector2(-(pad + rightReserve), -(pad + (titleH - coldSize) * 0.5f));
             }
             return Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
+        }
+
+        /// <summary>
+        /// The card's right column (İ1): the reward over "km · duration", right-aligned, each one line. Each steps down
+        /// to the smallest readable size before it would pass 60% of the card; only then ends with "…".
+        /// Gives each line's width, 0 for a line the job has no value for.
+        /// </summary>
+        void LayoutRowRight(int index, JobsType type, float pad, float gap, float titleH, float metaH, out float rewardW, out float factsW)
+        {
+            rewardW = 0f;
+            factsW = 0f;
+            var reward = _rowReward[index];
+            var facts = _rowFacts[index];
+            if (reward == null || facts == null)
+                return;
+            var rewardText = _rowRewardFull[index] ?? "";
+            var factsText = _rowFactsFull[index] ?? "";
+            reward.gameObject.SetActive(rewardText.Length > 0);
+            facts.gameObject.SetActive(factsText.Length > 0);
+            if (rewardText.Length == 0 && factsText.Length == 0)
+                return;
+
+            var row = (RectTransform)_rows[index].transform;
+            var inner = Mathf.Max(1f, row.rect.width - pad * 2f);
+            var cap = inner * 0.6f;
+            var floor = Mathf.Max(1, Mathf.RoundToInt(MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(_touch)));
+            rewardW = Mathf.Min(cap, FitRight(reward, rewardText, type.Route, Mathf.Min(type.Route, floor), cap));
+            factsW = Mathf.Min(cap, FitRight(facts, factsText, type.Support, Mathf.Min(type.Support, floor), cap));
+            PlaceRight(reward.rectTransform, pad, pad, rewardW, titleH);
+            PlaceRight(facts.rectTransform, pad, pad + titleH + gap, factsW, metaH);
+            MapTextFit.Line(reward, rewardText, reward.fontSize, reward.fontSize);
+            MapTextFit.Line(facts, factsText, facts.fontSize, facts.fontSize);
+        }
+
+        /// <summary>The size <paramref name="text"/> fits <paramref name="cap"/> at (down to <paramref name="min"/>); returns its width.</summary>
+        static float FitRight(Text label, string text, int size, int min, float cap)
+        {
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.fontSize = size;
+            if (text.Length == 0)
+                return 0f;
+            for (var s = size; s >= min; s--)
+            {
+                label.fontSize = s;
+                var w = MapTextFit.Width(label, text) + 1f;
+                if (w <= cap)
+                    return w;
+            }
+
+            return cap;
+        }
+
+        static void PlaceRight(RectTransform rect, float pad, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(1f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-pad, -y);
+            rect.sizeDelta = new Vector2(width, height);
         }
 
         float LayoutDetail(JobsType type, float closeReserve)
@@ -2331,6 +2415,10 @@ namespace LogistiCore.Map
                 _rows[i] = Action(_content, "ManagementJobsRow" + i, font, out _rowTitle[i]);
                 _rowMeta[i] = Label(_rows[i].transform, "Meta", font, FontStyle.Normal, InkMuted);
                 _rowCold[i] = ColdIcon(_rows[i].transform, "Cold");
+                _rowReward[i] = Label(_rows[i].transform, "Reward", font, FontStyle.Bold, MapHudPalette.Accent);
+                _rowReward[i].alignment = TextAnchor.UpperRight;
+                _rowFacts[i] = Label(_rows[i].transform, "Facts", font, FontStyle.Normal, InkMuted);
+                _rowFacts[i].alignment = TextAnchor.UpperRight;
                 _rowTitle[i].alignment = TextAnchor.UpperLeft;
                 _rowMeta[i].alignment = TextAnchor.UpperLeft;
                 _rows[i].onClick.AddListener(() => TapRow(slot));
@@ -2506,6 +2594,10 @@ namespace LogistiCore.Map
                 _rowMetaFull[i] = RowMeta(item);
                 _rowTitle[i].text = _rowTitleFull[i];
                 _rowMeta[i].text = _rowMetaFull[i];
+                _rowRewardFull[i] = item.HasSafeReward ? RewardCopy(item) : "";
+                _rowFactsFull[i] = RowFacts(item);
+                _rowReward[i].text = _rowRewardFull[i];
+                _rowFacts[i].text = _rowFactsFull[i];
                 _rowCold[i].gameObject.SetActive(item.ColdChain && _rowCold[i].sprite != null);
                 // Fleet's asset card: the selected one lit in cyan.
                 var picked = item.ContractId == snapshot.SelectedId;
@@ -2753,6 +2845,21 @@ namespace LogistiCore.Map
             if (LooksLikeKey(cold) || string.IsNullOrEmpty(cold))
                 return meta;
             return string.IsNullOrEmpty(meta) ? cold : cold + " · " + meta;
+        }
+
+        /// <summary>
+        /// İ1: "433 km · 6 sa 10 dk": the backend's km of the shown route (the title's, <see cref="TitleDistanceKm"/>)
+        /// and that route's backend duration as a duration, never a clock. Either part alone when the other is absent.
+        /// </summary>
+        static string RowFacts(MapJobsItem item)
+        {
+            var culture = LocaleService.CurrentCulture;
+            var km = MapRouteDistance.Format(TitleDistanceKm(item), culture);
+            var chosen = MapDispatch.ChosenIndex(item);
+            var duration = chosen >= 0 && item.RouteOptions[chosen].HasDuration
+                ? MapDispatchCopy.Duration(item.RouteOptions[chosen].DurationMs, culture)
+                : "";
+            return MapDispatchCopy.Join(km, duration);
         }
 
         string RowMetaBody(MapJobsItem item)
@@ -3108,7 +3215,8 @@ namespace LogistiCore.Map
 
             for (var i = 0; i < _rows.Length; i++)
             {
-                if (!Alive(_rows[i]) || !Alive(_rowTitle[i]) || !Alive(_rowMeta[i]) || !Alive(_rowCold[i]))
+                if (!Alive(_rows[i]) || !Alive(_rowTitle[i]) || !Alive(_rowMeta[i]) || !Alive(_rowCold[i])
+                    || !Alive(_rowReward[i]) || !Alive(_rowFacts[i]))
                     return false;
             }
 
@@ -3133,6 +3241,8 @@ namespace LogistiCore.Map
                 _rowTitle[i] = null;
                 _rowMeta[i] = null;
                 _rowCold[i] = null;
+                _rowReward[i] = null;
+                _rowFacts[i] = null;
                 _rowIds[i] = "";
             }
 

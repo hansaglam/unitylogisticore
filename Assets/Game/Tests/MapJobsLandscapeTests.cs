@@ -373,6 +373,97 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner (21 Dec, İ1): every card in the Jobs list shows at its right the reward (LGC, whole) and under it the
+        /// backend's km and the route's duration (a duration, not a clock); the cold cargo mark stays. All of it whole
+        /// and clear of the route title, the meta line and the cold icon, at 844×390 and 1920×1080 in en, tr and de.
+        /// </summary>
+        [Test]
+        public void JobsTab_EveryCardShowsRewardKmAndDurationAtTheRight_ColdMarkStays_844And1920_EnTrDe()
+        {
+            MapDispatchDemo.End();
+            MapDispatch.ResetForTests();
+            MapDispatchDemo.Begin();
+            try
+            {
+                WithPatternScene(MapJobsFixtures.Mixed(), (shell, bar, w, h, safe, label) =>
+                {
+                    var jobs = shell.Management.Jobs;
+                    jobs.SetCategory(MapJobCategory.Available);
+                    Canvas.ForceUpdateCanvases();
+                    var snapshot = MapDispatch.Jobs;
+                    var culture = LocaleService.CurrentCulture;
+                    var cold = Copy(OpsContent.ColdChain);
+                    Assert.IsTrue(jobs.ListVisible, label);
+                    Assert.Greater(jobs.ActiveRowCount, 1, label);
+                    var coldSeen = false;
+                    for (var i = 0; i < jobs.ActiveRowCount; i++)
+                    {
+                        var at = label + " row " + i;
+                        Assert.IsTrue(snapshot.TryGet(jobs.RowContractId(i), out var item), at);
+
+                        // The values: the backend's, formatted for the language; nothing computed.
+                        Assert.IsTrue(MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, culture, out var reward), at + " reward");
+                        var km = MapRouteDistance.Format(MapJobsView.TitleDistanceKm(item), culture);
+                        var chosen = MapDispatch.ChosenIndex(item);
+                        Assert.GreaterOrEqual(chosen, 0, at + " a route is picked");
+                        Assert.IsTrue(item.RouteOptions[chosen].HasDuration, at + " the demo route has a duration");
+                        var duration = LocalizedFormatting.Duration(System.TimeSpan.FromMilliseconds(item.RouteOptions[chosen].DurationMs), culture);
+                        Assert.IsNotEmpty(km, at + " km");
+                        Assert.IsNotEmpty(duration, at + " duration");
+                        StringAssert.DoesNotContain(":", duration, at + " a duration, not a clock");
+
+                        var rewardLabel = jobs.RowRewardLabel(i);
+                        var factsLabel = jobs.RowFactsLabel(i);
+                        Assert.IsTrue(rewardLabel.gameObject.activeInHierarchy, at + " reward shown");
+                        Assert.IsTrue(factsLabel.gameObject.activeInHierarchy, at + " km and duration shown");
+                        Assert.AreEqual(reward, rewardLabel.text, at + " the reward whole");
+                        StringAssert.EndsWith("LGC", rewardLabel.text.Trim(), at + " in LGC");
+                        Assert.AreEqual(MapDispatchCopy.Join(km, duration), factsLabel.text, at + " km and duration whole");
+                        Assert.LessOrEqual(MapTextFit.Width(rewardLabel, rewardLabel.text), rewardLabel.rectTransform.rect.width + 0.5f, at + " reward fits");
+                        Assert.LessOrEqual(MapTextFit.Width(factsLabel, factsLabel.text), factsLabel.rectTransform.rect.width + 0.5f, at + " facts fit");
+                        var floor = MapJobsLayout.MinReadablePoints * MapJobsLayout.CanvasPerPoint(shell.Management.Jobs.CanvasTouch) - 0.5f;
+                        Assert.GreaterOrEqual(rewardLabel.fontSize, floor, at + " reward readable");
+                        Assert.GreaterOrEqual(factsLabel.fontSize, floor, at + " facts readable");
+
+                        // At the right of the card, clear of the left column and the cold icon.
+                        var rowRect = WorldOf(jobs.RowRect(i));
+                        var rewardRect = WorldOf(rewardLabel.rectTransform);
+                        var factsRect = WorldOf(factsLabel.rectTransform);
+                        AssertInside(rowRect, rewardRect, at + " reward in the card");
+                        AssertInside(rowRect, factsRect, at + " facts in the card");
+                        Assert.Greater(rewardRect.center.x, rowRect.center.x, at + " reward at the right");
+                        Assert.Greater(factsRect.center.x, rowRect.center.x, at + " facts at the right");
+                        Assert.Greater(rewardRect.center.y, factsRect.center.y, at + " reward over the facts");
+                        var titleRect = WorldOf(jobs.RowTitleRect(i));
+                        var metaRect = WorldOf(jobs.RowMetaLabel(i).rectTransform);
+                        Assert.LessOrEqual(titleRect.xMax, rewardRect.xMin + 0.5f, at + " title left of the reward");
+                        Assert.LessOrEqual(metaRect.xMax, factsRect.xMin + 0.5f, at + " meta left of the facts");
+                        Assert.IsFalse(jobs.RowTitleOverlapsMeta(i), at);
+                        Assert.IsTrue(MapTextFit.WordsFit(jobs.RowTitleLabel(i)), at + " title fits");
+                        Assert.IsTrue(MapTextFit.WordsFit(jobs.RowMetaLabel(i)), at + " meta fits");
+
+                        Assert.AreEqual(item.ColdChain, jobs.RowColdVisible(i), at + " the cold mark");
+                        if (!item.ColdChain)
+                            continue;
+                        coldSeen = true;
+                        var icon = WorldOf(jobs.RowColdRect(i));
+                        AssertInside(rowRect, icon, at + " cold icon in the card");
+                        Assert.IsFalse(icon.Overlaps(rewardRect), at + " cold icon clear of the reward");
+                        Assert.IsFalse(icon.Overlaps(titleRect), at + " cold icon clear of the title");
+                        StringAssert.StartsWith(cold, jobs.RowMetaText(i), at + " the cold row says so");
+                    }
+
+                    Assert.IsTrue(coldSeen, label + " the demo's cold job is in the list");
+                });
+            }
+            finally
+            {
+                MapDispatchDemo.End();
+                MapDispatch.ResetForTests();
+            }
+        }
+
         void WithPatternScene(MapJobsSnapshot snapshot, System.Action<MapCommandShell, AppTabBar, float, float, Rect, string> check)
         {
             MapSceneSetup.EnsureLocalization();
