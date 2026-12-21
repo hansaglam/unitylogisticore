@@ -31,10 +31,11 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapProjection.TryUnproject(min, out var south, out var west));
             Assert.IsTrue(MapProjection.TryUnproject(max, out var north, out var east));
             // Owner, 21 Dec (second request): 21°E to 51°E, so the Caspian's west shore shows when the map is moved
-            // east. Third request: 33°N to 45°N, so the map moves up to the Black Sea and down past Cyprus.
+            // east. Third request: ~33°N to 45°N, so the map moves up to the Black Sea and down past Cyprus; the south
+            // edge is 32.6°N so Cyprus clears the floating tab bar on every phone (manager decision, 21 Dec).
             Assert.AreEqual(21d, west, 0.001d);
             Assert.AreEqual(51d, east, 0.001d);
-            Assert.AreEqual(33d, south, 0.001d);
+            Assert.AreEqual(32.6d, south, 0.001d);
             Assert.AreEqual(45d, north, 0.001d);
             var caspianWestShore = MapProjection.Project(40.4d, 49.87d); // Baku
             Assert.Greater(max.x, caspianWestShore.x + 1f, "the Caspian's west shore is inside");
@@ -87,11 +88,17 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(MapPlayArea.Contains(center, farthest, aspect, Tolerance), Screens[s].ToString());
 
                 // Owner, 21 Dec (second request): at the farthest view the map still moves left-right and up-down.
-                // The limiting side keeps exactly FarthestPanRoom each way, the other side at least that.
+                // Every side keeps at least FarthestPanRoom each way (the lower bound), and the farthest view is never
+                // farther than before the area grew taller (FarthestCap, 10.512; manager decision, 21 Dec).
                 var room = MapPlayArea.PanRoom(farthest, aspect);
                 Assert.GreaterOrEqual(room.x, MapPlayArea.FarthestPanRoom - Tolerance, Screens[s] + " east-west room");
                 Assert.GreaterOrEqual(room.y, MapPlayArea.FarthestPanRoom - Tolerance, Screens[s] + " north-south room");
-                Assert.AreEqual(MapPlayArea.FarthestPanRoom, Mathf.Min(room.x, room.y), 0.001f, Screens[s] + " the limiting side");
+                Assert.LessOrEqual(farthest, MapPlayArea.FarthestCap() + Tolerance, Screens[s] + " never farther than before");
+                Assert.AreEqual(10.512f, MapPlayArea.FarthestCap(), 0.001f);
+                if (Mathf.Min(room.x, room.y) > MapPlayArea.FarthestPanRoom + 0.001f)
+                    Assert.AreEqual(MapPlayArea.FarthestCap(), farthest, 0.0001f, Screens[s] + " the cap limits it");
+                else
+                    Assert.AreEqual(MapPlayArea.FarthestPanRoom, Mathf.Min(room.x, room.y), 0.001f, Screens[s] + " the room limits it");
                 Assert.AreEqual(spanX * 0.5f - farthest * aspect, room.x, 0.001f, Screens[s].ToString());
                 Assert.AreEqual(spanY * 0.5f - farthest, room.y, 0.001f, Screens[s].ToString());
 
@@ -108,9 +115,15 @@ namespace LogistiCore.Tests
                 Assert.LessOrEqual(opening, farthest + Tolerance, Screens[s] + " opening");
             }
 
-            // With the taller area (33-45°N) the width limits the wide phones' farthest view, the height the 16:9 one.
-            Assert.Less((spanX - 2f * MapPlayArea.FarthestPanRoom) / (844f / 390f), spanY - 2f * MapPlayArea.FarthestPanRoom);
-            Assert.Greater((spanX - 2f * MapPlayArea.FarthestPanRoom) / (1920f / 1080f), spanY - 2f * MapPlayArea.FarthestPanRoom);
+            // On both target screens the cap limits the farthest view: the phones move about 3.9° left-right and
+            // about 2.4° up-down there, 16:9 more.
+            foreach (var aspect in new[] { 844f / 390f, 1920f / 1080f })
+            {
+                Assert.AreEqual(MapPlayArea.FarthestCap(), MapPlayArea.MaximumOrthographicSize(aspect), 0.0001f, aspect.ToString());
+                var room = MapPlayArea.PanRoom(MapPlayArea.FarthestCap(), aspect);
+                Assert.Greater(room.x, 3f, aspect + " east-west room (world units each way)");
+                Assert.Greater(room.y, 2.5f, aspect + " north-south room (world units each way)");
+            }
 
             // Zooming out at the farthest view from anywhere goes no farther and stays inside.
             for (var s = 0; s < Screens.Length; s++)

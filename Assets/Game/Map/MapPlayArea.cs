@@ -6,11 +6,13 @@ namespace LogistiCore.Map
     /// <summary>
     /// v2.0 map limits (owner, 21 Dec): the player moves the map only around Türkiye. The rectangle runs from 21°E
     /// (west of the Greek mainland) to 51°E (past the Caspian's west shore, so the Caspian shows when the map is
-    /// moved east), and from 33°N (south of Cyprus, so all of Cyprus shows when the map is moved south) to 45°N (the
+    /// moved east), and from 32.6°N (south of Cyprus, so all of Cyprus shows above the floating tab bar when the map
+    /// is moved south, on every phone) to 45°N (the
     /// Black Sea's north part, so Karadeniz shows when the map is moved north), in the map's Web Mercator projection
     /// (owner's second request, 21 Dec: 2° wider each side; third request, 21 Dec: about 1° taller each way). The
     /// view never shows past it, and a pan eases into the edge instead of stopping dead. The farthest zoom leaves
-    /// at least <see cref="FarthestPanRoom"/> to move on both axes. The opening view fits Türkiye with a little room
+    /// at least <see cref="FarthestPanRoom"/> to move on both axes and is never farther than before the area grew
+    /// taller (<see cref="FarthestCap"/>), so the larger area is room to move, not a farther view. The opening view fits Türkiye with a little room
     /// inside the map the top chips and the floating tab bar leave free; it is framed in the first rectangle
     /// (<see cref="OpeningBounds"/>: 23-49°E, 34-44°N), so the larger area does not change it.
     /// Pure and allocation-free.
@@ -19,7 +21,7 @@ namespace LogistiCore.Map
     {
         public const double MinLongitude = 21d;
         public const double MaxLongitude = 51d;
-        public const double MinLatitude = 33d;
+        public const double MinLatitude = 32.6d;
         public const double MaxLatitude = 45d;
 
         /// <summary>The first rectangle's west edge (23°E): the opening view is framed in it, as before.</summary>
@@ -67,7 +69,8 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// The farthest zoom: the largest orthographic size that still leaves <see cref="FarthestPanRoom"/> on both
-        /// sides of both axes for the screen's aspect.
+        /// sides of both axes for the screen's aspect (the lower bound on the room), and never farther than
+        /// <see cref="FarthestCap"/>.
         /// </summary>
         public static float MaximumOrthographicSize(float aspect)
         {
@@ -77,7 +80,21 @@ namespace LogistiCore.Map
             var forHeight = (max.y - min.y) * 0.5f - FarthestPanRoom;
             var forWidth = ((max.x - min.x) * 0.5f - FarthestPanRoom) / aspect;
             var size = forHeight < forWidth ? forHeight : forWidth;
+            var cap = FarthestCap();
+            size = size < cap ? size : cap;
             return size < 0.0001f ? 0.0001f : size;
+        }
+
+        /// <summary>
+        /// The farthest zoom before the area grew taller (manager decision, 21 Dec, on the owner's "reasonable room
+        /// left-right and up-down at the farthest view"): the first rectangle's height (34-44°N) less
+        /// <see cref="FarthestPanRoom"/> on each side, 10.512 world units. The taller area then gives the farthest
+        /// view room to move up and down instead of a farther view.
+        /// </summary>
+        public static float FarthestCap()
+        {
+            OpeningBounds(out var min, out var max);
+            return (max.y - min.y) * 0.5f - FarthestPanRoom;
         }
 
         /// <summary>

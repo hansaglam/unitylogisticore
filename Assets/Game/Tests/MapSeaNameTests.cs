@@ -366,7 +366,7 @@ namespace LogistiCore.Tests
         /// the Caspian is on screen: on 16:9 its name shows, in every language; on the wide phones the name is
         /// wider than the strip of Caspian inside the safe area, so it waits (off screen, never on the edge).
         /// Moved all the way north, Karadeniz shows in the middle of the sea on every screen. Nothing overlaps.
-        /// (Third request: the area is also taller, 33-45°N; this view is the farthest zoom.)
+        /// (Third request: the area is also taller, 32.6-45°N; this view is the farthest zoom.)
         /// </summary>
         [TestCase(844, 390)]
         [TestCase(932, 430)]
@@ -414,8 +414,8 @@ namespace LogistiCore.Tests
         /// does not change, Türkiye fills the screen; scrolled up the Black Sea shows, scrolled down Cyprus shows.
         /// Karadeniz may stay hidden at the opening on the phone; it shows when scrolled up or zoomed in." From the
         /// opening view, at the opening's zoom: moved all the way north, Karadeniz shows in the middle of the sea in
-        /// every language, clear of everything; moved all the way south, Cyprus is on screen (on the phones its south
-        /// coast, 34.56N, lies under the floating tab bar; Nicosia and the north coast are on the free map). Zoomed in
+        /// every language, clear of everything; moved all the way south, all of Cyprus is on the map the HUD leaves
+        /// free, above the floating tab bar, on every screen (the south edge is 32.6°N for that). Zoomed in
         /// one step (the + button, × 1.25 about the screen's centre) the sea moves further under the top chips, so
         /// on the phones Karadeniz shows once the zoomed-in map is moved north (no single zoom-in step about any
         /// point of the free map shows it on its own; measured, see the 21 Dec report).
@@ -448,8 +448,9 @@ namespace LogistiCore.Tests
                 AssertBigSeasCentredAndWide(frame, count);
             }
 
-            // Moved all the way south: Cyprus (34.56-35.70N, 32.27-34.60E) is on screen, inside the safe area, and
-            // Nicosia (35.17N) and the north coast are on the free map, above the floating tab bar.
+            // Moved all the way south: all of Cyprus (34.56-35.70N, 32.27-34.60E) is on the free map, above the
+            // floating tab bar and under the top chips, on every screen (manager decision, 21 Dec: ~33°N, 32.7°N; it is
+            // 32.6°N because at 32.7°N the south tip at 844×390 missed the tab bar by half a pixel).
             var south = MapPlayArea.Clamp(opening - new Vector2(0f, 1000f), size, aspect);
             Assert.IsTrue(MapProjection.TryUnproject(new Vector2(south.x, south.y - size), out var bottom, out _));
             Assert.AreEqual(MapPlayArea.MinLatitude, bottom, 0.01d, "the view reaches the area's south edge");
@@ -464,8 +465,7 @@ namespace LogistiCore.Tests
             Assert.LessOrEqual(cyprusHigh.y, free.yMax, "under the top chips");
             Assert.GreaterOrEqual(cyprusLow.x, free.xMin);
             Assert.LessOrEqual(cyprusHigh.x, free.xMax);
-            if (width >= 1920 && width < 2000)
-                Assert.GreaterOrEqual(cyprusLow.y, free.yMin, "on 16:9 all of Cyprus is above the tab bar");
+            Assert.GreaterOrEqual(cyprusLow.y, free.yMin, "all of Cyprus is above the tab bar");
 
             // One zoom-in step (MapCameraRig.ZoomIn: × 1.25 about the screen's centre) from the opening, then moved
             // all the way north at that zoom.

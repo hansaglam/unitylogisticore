@@ -127,7 +127,7 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// Owner, 21 Dec (second and third requests): the play area is 21-51°E, 33-45°N. Moved to each edge and
+        /// Owner, 21 Dec (second and third requests): the play area is 21-51°E, 32.6-45°N. Moved to each edge and
         /// corner, at the opening zoom and at the farthest zoom, a label that shows sits inside the free map, on its
         /// own side of Türkiye, and off every province; one whose land is off the free map waits.
         /// </summary>

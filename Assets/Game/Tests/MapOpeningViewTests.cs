@@ -59,7 +59,7 @@ namespace LogistiCore.Tests
         }
 
         /// <summary>
-        /// Owner, 21 Dec (second and third requests): the play area grew to 21-51°E and then to 33-45°N, and the
+        /// Owner, 21 Dec (second and third requests): the play area grew to 21-51°E and then to 32.6-45°N, and the
         /// opening view did not change. The
         /// values are the opening at 60d092c (before the area was widened): 844×390, 1920×1080, 844×390 with phone
         /// insets, 932×430, 2868×1320 (both with insets) and 1280×720.
