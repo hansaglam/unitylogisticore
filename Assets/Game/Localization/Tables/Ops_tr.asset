@@ -2061,6 +2061,10 @@ MonoBehaviour:
     m_Localized: "Yeni \u015Fehir bonusu: +{0} \xB7 yaln\u0131z bu \u015Fehre ilk sevkiyatta"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "{0}. seviyede a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -592,6 +592,9 @@ namespace LogistiCore.Localization
         // Ş11 (contract §9): the job card's first-delivery bonus line; {0} is the backend's amount with its currency.
         public const string JobsCityBonus = "ops.jobs.city_bonus";
 
+        // Akış 4: below the city's level, the panel's disabled button
+        public const string CityUnlockAtLevel = "ops.city.unlock_at_level";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1099,6 +1102,7 @@ namespace LogistiCore.Localization
             CityUnlockFunds,
             CityUnlockFailed,
             JobsCityBonus,
+            CityUnlockAtLevel,
         };
 
         public readonly struct Line
@@ -1624,6 +1628,7 @@ namespace LogistiCore.Localization
             new Line(CityUnlockFunds, "Not enough LGC for this city yet.", "Bu şehir için henüz yeterli LGC yok.", "Noch nicht genug LGC für diese Stadt."),
             new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
             new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
+            new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
         };
 
         public static string CommandErrorKey(string detailsCode)

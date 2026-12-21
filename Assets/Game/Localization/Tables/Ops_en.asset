@@ -2058,6 +2058,10 @@ MonoBehaviour:
     m_Localized: "New city bonus: +{0} \xB7 first delivery only"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "Opens at level {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

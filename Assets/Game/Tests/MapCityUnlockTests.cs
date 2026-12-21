@@ -77,6 +77,17 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapCityUnlockCopy.FirstDeliveryBonus(MapCitySnapshot.Unconfigured(), "tr-40-kirsehir", "tr-38-kayseri", out _, out _), "no read: no line");
         }
 
+        [Test]
+        public void BelowLevel_OnlyWithTheBackendsLevelUnderTheCitys()
+        {
+            Assert.IsTrue(MapCityUnlockCopy.BelowLevel(true, 3, 4), "owner's Play: level 3, Denizli needs 4");
+            Assert.IsFalse(MapCityUnlockCopy.BelowLevel(true, 4, 4), "at the level: Unlock");
+            Assert.IsFalse(MapCityUnlockCopy.BelowLevel(true, 9, 4));
+            Assert.IsFalse(MapCityUnlockCopy.BelowLevel(false, 3, 4), "no trusted read: never guessed; the backend refuses");
+            Assert.IsFalse(MapCityUnlockCopy.BelowLevel(true, 0, 4), "a level of 0 is no level");
+            Assert.IsFalse(MapCityUnlockCopy.BelowLevel(true, 3, 0), "a city without a level (free neighbour)");
+        }
+
         static MapCityCommandOutcome Refused(string code)
         {
             return new MapCityCommandOutcome(ClientCallableFault.NonRetryableCommand, code, 1, null, null);
@@ -153,6 +164,51 @@ namespace LogistiCore.Tests
             var open = Panel("tr-50-nevsehir");
             Assert.IsFalse(open.Locked);
             StringAssert.DoesNotStartWith("Unlock", open.GoText);
+        }
+
+        /// <summary>
+        /// Owner's Play at 75076f6 (3, 4): Denizli "Locked · level 4", the player at level 3, yet "Unlock · 15,500"
+        /// and a dialog offering "Unlock". Below the level: the disabled "Opens at level 4", no dialog; at the
+        /// level (the next economy read) "Unlock" comes back.
+        /// </summary>
+        [TestCase(LocaleCodes.English, "Opens at level 4")]
+        [TestCase(LocaleCodes.Turkish, "4. seviyede açılır")]
+        [TestCase(LocaleCodes.German, "Ab Stufe 4 freischaltbar")]
+        public void LockedCity_BelowItsLevel_ShowsTheDisabledLevelButton_AndOpensNoDialog(string code, string label)
+        {
+            Assert.IsTrue(LocaleService.TrySelect(code));
+            try
+            {
+                MapCompanyStore.TryApplyTrusted(Economy(3));
+                var panel = Panel("tr-35-izmir");
+                Assert.IsTrue(panel.Locked);
+                Assert.IsTrue(panel.LevelGated);
+                Assert.IsTrue(panel.GoVisible, "the button stays, saying why");
+                Assert.AreEqual(label, panel.GoText);
+                Assert.AreEqual(UiButtonState.Disabled, panel.GoButton.GetComponent<UiButtonFace>().State);
+                Assert.IsFalse(panel.GoButton.interactable);
+                Assert.IsFalse(panel.TapGo(), "no dialog below the level");
+                var shown = _root.transform.Find(MapCityUnlockDialog.ObjectName);
+                Assert.IsTrue(shown == null || !shown.gameObject.activeSelf, "no dialog shows");
+                Assert.IsNull(MapCityUnlockDialog.Open(_root.transform, "tr-35-izmir"), "nor from anywhere else");
+
+                // Level 4 arrives: Unlock, on.
+                MapCompanyStore.TryApplyTrusted(Economy(4));
+                panel.Present("tr-35-izmir");
+                Assert.IsFalse(panel.LevelGated);
+                Assert.AreNotEqual(label, panel.GoText);
+                Assert.AreEqual(UiButtonState.Normal, panel.GoButton.GetComponent<UiButtonFace>().State);
+                Assert.IsTrue(panel.GoButton.interactable);
+            }
+            finally
+            {
+                MapCompanyStore.ClearTrusted();
+            }
+        }
+
+        static ClientEconomyState Economy(int level)
+        {
+            return new ClientEconomyState(true, true, "co_test", "2500000", "LGC", 2, 278, level, "cfg", "rules");
         }
 
         [Test]

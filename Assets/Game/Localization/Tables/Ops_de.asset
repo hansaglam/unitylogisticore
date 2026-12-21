@@ -2058,6 +2058,10 @@ MonoBehaviour:
     m_Localized: "Neue-Stadt-Bonus: +{0} \xB7 nur bei der ersten Lieferung"
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "Ab Stufe {0} freischaltbar"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

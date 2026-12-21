@@ -50,6 +50,16 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// Plan "Arayüz" (yil-sonu-plani.md): below the city's level the panel shows the disabled "opens at level N"
+        /// instead of "Unlock", and no dialog. Only with the backend's trusted level: no read (or a level of 0) leaves
+        /// "Unlock", and the backend still refuses LEVEL_TOO_LOW. Both numbers are the backend's.
+        /// </summary>
+        public static bool BelowLevel(bool trustedEconomy, int playerLevel, int requiredLevel)
+        {
+            return trustedEconomy && playerLevel > 0 && requiredLevel > playerLevel;
+        }
+
+        /// <summary>
         /// Ş11 (contract §9): the first-delivery bonus a job's card names: the destination's, else the origin's, when
         /// the backend's city state lists an amount for an open city that has not been paid yet. The amount is the
         /// read's; whether it is paid is the backend's decision at the claim (a legacy offer gets none), so the card
@@ -149,6 +159,8 @@ namespace LogistiCore.Map
         {
             var cities = MapCityStore.Current;
             if (!MapCityUnlockCopy.IsLocked(cities, cityId, out var terms) || !terms.HasPrice)
+                return null;
+            if (MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, terms.RequiredLevel))
                 return null;
             var dialog = AccountOverlay.FindOrCreate<MapCityUnlockDialog>(anchor, ObjectName);
             if (dialog == null)
