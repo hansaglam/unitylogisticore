@@ -16,8 +16,10 @@ export const COLLECTIONS = Object.freeze({
   v2StaffCatalog: 'root', v2RoadNetworkCatalog: 'root', v2RouteNetworkCatalog: 'root', v2DailyQuestRules: 'root',
   // Root per-player documents (document id = uid or company id).
   v2Players: 'root-uid', v2MigrationRecords: 'root-uid', users: 'root-uid', v2Companies: 'root-company',
+  // Root per-device documents (document id = sha256 of an FCM token; PUSH_TOKEN_CONTRACT).
+  v2PushTokens: 'root',
   // Under v2Players/{uid}.
-  commands: 'player', rateLimits: 'player',
+  commands: 'player', rateLimits: 'player', push: 'player',
   // Under users/{uid} (the old game's record).
   serverState: 'legacyUser',
   // Under v2Companies/{companyId}/loans/{loanId}.
