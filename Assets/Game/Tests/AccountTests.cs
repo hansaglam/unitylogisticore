@@ -435,6 +435,7 @@ namespace LogistiCore.Tests
                     continue;
 
                 // With the flag on, sign in (and sign out) fits its row after the header, at the rows' text size.
+                // The label is measured at its own size and style (GlyphWidth), not with preferredWidth: see there.
                 var signIn = settings.AccountRow(AppSettingsPanel.AccountSignInRow);
                 Assert.GreaterOrEqual(signIn.offsetMin.x, header.offsetMin.x + settings.AccountSectionLabel.preferredWidth, codes[i] + " sign in after the header's text");
                 var signInLabel = settings.AccountSignInLabel;
@@ -442,11 +443,41 @@ namespace LogistiCore.Tests
                 var room = card.x - signIn.offsetMin.x + signIn.offsetMax.x - signInLabel.rectTransform.offsetMin.x + signInLabel.rectTransform.offsetMax.x;
                 var signedIn = new FakeAuthenticator { SignedIn = true };
                 settings.UseAccount(signedIn, new FakeInvoker().Invoke);
-                Assert.LessOrEqual(signInLabel.preferredWidth, room, codes[i] + " sign out fits its row");
+                Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign out fits its row" + Measured(signInLabel));
                 signedIn.SignedIn = false;
                 settings.UseAccount(signedIn, new FakeInvoker().Invoke);
-                Assert.LessOrEqual(signInLabel.preferredWidth, room, codes[i] + " sign in fits its row");
+                Assert.LessOrEqual(GlyphWidth(signInLabel), room, codes[i] + " sign in fits its row" + Measured(signInLabel));
             }
+        }
+
+        /// <summary>
+        /// The width <paramref name="label"/>'s one line of text takes at the label's own fontSize and fontStyle: the sum
+        /// of its font's glyph advances, which is how a legacy Text lays out a line (no kerning; canvas scale 1 here).
+        /// Not Text.preferredWidth: in the owner's run at 54ed86a it read the labels as if they were about 37 pt
+        /// whatever their fontSize, once the loop had switched away from English ("Çıkış yap" 164 at 16 and 18 pt,
+        /// where its glyphs give 70.3 and 79.0; the header "Hesap" 109 at 14 and 16 pt, glyphs 40.5 and 46.2). English,
+        /// measured before the first switch, read its real size and passed.
+        /// </summary>
+        static float GlyphWidth(Text label)
+        {
+            var font = label.font;
+            Assert.IsNotNull(font, label.name + " has a font");
+            var text = label.text;
+            font.RequestCharactersInTexture(text, label.fontSize, label.fontStyle);
+            var width = 0f;
+            for (var i = 0; i < text.Length; i++)
+            {
+                Assert.IsTrue(font.GetCharacterInfo(text[i], out var glyph, label.fontSize, label.fontStyle), label.name + " has a glyph for '" + text[i] + "'");
+                width += glyph.advance;
+            }
+
+            return width;
+        }
+
+        /// <summary>What a failed width check prints: the text, its size and both measures, so a red run says which was off.</summary>
+        static string Measured(Text label)
+        {
+            return " ('" + label.text + "' at " + label.fontSize + " pt: glyphs " + GlyphWidth(label) + ", preferredWidth " + label.preferredWidth + ")";
         }
 
         [Test]
@@ -654,6 +685,68 @@ namespace LogistiCore.Tests
             for (var i = 0; i < texts.Length; i++)
                 Assert.LessOrEqual(texts[i].Length * measure.Label, button, texts[i] + " at the rows' text size");
         }
+
+        /// <summary>
+        /// Sign in and Sign out (flag on) fit the room the header's band leaves them, in every language and at the
+        /// rows' text size. Their label is the built-in LegacyRuntime font (ShellWidgets.Builtin), metric-compatible
+        /// with Arial: widths are its glyph advances (<see cref="ArialBold"/> for the bold label,
+        /// <see cref="ArialRegular"/> for the header), plus a pixel per glyph for rounding. One em per character is
+        /// too coarse here: Arial's widest letter is W at 0.944 em, and at that bound "Sign out" after "Account" would
+        /// not fit at 932×430 or 1920×1080, while the real glyphs leave the label more than twice its width ("Sign out"
+        /// 80 of 162 at 1920×1080, with the pixel per glyph).
+        /// </summary>
+        [TestCase(844f, 390f, 1f)]
+        [TestCase(932f, 430f, 1f)]
+        [TestCase(1920f, 1080f, 1f)]
+        [TestCase(2868f, 1320f, 3f)]
+        public void SignInLabels_FitTheirRow_AfterTheHeader(float width, float height, float scale)
+        {
+            var measure = AppSettingsPanel.Measure(width, height, scale);
+            var header = Line(ShellContent.AccountSection);
+            var signIn = Line(ShellContent.AccountSignIn);
+            var signOut = Line(ShellContent.AccountSignOut);
+            var headers = new[] { header.English, header.Turkish, header.German };
+            var labels = new[] { new[] { signIn.English, signOut.English }, new[] { signIn.Turkish, signOut.Turkish }, new[] { signIn.German, signOut.German } };
+            for (var i = 0; i < headers.Length; i++)
+            {
+                var headerEnd = measure.AccountHeaderLeft + Width(headers[i], ArialRegular, measure.Section);
+                var slots = AppSettingsPanel.AccountLayout(measure.CardWidth, measure.SoundLeft, measure.Pad, headerEnd, measure.Gap);
+                Assert.AreEqual(headerEnd + measure.Gap, slots.SignInLeft, 0.001f, headers[i] + ": sign in a gap after the header");
+                var room = measure.CardWidth - slots.SignInLeft - slots.SignInRight - measure.RowLabelLeft - measure.Pad;
+                for (var n = 0; n < labels[i].Length; n++)
+                    Assert.LessOrEqual(Width(labels[i][n], ArialBold, measure.Label), room, labels[i][n] + " after " + headers[i]);
+            }
+        }
+
+        /// <summary>A line's width in <paramref name="advances"/> (units per 2048 em) at <paramref name="size"/>, plus a pixel per glyph.</summary>
+        static float Width(string text, Dictionary<char, int> advances, int size)
+        {
+            var units = 0;
+            for (var i = 0; i < text.Length; i++)
+            {
+                if (!advances.TryGetValue(text[i], out var advance))
+                    Assert.Fail("No Arial advance for '" + text[i] + "' in \"" + text + "\": add it from the font's hmtx table");
+                units += advance;
+            }
+
+            return units * size / 2048f + text.Length;
+        }
+
+        /// <summary>Arial Bold advance widths (hmtx, 2048 units per em) for the letters of the sign-in labels.</summary>
+        static readonly Dictionary<char, int> ArialBold = new Dictionary<char, int>
+        {
+            { ' ', 569 }, { 'A', 1479 }, { 'G', 1593 }, { 'S', 1366 }, { 'a', 1139 }, { 'b', 1251 }, { 'd', 1251 },
+            { 'e', 1139 }, { 'g', 1251 }, { 'i', 569 }, { 'k', 1139 }, { 'l', 569 }, { 'm', 1821 }, { 'n', 1251 },
+            { 'o', 1251 }, { 'p', 1251 }, { 'r', 797 }, { 't', 682 }, { 'u', 1251 }, { 'y', 1139 }, { 'Ç', 1479 },
+            { 'ı', 569 }, { 'ş', 1139 }
+        };
+
+        /// <summary>Arial (regular) advance widths (hmtx, 2048 units per em) for the letters of the Account header.</summary>
+        static readonly Dictionary<char, int> ArialRegular = new Dictionary<char, int>
+        {
+            { 'A', 1366 }, { 'H', 1479 }, { 'K', 1366 }, { 'a', 1139 }, { 'c', 1024 }, { 'e', 1139 }, { 'n', 1139 },
+            { 'o', 1139 }, { 'p', 1139 }, { 's', 1024 }, { 't', 569 }, { 'u', 1139 }
+        };
 
         static ShellContent.Line Line(string key)
         {

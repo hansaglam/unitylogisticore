@@ -607,6 +607,12 @@ namespace LogistiCore.UI
 
             /// <summary>The Sound column's left edge, from the card's left edge (the Language column's right inset too).</summary>
             public float SoundLeft => Pad * 2f + ColumnWidth;
+
+            /// <summary>Where the Account header's text starts, from the card's left edge: after the section icon (60 % of a section line).</summary>
+            public float AccountHeaderLeft => SoundLeft + Row * 0.75f * 0.6f + Pad * 0.5f;
+
+            /// <summary>A row label's left inset inside its row, after the row's icon (the sign-in row's too); its right inset is <see cref="Pad"/>.</summary>
+            public float RowLabelLeft => Pad + Row * 0.6f;
         }
 
         /// <summary>
@@ -753,19 +759,19 @@ namespace LogistiCore.UI
             _accountSectionIcon.rectTransform.sizeDelta = new Vector2(iconSize, iconSize);
             _accountSectionIcon.rectTransform.anchoredPosition = new Vector2(rightLeft, -(headerTop + (sectionH - iconSize) * 0.5f));
             _accountSection.fontSize = section;
-            Pin(_accountSection.rectTransform, rightLeft + iconSize + pad * 0.5f, -headerTop, -pad, sectionH);
+            Pin(_accountSection.rectTransform, measure.AccountHeaderLeft, -headerTop, -pad, sectionH);
 
             // The buttons (PlaceAccountButtons): sign in (flag on) beside the header in the guide row's band, delete
             // across the whole column level with the effects row, the card's lowest element.
             _accountLeft = rightLeft;
             _accountRight = pad;
-            _accountHeaderLeft = rightLeft + iconSize + pad * 0.5f;
+            _accountHeaderLeft = measure.AccountHeaderLeft;
             _accountSignInTop = guideTop;
             _accountTop = guideTop + row + gap;
             _accountHeight = row;
             _accountGap = gap;
             _accountLabels[AccountSignInRow].fontSize = label;
-            Pin(_accountLabels[AccountSignInRow].rectTransform, pad + row * 0.6f, 0f, -pad, row, true);
+            Pin(_accountLabels[AccountSignInRow].rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
             var accountIcon = _accountIcons[AccountSignInRow].rectTransform;
             accountIcon.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
             accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
