@@ -613,7 +613,7 @@ namespace LogistiCore.Map
         float ChromeTouch(float screenWidth, float screenHeight, float scale)
         {
             var touch = MapManagementLayout.CanvasTouch(screenWidth, screenHeight, scale);
-            if (!FleetGlass)
+            if (!CardChrome)
                 return touch;
             return Mathf.Max(touch, UiMetrics.MinTouch * UiScale.Unit(screenHeight, scale < 0.0001f ? 1f : scale));
         }
@@ -622,7 +622,7 @@ namespace LogistiCore.Map
         float ChromePad(MapCommandLayout.Metrics metrics, float scale, float canvasTouch)
         {
             var pad = Mathf.Max(8f, metrics.Gap / scale);
-            return FleetGlass ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
+            return CardChrome ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
         }
 
         void PlaceChrome(MapCommandLayout.Metrics metrics, float scale, float touchPixels, float screenWidth, float screenHeight)
@@ -651,7 +651,7 @@ namespace LogistiCore.Map
             chip.pivot = new Vector2(0f, 1f);
             var chipWidth = Mathf.Max(canvasTouch, MapCommandLayout.TextWidth(OpsContent.LongestTitle, metrics.CanvasTitle) / scale + pad * 2f);
             ApplyModuleChrome(canvasTouch);
-            if (FleetGlass && _chipLabel != null)
+            if (CardChrome && _chipLabel != null)
                 chipWidth = Mathf.Max(canvasTouch, _chipLabel.preferredWidth + pad);
             var inner = _panel.sizeDelta.x - pad * 4f - canvasTouch * 2f;
             if (inner >= canvasTouch)
@@ -684,7 +684,7 @@ namespace LogistiCore.Map
                 _body.alignment = TextAnchor.UpperLeft;
             }
 
-            if (_chipLabel != null && !FleetGlass)
+            if (_chipLabel != null && !CardChrome)
                 _chipLabel.fontSize = Mathf.Max(12, metrics.CanvasFont);
 
             if (_menu != null)
@@ -746,9 +746,10 @@ namespace LogistiCore.Map
             if (_jobs == null || _panel == null || _module != MapModule.Jobs || !IsOpen)
                 return;
 
-            var canvasTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
-            var pad = Mathf.Max(8f, metrics.Gap / scale);
-            var top = pad + canvasTouch + 8f;
+            // The Fleet pattern: the same title row, margins and point scale as the Fleet screen.
+            var canvasTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var pad = ChromePad(metrics, scale, canvasTouch);
+            var top = pad + canvasTouch + 8f * canvasTouch / UiMetrics.MinTouch;
             _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
@@ -792,8 +793,12 @@ namespace LogistiCore.Map
             return (RectTransform)item.transform;
         }
 
-        /// <summary>True while the Fleet screen (or its Shop) is shown: the panel is glass, drawn by the screen itself.</summary>
-        bool FleetGlass => _module == MapModule.Fleet && IsOpen;
+        /// <summary>
+        /// True while a screen in the Fleet pattern is shown (Fleet with its Shop; Jobs since the owner's request of
+        /// 21 Dec): the screen draws its own card, and the panel's title row is Fleet's (title left, minimise and the
+        /// one close as glass icon buttons right).
+        /// </summary>
+        bool CardChrome => (_module == MapModule.Fleet || _module == MapModule.Jobs) && IsOpen;
 
         /// <summary>
         /// The Fleet screen's Shop page puts its own way back ("‹ Fleet") where the module title sits, so the title
@@ -818,7 +823,7 @@ namespace LogistiCore.Map
             if (_panel == null)
                 return;
 
-            var glass = FleetGlass;
+            var glass = CardChrome;
             _panel.GetComponent<Image>().color = glass ? new Color(Surface.r, Surface.g, Surface.b, 0f) : Surface;
             var stroke = _panel.Find("Stroke");
             if (stroke != null)

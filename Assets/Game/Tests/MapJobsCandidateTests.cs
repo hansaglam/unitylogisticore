@@ -176,7 +176,8 @@ namespace LogistiCore.Tests
             Assert.IsTrue(_view.EquipmentSelectInteractable(1));
             Assert.IsFalse(_view.StartDeliveryHoldVisible);
             Assert.IsFalse(_view.DetailBlocksOverlap());
-            Assert.IsTrue(_view.DetailCloseVisible);
+            // Owner request (21 Dec, the Fleet pattern): one close, the panel's; the detail has no × of its own.
+            Assert.IsFalse(_view.DetailCloseVisible);
 
             MapJobsStore.Override(MapJobsSnapshot.Fixture(
                 MapJobsStatus.Ready,

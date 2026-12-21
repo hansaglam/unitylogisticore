@@ -1,9 +1,11 @@
 using LogistiCore.EditorTools;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -225,11 +227,226 @@ namespace LogistiCore.Tests
                 Assert.GreaterOrEqual(hit.width, touch - 0.5f, "select " + i);
             }
 
-            var close = view.DetailCloseHitPixels();
-            Assert.GreaterOrEqual(close.height, touch - 0.5f);
-            Assert.GreaterOrEqual(close.width, touch - 0.5f);
+            // Owner request (21 Dec, the Fleet pattern): one close, the panel's; the detail has no × of its own (the panel's × is checked where the view sits in the panel).
+            Assert.IsFalse(view.DetailCloseVisible);
             Assert.IsFalse(view.DetailBlocksOverlap());
             Assert.IsFalse(view.ActionsOverlap());
+        }
+
+        // --- Owner request (21 Dec): the Jobs screen in the Fleet pattern -------------------------------------------
+
+        static readonly Vector2[] PatternScreens = { new Vector2(844f, 390f), new Vector2(1920f, 1080f) };
+        static readonly Rect[] PatternSafes = { new Rect(47f, 21f, 750f, 369f), new Rect(0f, 0f, 1920f, 1080f) };
+        static readonly string[] PatternLocales = { LocaleCodes.English, LocaleCodes.Turkish, LocaleCodes.German };
+
+        /// <summary>
+        /// Fleet's card at 844×390 and 1920×1080 in en, tr and de: one opaque card as large as the panel, between the
+        /// top bar and the tab bar; the title row with the title left and minimise and the one close right; the
+        /// Open / Active / History tabs under it, whole; the list and the job detail inside the card.
+        /// </summary>
+        [Test]
+        public void JobsTab_IsFleetsCard_TitleRowTabsListAndDetailInside_844And1920_EnTrDe()
+        {
+            WithPatternScene(MapJobsFixtures.Mixed(), (shell, bar, w, h, safe, label) =>
+            {
+                var jobs = shell.Management.Jobs;
+                var management = shell.Management;
+                Assert.IsTrue(management.Expanded, label);
+                Assert.IsTrue(jobs.ListVisible, label);
+                Assert.IsTrue(jobs.DetailVisible, label);
+                Assert.IsFalse(jobs.StateVisible, label + " rows: no state block");
+
+                // The card: opaque, as large as the panel, between the bars.
+                Assert.AreEqual(1f, jobs.CardFill.color.a, 0.0001f, label + " the card is opaque");
+                var card = WorldOf(jobs.CardRect);
+                var panel = WorldOf(management.PanelRect);
+                Assert.AreEqual(panel.xMin, card.xMin, 0.5f, label);
+                Assert.AreEqual(panel.xMax, card.xMax, 0.5f, label);
+                Assert.AreEqual(panel.yMin, card.yMin, 0.5f, label);
+                Assert.AreEqual(panel.yMax, card.yMax, 0.5f, label);
+                AssertBetweenTheBars(shell, w, h, safe, label);
+
+                // The title row: title left, then minimise, then the one close at the right; one row.
+                var title = WorldOf((RectTransform)management.SwitchButton.transform);
+                var expand = WorldOf((RectTransform)management.ExpandButton.transform);
+                var close = WorldOf((RectTransform)management.CloseButton.transform);
+                Assert.Less(title.xMax, expand.xMin + 0.5f, label + " title left of minimise");
+                Assert.Less(expand.xMax, close.xMin + 0.5f, label + " minimise left of close");
+                Assert.AreEqual(title.center.y, close.center.y, 0.5f, label + " one title row");
+                Assert.AreEqual(expand.center.y, close.center.y, 0.5f, label + " one title row");
+                AssertInside(card, title, label + " title");
+                AssertInside(card, close, label + " close");
+                Assert.AreEqual(Copy(OpsContent.TitleJobs), management.SwitchButton.GetComponentInChildren<Text>(true).text, label + " title");
+                var titleLabel = management.SwitchButton.GetComponentInChildren<Text>(true);
+                Assert.LessOrEqual(titleLabel.preferredWidth, titleLabel.rectTransform.rect.width + 0.5f, label + " title whole");
+                Assert.AreEqual(1, CloseIcons(management), label + " one close");
+                Assert.IsFalse(jobs.DetailCloseVisible, label + " no second close");
+
+                // The tabs under the title row, whole, in the card.
+                var tabs = WorldOf(jobs.CategoriesRect);
+                Assert.LessOrEqual(tabs.yMax, Mathf.Min(title.yMin, close.yMin) + 0.5f, label + " tabs under the title row");
+                AssertInside(card, tabs, label + " tabs");
+                string[] keys = { OpsContent.JobsAvailable, OpsContent.JobsActive, OpsContent.JobsHistory };
+                for (var i = 0; i < keys.Length; i++)
+                {
+                    var tab = jobs.CategoryLabel(i);
+                    Assert.AreEqual(Copy(keys[i]), tab.text, label + " tab " + i + " whole");
+                    Assert.LessOrEqual(tab.preferredWidth, tab.rectTransform.rect.width + 0.5f, label + " tab " + i + " fits");
+                }
+
+                Assert.AreEqual(MapHudPalette.CyanFill, jobs.CategoryFace(0).color, label + " the open tab is lit");
+
+                // The list and the detail in the card, under the tabs.
+                var row = WorldOf(jobs.RowRect(0));
+                AssertInside(card, row, label + " row");
+                Assert.LessOrEqual(row.yMax, tabs.yMin + 0.5f, label + " rows under the tabs");
+                var detail = WorldOf((RectTransform)jobs.DetailViewport.parent.parent);
+                AssertInside(card, detail, label + " detail");
+                Assert.IsFalse(jobs.RowTitleOverlapsMeta(0), label);
+                Assert.IsFalse(jobs.ActionsOverlap(), label);
+                if (jobs.AcceptVisible)
+                    AssertInside(detail, WorldOf((RectTransform)jobs.AcceptButton.transform), label + " accept inside the detail card");
+            });
+        }
+
+        /// <summary>
+        /// With nothing to list the card shows Fleet's state in its middle: an icon, the message whole, and "Try again"
+        /// (a read asked again, never a command); while loading there is no button. 844×390 and 1920×1080, en/tr/de.
+        /// </summary>
+        [Test]
+        public void JobsTab_EmptyOrError_ShowsFleetsStateWithTryAgain_844And1920_EnTrDe()
+        {
+            var offerOnly = MapJobsSnapshot.Fixture(MapJobsStatus.Ready, new[]
+            {
+                MapJobsFixtures.Contract("offer_ankara_bursa", MapJobContractStatus.Offered, "ankara", "bursa")
+            });
+            var cases = new[]
+            {
+                new { Name = "error", Snapshot = MapJobsSnapshot.Error(), Key = OpsContent.JobsError, Retry = true, Category = MapJobCategory.Available },
+                new { Name = "empty", Snapshot = MapJobsFixtures.Empty(), Key = OpsContent.JobsEmpty, Retry = true, Category = MapJobCategory.Available },
+                new { Name = "empty tab", Snapshot = offerOnly, Key = OpsContent.JobsCategoryEmpty, Retry = true, Category = MapJobCategory.History },
+                new { Name = "loading", Snapshot = MapJobsSnapshot.Loading(), Key = OpsContent.JobsLoading, Retry = false, Category = MapJobCategory.Available }
+            };
+
+            foreach (var c in cases)
+            {
+                WithPatternScene(c.Snapshot, (shell, bar, w, h, safe, label) =>
+                {
+                    label = c.Name + " " + label;
+                    var jobs = shell.Management.Jobs;
+                    if (c.Category != MapJobCategory.Available)
+                        jobs.SetCategory(c.Category);
+                    Canvas.ForceUpdateCanvases();
+                    Assert.IsTrue(jobs.StateVisible, label + " the state block");
+                    Assert.IsFalse(jobs.ListVisible, label);
+                    Assert.AreEqual(Copy(c.Key), jobs.StateTitleText, label + " the message whole");
+                    var message = jobs.StateTitleLabel;
+                    Assert.LessOrEqual(message.preferredHeight, message.rectTransform.rect.height + 0.5f, label + " the message fits");
+                    var card = WorldOf(jobs.CardRect);
+                    var state = WorldOf(jobs.StateRect);
+                    AssertInside(card, state, label + " state in the card");
+                    AssertInside(state, WorldOf(message.rectTransform), label + " message in the state");
+                    AssertBetweenTheBars(shell, w, h, safe, label);
+                    Assert.AreEqual(1f, jobs.CardFill.color.a, 0.0001f, label + " opaque");
+                    if (jobs.CategoriesRect != null)
+                        Assert.LessOrEqual(state.yMax, WorldOf(jobs.CategoriesRect).yMin + 0.5f, label + " under the tabs");
+
+                    var retry = jobs.StateRetryButton;
+                    if (!c.Retry)
+                    {
+                        Assert.IsNull(retry, label + " no button while loading");
+                        return;
+                    }
+
+                    Assert.IsNotNull(retry, label + " Try again");
+                    var face = retry.GetComponent<UiButtonFace>();
+                    Assert.AreEqual(Copy(OpsContent.FleetRetry), face.Label.text, label);
+                    Assert.LessOrEqual(face.Label.preferredWidth, face.Label.rectTransform.rect.width + 0.5f, label + " Try again whole");
+                    AssertInside(state, WorldOf((RectTransform)retry.transform), label + " button in the state");
+                    var need = MapCommandLayout.TouchPixels(w, h) - 0.5f;
+                    var hit = face.Hit != null ? face.Hit : (RectTransform)retry.transform;
+                    Assert.GreaterOrEqual(hit.rect.height * shell.Management.PlacedCanvasScale, need, label + " 44 pt");
+                    var invokes = MapJobsAccept.InvokeCount;
+                    retry.onClick.Invoke();
+                    Assert.AreEqual(invokes, MapJobsAccept.InvokeCount, label + " Try again never sends a command");
+                });
+            }
+        }
+
+        void WithPatternScene(MapJobsSnapshot snapshot, System.Action<MapCommandShell, AppTabBar, float, float, Rect, string> check)
+        {
+            MapSceneSetup.EnsureLocalization();
+            var scene = EditorSceneManager.OpenScene(AppNavigation.MapScenePath, OpenSceneMode.Additive);
+            try
+            {
+                EditorSceneManager.SetActiveScene(scene);
+                var shell = MapCommandShell.Attach(scene);
+                var canvas = shell.GetComponentInParent<Canvas>();
+                var bar = shell.AttachTabBar(canvas.transform as RectTransform);
+                AppNavigation.BlockSceneLoad = true;
+                AppNavigation.SceneAvailableOverride = _ => false;
+                foreach (var locale in PatternLocales)
+                {
+                    Assert.IsTrue(LocaleService.TrySelect(locale), locale);
+                    for (var s = 0; s < PatternScreens.Length; s++)
+                    {
+                        MapJobsStore.Override(snapshot);
+                        var w = PatternScreens[s].x;
+                        var h = PatternScreens[s].y;
+                        var safe = PatternSafes[s];
+                        shell.Apply(w, h, safe);
+                        bar.Apply(w, h, safe);
+                        bar.TabButton(AppTab.Contracts).onClick.Invoke();
+                        shell.Apply(w, h, safe);
+                        Canvas.ForceUpdateCanvases();
+                        Assert.IsTrue(shell.ManagementOpen, locale);
+                        Assert.AreEqual(MapModule.Jobs, shell.ActiveModule, locale);
+                        check(shell, bar, w, h, safe, locale + " " + w + "x" + h);
+                        shell.CloseManagementPanel();
+                    }
+                }
+            }
+            finally
+            {
+                if (LocaleService.IsReady)
+                    LocaleService.TrySelect(LocaleCodes.English);
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        static int CloseIcons(MapManagementPanel management)
+        {
+            var sprite = MapPanelIcons.Get(MapPanelIcons.Close);
+            var count = 0;
+            foreach (var image in management.GetComponentsInChildren<Image>(false))
+            {
+                if (image.gameObject.activeInHierarchy && image.sprite != null && sprite != null && image.sprite.name == sprite.name)
+                    count++;
+            }
+
+            return count;
+        }
+
+        static string Copy(string key)
+        {
+            var text = LocalizationSettings.StringDatabase.GetLocalizedString(OpsContent.Table, key);
+            return string.IsNullOrEmpty(text) ? key : text;
+        }
+
+        static Rect WorldOf(RectTransform rect)
+        {
+            Assert.IsNotNull(rect);
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
+        static void AssertInside(Rect outer, Rect inner, string label)
+        {
+            Assert.GreaterOrEqual(inner.xMin, outer.xMin - 0.5f, label + " left " + inner + " in " + outer);
+            Assert.LessOrEqual(inner.xMax, outer.xMax + 0.5f, label + " right " + inner + " in " + outer);
+            Assert.GreaterOrEqual(inner.yMin, outer.yMin - 0.5f, label + " bottom " + inner + " in " + outer);
+            Assert.LessOrEqual(inner.yMax, outer.yMax + 0.5f, label + " top " + inner + " in " + outer);
         }
 
         MapJobsView Attach(float width, float height)
@@ -257,7 +474,8 @@ namespace LogistiCore.Tests
             var jobs = shell.Management.Jobs;
             AssertTouch(jobs.RowHitPixels(0), need, label + " row");
             AssertTouch(jobs.CategoryHitPixels(0), need, label + " category");
-            AssertTouch(jobs.DetailCloseHitPixels(), need, label + " detail close");
+            // Owner request (21 Dec, the Fleet pattern): one close, the panel's; the detail has no × of its own: the panel close below is the one close.
+            Assert.IsFalse(jobs.DetailCloseVisible, label + " no detail close");
             AssertTouch(jobs.OriginHitPixels(), need, label + " origin");
             AssertTouch(jobs.DestinationHitPixels(), need, label + " destination");
             AssertTouch(shell.Management.CloseHitPixels(), need, label + " panel close");
