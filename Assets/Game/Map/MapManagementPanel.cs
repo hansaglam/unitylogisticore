@@ -635,24 +635,30 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
-        /// The 44 pt touch size in canvas units for the panel's chrome. The Fleet glass follows the visual
+        /// The 44 pt touch size in canvas units for the panel's chrome. The Fleet screen follows the visual
         /// identity's point scale (<see cref="UiScale"/>, as the top bar and the tab bar do), so on a large
-        /// screen it grows with them; the other modules keep the map layout's touch size.
+        /// screen it grows with them. The other modules, Jobs included, keep the map layout's touch size: Jobs
+        /// takes Fleet's look (card, title row, glass icon buttons) but not its size, because its detail is laid
+        /// out in the map's points (fb12/fb13: 1920×1080 keeps the full detail with the route row in view; a
+        /// title row 2.77× as tall took about 120 px of it).
         /// </summary>
         float ChromeTouch(float screenWidth, float screenHeight, float scale)
         {
             var touch = MapManagementLayout.CanvasTouch(screenWidth, screenHeight, scale);
-            if (!CardChrome)
+            if (!FleetScale)
                 return touch;
             return Mathf.Max(touch, UiMetrics.MinTouch * UiScale.Unit(screenHeight, scale < 0.0001f ? 1f : scale));
         }
 
-        /// <summary>The panel's inner margin: 8 pt on the Fleet glass, the map layout's gap elsewhere.</summary>
+        /// <summary>The panel's inner margin: 8 pt on a card screen (Fleet, Jobs), the map layout's gap elsewhere.</summary>
         float ChromePad(MapCommandLayout.Metrics metrics, float scale, float canvasTouch)
         {
             var pad = Mathf.Max(8f, metrics.Gap / scale);
             return CardChrome ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
         }
+
+        /// <summary>True while the Fleet screen (or its Shop) is shown: its chrome grows with the visual identity's scale.</summary>
+        bool FleetScale => _module == MapModule.Fleet && IsOpen;
 
         void PlaceChrome(MapCommandLayout.Metrics metrics, float scale, float touchPixels, float screenWidth, float screenHeight)
         {
@@ -775,15 +781,15 @@ namespace LogistiCore.Map
             if (_jobs == null || _panel == null || _module != MapModule.Jobs || !IsOpen)
                 return;
 
-            // The Fleet pattern: the card and its title row take the Fleet screen's margins and point scale.
-            var chromeTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
-            var pad = ChromePad(metrics, scale, chromeTouch);
-            var top = pad + chromeTouch + 8f * chromeTouch / UiMetrics.MinTouch;
-            // The content under the title row keeps the map layout's touch size (fb13, owner decision): its points
-            // decide the compact head, so 1920×1080 keeps the full detail with the route row in view and only a
-            // short viewport (a landscape phone) gets the compact head. In Fleet's scale 1080 px is 390 pt, a phone.
-            var contentTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
-            _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, contentTouch, scale, _expanded);
+            // The Fleet pattern's look (card, title row, margins in points) at the map layout's touch size (fb13, owner
+            // decision): the content's points decide the compact head, so 1920×1080 keeps the full detail with the
+            // route row in view and only a short viewport (a landscape phone) gets the compact head. In Fleet's scale
+            // 1080 px is 390 pt, a phone. The title row is sized the same way (ChromeTouch), so the detail keeps its
+            // height under it.
+            var canvasTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var pad = ChromePad(metrics, scale, canvasTouch);
+            var top = pad + canvasTouch + 8f * canvasTouch / UiMetrics.MinTouch;
+            _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
         void PlaceWarehouses(MapCommandLayout.Metrics metrics, float scale, float touchPixels)
