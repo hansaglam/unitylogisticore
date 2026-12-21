@@ -142,7 +142,7 @@ export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefin
   });
 }
 
-/** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonuses due for this contract's two cities.
+/** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonus due for this contract's destination city.
  * Only offers made under the new rules (pinned cityAccess; decision 4). A city qualifies when it is a free neighbour or a
  * bought city now and was open at offer time; never the HQ or a start city (decision 2). Each city is paid once. */
 export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: CompanyState,
@@ -152,7 +152,8 @@ export async function prepareCityFirstDeliveryBonus(tx: Transaction, state: Comp
   const cities = await readCityState(tx, state);
   if (!cities) invalid();
   const network = trRoadNetwork();
-  const candidates = [...new Set([terms.route.originCityId, terms.route.destinationCityId].map(canonicalCityId))].sort()
+  // Owner decision a (§9): only the destination earns the bonus; a newly opened origin does not.
+  const candidates = [canonicalCityId(terms.route.destinationCityId)]
     .filter(id => access.openCityIds.includes(id) && (cities.freeNeighbourCityIds.includes(id) || cities.unlockedCityIds.includes(id)));
   const due: { cityId: string; amount: number }[] = [];
   for (const cityId of candidates) {
