@@ -328,6 +328,64 @@ namespace LogistiCore.Tests
             });
         }
 
+        /// <summary>
+        /// Akış 7: the headquarters screen asks the map to light the selected city's two free neighbours (ids from the
+        /// backend's preview). Exactly those two get a larger cyan dot and a soft cyan halo, by new or old id; clearing
+        /// it brings every dot back; the warehouse keeps its amber.
+        /// </summary>
+        [Test]
+        public void Dots_TheHeadquartersPreviewLightsExactlyItsTwoCities()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                var ankara = layer.IndexOfCity("ankara");
+                var izmir = layer.IndexOfCity("izmir");
+                Assert.GreaterOrEqual(ankara, 0);
+                Assert.GreaterOrEqual(izmir, 0);
+                var before = layer.DotOf(izmir).color;
+
+                layer.SetPreview("tr-06-ankara", "tr-35-izmir");
+                layer.ApplyViewport(844, 390, false);
+                var lit = 0;
+                for (var i = 0; i < layer.MarkerCount; i++)
+                {
+                    if (layer.Previewed(i))
+                        lit++;
+                }
+
+                Assert.AreEqual(2, lit, "exactly the two (the scene's old ids match the backend's)");
+                Assert.IsTrue(layer.Previewed(ankara));
+                Assert.IsTrue(layer.Previewed(izmir));
+                foreach (var index in new[] { ankara, izmir })
+                {
+                    var dot = layer.DotOf(index);
+                    if (!dot.enabled)
+                        continue;
+                    Assert.AreEqual(MapCityMarks.Preview.r, dot.color.r, 0.001f, "cyan");
+                    Assert.AreEqual(MapCityMarks.Preview.g, dot.color.g, 0.001f);
+                    Assert.IsTrue(layer.HaloOf(index).enabled, "a soft halo");
+                    Assert.AreEqual(MapHudPalette.Cyan.b, layer.HaloOf(index).color.b, 0.001f);
+                    Assert.Less(layer.HaloOf(index).color.a, 0.5f, "soft");
+                }
+
+                // The warehouse city stays amber under the preview.
+                Fb12OfferFixture.ShowAnkaraWarehouse();
+                layer.ApplyViewport(844, 390, true);
+                if (layer.DotOf(ankara).enabled)
+                    Assert.AreEqual(MapCityMarks.Warehouse.r, layer.DotOf(ankara).color.r, 0.001f, "the warehouse keeps its colour");
+
+                layer.ClearPreview();
+                layer.ApplyViewport(844, 390, false);
+                Assert.IsFalse(layer.Previewed(ankara));
+                Assert.IsFalse(layer.Previewed(izmir));
+                if (layer.DotOf(izmir).enabled)
+                    Assert.AreEqual(before.r, layer.DotOf(izmir).color.r, 0.001f, "back as before");
+                Assert.IsFalse(layer.HaloOf(izmir).enabled);
+                MapWarehouseStore.ClearOverride();
+            });
+        }
+
         [Test]
         public void Dots_LockedCitiesAreFaint_OnlyWhenTheCityStateSaysSo()
         {

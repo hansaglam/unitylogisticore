@@ -598,6 +598,9 @@ namespace LogistiCore.Localization
         // Akış 5: the new-city bonus mark on a Jobs list card
         public const string JobsCityBonusShort = "ops.jobs.city_bonus_short";
 
+        // Akış 7: the HQ screen's free-neighbour preview, from getMyCityState headquartersOptions
+        public const string HqFreePreview = "ops.hq.free_preview";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -1107,6 +1110,7 @@ namespace LogistiCore.Localization
             JobsCityBonus,
             CityUnlockAtLevel,
             JobsCityBonusShort,
+            HqFreePreview,
         };
 
         public readonly struct Line
@@ -1634,6 +1638,7 @@ namespace LogistiCore.Localization
             new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
             new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
             new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
+            new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
         };
 
         public static string CommandErrorKey(string detailsCode)

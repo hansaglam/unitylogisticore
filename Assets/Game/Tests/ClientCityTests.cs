@@ -157,6 +157,86 @@ namespace LogistiCore.Tests
             Assert.IsFalse(state.HasHeadquarters);
         }
 
+        /// <summary>
+        /// Akış 7 (CITY_UNLOCK_CONTRACT §7, 5381ef0): while no headquarters is chosen the read carries each city's two
+        /// free neighbours; the client shows them and never computes them. After a choice the field is ignored.
+        /// </summary>
+        [Test]
+        public void State_ReadsTheHeadquartersPreview_AndRejectsABrokenOne()
+        {
+            var raw = WithOptions();
+            Assert.IsTrue(ClientCityParser.TryParseState(raw, out var state));
+            Assert.IsTrue(state.HasHeadquartersOptions);
+            Assert.IsTrue(state.TryFreeNeighbours("tr-06-ankara", out var first, out var second));
+            Assert.AreEqual("tr-71-kirikkale", first, "the backend's order");
+            Assert.AreEqual("tr-18-cankiri", second);
+            Assert.IsTrue(state.TryFreeNeighbours("tr-04-agri", out first, out second));
+            Assert.AreEqual("tr-71-kirikkale", first);
+            Assert.IsFalse(state.TryFreeNeighbours("tr-34-istanbul", out _, out _), "not in the read: never guessed");
+            Assert.IsFalse(state.TryFreeNeighbours(null, out _, out _));
+
+            raw = WithOptions();
+            raw.Remove("headquartersOptions");
+            Assert.IsTrue(ClientCityParser.TryParseState(raw, out state), "an older backend without the preview");
+            Assert.IsFalse(state.HasHeadquartersOptions);
+            Assert.IsFalse(state.TryFreeNeighbours("tr-06-ankara", out _, out _));
+
+            raw = WithOptions();
+            raw["headquartersCityId"] = "tr-06-ankara";
+            Assert.IsTrue(ClientCityParser.TryParseState(raw, out state), "with a headquarters the field is not read");
+            Assert.IsFalse(state.HasHeadquartersOptions);
+            raw["headquartersOptions"] = "junk";
+            Assert.IsTrue(ClientCityParser.TryParseState(raw, out _), "not read, so not judged");
+
+            RejectsOptions(o => o["headquartersOptions"] = "tr-06-ankara", "not a list");
+            RejectsOptions(o => Options(o).RemoveAt(3), "a city missing");
+            RejectsOptions(o => Options(o).Add(Option("tr-06-ankara", "tr-71-kirikkale", "tr-18-cankiri")), "a city twice");
+            RejectsOptions(o => Options(o)[0] = Option("tr-34-istanbul", "tr-71-kirikkale", "tr-18-cankiri"), "a city not in the read");
+            RejectsOptions(o => Options(o)[0] = Option("tr-06-ankara", "tr-71-kirikkale"), "one neighbour");
+            RejectsOptions(o => Options(o)[0] = Option("tr-06-ankara", "tr-71-kirikkale", "tr-18-cankiri", "tr-04-agri"), "three");
+            RejectsOptions(o => Options(o)[0] = Option("tr-06-ankara", "tr-71-kirikkale", "tr-71-kirikkale"), "the same twice");
+            RejectsOptions(o => Options(o)[1] = Option("tr-71-kirikkale", "tr-71-kirikkale", "tr-04-agri"), "itself");
+            RejectsOptions(o => Options(o)[1] = Option("tr-71-kirikkale", "tr-06-ankara", "tr-04-agri"), "a start city");
+            RejectsOptions(o => Options(o)[1] = Option("tr-71-kirikkale", "tr-35-izmir", "tr-04-agri"), "a city not in the read");
+            RejectsOptions(o => Options(o)[1] = Option("tr-71-kirikkale", "tr 18", "tr-04-agri"), "an unsafe id");
+            RejectsOptions(o => ((Dictionary<string, object>)Options(o)[2]).Remove("cityId"), "no city id");
+        }
+
+        static Dictionary<string, object> WithOptions()
+        {
+            var raw = State();
+            raw["headquartersCityId"] = null;
+            raw["headquartersOptions"] = new List<object>
+            {
+                Option("tr-06-ankara", "tr-71-kirikkale", "tr-18-cankiri"),
+                Option("tr-71-kirikkale", "tr-18-cankiri", "tr-04-agri"),
+                Option("tr-18-cankiri", "tr-71-kirikkale", "tr-04-agri"),
+                Option("tr-04-agri", "tr-71-kirikkale", "tr-18-cankiri")
+            };
+            return raw;
+        }
+
+        static List<object> Options(Dictionary<string, object> raw)
+        {
+            return (List<object>)raw["headquartersOptions"];
+        }
+
+        static Dictionary<string, object> Option(string cityId, params string[] neighbours)
+        {
+            return new Dictionary<string, object>
+            {
+                { "cityId", cityId },
+                { "freeNeighbourCityIds", new List<object>(neighbours) }
+            };
+        }
+
+        static void RejectsOptions(System.Action<Dictionary<string, object>> change, string label)
+        {
+            var raw = WithOptions();
+            change(raw);
+            Assert.IsFalse(ClientCityParser.TryParseState(raw, out _), label);
+        }
+
         [Test]
         public void State_RejectsWhatTheClientWouldHaveToGuess()
         {

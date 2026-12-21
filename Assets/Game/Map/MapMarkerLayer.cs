@@ -71,6 +71,12 @@ namespace LogistiCore.Map
         float[] _reach;
         int[] _labelSide;
         MapCityMark[] _mark;
+        // Akış 7: the cities the headquarters screen previews (the backend's two free neighbours), "" for none.
+        string _previewFirst = "";
+        string _previewSecond = "";
+        int _previewA = -1;
+        int _previewB = -1;
+        bool _previewChanged;
         bool _marksDirty = true;
         float _marksPoll;
         float _point = 1f;
@@ -150,6 +156,40 @@ namespace LogistiCore.Map
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// Akış 7: lights <paramref name="first"/> and <paramref name="second"/> (ids the backend's read named) as
+        /// the headquarters preview; empty ids clear it. Nothing about them is computed here.
+        /// </summary>
+        public void SetPreview(string first, string second)
+        {
+            first = first ?? "";
+            second = second ?? "";
+            if (first == _previewFirst && second == _previewSecond)
+                return;
+            _previewFirst = first;
+            _previewSecond = second;
+            _previewA = first.Length > 0 ? MapCities.IndexOf(first) : -1;
+            _previewB = second.Length > 0 ? MapCities.IndexOf(second) : -1;
+            _previewChanged = true;
+        }
+
+        public void ClearPreview()
+        {
+            SetPreview("", "");
+        }
+
+        /// <summary>True when the city of marker <paramref name="index"/> is previewed.</summary>
+        internal bool Previewed(int index)
+        {
+            if ((_previewA < 0 && _previewB < 0) || markers == null || index < 0 || index >= markers.Length || markers[index] == null)
+                return false;
+            var id = markers[index].CityId;
+            if (string.IsNullOrEmpty(id))
+                return false;
+            var city = MapCities.IndexOf(id);
+            return city >= 0 && (city == _previewA || city == _previewB);
         }
 
         internal SpriteRenderer InnerRing => _ringInner;
@@ -511,7 +551,9 @@ namespace LogistiCore.Map
                 marksChanged = ReadMarks();
             }
 
-            if (!snap && !_fading && !_namesChanged && !marksChanged &&
+            var previewChanged = _previewChanged;
+            _previewChanged = false;
+            if (!snap && !_fading && !_namesChanged && !marksChanged && !previewChanged &&
                 position == _lastCameraPosition &&
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
@@ -751,7 +793,9 @@ namespace LogistiCore.Map
             // The dot is its mark's size in design points at every zoom; the selected city's is a little larger.
             var mark = _mark != null && index < _mark.Length ? _mark[index] : MapCityMark.Quiet;
             var selected = index == _selectedIndex;
-            var pixels = MapCityMarks.Points(mark) * _point * (selected ? MapCityMarks.SelectedDotScale : 1f);
+            var preview = Previewed(index);
+            var points = preview ? Mathf.Max(MapCityMarks.Points(mark), MapCityMarks.PreviewPoints) : MapCityMarks.Points(mark);
+            var pixels = points * _point * (selected ? MapCityMarks.SelectedDotScale : 1f);
             var scale = MapMarkerLod.ScaleForPixels(pixels, orthographicSize, screenHeight);
             view.Marker.transform.localScale = new Vector3(scale, scale, 1f);
 
@@ -770,6 +814,8 @@ namespace LogistiCore.Map
                     // A quiet city that is selected lights up like one with jobs: it is the one being looked at.
                     if (selected && mark == MapCityMark.Quiet)
                         color = MapCityMarks.Jobs;
+                    if (preview && mark != MapCityMark.Warehouse)
+                        color = MapCityMarks.Preview;
                     color.a *= shown;
                     view.Core.color = color;
                 }
@@ -778,7 +824,8 @@ namespace LogistiCore.Map
             if (view.Glow != null)
             {
                 // Only the warehouse city has a halo; the other dots are plain.
-                var halo = visible && mark == MapCityMark.Warehouse;
+                // Akış 7: and a previewed city (the headquarters screen's free neighbours), in cyan.
+                var halo = visible && (mark == MapCityMark.Warehouse || preview);
                 if (view.Glow.enabled != halo)
                     view.Glow.enabled = halo;
                 if (halo)
@@ -786,9 +833,9 @@ namespace LogistiCore.Map
                     var sprite = MapCityMarks.Halo();
                     if (view.Glow.sprite != sprite)
                         view.Glow.sprite = sprite;
-                    var haloScale = MapCityMarks.HaloPoints / MapCityMarks.WarehousePoints / (selected ? MapCityMarks.SelectedDotScale : 1f);
+                    var haloScale = MapCityMarks.HaloPoints / points / (selected ? MapCityMarks.SelectedDotScale : 1f);
                     view.Glow.transform.localScale = new Vector3(haloScale, haloScale, 1f);
-                    var color = MapCityMarks.HaloColor;
+                    var color = mark == MapCityMark.Warehouse ? MapCityMarks.HaloColor : MapCityMarks.PreviewHaloColor;
                     color.a *= shown;
                     view.Glow.color = color;
                 }

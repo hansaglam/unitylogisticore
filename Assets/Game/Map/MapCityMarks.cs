@@ -39,6 +39,24 @@ namespace LogistiCore.Map
         /// <summary>The warehouse mark's soft halo, across.</summary>
         public const float HaloPoints = 34f;
 
+        /// <summary>
+        /// Akış 7: a city the headquarters screen previews (one of the chosen city's two free neighbours, from the
+        /// backend's read): a jobs-sized cyan dot with a soft cyan halo, so both stand out before Confirm.
+        /// </summary>
+        public const float PreviewPoints = 10f;
+
+        public static readonly Color Preview = MapHudPalette.Cyan;
+
+        public static Color PreviewHaloColor
+        {
+            get
+            {
+                var color = MapHudPalette.Cyan;
+                color.a = HaloAlpha;
+                return color;
+            }
+        }
+
         /// <summary>The selected city's two rings, across, and their line widths.</summary>
         public const float InnerRingPoints = 17f;
         public const float OuterRingPoints = 27f;

@@ -158,6 +158,122 @@ namespace LogistiCore.Tests
             AssertInView(panel, "tr-42-konya", "after a refit");
         }
 
+        /// <summary>
+        /// Owner's Play at 75076f6 (7): choosing a headquarters opened two free neighbours the player only learnt of
+        /// afterwards. With the backend's preview (getMyCityState headquartersOptions, CITY_UNLOCK_CONTRACT §7) the
+        /// selected city's two show under the list and in the confirmation ("Ücretsiz açılacak: Karaman, Aksaray"),
+        /// whole, and the map is asked to light exactly those ids. No preview, no line: the client never computes it.
+        /// </summary>
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        [TestCase(2868f, 1320f)]
+        public void HeadquartersPreview_NamesTheBackendsTwoFreeNeighboursBeforeConfirm(float width, float height)
+        {
+            MapCityStore.Override(MapCitySnapshot.Fixture(PreviewState(true)));
+            foreach (var code in Codes)
+            {
+                Assert.IsTrue(LocaleService.TrySelect(code));
+                var label = code + " " + width + "x" + height;
+                Root(width, height);
+                var panel = MapHeadquartersPanel.Open(_root.transform);
+                panel.Fit(width, height, new Rect(0f, 0f, width, height));
+                Assert.AreEqual(string.Empty, panel.PreviewText, label + " nothing selected, no line");
+
+                panel.Select("tr-42-konya", false);
+                var konya = Free("tr-70-karaman", "tr-68-aksaray");
+                if (code == LocaleCodes.Turkish)
+                    Assert.AreEqual("Ücretsiz açılacak: Karaman, Aksaray", konya, "the owner's line");
+                Assert.AreEqual(konya, panel.PreviewText, label);
+                Assert.AreEqual(MapHudPalette.Cyan, panel.StatusLabel.color, label);
+                Assert.AreEqual("tr-70-karaman", panel.PreviewFirst, label + " the map lights the backend's ids");
+                Assert.AreEqual("tr-68-aksaray", panel.PreviewSecond, label);
+                AssertWhole(panel.StatusLabel, label + " the line under the list");
+
+                // The longest names the preview can bring, in the line and in the confirmation.
+                panel.Select("tr-01-adana", false);
+                var adana = Free("tr-46-kahramanmaras", "tr-03-afyonkarahisar");
+                Assert.AreEqual(adana, panel.PreviewText, label);
+                AssertWhole(panel.StatusLabel, label + " the longest line");
+                panel.Choose();
+                Assert.IsTrue(panel.ConfirmOpen, label);
+                Assert.AreEqual(adana, panel.ConfirmFreeText, label + " the confirmation names them too");
+                AssertWhole(panel.ConfirmFreeLabel, label + " in the confirmation");
+                var card = World(panel.ConfirmCardRect);
+                var free = World(panel.ConfirmFreeLabel.rectTransform);
+                var yes = World((RectTransform)panel.ConfirmYes.transform);
+                Assert.GreaterOrEqual(free.yMin, yes.yMax - 0.5f, label + " above the buttons");
+                Assert.GreaterOrEqual(yes.yMin, card.yMin - 0.5f, label + " the buttons stay in the card");
+                panel.Back();
+
+                // A city the preview does not list: no line, nothing lit.
+                panel.Select("tr-06-ankara", false);
+                Assert.AreEqual(string.Empty, panel.PreviewText, label);
+                Assert.AreEqual(string.Empty, panel.PreviewFirst, label);
+                panel.Choose();
+                Assert.AreEqual(string.Empty, panel.ConfirmFreeText, label);
+                panel.Back();
+            }
+
+            // A read without the preview (an older backend): no line, nothing lit.
+            MapCityStore.Override(MapCitySnapshot.Fixture(PreviewState(false)));
+            Root(width, height);
+            var plain = MapHeadquartersPanel.Open(_root.transform);
+            plain.Fit(width, height, new Rect(0f, 0f, width, height));
+            plain.Select("tr-42-konya", false);
+            Assert.AreEqual(string.Empty, plain.PreviewText);
+            Assert.AreEqual(string.Empty, plain.PreviewFirst);
+        }
+
+        static ClientCityState PreviewState(bool withOptions)
+        {
+            var cities = new[]
+            {
+                new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                new ClientCityTerms("tr-01-adana", false, 2, "1240000", 4, false, "310000", false),
+                new ClientCityTerms("tr-42-konya", false, 2, "1240000", 4, false, "310000", false),
+                new ClientCityTerms("tr-70-karaman", false, 3, "1860000", 6, false, "465000", false),
+                new ClientCityTerms("tr-68-aksaray", false, 2, "1240000", 4, false, "310000", false),
+                new ClientCityTerms("tr-46-kahramanmaras", false, 3, "1860000", 6, false, "465000", false),
+                new ClientCityTerms("tr-03-afyonkarahisar", false, 3, "1860000", 6, false, "465000", false)
+            };
+            var options = withOptions
+                ? new System.Collections.Generic.Dictionary<string, string[]>
+                {
+                    { "tr-42-konya", new[] { "tr-70-karaman", "tr-68-aksaray" } },
+                    { "tr-01-adana", new[] { "tr-46-kahramanmaras", "tr-03-afyonkarahisar" } }
+                }
+                : null;
+            return new ClientCityState("", "city_unlock_v1", "LGC", 2, cities, options);
+        }
+
+        static string Free(string first, string second)
+        {
+            var line = LocalizationSettings.StringDatabase.GetLocalizedString(OpsContent.Table, OpsContent.HqFreePreview);
+            return OverlayWidgets.Format(line, Name(first), Name(second));
+        }
+
+        static string Name(string cityId)
+        {
+            Assert.IsTrue(MapCities.TryGet(cityId, out var city), cityId);
+            return MapCities.Name(city, LocaleService.CurrentCode);
+        }
+
+        static void AssertWhole(Text text, string what)
+        {
+            Assert.IsTrue(text.gameObject.activeInHierarchy, what + ": shown");
+            Assert.IsNotEmpty(text.text, what);
+            var rect = text.rectTransform.rect;
+            Assert.LessOrEqual(text.preferredWidth, rect.width + 0.5f, what + ": whole across");
+            Assert.LessOrEqual(text.preferredHeight, rect.height + 0.5f, what + ": whole down");
+        }
+
+        static Rect World(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+        }
+
         static void AssertInView(MapHeadquartersPanel panel, string cityId, string what)
         {
             var row = panel.Row(cityId);

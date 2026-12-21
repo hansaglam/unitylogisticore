@@ -79,9 +79,26 @@ namespace LogistiCore.Backend
     {
         readonly ClientCityTerms[] _cities;
         readonly Dictionary<string, int> _index;
+        readonly Dictionary<string, string[]> _options;
 
         public ClientCityState(string headquartersCityId, string rulesVersion, string currency, int scale, ClientCityTerms[] cities)
+            : this(headquartersCityId, rulesVersion, currency, scale, cities, null)
         {
+        }
+
+        /// <param name="headquartersOptions">
+        /// §7 headquartersOptions (akış bulgusu 7): each city's two free neighbours, as selectHeadquarters would open
+        /// them; only while no headquarters is chosen. Null when the read has none.
+        /// </param>
+        public ClientCityState(
+            string headquartersCityId,
+            string rulesVersion,
+            string currency,
+            int scale,
+            ClientCityTerms[] cities,
+            Dictionary<string, string[]> headquartersOptions)
+        {
+            _options = headquartersOptions;
             HeadquartersCityId = headquartersCityId ?? "";
             RulesVersion = rulesVersion ?? "";
             Currency = currency ?? "";
@@ -120,6 +137,24 @@ namespace LogistiCore.Backend
         public bool IsOpen(string cityId)
         {
             return TryGet(cityId, out var terms) && terms.Open;
+        }
+
+        /// <summary>True when the read carries the headquarters preview (§7 headquartersOptions).</summary>
+        public bool HasHeadquartersOptions => _options != null && !HasHeadquarters;
+
+        /// <summary>
+        /// The two cities choosing <paramref name="cityId"/> as headquarters opens for free, in the backend's order,
+        /// from the read's preview. False without a preview or for a city it does not list: never computed here.
+        /// </summary>
+        public bool TryFreeNeighbours(string cityId, out string first, out string second)
+        {
+            first = "";
+            second = "";
+            if (!HasHeadquartersOptions || cityId == null || !_options.TryGetValue(cityId, out var ids) || ids == null || ids.Length != 2)
+                return false;
+            first = ids[0];
+            second = ids[1];
+            return true;
         }
     }
 
@@ -198,10 +233,49 @@ namespace LogistiCore.Backend
                     return false;
             }
 
-            var parsed = new ClientCityState(hq, rules, currency, scale, cities);
-            if (parsed.HasHeadquarters && !parsed.IsOpen(hq))
+            var plain = new ClientCityState(hq, rules, currency, scale, cities);
+            if (plain.HasHeadquarters && !plain.IsOpen(hq))
                 return false;
+            // §7: headquartersOptions is read only while there is no headquarters; a list that breaks its rules fails
+            // the read (it is never patched or guessed).
+            Dictionary<string, string[]> options = null;
+            var optionsRaw = ClientValue.Get(map, "headquartersOptions");
+            if (!plain.HasHeadquarters && optionsRaw != null && !TryOptions(optionsRaw, plain, out options))
+                return false;
+            var parsed = options != null ? new ClientCityState(hq, rules, currency, scale, cities, options) : plain;
             state = parsed;
+            return true;
+        }
+
+        /// <summary>
+        /// §7 headquartersOptions: every city of the read exactly once, each with two different catalog ids that are
+        /// neither a start city nor the row's own city.
+        /// </summary>
+        static bool TryOptions(object raw, ClientCityState cities, out Dictionary<string, string[]> options)
+        {
+            options = null;
+            if (!ClientValue.TryList(raw, out var rows) || rows.Count != cities.Count)
+                return false;
+            var parsed = new Dictionary<string, string[]>(rows.Count);
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (!ClientValue.TryMap(rows[i], out var row))
+                    return false;
+                if (!ClientValue.TryString(ClientValue.Get(row, "cityId"), out var cityId) || !cities.TryGet(cityId, out _)
+                    || parsed.ContainsKey(cityId))
+                    return false;
+                if (!TryIds(ClientValue.Get(row, "freeNeighbourCityIds"), out var ids) || ids.Length != 2 || ids[0] == ids[1])
+                    return false;
+                for (var j = 0; j < ids.Length; j++)
+                {
+                    if (ids[j] == cityId || !cities.TryGet(ids[j], out var neighbour) || neighbour.IsStartCity)
+                        return false;
+                }
+
+                parsed[cityId] = ids;
+            }
+
+            options = parsed;
             return true;
         }
 

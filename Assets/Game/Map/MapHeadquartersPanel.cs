@@ -73,6 +73,12 @@ namespace LogistiCore.Map
         string _painted;
         string _statusKey = string.Empty;
         string[] _freeNeighbours = new string[0];
+        // Akış 7: the selected city's two free neighbours from the backend's preview ("" without one).
+        string _previewFirst = "";
+        string _previewSecond = "";
+        int _cityVersion = -1;
+        bool _confirmFreeShown;
+        const float FreeHeight = 20f;
         Vector2Int _fittedScreen;
         Rect _fittedSafe;
         MapHeadquartersLayout _layout;
@@ -95,6 +101,7 @@ namespace LogistiCore.Map
         RectTransform _confirmCard;
         Text _confirmTitle;
         Text _confirmBody;
+        Text _confirmFree;
         Button _confirmYes;
         Button _confirmNo;
         Image _cardFill;
@@ -114,6 +121,20 @@ namespace LogistiCore.Map
         public string ChooseText => _chooseLabel != null ? _chooseLabel.text : string.Empty;
         public string StatusText => _status != null ? _status.text : string.Empty;
         public string ConfirmTitleText => _confirmTitle != null ? _confirmTitle.text : string.Empty;
+
+        /// <summary>Akış 7: the free-neighbour line under the list ("" without the backend's preview).</summary>
+        public string PreviewText => _status != null && _statusKey.Length == 0 && _previewFirst.Length > 0 ? _status.text : string.Empty;
+
+        /// <summary>Akış 7: the same line in the confirmation ("" without one).</summary>
+        public string ConfirmFreeText => _confirmFree != null && _confirmFree.gameObject.activeSelf ? _confirmFree.text : string.Empty;
+
+        internal Text StatusLabel => _status;
+        internal Text ConfirmFreeLabel => _confirmFree;
+        internal RectTransform ConfirmCardRect => _confirmCard;
+
+        /// <summary>Akış 7: the city ids the map is asked to light ("" for none).</summary>
+        internal string PreviewFirst => _previewFirst;
+        internal string PreviewSecond => _previewSecond;
         internal Image CardFill => _cardFill;
         internal ScrollRect List => _scroll;
 
@@ -176,6 +197,7 @@ namespace LogistiCore.Map
             else if (_open == this)
             {
                 _open = null;
+                ClearMapPreview();
                 UnhookMarkers();
             }
 
@@ -187,7 +209,16 @@ namespace LogistiCore.Map
         {
             if (_open == this)
                 _open = null;
+            ClearMapPreview();
             UnhookMarkers();
+        }
+
+        void ClearMapPreview()
+        {
+            _previewFirst = "";
+            _previewSecond = "";
+            if (_markers != null)
+                _markers.ClearPreview();
         }
 
         void HookMarkers()
@@ -335,6 +366,10 @@ namespace LogistiCore.Map
                 Paint();
             }
 
+            // Akış 7: the city read (and its preview) arrived or changed while the screen is open.
+            if (_cityVersion != MapCityStore.Version)
+                Paint();
+
             // Chosen elsewhere while this was open: nothing to choose any more.
             if (_phase == Phase.Choosing && MapCityStore.Current.HasHeadquarters)
                 Close();
@@ -354,7 +389,9 @@ namespace LogistiCore.Map
             if (!_built)
                 return;
             _painted = LocaleService.CurrentCode;
+            _cityVersion = MapCityStore.Version;
             var done = _phase == Phase.Done;
+            ReadPreview(done);
             if (done)
             {
                 var hq = _selected >= 0 ? MapCities.All[_selected].Id : string.Empty;
@@ -380,8 +417,22 @@ namespace LogistiCore.Map
                 ? Lookup(OpsContent.HqContinue)
                 : _selected >= 0 ? OverlayWidgets.Format(Lookup(OpsContent.HqChoose), SelectedName) : Lookup(OpsContent.HqPick);
             _choose.interactable = done || (_phase == Phase.Choosing && _selected >= 0);
-            _status.text = _statusKey.Length > 0 ? Lookup(_statusKey) : string.Empty;
+            // A status (a refusal, "sending") wins the slot; else the selected city's free neighbours (Akış 7).
+            var free = _previewFirst.Length > 0
+                ? OverlayWidgets.Format(Lookup(OpsContent.HqFreePreview), CityName(_previewFirst), CityName(_previewSecond))
+                : string.Empty;
+            _status.text = _statusKey.Length > 0 ? Lookup(_statusKey) : free;
+            _status.color = _statusKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.Cyan;
             var confirming = _phase == Phase.Confirming || _phase == Phase.Sending;
+            _confirmFree.text = free;
+            SetActive(_confirmFree.gameObject, confirming && free.Length > 0);
+            if (_confirmFreeShown != (free.Length > 0) && _fittedScreen.x > 0)
+            {
+                _confirmFreeShown = free.Length > 0;
+                var canvas = GetComponentInParent<Canvas>();
+                var scale = canvas != null && canvas.rootCanvas.scaleFactor > 0.0001f ? canvas.rootCanvas.scaleFactor : 1f;
+                FitConfirm(_fittedScreen.x, _fittedScreen.y, scale, _unit);
+            }
             SetActive(_confirm.gameObject, confirming);
             if (confirming)
             {
@@ -396,6 +447,23 @@ namespace LogistiCore.Map
 
             PaintRows();
             PlaceDoneBody(done);
+        }
+
+        /// <summary>
+        /// Akış 7: the selected city's two free neighbours from the backend's read (§7 headquartersOptions), shown
+        /// before Confirm and lit on the map. Without the preview there is no line and no highlight; never computed.
+        /// </summary>
+        void ReadPreview(bool done)
+        {
+            var first = "";
+            var second = "";
+            var state = MapCityStore.Current.State;
+            if (!done && _selected >= 0 && state != null)
+                state.TryFreeNeighbours(MapCities.All[_selected].Id, out first, out second);
+            _previewFirst = first;
+            _previewSecond = second;
+            if (_markers != null)
+                _markers.SetPreview(first, second);
         }
 
         void PaintRows()
@@ -583,7 +651,9 @@ namespace LogistiCore.Map
         {
             OverlayWidgets.Stretch(_confirm);
             var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
-            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + UiMetrics.PrimaryHeight + MapHeadquartersLayout.Gap;
+            _confirmFreeShown = _previewFirst.Length > 0;
+            var free = _confirmFreeShown ? FreeHeight : 0f;
+            var height = MapHeadquartersLayout.Pad * 2f + MapHeadquartersLayout.TitleHeight + 52f + free + UiMetrics.PrimaryHeight + MapHeadquartersLayout.Gap;
             _confirmCard.anchorMin = new Vector2(0.5f, 0.5f);
             _confirmCard.anchorMax = new Vector2(0.5f, 0.5f);
             _confirmCard.pivot = new Vector2(0.5f, 0.5f);
@@ -595,7 +665,9 @@ namespace LogistiCore.Map
             _confirmTitle.fontSize = UiType.PanelTitle.FontSize(u);
             Top(_confirmBody.rectTransform, pad, pad + MapHeadquartersLayout.TitleHeight, 52f);
             _confirmBody.fontSize = UiType.Body.FontSize(u);
-            var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + 52f + MapHeadquartersLayout.Gap;
+            Top(_confirmFree.rectTransform, pad, pad + MapHeadquartersLayout.TitleHeight + 52f, FreeHeight);
+            _confirmFree.fontSize = UiType.Label.FontSize(u);
+            var buttonsTop = pad + MapHeadquartersLayout.TitleHeight + 52f + free + MapHeadquartersLayout.Gap;
             var half = (width / u - pad * 3f) * 0.5f;
             _confirmNo = UiButtons.AtUnit(_confirmNo, u);
             _confirmYes = UiButtons.AtUnit(_confirmYes, u);
@@ -742,6 +814,10 @@ namespace LogistiCore.Map
             _confirmBody.horizontalOverflow = HorizontalWrapMode.Wrap;
             _confirmBody.verticalOverflow = VerticalWrapMode.Truncate;
             _confirmBody.alignment = TextAnchor.UpperLeft;
+            _confirmFree = UiGlass.Label(_confirmCard, "Free", UiType.Label, u);
+            _confirmFree.color = MapHudPalette.Cyan;
+            _confirmFree.alignment = TextAnchor.MiddleLeft;
+            _confirmFree.gameObject.SetActive(false);
             _confirmNo = UiButtons.Secondary(_confirmCard, ConfirmNoName, u);
             _confirmNo.onClick.AddListener(Back);
             _confirmYes = UiButtons.Primary(_confirmCard, ConfirmYesName, u);
