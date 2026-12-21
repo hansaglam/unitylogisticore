@@ -78,6 +78,9 @@ crashlytics-buildid.txt
 # Local non-production Firebase client override. Never commit project ids or keys.
 /Assets/Game/Backend/Resources/LocalClientEnvironment.asset
 /Assets/Game/Backend/Resources/LocalClientEnvironment.asset.meta
+# G4 Google: the client IDs the editor build step copies from GoogleService-Info.plist / google-services.json.
+/Assets/Game/Backend/Resources/LocalGoogleSignIn.json
+/Assets/Game/Backend/Resources/LocalGoogleSignIn.json.meta
 # Firebase platform config and signing keys (never commit; see docs/release/sahibin-yapacaklari.md)
 google-services.json
 google-services.json.meta
