@@ -13,13 +13,13 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 
 | # | Adım | Kim | Durum / bağlantı |
 |---|---|---|---|
-| 0.1 | Sürüm `2.0.0`; Android versionCode ve iOS Build için yer tutucu; uygulama kimlikleri `com.ethemsincar.logisticore` | Yönetici | İ9 işi `[i9-surum]`; [build-ve-yayin.md](build-ve-yayin.md) bölüm 4–5 |
-| 0.2 | Release ayar kontrolü menüsü (`LogistiCore/Release/Check Release Settings`, salt okunur) | Yönetici | `[i9-surum]` |
-| 0.3 | İstemci ortamı tek yerden (Unconfigured / LocalEmulator / Production), canlı değerler boş | Yönetici | `[i9-ortam]` |
-| 0.4 | LIVE_HOLD'un ortama göre açılma mekanizması (anahtar kapalı) | Yönetici | `[i9-livehold]` |
-| 0.5 | Firestore kuralları ve indeksleri canlıya hazır; deploy komut şablonu | Yönetici | `[i9-kurallar]` |
-| 0.6 | Hesap silme web sayfası (Firebase Hosting için, tr/en/de) | Yönetici | `[i9-silme-sayfasi]` |
-| 0.7 | Uygulama ikonu üç taslağı Assets'te hazır; "Apply App Icon" menüsü | Yönetici | `[i9-ikon]` |
+| 0.1 | Sürüm `2.0.0`; Android versionCode ve iOS Build için yer tutucu; uygulama kimlikleri `com.ethemsincar.logisticore` | Yönetici | **Yapıldı** `48113e0`: sürüm `2.0.0`; versionCode `1` ve iOS Build `0` yer tutucu, kontrol menüsü bunları MISSING gösterir; [build-ve-yayin.md](build-ve-yayin.md) bölüm 4–5 |
+| 0.2 | Release ayar kontrolü menüsü (`LogistiCore/Release/Check Release Settings`, salt okunur) | Yönetici | **Yapıldı** `48113e0`; [build-ve-yayin.md](build-ve-yayin.md) §4a |
+| 0.3 | İstemci ortamı tek yerden (Unconfigured / LocalEmulator / Production), canlı değerler boş | Yönetici | **Yapıldı** `1cc7cd7`; menü `LogistiCore/Backend/Show Active Environment`; [canli-ortam.md](canli-ortam.md) |
+| 0.4 | LIVE_HOLD'un ortama göre açılma mekanizması (anahtar kapalı) | Yönetici | **Yapıldı** `499df6c`: `ClientLaunchSwitches.ProductionApproved` ve `LiveCommands`, ikisi de `false`; [canli-ortam.md](canli-ortam.md) |
+| 0.5 | Firestore kuralları ve indeksleri canlıya hazır; deploy komut şablonu | Yönetici | **Yapıldı** `d08dd4c`: kurallar tamamen kapalı (istemci Firestore'a doğrudan erişmez), bileşik indeks gerekmiyor, `backend/firebase.production.json` proje adı içermez; [firestore-ve-hosting.md](firestore-ve-hosting.md) |
+| 0.6 | Hesap silme web sayfası (Firebase Hosting için, tr/en/de) | Yönetici | **Yapıldı** `b78dc08`: `backend/hosting/public/hesap-silme/`; destek adresi `<DESTEK_EPOSTA>` yer tutucu; [firestore-ve-hosting.md](firestore-ve-hosting.md) §4 |
+| 0.7 | Uygulama ikonu üç taslağı Assets'te hazır; "Apply App Icon" menüsü | Yönetici | **Yapıldı** `2dd2323`: `Assets/Game/AppIcon/{A-Dock,B-Monogram,C-Crate}`, menü `LogistiCore/Release/Apply App Icon/<A|B|C>` (çalıştırılmadı); B ve C için Android uyarlanabilir katmanlar henüz yok |
 | 0.8 | Arayüzün son hali, açık beş karar (karttaki yük, "İşe git", yarı saydam panel, afişler, gizli altın/zil) | Arkadaş + Sahip | Sahibin onayı bekleniyor |
 
 ## 1. Sahibin kararları ve bilgileri (önce bunlar)
@@ -35,6 +35,10 @@ Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, ke
 | 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | Silme sayfasındaki `<DESTEK_EPOSTA>` |
 | 1.8 | Analytics gönderimi açılsın mı (`AnalyticsUpload.Enabled`) | Sahip | CLAUDE.md "Paketler" |
 | 1.9 | Gönderim tarihi (22 Aralık ve 19 Aralık kod dondurma geçti) | Sahip | Plan |
+| 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | 1.1 ile birlikte |
+| 1.11 | Silme sayfası adresi: eski GitHub Pages adresi (`…/logisticore-legal/account-deletion/`) güncellenip kalsın mı, yeni Hosting adresine (`/hesap-silme/`) mi geçilsin | Sahip | Play Data safety ve `AccountFeatures.DeletionWebUrl` |
+| 1.12 | Eski oyunun 5 bileşik indeksi deploy'da silinmesin (öneri) mi, eski oyun tamamen kalkınca mı silinsin | Sahip | [firestore-ve-hosting.md](firestore-ve-hosting.md) |
+| 1.13 | Canlı profilin değerleri nereden gelsin: yalnız yerel `LocalClientEnvironment.asset` (bugün) mi, build anında okunan dosya mı | Sahip | [canli-ortam.md](canli-ortam.md) |
 
 ## 2. Konsol ve mağaza işleri
 
@@ -55,13 +59,13 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | # | Adım | Kim | Gereken bilgi |
 |---|---|---|---|
 | 3.1 | `LocalClientEnvironment.asset` (gitignored) canlı profili: proje kimliği, app id, API anahtarı, bölge | Sahip (yönetici yönlendirir) | 1.1 ve indirilen config dosyalarındaki değerler |
-| 3.2 | Functions, Firestore kuralları ve indekslerinin deploy'u (komut şablonu `[i9-kurallar]` belgesinde, `<PROJECT_ID>` ile) | Sahip çalıştırır, yönetici hazırlar | Proje kimliği; sahibin açık onayı |
+| 3.2 | Functions, Firestore kuralları ve indekslerinin deploy'u (komut şablonu [firestore-ve-hosting.md](firestore-ve-hosting.md), `<PROJECT_ID>` ile) | Sahip çalıştırır, yönetici hazırlar | Proje kimliği; sahibin açık onayı |
 | 3.3 | Canlı callable listesi: `deleteMyAccount` ve açılacak komutlar `LIVE_CLOSED_CALLABLES`'tan `LIVE_CALLABLES`'a; `getMyMarketState` kapalı kalır | Yönetici (kod) + Sahip (deploy) | CLAUDE.md "Canlı geçiş ayarları" |
 | 3.4 | Hesap silme sayfasının Hosting'e deploy'u; adresin `AccountFeatures.DeletionWebUrl`'e ve Play Data safety'ye yazılması | Sahip deploy eder, yönetici adresi koda yazar | Yayınlanan URL |
 | 3.5 | Apple token iptali için `.p8`'in Secret Manager'a konması ve kodu | Sahip (anahtar) + Yönetici (kod) | `.p8`, Key ID, Team ID |
 | 3.6 | Eski oyunun kayıtlarının keşfi (canlı projede v2'nin bilmediği koleksiyonlar) ve silme sözleşmesine eklenmesi | Yönetici (salt okuma, sahibin izniyle) | Proje erişimi |
 | 3.7 | Giriş bayrağı (`AccountFeatures.SignIn`) ve token kaynaklarının açılması | Yönetici | 1.5 kararı |
-| 3.8 | **LIVE_HOLD'un açılması:** `[i9-livehold]`'daki tek anahtar | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
+| 3.8 | **LIVE_HOLD'un açılması:** `ClientLaunchSwitches.cs`'te `ProductionApproved` ve `LiveCommands` → `true` | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
 
 ## 4. Build ve cihaz testi
 
@@ -83,6 +87,13 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
 | 5.2 | İncelemeye gönderme (App Store, Play üretim) | Sahip |
 | 5.3 | `integration/v2-isler` → `main` birleştirmesi | Yönetici, sahibin "Tamam"ından sonra |
 | 5.4 | Kullanılan build numaralarının `docs/test/unity-test-listesi.md`'ye yazılması | Yönetici |
+
+## Bilinen engeller (21 Aralık)
+
+- **Canlıda okuma kapısı:** iki anahtar açılınca komutlar açılır, ama okumalar (`ClientReadAuthorization`, `AllowsLiveReads`) hâlâ yalnız emulator içindir; oyun canlıda veri göstermez. Kapının bir kısmı `Assets/Game/Map/**` okuyucularında (arkadaşın alanı). Ayrı bir iş, arkadaşla birlikte yapılır.
+- **Kural geçişinin zamanı:** canlı projede eski oyunun kuralları eski uygulamanın Firestore'a doğrudan yazmasına izin veriyor. Kapalı kuralların deploy'u eski sürümleri hemen bozar; Functions ile aynı gün, aynı pencerede yapılır.
+- **Android Build Support bu editörde kurulu görünmüyor:** `6000.3.23f1/modules.json`'da `android` seçili değil, `PlaybackEngines` altında yalnız `iOSSupport` var (CLAUDE.md 17 Aralık'ta kurulu diyordu). Android build'den önce Unity Hub'dan eklenmeli (4.2).
+- **Silme sayfasındaki uygulama içi yol** (Ayarlar → Hesap → Hesabı sil) `AccountFeatures.SignIn` açılınca görünür; sayfa ancak o zaman doğru olur.
 
 ## Bugün eksik kalanlar (21 Aralık)
 
