@@ -1,6 +1,6 @@
 # LogistiCore — Account Contract (hesap silme)
 
-Durum: İ7 (12 Aralık 2026), yalnız LOCAL/EMULATOR. Canlıda kapalı: `LIVE_CLOSED_CALLABLES` içinde durur ve İ9'da istemcideki giriş ayarıyla (`AccountFeatures.SignIn`) birlikte `LIVE_CALLABLES`'a taşınır. App Store 5.1.1(v) ve Google Play hesap silme kuralı gönderimde uygulama içi silme yolu ister. Giriş seçenekleri ve kararlar: `docs/release/giris.md`.
+Durum: İ7 (12 Aralık 2026), yalnız LOCAL/EMULATOR. Canlıda kapalı: `LIVE_CLOSED_CALLABLES` içinde durur ve İ9'da canlı komutlarla (LIVE_HOLD) birlikte `LIVE_CALLABLES`'a taşınır. 21 Aralık kararı: istemcide "Hesabı sil" giriş ayarından (`AccountFeatures.SignIn`) bağımsızdır; misafir (anonim) oyuncu dahil herkes Ayarlar → Hesap'tan siler. İstek ve yanıt değişmedi. App Store 5.1.1(v) ve Google Play hesap silme kuralı gönderimde uygulama içi silme yolu ister. Giriş seçenekleri ve kararlar: `docs/release/giris.md`.
 
 ## IMPLEMENTED — deleteMyAccount
 
