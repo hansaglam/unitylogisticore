@@ -53,6 +53,28 @@ Zarf ve idempotency BACKEND-03 ile aynıdır (`{protocolVersion:1, idempotencyKe
 
 `getMyCityState` istek `{protocolVersion:1}`. Sonuç: `headquartersCityId` (seçilmemişse `null`), `rulesVersion`, ve 81 şehir için `{cityId, open, ring, price, requiredLevel, freeNeighbour, firstDeliveryBonus, firstDeliveryBonusPaid}`; başlangıç şehirlerinde `ring/price/requiredLevel` `null`. Para string, seviye/halka number.
 
+Alan adları (Ş8 istemci okuyucusu bunlara göre yazıldı; 21 Aralık):
+
+```json
+{
+  "headquartersCityId": "tr-06-ankara" | null,
+  "rulesVersion": "city_unlock_v1",
+  "currency": "LGC",
+  "scale": 2,
+  "cities": [
+    { "cityId": "tr-71-kirikkale", "open": true, "ring": 1, "price": "620000", "requiredLevel": 2,
+      "freeNeighbour": true, "firstDeliveryBonus": "155000", "firstDeliveryBonusPaid": false }
+  ]
+}
+```
+
+- `price` ve `firstDeliveryBonus` minor-unit decimal string'dir, `currency`/`scale` üst düzeydedir. Bonus yoksa (başlangıç şehri, merkez; §10 karar 2) `firstDeliveryBonus` `null`'dır.
+- `ring` doluysa `price` ve `requiredLevel` (≥ 1) de doludur; üçü birlikte `null` olur.
+- Merkez seçilmişse `headquartersCityId` listede ve `open: true` olarak bulunur. Bir `cityId` listede bir kez geçer.
+- İstemci bilinmeyen alanları yok sayar; bu kurallara uymayan yanıtı (eksik `cities`, geçersiz para, tekrarlanan şehir) okunamadı sayar, tahmin etmez.
+
+Komut sonuçları (§6) aynı biçimdedir: `selectHeadquarters` → `{headquartersCityId, openedCityIds: string[], freeNeighbourCityIds: string[]}`, `unlockCity` → `{cityId, price, balance, currency, scale}`. İstemci bir komuttan sonra durumu kendisi değiştirmez, `getMyCityState`'i yeniden okur.
+
 ## 8. İş üretimi (Ş6 — PROPOSED)
 
 Yeni teklifler yalnız oyuncunun açık şehirleri arasında üretilir: çıkış ve varış açık olmalı. Mesafe kademesinde açık varış yoksa davranış §10 karar 3'e bağlıdır.
