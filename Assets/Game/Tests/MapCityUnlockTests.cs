@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using LogistiCore.Backend;
 using LogistiCore.EditorTools;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using LogistiCore.UI;
@@ -247,6 +248,78 @@ namespace LogistiCore.Tests
             Assert.IsFalse(dialog.No.gameObject.activeSelf);
             dialog.Yes.onClick.Invoke();
             Assert.IsFalse(dialog.IsOpen);
+        }
+
+        /// <summary>
+        /// Owner's Play at 75076f6 (6): the done card was text only. It now celebrates as a level-up does: the city
+        /// badge scales in and RewardOverlay's confetti bursts from it, behind the card; Effects quality Low shows the
+        /// badge at once with no confetti. The badge sits above the title, inside the card; the confirm card has none.
+        /// </summary>
+        [TestCase(FacilityEffectsQuality.High)]
+        [TestCase(FacilityEffectsQuality.Medium)]
+        [TestCase(FacilityEffectsQuality.Low)]
+        public void Unlocked_TheDoneCardCelebrates_ByEffectsQuality(FacilityEffectsQuality quality)
+        {
+            var dialog = Dialog();
+            dialog.Quality = () => quality;
+            Assert.IsFalse(dialog.Badge.gameObject.activeSelf, "no badge while asking");
+            Assert.IsFalse(dialog.Celebration.Running);
+            var asking = dialog.CardRect.rect.height;
+
+            dialog.Confirm();
+            _reply(new MapCityCommandOutcome(ClientCallableFault.None, "", 1,
+                null, new ClientCityUnlockResult("tr-35-izmir", "1240000", "260000", "LGC", 2)));
+            Assert.AreEqual(MapCityUnlockDialog.Phase.Done, dialog.Current);
+            Assert.IsTrue(dialog.Badge.gameObject.activeSelf, "the city badge leads the done card");
+            Assert.IsNotNull(dialog.Badge.sprite);
+            Assert.Greater(dialog.CardRect.rect.height, asking, "the card grows for the badge");
+            var card = World(dialog.CardRect);
+            var badge = World(dialog.Badge.rectTransform);
+            var title = World(((Component)dialog.Badge).transform.parent.Find("Title") as RectTransform);
+            Assert.GreaterOrEqual(badge.yMin, title.yMax - 0.5f, "the badge above the title");
+            Assert.IsTrue(card.Contains(badge.min) && card.Contains(badge.max), "the badge inside the card");
+
+            var celebration = dialog.Celebration;
+            if (quality == FacilityEffectsQuality.Low)
+            {
+                Assert.IsFalse(celebration.Running, "Low: no motion");
+                Assert.AreEqual(0, celebration.ConfettiCount);
+                Assert.AreEqual(1f, celebration.BadgeScale, 0.0001f, "the badge at once");
+            }
+            else
+            {
+                Assert.IsTrue(celebration.Running);
+                Assert.AreEqual(UiFeel.Confetti(quality), celebration.ConfettiCount, "the level-up's confetti for this quality");
+                Assert.Less(celebration.BadgeScale, 0.5f, "the badge starts small");
+                for (var i = 0; i < celebration.ConfettiCount; i++)
+                {
+                    Assert.IsTrue(celebration.ConfettiVisible(i), "piece " + i);
+                    var piece = dialog.transform.Find("Confetti" + i);
+                    Assert.Less(piece.GetSiblingIndex(), dialog.CardRect.GetSiblingIndex(), "behind the card");
+                }
+
+                celebration.Step(RewardOverlay.BadgeDelaySeconds + RewardOverlay.BadgeSeconds);
+                Assert.AreEqual(1f, celebration.BadgeScale, 0.02f, "the badge settles at full size");
+                celebration.Step(RewardOverlay.CelebrationSeconds);
+                Assert.IsFalse(celebration.Running, "over after the level-up's time");
+                Assert.AreEqual(1f, celebration.BadgeScale, 0.0001f);
+                for (var i = 0; i < UiCelebration.MaxConfetti; i++)
+                    Assert.IsFalse(celebration.ConfettiVisible(i), "piece " + i + " gone");
+            }
+
+            dialog.Confirm();
+            Assert.IsFalse(dialog.IsOpen);
+            dialog = Dialog();
+            Assert.IsFalse(dialog.Badge.gameObject.activeSelf, "a new ask has no badge");
+            Assert.IsFalse(dialog.Celebration.Running);
+        }
+
+        static Rect World(RectTransform rect)
+        {
+            Assert.IsNotNull(rect);
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         [Test]

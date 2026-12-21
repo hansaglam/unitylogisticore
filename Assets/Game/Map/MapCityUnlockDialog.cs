@@ -1,5 +1,6 @@
 using System;
 using LogistiCore.Backend;
+using LogistiCore.Facility;
 using LogistiCore.Localization;
 using LogistiCore.UI;
 using UnityEngine;
@@ -120,9 +121,13 @@ namespace LogistiCore.Map
         const float BodyHeight = 58f;
         const float StatusHeight = 18f;
         const float Gap = 6f;
+        const float BadgeSize = 44f;
 
         /// <summary>Test seam: the command. The game sends <see cref="MapCityCommands.UnlockCity"/>.</summary>
         internal Action<string, Action<MapCityCommandOutcome>> Send = MapCityCommands.UnlockCity;
+
+        /// <summary>Test seam: the Effects quality the celebration reads (the game: Settings → Effects).</summary>
+        internal Func<FacilityEffectsQuality> Quality;
 
         RectTransform _card;
         Text _title;
@@ -130,6 +135,9 @@ namespace LogistiCore.Map
         Text _status;
         Button _yes;
         Image _cardFill;
+        Image _badge;
+        UiCelebration _celebration;
+        FacilityEffectsSettings _effects;
         Button _no;
         bool _built;
         Phase _phase;
@@ -153,6 +161,8 @@ namespace LogistiCore.Map
         public Button No => _no;
         internal RectTransform CardRect => _card;
         internal Image CardFill => _cardFill;
+        internal Image Badge => _badge;
+        internal UiCelebration Celebration => _celebration;
 
         /// <summary>Opens the confirmation for a locked city of the backend's city state; false when it is not locked.</summary>
         public static MapCityUnlockDialog Open(Transform anchor, string cityId)
@@ -178,6 +188,7 @@ namespace LogistiCore.Map
             BuildIfNeeded();
             _phase = Phase.Confirming;
             _statusLine = string.Empty;
+            _celebration.Stop();
             transform.SetAsLastSibling();
             if (!gameObject.activeSelf)
                 gameObject.SetActive(true);
@@ -229,6 +240,7 @@ namespace LogistiCore.Map
                 var price = outcome.Unlock != null && outcome.Unlock.PriceMinor.Length > 0 ? outcome.Unlock.PriceMinor : terms.PriceMinor;
                 AppAnalytics.Events.CityUnlocked(cityId, terms.Ring, price, false);
                 Paint();
+                Celebrate();
                 return;
             }
 
@@ -258,6 +270,18 @@ namespace LogistiCore.Map
             }
 
             Paint();
+        }
+
+        /// <summary>
+        /// Akış 6: the done card celebrates as a level-up does: the city badge scales in, confetti (by Effects
+        /// quality; none on Low), the level-up sound and a short vibration (both on Low too, as the level-up).
+        /// </summary>
+        void Celebrate()
+        {
+            var quality = Quality != null ? Quality() : UiFeel.Read(ref _effects);
+            _celebration.Play(_card, _badge.rectTransform, quality);
+            UiSoundPlayer.Play(this, UiSoundCue.LevelUp);
+            UiSoundPlayer.Pulse(this, UiHapticMoment.LevelUp);
         }
 
         void LateUpdate()
@@ -291,8 +315,15 @@ namespace LogistiCore.Map
                 SetLabel(_yes, Lookup(OpsContent.CityUnlockOk));
                 _yes.interactable = true;
                 _no.gameObject.SetActive(false);
+                _badge.gameObject.SetActive(true);
                 Fit(Screen.width, Screen.height);
                 return;
+            }
+
+            if (_badge.gameObject.activeSelf)
+            {
+                _badge.gameObject.SetActive(false);
+                Fit(Screen.width, Screen.height);
             }
 
             _title.text = OverlayWidgets.Format(Lookup(OpsContent.CityUnlockTitle), name);
@@ -337,20 +368,28 @@ namespace LogistiCore.Map
             var u = point / scale;
             OverlayWidgets.Stretch((RectTransform)transform);
             var width = Mathf.Min(420f * u, screenWidth / scale * 0.8f);
-            var height = Pad * 2f + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.PrimaryHeight;
+            // The done card leads with the city badge (Akış 6).
+            var lead = _badge.gameObject.activeSelf ? BadgeSize + Gap : 0f;
+            var height = Pad * 2f + lead + TitleHeight + BodyHeight + StatusHeight + Gap + UiMetrics.PrimaryHeight;
             _card.anchorMin = new Vector2(0.5f, 0.5f);
             _card.anchorMax = new Vector2(0.5f, 0.5f);
             _card.pivot = new Vector2(0.5f, 0.5f);
             _card.sizeDelta = new Vector2(width, height * u);
             _card.anchoredPosition = Vector2.zero;
             UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, u);
-            Top(_title.rectTransform, Pad, TitleHeight, u);
+            var badge = _badge.rectTransform;
+            badge.anchorMin = new Vector2(0.5f, 1f);
+            badge.anchorMax = new Vector2(0.5f, 1f);
+            badge.pivot = new Vector2(0.5f, 0.5f);
+            badge.sizeDelta = new Vector2(BadgeSize * u, BadgeSize * u);
+            badge.anchoredPosition = new Vector2(0f, -(Pad + BadgeSize * 0.5f) * u);
+            Top(_title.rectTransform, Pad + lead, TitleHeight, u);
             _title.fontSize = UiType.PanelTitle.FontSize(u);
-            Top(_body.rectTransform, Pad + TitleHeight, BodyHeight, u);
+            Top(_body.rectTransform, Pad + lead + TitleHeight, BodyHeight, u);
             _body.fontSize = UiType.Body.FontSize(u);
-            Top(_status.rectTransform, Pad + TitleHeight + BodyHeight, StatusHeight, u);
+            Top(_status.rectTransform, Pad + lead + TitleHeight + BodyHeight, StatusHeight, u);
             _status.fontSize = UiType.Label.FontSize(u);
-            var buttonsTop = Pad + TitleHeight + BodyHeight + StatusHeight + Gap;
+            var buttonsTop = Pad + lead + TitleHeight + BodyHeight + StatusHeight + Gap;
             var inner = width / u - Pad * 2f;
             // The buttons' faces are drawn at the unit they are built with: build them at this layout's unit.
             _no = UiButtons.AtUnit(_no, u);
@@ -404,6 +443,9 @@ namespace LogistiCore.Map
             fill.raycastTarget = true;
             fill.color = OverlayWidgets.OpaqueCard;
             _cardFill = fill;
+            _badge = OverlayWidgets.Icon(_card, "CityBadge", UiIcons.City, MapHudPalette.Amber);
+            _badge.gameObject.SetActive(false);
+            _celebration = UiCelebration.Attach(root);
             _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);
             _body = UiGlass.Label(_card, "Body", UiType.Body, u);
             _body.horizontalOverflow = HorizontalWrapMode.Wrap;

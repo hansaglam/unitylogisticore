@@ -41,7 +41,7 @@ namespace LogistiCore.UI
         public const float RowSeconds = 0.22f;
         public const int MaxConfetti = UiFeel.HighConfetti;
 
-        static readonly Color[] ConfettiInks =
+        internal static readonly Color[] ConfettiInks =
         {
             new Color(0.24f, 0.78f, 0.86f, 1f),
             new Color(0.96f, 0.78f, 0.34f, 1f),
