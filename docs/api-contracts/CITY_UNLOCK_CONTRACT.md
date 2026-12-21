@@ -1,6 +1,6 @@
 # CITY_UNLOCK_CONTRACT — merkez şehir ve şehir açma (v2.0)
 
-Durum: **PROPOSED (21 Aralık 2026, Ş1).** Kaynak: sahibin 21 Aralık kararı (madde 4) ve onaylı v2.0 planı (Ş1–Ş12). Ş2'de §2–§5'teki saf hesap (fiyat, halka, seviye kilidi, ücretsiz komşular) backend'de uygulanacak; komutlar, okuma ve yazımlar (Ş3–Ş7) sahibin §10'daki açık kararlarını bekler. Tek proje `demo-logisticore-local`; **production/deploy/migration BLOCK.** İstemcide komutlar `LIVE_HOLD` arkasındadır.
+Durum: **PROPOSED (21 Aralık 2026, Ş1).** Kaynak: sahibin 21 Aralık kararı (madde 4) ve onaylı v2.0 planı (Ş1–Ş12). Ş2'de §2–§5'teki saf hesap (fiyat, halka, seviye kilidi, ücretsiz komşular) backend'de uygulandı; komutlar, okuma ve yazımlar (Ş3–Ş7) sahibin §10'daki açık kararlarını bekler. Tek proje `demo-logisticore-local`; **production/deploy/migration BLOCK.** İstemcide komutlar `LIVE_HOLD` arkasındadır.
 
 CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "şu şehri merkez seç" ve "şu şehri aç" der. Fiyat, halka, seviye şartı, ücretsiz komşular, bakiye ve bonus server'dadır. UID yalnız Auth context'inden gelir. İki komut da finansal/kalıcıdır: **istemci asla otomatik yeniden denemez.**
 
@@ -78,4 +78,4 @@ Bu kısımlar sahip cevaplayana kadar uygulanmaz.
 
 ## 12. Durum
 
-PROPOSED: bu belgenin tamamı. Sıradaki iş Ş2: §2–§5 saf hesabı (emülatörsüz). Production/deploy BLOCK.
+IMPLEMENTED (Ş2, saf, emülatörsüz): §2–§5 hesabı `backend/functions/src/cityUnlockModel.ts` (`CITY_UNLOCK_RULES_V1`, `startCityIds`, `cityTermsTable`/`cityTerms`, `ringForKm`, `levelAllowsUnlock`, `freeNeighbourCityIds`, `firstDeliveryBonusMinor`); `tests/cityUnlock.unit.test.mjs` sayıları sabitler. PROPOSED: §6–§9 ve §11 (Ş3–Ş7 sahibin §10 kararlarını bekler). Production/deploy BLOCK.
