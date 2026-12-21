@@ -326,6 +326,34 @@ MonoBehaviour:
     m_Localized: "Not signed in"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236414
+    m_Localized: "This account already has a company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Localized: "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Localized: "Keep this device's company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Localized: "Switch to the account's company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Localized: "Welcome to LogistiCore"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Localized: "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Localized: "Continue as guest"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

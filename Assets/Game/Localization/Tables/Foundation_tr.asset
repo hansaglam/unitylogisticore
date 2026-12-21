@@ -326,6 +326,34 @@ MonoBehaviour:
     m_Localized: "Giri\u015F yap\u0131lamad\u0131"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236414
+    m_Localized: "Bu hesab\u0131n zaten bir \u015Firketi var"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Localized: "Hangi \u015Firketle devam etmek istersin? Hesaptaki \u015Firkete ge\u00E7ersen bu cihazdaki misafir \u015Firket silinmez, ama ona bir daha giremezsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Localized: "Bu cihazdaki \u015Firketle devam et"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Localized: "Hesaptaki \u015Firkete ge\u00E7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Localized: "LogistiCore'a ho\u015F geldin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Localized: "\u015Eirketini her cihazda s\u00FCrd\u00FCrmek i\u00E7in giri\u015F yap ya da hemen misafir olarak ba\u015Fla. Sonra Ayarlar'dan da giri\u015F yapabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Localized: "Misafir olarak devam et"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

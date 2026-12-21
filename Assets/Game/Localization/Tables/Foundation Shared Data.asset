@@ -319,6 +319,34 @@ MonoBehaviour:
     m_Key: shell.account.sign_in_failed_short
     m_Metadata:
       m_Items: []
+  - m_Id: 372236414
+    m_Key: shell.account.collision_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Key: shell.account.collision_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Key: shell.account.collision_keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Key: shell.account.collision_switch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Key: shell.welcome.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Key: shell.welcome.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Key: shell.welcome.guest
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

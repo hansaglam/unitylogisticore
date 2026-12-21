@@ -511,6 +511,19 @@ namespace LogistiCore.UI
             _accountBusyRow = -1;
             if (this == null)
                 return;
+            // G2: the account already has a company: the player chooses; nothing is merged or deleted.
+            if (result.CanSwitch)
+            {
+                _accountFailed = false;
+                PaintAccount();
+                AccountCollisionDialog.Open(transform, result, switched =>
+                {
+                    if (this != null)
+                        PaintAccount();
+                });
+                return;
+            }
+
             _accountFailed = !result.Succeeded && result.Outcome != AccountSignInOutcome.Cancelled;
             PaintAccount();
         }

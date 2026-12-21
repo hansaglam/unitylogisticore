@@ -134,13 +134,28 @@ namespace LogistiCore.Backend
     internal readonly struct AccountSignInResult
     {
         public AccountSignInResult(AccountSignInOutcome outcome, string uid)
+            : this(outcome, uid, null)
+        {
+        }
+
+        public AccountSignInResult(AccountSignInOutcome outcome, string uid, Action<Action<AccountSignInResult>> switchAccount)
         {
             Outcome = outcome;
             Uid = uid ?? "";
+            SwitchAccount = outcome == AccountSignInOutcome.Collision ? switchAccount : null;
         }
 
         public AccountSignInOutcome Outcome { get; }
         public string Uid { get; }
+
+        /// <summary>
+        /// G2 (owner, 21 Dec): after a <see cref="AccountSignInOutcome.Collision"/> the player chooses. This signs in to
+        /// the provider account's own user (its company), leaving the guest user as it is: nothing is merged or
+        /// deleted. Null for every other outcome. Called only on the player's tap, never by the client itself.
+        /// </summary>
+        internal Action<Action<AccountSignInResult>> SwitchAccount { get; }
+
+        public bool CanSwitch => SwitchAccount != null;
         public bool Succeeded => Outcome == AccountSignInOutcome.SignedIn || Outcome == AccountSignInOutcome.Linked;
     }
 
@@ -315,12 +330,60 @@ namespace LogistiCore.Backend
             {
                 if (t.IsCanceled || t.IsFaulted || t.Result == null || t.Result.User == null)
                 {
-                    done(new AccountSignInResult(link && IsCollision(t.Exception) ? AccountSignInOutcome.Collision : AccountSignInOutcome.Failed, ""));
+                    if (link && IsCollision(t.Exception))
+                    {
+                        // G2: the credential Firebase hands back (a nonce-bound Apple token is used once), else ours.
+                        var other = UpdatedCredential(t.Exception) ?? credential;
+                        done(new AccountSignInResult(AccountSignInOutcome.Collision, "", next => SwitchTo(auth, other, next)));
+                        return;
+                    }
+
+                    done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
                     return;
                 }
 
                 done(new AccountSignInResult(link ? AccountSignInOutcome.Linked : AccountSignInOutcome.SignedIn, t.Result.User.UserId));
             });
+        }
+
+        /// <summary>G2: signs in to the provider account's own user; the guest user stays as it is (not deleted).</summary>
+        static void SwitchTo(FirebaseAuth auth, Credential credential, Action<AccountSignInResult> done)
+        {
+            if (done == null)
+                return;
+            Task<AuthResult> task;
+            try
+            {
+                task = auth.SignInAndRetrieveDataWithCredentialAsync(credential);
+            }
+            catch (Exception)
+            {
+                done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
+                return;
+            }
+
+            task.ContinueWithOnMainThread(t =>
+            {
+                var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
+            });
+        }
+
+        static Credential UpdatedCredential(AggregateException exception)
+        {
+            if (exception == null)
+                return null;
+            foreach (var inner in exception.Flatten().InnerExceptions)
+            {
+                if (inner is FirebaseAccountLinkException linkException && linkException.UserInfo != null)
+                {
+                    var updated = linkException.UserInfo.UpdatedCredential;
+                    if (updated != null && updated.IsValid())
+                        return updated;
+                }
+            }
+
+            return null;
         }
 
         static bool IsCollision(AggregateException exception)

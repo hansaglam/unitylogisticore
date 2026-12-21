@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LogistiCore.Backend;
 using LogistiCore.Facility;
 using LogistiCore.Map;
 using UnityEngine;
@@ -34,6 +35,7 @@ namespace LogistiCore.UI
         bool _guideChecked;
         float _held;
         AppTutorial _tutorial;
+        IAccountAuthenticator _welcomeAuth;
         readonly List<Button> _buttons = new List<Button>(64);
         float _sweep;
         FacilityEffectsSettings _effects;
@@ -144,18 +146,22 @@ namespace LogistiCore.UI
             // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
             if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
-            var overlayOpen = MapHeadquartersPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var step = AppFirstRun.Next(
                 true,
                 overlayOpen,
-                false,
+                !overlayOpen && WelcomeDue(),
                 HeadquartersDue(city),
                 city.Status == MapCityStateStatus.Loading,
                 guideDue,
                 _held);
             switch (step)
             {
+                case FirstRunStep.Welcome:
+                    if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
+                        AccountWelcome.MarkSeen();
+                    break;
                 case FirstRunStep.Headquarters:
                     MapHeadquartersPanel.Open(ScreenRoot);
                     break;
@@ -173,6 +179,21 @@ namespace LogistiCore.UI
                         _guideChecked = true;
                     break;
             }
+        }
+
+        /// <summary>
+        /// G1: the welcome once, before the headquarters screen. The authenticator (Firebase's user and its providers)
+        /// is asked only while the welcome is unseen and a provider can give a token on this device.
+        /// </summary>
+        bool WelcomeDue()
+        {
+            if (!AccountFeatures.SignIn || AccountWelcome.Seen)
+                return false;
+            var anyProvider = AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google);
+            if (!anyProvider)
+                return false;
+            _welcomeAuth ??= new FirebaseAccountAuthenticator();
+            return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
         }
 
         /// <summary>

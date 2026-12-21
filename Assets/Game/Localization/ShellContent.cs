@@ -98,6 +98,15 @@ namespace LogistiCore.Localization
         public const string DeleteWeb = "shell.account.delete_web";
         public const string DeleteGuest = "shell.account.delete_guest";
 
+        // G1/G2 (owner, 21 Dec): the first-run welcome and the choice when the provider account already has a company.
+        public const string AccountCollisionTitle = "shell.account.collision_title";
+        public const string AccountCollisionBody = "shell.account.collision_body";
+        public const string AccountCollisionKeep = "shell.account.collision_keep";
+        public const string AccountCollisionSwitch = "shell.account.collision_switch";
+        public const string WelcomeTitle = "shell.welcome.title";
+        public const string WelcomeBody = "shell.welcome.body";
+        public const string WelcomeGuest = "shell.welcome.guest";
+
         public static readonly string[] Keys =
         {
             Brand,
@@ -158,7 +167,14 @@ namespace LogistiCore.Localization
             DeleteFailed,
             DeleteDone,
             DeleteWeb,
-            DeleteGuest
+            DeleteGuest,
+            AccountCollisionTitle,
+            AccountCollisionBody,
+            AccountCollisionKeep,
+            AccountCollisionSwitch,
+            WelcomeTitle,
+            WelcomeBody,
+            WelcomeGuest,
         };
 
         public readonly struct Line
@@ -245,7 +261,14 @@ namespace LogistiCore.Localization
             new Line(DeleteFailed, "Deletion did not finish. Try again.", "Silme tamamlanmadı. Tekrar dene.", "Löschen nicht abgeschlossen. Versuche es erneut."),
             new Line(DeleteDone, "Your account was deleted.", "Hesabın silindi.", "Dein Konto wurde gelöscht."),
             new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}"),
-            new Line(DeleteGuest, "Playing as a guest? Your progress on this device is lost too.", "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Gerät verloren.")
+            new Line(DeleteGuest, "Playing as a guest? Your progress on this device is lost too.", "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Gerät verloren."),
+            new Line(AccountCollisionTitle, "This account already has a company", "Bu hesabın zaten bir şirketi var", "Dieses Konto hat bereits ein Unternehmen"),
+            new Line(AccountCollisionBody, "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it.", "Hangi şirketle devam etmek istersin? Hesaptaki şirkete geçersen bu cihazdaki misafir şirket silinmez, ama ona bir daha giremezsin.", "Mit welchem Unternehmen möchtest du weitermachen? Wenn du wechselst, wird das Gastunternehmen auf diesem Gerät nicht gelöscht, aber du kannst es nicht mehr öffnen."),
+            new Line(AccountCollisionKeep, "Keep this device's company", "Bu cihazdaki şirketle devam et", "Mit diesem Gerät weiterspielen"),
+            new Line(AccountCollisionSwitch, "Switch to the account's company", "Hesaptaki şirkete geç", "Zum Unternehmen des Kontos"),
+            new Line(WelcomeTitle, "Welcome to LogistiCore", "LogistiCore'a hoş geldin", "Willkommen bei LogistiCore"),
+            new Line(WelcomeBody, "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings.", "Şirketini her cihazda sürdürmek için giriş yap ya da hemen misafir olarak başla. Sonra Ayarlar'dan da giriş yapabilirsin.", "Melde dich an, um dein Unternehmen auf jedem Gerät weiterzuführen, oder starte gleich als Gast. Du kannst dich später in den Einstellungen anmelden."),
+            new Line(WelcomeGuest, "Continue as guest", "Misafir olarak devam et", "Als Gast fortfahren"),
         };
     }
 }

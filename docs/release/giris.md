@@ -62,6 +62,9 @@ Sonuç: Kimlik bilgisini Firebase'e verme ve hesap bağlama kodu hazır. Token'�
 - **Web silme adresi (Google Play şartı):** `AccountFeatures.DeletionWebUrl` sabiti. Bugün boş; boşken pencerede web satırı görünmez. Sahibi sayfayı yayınlayınca adres buraya yazılır, aynı adres Play Console → Data safety'ye girilir.
 - **Simgeler:** Material Symbols Rounded `login`, `logout`, `delete_forever` (Apache 2.0). Apple ve Google'ın resmi düğme görselleri (logo) Material setinde yok; markaların kendi düğme kuralları var. Bkz. açık kararlar.
 
+- **İlk açılış (G1, sahip kararı 21 Aralık):** Sıra: giriş/misafir ekranı → merkez seçimi → rehber (`AppFirstRun`). Hoş geldin ekranı aynı `AccountSignInPanel`'dir (`OpenWelcome`): başlık "LogistiCore'a hoş geldin", bir satır açıklama, "Apple ile giriş", "Google ile giriş", "Misafir olarak devam et"; kapatma düğmesi yok. Yalnız bir kez (cihazda `PlayerPrefs` `logisticore.welcome.seen`) ve yalnız `AccountFeatures.SignIn` açık, cihazda en az bir sağlayıcının token kaynağı var ve oyuncu henüz bağlı değilken çıkar. Misafir, başarılı giriş ya da çakışma seçimi ekranı "görüldü" yapar. Token kaynağı olmayan build'de (G4 öncesi) ekran hiç çıkmaz; oyun misafir olarak açılır.
+- **Çakışma (G2):** Misafir Apple/Google bağlarken hesap başka bir kullanıcıya (şirkete) aitse `AccountSignInOutcome.Collision` döner ve `AccountCollisionDialog` sorar: "Bu cihazdaki şirketle devam et" (hiçbir şey gönderilmez, misafir kalır) ya da "Hesaptaki şirkete geç" (Firebase'in döndürdüğü güncel kimlik bilgisiyle, yoksa bizimkiyle, hesabın kendi kullanıcısına giriş). Hiçbir şey birleştirilmez ve sessizce silinmez; metin misafir şirketin silinmediğini ama bir daha açılamayacağını söyler. Geçiş yalnız dokunuşla ve bir kez gider; başarısızsa seçim açık kalır.
+
 ## 5. Ayar (bayrak)
 
 | Ayar | Yer | Varsayılan | İ9'da |
