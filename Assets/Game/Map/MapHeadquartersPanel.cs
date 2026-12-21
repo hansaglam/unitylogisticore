@@ -39,6 +39,12 @@ namespace LogistiCore.Map
         /// <summary>The smallest a neighbour card gets on a short card (two lines of copy still fit).</summary>
         public const float NeighbourMinHeight = 36f;
 
+        /// <summary>
+        /// Barlow's line (ascent 1000 + descent 200 per 1000 units): a line box shorter than 1.2 em with vertical
+        /// truncation draws nothing (akış-3: "+1.550 LGC ilk sevkiyat bonusu" in a 14 pt box at 12 pt).
+        /// </summary>
+        public const float FontLine = 1.2f;
+
         public enum Phase
         {
             Choosing = 0,
@@ -782,20 +788,32 @@ namespace LogistiCore.Map
             var name = _neighbourNames[index];
             var bonus = _neighbourBonus[index];
             var withBonus = bonus.gameObject.activeSelf;
-            var nameLine = UiType.CardTitleStrong.Line;
-            var bonusLine = UiType.Label.Line;
+            var nameLine = LineOf(UiType.CardTitleStrong);
+            var bonusLine = LineOf(UiType.Label);
             var lines = withBonus ? nameLine + bonusLine : nameLine;
             var top = Mathf.Max(0f, (cardHeight - lines) * 0.5f);
             Line(name.rectTransform, left, inset, top, nameLine);
-            name.fontSize = UiType.CardTitleStrong.FontSize(u);
-            name.resizeTextMaxSize = name.fontSize;
-            name.resizeTextMinSize = Mathf.Min(name.fontSize, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
+            FitWidth(name, UiType.CardTitleStrong.FontSize(u), u);
             if (!withBonus)
                 return;
             Line(bonus.rectTransform, left, inset, top + nameLine, bonusLine);
-            bonus.fontSize = UiType.Label.FontSize(u);
-            bonus.resizeTextMaxSize = bonus.fontSize;
-            bonus.resizeTextMinSize = Mathf.Min(bonus.fontSize, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
+            FitWidth(bonus, UiType.Label.FontSize(u), u);
+        }
+
+        /// <summary>
+        /// A style's line box in points: its type-scale line, never under the font's own line plus a point for the
+        /// rounding of the size to whole canvas units (name 19, bonus 16: both fit the 36 pt card).
+        /// </summary>
+        static float LineOf(UiTextStyle style) => Mathf.Max(style.Line, Mathf.Ceil(style.Size * FontLine) + 1f);
+
+        /// <summary>The style's size, smaller only as far as the line needs to fit its box's width, never under 12 pt.</summary>
+        static void FitWidth(Text text, int size, float u)
+        {
+            var floor = Mathf.Min(size, Mathf.Max(1, Mathf.RoundToInt(UiType.MinPoints * u)));
+            var width = text.rectTransform.rect.width;
+            text.fontSize = size;
+            while (text.fontSize > floor && width > 0f && text.preferredWidth > width)
+                text.fontSize--;
         }
 
         /// <summary>A line <paramref name="top"/> points under a card's top, inset left and right, in points.</summary>
@@ -968,10 +986,11 @@ namespace LogistiCore.Map
                 _neighbourBonus[i].color = MapHudPalette.Amber;
                 foreach (var text in new[] { _neighbourNames[i], _neighbourBonus[i] })
                 {
+                    // One line each, sized by PlaceNeighbour to the card's width; never cut by its box.
                     text.alignment = TextAnchor.MiddleLeft;
-                    text.horizontalOverflow = HorizontalWrapMode.Wrap;
-                    text.verticalOverflow = VerticalWrapMode.Truncate;
-                    text.resizeTextForBestFit = true;
+                    text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    text.verticalOverflow = VerticalWrapMode.Overflow;
+                    text.resizeTextForBestFit = false;
                 }
 
                 neighbour.gameObject.SetActive(false);

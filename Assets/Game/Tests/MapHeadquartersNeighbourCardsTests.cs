@@ -174,9 +174,11 @@ namespace LogistiCore.Tests
                     var generator = text.cachedTextGenerator;
                     Assert.AreEqual(1, generator.lineCount, at + " " + text.name + " on one line: " + text.text);
                     Assert.AreEqual(text.text.Length, generator.characterCountVisible, at + " " + text.name + " whole: " + text.text);
-                    // The generator works in screen pixels (canvas units × the canvas's scale); the floor is in canvas units.
-                    var used = generator.fontSizeUsedForBestFit / text.pixelsPerUnit;
-                    Assert.GreaterOrEqual(used, Mathf.RoundToInt(UiType.MinPoints * UiScale.Factor(height) / MapHudLayout.CanvasScale(width, height)) - 1, at + " readable");
+                    // No best fit: the size drawn is the Text's own, in canvas units like the floor.
+                    Assert.IsFalse(text.resizeTextForBestFit, at);
+                    Assert.GreaterOrEqual(text.fontSize, Mathf.RoundToInt(UiType.MinPoints * UiScale.Factor(height) / MapHudLayout.CanvasScale(width, height)) - 1, at + " readable");
+                    Assert.LessOrEqual(text.preferredWidth, text.rectTransform.rect.width + 0.5f, at + " " + text.name + " within its card's width");
+                    Assert.GreaterOrEqual(text.rectTransform.rect.height, text.fontSize * MapHeadquartersPanel.FontLine - 0.5f, at + " " + text.name + " box holds the font's line");
                 }
             }
         }
