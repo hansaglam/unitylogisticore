@@ -1206,12 +1206,14 @@ namespace LogistiCore.Map
             var image = UiGlass.Icon(_state, "Icon", icon, UiMetrics.IconTitle, tint, unit);
             _stateTitle = UiGlass.Label(_state, "Title", UiType.CardTitleStrong, unit);
             _stateTitle.alignment = TextAnchor.MiddleCenter;
-            _stateTitle.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // As Fleet's state (MapFleetView.StateBlock): the message is one 20 pt line, never wrapped; it steps down
+            // 3 points to fit its width before it would end with "…". A height picked from a measurement taken before
+            // the label had its final box held two wrapped lines in a one-line box on 1920×1080.
+            _stateTitle.horizontalOverflow = HorizontalWrapMode.Overflow;
             _stateTitle.verticalOverflow = VerticalWrapMode.Truncate;
             _stateTitle.text = title;
             var titleW = Mathf.Max(8f, wp - 16f);
-            _stateTitle.rectTransform.sizeDelta = new Vector2(titleW * unit, 40f * unit);
-            var titleH = _stateTitle.preferredHeight / unit > UiType.CardTitleStrong.Line + 1f ? 40f : 20f;
+            const float titleH = 20f;
             if (retry)
             {
                 _stateRetry = UiButtons.Secondary(_state, "Retry", unit);
@@ -1241,13 +1243,12 @@ namespace LogistiCore.Map
                 var textW = Mathf.Max(8f, wp - textX - (buttonW > 0f ? buttonW + 20f : 12f));
                 _stateTitle.alignment = TextAnchor.MiddleLeft;
                 StatePut((RectTransform)image.transform, 12f, (hp - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle, unit);
-                StatePut(_stateTitle.rectTransform, textX, Mathf.Max(0f, (hp - 40f) * 0.5f), textW, Mathf.Min(40f, hp), unit);
+                StatePut(_stateTitle.rectTransform, textX, Mathf.Max(0f, (hp - titleH) * 0.5f), textW, Mathf.Min(titleH, hp), unit);
                 if (_stateRetry != null)
                     StatePut((RectTransform)_stateRetry.transform, wp - 12f - buttonW, (hp - UiMetrics.SecondaryHeight) * 0.5f, buttonW, UiMetrics.SecondaryHeight, unit);
             }
 
-            if (_stateTitle.preferredHeight > _stateTitle.rectTransform.rect.height + 0.5f)
-                MapTextFit.Line(_stateTitle, title, _stateTitle.fontSize, Mathf.Max(10, _stateTitle.fontSize - 3));
+            MapTextFit.Line(_stateTitle, title, _stateTitle.fontSize, Mathf.Max(10, _stateTitle.fontSize - 3));
         }
 
         void PlaceState(float top)
