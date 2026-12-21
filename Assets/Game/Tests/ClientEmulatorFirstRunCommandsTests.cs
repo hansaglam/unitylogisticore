@@ -6,13 +6,17 @@ using UnityEngine;
 namespace LogistiCore.Tests
 {
     /// <summary>
-    /// Owner, 22 Dec, decision 2 (a): createCompany and selectHeadquarters go out only on the local emulator. The
+    /// Owner, 22 Dec, decision 2 (a), second round: the first-setup commands (createCompany, initializeCompanyEconomy,
+    /// provisionCompanyStarterFleet, provisionCompanyStarterFacility, selectHeadquarters) go out only on the local emulator. The
     /// allowance comes from the environment (validated LocalEmulator settings, a ready ConnectToEmulator connection),
     /// never from a build flag. In the live environment, and for every other command everywhere, LIVE_HOLD stays.
     /// </summary>
     public sealed class ClientEmulatorFirstRunCommandsPureTests
     {
-        internal static readonly string[] Allowed = { "createCompany", "selectHeadquarters" };
+        internal static readonly string[] Allowed =
+        {
+            "createCompany", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "provisionCompanyStarterFacility", "selectHeadquarters"
+        };
 
         /// <summary>Every other command the client knows, plus every other backend command by name.</summary>
         internal static IEnumerable<string> OtherCommands()
@@ -24,22 +28,28 @@ namespace LogistiCore.Tests
                 "generateCompanyContractOffers", "provisionCompanyStarterFacility", "placeStructure", "cancelConstruction",
                 "claimStructureCompletion", "claimOfflineEarnings", "hireStaff", "fireStaff", "claimLoginReward",
                 "claimQuestReward", "resolveFacilityMoment", "deleteMyAccount", "registerMyPushToken", "clearMyPushToken",
-                "ensurePlayerIdentity", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "", null
+                "ensurePlayerIdentity", "buyVehicle", "hireDriver", "acquireTrailer", "openWarehouse", "upgradeWarehouse",
+                "takeCompanyLoan", "repayCompanyLoan", "quoteCompanyLoan", "cancelCompanyLoanQuote", "acceptContract",
+                "startDelivery", "claimDeliveryReward", "rerouteDelivery", "CreateCompany", "createCompany ", "", null
             });
             names.RemoveAll(name => System.Array.IndexOf(Allowed, name) >= 0);
             return names;
         }
 
         [Test]
-        public void TheAllowanceNamesExactlyTheTwoFirstRunCommands()
+        public void TheAllowanceNamesExactlyTheFirstSetupCommands()
         {
             CollectionAssert.AreEquivalent(Allowed, ClientCommandAuthorization.EmulatorFirstRunCallables);
-            Assert.AreEqual(ClientCallableCatalog.CreateCompany, Allowed[0]);
-            Assert.AreEqual(ClientCityCallables.SelectHeadquarters, Allowed[1]);
+            CollectionAssert.AreEquivalent(new[]
+            {
+                ClientCallableCatalog.CreateCompany, ClientCallableCatalog.InitializeCompanyEconomy,
+                ClientCallableCatalog.ProvisionCompanyStarterFleet, ClientFacilityCallables.ProvisionCompanyStarterFacility,
+                ClientCityCallables.SelectHeadquarters
+            }, Allowed);
         }
 
         [Test]
-        public void OnTheEmulator_OnlyTheTwoGoOut()
+        public void OnTheEmulator_OnlyTheFirstSetupCommandsGoOut()
         {
             foreach (var callable in Allowed)
             {
@@ -123,7 +133,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void LocalEmulator_SendsOnlyTheTwoFirstRunCommands()
+        public void LocalEmulator_SendsOnlyTheFirstSetupCommands()
         {
             var settings = Local();
             foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
@@ -148,7 +158,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void NonEmulatorConnections_KeepTheTwoHeld()
+        public void NonEmulatorConnections_KeepTheFirstSetupCommandsHeld()
         {
             var cases = new[]
             {

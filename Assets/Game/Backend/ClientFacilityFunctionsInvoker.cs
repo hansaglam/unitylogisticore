@@ -98,6 +98,7 @@ namespace LogistiCore.Backend
             }
 
             if (!ClientCommandAuthorization.AllowsDispatch(
+                    callable,
                     ClientJobsRuntime.Settings,
                     FirebaseClient.Current,
                     FirebaseClient.SdkAppReady))

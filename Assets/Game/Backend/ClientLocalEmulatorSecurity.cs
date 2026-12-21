@@ -279,13 +279,17 @@ namespace LogistiCore.Backend
         }
 
         /// <summary>
-        /// Owner, 22 Dec, decision 2 (a): the guest's first-run commands (<see cref="EmulatorFirstRunCallables"/>). They go
-        /// out only on the local emulator. Every other command, and these two in every other environment, stay behind
+        /// Owner, 22 Dec, decision 2 (a), extended in the second round: the first-setup commands only (create the company,
+        /// make its economy ready, provision the starter fleet and facility, choose the headquarters). They go out only
+        /// on the local emulator. Every other command, and these in every other environment, stay behind
         /// <see cref="AllowsDispatch(ClientEnvironmentSettings, ClientBackendStatus, bool)"/> (LIVE_HOLD).
         /// </summary>
         public static readonly string[] EmulatorFirstRunCallables =
         {
             ClientCallableCatalog.CreateCompany,
+            ClientCallableCatalog.InitializeCompanyEconomy,
+            ClientCallableCatalog.ProvisionCompanyStarterFleet,
+            ClientFacilityCallables.ProvisionCompanyStarterFacility,
             ClientCityCallables.SelectHeadquarters
         };
 
