@@ -19,6 +19,9 @@ namespace LogistiCore.UI
         public const string LevelUpView = "level_up_view";
         public const string RewardView = "reward_view";
         public const string ScreenView = "screen_view";
+        // Ş12 (CITY_UNLOCK_CONTRACT §11): the backend took the player's headquarters or a city unlock.
+        public const string HqSelected = "hq_selected";
+        public const string CityUnlocked = "city_unlocked";
 
         public static readonly string[] All =
         {
@@ -33,7 +36,9 @@ namespace LogistiCore.UI
             DailyOpen,
             LevelUpView,
             RewardView,
-            ScreenView
+            ScreenView,
+            HqSelected,
+            CityUnlocked
         };
     }
 
@@ -61,12 +66,16 @@ namespace LogistiCore.UI
         public const string Source = "source";
         public const string Xp = "xp";
         public const string ScreenName = "screen_name";
+        public const string CityId = "city_id";
+        public const string Ring = "ring";
+        public const string PriceMinor = "price_minor";
+        public const string Free = "free";
 
         public static readonly string[] All =
         {
             FirstSession, DaysSinceLast, Step, StepCount, Tab, Replay, CargoId, ColdChain, RewardMinor,
             NetMinor, Currency, CompanyScore, Sent, StructureType, Demo, StreakDay, Level, UnlockCount,
-            Source, Xp, ScreenName
+            Source, Xp, ScreenName, CityId, Ring, PriceMinor, Free
         };
     }
 
@@ -274,6 +283,26 @@ namespace LogistiCore.UI
                 AnalyticsParam.Str(AnalyticsKeys.Currency, currency),
                 AnalyticsParam.Int(AnalyticsKeys.Xp, xp < 0 ? -1 : xp),
                 AnalyticsParam.Flag(AnalyticsKeys.Demo, demo));
+        }
+
+        /// <summary>selectHeadquarters succeeded (Ş9). The city id is a catalog id, not personal data.</summary>
+        public void HeadquartersSelected(string cityId)
+        {
+            Emit(AnalyticsNames.HqSelected, AnalyticsParam.Str(AnalyticsKeys.CityId, cityId ?? ""));
+        }
+
+        /// <summary>
+        /// unlockCity succeeded (Ş10): the city, its ring (0 when unknown), the price the backend charged in minor
+        /// units (-1 when unknown) and whether it was free (a free neighbour opened with the headquarters).
+        /// </summary>
+        public void CityUnlocked(string cityId, int ring, string priceMinor, bool free)
+        {
+            Emit(
+                AnalyticsNames.CityUnlocked,
+                AnalyticsParam.Str(AnalyticsKeys.CityId, cityId ?? ""),
+                AnalyticsParam.Int(AnalyticsKeys.Ring, ring < 0 ? 0 : ring),
+                AnalyticsParam.Int(AnalyticsKeys.PriceMinor, Minor(priceMinor)),
+                AnalyticsParam.Flag(AnalyticsKeys.Free, free));
         }
 
         /// <summary>A bottom tab was picked.</summary>

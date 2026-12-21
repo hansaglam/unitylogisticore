@@ -161,8 +161,8 @@ SETTLEMENT_CONTRACT "Gün 5" kuralı değişmez (`warehouse_bonus_v1`: %15, 2'ni
 
 ## 11. Analytics (Ş12)
 
-`hq_selected {city_id}`, `city_unlocked {city_id, ring, price_lgc, free}`. Para/kimlik içermez; gönderim `AnalyticsUpload.Enabled` ile kapalı kalır.
+`hq_selected {city_id}`, `city_unlocked {city_id, ring, price_minor, free}` (IMPLEMENTED istemcide, Ş12). Fiyat analitik kuralı gereği backend'in minor-unit tutarıdır (`price_lgc` yerine `price_minor`, docs/design/analytics-olaylari.md). Kimlik içermez. Olaylar istemcide kaydedilir; Firebase'e gönderim 10 Aralık kararıyla yalnız oturum olaylarıdır ve `AnalyticsUpload.Enabled` kapalı kalır.
 
 ## 12. Durum
 
-IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). PROPOSED: §11 (Ş12). §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD`. Production/deploy BLOCK.
+IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD`. Production/deploy BLOCK.

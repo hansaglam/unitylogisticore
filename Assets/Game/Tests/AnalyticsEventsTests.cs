@@ -51,7 +51,8 @@ namespace LogistiCore.Tests
         [Test]
         public void NamesAndKeys_FitFirebaseRulesAndAreUnique()
         {
-            Assert.AreEqual(12, AnalyticsNames.All.Length, "the basic v2.0 set");
+            // The basic v2.0 set (12) and Ş12's hq_selected and city_unlocked (CITY_UNLOCK_CONTRACT §11).
+            Assert.AreEqual(14, AnalyticsNames.All.Length, "the v2.0 set");
             CollectionAssert.AllItemsAreUnique(AnalyticsNames.All);
             CollectionAssert.AllItemsAreUnique(AnalyticsKeys.All);
             foreach (var name in AnalyticsNames.All)
@@ -312,6 +313,39 @@ namespace LogistiCore.Tests
             {
                 throw new InvalidOperationException("sink down");
             }
+        }
+    }
+
+    /// <summary>Ş12 (CITY_UNLOCK_CONTRACT §11): the city events, engine-free (no PlayerPrefs, no scene).</summary>
+    public sealed class AnalyticsCityEventsTests
+    {
+        [Test]
+        public void HqSelectedAndCityUnlocked_CarryTheCityRingPriceAndFreeFlag()
+        {
+            var sink = new DebugAnalyticsSink();
+            var events = new AnalyticsEvents(sink);
+            events.HeadquartersSelected("tr-50-nevsehir");
+            Assert.AreEqual(AnalyticsNames.HqSelected, sink.Last.Name);
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.CityId, out var city));
+            Assert.AreEqual("tr-50-nevsehir", city.Text);
+
+            events.CityUnlocked("tr-04-agri", 4, "2480000", false);
+            var e = sink.Last;
+            Assert.AreEqual(AnalyticsNames.CityUnlocked, e.Name);
+            Assert.IsTrue(e.TryGet(AnalyticsKeys.Ring, out var ring));
+            Assert.AreEqual(4, ring.Number);
+            Assert.IsTrue(e.TryGet(AnalyticsKeys.PriceMinor, out var price));
+            Assert.AreEqual(2480000, price.Number, "money in minor units, as every analytics amount");
+            Assert.IsTrue(e.TryGet(AnalyticsKeys.Free, out var free));
+            Assert.AreEqual(0, free.Number);
+
+            events.CityUnlocked("tr-71-kirikkale", -3, "", true);
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.Ring, out ring));
+            Assert.AreEqual(0, ring.Number, "unknown ring");
+            Assert.IsTrue(sink.Last.TryGet(AnalyticsKeys.PriceMinor, out price));
+            Assert.AreEqual(-1, price.Number, "unknown price");
+            CollectionAssert.DoesNotContain(FirebaseAnalyticsSink.SentNames, AnalyticsNames.HqSelected, "10 Dec: only the session events are sent");
+            CollectionAssert.DoesNotContain(FirebaseAnalyticsSink.SentNames, AnalyticsNames.CityUnlocked);
         }
     }
 }

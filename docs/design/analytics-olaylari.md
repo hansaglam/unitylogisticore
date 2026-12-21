@@ -33,6 +33,10 @@ Kod: `Assets/Game/UI/Analytics/` — `IAnalyticsSink`, `AnalyticsEvent`/`Analyti
 | `level_up_view` | Seviye atlama penceresi görünür olunca | `level`, `unlock_count`, `demo` |
 | `reward_view` | Ödül penceresi görünür olunca | `source` (`delivery`/`daily_login`/`daily_quest`/`construction`/`other`), `reward_minor`, `currency` (ISO kodu, ör. `LGC`), `xp` (bilinmiyorsa -1), `demo` |
 | `screen_view` | Alt menüde bir sekmeye basılınca | `screen_name` (sekme adı, `tab` ile aynı değerler) |
+| `hq_selected` | `selectHeadquarters` başarılı dönünce (Ş9, merkez ekranında Onayla) | `city_id` (katalog id'si, ör. `tr-50-nevsehir`) |
+| `city_unlocked` | `unlockCity` başarılı dönünce (Ş10, şehir panelinde Aç) | `city_id`, `ring` (1–4; bilinmiyorsa 0), `price_minor` (backend'in aldığı fiyat, minor unit; bilinmiyorsa -1), `free` (ücretsiz komşuysa 1; Aç ile açılan şehirde 0) |
+
+Ş12 notu (21 Aralık): bu iki olay da diğerleri gibi kaydedilir; `FirebaseAnalyticsSink.SentNames` yalnız `session_start`/`session_return` göndermeye devam eder (10 Aralık kararı). Gönderilip gönderilmeyecekleri canlı geçişte sahiple karar verilir.
 
 Bağlantı noktaları: `AppTutorial` (Open/Next/Skip), `MapJobsView.TryAccept`, `MapContractResultView.Show`, `FacilityBuildPanel.ConfirmPlacement`, `DailyPanel.Open`, `RewardOverlay` (pencere sıradan ekrana gelince), `AppNavigation.ShowTab`, `AppAnalytics` (oturum).
 
