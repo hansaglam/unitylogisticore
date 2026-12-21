@@ -113,7 +113,7 @@ Değişmemesi gerekenler (kontrol edildi): paket adı/bundle id, Scripting Backe
 ## 8. Build öncesi kontrol listesi
 
 - [ ] Sürüm `2.0.0`, Android versionCode ve iOS Build canlıdan büyük (bölüm 5)
-- [ ] `ClientEnvironment` canlı ayarı sahibiyle yapıldı, LIVE_HOLD kararı verildi (İ9). Bu belge canlı bağlantı açmaz
+- [ ] `ClientEnvironment` canlı ayarı sahibiyle yapıldı, LIVE_HOLD kararı verildi (İ9, `docs/release/canli-ortam.md`; **LogistiCore → Backend → Show Active Environment** ile kontrol). Bu belge canlı bağlantı açmaz
 - [ ] Firebase config dosyaları yerelde, `git status` temiz
 - [ ] `AnalyticsUpload.Enabled` canlı geçiş kararına göre ayarlandı
 - [ ] Unity logosu kapalı (Personal uygunluğu teyitli)

@@ -1241,3 +1241,14 @@ Ana klasörde, Unity 6000.3.23f1 (Mac), yönetici tarafından Unity MCP ile çal
 | Console | Yeni hata yok; yalnız beklenen "google-services.json / GoogleService-Info.plist bulunamadı" bilgisi |
 
 Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu, ülke adı bellek ölçümü) bu koşuda çıkmadı. Unity'siz kontroller: 4 assembly 0 hata, Unity mesaj kontrolü 0 bulgu, motorsuz testler 503/0; backend birim 336/336, emulator 188/188.
+
+### İ9 [i9-ortam]: istemci ortamı tek yerden — dal: `feat/i9-ortam-livehold`
+
+`ClientEnvironmentSettings.environment` tek seçim (Unconfigured / LocalEmulator / Development / Production). Yeni Production profili (proje, iOS/Android app id ve key) commit'li asset'te boş; yalnız gitignore'lu `LocalClientEnvironment` doldurur. Production, commit'li `ClientLaunchSwitches.ProductionApproved` (kapalı) ve eksiksiz profil olmadan reddedilir. Yeni salt okunur menü: **LogistiCore → Backend → Show Active Environment**. Ayrıntı: `docs/release/canli-ortam.md`. Unity'siz: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz 510/0 (5 yeni test motor ister).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9O.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientEnvironmentLaunchTests` (12) ve `ClientConnectionPolicyTests`, `FirebaseClientTests` yeşil | `feat/i9-ortam-livehold` |
+| İ9O.2 | **LogistiCore → Backend → Show Active Environment** (yerel emülatör asset'i varken) | Console: "Source: LocalClientEnvironment", "Environment: LocalEmulator", "Decision: ConnectToEmulator", "Local emulator values pass"; hiçbir değer yazılmaz ("set/empty") | `feat/i9-ortam-livehold` |
+| İ9O.3 | `LocalClientEnvironment` Inspector'ı | Yeni "Production" bölümü boş görünür; commit'li `ClientEnvironment` asset'i değişmez, `git status` temiz | `feat/i9-ortam-livehold` |
+| İ9O.4 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**) | Öncekiyle aynı: bağlanır, okur; komutlar LIVE_HOLD | `feat/i9-ortam-livehold` |

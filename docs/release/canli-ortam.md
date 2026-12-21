@@ -1,0 +1,43 @@
+# İstemci ortamı ve canlı geçiş anahtarları (İ9)
+
+21 Aralık 2026. Dal: `feat/i9-ortam-livehold`. Bu belge canlı bağlantı açmaz; anahtarların hepsi repoda kapalıdır.
+
+## Ortam tek yerden seçilir
+
+İstemcinin hangi Firebase'e bağlanacağını **tek alan** belirler: `ClientEnvironmentSettings.environment`.
+
+| Değer | Ne olur |
+|---|---|
+| `Unconfigured` (repodaki değer) | Bağlantı açılmaz, oyun çevrimdışı/demo çalışır |
+| `LocalEmulator` | Yalnız `demo-logisticore-local` projesi, `127.0.0.1` (loopback), Auth 9099, Firestore 8080, Functions `http://127.0.0.1:5001`, `us-central1`. Başka proje veya ağ adresi reddedilir |
+| `Development` | Eski geliştirme yolu; değişmedi. Canlı okuma ve komut açmaz |
+| `Production` | Aşağıdaki iki şart birlikte sağlanmadıkça **reddedilir** |
+
+Production'ın açılması için iki şart:
+1. Repoda commit'li anahtar `ClientLaunchSwitches.ProductionApproved` (`Assets/Game/Backend/ClientLaunchSwitches.cs`) `true` olmalı. Repoda `false`. Yerel (gitignore'lu) bir asset bu anahtarı açamaz.
+2. Production profili eksiksiz olmalı: proje kimliği, iOS app id, iOS API key, Android app id, Android API key. Hiçbiri boş olamaz ve proje kimliği `demo-` ile başlayamaz. Eksik profil hiçbir zaman kullanılmaz ve başka bir ortama düşülmez.
+
+## Her değer nereden gelir
+
+| Değer | Nereden | Repoda |
+|---|---|---|
+| `environment` | `LocalClientEnvironment.asset` (yoksa `ClientEnvironment.asset`) | Commit'li asset'te `Unconfigured` (0) |
+| Emülatör değerleri (proje, app id, key, host, portlar, Functions adresi/bölgesi) | `LogistiCore/Backend/Ensure Local Emulator Environment` menüsünün ürettiği `LocalClientEnvironment.asset` | Boş |
+| Production profili: proje kimliği | Firebase Console > Project settings | Boş |
+| Production profili: iOS app id / API key | `GoogleService-Info.plist` içindeki `GOOGLE_APP_ID` / `API_KEY` | Boş |
+| Production profili: Android app id / API key | `google-services.json` içindeki `mobilesdk_app_id` / `api_key.current_key` | Boş |
+| Functions bölgesi | Koddaki sözleşme sabiti `ClientProtocol.FunctionsRegion` (`us-central1`) | Sabit; canlı bölge kararı bekliyor |
+| `ProductionApproved` | `ClientLaunchSwitches.cs` (commit'li sabit) | `false` |
+
+- `Assets/Game/Backend/Resources/LocalClientEnvironment.asset` gitignore'ludur ve varsa her zaman kazanır. Production profili yalnız sürüm build'ini alan makinede, bu dosyanın Inspector'ında doldurulur.
+- `Assets/Game/Backend/Resources/ClientEnvironment.asset` commit'lidir, `Unconfigured` ve tüm değerleri boştur. Testler bunu dosya metninden denetler (`ClientEnvironmentLaunchTests`).
+- Build anında dosyadan doldurma (ör. CI'nın ortam değişkenleri) bu işte yapılmadı; şimdilik tek kaynak yerel asset'tir.
+
+## Etkin ortamı görmek
+
+Unity menüsü **LogistiCore → Backend → Show Active Environment** salt okunurdur, hiçbir şeyi değiştirmez. Console'a şunları yazar: hangi asset'in kullanıldığı (yerel/commit'li/yok), ortam, bağlantı kararı, neden reddedileceği (anahtar kapalı, profil eksik, emülatör değerleri hatalı), `ProductionApproved` durumu ve her değerin **dolu/boş** olduğu. Değerlerin kendisini (proje kimliği, app id, key, host) asla yazmaz.
+
+## Canlı geçişte (sahiple birlikte)
+
+1. `LocalClientEnvironment.asset`: `environment = Production`, Production profilini doldur. Menüyle kontrol et: "Production profile ... complete yes", "Why: ClientLaunchSwitches.ProductionApproved is off."
+2. `ClientLaunchSwitches.ProductionApproved = true` (tek satır). Bu commit yalnız canlı geçiş dalında, sahibin onayıyla yapılır.

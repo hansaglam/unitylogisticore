@@ -2,7 +2,7 @@
 
 UNITY-01A remains the Firebase connection gate. CLIENT-API-01 adds typed read parsing and a gated callable session. It does **not** authorize a live connection.
 
-The committed environment asset is Unconfigured and empty. `LocalClientEnvironment` is gitignored. Production is always refused.
+The committed environment asset is Unconfigured and empty, including its Production profile. `LocalClientEnvironment` is gitignored and wins when present. One field, `environment` (Unconfigured | LocalEmulator | Development | Production), selects the backend. Production is refused unless the committed switch `ClientLaunchSwitches.ProductionApproved` is on (it is off) **and** the Production profile (project id, iOS and Android app id and API key, not a `demo-` project) is complete; it never falls back to another environment. `LogistiCore/Backend/Show Active Environment` logs the active environment and why it would be refused, without printing values. Details: `docs/release/canli-ortam.md`.
 
 Verified public callables exist only on `demo-logisticore-local` / Functions emulator `us-central1`. Unity does not invoke them until a later connection approval.
 

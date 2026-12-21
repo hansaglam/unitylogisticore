@@ -31,7 +31,9 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// One-shot Firebase startup. Unconfigured, refused, and production states never call the SDK.
+    /// One-shot Firebase startup. Unconfigured and refused states never call the SDK. Production reaches the SDK only
+    /// when <see cref="ClientConnectionPolicy"/> returns ConnectToProduction, which needs the committed
+    /// <see cref="ClientLaunchSwitches.ProductionApproved"/> switch (off in the repo) and a complete Production profile.
     /// Authentication providers are not started and no callable or Firestore request is made.
     /// </summary>
     public static class FirebaseClient
@@ -149,7 +151,8 @@ namespace LogistiCore.Backend
 
                 decision = ClientConnectionPolicy.Decide(request);
                 if (decision != ClientConnectionDecision.ConnectToDevelopment &&
-                    decision != ClientConnectionDecision.ConnectToEmulator)
+                    decision != ClientConnectionDecision.ConnectToEmulator &&
+                    decision != ClientConnectionDecision.ConnectToProduction)
                 {
                     var phase = decision == ClientConnectionDecision.StayOffline
                         ? ClientBackendPhase.Offline
@@ -344,9 +347,9 @@ namespace LogistiCore.Backend
 
                     var options = new AppOptions
                     {
-                        ProjectId = settings.ProjectId,
-                        AppId = settings.AppId,
-                        ApiKey = settings.ApiKey
+                        ProjectId = settings.ConnectionProjectId,
+                        AppId = settings.ConnectionAppId,
+                        ApiKey = settings.ConnectionApiKey
                     };
                     var app = FirebaseApp.Create(options);
                     lock (Sync)

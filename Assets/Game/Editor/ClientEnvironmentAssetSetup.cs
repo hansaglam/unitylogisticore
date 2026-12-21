@@ -25,11 +25,13 @@ namespace LogistiCore.EditorTools
             if (existing != null)
             {
                 var request = existing.ToRequest();
-                if (existing.Environment != ClientBackendEnvironment.Unconfigured || request.HasAppConfiguration)
+                if (existing.Environment != ClientBackendEnvironment.Unconfigured
+                    || request.HasAppConfiguration
+                    || !existing.Production.IsEmpty)
                 {
                     Debug.LogWarning(
                         "[LogistiCore] Shared ClientEnvironment is not the empty Unconfigured default. " +
-                        "Put non-production values in the gitignored LocalClientEnvironment asset.");
+                        "Put emulator values and the Production profile in the gitignored LocalClientEnvironment asset.");
                 }
 
                 return;
@@ -71,6 +73,18 @@ namespace LogistiCore.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[LogistiCore] Created gitignored LocalClientEnvironment for demo-logisticore-local loopback.");
+        }
+
+        /// <summary>
+        /// Read-only: logs which environment asset is active, the connection decision and why it would be refused.
+        /// Changes nothing and never prints configuration values.
+        /// </summary>
+        [MenuItem("LogistiCore/Backend/Show Active Environment")]
+        public static void ShowActiveEnvironment()
+        {
+            ClientEnvironmentSource source;
+            var settings = ClientEnvironmentSettings.Load(out source);
+            Debug.Log("[LogistiCore] " + ClientEnvironmentReport.Build(settings, source));
         }
 
         static void EnsureWhenIdle()

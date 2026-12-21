@@ -9,7 +9,7 @@
 - [ ] Yerel konum: Unity projesinin `Assets/` klasörü altında (ör. `Assets/Firebase/`). Firebase Unity SDK dosyayı orada bulur ve Android için `Assets/Plugins/Android/FirebaseApp.androidlib/` altına bir kopya üretir. Kaynak: https://firebase.google.com/docs/unity/setup [özet]
 - [ ] **Asla commit edilmez.** Bu dalda `.gitignore`'a eklendi: `google-services.json`, `GoogleService-Info.plist` (ve `.meta`'ları), `google-services-desktop.json`, `Assets/Plugins/Android/FirebaseApp.androidlib/`. Kopyaladıktan sonra `git status`'ta görünmediğini kontrol edin.
 - [ ] Eski repoda (`logisticoreyeni/`) iki dosya da kökte duruyor. Aynı canlı projeye aitlerse bu dosyalar kullanılabilir, ama giriş ayarlarından sonra yenisini indirmek daha güvenli.
-- [ ] `LocalClientEnvironment.asset` canlı ayarı İ9'da birlikte yapılır. İstemci şu an production'ı reddediyor; bu bilinçli.
+- [ ] `LocalClientEnvironment.asset` canlı ayarı İ9'da birlikte yapılır: `environment = Production` ve Production profili (proje kimliği, iOS/Android app id ve API key). İstemci `ClientLaunchSwitches.ProductionApproved` kapalıyken production'ı reddediyor; bu bilinçli. Ayrıntı: `docs/release/canli-ortam.md`.
 
 ## 2. Apple ile giriş (Sign in with Apple)
 

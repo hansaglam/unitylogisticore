@@ -21,3 +21,9 @@ MonoBehaviour:
   emulatorAuthPort: 0
   functionsEmulatorOrigin: 
   functionsRegion: 
+  production:
+    projectId: 
+    iosAppId: 
+    iosApiKey: 
+    androidAppId: 
+    androidApiKey: 
