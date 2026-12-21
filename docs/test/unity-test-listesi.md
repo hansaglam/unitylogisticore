@@ -1339,3 +1339,12 @@ Sahibin kararı (21 Aralık): Şirket kartında XP çubuğu ve "Kuruluş" dolsun
 | XPK.2 | Emülatörü bu dalın backend'iyle başlat, dev oyuncuyla Play → Şirket sekmesi (844×390 ve 1920×1080) | XP çubuğu seviye içindeki ilerleme kadar dolu; "Kuruluş" altında şirketin kurulduğu gün (ör. 21.12.2026). Kesilmiş metin yok | `feat/xp-esik-kurulus` |
 | XPK.3 | Dili English ve Deutsch yap | Tarih dilin kısa tarih biçiminde (en: 12/21/2026); çubuk değişmez | `feat/xp-esik-kurulus` |
 | XPK.4 | Emülatörsüz Play → Şirket sekmesi | Demo: çubuk boş, Kuruluş "—" (eskisi gibi) | `feat/xp-esik-kurulus` |
+
+#### Ş8 şehir açma istemci okuma modeli ve komutları — dal: `feat/sehir-acma-s8`
+
+Görünen bir değişiklik yok; Ş9–Ş11 ekranları bunu okuyacak. İstemci `getMyCityState`'i girişte okur (merkez, açık şehirler, kapalı şehrin fiyatı ve seviye şartı) ve `MapCityStore`'da tutar. Okuma merkez vermezse (giriş yok, okuma gelmedi, oyuncu henüz seçmedi) ev şehri Ankara sayılır. `selectHeadquarters` ve `unlockCity` yalnız şehir id'si gönderir; yalnız güvenilir okumada çıkar (demo veya fixture'da çıkmaz); canlı komutlar kapalıyken LIVE_HOLD ile reddedilir; bir dokunuş bir çağrıdır, kendiliğinden tekrar denenmez. Backend kabul ederse istemci şehri kendisi açmaz, durumu yeniden okur. Sözleşmede §7'nin alan adları (`cities`, `currency`, `scale`) sabitlendi; backend Ş3/Ş4 bunlara göre yazılmalı. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 618/0 (yeni 13 testin 10'u geçti, 3'ü motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| Ş8.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientCityTests` (13) yeşil; özellikle motor isteyen `Session_CommandIsOneIntentAndLiveHoldIsNeverRetried`, `FunctionsInvoker_HoldsCommandsWhileLiveCommandsAreOff`, `Commands_GoOutOnlyOnATrustedStateOncePerTapAndReadAgain`; yeni kırmızı yok | `feat/sehir-acma-s8` |
+| Ş8.2 | Play (emülatörsüz ve emülatörle) | Harita, İşler, Şirket eskisi gibi; Console'da yeni hata yok (backend `getMyCityState` henüz yoksa okuma sessizce hata durumunda kalır; girişte bir kez okunur, yeniden okuma Ş10 ekranlarıyla bağlanır) | `feat/sehir-acma-s8` |

@@ -51,6 +51,7 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.BeginPlaySession();
             Map.MapCompanyEconomyRead.BeginPlaySession();
             Map.MapFacilityWarehouseRead.BeginPlaySession();
+            Map.MapCityStateRead.BeginPlaySession();
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
@@ -164,6 +165,7 @@ namespace LogistiCore.Backend
                 Map.MapRoadDeliveriesRead.SignOut();
                 Map.MapCompanyEconomyRead.SignOut();
                 Map.MapFacilityWarehouseRead.SignOut();
+                Map.MapCityStateRead.SignOut();
                 Map.MapJobsAccept.SignOut();
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
@@ -178,6 +180,7 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
+            Map.MapCityStateRead.HandleAuth(uid ?? "", _status);
             Map.MapJobsAccept.HandleAuth(uid ?? "", _status, _commands);
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
@@ -227,6 +230,7 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.SignOut();
             Map.MapCompanyEconomyRead.SignOut();
             Map.MapFacilityWarehouseRead.SignOut();
+            Map.MapCityStateRead.SignOut();
             Map.MapJobsAccept.SignOut();
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();

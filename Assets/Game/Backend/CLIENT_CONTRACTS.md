@@ -50,6 +50,11 @@ Financial commands are never auto-retried.
 - Daily quests may carry `type` `road` (`params.kind`: `avoid_event`, `reroute_event`, `winter_pass`) or `facility`; `winter_pass` is only picked on winter days. New quest days use `lc_dev_daily_quests_v3`. An unknown type or kind falls back to the generic row.
 - The client never computes events, moments, rewards, durations or costs; all values come from the server.
 
+## Headquarters and city unlock (21 Dec, Ş8; CITY_UNLOCK_CONTRACT §6–§7, PROPOSED)
+
+- `getMyCityState` (read) `{protocolVersion:1}` → `{headquartersCityId|null, rulesVersion, currency, scale, cities:[{cityId, open, ring|null, price|null, requiredLevel|null, freeNeighbour, firstDeliveryBonus|null, firstDeliveryBonusPaid}]}`. `MapCityStateRead` reads it once after sign-in into `MapCityStore` (`ClientCityParser`: unknown fields tolerated; missing `cities`, bad money, a ring without price/level, a repeated city or a headquarters that is not an open row fail the read). Without a headquarters in the read the game's home city is `tr-06-ankara` (`MapCityStore.HeadquartersOrFallback`).
+- `selectHeadquarters` and `unlockCity` (permanent; `unlockCity` spends money) payload `{cityId}` only, through `MapCityCommands` → `ClientCitySession` → `ClientCityFunctionsInvoker`: one idempotency key per tap, never auto-retried, LIVE_HOLD while live commands are off, sent only on a trusted state (never a fixture/demo snapshot). The client never opens a city or changes the headquarters itself: after the backend takes a command it reads `getMyCityState` again. Price, ring, level gate, free neighbours and balance are the server's.
+
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.
