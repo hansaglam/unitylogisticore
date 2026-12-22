@@ -142,6 +142,19 @@ Yalnız yol ağı kataloglarında (`roadNetwork`; lc_dev_contract_v2 ve sonrası
 - **Kademe yedeği (karar 3):** şablonun `minKm–maxKm` bandında açık varış yoksa her çıkış için en yakın açık şehir (en kısa yol km, eşitlikte küçük id) aday olur. Rota seçimi kataloglarında (İ3) aday yine en az `minRouteOptions` seçenek ister; tutmayan sıradaki en yakın açık şehre geçer. Ağırlık ve seçim mevcut `pickRoute` kuralıyla aynıdır. Ödül km'ye göre olduğundan yedek iş kısa ve düşük ücretlidir.
 - **Eski teklifler (karar 4):** `cityAccess` taşımayan teklif ve teslimatlar bugünkü kurallarla, şehir kapalı olsa da biter.
 
+### 8a. Teklifler merkezden çıkar ve yeni şehre iş gelir (22 Aralık sahip kararı, seçenek B)
+
+Açık şehir kuralı değişmez (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar). Merkezi olan oyuncunun **yeni** teklifleri `cityAccess` sürüm 2 ile üretilir:
+
+```json
+"cityAccess":{"rulesVersion":"city_unlock_v2","openCityIds":["tr-01-adana","…"],"headquartersCityId":"tr-01-adana","bonusCityIds":["tr-33-mersin","tr-80-osmaniye"]}
+```
+
+- **Merkez slotları:** katalogda çıkışı belirli bir şehir olan şablonlar (`lc_dev_contract_v9`'da `…_ankara_v9` adlı slot 0, 1, 2) merkezden çıkar; katalogdaki şehir (Ankara) yok sayılır. Depo bonusu bu işlere uygulanır (§10a). Çıkışı `any` olan şablonlar (slot 3, 4) çeşitlilik içindir ve bütün açık şehirler arasından çekilir (§8). Bölüşüm: **5 tekliften 3'ü merkezden, 2'si açık şehirler arasında.** Varış her zaman açık bir şehirdir; bant ve kademe yedeği §8 ile aynıdır.
+- **Yeni şehir güvencesi:** ilk sevkiyat bonusu henüz alınmamış her ücretsiz komşu ve parayla açılmış şehir "bekleyen" şehirdir (sıra: ücretsiz komşular kayıtlı sırayla, sonra `unlockedCityIds` açılış sırasıyla; bonusu ödenen çıkar, §9). Her yeni havuzda bekleyen şehirlerin ilk ikisi `bonusCityIds`'e girer; **ilk merkez slotu birinciye, ikinci merkez slotu ikinciye** gider: çıkış merkez, varış o şehir, km bandı uygulanmaz (ücret km'ye göredir). İkiden çok bekleyen şehir varsa pencere epoch ile döner: başlangıç `epoch mod n`, sonra bir sonraki (n bekleyen şehir için her şehir en geç ⌈n/2⌉ havuzda bir gelir; n ≤ 2 iken her havuzda). Merkezden o şehre kabul edilir rota yoksa (rota seçimi kataloglarında `minRouteOptions`), varışa en yakın açık şehirden başlayan ilk kabul edilen çift kullanılır; hiçbiri yoksa slot normal kuralına döner.
+- Pin teklif anındadır: kabul aynı pinle aynı terms'i üretir; sonradan alınan bonus ya da açılan şehir verilmiş teklifi değiştirmez. `city_unlock_v1` pinli eski teklifler eski kuralla (katalog çıkışı) biter (karar 4).
+- `bonusCityIds` 0–2 farklı id, her biri açık, merkez ve başlangıç şehri değil; `headquartersCityId` açık listede. Şekle uymayan pin `FAILED_PRECONDITION`.
+
 ## 9. İlk sevkiyat bonusu (Ş7 — IMPLEMENTED, emülatör)
 
 - `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), **yalnız varış şehri** için (sahip kararı a, 21 Aralık: yeni açılan şehir teslimatın çıkışıysa bonus yoktur): şehir `state/cities`'te ücretsiz komşu ya da parayla açılmış **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Teslimat başına en çok bir bonus. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.

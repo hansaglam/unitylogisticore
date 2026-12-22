@@ -200,6 +200,8 @@ Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (bugün `lc_dev_contract_v
 
 Merkez başka bir sırayla seçildiyse (filo veya tesisten önce), ilk `getMyContracts` okuması üretimi yapar.
 
+Merkezli oyuncunun havuzu CITY_UNLOCK_CONTRACT §8a'ya göre kurulur (22 Aralık, seçenek B): 5 tekliften 3'ü merkezden çıkar (depo bonusu bunlara), 2'si açık şehirler arasındadır; ilk sevkiyat bonusu bekleyen şehirlere her havuzda merkezden iş gelir (en çok iki şehir, fazlası epoch ile döner). 81 merkez için simülasyon: `docs/backend/teklif-merkez-simulasyonu.md`.
+
 ### Okuma–komut ayrımı
 
 Canlıda okumalar açıkken komutlar LIVE_HOLD'dadır (CLIENT_CONTRACTS). Üretim bu yüzden istemcinin komutu değil, **okumanın sunucu tarafındaki yan etkisidir**: istemci yalnız `getMyContracts` okur, isteğin biçimi ve yanıtın şekli değişmez (`{items,nextCursor}`). Okumanın kendi transaction'ı `readOnly` kalır; üretim ondan önce ayrı, yazan transaction'larda olur ve yalnız sunucunun belirlediği planı kullanır (katalog, epoch, aday varlıklar istemciden gelmez; payload boştur).
