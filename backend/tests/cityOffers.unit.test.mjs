@@ -110,7 +110,7 @@ test('with an HQ: every new road offer runs between open cities and pins them; a
     if (!t.routing) continue;
     seen++;
     // §8a (22 Dec, option B): new pools pin cityAccess v2 (HQ and the pending new cities; no delivery yet, so both free neighbours).
-    assert.deepEqual(t.cityAccess, { rulesVersion: 'city_unlock_v2', openCityIds: expected, headquartersCityId: 'tr-65-van',
+    assert.deepEqual(t.cityAccess, { rulesVersion: 'city_unlock_v3', openCityIds: expected, headquartersCityId: 'tr-65-van',
       bonusCityIds: freeNeighbourCityIds(network, 'tr-65-van') });
     assert.ok(open.has(t.route.originCityId) && open.has(t.route.destinationCityId), `${t.route.originCityId} -> ${t.route.destinationCityId}`);
   }

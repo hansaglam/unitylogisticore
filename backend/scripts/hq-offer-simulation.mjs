@@ -60,7 +60,7 @@ export async function simulateHeadquarters({ epochs = 24, cityIds } = {}) {
     }
     let minOffers = Infinity, minHq = Infinity, guaranteeMissed = 0, fallbacks = 0, hqFallbacks = 0, minEarn = Infinity, maxEarn = 0,
       minPool = Infinity, maxHqKm = 0, outside = 0;
-    const moved = new Set();
+    const moved = new Set(), routes = [];
     for (const docs of pools.values()) {
       const valid = docs.filter(d => open.has(d.terms.route.originCityId) && open.has(d.terms.route.destinationCityId));
       outside += docs.length - valid.length;
@@ -70,9 +70,11 @@ export async function simulateHeadquarters({ epochs = 24, cityIds } = {}) {
       const bonus = docs[0].terms.cityAccess.bonusCityIds;
       for (const city of bonus) if (!docs.some(d => d.terms.route.destinationCityId === city)) guaranteeMissed++;
       let pool = 0;
+      routes.push([...docs].sort((a, b) => a.slot - b.slot).map(d => `${d.terms.route.originCityId}>${d.terms.route.destinationCityId}`).join(' '));
       for (const d of docs) {
         const km = d.terms.route.distance, [lo, hi] = band[d.slot];
-        const forced = hqSlots.indexOf(d.slot) < bonus.length && hqSlots.includes(d.slot);
+        // The guarantee job of a pending city: the first slot (slot order) going there (an HQ slot, or a variety slot under v3).
+        const forced = bonus.includes(d.terms.route.destinationCityId) && docs.filter(x => x.terms.route.destinationCityId === d.terms.route.destinationCityId).sort((a, b) => a.slot - b.slot)[0] === d;
         if (!forced && (km < lo || km > hi)) { fallbacks++; if (hqSlots.includes(d.slot)) hqFallbacks++; }
         if (forced && d.terms.route.originCityId !== hq) moved.add(`${d.terms.route.originCityId} → ${d.terms.route.destinationCityId} (${km} km)`);
         if (d.terms.route.originCityId === hq) maxHqKm = Math.max(maxHqKm, km);
@@ -82,7 +84,7 @@ export async function simulateHeadquarters({ epochs = 24, cityIds } = {}) {
       minPool = Math.min(minPool, pool);
     }
     rows.push({ hq, pools: pools.size, free, minOffers: pools.size === epochs ? minOffers : 0, outside, minHq, guaranteeMissed, fallbacks, hqFallbacks,
-      maxHqKm, minEarn, maxEarn, minPool, guaranteeFromElsewhere: [...moved].sort() });
+      maxHqKm, minEarn, maxEarn, minPool, guaranteeFromElsewhere: [...moved].sort(), routes });
   }
   return rows;
 }

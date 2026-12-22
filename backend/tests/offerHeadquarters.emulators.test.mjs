@@ -46,7 +46,7 @@ test('offers from the HQ: real emulator, HQ Adana: HQ slots leave from Adana, gu
     for (const c of pool) {
       const { originCityId: o, destinationCityId: d } = c.terms.route;
       assert.ok(open.has(o) && open.has(d), `${c.slot}: ${o} -> ${d}`);
-      assert.equal(c.terms.cityAccess.rulesVersion, 'city_unlock_v2');
+      assert.equal(c.terms.cityAccess.rulesVersion, 'city_unlock_v3');
       assert.equal(c.terms.cityAccess.headquartersCityId, 'tr-01-adana');
       if (hqSlots.includes(c.slot)) assert.equal(o, 'tr-01-adana', `slot ${c.slot}`);
     }
