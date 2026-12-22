@@ -228,7 +228,7 @@ Canlıda okumalar açıkken komutlar LIVE_HOLD'dadır (CLIENT_CONTRACTS). Üreti
 
 ### Maliyet
 
-Her ilk sayfa okumasında ön kontrol 4 belge okur (havuz marker'ı, `state/cities`, filo ve geçiş işaretleri; transaction dışında). Havuz varsa ya da merkez yoksa başka bir şey olmaz. Üretim epoch başına bir kez: bir yazma transaction'ı (5 teklif + marker + receipt), ilk seferde ayrıca filo geçişi.
+Her ilk sayfa okumasında ön kontrol 5 belge okur (güncel ve önceki epoch'un havuz marker'ları, `state/cities`, filo ve geçiş işaretleri; transaction dışında). Havuz varsa ya da merkez yoksa başka bir şey olmaz. Üretim epoch başına bir kez: bir yazma transaction'ı (5 teklif + marker + receipt), ilk seferde ayrıca filo geçişi.
 
 ### Hata
 
