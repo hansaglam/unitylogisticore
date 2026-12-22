@@ -358,7 +358,13 @@ namespace LogistiCore.Tests
             Assert.IsTrue(field.gameObject.activeInHierarchy);
             Assert.IsTrue(field.interactable, "the name mode takes typing");
             Assert.IsFalse(field.readOnly);
-            Assert.IsFalse(field.shouldHideMobileInput, "the iOS/Android keyboard shows its own text row");
+            // The stored setting, which is what iOS/Android read: uGUI's shouldHideMobileInput getter returns true on
+            // every other platform (the editor included) whatever is stored, so the property cannot be asserted here.
+            // It never blocks the keyboard: ActivateInputFieldInternal opens TouchScreenKeyboard either way and only
+            // passes it on as TouchScreenKeyboard.hideInput (the text row above the keyboard).
+            var stored = new UnityEditor.SerializedObject(field).FindProperty("m_HideMobileInput");
+            Assert.IsNotNull(stored, "uGUI's stored hide-mobile-input setting");
+            Assert.IsFalse(stored.boolValue, "on iOS/Android the keyboard shows its own text row");
             Assert.AreEqual(TouchScreenKeyboardType.Default, field.keyboardType);
             Assert.AreEqual(InputField.LineType.SingleLine, field.lineType);
             Assert.IsNotNull(field.targetGraphic);
