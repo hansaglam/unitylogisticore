@@ -111,6 +111,9 @@ namespace LogistiCore.Map
 
         bool _built;
         bool _edited;
+
+        /// <summary>The field's text when Continue sent it (null before): the backend's reason is about this name.</summary>
+        string _sent;
         bool _filling;
         bool _submitted;
         string _painted;
@@ -206,7 +209,7 @@ namespace LogistiCore.Map
         /// </summary>
         internal static bool ShowsReason(string sent, string current)
         {
-            return true;
+            return sent == null || sent == current;
         }
 
         /// <summary>Pure: a reason's line from its template; the two length reasons get the contract's limit.</summary>
@@ -238,9 +241,14 @@ namespace LogistiCore.Map
                 if (MapCompanySetup.Retry())
                     _submitted = true;
             }
-            else if (_mode == Mode.Name && MapCompanySetup.SubmitName(_field.text))
+            else if (_mode == Mode.Name)
             {
-                _submitted = true;
+                var text = _field.text;
+                if (MapCompanySetup.SubmitName(text))
+                {
+                    _submitted = true;
+                    _sent = text;
+                }
             }
 
             Paint();
@@ -248,8 +256,13 @@ namespace LogistiCore.Map
 
         void OnEdit(string value)
         {
-            if (!_filling)
-                _edited = true;
+            if (_filling)
+                return;
+            _edited = true;
+            // Owner decision 6: a reason about the sent name goes as soon as the field changes (a typed letter, not
+            // a frame: the status line repaints here).
+            if (_built && _mode == Mode.Name && StatusKey(MapCompanySetup.ErrorCode).Length > 0)
+                Paint();
         }
 
         void LateUpdate()
@@ -312,7 +325,9 @@ namespace LogistiCore.Map
             }
             else
             {
-                _status.text = reason.Length > 0 ? ReasonText(reason, Lookup(reason), LocaleService.CurrentCulture) : string.Empty;
+                _status.text = reason.Length > 0 && ShowsReason(_sent, _field.text)
+                    ? ReasonText(reason, Lookup(reason), LocaleService.CurrentCulture)
+                    : string.Empty;
                 _status.color = MapHudPalette.Warn;
             }
 
