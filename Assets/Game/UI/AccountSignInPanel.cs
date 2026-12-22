@@ -325,8 +325,7 @@ namespace LogistiCore.UI
             }
 
             // A cancelled native sheet says nothing; everything else gets the one retry-by-hand line.
-            _statusKey = result.Outcome == AccountSignInOutcome.Cancelled ? string.Empty : ShellContent.SignInFailed;
-            Paint();
+            Apply(AppFirstRun.AfterWelcomeSignIn(false, result.Outcome));
         }
 
         void LateUpdate()

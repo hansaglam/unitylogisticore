@@ -163,6 +163,31 @@ namespace LogistiCore.Tests
             Assert.IsFalse(panel.Busy);
         }
 
+        /// <summary>
+        /// Owner's run of 36ee2fe: the anonymous sign-in did not happen, yet the welcome closed as seen and the guide
+        /// came. A failed guest sign-in keeps the welcome, unseen, with the retry line; a second tap tries again.
+        /// </summary>
+        [Test]
+        public void Welcome_AFailedGuestSignIn_StaysWithTheRetryLine_AndTriesAgain()
+        {
+            var panel = Welcome();
+            panel.GuestButton.onClick.Invoke();
+            _auth.ReplyGuest(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
+            Assert.IsTrue(panel.IsOpen, "back on the welcome, not the guide");
+            Assert.IsFalse(AccountWelcome.Seen, "the welcome comes back until a sign-in works");
+            Assert.IsFalse(AccountWelcome.AwaitingSession, "no session is coming");
+            Assert.IsFalse(panel.Busy);
+            Assert.AreEqual("Sign-in did not work. Try again.", panel.StatusText);
+            Assert.IsTrue(panel.GuestButton.interactable);
+
+            panel.GuestButton.onClick.Invoke();
+            Assert.AreEqual(2, _auth.Guests, "a tap tries again (never automatically)");
+            _auth.ReplyGuest(new AccountSignInResult(AccountSignInOutcome.SignedIn, "uid"));
+            Assert.IsFalse(panel.IsOpen);
+            Assert.IsTrue(AccountWelcome.Seen);
+            Assert.IsTrue(AccountWelcome.AwaitingSession, "the first run now waits for the session");
+        }
+
         [Test]
         public void Guest_LaterSignsInFromSettings_TheProviderTapReachesTheAuthenticator()
         {

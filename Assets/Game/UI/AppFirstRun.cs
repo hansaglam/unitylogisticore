@@ -201,8 +201,14 @@ namespace LogistiCore.UI
         /// </summary>
         internal static WelcomeAfterSignIn AfterWelcomeSignIn(bool guest, AccountSignInOutcome outcome)
         {
+            // Owner's run of 36ee2fe: a guest sign-in that failed closed the welcome as seen and the guide came. Only
+            // the demo build without Firebase (Unavailable) plays on without a session; any other failure stays.
+            if (guest && outcome == AccountSignInOutcome.Unavailable)
+                return WelcomeAfterSignIn.CloseWithoutSession;
             if (guest)
-                return outcome == AccountSignInOutcome.Unavailable ? WelcomeAfterSignIn.CloseWithoutSession : WelcomeAfterSignIn.Close;
+                return outcome == AccountSignInOutcome.SignedIn || outcome == AccountSignInOutcome.Linked
+                    ? WelcomeAfterSignIn.Close
+                    : WelcomeAfterSignIn.StayWithError;
             if (outcome == AccountSignInOutcome.SignedIn || outcome == AccountSignInOutcome.Linked)
                 return WelcomeAfterSignIn.Close;
             return outcome == AccountSignInOutcome.Cancelled ? WelcomeAfterSignIn.StayQuiet : WelcomeAfterSignIn.StayWithError;
