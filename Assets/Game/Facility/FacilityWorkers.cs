@@ -131,6 +131,9 @@ namespace LogistiCore.Facility
         Func<int> _hiredCount;
         float _sincePoll;
         int _visible = -1;
+        // Tesis Anları: a worker who asks for a break stands still; the walk goes on from there afterwards.
+        bool[] _waiting;
+        float[] _stood;
 
         public int WorkerCount => workers == null ? 0 : workers.Length;
 
@@ -187,7 +190,44 @@ namespace LogistiCore.Facility
             if (deltaSeconds > 0f && deltaSeconds < 1f)
                 _elapsed += deltaSeconds;
             PollCount(deltaSeconds);
+            if (_waiting != null && deltaSeconds > 0f && deltaSeconds < 1f)
+            {
+                for (var i = 0; i < _waiting.Length; i++)
+                {
+                    if (_waiting[i])
+                        _stood[i] += deltaSeconds;
+                }
+            }
+
             Place(_elapsed, true);
+        }
+
+        /// <summary>Worker <paramref name="worker"/> stands and waits (a break moment), or walks on from the same spot.</summary>
+        public void SetWaiting(int worker, bool waiting)
+        {
+            if (worker < 0 || worker >= WorkerCount)
+                return;
+            if (_waiting == null)
+            {
+                if (!waiting)
+                    return;
+                _waiting = new bool[WorkerCount];
+                _stood = new float[WorkerCount];
+            }
+
+            _waiting[worker] = waiting;
+        }
+
+        internal bool IsWaiting(int worker) => _waiting != null && worker >= 0 && worker < _waiting.Length && _waiting[worker];
+
+        /// <summary>Where a shown worker stands now; false for one that is not shown.</summary>
+        public bool TryGetPosition(int worker, out Vector3 position)
+        {
+            position = default;
+            if (worker < 0 || worker >= WorkerCount || worker >= VisibleCount || workers[worker] == null)
+                return false;
+            position = workers[worker].position;
+            return true;
         }
 
         void PollCount(float deltaSeconds)
@@ -239,21 +279,23 @@ namespace LogistiCore.Facility
                 if (worker == null || i >= FacilityYardDecor.WorkerCount)
                     continue;
 
-                Pose(i, seconds, out var position, out var heading);
+                var walked = _stood != null ? seconds - _stood[i] : seconds;
+                var moving = bob && !IsWaiting(i);
+                Pose(i, walked, out var position, out var heading);
                 if (bob && detailMotion)
-                    heading = TurningHeading(i, seconds);
+                    heading = TurningHeading(i, walked);
                 worker.SetPositionAndRotation(
                     new Vector3(plotOrigin.x + position.x, plotOrigin.y, plotOrigin.z - position.y),
                     Quaternion.LookRotation(new Vector3(heading.x, 0f, -heading.y), Vector3.up));
 
                 if (bodies != null && i < bodies.Length && bodies[i] != null)
                 {
-                    var phase = seconds + i * 0.37f;
+                    var phase = walked + i * 0.37f;
                     var local = bodies[i].localPosition;
-                    local.y = _bodyBase[i] + (bob ? Bob(phase) : 0f);
+                    local.y = _bodyBase[i] + (moving ? Bob(phase) : 0f);
                     bodies[i].localPosition = local;
-                    bodies[i].localRotation = bob ? Quaternion.Euler(LeanDegrees, 0f, Sway(phase)) : Quaternion.identity;
-                    SwingLimbs(i, bob && detailMotion ? LimbSwing(phase) : 0f);
+                    bodies[i].localRotation = moving ? Quaternion.Euler(LeanDegrees, 0f, Sway(phase)) : Quaternion.identity;
+                    SwingLimbs(i, moving && detailMotion ? LimbSwing(phase) : 0f);
                 }
             }
         }

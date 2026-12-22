@@ -2277,6 +2277,22 @@ MonoBehaviour:
     m_Localized: "\u0130stanbul k\u00f6pr\u00fclerinde"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385539
+    m_Localized: "Yan\u0131t gelmedi, \u00f6d\u00fcl g\u00f6sterilmedi. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385540
+    m_Localized: "Bu i\u015f art\u0131k beklemiyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385541
+    m_Localized: "Bu i\u015f zaten \u00e7\u00f6z\u00fcld\u00fc."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385542
+    m_Localized: "Tesiste bug\u00fcnl\u00fck i\u015f bitti."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -324,6 +324,26 @@ namespace LogistiCore.UI
             _avoidCount = n;
         }
 
+        /// <summary>Adds the screen rects of what the HUD shows now (summary, shipment, gauges, construction label); returns the new count.</summary>
+        internal int CollectLabels(Rect[] into, int count)
+        {
+            if (into == null || !_placed)
+                return count;
+            if (_ramp != null && _ramp.gameObject.activeSelf && count < into.Length)
+                into[count++] = ScreenRect(_ramp);
+            if (_card != null && _card.gameObject.activeSelf && count < into.Length)
+                into[count++] = ScreenRect(_card);
+            for (var i = 0; i < _gauges.Length && count < into.Length; i++)
+            {
+                if (GaugeVisible(i))
+                    into[count++] = _gauges[i].Screen;
+            }
+
+            if (ConstructionVisible && count < into.Length)
+                into[count++] = _site.Screen;
+            return count;
+        }
+
         public FacilityDemoHudSource BindDemo(Transform truck, Camera camera)
         {
             var demo = new FacilityDemoHudSource(truck);

@@ -56,6 +56,9 @@ namespace LogistiCore.UI
         public const string Hire = "person_add";
         public const string Team = "groups";
 
+        /// <summary>Tesis Anları: a worker asks for a break.</summary>
+        public const string StaffBreak = "coffee";
+
         /// <summary>A trailer (dorse) in the fleet.</summary>
         public const string Trailer = "rv_hookup";
 

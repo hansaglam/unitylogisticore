@@ -495,6 +495,12 @@ namespace LogistiCore.Localization
         /// <summary>İ10: the chip of a clear road, "{0} · −{1}" with the time it saves (the DTO's negative minutes).</summary>
         public const string RoadEventChipEarlier = "ops.route.event.chip_earlier";
 
+        // Görev 10 and 11: the facility moments and the road and facility quests.
+        public const string FacilityMomentUnconfirmed = "ops.facility.moment.unconfirmed";
+        public const string ErrorMomentNotActive = "errors.moment_not_active";
+        public const string ErrorMomentAlreadyResolved = "errors.moment_already_resolved";
+        public const string ErrorMomentDailyLimit = "errors.moment_daily_limit";
+
         // Görev 9: the road decision strip and the one-line delay note ("Bolu Dağı'nda kar yüzünden 1 dk geç vardı").
         public const string RoadDecisionEnters = "ops.road.decision.enters";
         public const string RoadDecisionContinue = "ops.road.decision.continue";
@@ -1097,6 +1103,10 @@ namespace LogistiCore.Localization
             CityOfferSingleRoute,
             RoadEventChip,
             RoadEventChipEarlier,
+            FacilityMomentUnconfirmed,
+            ErrorMomentNotActive,
+            ErrorMomentAlreadyResolved,
+            ErrorMomentDailyLimit,
             RoadDecisionEnters,
             RoadDecisionContinue,
             RoadDecisionLater,
@@ -1676,6 +1686,10 @@ namespace LogistiCore.Localization
             new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
             new Line(RoadEventChipEarlier, "{0} · −{1}", "{0} · −{1}", "{0} · −{1}"),
+            new Line(FacilityMomentUnconfirmed, "No answer yet, so no reward is shown. Try again.", "Yanıt gelmedi, ödül gösterilmedi. Tekrar dene.", "Keine Antwort, daher keine Belohnung. Versuch es erneut."),
+            new Line(ErrorMomentNotActive, "This is no longer waiting.", "Bu iş artık beklemiyor.", "Das wartet nicht mehr."),
+            new Line(ErrorMomentAlreadyResolved, "This is already solved.", "Bu iş zaten çözüldü.", "Das ist schon gelöst."),
+            new Line(ErrorMomentDailyLimit, "Everything at the facility is done for today.", "Tesiste bugünlük iş bitti.", "Für heute ist in der Anlage alles erledigt."),
             new Line(RoadDecisionEnters, "{0} · enters in {1}", "{0} · girişine {1}", "{0} · Einfahrt in {1}"),
             new Line(RoadDecisionContinue, "Keep going", "Devam et", "Weiterfahren"),
             new Line(RoadDecisionLater, "Arrival +{0}", "Varış +{0}", "Ankunft +{0}"),

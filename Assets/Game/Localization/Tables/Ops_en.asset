@@ -2274,6 +2274,22 @@ MonoBehaviour:
     m_Localized: "on the Istanbul bridges"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385539
+    m_Localized: "No answer yet, so no reward is shown. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385540
+    m_Localized: "This is no longer waiting."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385541
+    m_Localized: "This is already solved."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385542
+    m_Localized: "Everything at the facility is done for today."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

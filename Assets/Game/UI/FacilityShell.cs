@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -35,6 +36,9 @@ namespace LogistiCore.UI
         FacilityHud _hud;
         FacilityBuildPanel _buildPanel;
         FacilityStaffPanel _staffPanel;
+        LogistiCore.Facility.FacilityMomentView _moments;
+        readonly LogistiCore.Facility.FacilitySessionSignal _session = new LogistiCore.Facility.FacilitySessionSignal();
+        readonly Rect[] _surfaces = new Rect[LogistiCore.Facility.FacilityMomentView.MaxAvoid];
         bool _built;
         bool _subscribed;
         int _width = -1;
@@ -48,6 +52,7 @@ namespace LogistiCore.UI
         public FacilityHud Hud => _hud;
         public FacilityBuildPanel BuildPanel => _buildPanel;
         public FacilityStaffPanel StaffPanel => _staffPanel;
+        internal LogistiCore.Facility.FacilityMomentView Moments => _moments;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -93,11 +98,15 @@ namespace LogistiCore.UI
             ScreenLayouts.Apply(ScreenLayoutMode.Landscape);
             Subscribe();
             BindSourceIfUnbound();
+            // Tesis Anları: read once now that the screen opened; a sign-in later swaps the demo for the session.
+            _session.Attach();
+            BindMoments();
             ApplyCurrentScreen();
         }
 
         void OnDisable()
         {
+            _session.Detach();
             Unsubscribe();
         }
 
@@ -113,8 +122,42 @@ namespace LogistiCore.UI
             if (!Application.isPlaying)
                 return;
 
+            if (_session.Consume())
+                BindMoments();
             ApplyCurrentScreen();
             SyncHud();
+            SyncMoments();
+        }
+
+        /// <summary>
+        /// The moments' source: the session's when a read could go out now, else the marked demo. Reads only when the
+        /// source changes (the screen opened, the player signed in or out); never periodically.
+        /// </summary>
+        void BindMoments()
+        {
+            if (_moments == null)
+                return;
+            var live = ClientFacilityFunctionsInvoker.SessionReady();
+            if (_moments.Source != null && _moments.Source.IsDemo == !live)
+                return;
+            _moments.Bind(live
+                ? new LogistiCore.Facility.FacilityMomentsSource()
+                : (LogistiCore.Facility.IFacilityMomentsSource)new LogistiCore.Facility.FacilityMomentsDemo(ClientServerClock.UtcNow));
+            _moments.Source.Refresh();
+        }
+
+        /// <summary>Tells the moment marks what to keep clear of, and that a panel has the screen. Does not allocate.</summary>
+        internal void SyncMoments()
+        {
+            if (_moments == null)
+                return;
+            var covered = (_buildPanel != null && _buildPanel.CoversHud) || (_staffPanel != null && _staffPanel.IsOpen);
+            var count = _buildPanel != null ? _buildPanel.CollectSurfaces(_surfaces) : 0;
+            if (_staffPanel != null)
+                count = _staffPanel.CollectSurfaces(_surfaces, count);
+            if (_hud != null)
+                count = _hud.CollectLabels(_surfaces, count);
+            _moments.SetSurroundings(_surfaces, count, covered);
         }
 
         /// <summary>
@@ -171,6 +214,8 @@ namespace LogistiCore.UI
             // Drawn first, so the bars stay on top if a label ever reaches their edge.
             if (_hud != null)
                 _hud.transform.SetAsFirstSibling();
+            // The moment marks are the HUD's last child: over its labels, under every panel.
+            _moments = LogistiCore.Facility.FacilityMomentView.Attach(_hud != null ? (RectTransform)_hud.transform : root);
             // Over the HUD, under the bars.
             _buildPanel = FacilityBuildPanel.Attach(root, font);
             if (_buildPanel != null)
@@ -179,6 +224,12 @@ namespace LogistiCore.UI
             _staffPanel = FacilityStaffPanel.Attach(root, font);
             if (_staffPanel != null)
                 _staffPanel.transform.SetSiblingIndex((_hud != null ? 1 : 0) + (_buildPanel != null ? 1 : 0));
+            if (_staffPanel != null)
+                _staffPanel.RosterChanged += () =>
+                {
+                    if (_moments != null && _moments.Source != null)
+                        _moments.Source.Refresh();
+                };
         }
 
         /// <summary>
@@ -208,6 +259,11 @@ namespace LogistiCore.UI
             if (_staffPanel != null && _staffPanel.Source == null)
                 _staffPanel.BindDemo();
             BindWorkers(scene);
+            if (_moments != null)
+            {
+                var site = FindBuildMode(scene);
+                _moments.BindScene(FindCamera(scene), site != null ? site.Gestures : null, FindWorkers(scene), site != null ? site.ModelKit : null);
+            }
 
             if (_hud == null || _hud.Source != null)
                 return;
@@ -356,6 +412,8 @@ namespace LogistiCore.UI
                 _buildPanel.Apply(screenWidth, screenHeight, safeArea);
             if (_staffPanel != null)
                 _staffPanel.Apply(screenWidth, screenHeight, safeArea);
+            if (_moments != null)
+                _moments.Apply(screenWidth, screenHeight, safeArea);
             SyncHud();
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);

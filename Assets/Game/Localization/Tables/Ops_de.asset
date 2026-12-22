@@ -2274,6 +2274,22 @@ MonoBehaviour:
     m_Localized: "auf den Istanbuler Br\u00fccken"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385539
+    m_Localized: "Keine Antwort, daher keine Belohnung. Versuch es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385540
+    m_Localized: "Das wartet nicht mehr."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385541
+    m_Localized: "Das ist schon gel\u00f6st."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385542
+    m_Localized: "F\u00fcr heute ist in der Anlage alles erledigt."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

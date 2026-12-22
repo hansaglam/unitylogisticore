@@ -2271,6 +2271,22 @@ MonoBehaviour:
     m_Key: ops.road.at.tr.istanbul_bridges
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385539
+    m_Key: ops.facility.moment.unconfirmed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385540
+    m_Key: errors.moment_not_active
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385541
+    m_Key: errors.moment_already_resolved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385542
+    m_Key: errors.moment_daily_limit
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -166,6 +166,9 @@ namespace LogistiCore.UI
         FacilityStaffRoster _shown;
 
         public IFacilityStaffSource Source => _source;
+
+        /// <summary>A hire or a dismissal went through: the facility moments are read again.</summary>
+        public event System.Action RosterChanged;
         public bool IsOpen => _open;
         public bool Pending => _pending;
         public bool EntryVisible => _entry != null && _entry.gameObject.activeSelf;
@@ -460,6 +463,7 @@ namespace LogistiCore.UI
             _pending = false;
             if (result.Ok)
             {
+                RosterChanged?.Invoke();
                 _messageKey = OpsContent.StaffDone;
                 _messageIsError = false;
             }
