@@ -183,7 +183,7 @@ Sahibin 22 Aralık kararları. Aşağıdaki yol haritası ve v2.1 listeleri bu s
 - Açık şehir kuralı aynı kalır (8 başlangıç + merkez + ücretsiz komşular + açılanlar).
 - Katalogda Ankara'dan çıkan işler artık oyuncunun merkezinden çıkar: 5 tekliften 3'ü merkezden (depo bonusu bunlara), 2'si çeşitlilik için açık şehirler arasında.
 - Yeni şehir güvencesi: açılan bir şehrin (ücretsiz komşular dahil) ilk sevkiyat bonusu alınana kadar her yenilemede o şehre merkezden en az bir iş gelir. İkiden çok bekleyen şehir sırayla döner. Verilmiş tekliflere dokunulmaz.
-- 81 merkez simülasyonu: boş ya da zayıf liste yok, 900 km bandı sınır değil; en zayıf işler çok kısa güvence işleri (Bolu–Düzce 348 LGC). Taban ücret önerisi sahibin kararına kaldı (`docs/backend/teklif-merkez-simulasyonu.md`).
+- 81 merkez simülasyonu: boş ya da zayıf liste yok, 900 km bandı sınır değil; en zayıf işler çok kısa güvence işleri (Bolu–Düzce 348 LGC). Güvence işine taban ücret önerisi reddedildi (22 Aralık): ilk sevkiyat bonusu zaten ekleniyor, kısa işe taban dakika başı kazancı bozar (`docs/backend/teklif-merkez-simulasyonu.md`).
 - Sözleşme: [CITY_UNLOCK_CONTRACT](../api-contracts/CITY_UNLOCK_CONTRACT.md) §8a; ekonomi: [v2-ekonomi-tablosu.md](v2-ekonomi-tablosu.md) "Şehir açma".
 
 **Android testi.** Android testini sahibin arkadaşı yapacak. Android build notu: `docs/release/android-deneme.md`.

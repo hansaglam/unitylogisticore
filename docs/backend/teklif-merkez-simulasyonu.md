@@ -20,7 +20,7 @@ Sahibin 22 Aralık kararı, seçenek B ([CITY_UNLOCK_CONTRACT §8a](../api-contr
 
 ## Zayıf noktalar ve öneriler (karar sahibin)
 
-1. **Çok kısa güvence işleri** (Bolu–Düzce 348 LGC, Ordu–Giresun 528 LGC): yeni oyuncunun ilk işleri az kazandırır. Öneri: güvence işine bir taban ücret (ör. 1.000 LGC) ya da km tabanı (ör. en az 80 km'lik ödeme). Bu, yeni katalog sürümü ve sözleşme değişikliği ister; bu işte yapılmadı.
+1. **Çok kısa güvence işleri** (Bolu–Düzce 348 LGC, Ordu–Giresun 528 LGC): yeni oyuncunun ilk işleri az kazandırır. Öneri: güvence işine bir taban ücret (ör. 1.000 LGC) ya da km tabanı (ör. en az 80 km'lik ödeme). Öneri **reddedildi (22 Aralık): ilk sevkiyat bonusu zaten ekleniyor, kısa işe taban dakika başı kazancı bozar.** Kod değişmedi.
 2. **Merkezden 2 iş olan 5 il:** kabul edilebilir (güvence yine tutuyor). İstenirse kısa çiftlere tek rotalı işe izin veren ayrı bir güvence kuralı eklenebilir.
 3. İki "her yerden" slotu (3, 4) bilinçli olarak merkezden bağımsızdır: batıdaki yoğun başlangıç şehirleri arasında (Bursa, İstanbul, İzmir) iş verir. Bu oyuncuya uzak bir pazar gösterir ama depo bonusu almaz.
 
