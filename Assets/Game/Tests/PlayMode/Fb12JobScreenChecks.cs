@@ -299,12 +299,43 @@ namespace LogistiCore.Tests
             Assert.GreaterOrEqual(hit.width, need, label + " the × is at least 44 pt wide " + hit);
             Assert.GreaterOrEqual(hit.height, need, label + " the × is at least 44 pt high " + hit);
 
-            // It is the detail's top right: its right edge at the detail's (within the panel's padding), over the head.
+            // It is the detail's top right: its right edge at the detail's (within the panel's padding). Owner, 22 Dec: it
+            // may share the row of the job's name (the layout of 21 Dec), clear of the name and of the tabs.
             var close = World((RectTransform)corner.transform);
-            Assert.GreaterOrEqual(close.yMin, head.yMax - 0.5f, label + " the × is above the head, not over its line");
             Assert.LessOrEqual(Mathf.Abs(close.xMax - detail.xMax), close.width * 0.5f, label + " the × is at the detail's right edge");
             AssertClearOfClose(jobs, World(jobs.DetailNameLabel.rectTransform), label + " the name");
             AssertClearOfClose(jobs, World(jobs.RouteCard.StepsRow), label + " the tabs");
+        }
+
+        /// <summary>
+        /// Owner, 22 Dec: the offer countdown is in the head's line or, where that is too narrow, at the end of the row
+        /// right under it: exactly once in what the player sees first, named as the offer's and whole.
+        /// </summary>
+        public static void AssertOfferCountdownShowsOnce(MapJobsView jobs, string label)
+        {
+            var value = jobs.HeadCountdownValue;
+            Assert.Greater(value.Length, 0, label + " the offer has a countdown");
+            var head = World(jobs.DetailHeadRect);
+            var viewport = World(jobs.DetailViewport);
+            var shown = 0;
+            Text only = null;
+            foreach (var text in jobs.DetailViewport.parent.parent.GetComponentsInChildren<Text>(false))
+            {
+                if (!text.enabled || !text.text.Contains(value))
+                    continue;
+                var rect = World(text.rectTransform);
+                if (!rect.Overlaps(text.transform.IsChildOf(jobs.DetailHeadRect) ? head : viewport))
+                    continue;
+                shown++;
+                only = text;
+            }
+
+            Assert.AreEqual(1, shown, label + " the offer countdown shows exactly once");
+            Assert.AreSame(jobs.HeadShowsCountdown ? jobs.DetailHeadTailLabel : jobs.OfferCountdownLabel, only, label + " it is in the head's line or right under it");
+            StringAssert.EndsWith(jobs.HeadCountdownText, only.text, label + " the countdown is whole");
+            StringAssert.StartsWith(OfferLabel(), jobs.HeadCountdownText, label + " it is named as the offer's");
+            Assert.LessOrEqual(MapTextFit.Width(only, only.text), only.rectTransform.rect.width + 0.5f, label + " the countdown is not cut");
+            Assert.IsTrue(Contains(head, World(only.rectTransform)), label + " the countdown is in the pinned head");
         }
 
         /// <summary>
