@@ -175,3 +175,57 @@ Her slotta yük ve ağırlık sunucuda, rota seçimiyle aynı biçimde determini
 **Ağırlık şimdilik yalnız sunumdur.** Kazanç, XP, gider, süre ve depo bonusu ağırlıktan bağımsızdır. Ekonomi tablosu ve İ6b hedefleri değişmez (`tools/i6-sim --days 14 --summary` v7 ile aynı kilometre taşlarını verir; ölçüm v2-ekonomi-tablosu.md "FB12").
 
 `lc_dev_contract_v1`–`v7` belgeleri değişmez. Onlardan çıkmış teklif, sözleşme ve teslimatlar `lc_dev_general_freight_v1` · 1.000 kg ile okunur, kabul edilir ve ödenir (emülatör testi `contractV8.emulators.test.mjs`).
+
+## Sunucunun kendi teklif üretimi (22 Aralık sahip kararı)
+
+Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal scheduler/activation yoktur" ve getMyContracts'taki "generation/repair/write yoktur" cümlelerini daraltır: istemci hâlâ teklif üretemez ve yeni bir komut yoktur, ama **sunucu** iki yerde kendisi üretir. İkisi de aynı iç fonksiyonu (`ensureContractOffers`, `offerRefresh.ts`) ve mevcut `generateContractOffers` havuz kurallarını kullanır (epoch, sabit marker yolu, atomik create, deterministik slot).
+
+### Ne zaman üretilir
+
+Üretim yalnız şu dördü birlikteyken denenir; biri yoksa hiçbir şey yazılmaz ve neden sayılmaz:
+
+1. Şirket ve ekonomi hazır (`initializeCompanyEconomy`).
+2. Başlangıç filosu hazır (`provisionCompanyStarterFleet`). Teklifler aday araç olarak `starter_truck` ve `starter_driver`'ı ister.
+3. **Merkez seçilmiş** (`state/cities`, CITY_UNLOCK_CONTRACT §6a). Teklifler yalnız açık şehirler arasında olur: çıkış ve varış açık şehirlerdendir (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar), kademe yedeği en yakın açık şehirdir ve açık küme terms'e pinlenir (§8). Merkezi olmayan oyuncuya otomatik teklif üretilmez (§8 merkezsiz teklifleri 81 ile sınırsız bırakır; bunu otomatik yapmamak için). İstemci ilk açılışta merkez seçtirir (Ş9).
+4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz.
+
+Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (bugün `lc_dev_contract_v9`, `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
+
+**Filo kataloğu geçişi:** `lc_dev_contract_v2`+ katalogları filonun `lc_dev_fleet_v2`'ye geçirilmiş olmasını ister (`assertLogisticsRepinComplete`). İstemcinin ilk kurulum zinciri bu geçişi yapamaz (`repinCompanyLogisticsCatalog` callable değildir). Bu yüzden `ensureContractOffers`, başlangıç filosu hazır ve geçiş işareti (`provisioning/logisticsCatalogRepin`) yokken önce mevcut iç geçiş komutunu sabit anahtarla çalıştırır, sonra havuzu kurar. Geçiş kendi BACKEND-03 receipt'iyle idempotenttir ve yalnız aynı iki başlangıç varlığının katalog sürümünü değiştirir (`seed:emulator-player` bugün aynı komutu çalıştırır).
+
+### Nerede
+
+- **Kurulumda (karar 1): `selectHeadquarters` başarısından hemen sonra.** Teklifler ekonomi, filo (ve geçişi), depo bonusu için tesis ve açık şehirler için merkez ister; istemcinin sözleşme sırasında (`createCompany` → `initializeCompanyEconomy` → filo ve tesis → `selectHeadquarters`, CLIENT_CONTRACTS "First setup") bunların hepsinin hazır olduğu ilk komut `selectHeadquarters`'tır. Tesis kurulmadan üretilen havuz depo bonusunu pinlemezdi; merkezsiz havuz açık şehir süzgecini atlardı. Üretim komutun kendi transaction'ından **sonra**, ayrı transaction'larda yapılır (komut içinde komut yoktur); sonucu ve receipt'i değiştirmez, üretim hatası komutu başarısız yapmaz. Aynı anahtarla replay de üretimi dener (havuz varsa hiçbir şey yazmaz).
+- **Okumada (karar 2): `getMyContracts`'ın ilk sayfası** (`after` yokken), okuma transaction'ından **önce** `ensureContractOffers`'ı çağırır; böylece yeni havuz aynı okumada görünür. Sonraki sayfalar üretmez.
+
+Merkez başka bir sırayla seçildiyse (filo veya tesisten önce), ilk `getMyContracts` okuması üretimi yapar.
+
+### Okuma–komut ayrımı
+
+Canlıda okumalar açıkken komutlar LIVE_HOLD'dadır (CLIENT_CONTRACTS). Üretim bu yüzden istemcinin komutu değil, **okumanın sunucu tarafındaki yan etkisidir**: istemci yalnız `getMyContracts` okur, isteğin biçimi ve yanıtın şekli değişmez (`{items,nextCursor}`). Okumanın kendi transaction'ı `readOnly` kalır; üretim ondan önce ayrı, yazan transaction'larda olur ve yalnız sunucunun belirlediği planı kullanır (katalog, epoch, aday varlıklar istemciden gelmez; payload boştur).
+
+### İdempotency ve eşzamanlılık
+
+- Anahtarlar sunucunundur ve deterministiktir: havuz `auto_offers_e{epoch}`, filo geçişi `auto_repin_fleet_v2` (oyuncunun `commands` receipt'leri; 30 gün TTL, COMMAND_CONTRACT).
+- Aynı epoch'ta iki eşzamanlı okuma aynı anahtarla aynı komutu çalıştırır: biri commit eder, diğeri receipt'i replay eder ya da havuzu görür; havuz marker'ı (`contractPools/epoch_{epoch}`) aynı transaction'da `create` edildiği için **ikinci havuz imkânsızdır**.
+- Aynı epoch'ta havuz başka bir anahtarla kurulmuşsa (`generateCompanyContractOffers`, `seed:emulator-offers`) otomatik üretim ön kontrolde durur; yarışta kaybederse FAILED_PRECONDITION alır ve okuma bunu yok sayar.
+
+### Hız sınırı
+
+Şirket başına **epoch başına en çok bir havuz** (20 dakikada bir, günde en çok 72). Bu sınır ayrı bir sayaçla değil, epoch'a bağlı sabit marker yolu ve aynı transaction'daki `create` ile sağlanır. Okumanın kendisi mevcut okuma hız sınırının (READ_RATE_LIMITED) arkasındadır; otomatik üretim komut hız sınırı sayacına yazmaz.
+
+### Maliyet
+
+Her ilk sayfa okumasında ön kontrol 4 belge okur (havuz marker'ı, `state/cities`, filo ve geçiş işaretleri; transaction dışında). Havuz varsa ya da merkez yoksa başka bir şey olmaz. Üretim epoch başına bir kez: bir yazma transaction'ı (5 teklif + marker + receipt), ilk seferde ayrıca filo geçişi.
+
+### Hata
+
+Üretim hatası okumayı **asla** başarısız yapmaz: hata yakalanır, `offer_refresh_failed` (yalnız sabit adım adı ve hata kodu; UID, şirket kimliği ya da ham metin yok) olarak loglanır ve okuma mevcut tekliflerle normal döner. Bozuk durum okumada yine bugünkü gibi hata verir (okuma kendi doğrulamasını yapar). Komut tarafında da aynı: `selectHeadquarters` sonucunu üretim hatası değiştirmez.
+
+### Geliştirici komutu
+
+`generateCompanyContractOffers` emülatörde kalır; canlıda yoktur. Bugünkü zorunluluk: canlı giriş noktası yalnız `LIVE_CALLABLES`'ı export eder ve bu callable `LIVE_CLOSED_CALLABLES`'tadır (`liveCallables.ts`; `tests/liveLaunch.unit.test.mjs` her export'un tam olarak bir listede olduğunu sabitler). Komutun kendisi de `assertLocalEnvironment(…, true)` ile yalnız Functions emülatöründe çalışır. Otomatik üretim bu callable'ı kullanmaz.
+
+### Canlıda
+
+Bugün canlıda teklifleri yenileyen başka bir mekanizma yoktur (zamanlanmış fonksiyon, worker, trigger yok; eski repo `logisticoreyeni` teklifleri istemcide üretiyordu ve zamanlayıcıları piyasa/sıralama içindir). Canlı geçişte teklif kataloğu, yol ağı ve filo v2 kataloğu canlı Firestore'da bulunmalıdır; bu ve bu ek canlı geçiş kontrol listesinde **zorunlu** maddedir (`docs/release/canli-gecis-kontrol-listesi.md`).
