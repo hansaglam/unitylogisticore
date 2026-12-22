@@ -1372,3 +1372,12 @@ Giriş/misafir → şirket yoksa şirket adı ekranı → `createCompany` → ek
 | İK.4 | İK.2'den sonra Stop/Play | Ad ekranı çıkmaz (şirket var); merkez seçildiyse hiçbir ilk kurulum ekranı çıkmaz; Functions günlüğünde yalnız okumalar, yeni komut yok. Şirket sekmesinde ad görünür | `feature/ilk-kurulum` |
 | İK.5 | Emülatörsüz Play | Ad ekranı çıkmaz, demo eskisi gibi; rehber hemen gelir (Firebase "Offline": bekleme yok); Console'da yeni hata yok | `feature/ilk-kurulum` |
 | İK.6 | Yeni şirkette İşler sekmesi | Teklif yoksa boş: teklifleri `npm run seed:emulator-offers` (onaylı test kullanıcısı) üretir; istemci `generateCompanyContractOffers` göndermez | `feature/ilk-kurulum` |
+
+#### Canlı Yollar ve Tesis Anları — bilinen, commit'i engellemeyen kırmızılar (sahip kararı 22 Aralık) — dal: `feature/ui-gorsel-cila`
+
+Bu iki testin beklentisi değiştirilmedi. Kırmızı çıkarlarsa önce aşağıdaki nedene bak; neden başkaysa gerçek bir hatadır.
+
+| Test (EditMode) | Neden kırmızı olur | Nasıl ayırt edilir |
+| --- | --- | --- |
+| `MapTopHudTests.ProtectedFiles_UnchangedAndNoFakeChrome` | Android modülü kurulu bilgisayarda Unity açılırken `ProjectSettings/ProjectSettings.asset` dosyasına boş Android simge satırları (`m_Textures: []`) ekler; test çalışma kopyasının özetini karşılaştırır. | `git diff ProjectSettings/ProjectSettings.asset` yalnız bu satırları gösterir ve `git show HEAD:ProjectSettings/ProjectSettings.asset \| sha256sum` testin beklediği değerdir. Dosya commit edilmez, `git checkout --` ile geri alınır. |
+| `MapCountryLabelTests.Margin_KeepsSeparatedEuropeanNamesCenteredAndMeasuresRegionalCost` | Belleği `GC.GetTotalMemory` ile, yani tüm Unity süreci için ölçer; başka iş parçacıkları o sırada bellek ayırınca 8192 sınırı aşılır. Tek başına batch'te 3 koşunun 2'sinde kırmızıydı, aşan bölge her seferinde değişti. | Yalnız `bytes` denetimi (bölge adı ve "less than 8192") kırmızıdır. Aynı seçimin kendi iş parçacığındaki ayırmasını `MapPanelCoverTests.CountryNamesAndPanelCovers_AllocateNothing` ölçer; o yeşil kalmalıdır. |

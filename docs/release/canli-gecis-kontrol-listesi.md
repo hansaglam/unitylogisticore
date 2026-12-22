@@ -80,6 +80,8 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
 | 4.3 | iOS: Switch Platform, build, `pod install`, Xcode'da imza ve Sign in with Apple capability, Archive | Sahip | Apple Team |
 | 4.4 | Cihazda: açılış, giriş, bir teslimat, hesap silme, yatay ekran, yazı boyları | Sahip + Arkadaş (arayüz bulguları) | Test hesabı |
 | 4.5 | İç test (Play Internal testing, TestFlight) | Sahip | — |
+| 4.6 | Canlıda cihazda bir an çöz ve bir kez rota değiştir: Tesiste bir işarete dokun (para ve XP bir kez artar, işaret kalkar), yoldaki bir olayda "Rotayı değiştir"e bas (tek komut gider, varış ve gider sunucudan gelir). İstemciden bu iki komut yerel emülatörde de kapalı olduğu için ilk gerçek deneme budur | Sahip | Test hesabı, etkin bir yol olayı |
+| 4.7 | Gerçek çentikli telefonda bak (editör görüntüsünde çentik yok): İşler'de "Yola çık" ile alt menü üst üste binmiyor; karar şeridi çentiğin dışında, iki düğmesi ve altlarındaki bilgi tam okunuyor; Tesiste kapıdaki tır ve işareti ekranın içinde, işarete rahat dokunuluyor | Sahip + Arkadaş | — |
 
 ## 5. Gönderim
 
