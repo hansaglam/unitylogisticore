@@ -317,6 +317,16 @@ namespace LogistiCore.Map
                 if (outcome.Ok)
                 {
                     MapCityStateRead.RequestTrustedRefresh();
+                    // §6a: the facility moves with the headquarters (getMyFacilityState.facilityCityId names it), and
+                    // the backend builds the first offer pool right after the command. Both reads ran before it, at
+                    // setup's end: read them again once, so the Company card's Merkez, the orange facility marker
+                    // (both MapWarehouseStore) and Contracts show the new headquarters.
+                    if (callable == ClientCityCallables.SelectHeadquarters)
+                    {
+                        MapFacilityWarehouseRead.RequestTrustedRefresh();
+                        MapJobsContractsRead.RequestTrustedRefresh();
+                    }
+
                     // Ş10: an unlock paid from the balance; the top bar shows the backend's balance, never a client subtraction.
                     if (callable == ClientCityCallables.UnlockCity)
                         MapCompanyEconomyRead.RequestTrustedRefresh();

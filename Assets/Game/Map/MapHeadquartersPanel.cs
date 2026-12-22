@@ -397,8 +397,11 @@ namespace LogistiCore.Map
 
             if (outcome.DetailsCode == "HEADQUARTERS_ALREADY_SELECTED")
             {
-                // Chosen already (another device, an earlier tap whose answer was lost): show what the backend has.
+                // Chosen already (another device, an earlier tap whose answer was lost): show what the backend has,
+                // the facility's city (Merkez, the facility marker) and the offers included.
                 MapCityStateRead.RequestTrustedRefresh();
+                MapFacilityWarehouseRead.RequestTrustedRefresh();
+                MapJobsContractsRead.RequestTrustedRefresh();
                 Close();
                 return;
             }
