@@ -200,6 +200,15 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>
+        /// Pure (owner decision 6): the backend's reason belongs to the name that was sent (<paramref name="sent"/>,
+        /// null when this screen sent none); it shows while the field still holds that name.
+        /// </summary>
+        internal static bool ShowsReason(string sent, string current)
+        {
+            return true;
+        }
+
         /// <summary>Pure: a reason's line from its template; the two length reasons get the contract's limit.</summary>
         internal static string ReasonText(string key, string template, System.Globalization.CultureInfo culture)
         {

@@ -138,6 +138,21 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// Owner decision 6: a reason such as "Ad en fazla 20 karakter olabilir." stayed until the corrected name was
+        /// sent. It belongs to the name that was sent: any change to the field removes it; the same text brings it back.
+        /// </summary>
+        [Test]
+        public void Reason_ShowsOnlyWhileTheFieldHoldsTheSentName()
+        {
+            Assert.IsTrue(CompanyNamePanel.ShowsReason("Ab", "Ab"), "the rejected name, unchanged");
+            Assert.IsFalse(CompanyNamePanel.ShowsReason("Ab", "Abc"), "one more letter: the reason goes");
+            Assert.IsFalse(CompanyNamePanel.ShowsReason("Ab", "A"), "a letter less too");
+            Assert.IsFalse(CompanyNamePanel.ShowsReason("Ab", ""), "cleared");
+            Assert.IsFalse(CompanyNamePanel.ShowsReason("Ab", "Ab "), "any change counts, even a space");
+            Assert.IsTrue(CompanyNamePanel.ShowsReason(null, "Ab"), "nothing sent from this screen: the backend's reason shows");
+        }
+
         [Test]
         public void Mode_FollowsTheSetup()
         {
@@ -278,6 +293,27 @@ namespace LogistiCore.Tests
             _panel.Field.text = "Abc Lojistik";
             _panel.ContinueButton.onClick.Invoke();
             Assert.AreEqual("createCompany:Abc Lojistik", _names[1]);
+        }
+
+        /// <summary>Owner decision 6: the reason goes as soon as the field changes, before Continue.</summary>
+        [TestCase("COMPANY_NAME_TOO_LONG")]
+        [TestCase("COMPANY_NAME_BLOCKED")]
+        public void Rejection_TheReasonGoesWhenTheFieldChanges(string code)
+        {
+            _panel.Field.text = "Ab";
+            _panel.ContinueButton.onClick.Invoke();
+            _commands.Dequeue()(new ClientCommandOutcome(ClientCallableErrors.FromDetailsCode(code), default, code, 1));
+            _panel.PaintForTests();
+            Assert.IsNotEmpty(_panel.StatusText, "the reason first");
+
+            _panel.Field.text = "Abc";
+            _panel.PaintForTests();
+            Assert.AreEqual(string.Empty, _panel.StatusText, "the field changed: no reason left");
+            Assert.AreEqual(1, _names.Count, "nothing sent by the edit");
+
+            _panel.Field.text = "Ab";
+            _panel.PaintForTests();
+            Assert.IsNotEmpty(_panel.StatusText, "the same rejected name again: its reason again");
         }
 
         [Test]
