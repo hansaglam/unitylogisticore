@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Your headquarters is {0}. Contracts come only from open cities: your headquarters and the cities you unlock."
+    m_Localized: "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667

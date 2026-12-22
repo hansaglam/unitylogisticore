@@ -1508,7 +1508,7 @@ namespace LogistiCore.Localization
             new Line(TutorialNext, "Next", "İleri", "Weiter"),
             new Line(TutorialDone, "Let's go", "Başlayalım", "Los geht's"),
             new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
-            new Line(TutorialMapBody, "Your headquarters is {0}. Contracts come only from open cities: your headquarters and the cities you unlock.", "Şirketinin merkezi {0}. Sözleşmeler yalnız açık şehirlerden gelir: merkezin ve açtığın şehirler.", "Dein Hauptsitz ist {0}. Aufträge kommen nur aus offenen Städten: deinem Hauptsitz und freigeschalteten Städten."),
+            new Line(TutorialMapBody, "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied.", "Şirketinin merkezi {0}. Sözleşmeler merkezinden çıkar ve açık şehirlere gider. Yeni şehir açtıkça işlerin çeşitlenir.", "Dein Hauptsitz ist {0}. Aufträge starten an deinem Hauptsitz und gehen in offene Städte. Mit jeder neuen Stadt werden deine Aufträge vielfältiger."),
             new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
             new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve şoför belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
             new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),

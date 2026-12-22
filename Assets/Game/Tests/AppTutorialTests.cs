@@ -69,11 +69,14 @@ namespace LogistiCore.Tests
             StringAssert.Contains("{0}", map.Turkish);
             StringAssert.Contains("{0}", map.German);
             StringAssert.DoesNotContain("Ankara", map.English);
-            // Owner decision 4 (22 Dec): contracts come only from open cities (the headquarters and the unlocked ones).
-            Assert.AreEqual("Your headquarters is Nevşehir. Contracts come only from open cities: your headquarters and the cities you unlock.",
-                AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
-            Assert.AreEqual("Şirketinin merkezi Adana. Sözleşmeler yalnız açık şehirlerden gelir: merkezin ve açtığın şehirler.",
+            // Owner decision 4 (22 Dec, final wording): contracts leave from the headquarters and go to open cities;
+            // unlocking cities varies the jobs. The headquarters sentence stays before it.
+            Assert.AreEqual("Şirketinin merkezi Adana. Sözleşmeler merkezinden çıkar ve açık şehirlere gider. Yeni şehir açtıkça işlerin çeşitlenir.",
                 AppTutorial.Body(OpsContent.TutorialMapBody, map.Turkish, "Adana"));
+            Assert.AreEqual("Your headquarters is Nevşehir. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
+            Assert.AreEqual("Dein Hauptsitz ist Adana. Aufträge starten an deinem Hauptsitz und gehen in offene Städte. Mit jeder neuen Stadt werden deine Aufträge vielfältiger.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.German, "Adana"));
             StringAssert.DoesNotContain("dört bir yan", map.Turkish, "not every city any more");
             StringAssert.DoesNotContain("across", map.English);
             StringAssert.DoesNotContain("ganzen", map.German);
@@ -115,6 +118,49 @@ namespace LogistiCore.Tests
                         area += m.Dim(d).width * m.Dim(d).height;
                     Assert.AreEqual(w * h, area, w * h * 0.001f, label + " dims");
                 }
+            }
+        }
+
+        /// <summary>
+        /// The body box truncates (VerticalWrapMode.Truncate): every step's copy in every language, with the longest
+        /// headquarters names, must fit it on every screen, or its last line would vanish without a trace.
+        /// </summary>
+        [Test]
+        public void EveryBody_FitsItsBox_InEveryLanguage_WithTheLongestHeadquarters()
+        {
+            var host = new GameObject("TutorialBodyFit", typeof(RectTransform));
+            try
+            {
+                var text = host.AddComponent<Text>();
+                text.font = ShellWidgets.Builtin();
+                text.fontStyle = FontStyle.Normal;
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                text.verticalOverflow = VerticalWrapMode.Overflow;
+                text.alignment = TextAnchor.UpperLeft;
+                var rect = text.rectTransform;
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    for (var i = 0; i < AppTutorial.Steps.Length; i++)
+                    {
+                        var m = AppTutorialLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], AppTutorial.Steps[i].Tab);
+                        rect.sizeDelta = new Vector2(m.Body.width / m.CanvasScale, m.Body.height / m.CanvasScale);
+                        text.fontSize = m.CanvasFont(AppTutorialLayout.BodyTextPoints);
+                        var line = Day8Keys.OpsLine(AppTutorial.Steps[i].BodyKey);
+                        foreach (var copy in new[] { line.English, line.Turkish, line.German })
+                        {
+                            foreach (var hq in new[] { "Kahramanmaraş", "Afyonkarahisar" })
+                            {
+                                text.text = AppTutorial.Body(AppTutorial.Steps[i].BodyKey, copy, hq);
+                                Assert.LessOrEqual(text.preferredHeight, rect.sizeDelta.y + 0.5f,
+                                    Screens[s] + " step " + i + ": " + text.text);
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
             }
         }
 

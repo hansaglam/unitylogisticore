@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge kommen nur aus offenen St\xE4dten: deinem Hauptsitz und freigeschalteten St\xE4dten."
+    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge starten an deinem Hauptsitz und gehen in offene St\xE4dte. Mit jeder neuen Stadt werden deine Auftr\xE4ge vielf\xE4ltiger."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
