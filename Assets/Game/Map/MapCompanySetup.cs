@@ -138,6 +138,11 @@ namespace LogistiCore.Map
         internal static Action<string, Action<ClientSetupReadOutcome>> Read = DefaultRead;
         internal static Action<string, string, string, Action<ClientCommandOutcome>> Command = DefaultCommand;
 
+        /// <summary>
+        /// The reads setup changed, asked again once when it is done (<see cref="DefaultRefresh"/>); tests replace it.
+        /// </summary>
+        internal static Action Refresh = DefaultRefresh;
+
         /// <summary>Seconds on a monotonic clock; tests replace it.</summary>
         internal static Func<double> Clock = DefaultClock;
 
@@ -213,6 +218,7 @@ namespace LogistiCore.Map
             Array.Clear(Keys, 0, Keys.Length);
             Read = DefaultRead;
             Command = DefaultCommand;
+            Refresh = DefaultRefresh;
             Clock = DefaultClock;
             _version++;
         }
@@ -488,10 +494,19 @@ namespace LogistiCore.Map
                 return;
             _finished = true;
             _version++;
-            // The headquarters screen needs the city read to see the economy; the top bar and fleet the new company.
+            // Everything setup changed is read again, settled reads included: the reads from sign-in ran before the
+            // company existed (Empty), and TryRefresh only retries an Error (device run of b2eae55: Company "Tırlar –").
+            // The headquarters screen needs the city read to see the economy; the top bar the balance; Fleet and the
+            // Company counts the starter truck and driver; the map the facility city (MapWarehouseStore).
+            Refresh();
+        }
+
+        static void DefaultRefresh()
+        {
             MapCityStateRead.RequestTrustedRefresh();
             MapCompanyEconomyRead.RequestTrustedRefresh();
-            MapFleetStateRead.TryRefresh();
+            MapFleetStateRead.RequestTrustedRefresh();
+            MapFacilityWarehouseRead.RequestTrustedRefresh();
         }
 
         static double DefaultClock()

@@ -21,6 +21,7 @@ namespace LogistiCore.Map
         static int _generation;
         static bool _inFlight;
         static bool _settled;
+        static bool _queued;
 
         public static event Action Applied;
 
@@ -41,6 +42,7 @@ namespace LogistiCore.Map
             _generation++;
             _inFlight = false;
             _settled = false;
+            _queued = false;
             MapWarehouseStore.ClearTrusted();
         }
 
@@ -55,6 +57,7 @@ namespace LogistiCore.Map
             _generation++;
             _inFlight = false;
             _settled = false;
+            _queued = false;
             MapWarehouseStore.ClearTrusted();
             Notify();
         }
@@ -94,6 +97,7 @@ namespace LogistiCore.Map
             _uid = "";
             _settled = false;
             _inFlight = false;
+            _queued = false;
             MapWarehouseStore.ClearTrusted();
             Notify();
         }
@@ -101,6 +105,25 @@ namespace LogistiCore.Map
         public static void TryRefresh()
         {
             TryLoad(MapWarehouseStore.Current.Status == MapWarehouseStatus.Error);
+        }
+
+        /// <summary>
+        /// One read after the backend changed the facility (first setup provisioned it): a settled read, Empty
+        /// included, is read again (<see cref="TryRefresh"/> only retries an Error). A read on its way is followed by
+        /// one more.
+        /// </summary>
+        public static void RequestTrustedRefresh()
+        {
+            if (string.IsNullOrEmpty(_uid) || _session == null)
+                return;
+            _settled = false;
+            if (_inFlight)
+            {
+                _queued = true;
+                return;
+            }
+
+            TryLoad(true);
         }
 
         /// <summary>
@@ -158,6 +181,15 @@ namespace LogistiCore.Map
         static void Complete(int gen, ClientFacilityReadOutcome outcome)
         {
             _inFlight = false;
+            if (_queued && gen == _generation)
+            {
+                // Asked again while this read was on its way: its answer may predate the change; read once more.
+                _queued = false;
+                _settled = false;
+                TryLoad(true);
+                return;
+            }
+
             if (gen != _generation)
             {
                 // A read for an earlier user or play session: drop it and read for the current one, if any.

@@ -34,6 +34,7 @@ namespace LogistiCore.Tests
             _commands.Clear();
             _now = 100d;
             MapCompanySetup.Clock = () => _now;
+            MapCompanySetup.Refresh = () => { };
             MapCompanySetup.Read = (callable, done) =>
             {
                 _calls.Add(callable);
@@ -189,6 +190,32 @@ namespace LogistiCore.Tests
             Assert.IsFalse(MapCompanySetup.Running);
             Assert.AreEqual(6, _calls.Count);
             Assert.AreEqual(4, new HashSet<string>(_keys).Count, "each command its own key");
+        }
+
+        /// <summary>
+        /// Device run of b2eae55: after setup the Company screen showed "Tırlar –" and "Şoförler –". The reads from
+        /// sign-in ran before the company existed; setup's end must ask them again (fleet, facility, city, economy).
+        /// </summary>
+        [Test]
+        public void Done_AsksTheChangedReadsAgain_Once()
+        {
+            var refreshes = 0;
+            MapCompanySetup.Refresh = () => refreshes++;
+            MapCompanySetup.HandleAuth("uid-1", Ready);
+            ReplyRead(Identity);
+            ReplyRead(NoCompany);
+            MapCompanySetup.SubmitName("Deneme Kargo");
+            ReplyCommand(CommandOk(new Dictionary<string, object> { { "name", "Deneme Kargo" }, { "economyReady", false } }));
+            ReplyCommand(CommandOk());
+            ReplyCommand(CommandOk());
+            Assert.AreEqual(0, refreshes, "not before the last step");
+            Assert.AreEqual("provisionCompanyStarterFacility", _calls[_calls.Count - 1]);
+            ReplyCommand(CommandOk());
+            Assert.IsTrue(MapCompanySetup.Done);
+            Assert.AreEqual(1, refreshes, "after the starter fleet and facility");
+            MapCompanySetup.HandleAuth("uid-1", Ready);
+            MapCompanySetup.TryRefresh();
+            Assert.AreEqual(1, refreshes, "once per session");
         }
 
         [Test]
