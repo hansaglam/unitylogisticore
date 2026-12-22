@@ -605,6 +605,63 @@ namespace LogistiCore.Tests
             Assert.AreEqual(3, reads);
         }
 
+        /// <summary>
+        /// iOS simulator, clean guest (36ee2fe): Adana chosen, yet the Company card said "Merkez: Ankara" and the orange
+        /// facility marker stayed on Ankara. Both read MapWarehouseStore, which the facility read feeds; that read ran
+        /// once at setup's end (facilityCityId "ankara" before any headquarters) and never after selectHeadquarters,
+        /// although getMyFacilityState then names the headquarters (CITY_UNLOCK_CONTRACT §6a).
+        /// </summary>
+        [Test]
+        public void SelectHeadquarters_ReadsTheFacilityAgain_SoTheMapAndCompanyShowTheNewCity()
+        {
+            BindLocal();
+            ClientConnectionAuthorization.ApproveForTests();
+            MapFacilityWarehouseRead.ResetForTests();
+            var citySession = new ClientCitySession();
+            citySession.SetInvokers(
+                (name, payload, completed, failed) => completed(Envelope(State())),
+                (name, request, completed, failed) =>
+                {
+                    var result = HeadquartersResult();
+                    result["headquartersCityId"] = "tr-01-adana";
+                    completed(Envelope(result));
+                });
+            var facilityCity = "ankara";
+            var facilityReads = 0;
+            var facilitySession = new ClientFacilityReadSession();
+            facilitySession.SetAsyncInvoker((callable, payload, completed, failed) =>
+            {
+                facilityReads++;
+                var state = FacilityBuildFixtures.ReadyState();
+                state["facilityCityId"] = facilityCity;
+                completed(FacilityBuildFixtures.Envelope(state));
+            });
+            try
+            {
+                MapCityStateRead.UseSessionForTests(citySession);
+                MapCityStateRead.HandleAuth(Uid, ReadyStatus());
+                MapFacilityWarehouseRead.UseSessionForTests(facilitySession);
+                MapFacilityWarehouseRead.HandleAuth(Uid, ReadyStatus());
+                Assert.AreEqual(1, facilityReads);
+                Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"),
+                    "before the headquarters the facility read names Ankara");
+
+                facilityCity = "tr-01-adana";
+                MapCityCommandOutcome outcome = default;
+                MapCityCommands.SelectHeadquarters("tr-01-adana", o => outcome = o);
+                Assert.IsTrue(outcome.Ok, outcome.Fault + " " + outcome.DetailsCode);
+
+                Assert.AreEqual(2, facilityReads, "the backend moved the facility to the headquarters: read it again, once");
+                Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-01-adana"));
+                Assert.AreEqual(MapCityWarehouse.None, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"),
+                    "no facility left on Ankara");
+            }
+            finally
+            {
+                MapFacilityWarehouseRead.ResetForTests();
+            }
+        }
+
         // ----- Fixtures -----
 
         static void AssertRejects(Action<Dictionary<string, object>> breakIt, string label)
