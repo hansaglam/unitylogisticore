@@ -584,6 +584,10 @@ namespace LogistiCore.Tests
                 jobs.Refresh();
                 Canvas.ForceUpdateCanvases();
                 Assert.GreaterOrEqual(jobs.EquipmentRowCount, 2, label);
+                // Owner, 23 Dec: the list reaches down to the action buttons; no row is cut over an empty strip.
+                var list = World(jobs.DetailViewport);
+                for (var i = 0; i < jobs.EquipmentRowCount; i++)
+                    Assert.IsTrue(Contains(list, World(jobs.EquipmentMetaLabel(i).rectTransform)), label + " row " + i + " is whole in view");
                 var scale = shell.GetComponentInParent<Canvas>().scaleFactor;
                 var chosen = 0;
                 var previous = default(Rect);

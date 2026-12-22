@@ -1335,6 +1335,8 @@ namespace LogistiCore.Map
                 if (_scrollHold >= 0f)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
                 viewportHeight = FoldHeldStep(viewportHeight);
+                if (_heldFold)
+                    contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
                 _detailContent.anchorMin = new Vector2(0f, 1f);
                 _detailContent.anchorMax = new Vector2(1f, 1f);
                 _detailContent.pivot = new Vector2(0.5f, 1f);
@@ -2580,12 +2582,16 @@ namespace LogistiCore.Map
             _heldFold = false;
             if (!_compact || _scrollHold <= 0f || Mathf.Abs(_detailContent.anchoredPosition.y - _scrollHold) > 1f)
                 return viewportHeight;
+            // FoldDetail shortened the viewport for the rows at scroll 0; the step shows other rows, so it starts again
+            // from the full height down to the action buttons (owner, 23 Dec: "On the road" was cut over an empty strip).
+            var viewport = (RectTransform)_detailContent.parent;
+            viewport.offsetMin = Vector2.zero;
+            viewportHeight = _detailScroll.rect.height;
+            _heldFold = true;
             var edge = RowEdgeAtOrAbove(_scrollHold + viewportHeight) - _scrollHold;
             if (edge < viewportHeight * 0.5f || edge >= viewportHeight - 0.5f)
                 return viewportHeight;
-            var viewport = (RectTransform)_detailContent.parent;
-            viewport.offsetMin += new Vector2(0f, viewportHeight - edge);
-            _heldFold = true;
+            viewport.offsetMin = new Vector2(0f, viewportHeight - edge);
             return edge;
         }
 
