@@ -8,6 +8,7 @@ using LogistiCore.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace LogistiCore.Tests
@@ -337,6 +338,55 @@ namespace LogistiCore.Tests
             LocalizationSettings.StringDatabase.GetTableAsync(OpsContent.Table).WaitForCompletion();
             _panel.PaintForTests();
             Assert.AreEqual("Kendi Adım", _panel.Field.text, "a typed name is never replaced");
+        }
+
+        /// <summary>
+        /// iOS run of d80225b: a tap on the field showed no on-screen keyboard. The simulator log shows the app took
+        /// keyboard focus on the tap (KeyboardArbiter "focusApplication stealKB:Y", 03:08:26) and a hardware keyboard
+        /// attached (GCKeyboard "Generic Keyboard", 03:08:28): Simulator's "Connect Hardware Keyboard" hides the
+        /// software keyboard. This pins the field's side: it takes focus and asks for the default keyboard, and nothing
+        /// drawn after it covers it.
+        /// </summary>
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        public void Field_TakesTapsAndAsksForTheKeyboard(float width, float height)
+        {
+            _shell.Apply(width, height, new Rect(0f, 0f, width, height));
+            _panel.Fit(width, height, new Rect(0f, 0f, width, height));
+            _panel.PaintForTests();
+            var field = _panel.Field;
+            Assert.IsTrue(field.gameObject.activeInHierarchy);
+            Assert.IsTrue(field.interactable, "the name mode takes typing");
+            Assert.IsFalse(field.readOnly);
+            Assert.IsFalse(field.shouldHideMobileInput, "the iOS/Android keyboard shows its own text row");
+            Assert.AreEqual(TouchScreenKeyboardType.Default, field.keyboardType);
+            Assert.AreEqual(InputField.LineType.SingleLine, field.lineType);
+            Assert.IsNotNull(field.targetGraphic);
+            Assert.IsTrue(field.targetGraphic.raycastTarget, "a tap lands on the field");
+            Assert.AreEqual(CompanyNamePanel.FieldCharacterLimit, field.characterLimit);
+
+            // No raycast target drawn after the field (outside it) overlaps it.
+            var fieldRect = ScreenRect((RectTransform)field.transform);
+            var after = false;
+            foreach (var graphic in _panel.GetComponentsInChildren<Graphic>(true))
+            {
+                if (graphic == field.targetGraphic)
+                {
+                    after = true;
+                    continue;
+                }
+
+                if (!after || !graphic.raycastTarget || !graphic.gameObject.activeInHierarchy || graphic.transform.IsChildOf(field.transform))
+                    continue;
+                Assert.IsFalse(ScreenRect(graphic.rectTransform).Overlaps(fieldRect), graphic.name + " covers the field");
+            }
+        }
+
+        static Rect ScreenRect(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         [TestCase(844f, 390f)]
