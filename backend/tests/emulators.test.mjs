@@ -369,7 +369,9 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
       errorCode(await invoke(first,'createCompany',{protocolVersion:1,idempotencyKey:'spoof-top',payload:{name:'Synthetic'},[field]:'spoof'}),'INVALID_ARGUMENT');
       errorCode(await invoke(first,'getMyCompanyState',{protocolVersion:1,[field]:'spoof'}),'INVALID_ARGUMENT');
     }
-    for (const [i,name] of ['', 'a'.repeat(65), 'a'.repeat(9000), 'A\u202eB', 'A\nB'].entries()) errorCode(await create(first,`invalid-${i}`,name),'INVALID_ARGUMENT');
+    // COMPANY_CONTRACT "Şirket adı kuralları" (22 Dec): name rejections carry their reason code; an oversize request stays INVALID_ARGUMENT.
+    for (const [i,[name,code]] of [['', 'COMPANY_NAME_TOO_SHORT'], ['a'.repeat(65), 'COMPANY_NAME_TOO_LONG'], ['a'.repeat(9000), 'INVALID_ARGUMENT'],
+      ['A\u202eB', 'COMPANY_NAME_INVALID_CHARACTERS'], ['A\nB', 'COMPANY_NAME_INVALID_CHARACTERS']].entries()) errorCode(await create(first,`invalid-${i}`,name),code);
     const results = await Promise.all(Array.from({length:8},()=>create(first,'concurrent','  İstanbul  Lojistik ')));
     for (const result of results) { assert.equal(result.status,200); assert.deepEqual(result.body,results[0].body); }
     const companyRef = company(first.uid);
