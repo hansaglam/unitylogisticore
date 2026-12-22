@@ -322,7 +322,8 @@ namespace LogistiCore.Map
         /// <summary>An icon the open decision strip covers or cuts hides with its loop (owner, 22 Dec). No allocation.</summary>
         void HideUnderStrip(float orthographicSize, float screenWidth, float screenHeight, Vector2 cameraCenter)
         {
-            if (!MapRoadDecisionStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out var strip))
+            if (!MapRoadDecisionStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out var strip)
+                && !MapArrivalStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out strip))
                 return;
             var units = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
             for (var i = 0; i < _shown; i++)

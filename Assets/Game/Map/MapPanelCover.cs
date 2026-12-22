@@ -60,12 +60,12 @@ namespace LogistiCore.Map
             return false;
         }
 
-        /// <summary>True when a marked panel other than <paramref name="except"/> is open in <paramref name="scene"/>. No allocation.</summary>
-        internal static bool AnyOpen(Scene scene, MapPanelCover except)
+        /// <summary>True when a marked panel other than <paramref name="except"/> (and <paramref name="also"/>) is open in <paramref name="scene"/>. No allocation.</summary>
+        internal static bool AnyOpen(Scene scene, MapPanelCover except, MapPanelCover also = null)
         {
             for (var i = 0; i < Open.Count; i++)
             {
-                if (Open[i] != null && Open[i] != except && Open[i].gameObject.scene == scene)
+                if (Open[i] != null && Open[i] != except && (also == null || Open[i] != also) && Open[i].gameObject.scene == scene)
                     return true;
             }
 

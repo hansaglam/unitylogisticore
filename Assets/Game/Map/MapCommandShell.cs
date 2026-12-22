@@ -775,6 +775,7 @@ namespace LogistiCore.Map
                 PlaceManagement();
                 PlaceSoon();
                 PlaceResult();
+                MapTruckCard.MapArea = _metrics.Viewport;
                 PlaceDecision(screenWidth, screenHeight);
                 PinRailScroll();
                 if (Application.isPlaying && _rig != null && !_suspendReframe)
@@ -1708,10 +1709,13 @@ namespace LogistiCore.Map
             LocalizationSettings.SelectedLocaleChanged += OnLocale;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             MapCompanyEconomyRead.Applied += PresentEconomy;
+            MapDeliveryClaim.Completed -= OnClaimed;
+            MapDeliveryClaim.Completed += OnClaimed;
         }
 
         void Unsubscribe()
         {
+            MapDeliveryClaim.Completed -= OnClaimed;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             LocalizationSettings.SelectedLocaleChanged -= OnLocale;
             for (var i = 0; i < _bindings.Count; i++)
@@ -2099,6 +2103,40 @@ namespace LogistiCore.Map
             if (_decision == null)
                 _decision = MapRoadDecisionStrip.Attach(transform);
             _decision.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
+            if (_arrival == null)
+                _arrival = MapArrivalStrip.Attach(this);
+            _arrival.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
+        }
+
+        MapArrivalStrip _arrival;
+
+        /// <summary>The arrival strip: a truck's reward waits. It gives way to the road decision strip.</summary>
+        internal MapArrivalStrip Arrival => _arrival;
+
+        /// <summary>Opens the Contracts panel on <paramref name="category"/> (the waiting rewards, or new offers).</summary>
+        internal void OpenJobs(MapJobCategory category)
+        {
+            OpenManagement(MapModule.Jobs);
+            if (_management != null && _management.Jobs != null && _management.Jobs.Category != category)
+                _management.Jobs.SetCategory(category);
+        }
+
+        /// <summary>
+        /// The backend confirmed a claim: the result card opens and the coins leave for the balance, then the bar shows
+        /// what it knows (the demo's new balance; a live one comes with its own read).
+        /// </summary>
+        void OnClaimed(MapDeliveryResult result)
+        {
+            if (this == null)
+            {
+                MapDeliveryClaim.Completed -= OnClaimed;
+                return;
+            }
+
+            PlaceResult();
+            if (_result != null)
+                _result.ShowClaimed(result);
+            PresentEconomy();
         }
 
         /// <summary>The result card covers the map viewport, above the management panel.</summary>

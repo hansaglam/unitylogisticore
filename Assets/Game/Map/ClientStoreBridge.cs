@@ -143,6 +143,32 @@ namespace LogistiCore.Map
             return results;
         }
 
+        /// <summary>
+        /// The result card's row from a claimDeliveryReward answer: every amount from the answer, the route, times and
+        /// delays from the delivery as it was read before the tap.
+        /// </summary>
+        internal static MapDeliveryResult Claim(MapRoadDeliveryItem delivery, string cargoId, bool coldChain, ClientDeliveryClaim claim)
+        {
+            return new MapDeliveryResult(
+                claim.DeliveryId,
+                delivery.ContractId,
+                delivery.OriginCityId,
+                delivery.DestinationCityId,
+                cargoId,
+                claim.Reward,
+                claim.Currency,
+                claim.Scale,
+                delivery.StartedAt,
+                delivery.ExpectedArrivalAt,
+                claim.CompletedAt,
+                Settlement(claim.Settlement),
+                coldChain,
+                claim.CompanyScoreDelta,
+                delivery.Plan.Delays,
+                claim.CityBonusCityId,
+                claim.CityBonus);
+        }
+
         static MapDeliverySettlement Settlement(ClientSettlement settlement)
         {
             if (!settlement.Present)

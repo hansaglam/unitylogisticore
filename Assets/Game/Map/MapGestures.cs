@@ -54,6 +54,9 @@ namespace LogistiCore.Map
         Vector2 _lastMouse;
         float _mouseTravel;
 
+        /// <summary>A finger or the mouse button is down on the map now: nothing else may move the camera.</summary>
+        internal bool Held => _lastTouchCount > 0 || _mouseDown;
+
         void Awake()
         {
             _rig = GetComponent<MapCameraRig>();

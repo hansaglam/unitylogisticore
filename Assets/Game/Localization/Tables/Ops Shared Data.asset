@@ -2303,6 +2303,34 @@ MonoBehaviour:
     m_Key: errors.moment_daily_limit
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385543
+    m_Key: ops.claim.arrived
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385544
+    m_Key: ops.claim.collect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385545
+    m_Key: ops.claim.waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385546
+    m_Key: ops.claim.show
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385547
+    m_Key: ops.claim.lost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385548
+    m_Key: ops.claim.checking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385549
+    m_Key: ops.claim.new_job
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

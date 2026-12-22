@@ -56,6 +56,7 @@ namespace LogistiCore.Backend
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
+            Map.MapDeliveryClaim.BeginPlaySession();
             ClientServerClock.Reset();
             _session = null;
             _commands = null;
@@ -95,6 +96,7 @@ namespace LogistiCore.Backend
             Map.MapCompanyEconomyRead.ResetForTests();
             Map.MapFacilityWarehouseRead.ResetForTests();
             Map.MapJobsAccept.ResetForTests();
+            Map.MapDeliveryClaim.ResetForTests();
             // NotifyAuth also reads getMyRoadEvents (dfaa95d); without this reset its uid and
             // 60 s refresh clock leaked from the previous test, so the read count depended on test order.
             Map.MapRoadEventsRead.ResetForTests();
@@ -172,6 +174,7 @@ namespace LogistiCore.Backend
                 Map.MapJobsAccept.SignOut();
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
+                Map.MapDeliveryClaim.SignOut();
                 return;
             }
 
@@ -189,6 +192,7 @@ namespace LogistiCore.Backend
             Map.MapJobsAccept.HandleAuth(uid ?? "", _status, _commands);
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
+            Map.MapDeliveryClaim.HandleAuth(uid ?? "", _status, _commands);
         }
 
         internal static void OnBackendStatus(ClientBackendStatus status)
@@ -240,6 +244,7 @@ namespace LogistiCore.Backend
             Map.MapJobsAccept.SignOut();
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();
+            Map.MapDeliveryClaim.SignOut();
         }
 
         /// <summary>

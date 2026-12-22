@@ -315,6 +315,23 @@ namespace LogistiCore.Map
         /// <summary>The truck's place on its route, before any step aside from a city name (world units).</summary>
         internal Vector2 SlotBase(int index) => Valid(index) ? _slots[index].Base : Vector2.zero;
 
+        /// <summary>Where <paramref name="deliveryId"/>'s truck stands on the map now.</summary>
+        internal bool TryVehicle(string deliveryId, out Vector2 world)
+        {
+            for (var i = 0; Valid(i); i++)
+            {
+                if (_slots[i].Used && _slots[i].Key == deliveryId && _slots[i].Vehicle != null && _slots[i].Vehicle.gameObject.activeInHierarchy)
+                {
+                    world = _slots[i].Vehicle.transform.position;
+                    return true;
+                }
+            }
+
+            world = default;
+            return false;
+        }
+
+        internal string SlotDelivery(int index) => Valid(index) && _slots[index].Used ? _slots[index].Key : string.Empty;
         internal string SlotTruck(int index) => Valid(index) && _slots[index].Used ? _slots[index].TruckId : string.Empty;
         internal string SlotDriver(int index) => Valid(index) && _slots[index].Used ? _slots[index].DriverId : string.Empty;
         internal string SlotOrigin(int index) => Valid(index) && _slots[index].Used ? _slots[index].OriginCityId : string.Empty;

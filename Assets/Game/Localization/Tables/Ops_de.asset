@@ -2306,6 +2306,34 @@ MonoBehaviour:
     m_Localized: "F\u00fcr heute ist in der Anlage alles erledigt."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385543
+    m_Localized: '{0} ist in {1} angekommen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385544
+    m_Localized: Belohnung holen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385545
+    m_Localized: '{0} Belohnungen warten'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385546
+    m_Localized: "Zu den Auftr\xE4gen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385547
+    m_Localized: Keine Antwort. Tippe erneut, es wird nie doppelt gezahlt.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385548
+    m_Localized: "Wird gepr\xFCft\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385549
+    m_Localized: Neuen Auftrag finden
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

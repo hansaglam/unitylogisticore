@@ -200,6 +200,7 @@ namespace LogistiCore.Map
                 out var newSize);
 
             _userAdjusted = true;
+            LastPlayerMove = Time.unscaledTime;
             _targetCenter = newCenter;
             _targetSize = newSize;
             _moving = false;
@@ -273,6 +274,7 @@ namespace LogistiCore.Map
             _targetSize = _camera.orthographicSize;
             _moving = false;
             _userAdjusted = true;
+            LastPlayerMove = Time.unscaledTime;
         }
 
         /// <summary>
@@ -348,6 +350,99 @@ namespace LogistiCore.Map
             _userAdjusted = true;
             SlideTo(CitySlideSeconds);
             return shown;
+        }
+
+        bool _revealed;
+        Vector2 _revealCenter;
+        float _revealSize;
+
+        /// <summary>Unscaled time of the player's last pan or zoom.</summary>
+        public float LastPlayerMove { get; private set; } = -100f;
+
+        /// <summary>
+        /// Brings the first <paramref name="count"/> of <paramref name="points"/> out from under a strip into
+        /// <paramref name="window"/> (screen pixels) by the least slide; closer only when the travel limits leave no
+        /// room to slide. Nothing moves when they are already there. A framed view goes back with
+        /// <see cref="EndReveal"/>.
+        /// </summary>
+        public bool Reveal(Vector2[] points, int count, Rect window)
+        {
+            if (_camera == null || points == null || count <= 0)
+                return false;
+
+            var from = _moving ? _targetCenter : new Vector2(transform.position.x, transform.position.y);
+            var size = _moving ? _targetSize : _camera.orthographicSize;
+            var shown = RevealStep(_scope, points, count, from, size, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out var center, out var newSize);
+            if (!shown || ((center - from).sqrMagnitude < 0.0000001f && Mathf.Approximately(size, newSize)))
+                return shown;
+
+            _revealed = !_userAdjusted || (_revealed && AtReveal());
+            _targetCenter = _revealCenter = center;
+            _targetSize = _revealSize = newSize;
+            _userAdjusted = true;
+            SlideTo(CitySlideSeconds);
+            return true;
+        }
+
+        /// <summary>What was revealed is gone: a framed view slides back; a view the player has moved since stays.</summary>
+        public void EndReveal()
+        {
+            var back = _revealed && AtReveal();
+            _revealed = false;
+            if (!back || _camera == null)
+                return;
+            _userAdjusted = false;
+            _moveSeconds = CitySlideSeconds;
+            ApplyFocus(_scope, smooth: true);
+        }
+
+        bool AtReveal()
+        {
+            return _userAdjusted && _targetCenter == _revealCenter && Mathf.Approximately(_targetSize, _revealSize);
+        }
+
+        /// <summary>The view after <see cref="Reveal"/> (pure). False, and the same view, when no view shows them all.</summary>
+        public static bool RevealStep(
+            MapScope scope,
+            Vector2[] points,
+            int count,
+            Vector2 center,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Rect window,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            newCenter = center;
+            newSize = size;
+            if (points == null || count <= 0 || AllInside(points, count, center, size, screenWidth, screenHeight, window))
+                return true;
+            // A pixel of slack: the slide ends exactly on the window's edge.
+            var slack = Rect.MinMaxRect(window.xMin - 1f, window.yMin - 1f, window.xMax + 1f, window.yMax + 1f);
+            var closest = MapFrames.MinimumOrthographicSize(aspect);
+            for (var step = 0; step < 40; step++)
+            {
+                newCenter = center;
+                for (var i = 0; i < count; i++)
+                    newCenter = CenterKeeping(points[i], newCenter, newSize, screenWidth, screenHeight, window);
+                TravelFor(scope, newSize, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+                newCenter = MapViewMath.ClampCenter(newCenter, newSize, aspect, travelMin, travelMax);
+                if (AllInside(points, count, newCenter, newSize, screenWidth, screenHeight, slack))
+                    return true;
+                if (newSize <= closest + 0.0001f)
+                    break;
+                // The travel limits stopped the slide: a slightly nearer view has more room.
+                newSize = Mathf.Max(closest, newSize * 0.96f);
+            }
+
+            newCenter = center;
+            newSize = size;
+            return false;
         }
 
         /// <summary>

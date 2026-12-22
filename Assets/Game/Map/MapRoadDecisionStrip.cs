@@ -251,14 +251,15 @@ namespace LogistiCore.Map
 
         /// <summary>
         /// Something has the player's attention: an open panel, dialog or result (<see cref="MapPanelCover"/>), the
-        /// guide, the headquarters screen, or a first-run step on its way.
+        /// guide, the headquarters screen, or a first-run step on its way. The arrival strip is no such thing: a reward
+        /// waits, this question does not, so it gives way (<see cref="MapArrivalStrip"/>).
         /// </summary>
         static bool Blocked(MapRoadDecisionStrip strip)
         {
             return MapGestures.FirstRunHoldsTaps
                 || AppTutorial.AnyOpen
                 || MapHeadquartersPanel.AnyOpen
-                || MapPanelCover.AnyOpen(strip.gameObject.scene, strip._cover);
+                || MapPanelCover.AnyOpen(strip.gameObject.scene, strip._cover, MapArrivalStrip.CurrentCover);
         }
 
         internal void Continue()

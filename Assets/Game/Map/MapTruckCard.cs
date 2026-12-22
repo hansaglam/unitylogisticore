@@ -27,6 +27,9 @@ namespace LogistiCore.Map
 
         static MapTruckCard _current;
 
+        /// <summary>The map between the bars in screen pixels; the card stays inside it. Empty before the shell lays out.</summary>
+        internal static Rect MapArea { get; set; }
+
         Camera _camera;
         RectTransform _root;
         Canvas _canvas;
@@ -44,18 +47,30 @@ namespace LogistiCore.Map
         string _origin = "";
         string _destination = "";
         string _arrival = "";
+        string _delivery = "";
+        Button _collect;
+        int _claimVersion = -1;
+
+        /// <summary>The open card is this delivery's: it already offers the reward.</summary>
+        internal static bool Shows(string deliveryId)
+        {
+            return _current != null && _current.Showing && !string.IsNullOrEmpty(deliveryId) && _current._delivery == deliveryId;
+        }
 
         internal bool Showing => _card != null && _card.gameObject.activeSelf;
         internal string CopyText => _text != null ? _text.text : "";
         internal Sprite IconSprite => _icon != null ? _icon.sprite : null;
         internal float Alpha => _group != null ? _group.alpha : 0f;
         internal RectTransform CardRect => _card;
+        internal Button CollectButton => _collect;
+        internal bool CollectVisible => _collect != null && _collect.gameObject.activeInHierarchy;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetHook()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
             _current = null;
+            MapArea = default;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -151,11 +166,14 @@ namespace LogistiCore.Map
             _origin = layer.SlotOrigin(slot);
             _destination = layer.SlotDestination(slot);
             _arrival = layer.SlotArrival(slot);
+            _delivery = layer.SlotDelivery(slot);
             _bucket = Bucket();
-            _text.text = Copy(MapDispatch.Fleet, _truck, _driver, _origin, _destination, _arrival);
+            Fit();
+            WriteCopy();
             _left = ShowSeconds;
             _countdownPoll = 0f;
             _group.alpha = 1f;
+            PresentCollect();
             if (!_card.gameObject.activeSelf)
                 _card.gameObject.SetActive(true);
             Follow(Screen.width, Screen.height);
@@ -231,13 +249,22 @@ namespace LogistiCore.Map
             if (!Showing)
                 return;
             _left -= Mathf.Max(0f, seconds);
-            if (_left <= 0f || _layer == null || _layer.SlotTruck(_slot) != _truck)
+            if (_left <= 0f || _layer == null || _layer.SlotTruck(_slot) != _truck
+                || MapPanelCover.AnyOpen(gameObject.scene, MapArrivalStrip.CurrentCover))
             {
                 _left = 0f;
                 _card.gameObject.SetActive(false);
                 return;
             }
 
+            if (_claimVersion != MapDeliveryClaim.Version)
+            {
+                PresentCollect();
+                WriteCopy();
+            }
+
+            if (MapDeliveryClaim.IsBusy(_delivery))
+                _left = ShowSeconds;
             _countdownPoll += Mathf.Max(0f, seconds);
             if (_countdownPoll >= 1f)
             {
@@ -246,12 +273,83 @@ namespace LogistiCore.Map
                 if (bucket != _bucket)
                 {
                     _bucket = bucket;
-                    _text.text = Copy(MapDispatch.Fleet, _truck, _driver, _origin, _destination, _arrival);
+                    WriteCopy();
                 }
             }
 
             _group.alpha = Mathf.Clamp01(_left / FadeSeconds);
             Follow(width, height);
+        }
+
+        /// <summary>
+        /// "Collect reward" while this truck's reward waits: the same button and the same one command as the strip's. The
+        /// card takes taps only then; otherwise the map under it stays free.
+        /// </summary>
+        void PresentCollect()
+        {
+            _claimVersion = MapDeliveryClaim.Version;
+            var show = MapDeliveryClaim.IsArrived(_delivery);
+            _group.blocksRaycasts = show;
+            _group.interactable = show;
+            if (show && _collect == null)
+            {
+                var unit = UiScale.Unit(Screen.height, MapHudLayout.CanvasScale(Screen.width, Screen.height));
+                _collect = UiButtons.Primary(_card, "TruckCardCollect", unit);
+                _collect.onClick.AddListener(Collect);
+                var size = _collect.gameObject.AddComponent<LayoutElement>();
+                size.preferredHeight = UiMetrics.PrimaryHeight * unit;
+                size.minHeight = size.preferredHeight;
+                _collectSize = size;
+                _collectUnit = unit;
+            }
+
+            if (_collect == null)
+                return;
+            if (_collect.gameObject.activeSelf != show)
+                _collect.gameObject.SetActive(show);
+            if (!show)
+                return;
+            var face = _collect.GetComponent<UiButtonFace>();
+            MapArrivalCopy.Button(face, _delivery, Line);
+            _collectSize.preferredWidth = Mathf.Max(CollectWidth * _collectUnit, face.Label.preferredWidth + 28f * _collectUnit);
+        }
+
+        const float CollectWidth = 120f;
+        LayoutElement _collectSize;
+        float _collectUnit = 1f;
+        float _unit;
+        Image _background;
+        HorizontalLayoutGroup _layout;
+        LayoutElement _iconSize;
+
+        internal void Collect()
+        {
+            // The truck leaves the map with its reward, and the card with it; a lost answer keeps the card in view.
+            if (MapDeliveryClaim.TryClaim(_delivery))
+                _left = ShowSeconds;
+        }
+
+        /// <summary>The card's lines; an arrived truck says so in place of the countdown.</summary>
+        void WriteCopy()
+        {
+            var arrived = MapDeliveryClaim.IsArrived(_delivery);
+            var text = Copy(MapDispatch.Fleet, _truck, _driver, _origin, _destination, arrived ? "" : _arrival);
+            _text.text = arrived ? text + "\n" + Line(OpsContent.RouteArrivalReady) : text;
+        }
+
+        /// <summary>Type, icon, corner and spacing in points of this screen.</summary>
+        void Fit()
+        {
+            var unit = UiScale.Unit(Screen.height, MapHudLayout.CanvasScale(Screen.width, Screen.height));
+            if (Mathf.Abs(unit - _unit) < 0.001f)
+                return;
+            _unit = unit;
+            _text.fontSize = Mathf.RoundToInt(UiType.Secondary.Size * unit);
+            _iconSize.preferredWidth = _iconSize.preferredHeight = UiMetrics.IconTitle * unit;
+            _layout.padding = new RectOffset(
+                Mathf.RoundToInt(10f * unit), Mathf.RoundToInt(10f * unit), Mathf.RoundToInt(8f * unit), Mathf.RoundToInt(8f * unit));
+            _layout.spacing = 8f * unit;
+            UiShapes.Round(_background, UiShapes.Fill(), UiMetrics.RadiusCard * unit);
         }
 
         long Bucket()
@@ -273,7 +371,17 @@ namespace LogistiCore.Map
             if (_canvas == null)
                 _canvas = _root.GetComponentInParent<Canvas>();
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera ? _canvas.worldCamera : null;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, new Vector2(screen.x, screen.y + lift), eventCamera, out var local)
+            float x = screen.x, y = screen.y + lift;
+            if (MapArea.height > 1f && _canvas != null)
+            {
+                // Pivot: bottom centre. A tall card near the top slides down instead of covering the top bar.
+                var size = _card.rect.size * _canvas.scaleFactor;
+                y = Mathf.Max(MapArea.yMin, Mathf.Min(y, MapArea.yMax - size.y));
+                if (size.x < MapArea.width)
+                    x = Mathf.Clamp(x, MapArea.xMin + size.x * 0.5f, MapArea.xMax - size.x * 0.5f);
+            }
+
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, new Vector2(x, y), eventCamera, out var local)
                 && (_card.anchoredPosition - local).sqrMagnitude > 0.01f)
                 _card.anchoredPosition = local;
         }
@@ -297,17 +405,16 @@ namespace LogistiCore.Map
             _card.anchorMax = new Vector2(0.5f, 0.5f);
             _card.pivot = new Vector2(0.5f, 0f);
             var background = card.GetComponent<Image>();
-            background.color = MapHudPalette.Chip;
+            var glass = MapHudPalette.Glass;
+            glass.a = Mathf.Max(glass.a, 0.97f);
+            background.color = glass;
             background.raycastTarget = false;
-            var outline = card.AddComponent<Outline>();
-            outline.effectColor = MapTransportStyles.Get(MapTransportMode.Road).Color;
-            outline.effectDistance = new Vector2(1f, -1f);
+            _background = background;
             _group = card.GetComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
             _group.interactable = false;
             var layout = card.GetComponent<HorizontalLayoutGroup>();
-            layout.padding = new RectOffset(10, 12, 6, 6);
-            layout.spacing = 8f;
+            _layout = layout;
             layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -322,20 +429,18 @@ namespace LogistiCore.Map
             icon.transform.SetParent(card.transform, false);
             _icon = icon.GetComponent<Image>();
             _icon.sprite = UiIcons.Get(UiIcons.Truck);
-            _icon.color = MapTransportStyles.Get(MapTransportMode.Road).IconColor;
+            _icon.color = MapHudPalette.Cyan;
             _icon.preserveAspect = true;
             _icon.raycastTarget = false;
             var iconSize = icon.GetComponent<LayoutElement>();
-            iconSize.preferredWidth = 22f;
-            iconSize.preferredHeight = 22f;
+            _iconSize = iconSize;
 
             var label = new GameObject("Label", typeof(RectTransform), typeof(Text));
             label.hideFlags = HideFlags.DontSave;
             label.transform.SetParent(card.transform, false);
             _text = label.GetComponent<Text>();
-            _text.font = ShellWidgets.Builtin();
-            _text.fontSize = 16;
-            _text.fontStyle = FontStyle.Bold;
+            _text.font = UiFonts.SemiBold;
+            _text.fontStyle = FontStyle.Normal;
             _text.color = MapHudPalette.Text;
             _text.alignment = TextAnchor.MiddleLeft;
             _text.lineSpacing = 1.05f;

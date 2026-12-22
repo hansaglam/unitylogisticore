@@ -45,7 +45,7 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// Auth-gated command session. Separate from ClientReadSession. Default invoker is null.
-    /// acceptContract, startDelivery and rerouteDelivery are dispatched (İ4). Commands never auto-retry.
+    /// acceptContract, startDelivery, rerouteDelivery (İ4) and claimDeliveryReward are dispatched. Commands never auto-retry.
     /// </summary>
     public sealed class ClientCommandSession
     {

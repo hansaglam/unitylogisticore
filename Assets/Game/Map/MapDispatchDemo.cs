@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using LogistiCore.Backend;
+using LogistiCore.UI;
 
 namespace LogistiCore.Map
 {
@@ -179,10 +180,77 @@ namespace LogistiCore.Map
             _serial = 0;
             Calls = 0;
             LastIntent = "";
+            Done.Clear();
+            _earned = 0;
+            _xp = 0;
             _active = true;
             MapRoadDecisions.Forget("demo_", "ev-demo");
             MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+            Notify();
+        }
+
+        static void Notify()
+        {
+            MapDeliveryClaim.RoadApplied();
             Changed?.Invoke();
+        }
+
+        static readonly List<MapDeliveryResult> Done = new List<MapDeliveryResult>();
+        static long _earned;
+        static int _xp;
+
+        /// <summary>The demo company's balance with the sample rewards collected so far, minor units: the demo plays the server.</summary>
+        public static string BalanceMinor =>
+            (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The demo company's XP with the sample deliveries collected so far.</summary>
+        public static int Xp => RewardMoments.DemoXp + _xp;
+
+        // Sample answers of the demo's server: the score of a delivery and the bonus of its one new city.
+        const int DemoScore = 1174;
+        const string DemoNewCity = "tr-07-antalya";
+        const string DemoNewCityBonus = "310000";
+
+        /// <summary>
+        /// Collects an arrived sample delivery as the server would: once, the truck and driver free again, the contract
+        /// done. No command leaves the device.
+        /// </summary>
+        internal static bool TryClaim(string deliveryId, out MapDeliveryResult result)
+        {
+            result = default;
+            var state = _active ? FindDelivery(deliveryId) : null;
+            var now = _clock();
+            if (state == null || now < state.ArrivalAt)
+                return false;
+            var delivery = state.Delivery(now);
+            var newCity = state.Job.Destination == DemoNewCity && !Done.Exists(done => done.HasCityBonus);
+            result = new MapDeliveryResult(
+                deliveryId,
+                state.Job.Id,
+                state.Job.Origin,
+                state.Job.Destination,
+                state.Job.Cargo,
+                state.Job.Gross,
+                Currency,
+                Scale,
+                delivery.StartedAt,
+                delivery.ExpectedArrivalAt,
+                Iso(now),
+                delivery.Settlement,
+                state.Job.Cold,
+                DemoScore,
+                delivery.Plan.Delays,
+                newCity ? DemoNewCity : "",
+                newCity ? DemoNewCityBonus : "");
+            _earned += long.Parse(state.Route.Net, CultureInfo.InvariantCulture)
+                + (newCity ? long.Parse(DemoNewCityBonus, CultureInfo.InvariantCulture) : 0);
+            _xp += state.Route.Xp;
+            Done.Add(result);
+            state.Started = false;
+            state.Claimed = true;
+            MapRoadEventsStore.ApplyDemo(EventsSnapshot());
+            Notify();
+            return true;
         }
 
         public static void End()
@@ -190,10 +258,12 @@ namespace LogistiCore.Map
             if (!_active)
                 return;
             _active = false;
+            _earned = 0;
+            _xp = 0;
             States.Clear();
             _selected = "";
             MapRoadEventsStore.ClearDemo();
-            Changed?.Invoke();
+            Notify();
         }
 
         public static void Select(string contractId)
@@ -238,7 +308,7 @@ namespace LogistiCore.Map
                         items.Add(States[i].Delivery(_clock()));
                 }
 
-                return MapRoadDeliverySnapshot.Fixture(MapRoadDeliveryStatus.Ready, items.ToArray());
+                return MapRoadDeliverySnapshot.Fixture(MapRoadDeliveryStatus.Ready, items.ToArray(), "", Done.ToArray());
             }
         }
 
@@ -338,7 +408,7 @@ namespace LogistiCore.Map
 
             var changed = Tick() || arrived;
             if (changed)
-                Changed?.Invoke();
+                Notify();
             return changed;
         }
 
@@ -470,7 +540,7 @@ namespace LogistiCore.Map
                 state.Accepted = true;
                 state.Route = route;
                 _category = MapJobCategory.Active;
-                Changed?.Invoke();
+                Notify();
                 done(MapDispatchResult.Success());
             }
 
@@ -479,7 +549,7 @@ namespace LogistiCore.Map
                 Calls++;
                 LastIntent = "startDelivery:" + contractId + ":" + routeId;
                 var state = Find(contractId);
-                if (state == null || !state.Accepted || state.Started)
+                if (state == null || !state.Accepted || state.Started || state.Claimed)
                 {
                     done(MapDispatchResult.Failure("CONTRACT_NOT_ACCEPTED"));
                     return;
@@ -508,7 +578,7 @@ namespace LogistiCore.Map
                 state.ArrivalSeen = false;
                 state.Reroutes = 0;
                 MapRoadEventsStore.ApplyDemo(EventsSnapshot());
-                Changed?.Invoke();
+                Notify();
                 done(MapDispatchResult.Success());
             }
 
@@ -540,7 +610,7 @@ namespace LogistiCore.Map
                 state.LegStarted = _clock();
                 state.DelayApplied = false;
                 MapRoadEventsStore.ApplyDemo(EventsSnapshot());
-                Changed?.Invoke();
+                Notify();
                 done(MapDispatchResult.Success());
             }
         }
@@ -550,6 +620,7 @@ namespace LogistiCore.Map
             public readonly DemoJob Job;
             public bool Accepted;
             public bool Started;
+            public bool Claimed;
             public DemoRoute Route;
             public string Truck = "";
             public string Driver = "";
@@ -598,7 +669,7 @@ namespace LogistiCore.Map
                 var options = new MapRouteOption[Job.Routes.Length];
                 for (var i = 0; i < options.Length; i++)
                     options[i] = Option(Job, Job.Routes[i], false, now);
-                var status = Started ? MapJobContractStatus.InProgress : Accepted ? MapJobContractStatus.Accepted : MapJobContractStatus.Offered;
+                var status = Claimed ? MapJobContractStatus.Completed : Started ? MapJobContractStatus.InProgress : Accepted ? MapJobContractStatus.Accepted : MapJobContractStatus.Offered;
                 var candidates = new[]
                 {
                     new MapJobCandidate(Truck.Length > 0 ? Truck : FreeTruck(), MapFleetKind.Truck),
@@ -616,8 +687,8 @@ namespace LogistiCore.Map
                     Job.Gross,
                     Currency,
                     Scale,
-                    Started ? DeliveryId : "",
-                    Started ? MapJobDeliveryStatus.Active : MapJobDeliveryStatus.None,
+                    Started || Claimed ? DeliveryId : "",
+                    Claimed ? MapJobDeliveryStatus.Completed : Started ? MapJobDeliveryStatus.Active : MapJobDeliveryStatus.None,
                     Started ? Arrival(now) : "",
                     Started ? Truck : "",
                     "",

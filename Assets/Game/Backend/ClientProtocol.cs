@@ -439,12 +439,12 @@ namespace LogistiCore.Backend
         }
 
         /// <summary>
-        /// The player commands the map client may send: acceptContract, and since İ4 startDelivery and
-        /// rerouteDelivery (route choice). All stay behind LIVE_HOLD until the live launch.
+        /// The player commands the map client may send: acceptContract, since İ4 startDelivery and rerouteDelivery
+        /// (route choice), and claimDeliveryReward (22 Dec). All stay behind LIVE_HOLD until the live launch.
         /// </summary>
         public static bool IsSupportedPlayerCommand(string name)
         {
-            return name == AcceptContract || name == StartDelivery || name == RerouteDelivery;
+            return name == AcceptContract || name == StartDelivery || name == RerouteDelivery || name == ClaimDeliveryReward;
         }
     }
 

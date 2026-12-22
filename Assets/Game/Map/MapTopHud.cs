@@ -242,10 +242,10 @@ namespace LogistiCore.Map
             true,
             true,
             "demo",
-            RewardMoments.DemoBalanceMinor,
+            MapDispatchDemo.BalanceMinor,
             RewardMoments.DemoCurrency,
             RewardMoments.DemoScale,
-            RewardMoments.DemoXp,
+            MapDispatchDemo.Xp,
             RewardMoments.DemoLevel,
             "demo",
             "demo");

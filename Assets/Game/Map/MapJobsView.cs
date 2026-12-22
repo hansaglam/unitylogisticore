@@ -101,6 +101,9 @@ namespace LogistiCore.Map
         Image _detailCloseIcon;
         Button _accept;
         Button _result;
+        readonly Button[] _rowClaim = new Button[MaxRows];
+        readonly Text[] _rowClaimText = new Text[MaxRows];
+        readonly string[] _rowClaimId = new string[MaxRows];
         Text _resultLabel;
         Text _acceptLabel;
         Button _startHold;
@@ -345,7 +348,69 @@ namespace LogistiCore.Map
         {
             return item.DeliveryStatus == MapJobDeliveryStatus.Completed
                 && !string.IsNullOrEmpty(item.DeliveryId)
-                && MapRoadDeliveryStore.Current.TryGetCompleted(item.DeliveryId, out _);
+                && MapDispatch.Road.TryGetCompleted(item.DeliveryId, out _);
+        }
+
+        /// <summary>The detail's main button: collects an arrived delivery's reward, else shows a finished one's result.</summary>
+        void TapResult()
+        {
+            var snapshot = Jobs;
+            if (snapshot.TryGet(snapshot.SelectedId, out var selected) && MapDeliveryClaim.IsArrived(selected.DeliveryId))
+                MapDeliveryClaim.TryClaim(selected.DeliveryId);
+            else
+                TryShowResult();
+        }
+
+        void ClaimRow(int index)
+        {
+            MapDeliveryClaim.TryClaim(_rowClaimId[index]);
+        }
+
+        internal Button RowClaimButton(int index)
+        {
+            return _rowClaim[index] != null && _rowClaim[index].gameObject.activeInHierarchy ? _rowClaim[index] : null;
+        }
+
+        /// <summary>
+        /// An arrived delivery's card grows by one line: "Arrived" (or why the last try gave nothing) and the amber
+        /// "Collect reward". Returns the height it adds.
+        /// </summary>
+        float LayoutRowClaim(int index, JobsType type, float top, float left, float pad, float unit)
+        {
+            var id = _rowClaimId[index] ?? "";
+            var show = id.Length > 0;
+            if (_rowClaim[index] == null)
+            {
+                if (!show)
+                    return 0f;
+                var slot = index;
+                _rowClaim[index] = UiButtons.Primary(_rows[index].transform, "ManagementJobsRowClaim" + index, unit);
+                _rowClaim[index].onClick.AddListener(() => ClaimRow(slot));
+                _rowClaimText[index] = UiGlass.Label(_rows[index].transform, "ClaimState", UiType.Secondary, unit);
+            }
+
+            // The panel's unit can change under it (compact and expanded, another screen).
+            _rowClaim[index] = UiButtons.AtUnit(_rowClaim[index], unit);
+            _rowClaim[index].gameObject.SetActive(show);
+            _rowClaimText[index].gameObject.SetActive(show);
+            if (!show)
+                return 0f;
+            var face = _rowClaim[index].GetComponent<UiButtonFace>();
+            MapArrivalCopy.Button(face, id, Line);
+            var row = (RectTransform)_rows[index].transform;
+            var height = UiMetrics.PrimaryHeight * unit;
+            var width = Mathf.Min(row.rect.width * 0.6f, Mathf.Max(132f * unit, face.Label.preferredWidth + 28f * unit));
+            PlaceRight((RectTransform)_rowClaim[index].transform, pad, top, width, height);
+            UiButtons.FillHeight(_rowClaim[index]);
+            var state = _rowClaimText[index];
+            var message = Line(MapDeliveryClaim.MessageFor(id));
+            state.text = message.Length > 0 ? message : Line(OpsContent.RouteArrivalReady);
+            state.color = message.Length > 0 ? MapDispatchCopy.ErrorColor : MapHudPalette.Cyan;
+            state.fontSize = type.Support;
+            state.alignment = TextAnchor.MiddleLeft;
+            state.horizontalOverflow = HorizontalWrapMode.Wrap;
+            PlaceTop(state.rectTransform, left, top, height, width + pad);
+            return height + pad;
         }
         public bool AcceptInteractable => _accept != null && _accept.gameObject.activeInHierarchy && _accept.interactable;
         public string AcceptText => _acceptLabel != null && AcceptVisible ? _acceptLabel.text : string.Empty;
@@ -676,6 +741,8 @@ namespace LogistiCore.Map
             MapDispatch.Changed += OnJobsApplied;
             MapDispatchDemo.Changed -= OnJobsApplied;
             MapDispatchDemo.Changed += OnJobsApplied;
+            MapDeliveryClaim.Changed -= OnJobsApplied;
+            MapDeliveryClaim.Changed += OnJobsApplied;
             MapRoadEventsStore.Changed -= OnJobsApplied;
             MapRoadEventsStore.Changed += OnJobsApplied;
             // Ş11: the new-city bonus line follows the city state.
@@ -698,6 +765,7 @@ namespace LogistiCore.Map
             MapRoadDeliveriesRead.Applied -= OnJobsApplied;
             MapDispatch.Changed -= OnJobsApplied;
             MapDispatchDemo.Changed -= OnJobsApplied;
+            MapDeliveryClaim.Changed -= OnJobsApplied;
             MapRoadEventsStore.Changed -= OnJobsApplied;
             if (MapDispatch.SoundAnchor == this)
                 MapDispatch.SoundAnchor = null;
@@ -1990,7 +2058,8 @@ namespace LogistiCore.Map
                 UiShapes.Round(_rowMark[index], UiShapes.Fill(), 1.5f * unit);
             }
 
-            return Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
+            var rowHeight = Mathf.Max(_touch, pad + titleH + gap + metaH + pad);
+            return rowHeight + LayoutRowClaim(index, type, rowHeight, left, pad, unit);
         }
 
         /// <summary>
@@ -3058,7 +3127,7 @@ namespace LogistiCore.Map
             _acceptDress = UiButtonDress.Primary(_accept, _acceptLabel);
             _accept.gameObject.SetActive(false);
             _result = Action(_detail, "ManagementJobsResult", font, out _resultLabel, false);
-            _result.onClick.AddListener(() => TryShowResult());
+            _result.onClick.AddListener(TapResult);
             _resultDress = UiButtonDress.Primary(_result, _resultLabel);
             _result.gameObject.SetActive(false);
             _startHold = Action(_detail, "ManagementJobsStartHold", font, out _startHoldLabel);
@@ -3171,6 +3240,7 @@ namespace LogistiCore.Map
 
                 _rows[i].gameObject.SetActive(true);
                 _rowIds[i] = item.ContractId;
+                _rowClaimId[i] = MapDeliveryClaim.IsArrived(item.DeliveryId) ? item.DeliveryId : "";
                 _rowTitleFull[i] = RouteCopy(item);
                 _rowMetaFull[i] = RowMeta(item);
                 _rowTitle[i].text = _rowTitleFull[i];
@@ -3261,10 +3331,11 @@ namespace LogistiCore.Map
 
             if (_result != null)
             {
-                var showResult = !showAccept && HasResult(selected);
+                var arrived = MapDeliveryClaim.IsArrived(selected.DeliveryId);
+                var showResult = arrived || (!showAccept && HasResult(selected));
                 _result.gameObject.SetActive(showResult);
-                _result.interactable = showResult;
-                _resultLabel.text = Line(OpsContent.JobsResult);
+                _result.interactable = showResult && !(arrived && MapDeliveryClaim.Busy);
+                _resultLabel.text = Line(arrived ? MapDeliveryClaim.ButtonKey(selected.DeliveryId) : OpsContent.JobsResult);
             }
 
             if (_startHold != null)
@@ -3863,6 +3934,9 @@ namespace LogistiCore.Map
                 if (_rows[i] != null)
                     _rows[i].onClick.RemoveAllListeners();
                 _rows[i] = null;
+                _rowClaim[i] = null;
+                _rowClaimText[i] = null;
+                _rowClaimId[i] = "";
                 _rowTitle[i] = null;
                 _rowMeta[i] = null;
                 _rowCold[i] = null;

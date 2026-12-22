@@ -191,6 +191,14 @@ namespace LogistiCore.Localization
         public const string ResultDuration = "ops.result.duration";
         public const string ResultCompanyScore = "ops.result.company_score";
         public const string ResultContinue = "ops.result.continue";
+        // Collecting a delivery's reward (22 Dec).
+        public const string ClaimArrived = "ops.claim.arrived";
+        public const string ClaimCollect = "ops.claim.collect";
+        public const string ClaimWaiting = "ops.claim.waiting";
+        public const string ClaimShow = "ops.claim.show";
+        public const string ClaimLost = "ops.claim.lost";
+        public const string ClaimChecking = "ops.claim.checking";
+        public const string ClaimNewJob = "ops.claim.new_job";
         public const string JobsResult = "ops.jobs.result";
         public const string ResultNet = "ops.result.net";
         public const string ResultGross = "ops.result.gross";
@@ -873,6 +881,13 @@ namespace LogistiCore.Localization
             ResultDuration,
             ResultCompanyScore,
             ResultContinue,
+            ClaimArrived,
+            ClaimCollect,
+            ClaimWaiting,
+            ClaimShow,
+            ClaimLost,
+            ClaimChecking,
+            ClaimNewJob,
             JobsResult,
             ResultNet,
             ResultGross,
@@ -1558,6 +1573,13 @@ namespace LogistiCore.Localization
             new Line(ResultDuration, "Trip time", "Yolculuk süresi", "Fahrtzeit"),
             new Line(ResultCompanyScore, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(ResultContinue, "Continue", "Devam", "Weiter"),
+            new Line(ClaimArrived, "{0} arrived in {1}", "{0} {1} vardı", "{0} ist in {1} angekommen"),
+            new Line(ClaimCollect, "Collect reward", "Ödülü al", "Belohnung holen"),
+            new Line(ClaimWaiting, "{0} rewards waiting", "{0} ödül bekliyor", "{0} Belohnungen warten"),
+            new Line(ClaimShow, "View jobs", "İşlere git", "Zu den Aufträgen"),
+            new Line(ClaimLost, "No answer. Tap again; it is never paid twice.", "Yanıt gelmedi. Yeniden dokun, iki kez ödenmez.", "Keine Antwort. Tippe erneut, es wird nie doppelt gezahlt."),
+            new Line(ClaimChecking, "Checking…", "Kontrol ediliyor…", "Wird geprüft…"),
+            new Line(ClaimNewJob, "Find a new job", "Yeni iş bul", "Neuen Auftrag finden"),
             new Line(JobsResult, "View result", "Sonucu gör", "Ergebnis ansehen"),
             new Line(ResultNet, "Net earnings", "Net kazanç", "Nettoertrag"),
             new Line(ResultGross, "Gross reward", "Brüt ödül", "Bruttovergütung"),

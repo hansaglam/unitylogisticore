@@ -156,6 +156,12 @@ namespace LogistiCore.Backend
         /// The command payload shape for <paramref name="callable"/>: exactly the contract's fields, every id a safe
         /// id. Used by the command session and the Functions adapter before anything is sent.
         /// </summary>
+        /// <summary>claimDeliveryReward carries the delivery's id and nothing else.</summary>
+        public static Dictionary<string, object> ClaimDeliveryPayload(string deliveryId)
+        {
+            return new Dictionary<string, object> { { "deliveryId", deliveryId } };
+        }
+
         public static bool TryValidateCommandPayload(string callable, IDictionary payload)
         {
             if (payload == null)
@@ -193,6 +199,8 @@ namespace LogistiCore.Backend
                         && SafeId(payload, "deliveryId")
                         && TryString(Get(payload, "routeId"), out var reroute)
                         && ClientRouteIds.IsRerouteRouteId(reroute);
+                case ClientCallableCatalog.ClaimDeliveryReward:
+                    return payload.Count == 1 && SafeId(payload, "deliveryId");
                 default:
                     return false;
             }

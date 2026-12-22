@@ -153,9 +153,13 @@ namespace LogistiCore.Map
             MapDeliverySettlement settlement = default,
             bool coldChain = false,
             int companyScoreDelta = NoCompanyScore,
-            MapRouteDelay[] delays = null)
+            MapRouteDelay[] delays = null,
+            string cityBonusCityId = "",
+            string cityBonus = "")
         {
             _delays = delays;
+            CityBonusCityId = cityBonusCityId ?? "";
+            CityBonus = cityBonus ?? "";
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
             OriginCityId = originCityId ?? "";
@@ -177,6 +181,20 @@ namespace LogistiCore.Map
 
         /// <summary>The road events that moved this delivery's arrival (<c>plan.delays[]</c>, backend values).</summary>
         public MapRouteDelay[] Delays => _delays ?? NoDelays;
+
+        /// <summary>The new city whose first delivery bonus this claim paid; empty without one.</summary>
+        public string CityBonusCityId { get; }
+
+        /// <summary>That bonus, minor units in <see cref="Currency"/>: paid beside the net reward, not inside it.</summary>
+        public string CityBonus { get; }
+
+        /// <summary>True when the claim's answer carried a new city bonus (getMyDeliveries rows never do).</summary>
+        public bool HasCityBonus => TryAmount(CityBonus, Scale, out var amount) && amount > 0m;
+
+        public string CityBonusText(CultureInfo culture)
+        {
+            return HasCityBonus ? MoneyText(CityBonus, Currency, Scale, culture) : LocalizedFormatting.Missing;
+        }
 
         /// <summary>No Company Score contribution (the backend sent none).</summary>
         public const int NoCompanyScore = -1;

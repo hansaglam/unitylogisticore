@@ -232,6 +232,8 @@ namespace LogistiCore.Map
 
         static void Notify()
         {
+            // Before the views: which rewards wait is settled when they repaint.
+            MapDeliveryClaim.RoadApplied();
             var handler = Applied;
             if (handler != null)
                 handler();

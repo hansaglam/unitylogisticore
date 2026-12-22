@@ -2306,6 +2306,34 @@ MonoBehaviour:
     m_Localized: "Everything at the facility is done for today."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385543
+    m_Localized: '{0} arrived in {1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385544
+    m_Localized: Collect reward
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385545
+    m_Localized: '{0} rewards waiting'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385546
+    m_Localized: View jobs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385547
+    m_Localized: No answer. Tap again; it is never paid twice.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385548
+    m_Localized: "Checking\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385549
+    m_Localized: Find a new job
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

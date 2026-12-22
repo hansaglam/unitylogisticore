@@ -46,6 +46,7 @@ namespace LogistiCore.UI
         public const string CellName = "Cell";
         public const string CellLineName = "CellLine";
         public const string VeilName = "SwitchVeil";
+        public const string RewardMarkName = "RewardMark";
 
         readonly Button[] _buttons = new Button[AppNavigation.TabCount];
         readonly Image[] _icons = new Image[AppNavigation.TabCount];
@@ -77,6 +78,13 @@ namespace LogistiCore.UI
         int _leaveFrame;
         bool _leaveAsked;
         Image _veil;
+        Image _mark;
+        Text _markText;
+        int _markCount;
+        float _unit = 1f;
+
+        /// <summary>How many delivery rewards the Jobs tab's mark shows waiting; 0 hides it.</summary>
+        internal int RewardMark => _mark != null && _mark.gameObject.activeSelf ? _markCount : 0;
 
         /// <summary>The lit tab: the one a tap is leaving for while its screen loads, else the screen's own.</summary>
         public AppTab Active => _leaving != AppTab.None ? _leaving : _activeSource != null ? _activeSource() : _active;
@@ -359,6 +367,39 @@ namespace LogistiCore.UI
             ApplyCurrentScreen();
             if (!_paintedOnce || Active != _painted)
                 Paint();
+            if (_applied && _markCount != MapDeliveryClaim.Count)
+                PaintRewardMark();
+        }
+
+        /// <summary>The amber mark at the Jobs icon's corner: the number of rewards waiting to be collected.</summary>
+        internal void PaintRewardMark()
+        {
+            const float size = 16f;
+            _markCount = MapDeliveryClaim.Count;
+            var icon = _icons[(int)AppTab.Contracts];
+            if (icon == null || (_mark == null && _markCount == 0))
+                return;
+            if (_mark == null)
+            {
+                _mark = UiGlass.Plate(icon.transform, RewardMarkName, MapHudPalette.Amber, size * 0.5f, _unit, false);
+                _markText = UiGlass.Label(_mark.transform, "Count", UiType.BadgeStrong, _unit);
+                _markText.color = MapHudPalette.AmberInk;
+                _markText.alignment = TextAnchor.MiddleCenter;
+                OverlayWidgets.Stretch(_markText.rectTransform);
+            }
+
+            _mark.gameObject.SetActive(_markCount > 0);
+            if (_markCount == 0)
+                return;
+            UiShapes.Round(_mark, UiShapes.Fill(), size * 0.5f * _unit);
+            var rect = _mark.rectTransform;
+            rect.anchorMin = Vector2.one;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(3f * _unit, -4f * _unit);
+            rect.sizeDelta = new Vector2(size * _unit, size * _unit);
+            _markText.fontSize = UiType.BadgeStrong.FontSize(_unit);
+            _markText.text = _markCount > 9 ? "9+" : _markCount.ToString(LocaleService.CurrentCulture);
         }
 
         void ApplyCurrentScreen()
@@ -563,6 +604,8 @@ namespace LogistiCore.UI
             _screenHeight = screenHeight;
             _safe = safeArea;
             _applied = true;
+            _unit = unit;
+            PaintRewardMark();
             transform.SetAsLastSibling();
             RaiseOpenOverlays(transform.parent);
             Paint();

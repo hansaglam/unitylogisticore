@@ -2309,6 +2309,34 @@ MonoBehaviour:
     m_Localized: "Tesiste bug\u00fcnl\u00fck i\u015f bitti."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385543
+    m_Localized: "{0} {1} vard\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385544
+    m_Localized: "\xD6d\xFCl\xFC al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385545
+    m_Localized: "{0} \xF6d\xFCl bekliyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385546
+    m_Localized: "\u0130\u015Flere git"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385547
+    m_Localized: "Yan\u0131t gelmedi. Yeniden dokun, iki kez \xF6denmez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385548
+    m_Localized: "Kontrol ediliyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385549
+    m_Localized: "Yeni i\u015F bul"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
