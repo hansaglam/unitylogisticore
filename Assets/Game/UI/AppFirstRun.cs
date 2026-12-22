@@ -42,6 +42,22 @@ namespace LogistiCore.UI
         WaitSignIn = 8
     }
 
+    /// <summary>What the welcome does with a sign-in's result (<see cref="AppFirstRun.AfterWelcomeSignIn"/>).</summary>
+    public enum WelcomeAfterSignIn
+    {
+        /// <summary>Signed in: the welcome is seen and closes; the first run waits for the session.</summary>
+        Close = 0,
+
+        /// <summary>No Firebase app in this build (the demo): the welcome is seen and closes, no session is coming.</summary>
+        CloseWithoutSession = 1,
+
+        /// <summary>The sign-in failed: the welcome stays, unseen, with the "try again" line.</summary>
+        StayWithError = 2,
+
+        /// <summary>The player cancelled the provider's sheet: the welcome stays, unseen, with no line.</summary>
+        StayQuiet = 3
+    }
+
     /// <summary>What the first run knows this frame (<see cref="AppFirstRun.Next(AppFirstRunFacts)"/>).</summary>
     public struct AppFirstRunFacts
     {
@@ -177,6 +193,19 @@ namespace LogistiCore.UI
         {
             return step == FirstRunStep.Welcome || step == FirstRunStep.Company
                 || step == FirstRunStep.Headquarters || step == FirstRunStep.Guide;
+        }
+
+        /// <summary>
+        /// Pure: what the welcome does after "Continue as guest" (<paramref name="guest"/>) or an Apple or Google
+        /// sign-in answers. (A provider's account collision is the player's own choice, handled before this.)
+        /// </summary>
+        internal static WelcomeAfterSignIn AfterWelcomeSignIn(bool guest, AccountSignInOutcome outcome)
+        {
+            if (guest)
+                return outcome == AccountSignInOutcome.Unavailable ? WelcomeAfterSignIn.CloseWithoutSession : WelcomeAfterSignIn.Close;
+            if (outcome == AccountSignInOutcome.SignedIn || outcome == AccountSignInOutcome.Linked)
+                return WelcomeAfterSignIn.Close;
+            return outcome == AccountSignInOutcome.Cancelled ? WelcomeAfterSignIn.StayQuiet : WelcomeAfterSignIn.StayWithError;
         }
 
         /// <summary>

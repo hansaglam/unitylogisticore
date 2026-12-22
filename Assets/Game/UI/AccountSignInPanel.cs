@@ -234,9 +234,25 @@ namespace LogistiCore.UI
             _busy = false;
             if (this == null)
                 return;
-            _statusKey = string.Empty;
-            FinishWelcome(result.Outcome != AccountSignInOutcome.Unavailable);
-            SetOpen(false);
+            Apply(AppFirstRun.AfterWelcomeSignIn(true, result.Outcome));
+        }
+
+        /// <summary>Closes (seen) or stays (unseen, with the retry line or none) as <see cref="AppFirstRun.AfterWelcomeSignIn"/> says.</summary>
+        void Apply(WelcomeAfterSignIn after)
+        {
+            switch (after)
+            {
+                case WelcomeAfterSignIn.Close:
+                case WelcomeAfterSignIn.CloseWithoutSession:
+                    _statusKey = string.Empty;
+                    FinishWelcome(after == WelcomeAfterSignIn.Close);
+                    SetOpen(false);
+                    return;
+                default:
+                    _statusKey = after == WelcomeAfterSignIn.StayWithError ? ShellContent.SignInFailed : string.Empty;
+                    Paint();
+                    return;
+            }
         }
 
         /// <summary>The welcome is seen; with a session coming (not the demo's guest), the first run waits for it.</summary>

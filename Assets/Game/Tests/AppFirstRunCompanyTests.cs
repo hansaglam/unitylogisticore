@@ -1,3 +1,4 @@
+using LogistiCore.Backend;
 using LogistiCore.Map;
 using LogistiCore.UI;
 using NUnit.Framework;
@@ -136,6 +137,29 @@ namespace LogistiCore.Tests
             Assert.IsFalse(AppMoments.SignInPending(true, CompanySetupStep.EnsureIdentity), "setup has it: its own hold takes over");
             Assert.IsFalse(AppMoments.SignInPending(true, CompanySetupStep.NeedName));
             Assert.IsFalse(AppMoments.SignInPending(false, CompanySetupStep.Idle), "no sign-in chosen (the demo, a later launch)");
+        }
+
+        /// <summary>
+        /// Owner's run of 36ee2fe: no anonymous user reached the Auth emulator, yet the welcome closed as seen and the
+        /// guide came. A failed sign-in (guest, Apple or Google) keeps the welcome, unseen, with "Giriş yapılamadı.
+        /// Tekrar dene." (shell.account.sign_in_failed, en/tr/de); only the demo build without Firebase closes it.
+        /// </summary>
+        [Test]
+        public void AFailedSignIn_KeepsTheWelcomeWithTheRetryLine()
+        {
+            Assert.AreEqual(WelcomeAfterSignIn.StayWithError, AppFirstRun.AfterWelcomeSignIn(true, AccountSignInOutcome.Failed),
+                "the guest's anonymous sign-in failed");
+            Assert.AreEqual(WelcomeAfterSignIn.StayWithError, AppFirstRun.AfterWelcomeSignIn(true, AccountSignInOutcome.Cancelled),
+                "nobody cancels a guest: treat as failed");
+            Assert.AreEqual(WelcomeAfterSignIn.Close, AppFirstRun.AfterWelcomeSignIn(true, AccountSignInOutcome.SignedIn));
+            Assert.AreEqual(WelcomeAfterSignIn.CloseWithoutSession, AppFirstRun.AfterWelcomeSignIn(true, AccountSignInOutcome.Unavailable),
+                "the demo without Firebase plays on as before");
+
+            Assert.AreEqual(WelcomeAfterSignIn.StayWithError, AppFirstRun.AfterWelcomeSignIn(false, AccountSignInOutcome.Failed));
+            Assert.AreEqual(WelcomeAfterSignIn.StayWithError, AppFirstRun.AfterWelcomeSignIn(false, AccountSignInOutcome.Unavailable));
+            Assert.AreEqual(WelcomeAfterSignIn.StayQuiet, AppFirstRun.AfterWelcomeSignIn(false, AccountSignInOutcome.Cancelled));
+            Assert.AreEqual(WelcomeAfterSignIn.Close, AppFirstRun.AfterWelcomeSignIn(false, AccountSignInOutcome.SignedIn));
+            Assert.AreEqual(WelcomeAfterSignIn.Close, AppFirstRun.AfterWelcomeSignIn(false, AccountSignInOutcome.Linked));
         }
 
         [Test]
