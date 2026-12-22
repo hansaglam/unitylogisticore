@@ -101,6 +101,42 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// The Ops table keeps no digits outside "{n}" placeholders (MapFleetPanelTests, MapJobsPanelTests and
+        /// MapWarehousePanelTests scan every Ops key). The length reasons get the contract's 3 and 20 as an argument.
+        /// </summary>
+        [Test]
+        public void LengthReasons_TakeTheLimitAsAnArgument_AndTheCopyHasNoDigits()
+        {
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            var shortLine = Line(OpsContent.SetupNameTooShort);
+            var longLine = Line(OpsContent.SetupNameTooLong);
+            Assert.AreEqual("Ad en az 3 karakter olmalı.", CompanyNamePanel.ReasonText(OpsContent.SetupNameTooShort, shortLine.Turkish, culture), "the owner's wording");
+            Assert.AreEqual("Ad en fazla 20 karakter olabilir.", CompanyNamePanel.ReasonText(OpsContent.SetupNameTooLong, longLine.Turkish, culture));
+            Assert.AreEqual("The name needs at least 3 characters.", CompanyNamePanel.ReasonText(OpsContent.SetupNameTooShort, shortLine.English, culture));
+            Assert.AreEqual("Der Name darf höchstens 20 Zeichen haben.", CompanyNamePanel.ReasonText(OpsContent.SetupNameTooLong, longLine.German, culture));
+            Assert.AreEqual("Bu ad kullanılamaz.", CompanyNamePanel.ReasonText(OpsContent.SetupNameBlocked, Line(OpsContent.SetupNameBlocked).Turkish, culture));
+
+            foreach (var line in OpsContent.Lines)
+            {
+                if (!line.Key.StartsWith("ops.setup.", StringComparison.Ordinal))
+                    continue;
+                foreach (var text in new[] { line.English, line.Turkish, line.German })
+                {
+                    var inPlaceholder = false;
+                    foreach (var c in text)
+                    {
+                        if (c == '{')
+                            inPlaceholder = true;
+                        else if (c == '}')
+                            inPlaceholder = false;
+                        else if (!inPlaceholder)
+                            Assert.IsFalse(char.IsDigit(c), line.Key + ": " + text);
+                    }
+                }
+            }
+        }
+
         [Test]
         public void Mode_FollowsTheSetup()
         {

@@ -2115,11 +2115,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000052
-    m_Localized: "Der Name braucht mindestens 3 Zeichen."
+    m_Localized: "Der Name braucht mindestens {0} Zeichen."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000053
-    m_Localized: "Der Name darf h\xF6chstens 20 Zeichen haben."
+    m_Localized: "Der Name darf h\xF6chstens {0} Zeichen haben."
     m_Metadata:
       m_Items: []
   - m_Id: 15990000000000054

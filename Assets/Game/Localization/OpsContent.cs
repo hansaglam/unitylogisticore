@@ -1686,8 +1686,8 @@ namespace LogistiCore.Localization
             new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
             new Line(SetupFailed, "Setup didn't finish. Check your connection and try again.", "Kurulum tamamlanamadı. Bağlantını kontrol edip tekrar dene.", "Die Einrichtung ist nicht fertig geworden. Prüfe deine Verbindung und versuche es erneut."),
             new Line(SetupRetry, "Try again", "Tekrar dene", "Erneut versuchen"),
-            new Line(SetupNameTooShort, "The name needs at least 3 characters.", "Ad en az 3 karakter olmalı.", "Der Name braucht mindestens 3 Zeichen."),
-            new Line(SetupNameTooLong, "The name can have at most 20 characters.", "Ad en fazla 20 karakter olabilir.", "Der Name darf höchstens 20 Zeichen haben."),
+            new Line(SetupNameTooShort, "The name needs at least {0} characters.", "Ad en az {0} karakter olmalı.", "Der Name braucht mindestens {0} Zeichen."),
+            new Line(SetupNameTooLong, "The name can have at most {0} characters.", "Ad en fazla {0} karakter olabilir.", "Der Name darf höchstens {0} Zeichen haben."),
             new Line(SetupNameInvalidCharacters, "Letters, digits and spaces only.", "Yalnız harf, rakam ve boşluk.", "Nur Buchstaben, Ziffern und Leerzeichen."),
             new Line(SetupNameBlocked, "This name can't be used.", "Bu ad kullanılamaz.", "Dieser Name kann nicht verwendet werden."),
         };

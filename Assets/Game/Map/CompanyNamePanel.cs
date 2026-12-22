@@ -83,6 +83,14 @@ namespace LogistiCore.Map
         /// </summary>
         public const int FieldCharacterLimit = 64;
 
+        /// <summary>
+        /// COMPANY_CONTRACT's fixed name length (3–20 code points, feature/sirket-adi), shown in the too-short and
+        /// too-long reasons. Display only: the backend does not send the limits, the copy keeps no digits (the Ops
+        /// table's rule) and the backend alone decides whether a name is valid.
+        /// </summary>
+        public const int ContractMinLength = 3;
+        public const int ContractMaxLength = 20;
+
         public enum Mode
         {
             Name = 0,
@@ -192,6 +200,19 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>Pure: a reason's line from its template; the two length reasons get the contract's limit.</summary>
+        internal static string ReasonText(string key, string template, System.Globalization.CultureInfo culture)
+        {
+            // Pure (no OverlayWidgets: its colours need the engine); the same "{0}" fill as OverlayWidgets.Format.
+            if (string.IsNullOrEmpty(template))
+                return string.Empty;
+            if (key == OpsContent.SetupNameTooShort)
+                return template.Replace("{0}", ContractMinLength.ToString("N0", culture));
+            if (key == OpsContent.SetupNameTooLong)
+                return template.Replace("{0}", ContractMaxLength.ToString("N0", culture));
+            return template;
+        }
+
         /// <summary>Pure: what the card shows for the setup's state.</summary>
         internal static Mode ModeFor(bool failed, CompanySetupStep step, bool inFlight)
         {
@@ -282,7 +303,7 @@ namespace LogistiCore.Map
             }
             else
             {
-                _status.text = reason.Length > 0 ? Lookup(reason) : string.Empty;
+                _status.text = reason.Length > 0 ? ReasonText(reason, Lookup(reason), LocaleService.CurrentCulture) : string.Empty;
                 _status.color = MapHudPalette.Warn;
             }
 
