@@ -308,22 +308,22 @@ namespace LogistiCore.Tests
         public void Accept_DemoSuccessWithoutAFreeTruckAndDriverStaysOnTheTruckAndDriverStep()
         {
             MapDispatchDemo.Begin();
-            // Both demo trucks and drivers are on the road, so the picker finds neither for the next job.
+            // Accepted while a truck was free; then both demo trucks and drivers leave on other jobs. (Owner, 23 Dec: with
+            // none free the accept itself is refused, MapFleetJobsTests.)
+            Assert.IsTrue(MapDispatch.TryAccept(MapDispatchDemo.JobYalova));
             Depart(MapDispatchDemo.JobKayseri);
             Depart(MapDispatchDemo.JobAntalya);
             var view = JobsView(420f);
+            view.SetCategory(MapJobCategory.Active);
             view.Select(MapDispatchDemo.JobYalova);
             var card = view.RouteCard;
-            Assert.IsTrue(card.StepCurrent(0));
-
-            Assert.IsTrue(view.TryAccept(), "the demo accept is sent");
             Assert.AreEqual(MapJobContractStatus.Accepted, Job(MapDispatchDemo.JobYalova).ContractStatus);
             Assert.IsEmpty(MapJobsEquipmentSelection.TruckId, "no free truck to pick");
-            Assert.IsNull(view.AcceptFollow, "the move happened");
             Assert.IsTrue(card.StepCurrent(1), "the truck & driver step is current");
             Assert.IsFalse(card.StepCurrent(2));
             Assert.IsFalse(card.CrewVisible, "no summary without a picked truck and driver");
             Assert.GreaterOrEqual(view.EquipmentTop, 0f, "the picker is shown");
+            view.OnStepTapped(1);
             var moved = view.DetailScrollY;
 
             // The same place the player reaches by tapping the step tab.

@@ -2359,6 +2359,26 @@ MonoBehaviour:
     m_Key: ops.shop.see_fleet
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385557
+    m_Key: ops.jobs.equipment.on_road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385558
+    m_Key: ops.jobs.equipment.unsuited
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385559
+    m_Key: ops.jobs.no_free_truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385560
+    m_Key: ops.jobs.no_free_driver
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385561
+    m_Key: ops.jobs.equipment.busy
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

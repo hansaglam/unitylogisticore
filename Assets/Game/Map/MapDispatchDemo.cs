@@ -468,6 +468,20 @@ namespace LogistiCore.Map
             return false;
         }
 
+        /// <summary>The demo server's eligibleAssets: every free truck and driver of the demo company, bought ones too.</summary>
+        static MapJobCandidate[] Free()
+        {
+            var free = new List<MapJobCandidate>();
+            var assets = Fleet.Assets;
+            for (var i = 0; i < assets.Length; i++)
+            {
+                if (!AssetBusy(assets[i].AssetId))
+                    free.Add(new MapJobCandidate(assets[i].AssetId, assets[i].Kind));
+            }
+
+            return free.ToArray();
+        }
+
         static string Iso(DateTime utc)
         {
             return utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
@@ -540,6 +554,19 @@ namespace LogistiCore.Map
                     return;
                 }
 
+                // The server's rule: at least one free truck, then one free driver.
+                if (Array.FindIndex(Free(), asset => asset.Kind == MapFleetKind.Truck) < 0)
+                {
+                    done(MapDispatchResult.Failure("NO_AVAILABLE_TRUCK"));
+                    return;
+                }
+
+                if (Array.FindIndex(Free(), asset => asset.Kind == MapFleetKind.Driver) < 0)
+                {
+                    done(MapDispatchResult.Failure("NO_AVAILABLE_DRIVER"));
+                    return;
+                }
+
                 state.Accepted = true;
                 state.Route = route;
                 _category = MapJobCategory.Active;
@@ -564,9 +591,17 @@ namespace LogistiCore.Map
                     return;
                 }
 
+                var fleet = Fleet;
+                if (!fleet.TryGet(truckId, out var truck) || truck.Kind != MapFleetKind.Truck
+                    || !fleet.TryGet(driverId, out var driver) || driver.Kind != MapFleetKind.Driver)
+                {
+                    done(MapDispatchResult.Failure("CONTRACT_INELIGIBLE"));
+                    return;
+                }
+
                 if (AssetBusy(truckId) || AssetBusy(driverId))
                 {
-                    done(MapDispatchResult.Failure("ASSET_UNAVAILABLE"));
+                    done(MapDispatchResult.Failure("EQUIPMENT_BUSY"));
                     return;
                 }
 
@@ -704,7 +739,8 @@ namespace LogistiCore.Map
                     Job.Routes[0].Km,
                     new MapRouteRef(Job.Routes[0].Nodes, Job.Routes[0].Edges),
                     options,
-                    Accepted ? Route.Id : "");
+                    Accepted ? Route.Id : "",
+                    Started || Claimed ? new MapJobCandidate[0] : Free());
             }
 
             public MapRoadDeliveryItem Delivery(DateTime now)

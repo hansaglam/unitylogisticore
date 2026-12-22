@@ -393,6 +393,8 @@ namespace LogistiCore.Map
         /// <summary>The celebration's main button: the open jobs, for the new truck.</summary>
         public void FindJob()
         {
+            if (MapShopPurchase.TryReceipt(out var receipt))
+                MapJobsEquipmentSelection.Prefer(receipt.TruckId, receipt.DriverId);
             MapShopPurchase.Dismiss();
             var shell = GetComponentInParent<MapCommandShell>();
             if (shell != null)

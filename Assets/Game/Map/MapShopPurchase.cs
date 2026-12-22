@@ -351,6 +351,8 @@ namespace LogistiCore.Map
             Celebrate(receipt);
             // The balance is the server's to say. The Company screen reads the score and the daily quests each time it opens.
             MapCompanyEconomyRead.RequestTrustedRefresh();
+            // The new truck and driver join the jobs' lists of who can go.
+            MapJobsContractsRead.RequestTrustedRefresh();
             MapAcquisitionOffersRead.OpenShop();
         }
 

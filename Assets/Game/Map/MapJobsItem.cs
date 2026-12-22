@@ -44,8 +44,10 @@ namespace LogistiCore.Map
             int distanceKm = NoDistance,
             MapRouteRef route = default,
             MapRouteOption[] routeOptions = null,
-            string selectedRouteId = "")
+            string selectedRouteId = "",
+            MapJobCandidate[] eligible = null)
         {
+            Eligible = eligible;
             ContractId = contractId ?? "";
             ContractStatus = contractStatus;
             Expired = expired;
@@ -97,6 +99,36 @@ namespace LogistiCore.Map
         public string RequirementTrailer { get; }
         public MapJobCandidate[] Candidates { get; }
         public bool CandidatesPresent { get; }
+
+        /// <summary>
+        /// The free trucks and drivers the backend says can do this job, in its order; null when it did not say (then
+        /// only <see cref="Candidates"/> can be picked). The client never decides who fits.
+        /// </summary>
+        public MapJobCandidate[] Eligible { get; }
+        public bool EligiblePresent => Eligible != null;
+
+        public bool IsEligible(MapFleetKind kind, string assetId)
+        {
+            for (var i = 0; Eligible != null && i < Eligible.Length; i++)
+            {
+                if (Eligible[i].Kind == kind && Eligible[i].AssetId == assetId)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>The backend listed at least one free asset of the kind for this job.</summary>
+        public bool HasEligible(MapFleetKind kind)
+        {
+            for (var i = 0; Eligible != null && i < Eligible.Length; i++)
+            {
+                if (Eligible[i].Kind == kind)
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>Cold cargo (soğuk yük), the backend's contract flag. Shown as a label only.</summary>
         public bool ColdChain { get; }
@@ -158,6 +190,8 @@ namespace LogistiCore.Map
         {
             get
             {
+                if (EligiblePresent)
+                    return true;
                 return CandidatesPresent
                     && TryCandidate(MapFleetKind.Driver, out _)
                     && TryCandidate(MapFleetKind.Truck, out _)
@@ -253,7 +287,8 @@ namespace LogistiCore.Map
                 DistanceKm,
                 Route,
                 RouteOptions,
-                SelectedRouteId);
+                SelectedRouteId,
+                Eligible);
         }
 
         public bool TryCandidate(MapFleetKind kind, out MapJobCandidate candidate)

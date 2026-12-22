@@ -157,6 +157,8 @@ namespace LogistiCore.Map
             TrustedReadRequests++;
             MapJobsContractsRead.RequestTrustedRefresh();
             MapRoadDeliveriesRead.RequestTrustedRefresh();
+            // The truck and driver that left (or that another job took) show as out in the fleet and in the picker.
+            MapFleetStateRead.RequestTrustedRefresh();
             MapRoadEventsRead.RequestRefresh();
         }
 
@@ -216,6 +218,7 @@ namespace LogistiCore.Map
             _repick = "";
             _held = "";
             MapDispatchDemo.End();
+            MapJobsEquipmentSelection.ForgetPreferred();
             Notify();
         }
 
@@ -262,6 +265,20 @@ namespace LogistiCore.Map
             _repick = "";
             _held = "";
             MapJobsContractsRead.Applied -= TrustedJobsApplied;
+            MapJobsEquipmentSelection.ForgetPreferred();
+        }
+
+        /// <summary>
+        /// Why an accepted job cannot leave yet: no free truck or driver for it (the backend listed none), else that
+        /// the player still has to pick them.
+        /// </summary>
+        public static string NeedEquipmentKey(MapJobsItem item)
+        {
+            if (item.EligiblePresent && !item.HasEligible(MapFleetKind.Truck))
+                return OpsContent.JobsNoFreeTruck;
+            if (item.EligiblePresent && !item.HasEligible(MapFleetKind.Driver))
+                return OpsContent.JobsNoFreeDriver;
+            return OpsContent.RouteNeedEquipment;
         }
 
         /// <summary>Remembers the player's route for a contract; only an id the contract offers is kept.</summary>
@@ -400,7 +417,7 @@ namespace LogistiCore.Map
 
             if (!EquipmentReady(item))
             {
-                Fail(MapDispatchAction.Start, contractId, "", OpsContent.RouteNeedEquipment);
+                Fail(MapDispatchAction.Start, contractId, "", NeedEquipmentKey(item));
                 return false;
             }
 
@@ -412,8 +429,12 @@ namespace LogistiCore.Map
             var trailer = item.RequiresTrailer ? MapJobsEquipmentSelection.TrailerId : "";
             Begin(MapDispatchAction.Start, contractId);
             var gen = _generation;
-            Source.Start(contractId, truck, driver, trailer, routeId,
-                result => Complete(gen, MapDispatchAction.Start, contractId, result));
+            Source.Start(contractId, truck, driver, trailer, routeId, result =>
+            {
+                if (result.Ok && gen == _generation)
+                    MapJobsEquipmentSelection.Left(truck, driver);
+                Complete(gen, MapDispatchAction.Start, contractId, result);
+            });
             return true;
         }
 
@@ -661,7 +682,8 @@ namespace LogistiCore.Map
                     return MapDispatchResult.Failure("LIVE_HOLD");
                 if (outcome.Fault == ClientCallableFault.Timeout
                     || outcome.Fault == ClientCallableFault.NetworkUnavailable
-                    || outcome.Fault == ClientCallableFault.ServerUnavailable)
+                    // The server's own word ("that truck is on another job") is an answer; only silence is uncertain.
+                    || (outcome.Fault == ClientCallableFault.ServerUnavailable && !OpsContent.IsAnswer(outcome.DetailsCode)))
                     return MapDispatchResult.NoAnswer();
                 return MapDispatchResult.Failure(outcome.DetailsCode);
             }

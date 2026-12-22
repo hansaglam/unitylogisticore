@@ -2365,6 +2365,27 @@ MonoBehaviour:
     m_Localized: "Filoda g\xF6r"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385557
+    m_Localized: Yolda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385558
+    m_Localized: "Bu i\u015Fe uygun de\u011Fil"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385559
+    m_Localized: "Bo\u015Fta t\u0131r\u0131n yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385560
+    m_Localized: "Bo\u015Fta \u015Fof\xF6r\xFCn yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385561
+    m_Localized: "Bu t\u0131r ya da \u015Fof\xF6r ba\u015Fka i\u015Fte. Ba\u015Fkas\u0131n\u0131
+      se\xE7."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -591,7 +591,9 @@ namespace LogistiCore.Tests
                 {
                     var what = label + " row " + i + " (" + jobs.EquipmentNameLine(i) + ")";
                     var name = jobs.EquipmentNameLine(i);
-                    var icon = name == MapDispatchDemo.DriverNameA ? UiIcons.Driver : name == MapDispatchDemo.PlateA ? UiIcons.Truck : "";
+                    // Every free truck and driver of the company is a row (owner, 23 Dec), not only the suggested pair.
+                    var icon = name == MapDispatchDemo.DriverNameA || name == MapDispatchDemo.DriverNameB ? UiIcons.Driver
+                        : name == MapDispatchDemo.PlateA || name == MapDispatchDemo.PlateB ? UiIcons.Truck : "";
                     Assert.IsNotEmpty(icon, what + " is the demo's driver or truck");
                     Assert.IsTrue(jobs.EquipmentIcon(i).gameObject.activeInHierarchy, what + " shows its icon");
                     Assert.AreSame(UiIcons.Get(icon), jobs.EquipmentIcon(i).sprite, what + " icon");
@@ -614,8 +616,11 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(Contains(row, World(nameLabel.rectTransform)), what + " name in the card");
                     Assert.IsTrue(Contains(row, World(meta.rectTransform)), what + " state in the card");
                     Assert.GreaterOrEqual(World(nameLabel.rectTransform).xMin, World(jobs.EquipmentIcon(i).rectTransform).xMax, what + " the icon leads");
-                    if (i > 0)
+                    // Owner, 23 Dec: trucks on the left, drivers on the right; in its column a row is under the one before it.
+                    if (i > 0 && jobs.EquipmentIcon(i).sprite == jobs.EquipmentIcon(i - 1).sprite)
                         Assert.LessOrEqual(row.yMax, previous.yMin + 0.5f, what + " under the row before it");
+                    else if (i > 0)
+                        Assert.GreaterOrEqual(row.xMin, previous.xMax, what + " the drivers are right of the trucks");
                     previous = row;
 
                     var button = jobs.EquipmentSelectButton(i);

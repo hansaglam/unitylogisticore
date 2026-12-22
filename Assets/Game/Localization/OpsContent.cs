@@ -336,6 +336,11 @@ namespace LogistiCore.Localization
         public const string JobsEquipmentMismatch = "ops.jobs.equipment.mismatch";
         public const string JobsEquipmentSelect = "ops.jobs.equipment.select";
         public const string JobsEquipmentSelected = "ops.jobs.equipment.selected";
+        public const string JobsEquipmentOnRoad = "ops.jobs.equipment.on_road";
+        public const string JobsEquipmentUnsuited = "ops.jobs.equipment.unsuited";
+        public const string JobsNoFreeTruck = "ops.jobs.no_free_truck";
+        public const string JobsNoFreeDriver = "ops.jobs.no_free_driver";
+        public const string JobsEquipmentBusy = "ops.jobs.equipment.busy";
         public const string WarehousesLoading = "ops.warehouses.loading";
         public const string WarehousesEmpty = "ops.warehouses.empty";
         public const string WarehousesError = "ops.warehouses.error";
@@ -792,6 +797,11 @@ namespace LogistiCore.Localization
             JobsEquipmentMismatch,
             JobsEquipmentSelect,
             JobsEquipmentSelected,
+            JobsEquipmentOnRoad,
+            JobsEquipmentUnsuited,
+            JobsNoFreeTruck,
+            JobsNoFreeDriver,
+            JobsEquipmentBusy,
             WarehousesLoading,
             WarehousesEmpty,
             WarehousesError,
@@ -1392,7 +1402,12 @@ namespace LogistiCore.Localization
             new Line(JobsEquipmentAssigned, "On assignment", "Görevde", "Im Einsatz"),
             new Line(JobsEquipmentMismatch, "Type mismatch", "Tür uyuşmuyor", "Typ stimmt nicht"),
             new Line(JobsEquipmentSelect, "Select", "Seç", "Wählen"),
-            new Line(JobsEquipmentSelected, "Selected", "Seçildi", "Ausgewählt"),
+            new Line(JobsEquipmentSelected, "Selected", "Seçildi", "Gewählt"),
+            new Line(JobsEquipmentOnRoad, "On the road", "Yolda", "Unterwegs"),
+            new Line(JobsEquipmentUnsuited, "Not suitable for this job", "Bu işe uygun değil", "Für diesen Auftrag nicht geeignet"),
+            new Line(JobsNoFreeTruck, "You have no free truck.", "Boşta tırın yok.", "Du hast keinen freien Lkw."),
+            new Line(JobsNoFreeDriver, "You have no free driver.", "Boşta şoförün yok.", "Du hast keinen freien Fahrer."),
+            new Line(JobsEquipmentBusy, "That truck or driver is on another job. Pick another one.", "Bu tır ya da şoför başka işte. Başkasını seç.", "Dieser Lkw oder Fahrer ist auf einem anderen Auftrag. Wähle einen anderen."),
             new Line(WarehousesLoading, "Loading warehouses…", "Depolar yükleniyor…", "Lager werden geladen…"),
             new Line(WarehousesEmpty, "No owned warehouses in this snapshot.", "Bu özette sahip olunan depo yok.", "Keine eigenen Lager in diesem Stand."),
             new Line(WarehousesError, "Warehouse data could not be loaded.", "Depo verisi yüklenemedi.", "Lagerdaten konnten nicht geladen werden."),
@@ -1879,6 +1894,13 @@ namespace LogistiCore.Localization
             new Line(SetupNameBlocked, "This name can't be used.", "Bu ad kullanılamaz.", "Dieser Name kann nicht verwendet werden."),
         };
 
+        /// <summary>The backend refused with a reason the game can say: an answer, never "no answer yet".</summary>
+        public static bool IsAnswer(string detailsCode)
+        {
+            var key = CommandErrorKey(detailsCode);
+            return key != JobsAcceptUnavailable && key != JobsAcceptUncertain;
+        }
+
         public static string CommandErrorKey(string detailsCode)
         {
             switch (detailsCode)
@@ -1898,6 +1920,12 @@ namespace LogistiCore.Localization
                     return JobsAcceptNotOffered;
                 case "CONTRACT_INELIGIBLE":
                     return JobsAcceptIneligible;
+                case "NO_AVAILABLE_TRUCK":
+                    return JobsNoFreeTruck;
+                case "NO_AVAILABLE_DRIVER":
+                    return JobsNoFreeDriver;
+                case "EQUIPMENT_BUSY":
+                    return JobsEquipmentBusy;
                 case "CONTRACT_QUOTA_REACHED":
                     return JobsAcceptQuota;
                 case "RETRY_LATER":

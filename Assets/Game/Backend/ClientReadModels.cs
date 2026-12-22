@@ -418,8 +418,10 @@ namespace LogistiCore.Backend
             int distanceKm = ClientRouteFields.NoDistance,
             ClientRouting routing = default,
             ClientRouteOption[] routeOptions = null,
-            string selectedRouteId = "")
+            string selectedRouteId = "",
+            ClientDeliveryAsset[] eligibleAssets = null)
         {
+            EligibleAssets = eligibleAssets;
             ContractId = contractId ?? "";
             Status = status ?? "";
             Expired = expired;
@@ -459,6 +461,12 @@ namespace LogistiCore.Backend
         public string AcceptedAt { get; }
         public ClientDeliveryAsset[] CandidateAssets { get; }
         public bool CandidateAssetsPresent { get; }
+
+        /// <summary>
+        /// The free trucks, drivers and trailers the backend says can do this job now, in its order
+        /// (CONTRACT_CONTRACT "Her tır işe çıkabilir"); null when an older backend sends no such field.
+        /// </summary>
+        public ClientDeliveryAsset[] EligibleAssets { get; }
 
         /// <summary>Cold cargo (soğuk yük), as the backend flags it; false when the field is absent.</summary>
         public bool ColdChain { get; }
@@ -1136,7 +1144,8 @@ namespace LogistiCore.Backend
                     candidates, candidatesPresent, cold,
                     ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")),
                     ClientRouteChoiceParser.RouteOptions(ClientValue.Get(row, "routeOptions")),
-                    ClientValue.Get(row, "selectedRouteId") as string ?? "");
+                    ClientValue.Get(row, "selectedRouteId") as string ?? "",
+                    EligibleAssets(row));
             }
 
             parsed = new ClientContractPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");
@@ -1262,6 +1271,28 @@ namespace LogistiCore.Backend
                 return false;
             assets = parsed;
             return true;
+        }
+
+        /// <summary>
+        /// A contract row's <c>eligibleAssets</c>. Absent or not a list reads as null (the card then falls back to
+        /// <c>candidateAssets</c>); an entry the client cannot read is left out, it must not hide the whole page.
+        /// </summary>
+        internal static ClientDeliveryAsset[] EligibleAssets(IDictionary row)
+        {
+            if (row == null || !ClientValue.TryList(ClientValue.Get(row, "eligibleAssets"), out var list))
+                return null;
+            var assets = new List<ClientDeliveryAsset>(list.Count);
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (ClientValue.TryMap(list[i], out var entry)
+                    && ClientValue.TryString(ClientValue.Get(entry, "assetId"), out var assetId)
+                    && ClientValue.IsSafeContractId(assetId)
+                    && ClientValue.TryString(ClientValue.Get(entry, "kind"), out var kind)
+                    && IsCandidateKind(kind))
+                    assets.Add(new ClientDeliveryAsset(assetId, kind));
+            }
+
+            return assets.ToArray();
         }
 
         static bool IsCandidateKind(string kind)

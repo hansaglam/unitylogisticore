@@ -92,7 +92,8 @@ namespace LogistiCore.Map
                     row.DistanceKm,
                     Route(row.Routing),
                     MapRouteChoiceBridge.Options(row.RouteOptions),
-                    row.SelectedRouteId);
+                    row.SelectedRouteId,
+                    row.EligibleAssets != null ? MapCandidates(row.EligibleAssets) : null);
             }
 
             var status = items.Length == 0 ? MapJobsStatus.Empty : MapJobsStatus.Ready;

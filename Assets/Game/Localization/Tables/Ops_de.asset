@@ -475,7 +475,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 947665096400902
-    m_Localized: "Ausgew\xE4hlt"
+    m_Localized: "Gew\xE4hlt"
     m_Metadata:
       m_Items: []
   - m_Id: 1855767979220992
@@ -2360,6 +2360,27 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 17271911160385556
     m_Localized: In der Flotte zeigen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385557
+    m_Localized: Unterwegs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385558
+    m_Localized: "F\xFCr diesen Auftrag nicht geeignet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385559
+    m_Localized: Du hast keinen freien Lkw.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385560
+    m_Localized: Du hast keinen freien Fahrer.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385561
+    m_Localized: "Dieser Lkw oder Fahrer ist auf einem anderen Auftrag. W\xE4hle
+      einen anderen."
     m_Metadata:
       m_Items: []
   references:

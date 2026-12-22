@@ -218,9 +218,11 @@ namespace LogistiCore.Tests
                         {
                             var nameLabel = jobs.EquipmentNameLabel(r);
                             var whole = jobs.EquipmentNameLine(r);
-                            Assert.IsTrue(whole == MapDispatchDemo.PlateA || whole == MapDispatchDemo.DriverNameA, label + " picker row " + whole);
+                            // Every truck and driver of the company is listed (owner, 23 Dec), not only the suggested pair.
+                            var plate = whole == MapDispatchDemo.PlateA || whole == MapDispatchDemo.PlateB;
+                            Assert.IsTrue(plate || whole == MapDispatchDemo.DriverNameA || whole == MapDispatchDemo.DriverNameB, label + " picker row " + whole);
                             Assert.LessOrEqual(MapTextFit.Width(nameLabel, nameLabel.text), nameLabel.rectTransform.rect.width + 0.5f, label + " picker row fits");
-                            if (whole == MapDispatchDemo.PlateA)
+                            if (plate)
                                 Assert.AreEqual(whole, nameLabel.text, label + " the plate is whole");
                         }
 

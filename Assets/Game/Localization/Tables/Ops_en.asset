@@ -2362,6 +2362,26 @@ MonoBehaviour:
     m_Localized: See in fleet
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385557
+    m_Localized: On the road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385558
+    m_Localized: Not suitable for this job
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385559
+    m_Localized: You have no free truck.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385560
+    m_Localized: You have no free driver.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385561
+    m_Localized: That truck or driver is on another job. Pick another one.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

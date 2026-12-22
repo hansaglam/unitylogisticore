@@ -258,7 +258,7 @@ namespace LogistiCore.Map
 
                 if (outcome.Fault == ClientCallableFault.Timeout
                     || outcome.Fault == ClientCallableFault.NetworkUnavailable
-                    || outcome.Fault == ClientCallableFault.ServerUnavailable)
+                    || (outcome.Fault == ClientCallableFault.ServerUnavailable && !OpsContent.IsAnswer(outcome.DetailsCode)))
                 {
                     _phase = MapJobsAcceptPhase.Uncertain;
                     _messageKey = OpsContent.JobsAcceptUncertain;

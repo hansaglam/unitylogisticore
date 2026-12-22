@@ -123,20 +123,21 @@ namespace LogistiCore.Map
         static readonly Color NoticeBack = new Color(0.070f, 0.155f, 0.190f, 1f);
         RectTransform _equip;
         Text _equipTitle;
-        readonly Text[] _equipKind = new Text[3];
-        readonly Text[] _equipMeta = new Text[3];
+        Text _equipDriverTitle;
+        Text[] _equipKind = new Text[3];
+        Text[] _equipMeta = new Text[3];
         // The whole row name before fitting: the backend's plate or driver name, else the kind ("Kamyon").
-        readonly string[] _equipNames = { "", "", "" };
-        readonly Button[] _equipSelect = new Button[3];
-        readonly Text[] _equipSelectLabel = new Text[3];
-        readonly MapFleetKind[] _equipKinds = new MapFleetKind[3];
+        string[] _equipNames = { "", "", "" };
+        Button[] _equipSelect = new Button[3];
+        Text[] _equipSelectLabel = new Text[3];
+        MapFleetKind[] _equipKinds = new MapFleetKind[3];
         // Owner, 21 Dec (before Görev 9): each truck &amp; driver row is a glass card with the kind's icon; the chosen
         // one has the picked route card's look: a cyan edge and a tick (on its "Selected" button).
-        readonly Image[] _equipGlass = new Image[3];
-        readonly Image[] _equipEdge = new Image[3];
-        readonly Image[] _equipIcon = new Image[3];
-        readonly bool[] _equipChosen = new bool[3];
-        readonly string[] _equipIds = new string[3];
+        Image[] _equipGlass = new Image[3];
+        Image[] _equipEdge = new Image[3];
+        Image[] _equipIcon = new Image[3];
+        bool[] _equipChosen = new bool[3];
+        string[] _equipIds = new string[3];
         int _equipCount;
         readonly Button[] _rows = new Button[MaxRows];
         readonly Text[] _rowTitle = new Text[MaxRows];
@@ -159,7 +160,7 @@ namespace LogistiCore.Map
         UiButtonDress _resultDress;
         UiButtonDress _backDress;
         UiButtonDress _demoDress;
-        readonly UiButtonDress[] _equipDress = new UiButtonDress[3];
+        UiButtonDress[] _equipDress = new UiButtonDress[3];
         UiTextSplitColor _headTailSplit;
         // True while the open reroute section has been brought into view (it is scrolled to once, when it opens).
         bool _rerouteFollowed;
@@ -317,7 +318,8 @@ namespace LogistiCore.Map
                     Field(_detailRewardLabel),
                     Field(_detailRewardValue),
                     Field(_detailBody),
-                    Field(_equipTitle));
+                    Field(_equipTitle),
+                    Field(_equipDriverTitle));
             }
         }
         public bool OriginActive => _origin != null && _origin.gameObject.activeInHierarchy && _origin.interactable;
@@ -684,6 +686,7 @@ namespace LogistiCore.Map
                 _detailRewardValue,
                 _detailBody,
                 _equipTitle,
+                _equipDriverTitle,
                 _equipKind[0],
                 _equipMeta[0],
                 _equipKind[1],
@@ -2534,7 +2537,7 @@ namespace LogistiCore.Map
                     if (_equip != null && _equip.gameObject.activeSelf && _equipTop >= 0f)
                         ScrollDetailTo(EquipmentScrollTop());
                     else
-                        MapDispatch.ShowHint(contractId, accepted ? OpsContent.RouteNeedEquipment : OpsContent.RouteStepAssignLocked);
+                        MapDispatch.ShowHint(contractId, accepted ? MapDispatch.NeedEquipmentKey(item) : OpsContent.RouteStepAssignLocked);
                     break;
                 case 2:
                     if (!accepted || _card == null || !_card.DepartVisible || _cardTop < 0f)
@@ -2545,7 +2548,7 @@ namespace LogistiCore.Map
 
                     ScrollDetailTo(_cardTop + _card.DepartSectionTop);
                     if (!MapDispatch.EquipmentReady(item))
-                        MapDispatch.ShowHint(contractId, OpsContent.RouteNeedEquipment);
+                        MapDispatch.ShowHint(contractId, MapDispatch.NeedEquipmentKey(item));
                     break;
             }
 
@@ -2838,8 +2841,6 @@ namespace LogistiCore.Map
             host.anchorMax = new Vector2(1f, 1f);
             host.pivot = new Vector2(0.5f, 1f);
             host.anchoredPosition = new Vector2(0f, -y);
-            var cursor = 0f;
-            cursor = StackDetail(_equipTitle, type.Label, FontStyle.Bold, Ink, cursor, 1.35f, 0f);
             var unit = MapJobsLayout.CanvasPerPoint(_touch);
             // Canvas units: the rows' side margin, as the route cards'. Points: a row's inner margins and its icon.
             const float side = 10f;
@@ -2847,20 +2848,31 @@ namespace LogistiCore.Map
             var pad = 5f * unit;
             var icon = 18f * unit;
             var textLeft = inset + icon + 8f * unit;
+            // Trucks (and trailers) on the left, drivers on the right; one list under the other where half the width
+            // could not hold a name beside its button.
+            var columns = host.rect.width - side >= EquipmentColumnPoints * 2f * unit;
+            var cursor = StackDetail(_equipTitle, type.Label, FontStyle.Bold, Ink, 0f, 1.35f, 0f);
+            var drivers = false;
+            var truckBottom = 0f;
             for (var i = 0; i < _equipKind.Length; i++)
             {
                 if (_equipKind[i] == null || !_equipKind[i].transform.parent.gameObject.activeSelf)
                     continue;
+                if (!drivers && _equipKinds[i] == MapFleetKind.Driver)
+                {
+                    drivers = true;
+                    truckBottom = cursor;
+                    cursor = StackDetail(_equipDriverTitle, type.Label, FontStyle.Bold, Ink, columns ? 0f : cursor + 6f, 1.35f, 0f);
+                }
+
                 var row = (RectTransform)_equipKind[i].transform.parent;
                 var nameH = type.Value * 1.2f;
                 var metaH = type.Support * 1.2f;
                 // A glass card at least a full touch high, with a full touch select button (it was 55% of one high).
                 var rowH = Mathf.Max(_touch, pad + nameH + metaH + pad);
-                row.anchorMin = new Vector2(0f, 1f);
-                row.anchorMax = new Vector2(1f, 1f);
-                row.pivot = new Vector2(0.5f, 1f);
-                row.sizeDelta = new Vector2(-side * 2f, rowH);
-                row.anchoredPosition = new Vector2(0f, -(cursor + 4f));
+                PlaceRow(row, side, side, cursor + 4f, rowH);
+                if (columns)
+                    HalfRow(row, drivers, side);
                 var chosen = _equipChosen[i];
                 UiShapes.Round(_equipGlass[i], UiShapes.Fill(), UiMetrics.RadiusCard * unit);
                 UiShapes.Round(_equipEdge[i], UiShapes.Line(UiMetrics.RadiusCard, chosen ? UiMetrics.LineSelected : UiMetrics.LineWidth), UiMetrics.RadiusCard * unit);
@@ -2870,29 +2882,32 @@ namespace LogistiCore.Map
                 mark.pivot = new Vector2(0f, 0.5f);
                 mark.sizeDelta = new Vector2(icon, icon);
                 mark.anchoredPosition = new Vector2(inset, 0f);
-                _equipIcon[i].color = chosen ? MapDispatchCopy.SelectedOptionColor : InkSecondary;
+                var able = _equipSelect[i] != null && _equipSelect[i].gameObject.activeSelf;
+                _equipIcon[i].color = chosen ? MapDispatchCopy.SelectedOptionColor : able ? InkSecondary : InkMuted;
 
                 var selectFont = Mathf.Max(type.Label, type.Tab - 2);
                 var selectW = 0f;
-                if (_equipSelect[i] != null)
+                if (able)
                 {
                     _equipSelectLabel[i].fontSize = selectFont;
                     var need = _equipDress[i] != null ? _equipDress[i].Need(unit, selectFont) : 0f;
                     selectW = Mathf.Max(need, MapManagementLayout.ControlWidth(_equipSelectLabel[i].text, selectFont, _touch * 1.6f, 12f));
-                    selectW = Mathf.Min(selectW, Mathf.Max(_touch, row.rect.width * 0.45f));
+                    // In a column the button keeps its whole word ("Gewählt") as long as a plate still fits beside it.
+                    var most = columns ? row.rect.width - textLeft - inset - PlatePoints * unit : row.rect.width * 0.45f;
+                    selectW = Mathf.Min(selectW, Mathf.Max(_touch, most));
                 }
 
                 // The name heavy, its state (Available) muted under it; one line each, only a long name may end in "…".
                 var nameTop = (rowH - nameH - metaH) * 0.5f;
                 PlaceRow(_equipKind[i].rectTransform, textLeft, selectW + inset, nameTop, nameH);
                 Weight(_equipKind[i], FontStyle.Bold);
-                _equipKind[i].color = Ink;
+                _equipKind[i].color = able ? Ink : InkMuted;
                 MapTextFit.Line(_equipKind[i], _equipNames[i], type.Value, type.Value);
                 PlaceRow(_equipMeta[i].rectTransform, textLeft, selectW + inset, nameTop + nameH, metaH);
                 Weight(_equipMeta[i], FontStyle.Normal);
                 _equipMeta[i].color = InkMuted;
                 _equipMeta[i].fontSize = type.Support;
-                if (_equipSelect[i] != null)
+                if (able)
                 {
                     var select = (RectTransform)_equipSelect[i].transform;
                     select.anchorMin = new Vector2(1f, 0.5f);
@@ -2910,8 +2925,29 @@ namespace LogistiCore.Map
                 cursor += rowH + 4f;
             }
 
+            _equipDriverTitle.gameObject.SetActive(drivers);
+            if (columns)
+            {
+                HalfRow(_equipTitle.rectTransform, false, side);
+                HalfRow(_equipDriverTitle.rectTransform, true, side);
+            }
+
+            cursor = Mathf.Max(cursor, truckBottom);
             host.sizeDelta = new Vector2(0f, cursor);
             return y + cursor;
+        }
+
+        /// <summary>A picker column's narrowest width in points: icon, a plate or a name, and the "Selected" button.</summary>
+        const float EquipmentColumnPoints = 200f;
+        const float PlatePoints = 68f;
+
+        /// <summary>Keeps a full-width row's height and place but gives it the left or the right half.</summary>
+        static void HalfRow(RectTransform rect, bool right, float side)
+        {
+            rect.anchorMin = new Vector2(right ? 0.5f : 0f, 1f);
+            rect.anchorMax = new Vector2(right ? 1f : 0.5f, 1f);
+            rect.anchoredPosition = new Vector2(right ? side * 0.4f : side, rect.anchoredPosition.y);
+            rect.sizeDelta = new Vector2(-side * 1.4f, rect.sizeDelta.y);
         }
 
         /// <summary>A <see cref="StackDetail"/> line cap that never cuts: the row is as tall as its wrapped text.</summary>
@@ -3136,28 +3172,10 @@ namespace LogistiCore.Map
             _equip = Host("ManagementJobsEquipment", _detailContent);
             _equipTitle = Label(_equip, "Title", font, FontStyle.Bold, Ink);
             _equipTitle.alignment = TextAnchor.UpperLeft;
-            for (var i = 0; i < 3; i++)
-            {
-                var slot = i;
-                var row = Host("ManagementJobsEquip" + i, _equip);
-                _equipGlass[i] = OverlayWidgets.Image(row, "Glass", MapHudPalette.CardGlass, false, false);
-                _equipGlass[i].gameObject.hideFlags = HideFlags.DontSave;
-                Inset(_equipGlass[i].rectTransform, 0f, 0f, 0f, 0f);
-                _equipEdge[i] = OverlayWidgets.Image(row, "Line", MapHudPalette.LineQuiet, false, false);
-                _equipEdge[i].gameObject.hideFlags = HideFlags.DontSave;
-                Inset(_equipEdge[i].rectTransform, 0f, 0f, 0f, 0f);
-                _equipIcon[i] = OverlayWidgets.Image(row, "Icon", InkSecondary, false, false);
-                _equipIcon[i].gameObject.hideFlags = HideFlags.DontSave;
-                _equipIcon[i].preserveAspect = true;
-                _equipKind[i] = Label(row, "Kind", font, FontStyle.Bold, Ink);
-                _equipMeta[i] = Label(row, "Meta", font, FontStyle.Normal, InkMuted);
-                _equipKind[i].alignment = TextAnchor.UpperLeft;
-                _equipMeta[i].alignment = TextAnchor.UpperLeft;
-                _equipSelect[i] = Action(row, "ManagementJobsEquipSelect" + i, font, out _equipSelectLabel[i], false);
-                _equipSelect[i].onClick.AddListener(() => TrySelectEquipment(slot));
-                _equipDress[i] = UiButtonDress.Secondary(_equipSelect[i], _equipSelectLabel[i]);
-                row.gameObject.SetActive(false);
-            }
+            _equipDriverTitle = Label(_equip, "DriverTitle", font, FontStyle.Bold, Ink);
+            _equipDriverTitle.alignment = TextAnchor.UpperLeft;
+            for (var i = 0; i < _equipKind.Length; i++)
+                BuildEquipmentRow(i, font);
             _equip.gameObject.SetActive(false);
             _card = MapDispatchCard.Create(_detailContent, font, OnCardChanged, OnStepTapped);
             // Last in the viewport: drawn over the scrolled content and clipped by the viewport's mask.
@@ -3349,6 +3367,54 @@ namespace LogistiCore.Map
                 _card.Present(selected, MapDispatch.Road, demo);
         }
 
+        /// <summary>One truck, driver or trailer row of the picker. The rows grow with the fleet and are kept.</summary>
+        void BuildEquipmentRow(int i, Font font)
+        {
+            var row = Host("ManagementJobsEquip" + i, _equip);
+            _equipGlass[i] = OverlayWidgets.Image(row, "Glass", MapHudPalette.CardGlass, false, false);
+            _equipGlass[i].gameObject.hideFlags = HideFlags.DontSave;
+            Inset(_equipGlass[i].rectTransform, 0f, 0f, 0f, 0f);
+            _equipEdge[i] = OverlayWidgets.Image(row, "Line", MapHudPalette.LineQuiet, false, false);
+            _equipEdge[i].gameObject.hideFlags = HideFlags.DontSave;
+            Inset(_equipEdge[i].rectTransform, 0f, 0f, 0f, 0f);
+            _equipIcon[i] = OverlayWidgets.Image(row, "Icon", InkSecondary, false, false);
+            _equipIcon[i].gameObject.hideFlags = HideFlags.DontSave;
+            _equipIcon[i].preserveAspect = true;
+            _equipKind[i] = Label(row, "Kind", font, FontStyle.Bold, Ink);
+            _equipMeta[i] = Label(row, "Meta", font, FontStyle.Normal, InkMuted);
+            _equipKind[i].alignment = TextAnchor.UpperLeft;
+            _equipMeta[i].alignment = TextAnchor.UpperLeft;
+            _equipSelect[i] = Action(row, "ManagementJobsEquipSelect" + i, font, out _equipSelectLabel[i], false);
+            _equipSelect[i].onClick.AddListener(() => TrySelectEquipment(i));
+            _equipDress[i] = UiButtonDress.Secondary(_equipSelect[i], _equipSelectLabel[i]);
+            row.gameObject.SetActive(false);
+        }
+
+        void EnsureEquipmentRows(int count)
+        {
+            var had = _equipKind.Length;
+            if (count <= had)
+                return;
+            System.Array.Resize(ref _equipKind, count);
+            System.Array.Resize(ref _equipMeta, count);
+            System.Array.Resize(ref _equipSelect, count);
+            System.Array.Resize(ref _equipSelectLabel, count);
+            System.Array.Resize(ref _equipKinds, count);
+            System.Array.Resize(ref _equipGlass, count);
+            System.Array.Resize(ref _equipEdge, count);
+            System.Array.Resize(ref _equipIcon, count);
+            System.Array.Resize(ref _equipChosen, count);
+            System.Array.Resize(ref _equipIds, count);
+            System.Array.Resize(ref _equipDress, count);
+            System.Array.Resize(ref _equipNames, count);
+            for (var i = had; i < count; i++)
+            {
+                _equipIds[i] = "";
+                _equipNames[i] = "";
+                BuildEquipmentRow(i, _equipTitle.font);
+            }
+        }
+
         void PresentEquipment(MapJobsItem selected, MapJobsSnapshot snapshot)
         {
             var show = MapJobsEquipmentSelection.CanShow(selected, snapshot);
@@ -3359,15 +3425,18 @@ namespace LogistiCore.Map
             if (!show)
                 return;
             MapJobsEquipmentSelection.Sync(selected, snapshot, MapDispatch.Fleet);
-            _equipTitle.text = Line(OpsContent.JobsEquipment);
-            if (!MapJobsCandidateJoin.TryResolve(selected, MapDispatch.Fleet, out var slots))
+            _equipTitle.text = Line(OpsContent.FleetKindTruck);
+            _equipDriverTitle.text = Line(OpsContent.FleetKindDriver);
+            if (!MapJobsCandidateJoin.TryResolve(selected, MapDispatch.Fleet, MapDispatch.Road, out var slots))
             {
                 _equip.gameObject.SetActive(false);
                 return;
             }
 
+            OrderSlots(slots);
+            EnsureEquipmentRows(slots.Length);
             _equipCount = slots.Length;
-            for (var i = 0; i < 3; i++)
+            for (var i = 0; i < _equipKind.Length; i++)
             {
                 var row = _equipKind[i] != null ? _equipKind[i].transform.parent.gameObject : null;
                 if (i >= slots.Length)
@@ -3387,7 +3456,8 @@ namespace LogistiCore.Map
                 _equipKind[i].text = _equipNames[i];
                 _equipMeta[i].text = SlotMeta(slot);
                 var selectedSlot = MapJobsEquipmentSelection.IsSelected(slot.Kind, slot.AssetId);
-                _equipSelect[i].gameObject.SetActive(true);
+                // One that cannot go has its reason instead of a button.
+                _equipSelect[i].gameObject.SetActive(slot.Selectable || !selected.EligiblePresent);
                 _equipSelect[i].interactable = slot.Selectable;
                 _equipSelectLabel[i].text = Line(selectedSlot ? OpsContent.JobsEquipmentSelected : OpsContent.JobsEquipmentSelect);
                 _equipChosen[i] = selectedSlot;
@@ -3397,6 +3467,28 @@ namespace LogistiCore.Map
                 _equipEdge[i].color = selectedSlot ? MapDispatchCopy.SelectedOptionColor : MapHudPalette.LineQuiet;
                 _equipDress[i].Mark(selectedSlot ? UiIcons.Picked : "", selectedSlot ? MapDispatchCopy.SelectedOptionColor : Ink);
             }
+        }
+
+        /// <summary>
+        /// Owner, 23 Dec: in each kind's list the picked one leads, then the free ones, then the ones that cannot go. The
+        /// order inside each group stays the backend's.
+        /// </summary>
+        static void OrderSlots(MapJobsCandidateSlot[] slots)
+        {
+            for (var i = 1; i < slots.Length; i++)
+            {
+                var slot = slots[i];
+                var at = i;
+                for (; at > 0 && SlotRank(slots[at - 1]) > SlotRank(slot); at--)
+                    slots[at] = slots[at - 1];
+                slots[at] = slot;
+            }
+        }
+
+        static int SlotRank(MapJobsCandidateSlot slot)
+        {
+            var kind = slot.Kind == MapFleetKind.Truck ? 0 : slot.Kind == MapFleetKind.Trailer ? 3 : 6;
+            return kind + (MapJobsEquipmentSelection.IsSelected(slot.Kind, slot.AssetId) ? 0 : slot.Selectable ? 1 : 2);
         }
 
         /// <summary>The row's icon: a truck, a driver, a trailer; none for a kind the client does not know.</summary>
@@ -3439,8 +3531,12 @@ namespace LogistiCore.Map
                 return Line(OpsContent.JobsEquipmentMissing);
             if (slot.InFleet && !slot.KindMatches)
                 return Line(OpsContent.JobsEquipmentMismatch);
+            if (slot.OnRoad)
+                return Line(OpsContent.JobsEquipmentOnRoad);
             if (slot.Assigned)
                 return Line(OpsContent.JobsEquipmentAssigned);
+            if (slot.Unsuited)
+                return Line(OpsContent.JobsEquipmentUnsuited);
             if (slot.Selectable)
                 return Line(OpsContent.JobsEquipmentAvailable);
             return Line(OpsContent.JobsEquipmentUnavailable);
@@ -3893,7 +3989,7 @@ namespace LogistiCore.Map
                 || !Alive(_result) || !Alive(_resultLabel)
                 || !Alive(_startHold) || !Alive(_startHoldLabel)
                 || !Alive(_notice) || !Alive(_noticeText)
-                || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
+                || !Alive(_equip) || !Alive(_equipTitle) || !Alive(_equipDriverTitle) || !Alive(_card) || !Alive(_demoToggle) || !Alive(_demoToggleLabel)
                 || !Alive(_detailScroll) || !Alive(_detailScrollRect) || !Alive(_detailContent) || !Alive(_detailSteps)
                 || !Alive(_detailHead) || !Alive(_detailHeadTail) || !Alive(_detailOffer)
                 || !Alive(_scroll))
@@ -3961,7 +4057,7 @@ namespace LogistiCore.Map
                 _result.onClick.RemoveAllListeners();
             if (_startHold != null)
                 _startHold.onClick.RemoveAllListeners();
-            for (var i = 0; i < _equipSelect.Length; i++)
+            for (var i = 0; i < _equipKind.Length; i++)
             {
                 if (_equipSelect[i] != null)
                     _equipSelect[i].onClick.RemoveAllListeners();
@@ -4061,6 +4157,7 @@ namespace LogistiCore.Map
             _startHoldLabel = null;
             _equip = null;
             _equipTitle = null;
+            _equipDriverTitle = null;
             _equipCount = 0;
             _built = false;
         }

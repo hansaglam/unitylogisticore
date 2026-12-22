@@ -31,4 +31,13 @@ Sahip kararı (22 Aralık): her işte tam koşu yapılmaz. Bir işte denenmeyen 
 - [ ] Teklifin süresi Mağaza açıkken dolunca yeni teklifin gelmesi
 - [ ] Üçüncü tır paketinden sonra Mağaza'da yalnız şoför kalması (oyunda)
 - [ ] Yalnız şoför alımının kutlaması
-- [ ] Alınan tır ve şoförün bir işe çıkması: sunucu şu an reddediyor (`CONTRACT_INELIGIBLE`), sözleşme kararı bekliyor
+
+## Her tır işe çıkabilir
+- [ ] 1920×1080, 2400×1080 ve çentikli telefon: "Araç ve şoför" adımında uzun liste (6 ve daha çok araç)
+- [ ] Almanca ve İngilizce: "Bu işe uygun değil" ve "başka işte" satırlarının sığması
+- [ ] Unity istemcisinden yerel emülatöre kabul ve yola çıkış (betik ve sahte yanıtlarla denendi; istemcide izin kuralı bilerek kapalı)
+- [ ] "Boşta şoförün yok" ve "başka işte" uyarılarının oyunda görülmesi (testle denendi)
+- [ ] Mağaza'da yalnız şoför alıp "İş bul" ile başlamak
+- [ ] Römork isteyen iş (v2.0'da römork satılmıyor)
+- [ ] İki tır yoldayken haritada yol kararı şeridinin ikinci tırı da göstermesi
+- [ ] Tam test koşusu (backend ve Unity)

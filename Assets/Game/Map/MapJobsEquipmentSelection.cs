@@ -11,11 +11,40 @@ namespace LogistiCore.Map
         static string _truckId = "";
         static string _driverId = "";
         static string _trailerId = "";
+        static string _preferredTruck = "";
+        static string _preferredDriver = "";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
             Clear();
+            ForgetPreferred();
+        }
+
+        /// <summary>
+        /// The truck and driver just bought ("Find a job" in the shop): the next jobs open with them picked where the
+        /// backend lists them, until they leave or the player goes. Only a pick; the player can change it.
+        /// </summary>
+        public static void Prefer(string truckId, string driverId)
+        {
+            Clear();
+            _preferredTruck = truckId ?? "";
+            _preferredDriver = driverId ?? "";
+        }
+
+        internal static void ForgetPreferred()
+        {
+            _preferredTruck = "";
+            _preferredDriver = "";
+        }
+
+        /// <summary>A delivery left with these: a preference it used is done.</summary>
+        internal static void Left(string truckId, string driverId)
+        {
+            if (_preferredTruck == truckId)
+                _preferredTruck = "";
+            if (_preferredDriver == driverId)
+                _preferredDriver = "";
         }
 
         public static string ContractId => _contractId;
@@ -67,10 +96,10 @@ namespace LogistiCore.Map
                 return;
             }
 
-            KeepOrAuto(ref _driverId, Slot(slots, MapFleetKind.Driver));
-            KeepOrAuto(ref _truckId, Slot(slots, MapFleetKind.Truck));
+            KeepOrAuto(ref _driverId, _preferredDriver, slots, MapFleetKind.Driver);
+            KeepOrAuto(ref _truckId, _preferredTruck, slots, MapFleetKind.Truck);
             if (item.RequiresTrailer)
-                KeepOrAuto(ref _trailerId, Slot(slots, MapFleetKind.Trailer));
+                KeepOrAuto(ref _trailerId, "", slots, MapFleetKind.Trailer);
             else
                 _trailerId = "";
         }
@@ -79,10 +108,17 @@ namespace LogistiCore.Map
         {
             if (string.IsNullOrEmpty(assetId) || item.ContractStatus != MapJobContractStatus.Accepted)
                 return false;
-            if (!item.TryCandidate(kind, out var candidate) || candidate.AssetId != assetId)
+            if (item.EligiblePresent)
+            {
+                if (!item.IsEligible(kind, assetId))
+                    return false;
+            }
+            else if (!item.TryCandidate(kind, out var candidate) || candidate.AssetId != assetId
+                || !MapJobsCandidateJoin.TrySlot(item, fleet, kind, out var slot) || !slot.Selectable)
+            {
                 return false;
-            if (!MapJobsCandidateJoin.TrySlot(item, fleet, kind, out var slot) || !slot.Selectable)
-                return false;
+            }
+
             if (_contractId != item.ContractId)
             {
                 Clear();
@@ -113,22 +149,37 @@ namespace LogistiCore.Map
             return false;
         }
 
-        static void KeepOrAuto(ref string selected, MapJobsCandidateSlot slot)
+        /// <summary>The player's pick while it can still go, else the one just bought, else the first that can go.</summary>
+        static void KeepOrAuto(ref string selected, string preferred, MapJobsCandidateSlot[] slots, MapFleetKind kind)
         {
-            if (selected == slot.AssetId && slot.Selectable)
+            if (Selectable(slots, kind, selected))
                 return;
-            selected = slot.Selectable ? slot.AssetId : "";
-        }
-
-        static MapJobsCandidateSlot Slot(MapJobsCandidateSlot[] slots, MapFleetKind kind)
-        {
-            for (var i = 0; i < slots.Length; i++)
+            selected = "";
+            if (Selectable(slots, kind, preferred))
             {
-                if (slots[i].Kind == kind)
-                    return slots[i];
+                selected = preferred;
+                return;
             }
 
-            return default;
+            for (var i = 0; i < slots.Length; i++)
+            {
+                if (slots[i].Kind == kind && slots[i].Selectable)
+                {
+                    selected = slots[i].AssetId;
+                    return;
+                }
+            }
+        }
+
+        static bool Selectable(MapJobsCandidateSlot[] slots, MapFleetKind kind, string assetId)
+        {
+            for (var i = 0; i < slots.Length && !string.IsNullOrEmpty(assetId); i++)
+            {
+                if (slots[i].Kind == kind && slots[i].AssetId == assetId)
+                    return slots[i].Selectable;
+            }
+
+            return false;
         }
     }
 }
