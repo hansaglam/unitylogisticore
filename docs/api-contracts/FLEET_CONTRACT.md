@@ -122,7 +122,7 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 
 **Plaka (kurgusal):** Ankara il kodu `06` (v2.0'da herkes Ankara'dan başlar), sabit harf grubu `LX`, üç haneli sıra numarası. `X` Türk alfabesinde ve Türk plakalarında kullanılmaz; bu yüzden plaka gerçek bir araçla eşleşmez. Plaka backend'de, tır oluşturulurken atanır ve varlık belgesine `plate` alanı olarak yazılır; sonra değişmez:
 - Başlangıç tırı (`starter_truck`) her şirkette `06 LX 001`.
-- Satın alınan tır (`buyVehicle`, katalog türü `truck`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
+- Satın alınan tır (`buyVehicle`, katalog türü `truck`; 22 Aralık'tan beri şoförüyle birlikte `buyTruckWithDriver`): aynı transaction'da şirketin tır belgeleri (`kind == "truck"`, en çok 1000) okunur ve kullanılmayan en küçük numara verilir. Plaka şirket içinde tektir ve deterministiktir (aynı belgeler → aynı numara). 999 tır doluysa satın alma `FAILED_PRECONDITION` ile reddedilir.
 
 **Sürücü adı (kurgusal):** backend'deki sabit 20 Türkçe ad ve 15 soyadı baş harfi listesinden `SHA-256({companyId, assetId})` ile seçilir. Gerçek kişi değildir; ad ve baş harf ayrı listelerden rastgele eşlenir. Ad saklanmaz, her okumada türetilir; liste değişirse adlar değişir, bu yüzden liste dondurulmuştur (`fleetIdentity.ts`). Adın şirket içinde tek olması gerekmez.
 

@@ -1,6 +1,6 @@
 // Minimal in-memory Firestore for unit-testing command flows without Java or the emulator.
 // Supports document refs and one query shape: a collection ordered by document id with limit/startAfter
-// (getMyDeliveries paging). Transactions enforce "all reads before the first write",
+// (getMyDeliveries paging), optionally filtered by field equality. Transactions enforce "all reads before the first write",
 // buffer writes, and resolve FieldValue.serverTimestamp() at commit. Not a production substitute.
 import { FieldPath, FieldValue, Timestamp } from 'firebase-admin/firestore';
 
@@ -27,15 +27,21 @@ class CollRef {
     if (!(field instanceof FieldPath) || !field.isEqual(FieldPath.documentId())) throw Error('fake orders by document id only');
     return new Query(this.db, this.path);
   }
+  where(field, op, value) { return new Query(this.db, this.path).where(field, op, value); }
 }
 class Query {
-  constructor(db, path, max = Infinity, after = null) { this.db = db; this.path = path; this.max = max; this.after = after; }
-  limit(n) { return new Query(this.db, this.path, n, this.after); }
-  startAfter(id) { return new Query(this.db, this.path, this.max, id); }
+  constructor(db, path, max = Infinity, after = null, filters = []) { this.db = db; this.path = path; this.max = max; this.after = after; this.filters = filters; }
+  where(field, op, value) {
+    if (typeof field !== 'string' || op !== '==') throw Error('fake filters by field equality only');
+    return new Query(this.db, this.path, this.max, this.after, [...this.filters, [field, value]]);
+  }
+  limit(n) { return new Query(this.db, this.path, n, this.after, this.filters); }
+  startAfter(id) { return new Query(this.db, this.path, this.max, id, this.filters); }
   run() {
     const prefix = `${this.path}/`;
     const ids = [...this.db.docs.keys()].filter(k => k.startsWith(prefix) && !k.slice(prefix.length).includes('/'))
-      .map(k => k.slice(prefix.length)).sort().filter(id => this.after === null || id > this.after).slice(0, this.max);
+      .map(k => k.slice(prefix.length)).sort().filter(id => this.after === null || id > this.after)
+      .filter(id => this.filters.every(([field, value]) => this.db.docs.get(`${prefix}${id}`)[field] === value)).slice(0, this.max);
     const docs = ids.map(id => this.db.snapshot(`${prefix}${id}`));
     return { docs, size: docs.length, empty: docs.length === 0 };
   }

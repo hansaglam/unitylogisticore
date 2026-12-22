@@ -1,21 +1,22 @@
 import { FieldPath, FieldValue, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
-import { CommandError, executeCommand, unexpectedReadError } from "./commands";
+import { CommandError, CommandErrorCode, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { prepareCompanyScore } from "./companyScore";
 import { prepareDailyQuestProgress } from "./dailyQuests";
 import { clockTime, ServerClock, serverClock } from "./contractModel";
 import { operationId, planEconomyMutation } from "./economy";
 import { exact, invalid, safe, versionId } from "./economyModel";
-import { nextTruckPlate, readStarter } from "./fleet";
+import { companyTrucks, nextTruckPlate, readStarter } from "./fleet";
 import { requireUid } from "./identity";
 import { catalogReader, CompanyState } from "./logisticsContext";
 import { digest, pageRequest, validateAsset, validateWarehouse } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
-import { acquisitionPayload, CommerceKind, validateAcquisitionOffer, validateCommerceCatalog } from "./commerceModel";
+import { acquisitionPayload, CommerceKind, packageAssetId, validateAcquisitionOffer, validateCommerceCatalog } from "./commerceModel";
 
-/** All objects and caches belong to this transaction attempt. No publisher or client-selected config. */
-function offerReader(tx: Transaction, db: Firestore, state: CompanyState) {
+/** All objects and caches belong to this transaction attempt. No client-selected config. */
+export function offerReader(tx: Transaction, db: Firestore, state: CompanyState) {
   const getLogistics = catalogReader(tx, db);
+  let trucks: Promise<number> | undefined;
   const catalogs = new Map<string, { commerce: ReturnType<typeof validateCommerceCatalog>; logistics: Awaited<ReturnType<typeof getLogistics>> }>();
   return async (id: string) => {
     if (!state.economy) invalid();
@@ -43,6 +44,16 @@ function offerReader(tx: Transaction, db: Firestore, state: CompanyState) {
         if (asset.catalogId !== offer.item.catalogId || asset.catalogVersion !== logistics.version) invalid();
       }
     }
+    const driverRef = offer.item.kind === "buyTruckWithDriver"
+      ? state.companyRef.collection("assets").doc(packageAssetId(state.companyId,offer.offerId,"driver")) : null;
+    const driver = driverRef ? (await tx.get(driverRef)).data() : undefined;
+    if (driverRef && driver) {
+      const asset = validateAsset(driver,driverRef.id,state.companyId,await getLogistics(driver.catalogVersion));
+      if (asset.catalogId !== offer.item.driverCatalogId || asset.catalogVersion !== logistics.version) invalid();
+    }
+    // Both assets of a package exist, or neither.
+    if (driverRef && !driver !== !target) invalid();
+    const owned = driverRef && offer.status === "available" ? await (trucks ??= companyTrucks(tx,state).then(found => found.size)) : 0;
     if (offer.status === "consumed") {
       if (!target || offer.operationId !== opId) invalid();
       // Historical warehouse receipts remain valid after legitimate later upgrades.
@@ -58,23 +69,26 @@ function offerReader(tx: Transaction, db: Firestore, state: CompanyState) {
           l.rulesVersion !== commerce.rulesVersion || !(l.committedAt instanceof Timestamp)) invalid();
       safe(l.balanceAfter,state.economy.config.maxBalance);
     } else if (claim!.exists || ledger!.exists) invalid();
-    return { ref, offer, commerce, logistics, targetRef, target, currentWarehouse, opId };
+    return { ref, offer, commerce, logistics, targetRef, target, driverRef, owned, currentWarehouse, opId };
   };
 }
-type LoadedOffer = Awaited<ReturnType<ReturnType<typeof offerReader>>>;
+export type LoadedOffer = Awaited<ReturnType<ReturnType<typeof offerReader>>>;
 /** Eligibility is display information; mutation rechecks it in its own transaction. Corrupt records throw. */
-function eligibility(loaded: LoadedOffer, state: CompanyState, starterReady: boolean, now: number): string | null {
+function eligibility(loaded: LoadedOffer, state: CompanyState, starterReady: boolean, now: number): CommandErrorCode | null {
   const { offer, target, currentWarehouse, logistics } = loaded;
   if (offer.status !== "available") return "OFFER_CONSUMED";
   if (now < offer.createdAt.toMillis()) return "OFFER_NOT_ACTIVE";
   if (now >= offer.expiresAt.toMillis()) return "OFFER_EXPIRED";
-  if (!starterReady || state.economy!.level < offer.item.requiredLevel) return "ACQUISITION_INELIGIBLE";
+  if (!starterReady) return "STARTER_FLEET_PENDING";
+  if (state.economy!.level < offer.item.requiredLevel) return "ACQUISITION_LEVEL_REQUIRED";
   if (offer.item.kind === "upgradeWarehouse") {
     const next = logistics.warehouses.find(w => w.id === offer.item.catalogId)!;
     if (!currentWarehouse || currentWarehouse.status !== "operational" || currentWarehouse.level !== offer.item.expectedLevel ||
         currentWarehouse.capacityModelId !== next.capacityModelId || Number(currentWarehouse.capacityUnits) > next.capacityUnits ||
         Number(currentWarehouse.usedCapacity) > next.capacityUnits) return "WAREHOUSE_UPGRADE_INVALID";
   } else if (target) return "ACQUISITION_TARGET_EXISTS";
+  // An old package offer never sells a later truck at an earlier truck's price.
+  if (offer.item.kind === "buyTruckWithDriver" && loaded.owned + 1 !== offer.item.truckNumber) return "ACQUISITION_INELIGIBLE";
   if (state.economy!.balance < offer.item.price) return "INSUFFICIENT_FUNDS";
   return null;
 }
@@ -92,16 +106,16 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
     async apply(tx) {
       const {state,loaded,starterReady} = attempts.get(tx)!;
       const now = clockTime(clock), reason = eligibility(loaded,state,starterReady,now);
-      if (reason) throw new CommandError(reason as "OFFER_EXPIRED" | "OFFER_CONSUMED" | "OFFER_NOT_ACTIVE" | "ACQUISITION_INELIGIBLE" | "WAREHOUSE_UPGRADE_INVALID" | "ACQUISITION_TARGET_EXISTS" | "INSUFFICIENT_FUNDS");
-      const {offer,logistics,targetRef} = loaded;
-      // COMPANY_SCORE_CONTRACT §1.3: only LGC-bought vehicles and trailers are fleet value. Read before any write.
-      const fleet = offer.item.kind === "buyVehicle" || offer.item.kind === "acquireTrailer";
+      if (reason) throw new CommandError(reason);
+      const {offer,logistics,targetRef,driverRef} = loaded, pack = offer.item.kind === "buyTruckWithDriver";
+      // COMPANY_SCORE_CONTRACT §1.3: only LGC-bought vehicles and trailers are fleet value; a package counts its truck share. Read before any write.
+      const fleet = pack || offer.item.kind === "buyVehicle" || offer.item.kind === "acquireTrailer";
       const score = fleet ? await prepareCompanyScore(tx,state,offer.sourceId) : null;
       // DAILY_QUESTS_CONTRACT §4: every fleet acquisition (vehicle, trailer, driver) is fleet progress. Read before any write.
       const quests = fleet || offer.item.kind === "hireDriver" ? await prepareDailyQuestProgress(tx,db,state,now) : null;
       // FLEET_CONTRACT "Plaka ve sürücü adı eki": a bought truck gets the smallest free plate. Read before any write.
       const assetDefinition = logistics.assets.find(a => a.id === offer.item.catalogId);
-      const plate = assetDefinition?.kind === "truck" && offer.item.kind === "buyVehicle" ? await nextTruckPlate(tx,state) : null;
+      const plate = assetDefinition?.kind === "truck" && (pack || offer.item.kind === "buyVehicle") ? await nextTruckPlate(tx,state) : null;
       const spending = planEconomyMutation(tx,state,state.economy!.config,offer.sourceId,-offer.item.price,0,"commerce_purchase");
       const timestamp = FieldValue.serverTimestamp();
       // Write phase: no further Firestore reads, nested transactions or external effects.
@@ -115,13 +129,18 @@ export function acquisitionCommand(db: Firestore, auth: {uid:string} | undefined
         const definition = logistics.assets.find(a => a.id === offer.item.catalogId)!;
         tx.create(targetRef,{schemaVersion:1,assetId:offer.targetId,companyId:state.companyId,kind:definition.kind,catalogId:definition.id,
           catalogVersion:logistics.version,catalogHash:digest(logistics),status:"operational",assignmentId:null,acquiredAt:timestamp,...(plate?{plate}:{})});
+        if (driverRef) {
+          const hired = logistics.assets.find(a => a.id === offer.item.driverCatalogId)!;
+          tx.create(driverRef,{schemaVersion:1,assetId:driverRef.id,companyId:state.companyId,kind:hired.kind,catalogId:hired.id,
+            catalogVersion:logistics.version,catalogHash:digest(logistics),status:"operational",assignmentId:null,acquiredAt:timestamp});
+        }
       }
       const paid = spending.apply();
       tx.update(loaded.ref,{status:"consumed",consumedAt:Timestamp.fromMillis(now),operationId:paid.operationId});
-      const companyScore = score ? score.apply({reason:"fleet",nowMs:now,level:paid.level,fleetValueDelta:offer.item.price}) : null;
+      const companyScore = score ? score.apply({reason:"fleet",nowMs:now,level:paid.level,fleetValueDelta:pack?offer.item.truckPrice!:offer.item.price}) : null;
       quests?.apply({kind:"fleet"});
       return {offerId:offer.offerId,kind,targetId:offer.targetId,status:"consumed",price:String(offer.item.price),currency:paid.currency,scale:paid.scale,
-        balance:paid.balance,operationId:paid.operationId,...(companyScore?{companyScore}:{})};
+        balance:paid.balance,operationId:paid.operationId,...(driverRef?{truckId:offer.targetId,driverId:driverRef.id}:{}),...(companyScore?{companyScore}:{})};
     }
   });
 }

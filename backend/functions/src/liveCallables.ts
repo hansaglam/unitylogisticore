@@ -22,6 +22,8 @@ export const LIVE_MAX_INSTANCES = 10;
 /** Callables that stay closed in live, with the reason. They remain exported on the emulator. */
 export const LIVE_CLOSED_CALLABLES: Readonly<Record<string, string>> = Object.freeze({
   generateCompanyContractOffers: "Dev offer generator (devContract.ts); owner decision 10 Dec: not exported in live.",
+  refreshMyAcquisitionOffers: "22 Dec shop offers (COMMERCE_CONTRACT \"Mağaza eki\"): opens with a live commerce catalog, with the owner (release checklist 3.12).",
+  buyTruckWithDriver: "22 Dec truck + driver purchase (COMMERCE_CONTRACT \"Mağaza eki\"): opens together with refreshMyAcquisitionOffers, with the owner.",
   getMyMarketState: "10 Dec decision: the market stays closed in live (market arrives in v2.3).",
   getMyWorldEvents: "10 Dec decision: opened only if the client uses it; the Unity client never invokes it.",
   localHealth: "Emulator health check only.",

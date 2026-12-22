@@ -78,7 +78,7 @@ Bir döngü 24000 LGC.
 | `claimDeliveryReward` | `delivery` (rota mesafesi ≥ `minDistanceKm`), `city` (çıkış **veya** varış şehri = `cityId`) |
 | `claimStructureCompletion` | `build` (ek rampa veya soğuk oda; yalnız teslim alınan tamamlanma sayılır, inşaat başlatma/iptal sayılmaz) |
 | `hireStaff` | `staff` |
-| `buyVehicle`, `acquireTrailer`, `hireDriver` | `fleet` |
+| `buyVehicle`, `acquireTrailer`, `hireDriver`, `buyTruckWithDriver` (paket = 1 ilerleme) | `fleet` |
 
   Her eşleşen claim edilmemiş slot `progress = min(target, progress + 1)`. Mesafe pinlenmiş sözleşme şartlarındaki `route.distance` (km) ve şehirler `route.originCityId/destinationCityId`'dir.
 - Bu komutların istek ve yanıtları **değişmez** (yeni alan yok). İstemci ilerlemeyi `getMyDailyState` ile okur.

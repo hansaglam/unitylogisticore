@@ -23,7 +23,7 @@ import { validateOfflineRules } from "./offlineEarningsModel";
 import { LOCAL_DEV_FACILITY_VERSION, LOCAL_DEV_OFFLINE_RULES_VERSION, LOCAL_DEV_STAFF_VERSION } from "./facility";
 import { devDailyQuestRulesDocument } from "./devDailyQuests";
 import { DAILY_QUEST_RULES_COLLECTION, LOCAL_DEV_DAILY_QUEST_RULES_V2, LOCAL_DEV_DAILY_QUEST_RULES_V3, LOCAL_DEV_DAILY_QUEST_RULES_VERSION } from "./dailyQuests";
-import { devCommerceCatalogDocument, LOCAL_DEV_COMMERCE_VERSION } from "./devCommerceCatalog";
+import { devCommerceCatalogDocument, devCommerceCatalogV2Document, LOCAL_DEV_COMMERCE_V2, LOCAL_DEV_COMMERCE_VERSION } from "./devCommerceCatalog";
 import { validateCommerceCatalog } from "./commerceModel";
 import { validateDailyQuestRules } from "./dailyQuestsModel";
 
@@ -278,6 +278,8 @@ export function devWorldDocuments(): SeedDocument[] {
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
+  const commerceV2Doc = devCommerceCatalogV2Document(economy, logistics);
+  validateCommerceCatalog(commerceV2Doc, LOCAL_DEV_COMMERCE_V2, logistics, economy);
   const facilityDoc = devFacilityCatalogDocument(economy);
   const facility = validateFacilityCatalog(facilityDoc, LOCAL_DEV_FACILITY_VERSION, economy);
   const staffDoc = devStaffCatalogDocument(economy, facility);
@@ -325,5 +327,6 @@ export function devWorldDocuments(): SeedDocument[] {
     { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V9}`, data: rulesV9Doc },
     // İ10: road and facility quests (DAILY_QUESTS_CONTRACT "İ10 eki"); active over v2 once seeded.
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V3}`, data: dailyV3Doc },
+    { path: `v2CommerceCatalog/${LOCAL_DEV_COMMERCE_V2}`, data: commerceV2Doc },
   ];
 }

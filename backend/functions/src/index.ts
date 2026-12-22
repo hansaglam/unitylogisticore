@@ -6,6 +6,7 @@ import { claimOfflineEarningsCommand, readMyOfflineEarnings } from "./offlineEar
 import { fireStaffCommand, hireStaffCommand, readMyStaff, readStaffHiringOptions } from "./staff";
 import { readMyMarketState } from "./market";
 import { acquisitionCommand, readMyAcquisitionOffers } from "./commerce";
+import { refreshMyAcquisitionOffersCommand } from "./acquisitionOffers";
 import { bankCommand, readMyBankState } from "./bank";
 import { startDeliveryCommand, claimDeliveryRewardCommand, readMyDeliveries, readMyRoadEvents, rerouteDeliveryCommand } from "./deliveries";
 import { initializeApp } from "firebase-admin/app";
@@ -134,6 +135,8 @@ export const rerouteDelivery = command((db, auth, data) => rerouteDeliveryComman
 export const getMyRoadEvents = read("getMyRoadEvents", (db, auth, data) => readMyRoadEvents(db, auth, data));
 
 export const buyVehicle = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyVehicle"));
+export const buyTruckWithDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "buyTruckWithDriver"));
+export const refreshMyAcquisitionOffers = command((db, auth, data) => refreshMyAcquisitionOffersCommand(db, auth, data));
 export const hireDriver = command((db, auth, data) => acquisitionCommand(db, auth, data, "hireDriver"));
 export const acquireTrailer = command((db, auth, data) => acquisitionCommand(db, auth, data, "acquireTrailer"));
 export const openWarehouse = command((db, auth, data) => acquisitionCommand(db, auth, data, "openWarehouse"));

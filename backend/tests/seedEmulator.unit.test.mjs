@@ -29,7 +29,7 @@ const PATHS = ['v2WorldConfig/lc_dev_economy_v1', 'v2LogisticsCatalog/lc_dev_fle
   'v2ContractCatalog/lc_dev_contract_v6', 'v2DeliveryRules/lc_dev_contract_v6',
   'v2ContractCatalog/lc_dev_contract_v7', 'v2DeliveryRules/lc_dev_contract_v7',
   'v2ContractCatalog/lc_dev_contract_v8', 'v2DeliveryRules/lc_dev_contract_v8',
-  'v2ContractCatalog/lc_dev_contract_v9', 'v2DeliveryRules/lc_dev_contract_v9', 'v2DailyQuestRules/lc_dev_daily_quests_v3'];
+  'v2ContractCatalog/lc_dev_contract_v9', 'v2DeliveryRules/lc_dev_contract_v9', 'v2DailyQuestRules/lc_dev_daily_quests_v3', 'v2CommerceCatalog/lc_dev_commerce_v2'];
 
 test('builds the full dev world in dependency order; every pin matches the model the callables use', () => {
   assert.equal(ECONOMY_PATH, 'v2WorldConfig/lc_dev_economy_v1');
@@ -113,6 +113,11 @@ test('builds the full dev world in dependency order; every pin matches the model
     ['lc_dev_truck_4', 'buyVehicle', 'lc_starter_truck', 16500000, 3, 0], ['lc_dev_driver', 'hireDriver', 'lc_starter_driver', 500000, 3, 0]]);
   const driver = commerce.items.find(i => i.kind === 'hireDriver').price;
   assert.deepEqual(commerce.items.filter(i => i.kind === 'buyVehicle').map(i => i.price + driver), [8000000, 12000000, 17000000]);
+  // "Mağaza eki" (22 Dec): v2 sells the truck only with its driver, at the same totals; the truck share is the v1 truck price.
+  const shop = validateCommerceCatalog(byId['v2CommerceCatalog/lc_dev_commerce_v2'], 'lc_dev_commerce_v2', logistics, economy);
+  assert.deepEqual(shop.items.map(i => [i.id, i.kind, i.price, i.truckPrice, i.truckNumber, i.requiredLevel]), [
+    ['lc_dev_truck_driver_2', 'buyTruckWithDriver', 8000000, 7500000, 2, 3], ['lc_dev_truck_driver_3', 'buyTruckWithDriver', 12000000, 11500000, 3, 3],
+    ['lc_dev_truck_driver_4', 'buyTruckWithDriver', 17000000, 16500000, 4, 3], ['lc_dev_driver', 'hireDriver', 500000, undefined, undefined, 3]]);
   const facility = validateFacilityCatalog(byId[PATHS[19]], 'lc_dev_facility_v4', economy);
   assert.equal(facility.starterCityId, 'ankara');
   const staff = validateStaffCatalog(byId[PATHS[20]], 'lc_dev_staff_v3', economy, facility);

@@ -100,7 +100,7 @@ test('İ6b on the emulator: v4 contract paid as pinned beside v5 pools; 2nd truc
     assert.ok(listed.every(o => !o.eligible));
     // Level 1 (and not enough LGC): refused, nothing paid.
     const poor = await finance();
-    await assert.rejects(acquisitionCommand(db, auth, req('buy_early', { offerId: 'i6b_truck_2' }), 'buyVehicle', tick), code('ACQUISITION_INELIGIBLE'));
+    await assert.rejects(acquisitionCommand(db, auth, req('buy_early', { offerId: 'i6b_truck_2' }), 'buyVehicle', tick), code('ACQUISITION_LEVEL_REQUIRED'));
     assert.equal(await finance(), poor);
     // A synthetic test entitlement (same mechanism as seed:emulator-player): level 3 and 80,000 LGC more.
     const extra = 8000000;

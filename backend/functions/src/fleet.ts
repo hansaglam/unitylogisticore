@@ -118,11 +118,15 @@ export async function writeAssignment(tx: Transaction, db: Firestore, state: Com
   source: string, action: "reserve" | "release") {
   return (await prepareAssignment(tx, db, state, selection, source, action)).apply();
 }
+/** The company's truck documents (bounded by the plate numbers). Read-only. */
+export function companyTrucks(tx: Transaction, state: CompanyState) {
+  return tx.get(state.companyRef.collection("assets").where("kind", "==", "truck").limit(MAX_PLATE_NUMBER + 1));
+}
 /**
  * FLEET_CONTRACT "Plaka ve sürücü adı eki": the plate for a new truck. Read-only; call before any write of the transaction.
  * Legacy trucks without a stored plate count with their derived plate, so a new plate never repeats one the player sees.
  */
 export async function nextTruckPlate(tx: Transaction, state: CompanyState): Promise<string> {
-  const trucks = await tx.get(state.companyRef.collection("assets").where("kind", "==", "truck").limit(MAX_PLATE_NUMBER + 1));
+  const trucks = await companyTrucks(tx, state);
   return nextPlate(trucks.docs.map(doc => effectivePlate(state.companyId, doc.id, doc.data().plate)));
 }

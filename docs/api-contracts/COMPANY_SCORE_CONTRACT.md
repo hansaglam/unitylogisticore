@@ -75,7 +75,7 @@ assets = min(24000, assetPoints(facilityValue) + assetPoints(fleetValue))
 ```
 
 - `facilityValue` = tesiste tamamlanıp `claimStructureCompletion` ile claim edilmiş yapıların (ek rampa, soğuk oda) pinlenmiş LGC fiyatları toplamı. Başlangıç tesisi (2 sabit rampa) 0'dır. Örnek: 1. ek rampa 15 500 LGC → 995; + soğuk oda 24 800 LGC → toplam 40 300 LGC → 1605.
-- `fleetValue` = `buyVehicle` ve `acquireTrailer` ile LGC'yle satın alınan varlıkların katalog fiyatları toplamı. Başlangıç tırı/sürücüsü 0'dır. `hireDriver` (personel), `openWarehouse`/`upgradeWarehouse` (eski v1 depo modeli) puan vermez.
+- `fleetValue` = `buyVehicle` ve `acquireTrailer` ile LGC'yle satın alınan varlıkların katalog fiyatları + `buyTruckWithDriver` paketlerinin yalnız tır payı (`truckPrice`, ör. 80.000'lik pakette 75.000) toplamı. Başlangıç tırı/sürücüsü 0'dır. `hireDriver` (personel), `openWarehouse`/`upgradeWarehouse` (eski v1 depo modeli) puan vermez.
 - İptal edilen inşaat puan almaz (yalnız tamamlanma claim'i sayılır). Araç satışı v2.0'da yoktur.
 
 ### 1.4 Finans (`finance`, tavan 8 000)
@@ -125,6 +125,7 @@ Kaynaklar (`source`): `delivery_{deliveryId}`, `facility_complete_{structureId}`
 | `claimDeliveryReward` | `delivery` | `deliveryPoints`, `deliveries`, `level`, `peakNetWorth` |
 | `claimStructureCompletion` | `facility` | `facilityValue` (claim edilmiş yapılardan yeniden), `level` |
 | `buyVehicle`, `acquireTrailer` | `fleet` | `fleetValue += price`, `level` |
+| `buyTruckWithDriver` | `fleet` | `fleetValue += truckPrice` (şoför payı puan vermez), `level` |
 
 Her olay okuma fazında `state/companyScore`, `scoreLedger/{operationId}` (yokluğu) ve gerekiyorsa banka durumunu okur; yazma fazında puan belgesini, ledger satırını ve hafta belgesini yazar (+2/3 okuma, +3 yazı). Domain komutu başarısızsa puan da yazılmaz. Sıfır artışlı olay (tavan) da ledger'a yazılır (kanıt).
 
@@ -141,7 +142,7 @@ Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazan�
 - `delta` = bu teslimatın Şirket Puanı katkısı (teslimat puanı + bu claim'le gelen seviye/finans artışı). **Sonuç kartındaki "Puan" kutusu bunu gösterir.** `deliveryPoints` yalnız teslimat bileşenine eklenen kısımdır.
 - Örnek dev oyuncu seed'inin ilk teslimatıdır (seviye 3'te ilk puan olayı): 490 teslimat + 270 ilerleme + 96 finans = 856. Seviye 1'deki yeni bir oyuncunun Ankara–Bursa teslimatı `delta:490` (+ varsa finans artışı) alır; seviye 3'te zaten puanlanmış bir oyuncunun sonraki Ankara–Bursa teslimatı yine 490 (+ finans artışı).
 - Sayılar JSON number (safe integer). Idempotent replay özgün değerleri döndürür (BACKEND-03 receipt).
-- Aynı `companyScore` nesnesi `claimStructureCompletion` sonucuna ve `buyVehicle`/`acquireTrailer` sonucuna da eklenir (`deliveryPoints` orada 0).
+- Aynı `companyScore` nesnesi `claimStructureCompletion` sonucuna ve `buyVehicle`/`acquireTrailer`/`buyTruckWithDriver` sonucuna da eklenir (`deliveryPoints` orada 0).
 
 ### 5.2 `getMyDeliveries` completed item — ek alan
 

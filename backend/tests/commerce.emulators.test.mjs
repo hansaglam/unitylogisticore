@@ -43,7 +43,7 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
    own(`${root}/claims/${sourceId}`);own(`${root}/ledger/${operationId(cid,sourceId)}`);await ref.set(raw);issued.set(id,{ref,target,raw,kind:item.kind});return issued.get(id);
   }
   const buy=(key,id,database=db,kind=issued.get(id).kind)=>{receipt(key);return acquisitionCommand(database,auth,req(key,id),kind,clock);};
-  const unchangedReject=async(key,id)=>{receipt(key);const before=await snapshot([...refs.values()]);await assert.rejects(buy(key,id));assert.deepEqual(await snapshot([...refs.values()]),before);};
+  const unchangedReject=async(key,id,expected)=>{receipt(key);const before=await snapshot([...refs.values()]);await assert.rejects(buy(key,id),e=>expected===undefined||e.details?.code===expected);assert.deepEqual(await snapshot([...refs.values()]),before);};
   const fault=mode=>{let attempts=0;return {db:new Proxy(db,{get(target,key){if(key==='runTransaction')return callback=>target.runTransaction(async tx=>{const result=await callback(tx);attempts++;if(mode==='rollback')throw Error('synthetic rollback');if(attempts===1)throw Object.assign(Error('synthetic retry'),{code:10});return result;});const v=target[key];return typeof v==='function'?v.bind(target):v;}}),attempts:()=>attempts};};
   const starterBefore=await snapshot([truck,driver,marker]);
   await t.test('five valid acquisitions, exact debit and canonical reads with stable warehouse ID',async()=>{
@@ -87,11 +87,11 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
    const c=(await company.get()).data();await company.update({ownerUid:'foreign'});await unchangedReject('owner','reject');await company.set(c);
    for(const path of [`users/${uid}`,`v2MigrationRecords/${uid}`]){const ref=own(path);await ref.set({synthetic:true});await unchangedReject('migration','reject');await ref.delete();}
    const identity=(await player.get()).data();await player.update({identityStatus:'suspended'});await unchangedReject('identity','reject');await player.set(identity);
-   const m=(await marker.get()).data();await marker.delete();await truck.delete();await driver.delete();await unchangedReject('not_ready','reject');await marker.set(m);await truck.set(starterBefore[0].data);await driver.set(starterBefore[1].data);
+   const m=(await marker.get()).data();await marker.delete();await truck.delete();await driver.delete();await unchangedReject('not_ready','reject','STARTER_FLEET_PENDING');await marker.set(m);await truck.set(starterBefore[0].data);await driver.set(starterBefore[1].data);
    const wallet=(await finance.get()).data();await finance.delete();await unchangedReject('no_economy','reject');await finance.set(wallet);
    await commerce.delete();await unchangedReject('missing_config','reject');
    for(const change of [{approval:'production'},{economyHash:'bad'},{rulesVersion:'bad'},{items:[{...f.commerce.items[0],price:-1}]}]){await commerce.set({...f.commerce,...change});await unchangedReject('invalid_config','reject');}await commerce.set(f.commerce);
-   await offer('locked','locked');await unchangedReject('level','locked');
+   await offer('locked','locked');await unchangedReject('level','locked','ACQUISITION_LEVEL_REQUIRED');
   });
   await t.test('exact balance and eight genuine concurrent requests against one offer',async()=>{
    await offer('race');const wallet=(await finance.get()).data();await finance.update({balance:20});

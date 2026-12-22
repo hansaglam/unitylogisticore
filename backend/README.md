@@ -185,6 +185,12 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:909
 - Idempotency key dönemi içerir (`devseed_offers_e<dönem>`): aynı dönemde ikinci çalıştırma `replayed` der, ikinci havuz açmaz; dönemde zaten havuz varsa (ör. `seed:emulator-player`'ınki) yalnız raporlar. Cüzdana dokunmaz; parola gerekmez (hesap `seed:emulator-player` ile oluşmuş olmalı).
 - Guard `seed:emulator-player` ile aynı. Akış emülatörsüz `tests/seedEmulatorOffers.unit.test.mjs` içinde gerçek komutla sınanır.
 
+### Emülatörde Mağaza teklifleri
+
+`FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 npm run seed:emulator-shop`
+
+Test hesabı için gerçek `refreshMyAcquisitionOffersCommand`'ı çalıştırır (tır + şoför ve bir şoför, 24 saat). Geçerli teklif varken yenisini yazmaz; cüzdana dokunmaz. Oyun da Mağaza açılınca aynı komutu ister.
+
 ## İ6 ekonomi simülasyonu
 
 `tools/i6-sim/run.mjs` gerçek backend formülleriyle (derlenmiş `functions/lib`, seed belgeleri, `makeTerms`, olay programı, çevrimdışı kazanç) N oyun günü oynar: Ankara'dan başlayan hafif/ortalama/yoğun oyuncu, ilk rampalar, personel, soğuk oda, ek tırlar. Firebase, ağ ve kimlik bilgisi kullanmaz. `backend/` içinden: `npm run build`, sonra `node tools/i6-sim/run.mjs --days 7`. Varsayılan dünya owner onaylı İ6b'dir (`lc_dev_contract_v5`, `lc_dev_daily_quests_v2`, `lc_dev_commerce_v1` tır fiyatları); `--before` İ6b öncesini (v4, görev v1, §8 tır adayları) oynar, `--candidate <dosya>` bir öneriyi `--before` üstüne bellekte uygular, `--summary` yalnız özet tabloyu basar. Çıktı ve gerekçe: `docs/design/v2-ekonomi-tablosu.md` "İ6" ve "İ6b".
