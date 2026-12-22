@@ -41,3 +41,15 @@ Sahip kararı (22 Aralık): her işte tam koşu yapılmaz. Bir işte denenmeyen 
 - [ ] Römork isteyen iş (v2.0'da römork satılmıyor)
 - [ ] İki tır yoldayken haritada yol kararı şeridinin ikinci tırı da göstermesi
 - [ ] Tam test koşusu (backend ve Unity)
+
+## Personel ve çevrimdışı kazanç
+- [ ] 1920×1080, 2400×1080 ve çentikli telefon: personel ekranı, kazanç kartı, Tesis'teki düğme
+- [ ] Unity istemcisinden yerel emülatöre işe alma, çıkarma ve toplama (betik ve sahte yanıtlarla denendi; istemcide izin kuralı bilerek kapalı)
+- [ ] Giriş yapmış oyuncuda Tesis açılırken "Personel yükleniyor…" ve hata ile "Tekrar dene" (testle denendi)
+- [ ] Gerçek telefonda ağ kesikken "Topla" ve "İşe al", sonra bağlantı gelince yeniden dokunma
+- [ ] Gerçek telefonda uygulamadan çıkıp 15 dakikadan uzun süre sonra dönünce kartın bir kez açılması, kısa çıkışta açılmaması
+- [ ] Kartın ilk açılış, rehber, karar şeridi, varış şeridi ve sonuç kartından sonra sırasını beklemesi (oyunda)
+- [ ] Depo müdürü varken dolu kartta yalnız "Süre doldu"
+- [ ] "Önceden biriken" satırı (personel değiştikten sonra toplama)
+- [ ] PlayMode testleri: demo kartı sekme geçişi ve iş akışı testlerini kesmiyor mu
+- [ ] Tam test koşusu (backend ve Unity)

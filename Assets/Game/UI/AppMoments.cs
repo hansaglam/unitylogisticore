@@ -49,6 +49,7 @@ namespace LogistiCore.UI
         int _level;
         bool _started;
         int _mapReturns;
+        FacilityShell _facility;
 
         public static AppMoments Attach(AppTabBar bar)
         {
@@ -135,6 +136,7 @@ namespace LogistiCore.UI
                 SweepButtons();
             CheckFirstRun();
             CheckNotifications();
+            CheckEarnings();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
@@ -221,6 +223,43 @@ namespace LogistiCore.UI
             }
         }
 
+        void OnApplicationPause(bool paused)
+        {
+            if (paused)
+                OfflineEarnings.Paused();
+            else
+                OfflineEarnings.Resumed();
+        }
+
+        /// <summary>
+        /// The card of a return to the game, once, on the map or the Facility, when nothing else has the screen: the first
+        /// run, the guide, an open panel or result, and the road decision and arrival strips all go first
+        /// (<see cref="MapPanelCover"/> marks them).
+        /// </summary>
+        void CheckEarnings()
+        {
+            var onMap = _bar != null && _bar.Active == AppTab.WorldMap;
+            if (onMap && MapDispatchDemo.Active)
+                OfflineEarnings.BeginDemo(true);
+            if (!OfflineEarnings.CardDue || _bar == null || (!onMap && _bar.Active != AppTab.Facility))
+                return;
+            if (onMap && (!_guideChecked || MapGestures.FirstRunHoldsTaps))
+                return;
+            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || AppTutorial.AnyOpen
+                || NotificationPromptDialog.AnyOpen || MapPanelCover.AnyOpen(gameObject.scene, null))
+                return;
+            if (!onMap)
+            {
+                if (_facility == null)
+                    _facility = GetComponentInParent<FacilityShell>();
+                if (_facility != null && ((_facility.StaffPanel != null && _facility.StaffPanel.IsOpen)
+                        || (_facility.BuildPanel != null && _facility.BuildPanel.CoversHud)))
+                    return;
+            }
+
+            OfflineEarningsCard.Open(ScreenRoot);
+        }
+
         /// <summary>
         /// B3/B4 every frame: the topics follow the switch and the language (cheap when nothing changed), a tap on a
         /// notification opens the world map, and the one-time explainer comes after the first collected delivery,
@@ -231,7 +270,7 @@ namespace LogistiCore.UI
             AppNotifications.Tick(LocaleService.CurrentCode);
             if (AppNotifications.TakeOpened() && _bar != null && _bar.Active != AppTab.WorldMap)
                 _bar.Select(AppTab.WorldMap);
-            if (_bar == null || _bar.Active != AppTab.WorldMap || NotificationPromptDialog.AnyOpen)
+            if (_bar == null || _bar.Active != AppTab.WorldMap || NotificationPromptDialog.AnyOpen || OfflineEarningsCard.AnyOpen)
                 return;
             if (!NotificationPrompt.Due(AppNotifications.Available, AppNotifications.Asked, MapContractResultView.CollectedThisSession > 0))
                 return;

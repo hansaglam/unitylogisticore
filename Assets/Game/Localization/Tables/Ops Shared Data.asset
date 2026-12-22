@@ -2379,6 +2379,58 @@ MonoBehaviour:
     m_Key: ops.jobs.equipment.busy
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385562
+    m_Key: ops.offline.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385563
+    m_Key: ops.offline.gross
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385564
+    m_Key: ops.offline.salaries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385565
+    m_Key: ops.offline.pending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385566
+    m_Key: ops.offline.since
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385567
+    m_Key: ops.offline.limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385568
+    m_Key: ops.offline.full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385569
+    m_Key: ops.offline.full_manager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385570
+    m_Key: ops.offline.collect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385571
+    m_Key: ops.offline.collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385572
+    m_Key: ops.offline.later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385573
+    m_Key: ops.offline.open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385574
+    m_Key: ops.offline.no_staff
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385575
     m_Key: ops.staff.loading
     m_Metadata:

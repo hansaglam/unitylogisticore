@@ -2386,6 +2386,58 @@ MonoBehaviour:
       se\xE7."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385562
+    m_Localized: "Tesisin \xE7al\u0131\u015Ft\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385563
+    m_Localized: "Br\xFCt gelir"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385564
+    m_Localized: "Maa\u015Flar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385565
+    m_Localized: "\xD6nceden biriken"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385566
+    m_Localized: Son toplamadan beri
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385567
+    m_Localized: "S\xFCre s\u0131n\u0131r\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385568
+    m_Localized: "S\xFCre doldu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385569
+    m_Localized: "S\xFCre doldu. Depo m\xFCd\xFCr\xFC s\xFCreyi uzat\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385570
+    m_Localized: Topla
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385571
+    m_Localized: "Topland\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385572
+    m_Localized: Sonra
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385573
+    m_Localized: "Biriken kazan\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385574
+    m_Localized: "Personel al, tesisin kazanmaya ba\u015Flas\u0131n"
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385575
     m_Localized: "Personel y\xFCkleniyor\u2026"
     m_Metadata:

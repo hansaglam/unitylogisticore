@@ -2383,6 +2383,58 @@ MonoBehaviour:
       einen anderen."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385562
+    m_Localized: Dein Betrieb hat gearbeitet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385563
+    m_Localized: Bruttoeinnahmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385564
+    m_Localized: "Geh\xE4lter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385565
+    m_Localized: Zuvor angesammelt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385566
+    m_Localized: Seit der letzten Abholung
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385567
+    m_Localized: Zeitlimit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385568
+    m_Localized: Die Zeit ist voll.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385569
+    m_Localized: "Die Zeit ist voll. Ein Lagerleiter verl\xE4ngert sie."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385570
+    m_Localized: Abholen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385571
+    m_Localized: Abgeholt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385572
+    m_Localized: "Sp\xE4ter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385573
+    m_Localized: Angesparte Einnahmen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385574
+    m_Localized: Stelle Personal ein und verdiene
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385575
     m_Localized: "Personal wird geladen\u2026"
     m_Metadata:

@@ -37,6 +37,7 @@ namespace LogistiCore.UI
         FacilityHud _hud;
         FacilityBuildPanel _buildPanel;
         FacilityStaffPanel _staffPanel;
+        FacilityEarningsButton _earnings;
         int _staffGeneration = -1;
         LogistiCore.Facility.FacilityMomentView _moments;
         readonly LogistiCore.Facility.FacilitySessionSignal _session = new LogistiCore.Facility.FacilitySessionSignal();
@@ -55,6 +56,7 @@ namespace LogistiCore.UI
         public FacilityBuildPanel BuildPanel => _buildPanel;
         public FacilityStaffPanel StaffPanel => _staffPanel;
         internal LogistiCore.Facility.FacilityMomentView Moments => _moments;
+        internal FacilityEarningsButton EarningsButton => _earnings;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -135,6 +137,8 @@ namespace LogistiCore.UI
             ApplyCurrentScreen();
             SyncHud();
             SyncMoments();
+            if (_earnings != null)
+                _earnings.Sync((_staffPanel != null && _staffPanel.IsOpen) || (_buildPanel != null && _buildPanel.CoversHud));
         }
 
         /// <summary>
@@ -191,6 +195,8 @@ namespace LogistiCore.UI
             var count = _buildPanel != null ? _buildPanel.CollectSurfaces(_surfaces) : 0;
             if (_staffPanel != null)
                 count = _staffPanel.CollectSurfaces(_surfaces, count);
+            if (_earnings != null)
+                count = _earnings.Collect(_surfaces, count);
             if (_hud != null)
                 count = _hud.CollectLabels(_surfaces, count);
             _moments.SetSurroundings(_surfaces, count, covered);
@@ -225,6 +231,8 @@ namespace LogistiCore.UI
             var count = _buildPanel.CollectSurfaces(_avoid);
             if (_staffPanel != null)
                 count = _staffPanel.CollectSurfaces(_avoid, count);
+            if (_earnings != null)
+                count = _earnings.Collect(_avoid, count);
             _hud.SetAvoidRects(_avoid, count);
             _hud.BindBuild(_buildPanel.Shown);
         }
@@ -260,6 +268,8 @@ namespace LogistiCore.UI
             _staffPanel = FacilityStaffPanel.Attach(root, font);
             if (_staffPanel != null)
                 _staffPanel.transform.SetSiblingIndex((_hud != null ? 1 : 0) + (_buildPanel != null ? 1 : 0));
+            _earnings = FacilityEarningsButton.Attach(root, _staffPanel);
+            _earnings.transform.SetSiblingIndex(_staffPanel != null ? _staffPanel.transform.GetSiblingIndex() : 0);
             if (_staffPanel != null)
                 _staffPanel.RosterChanged += () =>
                 {
@@ -447,6 +457,8 @@ namespace LogistiCore.UI
                 _buildPanel.Apply(screenWidth, screenHeight, safeArea);
             if (_staffPanel != null)
                 _staffPanel.Apply(screenWidth, screenHeight, safeArea);
+            if (_earnings != null && _staffPanel != null)
+                _earnings.Apply(_staffPanel.Metrics);
             if (_moments != null)
                 _moments.Apply(screenWidth, screenHeight, safeArea);
             SyncHud();

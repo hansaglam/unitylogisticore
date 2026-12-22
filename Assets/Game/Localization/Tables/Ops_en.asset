@@ -2382,6 +2382,58 @@ MonoBehaviour:
     m_Localized: That truck or driver is on another job. Pick another one.
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385562
+    m_Localized: Your facility earned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385563
+    m_Localized: Gross income
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385564
+    m_Localized: Salaries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385565
+    m_Localized: Saved before
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385566
+    m_Localized: Since last collection
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385567
+    m_Localized: Time limit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385568
+    m_Localized: Time is up.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385569
+    m_Localized: Time is up. A warehouse manager extends it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385570
+    m_Localized: Collect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385571
+    m_Localized: Collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385572
+    m_Localized: Later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385573
+    m_Localized: Saved earnings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385574
+    m_Localized: Hire staff and start earning
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385575
     m_Localized: "Loading staff\u2026"
     m_Metadata:

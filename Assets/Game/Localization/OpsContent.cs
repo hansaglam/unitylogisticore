@@ -103,6 +103,19 @@ namespace LogistiCore.Localization
         public const string StaffHold = "ops.staff.hold";
         public const string StaffBusy = "ops.staff.busy";
         public const string StaffDone = "ops.staff.done";
+        public const string OfflineTitle = "ops.offline.title";
+        public const string OfflineGross = "ops.offline.gross";
+        public const string OfflineSalaries = "ops.offline.salaries";
+        public const string OfflinePending = "ops.offline.pending";
+        public const string OfflineSince = "ops.offline.since";
+        public const string OfflineLimit = "ops.offline.limit";
+        public const string OfflineFull = "ops.offline.full";
+        public const string OfflineFullManager = "ops.offline.full_manager";
+        public const string OfflineCollect = "ops.offline.collect";
+        public const string OfflineCollected = "ops.offline.collected";
+        public const string OfflineLater = "ops.offline.later";
+        public const string OfflineOpen = "ops.offline.open";
+        public const string OfflineNoStaff = "ops.offline.no_staff";
         public const string StaffLoading = "ops.staff.loading";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
         public const string CompanyScoreTotal = "ops.company.score.total";
@@ -993,6 +1006,19 @@ namespace LogistiCore.Localization
             StaffHold,
             StaffBusy,
             StaffDone,
+            OfflineTitle,
+            OfflineGross,
+            OfflineSalaries,
+            OfflinePending,
+            OfflineSince,
+            OfflineLimit,
+            OfflineFull,
+            OfflineFullManager,
+            OfflineCollect,
+            OfflineCollected,
+            OfflineLater,
+            OfflineOpen,
+            OfflineNoStaff,
             StaffLoading,
             CompanyLeaderboardNotice,
             CompanyScoreTotal,
@@ -1516,6 +1542,19 @@ namespace LogistiCore.Localization
             new Line(StaffHold, "Hiring and dismissal open with live play.", "İşe alım ve çıkarma canlı oyunla açılır.", "Einstellen und Entlassen kommen mit dem Live-Spiel."),
             new Line(StaffBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),
             new Line(StaffDone, "Staff updated.", "Personel güncellendi.", "Personal aktualisiert."),
+            new Line(OfflineTitle, "Your facility earned", "Tesisin çalıştı", "Dein Betrieb hat gearbeitet"),
+            new Line(OfflineGross, "Gross income", "Brüt gelir", "Bruttoeinnahmen"),
+            new Line(OfflineSalaries, "Salaries", "Maaşlar", "Gehälter"),
+            new Line(OfflinePending, "Saved before", "Önceden biriken", "Zuvor angesammelt"),
+            new Line(OfflineSince, "Since last collection", "Son toplamadan beri", "Seit der letzten Abholung"),
+            new Line(OfflineLimit, "Time limit", "Süre sınırı", "Zeitlimit"),
+            new Line(OfflineFull, "Time is up.", "Süre doldu.", "Die Zeit ist voll."),
+            new Line(OfflineFullManager, "Time is up. A warehouse manager extends it.", "Süre doldu. Depo müdürü süreyi uzatır.", "Die Zeit ist voll. Ein Lagerleiter verlängert sie."),
+            new Line(OfflineCollect, "Collect", "Topla", "Abholen"),
+            new Line(OfflineCollected, "Collected", "Toplandı", "Abgeholt"),
+            new Line(OfflineLater, "Later", "Sonra", "Später"),
+            new Line(OfflineOpen, "Saved earnings", "Biriken kazanç", "Angesparte Einnahmen"),
+            new Line(OfflineNoStaff, "Hire staff and start earning", "Personel al, tesisin kazanmaya başlasın", "Stelle Personal ein und verdiene"),
             new Line(StaffLoading, "Loading staff…", "Personel yükleniyor…", "Personal wird geladen…"),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
