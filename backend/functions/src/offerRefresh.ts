@@ -2,7 +2,7 @@ import { Firestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { companyIdForUid } from "./company";
 import { clockTime, epochFor, ServerClock, serverClock } from "./contractModel";
-import { generateContractOffers } from "./contracts";
+import { generateContractOffers, poolExtended } from "./contracts";
 import { DEV_CONTRACT_V4_POOL, NEW_OFFER_CONTRACT_VERSION } from "./devContractIds";
 import { LOCAL_DEV_FLEET_VERSION, STARTER_DRIVER, STARTER_TRUCK, validateSelection } from "./fleet";
 import { LOCAL_DEV_FLEET_V2 } from "./devFleetCatalog";
@@ -27,11 +27,12 @@ export async function ensureContractOffers(db: Firestore, uid: string, clock: Se
   try {
     const epoch = epochFor(clockTime(clock), DEV_CONTRACT_V4_POOL.epochDurationMs);
     const company = db.collection("v2Companies").doc(companyIdForUid(uid));
-    // Four point reads outside any transaction; the generating command re-reads and re-checks everything it uses.
-    const [pool, cities, fleet, repin] = await Promise.all([company.collection("contractPools").doc(`epoch_${epoch}`),
+    // Five point reads outside any transaction; the generating command re-reads and re-checks everything it uses.
+    const [pool, previous, cities, fleet, repin] = await Promise.all([company.collection("contractPools").doc(`epoch_${epoch}`),
+      company.collection("contractPools").doc(`epoch_${epoch - 1}`),
       company.collection("state").doc("cities"), company.collection("provisioning").doc("starterFleet"),
       company.collection("provisioning").doc(LOGISTICS_REPIN_MARKER)].map(ref => ref.get()));
-    if (pool!.exists) return "pool_exists";
+    if (pool!.exists || poolExtended(previous!.data())) return "pool_exists";
     if (!cities!.exists) return "no_headquarters";
     if (!fleet!.exists) return "no_fleet";
     const auth = { uid };
@@ -44,7 +45,7 @@ export async function ensureContractOffers(db: Firestore, uid: string, clock: Se
     }
     step = "generate";
     await generateContractOffers(db, auth, { protocolVersion: 1, idempotencyKey: autoOffersKey(epoch), payload: {} }, {
-      configVersion: NEW_OFFER_CONTRACT_VERSION, epoch,
+      configVersion: NEW_OFFER_CONTRACT_VERSION, epoch, extendLate: true,
       assets: validateSelection([{ assetId: STARTER_TRUCK, kind: "truck" }, { assetId: STARTER_DRIVER, kind: "driver" }]),
     }, clock);
     return "generated";
