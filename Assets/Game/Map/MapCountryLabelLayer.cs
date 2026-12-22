@@ -281,6 +281,7 @@ namespace LogistiCore.Map
             // The open road event chip (owner, 20 Dec): no country name under it.
             if (obstacleCount < _obstacles.Length && MapRoadEventChip.TryCovered(gameObject.scene, center, size, width, height, out var covered))
                 _obstacles[obstacleCount++] = covered;
+            obstacleCount = MapPanelCover.Collect(gameObject.scene, width, height, _obstacles, obstacleCount);
             var maxNudge = units > 0.000001f ? MapCountryLabels.MaxNudgeWorld / units : 0f;
             _count = MapCountryLabels.AvoidObstacles(
                 _count,
@@ -513,7 +514,7 @@ namespace LogistiCore.Map
             _occupied = new Rect[MapCountryLabels.Capacity];
             _resolved = new Vector2[countries.Length];
             _heldNudge = new Vector2[countries.Length];
-            _obstacles = new Rect[MapCities.All.Length * 2 + 1];
+            _obstacles = new Rect[MapCities.All.Length * 2 + 1 + MapPanelCover.Max];
             _cityTogether = new bool[MapCities.All.Length * MapCities.All.Length];
             _cityParent = new int[MapCities.All.Length];
             for (var i = 0; i < _texts.Length; i++)

@@ -10,13 +10,15 @@ namespace LogistiCore.Map
     /// v2.0 (owner, 21 Dec, item 4): quiet "Avrupa · Yakında" over the land west of Türkiye and "Asya · Yakında"
     /// over the land to the east and south-east, in the region menu's words (<see cref="MapContent.ViewEurope"/>,
     /// <see cref="MapContent.ViewAsia"/>) through <see cref="MapContent.LockedRegionSoon"/>. They show around Türkiye
-    /// only, under the city names, in the map's muted ink.
+    /// only, under the city names, in the map's muted ink. One that would touch a city name, lie under an open panel or
+    /// be cut at its edge is hidden (owner, 22 Dec).
     /// <para>
     /// Created once beside the map in play mode, so the scene file does not change. The labels move only when the
-    /// camera or the screen changed; the copy is composed only when the language changes. A frame allocates nothing.
+    /// camera, the screen, the city names or the open panels changed; the copy is composed only when the language changes. A frame allocates nothing.
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(50)]
     public sealed class MapLockedRegionLabels : MonoBehaviour
     {
         public const string ObjectName = "MapLockedRegionLabels";
@@ -59,6 +61,9 @@ namespace LogistiCore.Map
         /// <summary>A label keeps this share of a city marker's touch size (<see cref="MapMarkerLod.MarkerHitPixels"/>) from every province.</summary>
         public const float MarkerClearShare = 0.25f;
 
+        /// <summary>Design points a label keeps from a city name: nearer than this the two read as one.</summary>
+        public const float NameClearPoints = 6f;
+
         static MapLockedRegionLabels _current;
 
         /// <summary>The 81 provinces' world positions, projected once.</summary>
@@ -83,6 +88,14 @@ namespace LogistiCore.Map
         int _lastWidth;
         int _lastHeight;
         bool _dirty = true;
+        MapMarkerLayer _markers;
+        int _namesVersion = -1;
+        readonly Rect[] _panels = new Rect[MapPanelCover.Max];
+        readonly Rect[] _placedPanels = new Rect[MapPanelCover.Max];
+        int _panelCount;
+        int _placedPanelCount = -1;
+        Rect[] _names;
+        int _nameCount;
 
         internal int ShownCount { get; private set; }
 
@@ -140,6 +153,8 @@ namespace LogistiCore.Map
             var labels = item.AddComponent<MapLockedRegionLabels>();
             labels._rig = rig;
             labels._camera = rig.GetComponent<Camera>();
+            for (var i = 0; i < roots.Length && labels._markers == null; i++)
+                labels._markers = roots[i].GetComponentInChildren<MapMarkerLayer>(true);
             labels.Build();
             return labels;
         }
@@ -256,16 +271,41 @@ namespace LogistiCore.Map
 
             var position = _camera.transform.position;
             var size = _camera.orthographicSize;
-            if (!_dirty && position == _lastPosition && Mathf.Approximately(size, _lastSize)
+            _panelCount = MapPanelCover.Collect(gameObject.scene, Screen.width, Screen.height, _panels, 0);
+            var names = _markers != null ? _markers.LabelsVersion : 0;
+            if (!_dirty && names == _namesVersion && !PanelsMoved() && position == _lastPosition && Mathf.Approximately(size, _lastSize)
                 && Screen.width == _lastWidth && Screen.height == _lastHeight)
                 return;
 
             _dirty = false;
+            _namesVersion = names;
+            _placedPanelCount = _panelCount;
+            for (var i = 0; i < _panelCount; i++)
+                _placedPanels[i] = _panels[i];
             _lastPosition = position;
             _lastSize = size;
             _lastWidth = Screen.width;
             _lastHeight = Screen.height;
             Refresh(Screen.width, Screen.height, Screen.safeArea);
+        }
+
+        bool PanelsMoved()
+        {
+            if (_panelCount != _placedPanelCount)
+                return true;
+            for (var i = 0; i < _panelCount; i++)
+            {
+                if (_panels[i] != _placedPanels[i])
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>True when a label at <paramref name="rect"/> lies under an open panel or touches a city name.</summary>
+        internal static bool Covered(Rect rect, Rect[] panels, int panelCount, Rect[] names, int nameCount)
+        {
+            return MapPanelCover.Touches(rect, panels, panelCount) || (names != null && MapPanelCover.Touches(rect, names, nameCount));
         }
 
         /// <summary>Places the labels for the camera as it is (tests call it directly). No allocation.</summary>
@@ -279,6 +319,11 @@ namespace LogistiCore.Map
             var font = MapMarkerLayer.LabelFontSize(MapHudLayout.CanvasScale(width, height), false);
             var free = MapPlayArea.FreeMap(width, height, safe, UiScale.Screen(height));
             var center = new Vector2(_camera.transform.position.x, _camera.transform.position.y);
+            _panelCount = MapPanelCover.Collect(gameObject.scene, width, height, _panels, 0);
+            if (_names == null)
+                _names = new Rect[MapCities.All.Length];
+            _nameCount = _markers != null ? _markers.CopyLabelRects(width, height, _names) : 0;
+            var clear = NameClearPoints * UiScale.Screen(height);
             var eventCamera = _canvas != null && _canvas.renderMode == RenderMode.ScreenSpaceCamera ? _canvas.worldCamera : null;
             for (var i = 0; i < _texts.Length; i++)
             {
@@ -295,6 +340,7 @@ namespace LogistiCore.Map
                     var world = MapProjection.Project(Anchors[i].Latitude, Anchors[i].Longitude);
                     var point = Vector2.zero;
                     shown = TryPlace(world, center, _camera.orthographicSize, width, height, free, textWidth, textHeight, out var screen)
+                        && !Covered(new Rect(screen.x - textWidth * 0.5f - clear, screen.y - textHeight * 0.5f, textWidth + clear * 2f, textHeight), _panels, _panelCount, _names, _nameCount)
                         && RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, screen, eventCamera, out point);
                     if (shown)
                     {

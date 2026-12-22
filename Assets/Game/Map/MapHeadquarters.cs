@@ -11,17 +11,17 @@ namespace LogistiCore.Map
     /// the management panel's compact frame (<see cref="MapManagementLayout.Compact"/>, the side panel Fleet and the
     /// city panel use), so the map stays in view on the left; its rows are in design points (the art direction's
     /// sizes) from the card's top: the title row, one or two lines of copy (dropped first on a short screen), the
-    /// search field, the scrolling city list, a status line and the one primary button. The list keeps at least one
-    /// and a half cards, so it reads as one that scrolls.
+    /// search field, the scrolling city list, a status line and the one primary button. The list keeps one card
+    /// and the next one's name in view, so it reads as one that scrolls.
     /// </summary>
     public readonly struct MapHeadquartersLayout
     {
         public const float Pad = UiMetrics.PanelPad;
         public const float Gap = UiMetrics.GapCards;
-        public const float TitleHeight = 26f;
+        public const float TitleHeight = 25f;
         public const float BodyHeight = 30f;
         public const float SearchHeight = UiMetrics.SecondaryHeight;
-        public const float StatusHeight = 16f;
+        public const float StatusHeight = 15f;
         public const float ButtonHeight = UiMetrics.ActionHeight;
         public const float Row = UiMetrics.CardHeight;
 
@@ -34,8 +34,42 @@ namespace LogistiCore.Map
         /// <summary>The most of the map's viewport the card may take, so the map stays in view on the left.</summary>
         public const float MaxViewportShare = 0.62f;
 
-        /// <summary>The fewest list rows the card keeps in view: one whole card and the top half of the next.</summary>
-        public const float MinListRows = 1.5f;
+        /// <summary>The part of a row that must be in view for its name (in its middle) to read whole.</summary>
+        public const float ReadableRow = 31f;
+
+        /// <summary>The fewest list rows the card keeps in view: one whole card and the next one down to its name.</summary>
+        public const float MinListRows = 1f + ReadableRow / Row;
+
+        /// <summary>One row and the gap under it.</summary>
+        public const float RowStep = Row + Gap;
+
+        /// <summary>
+        /// Owner, 22 Dec: the list's height out of the <paramref name="available"/> room, so that no nameless strip of a
+        /// row shows at its lower edge: whole rows, and one more only when its name reads.
+        /// </summary>
+        public static float FitList(float available)
+        {
+            if (available <= Row)
+                return Mathf.Max(0f, available);
+            var steps = Mathf.FloorToInt(available / RowStep);
+            var rest = available - steps * RowStep;
+            if (rest < ReadableRow)
+                return steps * RowStep - Gap;
+            return steps * RowStep + Mathf.Min(rest, Row);
+        }
+
+        /// <summary>
+        /// Where the list comes to rest nearest to <paramref name="y"/>: a row at its top edge, or the list's end
+        /// (<paramref name="max"/>). <paramref name="step"/> is a row with its gap, in the content's units.
+        /// </summary>
+        public static float RestAt(float y, float step, float max)
+        {
+            if (max <= 0f || step <= 0.0001f)
+                return 0f;
+            y = Mathf.Clamp(y, 0f, max);
+            var row = Mathf.Round(y / step) * step;
+            return row > max || max - y < Mathf.Abs(row - y) ? max : row;
+        }
 
         MapHeadquartersLayout(Rect card, float pointPixels, bool body, float listHeight)
         {
@@ -107,7 +141,7 @@ namespace LogistiCore.Map
             var fixedRows = Pad + TitleHeight + Gap + SearchHeight + Gap + Gap + StatusHeight + ButtonHeight + Pad;
             var body = height - fixedRows - BodyHeight - Gap >= MinList;
             var list = height - fixedRows - (body ? BodyHeight + Gap : 0f);
-            return new MapHeadquartersLayout(card, point, body, Mathf.Max(0f, list));
+            return new MapHeadquartersLayout(card, point, body, FitList(list));
         }
     }
 

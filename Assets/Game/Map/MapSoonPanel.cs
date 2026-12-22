@@ -189,6 +189,7 @@ namespace LogistiCore.Map
             root.offsetMax = Vector2.zero;
             _blocker = Graphic("SoonBlocker", transform, Dim, true);
             _card = Graphic("SoonCard", transform, Surface, true);
+            MapPanelCover.Mark(_card);
             var stroke = new GameObject("Stroke", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
             stroke.hideFlags = HideFlags.DontSave;
             stroke.transform.SetParent(_card, false);

@@ -627,6 +627,7 @@ namespace LogistiCore.Map
             _icon.color = MapHudPalette.Accent;
             _icon.preserveAspect = true;
             _icon.raycastTarget = false;
+            MapPanelCover.Mark(_card);
 
             _title = Label(_card, "DeliveryResultTitle", font, FontStyle.Bold, MapHudPalette.Text);
             _route = Label(_card, "DeliveryResultRoute", font, FontStyle.Normal, MapHudPalette.TextMuted);

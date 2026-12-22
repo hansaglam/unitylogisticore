@@ -424,6 +424,7 @@ namespace LogistiCore.Map
 
             const float u = 1f;
             _card = UiGlass.Panel(root, CardName, u, out var fill);
+            MapPanelCover.Mark(_card);
             fill.raycastTarget = true;
             fill.color = OverlayWidgets.OpaqueCard;
             _title = UiGlass.Label(_card, "Title", UiType.PanelTitle, u);

@@ -1438,6 +1438,7 @@ namespace LogistiCore.Map
             railImage.raycastTarget = false;
             _context = Panel("ContextPanel", out _contextImage);
             // The status chip: its own image only takes the touch, the glass under it is what shows.
+            MapPanelCover.Mark(_context);
             _summary = Panel("SummaryBar", out var summaryImage);
             summaryImage.color = new Color(1f, 1f, 1f, 0f);
             var statusGlass = UiGlass.Chip(_summary, UiTopChips.GlassName, 1f, UiMetrics.RadiusStatus, out var statusFill);

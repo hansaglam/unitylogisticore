@@ -318,6 +318,7 @@ namespace LogistiCore.Map
 
             _blocker = Graphic("ManagementBlocker", transform, OverlayWidgets.PanelBackdrop, true);
             _panel = Graphic("ManagementPanel", transform, Surface, true);
+            MapPanelCover.Mark(_panel);
             Stroke(_panel);
             _title = Label(_panel, "ManagementTitle", font, FontStyle.Bold, MapHudPalette.Text);
             _body = Label(_panel, "ManagementBody", font, FontStyle.Normal, MapHudPalette.TextMuted);

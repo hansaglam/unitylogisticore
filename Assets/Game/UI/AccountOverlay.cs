@@ -37,6 +37,7 @@ namespace LogistiCore.UI
             card.anchorMax = max;
             card.offsetMin = Vector2.zero;
             card.offsetMax = Vector2.zero;
+            MapPanelCover.Mark(card);
             return card;
         }
 

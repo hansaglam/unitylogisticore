@@ -1273,6 +1273,7 @@ namespace LogistiCore.UI
             // and only takes taps; Fit refits the glass to the screen.
             var card = Box(transform, CardName, OverlayWidgets.Clear);
             _card = card;
+            MapPanelCover.Mark(card);
             BuildGlass(card, 1f);
             // Opening fades the overlay in (Effects quality Low: at once).
             UiPanelFade.Attach(gameObject);

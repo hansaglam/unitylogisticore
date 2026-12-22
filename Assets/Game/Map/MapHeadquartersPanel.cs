@@ -110,6 +110,8 @@ namespace LogistiCore.Map
         Text _searchText;
         Text _searchHint;
         ScrollRect _scroll;
+        ListDrag _listDrag;
+        CanvasGroup[] _rowGroups;
         RectTransform _content;
         Text _empty;
         Text _status;
@@ -433,6 +435,8 @@ namespace LogistiCore.Map
                 Paint();
             }
 
+            SettleList(Time.unscaledDeltaTime);
+
             // Akış 7: the city read (and its preview) arrived or changed while the screen is open.
             if (_cityVersion != MapCityStore.Version)
                 Paint();
@@ -578,6 +582,12 @@ namespace LogistiCore.Map
         void OnSearch(string _)
         {
             ApplyFilter();
+            // A new search starts at its first match; a cleared one goes back to the chosen city.
+            _scroll.StopMovement();
+            _content.anchoredPosition = Vector2.zero;
+            if (_selected >= 0)
+                ScrollIntoView(_selected);
+            ShowReadableRows();
             Paint();
         }
 
@@ -609,10 +619,13 @@ namespace LogistiCore.Map
             }
 
             _content.sizeDelta = new Vector2(0f, Mathf.Max(0f, _shown.Count * (row + gap) - gap));
+            if (_scroll != null && _content.anchoredPosition.y > ListEnd)
+                _content.anchoredPosition = new Vector2(0f, ListEnd);
+            ShowReadableRows();
         }
 
         /// <summary>
-        /// Brings the selected row to the middle of the list (or as near as the list's ends allow) and stops any
+        /// Brings the selected row to the top of the list (or as near as the list's end allows; owner, 22 Dec) and stops any
         /// fling, so a tap on the map shows the chosen row. Fit calls it again: a new size or unit moves every row
         /// while the scroll offset stays (owner's Play at 75076f6: Konya chosen, Kütahya and Malatya in view).
         /// </summary>
@@ -622,15 +635,76 @@ namespace LogistiCore.Map
             if (at < 0 || _scroll == null)
                 return;
             var step = (MapHeadquartersLayout.Row + MapHeadquartersLayout.Gap) * _unit;
-            var row = MapHeadquartersLayout.Row * _unit;
-            var view = ((RectTransform)_scroll.viewport.transform).rect.height;
-            if (view <= 0.5f)
+            if (ListView <= 0.5f)
                 return;
-            var top = at * step;
-            var max = Mathf.Max(0f, _content.sizeDelta.y - view);
-            var y = top + row * 0.5f - view * 0.5f;
             _scroll.StopMovement();
-            _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(y, 0f, max));
+            _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(at * step, 0f, ListEnd));
+            ShowReadableRows();
+        }
+
+        float ListView => ((RectTransform)_scroll.viewport.transform).rect.height;
+
+        float ListEnd => Mathf.Max(0f, _content.sizeDelta.y - ListView);
+
+        /// <summary>
+        /// Owner, 22 Dec: the list never rests on a cut row. Once the finger is off and the fling is slow, it eases to
+        /// the nearest row's top (or the list's end) in about a tenth of a second.
+        /// </summary>
+        internal void SettleList(float seconds)
+        {
+            if (_scroll == null || !_scroll.gameObject.activeInHierarchy || _listDrag.Dragging)
+                return;
+            var step = MapHeadquartersLayout.RowStep * _unit;
+            if (Mathf.Abs(_scroll.velocity.y) > step * SettleRowsPerSecond)
+                return;
+            var y = _content.anchoredPosition.y;
+            var rest = MapHeadquartersLayout.RestAt(y, step, ListEnd);
+            if (Mathf.Abs(rest - y) < 0.01f)
+                return;
+            _scroll.StopMovement();
+            _content.anchoredPosition = new Vector2(0f, Mathf.MoveTowards(y, rest, step * SettleRowsPerSecond * seconds));
+            ShowReadableRows();
+        }
+
+        /// <summary>A row slower than this many rows a second settles, at this speed.</summary>
+        const float SettleRowsPerSecond = 5f;
+
+        /// <summary>While the list moves, a row cut so far that its name does not read is not drawn: no nameless strip.</summary>
+        void ShowReadableRows()
+        {
+            if (_rows == null || _scroll == null)
+                return;
+            var y = _content.anchoredPosition.y;
+            var view = ListView;
+            var step = MapHeadquartersLayout.RowStep * _unit;
+            var row = MapHeadquartersLayout.Row * _unit;
+            var least = Mathf.Min(MapHeadquartersLayout.ReadableRow * _unit, view) - 0.5f * _unit;
+            for (var i = 0; i < _shown.Count; i++)
+            {
+                var top = i * step - y;
+                var inView = Mathf.Min(top + row, view) - Mathf.Max(top, 0f);
+                var group = _rowGroups[_shown[i]];
+                var alpha = inView >= least ? 1f : 0f;
+                if (group.alpha != alpha)
+                {
+                    group.alpha = alpha;
+                    group.blocksRaycasts = alpha > 0f;
+                }
+            }
+        }
+
+        void OnListMoved(Vector2 _) => ShowReadableRows();
+
+        /// <summary>Knows whether a finger holds the list (the ScrollRect keeps that to itself).</summary>
+        sealed class ListDrag : MonoBehaviour, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IEndDragHandler
+        {
+            public bool Dragging { get; private set; }
+
+            public void OnBeginDrag(UnityEngine.EventSystems.PointerEventData data) => Dragging = true;
+
+            public void OnEndDrag(UnityEngine.EventSystems.PointerEventData data) => Dragging = false;
+
+            void OnDisable() => Dragging = false;
         }
 
         /// <summary>Lays the card out for the screen (the game calls it on open and when the screen changes; tests call it).</summary>
@@ -672,7 +746,8 @@ namespace LogistiCore.Map
             Inset(_searchText.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
             Inset(_searchHint.rectTransform, (pad * 2f + UiMetrics.IconRow) * u, pad * u);
             Top((RectTransform)_scroll.transform, pad, _layout.ListTop, _layout.ListHeight);
-            _scroll.scrollSensitivity = MapHeadquartersLayout.Row * u * 0.5f;
+            // One wheel notch is one row: less would settle back to where it was.
+            _scroll.scrollSensitivity = MapHeadquartersLayout.RowStep * u;
             Top(_empty.rectTransform, pad, _layout.ListTop, MapHeadquartersLayout.Row);
             _empty.fontSize = UiType.Secondary.FontSize(u);
             Top(_status.rectTransform, pad, _layout.StatusTop, MapHeadquartersLayout.StatusHeight);
@@ -898,6 +973,7 @@ namespace LogistiCore.Map
 
             const float u = 1f;
             _card = UiGlass.Panel(root, CardName, u, out var fill);
+            MapPanelCover.Mark(_card);
             fill.raycastTarget = true;
             fill.color = OverlayWidgets.OpaqueCard;
             _cardFill = fill;
@@ -949,9 +1025,12 @@ namespace LogistiCore.Map
             _scroll.horizontal = false;
             _scroll.vertical = true;
             _scroll.movementType = ScrollRect.MovementType.Clamped;
+            _scroll.onValueChanged.AddListener(OnListMoved);
+            _listDrag = scrollRect.gameObject.AddComponent<ListDrag>();
 
             var cities = MapCities.All;
             _rows = new RectTransform[cities.Length];
+            _rowGroups = new CanvasGroup[cities.Length];
             _rowFills = new Image[cities.Length];
             _rowNames = new Text[cities.Length];
             _rowPlates = new Text[cities.Length];
@@ -961,6 +1040,7 @@ namespace LogistiCore.Map
                 var row = UiGlass.Card(_content, RowPrefix + cities[i].Id, u, out var rowFill);
                 rowFill.raycastTarget = true;
                 _rows[i] = row;
+                _rowGroups[i] = row.gameObject.AddComponent<CanvasGroup>();
                 _rowFills[i] = rowFill;
                 var line = row.Find("Line");
                 _rowLines[i] = line != null ? line.GetComponent<Image>() : null;

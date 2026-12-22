@@ -658,6 +658,7 @@ namespace LogistiCore.UI
 
             _cardFace = OverlayWidgets.Image(root, "RewardCard", CardFace, true, false);
             _card = _cardFace.rectTransform;
+            MapPanelCover.Mark(_card);
             var outline = _cardFace.gameObject.AddComponent<Outline>();
             outline.effectColor = ShellPalette.BorderStrong;
             outline.effectDistance = new Vector2(2f, -2f);
