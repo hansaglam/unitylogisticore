@@ -302,10 +302,10 @@ namespace LogistiCore.Map
             if (_showsDemo)
             {
                 // Owner fb8 8: without a live session the bar shows the demo company, marked "Demo", not dashes.
-                _balanceCount?.Reset();
                 _xpCount?.Reset();
                 var demo = DemoEconomy;
-                _balanceText.text = FormatBalance(demo);
+                // Only a purchase counts in the demo; everything else shows at once.
+                _balanceText.text = PresentBalance(demo, _balanceCount != null && _balanceCount.DownAllowed);
                 _levelValue.text = demo.Level.ToString();
                 _levelLabel.text = Join(_levelCopy, demo.Level.ToString());
                 _xpLabel.text = Join(_xpCopy, demo.Xp.ToString());
@@ -336,7 +336,7 @@ namespace LogistiCore.Map
             }
 
             var economy = MapCompanyStore.Economy;
-            _balanceText.text = PresentBalance(economy);
+            _balanceText.text = PresentBalance(economy, true);
             if (economy.Level > 0)
             {
                 _levelValue.text = economy.Level.ToString();
@@ -507,7 +507,7 @@ namespace LogistiCore.Map
         /// The balance text for a trusted read: the backend's value, counting up to it when it rose (play mode,
         /// Effects quality above Low). The count works in whole LGC, as the bar shows them; nothing is rounded up.
         /// </summary>
-        string PresentBalance(ClientEconomyState economy)
+        string PresentBalance(ClientEconomyState economy, bool mayCount)
         {
             var target = FormatBalance(economy);
             if (_balanceCount == null)
@@ -520,7 +520,7 @@ namespace LogistiCore.Map
                 _countCulture = LocaleService.CurrentCulture;
             }
 
-            var text = _balanceCount.Present(economy.CompanyId, known, whole, target, CountUpAllowed());
+            var text = _balanceCount.Present(economy.CompanyId, known, whole, target, mayCount && CountUpAllowed());
             WakeIfCounting(_balanceCount, _balanceMotion);
             return text;
         }
@@ -590,7 +590,7 @@ namespace LogistiCore.Map
         bool ShowCountTargets()
         {
             var counting = false;
-            if (_balanceCount != null && _balanceCount.Busy && MapCompanyStore.HasTrusted)
+            if (_balanceCount != null && _balanceCount.Busy && (MapCompanyStore.HasTrusted || _showsDemo))
             {
                 _balanceText.text = _balanceCount.TargetText;
                 counting = true;
@@ -613,6 +613,12 @@ namespace LogistiCore.Map
                 _xpLabel.text = _xpCount.ShownText;
         }
 
+        /// <summary>The player bought something: the next lower balance counts down.</summary>
+        internal void CountNextSpend()
+        {
+            _balanceCount?.AllowDown();
+        }
+
         internal void HoldCount(bool balance, float seconds)
         {
             var count = balance ? _balanceCount : _xpCount;
@@ -632,7 +638,7 @@ namespace LogistiCore.Map
             var count = balance ? _balanceCount : _xpCount;
             if (count == null || !count.Busy)
                 return false;
-            if (!MapCompanyStore.HasTrusted)
+            if (!MapCompanyStore.HasTrusted && !_showsDemo)
             {
                 count.Reset();
                 return false;

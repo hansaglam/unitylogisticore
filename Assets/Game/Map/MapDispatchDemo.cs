@@ -199,9 +199,9 @@ namespace LogistiCore.Map
         static long _earned;
         static int _xp;
 
-        /// <summary>The demo company's balance with the sample rewards collected so far, minor units: the demo plays the server.</summary>
+        /// <summary>The demo company's balance with the sample rewards collected and the shop's sales so far, minor units: the demo plays the server.</summary>
         public static string BalanceMinor =>
-            (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned).ToString(CultureInfo.InvariantCulture);
+            (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned - MapShopDemo.Spent).ToString(CultureInfo.InvariantCulture);
 
         /// <summary>The demo company's XP with the sample deliveries collected so far.</summary>
         public static int Xp => RewardMoments.DemoXp + _xp;
@@ -316,12 +316,15 @@ namespace LogistiCore.Map
         {
             get
             {
-                var assets = new[]
+                var assets = new List<MapFleetAsset>
                 {
                     Asset(TruckA, MapFleetKind.Truck), Asset(TruckB, MapFleetKind.Truck),
                     Asset(DriverA, MapFleetKind.Driver), Asset(DriverB, MapFleetKind.Driver)
                 };
-                return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, assets);
+                var bought = MapShopDemo.Assets;
+                for (var i = 0; i < bought.Count; i++)
+                    assets.Add(Asset(bought[i].AssetId, bought[i].Kind, bought[i].Identity));
+                return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, assets.ToArray());
             }
         }
 
@@ -354,7 +357,7 @@ namespace LogistiCore.Map
             return ids.ToArray();
         }
 
-        static MapFleetAsset Asset(string id, MapFleetKind kind)
+        static MapFleetAsset Asset(string id, MapFleetKind kind, string identity = "")
         {
             var assignment = "";
             for (var i = 0; i < States.Count; i++)
@@ -366,7 +369,7 @@ namespace LogistiCore.Map
             var available = assignment.Length == 0;
             return new MapFleetAsset(
                 id, kind, "", MapFleetAssetStatus.Operational, available, assignment, "", HomeCity, false, 0d, false, 0d,
-                DemoPlate(id), DemoDriverName(id));
+                identity.Length > 0 ? identity : DemoPlate(id), identity.Length > 0 ? identity : DemoDriverName(id));
         }
 
         /// <summary>Fictional demo plates in the backend's format (FLEET_CONTRACT "Plaka ve sürücü adı eki").</summary>

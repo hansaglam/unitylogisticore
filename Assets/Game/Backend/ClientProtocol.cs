@@ -379,6 +379,12 @@ namespace LogistiCore.Backend
         public const string RerouteDelivery = "rerouteDelivery";
         public const string BuyVehicle = "buyVehicle";
         public const string HireDriver = "hireDriver";
+
+        /// <summary>COMMERCE_CONTRACT "Mağaza eki" (22 Dec): a truck with its driver in one payment (command; never retried).</summary>
+        public const string BuyTruckWithDriver = "buyTruckWithDriver";
+
+        /// <summary>Asks the server to put missing or expired shop offers up; the server decides which (command, no payload).</summary>
+        public const string RefreshMyAcquisitionOffers = "refreshMyAcquisitionOffers";
         public const string AcquireTrailer = "acquireTrailer";
         public const string OpenWarehouse = "openWarehouse";
         public const string UpgradeWarehouse = "upgradeWarehouse";
@@ -397,6 +403,7 @@ namespace LogistiCore.Backend
         static readonly string[] Commands =
         {
             EnsurePlayerIdentity, CreateCompany, InitializeCompanyEconomy, ProvisionCompanyStarterFleet, AcceptContract, StartDelivery, ClaimDeliveryReward,
+            BuyTruckWithDriver, RefreshMyAcquisitionOffers,
             BuyVehicle, HireDriver, AcquireTrailer, OpenWarehouse, UpgradeWarehouse,
             QuoteCompanyLoan, CancelCompanyLoanQuote, TakeCompanyLoan, RepayCompanyLoan, RerouteDelivery
         };
@@ -440,11 +447,12 @@ namespace LogistiCore.Backend
 
         /// <summary>
         /// The player commands the map client may send: acceptContract, since İ4 startDelivery and rerouteDelivery
-        /// (route choice), and claimDeliveryReward (22 Dec). All stay behind LIVE_HOLD until the live launch.
+        /// (route choice), claimDeliveryReward and the shop's three (22 Dec). All stay behind LIVE_HOLD until the live launch.
         /// </summary>
         public static bool IsSupportedPlayerCommand(string name)
         {
-            return name == AcceptContract || name == StartDelivery || name == RerouteDelivery || name == ClaimDeliveryReward;
+            return name == AcceptContract || name == StartDelivery || name == RerouteDelivery || name == ClaimDeliveryReward
+                || name == BuyTruckWithDriver || name == HireDriver || name == RefreshMyAcquisitionOffers;
         }
     }
 

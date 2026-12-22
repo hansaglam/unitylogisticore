@@ -45,7 +45,7 @@ namespace LogistiCore.Backend
 
     /// <summary>
     /// Auth-gated command session. Separate from ClientReadSession. Default invoker is null.
-    /// acceptContract, startDelivery, rerouteDelivery (İ4) and claimDeliveryReward are dispatched. Commands never auto-retry.
+    /// acceptContract, startDelivery, rerouteDelivery (İ4), claimDeliveryReward and the shop's commands (22 Dec) are dispatched. Commands never auto-retry.
     /// </summary>
     public sealed class ClientCommandSession
     {
@@ -239,7 +239,8 @@ namespace LogistiCore.Backend
             }
             if (exception is InvalidOperationException)
                 return Fail(ClientCallableFault.NetworkUnavailable, "");
-            return Fail(ClientCallableFault.ServerUnavailable, "");
+            // The backend's own refusal keeps its code (the fault stays as it was), so a screen can name the reason.
+            return Fail(ClientCallableFault.ServerUnavailable, exception is Firebase.Functions.FunctionsException ? AccountDeletionRequest.ErrorCode(exception) : "");
         }
 
         ClientCommandOutcome Fail(ClientCallableFault fault, string detailsCode)

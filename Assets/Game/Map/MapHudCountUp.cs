@@ -9,6 +9,7 @@ namespace LogistiCore.Map
     /// target always is the trusted read, and the count only shows numbers between the old shown value and it.
     /// <list type="bullet">
     /// <item>The first value of a company, a different company, a lower value or an unreadable one shows at once.</item>
+    /// <item>A lower value counts down only after a purchase asked for it (<see cref="AllowDown"/>).</item>
     /// <item>A higher value counts over <see cref="UiFeel.CountUpSeconds"/> when the caller allows it (play mode,
     /// Effects quality not Low).</item>
     /// <item>A flying reward can hold the old number until its coins land (<see cref="Hold"/>).</item>
@@ -36,6 +37,7 @@ namespace LogistiCore.Map
         bool _running;
         float _elapsed;
         bool _holding;
+        bool _down;
         float _hold;
 
         public MapHudCountUp(Func<long, string> format)
@@ -60,10 +62,19 @@ namespace LogistiCore.Map
 
         public long Target => _target;
 
+        /// <summary>The next lower value was spent by the player: it counts down instead of jumping.</summary>
+        public void AllowDown()
+        {
+            _down = true;
+        }
+
+        public bool DownAllowed => _down;
+
         /// <summary>No trusted value (signed out, failed read): forget everything.</summary>
         public void Reset()
         {
             _known = false;
+            _down = false;
             _identity = string.Empty;
             _running = false;
             _holding = false;
@@ -112,7 +123,9 @@ namespace LogistiCore.Map
             var from = _shown;
             _target = value;
             _targetText = targetText;
-            if (!animate || value < from)
+            var down = _down;
+            _down = false;
+            if (!animate || (value < from && !down))
             {
                 _running = false;
                 _holding = false;

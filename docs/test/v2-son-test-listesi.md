@@ -22,3 +22,13 @@ Sahip kararı (22 Aralık): her işte tam koşu yapılmaz. Bir işte denenmeyen 
 - [ ] Karar şeridi ve varan tır aynı andayken sıralama
 - [ ] Üç ve daha çok ödül (demoda iki tır var)
 - [ ] Uçan paraların gerçek telefonda akıcılığı
+
+## Mağaza: tır + şoför alımı
+- [ ] 1920×1080 ve 2400×1080: Mağaza, onay penceresi, kutlama
+- [ ] Almanca ve İngilizce metinlerin sığması (onay penceresindeki hata satırı, kutlama düğmeleri)
+- [ ] Unity istemcisinden yerel emülatöre gerçek alım (komut betikle, istemci akışı sahte yanıtlarla denendi; istemcide izin kuralı bilerek kapalı)
+- [ ] Gerçek telefonda ağ kesikken "Satın al", sonra bağlantı gelince yeniden dokunma
+- [ ] Teklifin süresi Mağaza açıkken dolunca yeni teklifin gelmesi
+- [ ] Üçüncü tır paketinden sonra Mağaza'da yalnız şoför kalması (oyunda)
+- [ ] Yalnız şoför alımının kutlaması
+- [ ] Alınan tır ve şoförün bir işe çıkması: sunucu şu an reddediyor (`CONTRACT_INELIGIBLE`), sözleşme kararı bekliyor

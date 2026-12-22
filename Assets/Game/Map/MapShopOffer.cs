@@ -13,10 +13,7 @@ namespace LogistiCore.Map
         public const string KindDriver = "hireDriver";
         public const string KindTrailer = "acquireTrailer";
 
-        /// <summary>
-        /// The truck-with-driver offer of the server plan (docs/backend/filo-magaza-sunucu-plani.md, not in the contract
-        /// yet). Until the server sends it, the client never sees this kind.
-        /// </summary>
+        /// <summary>A truck with its driver in one payment (COMMERCE_CONTRACT "Mağaza eki", 22 Dec).</summary>
         public const string KindTruckWithDriver = "buyTruckWithDriver";
 
         /// <summary>Ineligibility codes the shop tells apart (the plan's level code; today's general and funds codes).</summary>

@@ -616,6 +616,13 @@ namespace LogistiCore.Localization
         public const string ShopStarterPending = "ops.shop.starter_pending";
         public const string ShopUnavailable = "ops.shop.unavailable";
         public const string ShopLoading = "ops.shop.loading";
+        public const string ShopFundsMessage = "ops.shop.funds_message";
+        public const string ShopExpiredMessage = "ops.shop.expired_message";
+        public const string ShopConsumedMessage = "ops.shop.consumed_message";
+        public const string ShopBoughtTruck = "ops.shop.bought.truck";
+        public const string ShopBoughtDriver = "ops.shop.bought.driver";
+        public const string ShopFindJob = "ops.shop.find_job";
+        public const string ShopSeeFleet = "ops.shop.see_fleet";
 
         // Ş9 (21 Dec): the headquarters screen, chosen once.
         public const string HqTitle = "ops.hq.title";
@@ -1211,6 +1218,13 @@ namespace LogistiCore.Localization
             ShopStarterPending,
             ShopUnavailable,
             ShopLoading,
+            ShopFundsMessage,
+            ShopExpiredMessage,
+            ShopConsumedMessage,
+            ShopBoughtTruck,
+            ShopBoughtDriver,
+            ShopFindJob,
+            ShopSeeFleet,
             HqTitle,
             HqBody,
             HqSearch,
@@ -1805,6 +1819,13 @@ namespace LogistiCore.Localization
             new Line(ShopStarterPending, "Starter fleet is being set up", "Başlangıç filosu hazırlanıyor", "Startflotte wird eingerichtet"),
             new Line(ShopUnavailable, "Not available right now", "Şu an alınamaz", "Derzeit nicht verfügbar"),
             new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…"),
+            new Line(ShopFundsMessage, "Not enough LGC. Complete deliveries to earn more.", "LGC yetmiyor. Teslimat yaparak kazanabilirsin.", "Nicht genug LGC. Verdiene mehr mit Lieferungen."),
+            new Line(ShopExpiredMessage, "This offer has expired. A new one is on its way.", "Bu teklifin süresi doldu. Yenisi geliyor.", "Dieses Angebot ist abgelaufen. Ein neues kommt gleich."),
+            new Line(ShopConsumedMessage, "This offer was already bought. Check your fleet.", "Bu teklif zaten alındı. Filona bakabilirsin.", "Dieses Angebot wurde schon gekauft. Sieh in deiner Flotte nach."),
+            new Line(ShopBoughtTruck, "Your new truck is ready", "Yeni tırın hazır", "Dein neuer Lkw ist bereit"),
+            new Line(ShopBoughtDriver, "Your new driver is ready", "Yeni şoförün hazır", "Dein neuer Fahrer ist bereit"),
+            new Line(ShopFindJob, "Find a job", "İş bul", "Auftrag finden"),
+            new Line(ShopSeeFleet, "See in fleet", "Filoda gör", "In der Flotte zeigen"),
             new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
             new Line(HqBody, "Chosen once. Your facility moves here and the nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın şehirler ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die nächsten Städte öffnen kostenlos."),
             new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),

@@ -57,6 +57,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
             Map.MapDeliveryClaim.BeginPlaySession();
+            Map.MapShopPurchase.BeginPlaySession();
             ClientServerClock.Reset();
             _session = null;
             _commands = null;
@@ -97,6 +98,7 @@ namespace LogistiCore.Backend
             Map.MapFacilityWarehouseRead.ResetForTests();
             Map.MapJobsAccept.ResetForTests();
             Map.MapDeliveryClaim.ResetForTests();
+            Map.MapShopPurchase.ResetForTests();
             // NotifyAuth also reads getMyRoadEvents (dfaa95d); without this reset its uid and
             // 60 s refresh clock leaked from the previous test, so the read count depended on test order.
             Map.MapRoadEventsRead.ResetForTests();
@@ -175,6 +177,7 @@ namespace LogistiCore.Backend
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
                 Map.MapDeliveryClaim.SignOut();
+                Map.MapShopPurchase.SignOut();
                 return;
             }
 
@@ -182,7 +185,7 @@ namespace LogistiCore.Backend
                 _commands = new ClientCommandSession();
             Map.MapJobsContractsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFleetStateRead.HandleAuth(uid ?? "", _status, _session);
-            Map.MapAcquisitionOffersRead.HandleAuth(uid ?? "", _status, _session);
+            Map.MapAcquisitionOffersRead.HandleAuth(uid ?? "", _status, _session, _commands);
             Map.MapRoadDeliveriesRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
@@ -193,6 +196,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
             Map.MapDeliveryClaim.HandleAuth(uid ?? "", _status, _commands);
+            Map.MapShopPurchase.HandleAuth(uid ?? "", _status, _commands);
         }
 
         internal static void OnBackendStatus(ClientBackendStatus status)
@@ -245,6 +249,7 @@ namespace LogistiCore.Backend
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();
             Map.MapDeliveryClaim.SignOut();
+            Map.MapShopPurchase.SignOut();
         }
 
         /// <summary>

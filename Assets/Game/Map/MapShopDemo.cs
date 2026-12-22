@@ -1,25 +1,94 @@
+using System.Collections.Generic;
+using System.Globalization;
+
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The Shop page's demo offers, shown only while there is no backend session (the fleet store says Unconfigured)
-    /// and always beside the demo marks. They never enter <see cref="MapShopStore"/>. They are in line with the demo
-    /// top bar (15.000 LGC): the truck with its driver is short of LGC, the driver can be bought. Trailers are not sold
-    /// in v2.0 (18 Dec), so there is no trailer row. Prices are the demo's own, not the catalogue's.
+    /// The Shop page's demo, shown only while there is no backend session (the fleet store says Unconfigured) and always
+    /// beside the demo marks. It never enters <see cref="MapShopStore"/> and sends no command: it plays the server with
+    /// the approved prices, so a purchase can be tried from the offer to the new truck in the fleet.
+    /// Trailers are not sold in v2.0 (18 Dec).
     /// </summary>
     public static class MapShopDemo
     {
-        public const string TruckWithDriver = "demo_offer_truck_driver";
-        public const string Driver = "demo_offer_driver";
+        public const string TruckWithDriver = "demo_offer_truck_driver_";
+        public const string Driver = "demo_offer_driver_";
+        const string DriverPrice = "500000";
 
-        static readonly MapShopOffer[] Offers =
+        static readonly string[] TruckPrices = { "8000000", "12000000", "17000000" };
+        static readonly string[] Plates = { "06 LX 005", "06 LX 006", "06 LX 007" };
+        static readonly string[] Names = { "Elif S.", "Can B.", "Deniz Y.", "Selin D.", "Emre T." };
+        static readonly List<MapFleetAsset> Bought = new List<MapFleetAsset>();
+        static int _trucks;
+        static int _drivers;
+
+        /// <summary>The demo shop is what the player sees: no session and no test picture.</summary>
+        public static bool Showing => !MapShopStore.HasOverride && MapFleetStore.Current.Status == MapFleetStatus.Unconfigured;
+
+        /// <summary>LGC the demo company spent here, minor units.</summary>
+        public static long Spent { get; private set; }
+
+        /// <summary>What the demo company bought here, for the demo fleets.</summary>
+        public static IReadOnlyList<MapFleetAsset> Assets => Bought;
+
+        public static void Reset()
         {
-            new MapShopOffer(TruckWithDriver, MapShopOffer.KindTruckWithDriver, "5000000", "LGC", 2, 3, false, MapShopOffer.CodeFunds),
-            new MapShopOffer(Driver, MapShopOffer.KindDriver, "500000", "LGC", 2, 3, true, "")
-        };
+            Bought.Clear();
+            _trucks = 0;
+            _drivers = 0;
+            Spent = 0;
+        }
 
         public static MapShopSnapshot Shop()
         {
-            return MapShopSnapshot.Fixture(MapShopStatus.Ready, Offers);
+            var offers = new List<MapShopOffer>(2);
+            if (_trucks < TruckPrices.Length)
+                offers.Add(Offer(TruckWithDriver + _trucks, MapShopOffer.KindTruckWithDriver, TruckPrices[_trucks]));
+            offers.Add(Offer(Driver + _drivers, MapShopOffer.KindDriver, DriverPrice));
+            return MapShopSnapshot.Fixture(MapShopStatus.Ready, offers.ToArray());
+        }
+
+        static MapShopOffer Offer(string id, string kind, string price)
+        {
+            var enough = long.Parse(MapDispatchDemo.BalanceMinor, CultureInfo.InvariantCulture) >= long.Parse(price, CultureInfo.InvariantCulture);
+            return new MapShopOffer(id, kind, price, "LGC", 2, 3, enough, enough ? "" : MapShopOffer.CodeFunds);
+        }
+
+        internal static bool TryBuy(string offerId, out MapShopReceipt receipt)
+        {
+            receipt = default;
+            var offers = Shop().Offers;
+            for (var i = 0; i < offers.Length; i++)
+            {
+                if (offers[i].OfferId != offerId || !offers[i].Eligible)
+                    continue;
+                var truckId = "";
+                var plate = "";
+                if (offers[i].WithDriver)
+                {
+                    truckId = "demo_shop_truck_" + _trucks;
+                    plate = Plates[_trucks++];
+                    Bought.Add(Asset(truckId, MapFleetKind.Truck, plate));
+                }
+                else
+                {
+                    _drivers++;
+                }
+
+                var driverId = "demo_shop_driver_" + Bought.Count;
+                var name = Names[Bought.Count % Names.Length];
+                Bought.Add(Asset(driverId, MapFleetKind.Driver, name));
+                Spent += long.Parse(offers[i].Price, CultureInfo.InvariantCulture);
+                receipt = new MapShopReceipt(truckId, driverId, plate, name);
+                return true;
+            }
+
+            return false;
+        }
+
+        static MapFleetAsset Asset(string id, MapFleetKind kind, string identity)
+        {
+            return new MapFleetAsset(id, kind, "", MapFleetAssetStatus.Operational, true, "", "", MapFleetDemo.HomeCity, false, 0d, false, 0d, identity, identity);
         }
     }
 }

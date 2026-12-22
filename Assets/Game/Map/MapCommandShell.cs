@@ -1711,10 +1711,13 @@ namespace LogistiCore.Map
             MapCompanyEconomyRead.Applied += PresentEconomy;
             MapDeliveryClaim.Completed -= OnClaimed;
             MapDeliveryClaim.Completed += OnClaimed;
+            MapShopPurchase.Completed -= OnBought;
+            MapShopPurchase.Completed += OnBought;
         }
 
         void Unsubscribe()
         {
+            MapShopPurchase.Completed -= OnBought;
             MapDeliveryClaim.Completed -= OnClaimed;
             MapCompanyEconomyRead.Applied -= PresentEconomy;
             LocalizationSettings.SelectedLocaleChanged -= OnLocale;
@@ -2136,6 +2139,19 @@ namespace LogistiCore.Map
             PlaceResult();
             if (_result != null)
                 _result.ShowClaimed(result);
+            PresentEconomy();
+        }
+
+        /// <summary>A purchase was confirmed: the next balance the bar gets counts down (the demo's at once, a live one with its read).</summary>
+        void OnBought()
+        {
+            if (this == null)
+            {
+                MapShopPurchase.Completed -= OnBought;
+                return;
+            }
+
+            _hud?.CountNextSpend();
             PresentEconomy();
         }
 

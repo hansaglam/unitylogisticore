@@ -45,10 +45,17 @@ namespace LogistiCore.Map
             new MapRoadDeliveryItem(DeliveryId, "demo_contract_1", MapRoadLifecycle.Active, DeliveryOrigin, DeliveryDestination, TruckOnDelivery, "", false)
         };
 
-        /// <summary>The demo fleet with <paramref name="selectedId"/> selected (none if unknown).</summary>
+        /// <summary>The demo fleet, with what the demo shop sold, and <paramref name="selectedId"/> selected (none if unknown).</summary>
         public static MapFleetSnapshot Fleet(string selectedId = "")
         {
-            return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, Assets, selectedId);
+            var bought = MapShopDemo.Assets;
+            if (bought.Count == 0)
+                return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, Assets, selectedId);
+            var all = new MapFleetAsset[Assets.Length + bought.Count];
+            Assets.CopyTo(all, 0);
+            for (var i = 0; i < bought.Count; i++)
+                all[Assets.Length + i] = bought[i];
+            return MapFleetSnapshot.Fixture(MapFleetStatus.Ready, all, selectedId);
         }
 
         /// <summary>The demo fleet's one active road delivery.</summary>

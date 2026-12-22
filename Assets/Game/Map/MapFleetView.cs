@@ -17,8 +17,8 @@ namespace LogistiCore.Map
     ///
     /// "Buy" opens the Shop page in the same panel (no tab of its own): one row per getMyAcquisitionOffers offer, with
     /// the price, the level and whether it can be bought exactly as the server sends them. A row that can be bought
-    /// asks for confirmation; nothing is sent yet: the purchase commands come with the server plan
-    /// (docs/backend/filo-magaza-sunucu-plani.md) and live commands stay on hold.
+    /// asks for confirmation; the confirmed tap is <see cref="MapShopPurchase"/>'s one command, and a small window shows
+    /// the new truck's plate and driver once the server confirmed it.
     ///
     /// Data comes from <see cref="MapFleetStore"/>, <see cref="MapRoadDeliveryStore"/> and <see cref="MapShopStore"/>;
     /// only while there is no session (Unconfigured) does it show <see cref="MapFleetDemo"/> and
@@ -68,7 +68,9 @@ namespace LogistiCore.Map
 
         Page _page = Page.Fleet;
         Tab _tab = Tab.Trucks;
-        int _confirmIndex = -1;
+        MapShopOffer _confirmOffer;
+        bool _confirming;
+        RectTransform _receipt;
         string _demoSelected = "";
         bool _demo;
         bool _detailPage;
@@ -236,6 +238,8 @@ namespace LogistiCore.Map
             MapRoadDeliveriesRead.Applied += OnApplied;
             MapAcquisitionOffersRead.Applied -= OnApplied;
             MapAcquisitionOffersRead.Applied += OnApplied;
+            MapShopPurchase.Changed -= OnApplied;
+            MapShopPurchase.Changed += OnApplied;
             MapFleetStateRead.TryRefresh();
             Refresh();
         }
@@ -245,6 +249,8 @@ namespace LogistiCore.Map
             MapFleetStateRead.Applied -= OnApplied;
             MapRoadDeliveriesRead.Applied -= OnApplied;
             MapAcquisitionOffersRead.Applied -= OnApplied;
+            MapShopPurchase.Changed -= OnApplied;
+            _confirming = false;
             CloseConfirmWindow();
             // The panel shows another module next time: the Shop page and its title step back to the Fleet page.
             _page = Page.Fleet;
@@ -334,8 +340,8 @@ namespace LogistiCore.Map
         public void OpenShop()
         {
             _page = Page.Shop;
-            _confirmIndex = -1;
-            MapAcquisitionOffersRead.TryRefresh();
+            _confirming = false;
+            MapAcquisitionOffersRead.OpenShop();
             Rebuild();
         }
 
@@ -343,7 +349,7 @@ namespace LogistiCore.Map
         public void OpenFleet()
         {
             _page = Page.Fleet;
-            _confirmIndex = -1;
+            _confirming = false;
             Rebuild();
         }
 
@@ -351,24 +357,62 @@ namespace LogistiCore.Map
         public void AskToBuy(int index)
         {
             var offers = CurrentShop().Offers;
-            if (index < 0 || index >= offers.Length || !offers[index].Eligible)
+            if (index < 0 || index >= offers.Length || !offers[index].Eligible || MapShopPurchase.Busy)
                 return;
-            _confirmIndex = index;
+            MapShopPurchase.ClearMessage();
+            _confirmOffer = offers[index];
+            _confirming = true;
             Rebuild();
         }
 
         /// <summary>
-        /// The confirmation's Buy. Nothing is sent in this round: the purchase commands come once the server plan is
-        /// approved, and live commands stay on hold. The window closes.
+        /// The confirmation's Buy: one command. The window stays, its button busy, until the server's word is in.
         /// </summary>
         public void ConfirmPurchase()
         {
-            CloseConfirm();
+            if (_confirming && Buyable(_confirmOffer.OfferId, out var offer))
+                MapShopPurchase.TryBuy(offer);
+            Rebuild();
+        }
+
+        /// <summary>The offer as the shop has it now, when it can still be bought.</summary>
+        static bool Buyable(string offerId, out MapShopOffer offer)
+        {
+            var offers = CurrentShop().Offers;
+            for (var i = 0; i < offers.Length; i++)
+            {
+                offer = offers[i];
+                if (offer.OfferId == offerId)
+                    return offer.Eligible;
+            }
+
+            offer = default;
+            return false;
+        }
+
+        /// <summary>The celebration's main button: the open jobs, for the new truck.</summary>
+        public void FindJob()
+        {
+            MapShopPurchase.Dismiss();
+            var shell = GetComponentInParent<MapCommandShell>();
+            if (shell != null)
+                shell.OpenJobs(MapJobCategory.Available);
+        }
+
+        /// <summary>The celebration's second button: the new truck (or driver) in the fleet list.</summary>
+        public void ShowBought()
+        {
+            MapShopPurchase.TryReceipt(out var receipt);
+            MapShopPurchase.Dismiss();
+            OpenFleet();
+            Select(receipt.WithTruck ? receipt.TruckId : receipt.DriverId);
         }
 
         public void CloseConfirm()
         {
-            _confirmIndex = -1;
+            if (MapShopPurchase.Busy)
+                return;
+            _confirming = false;
             Rebuild();
         }
 
@@ -460,7 +504,9 @@ namespace LogistiCore.Map
         {
             readonly Page _page;
             readonly Tab _tab;
-            readonly int _confirm;
+            readonly string _confirm;
+            readonly int _purchase;
+            readonly bool _refreshing;
             readonly bool _detailPage;
             readonly bool _expanded;
             readonly Vector2 _size;
@@ -478,7 +524,9 @@ namespace LogistiCore.Map
             {
                 _page = view._page;
                 _tab = view._tab;
-                _confirm = view._confirmIndex;
+                _confirm = view._confirming ? view._confirmOffer.OfferId : "";
+                _purchase = MapShopPurchase.Version;
+                _refreshing = MapAcquisitionOffersRead.Refreshing;
                 _detailPage = view._detailPage;
                 _expanded = view._expanded;
                 _size = size;
@@ -497,7 +545,7 @@ namespace LogistiCore.Map
 
             public bool Equals(BuildKey other)
             {
-                return _page == other._page && _tab == other._tab && _confirm == other._confirm && _detailPage == other._detailPage
+                return _page == other._page && _tab == other._tab && _confirm == other._confirm && _purchase == other._purchase && _refreshing == other._refreshing && _detailPage == other._detailPage
                     && _expanded == other._expanded && _size == other._size && _frame == other._frame && _locale == other._locale
                     && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleetAssets, other._fleetAssets) && _selected == other._selected
                     && ReferenceEquals(_road, other._road) && _shopStatus == other._shopStatus && ReferenceEquals(_offers, other._offers)
@@ -537,7 +585,7 @@ namespace LogistiCore.Map
             _unit = MapJobsLayout.CanvasPerPoint(_touch);
 
             var key = new BuildKey(this, CurrentFleet(out var isDemo), isDemo, root.rect.size);
-            if (_hasBuilt && _content != null && key.Equals(_builtFor) && (_confirmIndex < 0 || _confirm != null))
+            if (_hasBuilt && _content != null && key.Equals(_builtFor) && (!_confirming || _confirm != null) && (!MapShopPurchase.TryReceipt(out _) || _receipt != null))
                 return;
             _builtFor = key;
             _hasBuilt = true;
@@ -589,7 +637,9 @@ namespace LogistiCore.Map
             else
                 BuildFleet(fleet, w, h, bodyTop, headW);
 
-            if (_confirmIndex >= 0)
+            if (MapShopPurchase.TryReceipt(out var receipt))
+                BuildReceipt(receipt);
+            else if (_confirming)
                 BuildConfirm();
         }
 
@@ -633,10 +683,12 @@ namespace LogistiCore.Map
 
         void CloseConfirmWindow()
         {
-            if (_confirm == null)
-                return;
-            Discard(_confirm.gameObject);
+            if (_confirm != null)
+                Discard(_confirm.gameObject);
             _confirm = null;
+            if (_receipt != null)
+                Discard(_receipt.gameObject);
+            _receipt = null;
         }
 
         // ---------------------------------------------------------------- Fleet page
@@ -1142,7 +1194,7 @@ namespace LogistiCore.Map
 
         void RetryShop()
         {
-            MapAcquisitionOffersRead.TryRefresh();
+            MapAcquisitionOffersRead.OpenShop();
             Rebuild();
         }
 
@@ -1160,6 +1212,8 @@ namespace LogistiCore.Map
             var textX = pad + wellW + 12f;
             var actionW = Mathf.Min(ShopButtonWidth, w * 0.36f);
             var textW = Mathf.Max(8f, w - textX - actionW - pad - 12f);
+            var reasonW = !offer.LevelLocked && ReasonKey(offer).Length > 0 ? textW * 0.45f : 0f;
+            textW -= reasonW;
             var name = UiGlass.Label(card, "Name", UiType.CardTitleStrong, _unit);
             name.text = OfferName(offer);
             Put(name.rectTransform, textX, h * 0.5f - 20f, textW, 20f);
@@ -1169,7 +1223,7 @@ namespace LogistiCore.Map
             price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
             Put(price.rectTransform, textX, h * 0.5f + 1f, textW, 20f);
             MapManagementLayout.ClipLabel(price);
-            OfferAction(card, w - pad - actionW, h, actionW, offer, index);
+            OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW);
         }
 
         void OfferIcons(RectTransform well, MapShopOffer offer, float h)
@@ -1194,7 +1248,7 @@ namespace LogistiCore.Map
         /// The row's state, from the offer alone: buy (amber), off with its reason (short of LGC, starter fleet being
         /// set up, not available), or the level lock line with no button.
         /// </summary>
-        void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index)
+        void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index, float reasonW)
         {
             if (offer.LevelLocked)
             {
@@ -1214,12 +1268,24 @@ namespace LogistiCore.Map
             var face = buy.GetComponent<UiButtonFace>();
             face.Label.text = Line(OpsContent.FleetBuy);
             var reason = ReasonKey(offer);
-            var y = reason.Length > 0 ? Mathf.Max(4f, (h - UiMetrics.PrimaryHeight - 18f) * 0.5f) : (h - UiMetrics.PrimaryHeight) * 0.5f;
-            Put((RectTransform)buy.transform, x, y, w, UiMetrics.PrimaryHeight);
+            Put((RectTransform)buy.transform, x, (h - UiMetrics.PrimaryHeight) * 0.5f, w, UiMetrics.PrimaryHeight);
             _shopButtons.Add(buy);
             if (reason.Length > 0)
             {
-                face.Disable(Line(reason));
+                // Beside the button, not under it: the row has no room for a third line.
+                face.Disable(null);
+                var why = UiGlass.Label(card, "Reason", UiType.Secondary, _unit);
+                why.text = Line(reason);
+                why.color = MapHudPalette.Warn;
+                why.alignment = TextAnchor.MiddleRight;
+                why.horizontalOverflow = HorizontalWrapMode.Wrap;
+                Put(why.rectTransform, x - 12f - reasonW, 4f, reasonW, h - 8f);
+                return;
+            }
+
+            if (MapAcquisitionOffersRead.Refreshing)
+            {
+                face.Load(Line(OpsContent.FleetBuy));
                 return;
             }
 
@@ -1230,7 +1296,7 @@ namespace LogistiCore.Map
         static string ReasonKey(MapShopOffer offer)
         {
             if (offer.Eligible)
-                return "";
+                return MapShopPurchase.Sells(offer.CommandKind) ? "" : OpsContent.ShopUnavailable;
             if (offer.ShortOfFunds)
                 return OpsContent.ShopInsufficient;
             if (offer.StarterPending)
@@ -1238,25 +1304,21 @@ namespace LogistiCore.Map
             return OpsContent.ShopUnavailable;
         }
 
-        /// <summary>The confirmation: a dim over the whole screen and an opaque window; Cancel, and Buy (sends nothing yet).</summary>
+        /// <summary>The confirmation: a dim over the whole screen and an opaque window; Cancel and Buy. A refused try says why in the window.</summary>
         void BuildConfirm()
         {
-            var offers = CurrentShop().Offers;
-            if (_page != Page.Shop || _confirmIndex < 0 || _confirmIndex >= offers.Length)
+            var message = MapShopPurchase.MessageFor(_confirmOffer.OfferId);
+            var busy = MapShopPurchase.Busy;
+            var canBuy = Buyable(_confirmOffer.OfferId, out var now);
+            // Without a word to say, a window for an offer that is gone has nothing to ask.
+            if (_page != Page.Shop || (!canBuy && !busy && message.Length == 0))
             {
-                _confirmIndex = -1;
+                _confirming = false;
                 return;
             }
 
-            var offer = offers[_confirmIndex];
-            var canvas = GetComponentInParent<Canvas>();
-            var host = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
-            _confirm = Node(host, "ShopConfirm");
-            Stretch(_confirm);
-            _confirm.SetAsLastSibling();
-            var dim = OverlayWidgets.PanelBackdrop;
-            var veil = OverlayWidgets.Image(_confirm, "Veil", dim, false, true);
-            Stretch((RectTransform)veil.transform);
+            var offer = canBuy ? now : _confirmOffer;
+            _confirm = Overlay("ShopConfirm", out var host);
 
             const float w = 340f;
             const float pad = 16f;
@@ -1264,7 +1326,9 @@ namespace LogistiCore.Map
             body.horizontalOverflow = HorizontalWrapMode.Wrap;
             body.verticalOverflow = VerticalWrapMode.Overflow;
             body.alignment = TextAnchor.UpperLeft;
-            body.text = ConfirmCopy(offer);
+            body.text = message.Length > 0 ? Line(message) : ConfirmCopy(offer);
+            if (message.Length > 0)
+                body.color = MapHudPalette.Warn;
             ((RectTransform)body.transform).sizeDelta = new Vector2((w - pad * 2f) * _unit, 100f * _unit);
             var bodyH = Mathf.Max(UiType.Body.Line, body.preferredHeight / _unit) + 2f;
             // Title, the sentence, then the buttons close under it (owner, round 2: a tighter gap).
@@ -1283,14 +1347,106 @@ namespace LogistiCore.Map
 
             var bw = (w - pad * 2f - 10f) * 0.5f;
             var buttonsY = h - pad - UiMetrics.PrimaryHeight;
+            if (!canBuy && !busy)
+            {
+                var close = UiButtons.Secondary(window, "Close", _unit);
+                close.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ResultContinue);
+                close.onClick.AddListener(CloseConfirm);
+                Put((RectTransform)close.transform, pad + bw + 10f, buttonsY + UiMetrics.PrimaryHeight - UiMetrics.SecondaryHeight - UiMetrics.PrimaryEdge, bw, UiMetrics.SecondaryHeight);
+                return;
+            }
+
             var cancel = UiButtons.Secondary(window, "Cancel", _unit);
             cancel.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ShopCancel);
+            if (busy)
+                cancel.GetComponent<UiButtonFace>().Disable(null);
             cancel.onClick.AddListener(CloseConfirm);
             Put((RectTransform)cancel.transform, pad, buttonsY + UiMetrics.PrimaryHeight - UiMetrics.SecondaryHeight - UiMetrics.PrimaryEdge, bw, UiMetrics.SecondaryHeight);
             var buy = UiButtons.Primary(window, "Buy", _unit);
             buy.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.FleetBuy);
             buy.onClick.AddListener(ConfirmPurchase);
             Put((RectTransform)buy.transform, pad + bw + 10f, buttonsY, bw, UiMetrics.PrimaryHeight);
+            if (busy)
+                buy.GetComponent<UiButtonFace>().Load(Line(MapShopPurchase.BusyKey));
+        }
+
+        RectTransform Overlay(string name, out RectTransform host)
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            host = canvas != null ? (RectTransform)canvas.rootCanvas.transform : (RectTransform)transform;
+            var overlay = Node(host, name);
+            Stretch(overlay);
+            overlay.SetAsLastSibling();
+            // Everything is out of reach, but the top bar stays in sight: the balance is the point of a purchase.
+            var blocker = OverlayWidgets.Image(overlay, "Blocker", Color.clear, false, true);
+            Stretch((RectTransform)blocker.transform);
+            var veil = OverlayWidgets.Image(overlay, "Veil", OverlayWidgets.PanelBackdrop, false, true);
+            var cover = (RectTransform)veil.transform;
+            Stretch(cover);
+            var own = (RectTransform)transform.parent;
+            var top = host.InverseTransformPoint(own.TransformPoint(new Vector3(0f, own.rect.yMax, 0f))).y;
+            cover.offsetMax = new Vector2(0f, Mathf.Min(0f, top - host.rect.yMax));
+            return overlay;
+        }
+
+        /// <summary>The purchase went through: the new truck's plate and the driver's name as the fleet has them, then "Find a job" or "See in fleet".</summary>
+        void BuildReceipt(MapShopReceipt receipt)
+        {
+            _confirming = false;
+            _receipt = Overlay("ShopReceipt", out var host);
+            const float w = 340f;
+            const float pad = 16f;
+            const float card = 56f;
+            var cards = receipt.WithTruck ? 2 : 1;
+            var h = pad + 44f + 10f + 24f + 12f + cards * (card + 6f) + 8f + UiMetrics.PrimaryHeight + pad;
+            var window = UiGlass.Panel(_receipt, "Window", _unit, out var fill);
+            fill.color = new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, 1f);
+            Put(window, (host.rect.width / _unit - w) * 0.5f, (host.rect.height / _unit - h) * 0.5f, w, h);
+
+            var badge = UiGlass.Badge(window, "Mark", _unit, out _);
+            Put(badge, (w - 44f) * 0.5f, pad, 44f, 44f);
+            var mark = UiGlass.Icon(badge, "Icon", UiIcons.Check, UiMetrics.IconTitle, MapHudPalette.Cyan, _unit);
+            ((RectTransform)mark.transform).anchoredPosition = Vector2.zero;
+            var title = UiGlass.Label(window, "Title", UiType.PanelTitle, _unit);
+            title.alignment = TextAnchor.MiddleCenter;
+            title.text = Line(receipt.WithTruck ? OpsContent.ShopBoughtTruck : OpsContent.ShopBoughtDriver);
+            Put(title.rectTransform, pad, pad + 54f, w - pad * 2f, 24f);
+
+            var y = pad + 90f;
+            if (receipt.WithTruck)
+            {
+                ReceiptRow(window, y, w - pad * 2f, card, UiIcons.Truck, OpsContent.FleetKindTruck, receipt.Plate);
+                y += card + 6f;
+            }
+
+            ReceiptRow(window, y, w - pad * 2f, card, UiIcons.Staff, OpsContent.FleetKindDriver, receipt.DriverName);
+
+            var bw = (w - pad * 2f - 10f) * 0.5f;
+            var buttonsY = h - pad - UiMetrics.PrimaryHeight;
+            var see = UiButtons.Secondary(window, "SeeFleet", _unit);
+            see.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ShopSeeFleet);
+            see.onClick.AddListener(ShowBought);
+            Put((RectTransform)see.transform, pad, buttonsY + UiMetrics.PrimaryHeight - UiMetrics.SecondaryHeight - UiMetrics.PrimaryEdge, bw, UiMetrics.SecondaryHeight);
+            var job = UiButtons.Primary(window, "FindJob", _unit);
+            job.GetComponent<UiButtonFace>().Label.text = Line(OpsContent.ShopFindJob);
+            job.onClick.AddListener(FindJob);
+            Put((RectTransform)job.transform, pad + bw + 10f, buttonsY, bw, UiMetrics.PrimaryHeight);
+        }
+
+        void ReceiptRow(RectTransform window, float y, float w, float h, string icon, string labelKey, string value)
+        {
+            var row = UiGlass.Card(window, "Row", _unit, out _);
+            Put(row, 16f, y, w, h);
+            var image = UiGlass.Icon(row, "Icon", icon, UiMetrics.IconTitle, MapHudPalette.InkSecondary, _unit);
+            Put((RectTransform)image.transform, 14f, (h - UiMetrics.IconTitle) * 0.5f, UiMetrics.IconTitle, UiMetrics.IconTitle);
+            var x = 14f + UiMetrics.IconTitle + 12f;
+            var label = UiGlass.Label(row, "Label", UiType.Secondary, _unit);
+            label.text = Line(labelKey);
+            Put(label.rectTransform, x, h * 0.5f - 20f, w - x - 10f, 18f);
+            var text = UiGlass.Label(row, "Value", UiType.CardTitleStrong, _unit);
+            // A fleet that could not be read leaves the name out; nothing is made up.
+            text.text = value.Length > 0 ? value : "\u2013";
+            Put(text.rectTransform, x, h * 0.5f - 1f, w - x - 10f, 20f);
         }
 
         string ConfirmCopy(MapShopOffer offer)

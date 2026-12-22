@@ -2337,6 +2337,34 @@ MonoBehaviour:
     m_Localized: "Yeni i\u015F bul"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385550
+    m_Localized: LGC yetmiyor. Teslimat yaparak kazanabilirsin.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385551
+    m_Localized: "Bu teklifin s\xFCresi doldu. Yenisi geliyor."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385552
+    m_Localized: "Bu teklif zaten al\u0131nd\u0131. Filona bakabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385553
+    m_Localized: "Yeni t\u0131r\u0131n haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385554
+    m_Localized: "Yeni \u015Fof\xF6r\xFCn haz\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385555
+    m_Localized: "\u0130\u015F bul"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385556
+    m_Localized: "Filoda g\xF6r"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -162,6 +162,12 @@ namespace LogistiCore.Backend
             return new Dictionary<string, object> { { "deliveryId", deliveryId } };
         }
 
+        /// <summary>A shop purchase carries the offer's id and nothing else: no price, no level.</summary>
+        public static Dictionary<string, object> PurchasePayload(string offerId)
+        {
+            return new Dictionary<string, object> { { "offerId", offerId } };
+        }
+
         public static bool TryValidateCommandPayload(string callable, IDictionary payload)
         {
             if (payload == null)
@@ -201,6 +207,11 @@ namespace LogistiCore.Backend
                         && ClientRouteIds.IsRerouteRouteId(reroute);
                 case ClientCallableCatalog.ClaimDeliveryReward:
                     return payload.Count == 1 && SafeId(payload, "deliveryId");
+                case ClientCallableCatalog.BuyTruckWithDriver:
+                case ClientCallableCatalog.HireDriver:
+                    return payload.Count == 1 && SafeId(payload, "offerId");
+                case ClientCallableCatalog.RefreshMyAcquisitionOffers:
+                    return payload.Count == 0;
                 default:
                     return false;
             }
