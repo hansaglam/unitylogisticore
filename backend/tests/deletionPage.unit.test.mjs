@@ -15,6 +15,7 @@ const css = await readFile(new URL('style.css', pageDir), 'utf8');
 test('İ9 deletion page: only local files, no external request of any kind', async () => {
   // Every file Hosting would publish (hosting/public, recursively) is a reviewed text file.
   const published = (await readdir(new URL('hosting/public/', backend), { recursive: true }))
+    .map(name => name.replaceAll('\\', '/')) // Windows lists hesap-silme\index.html
     .filter(name => /\.[a-z]+$/.test(name)).sort();
   assert.deepEqual(published, ['hesap-silme/index.html', 'hesap-silme/style.css']);
   // No absolute or protocol-relative URL anywhere, except the mailto the owner fills in.
