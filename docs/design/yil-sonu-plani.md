@@ -149,7 +149,7 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 - **Merkez şehir:** ilk açılışta, giriş ekranından sonra ve rehberden önce, 81 ilden biri bir kez seçilir ("sonradan değiştirilemez" uyarısı ve onay). Depo (2 rampa) orada kurulur, Ankara deposu verilmez. Depo bonusu merkezden çıkan işlere uygulanır. Kodda "tesis şehri herkes için Ankara" olan her yer (tesis, depo bonusu, şehir panelindeki depo satırı, harita açılış odağı) merkeze bağlanır. Eski oyuncular v2.0'a ilk girişte bir kez seçer.
 - **Ücretsiz komşular:** merkeze en kısa karayoluyla en yakın 2 kapalı şehir ücretsiz açılır (eşitlikte küçük id); seviye şartı yok.
 - **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok (22 Aralık: gerçek parayla satılan şehir paketleri ayrı bir yoldur, "22 Aralık kararları").
-- **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış).
+- **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış). 22 Aralık: çoğu iş merkezden çıkar ve yeni açılan şehre her havuzda iş gelir ("22 Aralık kararları", teklifler).
 - **İlk sevkiyat bonusu:** açılan şehre **varışlı** ilk tamamlanan teslimatta bir kez (çıkışı yeni şehir olan teslimat bonus almaz; sahip kararı a, 21 Aralık), fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
 - **Arayüz:** kapalı şehir haritada soluk ve kilitli; şehir panelinde fiyat, gereken seviye, "Aç" (yetmiyorsa "Seviye N'de açılır"), onay, kısa kutlama. Merkez seçim ekranı Filo kalıbında (harita, liste/arama, ücretsiz komşu önizlemesi).
 - **Backend:** merkez seçimi ve açma sunucuda doğrulanır (seviye, bakiye, zaten açık, merkez bir kez); ledger reason `city_unlock`; istemcide LIVE_HOLD arkasında. Analytics `hq_selected`, `city_unlocked`.
@@ -178,6 +178,13 @@ Sahibin 22 Aralık kararları. Aşağıdaki yol haritası ve v2.1 listeleri bu s
 - LGC ile tek tek şehir açma yolu aynen kalır (21 Aralık kararları).
 - Satın alma yalnız sunucu doğrulamasıyla işlenir.
 - Karar bekleyenler: paket fiyatları ve sayısı; paketteki şehirlerin bir kısmı oyuncuda zaten açıksa karşılığı; paketle açılan şehirlerde seviye şartı ve ilk sevkiyat bonusu.
+
+**Teklifler merkezden (seçenek B).** Cihaz testinde Adana merkezli yeni oyuncuya Ankara, İstanbul, Bursa ve Antalya arasında işler geldi: katalogdaki "Ankara'dan" işler herkes Ankara'dan başlarken yazılmıştı. Karar:
+- Açık şehir kuralı aynı kalır (8 başlangıç + merkez + ücretsiz komşular + açılanlar).
+- Katalogda Ankara'dan çıkan işler artık oyuncunun merkezinden çıkar: 5 tekliften 3'ü merkezden (depo bonusu bunlara), 2'si çeşitlilik için açık şehirler arasında.
+- Yeni şehir güvencesi: açılan bir şehrin (ücretsiz komşular dahil) ilk sevkiyat bonusu alınana kadar her yenilemede o şehre merkezden en az bir iş gelir. İkiden çok bekleyen şehir sırayla döner. Verilmiş tekliflere dokunulmaz.
+- 81 merkez simülasyonu: boş ya da zayıf liste yok, 900 km bandı sınır değil; en zayıf işler çok kısa güvence işleri (Bolu–Düzce 348 LGC). Taban ücret önerisi sahibin kararına kaldı (`docs/backend/teklif-merkez-simulasyonu.md`).
+- Sözleşme: [CITY_UNLOCK_CONTRACT](../api-contracts/CITY_UNLOCK_CONTRACT.md) §8a; ekonomi: [v2-ekonomi-tablosu.md](v2-ekonomi-tablosu.md) "Şehir açma".
 
 **Android testi.** Android testini sahibin arkadaşı yapacak. Android build notu: `docs/release/android-deneme.md`.
 
