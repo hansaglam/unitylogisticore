@@ -115,6 +115,11 @@ namespace LogistiCore.UI
             // Device bug (22 Dec): the guide opened while Firebase was starting, when the welcome was not yet known.
             if (facts.WelcomePending && facts.WelcomeHeldSeconds < WelcomeHoldSeconds)
                 return FirstRunStep.WaitWelcome;
+            // Owner's run of 36ee2fe: the welcome closed on "Continue as guest" before its session reached first
+            // setup, and the guide opened in that gap. Nothing opens until the setup knows the player (then the name,
+            // the headquarters or the guide follow), at most the bound.
+            if (facts.SignInPending && facts.SignInHeldSeconds < SignInHoldSeconds)
+                return FirstRunStep.WaitSignIn;
             // Owner, 22 Dec: sign-in, then the company name, then the headquarters (selectHeadquarters needs the
             // company's economy, so never before setup is done), then the guide.
             if (facts.CompanyDue)

@@ -39,6 +39,7 @@ namespace LogistiCore.UI
         float _held;
         float _welcomeHeld;
         float _setupHeld;
+        float _signInHeld;
         AppTutorial _tutorial;
         IAccountAuthenticator _welcomeAuth;
         readonly List<Button> _buttons = new List<Button>(64);
@@ -161,6 +162,8 @@ namespace LogistiCore.UI
                 || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var welcomeDue = !overlayOpen && WelcomeDue();
+            if (MapCompanySetup.Step != CompanySetupStep.Idle)
+                AccountWelcome.SessionReached();
             var step = AppFirstRun.Next(new AppFirstRunFacts
             {
                 OnMap = true,
@@ -171,6 +174,8 @@ namespace LogistiCore.UI
                 CompanyDue = MapCompanySetup.NeedsPlayer,
                 SetupPending = SetupPending(MapCompanySetup.Step, MapCompanySetup.NeedsPlayer),
                 SetupHeldSeconds = _setupHeld,
+                SignInPending = SignInPending(AccountWelcome.AwaitingSession, MapCompanySetup.Step),
+                SignInHeldSeconds = _signInHeld,
                 HeadquartersDue = HeadquartersDue(city),
                 HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
                 GuideDue = guideDue,
@@ -189,6 +194,9 @@ namespace LogistiCore.UI
                     break;
                 case FirstRunStep.WaitSetup:
                     _setupHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.WaitSignIn:
+                    _signInHeld += Time.unscaledDeltaTime;
                     break;
                 case FirstRunStep.Welcome:
                     if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
@@ -280,6 +288,15 @@ namespace LogistiCore.UI
         }
 
         /// <summary>First setup is under way without the player (not signed in, done or waiting for the name: not pending).</summary>
+        /// <summary>
+        /// Pure: the welcome closed on a sign-in whose session first setup has not seen yet (its step is still Idle:
+        /// no identity or company read has started), so whether there is a company is not known.
+        /// </summary>
+        internal static bool SignInPending(bool awaitingSession, CompanySetupStep step)
+        {
+            return awaitingSession && step == CompanySetupStep.Idle;
+        }
+
         internal static bool SetupPending(CompanySetupStep step, bool needsPlayer)
         {
             return !needsPlayer && step != CompanySetupStep.Idle && step != CompanySetupStep.Done;

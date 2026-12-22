@@ -20,6 +20,25 @@ namespace LogistiCore.UI
         static void Reset()
         {
             _seen = -1;
+            AwaitingSession = false;
+        }
+
+        /// <summary>
+        /// This play session's welcome closed on a sign-in that has a session coming (a guest, Apple or Google user),
+        /// not yet seen by first setup; the first run waits for it (<see cref="AppFirstRun.SignInHoldSeconds"/>).
+        /// Not stored: a later launch reads the signed-in user at startup.
+        /// </summary>
+        public static bool AwaitingSession { get; private set; }
+
+        internal static void AwaitSession()
+        {
+            AwaitingSession = true;
+        }
+
+        /// <summary>First setup has the session (its step left Idle): nothing more to wait for.</summary>
+        internal static void SessionReached()
+        {
+            AwaitingSession = false;
         }
 
         /// <summary>Read from PlayerPrefs once, then kept (the first-run check asks every frame).</summary>
@@ -43,6 +62,7 @@ namespace LogistiCore.UI
         internal static void ResetForTests()
         {
             _seen = -1;
+            AwaitingSession = false;
             PlayerPrefs.DeleteKey(SeenKey);
         }
 
@@ -215,14 +235,18 @@ namespace LogistiCore.UI
             if (this == null)
                 return;
             _statusKey = string.Empty;
-            FinishWelcome();
+            FinishWelcome(result.Outcome != AccountSignInOutcome.Unavailable);
             SetOpen(false);
         }
 
-        void FinishWelcome()
+        /// <summary>The welcome is seen; with a session coming (not the demo's guest), the first run waits for it.</summary>
+        void FinishWelcome(bool sessionComing = true)
         {
-            if (_welcome)
-                AccountWelcome.MarkSeen();
+            if (!_welcome)
+                return;
+            AccountWelcome.MarkSeen();
+            if (sessionComing)
+                AccountWelcome.AwaitSession();
         }
 
         public void SetOpen(bool open)

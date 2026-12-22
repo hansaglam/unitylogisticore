@@ -130,6 +130,15 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void SignInPending_UntilFirstSetupHasTheSession()
+        {
+            Assert.IsTrue(AppMoments.SignInPending(true, CompanySetupStep.Idle), "the welcome closed, no session at setup yet");
+            Assert.IsFalse(AppMoments.SignInPending(true, CompanySetupStep.EnsureIdentity), "setup has it: its own hold takes over");
+            Assert.IsFalse(AppMoments.SignInPending(true, CompanySetupStep.NeedName));
+            Assert.IsFalse(AppMoments.SignInPending(false, CompanySetupStep.Idle), "no sign-in chosen (the demo, a later launch)");
+        }
+
+        [Test]
         public void SetupPending_FromTheSetupState()
         {
             Assert.IsFalse(AppMoments.SetupPending(CompanySetupStep.Idle, false), "no session (the demo)");
