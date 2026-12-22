@@ -33,7 +33,13 @@ namespace LogistiCore.UI
         /// First setup is under way without the player (an existing company's state is being read or completed):
         /// the headquarters and the guide wait, at most <see cref="AppFirstRun.SetupHoldSeconds"/>.
         /// </summary>
-        WaitSetup = 7
+        WaitSetup = 7,
+
+        /// <summary>
+        /// The welcome closed on a sign-in (guest, Apple or Google) whose session has not reached first setup yet:
+        /// nothing else opens, at most <see cref="AppFirstRun.SignInHoldSeconds"/>.
+        /// </summary>
+        WaitSignIn = 8
     }
 
     /// <summary>What the first run knows this frame (<see cref="AppFirstRun.Next(AppFirstRunFacts)"/>).</summary>
@@ -57,6 +63,15 @@ namespace LogistiCore.UI
 
         /// <summary>Seconds the first run has waited for first setup.</summary>
         public float SetupHeldSeconds;
+
+        /// <summary>
+        /// The welcome closed on a sign-in, and its session has not reached first setup yet (Firebase's auth state
+        /// has not named the user, so the company is not known).
+        /// </summary>
+        public bool SignInPending;
+
+        /// <summary>Seconds the first run has waited for the sign-in's session.</summary>
+        public float SignInHeldSeconds;
 
         public bool HeadquartersDue;
         public bool HeadquartersLoading;
@@ -87,6 +102,9 @@ namespace LogistiCore.UI
 
         /// <summary>The longest the guide waits for first setup that runs without the player.</summary>
         public const float SetupHoldSeconds = 20f;
+
+        /// <summary>The longest the first run waits for a welcome sign-in's session to reach first setup.</summary>
+        public const float SignInHoldSeconds = 20f;
 
         public static FirstRunStep Next(AppFirstRunFacts facts)
         {

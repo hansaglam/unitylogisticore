@@ -98,6 +98,37 @@ namespace LogistiCore.Tests
             Assert.IsFalse(AppFirstRun.OpensCard(FirstRunStep.WaitSetup));
         }
 
+        /// <summary>
+        /// Owner's run of 36ee2fe: "Continue as guest", then straight to the guide; no name or headquarters screen. The
+        /// welcome had closed, the session had not reached first setup (Step Idle: no company read yet), so nothing
+        /// held the guide. The first run waits for the session, at most the bound, as for the welcome and the setup.
+        /// </summary>
+        [Test]
+        public void ASignInOnItsWay_HoldsTheGuide_WithABound()
+        {
+            var facts = Map();
+            facts.SignInPending = true;
+            Assert.AreEqual(FirstRunStep.WaitSignIn, AppFirstRun.Next(facts), "the device case: no setup state yet, no guide");
+            facts.HeadquartersDue = true;
+            Assert.AreEqual(FirstRunStep.WaitSignIn, AppFirstRun.Next(facts), "nor the headquarters");
+            facts.SignInHeldSeconds = AppFirstRun.SignInHoldSeconds - 0.01f;
+            Assert.AreEqual(FirstRunStep.WaitSignIn, AppFirstRun.Next(facts));
+            Assert.AreEqual(AppFirstRun.WelcomeHoldSeconds, AppFirstRun.SignInHoldSeconds, "the same 20 s bound");
+            facts.SignInHeldSeconds = AppFirstRun.SignInHoldSeconds;
+            facts.HeadquartersDue = false;
+            Assert.AreEqual(FirstRunStep.Guide, AppFirstRun.Next(facts), "past the bound the guide still comes");
+
+            facts = Map();
+            facts.SignInPending = true;
+            facts.WelcomeDue = true;
+            Assert.AreEqual(FirstRunStep.Welcome, AppFirstRun.Next(facts), "the welcome back (a failed sign-in) comes first");
+            facts = Map();
+            facts.SignInPending = true;
+            facts.OverlayOpen = true;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts));
+            Assert.IsTrue(AppFirstRun.HoldsMapTaps(FirstRunStep.WaitSignIn, false, false), "no city selected meanwhile");
+        }
+
         [Test]
         public void SetupPending_FromTheSetupState()
         {
