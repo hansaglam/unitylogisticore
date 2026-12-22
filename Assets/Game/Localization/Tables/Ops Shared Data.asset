@@ -2379,6 +2379,10 @@ MonoBehaviour:
     m_Key: ops.jobs.equipment.busy
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385575
+    m_Key: ops.staff.loading
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

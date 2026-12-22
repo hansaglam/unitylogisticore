@@ -219,6 +219,13 @@ namespace LogistiCore.Map
             Notify();
         }
 
+        /// <summary>The demo company's balance changed: the top bars show it again. Nothing is read.</summary>
+        internal static void RepaintDemo()
+        {
+            if (_uid.Length == 0)
+                Notify();
+        }
+
         static void Notify()
         {
             var handler = Applied;

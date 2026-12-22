@@ -1,4 +1,5 @@
 using LogistiCore.Backend;
+using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -36,6 +37,7 @@ namespace LogistiCore.UI
         FacilityHud _hud;
         FacilityBuildPanel _buildPanel;
         FacilityStaffPanel _staffPanel;
+        int _staffGeneration = -1;
         LogistiCore.Facility.FacilityMomentView _moments;
         readonly LogistiCore.Facility.FacilitySessionSignal _session = new LogistiCore.Facility.FacilitySessionSignal();
         readonly Rect[] _surfaces = new Rect[LogistiCore.Facility.FacilityMomentView.MaxAvoid];
@@ -101,6 +103,8 @@ namespace LogistiCore.UI
             // Tesis Anları: read once now that the screen opened; a sign-in later swaps the demo for the session.
             _session.Attach();
             BindMoments();
+            BindStaff();
+            OfflineEarnings.Refresh();
             ApplyCurrentScreen();
         }
 
@@ -123,10 +127,42 @@ namespace LogistiCore.UI
                 return;
 
             if (_session.Consume())
+            {
                 BindMoments();
+                BindStaff();
+            }
+
             ApplyCurrentScreen();
             SyncHud();
             SyncMoments();
+        }
+
+        /// <summary>
+        /// The staff's source: the session's when a read could go out now (and while Firebase is still starting, so the demo
+        /// never shows to a player about to be signed in), else the marked demo. Another player gets a new source.
+        /// </summary>
+        void BindStaff()
+        {
+            if (_staffPanel == null)
+                return;
+            var ready = ClientFacilityFunctionsInvoker.SessionReady();
+            var live = ready || (FirebaseClient.Current.Phase == ClientBackendPhase.Starting
+                && ClientJobsRuntime.Settings != null);
+            var source = _staffPanel.Source;
+            if (source == null || source.IsDemo == live || (live && _staffGeneration != OfflineEarnings.Generation))
+            {
+                _staffGeneration = OfflineEarnings.Generation;
+                _staffPanel.Bind(live ? new LogistiCore.Facility.FacilityStaffSessionSource() : (IFacilityStaffSource)new FacilityDemoStaffSource());
+            }
+            else if (!live || source.TryGetRoster(out _))
+            {
+                return;
+            }
+
+            if (ready)
+                _staffPanel.Source.Refresh();
+            else if (!live)
+                OfflineEarnings.BeginDemo(false);
         }
 
         /// <summary>
@@ -254,9 +290,8 @@ namespace LogistiCore.UI
                     _buildPanel.BindDemo();
             }
 
-            // Staff: no client session adapter exists yet, so the screen shows the demo roster with
-            // hire and dismiss disabled (live commands stay on hold).
-            if (_staffPanel != null && _staffPanel.Source == null)
+            // Staff: play picks the session's or the demo's right after this (BindStaff); a scene without play has the demo.
+            if (!Application.isPlaying && _staffPanel != null && _staffPanel.Source == null)
                 _staffPanel.BindDemo();
             BindWorkers(scene);
             if (_moments != null)

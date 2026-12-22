@@ -124,6 +124,10 @@ namespace LogistiCore.UI
         Text _hiredTitle;
         Text _hireTitle;
         Text _empty;
+        Button _emptyAction;
+        Text _emptyActionLabel;
+        bool _noRoster;
+        bool _shownLoading;
         Image _veil;
         RectTransform _confirm;
         Text _confirmTitle;
@@ -230,6 +234,7 @@ namespace LogistiCore.UI
         /// <summary>Every text the panel draws, for the minimum-size and no-key checks (the panel is made for it).</summary>
         public Text[] Texts => WithScreen().GetComponentsInChildren<Text>(true);
 
+        internal Button EmptyAction => WithScreen()._emptyAction;
         internal RectTransform PanelRect => WithScreen()._panel;
         internal RectTransform EntryRect => _entry != null ? (RectTransform)_entry.transform : null;
         internal RectTransform OptionRect(int index) => index >= 0 && index < _options.Length ? WithScreen()._options[index].Rect : null;
@@ -326,6 +331,7 @@ namespace LogistiCore.UI
             EnsureScreen();
             _open = true;
             _showHire = false;
+            _source.Refresh();
             _clock = 0f;
             _dirty = true;
             ApplyVisibility();
@@ -584,8 +590,11 @@ namespace LogistiCore.UI
             ApplyVisibility();
             var roster = default(FacilityStaffRoster);
             var has = _source != null && _source.TryGetRoster(out roster) && roster != null;
-            if (!_dirty && ReferenceEquals(roster, _shown))
+            var loading = !has && _source != null && _source.Loading;
+            if (!_dirty && ReferenceEquals(roster, _shown) && loading == _shownLoading)
                 return;
+
+            _shownLoading = loading;
 
             if (Present(has ? roster : null))
             {
@@ -632,15 +641,20 @@ namespace LogistiCore.UI
             _tabHiredLabel.text = _hiredTitle.text;
             _tabHireLabel.text = _hireTitle.text;
 
+            _noRoster = roster == null;
             if (roster == null)
             {
                 _summary.text = string.Empty;
                 HideRows(_employees);
                 HideRows(_roles);
                 HideRows(_options);
-                Show(_empty.gameObject, false);
+                // Still reading says so in the list; a read that brought nothing offers to read again.
+                _empty.text = _shownLoading ? Lookup(OpsContent.StaffLoading) : string.Empty;
+                Show(_empty.gameObject, _shownLoading);
+                _emptyActionLabel.text = Lookup(OpsContent.SetupRetry);
+                Show(_emptyAction.gameObject, !_shownLoading);
                 // No roster to show: the one moment the foot speaks without a command result.
-                _note.text = Lookup(OpsContent.StaffUnavailable);
+                _note.text = _shownLoading ? string.Empty : Lookup(OpsContent.StaffUnavailable);
                 _note.color = MapHudPalette.Warn;
                 CloseFireConfirm();
                 FitNote();
@@ -683,8 +697,9 @@ namespace LogistiCore.UI
 
             _empty.text = shownEmployees == 0 ? Lookup(OpsContent.StaffNone) : string.Empty;
             Show(_empty.gameObject, shownEmployees == 0);
-
             var hire = Lookup(OpsContent.StaffHire);
+            _emptyActionLabel.text = hire;
+            Show(_emptyAction.gameObject, shownEmployees == 0 && _tabbed);
             var option = 0;
             for (var r = 0; r < _roles.Length; r++)
             {
@@ -725,7 +740,7 @@ namespace LogistiCore.UI
             if (_messageKey.Length > 0)
                 _note.text = Lookup(_messageKey);
             else
-                _note.text = commands ? Lookup(OpsContent.StaffLimitHint) : string.Empty;
+                _note.text = commands && !demo ? Lookup(OpsContent.StaffLimitHint) : string.Empty;
             if (_messageKey.Length > 0 && _note.text.Length == 0)
                 _note.text = Lookup(OpsContent.BuildError);
             _note.color = _messageIsError && _messageKey.Length > 0 ? MapHudPalette.Warn : MapHudPalette.InkMuted;
@@ -956,8 +971,8 @@ namespace LogistiCore.UI
             var rowH = FacilityStaffLayout.RowPoints * u;
             var optionH = FacilityStaffLayout.OptionRowPoints * u;
             var roleH = FacilityStaffLayout.RoleRowPoints * u;
-            var showHired = !_tabbed || !_showHire;
-            var showHire = !_tabbed || _showHire;
+            var showHired = !_tabbed || !_showHire || _noRoster;
+            var showHire = !_tabbed || (_showHire && !_noRoster);
             Show(_hiredGroup.gameObject, showHired);
             Show(_hireGroup.gameObject, showHire);
             Show(_hiredTitle.gameObject, !_tabbed);
@@ -984,6 +999,14 @@ namespace LogistiCore.UI
             {
                 Top(_empty.rectTransform, CardPadPoints * u, y, rowH * 0.6f);
                 y += rowH * 0.6f + gap;
+            }
+
+            if (_emptyAction.gameObject.activeSelf)
+            {
+                var action = (RectTransform)_emptyAction.transform;
+                TopLeft(action, CardPadPoints * u, y + gap, FacilityStaffLayout.EntryWidthPoints * u, UiMetrics.SecondaryHeight * u);
+                _emptyAction.GetComponent<UiButtonFace>().FitTouch();
+                y += FacilityStaffLayout.TouchPoints * u + gap * 2f;
             }
 
             var hiredH = Mathf.Max(0f, y - gap);
@@ -1311,6 +1334,10 @@ namespace LogistiCore.UI
             _hireTitle = Label(_hireGroup, "Title", UiType.Section, u);
             _empty = Label(_hiredGroup, "Empty", UiType.Secondary, u);
             _empty.gameObject.SetActive(false);
+            _emptyAction = UiButtons.Secondary(_hiredGroup, "EmptyAction", u);
+            _emptyActionLabel = _emptyAction.GetComponent<UiButtonFace>().Label;
+            _emptyAction.onClick.AddListener(TapEmpty);
+            _emptyAction.gameObject.SetActive(false);
 
             for (var i = 0; i < _employees.Length; i++)
             {
@@ -1354,6 +1381,20 @@ namespace LogistiCore.UI
             _confirm.gameObject.SetActive(false);
             // Written and laid out by the next refresh.
             _dirty = true;
+        }
+
+        /// <summary>The one button of an empty list: hire the first employee, or read again after a failed read.</summary>
+        void TapEmpty()
+        {
+            if (!_noRoster)
+            {
+                SelectTab(true);
+                return;
+            }
+
+            _source?.Refresh();
+            _dirty = true;
+            Refresh();
         }
 
         void AskFire(int employeeIndex)

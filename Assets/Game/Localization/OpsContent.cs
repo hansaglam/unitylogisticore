@@ -103,6 +103,7 @@ namespace LogistiCore.Localization
         public const string StaffHold = "ops.staff.hold";
         public const string StaffBusy = "ops.staff.busy";
         public const string StaffDone = "ops.staff.done";
+        public const string StaffLoading = "ops.staff.loading";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
@@ -992,6 +993,7 @@ namespace LogistiCore.Localization
             StaffHold,
             StaffBusy,
             StaffDone,
+            StaffLoading,
             CompanyLeaderboardNotice,
             CompanyScoreTotal,
             CompanyScoreWeekly,
@@ -1514,6 +1516,7 @@ namespace LogistiCore.Localization
             new Line(StaffHold, "Hiring and dismissal open with live play.", "İşe alım ve çıkarma canlı oyunla açılır.", "Einstellen und Entlassen kommen mit dem Live-Spiel."),
             new Line(StaffBusy, "Sending\u2026", "Gönderiliyor\u2026", "Wird gesendet\u2026"),
             new Line(StaffDone, "Staff updated.", "Personel güncellendi.", "Personal aktualisiert."),
+            new Line(StaffLoading, "Loading staff…", "Personel yükleniyor…", "Personal wird geladen…"),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),

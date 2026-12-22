@@ -201,6 +201,12 @@ namespace LogistiCore.UI
             return new FacilityStaffResult(true, string.Empty, string.Empty);
         }
 
+        /// <summary>A failure the client has its own words for (a lost answer is no backend code).</summary>
+        public static FacilityStaffResult Failure(string errorCode, string messageKey)
+        {
+            return new FacilityStaffResult(false, errorCode, messageKey);
+        }
+
         /// <summary>A failure; the messageKey is errors.&lt;lowercase code&gt; (the backend's convention).</summary>
         public static FacilityStaffResult Failure(string errorCode)
         {
@@ -226,6 +232,14 @@ namespace LogistiCore.UI
         /// shows the actions disabled with a note. Live commands may still answer LIVE_HOLD.
         /// </summary>
         bool CommandsAvailable { get; }
+
+        /// <summary>The first read is on its way: nothing to show yet, and nothing wrong.</summary>
+        bool Loading => false;
+
+        /// <summary>Reads the staff again (one read in flight at most).</summary>
+        void Refresh()
+        {
+        }
 
         /// <summary>The roster as last read; false while there is none yet.</summary>
         bool TryGetRoster(out FacilityStaffRoster roster);

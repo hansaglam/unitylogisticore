@@ -111,7 +111,7 @@ namespace LogistiCore.Backend
             Call(callable, request, completed, failed);
         }
 
-        static void Call(
+        internal static void Call(
             string callable,
             IReadOnlyDictionary<string, object> data,
             Action<object> completed,

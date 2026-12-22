@@ -60,6 +60,14 @@ Financial commands are never auto-retried.
 - `getMyCityState` (read) `{protocolVersion:1}` → `{headquartersCityId|null, rulesVersion, currency, scale, cities:[{cityId, open, ring|null, price|null, requiredLevel|null, freeNeighbour, firstDeliveryBonus|null, firstDeliveryBonusPaid}]}`. `MapCityStateRead` reads it once after sign-in into `MapCityStore` (`ClientCityParser`: unknown fields tolerated; missing `cities`, bad money, a ring without price/level, a repeated city or a headquarters that is not an open row fail the read). Without a headquarters in the read the game's home city is `tr-06-ankara` (`MapCityStore.HeadquartersOrFallback`).
 - `selectHeadquarters` and `unlockCity` (permanent; `unlockCity` spends money) payload `{cityId}` only, through `MapCityCommands` → `ClientCitySession` → `ClientCityFunctionsInvoker`: one idempotency key per tap, never auto-retried, LIVE_HOLD while live commands are off (owner, 22 Dec (a): `selectHeadquarters`, with the other first-setup commands, also goes out on the validated local emulator, see LIVE_HOLD below), sent only on a trusted state (never a fixture/demo snapshot). The client never opens a city or changes the headquarters itself: after the backend takes a command it reads `getMyCityState` again. Price, ring, level gate, free neighbours and balance are the server's.
 
+## Staff and offline earnings (23 Dec; STAFF_CONTRACT §5–§8, OFFLINE_EARNINGS_CONTRACT §6–§7)
+
+- Callables: `ClientStaffCallables` (`getMyStaff`, `getStaffHiringOptions`, `getMyOfflineEarnings`; `hireStaff`, `fireStaff`, `claimOfflineEarnings`). Payloads are exactly `{role, level, staffSeq}`, `{staffId, staffSeq}` and `{claimSeq}`: never a price, salary, amount or duration.
+- Reads pass `ClientReadAuthorization.AllowsLiveReads`; the commands stay behind `ClientCommandAuthorization.AllowsDispatch` (LIVE_HOLD, also on the emulator).
+- One command per tap, never repeated on its own. After a lost answer or a refusal the state is read first (`FacilityStaffSessionSource`, `OfflineEarnings`): the change is there, then it is done; it is not, then the player's next tap for the same thing carries the same idempotency key. A changed `staffSeq` or `claimSeq` drops the key.
+- Offline earnings show only server values. `awayMs` is the time since the last collection, not since the player left, so the text says "since last collection". The paid amount is the receipt's.
+- Signed out, both have a demo that sends nothing (`FacilityDemoStaffSource`, `OfflineEarnings.BeginDemo`). A signed-in player never sees demo staff.
+
 ## Holds
 
 - CONNECTION HOLD: no emulator or production call without a new user approval.

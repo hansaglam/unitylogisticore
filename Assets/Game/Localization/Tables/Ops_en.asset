@@ -2382,6 +2382,10 @@ MonoBehaviour:
     m_Localized: That truck or driver is on another job. Pick another one.
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385575
+    m_Localized: "Loading staff\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

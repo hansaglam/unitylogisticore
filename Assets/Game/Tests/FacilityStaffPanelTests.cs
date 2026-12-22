@@ -15,7 +15,7 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// The facility's staff screen: opens from its button beside Build, shows the hired staff and the
-    /// hire options with price, salary and effect, keeps hire and dismiss disabled in the demo, sends
+    /// hire options with price, salary and effect, lets the demo be played without sending, sends
     /// one intent per tap when a source can send (LIVE_HOLD shows the hold note), stays inside the
     /// frame with readable type and full touch targets, and never shows a raw key.
     /// </summary>
@@ -40,6 +40,7 @@ namespace LogistiCore.Tests
         [SetUp]
         public void SetUp()
         {
+            FacilityDemoStaffSource.Reset();
             _scene = TestScenes.NewAdditive();
         }
 
@@ -51,7 +52,7 @@ namespace LogistiCore.Tests
         }
 
         [UnityTest]
-        public IEnumerator Demo_ShowsRosterAndOptionsWithActionsDisabled()
+        public IEnumerator Demo_ShowsRosterAndOptions_AndOnlyOpenLevelsCanBeHired()
         {
             MapSceneSetup.EnsureLocalization();
             var shell = Shell();
@@ -75,14 +76,12 @@ namespace LogistiCore.Tests
             StringAssert.Contains("16", panel.SummaryText);
             for (var i = 0; i < panel.OptionRows; i++)
             {
-                Assert.IsFalse(panel.OptionInteractable(i), "option " + i + " disabled in the demo");
+                Assert.AreEqual(!panel.OptionLocked(i), panel.OptionInteractable(i), "option " + i + ": the demo's open levels only");
                 Assert.IsFalse(string.IsNullOrEmpty(panel.OptionText(i)), "option " + i);
             }
 
             for (var i = 0; i < panel.EmployeeRows; i++)
-                Assert.IsFalse(panel.EmployeeInteractable(i), "employee " + i + " cannot be dismissed in the demo");
-            Assert.IsFalse(panel.Hire(0), "nothing is sent without a session");
-            Assert.IsFalse(panel.Fire(0));
+                Assert.IsTrue(panel.EmployeeInteractable(i), "owner, 23 Dec: the demo can be played to the end, employee " + i);
             // Owner, 18 December: the developer note ("Hiring and dismissal open with live play") is not shown; with
             // commands off the panel's foot is quiet, like the map's status strip. Disabled actions stay disabled.
             Assert.AreEqual(string.Empty, panel.NoteText, "no developer note in the demo");

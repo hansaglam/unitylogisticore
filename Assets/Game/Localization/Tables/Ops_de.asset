@@ -2383,6 +2383,10 @@ MonoBehaviour:
       einen anderen."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385575
+    m_Localized: "Personal wird geladen\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

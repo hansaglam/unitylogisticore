@@ -2386,6 +2386,10 @@ MonoBehaviour:
       se\xE7."
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385575
+    m_Localized: "Personel y\xFCkleniyor\u2026"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

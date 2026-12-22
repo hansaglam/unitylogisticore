@@ -94,9 +94,10 @@ namespace LogistiCore.Tests
         [Test]
         public void Demo_FollowsTheSyntheticCatalogAndSendsNothing()
         {
+            FacilityDemoStaffSource.Reset();
             var demo = new FacilityDemoStaffSource();
             Assert.IsTrue(demo.IsDemo);
-            Assert.IsFalse(demo.CommandsAvailable, "no session: hire and dismiss stay disabled");
+            Assert.IsTrue(demo.CommandsAvailable, "owner, 23 Dec: the demo can be played to the end");
             Assert.IsTrue(demo.TryGetRoster(out var roster));
             Assert.AreEqual(2, roster.Employees.Length);
             Assert.AreEqual(2, roster.TotalHired);
@@ -121,11 +122,18 @@ namespace LogistiCore.Tests
 
             FacilityStaffResult hire = default;
             demo.Hire(FacilityStaffRoles.Worker, 1, r => hire = r);
-            Assert.IsFalse(hire.Ok);
-            Assert.AreEqual("LIVE_HOLD", hire.ErrorCode);
+            Assert.IsTrue(hire.Ok);
+            Assert.AreEqual(300000, FacilityDemoStaffSource.Spent, "the demo company pays the option's price");
+            demo.TryGetRoster(out roster);
+            Assert.AreEqual(3, roster.TotalHired);
+            Assert.AreEqual(FacilityStaffRoles.BlockedLimit, roster.Roles[0].Options[0].BlockedReason);
+            demo.Hire(FacilityStaffRoles.Worker, 1, r => hire = r);
+            Assert.IsFalse(hire.Ok, "the role is full");
             FacilityStaffResult fire = default;
             demo.Fire(FacilityDemoStaffSource.DemoWorkerId, r => fire = r);
-            Assert.AreEqual("LIVE_HOLD", fire.ErrorCode);
+            Assert.IsTrue(fire.Ok);
+            Assert.AreEqual(300000, FacilityDemoStaffSource.Spent, "no refund");
+            FacilityDemoStaffSource.Reset();
         }
 
         [Test]

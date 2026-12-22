@@ -201,7 +201,8 @@ namespace LogistiCore.Map
 
         /// <summary>The demo company's balance with the sample rewards collected and the shop's sales so far, minor units: the demo plays the server.</summary>
         public static string BalanceMinor =>
-            (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned - MapShopDemo.Spent).ToString(CultureInfo.InvariantCulture);
+            (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned - MapShopDemo.Spent
+                + OfflineEarnings.DemoEarned - FacilityDemoStaffSource.Spent).ToString(CultureInfo.InvariantCulture);
 
         /// <summary>The demo company's XP with the sample deliveries collected so far.</summary>
         public static int Xp => RewardMoments.DemoXp + _xp;
