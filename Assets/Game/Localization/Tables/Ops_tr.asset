@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler T\xFCrkiye'nin d\xF6rt bir yan\u0131ndaki \u015Fehirlerden gelir."
+    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler yaln\u0131z a\xE7\u0131k \u015Fehirlerden gelir: merkezin ve a\xE7t\u0131\u011F\u0131n \u015Fehirler."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667

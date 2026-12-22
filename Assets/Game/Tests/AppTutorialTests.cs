@@ -69,7 +69,14 @@ namespace LogistiCore.Tests
             StringAssert.Contains("{0}", map.Turkish);
             StringAssert.Contains("{0}", map.German);
             StringAssert.DoesNotContain("Ankara", map.English);
-            Assert.AreEqual("Your headquarters is Nevşehir. Contracts come from cities across Türkiye.", AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
+            // Owner decision 4 (22 Dec): contracts come only from open cities (the headquarters and the unlocked ones).
+            Assert.AreEqual("Your headquarters is Nevşehir. Contracts come only from open cities: your headquarters and the cities you unlock.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
+            Assert.AreEqual("Şirketinin merkezi Adana. Sözleşmeler yalnız açık şehirlerden gelir: merkezin ve açtığın şehirler.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.Turkish, "Adana"));
+            StringAssert.DoesNotContain("dört bir yan", map.Turkish, "not every city any more");
+            StringAssert.DoesNotContain("across", map.English);
+            StringAssert.DoesNotContain("ganzen", map.German);
             var facility = Day8Keys.OpsLine(OpsContent.TutorialFacilityBody);
             StringAssert.Contains("{1}", facility.Turkish, "the largest ramp count comes from the game");
             StringAssert.Contains("5", AppTutorial.Body(OpsContent.TutorialFacilityBody, facility.Turkish), "ramps up to 5");

@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Der Hauptsitz deiner Firma ist {0}. Auftr\xE4ge kommen aus St\xE4dten in der ganzen T\xFCrkei."
+    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge kommen nur aus offenen St\xE4dten: deinem Hauptsitz und freigeschalteten St\xE4dten."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
