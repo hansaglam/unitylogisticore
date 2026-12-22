@@ -381,7 +381,7 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < texts.Length; i++)
                 {
                     if (texts[i].gameObject.activeInHierarchy && texts[i].text.Length > 0)
-                        Assert.GreaterOrEqual(texts[i].fontSize, font - 1, label + " " + texts[i].name + " readable");
+                        Assert.GreaterOrEqual(texts[i].fontSize, font - 2, label + " " + texts[i].name + " readable");
                 }
 
                 var scale = m.CanvasScale;

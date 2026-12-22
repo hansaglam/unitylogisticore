@@ -750,6 +750,7 @@ namespace LogistiCore.Map
                     var choice = (RectTransform)_choices[i].transform;
                     var retired = MapModuleIds.TryFromRail(i, out var slotModule) && MapModuleIds.IsRetired(slotModule);
                     choice.gameObject.SetActive(!retired);
+                    choice.sizeDelta = new Vector2(0f, row);
                     if (retired)
                         continue;
 

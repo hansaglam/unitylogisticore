@@ -87,6 +87,8 @@ namespace LogistiCore.Tests
             Assert.IsTrue(card.CrewVisible, "the depart step shows the picked truck and driver");
             for (var i = 0; i < 3; i++)
                 AssertTopmost(card.StepButton(i), "step " + i + " after the accept");
+            // The test window (640×480) is lower than a phone in points: the summary may start under the fold.
+            yield return BringIntoView(jobs, card.CrewChangeButton);
             AssertTopmost(card.CrewChangeButton, "change truck & driver");
             AssertTopmost(card.DepartButton, "depart after the accept");
 
@@ -97,6 +99,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(card.StepCurrent(1), "Change went back to the truck & driver step");
             Assert.IsFalse(card.CrewVisible);
             Assert.AreEqual(intent, MapDispatchDemo.LastIntent, "Change sends nothing");
+            yield return BringIntoView(jobs, jobs.EquipmentSelectButton(0));
             AssertTopmost(jobs.EquipmentSelectButton(0), "equipment select 0 after Change");
 
             // Truck & driver: the tab brings the picker into view and its buttons take taps.
@@ -105,6 +108,7 @@ namespace LogistiCore.Tests
             var select = jobs.EquipmentSelectButton(0);
             Assert.IsNotNull(select);
             Assert.IsTrue(select.gameObject.activeInHierarchy, "the truck/driver picker shows after accepting");
+            yield return BringIntoView(jobs, select);
             AssertTopmost(select, "equipment select 0");
             // Forget the automatic pick: only the select handler sets it again before the next repaint.
             MapJobsEquipmentSelection.Clear();
@@ -164,6 +168,17 @@ namespace LogistiCore.Tests
             }
 
             return false;
+        }
+
+        /// <summary>Scrolls the detail, as a player's drag does, until the button's centre is in the middle of its viewport.</summary>
+        static IEnumerator BringIntoView(MapJobsView jobs, Button button)
+        {
+            var viewport = jobs.DetailViewport;
+            var content = jobs.DetailContent;
+            var offset = viewport.InverseTransformPoint(((RectTransform)button.transform).TransformPoint(((RectTransform)button.transform).rect.center)).y - viewport.rect.center.y;
+            var room = Mathf.Max(0f, content.rect.height - viewport.rect.height);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Clamp(content.anchoredPosition.y - offset, 0f, room));
+            yield return Settle();
         }
 
         static IEnumerator Settle()

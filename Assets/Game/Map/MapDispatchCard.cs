@@ -83,7 +83,7 @@ namespace LogistiCore.Map
         internal float StepsNaturalWidth(int size, float touch)
         {
             var u = MapJobsLayout.CanvasPerPoint(touch);
-            var total = (StepsSide * 2f + StepsBetween * 2f + 3f * (StepLeft + StepBadge + StepGap + StepRight)) * u;
+            var total = (StepsSide * 2f + StepsBetween * 2f + 3f * (StepLeft + StepBadge + StepGap + StepRight - (_closeSteps ? CloseStep : 0f))) * u;
             for (var i = 0; i < 3; i++)
             {
                 var label = _stepLabel[i];
@@ -104,6 +104,18 @@ namespace LogistiCore.Map
         const float StepBadge = 18f;
         const float StepGap = 5f;
         const float StepRight = 9f;
+        const float CloseStep = 4f;
+        bool _closeSteps;
+
+        /// <summary>Closer pills, for a row the offer countdown shares (German on a 16:9 phone).</summary>
+        internal void SetCloseSteps(bool close)
+        {
+            if (_closeSteps == close)
+                return;
+            _closeSteps = close;
+            _stepsFitWidth = -1f;
+        }
+
         const float StepsBetween = 14f;
 
         /// <summary>
@@ -112,6 +124,8 @@ namespace LogistiCore.Map
         /// </summary>
         internal float FitHeight = -1f;
         bool _tight;
+        // One step tighter, when the tight cards still miss the room by a few points (a 16:9 phone, long German facts).
+        bool _tighter;
 
         /// <summary>True when the last layout drew the route cards tighter to fit <see cref="FitHeight"/>.</summary>
         internal bool ColumnsTight => _tight;
@@ -563,7 +577,7 @@ namespace LogistiCore.Map
             var left = StepLeft * u;
             var badge = StepBadge * u;
             var gap = StepGap * u;
-            var right = StepRight * u;
+            var right = (StepRight - (_closeSteps ? CloseStep : 0f)) * u;
             var between = StepsBetween * u;
             var chevron = 12f * u;
             var chip = StepChip * u;
@@ -1240,11 +1254,17 @@ namespace LogistiCore.Map
             var gap = ColumnGap * _unit;
             var columnWidth = Mathf.Max(1f, (width - ColumnSide * 2f - gap * (count - 1)) / count);
             _tight = false;
+            _tighter = false;
             var height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
             if (FitHeight > 0f && top + height > FitHeight + 0.5f)
             {
                 _tight = true;
                 height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
+                if (top + height > FitHeight + 0.5f)
+                {
+                    _tighter = true;
+                    height = Mathf.Max(touch, MeasureColumns(top, columnWidth, gap, bigSize, titleSize, smallSize));
+                }
             }
 
             for (var i = 0; i < MaxOptions; i++)
@@ -1306,7 +1326,7 @@ namespace LogistiCore.Map
             var inset = ColumnInset * u;
             var icon = KindIcon * u;
             // Tight (the cards would not fit the room): smaller margins and a smaller title; lines sit closer.
-            var pad = (_tight ? 4f : ColumnPad) * u;
+            var pad = (_tighter ? 2.5f : _tight ? 4f : ColumnPad) * u;
             var y = pad;
             var title = _optionTitle[index];
             var titleFont = _tight ? titleSize - 3 : titleSize;
@@ -1326,7 +1346,8 @@ namespace LogistiCore.Map
 
             y = PlaceBig(_optionDuration[index], inset, y, bigSize);
             y = PlaceBig(_optionNet[index], inset, y, bigSize);
-            y += 1f * u;
+            if (!_tighter)
+                y += 1f * u;
 
             // The small facts: as few lines as the card's width allows, each after the icon of the fact that leads it.
             var facts = _optionFacts[index];
@@ -1364,7 +1385,7 @@ namespace LogistiCore.Map
             // A badge is one line: on a narrow card its text may step down to the smallest readable size first.
             var badgeFloor = Mathf.Min(floor, Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * u));
             for (var b = 0; b < _optionBadgeCount[index]; b++)
-                y = PlaceBadge(_optionBadges[index][b], BadgeInset * u, y + (_tight ? 2f : 3f) * u, width - BadgeInset * 2f * u, smallSize, badgeFloor);
+                y = PlaceBadge(_optionBadges[index][b], BadgeInset * u, y + (_tighter ? 1f : _tight ? 2f : 3f) * u, width - BadgeInset * 2f * u, smallSize, badgeFloor);
             return y + pad;
         }
 
@@ -1742,7 +1763,7 @@ namespace LogistiCore.Map
             MapJobsView.Weight(label, FontStyle.Bold);
             var changeW = Mathf.Max(
                 MapManagementLayout.ControlWidth(label.text, tabSize, touch * 1.6f, 12f),
-                MapTextFit.Width(label, label.text) + 2f * 12f + 4f);
+                _crewChangeDress != null ? _crewChangeDress.Need(_unit, tabSize) : MapTextFit.Width(label, label.text) + 2f * 12f + 4f);
             var change = (RectTransform)_crewChange.transform;
             change.anchorMin = new Vector2(1f, 0.5f);
             change.anchorMax = new Vector2(1f, 0.5f);

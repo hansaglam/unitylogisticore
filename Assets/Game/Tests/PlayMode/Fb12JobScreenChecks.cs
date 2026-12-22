@@ -18,12 +18,11 @@ namespace LogistiCore.Tests
         /// taller than its text (the gap under the title), the route row in view on 1920×1080, and nothing that a
         /// second layout pass would still change.
         /// </summary>
-        public static void AssertFirstFrame(MapJobsView jobs, string label, bool large)
+        public static void AssertFirstFrame(MapJobsView jobs, string label)
         {
             Assert.IsTrue(jobs.DetailVisible, label + " the job's detail shows at once");
-            // fb13 (owner decision): a short viewport (a landscape phone) opens the compact head; 1920×1080 keeps the
-            // full detail.
-            Assert.AreEqual(!large, jobs.DetailCompact, label + (large ? " a tall viewport keeps the full detail" : " a short viewport opens the compact head"));
+            // One point scale (owner, 22 Dec): every phone size, 1920×1080 included, opens the compact head.
+            Assert.IsTrue(jobs.DetailCompact, label + " opens the compact head");
             var card = jobs.RouteCard;
             Assert.IsTrue(card.Visible, label + " the route card shows");
             Assert.AreEqual(1, card.OptionCount, label + " the single-route offer has its one route");
@@ -54,29 +53,12 @@ namespace LogistiCore.Tests
             AssertNoTallerThanItsText(jobs.DetailBodyLabel, 4f, label + " body");
             AssertNoTallerThanItsText(card.TitleLabel, 2f, label + " route title");
             AssertDetailRowsWhole(jobs, label);
-            if (!jobs.DetailCompact)
-            {
-                var name = Band(jobs, jobs.DetailNameLabel);
-                var status = Band(jobs, jobs.DetailStatusLabel);
-                Assert.AreEqual(6f, status.Top - name.Bottom, 0.6f, label + " the status line follows the title");
-            }
-
             var viewport = jobs.DetailViewport;
             var option = card.OptionRect(0);
             TestContext.WriteLine(label + " viewport=" + viewport.rect.height + " scroll=" + ((RectTransform)viewport.parent).rect.height
                 + " option=" + Band(jobs, option.GetComponent<Graphic>()).Top + ".." + Band(jobs, option.GetComponent<Graphic>()).Bottom
                 + " steps=" + jobs.DetailStepsTop);
-            if (large)
-            {
-                // 1920×1080: the tabs and the route row are on screen without a scroll.
-                Assert.AreEqual(((RectTransform)viewport.parent).rect.height, viewport.rect.height, 0.5f, label + " the viewport keeps its height");
-                AssertInside(card.StepsRow, viewport, label + " the step tabs are in view");
-                AssertInside(option, viewport, label + " the route row is in view");
-            }
-            else
-            {
-                AssertCompactHead(jobs, label);
-            }
+            AssertCompactHead(jobs, label);
 
             // Owner rule fb8-4: unscrolled, the viewport's bottom edge cuts no row.
             AssertNoRowCutAtTheFold(jobs, label);

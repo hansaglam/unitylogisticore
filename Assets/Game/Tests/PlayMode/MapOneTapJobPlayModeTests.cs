@@ -206,7 +206,7 @@ namespace LogistiCore.Tests
                     var jobs = shell.Management.Jobs;
                     Assert.AreEqual(Fb12EmulatorOffers.Manisa, jobs.SelectedId, label);
                     var shown = Fb12JobScreenChecks.Snapshot(jobs.transform);
-                    Fb12JobScreenChecks.AssertFirstFrame(jobs, label, screens[s].x >= 1900f);
+                    Fb12JobScreenChecks.AssertFirstFrame(jobs, label);
                     // Later frames (the scroll rect's own passes, the countdown poll) change nothing either.
                     yield return Settle(3);
                     Assert.AreEqual(shown, Fb12JobScreenChecks.Snapshot(jobs.transform), label + " a later frame moved or changed something");
@@ -269,7 +269,7 @@ namespace LogistiCore.Tests
                         var jobs = shell.Management.Jobs;
                         Assert.AreEqual(job[1], jobs.SelectedId, label);
                         var shown = Fb12JobScreenChecks.Snapshot(jobs.transform);
-                        Fb12JobScreenChecks.AssertFirstFrame(jobs, label, false);
+                        Fb12JobScreenChecks.AssertFirstFrame(jobs, label);
                         if (job[1] == Fb12EmulatorOffers.Manisa)
                         {
                             Assert.IsTrue(jobs.HeadShowsReward, label + " Manisa's line carries the reward");

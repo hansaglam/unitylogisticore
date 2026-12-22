@@ -63,6 +63,9 @@ namespace LogistiCore.UI
             public Text ActionLabel;
             public bool CanClaim;
             public string Slot = string.Empty;
+            public string Difficulty = string.Empty;
+            public string Name = string.Empty;
+            public string RewardLine = string.Empty;
         }
 
         IDailySource _source;
@@ -522,10 +525,13 @@ namespace LogistiCore.UI
                 row.Slot = quest.Slot;
                 row.Icon.sprite = UiIcons.Get(DailyCopy.QuestIcon(quest));
                 SetTab(i, DailyCopy.QuestTab(quest));
-                row.Title.text = Join(Lookup(DailyCopy.DifficultyKey(quest.Slot)), QuestTitle(quest, culture));
+                row.Difficulty = Lookup(DailyCopy.DifficultyKey(quest.Slot));
+                row.Name = QuestTitle(quest, culture);
+                row.Title.text = Join(row.Difficulty, row.Name);
                 row.Progress.text = Format(progressTemplate, quest.Progress.ToString("N0", culture), quest.Target.ToString("N0", culture));
                 var xp = quest.RewardXp > 0 ? Format(xpTemplate, quest.RewardXp.ToString("N0", culture)) : string.Empty;
-                row.Reward.text = Join(Money(quest.RewardMinor, state, culture), xp);
+                row.RewardLine = Join(Money(quest.RewardMinor, state, culture), xp);
+                row.Reward.text = row.RewardLine;
                 row.Fill.anchorMax = new Vector2(DailyCopy.Fill(quest), 1f);
                 row.Fill.GetComponent<Image>().color = quest.Completed || quest.Claimed ? ShellPalette.Positive : ShellPalette.Accent;
                 row.CanClaim = quest.Claimable;
@@ -707,7 +713,11 @@ namespace LogistiCore.UI
             PlaceLocal(buttonRect, new Rect(button.x - local.x, button.y - local.y, button.width, button.height));
             Inset(row.ActionLabel.rectTransform, pad * 0.3f, pad * 0.3f);
             row.ActionLabel.fontSize = captionFont;
-            Clip(row.ActionLabel);
+            // "In progress" on a 16:9 phone's narrower button: two whole lines rather than "…".
+            var twoLines = row.ActionLabel.text.IndexOf(' ') > 0 && row.ActionLabel.preferredWidth > row.ActionLabel.rectTransform.rect.width;
+            row.ActionLabel.horizontalOverflow = twoLines ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            if (!twoLines)
+                Clip(row.ActionLabel);
 
             var right = local.width - (button.x - local.x) + pad * 0.5f;
             var line = (local.height - pad * 0.5f) / 3f;
@@ -718,7 +728,14 @@ namespace LogistiCore.UI
             PlaceLocal((RectTransform)row.Go.transform, new Rect(local.width - right - go, pad * 0.25f + (line - go) * 0.5f, go, go));
             PlaceLine(row.Title.rectTransform, left, right, pad * 0.25f, line);
             // The icon takes from the title's line: a long one steps down a little before it is cut.
-            MapTextFit.Line(row.Title, row.Title.text, bodyFont, Mathf.FloorToInt(bodyFont * 0.85f));
+            // Still too long (a 16:9 phone): the difficulty moves to the reward's line, so nothing is cut.
+            var least = Mathf.Max(Mathf.FloorToInt(bodyFont * 0.85f), _metrics.CanvasFont(DailyLayout.MinReadablePoints) - 2);
+            var whole = Join(row.Difficulty, row.Name);
+            MapTextFit.Line(row.Title, whole, bodyFont, least);
+            var moved = row.Title.text != whole && !string.IsNullOrEmpty(row.Difficulty);
+            if (moved)
+                MapTextFit.Line(row.Title, row.Name, bodyFont, least);
+            row.Reward.text = moved ? Join(row.Difficulty, row.RewardLine) : row.RewardLine ?? string.Empty;
             // The line is lower than the font's own height: truncating would drop the whole title.
             row.Title.verticalOverflow = VerticalWrapMode.Overflow;
 

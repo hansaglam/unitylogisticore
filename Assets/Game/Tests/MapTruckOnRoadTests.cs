@@ -221,9 +221,10 @@ namespace LogistiCore.Tests
             var centre = _layer.SlotBase(0);
             _layer.Place(centre, 4f, 1920f, 1080f, null, 0);
             var screen = new Vector2(960f, 540f);
+            var point = MapCommandLayout.PointScale(1920f, 1080f);
             Assert.AreEqual(0, _layer.HitAt(screen, centre, 4f, 1920f, 1080f), "the truck takes a tap on its centre");
-            Assert.AreEqual(0, _layer.HitAt(screen + new Vector2(MapRouteLayer.HitRadiusPoints - 2f, 0f), centre, 4f, 1920f, 1080f), "a touch-sized target");
-            Assert.AreEqual(-1, _layer.HitAt(screen + new Vector2(MapRouteLayer.HitRadiusPoints + 10f, 0f), centre, 4f, 1920f, 1080f));
+            Assert.AreEqual(0, _layer.HitAt(screen + new Vector2((MapRouteLayer.HitRadiusPoints - 2f) * point, 0f), centre, 4f, 1920f, 1080f), "a touch-sized target");
+            Assert.AreEqual(-1, _layer.HitAt(screen + new Vector2((MapRouteLayer.HitRadiusPoints + 10f) * point, 0f), centre, 4f, 1920f, 1080f));
 
             var name = new[] { new Rect(930f, 525f, 60f, 30f) };
             _layer.Place(centre, 4f, 1920f, 1080f, name, 1);

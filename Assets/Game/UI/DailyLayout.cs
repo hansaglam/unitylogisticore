@@ -30,6 +30,9 @@ namespace LogistiCore.UI
         public const float RowButtonWidthPoints = 96f;
         public const float LoginShare = 0.46f;
 
+        /// <summary>The room a quest row keeps for its longest title before its button takes its full width.</summary>
+        const float TitleRoomPoints = 287f;
+
         /// <summary>A quest row's type icon, and the "›" of a row that leads somewhere.</summary>
         public const float QuestIconPoints = 20f;
         public const float QuestGoPoints = 16f;
@@ -149,8 +152,11 @@ namespace LogistiCore.UI
             var noteH = NotePoints * point;
             var note = new Rect(panel.xMin + pad, panel.yMin + pad * 0.5f, Mathf.Max(1f, panel.width - pad * 2f), noteH);
 
-            var bodyTop = header.yMin - gap;
-            var bodyBottom = note.yMax + gap;
+            // The quest column needs its title and three full touch rows: a low frame gives up the gaps round the body.
+            var need = (SectionPoints + GapPoints * 0.5f + (Quests - 1f)) * point + touch * Quests;
+            var around = Mathf.Clamp((header.yMin - note.yMax - need) * 0.5f, 0f, gap);
+            var bodyTop = header.yMin - around;
+            var bodyBottom = note.yMax + around;
             var bodyH = Mathf.Max(1f, bodyTop - bodyBottom);
             var bodyW = Mathf.Max(1f, panel.width - pad * 2f - gap);
             var loginW = bodyW * LoginShare;
@@ -175,12 +181,13 @@ namespace LogistiCore.UI
 
             // Quests: title (with the reset countdown at its right), then three rows.
             var questTitle = new Rect(quests.xMin, quests.yMax - sectionH, quests.width, sectionH);
-            var rowGap = RowGapPoints * point;
             var rowsTop = questTitle.yMin - gap * 0.5f;
+            // A low frame (a phone with tall safe-area insets) takes from the gaps, never from a row's touch height.
+            var rowGap = Mathf.Clamp((rowsTop - quests.yMin - touch * Quests) / (Quests - 1), point, RowGapPoints * point);
             var rowH = Mathf.Max(touch, (rowsTop - quests.yMin - rowGap * (Quests - 1)) / Quests);
             var rows = new Rect[Quests];
             var buttons = new Rect[Quests];
-            var buttonW = Mathf.Max(touch, RowButtonWidthPoints * point);
+            var buttonW = Mathf.Max(touch, Mathf.Min(RowButtonWidthPoints * point, quests.width - pad * 0.5f - TitleRoomPoints * point));
             for (var i = 0; i < Quests; i++)
             {
                 var y = rowsTop - (i + 1) * rowH - i * rowGap;

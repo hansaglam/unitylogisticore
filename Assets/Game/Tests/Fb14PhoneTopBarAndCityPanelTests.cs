@@ -126,14 +126,15 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TopBar_ShortViewportRule_PhonesOnly()
+        public void TopBar_ShortViewportRule_EveryPhoneSize()
         {
             Assert.IsTrue(MapTopHud.CompactBar(844f, 390f), "844×390");
             Assert.IsTrue(MapTopHud.CompactBar(932f, 430f), "932×430");
             Assert.IsTrue(MapTopHud.CompactBar(2868f, 1320f), "2868×1320 is a 3x phone (440 pt)");
-            Assert.IsFalse(MapTopHud.CompactBar(1920f, 1080f), "1920×1080 keeps its bar");
-            Assert.IsFalse(MapTopHud.CompactBar(1280f, 720f), "1280×720 keeps its bar");
-            Assert.IsFalse(MapTopHud.CompactBar(2532f, 1170f), "2532×1170 keeps its bar");
+            // One point scale (owner, 22 Dec): these are 390 pt high like every phone.
+            Assert.IsTrue(MapTopHud.CompactBar(1920f, 1080f), "1920×1080");
+            Assert.IsTrue(MapTopHud.CompactBar(1280f, 720f), "1280×720");
+            Assert.IsTrue(MapTopHud.CompactBar(2532f, 1170f), "2532×1170");
         }
 
         /// <summary>

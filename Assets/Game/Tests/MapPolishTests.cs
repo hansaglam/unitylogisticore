@@ -147,7 +147,8 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(1, Count<MapManagementPanel>(scene), "cycle " + i);
                     Assert.AreEqual(1, Count<EventSystem>(scene), "cycle " + i);
                     var transforms = Count<Transform>(scene);
-                    if (i == 0)
+                    // The panel's two sizes (expanded, compact) build their own rows once each: from then on nothing grows.
+                    if (i <= 1)
                         stable = transforms;
                     else
                         Assert.AreEqual(stable, transforms, "cycle " + i);

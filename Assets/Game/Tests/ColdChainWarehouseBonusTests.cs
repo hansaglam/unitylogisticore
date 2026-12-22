@@ -223,13 +223,16 @@ namespace LogistiCore.Tests
                 var m = MapContractResultLayout.Evaluate(viewport, w, h, true, false, true);
                 Assert.IsFalse(plain.HasBonus, label);
                 Assert.IsTrue(m.HasBonus, label);
+                // A row taller, or as tall as the viewport leaves when that is less.
+                var most = viewport.height - MapContractResultLayout.MarginPoints * point * 2f;
                 Assert.AreEqual(
-                    plain.Card.height + MapContractResultLayout.RowPoints * point,
+                    Mathf.Min(plain.Card.height + MapContractResultLayout.RowPoints * point, most),
                     m.Card.height,
                     0.01f,
                     label + " the card grows by one row");
-                Assert.AreEqual(plain.Breakdown.height + MapContractResultLayout.RowPoints * point, m.Breakdown.height, 0.01f, label);
-                Assert.AreEqual(plain.CostRow(0).height, m.CostRow(0).height, 0.01f, label + " rows keep their height");
+                Assert.AreEqual(plain.Breakdown.height + m.Card.height - plain.Card.height, m.Breakdown.height, 0.01f, label + " the row goes to the breakdown");
+                if (m.Card.height < most - 0.5f)
+                    Assert.AreEqual(plain.CostRow(0).height, m.CostRow(0).height, 0.01f, label + " rows keep their height");
                 Assert.IsTrue(ShellFrameLayout.Contains(viewport, m.Card), label + " the taller card stays in the viewport");
                 Assert.IsTrue(ShellFrameLayout.Contains(m.Card, m.Breakdown), label + " breakdown in the card");
                 Assert.IsFalse(m.Breakdown.Overlaps(m.Button), label + " breakdown clear of continue");

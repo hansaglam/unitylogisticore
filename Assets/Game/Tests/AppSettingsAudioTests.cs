@@ -364,6 +364,9 @@ namespace LogistiCore.Tests
             var pad = row * 0.45f;
             // The width a row had before the Sound column: one column card less its padding.
             var oldRowWidth = Mathf.Min(canvasW * 0.9f, AppSettingsPanel.ColumnCardWidth(row)) - pad * 2f;
+            // Full 44 pt rows (owner, 22 Dec) on a 16:9 phone: two such columns are wider than the card may be (90 % of the
+            // screen), so there each takes half of it.
+            oldRowWidth = Mathf.Min(oldRowWidth, (canvasW * 0.9f - pad * 3f) * 0.5f);
             // The rows' parent: the card's scrolled content, with the card's full logical size (owner, 21 Dec: the
             // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
             var card = panel.ContentRect;

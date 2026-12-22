@@ -186,6 +186,7 @@ namespace LogistiCore.Map
         // A place the detail scrolled to by itself (accept, a step tab): −1 none. The content stays tall enough to
         // keep it at the viewport's top, so the scroll is never clamped short of it (fb8 4: the top row was cut).
         float _scrollHold = -1f;
+        bool _heldFold;
         // The detail's own height without the hold, and the selected job's state it was laid out for (fb9): a hold is
         // kept only while the job stays in the state it was set for; after accept or depart the card changes height.
         float _detailNatural;
@@ -1262,6 +1263,7 @@ namespace LogistiCore.Map
                 _detailNatural = contentHeight;
                 if (_scrollHold >= 0f)
                     contentHeight = Mathf.Max(contentHeight, _scrollHold + viewportHeight);
+                viewportHeight = FoldHeldStep(viewportHeight);
                 _detailContent.anchorMin = new Vector2(0f, 1f);
                 _detailContent.anchorMax = new Vector2(1f, 1f);
                 _detailContent.pivot = new Vector2(0.5f, 1f);
@@ -1558,7 +1560,14 @@ namespace LogistiCore.Map
             var gap = (_compact ? CompactActionGapPoints : MapJobsLayout.ActionGap) * canvasPerPoint;
             var row = _touch + ActionRowGap;
             float used;
-            if (MapJobsLayout.ActionsInOneRow(width, canvasPerPoint, count))
+            // On a phone every row of buttons costs the route cards their height: the three share one row as long as
+            // their whole labels fit, also where the detail is narrower than three equal buttons (1920×1080).
+            var fitted = false;
+            var fitOrigin = 0f;
+            var fitDestination = 0f;
+            if (_compact && acceptOn && count > 1)
+                fitted = FitShowButtons(width - gap * (count - 1), originOn, destinationOn, type, canvasPerPoint, ref fitOrigin, ref fitDestination);
+            if (fitted || MapJobsLayout.ActionsInOneRow(width, canvasPerPoint, count))
             {
                 _actionsOneRow = count > 1;
                 // Owner, 21 Dec: beside the two glass buttons the primary one is the wide one.
@@ -1638,10 +1647,10 @@ namespace LogistiCore.Map
         /// same width for both when that leaves accept the wide one, else each its own; at the tab size, else at the
         /// label size (the action labels step down to it). Leaves the given equal slots when none of that fits.
         /// </summary>
-        void FitShowButtons(float room, bool originOn, bool destinationOn, JobsType type, float canvasPerPoint, ref float originSlot, ref float destinationSlot)
+        bool FitShowButtons(float room, bool originOn, bool destinationOn, JobsType type, float canvasPerPoint, ref float originSlot, ref float destinationSlot)
         {
             if (_originDress == null || _destinationDress == null)
-                return;
+                return false;
             for (var pass = 0; pass < 4; pass++)
             {
                 var size = pass < 2 ? type.Tab : type.Label;
@@ -1658,8 +1667,18 @@ namespace LogistiCore.Map
                     continue;
                 originSlot = origin;
                 destinationSlot = destination;
-                return;
+                return true;
             }
+
+            // A phone's narrow detail (16:9): one row still beats two while every label, the primary one's too, is whole.
+            var primaryNeed = _acceptDress != null && _accept.gameObject.activeSelf ? _acceptDress.Need(canvasPerPoint, type.Label) : _touch * 2f;
+            var least = originOn ? Mathf.Max(_touch, _originDress.Need(canvasPerPoint, type.Label)) : 0f;
+            var other = destinationOn ? Mathf.Max(_touch, _destinationDress.Need(canvasPerPoint, type.Label)) : 0f;
+            if (!_compact || room - least - other < Mathf.Max(primaryNeed, Mathf.Max(least, other) * 0.9f))
+                return false;
+            originSlot = least;
+            destinationSlot = other;
+            return true;
         }
 
         /// <summary>
@@ -2157,15 +2176,28 @@ namespace LogistiCore.Map
             {
                 var unit = MapJobsLayout.CanvasPerPoint(_touch);
                 _detailOffer.text = text;
-                _detailOffer.fontSize = type.Label;
                 Weight(_detailOffer, FontStyle.Bold);
                 _detailOffer.color = InkSecondary;
                 _detailOffer.alignment = TextAnchor.MiddleRight;
                 _detailOffer.horizontalOverflow = HorizontalWrapMode.Overflow;
                 _detailOffer.verticalOverflow = VerticalWrapMode.Overflow;
-                _offerWidth = Mathf.Ceil(MapTextFit.Width(_detailOffer, text)) + 1f;
-                var room = _detailHead.rect.width - rightInset - 4f * unit;
-                _offerOnSteps = _card.StepsNaturalWidth(type.Support, _touch) + 8f * unit + _offerWidth <= room;
+                // At the label size, stepping down to the smallest readable one, then with closer step pills, before it
+                // leaves the row.
+                var least = Mathf.Min(type.Label, Mathf.CeilToInt(MapJobsLayout.MinReadablePoints * unit));
+                for (var close = 0; close < 2 && !_offerOnSteps; close++)
+                {
+                    _card.SetCloseSteps(close == 1);
+                    var room = _detailHead.rect.width - rightInset - 4f * unit - _card.StepsNaturalWidth(type.Support, _touch) - 8f * unit;
+                    for (var size = type.Label; size >= least && !_offerOnSteps; size--)
+                    {
+                        _detailOffer.fontSize = size;
+                        _offerWidth = Mathf.Ceil(MapTextFit.Width(_detailOffer, text)) + 1f;
+                        _offerOnSteps = _offerWidth <= room;
+                    }
+                }
+
+                if (!_offerOnSteps)
+                    _card.SetCloseSteps(false);
             }
 
             if (_detailOffer.gameObject.activeSelf != _offerOnSteps)
@@ -2431,7 +2463,7 @@ namespace LogistiCore.Map
                     break;
                 case 1:
                     if (_equip != null && _equip.gameObject.activeSelf && _equipTop >= 0f)
-                        ScrollDetailTo(_equipTop);
+                        ScrollDetailTo(EquipmentScrollTop());
                     else
                         MapDispatch.ShowHint(contractId, accepted ? OpsContent.RouteNeedEquipment : OpsContent.RouteStepAssignLocked);
                     break;
@@ -2449,6 +2481,40 @@ namespace LogistiCore.Map
             }
 
             Refresh();
+        }
+
+        /// <summary>
+        /// Where the truck &amp; driver step scrolls to: its heading, or on a phone its first row when that is what
+        /// brings the whole summary row with "Change" into view above the buttons.
+        /// </summary>
+        float EquipmentScrollTop()
+        {
+            if (!_compact || _card == null || !_card.CrewVisible || _equipKind.Length == 0 || _equipKind[0] == null)
+                return _equipTop;
+            var viewport = ((RectTransform)_detailContent.parent).rect.height;
+            var row = (RectTransform)_equipKind[0].transform.parent;
+            var rowTop = _equipTop - row.anchoredPosition.y + 6f;
+            var crew = _card.CrewRect;
+            var crewBottom = _cardTop - crew.anchoredPosition.y + crew.rect.height;
+            return crewBottom > _equipTop - 8f + viewport && crewBottom <= rowTop - 8f + viewport ? rowTop : _equipTop;
+        }
+
+        /// <summary>
+        /// On a phone a step tab can stop where the viewport's bottom edge cuts a row (the summary's "Change" under the
+        /// action buttons): the viewport ends above that row until the player scrolls on (<see cref="PinSteps"/>).
+        /// </summary>
+        float FoldHeldStep(float viewportHeight)
+        {
+            _heldFold = false;
+            if (!_compact || _scrollHold <= 0f || Mathf.Abs(_detailContent.anchoredPosition.y - _scrollHold) > 1f)
+                return viewportHeight;
+            var edge = RowEdgeAtOrAbove(_scrollHold + viewportHeight) - _scrollHold;
+            if (edge < viewportHeight * 0.5f || edge >= viewportHeight - 0.5f)
+                return viewportHeight;
+            var viewport = (RectTransform)_detailContent.parent;
+            viewport.offsetMin += new Vector2(0f, viewportHeight - edge);
+            _heldFold = true;
+            return edge;
         }
 
         /// <summary>
@@ -2632,6 +2698,12 @@ namespace LogistiCore.Map
             // fb13: in the compact head the tabs are placed by the layout and never move with the scroll.
             if (_compact)
             {
+                if (_heldFold && Mathf.Abs(_detailContent.anchoredPosition.y - _scrollHold) > 1f)
+                {
+                    _heldFold = false;
+                    ((RectTransform)_detailContent.parent).offsetMin = Vector2.zero;
+                }
+
                 PinTitles(0f);
                 return;
             }

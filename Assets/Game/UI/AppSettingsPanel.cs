@@ -915,13 +915,11 @@ namespace LogistiCore.UI
             if (scale < 0.0001f)
                 scale = 1f;
             var canvasW = Mathf.Max(1f, screenWidth / scale);
-            var canvasH = Mathf.Max(1f, screenHeight / scale);
             var touch = MapCommandLayout.TouchPixels(screenWidth, screenHeight) / scale;
             var row = Mathf.Max(touch, 48f);
             // title row + section line + three language rows + the guide row + the effects row + gaps and padding, in row units
             var units = 1f + 0.75f + 3f + 0.2f * 2f + 0.45f * 2f + 0.2f + 1f + 0.2f + 1f;
-            if (row * units > canvasH * 0.94f)
-                row = canvasH * 0.94f / units;
+            // The rows are never squeezed under a touch target: a card taller than its frame scrolls (Fit).
             var pad = row * 0.45f;
             var gap = row * 0.2f;
             var label = Mathf.Max(MapTopHud.MinReadableFont, Mathf.RoundToInt(row * 0.38f));
@@ -935,7 +933,7 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// Sizes the card from the screen's touch target so every row and the close button stay at
-        /// least one touch target and the text stays readable; shrinks to fit very short screens.
+        /// least one touch target and the text stays readable; a card taller than its frame scrolls.
         /// </summary>
         public void Fit(float screenWidth, float screenHeight)
         {
@@ -1125,9 +1123,10 @@ namespace LogistiCore.UI
                 accountIcon.anchoredPosition = new Vector2(pad * 0.6f, 0f);
             }
 
-            Pin(_accountStatusLabel.rectTransform, measure.RowLabelLeft, 0f, -pad, row, true);
+            // The status shares its line with the header's text: tighter than a row, so "Linked to Google" stays whole.
+            Pin(_accountStatusLabel.rectTransform, pad * 0.25f + row * 0.55f, 0f, -pad * 0.4f, row, true);
             _accountStatusIcon.rectTransform.sizeDelta = new Vector2(row * 0.5f, row * 0.5f);
-            _accountStatusIcon.rectTransform.anchoredPosition = new Vector2(pad * 0.6f, 0f);
+            _accountStatusIcon.rectTransform.anchoredPosition = new Vector2(pad * 0.25f, 0f);
             var unit = DeleteButtonUnit(label);
             if (Mathf.Abs(unit - _deleteUnit) > 0.0005f)
                 BuildDeleteButton(unit);

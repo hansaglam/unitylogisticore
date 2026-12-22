@@ -245,10 +245,13 @@ namespace LogistiCore.Tests
                 Assert.LessOrEqual(rowBottom, scroll.content.rect.height + 1f, screen.ToString());
                 Assert.Greater(rowBottom, scroll.viewport.rect.height + 4f, screen.ToString());
             }
-            else if (MapCommandLayout.PointScale(screen.x, screen.y) < 2f && screen.y >= 720f)
+            else
             {
-                Assert.IsFalse(scroll.vertical, screen.ToString());
-                Assert.IsFalse(bar.gameObject.activeSelf, screen.ToString());
+                // One point scale (owner, 22 Dec): the menu grows with the screen and scrolls when its rows need it.
+                Assert.AreEqual(scroll.vertical, bar.gameObject.activeSelf, screen.ToString());
+                Canvas.ForceUpdateCanvases();
+                if (!scroll.vertical)
+                    Assert.LessOrEqual(scroll.content.rect.height, scroll.viewport.rect.height + 12f / scale + 0.5f, screen.ToString());
             }
 
             shell.ToggleRegionMenu();
@@ -361,8 +364,6 @@ namespace LogistiCore.Tests
                             problems.AppendLine(frames[i] + " last glyphs are clipped and the menu does not scroll");
                     }
 
-                    if (frames[i].y >= 720f && MapCommandLayout.PointScale(frames[i].x, frames[i].y) < 2f && scrolling)
-                        problems.AppendLine(frames[i] + " desktop menu scrolls");
                     if (frames[i].x > 2800f && topInside)
                         problems.AppendLine("2868 shows the whole last row before scrolling");
 
@@ -831,15 +832,17 @@ namespace LogistiCore.Tests
             };
             var desktop = MapCommandLayout.MenuTypePixels(1920f, 1080f);
             var width = MapCommandLayout.RegionMenuWidth(desktop, 1f, labels);
-            Assert.Less(width, 280f);
+            var point = MapCommandLayout.PointScale(1920f, 1080f);
+            Assert.Less(width, 280f * point);
             Assert.Greater(width, 140f);
             for (var i = 0; i < labels.Length; i++)
                 Assert.IsTrue(MapCommandLayout.LabelFits(labels[i], desktop, width - 36f), labels[i]);
 
             var phone = MapCommandLayout.MenuTypePixels(2868f, 1320f);
-            Assert.AreEqual(45f, phone, 0.01f);
-            Assert.AreEqual(132f, MapCommandLayout.TouchPixels(2868f, 1320f), 0.01f);
-            Assert.Greater(MapCommandLayout.RegionMenuWidth(phone, 3f, labels), width);
+            var phonePoint = 1320f / 390f;
+            Assert.AreEqual(15f * phonePoint, phone, 0.01f);
+            Assert.AreEqual(44f * phonePoint, MapCommandLayout.TouchPixels(2868f, 1320f), 0.01f);
+            Assert.Greater(MapCommandLayout.RegionMenuWidth(phone, phonePoint, labels), width);
         }
 
         [Test]

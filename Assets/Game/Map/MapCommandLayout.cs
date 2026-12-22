@@ -14,16 +14,12 @@ namespace LogistiCore.Map
         public const float MenuTypePoints = 15f;
 
         /// <summary>
-        /// 1920×1080 and 932×430 are already point-sized. The 2868×1320 framebuffer
-        /// is the 3x iPhone class, where 44 points are 132 physical pixels.
+        /// Screen pixels per design point: the interface's one scale (<see cref="UiScale.Screen"/>), so 44 points
+        /// are 44 pt on every phone. An 844×390 screen is 1, a 2400×1080 phone about 2.77, a 2532×1170 phone 3.
         /// </summary>
         public static float PointScale(float screenWidth, float screenHeight)
         {
-            var shortSide = screenWidth < screenHeight ? screenWidth : screenHeight;
-            var longSide = screenWidth > screenHeight ? screenWidth : screenHeight;
-            if (shortSide >= 1200f && longSide >= 2400f)
-                return 3f;
-            return 1f;
+            return UiScale.Screen(Mathf.Min(screenWidth, screenHeight));
         }
 
         public static float TouchPixels(float screenWidth, float screenHeight)

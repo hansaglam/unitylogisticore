@@ -240,10 +240,10 @@ namespace LogistiCore.Tests
             {
                 EditorSceneManager.SetActiveScene(scene);
                 var shell = MapCommandShell.Attach(scene);
-                AssertHits(shell, 2868f, 1320f, Phone(), 3f);
-                AssertHits(shell, 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f), 1f);
-                AssertHits(shell, 1280f, 720f, new Rect(0f, 0f, 1280f, 720f), 1f);
-                AssertHits(shell, 932f, 430f, new Rect(32f, 16f, 868f, 398f), 1f);
+                AssertHits(shell, 2868f, 1320f, Phone(), 1320f / 390f);
+                AssertHits(shell, 1920f, 1080f, new Rect(0f, 0f, 1920f, 1080f), 1080f / 390f);
+                AssertHits(shell, 1280f, 720f, new Rect(0f, 0f, 1280f, 720f), 720f / 390f);
+                AssertHits(shell, 932f, 430f, new Rect(32f, 16f, 868f, 398f), 430f / 390f);
                 if (Screen.width != 2868 || Screen.height != 1320)
                     TestContext.WriteLine("World-corner 2868 fixture unverified in this Editor. Screen=" + Screen.width + "x" + Screen.height);
             }
@@ -272,7 +272,7 @@ namespace LogistiCore.Tests
 
         static void AssertHits(MapCommandShell shell, float width, float height, Rect safe, float expectedPointScale)
         {
-            Assert.AreEqual(expectedPointScale, MapCommandLayout.PointScale(width, height), width + "x" + height);
+            Assert.AreEqual(expectedPointScale, MapCommandLayout.PointScale(width, height), 0.001f, width + "x" + height);
             var scale = MapHudLayout.CanvasScale(width, height);
             var need = MapCommandLayout.TouchPixels(width, height);
             Assert.AreEqual(44f * expectedPointScale, need, 0.01f, width + "x" + height);

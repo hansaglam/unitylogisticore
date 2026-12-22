@@ -101,7 +101,7 @@ namespace LogistiCore.Tests
                     {
                         OpenManisaWithOneTap(shell, label);
                         Canvas.ForceUpdateCanvases();
-                        AssertFirstFrame(jobs, label, Screens[s].x >= 1900f);
+                        AssertFirstFrame(jobs, label);
                     });
                 }
             }
@@ -131,7 +131,7 @@ namespace LogistiCore.Tests
                             Assert.AreEqual(Copy("ops.jobs.cargo." + cargo), value.text.Split(new[] { " · " }, System.StringSplitOptions.None)[0],
                                 label + " the cargo reads by its name");
                             StringAssert.Contains("14", value.text, label + " with its weight");
-                            AssertFirstFrame(jobs, label, Screens[s].x >= 1900f);
+                            AssertFirstFrame(jobs, label);
                         });
                     }
                 }
@@ -144,7 +144,7 @@ namespace LogistiCore.Tests
         /// Owner decision on fb12 open point 1: on a short viewport (844×390, 932×430) the big job screen opens
         /// unscrolled with the job's name, reward and offer countdown on one line ("Ankara → Manisa · 602 km · 5.196 LGC ·
         /// 14 dk"), pinned at the top with the step tabs (whole labels), and the first route row in view under them;
-        /// a scroll moves only the rows under the head. 1920×1080 keeps the full detail.
+        /// a scroll moves only the rows under the head. 1920×1080 is a phone size too (one point scale, 22 Dec).
         /// </summary>
         /// <summary>
         /// Owner, 21 Dec (Görev 8, A.4): the offer countdown on its own line, the right end of the step row: whole, in
@@ -224,20 +224,11 @@ namespace LogistiCore.Tests
                 for (var s = 0; s < Screens.Length; s++)
                 {
                     var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
-                    var large = Screens[s].x >= 1900f;
                     WithFreshMapScene(locale, s, false, (shell, jobs) =>
                     {
                         OpenManisaWithOneTap(shell, label);
                         Canvas.ForceUpdateCanvases();
-                        AssertFirstFrame(jobs, label, large);
-                        if (large)
-                        {
-                            Assert.IsFalse(jobs.DetailHeadRect.gameObject.activeInHierarchy, label + " no compact head on 1920×1080");
-                            Assert.IsTrue(jobs.DetailNameLabel.transform.IsChildOf(jobs.DetailContent), label + " the name leads the scrolled detail");
-                            Assert.IsTrue(jobs.DetailRewardLabel.gameObject.activeInHierarchy, label + " the reward keeps its row");
-                            return;
-                        }
-
+                        AssertFirstFrame(jobs, label);
                         // The owner's line, each part from the copy and formatters the rest of the detail uses.
                         Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out var item), label);
                         Assert.IsTrue(MapJobsMoney.TryFormatWhole(item.Reward, item.Currency, item.Scale, LocaleService.CurrentCulture, out var reward), label);
@@ -294,16 +285,14 @@ namespace LogistiCore.Tests
                     for (var s = 0; s < Screens.Length; s++)
                     {
                         var label = locale + " " + Screens[s].x + "x" + Screens[s].y + " " + job[0] + "/" + job[1].Substring(0, 6);
-                        var large = Screens[s].x >= 1900f;
                         WithFreshMapScene(locale, s, false, Fb12EmulatorOffers.LongNamesPage(), (shell, jobs) =>
                         {
                             OpenWithOneTap(shell, job[0], job[1], label);
                             Canvas.ForceUpdateCanvases();
-                            AssertFirstFrame(jobs, label, large);
+                            AssertFirstFrame(jobs, label);
                             StringAssert.Contains("→", jobs.DetailNameLabel.text, label);
                             Assert.IsFalse(jobs.DetailNameLabel.text.Contains("…"), label + " the name is whole");
-                            if (!large)
-                                AssertHeadStaysPinned(jobs, label);
+                            AssertHeadStaysPinned(jobs, label);
                         });
                     }
                 }
@@ -317,47 +306,27 @@ namespace LogistiCore.Tests
         /// two × stood stacked in the detail's top right (the panel's and the detail's). Now, on 844×390 and 932×430 in
         /// tr/en/de, on the first frame of the real scene: the head's countdown reads "Teklif 14 dk" / "Offer 14 min" /
         /// "Angebot 14 Min." (Manisa keeps it on its one line) and only the panel's × stays in that corner, at least
-        /// 44 × 44 pt, and it still returns a one-tap job to the city panel. 1920×1080 is unchanged: no compact head,
-        /// the facts line "Teklif bitişine 14 dk", the detail's own × at the detail's top right beside the panel's,
-        /// and it too returns to the city panel.
+        /// 44 × 44 pt, and it still returns a one-tap job to the city panel. 1920×1080 is the same (one point scale, 22 Dec).
         /// </summary>
         [Test]
-        public void Fb14_OnAPhone_TheHeadNamesTheOfferCountdownAndOneCloseStays_TrEnDe_844And932_1920Unchanged()
+        public void Fb14_OnAPhone_TheHeadNamesTheOfferCountdownAndOneCloseStays_TrEnDe_844And932And1920()
         {
             foreach (var locale in Locales)
             {
                 for (var s = 0; s < Screens.Length; s++)
                 {
                     var label = locale + " " + Screens[s].x + "x" + Screens[s].y;
-                    var large = Screens[s].x >= 1900f;
                     var w = Screens[s].x;
                     var h = Screens[s].y;
                     WithFreshMapScene(locale, s, false, (shell, jobs) =>
                     {
                         OpenManisaWithOneTap(shell, label);
                         Canvas.ForceUpdateCanvases();
-                        AssertFirstFrame(jobs, label, large);
+                        AssertFirstFrame(jobs, label);
                         Assert.IsTrue(MapJobsStore.Current.TryGet(Fb12EmulatorOffers.Manisa, out var item), label);
                         Assert.IsTrue(MapCountdownCopy.TryUtc(item.ExpiresAt, out var expires), label);
                         var countdown = LocalizedFormatting.Countdown(ClientServerClock.Until(expires), LocaleService.CurrentCulture);
                         var management = shell.Management;
-                        if (large)
-                        {
-                            // 1920×1080 as before: the facts line names the offer, nothing in a head.
-                            Assert.IsFalse(jobs.DetailCompact, label);
-                            Assert.IsFalse(jobs.DetailHeadTailLabel.gameObject.activeInHierarchy, label + " no head line");
-                            StringAssert.Contains(string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferEnds), countdown), jobs.DetailBodyLabel.text, label + " the facts line keeps its offer countdown");
-                            // Owner request (21 Dec, the Fleet pattern; was: two ×): one close, the panel's, here too.
-                            Assert.IsFalse(jobs.DetailCloseVisible, label + " the detail has no × of its own");
-                            Assert.IsTrue(management.CloseButton.gameObject.activeInHierarchy, label + " the panel's ×");
-                            var need = MapCommandLayout.TouchPixels(w, h) - 0.5f;
-                            Assert.GreaterOrEqual(management.CloseHitPixels().width, need, label);
-                            Assert.GreaterOrEqual(management.CloseHitPixels().height, need, label);
-                            management.CloseButton.onClick.Invoke();
-                            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the panel's × returns to the city panel");
-                            return;
-                        }
-
                         Assert.AreEqual(OfferLabel() + countdown, jobs.HeadCountdownText, label + " \"" + OfferLabel() + countdown + "\"");
                         // Owner, 21 Dec (Görev 8, A.4): on the name's line when it fits there, else on its own line.
                         if (jobs.HeadShowsCountdown)

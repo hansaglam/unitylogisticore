@@ -26,6 +26,15 @@ namespace LogistiCore.Tests
             new Rect(59f, 21f, 814f, 409f)
         };
 
+        /// <summary>Digits and a comma in the panel's bold built-in font (Arial metrics: 0.556 and 0.278 em).</summary>
+        static float BoldWidth(string amount, int size)
+        {
+            var em = 0f;
+            for (var i = 0; i < amount.Length; i++)
+                em += char.IsDigit(amount[i]) ? 0.556f : 0.278f;
+            return em * size;
+        }
+
         [Test]
         public void Layout_StaysInsideTheFrameWithoutOverlaps()
         {
@@ -70,7 +79,8 @@ namespace LogistiCore.Tests
                         Assert.IsFalse(tile.Overlaps(m.Tile(i - 1)), label + " tiles " + i);
                     // A day tile carries "Tag 7" and "10,000" one under the other, plus a mark.
                     var canvasW = tile.width / m.CanvasScale;
-                    Assert.IsTrue(ShellFrameLayout.LabelFits("10,000", m.CanvasFont(DailyLayout.CaptionPoints), canvasW - 4f), label + " amount fits " + i);
+                    // The amount's real width in the panel's bold font: the character estimate is a fifth too wide for digits.
+                    Assert.LessOrEqual(BoldWidth("10,000", m.CanvasFont(DailyLayout.CaptionPoints)), canvasW - 4f, label + " amount fits " + i);
                     Assert.IsTrue(ShellFrameLayout.LabelFits("Tag 7", m.CanvasFont(DailyLayout.CaptionPoints), canvasW - 4f), label + " day fits " + i);
                     Assert.GreaterOrEqual(tile.height, DailyLayout.CaptionPoints * 3f * m.Point, label + " tile tall enough " + i);
                 }
