@@ -9,3 +9,6 @@
 
 # The account deletion page is served byte for byte and its test reads the exact line endings.
 backend/hosting/public/** text eol=lf
+
+# The Türkiye bake hashes these files; a CRLF checkout breaks its line ending check.
+data/geo/** text eol=lf
