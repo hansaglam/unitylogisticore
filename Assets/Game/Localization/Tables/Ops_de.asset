@@ -1906,6 +1906,26 @@ MonoBehaviour:
     m_Localized: "Angebote werden geladen\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 16604330015494144
+    m_Localized: Freie Fahrt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16604330049048576
+    m_Localized: "{0} \xB7 \u2212{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16614885371580416
+    m_Localized: "Die Stra\xDFenlage hat sich ge\xE4ndert. W\xE4hle deine Route neu."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16635335040471040
+    m_Localized: "{0}: \u2212{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16669347645657088
+    m_Localized: Maut {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

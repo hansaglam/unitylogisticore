@@ -13,14 +13,18 @@ namespace LogistiCore.Map
         NoMotorway = 3
     }
 
-    /// <summary>The İ3 road event types (ROUTE_CHOICE_CONTRACT §4). Unknown keeps a neutral warning icon.</summary>
+    /// <summary>
+    /// The İ3 road event types (ROUTE_CHOICE_CONTRACT §4) and İ10's good surprise <c>clear_road</c>. Unknown is a type
+    /// this client does not know yet: it keeps a neutral warning icon and no loop.
+    /// </summary>
     public enum MapRoadEventType
     {
         Unknown = 0,
         RoadWorks = 1,
         Accident = 2,
         Snow = 3,
-        PassClosure = 4
+        PassClosure = 4,
+        ClearRoad = 5
     }
 
     /// <summary>
@@ -43,10 +47,12 @@ namespace LogistiCore.Map
             MapDeliverySettlement settlement,
             string[] activeEventIds,
             string fromNodeId = "",
-            string expectedArrivalAt = "")
+            string expectedArrivalAt = "",
+            ClientOptionEvent[] activeEvents = null)
         {
             RouteId = routeId ?? "";
             Kind = kind;
+            ActiveEvents = activeEvents ?? new ClientOptionEvent[0];
             Route = route;
             DistanceKm = distanceKm < 0 ? MapJobsItem.NoDistance : distanceKm;
             MotorwayKm = motorwayKm < 0 ? MapJobsItem.NoDistance : motorwayKm;
@@ -71,10 +77,31 @@ namespace LogistiCore.Map
         public int Xp { get; }
         public MapDeliverySettlement Settlement { get; }
         public string[] ActiveEventIds { get; }
+
+        /// <summary>Görev 8: the active events with the contract's real-time extra (server ms); empty from an older server.</summary>
+        public ClientOptionEvent[] ActiveEvents { get; }
         public string FromNodeId { get; }
         public string ExpectedArrivalAt { get; }
 
         public bool HasEvents => ActiveEventIds.Length > 0;
+
+        /// <summary>
+        /// The server's real-time extra of <paramref name="eventId"/> on this option (negative for a clear road);
+        /// false when the server gave none: then no time is shown.
+        /// </summary>
+        public bool TryExtraMs(string eventId, out long extraMs)
+        {
+            for (var i = 0; i < ActiveEvents.Length; i++)
+            {
+                if (ActiveEvents[i].EventId != eventId)
+                    continue;
+                extraMs = ActiveEvents[i].ExtraMs;
+                return extraMs != ClientRouteDelay.NoExtraMs;
+            }
+
+            extraMs = ClientRouteDelay.NoExtraMs;
+            return false;
+        }
         public bool HasDuration => DurationMs >= 0;
         public bool HasDriveMinutes => DriveMinutes >= 0;
         public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);
@@ -108,13 +135,14 @@ namespace LogistiCore.Map
     /// <summary>A delay a road event already added to a running delivery (<c>plan.delays[]</c>).</summary>
     public readonly struct MapRouteDelay
     {
-        public MapRouteDelay(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, long extraMs)
+        public MapRouteDelay(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, long extraMs, string placeKey = "")
         {
             EventId = eventId ?? "";
             EdgeId = edgeId ?? "";
             Type = type;
             ExtraMinutes = extraMinutes;
             ExtraMs = extraMs;
+            PlaceKey = placeKey ?? "";
         }
 
         public string EventId { get; }
@@ -124,8 +152,14 @@ namespace LogistiCore.Map
         /// <summary>The event's extra driving minutes (backend value).</summary>
         public int ExtraMinutes { get; }
 
-        /// <summary>The game time the event added to this delivery in ms (backend value); −1 when absent.</summary>
+        /// <summary>
+        /// The game time the event added to this delivery in ms (backend value), negative for a clear road;
+        /// <see cref="ClientRouteDelay.NoExtraMs"/> when absent.
+        /// </summary>
         public long ExtraMs { get; }
+
+        /// <summary>The edge's place name key from the DTO; empty when the edge has no name.</summary>
+        public string PlaceKey { get; }
     }
 
     /// <summary>
@@ -192,9 +226,11 @@ namespace LogistiCore.Map
     /// <summary>One active road event of the world summary, placed on its corridor.</summary>
     public readonly struct MapRoadEvent
     {
-        public MapRoadEvent(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, string endsAt, bool onMyRoute, string[] deliveryIds = null)
+        public MapRoadEvent(string eventId, string edgeId, MapRoadEventType type, int extraMinutes, string endsAt, bool onMyRoute, string[] deliveryIds = null, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs)
         {
+            ExtraMs = extraMs;
             DeliveryIds = deliveryIds ?? new string[0];
+            PlaceKey = placeKey ?? "";
             EventId = eventId ?? "";
             EdgeId = edgeId ?? "";
             Type = type;
@@ -207,6 +243,9 @@ namespace LogistiCore.Map
         public string EdgeId { get; }
         public MapRoadEventType Type { get; }
         public int ExtraMinutes { get; }
+
+        /// <summary>Görev 8: the server's real-time extra for new jobs (negative for a clear road); NoExtraMs when absent.</summary>
+        public long ExtraMs { get; }
         public string EndsAt { get; }
 
         /// <summary>The event is on an edge one of the player's running deliveries has not entered yet.</summary>
@@ -214,6 +253,9 @@ namespace LogistiCore.Map
 
         /// <summary>The player's deliveries the backend lists the event on (onMyRoutes[].deliveryIds).</summary>
         public string[] DeliveryIds { get; }
+
+        /// <summary>The edge's place name key (İ10, <c>place.tr.bolu_dagi</c>); empty: the label names the end cities.</summary>
+        public string PlaceKey { get; }
 
         public static MapRoadEventType ParseType(string type)
         {
@@ -227,6 +269,8 @@ namespace LogistiCore.Map
                     return MapRoadEventType.Snow;
                 case "pass_closure":
                     return MapRoadEventType.PassClosure;
+                case "clear_road":
+                    return MapRoadEventType.ClearRoad;
                 default:
                     return MapRoadEventType.Unknown;
             }
@@ -326,7 +370,8 @@ namespace LogistiCore.Map
                 Settlement(option.Settlement),
                 option.ActiveEventIds,
                 option.FromNodeId,
-                option.ExpectedArrivalAt);
+                option.ExpectedArrivalAt,
+                option.ActiveEvents);
         }
 
         public static MapDeliveryPlan Plan(ClientDeliveryPlan plan, string routingKind)
@@ -337,7 +382,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < delays.Length; i++)
             {
                 var d = plan.Delays[i];
-                delays[i] = new MapRouteDelay(d.EventId, d.EdgeId, MapRoadEvent.ParseType(d.Type), d.ExtraMinutes, d.ExtraMs);
+                delays[i] = new MapRouteDelay(d.EventId, d.EdgeId, MapRoadEvent.ParseType(d.Type), d.ExtraMinutes, d.ExtraMs, d.PlaceKey);
             }
 
             return new MapDeliveryPlan(
@@ -357,7 +402,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < events.Length; i++)
             {
                 var e = state.Events[i];
-                events[i] = new MapRoadEvent(e.EventId, e.EdgeId, MapRoadEvent.ParseType(e.Type), e.ExtraMinutes, e.EndsAt, OnRoute(state, e.EventId), Deliveries(state, e.EventId));
+                events[i] = new MapRoadEvent(e.EventId, e.EdgeId, MapRoadEvent.ParseType(e.Type), e.ExtraMinutes, e.EndsAt, OnRoute(state, e.EventId), Deliveries(state, e.EventId), e.PlaceKey, e.ExtraMs);
             }
 
             return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, state.Winter, false);

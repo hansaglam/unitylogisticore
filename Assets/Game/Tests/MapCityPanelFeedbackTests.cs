@@ -330,7 +330,7 @@ namespace LogistiCore.Tests
                 var depart = WorldRect(card.DepartRect);
                 Assert.GreaterOrEqual(lowestOption, equipment.yMax - 0.01f, label + " routes above truck & driver");
                 Assert.GreaterOrEqual(equipment.yMin, depart.yMax - 0.01f, label + " depart below truck & driver");
-                Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), label + " picked route orange");
+                Assert.AreEqual(MapDispatchCopy.SelectedOptionColor, card.OptionColor(0), label + " picked route cyan (owner, 21 Dec)");
                 for (var i = 1; i < card.OptionCount; i++)
                     Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), label + " other routes grey");
                 MapDispatchDemo.End();
@@ -364,9 +364,14 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(chip.Tap(layer, middle + new Vector2(MapRoadEventLayer.HitRadiusPixels - 4f, 0f), centre, 12f, 1920f, 1080f), "a tap within the touch radius hits");
                 Assert.IsTrue(chip.Showing);
                 var name = MapDispatchCard.Resolve(MapDispatchCopy.EventKey(layer.TypeAt(0)));
-                var extra = MapDispatchCopy.Minutes(layer.MinutesAt(0), LocaleService.CurrentCulture);
+                // Owner, 21 Dec (Görev 8): the extra is the server's real time (ms) through the route duration's format.
+                var extra = MapDispatchCopy.Duration(layer.ExtraMsAt(0), LocaleService.CurrentCulture);
+                Assert.IsNotEmpty(extra, locale);
                 Assert.IsNotEmpty(name, locale);
-                StringAssert.StartsWith(name, chip.CopyText, locale);
+                // Owner, 20 Dec (Görev 7): the chip names the place first, "Bolu Dağı · Kar · +1 sa 30 dk".
+                var place = MapRoadEventChip.Place(layer.PlaceKeyAt(0), layer.EdgeAt(0));
+                Assert.IsNotEmpty(place, locale);
+                StringAssert.StartsWith(place + MapDispatchCopy.Separator + name, chip.CopyText, locale);
                 StringAssert.Contains("+" + extra, chip.CopyText, locale + " the DTO's extra time");
                 Assert.AreEqual(UiIcons.Get(MapDispatchCopy.EventIcon(layer.TypeAt(0))), chip.IconSprite, locale);
 
@@ -399,9 +404,10 @@ namespace LogistiCore.Tests
             try
             {
                 MapDispatchCard.Resolve = key => key == OpsContent.RoadEventChip ? "{0} · +{1}" : key == OpsContent.RouteEventRoadWorks ? "Yol çalışması" : key;
-                var copy = MapRoadEventChip.Copy(MapRoadEventType.RoadWorks, 25);
-                StringAssert.StartsWith("Yol çalışması · +", copy);
-                StringAssert.Contains("25", copy);
+                // Owner, 21 Dec (Görev 8): the extra is real time in ms, written as the route durations are.
+                const long ExtraMs = 25000L;
+                var copy = MapRoadEventChip.Copy(MapRoadEventType.RoadWorks, ExtraMs);
+                Assert.AreEqual("Yol çalışması · +" + MapDispatchCopy.Duration(ExtraMs, LocaleService.CurrentCulture), copy);
                 Assert.AreEqual("Yol çalışması", MapRoadEventChip.Copy(MapRoadEventType.RoadWorks, 0), "no extra time: the name only");
             }
             finally

@@ -1909,6 +1909,26 @@ MonoBehaviour:
     m_Localized: "Teklifler y\xFCkleniyor\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 16604330015494144
+    m_Localized: "Yol bombo\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16604330049048576
+    m_Localized: "{0} \xB7 \u2212{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16614885371580416
+    m_Localized: "Yol durumu de\u011Fi\u015Fti, rotan\u0131 yeniden se\xE7."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16635335040471040
+    m_Localized: "{0}: \u2212{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16669347645657088
+    m_Localized: Otoyol {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

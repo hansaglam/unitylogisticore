@@ -242,7 +242,7 @@ namespace LogistiCore.Tests
 
             source.Next = MapDispatchResult.Failure("ROUTE_NOT_AVAILABLE");
             Assert.IsTrue(MapDispatch.TryAccept(MapDispatchDemo.JobKayseri));
-            Assert.AreEqual(OpsContent.ErrorRouteNotAvailable, MapDispatch.MessageKey);
+            Assert.AreEqual(OpsContent.RouteRoadChanged, MapDispatch.MessageKey, "Görev 8: the accept says the road changed, pick again");
             Assert.AreEqual("errors.route_not_available", OpsContent.ErrorRouteNotAvailable);
             Assert.AreEqual("errors.reroute_limit_reached", MapDispatch.ErrorKey("REROUTE_LIMIT_REACHED"));
             Assert.AreEqual(OpsContent.ErrorRerouteLimitReached, OpsContent.CommandErrorKey("REROUTE_LIMIT_REACHED"));
@@ -260,7 +260,7 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapDispatch.Demo);
             Assert.AreEqual(5, MapDispatch.Jobs.Items.Length, "four 2–3 route jobs and the İ6 single-route job");
             Assert.AreEqual(MapJobsStatus.Unconfigured, MapJobsStore.Current.Status, "the trusted store stays empty");
-            Assert.AreEqual(3, MapRoadEventsStore.Current.Events.Length);
+            Assert.AreEqual(5, MapRoadEventsStore.Current.Events.Length, "all five event types (owner, 20 Dec)");
             Assert.IsTrue(MapRoadEventsStore.ShowingDemo);
             Assert.IsTrue(MapDispatch.Source.IsDemo);
             MapDispatchDemo.End();

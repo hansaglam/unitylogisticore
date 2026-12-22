@@ -40,6 +40,8 @@ namespace LogistiCore.Map
         Image _closeIcon;
         RectTransform _expandFace;
         RectTransform _closeFace;
+        /// <summary>The module button's title ("Jobs"); tests read its place and type.</summary>
+        internal Text SwitchLabel => _chipLabel;
         float _faceUnit;
         bool _built;
         bool _listening;
@@ -335,10 +337,10 @@ namespace LogistiCore.Map
                 _choices[i].onClick.AddListener(() => Choose(slot));
             }
 
-            Track(OpsContent.TitleFleet, value => _titles[0] = value);
-            Track(OpsContent.TitleJobs, value => _titles[1] = value);
-            Track(OpsContent.TitleWarehouses, value => _titles[2] = value);
-            Track(OpsContent.TitleRoad, value => _titles[4] = value);
+            Track(OpsContent.TitleFleet, value => SetTitle(0, value));
+            Track(OpsContent.TitleJobs, value => SetTitle(1, value));
+            Track(OpsContent.TitleWarehouses, value => SetTitle(2, value));
+            Track(OpsContent.TitleRoad, value => SetTitle(4, value));
             Track(OpsContent.BodyFleet, value => _bodies[0] = value);
             Track(OpsContent.BodyJobs, value => _bodies[1] = value);
             Track(OpsContent.BodyWarehouses, value => _bodies[2] = value);
@@ -518,6 +520,14 @@ namespace LogistiCore.Map
             Present();
         }
 
+        /// <summary>A module's title as it loads: the shown module's title button reads it at once.</summary>
+        void SetTitle(int index, string value)
+        {
+            _titles[index] = value;
+            if (_chipLabel != null && MapModuleIds.RailIndex(_module) == index)
+                _chipLabel.text = value ?? string.Empty;
+        }
+
         void Track(string key, System.Action<string> extra)
         {
             _binds.Add(new CopyBind(OpsContent.Table, key, extra));
@@ -686,6 +696,8 @@ namespace LogistiCore.Map
 
             if (_chipLabel != null && !FleetGlass)
                 _chipLabel.fontSize = Mathf.Max(12, metrics.CanvasFont);
+            // The menu under the title keeps the longest module name's width (the Jobs title is sized in PlaceJobs).
+            var menuWidth = chipWidth;
 
             if (_menu != null)
             {
@@ -693,7 +705,7 @@ namespace LogistiCore.Map
                 _menu.anchorMin = new Vector2(0f, 1f);
                 _menu.anchorMax = new Vector2(0f, 1f);
                 _menu.pivot = new Vector2(0f, 1f);
-                _menu.sizeDelta = new Vector2(chipWidth, row * VisibleChoiceCount);
+                _menu.sizeDelta = new Vector2(menuWidth, row * VisibleChoiceCount);
                 _menu.anchoredPosition = new Vector2(pad, -pad - canvasTouch);
                 var shown = 0;
                 for (var i = 0; i < _choices.Length; i++)
@@ -749,6 +761,25 @@ namespace LogistiCore.Map
             var canvasTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
             var pad = Mathf.Max(8f, metrics.Gap / scale);
             var top = pad + canvasTouch + 8f;
+            // Owner, 21 Dec (Görev 8, layout a): the job's name goes in the title row, between the chip and the
+            // expand and close buttons (placed with the chrome's own touch and margin).
+            var chromeTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var chromePad = ChromePad(metrics, scale, chromeTouch);
+            // Owner, 21 Dec: "Jobs" is the header row's title, in the job name's size and weight, on its line and as wide
+            // as its text (a full touch target still); no box of its own.
+            if (JobsStrip && _chipLabel != null && _chip != null)
+            {
+                _chipLabel.fontSize = MapJobsView.RouteSize(metrics.CanvasFont, metrics.CanvasTitle, canvasTouch);
+                var chip = (RectTransform)_chip.transform;
+                var width = Mathf.Max(chromeTouch, Mathf.Ceil(MapTextFit.Width(_chipLabel, _chipLabel.text)) + chromePad);
+                var inner = _panel.sizeDelta.x - chromePad * 4f - chromeTouch * 2f;
+                if (inner >= chromeTouch)
+                    width = Mathf.Min(width, inner);
+                chip.sizeDelta = new Vector2(width, chip.sizeDelta.y);
+                _chipWidth = width;
+            }
+
+            _jobs.SetHeaderBand(chromePad + _chipWidth + chromePad, chromePad * 3f + chromeTouch * 2f, chromePad, chromeTouch);
             _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
@@ -795,6 +826,9 @@ namespace LogistiCore.Map
         /// <summary>True while the Fleet screen (or its Shop) is shown: the panel is glass, drawn by the screen itself.</summary>
         bool FleetGlass => _module == MapModule.Fleet && IsOpen;
 
+        /// <summary>True while the Jobs screen is shown: its title is the thin glass strip.</summary>
+        bool JobsStrip => _module == MapModule.Jobs && IsOpen;
+
         /// <summary>
         /// The Fleet screen's Shop page puts its own way back ("‹ Fleet") where the module title sits, so the title
         /// button steps aside while the Shop is open.
@@ -823,12 +857,13 @@ namespace LogistiCore.Map
             var stroke = _panel.Find("Stroke");
             if (stroke != null)
                 stroke.gameObject.SetActive(!glass);
+            var strip = JobsStrip;
             if (_chip != null)
             {
                 _chip.gameObject.SetActive(!(glass && _switchHidden));
                 var face = _chip.GetComponent<Image>();
                 if (face != null)
-                    face.color = glass ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
+                    face.color = glass || strip ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
             }
 
             var unit = canvasTouch / UiMetrics.MinTouch;
@@ -852,6 +887,13 @@ namespace LogistiCore.Map
                 _chipLabel.color = UiType.PanelTitle.Color;
                 _chipLabel.alignment = TextAnchor.MiddleLeft;
                 label.offsetMin = new Vector2(2f * unit, 0f);
+            }
+            else if (strip)
+            {
+                _chipLabel.font = UiFonts.SemiBold;
+                _chipLabel.fontStyle = FontStyle.Normal;
+                _chipLabel.color = MapHudPalette.Ink;
+                _chipLabel.alignment = TextAnchor.MiddleLeft;
             }
             else
             {

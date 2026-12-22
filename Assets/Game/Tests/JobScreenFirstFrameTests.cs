@@ -146,6 +146,76 @@ namespace LogistiCore.Tests
         /// 14 dk"), pinned at the top with the step tabs (whole labels), and the first route row in view under them;
         /// a scroll moves only the rows under the head. 1920×1080 keeps the full detail.
         /// </summary>
+        /// <summary>
+        /// Owner, 21 Dec (Görev 8, A.4): the offer countdown on its own line, the right end of the step row: whole, in
+        /// the pinned head, right of the step tabs.
+        /// </summary>
+        static void AssertOfferOnItsOwnLine(MapJobsView jobs, string offer, string label)
+        {
+            var text = jobs.OfferCountdownLabel;
+            Assert.IsTrue(jobs.OfferOnStepsRow && text != null && text.gameObject.activeInHierarchy, label + " the offer countdown has its own line");
+            Assert.AreEqual(offer, text.text, label + " the countdown is whole");
+            Assert.LessOrEqual(MapTextFit.Width(text, text.text), text.rectTransform.rect.width + 0.5f, label + " the countdown fits its line");
+            var rect = World(text.rectTransform);
+            Assert.IsTrue(Contains(World(jobs.DetailHeadRect), rect), label + " the countdown is in the pinned head");
+            Assert.GreaterOrEqual(rect.xMin, World((RectTransform)jobs.RouteCard.StepButton(2).transform).xMax - 0.5f, label + " right of the step tabs");
+        }
+
+        /// <summary>
+        /// fb14 in the layout of 21 Dec (Görev 8, layout a): the job's name is on the panel's title row, so the one
+        /// close control of the detail's top right, the panel's own ×, stands at the end of that row: the name and its
+        /// tail end left of it and the step tabs run under it. It is at least 44 × 44 pt and takes taps; the detail's
+        /// second × is gone.
+        /// </summary>
+        static void AssertOneCloseOnTheJobsRow(MapJobsView jobs, float screenWidth, float screenHeight, string label)
+        {
+            Assert.IsTrue(jobs.DetailCompact, label + " the compact head");
+            var management = jobs.GetComponentInParent<MapManagementPanel>();
+            Assert.IsNotNull(management, label + " the jobs view sits in the management panel");
+            var detail = World((RectTransform)jobs.DetailViewport.parent.parent);
+            var head = World(jobs.DetailHeadRect);
+            var closeSprite = MapPanelIcons.Get(MapPanelIcons.Close);
+            Assert.IsNotNull(closeSprite, label + " the close icon loads");
+            var count = 0;
+            Button corner = null;
+            foreach (var image in management.GetComponentsInChildren<Image>(false))
+            {
+                if (!image.gameObject.activeInHierarchy || image.sprite == null || image.sprite.name != closeSprite.name)
+                    continue;
+                var button = image.GetComponentInParent<Button>();
+                var rect = World(button != null ? (RectTransform)button.transform : image.rectTransform);
+                if (rect.center.x < detail.center.x || rect.center.y < head.yMin)
+                    continue;
+                count++;
+                corner = button;
+            }
+
+            Assert.AreEqual(1, count, label + " one close control in the detail's top right");
+            Assert.IsFalse(jobs.DetailCloseVisible, label + " the detail's own × gives way to the panel's");
+            Assert.AreSame(management.CloseButton, corner, label + " the corner's × is the panel's");
+            Assert.IsTrue(corner.interactable && corner.enabled, label + " the × takes taps");
+            Assert.IsNotNull(corner.targetGraphic, label);
+            Assert.IsTrue(corner.targetGraphic.raycastTarget, label + " the × is hit-tested");
+            var need = MapCommandLayout.TouchPixels(screenWidth, screenHeight) - 0.5f;
+            var hit = management.CloseHitPixels();
+            Assert.GreaterOrEqual(hit.width, need, label + " the × is at least 44 pt wide " + hit);
+            Assert.GreaterOrEqual(hit.height, need, label + " the × is at least 44 pt high " + hit);
+
+            var close = World((RectTransform)corner.transform);
+            Assert.LessOrEqual(Mathf.Abs(close.xMax - detail.xMax), close.width * 0.5f, label + " the × is at the detail's right edge");
+            foreach (var text in new[] { jobs.DetailNameLabel, jobs.DetailHeadTailLabel })
+            {
+                if (!text.gameObject.activeInHierarchy || string.IsNullOrEmpty(text.text))
+                    continue;
+                var line = World(text.rectTransform);
+                Assert.GreaterOrEqual(line.center.y, close.yMin - 0.5f, label + " \"" + text.text + "\" is on the ×'s row");
+                Assert.LessOrEqual(line.center.y, close.yMax + 0.5f, label + " \"" + text.text + "\" is on the ×'s row");
+                Assert.LessOrEqual(line.xMax, close.xMin + 0.5f, label + " \"" + text.text + "\" ends left of the ×");
+            }
+
+            Assert.LessOrEqual(World(jobs.RouteCard.StepsRow).yMax, close.yMin + 0.5f, label + " the step tabs run under the ×");
+        }
+
         [Test]
         public void Fb13_OneTapOnAPhone_OpensThePinnedOneLineHeadTabsAndRouteRow_TrEnDe_844And932And1920()
         {
@@ -177,14 +247,27 @@ namespace LogistiCore.Tests
                             + MapCommandShell.LoadedLine(MapContent.Table, MapContent.CityKey("tr-45-manisa"));
                         var title = MapRouteDistance.WithDistance(route, Fb12EmulatorOffers.ManisaKm, LocaleService.CurrentCulture);
                         Assert.IsTrue(jobs.HeadShowsReward, label + " Manisa's line carries the reward");
-                        Assert.IsTrue(jobs.HeadShowsCountdown, label + " Manisa's line carries the offer countdown");
                         // fb14 (owner test): the countdown is named as the offer's ("Teklif 14 dk").
                         var offer = string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferShort), countdown);
                         StringAssert.StartsWith(OfferLabel(), offer, label);
-                        Assert.AreEqual(
-                            title + MapJobsView.HeadSeparator + reward + MapJobsView.HeadSeparator + offer,
-                            jobs.DetailNameLabel.text + jobs.DetailHeadTailLabel.text,
-                            label + " one line: name · km · reward · offer countdown");
+                        if (jobs.HeadShowsCountdown)
+                        {
+                            Assert.AreEqual(
+                                title + MapJobsView.HeadSeparator + reward + MapJobsView.HeadSeparator + offer,
+                                jobs.DetailNameLabel.text + jobs.DetailHeadTailLabel.text,
+                                label + " one line: name · km · reward · offer countdown");
+                        }
+                        else
+                        {
+                            // Owner, 21 Dec (Görev 8, A.4): a line too narrow for it hands the countdown to its own
+                            // line, whole.
+                            Assert.AreEqual(
+                                title + MapJobsView.HeadSeparator + reward,
+                                jobs.DetailNameLabel.text + jobs.DetailHeadTailLabel.text,
+                                label + " one line: name · km · reward");
+                            AssertOfferOnItsOwnLine(jobs, offer, label);
+                        }
+
                         AssertHeadStaysPinned(jobs, label);
                     });
                 }
@@ -278,10 +361,13 @@ namespace LogistiCore.Tests
                             return;
                         }
 
-                        Assert.IsTrue(jobs.HeadShowsCountdown, label + " Manisa's line carries the offer countdown");
                         Assert.AreEqual(OfferLabel() + countdown, jobs.HeadCountdownText, label + " \"" + OfferLabel() + countdown + "\"");
-                        StringAssert.EndsWith(MapJobsView.HeadSeparator + OfferLabel() + countdown, jobs.DetailHeadTailLabel.text, label);
-                        AssertOneCloseInTheCorner(jobs, w, h, label);
+                        // Owner, 21 Dec (Görev 8, A.4): on the name's line when it fits there, else on its own line.
+                        if (jobs.HeadShowsCountdown)
+                            StringAssert.EndsWith(MapJobsView.HeadSeparator + OfferLabel() + countdown, jobs.DetailHeadTailLabel.text, label);
+                        else
+                            AssertOfferOnItsOwnLine(jobs, OfferLabel() + countdown, label);
+                        AssertOneCloseOnTheJobsRow(jobs, w, h, label);
 
                         // The one × keeps the corner's behaviour: a one-tap job goes back to the city panel it came from.
                         management.CloseButton.onClick.Invoke();

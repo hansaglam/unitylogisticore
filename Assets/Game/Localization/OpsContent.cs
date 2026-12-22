@@ -423,6 +423,8 @@ namespace LogistiCore.Localization
         public const string RouteKindNoMotorway = "ops.route.kind.nomotorway";
         public const string RouteKindUnknown = "ops.route.kind.unknown";
         public const string RouteToll = "ops.route.toll";
+        /// <summary>The toll inside a route card, after its icon ("Otoyol 458 LGC"; owner, 21 Dec).</summary>
+        public const string RouteTollShort = "ops.route.toll.short";
         public const string RouteNet = "ops.route.net";
         public const string RouteXp = "ops.route.xp";
 
@@ -447,6 +449,8 @@ namespace LogistiCore.Localization
         public const string RouteArrivalLater = "ops.route.arrival_later";
         public const string RouteArrivalReady = "ops.route.arrival_ready";
         public const string RouteDelay = "ops.route.delay";
+        /// <summary>A clear road on the delivery's route: the time it saved ("Yol bomboş: −12sn").</summary>
+        public const string RouteDelayEarlier = "ops.route.delay_earlier";
         public const string RoutePassed = "ops.route.passed";
         public const string RouteAhead = "ops.route.ahead";
         public const string RouteEventRoadWorks = "ops.route.event.road_works";
@@ -454,6 +458,9 @@ namespace LogistiCore.Localization
         public const string RouteEventSnow = "ops.route.event.snow";
         public const string RouteEventPassClosure = "ops.route.event.pass_closure";
         public const string RouteEventUnknown = "ops.route.event.unknown";
+
+        /// <summary>İ10's good surprise <c>clear_road</c>: the road is empty, the drive is shorter.</summary>
+        public const string RouteEventClearRoad = "ops.route.event.clear_road";
         public const string RouteReroute = "ops.route.reroute";
         public const string RouteRerouteTitle = "ops.route.reroute.title";
         public const string RouteRerouteUsed = "ops.route.reroute.used";
@@ -479,6 +486,12 @@ namespace LogistiCore.Localization
         /// <summary>Owner decision (fb4): the small tag on a city card whose job has exactly one route.</summary>
         public const string CityOfferSingleRoute = "ops.city.offer.single_route";
         public const string RoadEventChip = "ops.route.event.chip";
+
+        /// <summary>İ10: the chip of a clear road, "{0} · −{1}" with the time it saves (the DTO's negative minutes).</summary>
+        public const string RoadEventChipEarlier = "ops.route.event.chip_earlier";
+
+        /// <summary>Görev 8: a pick met ROUTE_NOT_AVAILABLE (an event changed while choosing); the options were read again.</summary>
+        public const string RouteRoadChanged = "ops.route.road_changed";
 
         // City panel (2nd İ4 test): the backend warehouse bonus of the jobs leaving the city, shown as it is.
         public const string CityWarehouseBonus = "ops.city.warehouse.bonus";
@@ -922,6 +935,7 @@ namespace LogistiCore.Localization
             RouteKindNoMotorway,
             RouteKindUnknown,
             RouteToll,
+            RouteTollShort,
             RouteNet,
             RouteXp,
             RouteSpeedPremium,
@@ -942,6 +956,7 @@ namespace LogistiCore.Localization
             RouteArrivalLater,
             RouteArrivalReady,
             RouteDelay,
+            RouteDelayEarlier,
             RoutePassed,
             RouteAhead,
             RouteEventRoadWorks,
@@ -949,6 +964,7 @@ namespace LogistiCore.Localization
             RouteEventSnow,
             RouteEventPassClosure,
             RouteEventUnknown,
+            RouteEventClearRoad,
             RouteReroute,
             RouteRerouteTitle,
             RouteRerouteUsed,
@@ -968,6 +984,8 @@ namespace LogistiCore.Localization
             CityOfferRoutes,
             CityOfferSingleRoute,
             RoadEventChip,
+            RoadEventChipEarlier,
+            RouteRoadChanged,
             CityWarehouseBonus,
             CityWarehouseOwn,
             CityWarehouseRamps,
@@ -1409,6 +1427,7 @@ namespace LogistiCore.Localization
             new Line(RouteKindNoMotorway, "No motorway", "Otoyolsuz", "Ohne Autobahn"),
             new Line(RouteKindUnknown, "Route", "Rota", "Route"),
             new Line(RouteToll, "Toll {0}", "Otoyol ücreti {0}", "Maut {0}"),
+            new Line(RouteTollShort, "Toll {0}", "Otoyol {0}", "Maut {0}"),
             new Line(RouteNet, "Net {0}", "Net {0}", "Netto {0}"),
             new Line(RouteXp, "{0} XP", "{0} XP", "{0} XP"),
             new Line(RouteSpeedPremium, "Speed premium {0}", "Hız primi {0}", "Tempoprämie {0}"),
@@ -1429,6 +1448,7 @@ namespace LogistiCore.Localization
             new Line(RouteArrivalLater, "Arrival moved later", "Varış ertelendi", "Ankunft verschoben"),
             new Line(RouteArrivalReady, "Arrived", "Vardı", "Angekommen"),
             new Line(RouteDelay, "{0}: +{1}", "{0}: +{1}", "{0}: +{1}"),
+            new Line(RouteDelayEarlier, "{0}: −{1}", "{0}: −{1}", "{0}: −{1}"),
             new Line(RoutePassed, "Last passed: {0}", "Son geçilen: {0}", "Zuletzt passiert: {0}"),
             new Line(RouteAhead, "Ahead on your route", "Rotanda ileride", "Vor dir auf der Route"),
             new Line(RouteEventRoadWorks, "Road works", "Yol çalışması", "Baustelle"),
@@ -1436,6 +1456,7 @@ namespace LogistiCore.Localization
             new Line(RouteEventSnow, "Snow", "Kar", "Schnee"),
             new Line(RouteEventPassClosure, "Pass closed", "Geçit kapalı", "Pass gesperrt"),
             new Line(RouteEventUnknown, "Road event", "Yol olayı", "Straßenereignis"),
+            new Line(RouteEventClearRoad, "Clear road", "Yol bomboş", "Freie Fahrt"),
             new Line(RouteReroute, "Change route", "Rotayı değiştir", "Route ändern"),
             new Line(RouteRerouteTitle, "Routes from {0}", "{0} çıkışlı rotalar", "Routen ab {0}"),
             new Line(RouteRerouteUsed, "Route changes used: {0} / {1}", "Kullanılan rota değişikliği: {0} / {1}", "Genutzte Routenwechsel: {0} / {1}"),
@@ -1455,6 +1476,8 @@ namespace LogistiCore.Localization
             new Line(CityOfferRoutes, "{0} routes", "{0} rota", "{0} Routen"),
             new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
+            new Line(RoadEventChipEarlier, "{0} · −{1}", "{0} · −{1}", "{0} · −{1}"),
+            new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
             new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
             new Line(CityWarehouseOwn, "Your warehouse", "Deponuz", "Dein Lager"),
             new Line(CityWarehouseRamps, "{0} ramps", "{0} rampa", "{0} Rampen"),

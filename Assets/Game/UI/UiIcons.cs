@@ -14,6 +14,9 @@ namespace LogistiCore.UI
         public const string Warehouse = "warehouse";
         public const string Contracts = "assignment";
         public const string Truck = "local_shipping";
+
+        /// <summary>A driver (the job screen's truck &amp; driver rows).</summary>
+        public const string Driver = "person";
         public const string Company = "apartment";
         public const string Market = "trending_up";
         public const string Road = "road";
@@ -94,6 +97,32 @@ namespace LogistiCore.UI
         public const string EventRoadWorks = "construction";
         public const string EventSnow = "weather_snowy";
         public const string EventPassClosure = "block";
+
+        /// <summary>
+        /// İ10's good surprise (clear road): the "speed" gauge (owner, 20 Dec: the road's "|||" did not say what it
+        /// is). The snow loop's falling flakes are <see cref="ColdChain"/>'s snowflake (ac_unit).
+        /// </summary>
+        public const string EventClearRoad = "speed";
+
+        /// <summary>
+        /// The Jobs panel's route cards (owner, 21 Dec): the kind of a route (shortest, fastest, no motorway, any
+        /// other), its distance, a mountain pass on it, its toll and the speed premium it earns.
+        /// </summary>
+        public const string RouteShortest = "straight";
+        public const string RouteFastest = "bolt";
+        public const string RouteNoMotorway = "remove_road";
+        public const string RouteKind = "route";
+        public const string Distance = "distance";
+        public const string MountainPass = "landscape";
+        // Not "toll": that coin was retired with the gold slot (its detached sliver read as a stray letter).
+        public const string Toll = "payments";
+        public const string SpeedPremium = "workspace_premium";
+
+        /// <summary>The Jobs panel: "show origin" and "show destination", the picked card's mark, the step strip's "›".</summary>
+        public const string Origin = "trip_origin";
+        public const string Destination = "flag";
+        public const string Picked = "check_circle";
+        public const string StepNext = "chevron_right";
 
         /// <summary>The turning "working" mark (<see cref="UiSpinner"/>) and the "no connection" pill.</summary>
         public const string Spinner = "progress_activity";

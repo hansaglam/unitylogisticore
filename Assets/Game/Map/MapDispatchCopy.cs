@@ -24,8 +24,29 @@ namespace LogistiCore.Map
         public static readonly Color SelectedRouteColor = MapTransportStyles.RoadOrange;
         public static readonly Color OtherRouteColor = new Color(0.62f, 0.65f, 0.70f, 1f);
 
-        /// <summary>The warm warning tone of road events and a later arrival.</summary>
-        public static readonly Color EventColor = new Color(1f, 0.78f, 0.30f, 1f);
+        /// <summary>
+        /// The left line of the picked option on the job card. Owner (21 Dec): cyan, not the road orange; amber-like
+        /// colours are only for rewards and the primary button. The map's route line keeps <see cref="SelectedRouteColor"/>.
+        /// </summary>
+        public static readonly Color SelectedOptionColor = MapHudPalette.Cyan;
+
+        /// <summary>The card's option line: cyan for the picked option, grey for the others.</summary>
+        public static Color OptionColor(bool selected)
+        {
+            return selected ? SelectedOptionColor : OtherRouteColor;
+        }
+
+        /// <summary>
+        /// The warning pink of road events and a later arrival (Görev 8: amber is only for rewards and the primary
+        /// button).
+        /// </summary>
+        public static readonly Color EventColor = MapHudPalette.Warn;
+
+        /// <summary>
+        /// The colour of an error line (a refused or failed command). Owner (21 Dec): errors stay pink, but under their
+        /// own name, so the event colour can change without touching the errors.
+        /// </summary>
+        public static readonly Color ErrorColor = MapHudPalette.Warn;
 
         /// <summary>Orange for the selected option, grey for the others (also before any option is picked).</summary>
         public static Color RouteColor(bool selected)
@@ -48,6 +69,22 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>The icon of a route's kind (Material Symbols): straight, bolt, a road struck out; a plain route else.</summary>
+        public static string KindIcon(MapRouteKind kind)
+        {
+            switch (kind)
+            {
+                case MapRouteKind.Shortest:
+                    return UiIcons.RouteShortest;
+                case MapRouteKind.Fastest:
+                    return UiIcons.RouteFastest;
+                case MapRouteKind.NoMotorway:
+                    return UiIcons.RouteNoMotorway;
+                default:
+                    return UiIcons.RouteKind;
+            }
+        }
+
         public static string EventKey(MapRoadEventType type)
         {
             switch (type)
@@ -60,6 +97,8 @@ namespace LogistiCore.Map
                     return OpsContent.RouteEventSnow;
                 case MapRoadEventType.PassClosure:
                     return OpsContent.RouteEventPassClosure;
+                case MapRoadEventType.ClearRoad:
+                    return OpsContent.RouteEventClearRoad;
                 default:
                     return OpsContent.RouteEventUnknown;
             }
@@ -78,9 +117,20 @@ namespace LogistiCore.Map
                     return UiIcons.EventSnow;
                 case MapRoadEventType.PassClosure:
                     return UiIcons.EventPassClosure;
+                case MapRoadEventType.ClearRoad:
+                    return UiIcons.EventClearRoad;
                 default:
                     return UiIcons.RoadEvent;
             }
+        }
+
+        /// <summary>
+        /// The map's tone of an event (Canlı Yollar, serin cam): the warning pink for every event that slows a truck,
+        /// the palette's cyan for the good surprise. Never amber: amber is only the reward and the primary button.
+        /// </summary>
+        public static Color EventTone(MapRoadEventType type)
+        {
+            return type == MapRoadEventType.ClearRoad ? MapHudPalette.Cyan : MapHudPalette.Warn;
         }
 
         public static string RegionKey(string region)

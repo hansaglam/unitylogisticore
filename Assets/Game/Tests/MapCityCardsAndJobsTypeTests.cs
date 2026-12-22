@@ -431,7 +431,7 @@ namespace LogistiCore.Tests
                         var card = jobs.RouteCard;
                         Assert.AreEqual(3, card.OptionCount, label);
                         Assert.IsTrue(card.OptionSelected(0), label + " the shortest is preselected");
-                        Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), label);
+                        Assert.AreEqual(MapDispatchCopy.SelectedOptionColor, card.OptionColor(0), label);
                         Assert.AreEqual(0, MapRoutePreview.Picked, label + " its map line is orange");
                         for (var i = 0; i < card.OptionCount; i++)
                         {

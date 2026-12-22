@@ -133,6 +133,12 @@ namespace LogistiCore.UI
             return quality != FacilityEffectsQuality.Low;
         }
 
+        /// <summary>Whether the map's road events play their calm loops (else only the still icon shows).</summary>
+        public static bool RoadEventMotion(FacilityEffectsQuality quality)
+        {
+            return quality != FacilityEffectsQuality.Low;
+        }
+
         /// <summary>Whether the vehicle icon moves along its route (else it waits half way).</summary>
         public static bool RouteVehicleMotion(FacilityEffectsQuality quality)
         {

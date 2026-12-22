@@ -79,6 +79,11 @@ namespace LogistiCore.Map
         static string _target = "";
         static string _messageKey = "";
         static string _code = "";
+        // Görev 8: the contract whose pick met ROUTE_NOT_AVAILABLE; nothing is sent for it until the player picks again.
+        static string _repick = "";
+        // The contract a live command was answered for, held until getMyContracts shows the result (a double tap
+        // while the card still shows the old state sends nothing).
+        static string _held = "";
 
         public static event Action Changed;
 
@@ -98,6 +103,9 @@ namespace LogistiCore.Map
             _generation++;
             Chosen.Clear();
             ClearAction();
+            _repick = "";
+            _held = "";
+            TrustedReadRequests = 0;
             MapDispatchDemo.End();
         }
 
@@ -109,6 +117,66 @@ namespace LogistiCore.Map
         public static string MessageKey => _messageKey;
         public static string Code => _code;
         public static bool Busy => _phase == MapDispatchPhase.Busy;
+
+        /// <summary>How many times a command's answer asked the trusted reads to read again (tests count it).</summary>
+        internal static int TrustedReadRequests { get; private set; }
+
+        /// <summary>getMyContracts was applied: the card decides from the trusted jobs again.</summary>
+        internal static void TrustedJobsApplied()
+        {
+            MapJobsContractsRead.Applied -= TrustedJobsApplied;
+            _held = "";
+        }
+
+        /// <summary>
+        /// True while <paramref name="contractId"/>'s pick met ROUTE_NOT_AVAILABLE and the player has not picked a
+        /// route again: accept and depart send nothing.
+        /// </summary>
+        public static bool AwaitingPick(string contractId)
+        {
+            return _repick.Length > 0 && _repick == contractId;
+        }
+
+        /// <summary>The backend's answer when the picked route's road changed while the player chose.</summary>
+        internal const string RouteNotAvailable = "ROUTE_NOT_AVAILABLE";
+
+        /// <summary>
+        /// The live accept (<see cref="MapJobsAccept"/>) met ROUTE_NOT_AVAILABLE: the contracts, deliveries and road
+        /// events are read again and nothing is sent for <paramref name="contractId"/> until the player picks again.
+        /// </summary>
+        internal static void RouteGone(string contractId)
+        {
+            _repick = contractId ?? "";
+            ReadAgain();
+            Notify();
+        }
+
+        /// <summary>The trusted reads decide what the card shows next; the command result is never applied by hand.</summary>
+        static void ReadAgain()
+        {
+            TrustedReadRequests++;
+            MapJobsContractsRead.RequestTrustedRefresh();
+            MapRoadDeliveriesRead.RequestTrustedRefresh();
+            MapRoadEventsRead.RequestRefresh();
+        }
+
+        /// <summary>
+        /// A tap on accept or depart while <paramref name="contractId"/> waits for a new pick sends nothing and says the
+        /// road changed again (owner feedback 2: the button takes the tap rather than greying out and swallowing it).
+        /// </summary>
+        static bool RepeatRoadChanged(MapDispatchAction action, string contractId)
+        {
+            if (Busy || !AwaitingPick(contractId))
+                return false;
+            Fail(action, contractId, RouteNotAvailable, OpsContent.RouteRoadChanged);
+            return true;
+        }
+
+        /// <summary>True while a command for <paramref name="contractId"/> waits for the trusted read or a new pick.</summary>
+        static bool Holding(string contractId)
+        {
+            return AwaitingPick(contractId) || (_held.Length > 0 && _held == contractId);
+        }
 
         /// <summary>True while the opt-in demo runs: the card reads and commands go to sample data.</summary>
         public static bool Demo => MapDispatchDemo.Active;
@@ -145,6 +213,8 @@ namespace LogistiCore.Map
             _generation++;
             Chosen.Clear();
             ClearAction();
+            _repick = "";
+            _held = "";
             MapDispatchDemo.End();
             Notify();
         }
@@ -166,6 +236,7 @@ namespace LogistiCore.Map
                 _uid = uid;
                 Chosen.Clear();
                 ClearAction();
+                ForgetHolds();
             }
 
             // A real session replaces the demo: the card shows the backend's jobs again.
@@ -181,7 +252,16 @@ namespace LogistiCore.Map
             _session = null;
             Chosen.Clear();
             ClearAction();
+            ForgetHolds();
             Notify();
+        }
+
+        /// <summary>Another player, or none: no contract waits for a new pick or for the trusted read.</summary>
+        static void ForgetHolds()
+        {
+            _repick = "";
+            _held = "";
+            MapJobsContractsRead.Applied -= TrustedJobsApplied;
         }
 
         /// <summary>Remembers the player's route for a contract; only an id the contract offers is kept.</summary>
@@ -192,6 +272,8 @@ namespace LogistiCore.Map
             if (item.ContractStatus != MapJobContractStatus.Offered && item.ContractStatus != MapJobContractStatus.Accepted)
                 return false;
             Chosen[contractId] = routeId;
+            if (_repick == contractId)
+                _repick = "";
             if (_phase == MapDispatchPhase.Failed && _target == contractId)
                 ClearAction();
             Notify();
@@ -262,7 +344,9 @@ namespace LogistiCore.Map
         /// </summary>
         public static bool TryAccept(string contractId)
         {
-            if (Busy || !Jobs.TryGet(contractId, out var item) || item.ContractStatus != MapJobContractStatus.Offered || item.Expired)
+            if (RepeatRoadChanged(MapDispatchAction.Accept, contractId))
+                return false;
+            if (Busy || Holding(contractId) || !Jobs.TryGet(contractId, out var item) || item.ContractStatus != MapJobContractStatus.Offered || item.Expired)
                 return false;
             if (!RouteReady(item))
             {
@@ -290,6 +374,7 @@ namespace LogistiCore.Map
         public static bool CanStart(MapJobsItem item)
         {
             return !Busy
+                && !Holding(item.ContractId)
                 && item.ContractStatus == MapJobContractStatus.Accepted
                 && !item.Expired
                 && item.DeliveryStatus != MapJobDeliveryStatus.Active
@@ -303,7 +388,9 @@ namespace LogistiCore.Map
         /// </summary>
         public static bool TryStart(string contractId)
         {
-            if (Busy || !Jobs.TryGet(contractId, out var item))
+            if (RepeatRoadChanged(MapDispatchAction.Start, contractId))
+                return false;
+            if (Busy || Holding(contractId) || !Jobs.TryGet(contractId, out var item))
                 return false;
             if (!RouteReady(item))
             {
@@ -429,14 +516,28 @@ namespace LogistiCore.Map
                 _phase = MapDispatchPhase.Failed;
                 _code = result.Code;
                 _messageKey = ErrorKey(result.Code);
+                // Görev 8: an event changed while the player chose. The contracts and road events are read again,
+                // the card says the options are updated, and nothing is sent until the player picks again.
+                if (result.Code == RouteNotAvailable && (action == MapDispatchAction.Accept || action == MapDispatchAction.Start))
+                {
+                    _messageKey = OpsContent.RouteRoadChanged;
+                    _repick = target ?? "";
+                }
+
                 PlayCue(UiSoundCueFor(false));
             }
 
-            if (!MapDispatchDemo.Active)
+            if (!Source.IsDemo)
             {
                 // The trusted reads decide what the card shows next; the command result is never applied by hand.
-                MapJobsContractsRead.RequestTrustedRefresh();
-                MapRoadDeliveriesRead.RequestTrustedRefresh();
+                if (result.Ok && (action == MapDispatchAction.Accept || action == MapDispatchAction.Start))
+                {
+                    _held = target ?? "";
+                    MapJobsContractsRead.Applied -= TrustedJobsApplied;
+                    MapJobsContractsRead.Applied += TrustedJobsApplied;
+                }
+
+                ReadAgain();
             }
 
             Notify();

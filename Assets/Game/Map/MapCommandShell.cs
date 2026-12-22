@@ -80,7 +80,6 @@ namespace LogistiCore.Map
         int _cityTitleSize;
         MapCityPanel _cityPanel;
         float _cityTop;
-        float _cityRight;
         int _cityFont;
         float _cityTouch;
         Text _summaryText;
@@ -2157,7 +2156,6 @@ namespace LogistiCore.Map
                 side + closeRoom + MapCityPanel.PlateRoomPoints * unit);
             // No coordinates (owner feedback on İ4): the city panel starts right under the city name.
             _cityTop = MapCityPanel.BodyTopPoints * unit;
-            _cityRight = 0f;
             _cityFont = metrics.CanvasFont;
             _cityTouch = UiMetrics.MinTouch * unit;
         }

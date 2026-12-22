@@ -426,10 +426,19 @@ namespace LogistiCore.Map
                 count++;
             }
 
+            // The open road event chip (owner, 20 Dec): no sea name under it.
+            if (count < _blockers.Length && MapRoadEventChip.TryCovered(gameObject.scene, center, size, width, height, out var covered))
+            {
+                _blockers[count] = covered;
+                count++;
+            }
+
             if (_events != null)
             {
                 for (var i = 0; i < _events.ShownCount && count < _blockers.Length; i++)
                 {
+                    if (!_events.VisibleAt(i))
+                        continue;
                     var position = _events.PositionAt(i);
                     var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), center, units, width, height);
                     var pixels = MapRoadEventLayer.IconPixels * (_events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);
@@ -653,7 +662,7 @@ namespace LogistiCore.Map
             _cityTogether = new bool[MapCities.All.Length * MapCities.All.Length];
             _cityParent = new int[MapCities.All.Length];
             _plates = new Rect[MapCities.All.Length];
-            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 4 + MapRoadEventLayer.MaxIcons];
+            _blockers = new Rect[MapCountryLabels.Capacity + _cityObstacles.Length + _plates.Length + 5 + MapRoadEventLayer.MaxIcons];
             // Route slots first in the point buffer, then the road pieces (entries: roads first, then routes).
             _roads = new MapWaterRoadLines();
             _lineWorld = new Vector2[LineSlots * MapRouteMesh.MaxPoints];

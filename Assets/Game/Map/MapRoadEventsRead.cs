@@ -156,6 +156,16 @@ namespace LogistiCore.Map
             MapRoadEventsStore.ClearTrusted();
         }
 
+        /// <summary>
+        /// Reads now, whatever the last read's age (Görev 8: a command met ROUTE_NOT_AVAILABLE, the road changed). A
+        /// read already on its way is enough. Returns true when a read went out.
+        /// </summary>
+        public static bool RequestRefresh()
+        {
+            _lastRead = float.NegativeInfinity;
+            return TryRefresh(Time.realtimeSinceStartup);
+        }
+
         /// <summary>Reads again when the last read is older than <see cref="MinRefreshSeconds"/>. Returns true when a read went out.</summary>
         public static bool TryRefresh(float now)
         {

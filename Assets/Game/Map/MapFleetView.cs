@@ -71,7 +71,6 @@ namespace LogistiCore.Map
         int _confirmIndex = -1;
         string _demoSelected = "";
         bool _demo;
-        bool _placed;
         bool _detailPage;
         bool _expanded;
         bool _split;
@@ -448,7 +447,6 @@ namespace LogistiCore.Map
             _touch = touch > 0.0001f ? touch : 44f;
             _scale = scale < 0.0001f ? 1f : scale;
             _expanded = expanded;
-            _placed = true;
             Rebuild();
         }
 

@@ -1903,6 +1903,26 @@ MonoBehaviour:
     m_Key: ops.shop.loading
     m_Metadata:
       m_Items: []
+  - m_Id: 16604330015494144
+    m_Key: ops.route.event.clear_road
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16604330049048576
+    m_Key: ops.route.event.chip_earlier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16614885371580416
+    m_Key: ops.route.road_changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16635335040471040
+    m_Key: ops.route.delay_earlier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 16669347645657088
+    m_Key: ops.route.toll.short
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

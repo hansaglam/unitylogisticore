@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using LogistiCore.Backend;
 
 namespace LogistiCore.Map
 {
@@ -43,6 +44,8 @@ namespace LogistiCore.Map
         public const string EventSnow = "ev-demo-e-81-14";
         public const string EventWorks = "ev-demo-e-68-50";
         public const string EventAccident = "ev-demo-e-16-10";
+        public const string EventPassClosure = "ev-demo-e-69-25";
+        public const string EventClearRoad = "ev-demo-e-06-68";
 
         /// <summary>Seconds of demo time before the truck "reaches" a snow or works edge and the delay applies.</summary>
         public const double DelayAfterSeconds = 12d;
@@ -121,9 +124,12 @@ namespace LogistiCore.Map
 
         static readonly DemoEvent[] Events =
         {
-            new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000),
+            new DemoEvent(EventSnow, "e-81-14", MapRoadEventType.Snow, 90, 54000, MapContent.PlaceBoluDagi),
             new DemoEvent(EventWorks, "e-68-50", MapRoadEventType.RoadWorks, 45, 27000),
-            new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000)
+            new DemoEvent(EventAccident, "e-16-10", MapRoadEventType.Accident, 30, 18000),
+            // Owner, 20 Dec: all five types in the demo. No demo route carries these two, so no delivery is delayed.
+            new DemoEvent(EventPassClosure, "e-69-25", MapRoadEventType.PassClosure, 150, 90000, MapContent.PlaceKop),
+            new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200)
         };
 
         static readonly DemoSource SourceInstance = new DemoSource();
@@ -245,7 +251,7 @@ namespace LogistiCore.Map
             for (var i = 0; i < Events.Length; i++)
                 {
                 var deliveries = RunningDeliveries(Events[i].Id);
-                events[i] = new MapRoadEvent(Events[i].Id, Events[i].Edge, Events[i].Type, Events[i].Minutes, "", deliveries.Length > 0, deliveries);
+                events[i] = new MapRoadEvent(Events[i].Id, Events[i].Edge, Events[i].Type, Events[i].Minutes, "", deliveries.Length > 0, deliveries, Events[i].PlaceKey, Events[i].ExtraMs);
             }
 
             return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, true, true);
@@ -388,7 +394,7 @@ namespace LogistiCore.Map
 
         static MapRouteOption Option(DemoJob job, DemoRoute route, bool reroute, DateTime now)
         {
-            var events = route.EventId.Length > 0 ? new[] { route.EventId } : new string[0];
+            var events = ActiveEventIds(route);
             return new MapRouteOption(
                 route.Id,
                 route.Kind,
@@ -402,7 +408,27 @@ namespace LogistiCore.Map
                 Settlement(job, route),
                 reroute ? new string[0] : events,
                 reroute ? route.Nodes[0] : "",
-                reroute ? Iso(now.AddMilliseconds(route.DurationMs)) : "");
+                reroute ? Iso(now.AddMilliseconds(route.DurationMs)) : "",
+                reroute ? null : OptionEvents(events));
+        }
+
+        /// <summary>The demo's activeEvents: each event's ms as the backend would send it (ROUTE_CHOICE_CONTRACT "Görev 8 eki").</summary>
+        static ClientOptionEvent[] OptionEvents(string[] ids)
+        {
+            var events = new ClientOptionEvent[ids.Length];
+            for (var i = 0; i < ids.Length; i++)
+            {
+                var extraMs = ClientRouteDelay.NoExtraMs;
+                for (var j = 0; j < Events.Length; j++)
+                {
+                    if (Events[j].Id == ids[i])
+                        extraMs = Events[j].ExtraMs;
+                }
+
+                events[i] = new ClientOptionEvent(ids[i], extraMs);
+            }
+
+            return events;
         }
 
         sealed class DemoSource : IMapDispatchSource
@@ -670,6 +696,24 @@ namespace LogistiCore.Map
             return MapRoadEventType.Unknown;
         }
 
+        /// <summary>
+        /// The demo events on the route's edges, as the server's <c>activeEventIds</c> lists them (the route's own
+        /// delaying event first): Ankara → Kayseri's fastest route has the road works and the clear road.
+        /// </summary>
+        static string[] ActiveEventIds(DemoRoute route)
+        {
+            var ids = new List<string>();
+            if (route.EventId.Length > 0)
+                ids.Add(route.EventId);
+            for (var i = 0; i < Events.Length; i++)
+            {
+                if (Array.IndexOf(route.Edges, Events[i].Edge) >= 0 && !ids.Contains(Events[i].Id))
+                    ids.Add(Events[i].Id);
+            }
+
+            return ids.ToArray();
+        }
+
         static int EventMinutes(string id)
         {
             for (var i = 0; i < Events.Length; i++)
@@ -773,13 +817,14 @@ namespace LogistiCore.Map
 
         readonly struct DemoEvent
         {
-            public DemoEvent(string id, string edge, MapRoadEventType type, int minutes, long extraMs)
+            public DemoEvent(string id, string edge, MapRoadEventType type, int minutes, long extraMs, string placeKey = "")
             {
                 Id = id;
                 Edge = edge;
                 Type = type;
                 Minutes = minutes;
                 ExtraMs = extraMs;
+                PlaceKey = placeKey ?? "";
             }
 
             public string Id { get; }
@@ -787,6 +832,9 @@ namespace LogistiCore.Map
             public MapRoadEventType Type { get; }
             public int Minutes { get; }
             public long ExtraMs { get; }
+
+            /// <summary>The place key the backend sends for the edge (İ10 ROAD_PLACE_KEYS); empty for an unnamed edge.</summary>
+            public string PlaceKey { get; }
         }
     }
 }

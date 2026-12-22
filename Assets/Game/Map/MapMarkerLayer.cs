@@ -106,8 +106,8 @@ namespace LogistiCore.Map
         // Map controls the city names keep clear of: the transport button and its open list (fb8 6), and the
         // floating tab bar, the status chip and the road event icons (visual identity step 6: a name without a
         // plate must not sit under any of them).
-        readonly Rect[] _obstacles = new Rect[4 + MapRoadEventLayer.MaxIcons];
-        readonly Rect[] _placedObstacles = new Rect[4 + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _obstacles = new Rect[5 + MapRoadEventLayer.MaxIcons];
+        readonly Rect[] _placedObstacles = new Rect[5 + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
         bool[] _eligible;
@@ -1333,6 +1333,14 @@ namespace LogistiCore.Map
                     _obstacles[_obstacleCount++] = chip;
             }
 
+            // The open road event chip (owner, 20 Dec): no name reads under it; the names move aside or hide.
+            if (mapCamera != null)
+            {
+                var eye = mapCamera.transform.position;
+                if (MapRoadEventChip.TryCovered(gameObject.scene, new Vector2(eye.x, eye.y), mapCamera.orthographicSize, width, height, out var covered))
+                    _obstacles[_obstacleCount++] = covered;
+            }
+
             // Road event icons, where the sea names already keep off them.
             var events = MapRoadEventLayer.Current;
             if (events == null || events.ShownCount <= 0 || mapCamera == null || events.gameObject.scene != gameObject.scene)
@@ -1343,6 +1351,8 @@ namespace LogistiCore.Map
             var units = MapMarkerLod.UnitsPerPixel(mapCamera.orthographicSize, height);
             for (var i = 0; i < events.ShownCount && _obstacleCount < _obstacles.Length; i++)
             {
+                if (!events.VisibleAt(i))
+                    continue;
                 var icon = events.PositionAt(i);
                 var at = MapMarkerLod.ToScreen(new Vector2(icon.x, icon.y), center, units, width, height);
                 var pixels = MapRoadEventLayer.IconPixels * (events.OnRouteAt(i) ? MapRoadEventLayer.OnRouteMultiplier : 1f);

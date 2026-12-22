@@ -237,6 +237,64 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapJobsAcceptPhase.Idle, MapJobsAccept.Phase);
         }
 
+        /// <summary>
+        /// Görev 8: an event changed while the player chose, so the backend refused the picked route
+        /// (ROUTE_NOT_AVAILABLE). The contracts and road events are read again, the card says the options are
+        /// updated, and nothing is sent again (not by itself, not by a second tap) until the player picks a route.
+        /// </summary>
+        [Test]
+        public void RouteNotAvailable_ReadsAgainSaysTheRoadChanged_AndSendsNothingUntilThePlayerPicks()
+        {
+            ClientConnectionAuthorization.ApproveForTests();
+            _settings = ValidLocal();
+            MapDispatch.ResetForTests();
+            try
+            {
+                var contractsReads = 0;
+                var read = ReadSession((name, payload) =>
+                {
+                    if (name != ClientCallableCatalog.GetMyContracts)
+                        return Envelope(Page());
+                    contractsReads++;
+                    return Envelope(Page(OfferedWithRoutes()));
+                });
+                ClientJobsRuntime.BindForTests(ReadyStatus(), read, _settings);
+                var commands = 0;
+                var routes = new List<string>();
+                ClientJobsRuntime.SetCommandInvokerForTests((name, payload) =>
+                {
+                    commands++;
+                    routes.Add((string)((Dictionary<string, object>)payload["payload"])["routeId"]);
+                    if (commands == 1)
+                        throw new ClientCommandException("ROUTE_NOT_AVAILABLE");
+                    return CommandEnvelope(AcceptedResult(OfferId));
+                });
+                ClientJobsRuntime.NotifyAuth(UidA);
+                var readsBefore = contractsReads;
+
+                Assert.IsTrue(MapJobsAccept.TryBegin(OfferId, RouteShort));
+                Assert.AreEqual(1, commands);
+                Assert.AreEqual(readsBefore + 1, contractsReads, "the contracts and their options are read again");
+                Assert.AreEqual(OpsContent.RouteRoadChanged, MapJobsAccept.MessageKey);
+                Assert.IsTrue(MapDispatch.AwaitingPick(OfferId));
+                Assert.IsTrue(MapJobsAccept.CanPress(Current(OfferId), MapJobsStore.Current), "the button takes the tap, it is not greyed");
+
+                Assert.IsFalse(MapJobsAccept.TryBegin(OfferId, RouteShort), "a second tap sends nothing");
+                Assert.AreEqual(1, commands);
+                Assert.AreEqual(OpsContent.RouteRoadChanged, MapJobsAccept.MessageKey, "the tap says the road changed again");
+
+                Assert.IsTrue(MapDispatch.ChooseRoute(OfferId, RouteFast));
+                Assert.IsFalse(MapDispatch.AwaitingPick(OfferId));
+                Assert.IsTrue(MapJobsAccept.TryBegin(OfferId, RouteFast));
+                Assert.AreEqual(2, commands);
+                CollectionAssert.AreEqual(new[] { RouteShort, RouteFast }, routes);
+            }
+            finally
+            {
+                MapDispatch.ResetForTests();
+            }
+        }
+
         [Test]
         public void ServerReject_DoesNotChangeTrustedState()
         {
@@ -471,6 +529,54 @@ namespace LogistiCore.Tests
                 "scale", 2,
                 "expiresAt", expires,
                 "acceptedAt", null);
+        }
+
+        const string RouteShort = "rt-06-16-shortest";
+        const string RouteFast = "rt-06-16-fastest";
+
+        static Dictionary<string, object> OfferedWithRoutes()
+        {
+            var row = Offered();
+            row["requirements"] = Map("truck", "road_truck", "driver", "road_license", "trailer", null);
+            row["coldChain"] = false;
+            row["minLevel"] = 1;
+            row["configVersion"] = "lc_dev_contract_v7";
+            row["logisticsVersion"] = "tr_road_network_v3";
+            row["economyVersion"] = "lc_dev_economy_v6";
+            row["distance"] = 384;
+            row["routeOptions"] = new List<object> { RouteOption(RouteShort, "shortest", 384), RouteOption(RouteFast, "fastest", 402) };
+            row["selectedRouteId"] = null;
+            return row;
+        }
+
+        static Dictionary<string, object> RouteOption(string routeId, string kind, int km)
+        {
+            return Map(
+                "routeId", routeId,
+                "kind", kind,
+                "nodeIds", new List<object> { "tr-06-ankara", "tr-16-bursa" },
+                "edgeIds", new List<object> { "e-06-16" },
+                "distanceKm", km,
+                "motorwayKm", km / 2,
+                "mountainPass", false,
+                "driveMinutes", 300,
+                "durationMs", 18000000L,
+                "xp", km / 20,
+                "activeEventIds", new List<object>(),
+                "settlement", Map(
+                    "settlementVersion", 3,
+                    "policy", "lc_dev_settlement_v3",
+                    "grossReward", "300000",
+                    "fuelCost", "120000",
+                    "driverCost", "60000",
+                    "maintenanceCost", "20000",
+                    "tollCost", "0",
+                    "totalOperatingCosts", "200000",
+                    "netReward", "100000",
+                    "currency", "LGC",
+                    "scale", 2,
+                    "warehouseBonusBps", 0,
+                    "warehouseBonus", "0"));
         }
 
         static Dictionary<string, object> AcceptedRow()

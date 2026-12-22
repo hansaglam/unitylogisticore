@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 
 namespace LogistiCore.Backend
 {
@@ -8,6 +9,23 @@ namespace LogistiCore.Backend
     /// derives time, distance or money from it. A reroute option also carries <see cref="FromNodeId"/> and
     /// <see cref="ExpectedArrivalAt"/>; a contract option carries <see cref="ActiveEventIds"/>.
     /// </summary>
+    /// <summary>
+    /// Görev 8 (ROUTE_CHOICE_CONTRACT "Görev 8 eki"): an active event on a contract option with the server's real-time
+    /// extra for that contract (<c>routeOptions[].activeEvents[]</c>); negative for a <c>clear_road</c>,
+    /// <see cref="ClientRouteDelay.NoExtraMs"/> when the row had none.
+    /// </summary>
+    public readonly struct ClientOptionEvent
+    {
+        public ClientOptionEvent(string eventId, long extraMs)
+        {
+            EventId = eventId ?? "";
+            ExtraMs = extraMs;
+        }
+
+        public string EventId { get; }
+        public long ExtraMs { get; }
+    }
+
     public readonly struct ClientRouteOption
     {
         public ClientRouteOption(
@@ -24,10 +42,12 @@ namespace LogistiCore.Backend
             ClientSettlement settlement,
             string[] activeEventIds,
             string fromNodeId = "",
-            string expectedArrivalAt = "")
+            string expectedArrivalAt = "",
+            ClientOptionEvent[] activeEvents = null)
         {
             RouteId = routeId ?? "";
             Kind = kind ?? "";
+            ActiveEvents = activeEvents ?? new ClientOptionEvent[0];
             NodeIds = nodeIds ?? new string[0];
             EdgeIds = edgeIds ?? new string[0];
             DistanceKm = distanceKm;
@@ -62,14 +82,23 @@ namespace LogistiCore.Backend
         /// <summary>The option's own cost quote (string minor units); <c>Present</c> false when absent.</summary>
         public ClientSettlement Settlement { get; }
         public string[] ActiveEventIds { get; }
+
+        /// <summary>Görev 8: the active events with the contract's real-time extra; empty from an older server.</summary>
+        public ClientOptionEvent[] ActiveEvents { get; }
         public string FromNodeId { get; }
         public string ExpectedArrivalAt { get; }
     }
 
-    /// <summary>A road event delay already applied to a running delivery (<c>plan.delays[]</c>).</summary>
+    /// <summary>
+    /// A road event delay already applied to a running delivery (<c>plan.delays[]</c>). A <c>clear_road</c> delay
+    /// is negative (İ10): its minutes and ms are read as they are.
+    /// </summary>
     public readonly struct ClientRouteDelay
     {
-        public ClientRouteDelay(string eventId, string edgeId, string type, int extraMinutes, long extraMs, string appliedAt)
+        /// <summary><see cref="ExtraMs"/> when the DTO has none: no real value, negative or not, can be it.</summary>
+        public const long NoExtraMs = long.MinValue;
+
+        public ClientRouteDelay(string eventId, string edgeId, string type, int extraMinutes, long extraMs, string appliedAt, string placeKey = "")
         {
             EventId = eventId ?? "";
             EdgeId = edgeId ?? "";
@@ -77,6 +106,7 @@ namespace LogistiCore.Backend
             ExtraMinutes = extraMinutes;
             ExtraMs = extraMs;
             AppliedAt = appliedAt ?? "";
+            PlaceKey = placeKey ?? "";
         }
 
         public string EventId { get; }
@@ -85,6 +115,9 @@ namespace LogistiCore.Backend
         public int ExtraMinutes { get; }
         public long ExtraMs { get; }
         public string AppliedAt { get; }
+
+        /// <summary>The edge's place name key (<c>place.tr.bolu_dagi</c>); empty when the edge has no name.</summary>
+        public string PlaceKey { get; }
     }
 
     /// <summary>
@@ -125,25 +158,39 @@ namespace LogistiCore.Backend
         public ClientRouteOption[] RerouteOptions { get; }
     }
 
-    /// <summary>One active road event of the world summary (<c>getMyRoadEvents.events[]</c>).</summary>
+    /// <summary>
+    /// One active road event of the world summary (<c>getMyRoadEvents.events[]</c>). <see cref="ExtraMinutes"/> is
+    /// negative for a <c>clear_road</c> (İ10).
+    /// </summary>
     public readonly struct ClientRoadEvent
     {
-        public ClientRoadEvent(string eventId, string edgeId, string type, int extraMinutes, string startsAt, string endsAt)
+        public ClientRoadEvent(string eventId, string edgeId, string type, int extraMinutes, string startsAt, string endsAt, string placeKey = "", long extraMs = ClientRouteDelay.NoExtraMs)
         {
+            ExtraMs = extraMs;
             EventId = eventId ?? "";
             EdgeId = edgeId ?? "";
             Type = type ?? "";
             ExtraMinutes = extraMinutes;
             StartsAt = startsAt ?? "";
             EndsAt = endsAt ?? "";
+            PlaceKey = placeKey ?? "";
         }
 
         public string EventId { get; }
         public string EdgeId { get; }
         public string Type { get; }
         public int ExtraMinutes { get; }
+
+        /// <summary>
+        /// Görev 8: the real-time extra for new jobs (ROUTE_CHOICE_CONTRACT "Görev 8 eki"); negative for a
+        /// <c>clear_road</c>; <see cref="ClientRouteDelay.NoExtraMs"/> from an older server.
+        /// </summary>
+        public long ExtraMs { get; }
         public string StartsAt { get; }
         public string EndsAt { get; }
+
+        /// <summary>The edge's place name key (<c>place.tr.bolu_dagi</c>); empty when the edge has no name.</summary>
+        public string PlaceKey { get; }
     }
 
     /// <summary>An event on the edges the player's running deliveries have not entered yet (<c>onMyRoutes[]</c>).</summary>
@@ -333,7 +380,7 @@ namespace LogistiCore.Backend
                 ClientValue.TryInt(ClientValue.Get(row, "extraMinutes"), out var extra);
                 ClientValue.TryString(ClientValue.Get(row, "startsAt"), out var starts);
                 ClientValue.TryString(ClientValue.Get(row, "endsAt"), out var ends);
-                events[i] = new ClientRoadEvent(id, edge, type, extra, starts, ends);
+                events[i] = new ClientRoadEvent(id, edge, type, extra, starts, ends, PlaceKey(ClientValue.Get(row, "placeKey")), SignedLong(ClientValue.Get(row, "extraMs")));
             }
 
             var onMine = new ClientRoadEventOnRoute[0];
@@ -431,8 +478,29 @@ namespace LogistiCore.Backend
                 settlement,
                 Strings(ClientValue.Get(map, "activeEventIds")) ?? new string[0],
                 from,
-                arrival);
+                arrival,
+                OptionEvents(ClientValue.Get(map, "activeEvents")));
             return true;
+        }
+
+        /// <summary>
+        /// Görev 8: <c>activeEvents[]</c>; a row without an id is skipped, a row without <c>extraMs</c> keeps
+        /// <see cref="ClientRouteDelay.NoExtraMs"/> (no time is shown for it). Empty when absent.
+        /// </summary>
+        static ClientOptionEvent[] OptionEvents(object value)
+        {
+            if (!ClientValue.TryList(value, out var list))
+                return new ClientOptionEvent[0];
+            var events = new List<ClientOptionEvent>(list.Count);
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (!ClientValue.TryMap(list[i], out var row)
+                    || !ClientValue.TryString(ClientValue.Get(row, "eventId"), out var id) || id.Length == 0)
+                    continue;
+                events.Add(new ClientOptionEvent(id, SignedLong(ClientValue.Get(row, "extraMs"))));
+            }
+
+            return events.ToArray();
         }
 
         static ClientRouteDelay[] Delays(object value)
@@ -449,7 +517,7 @@ namespace LogistiCore.Backend
                 ClientValue.TryString(ClientValue.Get(row, "type"), out var type);
                 ClientValue.TryInt(ClientValue.Get(row, "extraMinutes"), out var minutes);
                 ClientValue.TryString(ClientValue.Get(row, "appliedAt"), out var applied);
-                delays[i] = new ClientRouteDelay(id, edge, type, minutes, Long(ClientValue.Get(row, "extraMs")), applied);
+                delays[i] = new ClientRouteDelay(id, edge, type, minutes, SignedLong(ClientValue.Get(row, "extraMs")), applied, PlaceKey(ClientValue.Get(row, "placeKey")));
             }
 
             return delays;
@@ -471,6 +539,45 @@ namespace LogistiCore.Backend
             if (value is double d && d >= 0d && d < 9e15 && d == System.Math.Floor(d))
                 return (long)d;
             return -1;
+        }
+
+        /// <summary>A whole number of either sign (a <c>clear_road</c> delay is negative); <see cref="ClientRouteDelay.NoExtraMs"/> otherwise.</summary>
+        static long SignedLong(object value)
+        {
+            if (value is int i)
+                return i;
+            if (value is long l && l != ClientRouteDelay.NoExtraMs)
+                return l;
+            if (value is double d && d > -9e15 && d < 9e15 && d == System.Math.Floor(d))
+                return (long)d;
+            return ClientRouteDelay.NoExtraMs;
+        }
+
+        /// <summary>
+        /// An İ10 place key, <c>^place\.[a-z]{2}\.[a-z0-9_]+$</c>; empty when absent or malformed (the label then
+        /// falls back to the end cities, the event itself is still read).
+        /// </summary>
+        static string PlaceKey(object value)
+        {
+            if (!ClientValue.TryString(value, out var key) || key.Length < 10 || key.Length > 96)
+                return "";
+            if (!key.StartsWith("place.", System.StringComparison.Ordinal) || key[8] != '.')
+                return "";
+            for (var i = 6; i < key.Length; i++)
+            {
+                var c = key[i];
+                if (i < 8)
+                {
+                    if (c < 'a' || c > 'z')
+                        return "";
+                }
+                else if (i > 8 && !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
+                {
+                    return "";
+                }
+            }
+
+            return key;
         }
 
         static string[] Strings(object value)

@@ -84,12 +84,14 @@ namespace LogistiCore.Tests
         [Test]
         public void Card_ShowsThreeOptionsShortestPreselectedWithTheirKindLabelsAndTheBackendNumbers()
         {
+            // Keys stand for their lines; the event line's format joins them ("Bolu Dağı · Kar · +1sa 30dk").
+            MapDispatchCard.Resolve = key => key == OpsContent.RoadEventChip ? "{0} · +{1}" : key;
             MapDispatchDemo.Begin();
             var card = Card();
             card.Present(Job(MapDispatchDemo.JobYalova), MapDispatch.Road, true);
             Assert.IsTrue(card.Visible);
             Assert.AreEqual(3, card.OptionCount);
-            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(0), "the shortest is preselected: orange");
+            Assert.AreEqual(MapDispatchCopy.SelectedOptionColor, card.OptionColor(0), "the shortest is preselected: cyan (owner, 21 Dec)");
             Assert.IsTrue(card.OptionSelected(0));
             for (var i = 1; i < 3; i++)
                 Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(i), "the others grey");
@@ -98,7 +100,9 @@ namespace LogistiCore.Tests
             StringAssert.StartsWith(OpsContent.RouteKindNoMotorway, card.OptionTitle(2));
             StringAssert.Contains(OpsContent.RouteToll, card.OptionFacts(0), "the toll line comes from the option's settlement");
             StringAssert.Contains(OpsContent.RouteNet, card.OptionFacts(0));
-            StringAssert.Contains(OpsContent.RouteEvents, card.OptionEvents(0), "the snow on Bolu is on the shortest option");
+            // Owner, 21 Dec (Görev 8, A.2): the badge names the event with its icon, not its name.
+            Assert.AreEqual(UiIcons.Get(MapDispatchCopy.EventIcon(MapRoadEventType.Snow)), card.OptionEventIconSprite(0), "the snow on Bolu is on the shortest option");
+            StringAssert.Contains(MapContent.PlaceBoluDagi, card.OptionEvents(0), "with its place");
             Assert.AreEqual("", card.OptionEvents(2));
             Assert.IsTrue(card.DemoMarkVisible);
             Assert.IsFalse(card.DepartVisible, "an offer is accepted with the panel's accept button");
@@ -121,9 +125,8 @@ namespace LogistiCore.Tests
             card.Present(Job(MapDispatchDemo.JobKayseri), MapDispatch.Road, true);
             Assert.IsTrue(card.OptionSelected(1));
             Assert.IsFalse(card.OptionSelected(0));
-            StringAssert.Contains(OpsContent.RouteSelected, card.OptionTitle(1));
             Assert.AreEqual(1, MapRoutePreview.Picked);
-            Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, card.OptionColor(1), "the picked option is orange");
+            Assert.AreEqual(MapDispatchCopy.SelectedOptionColor, card.OptionColor(1), "the picked option is cyan (owner, 21 Dec)");
             Assert.AreEqual(MapDispatchCopy.OtherRouteColor, card.OptionColor(0), "the other is grey");
             Assert.AreEqual(MapDispatchCopy.SelectedRouteColor, MapRoutePreview.ColorOf(1));
             Assert.AreEqual(MapDispatchCopy.OtherRouteColor, MapRoutePreview.ColorOf(0));
@@ -190,7 +193,7 @@ namespace LogistiCore.Tests
             var layer = MapRoadEventLayer.Create(_root, null);
             MapDispatchDemo.Begin();
             layer.Tick(12f, 1080f);
-            Assert.AreEqual(3, layer.ShownCount);
+            Assert.AreEqual(5, layer.ShownCount, "all five demo events (owner, 20 Dec)");
             for (var i = 0; i < layer.ShownCount; i++)
             {
                 Assert.IsTrue(MapRoadEventsStore.Current.TryGet(layer.EventAt(i), out var roadEvent));
@@ -280,14 +283,19 @@ namespace LogistiCore.Tests
                 var card = view.RouteCard;
                 Assert.AreEqual(3, card.OptionCount, label);
                 Assert.IsTrue(view.DemoToggleVisible, label);
-                var previousBottom = float.PositiveInfinity;
+                // Owner, 21 Dec (Görev 8): the options are side by side, one top, none over another.
+                var previousRight = float.NegativeInfinity;
+                var top = 0f;
                 for (var i = 0; i < card.OptionCount; i++)
                 {
                     var hit = MapManagementLayout.HitRect(card.OptionRect(i), scale);
                     Assert.GreaterOrEqual(hit.height, MapCommandLayout.MinTouchPixels - 0.5f, label + " option " + i);
                     var world = MapCityPanelFeedbackTests.WorldRect(card.OptionRect(i));
-                    Assert.LessOrEqual(world.yMax, previousBottom + 0.01f, label + " options do not overlap");
-                    previousBottom = world.yMin;
+                    Assert.GreaterOrEqual(world.xMin, previousRight - 0.01f, label + " options are side by side and do not overlap");
+                    if (i > 0)
+                        Assert.AreEqual(top, world.yMax, 0.5f, label + " the options share their top");
+                    top = world.yMax;
+                    previousRight = world.xMax;
                 }
 
                 var toggle = MapManagementLayout.HitRect(view.DemoToggleRect, scale);

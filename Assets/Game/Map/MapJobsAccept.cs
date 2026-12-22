@@ -159,6 +159,13 @@ namespace LogistiCore.Map
             routeId = routeId ?? "";
             if (_inFlight)
                 return false;
+            // Görev 8: after ROUTE_NOT_AVAILABLE nothing is sent until the player picks a route again. The button
+            // still takes the tap (owner feedback 2: no grey button that swallows it) and says the road changed again.
+            if (MapDispatch.AwaitingPick(contractId))
+            {
+                Fail(MapDispatch.RouteNotAvailable, OpsContent.RouteRoadChanged);
+                return false;
+            }
             if (string.IsNullOrEmpty(_uid) || _session == null)
             {
                 Fail("UNAUTHENTICATED", OpsContent.JobsAcceptUnauthenticated);
@@ -258,6 +265,14 @@ namespace LogistiCore.Map
                     _detailsCode = outcome.DetailsCode;
                     Notify();
                     MapJobsContractsRead.RequestTrustedRefresh();
+                    return;
+                }
+
+                if (outcome.DetailsCode == MapDispatch.RouteNotAvailable)
+                {
+                    // An event changed while the player chose: read the options again, say so, send nothing more.
+                    Fail(outcome.DetailsCode, OpsContent.RouteRoadChanged);
+                    MapDispatch.RouteGone(contractId);
                     return;
                 }
 

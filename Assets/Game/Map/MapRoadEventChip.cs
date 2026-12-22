@@ -1,4 +1,5 @@
 using LogistiCore.Localization;
+using LogistiCore.Backend;
 using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -7,8 +8,10 @@ using UnityEngine.UI;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// The short chip of a tapped road event icon (owner feedback on İ4): the event's icon, its localized name and
-    /// the extra time from the getMyRoadEvents DTO, e.g. "Yol çalışması · +25 dk". It shows above the icon for
+    /// The short chip of a tapped road event icon (owner feedback on İ4, İ10 place names): where it is, the event's
+    /// localized name and the extra time from the getMyRoadEvents DTO, e.g. "Bolu Dağı · Kar · +1 sa 30 dk". The place
+    /// is the DTO's <c>placeKey</c> named from the Map table, or, without one, the corridor's end cities ("Düzce –
+    /// Bolu"); a clear road shows the time it saves ("… · Yol bomboş · −12 dk") in cyan. It shows above the icon for
     /// <see cref="ShowSeconds"/>, follows it while the map moves and fades out. Display only: nothing is computed and
     /// nothing is sent. Built like <see cref="MapLockedHint"/> on the map canvas in play mode; the copy is built on
     /// the tap, a frame only fades and places the chip, so it allocates nothing.
@@ -23,6 +26,9 @@ namespace LogistiCore.Map
         /// <summary>Screen pixels (1080p) the chip sits above the icon's centre, clear of the icon.</summary>
         public const float LiftPixels = 34f;
 
+        /// <summary>Between the two end cities of an unnamed corridor: "Düzce – Bolu".</summary>
+        public const string EndsSeparator = " – ";
+
         static MapRoadEventChip _current;
 
         Camera _camera;
@@ -30,6 +36,10 @@ namespace LogistiCore.Map
         Canvas _canvas;
         RectTransform _chip;
         Image _icon;
+        LayoutElement _iconSize;
+        Image _background;
+        HorizontalLayoutGroup _layout;
+        int _fontSize;
         Text _text;
         CanvasGroup _group;
         float _left;
@@ -40,6 +50,20 @@ namespace LogistiCore.Map
         internal Sprite IconSprite => _icon != null ? _icon.sprite : null;
         internal float Alpha => _group != null ? _group.alpha : 0f;
         internal RectTransform ChipRect => _chip;
+
+        /// <summary>The map scene's chip (set on create, so Edit mode tests have it too).</summary>
+        internal static MapRoadEventChip Current => _current;
+
+        /// <summary>
+        /// The screen rectangle the open chip of <paramref name="scene"/> covers, for the map's city, sea and country
+        /// names to keep out of (owner, 20 Dec: no readable map text under a chip); false when no chip shows.
+        /// </summary>
+        internal static bool TryCovered(Scene scene, Vector2 cameraCenter, float orthographicSize, float width, float height, out Rect rect)
+        {
+            rect = default;
+            var chip = _current;
+            return chip != null && chip.gameObject.scene == scene && chip.TryScreenRect(cameraCenter, orthographicSize, width, height, out rect);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetHook()
@@ -105,6 +129,7 @@ namespace LogistiCore.Map
                 chip = item.AddComponent<MapRoadEventChip>();
             chip._camera = camera;
             chip.Build();
+            _current = chip;
             return chip;
         }
 
@@ -127,32 +152,138 @@ namespace LogistiCore.Map
             var index = layer.HitAt(screen, cameraCenter, orthographicSize, width, height);
             if (index < 0)
                 return false;
-            Show(layer.TypeAt(index), layer.MinutesAt(index), layer.PositionAt(index));
+            Show(layer.TypeAt(index), layer.ExtraMsAt(index), layer.PlaceKeyAt(index), layer.EdgeAt(index), layer.PositionAt(index));
             return true;
         }
 
-        /// <summary>The chip's copy: the event's localized name and "+" the DTO's extra time (name only without one).</summary>
-        public static string Copy(MapRoadEventType type, int extraMinutes)
+        /// <summary>The chip's copy without a place: the event's localized name and the server's real-time extra.</summary>
+        public static string Copy(MapRoadEventType type, long extraMs)
         {
-            var name = Line(MapDispatchCopy.EventKey(type));
-            var extra = MapDispatchCopy.Minutes(extraMinutes, LocaleService.CurrentCulture);
-            if (extraMinutes <= 0 || extra.Length == 0)
-                return name;
-            return MapDispatchCopy.Format(Line(OpsContent.RoadEventChip), name, extra, LocaleService.CurrentCulture);
+            return Copy(type, extraMs, "", "");
         }
 
-        internal void Show(MapRoadEventType type, int extraMinutes, Vector3 world)
+        /// <summary>
+        /// The chip's copy: the place (<see cref="Place"/>), the event's localized name and "+" the server's real-time
+        /// extra (<paramref name="extraMs"/>, through the route duration's formatter), or "−" the time a clear road saves
+        /// (negative ms). Owner, 21 Dec (Görev 8): never drive minutes; without the server's ms (or 0), place and name only.
+        /// </summary>
+        public static string Copy(MapRoadEventType type, long extraMs, string placeKey, string edgeId)
+        {
+            var culture = LocaleService.CurrentCulture;
+            var name = MapDispatchCopy.Join(Place(placeKey, edgeId), Line(MapDispatchCopy.EventKey(type)));
+            if (extraMs == 0 || extraMs == ClientRouteDelay.NoExtraMs)
+                return name;
+            var earlier = extraMs < 0;
+            var extra = MapDispatchCopy.Duration(earlier ? -extraMs : extraMs, culture);
+            if (extra.Length == 0)
+                return name;
+            return MapDispatchCopy.Format(Line(earlier ? OpsContent.RoadEventChipEarlier : OpsContent.RoadEventChip), name, extra, culture);
+        }
+
+        /// <summary>
+        /// The job card's event badge (owner, 21 Dec): where the event is and the real-time extra, "Aksaray – Nevşehir ·
+        /// +27sn", or what a clear road saves, "Ankara – Aksaray · −12sn". The badge's icon names the event, so its
+        /// name is written only for an event without a place. The time is the server's <paramref name="extraMs"/>
+        /// through the route duration's formatter; without it (or 0) the place alone.
+        /// </summary>
+        public static string PlaceCopy(MapRoadEventType type, long extraMs, string placeKey, string edgeId)
+        {
+            var culture = LocaleService.CurrentCulture;
+            var where = Place(placeKey, edgeId);
+            if (where.Length == 0)
+                where = Line(MapDispatchCopy.EventKey(type));
+            if (extraMs == 0 || extraMs == ClientRouteDelay.NoExtraMs)
+                return where;
+            var earlier = extraMs < 0;
+            var extra = MapDispatchCopy.Duration(earlier ? -extraMs : extraMs, culture);
+            if (extra.Length == 0)
+                return where;
+            return MapDispatchCopy.Format(Line(earlier ? OpsContent.RoadEventChipEarlier : OpsContent.RoadEventChip), where, extra, culture);
+        }
+
+        /// <summary>
+        /// Where an event is: the place name of <paramref name="placeKey"/> from the Map table, else the end cities of
+        /// <paramref name="edgeId"/> ("Düzce – Bolu"; a junction end from the Ops table); empty for an unknown edge.
+        /// </summary>
+        public static string Place(string placeKey, string edgeId)
+        {
+            var place = MapDispatchCard.MapLine(placeKey);
+            if (place.Length > 0)
+                return place;
+            if (string.IsNullOrEmpty(edgeId) || !MapRoadNetwork.TryGetEdge(edgeId, out var edge))
+                return "";
+            var a = MapDispatchCard.NodeName(edge.A);
+            var b = MapDispatchCard.NodeName(edge.B);
+            if (a.Length == 0)
+                return b;
+            return b.Length == 0 ? a : a + EndsSeparator + b;
+        }
+
+        internal void Show(MapRoadEventType type, long extraMs, Vector3 world)
+        {
+            Show(type, extraMs, "", "", world);
+        }
+
+        internal void Show(MapRoadEventType type, long extraMs, string placeKey, string edgeId, Vector3 world)
         {
             Build();
             _world = world;
-            _text.text = Copy(type, extraMinutes);
+            _text.text = Copy(type, extraMs, placeKey, edgeId);
+            var tone = MapDispatchCopy.EventTone(type);
             _icon.sprite = UiIcons.Get(MapDispatchCopy.EventIcon(type));
+            _icon.color = tone;
+            Fit();
             _left = ShowSeconds;
             _group.alpha = 1f;
             if (!_chip.gameObject.activeSelf)
                 _chip.gameObject.SetActive(true);
+            // Its size now, not at the next layout pass: the names keep out of it from this frame (on a tap only).
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_chip);
             Follow(Screen.width, Screen.height);
         }
+
+        /// <summary>
+        /// The chip's screen rectangle (pixels, the map names' screen maths) while it shows, for the camera at
+        /// <paramref name="cameraCenter"/> and <paramref name="orthographicSize"/>; false when it is hidden. No allocation.
+        /// </summary>
+        internal bool TryScreenRect(Vector2 cameraCenter, float orthographicSize, float width, float height, out Rect rect)
+        {
+            rect = default;
+            if (!Showing || width < 1f || height < 1f)
+                return false;
+            var units = MapMarkerLod.UnitsPerPixel(orthographicSize, height);
+            var at = MapMarkerLod.ToScreen(new Vector2(_world.x, _world.y), cameraCenter, units, width, height);
+            var scale = _canvas != null ? _canvas.scaleFactor : 1f;
+            var size = _chip.rect.size * scale;
+            if (size.x <= 0f || size.y <= 0f)
+                return false;
+            var pivot = _chip.pivot;
+            var lift = LiftPixels * height / 1080f;
+            rect = new Rect(at.x - size.x * pivot.x, at.y + lift - size.y * pivot.y, size.x, size.y);
+            return true;
+        }
+
+        /// <summary>
+        /// The chip's text reads like the map's city names at every screen (about 14 screen pixels, the same canvas
+        /// size rule); the icon and padding follow it. Set on a tap, never per frame.
+        /// </summary>
+        void Fit()
+        {
+            if (_canvas == null && _root != null)
+                _canvas = _root.GetComponentInParent<Canvas>();
+            var size = MapMarkerLayer.LabelFontSize(_canvas != null ? _canvas.scaleFactor : 1f, false);
+            if (size == _fontSize)
+                return;
+            _fontSize = size;
+            _text.fontSize = size;
+            _iconSize.preferredWidth = size * 1.1f;
+            _iconSize.preferredHeight = size * 1.1f;
+            _layout.padding = new RectOffset(Mathf.RoundToInt(size * 0.6f), Mathf.RoundToInt(size * 0.75f), Mathf.RoundToInt(size * 0.3f), Mathf.RoundToInt(size * 0.3f));
+            _layout.spacing = size * 0.4f;
+            UiShapes.Round(_background, UiShapes.Fill(), size * 0.5f);
+        }
+
+        internal int FontSize => _text != null ? _text.fontSize : 0;
 
         void OnEnable()
         {
@@ -222,15 +353,15 @@ namespace LogistiCore.Map
             _chip.anchorMax = new Vector2(0.5f, 0.5f);
             _chip.pivot = new Vector2(0.5f, 0f);
             var background = chip.GetComponent<Image>();
-            background.color = MapHudPalette.Chip;
+            // Serin cam: the dark glass of the map's chips; the event's tone is on its icon only.
+            background.color = MapHudPalette.Glass;
+            _background = background;
             background.raycastTarget = false;
-            var outline = chip.AddComponent<Outline>();
-            outline.effectColor = MapDispatchCopy.EventColor;
-            outline.effectDistance = new Vector2(1f, -1f);
             _group = chip.GetComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
             _group.interactable = false;
             var layout = chip.GetComponent<HorizontalLayoutGroup>();
+            _layout = layout;
             layout.padding = new RectOffset(10, 12, 5, 5);
             layout.spacing = 6f;
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -247,10 +378,11 @@ namespace LogistiCore.Map
             icon.transform.SetParent(chip.transform, false);
             _icon = icon.GetComponent<Image>();
             _icon.sprite = UiIcons.Get(UiIcons.RoadEvent);
-            _icon.color = MapDispatchCopy.EventColor;
+            _icon.color = MapHudPalette.Warn;
             _icon.preserveAspect = true;
             _icon.raycastTarget = false;
             var iconSize = icon.GetComponent<LayoutElement>();
+            _iconSize = iconSize;
             iconSize.preferredWidth = 18f;
             iconSize.preferredHeight = 18f;
 
@@ -258,9 +390,9 @@ namespace LogistiCore.Map
             label.hideFlags = HideFlags.DontSave;
             label.transform.SetParent(chip.transform, false);
             _text = label.GetComponent<Text>();
-            _text.font = ShellWidgets.Builtin();
+            _text.font = UiFonts.SemiBold;
             _text.fontSize = 16;
-            _text.fontStyle = FontStyle.Bold;
+            _text.fontStyle = FontStyle.Normal;
             _text.color = MapHudPalette.Text;
             _text.alignment = TextAnchor.MiddleLeft;
             _text.raycastTarget = false;
