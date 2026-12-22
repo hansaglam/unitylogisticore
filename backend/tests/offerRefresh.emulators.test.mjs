@@ -39,7 +39,8 @@ test('offers: real emulator first setup builds the pool after selectHeadquarters
     if (!(await db.doc(`v2ContractCatalog/${NEW_OFFER_CONTRACT_VERSION}`).get()).exists) {
       t.skip('the dev world is not seeded on this emulator (npm run seed:emulator)'); return;
     }
-    if (EPOCH - (tick() % EPOCH) < 60000) offset = EPOCH - (tick() % EPOCH) + 1000;
+    // At least 6 minutes before the epoch ends: a pool built in the last 5 minutes lasts the next epoch ("Geç kurulan havuz uzar").
+    if (EPOCH - (tick() % EPOCH) < 360000) offset = EPOCH - (tick() % EPOCH) + 1000;
     await initializeIdentity(db, auth, { protocolVersion: 1 });
     await createCompanyCommand(db, auth, req('company', { name: 'Offer Refresh' }));
     await initializeCompanyEconomyCommand(db, auth, req('economy'));
@@ -72,6 +73,43 @@ test('offers: real emulator first setup builds the pool after selectHeadquarters
     });
   } finally {
     for (const ref of cleanup) await db.recursiveDelete(ref);
+    await db.terminate(); if (previous === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previous;
+  }
+});
+
+test('offers: real emulator, a pool built with 4:59 left lasts the next epoch, where eight concurrent reads build nothing',
+  { timeout: 120000 }, async t => {
+  const previous = process.env.FUNCTIONS_EMULATOR; process.env.FUNCTIONS_EMULATOR = 'true';
+  const db = createLocalFirestore();
+  const uid = `synthetic-offer-refresh-${randomUUID()}`, auth = { uid }, co = companyIdForUid(uid);
+  // The trusted clock is moved to 4:59 before the end of the current epoch (CONTRACT_CONTRACT "Geç kurulan havuz uzar").
+  const e = Math.floor(Date.now() / EPOCH) + 1;
+  let offset = (e + 1) * EPOCH - 299000 - Date.now();
+  const tick = () => Date.now() + offset;
+  const pools = async () => (await db.collection(`v2Companies/${co}/contractPools`).get()).docs.map(d => d.id).sort();
+  try {
+    if (!(await db.doc(`v2ContractCatalog/${NEW_OFFER_CONTRACT_VERSION}`).get()).exists) {
+      t.skip('the dev world is not seeded on this emulator (npm run seed:emulator)'); return;
+    }
+    await initializeIdentity(db, auth, { protocolVersion: 1 });
+    await createCompanyCommand(db, auth, req('company', { name: 'Gec Kargo' }));
+    await initializeCompanyEconomyCommand(db, auth, req('economy'));
+    await provisionCompanyStarterFleetCommand(db, auth, req('fleet'));
+    await F.provisionCompanyStarterFacilityCommand(db, auth, req('facility'), tick);
+    await C.selectHeadquartersCommand(db, auth, req('hq', { cityId: 'tr-01-adana' }), tick);
+    assert.deepEqual(await pools(), [`epoch_${e}`]);
+    assert.equal((await db.doc(`v2Companies/${co}/contractPools/epoch_${e}`).get()).data().offerTtlMs, 2 * EPOCH);
+    offset += 5 * 60000; // e+1, about 0:01 in
+    const results = await Promise.allSettled(Array.from({ length: 8 }, () => readMyContracts(db, auth, { protocolVersion: 1 }, tick)));
+    assert.ok(results.every(r => r.status === 'fulfilled'));
+    for (const r of results) {
+      const open = r.value.result.items.filter(i => i.status === 'offered' && !i.expired);
+      assert.equal(open.length, 5);
+      assert.ok(open.every(i => Date.parse(i.expiresAt) === (e + 2) * EPOCH));
+    }
+    assert.deepEqual(await pools(), [`epoch_${e}`], 'no second pool in the next epoch');
+  } finally {
+    for (const ref of [db.doc(`v2Players/${uid}`), db.doc(`v2Companies/${co}`)]) await db.recursiveDelete(ref);
     await db.terminate(); if (previous === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = previous;
   }
 });
