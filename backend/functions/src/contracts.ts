@@ -25,6 +25,7 @@ import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel"
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
 import type { CostCatalog } from "./operatingCosts";
 import { eventsOnRoute, optionFor, optionTerms } from "./routePlanModel";
+import { ensureContractOffers } from "./offerRefresh";
 
 /** İ2: the pinned road network the catalog names, checked against the source copy (reads only). */
 async function roadContext(tx: Transaction, db: Firestore, config: RoadContractConfig, companyId: string, epoch: number,
@@ -169,6 +170,9 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
 }
 export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
   assertLocalEnvironment(process.env,true);const uid=requireUid(auth);const page=pageRequest(data);
+  // CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi": the first page lets the server build this epoch's pool first
+  // (its own write transactions; never fails the read). The read below stays a read-only transaction.
+  if(page.after===null) await ensureContractOffers(db,uid,clock);
   try {
     const result=await db.runTransaction(async tx=>{
       const state=await readFoundation(tx,db,uid);if(!state.companyData) invalid();

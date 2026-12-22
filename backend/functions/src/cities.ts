@@ -10,6 +10,8 @@ import { assertLocalEnvironment } from "./localEnvironment";
 import { CompanyState } from "./logisticsContext";
 import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, levelAllowsUnlock, startCityIds } from "./cityUnlockModel";
 import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
+import { ServerClock, serverClock } from "./contractModel";
+import { ensureContractOffers } from "./offerRefresh";
 import { CityAccess } from "./roadContractModel";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
@@ -81,9 +83,10 @@ export function validateSelectHeadquartersPayload(payload: unknown): { cityId: s
 
 /** selectHeadquarters (§6a): once per player, any of the 81 cities, free. The facility moves with it logically
  * (its city becomes the HQ: ramps, cold room, staff and queue stay in their documents). */
-export function selectHeadquartersCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown) {
+export async function selectHeadquartersCommand(db: Firestore, auth: { uid: string } | undefined, data: unknown,
+  clock: ServerClock = serverClock) {
   const attempts = new WeakMap<Transaction, { state: CompanyState; exists: boolean }>();
-  return executeCommand(db, auth, data, {
+  const out = await executeCommand(db, auth, data, {
     name: "selectHeadquarters",
     validate: validateSelectHeadquartersPayload,
     async resolveCompany(tx, uid) {
@@ -105,6 +108,10 @@ export function selectHeadquartersCommand(db: Firestore, auth: { uid: string } |
         openCityCount: openCityIds({ headquartersCityId: payload.cityId, freeNeighbourCityIds: free, unlockedCityIds: [] }, network).size };
     },
   });
+  // CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi" (owner decision 1, 22 Dec): the HQ is the last first-setup step, so the
+  // first offer pool is built here, after the command committed; it never changes the result.
+  await ensureContractOffers(db, auth!.uid, clock);
+  return out;
 }
 
 /** unlockCity (§6b). Financial: BACKEND-03 receipt idempotency, never retried by the client. */
