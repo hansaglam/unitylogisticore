@@ -187,7 +187,7 @@ Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal schedul
 1. Şirket ve ekonomi hazır (`initializeCompanyEconomy`).
 2. Başlangıç filosu hazır (`provisionCompanyStarterFleet`). Teklifler aday araç olarak `starter_truck` ve `starter_driver`'ı ister.
 3. **Merkez seçilmiş** (`state/cities`, CITY_UNLOCK_CONTRACT §6a). Teklifler yalnız açık şehirler arasında olur: çıkış ve varış açık şehirlerdendir (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar), kademe yedeği en yakın açık şehirdir ve açık küme terms'e pinlenir (§8). Merkezi olmayan oyuncuya otomatik teklif üretilmez (§8 merkezsiz teklifleri 81 ile sınırsız bırakır; bunu otomatik yapmamak için). İstemci ilk açılışta merkez seçtirir (Ş9).
-4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz.
+4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz. İstisna: önceki epoch'un havuzu geç kurulduğu için uzamışsa (aşağıda "Geç kurulan havuz uzar") bu epoch'ta havuz kurulmaz.
 
 Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (bugün `lc_dev_contract_v9`, `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
 
@@ -201,6 +201,16 @@ Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (bugün `lc_dev_contract_v
 Merkez başka bir sırayla seçildiyse (filo veya tesisten önce), ilk `getMyContracts` okuması üretimi yapar.
 
 Merkezli oyuncunun havuzu CITY_UNLOCK_CONTRACT §8a'ya göre kurulur (22 Aralık, seçenek B): 5 tekliften 3'ü merkezden çıkar (depo bonusu bunlara), 2'si açık şehirler arasındadır; ilk sevkiyat bonusu bekleyen şehirlere her havuzda merkezden iş gelir (en çok iki şehir, fazlası epoch ile döner). 81 merkez için simülasyon: `docs/backend/teklif-merkez-simulasyonu.md`.
+
+### Geç kurulan havuz uzar (22 Aralık sahip kararı)
+
+Kısa ömürlü teklif olmasın diye: sunucunun kendi üretimi (`ensureContractOffers`; kurulumda ve okumada) epoch'un bitmesine **5 dakikadan az** kala havuz kurarsa, o havuzun teklifleri **bir sonraki epoch'un sonuna kadar** geçerlidir.
+
+- Kalan süre = `(epoch + 1) × 20 dk − şimdi` (sunucu saati, üretim transaction'ındaki saat). Kalan < 300000 ms ise havuz uzar: marker `offerTtlMs = 2 × epochDurationMs` (2400000), her teklif `expiresAt = (epoch + 2) × 20 dk`. Kalan tam 5 dk ya da fazlaysa (epoch başı dahil) havuz bugünkü gibidir (`offerTtlMs = epochDurationMs`). Sınır örnekleri: epoch'un 15:00'inde (kalan tam 5:00) uzamaz; 15:01'inde (kalan 4:59) uzar.
+- Kural `expiresAt = epoch × epochDurationMs + offerTtlMs` aynen kalır; havuz okuması `offerTtlMs`'yi en çok `2 × epochDurationMs` kabul eder. Teklifin kendisi (terms, slot, epoch) değişmez; yalnız bitiş zamanı uzar.
+- **Bir sonraki epoch'ta ikinci havuz yok.** Uzamış havuz iki epoch'luk tek havuzdur: en çok 5 teklif ve 5 kabul (`maxAcceptedPerEpoch`). Sonraki epoch'ta ön kontrol önceki epoch'un marker'ını da okur ve uzamışsa üretmez. Yarışa karşı üretim transaction'ı iki yönlü okur: her havuz önceki epoch'un marker'ını okur ve o uzamışsa FAILED_PRECONDITION verir (geliştirici komutu dahil); uzayacak havuz sonraki epoch'un marker'ını okur ve varsa kurulmaz. Okunan belgeler transaction'da kilitlendiği için ikisi birlikte commit edemez. Yeni havuz `epoch + 2`'de kurulur.
+- Hız sınırı korunur: epoch başına en çok bir havuz; uzamış havuz iki epoch'a bir havuz sayılır.
+- Geliştirici komutu (`generateCompanyContractOffers`) ve `seed:emulator-offers` uzatmaz (seed zaten epoch'ta 5 dakikadan az kaldıysa sonraki epoch'u bekler); yalnız önceki epoch'un uzamış havuzu varken kurmaz.
 
 ### Okuma–komut ayrımı
 
