@@ -130,6 +130,39 @@ namespace LogistiCore.Tests
             Assert.IsTrue(AppFirstRun.HoldsMapTaps(FirstRunStep.WaitSignIn, false, false), "no city selected meanwhile");
         }
 
+        /// <summary>
+        /// A sign-in slower than the bound: the guide comes, then the session lands and there is no company. The name
+        /// screen never opens over the guide, and comes as soon as the guide closes; then setup, the headquarters.
+        /// (AppMoments marks the guide checked once it opened, so GuideDue is false after it.)
+        /// </summary>
+        [Test]
+        public void ASessionAfterTheGuide_WithoutACompany_TheNameComesWhenTheGuideCloses()
+        {
+            var facts = Map();
+            facts.SignInPending = true;
+            facts.SignInHeldSeconds = AppFirstRun.SignInHoldSeconds;
+            Assert.AreEqual(FirstRunStep.Guide, AppFirstRun.Next(facts), "past the bound the guide opens");
+
+            // The session reaches setup while the guide is open: no company, the name is due.
+            facts.SignInPending = false;
+            facts.CompanyDue = true;
+            facts.HeadquartersDue = true;
+            facts.OverlayOpen = true;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts), "nothing over the open guide");
+
+            facts.OverlayOpen = false;
+            facts.GuideDue = false;
+            Assert.AreEqual(FirstRunStep.Company, AppFirstRun.Next(facts), "the guide closed: the name screen");
+
+            facts.CompanyDue = false;
+            facts.SetupPending = true;
+            Assert.AreEqual(FirstRunStep.WaitSetup, AppFirstRun.Next(facts), "the company is being set up");
+            facts.SetupPending = false;
+            Assert.AreEqual(FirstRunStep.Headquarters, AppFirstRun.Next(facts), "then the headquarters");
+            facts.HeadquartersDue = false;
+            Assert.AreEqual(FirstRunStep.None, AppFirstRun.Next(facts), "the guide is not shown twice");
+        }
+
         [Test]
         public void SignInPending_UntilFirstSetupHasTheSession()
         {
