@@ -8,20 +8,20 @@ Sahibin 22 Aralık kararı, seçenek B ([CITY_UNLOCK_CONTRACT §8a](../api-contr
 - Her il için yeni bir oyuncu: istemcinin ilk kurulum zinciri (şirket, ekonomi, başlangıç filosu, tesis, merkez seçimi). Açık şehirler: 8 başlangıç şehri + merkez + 2 ücretsiz komşu. Hiç teslimat yok, yani iki komşu da "bekleyen" şehir.
 - 24 havuz (8 saat): ilki `selectHeadquarters`'tan hemen sonra, sonrakiler her epoch'ta `getMyContracts`'ın ilk sayfasıyla.
 - Kazanç = teklifteki net talep (`settlement.netReward`, gider düşülmüş) + depo bonusu (`warehouse.bonus`; tesis 2 rampa, soğuk oda yok), LGC. Başlangıç filosu bütün şablonları karşılar (seviye 1, römork gerekmez), yani 5 teklifin hepsi kabul edilebilir.
-- Aynı fonksiyonu `tests/offerHeadquarters.unit.test.mjs` 3 havuzla çalıştırır ve tabanları doğrular: her yenilemede 5 teklif, uçların hepsi açık, merkezden 3 iş (aşağıdaki 5 il için 2), yeni şehir güvencesi her havuzda tutuyor, merkez slotu bandının dışına düşmüyor, teklif başına en az 300 LGC, yenileme başına en az 7.000 LGC.
+- Aynı fonksiyonu `tests/offerHeadquarters.unit.test.mjs` 3 havuzla çalıştırır ve tabanları doğrular: her yenilemede 5 teklif, uçların hepsi açık, merkezden 3 iş (81 ilin hepsinde), yeni şehir güvencesi her havuzda tutuyor, merkez slotu bandının dışına düşmüyor, teklif başına en az 300 LGC, yenileme başına en az 7.000 LGC.
 
 ## Özet
 
 - **Boş ya da zayıf liste yok.** 81 merkezin hepsinde her yenilemede 5 teklif var, hepsi açık şehirler arasında; yeni şehir güvencesi her havuzda tutuyor.
 - **900 km bandı hiçbir merkezde sınır değil:** her ilin 400–900 km'de açık bir başlangıç şehri var; merkezden en uzun iş 561–898 km.
-- **Yenileme başına en düşük kazanç** 8.590 LGC (Adana), ortanca 10.972, en yüksek 14.215 LGC (Çanakkale). Ankara merkez 9.432 LGC; uzak doğu illeri (Van 13.133, Şırnak 13.035) daha yüksek, çünkü komşulara giden güvence işleri daha uzun.
+- **Yenileme başına en düşük kazanç** 8.590 LGC (Adana), ortanca 10.947, en yüksek 14.215 LGC (Çanakkale). Ankara merkez 9.432 LGC; uzak doğu illeri (Van 13.133, Şırnak 13.035) daha yüksek, çünkü komşulara giden güvence işleri daha uzun.
 - **Teklif başına** en düşük 348 LGC (Bolu ↔ Düzce, ~45 km güvence işi), en yüksek 7.738 LGC (Bingöl).
-- **Merkezden 2 iş olan 5 il:** Burdur, Isparta, İzmir, Kocaeli, Sakarya. Merkezle ücretsiz komşusu arası çok kısa (28–68 km) ve o mesafede kabul edilen rota seçeneği yok; §8a'ya göre güvence işi komşuya en yakın diğer açık şehirden çıkar (ör. Kocaeli için Yalova → Sakarya 119 km). Güvence tutar, o havuzda merkezden 2 iş olur.
+- **Her merkezden 3 iş (22 Aralık, `city_unlock_v3`).** Burdur, Isparta, İzmir, Kocaeli ve Sakarya'da merkezle bir ücretsiz komşusu arasındaki sürüş süresi (24–36 dk) katalogdaki en kısa teslimat süresinin (30 sn = 37,5 sürüş dk) altında; o rota teklif edilemez. Eskiden (v2) bu güvence işi bir merkez slotunu başka çıkışla alıyordu ve merkezden 2 iş kalıyordu. Şimdi güvence işi bir çeşitlilik slotuna geçer (ör. Kocaeli için Yalova → Sakarya 119 km, slot 3), merkez slotu normal merkez işi olur. Diğer 76 merkezin 24 havuzu bayt bayt aynı kaldı (önce/sonra karşılaştırması). Bu 5 ilde yenileme başına en düşük kazanç en çok ~770 LGC düştü (Kocaeli 9.732 → 8.965), çünkü yerinden edilen çeşitlilik işi genelde daha uzundu. İzmir ve Isparta'da merkezin yakın işi bazen güvence işiyle aynı varışa gider (ör. İzmir → Aydın iki kez).
 
 ## Zayıf noktalar ve öneriler (karar sahibin)
 
 1. **Çok kısa güvence işleri** (Bolu–Düzce 348 LGC, Ordu–Giresun 528 LGC): yeni oyuncunun ilk işleri az kazandırır. Öneri: güvence işine bir taban ücret (ör. 1.000 LGC) ya da km tabanı (ör. en az 80 km'lik ödeme). Öneri **reddedildi (22 Aralık): ilk sevkiyat bonusu zaten ekleniyor, kısa işe taban dakika başı kazancı bozar.** Kod değişmedi.
-2. **Merkezden 2 iş olan 5 il:** kabul edilebilir (güvence yine tutuyor). İstenirse kısa çiftlere tek rotalı işe izin veren ayrı bir güvence kuralı eklenebilir.
+2. **Merkezden 2 iş olan 5 il:** çözüldü (22 Aralık, `city_unlock_v3`; yukarıda "Her merkezden 3 iş").
 3. İki "her yerden" slotu (3, 4) bilinçli olarak merkezden bağımsızdır: batıdaki yoğun başlangıç şehirleri arasında (Bursa, İstanbul, İzmir) iş verir. Bu oyuncuya uzak bir pazar gösterir ama depo bonusu almaz.
 
 ## Tablo (24 havuz, yeni oyuncu)
@@ -44,7 +44,7 @@ Sütunlar: ücretsiz komşular; yenileme başına en az teklif; merkezden çıka
 | tr-12-bingol | tr-49-mus, tr-23-elazig | 5 | 3 | 897 | 1,200–7,738 | 10,362 | 0 (0) |  |  |
 | tr-13-bitlis | tr-56-siirt, tr-49-mus | 5 | 3 | 790 | 818–6,142 | 11,926 | 0 (0) |  |  |
 | tr-14-bolu | tr-81-duzce, tr-54-sakarya | 5 | 3 | 821 | 348–6,992 | 10,045 | 0 (0) |  |  |
-| tr-15-burdur | tr-32-isparta, tr-20-denizli | 5 | 2 | 621 | 1,089–5,747 | 11,097 | 0 (0) | tr-07-antalya → tr-32-isparta (143 km) |  |
+| tr-15-burdur | tr-32-isparta, tr-20-denizli | 5 | 3 | 621 | 1,252–5,747 | 10,331 | 0 (0) | tr-07-antalya → tr-32-isparta (143 km) |  |
 | tr-16-bursa | tr-77-yalova, tr-11-bilecik | 5 | 3 | 876 | 712–6,609 | 11,660 | 0 (0) |  |  |
 | tr-17-canakkale | tr-59-tekirdag, tr-10-balikesir | 5 | 3 | 757 | 1,196–6,344 | 14,215 | 0 (0) |  |  |
 | tr-18-cankiri | tr-37-kastamonu, tr-19-corum | 5 | 3 | 778 | 1,067–6,628 | 11,095 | 0 (0) |  |  |
@@ -61,16 +61,16 @@ Sütunlar: ücretsiz komşular; yenileme başına en az teklif; merkezden çıka
 | tr-29-gumushane | tr-69-bayburt, tr-24-erzincan | 5 | 3 | 865 | 773–7,220 | 10,081 | 0 (0) |  |  |
 | tr-30-hakkari | tr-73-sirnak, tr-65-van | 5 | 3 | 893 | 1,200–7,221 | 12,316 | 0 (0) |  |  |
 | tr-31-hatay | tr-80-osmaniye, tr-27-gaziantep | 5 | 3 | 731 | 987–6,309 | 11,430 | 0 (0) |  |  |
-| tr-32-isparta | tr-15-burdur, tr-03-afyonkarahisar | 5 | 2 | 649 | 1,089–5,747 | 10,564 | 0 (0) | tr-07-antalya → tr-15-burdur (115 km) |  |
+| tr-32-isparta | tr-15-burdur, tr-03-afyonkarahisar | 5 | 3 | 649 | 1,089–5,747 | 10,564 | 0 (0) | tr-07-antalya → tr-15-burdur (115 km) |  |
 | tr-33-mersin | tr-80-osmaniye, tr-51-nigde | 5 | 3 | 824 | 823–7,025 | 11,676 | 0 (0) |  |  |
 | tr-34-istanbul | tr-77-yalova, tr-41-kocaeli | 5 | 3 | 715 | 774–5,892 | 9,037 | 0 (0) |  |  |
-| tr-35-izmir | tr-45-manisa, tr-09-aydin | 5 | 2 | 646 | 849–6,451 | 9,289 | 0 (0) | tr-09-aydin → tr-45-manisa (147 km) |  |
+| tr-35-izmir | tr-45-manisa, tr-09-aydin | 5 | 3 | 646 | 849–6,451 | 9,054 | 0 (0) | tr-09-aydin → tr-45-manisa (147 km) |  |
 | tr-36-kars | tr-75-ardahan, tr-76-igdir | 5 | 3 | 650 | 924–5,747 | 11,853 | 0 (0) |  |  |
 | tr-37-kastamonu | tr-18-cankiri, tr-78-karabuk | 5 | 3 | 880 | 1,067–7,476 | 10,232 | 0 (0) |  |  |
 | tr-38-kayseri | tr-50-nevsehir, tr-51-nigde | 5 | 3 | 833 | 875–6,404 | 12,016 | 0 (0) |  |  |
 | tr-39-kirklareli | tr-22-edirne, tr-59-tekirdag | 5 | 3 | 735 | 698–5,747 | 9,113 | 0 (0) |  |  |
 | tr-40-kirsehir | tr-50-nevsehir, tr-71-kirikkale | 5 | 3 | 834 | 950–7,199 | 11,024 | 0 (0) |  |  |
-| tr-41-kocaeli | tr-54-sakarya, tr-77-yalova | 5 | 2 | 854 | 674–5,747 | 9,732 | 0 (0) | tr-77-yalova → tr-54-sakarya (119 km) |  |
+| tr-41-kocaeli | tr-54-sakarya, tr-77-yalova | 5 | 3 | 854 | 674–5,747 | 8,965 | 0 (0) | tr-77-yalova → tr-54-sakarya (119 km) |  |
 | tr-42-konya | tr-70-karaman, tr-68-aksaray | 5 | 3 | 898 | 1,200–7,642 | 11,000 | 0 (0) |  |  |
 | tr-43-kutahya | tr-26-eskisehir, tr-03-afyonkarahisar | 5 | 3 | 727 | 875–6,057 | 9,373 | 0 (0) |  |  |
 | tr-44-malatya | tr-02-adiyaman, tr-23-elazig | 5 | 3 | 649 | 896–6,418 | 10,433 | 0 (0) |  |  |
@@ -83,7 +83,7 @@ Sütunlar: ücretsiz komşular; yenileme başına en az teklif; merkezden çıka
 | tr-51-nigde | tr-50-nevsehir, tr-68-aksaray | 5 | 3 | 864 | 875–7,375 | 11,665 | 0 (0) |  |  |
 | tr-52-ordu | tr-28-giresun, tr-55-samsun | 5 | 3 | 818 | 528–6,562 | 12,736 | 0 (0) |  |  |
 | tr-53-rize | tr-08-artvin, tr-29-gumushane | 5 | 3 | 827 | 1,200–7,133 | 13,084 | 0 (0) |  |  |
-| tr-54-sakarya | tr-41-kocaeli, tr-81-duzce | 5 | 2 | 803 | 651–6,303 | 9,946 | 0 (0) | tr-34-istanbul → tr-41-kocaeli (113 km) |  |
+| tr-54-sakarya | tr-41-kocaeli, tr-81-duzce | 5 | 3 | 803 | 651–6,303 | 9,606 | 0 (0) | tr-34-istanbul → tr-41-kocaeli (113 km) |  |
 | tr-55-samsun | tr-05-amasya, tr-60-tokat | 5 | 3 | 786 | 1,052–6,343 | 11,115 | 0 (0) |  |  |
 | tr-56-siirt | tr-13-bitlis, tr-72-batman | 5 | 3 | 747 | 850–6,083 | 11,576 | 0 (0) |  |  |
 | tr-57-sinop | tr-55-samsun, tr-37-kastamonu | 5 | 3 | 865 | 1,200–7,465 | 11,913 | 0 (0) |  |  |
