@@ -4,7 +4,7 @@ import { Selection, validateSelection } from "./fleet";
 import { digest, LogisticsCatalog } from "./logisticsModel";
 import type { CostCatalog } from "./operatingCosts";
 import { makeCostQuote } from "./operatingCosts";
-import { canonicalCityId, pathByKind, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
+import { canonicalCityId, legacyCityId, pathByKind, pickForcedRoute, pickRoute, ROAD_ROUTE_KIND, ROAD_ROUTE_VERIFICATION, RoadNetwork, routeCandidates } from "./roadNetworkModel";
 import { RoadEventPolicy, requireRoadEventPolicy } from "./roadEventsModel";
 import { ChoiceParams, makeRouteChoice, MAX_REROUTES_LIMIT, MAX_ROUTE_NODES, offerablePaths, ROUTE_CHOICE_PICK_DOMAIN, ROUTE_CHOICE_POLICIES,
   RouteChoice, RouteChoicePolicy } from "./routePlanModel";
@@ -179,15 +179,32 @@ function shortestKm(network: RoadNetwork, o: string, d: string): number {
 export type RoadContext = { companyId: string; epoch: number; network: RoadNetwork; networkHash: string };
 
 /** Ş6 (CITY_UNLOCK_CONTRACT §8): the player's open cities at offer time, pinned in terms; absent without an HQ. */
-export type CityAccess = { rulesVersion: string; openCityIds: string[] };
+/** §8a (owner option B, 22 Dec): version 2 also pins the HQ (origin of the catalog's fixed-origin slots) and the new
+ * cities this pool guarantees a job into, in HQ-slot order. Version 1 offers keep the catalog origin (decision 4). */
+export type CityAccess = { rulesVersion: string; openCityIds: string[]; headquartersCityId?: string; bonusCityIds?: string[] };
 export const CITY_ACCESS_RULES = "city_unlock_v1";
+export const CITY_ACCESS_RULES_V2 = "city_unlock_v2";
 export function validateCityAccess(value: DocumentData | undefined, route: DocumentData): CityAccess {
-  exact(value, "rulesVersion,openCityIds");
+  const v2 = value?.rulesVersion === CITY_ACCESS_RULES_V2;
+  exact(value, v2 ? "rulesVersion,openCityIds,headquartersCityId,bonusCityIds" : "rulesVersion,openCityIds");
   const ids = value.openCityIds as unknown;
-  if (value.rulesVersion !== CITY_ACCESS_RULES || !Array.isArray(ids) || ids.length < 2 || ids.length > 81 ||
+  if (![CITY_ACCESS_RULES, CITY_ACCESS_RULES_V2].includes(value.rulesVersion) || !Array.isArray(ids) || ids.length < 2 || ids.length > 81 ||
       ids.some((id, i) => typeof id !== "string" || !/^tr-\d{2}-[a-z]{2,32}$/.test(id) || (i > 0 && ids[i - 1] >= id)) ||
       !ids.includes(route.originCityId) || !ids.includes(route.destinationCityId)) invalid();
-  return { rulesVersion: CITY_ACCESS_RULES, openCityIds: ids as string[] };
+  if (!v2) return { rulesVersion: CITY_ACCESS_RULES, openCityIds: ids as string[] };
+  const hq = value.headquartersCityId as unknown, bonus = value.bonusCityIds as unknown;
+  // A start city is the one whose legacy id differs (legacyCityId); bonus cities are free neighbours or bought cities.
+  if (typeof hq !== "string" || !ids.includes(hq) || !Array.isArray(bonus) || bonus.length > 2 || new Set(bonus).size !== bonus.length ||
+      bonus.some(id => typeof id !== "string" || !ids.includes(id) || id === hq || legacyCityId(id) !== id)) invalid();
+  return { rulesVersion: CITY_ACCESS_RULES_V2, openCityIds: ids as string[], headquartersCityId: hq, bonusCityIds: bonus as string[] };
+}
+
+/** §8a: which slots leave from the HQ (catalog origin is a fixed city) and which new city, if any, this slot must reach. */
+export function headquartersSlot(config: RoadContractConfig, slot: number, access: CityAccess | undefined) {
+  const template = config.templates[slot]!;
+  if (access?.rulesVersion !== CITY_ACCESS_RULES_V2 || template.originCityId === "any") return undefined;
+  const ordinal = config.templates.slice(0, slot).filter(t => t.originCityId !== "any").length;
+  return { origin: access.headquartersCityId!, bonusCityId: access.bonusCityIds![ordinal] };
 }
 
 export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: Selection, economy: EconomyConfig,
@@ -195,8 +212,11 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
   const template = config.templates[slot];
   if (!template || !road || !costs || !warehouse || road.networkHash !== config.roadNetwork.hash ||
       costs.version !== config.costCatalogVersion || digest(costs) !== config.costCatalogHash) invalid();
-  const route = pickRoute(road.network, template.originCityId, template.minKm, template.maxKm, road.companyId, road.epoch, slot,
-    choiceFilter(config, slot, road.network, costs, economy.maxXp), access ? new Set(access.openCityIds) : undefined);
+  const filter = choiceFilter(config, slot, road.network, costs, economy.maxXp), open = access ? new Set(access.openCityIds) : undefined;
+  const hq = headquartersSlot(config, slot, access);
+  const forced = hq?.bonusCityId ? pickForcedRoute(road.network, hq.origin, hq.bonusCityId, open!, filter) : undefined;
+  const route = forced ?? pickRoute(road.network, hq?.origin ?? template.originCityId, template.minKm, template.maxKm, road.companyId, road.epoch, slot,
+    filter, open);
   const reward = rewardFor(template.quantity, template.rewardPerUnitPerKmMilli, route.distanceKm, economy.maxBalance);
   if (reward < 1) invalid();
   const n = config.roadNetwork;
@@ -227,7 +247,9 @@ export function makeRoadTerms(config: RoadContractConfig, slot: number, assets: 
     candidateAssets: validateSelection(assets), configVersion: config.version, configHash: digest(config),
     logisticsVersion: config.logisticsVersion, logisticsHash: config.logisticsHash, economyVersion: config.economyVersion, economyHash: config.economyHash,
     ...(routeChoice ? { routeChoice } : {}),
-    ...(access ? { cityAccess: { rulesVersion: CITY_ACCESS_RULES, openCityIds: [...access.openCityIds] } } : {}),
+    ...(access ? { cityAccess: access.rulesVersion === CITY_ACCESS_RULES_V2
+      ? { rulesVersion: CITY_ACCESS_RULES_V2, openCityIds: [...access.openCityIds], headquartersCityId: access.headquartersCityId!, bonusCityIds: [...access.bonusCityIds!] }
+      : { rulesVersion: CITY_ACCESS_RULES, openCityIds: [...access.openCityIds] } } : {}),
   };
 }
 export type RoadTerms = ReturnType<typeof makeRoadTerms>;

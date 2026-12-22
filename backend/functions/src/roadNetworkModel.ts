@@ -269,6 +269,22 @@ export function openRouteCandidates(network: RoadNetwork, origin: string, minKm:
 
 /** Deterministic weighted pick for one pool slot: sha256({domain, companyId, epoch, slot}).
  * İ3: `filter` keeps only the pairs a route-choice catalog can offer (at least two route options), with its own domain. */
+/**
+ * CITY_UNLOCK_CONTRACT §8a new-city guarantee: a route into `destination` (no km band). The origin is `origin` when that
+ * pair is accepted, otherwise the open city nearest to the destination whose pair is (shortest-road km, ties by smaller id).
+ * Undefined when no open origin has an accepted pair; the caller then uses the slot's normal rule.
+ */
+export function pickForcedRoute(network: RoadNetwork, origin: string, destination: string, open: ReadonlySet<string>,
+  filter?: { accept(originCityId: string, destinationCityId: string): boolean }): RoadRoute | undefined {
+  if (!open.has(origin) || !open.has(destination) || origin === destination) invalid();
+  const accept = (o: string) => !filter || filter.accept(o, destination);
+  if (accept(origin)) return shortestRoute(network, origin, destination);
+  const tree = treeFrom(network, destination);
+  const next = [...open].filter(id => id !== destination && id !== origin).map(id => ({ id, km: tree.get(id)!.km }))
+    .sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1)).find(c => accept(c.id));
+  return next ? shortestRoute(network, next.id, destination) : undefined;
+}
+
 export function pickRoute(network: RoadNetwork, origin: string, minKm: number, maxKm: number, companyId: string, epoch: number, slot: number,
   filter?: { domain: string; accept(originCityId: string, destinationCityId: string): boolean }, open?: ReadonlySet<string>): RoadRoute {
   const accept = (c: { originCityId: string; destinationCityId: string }) => !filter || filter.accept(c.originCityId, c.destinationCityId);

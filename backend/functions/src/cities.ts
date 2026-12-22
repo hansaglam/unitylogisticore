@@ -12,7 +12,7 @@ import { CITY_UNLOCK_RULES_V1, cityTerms, cityTermsTable, freeNeighbourCityIds, 
 import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel";
 import { ServerClock, serverClock } from "./contractModel";
 import { ensureContractOffers } from "./offerRefresh";
-import { CityAccess } from "./roadContractModel";
+import { CITY_ACCESS_RULES_V2, CityAccess } from "./roadContractModel";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
 export const CITY_BONUS_REASON = "city_first_delivery_bonus";
@@ -147,6 +147,25 @@ export function unlockCityCommand(db: Firestore, auth: { uid: string } | undefin
         operationId: paid.operationId, openCityCount: openCityIds({ ...cities, unlockedCityIds }).size };
     },
   });
+}
+
+/** §8a window over the pending cities: all of them when n ≤ 2, otherwise two consecutive ones starting at 2·epoch mod n
+ * (consecutive pools move by two, so every pending city comes within ⌈n/2⌉ pools). */
+export function bonusCityWindow(pending: readonly string[], epoch: number): string[] {
+  const n = pending.length;
+  if (n <= 2) return [...pending];
+  const start = (2 * epoch) % n;
+  return [pending[start]!, pending[(start + 1) % n]!];
+}
+
+/** §8a (owner option B, 22 Dec): the cityAccess v2 pin for a new pool. Pending cities are free neighbours (stored order)
+ * then bought cities (unlock order) whose first-delivery bonus claim does not exist yet. */
+export async function offerCityAccess(tx: Transaction, state: CompanyState, cities: CityState, epoch: number): Promise<CityAccess> {
+  const candidates = [...cities.freeNeighbourCityIds, ...cities.unlockedCityIds];
+  const claims = candidates.length ? await tx.getAll(...candidates.map(id => state.companyRef.collection("claims").doc(bonusSource(id)))) : [];
+  const pending = candidates.filter((_, i) => !claims[i]!.exists);
+  return { rulesVersion: CITY_ACCESS_RULES_V2, openCityIds: [...openCityIds(cities)].sort(), headquartersCityId: cities.headquartersCityId,
+    bonusCityIds: bonusCityWindow(pending, epoch) };
 }
 
 /** §9 (Ş7) read phase of claimDeliveryReward: the first-delivery bonus due for this contract's destination city.

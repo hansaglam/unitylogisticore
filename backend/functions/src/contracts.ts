@@ -18,8 +18,8 @@ import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { assertLogisticsRepinComplete } from "./repinCatalog";
 import { readFacility, warehouseInputs } from "./facility";
 import { warehouseInputsOf } from "./warehouseBonus";
-import { openCityIds, readCityState } from "./cities";
-import { CITY_ACCESS_RULES, CityAccess } from "./roadContractModel";
+import { offerCityAccess, readCityState } from "./cities";
+import { CityAccess } from "./roadContractModel";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
@@ -121,8 +121,9 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
         if(pinnedEventState!==undefined&&(pinnedEventState!==eventState||now<pinnedEventTime!))invalid();
         pinnedEventState=eventState;pinnedEventTime??=now;
       }
-      // Ş6 (CITY_UNLOCK_CONTRACT §8): with an HQ, road offers run between open cities only; the set is pinned in terms.
-      const access=road&&cities?{rulesVersion:CITY_ACCESS_RULES,openCityIds:[...openCityIds(cities)].sort()}:undefined;
+      // Ş6/§8a: with an HQ, road offers run between open cities only, fixed-origin slots leave from the HQ and pending new
+      // cities get a job; the set is pinned in terms (cityAccess v2).
+      const access=road&&cities?await offerCityAccess(tx,state,cities,epoch):undefined;
       const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road,access));
       const refs=terms.map((_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot)));
       if((await tx.getAll(...refs)).some(doc=>doc.exists)) invalid();
