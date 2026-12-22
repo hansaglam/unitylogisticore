@@ -4,7 +4,8 @@ import { companyIdForUid } from "./company";
 import { clockTime, epochFor, ServerClock, serverClock } from "./contractModel";
 import { generateContractOffers } from "./contracts";
 import { DEV_CONTRACT_V4_POOL, NEW_OFFER_CONTRACT_VERSION } from "./devContractIds";
-import { STARTER_DRIVER, STARTER_TRUCK, validateSelection } from "./fleet";
+import { LOCAL_DEV_FLEET_VERSION, STARTER_DRIVER, STARTER_TRUCK, validateSelection } from "./fleet";
+import { LOCAL_DEV_FLEET_V2 } from "./devFleetCatalog";
 import { LOGISTICS_REPIN_MARKER, repinCompanyLogisticsCatalogCommand } from "./repinCatalog";
 
 /** Server-owned idempotency keys (CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi"). */
@@ -37,6 +38,9 @@ export async function ensureContractOffers(db: Firestore, uid: string, clock: Se
     if (!repin!.exists) {
       step = "repin";
       await repinCompanyLogisticsCatalogCommand(db, auth, { protocolVersion: 1, idempotencyKey: AUTO_REPIN_KEY, payload: {} });
+      // Operation log (İ9 3.11): the durable record is the company's provisioning/logisticsCatalogRepin document (from/to
+      // version and hash, commit time) written in the same transaction; this line carries no UID or company id.
+      logger.info("fleet_repin_applied", { event: "fleet_repin_applied", fromVersion: LOCAL_DEV_FLEET_VERSION, toVersion: LOCAL_DEV_FLEET_V2 });
     }
     step = "generate";
     await generateContractOffers(db, auth, { protocolVersion: 1, idempotencyKey: autoOffersKey(epoch), payload: {} }, {
