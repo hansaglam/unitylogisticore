@@ -69,6 +69,35 @@ namespace LogistiCore.Tests
             Assert.AreEqual(FirstRunStep.WaitWelcome, AppFirstRun.Next(facts));
         }
 
+        /// <summary>
+        /// iOS run (22 Dec): Hatay was selected by a map tap in the gap between the welcome and the name screen (first
+        /// setup reading) and its city panel stayed behind the name, headquarters and guide cards.
+        /// </summary>
+        [Test]
+        public void MapTaps_AreHeldWhileTheFirstRunWaitsOrOpensACard()
+        {
+            foreach (var step in new[] { FirstRunStep.WaitWelcome, FirstRunStep.WaitSetup, FirstRunStep.Wait,
+                         FirstRunStep.Welcome, FirstRunStep.Company, FirstRunStep.Guide })
+                Assert.IsTrue(AppFirstRun.HoldsMapTaps(step, false, false), step.ToString());
+            Assert.IsTrue(AppFirstRun.HoldsMapTaps(FirstRunStep.WaitSetup, false, false), "the reported gap: setup reading, no card yet");
+            Assert.IsFalse(AppFirstRun.HoldsMapTaps(FirstRunStep.None, false, false), "first run done: the map is the player's");
+            Assert.IsFalse(AppFirstRun.HoldsMapTaps(FirstRunStep.None, true, true), "the headquarters screen chooses with map taps");
+            Assert.IsFalse(AppFirstRun.HoldsMapTaps(FirstRunStep.Headquarters, false, false), "it opens this frame and takes the taps");
+            Assert.IsTrue(AppFirstRun.HoldsMapTaps(FirstRunStep.None, false, true), "its done card: no city panel behind it");
+        }
+
+        [Test]
+        public void EveryFirstRunCard_ClearsTheSelectedCityFirst()
+        {
+            Assert.IsTrue(AppFirstRun.OpensCard(FirstRunStep.Welcome));
+            Assert.IsTrue(AppFirstRun.OpensCard(FirstRunStep.Company));
+            Assert.IsTrue(AppFirstRun.OpensCard(FirstRunStep.Headquarters));
+            Assert.IsTrue(AppFirstRun.OpensCard(FirstRunStep.Guide), "the addendum: Hatay's panel behind the guide");
+            Assert.IsFalse(AppFirstRun.OpensCard(FirstRunStep.None));
+            Assert.IsFalse(AppFirstRun.OpensCard(FirstRunStep.Wait));
+            Assert.IsFalse(AppFirstRun.OpensCard(FirstRunStep.WaitSetup));
+        }
+
         [Test]
         public void SetupPending_FromTheSetupState()
         {

@@ -135,6 +135,28 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
+        /// Pure (iOS run, 22 Dec: a tap during the first run selected Hatay and its city panel stayed behind the name,
+        /// headquarters and guide cards): while the first run waits or opens a card, a map tap selects no city. The
+        /// headquarters screen's own choosing takes map taps (<paramref name="headquartersChoosing"/>); its done card
+        /// does not.
+        /// </summary>
+        public static bool HoldsMapTaps(FirstRunStep step, bool headquartersChoosing, bool headquartersOpen)
+        {
+            if (headquartersChoosing)
+                return false;
+            if (headquartersOpen)
+                return true;
+            return step != FirstRunStep.None && step != FirstRunStep.Headquarters;
+        }
+
+        /// <summary>A step that opens a first-run card: a selected city and its panel are cleared first.</summary>
+        public static bool OpensCard(FirstRunStep step)
+        {
+            return step == FirstRunStep.Welcome || step == FirstRunStep.Company
+                || step == FirstRunStep.Headquarters || step == FirstRunStep.Guide;
+        }
+
+        /// <summary>
         /// Pure: the welcome may still become due. Sign-in is on, the welcome is unseen, a provider's token source is
         /// on this device, and Firebase has not finished starting (Idle or Starting), so whether a sign-in can finish
         /// is not known yet. Offline, refused or failed: no welcome is coming.

@@ -22,6 +22,18 @@ namespace LogistiCore.Map
             return travel <= TapSlopPixels;
         }
 
+        /// <summary>
+        /// Set every frame on the world map by the first run (<see cref="LogistiCore.UI.AppFirstRun.HoldsMapTaps"/>):
+        /// while true a tap selects no city (pan and zoom still work).
+        /// </summary>
+        internal static bool FirstRunHoldsTaps { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            FirstRunHoldsTaps = false;
+        }
+
         MapCameraRig _rig;
         MapManagementPanel _management;
         MapSoonPanel _soon;
@@ -197,6 +209,8 @@ namespace LogistiCore.Map
 
         void SelectAt(Vector2 screen)
         {
+            if (FirstRunHoldsTaps)
+                return;
             // A road event icon first: it is the small target the player aimed at (a short chip, display only).
             if (MapRoadEventChip.TapAt(screen))
                 return;

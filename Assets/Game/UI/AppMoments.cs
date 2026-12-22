@@ -145,7 +145,10 @@ namespace LogistiCore.UI
         void CheckFirstRun()
         {
             if (_bar == null || _bar.Active != AppTab.WorldMap)
+            {
+                MapGestures.FirstRunHoldsTaps = false;
                 return;
+            }
 
             MapCityStateRead.TryRefresh();
             MapCompanySetup.TryRefresh();
@@ -173,6 +176,9 @@ namespace LogistiCore.UI
                 GuideDue = guideDue,
                 HeldSeconds = _held
             });
+            MapGestures.FirstRunHoldsTaps = AppFirstRun.HoldsMapTaps(step, MapHeadquartersPanel.Choosing, MapHeadquartersPanel.AnyOpen);
+            if (AppFirstRun.OpensCard(step))
+                ClearCitySelection();
             switch (step)
             {
                 case FirstRunStep.WaitWelcome:
@@ -257,6 +263,20 @@ namespace LogistiCore.UI
                 AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google),
                 FirebaseClient.SdkAppReady,
                 status.Phase);
+        }
+
+        MapMarkerLayer _markers;
+
+        /// <summary>
+        /// A first-run card opens: no selected city (its ring and its city panel) stays behind it (iOS run, 22 Dec:
+        /// Hatay, tapped before the name screen, stayed selected behind the name, headquarters and guide cards).
+        /// </summary>
+        void ClearCitySelection()
+        {
+            if (_markers == null)
+                _markers = FindAnyObjectByType<MapMarkerLayer>();
+            if (_markers != null)
+                _markers.ClearSelection();
         }
 
         /// <summary>First setup is under way without the player (not signed in, done or waiting for the name: not pending).</summary>
