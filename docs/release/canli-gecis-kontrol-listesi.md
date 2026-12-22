@@ -66,6 +66,7 @@ Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
 | 3.7 | Giriş bayrağı (`AccountFeatures.SignIn`) ve token kaynaklarının açılması | Yönetici | 1.5 kararı |
 | 3.8 | **LIVE_HOLD'un açılması:** `ClientLaunchSwitches.cs`'te `ProductionApproved` ve `LiveCommands` → `true` | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
 | 3.9 | Uygulama içi "Hesabı sil" girişten bağımsız (misafir dahil), Ayarlar'ın en altında "Hesap" başlığı, kırmızı düğme, geri alınamaz uyarılı onay | Yönetici ya da Arkadaş (Ayarlar arayüzü) | **İstemci yapıldı** (21 Aralık, `feat/i9-misafir-silme`; sahibin Unity testi bekliyor, `unity-test-listesi.md` İ9M). Kalan: canlıda `deleteMyAccount` `LIVE_CALLABLES`'a taşınır (3.3) ve LIVE_HOLD açılır (3.8); o zamana kadar onay penceresi "Silme tamamlanmadı" der |
+| 3.10 | **Zorunlu — iş teklifi üretimi canlıda çalışıyor mu** (22 Aralık sahip kararı). Canlıda teklifleri yenileyen başka bir mekanizma **yok**: zamanlanmış fonksiyon, worker ya da trigger yok; `generateCompanyContractOffers` canlıda kapalı (`LIVE_CLOSED_CALLABLES`), eski oyun teklifleri istemcide üretiyordu. Teklifleri yalnız sunucunun kendi üretimi getirir ([CONTRACT_CONTRACT](../api-contracts/CONTRACT_CONTRACT.md) "Sunucunun kendi teklif üretimi"): `selectHeadquarters`'tan hemen sonra ilk havuz, sonra `getMyContracts`'ın ilk sayfası her 20 dakikalık epoch'ta havuz yoksa yenisini kurar (merkezli oyuncuda, yalnız açık şehirler arasında, şirket başına epoch'ta bir havuz). Canlıda kontrol: (a) teklif kataloğu (`v2ContractCatalog/<NEW_OFFER_CONTRACT_VERSION>`, bugün `lc_dev_contract_v9`), yol ağı, filo v1 ve v2, gider, tesis ve ekonomi katalogları canlı Firestore'da var; (b) `getMyContracts` ve `selectHeadquarters` canlı giriş noktasında yerel ortam kontrolü olmadan çalışıyor (üretim ve filo geçişi de; `PRODUCTION_ENTRYPOINT_PLAN`); (c) cihazda: yeni şirket merkez seçince işler görünüyor, 20 dakika sonra Sözleşmeler'i açınca yeni işler geliyor; (d) loglarda `offer_refresh_failed` yok | Yönetici (kod, katalog listesi) + Sahip (deploy, cihaz testi) | Katalogların canlıya yazılması sahibin onayıyla, deploy ile aynı pencerede |
 
 ## 4. Build ve cihaz testi
 
@@ -102,6 +103,8 @@ Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
   - Uygulama içi yol **yanlış**: sayfa "Company → Account Settings → Dangerous Actions → Delete Account" diyor; v2.0'da yol Ayarlar → Hesap → Hesabı sil.
   - Silinenler listesinde v2.0'da olmayanlar var: araç pazarı ilanları ve pazar verileri (pazar rafa kalktı), kullanıcı adı kaydı.
   - **Uygulama içi silme v2.0'da görünmüyor:** Hesap satırları `AccountFeatures.SignIn` kapalıyken gizli. Apple 5.1.1(v) hesap oluşturan uygulamada uygulama içi silme ister. Giriş v2.0'da açılmayacaksa ve oyuncu anonim hesapla oynuyorsa bu satırın girişten bağımsız gösterilip gösterilmeyeceği karar ister.
+
+- **İş teklifleri (22 Aralık):** canlıda tek teklif kaynağı sunucunun okuma ve merkez seçimi sırasındaki kendi üretimidir (3.10, zorunlu). Kataloglar canlıda yoksa oyuncu hiç iş görmez; okuma yine hata vermez (üretim hatası okumayı bozmaz), bu yüzden sorun yalnız cihazda ya da `offer_refresh_failed` logunda görünür.
 
 ## Bugün eksik kalanlar (21 Aralık)
 
