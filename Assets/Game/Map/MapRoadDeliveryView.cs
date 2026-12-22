@@ -464,6 +464,9 @@ namespace LogistiCore.Map
                 text += "\n" + MapCountdownCopy.ArrivalWithClock(arrival, LocaleService.CurrentCulture, Line);
             else
                 text += "\n" + Line(OpsContent.RoadArrivalUnknown);
+            var note = MapDelayNote.Copy(item.Plan.Delays, item.ArrivalReady, LocaleService.CurrentCulture, Line);
+            if (note.Length > 0)
+                text += "\n" + note;
             if (!item.HasOriginCity)
                 text += "\n" + Line(OpsContent.JobsOriginUnknown);
             if (!item.HasDestinationCity)

@@ -396,6 +396,24 @@ namespace LogistiCore.Map
                 MapRouteOption.ParseKind(routingKind));
         }
 
+        /// <summary>
+        /// The upcoming event with its entry as a server time: <c>enterInMs</c> counts from the answer it came in, so it
+        /// is added to the server clock as that answer is mapped.
+        /// </summary>
+        public static MapUpcomingEvent Upcoming(ClientUpcomingEvent upcoming)
+        {
+            if (!upcoming.Present)
+                return default;
+            return new MapUpcomingEvent(
+                upcoming.EventId,
+                upcoming.EdgeId,
+                upcoming.PlaceKey,
+                upcoming.EnterInMs,
+                upcoming.ReroutesLeft,
+                upcoming.ContinueArrivalDeltaMs,
+                ClientServerClock.UtcNow.AddMilliseconds(upcoming.EnterInMs));
+        }
+
         public static MapRoadEventsSnapshot Events(ClientRoadEventsState state)
         {
             var events = new MapRoadEvent[state.Events.Length];

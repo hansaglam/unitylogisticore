@@ -152,8 +152,10 @@ namespace LogistiCore.Map
             string completedAt,
             MapDeliverySettlement settlement = default,
             bool coldChain = false,
-            int companyScoreDelta = NoCompanyScore)
+            int companyScoreDelta = NoCompanyScore,
+            MapRouteDelay[] delays = null)
         {
+            _delays = delays;
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
             OriginCityId = originCityId ?? "";
@@ -169,6 +171,12 @@ namespace LogistiCore.Map
             ColdChain = coldChain;
             CompanyScoreDelta = companyScoreDelta < 0 ? NoCompanyScore : companyScoreDelta;
         }
+
+        readonly MapRouteDelay[] _delays;
+        static readonly MapRouteDelay[] NoDelays = new MapRouteDelay[0];
+
+        /// <summary>The road events that moved this delivery's arrival (<c>plan.delays[]</c>, backend values).</summary>
+        public MapRouteDelay[] Delays => _delays ?? NoDelays;
 
         /// <summary>No Company Score contribution (the backend sent none).</summary>
         public const int NoCompanyScore = -1;

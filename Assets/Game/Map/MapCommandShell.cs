@@ -775,6 +775,7 @@ namespace LogistiCore.Map
                 PlaceManagement();
                 PlaceSoon();
                 PlaceResult();
+                PlaceDecision(screenWidth, screenHeight);
                 PinRailScroll();
                 if (Application.isPlaying && _rig != null && !_suspendReframe)
                 {
@@ -1437,8 +1438,8 @@ namespace LogistiCore.Map
             _rail = Panel("ModuleRail", out var railImage);
             railImage.raycastTarget = false;
             _context = Panel("ContextPanel", out _contextImage);
-            // The status chip: its own image only takes the touch, the glass under it is what shows.
             MapPanelCover.Mark(_context);
+            // The status chip: its own image only takes the touch, the glass under it is what shows.
             _summary = Panel("SummaryBar", out var summaryImage);
             summaryImage.color = new Color(1f, 1f, 1f, 0f);
             var statusGlass = UiGlass.Chip(_summary, UiTopChips.GlassName, 1f, UiMetrics.RadiusStatus, out var statusFill);
@@ -2086,6 +2087,18 @@ namespace LogistiCore.Map
         {
             if (_result == null)
                 _result = MapContractResultView.Attach(this);
+        }
+
+        MapRoadDecisionStrip _decision;
+
+        /// <summary>The road decision strip (Görev 9), above the tab bar; it shows itself only on a clear map.</summary>
+        internal MapRoadDecisionStrip Decision => _decision;
+
+        void PlaceDecision(float screenWidth, float screenHeight)
+        {
+            if (_decision == null)
+                _decision = MapRoadDecisionStrip.Attach(transform);
+            _decision.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
         }
 
         /// <summary>The result card covers the map viewport, above the management panel.</summary>

@@ -308,6 +308,7 @@ namespace LogistiCore.Map
             // Owner, 20 Dec: the world view shows no event icon; they hide where the loops stop and return closer.
             var level = MapRoadEventFx.LevelFor(orthographicSize, aspect);
             var near = level > 0f;
+            HideUnderStrip(orthographicSize, screenWidth, height1, cameraCenter);
             for (var i = 0; i < _shown; i++)
             {
                 var on = near && _fx.InView(i);
@@ -316,6 +317,22 @@ namespace LogistiCore.Map
             }
 
             _fx.Animate(_shown, time, iconWorld, level, _motion, MapMarkerLod.UnitsPerPixel(orthographicSize, height1));
+        }
+
+        /// <summary>An icon the open decision strip covers or cuts hides with its loop (owner, 22 Dec). No allocation.</summary>
+        void HideUnderStrip(float orthographicSize, float screenWidth, float screenHeight, Vector2 cameraCenter)
+        {
+            if (!MapRoadDecisionStrip.TryCovered(gameObject.scene, screenWidth, screenHeight, out var strip))
+                return;
+            var units = MapMarkerLod.UnitsPerPixel(orthographicSize, screenHeight);
+            for (var i = 0; i < _shown; i++)
+            {
+                var position = _icons[i].transform.localPosition;
+                var at = MapMarkerLod.ToScreen(new Vector2(position.x, position.y), cameraCenter, units, screenWidth, screenHeight);
+                var half = IconPixels * (_onRoute[i] ? OnRouteMultiplier : 1f) * 0.5f;
+                if (strip.Overlaps(new Rect(at.x - half, at.y - half, half * 2f, half * 2f)))
+                    _fx.Hide(i);
+            }
         }
 
         void Sync(MapRoadEventsSnapshot snapshot)

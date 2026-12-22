@@ -47,6 +47,12 @@ namespace LogistiCore.Map
         public const string EventPassClosure = "ev-demo-e-69-25";
         public const string EventClearRoad = "ev-demo-e-06-68";
 
+        /// <summary>
+        /// Görev 9: snow that starts on Alacabel once a demo truck is on the way there (Ankara → Antalya over Konya):
+        /// far enough ahead for the road decision strip. Not in the offers: it did not exist when the route was picked.
+        /// </summary>
+        public const string EventLateSnow = "ev-demo-e-42-07";
+
         /// <summary>Seconds of demo time before the truck "reaches" a snow or works edge and the delay applies.</summary>
         public const double DelayAfterSeconds = 12d;
 
@@ -132,6 +138,9 @@ namespace LogistiCore.Map
             new DemoEvent(EventClearRoad, "e-06-68", MapRoadEventType.ClearRoad, -12, -7200)
         };
 
+        static readonly DemoEvent LateSnow =
+            new DemoEvent(EventLateSnow, "e-42-07", MapRoadEventType.Snow, 90, 54000, MapContent.PlaceAlacabel);
+
         static readonly DemoSource SourceInstance = new DemoSource();
         static readonly List<DemoState> States = new List<DemoState>();
         static bool _active;
@@ -171,6 +180,7 @@ namespace LogistiCore.Map
             Calls = 0;
             LastIntent = "";
             _active = true;
+            MapRoadDecisions.Forget("demo_", "ev-demo");
             MapRoadEventsStore.ApplyDemo(EventsSnapshot());
             Changed?.Invoke();
         }
@@ -247,14 +257,19 @@ namespace LogistiCore.Map
 
         public static MapRoadEventsSnapshot EventsSnapshot()
         {
-            var events = new MapRoadEvent[Events.Length];
+            var late = RunningDeliveries(EventLateSnow);
+            var events = new MapRoadEvent[Events.Length + (late.Length > 0 ? 1 : 0)];
             for (var i = 0; i < Events.Length; i++)
-                {
-                var deliveries = RunningDeliveries(Events[i].Id);
-                events[i] = new MapRoadEvent(Events[i].Id, Events[i].Edge, Events[i].Type, Events[i].Minutes, "", deliveries.Length > 0, deliveries, Events[i].PlaceKey, Events[i].ExtraMs);
-            }
+                events[i] = Event(Events[i], RunningDeliveries(Events[i].Id));
+            if (late.Length > 0)
+                events[Events.Length] = Event(LateSnow, late);
 
             return new MapRoadEventsSnapshot(MapRoadEventsStatus.Ready, events, true, true);
+        }
+
+        static MapRoadEvent Event(DemoEvent item, string[] deliveries)
+        {
+            return new MapRoadEvent(item.Id, item.Edge, item.Type, item.Minutes, "", deliveries.Length > 0, deliveries, item.PlaceKey, item.ExtraMs);
         }
 
         static string[] RunningDeliveries(string eventId)
@@ -262,7 +277,7 @@ namespace LogistiCore.Map
             var ids = new List<string>();
             for (var i = 0; i < States.Count; i++)
             {
-                if (States[i].Started && !States[i].DelayApplied && States[i].Route.EventId == eventId)
+                if (States[i].Started && !States[i].DelayApplied && States[i].EventId == eventId)
                     ids.Add(States[i].DeliveryId);
             }
 
@@ -334,9 +349,9 @@ namespace LogistiCore.Map
             for (var i = 0; i < States.Count; i++)
             {
                 var state = States[i];
-                if (!state.Started || state.DelayApplied || state.Route.EventId.Length == 0)
+                if (!state.Started || state.DelayApplied || state.EventId.Length == 0)
                     continue;
-                if ((now - state.LegStarted).TotalSeconds < DelayAfterSeconds)
+                if ((now - state.LegStarted).TotalSeconds < state.DelayAfter)
                     continue;
                 state.DelayApplied = true;
                 changed = true;
@@ -546,6 +561,16 @@ namespace LogistiCore.Map
 
             public DateTime ArrivalAt => ArrivalTime();
 
+            /// <summary>The event that will delay (or delayed) this truck: the route's own, else the late snow on its way.</summary>
+            public string EventId => Route.EventId.Length > 0 ? Route.EventId
+                : Array.IndexOf(Route.Edges, LateSnow.Edge) >= 0 ? LateSnow.Id : "";
+
+            /// <summary>Seconds into the leg when the delay applies: the late snow as its edge is entered.</summary>
+            public double DelayAfter => EventId == EventLateSnow ? EnterMs / 1000d : DelayAfterSeconds;
+
+            /// <summary>Ms into the leg when the truck enters the event's edge, on the demo's even node times.</summary>
+            double EnterMs => Route.DurationMs * (double)Math.Max(0, Array.IndexOf(Route.Edges, EventEdge(EventId))) / Route.Edges.Length;
+
             public DemoState(DemoJob job)
             {
                 Job = job;
@@ -620,10 +645,17 @@ namespace LogistiCore.Map
                     times[i] = Iso(LegStarted.AddMilliseconds((arrival - LegStarted).TotalMilliseconds * share));
                 }
 
-                var delays = DelayApplied && Route.EventId.Length > 0
-                    ? new[] { new MapRouteDelay(Route.EventId, EventEdge(Route.EventId), EventType(Route.EventId), EventMinutes(Route.EventId), EventMs(Route.EventId)) }
+                var eventId = EventId;
+                TryEvent(eventId, out var road);
+                var delays = DelayApplied && eventId.Length > 0
+                    ? new[] { new MapRouteDelay(road.Id, road.Edge, road.Type, road.Minutes, road.ExtraMs, road.PlaceKey) }
                     : new MapRouteDelay[0];
-                var ahead = !DelayApplied && Route.EventId.Length > 0 ? new[] { Route.EventId } : new string[0];
+                var ahead = !DelayApplied && eventId.Length > 0 ? new[] { eventId } : new string[0];
+                // What the server would send as upcomingEvent: only the late snow is far enough ahead to be named.
+                var enterAt = LegStarted.AddMilliseconds(EnterMs);
+                var upcoming = !DelayApplied && eventId == EventLateSnow && now < enterAt
+                    ? new MapUpcomingEvent(road.Id, road.Edge, road.PlaceKey, (long)(enterAt - now).TotalMilliseconds, MaxReroutes - Reroutes, road.ExtraMs, enterAt)
+                    : default;
                 var reroutes = new List<MapRouteOption>();
                 if (Reroutes < MaxReroutes && !ready)
                 {
@@ -649,7 +681,9 @@ namespace LogistiCore.Map
                     plan,
                     Route.Id,
                     Iso(LegStarted),
-                    Driver);
+                    Driver,
+                    upcoming,
+                    Settlement(Job, Route));
             }
 
             string Arrival(DateTime now)
@@ -660,7 +694,7 @@ namespace LogistiCore.Map
             DateTime ArrivalTime()
             {
                 var arrival = LegStarted.AddMilliseconds(Route.DurationMs);
-                return DelayApplied && Route.EventId.Length > 0 ? arrival.AddMilliseconds(EventMs(Route.EventId)) : arrival;
+                return DelayApplied && EventId.Length > 0 ? arrival.AddMilliseconds(EventMs(EventId)) : arrival;
             }
 
             static string FreeTruck()
@@ -674,26 +708,26 @@ namespace LogistiCore.Map
             }
         }
 
-        static string EventEdge(string id)
+        static bool TryEvent(string id, out DemoEvent found)
         {
+            found = LateSnow;
+            if (id == LateSnow.Id)
+                return true;
             for (var i = 0; i < Events.Length; i++)
             {
                 if (Events[i].Id == id)
-                    return Events[i].Edge;
+                {
+                    found = Events[i];
+                    return true;
+                }
             }
 
-            return "";
+            return false;
         }
 
-        static MapRoadEventType EventType(string id)
+        static string EventEdge(string id)
         {
-            for (var i = 0; i < Events.Length; i++)
-            {
-                if (Events[i].Id == id)
-                    return Events[i].Type;
-            }
-
-            return MapRoadEventType.Unknown;
+            return TryEvent(id, out var found) ? found.Edge : "";
         }
 
         /// <summary>
@@ -714,26 +748,9 @@ namespace LogistiCore.Map
             return ids.ToArray();
         }
 
-        static int EventMinutes(string id)
-        {
-            for (var i = 0; i < Events.Length; i++)
-            {
-                if (Events[i].Id == id)
-                    return Events[i].Minutes;
-            }
-
-            return 0;
-        }
-
         static long EventMs(string id)
         {
-            for (var i = 0; i < Events.Length; i++)
-            {
-                if (Events[i].Id == id)
-                    return Events[i].ExtraMs;
-            }
-
-            return 0;
+            return TryEvent(id, out var found) ? found.ExtraMs : 0;
         }
 
         readonly struct DemoRoute

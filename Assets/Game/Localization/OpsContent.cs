@@ -495,6 +495,39 @@ namespace LogistiCore.Localization
         /// <summary>İ10: the chip of a clear road, "{0} · −{1}" with the time it saves (the DTO's negative minutes).</summary>
         public const string RoadEventChipEarlier = "ops.route.event.chip_earlier";
 
+        // Görev 9: the road decision strip and the one-line delay note ("Bolu Dağı'nda kar yüzünden 1 dk geç vardı").
+        public const string RoadDecisionEnters = "ops.road.decision.enters";
+        public const string RoadDecisionContinue = "ops.road.decision.continue";
+        public const string RoadDecisionLater = "ops.road.decision.later";
+        public const string RoadDecisionEarlier = "ops.road.decision.earlier";
+        public const string RoadDecisionCosts = "ops.road.decision.costs";
+        public const string RoadDecisionNoRoute = "ops.road.decision.no_route";
+        public const string RoadDecisionNoneLeft = "ops.road.decision.none_left";
+        public const string RoadNoteLate = "ops.road.note.late";
+        public const string RoadNoteEarly = "ops.road.note.early";
+        public const string RoadNoteWillLate = "ops.road.note.will_late";
+        public const string RoadNoteWillEarly = "ops.road.note.will_early";
+        public const string RoadCauseSnow = "ops.road.cause.snow";
+        public const string RoadCauseRoadWorks = "ops.road.cause.road_works";
+        public const string RoadCauseAccident = "ops.road.cause.accident";
+        public const string RoadCausePassClosure = "ops.road.cause.pass_closure";
+        public const string RoadCauseUnknown = "ops.road.cause.unknown";
+        public const string RoadAtBetween = "ops.road.at.between";
+        public const string RoadAtUnknown = "ops.road.at.unknown";
+        public const string RoadAtBoluDagi = "ops.road.at.tr.bolu_dagi";
+        public const string RoadAtIlgaz = "ops.road.at.tr.ilgaz";
+        public const string RoadAtAlacabel = "ops.road.at.tr.alacabel";
+        public const string RoadAtSertavul = "ops.road.at.tr.sertavul";
+        public const string RoadAtGulek = "ops.road.at.tr.gulek";
+        public const string RoadAtSahara = "ops.road.at.tr.sahara";
+        public const string RoadAtTahir = "ops.road.at.tr.tahir";
+        public const string RoadAtZigana = "ops.road.at.tr.zigana";
+        public const string RoadAtKop = "ops.road.at.tr.kop";
+        public const string RoadAtSipikor = "ops.road.at.tr.sipikor";
+        public const string RoadAtEgribel = "ops.road.at.tr.egribel";
+        public const string RoadAtGuzeldere = "ops.road.at.tr.guzeldere";
+        public const string RoadAtIstanbulBridges = "ops.road.at.tr.istanbul_bridges";
+
         /// <summary>Görev 8: a pick met ROUTE_NOT_AVAILABLE (an event changed while choosing); the options were read again.</summary>
         public const string RouteRoadChanged = "ops.route.road_changed";
 
@@ -1064,6 +1097,37 @@ namespace LogistiCore.Localization
             CityOfferSingleRoute,
             RoadEventChip,
             RoadEventChipEarlier,
+            RoadDecisionEnters,
+            RoadDecisionContinue,
+            RoadDecisionLater,
+            RoadDecisionEarlier,
+            RoadDecisionCosts,
+            RoadDecisionNoRoute,
+            RoadDecisionNoneLeft,
+            RoadNoteLate,
+            RoadNoteEarly,
+            RoadNoteWillLate,
+            RoadNoteWillEarly,
+            RoadCauseSnow,
+            RoadCauseRoadWorks,
+            RoadCauseAccident,
+            RoadCausePassClosure,
+            RoadCauseUnknown,
+            RoadAtBetween,
+            RoadAtUnknown,
+            RoadAtBoluDagi,
+            RoadAtIlgaz,
+            RoadAtAlacabel,
+            RoadAtSertavul,
+            RoadAtGulek,
+            RoadAtSahara,
+            RoadAtTahir,
+            RoadAtZigana,
+            RoadAtKop,
+            RoadAtSipikor,
+            RoadAtEgribel,
+            RoadAtGuzeldere,
+            RoadAtIstanbulBridges,
             RouteRoadChanged,
             CityWarehouseBonus,
             CityWarehouseOwn,
@@ -1612,6 +1676,37 @@ namespace LogistiCore.Localization
             new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
             new Line(RoadEventChipEarlier, "{0} · −{1}", "{0} · −{1}", "{0} · −{1}"),
+            new Line(RoadDecisionEnters, "{0} · enters in {1}", "{0} · girişine {1}", "{0} · Einfahrt in {1}"),
+            new Line(RoadDecisionContinue, "Keep going", "Devam et", "Weiterfahren"),
+            new Line(RoadDecisionLater, "Arrival +{0}", "Varış +{0}", "Ankunft +{0}"),
+            new Line(RoadDecisionEarlier, "Arrival −{0}", "Varış −{0}", "Ankunft −{0}"),
+            new Line(RoadDecisionCosts, "Costs {0}", "Gider {0}", "Kosten {0}"),
+            new Line(RoadDecisionNoRoute, "No route avoids it.", "Bu olayı atlatan yol yok.", "Keine Route umgeht es."),
+            new Line(RoadDecisionNoneLeft, "No route changes left.", "Rota değiştirme hakkı bitti.", "Keine Routenwechsel mehr."),
+            new Line(RoadNoteLate, "Arrived {2} late: {1} {0}", "{0} {1} yüzünden {2} geç vardı", "{2} später angekommen: {1} {0}"),
+            new Line(RoadNoteEarly, "Arrived {1} early: clear road {0}", "{0} boş yol sayesinde {1} erken vardı", "{1} früher angekommen: freie Fahrt {0}"),
+            new Line(RoadNoteWillLate, "Arriving {2} late: {1} {0}", "{0} {1} yüzünden {2} geç varacak", "Kommt {2} später an: {1} {0}"),
+            new Line(RoadNoteWillEarly, "Arriving {1} early: clear road {0}", "{0} boş yol sayesinde {1} erken varacak", "Kommt {1} früher an: freie Fahrt {0}"),
+            new Line(RoadCauseSnow, "snow", "kar", "Schnee"),
+            new Line(RoadCauseRoadWorks, "road works", "yol çalışması", "Baustelle"),
+            new Line(RoadCauseAccident, "accident", "kaza", "Unfall"),
+            new Line(RoadCausePassClosure, "closed pass", "kapalı geçit", "gesperrter Pass"),
+            new Line(RoadCauseUnknown, "road event", "yol olayı", "Straßenereignis"),
+            new Line(RoadAtBetween, "on {0}", "{0} arasında", "auf {0}"),
+            new Line(RoadAtUnknown, "on the road", "Yolda", "unterwegs"),
+            new Line(RoadAtBoluDagi, "at Bolu Mountain", "Bolu Dağı'nda", "am Bolu-Berg"),
+            new Line(RoadAtIlgaz, "at Ilgaz Mountain", "Ilgaz Dağı'nda", "am Ilgaz-Berg"),
+            new Line(RoadAtAlacabel, "at Alacabel Pass", "Alacabel Geçidi'nde", "am Alacabel-Pass"),
+            new Line(RoadAtSertavul, "at Sertavul Pass", "Sertavul Geçidi'nde", "am Sertavul-Pass"),
+            new Line(RoadAtGulek, "at the Cilician Gates", "Gülek Boğazı'nda", "an der Kilikischen Pforte"),
+            new Line(RoadAtSahara, "at Sahara Pass", "Sahara Geçidi'nde", "am Sahara-Pass"),
+            new Line(RoadAtTahir, "at Tahir Pass", "Tahir Geçidi'nde", "am Tahir-Pass"),
+            new Line(RoadAtZigana, "at Zigana Pass", "Zigana Geçidi'nde", "am Zigana-Pass"),
+            new Line(RoadAtKop, "at Kop Pass", "Kop Geçidi'nde", "am Kop-Pass"),
+            new Line(RoadAtSipikor, "at Sipikör Pass", "Sipikör Geçidi'nde", "am Sipikör-Pass"),
+            new Line(RoadAtEgribel, "at Eğribel Pass", "Eğribel Geçidi'nde", "am Eğribel-Pass"),
+            new Line(RoadAtGuzeldere, "at Güzeldere Pass", "Güzeldere Geçidi'nde", "am Güzeldere-Pass"),
+            new Line(RoadAtIstanbulBridges, "on the Istanbul bridges", "İstanbul köprülerinde", "auf den Istanbuler Brücken"),
             new Line(RouteRoadChanged, "Road conditions changed. Pick your route again.", "Yol durumu değişti, rotanı yeniden seç.", "Die Straßenlage hat sich geändert. Wähle deine Route neu."),
             new Line(CityWarehouseBonus, "Warehouse bonus: {0} on net profit", "Depo bonusu: net kâra {0}", "Lagerbonus: {0} auf den Nettogewinn"),
             new Line(CityWarehouseOwn, "Your warehouse", "Deponuz", "Dein Lager"),

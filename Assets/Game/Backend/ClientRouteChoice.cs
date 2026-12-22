@@ -121,6 +121,36 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
+    /// The optional <c>upcomingEvent</c> of an active delivery (ROUTE_CHOICE_CONTRACT "İ10 eki"): the next event on an
+    /// edge the truck has not entered yet. <see cref="Present"/> is false when the backend sent none.
+    /// </summary>
+    public readonly struct ClientUpcomingEvent
+    {
+        public ClientUpcomingEvent(string eventId, string edgeId, string placeKey, long enterInMs, int reroutesLeft, long continueArrivalDeltaMs)
+        {
+            Present = true;
+            EventId = eventId ?? "";
+            EdgeId = edgeId ?? "";
+            PlaceKey = placeKey ?? "";
+            EnterInMs = enterInMs < 0 ? 0 : enterInMs;
+            ReroutesLeft = reroutesLeft < 0 ? 0 : reroutesLeft;
+            ContinueArrivalDeltaMs = continueArrivalDeltaMs;
+        }
+
+        public bool Present { get; }
+        public string EventId { get; }
+        public string EdgeId { get; }
+        public string PlaceKey { get; }
+
+        /// <summary>Real ms from the answer's server time until the truck enters the edge.</summary>
+        public long EnterInMs { get; }
+        public int ReroutesLeft { get; }
+
+        /// <summary>What driving on adds to the arrival, ms; <see cref="ClientRouteDelay.NoExtraMs"/> when absent.</summary>
+        public long ContinueArrivalDeltaMs { get; }
+    }
+
+    /// <summary>
     /// A v3 delivery's <c>plan</c> block (ROUTE_CHOICE_CONTRACT §5). <see cref="Present"/> is false for v1/v2
     /// deliveries, which have no plan.
     /// </summary>
@@ -360,6 +390,25 @@ namespace LogistiCore.Backend
             var delays = Delays(ClientValue.Get(map, "delays"));
             var reroutes = Options(ClientValue.Get(map, "rerouteOptions"), true);
             return new ClientDeliveryPlan(policy, count, max, passed, times, delays, ahead, reroutes);
+        }
+
+        /// <summary>The delivery row's <c>upcomingEvent</c>; default (not present) when absent or malformed.</summary>
+        public static ClientUpcomingEvent Upcoming(object value)
+        {
+            if (!ClientValue.TryMap(value, out var map)
+                || !ClientValue.TryString(ClientValue.Get(map, "eventId"), out var id) || id.Length == 0
+                || !ClientValue.TryString(ClientValue.Get(map, "edgeId"), out var edge) || edge.Length == 0)
+                return default;
+            var enter = Long(ClientValue.Get(map, "enterInMs"));
+            if (enter < 0)
+                return default;
+            return new ClientUpcomingEvent(
+                id,
+                edge,
+                PlaceKey(ClientValue.Get(map, "placeKey")),
+                enter,
+                Whole(ClientValue.Get(map, "reroutesLeft")),
+                SignedLong(ClientValue.Get(map, "continueArrivalDeltaMs")));
         }
 
         public static bool TryRoadEvents(object result, out ClientRoadEventsState state)

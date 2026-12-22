@@ -603,8 +603,10 @@ namespace LogistiCore.Backend
             int companyScoreDelta = ClientCompanyScore.NoDelta,
             int distanceKm = ClientRouteFields.NoDistance,
             ClientRouting routing = default,
-            ClientDeliveryPlan plan = default)
+            ClientDeliveryPlan plan = default,
+            ClientUpcomingEvent upcoming = default)
         {
+            Upcoming = upcoming;
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
             Status = status ?? "";
@@ -665,6 +667,9 @@ namespace LogistiCore.Backend
 
         /// <summary>İ3 <c>plan</c> of a v3 delivery; <c>Present</c> false for older deliveries.</summary>
         public ClientDeliveryPlan Plan { get; }
+
+        /// <summary>İ10 <c>upcomingEvent</c> of an active delivery; <c>Present</c> false without one.</summary>
+        public ClientUpcomingEvent Upcoming { get; }
     }
 
     public readonly struct ClientDeliveryPage
@@ -1173,7 +1178,8 @@ namespace LogistiCore.Backend
                     id, contractId, status, origin, dest, route, cargo, assets, started, arrival, ready, completed,
                     reward, currency, scale, settlement, cold, scoreDelta,
                     ClientRouteFields.DistanceKm(row), ClientRouteFields.Routing(ClientValue.Get(row, "routing")),
-                    ClientRouteChoiceParser.Plan(ClientValue.Get(row, "plan")));
+                    ClientRouteChoiceParser.Plan(ClientValue.Get(row, "plan")),
+                    ClientRouteChoiceParser.Upcoming(ClientValue.Get(row, "upcomingEvent")));
             }
 
             parsed = new ClientDeliveryPage(items, ClientValue.Get(map, "nextCursor") as string ?? "");

@@ -2153,6 +2153,130 @@ MonoBehaviour:
     m_Localized: Otoyol {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 17268955971227648
+    m_Localized: "{0} \u00b7 giri\u015fine {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976384
+    m_Localized: "Devam et"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976385
+    m_Localized: "Var\u0131\u015f +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976386
+    m_Localized: "Var\u0131\u015f \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976387
+    m_Localized: "Gider {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976388
+    m_Localized: "Bu olay\u0131 atlatan yol yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976389
+    m_Localized: "Rota de\u011fi\u015ftirme hakk\u0131 bitti."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976390
+    m_Localized: "{0} {1} y\u00fcz\u00fcnden {2} ge\u00e7 vard\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976391
+    m_Localized: "{0} bo\u015f yol sayesinde {1} erken vard\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976392
+    m_Localized: "{0} {1} y\u00fcz\u00fcnden {2} ge\u00e7 varacak"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976393
+    m_Localized: "{0} bo\u015f yol sayesinde {1} erken varacak"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976394
+    m_Localized: "kar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976395
+    m_Localized: "yol \u00e7al\u0131\u015fmas\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976396
+    m_Localized: "kaza"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976397
+    m_Localized: "kapal\u0131 ge\u00e7it"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976398
+    m_Localized: "yol olay\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976399
+    m_Localized: "{0} aras\u0131nda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976400
+    m_Localized: "Yolda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976401
+    m_Localized: "Bolu Da\u011f\u0131'nda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976402
+    m_Localized: "Ilgaz Da\u011f\u0131'nda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976403
+    m_Localized: "Alacabel Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976404
+    m_Localized: "Sertavul Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976405
+    m_Localized: "G\u00fclek Bo\u011faz\u0131'nda"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976406
+    m_Localized: "Sahara Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976407
+    m_Localized: "Tahir Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976408
+    m_Localized: "Zigana Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976409
+    m_Localized: "Kop Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976410
+    m_Localized: "Sipik\u00f6r Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976411
+    m_Localized: "E\u011fribel Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976412
+    m_Localized: "G\u00fczeldere Ge\u00e7idi'nde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976413
+    m_Localized: "\u0130stanbul k\u00f6pr\u00fclerinde"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

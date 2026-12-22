@@ -45,6 +45,7 @@ namespace LogistiCore.Map
         Image _icon;
         Text _title;
         Text _route;
+        Text _note;
         RectTransform _earnings;
         Text _earningsLabel;
         Text _headline;
@@ -88,6 +89,8 @@ namespace LogistiCore.Map
 
         internal string TitleText => TextOf(_title);
         internal string RouteText => TextOf(_route);
+        internal string NoteText => TextOf(_note);
+        internal Text NoteLabel => _note;
         internal string ContinueText => TextOf(_continueLabel);
         internal string HeadlineLabelText => TextOf(_earningsLabel);
         internal string HeadlineText => TextOf(_headline);
@@ -381,6 +384,8 @@ namespace LogistiCore.Map
             _route.text = City(_shown.OriginCityId, OpsContent.JobsOriginUnknown)
                 + " → "
                 + City(_shown.DestinationCityId, OpsContent.JobsDestinationUnknown);
+            _note.text = MapDelayNote.Copy(_shown.Delays, true, culture, key => Line(OpsContent.Table, key));
+            _note.color = MapDelayNote.Earlier(_shown.Delays) ? MapHudPalette.Cyan : MapHudPalette.Warn;
             _earningsLabel.text = Line(OpsContent.Table, net ? OpsContent.ResultNet : OpsContent.ResultReward);
             _headline.text = _shown.HeadlineText(culture);
             _gross.text = net
@@ -449,6 +454,16 @@ namespace LogistiCore.Map
             _continueLabel.fontSize = Font(MapContractResultLayout.ButtonType);
             Clip(_title);
             Clip(_route);
+            // The delay note shares the route's line, at its right end: the card keeps its height.
+            _note.gameObject.SetActive(_note.text.Length > 0);
+            if (_note.text.Length > 0)
+            {
+                _note.fontSize = Font(MapContractResultLayout.LabelType);
+                var used = Mathf.Min(m.Route.width * 0.5f, _route.preferredWidth * _scale + 12f * m.Point);
+                PlaceIn(_note.rectTransform, new Rect(m.Route.xMin + used, m.Route.yMin, m.Route.width - used, m.Route.height));
+                Clip(_note);
+            }
+
             Clip(_continueLabel);
 
             var pad = 10f * m.Point / _scale;
@@ -612,6 +627,7 @@ namespace LogistiCore.Map
             // The blocker keeps taps off the map while the result is open; the bars stay usable.
             _blocker = Graphic("DeliveryResultBlocker", transform, Blocker, true);
             _card = Graphic("DeliveryResultCard", transform, Surface, true);
+            MapPanelCover.Mark(_card);
             var stroke = Graphic("Stroke", _card, MapHudPalette.Rule, false);
             stroke.anchorMin = new Vector2(0f, 1f);
             stroke.anchorMax = new Vector2(1f, 1f);
@@ -627,10 +643,12 @@ namespace LogistiCore.Map
             _icon.color = MapHudPalette.Accent;
             _icon.preserveAspect = true;
             _icon.raycastTarget = false;
-            MapPanelCover.Mark(_card);
 
             _title = Label(_card, "DeliveryResultTitle", font, FontStyle.Bold, MapHudPalette.Text);
             _route = Label(_card, "DeliveryResultRoute", font, FontStyle.Normal, MapHudPalette.TextMuted);
+
+            _note = Label(_card, "DeliveryResultNote", font, FontStyle.Normal, MapHudPalette.Warn);
+            _note.alignment = TextAnchor.MiddleRight;
 
             _earnings = Graphic("DeliveryResultEarnings", _card, MapHudPalette.Card, false);
             _earningsLabel = Label(_earnings, "Label", font, FontStyle.Normal, MapHudPalette.TextMuted);

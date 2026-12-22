@@ -275,6 +275,13 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>Until the next <see cref="Cull"/>, <paramref name="slot"/> counts as out of view (it lies under the decision strip).</summary>
+        internal void Hide(int slot)
+        {
+            if (slot >= 0 && slot < _slots)
+                _inView[slot] = false;
+        }
+
         /// <summary>
         /// Moves and fades the loops of the first <paramref name="shown"/> slots at <paramref name="time"/> seconds.
         /// <paramref name="iconWorld"/> is an icon's size in world units, <paramref name="level"/> the far-camera size

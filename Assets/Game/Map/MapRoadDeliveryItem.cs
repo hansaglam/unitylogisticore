@@ -19,8 +19,12 @@ namespace LogistiCore.Map
             MapDeliveryPlan plan = default,
             string routeId = "",
             string startedAt = "",
-            string driverId = "")
+            string driverId = "",
+            MapUpcomingEvent upcoming = default,
+            MapDeliverySettlement settlement = default)
         {
+            Settlement = settlement;
+            Upcoming = upcoming;
             DeliveryId = deliveryId ?? "";
             ContractId = contractId ?? "";
             Lifecycle = lifecycle;
@@ -63,6 +67,12 @@ namespace LogistiCore.Map
 
         /// <summary>The delivery's driver asset id from its assets; empty when absent.</summary>
         public string DriverId { get; }
+
+        /// <summary>İ10: the next road event ahead of the truck; not present without one.</summary>
+        public MapUpcomingEvent Upcoming { get; }
+
+        /// <summary>The delivery's current settlement as the backend sent it; not present for older deliveries.</summary>
+        public MapDeliverySettlement Settlement { get; }
 
         public bool HasTruck => !string.IsNullOrEmpty(TruckId);
         public bool HasArrival => !string.IsNullOrEmpty(ExpectedArrivalAt);

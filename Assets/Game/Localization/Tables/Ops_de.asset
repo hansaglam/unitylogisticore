@@ -2150,6 +2150,130 @@ MonoBehaviour:
     m_Localized: Maut {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 17268955971227648
+    m_Localized: "{0} \u00b7 Einfahrt in {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976384
+    m_Localized: "Weiterfahren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976385
+    m_Localized: "Ankunft +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976386
+    m_Localized: "Ankunft \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976387
+    m_Localized: "Kosten {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976388
+    m_Localized: "Keine Route umgeht es."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976389
+    m_Localized: "Keine Routenwechsel mehr."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976390
+    m_Localized: "{2} sp\u00e4ter angekommen: {1} {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976391
+    m_Localized: "{1} fr\u00fcher angekommen: freie Fahrt {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976392
+    m_Localized: "Kommt {2} sp\u00e4ter an: {1} {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976393
+    m_Localized: "Kommt {1} fr\u00fcher an: freie Fahrt {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976394
+    m_Localized: "Schnee"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976395
+    m_Localized: "Baustelle"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976396
+    m_Localized: "Unfall"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976397
+    m_Localized: "gesperrter Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976398
+    m_Localized: "Stra\u00dfenereignis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976399
+    m_Localized: "auf {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976400
+    m_Localized: "unterwegs"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976401
+    m_Localized: "am Bolu-Berg"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976402
+    m_Localized: "am Ilgaz-Berg"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976403
+    m_Localized: "am Alacabel-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976404
+    m_Localized: "am Sertavul-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976405
+    m_Localized: "an der Kilikischen Pforte"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976406
+    m_Localized: "am Sahara-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976407
+    m_Localized: "am Tahir-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976408
+    m_Localized: "am Zigana-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976409
+    m_Localized: "am Kop-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976410
+    m_Localized: "am Sipik\u00f6r-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976411
+    m_Localized: "am E\u011fribel-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976412
+    m_Localized: "am G\u00fczeldere-Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976413
+    m_Localized: "auf den Istanbuler Br\u00fccken"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

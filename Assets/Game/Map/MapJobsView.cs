@@ -3368,6 +3368,12 @@ namespace LogistiCore.Map
 
         string RowMeta(MapJobsItem item)
         {
+            // Görev 9: a road event moved this delivery's arrival: the one line says where and by how much.
+            var note = item.DeliveryStatus == MapJobDeliveryStatus.Active && MapDispatch.Road.TryGet(item.DeliveryId, out var delivery)
+                ? MapDelayNote.Copy(delivery.Plan.Delays, delivery.ArrivalReady, LocaleService.CurrentCulture, Line)
+                : "";
+            if (note.Length > 0)
+                return note;
             var meta = RowMetaBody(item);
             if (!item.ColdChain)
                 return meta;

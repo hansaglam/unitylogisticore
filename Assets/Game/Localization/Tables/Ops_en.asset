@@ -2150,6 +2150,130 @@ MonoBehaviour:
     m_Localized: Toll {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 17268955971227648
+    m_Localized: "{0} \u00b7 enters in {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976384
+    m_Localized: "Keep going"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976385
+    m_Localized: "Arrival +{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976386
+    m_Localized: "Arrival \u2212{0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976387
+    m_Localized: "Costs {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976388
+    m_Localized: "No route avoids it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976389
+    m_Localized: "No route changes left."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976390
+    m_Localized: "Arrived {2} late: {1} {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976391
+    m_Localized: "Arrived {1} early: clear road {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976392
+    m_Localized: "Arriving {2} late: {1} {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976393
+    m_Localized: "Arriving {1} early: clear road {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976394
+    m_Localized: "snow"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976395
+    m_Localized: "road works"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976396
+    m_Localized: "accident"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976397
+    m_Localized: "closed pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976398
+    m_Localized: "road event"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976399
+    m_Localized: "on {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976400
+    m_Localized: "on the road"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976401
+    m_Localized: "at Bolu Mountain"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976402
+    m_Localized: "at Ilgaz Mountain"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976403
+    m_Localized: "at Alacabel Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976404
+    m_Localized: "at Sertavul Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976405
+    m_Localized: "at the Cilician Gates"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976406
+    m_Localized: "at Sahara Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976407
+    m_Localized: "at Tahir Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976408
+    m_Localized: "at Zigana Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976409
+    m_Localized: "at Kop Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976410
+    m_Localized: "at Sipik\u00f6r Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976411
+    m_Localized: "at E\u011fribel Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976412
+    m_Localized: "at G\u00fczeldere Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17268956008976413
+    m_Localized: "on the Istanbul bridges"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
