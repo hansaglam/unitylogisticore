@@ -162,7 +162,8 @@ namespace LogistiCore.Tests
         [Test]
         public void ReadBeforeTheCompany_IsReadAgainOnlyByATrustedRefresh()
         {
-            _settings = ValidLocal();
+            // An approved local connection, as in StaleUidFleet_IsDropped: without it the gate holds every read.
+            ClientConnectionAuthorization.ApproveForTests();
             var calls = 0;
             var provisioned = false;
             var session = new ClientReadSession();
@@ -172,6 +173,7 @@ namespace LogistiCore.Tests
                 return provisioned ? Envelope(BackendFleet(true, Truck(), Driver())) : Envelope(BackendFleet(false));
             });
             MapFleetStateRead.HandleAuth("uid-a", ReadyStatus(), session);
+            Assert.AreEqual(1, calls, "the sign-in read went out");
             Assert.AreEqual(MapFleetStatus.Empty, MapFleetStore.Current.Status, "no company yet");
 
             provisioned = true;
