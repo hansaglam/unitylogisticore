@@ -2271,6 +2271,22 @@ MonoBehaviour:
     m_Key: ops.road.at.tr.istanbul_bridges
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911151996928
+    m_Key: ops.daily.quest.road_avoid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385536
+    m_Key: ops.daily.quest.road_reroute
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385537
+    m_Key: ops.daily.quest.road_winter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385538
+    m_Key: ops.daily.quest.facility
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385539
     m_Key: ops.facility.moment.unconfirmed
     m_Metadata:

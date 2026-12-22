@@ -2274,6 +2274,22 @@ MonoBehaviour:
     m_Localized: "on the Istanbul bridges"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911151996928
+    m_Localized: "Depart on a route around a road event"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385536
+    m_Localized: "Change route to avoid a road event"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385537
+    m_Localized: "Deliver over a mountain pass in winter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385538
+    m_Localized: "Solve problems at the facility"
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385539
     m_Localized: "No answer yet, so no reward is shown. Try again."
     m_Metadata:

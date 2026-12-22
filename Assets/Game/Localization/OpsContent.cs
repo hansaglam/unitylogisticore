@@ -496,6 +496,10 @@ namespace LogistiCore.Localization
         public const string RoadEventChipEarlier = "ops.route.event.chip_earlier";
 
         // Görev 10 and 11: the facility moments and the road and facility quests.
+        public const string DailyQuestRoadAvoid = "ops.daily.quest.road_avoid";
+        public const string DailyQuestRoadReroute = "ops.daily.quest.road_reroute";
+        public const string DailyQuestRoadWinter = "ops.daily.quest.road_winter";
+        public const string DailyQuestFacility = "ops.daily.quest.facility";
         public const string FacilityMomentUnconfirmed = "ops.facility.moment.unconfirmed";
         public const string ErrorMomentNotActive = "errors.moment_not_active";
         public const string ErrorMomentAlreadyResolved = "errors.moment_already_resolved";
@@ -1103,6 +1107,10 @@ namespace LogistiCore.Localization
             CityOfferSingleRoute,
             RoadEventChip,
             RoadEventChipEarlier,
+            DailyQuestRoadAvoid,
+            DailyQuestRoadReroute,
+            DailyQuestRoadWinter,
+            DailyQuestFacility,
             FacilityMomentUnconfirmed,
             ErrorMomentNotActive,
             ErrorMomentAlreadyResolved,
@@ -1686,6 +1694,10 @@ namespace LogistiCore.Localization
             new Line(CityOfferSingleRoute, "Single route", "Tek rota", "Eine Route"),
             new Line(RoadEventChip, "{0} · +{1}", "{0} · +{1}", "{0} · +{1}"),
             new Line(RoadEventChipEarlier, "{0} · −{1}", "{0} · −{1}", "{0} · −{1}"),
+            new Line(DailyQuestRoadAvoid, "Depart on a route around a road event", "Olayı atlatan rotayla yola çık", "Starte auf einer Route um ein Ereignis"),
+            new Line(DailyQuestRoadReroute, "Change route to avoid a road event", "Rota değiştirip olaydan kaç", "Weiche unterwegs einem Ereignis aus"),
+            new Line(DailyQuestRoadWinter, "Deliver over a mountain pass in winter", "Kışın dağ geçidinden teslimat yap", "Liefere im Winter über einen Pass"),
+            new Line(DailyQuestFacility, "Solve problems at the facility", "Tesiste sorun çöz", "Löse Probleme in der Anlage"),
             new Line(FacilityMomentUnconfirmed, "No answer yet, so no reward is shown. Try again.", "Yanıt gelmedi, ödül gösterilmedi. Tekrar dene.", "Keine Antwort, daher keine Belohnung. Versuch es erneut."),
             new Line(ErrorMomentNotActive, "This is no longer waiting.", "Bu iş artık beklemiyor.", "Das wartet nicht mehr."),
             new Line(ErrorMomentAlreadyResolved, "This is already solved.", "Bu iş zaten çözüldü.", "Das ist schon gelöst."),

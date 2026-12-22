@@ -2277,6 +2277,22 @@ MonoBehaviour:
     m_Localized: "\u0130stanbul k\u00f6pr\u00fclerinde"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911151996928
+    m_Localized: "Olay\u0131 atlatan rotayla yola \u00e7\u0131k"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385536
+    m_Localized: "Rota de\u011fi\u015ftirip olaydan ka\u00e7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385537
+    m_Localized: "K\u0131\u015f\u0131n da\u011f ge\u00e7idinden teslimat yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385538
+    m_Localized: "Tesiste sorun \u00e7\u00f6z"
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385539
     m_Localized: "Yan\u0131t gelmedi, \u00f6d\u00fcl g\u00f6sterilmedi. Tekrar dene."
     m_Metadata:

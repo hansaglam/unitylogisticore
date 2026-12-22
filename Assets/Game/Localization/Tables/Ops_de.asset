@@ -2274,6 +2274,22 @@ MonoBehaviour:
     m_Localized: "auf den Istanbuler Br\u00fccken"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911151996928
+    m_Localized: "Starte auf einer Route um ein Ereignis"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385536
+    m_Localized: "Weiche unterwegs einem Ereignis aus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385537
+    m_Localized: "Liefere im Winter \u00fcber einen Pass"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385538
+    m_Localized: "L\u00f6se Probleme in der Anlage"
+    m_Metadata:
+      m_Items: []
   - m_Id: 17271911160385539
     m_Localized: "Keine Antwort, daher keine Belohnung. Versuch es erneut."
     m_Metadata:

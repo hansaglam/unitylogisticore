@@ -53,7 +53,10 @@ namespace LogistiCore.Backend
         }
     }
 
-    /// <summary>The quest types of v1 (§1). An unknown type is still shown, with a generic title.</summary>
+    /// <summary>
+    /// The quest types of v1 (§1) and <c>road</c> and <c>facility</c> of <c>lc_dev_daily_quests_v3</c>. An unknown type
+    /// is still shown, with a generic title.
+    /// </summary>
     public static class ClientDailyQuestTypes
     {
         public const string Delivery = "delivery";
@@ -61,6 +64,16 @@ namespace LogistiCore.Backend
         public const string Build = "build";
         public const string Staff = "staff";
         public const string Fleet = "fleet";
+        public const string Road = "road";
+        public const string Facility = "facility";
+    }
+
+    /// <summary>What a <c>road</c> quest asks for (<c>params.kind</c>).</summary>
+    public static class ClientDailyRoadKinds
+    {
+        public const string AvoidEvent = "avoid_event";
+        public const string RerouteEvent = "reroute_event";
+        public const string WinterPass = "winter_pass";
     }
 
     /// <summary>One of today's three quests (§5 <c>quests[]</c>). Money is minor units as a decimal string.</summary>
@@ -79,7 +92,8 @@ namespace LogistiCore.Backend
             string rewardMinor,
             int rewardXp,
             int minDistanceKm,
-            string cityId)
+            string cityId,
+            string kind = "")
         {
             Slot = slot ?? "";
             QuestId = questId ?? "";
@@ -94,6 +108,7 @@ namespace LogistiCore.Backend
             RewardXp = rewardXp < 0 ? 0 : rewardXp;
             MinDistanceKm = minDistanceKm < 0 ? 0 : minDistanceKm;
             CityId = cityId ?? "";
+            Kind = kind ?? "";
         }
 
         public string Slot { get; }
@@ -113,6 +128,9 @@ namespace LogistiCore.Backend
 
         /// <summary><c>params.cityId</c> of a city quest; empty otherwise.</summary>
         public string CityId { get; }
+
+        /// <summary><c>params.kind</c> of a road quest (<see cref="ClientDailyRoadKinds"/>); empty otherwise.</summary>
+        public string Kind { get; }
     }
 
     /// <summary>One day of the 7-day login table (§5 <c>login.rewards[]</c>).</summary>
@@ -295,15 +313,17 @@ namespace LogistiCore.Backend
             ClientValue.TryInt(ClientValue.Get(row, "rewardXp"), out var xp);
             var distance = 0;
             var city = "";
+            var kind = "";
             if (ClientValue.TryMap(ClientValue.Get(row, "params"), out var parameters))
             {
                 ClientValue.TryInt(ClientValue.Get(parameters, "minDistanceKm"), out distance);
                 ClientValue.TryString(ClientValue.Get(parameters, "cityId"), out city);
+                ClientValue.TryString(ClientValue.Get(parameters, "kind"), out kind);
             }
 
             quest = new ClientDailyQuest(
                 slot, questId, type, difficulty, target, progress, completed, claimable && !claimed, claimed,
-                reward, xp, distance, city);
+                reward, xp, distance, city, kind);
             return true;
         }
 

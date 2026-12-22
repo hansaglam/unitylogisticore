@@ -295,9 +295,75 @@ namespace LogistiCore.UI
                     return OpsContent.DailyQuestStaff;
                 case ClientDailyQuestTypes.Fleet:
                     return OpsContent.DailyQuestFleet;
+                case ClientDailyQuestTypes.Road:
+                    return RoadTitleKey(quest.Kind);
+                case ClientDailyQuestTypes.Facility:
+                    return OpsContent.DailyQuestFacility;
                 default:
                     return OpsContent.DailyQuestOther;
             }
+        }
+
+        /// <summary>A road quest of a kind this client does not know keeps the generic title.</summary>
+        static string RoadTitleKey(string kind)
+        {
+            switch (kind)
+            {
+                case ClientDailyRoadKinds.AvoidEvent:
+                    return OpsContent.DailyQuestRoadAvoid;
+                case ClientDailyRoadKinds.RerouteEvent:
+                    return OpsContent.DailyQuestRoadReroute;
+                case ClientDailyRoadKinds.WinterPass:
+                    return OpsContent.DailyQuestRoadWinter;
+                default:
+                    return OpsContent.DailyQuestOther;
+            }
+        }
+
+        /// <summary>The quest's icon; the Daily icon for a quest this client does not know.</summary>
+        public static string QuestIcon(ClientDailyQuest quest)
+        {
+            switch (quest.Type)
+            {
+                case ClientDailyQuestTypes.Delivery:
+                case ClientDailyQuestTypes.Fleet:
+                    return UiIcons.Truck;
+                case ClientDailyQuestTypes.City:
+                    return UiIcons.City;
+                case ClientDailyQuestTypes.Build:
+                    return UiIcons.EventRoadWorks;
+                case ClientDailyQuestTypes.Staff:
+                    return UiIcons.Staff;
+                case ClientDailyQuestTypes.Facility:
+                    return UiIcons.Warehouse;
+                case ClientDailyQuestTypes.Road:
+                    switch (quest.Kind)
+                    {
+                        case ClientDailyRoadKinds.AvoidEvent:
+                            return UiIcons.Road;
+                        case ClientDailyRoadKinds.RerouteEvent:
+                            return UiIcons.Reroute;
+                        case ClientDailyRoadKinds.WinterPass:
+                            return UiIcons.MountainPass;
+                    }
+
+                    break;
+            }
+
+            return UiIcons.Daily;
+        }
+
+        /// <summary>
+        /// Where a tap on the quest leads: a road quest to the world map, a facility quest to the Facility; None for the
+        /// others and for a quest this client does not know.
+        /// </summary>
+        public static AppTab QuestTab(ClientDailyQuest quest)
+        {
+            if (quest.Type == ClientDailyQuestTypes.Facility)
+                return AppTab.Facility;
+            return quest.Type == ClientDailyQuestTypes.Road && RoadTitleKey(quest.Kind) != OpsContent.DailyQuestOther
+                ? AppTab.WorldMap
+                : AppTab.None;
         }
 
         public static string DifficultyKey(string slotOrDifficulty)

@@ -48,6 +48,11 @@ namespace LogistiCore.UI
         sealed class Row
         {
             public RectTransform Rect;
+            public Image Face;
+            public Image Icon;
+            public Image Go;
+            public Button Open;
+            public AppTab Tab = AppTab.None;
             public Text Title;
             public Text Reward;
             public Text Progress;
@@ -129,6 +134,14 @@ namespace LogistiCore.UI
         public string RowActionText(int i) => i >= 0 && i < _rows.Length ? Shown(_rows[i].ActionLabel) : string.Empty;
         public bool RowInteractable(int i) => i >= 0 && i < _rows.Length && Visible(_rows[i].Rect) && _rows[i].Action.interactable;
         public Button RowButton(int i) => i >= 0 && i < _rows.Length ? _rows[i].Action : null;
+        internal Text RowTitleLabel(int i) => i >= 0 && i < _rows.Length ? _rows[i].Title : null;
+        public string RowIconName(int i) => i >= 0 && i < _rows.Length && _rows[i].Icon.sprite != null ? _rows[i].Icon.sprite.name : string.Empty;
+
+        /// <summary>The row's own button while a tap on the quest leads somewhere (road: the map, facility: the Facility); else null.</summary>
+        internal Button RowOpenButton(int i) => i >= 0 && i < _rows.Length && _rows[i].Open != null && _rows[i].Open.enabled ? _rows[i].Open : null;
+
+        /// <summary>Opens a tab; tests replace it.</summary>
+        internal Action<AppTab> Navigate = AppNavigation.ShowTab;
         public float RowFillAmount(int i) => i >= 0 && i < _rows.Length ? _rows[i].Fill.anchorMax.x : 0f;
 
         /// <summary>Every text the screen draws, for the minimum-size and no-key checks.</summary>
@@ -235,6 +248,35 @@ namespace LogistiCore.UI
             Sending(false);
             _source.ClaimQuest(row.Slot, OnResult);
             return true;
+        }
+
+        /// <summary>A tap on a road or facility quest: closes the screen and opens the map or the Facility. Sends nothing.</summary>
+        public bool OpenQuest(int index)
+        {
+            if (!_open || index < 0 || index >= _rows.Length || !Visible(_rows[index].Rect) || _rows[index].Tab == AppTab.None)
+                return false;
+
+            Close();
+            Navigate(_rows[index].Tab);
+            return true;
+        }
+
+        void SetTab(int index, AppTab tab)
+        {
+            var row = _rows[index];
+            row.Tab = tab;
+            var opens = tab != AppTab.None;
+            if (opens && row.Open == null)
+            {
+                row.Open = row.Rect.gameObject.AddComponent<Button>();
+                row.Open.targetGraphic = row.Face;
+                row.Open.onClick.AddListener(() => OpenQuest(index));
+            }
+
+            if (row.Open != null)
+                row.Open.enabled = opens;
+            row.Face.raycastTarget = opens;
+            SetActive(row.Go.gameObject, opens);
         }
 
         bool CanSend()
@@ -478,6 +520,8 @@ namespace LogistiCore.UI
                 var quest = state.Quests[i];
                 SetActive(row.Rect.gameObject, true);
                 row.Slot = quest.Slot;
+                row.Icon.sprite = UiIcons.Get(DailyCopy.QuestIcon(quest));
+                SetTab(i, DailyCopy.QuestTab(quest));
                 row.Title.text = Join(Lookup(DailyCopy.DifficultyKey(quest.Slot)), QuestTitle(quest, culture));
                 row.Progress.text = Format(progressTemplate, quest.Progress.ToString("N0", culture), quest.Target.ToString("N0", culture));
                 var xp = quest.RewardXp > 0 ? Format(xpTemplate, quest.RewardXp.ToString("N0", culture)) : string.Empty;
@@ -667,18 +711,25 @@ namespace LogistiCore.UI
 
             var right = local.width - (button.x - local.x) + pad * 0.5f;
             var line = (local.height - pad * 0.5f) / 3f;
-            PlaceLine(row.Title.rectTransform, pad, right, pad * 0.25f, line);
-            row.Title.fontSize = bodyFont;
-            Clip(row.Title);
+            var icon = _metrics.Canvas(DailyLayout.QuestIconPoints);
+            PlaceLocal((RectTransform)row.Icon.transform, new Rect(pad, (local.height - icon) * 0.5f, icon, icon));
+            var left = pad + icon + pad * 0.8f;
+            var go = _metrics.Canvas(DailyLayout.QuestGoPoints);
+            PlaceLocal((RectTransform)row.Go.transform, new Rect(local.width - right - go, pad * 0.25f + (line - go) * 0.5f, go, go));
+            PlaceLine(row.Title.rectTransform, left, right, pad * 0.25f, line);
+            // The icon takes from the title's line: a long one steps down a little before it is cut.
+            MapTextFit.Line(row.Title, row.Title.text, bodyFont, Mathf.FloorToInt(bodyFont * 0.85f));
+            // The line is lower than the font's own height: truncating would drop the whole title.
+            row.Title.verticalOverflow = VerticalWrapMode.Overflow;
 
             // Progress bar with the count at its right, in the middle line.
             var countW = _metrics.Canvas(44f);
             var barH = Mathf.Max(2f, _metrics.Canvas(6f));
             var barTop = pad * 0.25f + line + (line - barH) * 0.5f;
-            PlaceLine(row.Bar, pad, right + countW + pad * 0.5f, barTop, barH);
-            PlaceLine(row.Progress.rectTransform, Mathf.Max(pad, local.width - right - countW), right, pad * 0.25f + line, line);
+            PlaceLine(row.Bar, left, right + countW + pad * 0.5f, barTop, barH);
+            PlaceLine(row.Progress.rectTransform, Mathf.Max(left, local.width - right - countW), right, pad * 0.25f + line, line);
             row.Progress.fontSize = captionFont;
-            PlaceLine(row.Reward.rectTransform, pad, right, pad * 0.25f + line * 2f, line);
+            PlaceLine(row.Reward.rectTransform, left, right, pad * 0.25f + line * 2f, line);
             row.Reward.fontSize = captionFont;
             Clip(row.Reward);
         }
@@ -697,6 +748,7 @@ namespace LogistiCore.UI
             // Under the screen: the frame takes touches so nothing behind reacts.
             _blocker = Fill(root, "DailyBlocker", Scrim, true).rectTransform;
             _panel = Fill(root, "DailyScreen", Surface, true).rectTransform;
+            MapPanelCover.Mark(_panel);
             var outline = _panel.gameObject.AddComponent<Outline>();
             outline.effectColor = ShellPalette.Border;
             outline.effectDistance = new Vector2(1f, -1f);
@@ -755,7 +807,10 @@ namespace LogistiCore.UI
         Row MakeRow(Transform parent, string name)
         {
             var row = new Row();
-            row.Rect = Fill(parent, name, RowFill, false).rectTransform;
+            row.Face = Fill(parent, name, RowFill, false);
+            row.Rect = row.Face.rectTransform;
+            row.Icon = Icon(row.Rect, "Icon", UiIcons.Daily, ShellPalette.Accent);
+            row.Go = Icon(row.Rect, "Go", UiIcons.StepNext, ShellPalette.TextMuted);
             row.Title = Line(row.Rect, "Title", FontStyle.Bold, ShellPalette.Text);
             row.Bar = Fill(row.Rect, "Bar", BarBack, false).rectTransform;
             var fill = Fill(row.Bar, "Fill", ShellPalette.Accent, false);

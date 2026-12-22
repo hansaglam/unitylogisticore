@@ -30,6 +30,10 @@ namespace LogistiCore.UI
         public const float RowButtonWidthPoints = 96f;
         public const float LoginShare = 0.46f;
 
+        /// <summary>A quest row's type icon, and the "›" of a row that leads somewhere.</summary>
+        public const float QuestIconPoints = 20f;
+        public const float QuestGoPoints = 16f;
+
         public const float TitlePoints = 16f;
         public const float SectionTextPoints = 14f;
         public const float BodyPoints = 13f;
