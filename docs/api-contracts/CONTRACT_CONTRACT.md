@@ -12,6 +12,18 @@ Route `{id,originCityId,destinationCityId,distance,unit,verification:synthetic_f
 
 Unity remote map dalındaki izmir/istanbul/ankara/bursa/antalya/adana/diyarbakir/trabzon işaretleri yalnız sunumdur; koordinatlardan mesafe veya ekonomi üretilmez. Backend canonical IDs ile route verisini belirler. Gerçek route verification/cargo compatibility ürün verisi UNKNOWN.
 
+## Her tır işe çıkabilir (23 Aralık, sahibin kararı)
+
+Bu bölüm aşağıdaki "Eligibility ve acceptance" bölümünün aday araçla ilgili cümlelerinin yerini alır. Para, XP, puan ve süre hesapları, terms şeması, havuz ve kota kuralları değişmez; migration yoktur.
+
+1. **`terms.candidateAssets` artık yalnız öneridir.** Teklif üretimi başlangıç tırını ve şoförünü yazmaya devam eder (kayıtlı terms ve hash'ler aynı kalır), ama hiçbir komut seçimi bu alanla karşılaştırmaz.
+2. **Üretim** araçların boşta olmasını istemez: bütün tırlar yoldayken de yeni havuz kurulur. Seviye, başlangıç filosunun hazır olması, sahiplik ve yük şartları (yetenek, birim, kapasite) aynen aranır.
+3. **Kabul** için şirketin şartları karşılayan en az bir boş tırı ve bir boş şoförü olmalıdır (römork isteyen işte bir boş römork). Boş tır yoksa `NO_AVAILABLE_TRUCK`, boş şoför yoksa `NO_AVAILABLE_DRIVER` (ikisi de failed-precondition; tır önce bakılır). Boş araç var ama hiçbiri şartı karşılamıyorsa, seviye veya başlangıç filosu eksikse `CONTRACT_INELIGIBLE`. Kabul yine hiçbir aracı ayırmaz (`equipmentReserved:false`).
+4. **Yola çıkış** DELIVERY_CONTRACT "startDelivery" bölümündedir: oyuncunun seçtiği tır ve şoför doğrulanır ve ayrılır.
+5. **`getMyContracts` ek alanı `eligibleAssets:[{assetId,kind}]`:** şirketin bu işi şimdi yapabilecek araçları (işler durumda, boşta, yeteneği ve kapasitesi yeten), belge kimliği sırasıyla. `offered` ve `accepted` satırlarda hesaplanır, diğerlerinde `[]`. Okuma anının bilgisidir, söz değildir; yola çıkışta sunucu yeniden bakar. İstemci uygunluğu hesaplamaz: listede olmayan araç seçilemez. `candidateAssets` alanının şekli değişmez.
+
+Sınır: sunucu şirketin en çok 300 varlığına bakar (`MAX_COMPANY_ASSETS`).
+
 ## Offer generation ve bounded pool
 
 Internal `generateContractOffers` trusted server plan `{configVersion,epoch,assets}` ve strict boş payload kullanır; public generator/refresh endpoint yoktur. Epoch `floor(serverNow/epochDurationMs)`; caller arbitrary yeni epoch ile mevcut zamanı bypass edemez. Geçerli pencere epoch başlangıcı..başlangıç+TTL, üst sınır hariç. Aynı company/epoch için marker path sabittir: `v2Companies/{companyId}/contractPools/epoch_{epoch}`. ID config version'dan bağımsızdır; aynı epoch'ta config değişikliği ikinci batch yaratmaz. Epoch duration policy değişimi ayrı rollout gerektirir; internal scheduler/activation yoktur.
@@ -57,9 +69,9 @@ Envelope `{protocolVersion:1,serverTime,result:{items,nextCursor}}`. Item:
 ```json
 {"contractId":"<sha256>","status":"offered","expired":false,"originCityId":"synthetic_city","destinationCityId":"synthetic_destination","routeId":"synthetic_route","cargoId":"synthetic_cargo","quantity":"2","unit":"synthetic_units","reward":"6","currency":"TST","scale":2,"requirements":{"truck":"synthetic_vehicle","driver":"synthetic_license","trailer":null},"candidateAssets":[{"assetId":"starter_driver","kind":"driver"},{"assetId":"starter_truck","kind":"truck"}],"minLevel":1,"configVersion":"synthetic_fixture","logisticsVersion":"synthetic_fixture","economyVersion":"synthetic_fixture","expiresAt":"2026-10-20T12:10:00.000Z","acceptedAt":null}
 ```
-`candidateAssets` additive public field: bound company asset document IDs `{assetId,kind}` from canonical `terms.candidateAssets` after `validateSelection` (sorted `driver,truck` or `driver,trailer,truck`). Catalog IDs, hashes, GPS, assignment, entitlement and other-company assets are not included. protocolVersion remains 1. `startDelivery` still requires client `truckId`/`driverId`/`[trailerId]` whose digest matches this snapshot; the DTO is not an authoritative write. Hash/entitlement/admin kayıtları DTO'da yoktur. Pending company boş contract listesi okuyabilir; eksik identity/company/migration veya corrupt state hata. Read-only transaction; generation/repair/write yoktur. Bounded page'deki her distinct pool en çok 5 point read ile integrity doğrular.
+`candidateAssets` additive public field: bound company asset document IDs `{assetId,kind}` from canonical `terms.candidateAssets` after `validateSelection` (sorted `driver,truck` or `driver,trailer,truck`). Catalog IDs, hashes, GPS, assignment, entitlement and other-company assets are not included. protocolVersion remains 1. Since 23 Dec it is only a suggestion: `startDelivery` accepts any truck and driver listed in `eligibleAssets` ("Her tır işe çıkabilir"); the DTO is not an authoritative write. Hash/entitlement/admin kayıtları DTO'da yoktur. Pending company boş contract listesi okuyabilir; eksik identity/company/migration veya corrupt state hata. Read-only transaction; generation/repair/write yoktur. Bounded page'deki her distinct pool en çok 5 point read ile integrity doğrular.
 
-Structured codes: OFFER_EXPIRED, CONTRACT_NOT_OFFERED, CONTRACT_INELIGIBLE (failed-precondition), CONTRACT_QUOTA_REACHED (resource-exhausted), mevcut UNAUTHENTICATED, INVALID_ARGUMENT, IDEMPOTENCY_CONFLICT, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, RETRY_LATER, INTERNAL. Message keys `errors.<lowercase_code>`. Unity TR/EN/DE localized city/cargo/requirement adlarını stable ID ile çözer; backend English cümleleri business logic değildir. Map landscape/diğer portrait yalnız UI kararıdır.
+Structured codes: OFFER_EXPIRED, CONTRACT_NOT_OFFERED, CONTRACT_INELIGIBLE, NO_AVAILABLE_TRUCK, NO_AVAILABLE_DRIVER (failed-precondition), CONTRACT_QUOTA_REACHED (resource-exhausted), mevcut UNAUTHENTICATED, INVALID_ARGUMENT, IDEMPOTENCY_CONFLICT, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, RETRY_LATER, INTERNAL. Message keys `errors.<lowercase_code>`. Unity TR/EN/DE localized city/cargo/requirement adlarını stable ID ile çözer; backend English cümleleri business logic değildir. Map landscape/diğer portrait yalnız UI kararıdır.
 
 ## Operasyon maliyeti ve kararlar
 
@@ -185,7 +197,7 @@ Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal schedul
 Üretim yalnız şu dördü birlikteyken denenir; biri yoksa hiçbir şey yazılmaz ve neden sayılmaz:
 
 1. Şirket ve ekonomi hazır (`initializeCompanyEconomy`).
-2. Başlangıç filosu hazır (`provisionCompanyStarterFleet`). Teklifler aday araç olarak `starter_truck` ve `starter_driver`'ı ister.
+2. Başlangıç filosu hazır (`provisionCompanyStarterFleet`). Teklifler `starter_truck` ve `starter_driver`'ı öneri olarak yazar; yolda olmaları üretimi durdurmaz (23 Aralık).
 3. **Merkez seçilmiş** (`state/cities`, CITY_UNLOCK_CONTRACT §6a). Teklifler yalnız açık şehirler arasında olur: çıkış ve varış açık şehirlerdendir (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar), kademe yedeği en yakın açık şehirdir ve açık küme terms'e pinlenir (§8). Merkezi olmayan oyuncuya otomatik teklif üretilmez (§8 merkezsiz teklifleri 81 ile sınırsız bırakır; bunu otomatik yapmamak için). İstemci ilk açılışta merkez seçtirir (Ş9).
 4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz. İstisna: önceki epoch'un havuzu geç kurulduğu için uzamışsa (aşağıda "Geç kurulan havuz uzar") bu epoch'ta havuz kurulmaz.
 

@@ -118,6 +118,30 @@ export async function writeAssignment(tx: Transaction, db: Firestore, state: Com
   source: string, action: "reserve" | "release") {
   return (await prepareAssignment(tx, db, state, selection, source, action)).apply();
 }
+/**
+ * DELIVERY_CONTRACT: a delivery's vehicles are the ones its own assignment record holds, written in the same transaction
+ * as the delivery. Read-only; active deliveries hold an active record, completed ones a released one.
+ */
+export async function requireAssignmentRecord(tx: Transaction, state: CompanyState, source: string, assets: Selection, status: "active" | "released") {
+  const id = assignmentId(state.companyId, source);
+  const data = (await tx.get(state.companyRef.collection("assignments").doc(id))).data();
+  exact(data, "schemaVersion,assignmentId,companyId,assets,status,createdAt" + (status === "released" ? ",releasedAt" : ""));
+  if (data.schemaVersion !== 1 || data.assignmentId !== id || data.companyId !== state.companyId || data.status !== status ||
+      !(data.createdAt instanceof Timestamp) || (status === "released" && !(data.releasedAt instanceof Timestamp)) ||
+      digest(data.assets) !== digest(validateSelection(assets))) invalid();
+}
+/** Far above any fleet the shop can sell; bounds the read. */
+export const MAX_COMPANY_ASSETS = 300;
+/** The company's assets in document ID order, each checked against the catalog it pins. Read-only. */
+export async function companyAssets(tx: Transaction, db: Firestore, state: CompanyState, getCatalog = catalogReader(tx, db)) {
+  const docs = (await tx.get(state.companyRef.collection("assets").limit(MAX_COMPANY_ASSETS))).docs;
+  const rows = [];
+  for (const doc of docs) {
+    const catalog = await getCatalog(doc.data().catalogVersion);
+    rows.push({ asset: validateAsset(doc.data(), doc.id, state.companyId, catalog), catalog });
+  }
+  return rows;
+}
 /** The company's truck documents (bounded by the plate numbers). Read-only. */
 export function companyTrucks(tx: Transaction, state: CompanyState) {
   return tx.get(state.companyRef.collection("assets").where("kind", "==", "truck").limit(MAX_PLATE_NUMBER + 1));

@@ -25,6 +25,8 @@ const errors = {
   STARTER_FLEET_PENDING: "failed-precondition", ACQUISITION_LEVEL_REQUIRED: "failed-precondition",
   WAREHOUSE_UPGRADE_INVALID: "failed-precondition", ACQUISITION_TARGET_EXISTS: "already-exists", INSUFFICIENT_FUNDS: "failed-precondition",
   OFFER_EXPIRED: "failed-precondition", CONTRACT_NOT_OFFERED: "failed-precondition",
+  // CONTRACT_CONTRACT "Her tır işe çıkabilir" (23 Dec).
+  NO_AVAILABLE_TRUCK: "failed-precondition", NO_AVAILABLE_DRIVER: "failed-precondition", EQUIPMENT_BUSY: "failed-precondition",
   CONTRACT_INELIGIBLE: "failed-precondition", CONTRACT_QUOTA_REACHED: "resource-exhausted",
   FACILITY_NOT_READY: "failed-precondition", FACILITY_LOCKED: "failed-precondition", FACILITY_LIMIT_REACHED: "resource-exhausted",
   FACILITY_PLACEMENT_INVALID: "failed-precondition", FACILITY_CELL_OCCUPIED: "failed-precondition", FACILITY_QUEUE_BUSY: "failed-precondition",

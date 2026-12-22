@@ -28,6 +28,7 @@ class CollRef {
     return new Query(this.db, this.path);
   }
   where(field, op, value) { return new Query(this.db, this.path).where(field, op, value); }
+  limit(n) { return new Query(this.db, this.path).limit(n); }
 }
 class Query {
   constructor(db, path, max = Infinity, after = null, filters = []) { this.db = db; this.path = path; this.max = max; this.after = after; this.filters = filters; }

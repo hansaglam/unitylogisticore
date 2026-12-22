@@ -77,7 +77,7 @@ export function validateDelivery(raw:DocumentData|undefined,id:string,companyId:
     raw.assignmentId!==assignmentId(companyId,id) || !["active","completed"].includes(raw.status) ||
     raw.termsHash!==digest(terms) || raw.routeId!==terms.route.id || raw.cargoId!==terms.cargo.id ||
     raw.deliveryRulesVersion!==terms.configVersion || typeof raw.deliveryRulesHash!=="string" || !/^[a-f0-9]{64}$/.test(raw.deliveryRulesHash) ||
-    digest(validateSelection(raw.assets))!==digest(terms.candidateAssets) || !(raw.startedAt instanceof Timestamp) || !(raw.expectedArrivalAt instanceof Timestamp) ||
+    validateSelection(raw.assets).some(a=>a.kind==="trailer")!==(terms.requirements.trailer!==null) || !(raw.startedAt instanceof Timestamp) || !(raw.expectedArrivalAt instanceof Timestamp) ||
     raw.expectedArrivalAt.toMillis()<=raw.startedAt.toMillis() ||
     raw.rewardState!==(raw.status==="active"?"unclaimed":"claimed")) invalid();
   arrivalTime(raw.startedAt.toMillis(),raw.expectedArrivalAt.toMillis()-raw.startedAt.toMillis());

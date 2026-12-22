@@ -23,7 +23,7 @@ Clock callable'da Date.now; internal ServerClock injection yalnız test kontrol�
 Path `v2Companies/{companyId}/deliveries/{deliveryId}`. ID SHA-256 `{companyId,contractId,domain:delivery_v1}`; contract başına bir delivery. Strict alanlar:
 
 - `schemaVersion:1,deliveryId,companyId,contractId,status`
-- `assignmentId`, `assets:[{assetId,kind}]` (tam truck+driver, optional trailer)
+- `assignmentId`, `assets:[{assetId,kind}]` (oyuncunun seçtiği truck+driver, iş isterse trailer). Doğruluğu `terms.candidateAssets` ile değil, aynı transaction'da yazılan `assignments/{assignmentId}` kaydıyla kanıtlanır: her okuma ve komutta kaydın araçları birebir aynı, durumu active teslimatta `active`, completed teslimatta `released` olmalıdır. 23 Aralık'tan önceki teslimatlarda da bu kayıt vardır; değişmeden okunur ve ödenirler
 - `termsHash,routeId,cargoId`
 - `startedAt,expectedArrivalAt` trusted server Timestamp
 - `deliveryRulesVersion,deliveryRulesHash`
@@ -38,9 +38,9 @@ LOCAL callable us-central1/maxInstances1. Request:
 ```json
 {"protocolVersion":1,"idempotencyKey":"synthetic_start_001","payload":{"contractId":"<id>","truckId":"starter_truck","driverId":"starter_driver"}}
 ```
-Optional trailerId yalnız accepted candidate setinde varsa kabul edilir; bu faz alternatif equipment seçmez. Payload exactly contractId/truckId/driverId/[trailerId]; extra UID/company/time/price/state/candidateAssets alanları hata. `getMyContracts` may list the bound candidate document IDs; start still compares `digest(startSelection(payload))` to canonical `terms.candidateAssets`.
+**23 Aralık (sahibin kararı): her tır her şoförle gidebilir.** Oyuncunun seçtiği tır ve şoför kabul edilir; sunucu ikisinin de bu şirketin varlığı olduğunu, türünü, işler durumda ve boşta olduğunu, yeteneğini ve kapasitesini kendi kataloğundan doğrular. Seçilen araç başka bir işteyse `EQUIPMENT_BUSY`; şirkette yoksa, türü yanlışsa veya şartı karşılamıyorsa `CONTRACT_INELIGIBLE`. trailerId yalnız iş römork istiyorsa ve o zaman zorunludur. Payload exactly contractId/truckId/driverId/[trailerId]; extra UID/company/time/price/state/candidateAssets alanları hata. `getMyContracts.eligibleAssets` seçilebilecek araçları söyler; `terms.candidateAssets` ile karşılaştırma yoktur.
 
-Transaction: foundation → accepted contract + readPool integrity → deterministic delivery yokluğu → selected set birebir accepted candidates → actual current v2 capabilities/capacity/availability ve starter readiness → pinned delivery rules/economy → prepareAssignment reserve → trusted clock → apply assignment + create delivery + contract in_progress + receipt. Ekonomi yazısı yok. Bir truck veya driver aynı anda iki delivery'ye atanamaz; acceptance araç garantisi değildir. Expired original offer timestamp accepted işi iptal etmez.
+Transaction: foundation → accepted contract + readPool integrity → deterministic delivery yokluğu → seçilen araçların sahipliği, türü, durumu, boşta oluşu, v2 yeteneği ve kapasitesi, seviye ve starter readiness → pinned delivery rules/economy → prepareAssignment reserve → trusted clock → apply assignment + create delivery + contract in_progress + receipt. Ekonomi yazısı yok. Bir truck veya driver aynı anda iki delivery'ye atanamaz; acceptance araç garantisi değildir. Expired original offer timestamp accepted işi iptal etmez.
 
 Result `{deliveryId,contractId,status:active,startedAt,expectedArrivalAt}`; zarf protocolVersion/serverTime/result. Same key replay özgün result/commit zamanını tamamlanmadan sonra da korur; farklı key contract status veya deterministic delivery varlığı nedeniyle reddedilir. Replay resolver current company authorization/consistency kontrol eder, active-only şartı uygulamaz.
 
@@ -72,7 +72,7 @@ DTO item:
 ```
 Envelope `{protocolVersion:1,serverTime,result:{items,nextCursor}}`. active reward expected, completed reward settled contract amount; XP/wallet/admin/entitlement alanları listede yok. Completed arrivalReady false (already settled). Ready türetimi read snapshot ve server clock'tandır; claim yeniden kontrol eder.
 
-Error code/messageKey: yeni DELIVERY_NOT_ARRIVED/errors.delivery_not_arrived, DELIVERY_STATE_INVALID/errors.delivery_state_invalid; mevcut INVALID_ARGUMENT, UNAUTHENTICATED, CONTRACT_INELIGIBLE, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, IDEMPOTENCY_CONFLICT, RETRY_LATER, INTERNAL. Hata details sabittir; TR/EN/DE localization backend English cümlesine bağlı değildir. Public error'a path/stack/credential eklenmez.
+Error code/messageKey: yeni DELIVERY_NOT_ARRIVED/errors.delivery_not_arrived, DELIVERY_STATE_INVALID/errors.delivery_state_invalid; EQUIPMENT_BUSY/errors.equipment_busy (23 Aralık); mevcut INVALID_ARGUMENT, UNAUTHENTICATED, CONTRACT_INELIGIBLE, MIGRATION_REQUIRED, COMPANY_STATE_INVALID, FAILED_PRECONDITION, IDEMPOTENCY_CONFLICT, RETRY_LATER, INTERNAL. Hata details sabittir; TR/EN/DE localization backend English cümlesine bağlı değildir. Public error'a path/stack/credential eklenmez.
 
 Unity landscape map animation/portrait screens presentation'dır. Stable city/cargo IDs, server timestamps ve reward strings kullanılır. Per-second canonical position yazıları, client clock authorization veya money arithmetic yoktur. Gerçek Android/iOS/device network testi NOT RUN.
 

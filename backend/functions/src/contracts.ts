@@ -4,13 +4,13 @@ import { DocumentData, FieldPath, Firestore, Timestamp, Transaction } from "fire
 import { CommandError, executeCommand, parseCommandRequest, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { exact, invalid, safe, versionId } from "./economyModel";
-import { Selection, validateSelection } from "./fleet";
+import { companyAssets, Selection, validateSelection } from "./fleet";
 import { requireUid } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { acceptPayload, clockTime, contractDto, contractIdFor, epochFor, expired, makeTerms, ServerClock, serverClock, validateContract } from "./contractModel";
-import { readContractConfig, requireContractEligibility } from "./contractEligibility";
+import { eligibleAssetsDto, readContractConfig, requireAcceptable, requireOfferable } from "./contractEligibility";
 import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_VERSION } from "./devContractIds";
 import { LOCAL_DEV_FLEET_V2, validateDevFleetV2 } from "./devFleetCatalog";
 import { LOCAL_DEV_ROUTE_NETWORK_V2, devRouteNetworkV2Digest } from "./devRouteNetworkV2";
@@ -140,7 +140,7 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road,access));
       const refs=terms.map((_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot)));
       if((await tx.getAll(...refs)).some(doc=>doc.exists)) invalid();
-      for(const term of terms) await requireContractEligibility(tx,db,state,term);
+      for(const term of terms) await requireOfferable(tx,db,state,term);
       const createdAt=Timestamp.fromMillis(pinnedEventTime??now),expiresAt=Timestamp.fromMillis(expiry);
       for(let slot=0;slot<terms.length;slot++) tx.create(refs[slot]!,{schemaVersion:config.schemaVersion,companyId:state.companyId,contractId:refs[slot]!.id,
         status:"offered",epoch,slot,terms:terms[slot],termsHash:digest(terms[slot]),createdAt,expiresAt});
@@ -166,7 +166,7 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
       if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt,
         contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road,
         (contract.terms as {cityAccess?:CityAccess}).cityAccess))!==digest(contract.terms)) invalid();
-      await requireContractEligibility(tx,db,state,contract.terms);
+      await requireAcceptable(tx,db,state,contract.terms);
       const now=clockTime(clock);
       if(now<contract.createdAt.toMillis() || expired(contract.status,contract.expiresAt.toMillis(),now)) throw new CommandError("OFFER_EXPIRED");
       if(pool.marker.acceptedCount>=pool.marker.maxAcceptedPerEpoch) throw new CommandError("CONTRACT_QUOTA_REACHED");
@@ -193,15 +193,18 @@ export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,d
       let query=state.companyRef.collection("contracts").orderBy(FieldPath.documentId()).limit(page.limit+1);
       if(page.after!==null) query=query.startAfter(page.after);
       const records=await tx.get(query);if(!state.economy && !records.empty) invalid();
-      const pools=new Map<number,Awaited<ReturnType<typeof readPool>>>();const contracts=[];
+      const pools=new Map<number,Awaited<ReturnType<typeof readPool>>>();const contracts:ReturnType<typeof validateContract>[]=[];
       for(const doc of records.docs.slice(0,page.limit)){
         const contract=validateContract(doc.data(),doc.id,state.companyId);
         if(!pools.has(contract.epoch)) pools.set(contract.epoch,await readPool(tx,state,contract.epoch));
         if(!pools.get(contract.epoch)?.contracts.some(c=>c.contractId===doc.id)) invalid();contracts.push(contract);
         await readPinnedCosts(tx,db,state,contract.terms);
       }
+      // The server says which assets can do a job; an open job needs the list, a running or finished one does not.
+      const open=(c:{status:string})=>c.status==="offered"||c.status==="accepted";
+      const assets=contracts.some(open)?await companyAssets(tx,db,state):[];
       const now=clockTime(clock);
-      return {items:contracts.map(c=>contractDto(c,now,undefined,eventsOnRoute(c.terms,now))),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
+      return {items:contracts.map(c=>({...contractDto(c,now,undefined,eventsOnRoute(c.terms,now)),eligibleAssets:open(c)?eligibleAssetsDto(assets,c.terms):[]})),nextCursor:records.size>page.limit?records.docs[page.limit-1]!.id:null,serverTime:new Date(now).toISOString()};
     },{readOnly:true});
     return {protocolVersion:1,serverTime:result.serverTime,result:{items:result.items,nextCursor:result.nextCursor}};
   }catch(error){if(error instanceof CommandError)throw error;throw unexpectedReadError(error, "getMyContracts");}

@@ -3,12 +3,12 @@ import { prepareCityFirstDeliveryBonus } from "./cities";
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock, validateContract } from "./contractModel";
-import { requireContractEligibility } from "./contractEligibility";
+import { requireStartable } from "./contractEligibility";
 import { readPool } from "./contracts";
 import { prepareDeliverySettlement, validateSettlementJournal } from "./settlement";
 import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { configHash, invalid, safe, versionId } from "./economyModel";
-import { prepareAssignment, readStarter } from "./fleet";
+import { prepareAssignment, readStarter, requireAssignmentRecord } from "./fleet";
 import { requireUid } from "./identity";
 import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
@@ -60,6 +60,7 @@ async function deliveryState(tx:Transaction,db:Firestore,state:CompanyState,id:s
     road={network,route,ms:choice.msPerDriveMinute,maxReroutes:choice.maxReroutes,eventPolicy:choice.eventPolicy};
   }
   const delivery=validateDelivery(raw,id,state.companyId,terms);
+  await requireAssignmentRecord(tx,state,id,delivery.assets,delivery.status==="active"?"active":"released");
   const costs=await readPinnedCosts(tx,db,state,terms);
   if(contract.status!==(delivery.status==="active"?"in_progress":"completed") || !contract.acceptedAt || delivery.startedAt.toMillis()<contract.acceptedAt.toMillis())invalid();
   const rules=validateDeliveryRules((await tx.get(db.collection("v2DeliveryRules").doc(contract.terms.configVersion))).data(),terms);
@@ -80,7 +81,7 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
     async apply(tx,_uid,payload){
       const state=states.get(tx)!;const {ref:contractRef,contract}=await contractState(tx,state,payload.contractId);
       if(contract.status!=="accepted")throw new CommandError("DELIVERY_STATE_INVALID");
-      const assets=startSelection(payload);if(digest(assets)!==digest(contract.terms.candidateAssets))throw new CommandError("CONTRACT_INELIGIBLE");
+      const assets=startSelection(payload);
       // İ3 (ROUTE_CHOICE_CONTRACT §5): the start pins the route (payload routeId, else the one chosen on accept).
       const choice=contract.terms.routeChoice;
       const routeId="routeId" in payload&&payload.routeId!==undefined?payload.routeId:choice?contract.selectedRouteId:contract.terms.route.id;
@@ -91,7 +92,7 @@ export function startDeliveryCommand(db:Firestore,auth:{uid:string}|undefined,da
       const network=choice?await pinnedNetwork(tx,db,contract.terms):undefined;
       const id=deliveryIdFor(state.companyId,payload.contractId),ref=state.companyRef.collection("deliveries").doc(id);
       if((await tx.get(ref)).exists)invalid();
-      await requireContractEligibility(tx,db,state,contract.terms);
+      await requireStartable(tx,db,state,contract.terms,assets);
       await readPinnedCosts(tx,db,state,terms);
       const rules=validateDeliveryRules((await tx.get(db.collection("v2DeliveryRules").doc(contract.terms.configVersion))).data(),terms);
       if(configHash(state.economy!.config)!==contract.terms.economyHash)invalid();

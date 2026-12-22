@@ -636,6 +636,8 @@ await import('./deliveries.emulators.test.mjs');
 await import('./commerce.emulators.test.mjs');
 // 22 Dec: truck + driver purchase and the shop's offer publisher (COMMERCE_CONTRACT "Mağaza eki").
 await import('./shop.emulators.test.mjs');
+// 23 Dec: any owned truck and driver take a job (CONTRACT_CONTRACT "Her tır işe çıkabilir").
+await import('./fleetJobs.emulators.test.mjs');
 
 await import('./settlement.emulators.test.mjs');
 

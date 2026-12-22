@@ -130,6 +130,6 @@ Sürücü ve dorse item'larında `plate`, tır ve dorse item'larında `driverNam
 
 **Doğrulama:** varlık belgesinde `plate` yalnız `kind:"truck"` için ve yalnız yukarıdaki biçimde kabul edilir; başka türde veya biçimde `plate` fail-closed (`COMPANY_STATE_INVALID`/generic). `schemaVersion` 1 kalır. `catalogHash` ve assignment akışı değişmez.
 
-**Aday join'i:** sözleşme okumalarındaki `candidateAssets` yalnız `{assetId,kind}` taşır ve değişmez (koşulları hash'lenir). İstemci aracı ve sürücüyü `getMyFleetState` item'larıyla `assetId` üzerinden eşler (`MapJobsCandidateJoin`), plaka ve ad oradan gelir.
+**Araç join'i:** sözleşme okumalarındaki `eligibleAssets` (23 Aralık; bu işi şimdi yapabilecek bütün araçlar, satın alınanlar dahil) ve öneri olan `candidateAssets` yalnız `{assetId,kind}` taşır. Bir tırın belirli bir şoförü yoktur, her boş tır her boş şoförle gidebilir; aynı araç aynı anda iki işe ayrılamaz (`prepareAssignment`). İstemci aracı ve sürücüyü `getMyFleetState` item'larıyla `assetId` üzerinden eşler (`MapJobsCandidateJoin`), plaka ve ad oradan gelir.
 
 **Maliyet:** okuma maliyeti değişmez. `buyVehicle` (tır) transaction'ı tır sayısı kadar ek belge okur (sorgu en az 1 okuma).
