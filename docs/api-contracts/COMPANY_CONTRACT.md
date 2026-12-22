@@ -44,7 +44,20 @@ ID örneği sentetik biçim fixture'ıdır; gerçek ID server tarafından truste
 
 Strict envelope BACKEND-03 ile aynı; payload yalnız name. uid, ownerUid, companyId, balance, cash, money, xp, level, reputation, isAdmin, role, startingFunds ve diğer ek alanlar hem üst seviyede hem payload'da reddedilir. Protokol yalnız numeric 1; anahtar ve 8192-byte request sınırları COMMAND_CONTRACT ile aynıdır.
 
-Ad normalizasyonu: raw string en fazla 512 UTF-8 byte; Unicode NFC; Zs space-separator dizileri tek ASCII boşluk; baş/son boşluklar temizlenir. Sonuç 2–64 Unicode code point ve en az bir Unicode harf/rakam içerir. Cc/Cf/Cs/Zl/Zp kategorileri ve Default_Ignorable_Code_Point reddedilir (newline/tab, yönlendirme/zero-width/soft-hyphen/variation-selector dahil). TR/EN/DE harfleri, umlaut/ß/dotted-I korunur; case folding yok. Örnek `  İstanbul  Lojistik ` → `İstanbul Lojistik`, decomposed `Müller` → `Müller`. Global ad tekilliği yok. Ad literal display verisidir; Unity markup olarak yorumlamamalı, rich-text'i kapatmalı/escape etmelidir.
+### Şirket adı kuralları (22 Aralık sahip kararı 1, yalnız `createCompany`)
+
+Ad sunucuda bu sırayla işlenir; ilk tutmayan kural hatayı belirler:
+
+1. `name` string değilse (eksik, sayı, null…) → `INVALID_ARGUMENT` (bozuk istek; ad ekranı bunu göstermez).
+2. Ham değer 512 UTF-8 byte'ı aşarsa → `COMPANY_NAME_TOO_LONG`.
+3. Unicode **NFC**; Zs boşluk dizileri (normal boşluk, NBSP vb.) **tek ASCII boşluğa indirilir** (iç boşluklar birleşir: `Yıldız   Lojistik` → `Yıldız Lojistik`); baştaki ve sondaki boşluklar silinir.
+4. Kalan her karakter Unicode **harf** (`\p{L}`), **ondalık rakam** (`\p{Nd}`) ya da ASCII boşluk olmalı; değilse → `COMPANY_NAME_INVALID_CHARACTERS`. Noktalama (`.` `-` `&` `'`), sembol, emoji, sekme/satır sonu, kontrol ve görünmez karakterler (zero-width, yön işaretleri), birleşik işaretler (NFC sonrası kalan `\p{M}`) reddedilir. TR/EN/DE harfleri (ç ğ ı İ ö ş ü ä ß) NFC'de tek harftir ve kabul edilir.
+5. Uzunluk 3. adımdan sonraki **Unicode code point** sayısıdır: 3'ten az → `COMPANY_NAME_TOO_SHORT` (yalnız boşluk ya da boş ad dahil), 20'den çok → `COMPANY_NAME_TOO_LONG`.
+6. Küfür süzgeci (tr/en/de, küçük ve belgeli bir liste, `company.ts` `BLOCKED_NAME_WORDS`) → `COMPANY_NAME_BLOCKED`. Yalnız **tam kelime** eşleşir (Scunthorpe sorunu yok: `Sikke`, `Classic`, `Scunthorpe` geçer). Karşılaştırmadan önce kelime küçük harfe çevrilir (`İ`→`i`, `I`→`i`; `ı` ayrı harf kalır, `sık` geçer), `ß`→`ss`, basit leet rakamları harfe çevrilir (`0`→o, `1`→i, `3`→e, `4`→a, `5`→s, `7`→t). Aksanlar silinmez (ör. `göt` engelli, `Got` geçer). Bitişik yazılmış kelimeler yakalanmaz; süzgeç kasıtlı olarak basittir.
+
+Saklanan ve sonuçta dönen ad, 3. adımın çıktısıdır (büyük/küçük harf korunur). Örnek `  Yıldız  Lojistik ` → `Yıldız Lojistik`, decomposed `Mu\u0308ller` → `Müller`. Global ad tekilliği yok. Ad literal display verisidir; Unity markup olarak yorumlamamalı, rich-text'i kapatmalı/escape etmelidir. Ad sonradan değiştirilemez (v2.0).
+
+**Mevcut şirketler adlarını korur:** kurallar yalnız yeni `createCompany` isteğine uygulanır. Kayıtlı ad okunurken (`getMyCompanyState`, tüm komutların şirket okuması) eski kural sürer: NFC, Zs birleşmiş, kırpılmış, 2–64 code point, en az bir harf/rakam, kontrol/görünmez karakter yok. Doğrulama idempotency replay'inden önce çalışır; aynı key ile yeni kurallara uymayan adla gelen tekrar, eski receipt'i değil ad hatasını alır.
 
 ## Atomiklik, concurrency ve replay
 
@@ -70,6 +83,18 @@ Request yalnız:
 
 Şirketi olan oyuncu `hasCompany:true` ile createCompany result alanlarını alır. Ad/ID yalnız canonical mapping ve ownerUid aynı trusted UID için tutarlıysa döner. Read-only Firestore transaction beş sabit belgeyi tutarlı snapshot'tan okur; create/update/receipt yazısı yapmaz. Taze response serverTime üretir; create replay zamanından farklıdır. Arbitrary UID/companyId kabul etmez; list/query scan yoktur. Foreign/missing/malformed kayıtlar ortak COMPANY_STATE_INVALID ile reddedilir; başka şirket adı/owner/veri dönmez.
 
+### `foundedAt` ek alanı (21 Aralık 2026, additive)
+
+`hasCompany:true` result'una `foundedAt` eklenir; istek değişmez:
+
+```json
+"foundedAt":"2026-12-01T09:30:00.000Z"
+```
+
+- Kaynak, `createCompany` transaction'ının yazdığı mevcut `v2Companies/{companyId}.createdAt` alanıdır (`FieldValue.serverTimestamp()`, sunucu saati). Yeni alan saklanmaz; okuma bu Timestamp'i ISO 8601 UTC string'e (`toDate().toISOString()`, milisaniyeli, `Z`) çevirir. İstemci saati hiçbir aşamada kullanılmaz.
+- `readFoundation` şirket belgesinde `createdAt`'in Timestamp olmasını zaten zorunlu tutar; geçersizse okuma `COMPANY_STATE_INVALID` ile reddedilir, yani `hasCompany:true` iken alan her zaman vardır. Pending ve ready şirkette aynıdır.
+- Unity bunu oyuncuya ham ISO olarak göstermez: Şirket kartındaki "Kuruluş" satırı yalnız tarihi, Türkiye saatine (sabit UTC+3, `LocalizedFormatting`) göre gösterir. Alan yoksa (eski backend) satır boş kalır.
+
 ## Migration ve progress koruması
 
 Legacy `users/{uid}` veya parent yokken bile `users/{uid}/serverState/current` varlığı; `v2MigrationRecords/{uid}` belgesinin herhangi bir varlığı; player veya company üzerindeki `migration` ile başlayan herhangi bir field (case-insensitive, false/completed dahil) MIGRATION_REQUIRED üretir. Bu konservatif yerel gate'tir: marker anlamını yorumlamaz, tamamlandığını varsaymaz. Unknown legacy money/cash, level/companyLevel değerleri dönüştürülmez. Mapping inconsistency otomatik repair edilmez. Missing/suspended/malformed identity FAILED_PRECONDITION'dır.
@@ -85,11 +110,21 @@ Bu sabit yollar dışında üretimde kalmış orphan şirketleri veya bilinmeyen
 | UNSUPPORTED_PROTOCOL | failed-precondition | errors.unsupported_protocol |
 | IDEMPOTENCY_CONFLICT | already-exists | errors.idempotency_conflict |
 | COMPANY_EXISTS | already-exists | errors.company_exists |
+| COMPANY_NAME_TOO_SHORT | invalid-argument | errors.company_name_too_short |
+| COMPANY_NAME_TOO_LONG | invalid-argument | errors.company_name_too_long |
+| COMPANY_NAME_INVALID_CHARACTERS | invalid-argument | errors.company_name_invalid_characters |
+| COMPANY_NAME_BLOCKED | invalid-argument | errors.company_name_blocked |
 | COMPANY_STATE_INVALID | failed-precondition | errors.company_state_invalid |
 | MIGRATION_REQUIRED | failed-precondition | errors.migration_required |
 | FAILED_PRECONDITION | failed-precondition | errors.failed_precondition |
 | RETRY_LATER | unavailable | errors.retry_later |
 | INTERNAL | internal | errors.internal |
+
+Ad hataları (22 Aralık) zarfı değiştirmez: callable code `invalid-argument`, `details` her zaman yalnız `{"code","messageKey"}` taşır; reddedilen ad, sınır değerleri veya eşleşen kelime dönmez. İstemci `details.code`'u kendi en/tr/de anahtarına çevirir (ör. "Ad en az 3 karakter olmalı", "Ad en fazla 20 karakter olabilir", "Yalnız harf, rakam ve boşluk", "Bu ad kullanılamaz"). Sınırlar (3, 20) sözleşmede sabittir. Ad hataları receipt yazmaz ve hiçbir şey oluşturmaz; oyuncu adı düzeltip yeniden gönderir (istemci düzeltilmiş ad için yeni key kullanır; aynı key de çalışır, çünkü reddedilen istekte receipt yoktur).
+
+```json
+{"code":"COMPANY_NAME_BLOCKED","messageKey":"errors.company_name_blocked"}
+```
 
 Create protokol hatası UNSUPPORTED_PROTOCOL; read'in tek-alan validator'ı BACKEND-02 ile uyumlu biçimde INVALID_ARGUMENT üretir. Read beklenmeyen altyapı hatası INTERNAL; create transient eşlemesi BACKEND-03 ile aynı. Framework token/network hatası details taşımayabilir. EN/TR/DE client key mapping ve güvenli fallback kullanmalı; raw error text/stack gösterilmez.
 

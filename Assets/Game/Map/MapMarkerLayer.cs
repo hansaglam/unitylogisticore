@@ -71,6 +71,12 @@ namespace LogistiCore.Map
         float[] _reach;
         int[] _labelSide;
         MapCityMark[] _mark;
+        // Akış 7: the cities the headquarters screen previews (the backend's two free neighbours), "" for none.
+        string _previewFirst = "";
+        string _previewSecond = "";
+        int _previewA = -1;
+        int _previewB = -1;
+        bool _previewChanged;
         bool _marksDirty = true;
         float _marksPoll;
         float _point = 1f;
@@ -110,6 +116,11 @@ namespace LogistiCore.Map
         readonly Rect[] _placedObstacles = new Rect[5 + MapRoadEventLayer.MaxIcons];
         int _obstacleCount;
         int _placedObstacleCount = -1;
+        // Owner, 21 Dec: the HUD a name may never sit under (the top chips' band and the floating tab bar); a name
+        // there hides and its dot stays (MapCityLabelLod.HideUnderChrome).
+        readonly Rect[] _chrome = new Rect[2];
+        Rect _tabBarRect;
+        bool _hasTabBar;
         bool[] _eligible;
         int[] _order;
         int[] _tier;
@@ -145,6 +156,40 @@ namespace LogistiCore.Map
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// Akış 7: lights <paramref name="first"/> and <paramref name="second"/> (ids the backend's read named) as
+        /// the headquarters preview; empty ids clear it. Nothing about them is computed here.
+        /// </summary>
+        public void SetPreview(string first, string second)
+        {
+            first = first ?? "";
+            second = second ?? "";
+            if (first == _previewFirst && second == _previewSecond)
+                return;
+            _previewFirst = first;
+            _previewSecond = second;
+            _previewA = first.Length > 0 ? MapCities.IndexOf(first) : -1;
+            _previewB = second.Length > 0 ? MapCities.IndexOf(second) : -1;
+            _previewChanged = true;
+        }
+
+        public void ClearPreview()
+        {
+            SetPreview("", "");
+        }
+
+        /// <summary>True when the city of marker <paramref name="index"/> is previewed.</summary>
+        internal bool Previewed(int index)
+        {
+            if ((_previewA < 0 && _previewB < 0) || markers == null || index < 0 || index >= markers.Length || markers[index] == null)
+                return false;
+            var id = markers[index].CityId;
+            if (string.IsNullOrEmpty(id))
+                return false;
+            var city = MapCities.IndexOf(id);
+            return city >= 0 && (city == _previewA || city == _previewB);
         }
 
         internal SpriteRenderer InnerRing => _ringInner;
@@ -506,7 +551,9 @@ namespace LogistiCore.Map
                 marksChanged = ReadMarks();
             }
 
-            if (!snap && !_fading && !_namesChanged && !marksChanged &&
+            var previewChanged = _previewChanged;
+            _previewChanged = false;
+            if (!snap && !_fading && !_namesChanged && !marksChanged && !previewChanged &&
                 position == _lastCameraPosition &&
                 Mathf.Approximately(size, _lastSize) &&
                 width == _lastWidth &&
@@ -655,6 +702,8 @@ namespace LogistiCore.Map
             MapFacilityWarehouseRead.Applied += OnStoresChanged;
             MapDispatchDemo.Changed -= OnStoresChanged;
             MapDispatchDemo.Changed += OnStoresChanged;
+            MapCityStore.Changed -= OnStoresChanged;
+            MapCityStore.Changed += OnStoresChanged;
             _marksDirty = true;
             _subscribed = true;
         }
@@ -686,6 +735,7 @@ namespace LogistiCore.Map
             MapJobsContractsRead.Applied -= OnStoresChanged;
             MapFacilityWarehouseRead.Applied -= OnStoresChanged;
             MapDispatchDemo.Changed -= OnStoresChanged;
+            MapCityStore.Changed -= OnStoresChanged;
             for (var i = 0; i < _bindings.Count; i++)
                 _bindings[i].Source.StringChanged -= _bindings[i].Handler;
 
@@ -726,6 +776,7 @@ namespace LogistiCore.Map
 
                     if (_iconSprite == null && view.Core != null)
                         _iconSprite = view.Core.sprite;
+                    view.Lock = LockOf(marker);
                 }
 
                 _views[i] = view;
@@ -743,7 +794,9 @@ namespace LogistiCore.Map
             // The dot is its mark's size in design points at every zoom; the selected city's is a little larger.
             var mark = _mark != null && index < _mark.Length ? _mark[index] : MapCityMark.Quiet;
             var selected = index == _selectedIndex;
-            var pixels = MapCityMarks.Points(mark) * _point * (selected ? MapCityMarks.SelectedDotScale : 1f);
+            var preview = Previewed(index);
+            var points = preview ? Mathf.Max(MapCityMarks.Points(mark), MapCityMarks.PreviewPoints) : MapCityMarks.Points(mark);
+            var pixels = points * _point * (selected ? MapCityMarks.SelectedDotScale : 1f);
             var scale = MapMarkerLod.ScaleForPixels(pixels, orthographicSize, screenHeight);
             view.Marker.transform.localScale = new Vector3(scale, scale, 1f);
 
@@ -762,15 +815,36 @@ namespace LogistiCore.Map
                     // A quiet city that is selected lights up like one with jobs: it is the one being looked at.
                     if (selected && mark == MapCityMark.Quiet)
                         color = MapCityMarks.Jobs;
+                    if (preview && mark != MapCityMark.Warehouse)
+                        color = MapCityMarks.Preview;
                     color.a *= shown;
                     view.Core.color = color;
+                }
+            }
+
+            if (view.Lock != null)
+            {
+                var locked = visible && mark == MapCityMark.Locked && view.Lock.sprite != null;
+                if (view.Lock.enabled != locked)
+                    view.Lock.enabled = locked;
+                if (locked)
+                {
+                    // The dot's sprite spans its points; the lock spans LockPoints, over it (akış 8).
+                    var dotUnits = view.Core != null && view.Core.sprite != null ? view.Core.sprite.bounds.size.x * view.Core.transform.localScale.x : 1f;
+                    var lockUnits = Mathf.Max(0.0001f, view.Lock.sprite.bounds.size.x);
+                    var s = MapCityMarks.LockPoints / points * dotUnits / lockUnits;
+                    view.Lock.transform.localScale = new Vector3(s, s, 1f);
+                    var ink = MapCityMarks.LockInk;
+                    ink.a *= shown;
+                    view.Lock.color = ink;
                 }
             }
 
             if (view.Glow != null)
             {
                 // Only the warehouse city has a halo; the other dots are plain.
-                var halo = visible && mark == MapCityMark.Warehouse;
+                // Akış 7: and a previewed city (the headquarters screen's free neighbours), in cyan.
+                var halo = visible && (mark == MapCityMark.Warehouse || preview);
                 if (view.Glow.enabled != halo)
                     view.Glow.enabled = halo;
                 if (halo)
@@ -778,9 +852,9 @@ namespace LogistiCore.Map
                     var sprite = MapCityMarks.Halo();
                     if (view.Glow.sprite != sprite)
                         view.Glow.sprite = sprite;
-                    var haloScale = MapCityMarks.HaloPoints / MapCityMarks.WarehousePoints / (selected ? MapCityMarks.SelectedDotScale : 1f);
+                    var haloScale = MapCityMarks.HaloPoints / points / (selected ? MapCityMarks.SelectedDotScale : 1f);
                     view.Glow.transform.localScale = new Vector3(haloScale, haloScale, 1f);
-                    var color = MapCityMarks.HaloColor;
+                    var color = mark == MapCityMark.Warehouse ? MapCityMarks.HaloColor : MapCityMarks.PreviewHaloColor;
                     color.a *= shown;
                     view.Glow.color = color;
                 }
@@ -802,6 +876,7 @@ namespace LogistiCore.Map
             var jobItems = jobs.Status == MapJobsStatus.Ready ? jobs.Items : null;
             var warehouses = MapWarehouseStore.Current;
             var warehouseItems = warehouses.Status == MapWarehouseStatus.Ready ? warehouses.Items : null;
+            var cities = MapCityStore.Current;
             var changed = false;
             for (var i = 0; i < markers.Length && i < _mark.Length; i++)
             {
@@ -816,7 +891,9 @@ namespace LogistiCore.Map
                         hasJobs = jobItems[j].InCategory(MapJobCategory.Available) && MapCities.Same(jobItems[j].OriginCityId, id);
                 }
 
-                var mark = MapCityMarks.Of(hasWarehouse, hasJobs);
+                // Ş10: closed only when the city read has arrived and says so; no read leaves every city as before.
+                var locked = !string.IsNullOrEmpty(id) && cities.TryGet(id, out var terms) && !terms.Open;
+                var mark = MapCityMarks.Of(hasWarehouse, hasJobs, locked);
                 if (_mark[i] == mark)
                     continue;
                 _mark[i] = mark;
@@ -867,6 +944,35 @@ namespace LogistiCore.Map
             var color = MapCityMarks.Ring;
             color.a = alpha;
             ring.color = color;
+        }
+
+        /// <summary>
+        /// Akış 8: the marker's lock (Material Symbols "lock"), made once per marker and never saved with the scene;
+        /// hidden until the city read says the city is locked.
+        /// </summary>
+        static SpriteRenderer LockOf(MapCityMarker marker)
+        {
+            var existing = marker.transform.Find(LockName);
+            if (existing != null && existing.TryGetComponent<SpriteRenderer>(out var found))
+                return found;
+            var item = new GameObject(LockName);
+            item.hideFlags = HideFlags.DontSave;
+            item.transform.SetParent(marker.transform, false);
+            var renderer = item.AddComponent<SpriteRenderer>();
+            renderer.sprite = UiIcons.Get(UiIcons.Lock);
+            // Over its dot (20), with the rings, below the vehicles (22).
+            renderer.sortingOrder = 21;
+            renderer.color = MapCityMarks.LockInk;
+            renderer.enabled = false;
+            return renderer;
+        }
+
+        internal const string LockName = "Lock";
+
+        /// <summary>The lock of marker <paramref name="index"/> (tests read whether it shows).</summary>
+        internal SpriteRenderer LockOf(int index)
+        {
+            return _views != null && index >= 0 && index < _views.Length ? _views[index].Lock : null;
         }
 
         SpriteRenderer NewRing(string name, Sprite sprite)
@@ -1078,13 +1184,18 @@ namespace LogistiCore.Map
 
         internal static Rect LabelViewport(float width, float height, Rect safe, bool contextOpen)
         {
+            return MapCommandLayout.Evaluate(width, height, LabelSafe(width, height, safe), contextOpen).Viewport;
+        }
+
+        /// <summary>The safe area the names are laid out in; an implausible one (an Editor view's) is the whole screen.</summary>
+        static Rect LabelSafe(float width, float height, Rect safe)
+        {
             var widthFits = safe.width >= width * 0.82f && safe.width <= width + 1.5f;
             var heightFits = safe.height >= height * 0.8f && safe.height <= height + 1.5f;
             var inside = safe.xMin >= -1f && safe.yMin >= -1f && safe.xMax <= width + 1.5f && safe.yMax <= height + 1.5f;
-            if (!widthFits || !heightFits || !inside)
-                safe = new Rect(0f, 0f, Mathf.Max(1f, width), Mathf.Max(1f, height));
-
-            return MapCommandLayout.Evaluate(width, height, safe, contextOpen).Viewport;
+            return !widthFits || !heightFits || !inside
+                ? new Rect(0f, 0f, Mathf.Max(1f, width), Mathf.Max(1f, height))
+                : safe;
         }
 
         /// <summary>
@@ -1095,7 +1206,7 @@ namespace LogistiCore.Map
         {
             return selected
                 ? (MapCityMarks.OuterRingPoints * 0.5f + MapCityMarks.NameGapPoints * 0.5f) * point
-                : (MapCityMarks.Points(mark) * 0.5f + MapCityMarks.NameGapPoints) * point;
+                : (MapCityMarks.ReachPoints(mark) * 0.5f + MapCityMarks.NameGapPoints) * point;
         }
 
         /// <summary>Screen pixels around every other city's dot that a name keeps clear: the largest plain dot and a gap.</summary>
@@ -1170,7 +1281,8 @@ namespace LogistiCore.Map
             EnsureLabelCache();
             RefreshPlates(unit);
             RefreshOrder();
-            var viewport = LabelViewport(width, height, PosedSafeArea ?? Screen.safeArea, ContextOpen());
+            var safe = PosedSafeArea ?? Screen.safeArea;
+            var viewport = LabelViewport(width, height, safe, ContextOpen());
             var namesShell = Shell();
             if (namesShell != null)
                 viewport = namesShell.KeepNamesOut(viewport);
@@ -1212,6 +1324,12 @@ namespace LogistiCore.Map
 
             var clear = NameClearRadius(_point);
             MapCityLabelLod.Place(n, _screen, _eligible, _labelHalf, selected, _order, viewport, _labelSide, _labelOpen, _labelCenter, _obstacles, _obstacleCount, clear, _reach);
+            // No name under the top chips or the tab bar, not even the selected one pushed into the viewport.
+            MapPlayArea.Chrome(width, height, LabelSafe(width, height, safe), _point, out _chrome[0], out _);
+            var chromeCount = 1;
+            if (_hasTabBar)
+                _chrome[chromeCount++] = _tabBarRect;
+            MapCityLabelLod.HideUnderChrome(n, _labelOpen, _labelCenter, _labelHalf, _labelSide, _chrome, chromeCount);
             for (var i = n; i < labels.Length; i++)
                 _labelOpen[i] = false;
 
@@ -1327,8 +1445,6 @@ namespace LogistiCore.Map
                         _obstacles[_obstacleCount++] = list;
                 }
 
-                if (shell.TryTabBarScreenRect(width, height, out var bar))
-                    _obstacles[_obstacleCount++] = bar;
                 if (shell.TryStatusScreenRect(width, height, out var chip))
                     _obstacles[_obstacleCount++] = chip;
             }
@@ -1340,6 +1456,20 @@ namespace LogistiCore.Map
                 if (MapRoadEventChip.TryCovered(gameObject.scene, new Vector2(eye.x, eye.y), mapCamera.orthographicSize, width, height, out var covered))
                     _obstacles[_obstacleCount++] = covered;
             }
+
+            // The tab bar as the shell last laid it out; in play mode, before the shell is found or the bar is laid
+            // out for this screen, where the bar's own layout puts it (MapPlayArea.Chrome), so a name never sits
+            // under it while the lookup catches up (owner, 21 Dec).
+            _hasTabBar = shell != null && shell.TryTabBarScreenRect(width, height, out _tabBarRect);
+            if (!_hasTabBar && Application.isPlaying)
+            {
+                var safe = LabelSafe(width, height, PosedSafeArea ?? Screen.safeArea);
+                MapPlayArea.Chrome(width, height, safe, UiScale.Screen(height), out _, out _tabBarRect);
+                _hasTabBar = true;
+            }
+
+            if (_hasTabBar)
+                _obstacles[_obstacleCount++] = _tabBarRect;
 
             // Road event icons, where the sea names already keep off them.
             var events = MapRoadEventLayer.Current;
@@ -1419,7 +1549,8 @@ namespace LogistiCore.Map
             // panel too (found in visual identity step 5, when the panel became glass). Look again, a few times a
             // second at most, until it is there.
             var frame = Time.frameCount;
-            if (_shellSearched && frame - _shellSearchFrame < ShellSearchFrames)
+            // A count that went back (Play entered with Reload Domain off) is a reason to look again, not to wait.
+            if (_shellSearched && frame >= _shellSearchFrame && frame - _shellSearchFrame < ShellSearchFrames)
                 return null;
 
             _shellSearched = true;
@@ -1598,6 +1729,7 @@ namespace LogistiCore.Map
             public MapCityMarker Marker;
             public SpriteRenderer Core;
             public SpriteRenderer Glow;
+            public SpriteRenderer Lock;
         }
 
         sealed class GroupMark

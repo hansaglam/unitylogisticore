@@ -1,0 +1,112 @@
+# Canlı geçiş (İ9) kontrol listesi
+
+21 Aralık 2026. Temel kod: `integration/v2-isler` (arkadaşın `feature/ui-gorsel-cila` dalını içerir). Bu liste canlı geçişi sırayla anlatır: her adımda **kim yapar** ve **hangi bilgi gerekir**. Ayrıntılar bağlı belgelerdedir; burada tekrar edilmez.
+
+**Kim:**
+- **Sahip:** konsol, mağaza, anahtar ve hesap gerektiren her şey; canlı ortama ilişkin bütün kararlar ve deploy onayı.
+- **Arkadaş:** arayüz ve görsel işler (UI, şehir paneli, harita görünümü, Filo/Tesis ekranları).
+- **Yönetici (Claude ve ajanlar):** gizli bilgi gerektirmeyen kod, ayar, belge ve test. Canlıya bağlanmaz, deploy etmez, LIVE_HOLD'u açmaz.
+
+Kurallar: Gizli dosyalar (`google-services.json`, `GoogleService-Info.plist`, keystore, `.p8`, şifreler) repoya girmez. Deploy ve LIVE_HOLD'un açılması yalnız sahibiyle birlikte yapılır. `main`'e birleştirme sahibinin "Tamam"ından sonra.
+
+## 0. Hazırlık (gizli bilgi gerektirmeyenler)
+
+| # | Adım | Kim | Durum / bağlantı |
+|---|---|---|---|
+| 0.1 | Sürüm `2.0.0`; Android versionCode ve iOS Build; uygulama kimlikleri `com.ethemsincar.logisticore` | Yönetici | **Yapıldı** `48113e0` (sürüm `2.0.0`) ve `feat/i9-surum-degerleri` (sahibin numaraları: versionCode `200`, iOS Build `1`, iPhone Only); [build-ve-yayin.md](build-ve-yayin.md) bölüm 4–5 |
+| 0.2 | Release ayar kontrolü menüsü (`LogistiCore/Release/Check Release Settings`, salt okunur) | Yönetici | **Yapıldı** `48113e0`; [build-ve-yayin.md](build-ve-yayin.md) §4a |
+| 0.3 | İstemci ortamı tek yerden (Unconfigured / LocalEmulator / Production), canlı değerler boş | Yönetici | **Yapıldı** `1cc7cd7`; menü `LogistiCore/Backend/Show Active Environment`; [canli-ortam.md](canli-ortam.md) |
+| 0.4 | LIVE_HOLD'un ortama göre açılma mekanizması (anahtar kapalı) | Yönetici | **Yapıldı** `499df6c`: `ClientLaunchSwitches.ProductionApproved` ve `LiveCommands`, ikisi de `false`; [canli-ortam.md](canli-ortam.md) |
+| 0.5 | Firestore kuralları ve indeksleri canlıya hazır; deploy komut şablonu | Yönetici | **Yapıldı** `d08dd4c`: kurallar tamamen kapalı (istemci Firestore'a doğrudan erişmez), bileşik indeks gerekmiyor, `backend/firebase.production.json` proje adı içermez; [firestore-ve-hosting.md](firestore-ve-hosting.md) |
+| 0.6 | Hesap silme web sayfası (Firebase Hosting için, tr/en/de) | Yönetici | **Yapıldı** `b78dc08`: `backend/hosting/public/hesap-silme/`; destek adresi `ethemsincarbusiness@gmail.com`; [firestore-ve-hosting.md](firestore-ve-hosting.md) §4 |
+| 0.7 | Uygulama ikonu üç taslağı Assets'te hazır; "Apply App Icon" menüsü | Yönetici | **Yapıldı** `2dd2323`: `Assets/Game/AppIcon/{A-Dock,B-Monogram,C-Crate}`, menü `LogistiCore/Release/Apply App Icon/<A|B|C>` (çalıştırılmadı); B ve C için Android uyarlanabilir katmanlar henüz yok |
+
+## 1. Sahibin kararları ve bilgileri (önce bunlar)
+
+| # | Gereken | Kim | Neden / nerede kullanılır |
+|---|---|---|---|
+| 1.1 | Canlı Firebase proje kimliği ve bölge (eski oyunun projesi mi, yeni mi) | Sahip | **Karar verildi** (21 Aralık): proje `logisticore-53ab4`, bölge `us-central1`. Kimlik yapılandırmaya ve koda yazılmaz; deploy'da `--project logisticore-53ab4` ile sahip yazar ([firestore-ve-hosting.md](firestore-ve-hosting.md)). Yalnız yerel `LocalClientEnvironment.asset` canlı profiline girer (3.1) |
+| 1.2 | Android versionCode ve iOS Build numarası | Sahip | **Karar verildi** (21 Aralık): iOS sürüm `2.0.0`, build `1`; Android son kod 33, yenisi `200`. `ProjectSettings.asset`'e yazıldı; kural [build-ve-yayin.md](build-ve-yayin.md) bölüm 5 |
+| 1.3 | Uygulama ikonu seçimi (A rampa ve tır / B "LC" monogramı / C koli ve rota oku) | Arkadaş | Sahip arkadaştan bekliyor; sonra `LogistiCore/Release/Apply App Icon/<A|B|C>` |
+| 1.4 | Target Device | Sahip | **Karar verildi** (21 Aralık): **iPhone Only** (`targetDevice: 0`), canlı uygulamayla aynı; [build-ve-yayin.md](build-ve-yayin.md) bölüm 2 |
+| 1.5 | Giriş: Apple için kendi iOS köprümüz mü, `lupidan/apple-signin-unity` mi; Google için `siwg-mobile-unity-plugin` kurulsun mu (paket onayı) | Sahip | [giris.md](giris.md) "Karar bekleyenler" 1–4 |
+| 1.6 | İlk açılış: anonim başla + Ayarlar'dan bağla mı, ilk açılışta giriş paneli mi | Sahip | [giris.md](giris.md) karar 4 |
+| 1.7 | Destek e-posta adresi (silme sayfası ve mağaza) | Sahip | **Karar verildi:** `ethemsincarbusiness@gmail.com`; silme sayfasına yazıldı. Mağaza destek alanlarına da girilir |
+| 1.8 | Analytics gönderimi açılsın mı (`AnalyticsUpload.Enabled`) | Sahip | CLAUDE.md "Paketler" |
+| 1.9 | Gönderim tarihi (22 Aralık ve 19 Aralık kod dondurma geçti) | Sahip | Plan |
+| 1.10 | Canlı Functions bölgesi (istemcide sabit `us-central1`) | Sahip | **Karar verildi** (21 Aralık): `us-central1`. İstemci sabiti `ClientProtocol.FunctionsRegion` ve backend `CALLABLE_OPTIONS.region` (`backend/functions/src/index.ts`) zaten `us-central1`; kod değişmedi |
+| 1.11 | Silme sayfası adresi | Sahip | **Karar verildi (21 Aralık):** v2.0'da eski GitHub Pages adresi (`https://hansaglam.github.io/logisticore-legal/account-deletion/`) kalır, mağaza kaydı değişmez. Yeni Hosting sayfası (`/hesap-silme/`) hazır bekler, sonra geçilir. Eski sayfanın metni v2.0'a göre güncellenmeli (aşağıdaki "Bilinen engeller") |
+| 1.12 | Eski oyunun 5 bileşik indeksi deploy'da silinmesin (öneri) mi, eski oyun tamamen kalkınca mı silinsin | Sahip | [firestore-ve-hosting.md](firestore-ve-hosting.md) |
+| 1.13 | Canlı profilin değerleri nereden gelsin: yalnız yerel `LocalClientEnvironment.asset` (bugün) mi, build anında okunan dosya mı | Sahip | [canli-ortam.md](canli-ortam.md) |
+
+## 2. Konsol ve mağaza işleri
+
+Ayrıntılı adımlar: [sahibin-yapacaklari.md](sahibin-yapacaklari.md).
+
+| # | Adım | Kim | Gereken bilgi |
+|---|---|---|---|
+| 2.1 | Firebase'de Android ve iOS uygulamaları kayıtlı mı kontrol | Sahip | Firebase Console erişimi |
+| 2.2 | Apple ile giriş: App ID yeteneği, `.p8` anahtar, Services ID, Firebase'de Apple sağlayıcısı | Sahip | Apple Team ID `BJ24XW4P9M` (21 Aralık; `ProjectSettings.asset` `appleDeveloperTeamID`'ye yazıldı), Key ID, `.p8` (repo dışında) |
+| 2.3 | Google ile giriş: OAuth istemcileri, dört SHA parmak izi, Firebase'de Google sağlayıcısı, OAuth onay ekranı | Sahip | Yükleme ve Play imzalama anahtarlarının SHA-1/SHA-256'sı |
+| 2.4 | `google-services.json` ve `GoogleService-Info.plist`: 21 Aralık'ta indirildi (proje `logisticore-53ab4`, paket/bundle `com.ethemsincar.logisticore`). Canlı build günü ana klasörde `Assets/Firebase/`'e konur; o güne kadar repo dışında (`~/Keys/LogistiCore-firebase/`). Giriş sağlayıcıları ve SHA parmak izleri eklenince yeniden indirilir | Sahip | `.gitignore` doğrulandı (iki dosya, `.meta`'ları, `FirebaseApp.androidlib`, `google-services-desktop.json`) |
+| 2.5 | Android yükleme anahtarını bulmak; yoksa Play'den sıfırlama istemek (onay günler sürebilir) | Arkadaş (sahip ondan bekliyor) | Eski `logisticore-upload.keystore` ve şifreleri; repoya girmez |
+| 2.6 | Apple Developer üyeliği, App Store Connect'te mevcut uygulamada 2.0.0 sürümü | Sahip | — |
+| 2.7 | Gizlilik politikası URL'si, App Privacy, Data safety, yaş derecelendirmesi, IARC, ihracat uyumu | Sahip | v2.0'da toplanan veriler (sahibin listesi bölüm 5) |
+
+## 3. Canlıya bağlanma (sahiple birlikte, aynı oturumda)
+
+| # | Adım | Kim | Gereken bilgi |
+|---|---|---|---|
+| 3.1 | `LocalClientEnvironment.asset` (gitignored) canlı profili: proje kimliği, app id, API anahtarı, bölge | Sahip (yönetici yönlendirir) | 1.1 ve indirilen config dosyalarındaki değerler |
+| 3.2 | Functions, Firestore kuralları ve indekslerinin deploy'u (komut şablonu [firestore-ve-hosting.md](firestore-ve-hosting.md), `<PROJECT_ID>` ile) | Sahip çalıştırır, yönetici hazırlar | Proje kimliği; sahibin açık onayı |
+| 3.3 | Canlı callable listesi: `deleteMyAccount` ve açılacak komutlar `LIVE_CLOSED_CALLABLES`'tan `LIVE_CALLABLES`'a; `getMyMarketState` kapalı kalır | Yönetici (kod) + Sahip (deploy) | CLAUDE.md "Canlı geçiş ayarları" |
+| 3.4 | Hesap silme: v2.0'da eski sayfa kalır; `AccountFeatures.DeletionWebUrl`'e eski adres yazılır. Yeni Hosting sayfasının deploy'u sonraya | Yönetici (adres koda) | Karar 1.11 |
+| 3.5 | Apple token iptali için `.p8`'in Secret Manager'a konması ve kodu | Sahip (anahtar) + Yönetici (kod) | `.p8`, Key ID, Team ID |
+| 3.6 | Eski oyunun kayıtlarının keşfi (canlı projede v2'nin bilmediği koleksiyonlar) ve silme sözleşmesine eklenmesi | Yönetici (salt okuma, sahibin izniyle) | Proje erişimi |
+| 3.7 | Giriş bayrağı (`AccountFeatures.SignIn`) ve token kaynaklarının açılması | Yönetici | 1.5 kararı |
+| 3.8 | **LIVE_HOLD'un açılması:** `ClientLaunchSwitches.cs`'te `ProductionApproved` ve `LiveCommands` → `true` | Sahip karar verir, birlikte yapılır | Cihazda uçtan uca test planı |
+| 3.9 | Uygulama içi "Hesabı sil" girişten bağımsız (misafir dahil), Ayarlar'ın en altında "Hesap" başlığı, kırmızı düğme, geri alınamaz uyarılı onay | Yönetici ya da Arkadaş (Ayarlar arayüzü) | **İstemci yapıldı** (21 Aralık, `feat/i9-misafir-silme`; sahibin Unity testi bekliyor, `unity-test-listesi.md` İ9M). Kalan: canlıda `deleteMyAccount` `LIVE_CALLABLES`'a taşınır (3.3) ve LIVE_HOLD açılır (3.8); o zamana kadar onay penceresi "Silme tamamlanmadı" der |
+| 3.10 | **Zorunlu — iş teklifi üretimi canlıda çalışıyor mu** (22 Aralık sahip kararı). Canlıda teklifleri yenileyen başka bir mekanizma **yok**: zamanlanmış fonksiyon, worker ya da trigger yok; `generateCompanyContractOffers` canlıda kapalı (`LIVE_CLOSED_CALLABLES`), eski oyun teklifleri istemcide üretiyordu. Teklifleri yalnız sunucunun kendi üretimi getirir ([CONTRACT_CONTRACT](../api-contracts/CONTRACT_CONTRACT.md) "Sunucunun kendi teklif üretimi"): `selectHeadquarters`'tan hemen sonra ilk havuz, sonra `getMyContracts`'ın ilk sayfası her 20 dakikalık epoch'ta havuz yoksa yenisini kurar (merkezli oyuncuda, yalnız açık şehirler arasında, şirket başına epoch'ta bir havuz). Canlıda kontrol: (a) teklif kataloğu (`v2ContractCatalog/<NEW_OFFER_CONTRACT_VERSION>`, bugün `lc_dev_contract_v9`), yol ağı, filo v1 ve v2, gider, tesis ve ekonomi katalogları canlı Firestore'da var; (b) `getMyContracts` ve `selectHeadquarters` canlı giriş noktasında yerel ortam kontrolü olmadan çalışıyor (üretim ve filo geçişi de; `PRODUCTION_ENTRYPOINT_PLAN`); (c) cihazda: yeni şirket merkez seçince işler görünüyor, 20 dakika sonra Sözleşmeler'i açınca yeni işler geliyor; (d) loglarda `offer_refresh_failed` yok | Yönetici (kod, katalog listesi) + Sahip (deploy, cihaz testi) | Katalogların canlıya yazılması sahibin onayıyla, deploy ile aynı pencerede |
+| 3.11 | **Zorunlu — başlangıç filosu geçişi canlıda kalıyor** (22 Aralık sahip kararı). Teklif üretimi, filosu eski katalogda (`lc_dev_fleet_v1`) olan şirketin başlangıç tırını ve sürücüsünü önce `lc_dev_fleet_v2`'ye geçirir (`offerRefresh.ts`, sabit anahtar `auto_repin_fleet_v2`). Şartlar ve testleri (`backend/tests/fleetRepinLive.unit.test.mjs`, eski oyuncu fixture'ı `tests/preV2Fleet.fixtures.mjs`): (a) idempotent: iki kez çalışınca durum değişmez, aynı anahtar aynı makbuzu verir, başka anahtar yazmadan reddedilir; (b) tek transaction: iki varlık, filo işareti, geçiş kaydı ve makbuz tek commit; (c) kayıt: şirket altında `provisioning/logisticsCatalogRepin` (eski/yeni sürüm ve hash, zaman) ve makbuz, logda UID ve şirket kimliği olmadan `fleet_repin_applied`; (d) eski oyuncu verisi: plakasız, v1'e pinli filo geçer; tır eski bir teslimattaysa geçiş hiçbir şey yazmadan bekler, tır boşalınca ilk okumada yapılır. Canlıda kontrol: v1 ve v2 filo katalogları canlı Firestore'da; geçiş komutundaki yerel ortam kontrolü canlı giriş noktasında kalkıyor (`PRODUCTION_ENTRYPOINT_PLAN`); loglarda `fleet_repin_applied` var, `offer_refresh_failed` (step `repin`) yok | Yönetici (kod, testler) + Sahip (deploy, log kontrolü) | Kodda tamam (22 Aralık); canlı adımlar 3.10 ile aynı pencerede |
+
+## 4. Build ve cihaz testi
+
+Ayrıntı: [build-ve-yayin.md](build-ve-yayin.md) bölüm 6–8.
+
+| # | Adım | Kim | Gereken bilgi |
+|---|---|---|---|
+| 4.1 | `LogistiCore/Release/Check Release Settings`: her satır OK | Sahip (Unity'de) | — |
+| 4.2 | Android (Android Build Support kuruldu, 21 Aralık): Switch Platform, Force Resolve, Custom Keystore, App Bundle, build | Sahip | Keystore yolu ve şifreleri (yalnız Unity'de girilir) |
+| 4.3 | iOS: Switch Platform, build, `pod install`, Xcode'da imza ve Sign in with Apple capability, Archive | Sahip | Apple Team |
+| 4.4 | Cihazda: açılış, giriş, bir teslimat, hesap silme, yatay ekran, yazı boyları | Sahip + Arkadaş (arayüz bulguları) | Test hesabı |
+| 4.5 | İç test (Play Internal testing, TestFlight) | Sahip | — |
+
+## 5. Gönderim
+
+| # | Adım | Kim |
+|---|---|---|
+| 5.1 | Mağaza metinleri ve yatay ekran görüntüleri (vitrin taslakları `docs/design/vitrin/`) | Sahip + Arkadaş |
+| 5.2 | İncelemeye gönderme (App Store, Play üretim) | Sahip |
+| 5.3 | `integration/v2-isler` → `main` birleştirmesi | Yönetici, sahibin "Tamam"ından sonra |
+| 5.4 | Kullanılan build numaralarının `docs/test/unity-test-listesi.md`'ye yazılması | Yönetici |
+
+## Kapanan engeller
+
+- **Canlıda okuma kapısı (karar (a), 21 Aralık):** okumalar artık komutlarla aynı iki anahtara (`ProductionApproved`, `LiveCommands`) ve aynı koşula (`ClientLiveLaunchGate`) bağlı; anahtarlar kapalı. Harita okuyucularında yalnız kapı çağrısı değişti (`feat/i9-okuma-kapisi`).
+
+## Bilinen engeller (21 Aralık)
+
+- **Kural geçişinin zamanı:** canlı projede eski oyunun kuralları eski uygulamanın Firestore'a doğrudan yazmasına izin veriyor. Kapalı kuralların deploy'u eski sürümleri hemen bozar; Functions ile aynı gün, aynı pencerede yapılır.
+- **Silme sayfasındaki uygulama içi yol** (Ayarlar → Hesap → Hesabı sil) `AccountFeatures.SignIn` açılınca görünür; sayfa ancak o zaman doğru olur.
+
+- **Eski silme sayfası v2.0 ile kısmen uyuşmuyor** (21 Aralık'ta okundu, son güncelleme 6 Ağustos 2026, yalnız İngilizce):
+  - E-posta yolu doğru: `ethemsincarbusiness@gmail.com`, konu "LogistiCore Account Deletion Request", 30 gün içinde işlenir. Silme backend'de `deleteMyAccount` ile aynı verileri kapsar.
+  - Uygulama içi yol **yanlış**: sayfa "Company → Account Settings → Dangerous Actions → Delete Account" diyor; v2.0'da yol Ayarlar → Hesap → Hesabı sil.
+  - Silinenler listesinde v2.0'da olmayanlar var: araç pazarı ilanları ve pazar verileri (pazar rafa kalktı), kullanıcı adı kaydı.
+  - **Uygulama içi silme v2.0'da görünmüyor:** Hesap satırları `AccountFeatures.SignIn` kapalıyken gizli. Apple 5.1.1(v) hesap oluşturan uygulamada uygulama içi silme ister. Giriş v2.0'da açılmayacaksa ve oyuncu anonim hesapla oynuyorsa bu satırın girişten bağımsız gösterilip gösterilmeyeceği karar ister.
+
+- **İş teklifleri (22 Aralık):** canlıda tek teklif kaynağı sunucunun okuma ve merkez seçimi sırasındaki kendi üretimidir (3.10, zorunlu). Kataloglar canlıda yoksa oyuncu hiç iş görmez; okuma yine hata vermez (üretim hatası okumayı bozmaz), bu yüzden sorun yalnız cihazda ya da `offer_refresh_failed` logunda görünür.
+
+## Bugün eksik kalanlar (21 Aralık)
+
+Gizli bilgi isteyen ya da sahibin kararını bekleyen her şey: bölüm 1'in tamamı, bölüm 2'nin tamamı, bölüm 3'te 3.1, 3.2, 3.4, 3.5, 3.8, bölüm 4'te 4.2–4.5. Yönetici tarafında kod işi olarak kalanlar: 3.3, 3.5'in kodu, 3.6, 3.7 (kararlardan sonra).

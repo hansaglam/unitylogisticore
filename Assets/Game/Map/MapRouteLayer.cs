@@ -139,10 +139,12 @@ namespace LogistiCore.Map
         readonly System.Collections.Generic.List<Vector2> _uv2 = new System.Collections.Generic.List<Vector2>(MapRouteMesh.MaxPoints * 2);
         readonly System.Collections.Generic.List<int> _triangles = new System.Collections.Generic.List<int>(MapRouteMesh.MaxPoints * 6);
         MaterialPropertyBlock _block;
+        // A script reload keeps private fields but not readonly arrays or static events (Unity's hot-reload
+        // serialization): these flags must start over with them, or Build would skip refilling the slots and the events would stay unheard.
+        [System.NonSerialized] bool _built;
+        [System.NonSerialized] bool _listening;
         Camera _camera;
-        bool _built;
         bool _demo;
-        bool _listening;
         bool _draws = true;
         bool _moves = true;
         float _storePoll;
@@ -379,12 +381,19 @@ namespace LogistiCore.Map
 
         void OnDeliveriesApplied()
         {
+            // A leftover of an earlier Play session (no loaded scene) stops listening instead of drawing.
+            if (MapSceneOwned.Orphaned(this))
+            {
+                OnDisable();
+                return;
+            }
+
             Sync(MapDispatch.Road);
         }
 
         void Update()
         {
-            if (!Application.isPlaying)
+            if (!Application.isPlaying || MapSceneOwned.Orphaned(this))
                 return;
 
             var dt = Time.unscaledDeltaTime;
@@ -1000,6 +1009,7 @@ namespace LogistiCore.Map
                 return;
 
             _built = true;
+            MapSceneOwned.ClearChildren(transform, "Route", "Vehicle");
             _block = new MaterialPropertyBlock();
             var template = Resources.Load<Material>(MaterialResource);
             for (var m = 0; m < _materials.Length; m++)

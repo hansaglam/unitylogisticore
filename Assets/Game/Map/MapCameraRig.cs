@@ -1,4 +1,5 @@
 using System;
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -72,6 +73,8 @@ namespace LogistiCore.Map
                 && (Screen.width != _appliedWidth || Screen.height != _appliedHeight || safe != _appliedSafe);
             if (!_userAdjusted && (Mathf.Abs(aspect - _appliedAspect) > 0.01f || turkeyScreenChanged))
                 ApplyImmediate(_scope);
+            else if (_userAdjusted && _scope == MapScope.Turkey && Mathf.Abs(aspect - _appliedAspect) > 0.01f)
+                KeepInPlayArea(aspect);
 
             if (!_moving)
                 return;
@@ -88,6 +91,22 @@ namespace LogistiCore.Map
 
             transform.position = new Vector3(next.x, next.y, CameraZ);
             _camera.orthographicSize = nextSize;
+        }
+
+        /// <summary>
+        /// The player's own view after the screen changed shape (a rotation, a resize): it keeps its zoom and centre
+        /// where it can and moves the least it needs to stay inside the play area.
+        /// </summary>
+        void KeepInPlayArea(float aspect)
+        {
+            _appliedAspect = aspect;
+            var size = MapViewMath.ClampSize(_camera.orthographicSize, MapFrames.MinimumOrthographicSize(aspect), MaxSize(_scope, aspect));
+            var center = MapPlayArea.Clamp(new Vector2(transform.position.x, transform.position.y), size, aspect);
+            _targetCenter = center;
+            _targetSize = size;
+            _moving = false;
+            transform.position = new Vector3(center.x, center.y, CameraZ);
+            _camera.orthographicSize = size;
         }
 
         public static float RegionTransitionEase(float t)
@@ -165,31 +184,18 @@ namespace LogistiCore.Map
             if (_camera == null)
                 return;
 
-            var aspect = Aspect();
-            var center = new Vector2(transform.position.x, transform.position.y);
-            var size = _camera.orthographicSize;
-            PresentationTravel(
+            ZoomStep(
                 _scope,
-                size,
+                new Vector2(transform.position.x, transform.position.y),
+                _camera.orthographicSize,
+                screen,
+                zoomInFactor,
+                Aspect(),
                 Screen.width,
                 Screen.height,
                 Screen.safeArea,
                 _worldMin,
                 _worldMax,
-                out var travelMin,
-                out var travelMax);
-            MapViewMath.ZoomAbout(
-                center,
-                size,
-                screen,
-                zoomInFactor,
-                aspect,
-                Screen.width,
-                Screen.height,
-                MapFrames.MinimumOrthographicSize(aspect),
-                MapFrames.MaximumOrthographicSize(aspect),
-                travelMin,
-                travelMax,
                 out var newCenter,
                 out var newSize);
 
@@ -201,27 +207,67 @@ namespace LogistiCore.Map
             _camera.orthographicSize = newSize;
         }
 
+        /// <summary>
+        /// One zoom about <paramref name="screen"/> (pure; <see cref="ZoomAtScreen"/> applies it). Around Türkiye
+        /// (owner, 21 Dec) a zoom-out slows down near the play area's farthest view and rests there, and the view
+        /// stays inside the play area; elsewhere it is the world's limits, as before.
+        /// </summary>
+        public static void ZoomStep(
+            MapScope scope,
+            Vector2 center,
+            float size,
+            Vector2 screen,
+            float zoomInFactor,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            var farthest = MaxSize(scope, aspect);
+            if (scope == MapScope.Turkey && zoomInFactor > 0.01f && zoomInFactor < 1f)
+            {
+                var wanted = MapPlayArea.SoftZoomOut(size, size / zoomInFactor, farthest);
+                if (wanted > 0.0001f)
+                    zoomInFactor = size / wanted;
+            }
+
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            MapViewMath.ZoomAbout(
+                center,
+                size,
+                screen,
+                zoomInFactor,
+                aspect,
+                screenWidth,
+                screenHeight,
+                MapFrames.MinimumOrthographicSize(aspect),
+                farthest,
+                travelMin,
+                travelMax,
+                out newCenter,
+                out newSize);
+        }
+
         public void PanScreenDelta(Vector2 screenDelta)
         {
             if (_camera == null)
                 return;
 
-            var height = Screen.height < 1 ? 1f : Screen.height;
-            var unitsPerPixel = (_camera.orthographicSize * 2f) / height;
-            var center = new Vector2(transform.position.x, transform.position.y);
-            center.x -= screenDelta.x * unitsPerPixel;
-            center.y -= screenDelta.y * unitsPerPixel;
-            PresentationTravel(
+            var center = PanStep(
                 _scope,
+                new Vector2(transform.position.x, transform.position.y),
+                screenDelta,
                 _camera.orthographicSize,
+                Aspect(),
                 Screen.width,
                 Screen.height,
                 Screen.safeArea,
                 _worldMin,
-                _worldMax,
-                out var travelMin,
-                out var travelMax);
-            center = MapViewMath.ClampCenter(center, _camera.orthographicSize, Aspect(), travelMin, travelMax);
+                _worldMax);
             transform.position = new Vector3(center.x, center.y, CameraZ);
             _targetCenter = center;
             _targetSize = _camera.orthographicSize;
@@ -229,27 +275,181 @@ namespace LogistiCore.Map
             _userAdjusted = true;
         }
 
+        /// <summary>
+        /// The centre after one pan of <paramref name="screenDelta"/> pixels (pure; <see cref="PanScreenDelta"/>
+        /// applies it). Around Türkiye (owner, 21 Dec) it eases into the play area's edge and rests there
+        /// (<see cref="MapPlayArea.SoftPan"/>); elsewhere it stops at the world's limits, as before.
+        /// </summary>
+        public static Vector2 PanStep(
+            MapScope scope,
+            Vector2 center,
+            Vector2 screenDelta,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax)
+        {
+            var height = screenHeight < 1f ? 1f : screenHeight;
+            var unitsPerPixel = (size * 2f) / height;
+            var wanted = new Vector2(center.x - screenDelta.x * unitsPerPixel, center.y - screenDelta.y * unitsPerPixel);
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            return scope == MapScope.Turkey
+                ? MapPlayArea.SoftPan(center, wanted, size, aspect, travelMin, travelMax)
+                : MapViewMath.ClampCenter(wanted, size, aspect, travelMin, travelMax);
+        }
+
+        /// <summary>
+        /// Centres <paramref name="world"/> ("show on map"). Around Türkiye the play area leaves the opening view
+        /// almost no room to move, so the view zooms in just enough to centre the point inside it
+        /// (<see cref="MapPlayArea.FocusSize"/>), never past the closest zoom; elsewhere the zoom is kept, as before.
+        /// </summary>
         public void FocusWorldPoint(Vector2 world)
         {
             if (_camera == null)
                 return;
 
-            PresentationTravel(
+            FocusStep(
                 _scope,
+                world,
                 _camera.orthographicSize,
+                Aspect(),
                 Screen.width,
                 Screen.height,
                 Screen.safeArea,
                 _worldMin,
                 _worldMax,
-                out var travelMin,
-                out var travelMax);
-            var center = MapViewMath.ClampCenter(world, _camera.orthographicSize, Aspect(), travelMin, travelMax);
+                out var center,
+                out var size);
             transform.position = new Vector3(center.x, center.y, CameraZ);
+            _camera.orthographicSize = size;
             _targetCenter = center;
-            _targetSize = _camera.orthographicSize;
+            _targetSize = size;
             _moving = false;
             _userAdjusted = true;
+        }
+
+        /// <summary>
+        /// Akış-2 (2): shows the first <paramref name="count"/> of <paramref name="points"/> (the headquarters
+        /// choice: the city and its two free neighbours) inside <paramref name="window"/> (screen pixels: the map
+        /// left of the panel), sliding there. Returns false when the zoom limits leave one of them outside.
+        /// </summary>
+        public bool FramePoints(Vector2[] points, int count, Rect window)
+        {
+            if (_camera == null || points == null || count <= 0)
+                return false;
+
+            var size = _moving ? _targetSize : _camera.orthographicSize;
+            var shown = FrameStep(_scope, points, count, size, Aspect(), Screen.width, Screen.height, Screen.safeArea, window, _worldMin, _worldMax, out var center, out var newSize);
+            _targetCenter = center;
+            _targetSize = newSize;
+            _userAdjusted = true;
+            SlideTo(CitySlideSeconds);
+            return shown;
+        }
+
+        /// <summary>
+        /// The view after <see cref="FramePoints"/> (pure): the points' middle at the middle of
+        /// <paramref name="window"/>, keeping the zoom when they fit there, else zooming in to the size that fits
+        /// them and, when the travel limits push one out, closer still (never past the closest zoom nor beyond the
+        /// farthest). True when every point lands inside the window.
+        /// </summary>
+        public static bool FrameStep(
+            MapScope scope,
+            Vector2[] points,
+            int count,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Rect window,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            if (aspect < 0.05f)
+                aspect = 1f;
+            count = points == null ? 0 : Mathf.Min(count, points.Length);
+            newCenter = Vector2.zero;
+            newSize = size;
+            if (count <= 0 || screenWidth < 1f || screenHeight < 1f || window.width < 1f || window.height < 1f)
+                return false;
+
+            var min = points[0];
+            var max = points[0];
+            for (var i = 1; i < count; i++)
+            {
+                min = Vector2.Min(min, points[i]);
+                max = Vector2.Max(max, points[i]);
+            }
+
+            var closest = MapFrames.MinimumOrthographicSize(aspect);
+            var farthest = Mathf.Max(closest, MaxSize(scope, aspect));
+            MapViewMath.FitInViewport(min, max, aspect, 1f, window, screenWidth, screenHeight, out _, out var fit);
+            var needed = Mathf.Clamp(fit, closest, farthest);
+            var current = Mathf.Clamp(size, closest, farthest);
+            // Keep the player's zoom when the three fit at it; otherwise the size that fits them.
+            var trial = current >= needed ? current : needed;
+            for (var step = 0; step < 24; step++)
+            {
+                newSize = trial;
+                newCenter = FrameCenter(scope, min, max, trial, aspect, screenWidth, screenHeight, safeArea, window, worldMin, worldMax);
+                if (AllInside(points, count, newCenter, trial, screenWidth, screenHeight, window))
+                    return true;
+                if (trial <= closest + 0.0001f)
+                    break;
+                // Closer: the travel limits leave a nearer view more room to bring the points over.
+                trial = Mathf.Max(closest, trial > needed ? needed : trial * 0.85f);
+            }
+
+            return false;
+        }
+
+        static Vector2 FrameCenter(MapScope scope, Vector2 min, Vector2 max, float size, float aspect, float screenWidth, float screenHeight, Rect safeArea, Rect window, Vector2 worldMin, Vector2 worldMax)
+        {
+            var nx = window.center.x / screenWidth;
+            var ny = window.center.y / screenHeight;
+            var focus = (min + max) * 0.5f;
+            var center = new Vector2(focus.x - (nx - 0.5f) * 2f * size * aspect, focus.y - (ny - 0.5f) * 2f * size);
+            TravelFor(scope, size, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            return MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
+        }
+
+        static bool AllInside(Vector2[] points, int count, Vector2 center, float size, float screenWidth, float screenHeight, Rect window)
+        {
+            var units = MapMarkerLod.UnitsPerPixel(size, screenHeight);
+            for (var i = 0; i < count; i++)
+            {
+                if (!window.Contains(MapMarkerLod.ToScreen(points[i], center, units, screenWidth, screenHeight)))
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>The view after <see cref="FocusWorldPoint"/> (pure).</summary>
+        public static void FocusStep(
+            MapScope scope,
+            Vector2 world,
+            float size,
+            float aspect,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 newCenter,
+            out float newSize)
+        {
+            newSize = scope == MapScope.Turkey
+                ? MapPlayArea.FocusSize(world, size, aspect, MapFrames.MinimumOrthographicSize(aspect))
+                : size;
+            TravelFor(scope, newSize, screenWidth, screenHeight, safeArea, worldMin, worldMax, out var travelMin, out var travelMax);
+            newCenter = MapViewMath.ClampCenter(world, newSize, aspect, travelMin, travelMax);
         }
 
         public void ApplyImmediate(MapScope scope)
@@ -284,7 +484,7 @@ namespace LogistiCore.Map
             var size = _moving ? _targetSize : _camera.orthographicSize;
             var from = _moving ? _targetCenter : new Vector2(transform.position.x, transform.position.y);
             var center = CenterKeeping(world, from, size, Screen.width, Screen.height, window);
-            PresentationTravel(_scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out var travelMin, out var travelMax);
+            Travel(_scope, size, out var travelMin, out var travelMax);
             center = MapViewMath.ClampCenter(center, size, Aspect(), travelMin, travelMax);
             if ((center - from).sqrMagnitude < 0.0000001f)
                 return;
@@ -742,22 +942,15 @@ namespace LogistiCore.Map
                 MapViewMath.Fit(_worldMin, _worldMax, aspect, MapFrames.WorldFocusPadding, out center, out size);
             }
 
-            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MapFrames.MaximumOrthographicSize(aspect));
-            PresentationTravel(scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out var travelMin, out var travelMax);
+            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(scope, aspect));
+            Travel(scope, size, out var travelMin, out var travelMax);
             center = MapViewMath.ClampCenter(center, size, aspect, travelMin, travelMax);
             if (scope == MapScope.Turkey)
             {
-                FitCitiesInside(
-                    center,
-                    size,
-                    aspect,
-                    Screen.width,
-                    Screen.height,
-                    Screen.safeArea,
-                    _worldMin,
-                    _worldMax,
-                    out center,
-                    out size);
+                // Owner, 21 Dec: the whole of Türkiye with a little room, clear of the top chips and the tab bar,
+                // inside the play area.
+                TurkeyOpening(aspect, Screen.width, Screen.height, Screen.safeArea, UiScale.Screen(Screen.height), out center, out size);
+                Travel(scope, size, out travelMin, out travelMax);
             }
 
             // A selected city stays in the map the open panel leaves free: the frame slides for it, never zooms.
@@ -828,6 +1021,56 @@ namespace LogistiCore.Map
                 travelMin.x -= Mathf.Max(0f, hole.xMin) * units;
             else if (scope == MapScope.SouthAmerica)
                 travelMin.y -= Mathf.Max(0f, hole.yMin) * units;
+        }
+
+        /// <summary>
+        /// The opening Türkiye view (pure): Türkiye's extent with <see cref="MapPlayArea.OpeningMargin"/> fitted
+        /// into the map the HUD leaves free (<see cref="MapPlayArea.FreeMap"/>: below the top chips, above the
+        /// floating tab bar), at the play area's farthest zoom at most and inside the play area.
+        /// <paramref name="point"/> is screen pixels per design point (<see cref="UiScale.Screen"/>).
+        /// </summary>
+        public static void TurkeyOpening(float aspect, float screenWidth, float screenHeight, Rect safeArea, float point, out Vector2 center, out float size)
+        {
+            var free = MapPlayArea.FreeMap(screenWidth, screenHeight, safeArea, point);
+            MapPlayArea.OpeningFrame(aspect, screenWidth, screenHeight, free, out center, out size);
+            size = MapViewMath.ClampSize(size, MapFrames.MinimumOrthographicSize(aspect), MaxSize(MapScope.Turkey, aspect));
+            center = MapPlayArea.Clamp(center, size, aspect);
+        }
+
+        /// <summary>
+        /// Where the camera may travel in <paramref name="scope"/>: <see cref="PresentationTravel"/>, except around
+        /// Türkiye, the one open region in v2.0, where it is the play area (<see cref="MapPlayArea"/>, owner 21 Dec).
+        /// </summary>
+        void Travel(MapScope scope, float size, out Vector2 travelMin, out Vector2 travelMax)
+        {
+            TravelFor(scope, size, Screen.width, Screen.height, Screen.safeArea, _worldMin, _worldMax, out travelMin, out travelMax);
+        }
+
+        /// <summary><see cref="Travel"/> for any screen (pure).</summary>
+        public static void TravelFor(
+            MapScope scope,
+            float orthographicSize,
+            float screenWidth,
+            float screenHeight,
+            Rect safeArea,
+            Vector2 worldMin,
+            Vector2 worldMax,
+            out Vector2 travelMin,
+            out Vector2 travelMax)
+        {
+            if (scope == MapScope.Turkey)
+            {
+                MapPlayArea.Bounds(out travelMin, out travelMax);
+                return;
+            }
+
+            PresentationTravel(scope, orthographicSize, screenWidth, screenHeight, safeArea, worldMin, worldMax, out travelMin, out travelMax);
+        }
+
+        /// <summary>The farthest zoom in <paramref name="scope"/>: the play area's around Türkiye, the world's elsewhere.</summary>
+        public static float MaxSize(MapScope scope, float aspect)
+        {
+            return scope == MapScope.Turkey ? MapPlayArea.MaximumOrthographicSize(aspect) : MapFrames.MaximumOrthographicSize(aspect);
         }
 
         void CacheBounds()

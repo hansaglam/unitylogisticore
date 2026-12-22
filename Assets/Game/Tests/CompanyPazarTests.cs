@@ -74,9 +74,15 @@ namespace LogistiCore.Tests
             Assert.AreEqual(4, MapManagementPanel.VisibleChoiceCount, "fleet, jobs, warehouses, road");
         }
 
+        /// <summary>
+        /// One design pattern (owner, 21 Dec): the Marketplace card reads "Marketplace · Coming soon" beside its lock
+        /// (the separate "Coming soon" badge is gone), and the label fits in every language; the March note stays a
+        /// pill above the tab bar.
+        /// </summary>
         [Test]
         public void Geometry_BadgeInTheButtonAndNoteAboveTheTabBarAtEveryResolution()
         {
+            string[] market = { "Marketplace", "Pazar", "Marktplatz" };
             string[] soon = { "Coming soon", "Yakında", "Demnächst" };
             string[] note =
             {
@@ -88,17 +94,13 @@ namespace LogistiCore.Tests
             {
                 var label = Screens[s].x + "x" + Screens[s].y;
                 var metrics = CompanyShellLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], true);
-                CompanyShell.MarketLockGeometry(Screens[s].x, Screens[s].y, Safes[s], metrics, out var badge, out var badgeFont, out var noteRect, out var noteFont);
+                CompanyShell.MarketNoteGeometry(Screens[s].x, Screens[s].y, Safes[s], metrics, out var noteRect, out var noteFont);
                 var scale = metrics.CanvasScale;
-                Assert.Less(badge.x * scale, metrics.MarketButton.width * 0.5f, label + " badge leaves the label room");
-                Assert.Less(badge.y * scale, metrics.MarketButton.height * 0.5f, label + " badge height");
-                // The badge ends above the label's letters, which sit around the button's middle.
-                var buttonCanvas = metrics.MarketButton.height / scale;
-                var letterTop = buttonCanvas * 0.5f - metrics.ButtonLabelSize * 0.36f;
-                Assert.LessOrEqual(CompanyShell.BadgeInset(badge) + badge.y, letterTop + 0.5f, label + " badge clear of the label");
-                Assert.GreaterOrEqual(badgeFont * scale, 12f - 0.5f, label + " badge readable");
+                // The label beside the 20 pt lock (12 + 20 + 8 points before it, 12 after).
+                var labelWidth = metrics.MarketButton.width / scale - 52f * metrics.Unit;
                 for (var l = 0; l < soon.Length; l++)
-                    Assert.IsTrue(ShellFrameLayout.LabelFits(soon[l], badgeFont, badge.x * 0.94f), label + " " + soon[l]);
+                    Assert.IsTrue(ShellFrameLayout.LabelFits(market[l] + " \u00b7 " + soon[l], metrics.ButtonLabelSize, labelWidth), label + " " + soon[l]);
+                Assert.GreaterOrEqual(metrics.ButtonLabelSize * scale, 12f - 0.5f, label + " label readable");
 
                 var frame = ShellFrameLayout.Frame(Screens[s].x, Screens[s].y, Safes[s]);
                 Assert.IsTrue(ShellFrameLayout.Contains(frame, noteRect), label + " note inside the frame");
@@ -121,8 +123,9 @@ namespace LogistiCore.Tests
             for (var s = 0; s < Screens.Length; s++)
             {
                 shell.Apply(Screens[s].x, Screens[s].y, Safes[s]);
-                Assert.IsNotNull(shell.MarketBadgeRect, "the Coming soon badge");
-                Assert.IsTrue(shell.MarketBadgeRect.IsChildOf(shell.MarketButton.transform));
+                // "Marketplace · Coming soon" on the card itself (owner, 21 Dec).
+                Assert.IsNotNull(shell.MarketLabel, "the Coming soon label");
+                Assert.IsTrue(shell.MarketLabel.transform.IsChildOf(shell.MarketButton.transform));
                 Assert.IsTrue(shell.MarketButton.interactable, "visible and tappable (for the note)");
             }
 
@@ -143,7 +146,7 @@ namespace LogistiCore.Tests
             StringAssert.Contains(Expected(Day8Keys.ShellLine(ShellContent.CompanyMarketNote)).Substring(0, 6), shell.MarketNoteText);
             Assert.AreEqual(0, shell.MarketNoteRect.GetComponentsInChildren<Button>(true).Length, "the note has no button");
             Assert.IsFalse(shell.MarketNoteRect.GetComponent<CanvasGroup>().blocksRaycasts, "and does not block taps");
-            Assert.IsFalse(shell.MarketNoteRect.IsChildOf(shell.transform.Find("Safe")), "outside the scroll column");
+            Assert.IsFalse(shell.MarketNoteRect.IsChildOf(shell.transform.Find("Safe")), "outside the card's layer");
 
             shell.TickNote(CompanyShell.NoteSeconds - 0.1f);
             Assert.IsTrue(shell.MarketNoteVisible);

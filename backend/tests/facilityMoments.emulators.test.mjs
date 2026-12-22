@@ -161,7 +161,9 @@ test('facility moments on the emulators', { timeout: 300000 }, async t => {
       while (!seventh) { now += 20 * MIN; seventh = momentsAt(cid, state, now).find(m => !stored.resolvedIds.includes(m.momentId)); }
       assert.equal(day(), dayKey);
       const before = await balance();
-      await assert.rejects(resolve('limit_7', seventh.momentId), code('MOMENT_DAILY_LIMIT'));
+      // Its own key: the loop above uses limit_<step> and can take 7+ steps (the schedule depends on the company), so
+      // 'limit_7' could replay an earlier request with another payload (IDEMPOTENCY_CONFLICT).
+      await assert.rejects(resolve('limit_over', seventh.momentId), code('MOMENT_DAILY_LIMIT'));
       assert.equal(await balance(), before);
       assert.deepEqual(await counter(), stored);
       assert.equal((await ledger(seventh.momentId)).length, 0);

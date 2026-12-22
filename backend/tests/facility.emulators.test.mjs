@@ -16,6 +16,10 @@ const { devStaffCatalogDocument } = await import('../functions/lib/devStaffCatal
 const F = await import('../functions/lib/facility.js');
 const O = await import('../functions/lib/offlineEarnings.js');
 const S = await import('../functions/lib/staff.js');
+const { readCityState } = await import('../functions/lib/cities.js');
+const { freeNeighbourCityIds } = await import('../functions/lib/cityUnlockModel.js');
+const { trRoadNetwork } = await import('../functions/lib/roadNetworkModel.js');
+const { Timestamp } = await import('firebase-admin/firestore');
 
 const H = 3600000;
 const req = (key, payload = {}) => ({ protocolVersion: 1, idempotencyKey: key, payload });
@@ -52,7 +56,7 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       catalogs.push(db.doc(path)); await db.doc(path).set(data);
     }
     await initializeIdentity(db, auth, { protocolVersion: 1 });
-    await createCompanyCommand(db, auth, req('create', { name: 'Synthetic Facility Co' }));
+    await createCompanyCommand(db, auth, req('create', { name: 'Synthetic Facility' }));
     await runEconomyCommand(db, auth, req('init'), { kind: 'initialize', id: V.economy });
     let now = Date.now();
     const clock = () => now;
@@ -213,6 +217,24 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       assert.equal(await rate(), 12); // 4 queue slots
       assert.equal(await forkliftLimit(), 4);
       assert.deepEqual(await warehouse(), { facilityCityId: 'ankara', loadingDocks: 4, coldRoom: false });
+    });
+
+    await t.test('Ş5: a headquarters moves the bonus city to the HQ; ramps stay the facility\'s; an Ankara HQ pins "ankara"', async () => {
+      // What contract generation does (CITY_UNLOCK_CONTRACT §10a): facility + city state in one transaction.
+      const bonusFacts = () => db.runTransaction(async tx => {
+        const state = await readFoundation(tx, db, uid), facility = await F.readFacility(tx, db, state);
+        return F.warehouseInputs(facility, (await readCityState(tx, state))?.headquartersCityId ?? null);
+      }, { readOnly: true });
+      assert.deepEqual(await bonusFacts(), { facilityCityId: 'ankara', loadingDocks: 4, coldRoom: false }, 'no HQ: unchanged');
+      const cities = db.doc(`${root}/state/cities`), at = Timestamp.now();
+      const hq = id => cities.set({ schemaVersion: 1, rulesVersion: 'city_unlock_v1', headquartersCityId: id,
+        freeNeighbourCityIds: freeNeighbourCityIds(trRoadNetwork(), id), unlockedCityIds: [], selectedAt: at, updatedAt: at });
+      try {
+        await hq('tr-50-nevsehir');
+        assert.deepEqual(await bonusFacts(), { facilityCityId: 'tr-50-nevsehir', loadingDocks: 4, coldRoom: false });
+        await hq('tr-06-ankara');
+        assert.deepEqual(await bonusFacts(), { facilityCityId: 'ankara', loadingDocks: 4, coldRoom: false });
+      } finally { await cities.delete(); }
     });
 
     await t.test('callables over HTTP: authenticated read works; unauthenticated, extra fields and client cells are refused', async () => {

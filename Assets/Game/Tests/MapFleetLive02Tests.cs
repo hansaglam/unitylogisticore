@@ -154,6 +154,38 @@ namespace LogistiCore.Tests
             Assert.AreNotEqual(MapFleetStatus.Empty, MapFleetStore.Current.Status);
         }
 
+        /// <summary>
+        /// Device run of b2eae55 (fresh guest, Company "Tırlar –"/"Şoförler –"): the sign-in read ran before first
+        /// setup made the company, so it settled Empty; TryRefresh only retries an Error, so the provisioned starter
+        /// truck and driver were never read. First setup now asks RequestTrustedRefresh when it is done.
+        /// </summary>
+        [Test]
+        public void ReadBeforeTheCompany_IsReadAgainOnlyByATrustedRefresh()
+        {
+            // An approved local connection, as in StaleUidFleet_IsDropped: without it the gate holds every read.
+            ClientConnectionAuthorization.ApproveForTests();
+            var calls = 0;
+            var provisioned = false;
+            var session = new ClientReadSession();
+            session.SetInvoker((_, __) =>
+            {
+                calls++;
+                return provisioned ? Envelope(BackendFleet(true, Truck(), Driver())) : Envelope(BackendFleet(false));
+            });
+            MapFleetStateRead.HandleAuth("uid-a", ReadyStatus(), session);
+            Assert.AreEqual(1, calls, "the sign-in read went out");
+            Assert.AreEqual(MapFleetStatus.Empty, MapFleetStore.Current.Status, "no company yet");
+
+            provisioned = true;
+            MapFleetStateRead.TryRefresh();
+            Assert.AreEqual(1, calls, "the root cause: TryRefresh does not read a settled Empty again");
+
+            MapFleetStateRead.RequestTrustedRefresh();
+            Assert.AreEqual(2, calls);
+            Assert.AreEqual(MapFleetStatus.Ready, MapFleetStore.Current.Status);
+            Assert.IsTrue(MapFleetStore.Current.TryGet("starter_truck", out _));
+        }
+
         [Test]
         public void SignOutAndUidSwitch_DropTrustedFleet()
         {

@@ -1,6 +1,6 @@
 # LogistiCore — Account Contract (hesap silme)
 
-Durum: İ7 (12 Aralık 2026), yalnız LOCAL/EMULATOR. Canlıda kapalı: `LIVE_CLOSED_CALLABLES` içinde durur ve İ9'da istemcideki giriş ayarıyla (`AccountFeatures.SignIn`) birlikte `LIVE_CALLABLES`'a taşınır. App Store 5.1.1(v) ve Google Play hesap silme kuralı gönderimde uygulama içi silme yolu ister. Giriş seçenekleri ve kararlar: `docs/release/giris.md`.
+Durum: İ7 (12 Aralık 2026), yalnız LOCAL/EMULATOR. Canlıda kapalı: `LIVE_CLOSED_CALLABLES` içinde durur ve İ9'da canlı komutlarla (LIVE_HOLD) birlikte `LIVE_CALLABLES`'a taşınır. 21 Aralık kararı: istemcide "Hesabı sil" giriş ayarından (`AccountFeatures.SignIn`) bağımsızdır; misafir (anonim) oyuncu dahil herkes Ayarlar → Hesap'tan siler. İstek ve yanıt değişmedi. App Store 5.1.1(v) ve Google Play hesap silme kuralı gönderimde uygulama içi silme yolu ister. Giriş seçenekleri ve kararlar: `docs/release/giris.md`.
 
 ## IMPLEMENTED — deleteMyAccount
 
@@ -36,7 +36,8 @@ Başarılı cevap:
 | `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims, settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
 | `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa |
 | `v2MigrationRecords/{uid}` | Taşıma işareti, varsa |
-| `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`) |
+| `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`), bildirim token listesi (`push/devices`) |
+| `v2PushTokens/{tokenId}` (listede olup `uid`'si bu kullanıcı olanlar) | Bildirim cihaz token'ları ([PUSH_TOKEN_CONTRACT](PUSH_TOKEN_CONTRACT.md) §5); oyuncu ağaçlarından önce silinir |
 | Firebase Auth kullanıcısı | Giriş kaydı (e-posta, sağlayıcı bağlantıları) |
 
 Ortak kataloglar (`v2WorldConfig`, `v2*Catalog`, `v2*Rules`) oyuncu verisi taşımaz, dokunulmaz.

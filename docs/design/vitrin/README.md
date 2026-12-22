@@ -1,6 +1,6 @@
 # Vitrin taslakları (14 Aralık)
 
-Uygulama ikonu, açılış ekranı ve mağaza ekran görüntüleri için taslaklar. Hepsi kendi işimiz: `tools/vitrin_gen.py` ile koddan çizildi (Python + Pillow). Dış görsel, clip art veya yapay zekâ servisi kullanılmadı. Yazı tipi Noto Sans Bold (SIL OFL 1.1), renkler oyunun paletinden: `ShellPalette`, `MapHudPalette` ve karayolu turuncusu `MapTransportStyle.RoadOrange`. Bu klasördeki hiçbir dosya Unity projesine girmez. Seçilen dosyaları sahibi `Assets/` altına kendisi kopyalar.
+Uygulama ikonu, açılış ekranı ve mağaza ekran görüntüleri için taslaklar. Hepsi kendi işimiz: `tools/vitrin_gen.py` ile koddan çizildi (Python + Pillow). Dış görsel, clip art veya yapay zekâ servisi kullanılmadı. Yazı tipi Noto Sans Bold (SIL OFL 1.1), renkler oyunun paletinden: `ShellPalette`, `MapHudPalette` ve karayolu turuncusu `MapTransportStyle.RoadOrange`. Bu klasör Unity projesine doğrudan girmez. İkonlar (üç konseptin hepsi, seçim yapılmadan) `tools/copy-app-icons.py` ile `Assets/Game/AppIcon/<A-Dock|B-Monogram|C-Crate>/` altına kopyalanır (İ9); diğer dosyaları sahibi gerektiğinde kendisi kopyalar.
 
 Yeniden üretmek için: `python3 docs/design/vitrin/tools/vitrin_gen.py`. Font bulunamazsa `--font /yol/NotoSans-Bold.ttf` ver. Favori ikon betikteki `FAVOURITE` satırıdır. Değiştirilirse açılış ekranı, Android katmanları ve ekran görüntüsü çerçeveleri de onunla yeniden üretilir.
 
@@ -61,9 +61,9 @@ v2.0'da olmayan şeyler gösterilmez: haftalık sıralama, reklamlı ödüller, 
 
 ## Sahibin adımları
 
-1. `icon/preview-small-sizes.png` dosyasına bakıp konsepti seçin. Favori A'dan farklıysa betikteki `FAVOURITE` değerini değiştirip betiği yeniden çalıştırın.
-2. **iOS ikonu:** `icon/<seçilen>-1024.png` dosyasını `Assets/` altına kopyalayın (ör. `Assets/Game/Branding/`). Player Settings → iOS → Icon → App Store (1024) alanına atayın. Diğer boyutlar boş kalırsa Unity bundan üretir.
-3. **Android ikonu:** Player Settings → Android → Icon → Adaptive bölümünde her yoğunluk için Background `background-432.png`, Foreground `foreground-432.png` olur. Legacy ve Round alanlarına `<seçilen>-512.png` verilebilir. Monochrome alanı Unity sürümünde varsa `monochrome-432.png` kullanılır, yoksa atlanır.
+1. `icon/preview-small-sizes.png` dosyasına bakıp konsepti seçin. Favori A'dan farklıysa betikteki `FAVOURITE` değerini değiştirip betiği yeniden çalıştırın (Pillow gerekir), sonra `python3 -I tools/copy-app-icons.py`: Android katmanları yeni favorinin klasörüne taşınır.
+2. **iOS ve Android ikonu (İ9):** Unity'de **LogistiCore → Release → Apply App Icon → A (Dock) / B (Monogram) / C (Crate)**. Onaydan sonra iOS'un bütün ikon alanlarına `ios-marketing-1024.png`, Android Legacy ve Round alanlarına `android-legacy-512.png`, Adaptive alanlarına (yalnız favoride var) `android-adaptive-background/foreground-432.png` atanır. Unity diğer boyutları bunlardan üretir. Ayrıntı `docs/release/build-ve-yayin.md` bölüm 4b.
+3. Sonra **LogistiCore → Release → Check Release Settings** ile iki ikon satırının OK olduğuna bakın ve `ProjectSettings.asset` farkını commit edin.
 4. **Açılış ekranı:**
    - Player Settings → Splash Image → Splash Screen. Background Color `#070E18`, Logos listesine `logo-lockup-2048x640.png` veya `logo-mark-1024.png` (Sprite olarak içe aktarılır), Draw Mode "All Sequential".
    - "Show Unity Logo" kapatılabilir. Unity 6'da Personal planda kapatılabildiği duyurulmuştu; lisansınızda bir kez doğrulayın.

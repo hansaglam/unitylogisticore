@@ -569,8 +569,10 @@ namespace LogistiCore.UI
         }
 
         /// <summary>
-        /// Keeps an open reward popup and first-run guide above the bar after it moves itself last (a resize or a
-        /// safe-area change while one is open would otherwise put the tabs over the dim and make them tappable).
+        /// Keeps an open Settings panel, reward popup and first-run guide above the bar after it moves itself last
+        /// (a resize or a safe-area change while one is open would otherwise put the tabs over the dim and make them
+        /// tappable). Settings goes first, then its account dialogs, so a dialog, a popup or the guide (which Settings
+        /// opens) stays above it.
         /// Runs only on a re-layout.
         /// </summary>
         internal static void RaiseOpenOverlays(Transform parent)
@@ -578,6 +580,16 @@ namespace LogistiCore.UI
             if (parent == null)
                 return;
 
+            var settings = parent.Find(AppSettingsPanel.ObjectName);
+            if (settings != null && settings.gameObject.activeSelf)
+                settings.SetAsLastSibling();
+            // The account dialogs open from Settings, so they stay above it.
+            var signIn = parent.Find(AccountSignInPanel.ObjectName);
+            if (signIn != null && signIn.gameObject.activeSelf)
+                signIn.SetAsLastSibling();
+            var delete = parent.Find(AccountDeletePanel.ObjectName);
+            if (delete != null && delete.gameObject.activeSelf)
+                delete.SetAsLastSibling();
             var reward = parent.Find(RewardOverlay.ObjectName);
             if (reward != null && reward.gameObject.activeSelf)
                 reward.SetAsLastSibling();

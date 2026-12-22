@@ -48,7 +48,7 @@ test('İ10 upcomingEvent on the emulator: event ahead, reroute preview = result,
     cleanup.push(root, db.doc(`v2Players/${uid}`));
     const clock = { now: Math.floor(Date.now() / EPOCH) * EPOCH + 60000 }, tick = () => clock.now;
     await initializeIdentity(db, auth, { protocolVersion: 1 });
-    await createCompanyCommand(db, auth, req('company', { name: 'Upcoming Event Company' }));
+    await createCompanyCommand(db, auth, req('company', { name: 'Upcoming Event Co' }));
     await initializeCompanyEconomyCommand(db, auth, req('economy'));
     await provisionCompanyStarterFleetCommand(db, auth, req('fleet'));
     await repinCompanyLogisticsCatalogCommand(db, auth, req('repin'));

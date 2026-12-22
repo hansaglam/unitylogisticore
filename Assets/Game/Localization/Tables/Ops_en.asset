@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Your company starts in Ankara. Contracts come from cities across T\xFCrkiye."
+    m_Localized: "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -1904,6 +1904,230 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15863058044719105
     m_Localized: "Loading offers\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000000
+    m_Localized: "Level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Localized: Headquarters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Localized: Founded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Localized: "Company data couldn't be loaded."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "Choose your headquarters"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Chosen once. Your facility moves here and the nearest cities open for free."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "Search city"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "No city found"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "Pick a city"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "Make {0} my HQ"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} as your headquarters?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "This choice is final. Your facility, ramps and staff move to {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Confirm"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Saving\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Your headquarters was not saved. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "No connection to the game server. Try again later."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Your headquarters: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} and {1} are now open for free."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Your facility is here now."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Continue"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Locked \xB7 level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Unlock this city to take jobs here."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "Unlock \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "Unlock {0}?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "{0} is paid from your balance. Then you can take jobs from and to this city."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "First delivery here: +{0} bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "Unlock"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Back"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "Unlocking\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} is open!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "You can now take jobs from and to {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Great"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Reach level {0} to unlock this city."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Not enough LGC for this city yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "The city was not unlocked. Try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "New city bonus: +{0} \xB7 first delivery only"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "Opens at level {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000039
+    m_Localized: "+{0} bonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000040
+    m_Localized: "Opens free: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Unlock this city to take jobs from here"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000042
+    m_Localized: "+{0} first delivery bonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000043
+    m_Localized: "Name your company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Localized: "It shows on your company card and can't be changed later."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Localized: "Company name"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Localized: "Star Logistics"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Localized: "Continue"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Localized: "Setting up your company\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Localized: "Setting up your company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Localized: "Setup didn't finish. Check your connection and try again."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Localized: "Try again"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Localized: "The name needs at least {0} characters."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Localized: "The name can have at most {0} characters."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Localized: "Letters, digits and spaces only."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Localized: "This name can't be used."
     m_Metadata:
       m_Items: []
   - m_Id: 16604330015494144

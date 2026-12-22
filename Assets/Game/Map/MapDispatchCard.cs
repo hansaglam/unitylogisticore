@@ -1739,8 +1739,7 @@ namespace LogistiCore.Map
             row.sizeDelta = new Vector2(-20f, touch);
             var label = _crewChangeLabel;
             label.fontSize = tabSize;
-            label.font = UiFonts.SemiBold;
-            label.fontStyle = FontStyle.Normal;
+            MapJobsView.Weight(label, FontStyle.Bold);
             var changeW = Mathf.Max(
                 MapManagementLayout.ControlWidth(label.text, tabSize, touch * 1.6f, 12f),
                 MapTextFit.Width(label, label.text) + 2f * 12f + 4f);
@@ -1756,8 +1755,7 @@ namespace LogistiCore.Map
             text.pivot = new Vector2(0f, 0.5f);
             text.offsetMin = new Vector2(0f, 0f);
             text.offsetMax = new Vector2(-(changeW + 8f), 0f);
-            _crewText.font = UiFonts.SemiBold;
-            _crewText.fontStyle = FontStyle.Normal;
+            MapJobsView.Weight(_crewText, FontStyle.Bold);
             _crewText.color = Ink;
             _crewText.alignment = TextAnchor.MiddleLeft;
             MapTextFit.Line(_crewText, _crewLine, valueSize, valueSize - 3);
@@ -1909,9 +1907,7 @@ namespace LogistiCore.Map
         static void Text(Text label, int size, FontStyle style, Color color)
         {
             label.fontSize = size;
-            // Barlow: heavy text takes the SemiBold file with the Normal style (Unity's Bold would fake the weight).
-            label.font = UiFonts.For(style == FontStyle.Bold);
-            label.fontStyle = FontStyle.Normal;
+            MapJobsView.Weight(label, style);
             label.color = color;
             label.alignment = TextAnchor.UpperLeft;
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -2158,7 +2154,7 @@ namespace LogistiCore.Map
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             label = Label(image.transform, "Label");
-            label.font = UiFonts.SemiBold;
+            MapJobsView.Weight(label, FontStyle.Bold);
             label.color = Ink;
             label.alignment = TextAnchor.MiddleCenter;
             Stretch(label.rectTransform);

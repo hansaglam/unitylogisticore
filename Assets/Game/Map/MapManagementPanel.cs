@@ -4,6 +4,7 @@ using LogistiCore.UI;
 using UnityEngine;
 using UnityEngine.Localization;
 using UnityEngine.Localization.Settings;
+using UnityEngine.Localization.Tables;
 using UnityEngine.UI;
 
 namespace LogistiCore.Map
@@ -315,7 +316,7 @@ namespace LogistiCore.Map
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
 
-            _blocker = Graphic("ManagementBlocker", transform, new Color(0.01f, 0.03f, 0.05f, 0.45f), true);
+            _blocker = Graphic("ManagementBlocker", transform, OverlayWidgets.PanelBackdrop, true);
             _panel = Graphic("ManagementPanel", transform, Surface, true);
             Stroke(_panel);
             _title = Label(_panel, "ManagementTitle", font, FontStyle.Bold, MapHudPalette.Text);
@@ -375,6 +376,8 @@ namespace LogistiCore.Map
             MapFleetStateRead.TryRefresh();
             MapJobsContractsRead.TryRefresh();
             MapRoadDeliveriesRead.TryRefresh();
+            // The owned facility (Merkez, the warehouse bonus city): read again when the sign-in read did not land.
+            MapFacilityWarehouseRead.TryRefresh();
         }
 
         MapFleetView MakeFleet()
@@ -520,12 +523,38 @@ namespace LogistiCore.Map
             Present();
         }
 
+        static readonly string[] TitleKeys = { OpsContent.TitleFleet, OpsContent.TitleJobs, OpsContent.TitleWarehouses, null, OpsContent.TitleRoad };
+
+        /// <summary>
+        /// A module's title in the selected language: read from the loaded table at once, so the title row is never
+        /// blank while the bind's first <c>StringChanged</c> is still on its way (the bind only stores the value and
+        /// shows nothing until the next <see cref="Present"/>); the bind's value when the table is not loaded yet.
+        /// </summary>
+        string Title(int index)
+        {
+            var bound = index >= 0 && index < _titles.Length ? _titles[index] ?? string.Empty : string.Empty;
+            var key = index >= 0 && index < TitleKeys.Length ? TitleKeys[index] : null;
+            if (string.IsNullOrEmpty(key) || !LocaleService.IsReady)
+                return bound;
+            var database = LocalizationSettings.StringDatabase;
+            var locale = LocalizationSettings.SelectedLocale;
+            if (database == null || locale == null)
+                return bound;
+            var handle = database.GetTableAsync(OpsContent.Table, locale);
+            if (!handle.IsDone)
+                return bound;
+            var table = handle.Result as StringTable;
+            var entry = table != null ? table.GetEntry(key) : null;
+            var text = entry != null ? entry.GetLocalizedString() : string.Empty;
+            return string.IsNullOrWhiteSpace(text) || text.StartsWith("ops.", System.StringComparison.Ordinal) ? bound : text;
+        }
+
         /// <summary>A module's title as it loads: the shown module's title button reads it at once.</summary>
         void SetTitle(int index, string value)
         {
             _titles[index] = value;
             if (_chipLabel != null && MapModuleIds.RailIndex(_module) == index)
-                _chipLabel.text = value ?? string.Empty;
+                _chipLabel.text = Title(index);
         }
 
         void Track(string key, System.Action<string> extra)
@@ -565,7 +594,7 @@ namespace LogistiCore.Map
             }
 
             if (_chipLabel != null)
-                _chipLabel.text = _titles[index] ?? string.Empty;
+                _chipLabel.text = Title(index);
             MakeShown();
             ApplyModuleChrome(_placedScale > 0.0001f ? ChromeTouch(_placedWidth, _placedHeight, _placedScale) : 44f);
             if (_fleet != null)
@@ -611,29 +640,35 @@ namespace LogistiCore.Map
             {
                 var label = _choices[i] != null ? _choices[i].GetComponentInChildren<Text>(true) : null;
                 if (label != null)
-                    label.text = _titles[i] ?? string.Empty;
+                    label.text = Title(i);
             }
         }
 
         /// <summary>
-        /// The 44 pt touch size in canvas units for the panel's chrome. The Fleet glass follows the visual
+        /// The 44 pt touch size in canvas units for the panel's chrome. The Fleet screen follows the visual
         /// identity's point scale (<see cref="UiScale"/>, as the top bar and the tab bar do), so on a large
-        /// screen it grows with them; the other modules keep the map layout's touch size.
+        /// screen it grows with them. The other modules, Jobs included, keep the map layout's touch size: Jobs
+        /// takes Fleet's look (card, title row, glass icon buttons) but not its size, because its detail is laid
+        /// out in the map's points (fb12/fb13: 1920×1080 keeps the full detail with the route row in view; a
+        /// title row 2.77× as tall took about 120 px of it).
         /// </summary>
         float ChromeTouch(float screenWidth, float screenHeight, float scale)
         {
             var touch = MapManagementLayout.CanvasTouch(screenWidth, screenHeight, scale);
-            if (!FleetGlass)
+            if (!FleetScale)
                 return touch;
             return Mathf.Max(touch, UiMetrics.MinTouch * UiScale.Unit(screenHeight, scale < 0.0001f ? 1f : scale));
         }
 
-        /// <summary>The panel's inner margin: 8 pt on the Fleet glass, the map layout's gap elsewhere.</summary>
+        /// <summary>The panel's inner margin: 8 pt on a card screen (Fleet, Jobs), the map layout's gap elsewhere.</summary>
         float ChromePad(MapCommandLayout.Metrics metrics, float scale, float canvasTouch)
         {
             var pad = Mathf.Max(8f, metrics.Gap / scale);
-            return FleetGlass ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
+            return CardChrome ? Mathf.Max(pad, 8f * canvasTouch / UiMetrics.MinTouch) : pad;
         }
+
+        /// <summary>True while the Fleet screen (or its Shop) is shown: its chrome grows with the visual identity's scale.</summary>
+        bool FleetScale => _module == MapModule.Fleet && IsOpen;
 
         void PlaceChrome(MapCommandLayout.Metrics metrics, float scale, float touchPixels, float screenWidth, float screenHeight)
         {
@@ -660,8 +695,9 @@ namespace LogistiCore.Map
             chip.anchorMax = new Vector2(0f, 1f);
             chip.pivot = new Vector2(0f, 1f);
             var chipWidth = Mathf.Max(canvasTouch, MapCommandLayout.TextWidth(OpsContent.LongestTitle, metrics.CanvasTitle) / scale + pad * 2f);
+            var longestWidth = chipWidth;
             ApplyModuleChrome(canvasTouch);
-            if (FleetGlass && _chipLabel != null)
+            if (CardChrome && _chipLabel != null)
                 chipWidth = Mathf.Max(canvasTouch, _chipLabel.preferredWidth + pad);
             var inner = _panel.sizeDelta.x - pad * 4f - canvasTouch * 2f;
             if (inner >= canvasTouch)
@@ -694,10 +730,10 @@ namespace LogistiCore.Map
                 _body.alignment = TextAnchor.UpperLeft;
             }
 
-            if (_chipLabel != null && !FleetGlass)
+            if (_chipLabel != null && !CardChrome)
                 _chipLabel.fontSize = Mathf.Max(12, metrics.CanvasFont);
             // The menu under the title keeps the longest module name's width (the Jobs title is sized in PlaceJobs).
-            var menuWidth = chipWidth;
+            var menuWidth = _module == MapModule.Jobs && inner >= canvasTouch ? Mathf.Min(longestWidth, inner) : chipWidth;
 
             if (_menu != null)
             {
@@ -758,28 +794,31 @@ namespace LogistiCore.Map
             if (_jobs == null || _panel == null || _module != MapModule.Jobs || !IsOpen)
                 return;
 
-            var canvasTouch = MapManagementLayout.CanvasTouch(_placedWidth, _placedHeight, scale);
-            var pad = Mathf.Max(8f, metrics.Gap / scale);
-            var top = pad + canvasTouch + 8f;
-            // Owner, 21 Dec (Görev 8, layout a): the job's name goes in the title row, between the chip and the
-            // expand and close buttons (placed with the chrome's own touch and margin).
-            var chromeTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
-            var chromePad = ChromePad(metrics, scale, chromeTouch);
+            // The Fleet pattern's look (card, title row, margins in points) at the map layout's touch size (fb13, owner
+            // decision): the content's points decide the compact head, so 1920×1080 keeps the full detail with the
+            // route row in view and only a short viewport (a landscape phone) gets the compact head. In Fleet's scale
+            // 1080 px is 390 pt, a phone. The title row is sized the same way (ChromeTouch), so the detail keeps its
+            // height under it.
+            var canvasTouch = ChromeTouch(_placedWidth, _placedHeight, scale);
+            var pad = ChromePad(metrics, scale, canvasTouch);
+            var top = pad + canvasTouch + 8f * canvasTouch / UiMetrics.MinTouch;
             // Owner, 21 Dec: "Jobs" is the header row's title, in the job name's size and weight, on its line and as wide
             // as its text (a full touch target still); no box of its own.
-            if (JobsStrip && _chipLabel != null && _chip != null)
+            if (_chipLabel != null && _chip != null)
             {
                 _chipLabel.fontSize = MapJobsView.RouteSize(metrics.CanvasFont, metrics.CanvasTitle, canvasTouch);
                 var chip = (RectTransform)_chip.transform;
-                var width = Mathf.Max(chromeTouch, Mathf.Ceil(MapTextFit.Width(_chipLabel, _chipLabel.text)) + chromePad);
-                var inner = _panel.sizeDelta.x - chromePad * 4f - chromeTouch * 2f;
-                if (inner >= chromeTouch)
+                var width = Mathf.Max(canvasTouch, Mathf.Ceil(MapTextFit.Width(_chipLabel, _chipLabel.text)) + pad);
+                var inner = _panel.sizeDelta.x - pad * 4f - canvasTouch * 2f;
+                if (inner >= canvasTouch)
                     width = Mathf.Min(width, inner);
                 chip.sizeDelta = new Vector2(width, chip.sizeDelta.y);
                 _chipWidth = width;
             }
 
-            _jobs.SetHeaderBand(chromePad + _chipWidth + chromePad, chromePad * 3f + chromeTouch * 2f, chromePad, chromeTouch);
+            // Owner, 21 Dec (Görev 8, layout a): the job's name goes in the title row, between the title and the
+            // expand and close buttons.
+            _jobs.SetHeaderBand(pad + _chipWidth + pad, pad * 3f + canvasTouch * 2f, pad, canvasTouch);
             _jobs.Place(pad, top, metrics.CanvasFont, metrics.CanvasTitle, canvasTouch, scale, _expanded);
         }
 
@@ -823,11 +862,12 @@ namespace LogistiCore.Map
             return (RectTransform)item.transform;
         }
 
-        /// <summary>True while the Fleet screen (or its Shop) is shown: the panel is glass, drawn by the screen itself.</summary>
-        bool FleetGlass => _module == MapModule.Fleet && IsOpen;
-
-        /// <summary>True while the Jobs screen is shown: its title is the thin glass strip.</summary>
-        bool JobsStrip => _module == MapModule.Jobs && IsOpen;
+        /// <summary>
+        /// True while a screen in the Fleet pattern is shown (Fleet with its Shop; Jobs since the owner's request of
+        /// 21 Dec): the screen draws its own card, and the panel's title row is Fleet's (title left, minimise and the
+        /// one close as glass icon buttons right).
+        /// </summary>
+        bool CardChrome => (_module == MapModule.Fleet || _module == MapModule.Jobs) && IsOpen;
 
         /// <summary>
         /// The Fleet screen's Shop page puts its own way back ("‹ Fleet") where the module title sits, so the title
@@ -852,18 +892,17 @@ namespace LogistiCore.Map
             if (_panel == null)
                 return;
 
-            var glass = FleetGlass;
+            var glass = CardChrome;
             _panel.GetComponent<Image>().color = glass ? new Color(Surface.r, Surface.g, Surface.b, 0f) : Surface;
             var stroke = _panel.Find("Stroke");
             if (stroke != null)
                 stroke.gameObject.SetActive(!glass);
-            var strip = JobsStrip;
             if (_chip != null)
             {
                 _chip.gameObject.SetActive(!(glass && _switchHidden));
                 var face = _chip.GetComponent<Image>();
                 if (face != null)
-                    face.color = glass || strip ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
+                    face.color = glass ? new Color(Raised.r, Raised.g, Raised.b, 0f) : Raised;
             }
 
             var unit = canvasTouch / UiMetrics.MinTouch;
@@ -883,17 +922,12 @@ namespace LogistiCore.Map
             {
                 _chipLabel.font = UiFonts.SemiBold;
                 _chipLabel.fontStyle = FontStyle.Normal;
-                _chipLabel.fontSize = UiType.PanelTitle.FontSize(unit);
+                // The Jobs title takes the job name's size where it is placed (PlaceJobs).
+                if (_module != MapModule.Jobs)
+                    _chipLabel.fontSize = UiType.PanelTitle.FontSize(unit);
                 _chipLabel.color = UiType.PanelTitle.Color;
                 _chipLabel.alignment = TextAnchor.MiddleLeft;
                 label.offsetMin = new Vector2(2f * unit, 0f);
-            }
-            else if (strip)
-            {
-                _chipLabel.font = UiFonts.SemiBold;
-                _chipLabel.fontStyle = FontStyle.Normal;
-                _chipLabel.color = MapHudPalette.Ink;
-                _chipLabel.alignment = TextAnchor.MiddleLeft;
             }
             else
             {

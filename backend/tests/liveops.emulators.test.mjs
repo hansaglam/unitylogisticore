@@ -31,7 +31,7 @@ test('BACKEND-10: real LiveOps authority, pinned V5 and atomic V3 settlement',{t
   if(!options.shared){for(const [collection,value] of Object.entries({v2WorldConfig:f.economy,v2LogisticsCatalog:f.logistics,v2OperatingCostCatalog:f.costCatalog,v2ContractCatalog:f.config,v2DeliveryRules:f.rules,v2BankCatalog:f.bank,v2MarketCatalog:f.market,v2LiveOpsCatalog:f.liveOps})){
    const ref=db.collection(collection).doc(version);configs.push(ref);await ref.set(value);
   }const selector=db.collection('v2MarketSelection').doc(version);configs.push(selector);await selector.set({schemaVersion:1,approval:'synthetic_emulator_only',contractVersion:version,contractHash:digest(f.config)});}
-  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Market Company'}));
+  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Market Co'}));
   await runEconomyCommand(db,auth,req('economy'),{kind:'initialize',id:version});
   if(!options.pending){await provisionStarterFleet(db,auth,req('starter'),version);await initializeBank(db,auth,req('bank'),version);}
   const x={...f,version,uid,auth,token,cid,root,player,now:setupTime,finance:root.collection('state').doc('finance'),progression:root.collection('state').doc('progression'),catalog:db.collection('v2MarketCatalog').doc(version),selector:db.collection('v2MarketSelection').doc(version)};

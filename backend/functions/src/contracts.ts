@@ -18,11 +18,14 @@ import { readPinnedCosts, settlementDto } from "./operatingCosts";
 import { assertLogisticsRepinComplete } from "./repinCatalog";
 import { readFacility, warehouseInputs } from "./facility";
 import { warehouseInputsOf } from "./warehouseBonus";
+import { offerCityAccess, readCityState } from "./cities";
+import { CityAccess } from "./roadContractModel";
 import { ROUTE_NETWORK_COLLECTION, assertContractRoutesOnNetwork, requireRouteNetwork } from "./routeNetworkModel";
 import { ROAD_NETWORK_COLLECTION, requireRoadNetwork } from "./roadNetworkModel";
 import { assertRoadConfigOnNetwork, RoadContext, RoadContractConfig } from "./roadContractModel";
 import type { CostCatalog } from "./operatingCosts";
 import { eventsOnRoute, optionFor, optionTerms } from "./routePlanModel";
+import { ensureContractOffers } from "./offerRefresh";
 
 /** İ2: the pinned road network the catalog names, checked against the source copy (reads only). */
 async function roadContext(tx: Transaction, db: Firestore, config: RoadContractConfig, companyId: string, epoch: number,
@@ -41,7 +44,7 @@ export async function readPool(tx: Transaction, state: CompanyState, epoch: numb
   exact(marker,"schemaVersion,companyId,epoch,epochDurationMs,offerTtlMs,configVersion,configHash,termsHashes,acceptedCount,maxAcceptedPerEpoch,createdAt");
   versionId(marker.configVersion);
   if (![1,2,3,4,5].includes(marker.schemaVersion) || marker.companyId !== state.companyId || marker.epoch !== epoch ||
-      safe(marker.epochDurationMs,604800000)<1 || safe(marker.offerTtlMs,marker.epochDurationMs)<1 ||
+      safe(marker.epochDurationMs,604800000)<1 || safe(marker.offerTtlMs,2*marker.epochDurationMs)<1 ||
       !Array.isArray(marker.termsHashes) || marker.termsHashes.length<1 || marker.termsHashes.length>5 ||
       safe(marker.maxAcceptedPerEpoch,marker.termsHashes.length)<1 || !(marker.createdAt instanceof Timestamp) ||
       epochFor(marker.createdAt.toMillis(),marker.epochDurationMs)!==epoch) invalid();
@@ -58,9 +61,16 @@ export async function readPool(tx: Transaction, state: CompanyState, epoch: numb
   if(contracts.filter(c=>c.status!=="offered").length!==marker.acceptedCount) invalid();
   return {ref,marker,contracts,refs};
 }
-/** Trusted backend plan only: epoch and candidate assets are never public request fields. */
+/** CONTRACT_CONTRACT "Geç kurulan havuz uzar": a pool the server's own generation builds with less than this left in its
+ * epoch lasts until the end of the next epoch (offerTtlMs = 2 × epochDurationMs). */
+export const LATE_POOL_WINDOW_MS = 300000;
+/** True when a pool's offers outlive its own epoch (a late pool): the next epoch builds none. */
+export const poolExtended = (marker: DocumentData | undefined) =>
+  !!marker && typeof marker.offerTtlMs === "number" && typeof marker.epochDurationMs === "number" && marker.offerTtlMs > marker.epochDurationMs;
+/** Trusted backend plan only: epoch and candidate assets are never public request fields. `extendLate` is the server's
+ * own generation (offerRefresh.ts) only. */
 export function generateContractOffers(db: Firestore, auth: {uid:string}|undefined, data:unknown,
-  plan:{configVersion:string;epoch:number;assets:Selection}, clock:ServerClock=serverClock) {
+  plan:{configVersion:string;epoch:number;assets:Selection;extendLate?:boolean}, clock:ServerClock=serverClock) {
   const version=versionId(plan.configVersion);const epoch=safe(plan.epoch);const assets=validateSelection(plan.assets);
   const states=new WeakMap<Transaction,CompanyState>();
   let pinnedMarketEpoch:number|undefined;
@@ -72,6 +82,8 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
     async resolveCompany(tx,uid){
       const state=await readFoundation(tx,db,uid);if(!state.economy) invalid();
       if(version===LOCAL_DEV_CONTRACT_VERSION||version===LOCAL_DEV_CONTRACT_V2||version===LOCAL_DEV_CONTRACT_V3||version===LOCAL_DEV_CONTRACT_V4||version===LOCAL_DEV_CONTRACT_V5||version===LOCAL_DEV_CONTRACT_V6||version===LOCAL_DEV_CONTRACT_V7||version===LOCAL_DEV_CONTRACT_V8||version===LOCAL_DEV_CONTRACT_V9) await assertLogisticsRepinComplete(tx,db,state);
+      // No pool while the previous epoch's late pool is still open (any path, the developer command included).
+      if(epoch>0&&poolExtended((await tx.get(poolRef(state,epoch-1))).data())) invalid();
       if(!await readPool(tx,state,epoch)) {
         const remnants=await tx.getAll(state.playerRef.collection("commands").doc(key),
           ...Array.from({length:5},(_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot))));
@@ -102,9 +114,15 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
       if((await tx.get(poolRef(state,epoch))).exists) invalid();
       // Warehouse bonus facts are read before the trusted clock; a corrupt facility rejects the whole pool.
       const facility=config.warehouseBonusPolicy?await readFacility(tx,db,state):undefined;
+      // Ş5 (CITY_UNLOCK_CONTRACT §10a): the bonus city is the HQ when one was selected; a corrupt city state rejects the pool.
+      const cities=facility||road?await readCityState(tx,state):null;
       const now=clockTime(clock);
-      const warehouse=facility?warehouseInputs(facility):undefined; const expiry=epoch*config.epochDurationMs+config.offerTtlMs;
-      if(epochFor(now,config.epochDurationMs)!==epoch || now>=expiry) throw new CommandError("OFFER_EXPIRED");
+      const warehouse=facility?warehouseInputs(facility,cities?.headquartersCityId??null):undefined;
+      if(epochFor(now,config.epochDurationMs)!==epoch || now>=epoch*config.epochDurationMs+config.offerTtlMs) throw new CommandError("OFFER_EXPIRED");
+      const late=plan.extendLate===true&&(epoch+1)*config.epochDurationMs-now<LATE_POOL_WINDOW_MS;
+      // A late pool reads the next epoch's marker too: with the previous-epoch read above, the two cannot both commit.
+      if(late&&(await tx.get(poolRef(state,epoch+1))).exists) invalid();
+      const offerTtlMs=late?2*config.epochDurationMs:config.offerTtlMs, expiry=epoch*config.epochDurationMs+offerTtlMs;
       const currentMarketEpoch=market?marketEpoch(now,market.periodMs):undefined;
       if(currentMarketEpoch!==undefined){
         if(pinnedMarketEpoch!==undefined&&pinnedMarketEpoch!==currentMarketEpoch)invalid();
@@ -116,14 +134,17 @@ export function generateContractOffers(db: Firestore, auth: {uid:string}|undefin
         if(pinnedEventState!==undefined&&(pinnedEventState!==eventState||now<pinnedEventTime!))invalid();
         pinnedEventState=eventState;pinnedEventTime??=now;
       }
-      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road));
+      // Ş6/§8a: with an HQ, road offers run between open cities only, fixed-origin slots leave from the HQ and pending new
+      // cities get a job; the set is pinned in terms (cityAccess v2).
+      const access=road&&cities?await offerCityAccess(tx,state,cities,epoch):undefined;
+      const terms=config.templates.map((_,slot)=>makeTerms(config,slot,assets,state.economy!.config,costs,market,currentMarketEpoch,liveOps,pinnedEventTime,warehouse,road,access));
       const refs=terms.map((_,slot)=>state.companyRef.collection("contracts").doc(contractIdFor(state.companyId,epoch,slot)));
       if((await tx.getAll(...refs)).some(doc=>doc.exists)) invalid();
       for(const term of terms) await requireContractEligibility(tx,db,state,term);
       const createdAt=Timestamp.fromMillis(pinnedEventTime??now),expiresAt=Timestamp.fromMillis(expiry);
       for(let slot=0;slot<terms.length;slot++) tx.create(refs[slot]!,{schemaVersion:config.schemaVersion,companyId:state.companyId,contractId:refs[slot]!.id,
         status:"offered",epoch,slot,terms:terms[slot],termsHash:digest(terms[slot]),createdAt,expiresAt});
-      tx.create(poolRef(state,epoch),{schemaVersion:config.schemaVersion,companyId:state.companyId,epoch,epochDurationMs:config.epochDurationMs,offerTtlMs:config.offerTtlMs,
+      tx.create(poolRef(state,epoch),{schemaVersion:config.schemaVersion,companyId:state.companyId,epoch,epochDurationMs:config.epochDurationMs,offerTtlMs,
         configVersion:version,configHash:digest(config),termsHashes:terms.map(digest),acceptedCount:0,maxAcceptedPerEpoch:config.maxAcceptedPerEpoch,createdAt});
       return {epoch,contractIds:refs.map(ref=>ref.id)};
     }
@@ -143,7 +164,8 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
       const {config,costs,market,liveOps}=await readContractConfig(tx,db,state,contract.terms.configVersion);
       const road="roadNetwork" in config?await roadContext(tx,db,config,state.companyId,contract.epoch,costs,state.economy!.config.maxXp):undefined;
       if(digest(makeTerms(config,contract.slot,contract.terms.candidateAssets,state.economy!.config,costs,market,contract.terms.market?.snapshot.epoch,liveOps,contract.terms.liveOps?.selectedAt,
-        contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road))!==digest(contract.terms)) invalid();
+        contract.terms.warehouse?warehouseInputsOf(contract.terms.warehouse):undefined,road,
+        (contract.terms as {cityAccess?:CityAccess}).cityAccess))!==digest(contract.terms)) invalid();
       await requireContractEligibility(tx,db,state,contract.terms);
       const now=clockTime(clock);
       if(now<contract.createdAt.toMillis() || expired(contract.status,contract.expiresAt.toMillis(),now)) throw new CommandError("OFFER_EXPIRED");
@@ -162,6 +184,9 @@ export function acceptContractCommand(db:Firestore,auth:{uid:string}|undefined,d
 }
 export async function readMyContracts(db:Firestore,auth:{uid:string}|undefined,data:unknown,clock:ServerClock=serverClock) {
   assertLocalEnvironment(process.env,true);const uid=requireUid(auth);const page=pageRequest(data);
+  // CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi": the first page lets the server build this epoch's pool first
+  // (its own write transactions; never fails the read). The read below stays a read-only transaction.
+  if(page.after===null) await ensureContractOffers(db,uid,clock);
   try {
     const result=await db.runTransaction(async tx=>{
       const state=await readFoundation(tx,db,uid);if(!state.companyData) invalid();

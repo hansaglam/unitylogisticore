@@ -27,6 +27,15 @@ namespace LogistiCore.Map
         public const double HaloMinLatitude = 30.43333333333333d;
         public const double HaloMaxLatitude = 47.5d;
 
+        /// <summary>How much land outside Türkiye leans towards the map's ground tone (owner, 21 Dec: "a little darker").</summary>
+        public const float OutsideDim = 0.32f;
+
+        /// <summary>
+        /// The tint for land outside Türkiye: the palette's ground (<see cref="MapHudPalette.Ground"/>) at
+        /// <see cref="OutsideDim"/>. The relief shader lerps neighbour land towards it; Türkiye keeps its colours.
+        /// </summary>
+        public static Color OutsideTint => new Color(MapHudPalette.Ground.r, MapHudPalette.Ground.g, MapHudPalette.Ground.b, OutsideDim);
+
         public static bool Contains(double latitude, double longitude)
         {
             return longitude >= MinLongitude && longitude <= MaxLongitude &&

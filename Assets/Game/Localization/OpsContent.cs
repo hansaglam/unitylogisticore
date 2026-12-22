@@ -107,6 +107,11 @@ namespace LogistiCore.Localization
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
         public const string CompanyDaily = "ops.company.daily";
+        public const string CompanyLevel = "ops.company.level";
+        public const string CompanyXp = "ops.company.xp";
+        public const string CompanyHq = "ops.company.hq";
+        public const string CompanyFounded = "ops.company.founded";
+        public const string CompanyError = "ops.company.error";
         public const string DailyTitle = "ops.daily.title";
         public const string DailyLoginTitle = "ops.daily.login.title";
         public const string DailyLoginDay = "ops.daily.login.day";
@@ -561,6 +566,75 @@ namespace LogistiCore.Localization
         public const string ShopUnavailable = "ops.shop.unavailable";
         public const string ShopLoading = "ops.shop.loading";
 
+        // Ş9 (21 Dec): the headquarters screen, chosen once.
+        public const string HqTitle = "ops.hq.title";
+        public const string HqBody = "ops.hq.body";
+        public const string HqSearch = "ops.hq.search";
+        public const string HqNone = "ops.hq.none";
+        public const string HqPick = "ops.hq.pick";
+        public const string HqChoose = "ops.hq.choose";
+        public const string HqConfirmTitle = "ops.hq.confirm_title";
+        public const string HqConfirmBody = "ops.hq.confirm_body";
+        public const string HqConfirmYes = "ops.hq.confirm_yes";
+        public const string HqConfirmNo = "ops.hq.confirm_no";
+        public const string HqBusy = "ops.hq.busy";
+        public const string HqFailed = "ops.hq.failed";
+        public const string HqOffline = "ops.hq.offline";
+        public const string HqDoneTitle = "ops.hq.done_title";
+        public const string HqDoneBody = "ops.hq.done_body";
+        public const string HqDoneBodyNone = "ops.hq.done_body_none";
+        public const string HqContinue = "ops.hq.continue";
+
+        // Ş10 (21 Dec): a locked city's panel row, its Unlock button and the unlock dialog.
+        public const string CityLocked = "ops.city.locked";
+        public const string CityLockedEmpty = "ops.city.locked_empty";
+        public const string CityUnlock = "ops.city.unlock";
+        public const string CityUnlockTitle = "ops.city.unlock_title";
+        public const string CityUnlockBody = "ops.city.unlock_body";
+        public const string CityUnlockBonus = "ops.city.unlock_bonus";
+        public const string CityUnlockYes = "ops.city.unlock_yes";
+        public const string CityUnlockNo = "ops.city.unlock_no";
+        public const string CityUnlockBusy = "ops.city.unlock_busy";
+        public const string CityUnlockDoneTitle = "ops.city.unlock_done_title";
+        public const string CityUnlockDoneBody = "ops.city.unlock_done_body";
+        public const string CityUnlockOk = "ops.city.unlock_ok";
+        public const string CityUnlockLevel = "ops.city.unlock_level";
+        public const string CityUnlockFunds = "ops.city.unlock_funds";
+        public const string CityUnlockFailed = "ops.city.unlock_failed";
+
+        // Ş11 (contract §9): the job card's first-delivery bonus line; {0} is the backend's amount with its currency.
+        public const string JobsCityBonus = "ops.jobs.city_bonus";
+
+        // Akış 4: below the city's level, the panel's disabled button
+        public const string CityUnlockAtLevel = "ops.city.unlock_at_level";
+
+        // Akış 5: the new-city bonus mark on a Jobs list card
+        public const string JobsCityBonusShort = "ops.jobs.city_bonus_short";
+
+        // Akış 7: the HQ screen's free-neighbour preview, from getMyCityState headquartersOptions
+        public const string HqFreePreview = "ops.hq.free_preview";
+
+        // Akış 10: a locked city's panel instead of the jobs list (loaded or not)
+        public const string CityLockedJobs = "ops.city.locked_jobs";
+
+        // Akış-2 (c): a free neighbour's card on the headquarters done card; {0} is the backend's amount
+        public const string HqNeighbourBonus = "ops.hq.neighbour_bonus";
+
+        // First setup (22 Dec, second round): the company name screen and its setup states.
+        public const string SetupTitle = "ops.setup.title";
+        public const string SetupBody = "ops.setup.body";
+        public const string SetupHint = "ops.setup.hint";
+        public const string SetupSuggestion = "ops.setup.suggestion";
+        public const string SetupContinue = "ops.setup.continue";
+        public const string SetupBusy = "ops.setup.busy";
+        public const string SetupFailedTitle = "ops.setup.failed_title";
+        public const string SetupFailed = "ops.setup.failed";
+        public const string SetupRetry = "ops.setup.retry";
+        public const string SetupNameTooShort = "ops.setup.name_too_short";
+        public const string SetupNameTooLong = "ops.setup.name_too_long";
+        public const string SetupNameInvalidCharacters = "ops.setup.name_invalid_characters";
+        public const string SetupNameBlocked = "ops.setup.name_blocked";
+
         public static readonly string[] Keys =
         {
             TitleFleet,
@@ -847,6 +921,11 @@ namespace LogistiCore.Localization
             CompanyScoreTotal,
             CompanyScoreWeekly,
             CompanyDaily,
+            CompanyLevel,
+            CompanyXp,
+            CompanyHq,
+            CompanyFounded,
+            CompanyError,
             DailyTitle,
             DailyLoginTitle,
             DailyLoginDay,
@@ -1034,7 +1113,58 @@ namespace LogistiCore.Localization
             ShopError,
             ShopStarterPending,
             ShopUnavailable,
-            ShopLoading
+            ShopLoading,
+            HqTitle,
+            HqBody,
+            HqSearch,
+            HqNone,
+            HqPick,
+            HqChoose,
+            HqConfirmTitle,
+            HqConfirmBody,
+            HqConfirmYes,
+            HqConfirmNo,
+            HqBusy,
+            HqFailed,
+            HqOffline,
+            HqDoneTitle,
+            HqDoneBody,
+            HqDoneBodyNone,
+            HqContinue,
+            CityLocked,
+            CityLockedEmpty,
+            CityUnlock,
+            CityUnlockTitle,
+            CityUnlockBody,
+            CityUnlockBonus,
+            CityUnlockYes,
+            CityUnlockNo,
+            CityUnlockBusy,
+            CityUnlockDoneTitle,
+            CityUnlockDoneBody,
+            CityUnlockOk,
+            CityUnlockLevel,
+            CityUnlockFunds,
+            CityUnlockFailed,
+            JobsCityBonus,
+            CityUnlockAtLevel,
+            JobsCityBonusShort,
+            HqFreePreview,
+            CityLockedJobs,
+            HqNeighbourBonus,
+            SetupTitle,
+            SetupBody,
+            SetupHint,
+            SetupSuggestion,
+            SetupContinue,
+            SetupBusy,
+            SetupFailedTitle,
+            SetupFailed,
+            SetupRetry,
+            SetupNameTooShort,
+            SetupNameTooLong,
+            SetupNameInvalidCharacters,
+            SetupNameBlocked,
         };
 
         public readonly struct Line
@@ -1262,6 +1392,11 @@ namespace LogistiCore.Localization
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),
             new Line(CompanyDaily, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
+            new Line(CompanyLevel, "Level {0}", "Seviye {0}", "Stufe {0}"),
+            new Line(CompanyXp, "{0} XP", "{0} XP", "{0} XP"),
+            new Line(CompanyHq, "Headquarters", "Merkez", "Hauptsitz"),
+            new Line(CompanyFounded, "Founded", "Kuruluş", "Gegründet"),
+            new Line(CompanyError, "Company data couldn't be loaded.", "Şirket verisi alınamadı.", "Firmendaten konnten nicht geladen werden."),
             new Line(DailyTitle, "Daily rewards", "Günlük ödüller", "Tägliche Belohnungen"),
             new Line(DailyLoginTitle, "Login reward", "Giriş ödülü", "Login-Belohnung"),
             new Line(DailyLoginDay, "Day {0}", "{0}. gün", "Tag {0}"),
@@ -1391,7 +1526,7 @@ namespace LogistiCore.Localization
             new Line(TutorialNext, "Next", "İleri", "Weiter"),
             new Line(TutorialDone, "Let's go", "Başlayalım", "Los geht's"),
             new Line(TutorialMapTitle, "World map", "Dünya haritası", "Weltkarte"),
-            new Line(TutorialMapBody, "Your company starts in Ankara. Contracts come from cities across Türkiye.", "Şirketin Ankara'da başlıyor. Sözleşmeler Türkiye'nin dört bir yanındaki şehirlerden gelir.", "Deine Firma startet in Ankara. Aufträge kommen aus Städten in der ganzen Türkei."),
+            new Line(TutorialMapBody, "Your headquarters is {0}. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied.", "Şirketinin merkezi {0}. Sözleşmeler merkezinden çıkar ve açık şehirlere gider. Yeni şehir açtıkça işlerin çeşitlenir.", "Dein Hauptsitz ist {0}. Aufträge starten an deinem Hauptsitz und gehen in offene Städte. Mit jeder neuen Stadt werden deine Aufträge vielfältiger."),
             new Line(TutorialContractsTitle, "Accept a contract", "Sözleşme al", "Auftrag annehmen"),
             new Line(TutorialContractsBody, "Open Contracts, pick a load, choose a truck and a driver, then accept.", "Sözleşmeler'i aç, bir yük seç, tır ve şoför belirle, sonra kabul et.", "Öffne Aufträge, wähle eine Ladung, einen Lkw und einen Fahrer und nimm an."),
             new Line(TutorialFacilityTitle, "Facility", "Tesis", "Anlage"),
@@ -1526,7 +1661,58 @@ namespace LogistiCore.Localization
             new Line(ShopError, "Shop couldn't load", "Mağaza yüklenemedi", "Shop konnte nicht geladen werden"),
             new Line(ShopStarterPending, "Starter fleet is being set up", "Başlangıç filosu hazırlanıyor", "Startflotte wird eingerichtet"),
             new Line(ShopUnavailable, "Not available right now", "Şu an alınamaz", "Derzeit nicht verfügbar"),
-            new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…")
+            new Line(ShopLoading, "Loading offers…", "Teklifler yükleniyor…", "Angebote werden geladen…"),
+            new Line(HqTitle, "Choose your headquarters", "Merkez şehrini seç", "Wähle deinen Hauptsitz"),
+            new Line(HqBody, "Chosen once. Your facility moves here and the nearest cities open for free.", "Bir kez seçilir. Tesisin buraya taşınır, en yakın şehirler ücretsiz açılır.", "Wird einmal gewählt. Deine Anlage zieht hierher, die nächsten Städte öffnen kostenlos."),
+            new Line(HqSearch, "Search city", "Şehir ara", "Stadt suchen"),
+            new Line(HqNone, "No city found", "Şehir bulunamadı", "Keine Stadt gefunden"),
+            new Line(HqPick, "Pick a city", "Bir şehir seç", "Wähle eine Stadt"),
+            new Line(HqChoose, "Make {0} my HQ", "{0} merkezim olsun", "{0} als Hauptsitz"),
+            new Line(HqConfirmTitle, "{0} as your headquarters?", "{0} merkezin olsun mu?", "{0} als Hauptsitz?"),
+            new Line(HqConfirmBody, "This choice is final. Your facility, ramps and staff move to {0}.", "Bu seçim geri alınamaz. Tesisin, rampaların ve çalışanların {0} şehrine taşınır.", "Diese Wahl ist endgültig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."),
+            new Line(HqConfirmYes, "Confirm", "Onayla", "Bestätigen"),
+            new Line(HqConfirmNo, "Back", "Vazgeç", "Zurück"),
+            new Line(HqBusy, "Saving…", "Kaydediliyor…", "Wird gespeichert…"),
+            new Line(HqFailed, "Your headquarters was not saved. Try again.", "Merkez kaydedilemedi. Tekrar dene.", "Hauptsitz nicht gespeichert. Versuche es erneut."),
+            new Line(HqOffline, "No connection to the game server. Try again later.", "Oyun sunucusuna bağlanılamadı. Daha sonra tekrar dene.", "Keine Verbindung zum Spielserver. Versuche es später erneut."),
+            new Line(HqDoneTitle, "Your headquarters: {0}", "Merkezin: {0}", "Dein Hauptsitz: {0}"),
+            new Line(HqDoneBody, "{0} and {1} are now open for free.", "{0} ve {1} ücretsiz açıldı.", "{0} und {1} sind jetzt kostenlos geöffnet."),
+            new Line(HqDoneBodyNone, "Your facility is here now.", "Tesisin artık burada.", "Deine Anlage ist jetzt hier."),
+            new Line(HqContinue, "Continue", "Devam", "Weiter"),
+            new Line(CityLocked, "Locked · level {0}", "Kilitli · {0}. seviye", "Gesperrt · Stufe {0}"),
+            new Line(CityLockedEmpty, "Unlock this city to take jobs here.", "Buradan iş almak için şehri aç.", "Schalte die Stadt frei, um hier Aufträge zu nehmen."),
+            new Line(CityUnlock, "Unlock · {0}", "Aç · {0}", "Freischalten · {0}"),
+            new Line(CityUnlockTitle, "Unlock {0}?", "{0} açılsın mı?", "{0} freischalten?"),
+            new Line(CityUnlockBody, "{0} is paid from your balance. Then you can take jobs from and to this city.", "Bakiyenden {0} ödenir. Sonra bu şehirden ve bu şehre iş alabilirsin.", "{0} werden von deinem Guthaben bezahlt. Danach kannst du Aufträge von und nach dieser Stadt nehmen."),
+            new Line(CityUnlockBonus, "First delivery here: +{0} bonus.", "Bu şehre ilk sevkiyatta +{0} bonus.", "Erste Lieferung hierher: +{0} Bonus."),
+            new Line(CityUnlockYes, "Unlock", "Aç", "Freischalten"),
+            new Line(CityUnlockNo, "Back", "Vazgeç", "Zurück"),
+            new Line(CityUnlockBusy, "Unlocking…", "Açılıyor…", "Wird freigeschaltet…"),
+            new Line(CityUnlockDoneTitle, "{0} is open!", "{0} açıldı!", "{0} ist frei!"),
+            new Line(CityUnlockDoneBody, "You can now take jobs from and to {0}.", "Artık {0} şehrinden ve şehrine iş alabilirsin.", "Du kannst jetzt Aufträge von und nach {0} nehmen."),
+            new Line(CityUnlockOk, "Great", "Harika", "Super"),
+            new Line(CityUnlockLevel, "Reach level {0} to unlock this city.", "Bu şehri açmak için {0}. seviyeye ulaş.", "Erreiche Stufe {0}, um diese Stadt freizuschalten."),
+            new Line(CityUnlockFunds, "Not enough LGC for this city yet.", "Bu şehir için henüz yeterli LGC yok.", "Noch nicht genug LGC für diese Stadt."),
+            new Line(CityUnlockFailed, "The city was not unlocked. Try again.", "Şehir açılamadı. Tekrar dene.", "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."),
+            new Line(JobsCityBonus, "New city bonus: +{0} · first delivery only", "Yeni şehir bonusu: +{0} · yalnız bu şehre ilk sevkiyatta", "Neue-Stadt-Bonus: +{0} · nur bei der ersten Lieferung"),
+            new Line(CityUnlockAtLevel, "Opens at level {0}", "{0}. seviyede açılır", "Ab Stufe {0} freischaltbar"),
+            new Line(JobsCityBonusShort, "+{0} bonus", "+{0} bonus", "+{0} Bonus"),
+            new Line(HqFreePreview, "Opens free: {0}, {1}", "Ücretsiz açılacak: {0}, {1}", "Kostenlos dazu: {0}, {1}"),
+            new Line(CityLockedJobs, "Unlock this city to take jobs from here", "Bu şehri açınca buradan iş alabilirsin", "Schalte diese Stadt frei, um hier Aufträge anzunehmen"),
+            new Line(HqNeighbourBonus, "+{0} first delivery bonus", "+{0} ilk sevkiyat bonusu", "+{0} Bonus bei erster Lieferung"),
+            new Line(SetupTitle, "Name your company", "Şirketine bir ad ver", "Gib deinem Unternehmen einen Namen"),
+            new Line(SetupBody, "It shows on your company card and can't be changed later.", "Şirket kartında görünür, sonradan değiştirilemez.", "Er steht auf deiner Firmenkarte und lässt sich später nicht ändern."),
+            new Line(SetupHint, "Company name", "Şirket adı", "Firmenname"),
+            new Line(SetupSuggestion, "Star Logistics", "Yıldız Lojistik", "Stern Logistik"),
+            new Line(SetupContinue, "Continue", "Devam", "Weiter"),
+            new Line(SetupBusy, "Setting up your company…", "Şirketin kuruluyor…", "Dein Unternehmen wird eingerichtet…"),
+            new Line(SetupFailedTitle, "Setting up your company", "Şirketin kuruluyor", "Dein Unternehmen wird eingerichtet"),
+            new Line(SetupFailed, "Setup didn't finish. Check your connection and try again.", "Kurulum tamamlanamadı. Bağlantını kontrol edip tekrar dene.", "Die Einrichtung ist nicht fertig geworden. Prüfe deine Verbindung und versuche es erneut."),
+            new Line(SetupRetry, "Try again", "Tekrar dene", "Erneut versuchen"),
+            new Line(SetupNameTooShort, "The name needs at least {0} characters.", "Ad en az {0} karakter olmalı.", "Der Name braucht mindestens {0} Zeichen."),
+            new Line(SetupNameTooLong, "The name can have at most {0} characters.", "Ad en fazla {0} karakter olabilir.", "Der Name darf höchstens {0} Zeichen haben."),
+            new Line(SetupNameInvalidCharacters, "Letters, digits and spaces only.", "Yalnız harf, rakam ve boşluk.", "Nur Buchstaben, Ziffern und Leerzeichen."),
+            new Line(SetupNameBlocked, "This name can't be used.", "Bu ad kullanılamaz.", "Dieser Name kann nicht verwendet werden."),
         };
 
         public static string CommandErrorKey(string detailsCode)

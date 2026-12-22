@@ -145,7 +145,8 @@ namespace LogistiCore.Tests
             Assert.AreEqual(1, _view.ActiveRowCount);
             _view.Select("done_izmir");
             Assert.IsTrue(_view.DetailVisible);
-            Assert.IsTrue(_view.DetailCloseVisible);
+            // Owner request (21 Dec, the Fleet pattern): one close, the panel's; the detail has no × of its own.
+            Assert.IsFalse(_view.DetailCloseVisible);
             _view.CloseDetail();
             Assert.IsFalse(_view.DetailVisible);
             Assert.IsFalse(_view.DetailCloseVisible);

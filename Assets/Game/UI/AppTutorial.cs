@@ -80,6 +80,26 @@ namespace LogistiCore.UI
         Text _nextLabel;
 
         public bool IsOpen => _open;
+
+        static AppTutorial _shown;
+
+        /// <summary>
+        /// A guide is open on any screen. The first run asks this, not one screen's own reference, so the welcome
+        /// never opens over an open guide (device bug, 22 Dec).
+        /// </summary>
+        public static bool AnyOpen => _shown != null && _shown._open && _shown.gameObject.activeInHierarchy;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetShown()
+        {
+            _shown = null;
+        }
+
+        void OnDestroy()
+        {
+            if (_shown == this)
+                _shown = null;
+        }
         public int StepIndex => _index;
         public int StepCount => Steps.Length;
         public AppTab Highlighted => _open ? Steps[_index].Tab : AppTab.None;
@@ -158,6 +178,7 @@ namespace LogistiCore.UI
             Build();
             _replay = HasSeen();
             _open = true;
+            _shown = this;
             _index = 0;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -301,12 +322,31 @@ namespace LogistiCore.UI
         /// </summary>
         internal static string Body(string key, string text)
         {
-            if (key != OpsContent.TutorialFacilityBody || string.IsNullOrEmpty(text))
+            return Body(key, text, HeadquartersName());
+        }
+
+        /// <summary>
+        /// Ş11: the map step names the player's headquarters from the backend's city state (Ankara, v2.0's start
+        /// city, until the read arrives; the guide opens after the headquarters screen).
+        /// </summary>
+        internal static string Body(string key, string text, string headquarters)
+        {
+            if (string.IsNullOrEmpty(text))
+                return text;
+            if (key == OpsContent.TutorialMapBody)
+                return OverlayWidgets.Format(text, headquarters ?? string.Empty);
+            if (key != OpsContent.TutorialFacilityBody)
                 return text;
             return OverlayWidgets.Format(
                 text,
                 LogistiCore.Facility.FacilityTruckYard.DefaultRamps.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 LogistiCore.Facility.FacilityTruckYard.MaxRamps.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        static string HeadquartersName()
+        {
+            var id = LogistiCore.Map.MapCityStore.HeadquartersOrFallback;
+            return LogistiCore.Map.MapCities.TryGet(id, out var city) ? LogistiCore.Map.MapCities.Name(city, LocaleService.CurrentCode) : string.Empty;
         }
 
         static string Copy(string key, ref bool pending)

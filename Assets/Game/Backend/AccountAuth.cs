@@ -7,16 +7,19 @@ using UnityEngine;
 namespace LogistiCore.Backend
 {
     /// <summary>
-    /// İ7 switch for Apple/Google sign-in and account deletion in the game UI. Default false: Settings shows no
-    /// account rows, the sign-in panel is never opened and the game behaves exactly as before. It is turned on at
-    /// the live launch (İ9) together with moving <c>deleteMyAccount</c> into the backend's LIVE_CALLABLES, once a
-    /// provider token source (native bridge or plugin, docs/release/giris.md) exists. Tests may turn it on and must
-    /// turn it off again. Same pattern as AnalyticsUpload.Enabled and UiFeatures.RewardedAds.
+    /// İ7 switch for Apple/Google sign-in in the game UI. v2.0 plan G3 (owner, 21 Dec): on, so Settings → Account
+    /// shows the Apple and Google buttons to a guest and the linked provider and "Sign out" to a signed-in player.
+    /// A provider's button works only once its token source exists (G4, docs/release/giris.md); until then it shows
+    /// disabled. Delete account (İ9) never followed this switch. Tests set it as they need and put it back.
+    /// Same pattern as AnalyticsUpload.Enabled and UiFeatures.RewardedAds.
     /// </summary>
     internal static class AccountFeatures
     {
-        /// <summary>True only when the account UI (sign in, delete account) may be shown. Default false.</summary>
-        internal static bool SignIn { get; set; }
+        /// <summary>The switch's value in v2.0 (plan G3): on.</summary>
+        internal const bool V20Default = true;
+
+        /// <summary>True when the account UI (sign in with Apple or Google, sign out) may be shown.</summary>
+        internal static bool SignIn { get; set; } = V20Default;
 
         /// <summary>
         /// The web page where a player can ask for deletion without the app (Google Play requirement; the same URL
@@ -28,7 +31,7 @@ namespace LogistiCore.Backend
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset()
         {
-            SignIn = false;
+            SignIn = V20Default;
             AccountProviders.Clear();
         }
     }
@@ -131,14 +134,39 @@ namespace LogistiCore.Backend
     internal readonly struct AccountSignInResult
     {
         public AccountSignInResult(AccountSignInOutcome outcome, string uid)
+            : this(outcome, uid, null)
+        {
+        }
+
+        public AccountSignInResult(AccountSignInOutcome outcome, string uid, Action<Action<AccountSignInResult>> switchAccount)
         {
             Outcome = outcome;
             Uid = uid ?? "";
+            SwitchAccount = outcome == AccountSignInOutcome.Collision ? switchAccount : null;
         }
 
         public AccountSignInOutcome Outcome { get; }
         public string Uid { get; }
+
+        /// <summary>
+        /// G2 (owner, 21 Dec): after a <see cref="AccountSignInOutcome.Collision"/> the player chooses. This signs in to
+        /// the provider account's own user (its company), leaving the guest user as it is: nothing is merged or
+        /// deleted. Null for every other outcome. Called only on the player's tap, never by the client itself.
+        /// </summary>
+        internal Action<Action<AccountSignInResult>> SwitchAccount { get; }
+
+        public bool CanSwitch => SwitchAccount != null;
         public bool Succeeded => Outcome == AccountSignInOutcome.SignedIn || Outcome == AccountSignInOutcome.Linked;
+    }
+
+    /// <summary>What the signed-in Firebase user is linked to: nothing (no user, or a guest), Apple, Google or another provider.</summary>
+    internal enum AccountLink
+    {
+        None = 0,
+        Apple = 1,
+        Google = 2,
+        /// <summary>Signed in with another provider: in practice the emulator's synthetic e-mail test user.</summary>
+        Other = 3
     }
 
     /// <summary>
@@ -148,7 +176,18 @@ namespace LogistiCore.Backend
     {
         bool IsAvailable(AccountProvider provider);
         void SignIn(AccountProvider provider, Action<AccountSignInResult> done);
+
+        /// <summary>
+        /// "Continue as guest" (owner, 22 Dec): an anonymous Firebase session, so the backend reads carry a user. Keeps an
+        /// existing session (guest or linked) instead of making a second user.
+        /// </summary>
+        void SignInAsGuest(Action<AccountSignInResult> done);
+
         bool IsSignedIn { get; }
+
+        /// <summary>The provider the current user is linked to; <see cref="AccountLink.None"/> for a guest (anonymous) or no user.</summary>
+        AccountLink Link { get; }
+
         void SignOut();
     }
 
@@ -162,6 +201,7 @@ namespace LogistiCore.Backend
     internal sealed class FirebaseAccountAuthenticator : IAccountAuthenticator
     {
         internal const string AppleProviderId = "apple.com";
+        internal const string GoogleProviderId = "google.com";
 
         readonly Func<FirebaseAuth> _auth;
 
@@ -184,7 +224,12 @@ namespace LogistiCore.Backend
             }
         }
 
-        public bool IsAvailable(AccountProvider provider) => AccountProviders.IsAvailable(provider);
+        /// <summary>
+        /// A provider's button: the flag, a token source on this device and, G4, a Firebase app this build may use
+        /// (the emulator today; the live project only after the live switch). Without one the native sheet is never
+        /// opened for a sign-in that cannot finish.
+        /// </summary>
+        public bool IsAvailable(AccountProvider provider) => AccountProviders.IsAvailable(provider) && _auth() != null;
 
         public bool IsSignedIn
         {
@@ -193,6 +238,45 @@ namespace LogistiCore.Backend
                 var auth = _auth();
                 return auth != null && auth.CurrentUser != null;
             }
+        }
+
+        public AccountLink Link
+        {
+            get
+            {
+                var auth = _auth();
+                var user = auth != null ? auth.CurrentUser : null;
+                if (user == null || user.IsAnonymous)
+                    return AccountLink.None;
+                return LinkOf(ProviderIds(user));
+            }
+        }
+
+        static System.Collections.Generic.IEnumerable<string> ProviderIds(FirebaseUser user)
+        {
+            foreach (var info in user.ProviderData)
+            {
+                if (info != null)
+                    yield return info.ProviderId;
+            }
+        }
+
+        /// <summary>Pure: a non-anonymous user's link from its provider ids (Apple first, then Google, else another).</summary>
+        internal static AccountLink LinkOf(System.Collections.Generic.IEnumerable<string> providerIds)
+        {
+            var google = false;
+            if (providerIds != null)
+            {
+                foreach (var id in providerIds)
+                {
+                    if (id == AppleProviderId)
+                        return AccountLink.Apple;
+                    if (id == GoogleProviderId)
+                        google = true;
+                }
+            }
+
+            return google ? AccountLink.Google : AccountLink.Other;
         }
 
         public void SignIn(AccountProvider provider, Action<AccountSignInResult> done)
@@ -242,7 +326,7 @@ namespace LogistiCore.Backend
         static void Complete(FirebaseAuth auth, Credential credential, Action<AccountSignInResult> done)
         {
             var current = auth.CurrentUser;
-            var link = current != null && current.IsAnonymous;
+            var link = LinksToCurrentUser(current != null, current != null && current.IsAnonymous);
             Task<AuthResult> task;
             try
             {
@@ -258,12 +342,128 @@ namespace LogistiCore.Backend
             {
                 if (t.IsCanceled || t.IsFaulted || t.Result == null || t.Result.User == null)
                 {
-                    done(new AccountSignInResult(link && IsCollision(t.Exception) ? AccountSignInOutcome.Collision : AccountSignInOutcome.Failed, ""));
+                    if (link && IsCollision(t.Exception))
+                    {
+                        // G2: the credential Firebase hands back (a nonce-bound Apple token is used once), else ours.
+                        var other = UpdatedCredential(t.Exception) ?? credential;
+                        done(new AccountSignInResult(AccountSignInOutcome.Collision, "", next => SwitchTo(auth, other, next)));
+                        return;
+                    }
+
+                    done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
                     return;
                 }
 
                 done(new AccountSignInResult(link ? AccountSignInOutcome.Linked : AccountSignInOutcome.SignedIn, t.Result.User.UserId));
             });
+        }
+
+        /// <summary>G2: signs in to the provider account's own user; the guest user stays as it is (not deleted).</summary>
+        static void SwitchTo(FirebaseAuth auth, Credential credential, Action<AccountSignInResult> done)
+        {
+            if (done == null)
+                return;
+            Task<AuthResult> task;
+            try
+            {
+                task = auth.SignInAndRetrieveDataWithCredentialAsync(credential);
+            }
+            catch (Exception)
+            {
+                done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
+                return;
+            }
+
+            task.ContinueWithOnMainThread(t =>
+            {
+                var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
+            });
+        }
+
+        /// <summary>
+        /// Owner, 22 Dec: "Continue as guest" signs in anonymously. Only where this build has a Firebase app
+        /// (<see cref="FirebaseClient.SdkAppReady"/>: the validated local emulator today, the live project only after
+        /// the live switch), so the decision follows the environment, not a build flag. Never a second user.
+        /// </summary>
+        public void SignInAsGuest(Action<AccountSignInResult> done)
+        {
+            if (done == null)
+                return;
+            var auth = _auth();
+            var current = auth != null ? auth.CurrentUser : null;
+            switch (GuestStepFor(auth != null, current != null))
+            {
+                case GuestStep.Unavailable:
+                    done(new AccountSignInResult(AccountSignInOutcome.Unavailable, ""));
+                    return;
+                case GuestStep.KeepSession:
+                    done(new AccountSignInResult(AccountSignInOutcome.SignedIn, current.UserId));
+                    return;
+            }
+
+            Task<AuthResult> task;
+            try
+            {
+                task = auth.SignInAnonymouslyAsync();
+            }
+            catch (Exception)
+            {
+                done(new AccountSignInResult(AccountSignInOutcome.Failed, ""));
+                return;
+            }
+
+            task.ContinueWithOnMainThread(t =>
+            {
+                var ok = !t.IsCanceled && !t.IsFaulted && t.Result != null && t.Result.User != null;
+                done(new AccountSignInResult(ok ? AccountSignInOutcome.SignedIn : AccountSignInOutcome.Failed, ok ? t.Result.User.UserId : ""));
+            });
+        }
+
+        internal enum GuestStep
+        {
+            /// <summary>No Firebase app in this build or environment: the guest plays on in the demo.</summary>
+            Unavailable = 0,
+
+            /// <summary>A user is already signed in (a guest from an earlier run, or a linked player): kept.</summary>
+            KeepSession = 1,
+
+            /// <summary>No user yet: a new anonymous one.</summary>
+            SignInAnonymously = 2
+        }
+
+        /// <summary>Pure: what "Continue as guest" does.</summary>
+        internal static GuestStep GuestStepFor(bool hasFirebaseAuth, bool hasUser)
+        {
+            if (!hasFirebaseAuth)
+                return GuestStep.Unavailable;
+            return hasUser ? GuestStep.KeepSession : GuestStep.SignInAnonymously;
+        }
+
+        /// <summary>
+        /// Pure (owner, 22 Dec, item 4): a provider sign-in links to the current user when it is a guest (anonymous), so
+        /// the UID and its company stay (IDENTITY_CONTRACT); otherwise it signs in.
+        /// </summary>
+        internal static bool LinksToCurrentUser(bool hasUser, bool isAnonymous)
+        {
+            return hasUser && isAnonymous;
+        }
+
+        static Credential UpdatedCredential(AggregateException exception)
+        {
+            if (exception == null)
+                return null;
+            foreach (var inner in exception.Flatten().InnerExceptions)
+            {
+                if (inner is FirebaseAccountLinkException linkException && linkException.UserInfo != null)
+                {
+                    var updated = linkException.UserInfo.UpdatedCredential;
+                    if (updated != null && updated.IsValid())
+                        return updated;
+                }
+            }
+
+            return null;
         }
 
         static bool IsCollision(AggregateException exception)

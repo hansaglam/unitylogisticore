@@ -25,7 +25,7 @@ namespace LogistiCore.UI
             root.offsetMin = Vector2.zero;
             root.offsetMax = Vector2.zero;
             var backdrop = root.GetComponent<Image>();
-            backdrop.color = OverlayWidgets.Dim;
+            backdrop.color = OverlayWidgets.PanelBackdrop;
             backdrop.raycastTarget = true;
 
             var safe = OverlayWidgets.Node(root, "Safe");

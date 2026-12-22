@@ -22,6 +22,8 @@ import { createCompanyCommand, readMyCompanyState } from "./company";
 import { enforceCommandRate, enforceRequestSize, ReadRateLimiter } from "./rateLimit";
 import { unexpectedReadError } from "./commands";
 import { deleteMyAccountCommand } from "./account";
+import { clearMyPushTokenCommand, registerMyPushTokenCommand } from "./pushTokens";
+import { readMyCityState, selectHeadquartersCommand, unlockCityCommand } from "./cities";
 
 // Fail before exporting a function or initializing any SDK outside the local environment.
 assertLocalEnvironment(process.env, true);
@@ -83,6 +85,14 @@ export const ensurePlayerIdentity = read("ensurePlayerIdentity", initializeIdent
 
 // ACCOUNT_CONTRACT: rate-counted like a command; it carries no idempotency key (its receipts are deleted with the player).
 export const deleteMyAccount = command((db, auth, data) => deleteMyAccountCommand(db, auth, data));
+// PUSH_TOKEN_CONTRACT (B2): bind this device's FCM token to the trusted user, or forget it.
+export const registerMyPushToken = command((db, auth, data) => registerMyPushTokenCommand(db, auth, data));
+export const clearMyPushToken = command((db, auth, data) => clearMyPushTokenCommand(db, auth, data));
+// CITY_UNLOCK_CONTRACT §6b/§7 (Ş4): buy a city with LGC; read the 81 cities' open state and terms.
+// CITY_UNLOCK_CONTRACT §6a (Ş3): choose the headquarters once; the facility moves there.
+export const selectHeadquarters = command((db, auth, data) => selectHeadquartersCommand(db, auth, data));
+export const unlockCity = command((db, auth, data) => unlockCityCommand(db, auth, data));
+export const getMyCityState = read("getMyCityState", (db, auth, data) => readMyCityState(db, auth, data));
 
 export const createCompany = command(createCompanyCommand);
 export const getMyCompanyState = read("getMyCompanyState", (db, auth, data) => readMyCompanyState(db, auth, data));

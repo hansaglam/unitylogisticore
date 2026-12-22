@@ -25,7 +25,8 @@ namespace LogistiCore.Backend
             string name,
             string bootstrapStatus,
             bool economyReady,
-            ClientCompanyScore companyScore = default)
+            ClientCompanyScore companyScore = default,
+            string foundedAt = "")
         {
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
@@ -33,6 +34,7 @@ namespace LogistiCore.Backend
             BootstrapStatus = bootstrapStatus ?? "";
             EconomyReady = economyReady;
             CompanyScore = companyScore;
+            FoundedAt = foundedAt ?? "";
         }
 
         public bool HasCompany { get; }
@@ -43,6 +45,18 @@ namespace LogistiCore.Backend
 
         /// <summary>getMyCompanyState <c>companyScore</c>; <c>Present</c> is false when the backend sent none.</summary>
         public ClientCompanyScore CompanyScore { get; }
+
+        /// <summary>
+        /// getMyCompanyState <c>foundedAt</c> (COMPANY_CONTRACT): the company's stored server creation time, ISO UTC
+        /// as sent; empty when the backend sent none or it is not a parseable time. Shown as a date, never raw.
+        /// </summary>
+        public string FoundedAt { get; }
+
+        /// <summary>The founding instant in UTC; false when <see cref="FoundedAt"/> is empty.</summary>
+        public bool TryGetFoundedUtc(out System.DateTime utc)
+        {
+            return ClientReadParser.TryUtcInstant(FoundedAt, out utc);
+        }
     }
 
     /// <summary>
@@ -95,10 +109,16 @@ namespace LogistiCore.Backend
             int xp,
             int level,
             string configVersion,
-            string rulesVersion)
+            string rulesVersion,
+            int levelFloorXp = NoThreshold,
+            int nextLevelXp = NoThreshold,
+            bool atMaxLevel = false)
         {
             HasCompany = hasCompany;
             EconomyReady = economyReady;
+            LevelFloorXp = levelFloorXp;
+            NextLevelXp = atMaxLevel ? NoThreshold : nextLevelXp;
+            AtMaxLevel = atMaxLevel;
             CompanyId = companyId ?? "";
             Balance = balance ?? "";
             Currency = currency ?? "";
@@ -121,6 +141,38 @@ namespace LogistiCore.Backend
         public string RulesVersion { get; }
         public bool HasBalance => EconomyReady && ClientMoney.TryValidate(Balance, Currency, Scale);
         public bool HasReputation => false;
+
+        /// <summary>A level band value the backend did not send (absent, or <c>nextLevelXp:null</c> at the last level).</summary>
+        public const int NoThreshold = -1;
+
+        /// <summary>getMyEconomyState <c>levelFloorXp</c> (ECONOMY_CONTRACT "Seviye bandı"); <see cref="NoThreshold"/> when absent.</summary>
+        public int LevelFloorXp { get; }
+
+        /// <summary>getMyEconomyState <c>nextLevelXp</c>; <see cref="NoThreshold"/> when absent or null (the last level).</summary>
+        public int NextLevelXp { get; }
+
+        /// <summary>True when the backend sent the band: a floor, and a next threshold or null for the last level.</summary>
+        public bool HasLevelBand => EconomyReady && LevelFloorXp >= 0 && (AtMaxLevel || NextLevelXp > LevelFloorXp);
+
+        /// <summary>True when the backend said this is the last level (<c>nextLevelXp:null</c>).</summary>
+        public bool AtMaxLevel { get; }
+
+        /// <summary>
+        /// The XP bar's fill, 0..1, for display only: (xp - floor) / (next - floor), full at the last level; 0 when the
+        /// backend sent no band (an older backend), so the bar keeps its place, empty.
+        /// </summary>
+        public float LevelProgress
+        {
+            get
+            {
+                if (!HasLevelBand)
+                    return 0f;
+                if (AtMaxLevel)
+                    return 1f;
+                var fraction = (double)(Xp - LevelFloorXp) / (NextLevelXp - LevelFloorXp);
+                return fraction <= 0d ? 0f : fraction >= 1d ? 1f : (float)fraction;
+            }
+        }
     }
 
     public readonly struct ClientFleetAsset
@@ -770,7 +822,29 @@ namespace LogistiCore.Backend
             ClientValue.TryString(ClientValue.Get(map, "bootstrapStatus"), out var bootstrap);
             ClientValue.TryBool(ClientValue.Get(map, "economyReady"), out var ready);
             TryCompanyScore(ClientValue.Get(map, "companyScore"), out var score);
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score);
+            // COMPANY_CONTRACT foundedAt: optional (older backends send none); kept only when it is a real instant.
+            ClientValue.TryString(ClientValue.Get(map, "foundedAt"), out var founded);
+            if (!TryUtcInstant(founded, out _))
+                founded = "";
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded);
+            return true;
+        }
+
+        /// <summary>
+        /// An ISO 8601 instant from the backend, as UTC; false for empty or unparseable text. Text without an offset
+        /// is read as UTC (the backend always sends one), never in the device time zone.
+        /// </summary>
+        public static bool TryUtcInstant(string iso, out System.DateTime utc)
+        {
+            utc = default;
+            if (string.IsNullOrEmpty(iso)
+                || !System.DateTimeOffset.TryParse(
+                    iso,
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+                    out var value))
+                return false;
+            utc = value.UtcDateTime;
             return true;
         }
 
@@ -846,7 +920,29 @@ namespace LogistiCore.Backend
             ClientValue.TryInt(ClientValue.Get(map, "level"), out var level);
             ClientValue.TryString(ClientValue.Get(map, "configVersion"), out var config);
             ClientValue.TryString(ClientValue.Get(map, "rulesVersion"), out var rules);
-            parsed = new ClientEconomyState(hasCompany, true, companyId, balance, currency, scale, xp, level, config, rules);
+            // ECONOMY_CONTRACT "Seviye bandı": optional (older backends send none). A band that does not hold together
+            // (floor above xp, next not above it) is dropped rather than drawn; nextLevelXp:null is the last level.
+            var floor = ClientEconomyState.NoThreshold;
+            var next = ClientEconomyState.NoThreshold;
+            var atMax = false;
+            if (ClientValue.TryInt(ClientValue.Get(map, "levelFloorXp"), out var floorValue) && floorValue >= 0 && floorValue <= xp)
+            {
+                if (ClientValue.TryInt(ClientValue.Get(map, "nextLevelXp"), out var nextValue))
+                {
+                    if (nextValue > xp)
+                    {
+                        floor = floorValue;
+                        next = nextValue;
+                    }
+                }
+                else if (map.Contains("nextLevelXp") && ClientValue.Get(map, "nextLevelXp") == null)
+                {
+                    floor = floorValue;
+                    atMax = true;
+                }
+            }
+
+            parsed = new ClientEconomyState(hasCompany, true, companyId, balance, currency, scale, xp, level, config, rules, floor, next, atMax);
             return true;
         }
 

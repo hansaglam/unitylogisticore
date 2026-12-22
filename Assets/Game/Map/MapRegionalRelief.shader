@@ -10,6 +10,7 @@ Shader "LogistiCore/Map/RegionalRelief"
         _HaloMin ("Halo Min Lon Lat", Vector) = (18.166666, 30.433333, 0, 0)
         _HaloMax ("Halo Max Lon Lat", Vector) = (52.3, 47.5, 0, 0)
         _Detail ("Detail", Range(0, 1)) = 1
+        _OutsideTint ("Outside Turkey Tint", Color) = (0, 0, 0, 0)
         [MaterialToggle] _ZWrite("ZWrite", Float) = 0
         [HideInInspector] _Color ("Tint", Color) = (1,1,1,1)
         [HideInInspector] PixelSnap ("Pixel snap", Float) = 0
@@ -64,6 +65,7 @@ Shader "LogistiCore/Map/RegionalRelief"
                 float4 _HaloMin;
                 float4 _HaloMax;
                 float _Detail;
+                half4 _OutsideTint;
             CBUFFER_END
 
             Varyings UnlitVertex(Attributes input)
@@ -94,6 +96,11 @@ Shader "LogistiCore/Map/RegionalRelief"
                 half haloWeight = halo.a * (half)_Detail * (half)haloInside * (1.0h - regional.a);
                 global.rgb = lerp(global.rgb, halo.rgb, haloWeight);
                 global.rgb = lerp(global.rgb, regional.rgb, copernicus);
+                // v2.0 (owner, 21 Dec): land outside Turkey is a little darker. The regional mosaic alpha is
+                // Turkey land inside its box, at any zoom; everywhere else is a neighbour. Alpha 0 = no tint.
+                // Darken only: the tint is lighter than the baked ocean, so the sea keeps its colour.
+                half turkey = regional.a * (half)inside;
+                global.rgb = min(global.rgb, lerp(global.rgb, _OutsideTint.rgb, _OutsideTint.a * (1.0h - turkey)));
                 return global;
             }
             ENDHLSL

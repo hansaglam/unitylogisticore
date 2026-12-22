@@ -343,21 +343,18 @@ namespace LogistiCore.Tests
                         var management = shell.Management;
                         if (large)
                         {
-                            // 1920×1080 as before: the facts line names the offer, nothing in a head, two × as before.
+                            // 1920×1080 as before: the facts line names the offer, nothing in a head.
                             Assert.IsFalse(jobs.DetailCompact, label);
                             Assert.IsFalse(jobs.DetailHeadTailLabel.gameObject.activeInHierarchy, label + " no head line");
                             StringAssert.Contains(string.Format(LocaleService.CurrentCulture, Copy(OpsContent.CountdownOfferEnds), countdown), jobs.DetailBodyLabel.text, label + " the facts line keeps its offer countdown");
-                            Assert.IsTrue(jobs.DetailCloseVisible, label + " the detail keeps its own ×");
-                            Assert.IsTrue(management.CloseButton.gameObject.activeInHierarchy, label + " and the panel its ×");
-                            var detail = World((RectTransform)jobs.DetailViewport.parent.parent);
-                            var own = World(jobs.DetailCloseRect);
-                            Assert.AreEqual(detail.xMax, own.xMax, 0.5f, label + " the detail's × at its right edge");
-                            Assert.AreEqual(detail.yMax, own.yMax, 0.5f, label + " the detail's × at its top");
+                            // Owner request (21 Dec, the Fleet pattern; was: two ×): one close, the panel's, here too.
+                            Assert.IsFalse(jobs.DetailCloseVisible, label + " the detail has no × of its own");
+                            Assert.IsTrue(management.CloseButton.gameObject.activeInHierarchy, label + " the panel's ×");
                             var need = MapCommandLayout.TouchPixels(w, h) - 0.5f;
-                            Assert.GreaterOrEqual(jobs.DetailCloseHitPixels().width, need, label);
-                            Assert.GreaterOrEqual(jobs.DetailCloseHitPixels().height, need, label);
-                            jobs.DetailCloseButton.onClick.Invoke();
-                            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the detail's × returns to the city panel");
+                            Assert.GreaterOrEqual(management.CloseHitPixels().width, need, label);
+                            Assert.GreaterOrEqual(management.CloseHitPixels().height, need, label);
+                            management.CloseButton.onClick.Invoke();
+                            Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, label + " the panel's × returns to the city panel");
                             return;
                         }
 

@@ -118,7 +118,9 @@ namespace LogistiCore.Map
         readonly System.Collections.Generic.List<Vector2> _uv2 = new System.Collections.Generic.List<Vector2>(MapRouteMesh.MaxPoints * 2);
         readonly System.Collections.Generic.List<int> _triangles = new System.Collections.Generic.List<int>(MapRouteMesh.MaxPoints * 6);
         readonly bool[] _shown = new bool[MapRoutePreview.MaxOptions];
-        bool _built;
+        // A script reload keeps private fields but not readonly arrays or static events (Unity's hot-reload
+        // serialization): these flags must start over with them, or Build would skip refilling the arrays.
+        [System.NonSerialized] bool _built;
         int _version = -1;
         float _draw = 1f;
         bool _draws = true;
@@ -220,7 +222,7 @@ namespace LogistiCore.Map
 
         void Update()
         {
-            if (!Application.isPlaying)
+            if (!Application.isPlaying || MapSceneOwned.Orphaned(this))
                 return;
             var dt = Time.unscaledDeltaTime;
             _qualityPoll += dt;
@@ -289,6 +291,7 @@ namespace LogistiCore.Map
             if (_built)
                 return;
             _built = true;
+            MapSceneOwned.ClearChildren(transform, "Option");
             var template = Resources.Load<Material>(MapRouteLayer.MaterialResource);
             var road = MapTransportStyles.Get(MapTransportMode.Road);
             for (var i = 0; i < MapRoutePreview.MaxOptions; i++)

@@ -6,16 +6,17 @@ Bu dosya bu repoda çalışan Claude Code oturumları içindir. Ayrıntılı kay
 
 LogistiCore, mobil (iOS/Android) bir lojistik şirketi yönetim/tycoon oyunudur. Oyuncu bir şirket kurar, bir başlangıç tırı ve sürücüyle başlar; dünya haritasında kontrat alır, teslimat yapar, filo (araç, sürücü, römork), tesis (rampa, soğuk oda) ve personel büyütür, banka kredisi kullanır. Alım-satım piyasası rafa kalktı. Para birimi LGC'dir (LogistiCore Credits): kurgusal, gerçek paraya çevrilemez, scale 2 (15000.00 LGC = 1500000 minor unit). Ulaşım modları ROAD/RAIL/SEA/AIR olarak planlanmıştır; şu an istemcide ROAD akışı vardır.
 
-İlk aşama kuralı: yalnız karayolu (ROAD) açıktır ve oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapar. Demo ve yer tutucu veriler de yurt içi şehirleri (haritadaki `MapContent` şehirleri) kullanır. Yurt dışı sözleşmeler demiryolu/denizyolu açıldığında gelecek. v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2'de gelecek.
+İlk aşama kuralı: yalnız karayolu (ROAD) açıktır ve oyuncu yalnız kendi ülkesi içinde sözleşme alıp teslimat yapar. Demo ve yer tutucu veriler de yurt içi şehirleri (haritadaki `MapContent` şehirleri) kullanır. Yurt dışı sözleşmeler demiryolu/denizyolu açıldığında gelecek. v2.0'da herkes Türkiye'de başlar ve merkez şehrini seçer (21 Aralık).
 
 Ürün kuralları (8 Aralık; ayrıntı ve gerekçe `docs/design/yil-sonu-plani.md` "8 Aralık kararları"):
 - Sözleşmeler her şehirden depo şartı olmadan alınır. Yükün çıktığı şehirde oyuncunun deposu varsa +%15 net kâr, 2'nin üstündeki her rampa +%2 (en fazla 5 rampa, %21). Soğuk yüklü sözleşmede soğuk oda yoksa depo bonusu %5, varsa %15. Bonusu backend hesaplar.
 - İnşa edilebilenler yalnız ek rampa ve soğuk oda. Tesis 2 rampayla başlar, en fazla 5; rampa sayısı = bekleme yeri sayısı; her ek rampa binayı dıştan büyütür. Kamyon şeridi inşaata kapalıdır.
 - Şirket Puanı kalıcıdır ve backend'de hesaplanır (eski repo `leaderboardScore.ts` temel alınır); liderlik tablosu haftalık puanı sıralar, toplam yanında görünür. Altınla alınan hiçbir şey doğrudan puan vermez.
 - İstemcide canlı komutlar (`LIVE_HOLD`) kapalı kalır; canlı ortama geçiş kullanıcıyla birlikte yapılır.
-- v2.0'da herkes Ankara'dan başlar (tesis Ankara'da); şehir seçimi v2.2. İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
-- v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de. v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
-- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje kimliği/bölge kararı bekliyor. Tesis modelleri Kenney değil, ProBuilder ile ürettiğimiz kendi low-poly modellerimizdir (12 Aralık kararı).
+- v2.0'da oyuncu ilk açılışta merkez şehri bir kez seçer, tesis orada kurulur; şehirler LGC ile açılır (21 Aralık, `docs/api-contracts/CITY_UNLOCK_CONTRACT.md`; 9 Aralık'taki "herkes Ankara'dan başlar, şehir seçimi v2.2" kararının yerini aldı). İnşaat süreleri gerçek zamanlıdır ve sunucu saatiyle sayılır.
+- v2.0 kapsamı (10 Aralık): haftalık sıralama tablosu, bildirimler, ödüllü reklam doğrulaması v2.1'de (22 Aralık: v2.1'de önce Altın ve satın alma, sonra sıralama). v2.0'da Şirket Puanı birikir, oyunda "Haftalık sıralama yeni sezonla Ocak'ta dönüyor" duyurusu görünür, reklamlı seçenekler gizlidir.
+- Canlı geçiş ayarları (10 Aralık, ayrıntı aynı belgede "10 Aralık kararları"): Firebase Analytics kurulabilir (13.17.0). npm güvenlik güncellemesi `--force` kullanılmadan ve testler geçerse yapılır. App Check v2.1'de. Canlıda `getMyMarketState` kapalı kalır, `getMyWorldEvents` istemci kullanıyorsa açılır. `maxInstances` 10, işlem kayıtları 30 gün saklanır, ödül ekranında küsurat yok. Canlı proje logisticore-53ab4, bölge us-central1 (21 Aralık); kimlik yapılandırmaya ve koda yazılmaz, deploy'da --project ile verilir. Tesis modelleri Kenney değil, ProBuilder ile ürettiğimiz kendi low-poly modellerimizdir (12 Aralık kararı).
+- 22 Aralık (ayrıntı aynı belgede "22 Aralık kararları"): "Made with Unity" açılışı kalkacak, yeni görsel gelene kadar açılış ekranına dokunulmaz. v2.0'dan sonra önce Altın, uygulama içi satın alma ve şehir paketleri, ardından haftalık sıralama. Misafir girişi anonim oturumdur; `createCompany`/`selectHeadquarters` yalnız emülatörde. Teklifler merkezden çıkar (katalogdaki sabit Ankara çıkışı = oyuncunun merkezi; 5 tekliften 3'ü) ve ilk sevkiyat bonusu alınmamış her açık şehre her havuzda iş gelir (`CITY_UNLOCK_CONTRACT` §8a).
 - Ajanlar derleme kontrolü için ana klasördeki Unity `Library` DLL'lerini salt okunur kullanabilir; dosya değiştirmez, Unity'yi başlatmaz.
 
 Temel ilke: **CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES.**
@@ -112,6 +113,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.google.firebase.firestore | 13.17.0 | `file:` tgz |
 | com.google.firebase.functions | 13.17.0 | `file:` tgz; Runtime asmdef `Firebase.Functions` referanslar |
 | com.google.firebase.analytics | 13.17.0 | `file:` tgz (10 Aralık kararı); gönderim `AnalyticsUpload.Enabled` ile kapalı, canlı geçişte açılır |
+| com.google.firebase.messaging | 13.17.0 | `file:` tgz (v2.0 plan B1, 21 Aralık); yalnız konu (topic) bildirimi, Firebase kullanılabildiğinde ve ayarlarda `messagingSenderId` varken çalışır |
 | com.google.external-dependency-manager | 1.2.186 | EDM4U: iOS CocoaPods / Android Gradle bağımlılık çözümü |
 | com.unity.render-pipelines.universal | 17.3.0 | URP 2D |
 | com.unity.localization | 1.5.13 | Kendi `link.xml`'ini taşır |
@@ -122,7 +124,8 @@ Builds/                     Yerel build çıktıları (gitignored)
 | com.unity.timeline / visualscripting | 1.8.13 / 1.9.12 | |
 | com.unity.ide.rider / visualstudio | 3.0.40 / 2.0.26 | |
 
-- Firebase Analytics 13.17.0 kurulu. v2.0 yalnız `session_start` ve `session_return` gönderir (`FirebaseAnalyticsSink`); gönderim `AnalyticsUpload.Enabled` false kaldıkça kapalıdır ve canlı geçişte kullanıcıyla açılır. `ProjectSettings/GvhProjectSettings.xml` içindeki `com.google.firebaseAnalyticsEnabled` EDM4U'nun editör kullanım istatistiği onayıdır, Analytics paketiyle ilgisi yok; `False` kalır. Crashlytics, Messaging, Remote Config kurulu değil.
+- Firebase Analytics 13.17.0 kurulu. v2.0 yalnız `session_start` ve `session_return` gönderir (`FirebaseAnalyticsSink`); gönderim `AnalyticsUpload.Enabled` false kaldıkça kapalıdır ve canlı geçişte kullanıcıyla açılır. `ProjectSettings/GvhProjectSettings.xml` içindeki `com.google.firebaseAnalyticsEnabled` EDM4U'nun editör kullanım istatistiği onayıdır, Analytics paketiyle ilgisi yok; `False` kalır. Firebase Cloud Messaging 13.17.0 kurulu (B1): cihaz `all` ve `lang_<dil>` konularını dinler, belirteç okunmaz ve backend'e gönderilmez; iOS Push ve Background Modes `IosBuildCapabilities` ile eklenir. Crashlytics ve Remote Config kurulu değil.
+- Google ile giriş eklentisi (googlesamples/siwg-mobile-unity-plugin, Apache 2.0, UPM paketi değil): `Assets/GoogleSignInNative/` ve `Assets/Plugins/Android/GoogleSignInNativeAndroid.androidlib/` (21 Aralık, sahibin onayı). Yalnız yerel kısmı kullanılır (`GoogleNativeTokenSource`); C# örnekleri Assembly-CSharp'ta kalır, ayar penceresi kullanılmaz. İstemci kimlikleri commit'li değil: build öncesi `GoogleSignInLocalConfig` gitignore'lu `LocalGoogleSignIn.json`'u Firebase dosyalarından yazar.
 - `GoogleService-Info.plist` / `google-services.json` repoda yok; production config commit edilmez. Yerel ortam `LocalClientEnvironment.asset` (gitignored) üzerinden verilir.
 - Firebase paket sürümünü yükseltmek, paket eklemek/çıkarmak kullanıcı onayı gerektirir (EDM bağımlılıklarını ve iOS/Android native SDK'ları değiştirir).
 
@@ -131,7 +134,7 @@ Builds/                     Yerel build çıktıları (gitignored)
 Genel: Scripting backend IL2CPP (Android ARM64, iOS IL2CPP). Managed stripping proje varsayılanında; player build ile doğrulanmadan yükseltme. Hedef 60 fps (`MobileFrameRate`: `vSyncCount=0`, `targetFrameRate=60`). Editör FPS'ini cihaz baseline'ı sayma; profil kontrol listesi `ARCHITECTURE.md` içinde.
 
 ### iOS
-- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore` (Android application id ile aynı; App Store Connect kaydıyla uyuşmalı, onaysız değiştirme), minimum iOS **15.0**. `appleDeveloperTeamID` boş: imzalama Xcode'da elle yapılır.
+- iOS Build Support kurulu. Bundle id: `com.ethemsincar.logisticore` (Android application id ile aynı; App Store Connect kaydıyla uyuşmalı, onaysız değiştirme), minimum iOS **15.0**. `appleDeveloperTeamID` `BJ24XW4P9M` (sahibin 21 Aralık kararı); `appleEnableAutomaticSigning` kapalı kaldı, imzalama yöntemi Xcode'da seçilir.
 - Cihaz test build'i: `LogistiCore.EditorTools.MapDeviceBuild` (`Assets/Game/Editor/MapDeviceBuild.cs`). Yalnız `WorldMapVerticalSlice.unity` sahnesini Development build olarak `Builds/iOS/MapDeviceTest*` altına üretir.
   - Sahnenin SHA-256'sı koddaki `SceneSha` ile eşleşmezse build reddedilir (exit 2). Sahneyi bilerek değiştirdiysen hash'i de güncelle.
   - Çıktı klasörü doluysa build reddedilir (exit 3); yeni bir hedef klasör/metod kullan, eskisini silme.

@@ -20,6 +20,7 @@ class FakeDb {
     return fn({
       get: async ref => ({ exists: this.docs.has(ref.path), data: () => this.docs.get(ref.path) }),
       update: (ref, data) => { this.log.push(`update ${ref.path} ${JSON.stringify(data)}`); Object.assign(this.docs.get(ref.path), data); },
+      delete: ref => { this.log.push(`tx-delete ${ref.path}`); this.docs.delete(ref.path); },
     });
   }
   async recursiveDelete(ref) {
@@ -56,6 +57,20 @@ test('deletion: mark deleting, delete the trees, then the Auth user; other playe
   assert.match(db.log[0], /^update v2Players\/u1 \{"identityStatus":"deleting"\}$/);
   assert.deepEqual(db.log.slice(1), A.ownedDocumentPaths('u1').map(p => `delete ${p}`));
   assert.deepEqual([...db.docs.keys()].sort(), ['v2Players/u2', 'v2WorldConfig/v1']);
+});
+
+test('PUSH_TOKEN_CONTRACT §5: the user\'s own push tokens go in the deleting transaction; a moved token stays', async () => {
+  const id = n => createHash('sha256').update(`token-${n}`).digest('hex');
+  const db = new FakeDb(['v2Players/u1', 'v2Players/u2']);
+  db.docs.set('v2Players/u1/push/devices', { schemaVersion: 1, tokenIds: [id(1), id(2), id(3)] });
+  db.docs.set(`v2PushTokens/${id(1)}`, { uid: 'u1' });
+  db.docs.set(`v2PushTokens/${id(2)}`, { uid: 'u2' }); // moved to another account on the same device
+  // id(3) is listed but already gone.
+  await A.deleteMyAccountCommand(db, { uid: 'u1' }, ok, async () => {});
+  assert.match(db.log[0], /^update v2Players\/u1 /);
+  assert.deepEqual(db.log.filter(l => l.startsWith('tx-delete')), [`tx-delete v2PushTokens/${id(1)}`]);
+  assert.ok(db.log.indexOf(`tx-delete v2PushTokens/${id(1)}`) < db.log.findIndex(l => l.startsWith('delete ')), 'before the trees');
+  assert.deepEqual([...db.docs.keys()].sort(), ['v2Players/u2', `v2PushTokens/${id(2)}`]);
 });
 
 test('idempotent: a player with nothing left still gets the Auth user removed', async () => {

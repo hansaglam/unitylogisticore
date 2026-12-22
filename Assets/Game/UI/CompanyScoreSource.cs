@@ -1,3 +1,4 @@
+using System;
 using LogistiCore.Backend;
 
 namespace LogistiCore.UI
@@ -6,6 +7,10 @@ namespace LogistiCore.UI
     /// The Company screen's Company Score (Şirket Puanı): getMyCompanyState <c>companyScore</c> for the
     /// signed-in session (COMPANY_SCORE_CONTRACT §5.3), or fixed demo values without one. Display only; the
     /// backend computes every number and the client never adds, derives or ranks them.
+    /// The Company card (owner, 21 Dec) also shows who the company is: its name from the same getMyCompanyState
+    /// result and its level and XP from getMyEconomyState, read right after it through the same session and gate.
+    /// The same reads carry the founding time (<c>foundedAt</c>) and the level band (<c>levelFloorXp</c>,
+    /// <c>nextLevelXp</c>) for the XP bar. Without a session (the demo) none is known: the card shows "—" for them.
     /// </summary>
     public sealed class CompanyScoreSource
     {
@@ -18,6 +23,11 @@ namespace LogistiCore.UI
         ClientCompanyScore _score;
         bool _has;
         bool _loading;
+        bool _failed;
+        string _name = "";
+        string _foundedAt = "";
+        ClientEconomyState _economy;
+        bool _hasEconomy;
 
         CompanyScoreSource(bool demo, ClientReadSession session)
         {
@@ -50,6 +60,29 @@ namespace LogistiCore.UI
         public bool IsDemo => _demo;
         public bool Loading => _loading;
 
+        /// <summary>True when the last live read did not answer; the card offers "Try again".</summary>
+        public bool Failed => _failed;
+
+        /// <summary>The company's name as getMyCompanyState sent it; false while none was read.</summary>
+        public bool TryGetName(out string name)
+        {
+            name = _name;
+            return _name.Length > 0;
+        }
+
+        /// <summary>getMyCompanyState <c>foundedAt</c> as a UTC instant; false while none was read or the backend sent none.</summary>
+        public bool TryGetFoundedUtc(out DateTime utc)
+        {
+            return ClientReadParser.TryUtcInstant(_foundedAt, out utc);
+        }
+
+        /// <summary>getMyEconomyState as read (level and XP); false while none was read or the economy is not ready.</summary>
+        public bool TryGetEconomy(out ClientEconomyState economy)
+        {
+            economy = _economy;
+            return _hasEconomy && _economy.EconomyReady;
+        }
+
         /// <summary>The score to show; false while none was read or the backend sent none (economy not ready).</summary>
         public bool TryGetScore(out ClientCompanyScore score)
         {
@@ -57,13 +90,17 @@ namespace LogistiCore.UI
             return _has && _score.Present;
         }
 
-        /// <summary>Reads getMyCompanyState once (one read in flight at most); the demo does nothing.</summary>
+        /// <summary>
+        /// Reads getMyCompanyState, then getMyEconomyState (one read in flight at most); the demo does nothing. Reads
+        /// only, never a command, so "Try again" may call it again.
+        /// </summary>
         public void Refresh()
         {
             if (_demo || _loading || _session == null)
                 return;
 
             _loading = true;
+            _failed = false;
             _session.ReadAsync(
                 ClientCallableCatalog.GetMyCompanyState,
                 FirebaseClient.Current,
@@ -74,9 +111,49 @@ namespace LogistiCore.UI
 
         void OnRead(ClientReadOutcome outcome)
         {
+            if (!outcome.Ok)
+            {
+                _loading = false;
+                _failed = true;
+                return;
+            }
+
+            ApplyResult(outcome.Envelope.Result);
+            _session.ReadAsync(
+                ClientCallableCatalog.GetMyEconomyState,
+                FirebaseClient.Current,
+                ClientFacilityFunctionsInvoker.HasSignedInUser(),
+                ClientValue.ReadRequest(),
+                OnEconomy);
+        }
+
+        void OnEconomy(ClientReadOutcome outcome)
+        {
             _loading = false;
-            if (outcome.Ok)
-                ApplyResult(outcome.Envelope.Result);
+            if (!outcome.Ok)
+            {
+                _failed = true;
+                return;
+            }
+
+            ApplyEconomy(outcome.Envelope.Result);
+        }
+
+        /// <summary>Takes a getMyEconomyState result; false when it does not parse (the last values stay).</summary>
+        internal bool ApplyEconomy(object result)
+        {
+            if (_demo || !ClientReadParser.TryEconomy(result, out var economy))
+                return false;
+            _economy = economy;
+            _hasEconomy = true;
+            return true;
+        }
+
+        /// <summary>Marks the last live read as failed (tests; a read that does not answer does the same).</summary>
+        internal void MarkFailed()
+        {
+            if (!_demo)
+                _failed = true;
         }
 
         /// <summary>Takes a getMyCompanyState result; false when it does not parse (the last score stays).</summary>
@@ -85,6 +162,8 @@ namespace LogistiCore.UI
             if (_demo || !ClientReadParser.TryCompany(result, out var company))
                 return false;
             _score = company.CompanyScore;
+            _name = company.HasCompany ? company.Name ?? "" : "";
+            _foundedAt = company.HasCompany ? company.FoundedAt : "";
             _has = true;
             return true;
         }

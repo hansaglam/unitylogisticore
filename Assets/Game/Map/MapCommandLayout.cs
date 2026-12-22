@@ -366,6 +366,38 @@ namespace LogistiCore.Map
             return Mathf.Max(longest + pad * 2f, 96f * Mathf.Max(1f, pointScale));
         }
 
+        /// <summary>A locked row's "Yakında" is this share of the menu's type size.</summary>
+        public const float RegionSoonShare = 0.8f;
+
+        /// <summary>A locked row's lock is this share of the menu's type size…</summary>
+        public const float RegionLockShare = 0.9f;
+
+        /// <summary>…with this share of it as the gap on each side.</summary>
+        public const float RegionLockGapShare = 0.35f;
+
+        /// <summary>
+        /// The menu width when locked rows (owner, 21 Dec) end in a lock and <paramref name="soon"/>: the longest name
+        /// plus that cluster (<see cref="RegionLockShare"/>, two <see cref="RegionLockGapShare"/> gaps and the tag at
+        /// <see cref="RegionSoonShare"/>), with the same side padding and floor as the plain list.
+        /// </summary>
+        public static float RegionMenuWidth(float typePixels, float pointScale, string[] labels, string soon)
+        {
+            var plain = RegionMenuWidth(typePixels, pointScale, labels);
+            if (string.IsNullOrEmpty(soon))
+                return plain;
+
+            var cluster = typePixels * (RegionLockShare + RegionLockGapShare * 2f) + TextWidth(soon, typePixels * RegionSoonShare);
+            var longest = 0f;
+            if (labels != null)
+            {
+                for (var i = 0; i < labels.Length; i++)
+                    longest = Mathf.Max(longest, TextWidth(labels[i], typePixels));
+            }
+
+            var pad = 20f * Mathf.Max(1f, pointScale);
+            return Mathf.Max(plain, longest + cluster + pad * 2f);
+        }
+
         public static float TextWidth(string text, float fontPixels)
         {
             if (string.IsNullOrEmpty(text))

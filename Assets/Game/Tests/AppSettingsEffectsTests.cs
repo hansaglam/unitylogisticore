@@ -168,7 +168,9 @@ namespace LogistiCore.Tests
             var touch = MapCommandLayout.TouchPixels(screen.x, screen.y) / scale;
             var expectedRow = Mathf.Max(touch, 48f);
 
-            var card = panel.CardRect;
+            // The rows' parent: the card's scrolled content, with the card's full logical size (owner, 21 Dec: the
+            // card keeps to its frame between the top band and the tab bar, and its rows scroll under the title row).
+            var card = panel.ContentRect;
             var effects = panel.EffectsRow;
             var guide = panel.GuideRow;
             Assert.IsNotNull(effects);
@@ -187,9 +189,10 @@ namespace LogistiCore.Tests
             var effectsBottom = -effects.anchoredPosition.y + effects.rect.height;
             Assert.LessOrEqual(effectsBottom, card.rect.height + 0.5f, "inside the card at " + screen);
 
-            // The card still fits the screen.
+            // The card still fits the screen. Since the card keeps to its frame and its rows scroll (cbd7752), and a
+            // guest's Apple and Google rows make the rows taller (v2.0 G3), that is the shown card, not its rows.
             var canvasHeight = screen.y / scale;
-            Assert.LessOrEqual(card.rect.height, canvasHeight * 0.94f + 0.5f, "card fits at " + screen);
+            Assert.LessOrEqual(panel.CardRect.sizeDelta.y, canvasHeight * 0.94f + 0.5f, "card fits at " + screen);
 
             // The longest label and level fit their boxes, at a readable size, and the boxes do not overlap.
             var label = panel.EffectsLabel;

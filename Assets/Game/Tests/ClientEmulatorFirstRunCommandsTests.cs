@@ -1,0 +1,181 @@
+using System.Collections.Generic;
+using LogistiCore.Backend;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace LogistiCore.Tests
+{
+    /// <summary>
+    /// Owner, 22 Dec, decision 2 (a), second round: the first-setup commands (createCompany, initializeCompanyEconomy,
+    /// provisionCompanyStarterFleet, provisionCompanyStarterFacility, selectHeadquarters) go out only on the local emulator. The
+    /// allowance comes from the environment (validated LocalEmulator settings, a ready ConnectToEmulator connection),
+    /// never from a build flag. In the live environment, and for every other command everywhere, LIVE_HOLD stays.
+    /// </summary>
+    public sealed class ClientEmulatorFirstRunCommandsPureTests
+    {
+        internal static readonly string[] Allowed =
+        {
+            "createCompany", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "provisionCompanyStarterFacility", "selectHeadquarters"
+        };
+
+        /// <summary>Every other command the client knows, plus every other backend command by name.</summary>
+        internal static IEnumerable<string> OtherCommands()
+        {
+            var names = new List<string>(ClientCallableCatalog.CommandNames);
+            names.Add(ClientCityCallables.UnlockCity);
+            names.AddRange(new[]
+            {
+                "generateCompanyContractOffers", "provisionCompanyStarterFacility", "placeStructure", "cancelConstruction",
+                "claimStructureCompletion", "claimOfflineEarnings", "hireStaff", "fireStaff", "claimLoginReward",
+                "claimQuestReward", "resolveFacilityMoment", "deleteMyAccount", "registerMyPushToken", "clearMyPushToken",
+                "ensurePlayerIdentity", "buyVehicle", "hireDriver", "acquireTrailer", "openWarehouse", "upgradeWarehouse",
+                "takeCompanyLoan", "repayCompanyLoan", "quoteCompanyLoan", "cancelCompanyLoanQuote", "acceptContract",
+                "startDelivery", "claimDeliveryReward", "rerouteDelivery", "CreateCompany", "createCompany ", "", null
+            });
+            names.RemoveAll(name => System.Array.IndexOf(Allowed, name) >= 0);
+            return names;
+        }
+
+        [Test]
+        public void TheAllowanceNamesExactlyTheFirstSetupCommands()
+        {
+            CollectionAssert.AreEquivalent(Allowed, ClientCommandAuthorization.EmulatorFirstRunCallables);
+            CollectionAssert.AreEquivalent(new[]
+            {
+                ClientCallableCatalog.CreateCompany, ClientCallableCatalog.InitializeCompanyEconomy,
+                ClientCallableCatalog.ProvisionCompanyStarterFleet, ClientFacilityCallables.ProvisionCompanyStarterFacility,
+                ClientCityCallables.SelectHeadquarters
+            }, Allowed);
+        }
+
+        [Test]
+        public void OnTheEmulator_OnlyTheFirstSetupCommandsGoOut()
+        {
+            foreach (var callable in Allowed)
+            {
+                Assert.IsTrue(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, true), callable);
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, false), callable + ": no Firebase app");
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, false, true), callable + ": not the emulator");
+            }
+
+            foreach (var callable in OtherCommands())
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, true), callable ?? "null");
+        }
+
+        [Test]
+        public void WithoutEmulatorSettings_EveryCommandIsHeld()
+        {
+            var statuses = new[]
+            {
+                new ClientBackendStatus(ClientBackendEnvironment.Production, ClientConnectionDecision.ConnectToProduction, ClientBackendPhase.Ready, ""),
+                new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, ""),
+                new ClientBackendStatus(ClientBackendEnvironment.Development, ClientConnectionDecision.Refused, ClientBackendPhase.Offline, ""),
+                default(ClientBackendStatus)
+            };
+            foreach (var status in statuses)
+            {
+                foreach (var callable in Allowed)
+                    Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, null, status, true), callable + " " + status.Environment);
+                foreach (var callable in OtherCommands())
+                    Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, null, status, true), callable + " " + status.Environment);
+            }
+        }
+    }
+
+    /// <summary>The same decision with real settings (engine: ScriptableObject).</summary>
+    public sealed class ClientEmulatorFirstRunCommandsTests
+    {
+        static readonly ClientBackendStatus EmulatorReady = new ClientBackendStatus(
+            ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Ready, "");
+
+        static readonly ClientBackendStatus ProductionReady = new ClientBackendStatus(
+            ClientBackendEnvironment.Production, ClientConnectionDecision.ConnectToProduction, ClientBackendPhase.Ready, "");
+
+        readonly List<ClientEnvironmentSettings> _made = new List<ClientEnvironmentSettings>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var settings in _made)
+                Object.DestroyImmediate(settings);
+            _made.Clear();
+        }
+
+        ClientEnvironmentSettings Local(string host = "127.0.0.1", string project = ClientProtocol.DemoProjectId)
+        {
+            var settings = ScriptableObject.CreateInstance<ClientEnvironmentSettings>();
+            settings.Configure(
+                ClientBackendEnvironment.LocalEmulator,
+                project,
+                "local-app",
+                "fake-api-key",
+                host,
+                ClientLocalEmulatorSecurity.FirestorePort,
+                ClientLocalEmulatorSecurity.AuthPort,
+                ClientLocalEmulatorSecurity.FunctionsOrigin,
+                ClientProtocol.FunctionsRegion);
+            _made.Add(settings);
+            return settings;
+        }
+
+        ClientEnvironmentSettings Production()
+        {
+            var settings = ScriptableObject.CreateInstance<ClientEnvironmentSettings>();
+            settings.Configure(ClientBackendEnvironment.Production);
+            settings.ConfigureProduction(
+                "launch-project-under-test",
+                "1:000:ios:under-test",
+                "ios-key-under-test",
+                "1:000:android:under-test",
+                "android-key-under-test");
+            _made.Add(settings);
+            return settings;
+        }
+
+        [Test]
+        public void LocalEmulator_SendsOnlyTheFirstSetupCommands()
+        {
+            var settings = Local();
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                Assert.IsTrue(ClientCommandAuthorization.AllowsDispatch(callable, settings, EmulatorReady, true), callable);
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.OtherCommands())
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, EmulatorReady, true), callable ?? "null");
+            Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(settings, EmulatorReady, true), "the callable-free gate is unchanged");
+        }
+
+        [Test]
+        public void Live_KeepsEveryCommandOnLiveHold()
+        {
+            var settings = Production();
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, true), callable);
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.OtherCommands())
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, ProductionReady, true), callable ?? "null");
+
+            // Production settings with an emulator-looking status: still held (the settings are not the emulator).
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, EmulatorReady, true), callable);
+        }
+
+        [Test]
+        public void NonEmulatorConnections_KeepTheFirstSetupCommandsHeld()
+        {
+            var cases = new[]
+            {
+                (Local("10.0.0.5"), EmulatorReady, "non-loopback host"),
+                (Local(project: "logisticore-live-under-test"), EmulatorReady, "not the demo project"),
+                (Local(), ProductionReady, "a Production connection"),
+                (Local(), new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.ConnectToEmulator, ClientBackendPhase.Starting, ""), "not ready"),
+                (Local(), new ClientBackendStatus(ClientBackendEnvironment.LocalEmulator, ClientConnectionDecision.Refused, ClientBackendPhase.Offline, ""), "refused")
+            };
+            foreach (var (settings, status, what) in cases)
+            {
+                foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                    Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, settings, status, true), callable + ": " + what);
+            }
+
+            foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
+                Assert.IsFalse(ClientCommandAuthorization.AllowsDispatch(callable, Local(), EmulatorReady, false), callable + ": no Firebase app");
+        }
+    }
+}

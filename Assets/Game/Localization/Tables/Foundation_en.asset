@@ -306,6 +306,82 @@ MonoBehaviour:
     m_Localized: "You can also ask for deletion on the web: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Localized: "Playing as a guest? Your progress on this device is lost too."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236410
+    m_Localized: "Linked to Apple"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Localized: "Linked to Google"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Localized: "Signed in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Localized: "Not signed in"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236414
+    m_Localized: "This account already has a company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Localized: "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Localized: "Keep this device's company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Localized: "Switch to the account's company"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Localized: "Welcome to LogistiCore"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Localized: "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Localized: "Continue as guest"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236421
+    m_Localized: "Don't miss events and announcements"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236422
+    m_Localized: "We'll let you know about new events, seasons and important news. You can turn this off any time in Settings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236423
+    m_Localized: "Turn on notifications"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236424
+    m_Localized: "Not now"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236425
+    m_Localized: "Notifications"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236426
+    m_Localized: "Sign in with Apple"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236427
+    m_Localized: "Sign in with Google"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

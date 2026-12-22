@@ -97,6 +97,42 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"));
         }
 
+        /// <summary>
+        /// Owner's Play at c21851b: Merkez said "—" while signed in, and the emulator saw no getMyFacilityState. The
+        /// read had a retry (TryRefresh) that nothing called; the Company screen's "Try again" (and its showing, and
+        /// the map's panel reads) now call it.
+        /// </summary>
+        [Test]
+        public void SignInReadFails_CompanyTryAgain_ReadsTheFacilityAgain()
+        {
+            ClientConnectionAuthorization.ApproveForTests();
+            var calls = new List<string>();
+            var fail = true;
+            UseSession(calls, (completed, failed) =>
+            {
+                if (fail)
+                    failed(new Exception("server"));
+                else
+                    completed(F.Envelope(F.ReadyState()));
+            });
+            MapFacilityWarehouseRead.HandleAuth(Uid, ReadyStatus());
+            Assert.AreEqual(MapWarehouseStatus.Error, MapWarehouseStore.Current.Status);
+
+            fail = false;
+            var host = new UnityEngine.GameObject("CompanyShellTest");
+            try
+            {
+                host.AddComponent<LogistiCore.UI.CompanyShell>().Retry();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+
+            Assert.AreEqual(2, calls.Count, "Try again read the facility again");
+            Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"));
+        }
+
         [Test]
         public void WithoutApproval_OrAfterSignOut_NothingIsRead_AndTheStoreIsClear()
         {
@@ -111,6 +147,52 @@ namespace LogistiCore.Tests
 
             MapFacilityWarehouseRead.HandleAuth("", ReadyStatus());
             Assert.IsFalse(MapWarehouseStore.TryHeld(out _), "sign-out drops the player's warehouse");
+        }
+
+        /// <summary>
+        /// Device run of b2eae55: the sign-in read ran before first setup made the company and its facility, so it
+        /// settled Empty; TryRefresh only retries an Error, so nothing read the provisioned facility again. First setup
+        /// now asks RequestTrustedRefresh when it is done.
+        /// </summary>
+        [Test]
+        public void ReadBeforeTheCompany_IsReadAgainOnlyByATrustedRefresh()
+        {
+            ClientConnectionAuthorization.ApproveForTests();
+            var calls = new List<string>();
+            var provisioned = false;
+            UseSession(calls, (completed, _) => completed(provisioned
+                ? F.Envelope(F.ReadyState())
+                : F.Envelope(F.Map("hasCompany", false, "economyReady", false, "facilityReady", false))));
+
+            MapFacilityWarehouseRead.HandleAuth(Uid, ReadyStatus());
+            Assert.AreEqual(MapWarehouseStatus.Empty, MapWarehouseStore.Current.Status, "no company yet");
+
+            provisioned = true;
+            MapFacilityWarehouseRead.TryRefresh();
+            Assert.AreEqual(1, calls.Count, "the root cause: TryRefresh does not read a settled Empty again");
+
+            MapFacilityWarehouseRead.RequestTrustedRefresh();
+            Assert.AreEqual(2, calls.Count);
+            Assert.AreEqual(MapCityWarehouse.Owned, MapCityPanelModel.Warehouse(MapWarehouseStore.Current, "tr-06-ankara"));
+        }
+
+        [Test]
+        public void TrustedRefresh_DuringARead_ReadsOnceMore()
+        {
+            ClientConnectionAuthorization.ApproveForTests();
+            var calls = new List<string>();
+            Action<object> pending = null;
+            UseSession(calls, (completed, _) => pending = completed);
+
+            MapFacilityWarehouseRead.HandleAuth(Uid, ReadyStatus());
+            Assert.AreEqual(1, calls.Count);
+            MapFacilityWarehouseRead.RequestTrustedRefresh();
+            Assert.AreEqual(1, calls.Count, "one read at a time");
+            pending(F.Envelope(F.Map("hasCompany", false, "economyReady", false, "facilityReady", false)));
+            Assert.AreEqual(2, calls.Count, "the answer may predate the change: one more read");
+            pending(F.Envelope(F.ReadyState()));
+            Assert.AreEqual(2, calls.Count);
+            Assert.AreEqual(MapWarehouseStatus.Ready, MapWarehouseStore.Current.Status);
         }
 
         [Test]

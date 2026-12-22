@@ -57,6 +57,9 @@ namespace LogistiCore.Tests
             MapCompanyEconomyRead.ResetForTests();
             AppNavigation.ClearMapRequest();
             AppNavigation.RememberRegion(AppNavigation.DefaultRegion);
+            // These tests start off the map (the Company screen's bar); a map scene an earlier fixture could not close
+            // (the last loaded scene) is closed here, as MapRegionalReliefTests.OpenMapScene does.
+            TestScenes.CloseLeftover(AppNavigation.MapScenePath);
         }
 
         [TearDown]

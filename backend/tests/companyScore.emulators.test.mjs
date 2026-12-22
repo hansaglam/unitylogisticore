@@ -30,7 +30,7 @@ test('company score: claim transaction, idempotency, rollback, reads',{timeout:2
   for(const [collection,value] of Object.entries({v2WorldConfig:f.economy,v2LogisticsCatalog:f.logistics,v2OperatingCostCatalog:f.costCatalog,v2ContractCatalog:f.config,v2DeliveryRules:f.rules})){
    const ref=db.collection(collection).doc(version);cleanup.push(ref);await ref.set(value);
   }
-  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Score Company'}));
+  await initializeIdentity(db,auth,{protocolVersion:1});await createCompanyCommand(db,auth,req('create',{name:'Synthetic Score Co'}));
   await runEconomyCommand(db,auth,req('economy'),{kind:'initialize',id:version});await provisionStarterFleet(db,auth,req('starter'),version);
   const x={f,uid,token,auth,cid,root,version,now:Math.floor(Date.now()/600000)*600000+1000};x.clock=()=>x.now;
   x.score=root.collection('state').doc('companyScore');x.ledger=id=>root.collection('scoreLedger').doc(operationId(cid,`delivery_${id}`));

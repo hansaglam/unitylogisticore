@@ -68,8 +68,9 @@ namespace LogistiCore.Localization
         /// </summary>
         public const string SettingsPercent = "shell.settings.percent";
 
-        // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Shown only while
-        // AccountFeatures.SignIn is on (off until the live launch).
+        // İ7 (12 Dec): Settings → Account, the sign-in panel and the delete-account dialog. Sign in / Sign out show
+        // only while AccountFeatures.SignIn is on (on for v2.0, plan G3); since İ9 (21 Dec) the Account section and
+        // Delete account show for every player, guests included.
         public const string AccountSection = "shell.account.section";
         public const string AccountSignIn = "shell.account.sign_in";
         public const string AccountSignOut = "shell.account.sign_out";
@@ -80,6 +81,11 @@ namespace LogistiCore.Localization
         public const string SignInGoogle = "shell.account.sign_in_google";
         public const string SignInBusy = "shell.account.sign_in_busy";
         public const string SignInFailed = "shell.account.sign_in_failed";
+        // v2.0 G3 (21 Dec): the Account section's status beside its header: the linked provider, or a short failure.
+        public const string AccountLinkedApple = "shell.account.linked_apple";
+        public const string AccountLinkedGoogle = "shell.account.linked_google";
+        public const string AccountLinkedOther = "shell.account.linked_other";
+        public const string AccountSignInFailedShort = "shell.account.sign_in_failed_short";
         public const string DeleteTitle = "shell.account.delete_title";
         public const string DeleteBody = "shell.account.delete_body";
         public const string DeletePrompt = "shell.account.delete_prompt";
@@ -90,6 +96,27 @@ namespace LogistiCore.Localization
         public const string DeleteFailed = "shell.account.delete_failed";
         public const string DeleteDone = "shell.account.delete_done";
         public const string DeleteWeb = "shell.account.delete_web";
+        public const string DeleteGuest = "shell.account.delete_guest";
+
+        // G1/G2 (owner, 21 Dec): the first-run welcome and the choice when the provider account already has a company.
+        public const string AccountCollisionTitle = "shell.account.collision_title";
+        public const string AccountCollisionBody = "shell.account.collision_body";
+        public const string AccountCollisionKeep = "shell.account.collision_keep";
+        public const string AccountCollisionSwitch = "shell.account.collision_switch";
+        public const string WelcomeTitle = "shell.welcome.title";
+        public const string WelcomeBody = "shell.welcome.body";
+        public const string WelcomeGuest = "shell.welcome.guest";
+
+        // B3 (owner, 21 Dec): the one-time notifications explainer after the first delivery, and the Settings switch.
+        public const string NotifyTitle = "shell.notify.title";
+        public const string NotifyBody = "shell.notify.body";
+        public const string NotifyYes = "shell.notify.yes";
+        public const string NotifyNo = "shell.notify.no";
+        public const string SettingsNotifications = "shell.settings.notifications";
+
+        // Akış 9: the welcome's brand buttons, in the providers' own wording (docs/release/giris-dugmeleri.md)
+        public const string SignInAppleButton = "shell.account.apple_button";
+        public const string SignInGoogleButton = "shell.account.google_button";
 
         public static readonly string[] Keys =
         {
@@ -137,6 +164,10 @@ namespace LogistiCore.Localization
             SignInGoogle,
             SignInBusy,
             SignInFailed,
+            AccountLinkedApple,
+            AccountLinkedGoogle,
+            AccountLinkedOther,
+            AccountSignInFailedShort,
             DeleteTitle,
             DeleteBody,
             DeletePrompt,
@@ -146,7 +177,22 @@ namespace LogistiCore.Localization
             DeleteBusy,
             DeleteFailed,
             DeleteDone,
-            DeleteWeb
+            DeleteWeb,
+            DeleteGuest,
+            AccountCollisionTitle,
+            AccountCollisionBody,
+            AccountCollisionKeep,
+            AccountCollisionSwitch,
+            WelcomeTitle,
+            WelcomeBody,
+            WelcomeGuest,
+            NotifyTitle,
+            NotifyBody,
+            NotifyYes,
+            NotifyNo,
+            SettingsNotifications,
+            SignInAppleButton,
+            SignInGoogleButton,
         };
 
         public readonly struct Line
@@ -219,6 +265,10 @@ namespace LogistiCore.Localization
             new Line(SignInGoogle, "Sign in with Google", "Google ile giriş", "Mit Google anmelden"),
             new Line(SignInBusy, "Signing in…", "Giriş yapılıyor…", "Anmeldung läuft…"),
             new Line(SignInFailed, "Sign-in did not work. Try again.", "Giriş yapılamadı. Tekrar dene.", "Anmeldung fehlgeschlagen. Versuche es erneut."),
+            new Line(AccountLinkedApple, "Linked to Apple", "Apple ile bağlı", "Mit Apple verbunden"),
+            new Line(AccountLinkedGoogle, "Linked to Google", "Google ile bağlı", "Mit Google verbunden"),
+            new Line(AccountLinkedOther, "Signed in", "Giriş yapıldı", "Angemeldet"),
+            new Line(AccountSignInFailedShort, "Not signed in", "Giriş yapılamadı", "Nicht angemeldet"),
             new Line(DeleteTitle, "Delete account?", "Hesap silinsin mi?", "Konto löschen?"),
             new Line(DeleteBody, "Your company, fleet, facility, deliveries, money and score are deleted for good. This cannot be undone.", "Şirketin, filon, tesisin, teslimatların, paran ve puanın kalıcı olarak silinir. Bu işlem geri alınamaz.", "Dein Unternehmen, deine Flotte, deine Anlage, Lieferungen, Geld und Punkte werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden."),
             new Line(DeletePrompt, "Type {0} to confirm", "Onaylamak için {0} yaz", "Zur Bestätigung {0} eingeben"),
@@ -228,7 +278,22 @@ namespace LogistiCore.Localization
             new Line(DeleteBusy, "Deleting…", "Siliniyor…", "Wird gelöscht…"),
             new Line(DeleteFailed, "Deletion did not finish. Try again.", "Silme tamamlanmadı. Tekrar dene.", "Löschen nicht abgeschlossen. Versuche es erneut."),
             new Line(DeleteDone, "Your account was deleted.", "Hesabın silindi.", "Dein Konto wurde gelöscht."),
-            new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}")
+            new Line(DeleteWeb, "You can also ask for deletion on the web: {0}", "Silme isteğini web'den de gönderebilirsin: {0}", "Du kannst die Löschung auch im Web anfordern: {0}"),
+            new Line(DeleteGuest, "Playing as a guest? Your progress on this device is lost too.", "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Gerät verloren."),
+            new Line(AccountCollisionTitle, "This account already has a company", "Bu hesabın zaten bir şirketi var", "Dieses Konto hat bereits ein Unternehmen"),
+            new Line(AccountCollisionBody, "Which company do you want to continue with? If you switch, the guest company on this device is not deleted, but you can no longer open it.", "Hangi şirketle devam etmek istersin? Hesaptaki şirkete geçersen bu cihazdaki misafir şirket silinmez, ama ona bir daha giremezsin.", "Mit welchem Unternehmen möchtest du weitermachen? Wenn du wechselst, wird das Gastunternehmen auf diesem Gerät nicht gelöscht, aber du kannst es nicht mehr öffnen."),
+            new Line(AccountCollisionKeep, "Keep this device's company", "Bu cihazdaki şirketle devam et", "Mit diesem Gerät weiterspielen"),
+            new Line(AccountCollisionSwitch, "Switch to the account's company", "Hesaptaki şirkete geç", "Zum Unternehmen des Kontos"),
+            new Line(WelcomeTitle, "Welcome to LogistiCore", "LogistiCore'a hoş geldin", "Willkommen bei LogistiCore"),
+            new Line(WelcomeBody, "Sign in to keep your company on every device, or start right away as a guest. You can sign in later in Settings.", "Şirketini her cihazda sürdürmek için giriş yap ya da hemen misafir olarak başla. Sonra Ayarlar'dan da giriş yapabilirsin.", "Melde dich an, um dein Unternehmen auf jedem Gerät weiterzuführen, oder starte gleich als Gast. Du kannst dich später in den Einstellungen anmelden."),
+            new Line(WelcomeGuest, "Continue as guest", "Misafir olarak devam et", "Als Gast fortfahren"),
+            new Line(NotifyTitle, "Don't miss events and announcements", "Etkinlikleri ve duyuruları kaçırma", "Verpasse keine Events und Ankündigungen"),
+            new Line(NotifyBody, "We'll let you know about new events, seasons and important news. You can turn this off any time in Settings.", "Yeni etkinlikler, sezonlar ve önemli haberler için sana haber verelim. İstediğin zaman Ayarlar'dan kapatabilirsin.", "Wir informieren dich über neue Events, Saisons und wichtige Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."),
+            new Line(NotifyYes, "Turn on notifications", "Bildirimleri aç", "Benachrichtigungen an"),
+            new Line(NotifyNo, "Not now", "Şimdi değil", "Nicht jetzt"),
+            new Line(SettingsNotifications, "Notifications", "Bildirimler", "Benachrichtigungen"),
+            new Line(SignInAppleButton, "Sign in with Apple", "Apple ile giriş yap", "Mit Apple anmelden"),
+            new Line(SignInGoogleButton, "Sign in with Google", "Google ile oturum açın", "Über Google anmelden"),
         };
     }
 }

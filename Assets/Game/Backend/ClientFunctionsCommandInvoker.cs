@@ -8,7 +8,7 @@ namespace LogistiCore.Backend
 {
     /// <summary>
     /// Map command Functions adapter (acceptContract, startDelivery, rerouteDelivery). CallAsync is behind
-    /// AllowsLiveFunctions, which stays false (LIVE_HOLD).
+    /// ClientCommandAuthorization.AllowsDispatch, closed while ClientLaunchSwitches.LiveCommands is off (LIVE_HOLD).
     /// </summary>
     public static class ClientFunctionsCommandInvoker
     {
@@ -45,9 +45,11 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !FirebaseClient.SdkAppReady)
+            if (!ClientCommandAuthorization.AllowsDispatch(
+                    callable,
+                    ClientJobsRuntime.Settings,
+                    FirebaseClient.Current,
+                    FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

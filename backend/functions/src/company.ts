@@ -14,7 +14,8 @@ export function companyIdForUid(uid: string): string {
   return `co_${createHash("sha256").update(uid, "utf8").digest("hex")}`;
 }
 
-/** Display text only: NFC, trim, collapse Unicode space separators; 2–64 code points. */
+/** A STORED name (read side): NFC, trim, collapse Unicode space separators; 2–64 code points. Existing companies keep
+ * their names, so reads keep this older, wider rule; new names go through validateNewCompanyName. */
 export function normalizeCompanyName(value: unknown): string {
   if (typeof value !== "string" || Buffer.byteLength(value, "utf8") > 512 ||
       /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(value) || /\p{Default_Ignorable_Code_Point}/u.test(value)) {
@@ -27,12 +28,56 @@ export function normalizeCompanyName(value: unknown): string {
   return name;
 }
 
+export const COMPANY_NAME_MIN = 3;
+export const COMPANY_NAME_MAX = 20;
+
+/**
+ * Blocked whole words (COMPANY_CONTRACT "Şirket adı kuralları" step 6), in the folded form of foldNameWord: lower case,
+ * dotless ı kept, ß as ss, accents kept. Deliberately short: slurs and the common swear words of tr/en/de. Words that are also
+ * ordinary words or names in another of the three languages are left out on purpose (e.g. "dick" is German for thick,
+ * "got"/"sık"/"pic"/"as"/"heil" are everyday words), so the filter never blocks a normal name.
+ */
+export const BLOCKED_NAME_WORDS: ReadonlySet<string> = new Set([
+  // tr
+  "amk", "aq", "amcık", "amcik", "orospu", "orosbu", "piç", "sik", "sikik", "sikiş", "sikis", "siktir", "sikerim",
+  "yarrak", "yarak", "göt", "götveren", "ibne", "kahpe", "pezevenk", "kaltak", "puşt", "oç",
+  // en
+  "fuck", "fucker", "fucking", "motherfucker", "shit", "bitch", "cunt", "pussy", "whore", "slut", "bastard", "asshole",
+  "nigger", "nigga", "faggot", "retard", "rape", "rapist", "nazi", "hitler",
+  // de
+  "scheisse", "scheiss", "fotze", "wichser", "hurensohn", "arschloch", "schlampe", "nutte", "missgeburt", "spast", "ficken", "fick",
+]);
+
+const LEET: Readonly<Record<string, string>> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
+
+/** One word as the filter compares it: İ and I to i (ı stays ı), lower case, ß to ss, simple leet digits to letters. */
+export function foldNameWord(word: string): string {
+  return word.replace(/[İI]/g, "i").toLowerCase().normalize("NFC").replace(/ß/g, "ss").replace(/[013457]/g, d => LEET[d]!);
+}
+
+/**
+ * A NEW company name (createCompany only; COMPANY_CONTRACT "Şirket adı kuralları"). Steps in order, the first failing one
+ * decides the code: not a string; over 512 bytes; NFC + every run of space separators to one ASCII space + trim; only
+ * letters, decimal digits and spaces; 3–20 code points; no blocked whole word. Returns the stored form (case kept).
+ */
+export function validateNewCompanyName(value: unknown): string {
+  if (typeof value !== "string") throw new CommandError("INVALID_ARGUMENT");
+  if (Buffer.byteLength(value, "utf8") > 512) throw new CommandError("COMPANY_NAME_TOO_LONG");
+  const name = value.normalize("NFC").replace(/\p{Zs}+/gu, " ").trim();
+  if (!/^[\p{L}\p{Nd} ]*$/u.test(name)) throw new CommandError("COMPANY_NAME_INVALID_CHARACTERS");
+  const length = [...name].length;
+  if (length < COMPANY_NAME_MIN) throw new CommandError("COMPANY_NAME_TOO_SHORT");
+  if (length > COMPANY_NAME_MAX) throw new CommandError("COMPANY_NAME_TOO_LONG");
+  if (name.split(" ").some(word => BLOCKED_NAME_WORDS.has(foldNameWord(word)))) throw new CommandError("COMPANY_NAME_BLOCKED");
+  return name;
+}
+
 export function validateCompanyPayload(payload: unknown): { name: string } {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload) ||
       Object.keys(payload).length !== 1 || !("name" in payload)) {
     throw new CommandError("INVALID_ARGUMENT");
   }
-  return { name: normalizeCompanyName(payload.name) };
+  return { name: validateNewCompanyName(payload.name) };
 }
 
 function hasMigrationMarker(data: DocumentData): boolean {
@@ -121,6 +166,8 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
     const company = state.companyData;
     return { protocolVersion: 1, serverTime: new Date(now).toISOString(), result: company ? {
       hasCompany: true, companyId: state.companyId, name: company.name as string,
+      // COMPANY_CONTRACT foundedAt: the stored server timestamp (readFoundation enforces Timestamp), never a client clock.
+      foundedAt: (company.createdAt as Timestamp).toDate().toISOString(),
       schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy, ...(companyScore ? { companyScore } : {}),
     } : { hasCompany: false } };
   } catch (error) {

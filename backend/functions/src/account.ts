@@ -5,6 +5,7 @@ import { CommandError, unexpectedCommandError } from "./commands";
 import { companyIdForUid } from "./company";
 import { requireUid } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
+import { pushTokenIdsOf } from "./pushTokens";
 
 /** ACCOUNT_CONTRACT: the exact confirmation word the request must carry (guards against an accidental call). */
 export const DELETE_CONFIRMATION = "DELETE_MY_ACCOUNT";
@@ -39,7 +40,8 @@ export function validateDeleteRequest(data: unknown): void {
 /** The documents a player owns, each deleted with all its subcollections. Fixed paths from the trusted UID only.
  * v2Companies/{co_sha256(uid)}: company, state (finance, progression, score), assets, contracts, deliveries, facility,
  *   staff, warehouses, dailyQuests, ledger, claims, settlementJournals, scoreLedger, scoreWeeks, bank, loans, …
- * v2Players/{uid}: identity, commands (receipts), rateLimits.
+ * v2Players/{uid}: identity, commands (receipts), rateLimits, push (the user's push token list).
+ * v2PushTokens/{tokenId} rows the list names are deleted first, in the "deleting" transaction (PUSH_TOKEN_CONTRACT §5).
  * users/{uid} and v2MigrationRecords/{uid}: the old game's record and its migration marker, if any.
  * Shared catalogs (v2WorldConfig, v2*Catalog, …) hold no player data and are not touched. */
 export function ownedDocumentPaths(uid: string): string[] {
@@ -59,7 +61,12 @@ export async function deleteMyAccountCommand(db: Firestore, auth: { uid: string 
   try {
     await db.runTransaction(async tx => {
       const player = await tx.get(playerRef);
+      // PUSH_TOKEN_CONTRACT §5: the device tokens this user still owns go with the account.
+      const devices = await tx.get(db.doc(`v2Players/${uid}/push/devices`));
+      const tokenRefs = pushTokenIdsOf(devices.exists ? devices.data() : undefined, false).map(id => db.collection("v2PushTokens").doc(id));
+      const tokens = await Promise.all(tokenRefs.map(ref => tx.get(ref)));
       if (player.exists) tx.update(playerRef, { identityStatus: DELETING_STATUS });
+      tokens.forEach((token, i) => { if (token.exists && token.data()?.uid === uid) tx.delete(tokenRefs[i]!); });
     });
     for (const path of ownedDocumentPaths(uid)) await db.recursiveDelete(db.doc(path));
   } catch (error) {

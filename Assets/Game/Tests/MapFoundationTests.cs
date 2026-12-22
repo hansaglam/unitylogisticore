@@ -426,8 +426,9 @@ namespace LogistiCore.Tests
             }
             finally
             {
-                if (scene.IsValid() && scene.isLoaded && SceneManager.sceneCount > 1)
-                    EditorSceneManager.CloseScene(scene, true);
+                // Closed even when it is the only scene left: a map left loaded stays the active scene for every
+                // later fixture (ShellTopBarTests.RegionChip_OpensTheMapWithOnePendingRegionMenuRequest).
+                TestScenes.Close(scene);
             }
         }
 

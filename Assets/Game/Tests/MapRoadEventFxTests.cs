@@ -425,5 +425,26 @@ namespace LogistiCore.Tests
             Assert.AreEqual(0, layer.Fx.ActiveParts(0));
             Assert.IsTrue(layer.VisibleAt(0));
         }
+
+        /// <summary>
+        /// After a script reload (the built flag starts over) the layer builds again: the loop parts made before it are
+        /// cleared with the icons, so no still flake or light stays on the map beside the new ones.
+        /// </summary>
+        [Test]
+        public void Rebuild_AfterAScriptReload_LeavesNoOldLoopParts()
+        {
+            Show(Event("ev-1", "e-16-10", MapRoadEventType.Snow, 40));
+            var layer = Layer(FacilityEffectsQuality.High);
+            Frame(layer, 0, 1f, 0.3f);
+            var children = layer.transform.childCount;
+            Assert.Greater(children, MapRoadEventLayer.MaxIcons, "the loop's parts are made");
+
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(MapRoadEventLayer).GetField("_built", flags).SetValue(layer, false);
+            typeof(MapRoadEventLayer).GetField("_dirty", flags).SetValue(layer, true);
+            Frame(layer, 0, 1f, 0.6f);
+            Assert.AreEqual(children, layer.transform.childCount, "one set of icons and loop parts");
+            Assert.IsTrue(layer.Fx.Moving);
+        }
     }
 }

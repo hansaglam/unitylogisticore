@@ -73,10 +73,14 @@ namespace LogistiCore.Tests
                 for (var i = 0; i < 24; i++)
                     rig.ZoomOut();
 
+                // Owner, 21 Dec: around Türkiye the farthest zoom is the play area's, not the world's.
                 var aspect = 844f / 390f;
                 var maxSize = MapFrames.MaximumOrthographicSize(aspect);
-                Assert.AreEqual(maxSize, rig.TargetOrthographicSize, 0.05f);
-                AssertView(rig.TargetCenter, rig.TargetOrthographicSize, aspect);
+                Assert.AreEqual(MapPlayArea.MaximumOrthographicSize(aspect), rig.TargetOrthographicSize, 0.0005f);
+                Assert.IsTrue(MapPlayArea.Contains(rig.TargetCenter, rig.TargetOrthographicSize, aspect, 0.0005f));
+                // The world checks (Cape Horn and Greenland in view, Antarctica out) are for the World scope below;
+                // the Türkiye zoom-out shows the play area, and with it the whole of Türkiye.
+                AssertSeesTurkey(rig.TargetCenter, rig.TargetOrthographicSize, aspect);
 
                 rig.ApplyImmediate(MapScope.World);
                 rig.PanScreenDelta(new Vector2(0f, 1000000f));
@@ -108,23 +112,29 @@ namespace LogistiCore.Tests
                 camera.aspect = aspect;
                 var rig = cameraObject.AddComponent<MapCameraRig>();
                 rig.FocusTurkey();
-                MapFrames.WorldPresentation(out var worldMin, out var worldMax);
-                MapCameraRig.FitCitiesInside(
-                    center,
-                    size,
+                // Owner, 21 Dec: the opening view is the whole of Türkiye with a little room, clear of the top chips
+                // and the tab bar, inside the play area (MapCameraRig.TurkeyOpening), not the old FitCitiesInside frame.
+                MapCameraRig.TurkeyOpening(
                     aspect,
                     Screen.width,
                     Screen.height,
                     Screen.safeArea,
-                    worldMin,
-                    worldMax,
+                    LogistiCore.UI.UiScale.Screen(Screen.height),
                     out var framedCenter,
                     out var framedSize);
                 Assert.AreEqual(framedCenter.x, rig.TargetCenter.x, 0.02f);
                 Assert.AreEqual(framedCenter.y, rig.TargetCenter.y, 0.02f);
                 Assert.AreEqual(framedSize, rig.TargetOrthographicSize, 0.02f);
-                Assert.GreaterOrEqual(rig.TargetOrthographicSize, size - 0.02f);
-                Assert.LessOrEqual(rig.TargetOrthographicSize, MapFrames.MaximumOrthographicSize(aspect) + 0.02f);
+                // Never closer than Türkiye's extent × OpeningMargin over the whole screen. (The old floor was the
+                // old frame, Türkiye × 1.28 over the whole screen. The new margin is kept inside the map the HUD
+                // leaves free, so it is farther than the old frame only where the HUD takes a large share of the
+                // screen, as on 844×390: MapOpeningViewTests.Opening_KeepsALittleRoomAndIsFartherThanTheOldFrame.
+                // Here the screen is the Editor's Game view, not 844×390.)
+                MapViewMath.Fit(min, max, aspect, MapPlayArea.OpeningMargin, out _, out var margin);
+                Assert.GreaterOrEqual(rig.TargetOrthographicSize, margin - 0.02f);
+                AssertSeesTurkey(rig.TargetCenter, rig.TargetOrthographicSize, aspect);
+                Assert.LessOrEqual(rig.TargetOrthographicSize, MapPlayArea.MaximumOrthographicSize(aspect) + 0.0005f);
+                Assert.IsTrue(MapPlayArea.Contains(rig.TargetCenter, rig.TargetOrthographicSize, aspect, 0.0005f));
                 Assert.AreEqual(size * 0.46f, MapFrames.MinimumOrthographicSize(aspect), 0.0001f);
             }
             finally
@@ -213,6 +223,12 @@ namespace LogistiCore.Tests
             Assert.IsTrue(MapProjection.TryUnproject(new Vector2(center.x, center.y - size), out var bottom, out _));
             Assert.Greater(bottom, -63d);
             Assert.Less(bottom, CapeHornLatitude);
+        }
+
+        static void AssertSeesTurkey(Vector2 center, float size, float aspect)
+        {
+            Assert.IsTrue(Sees(center, size, aspect, MapFrames.TurkeyMinLatitude, MapFrames.TurkeyMinLongitude), "Türkiye's south-west corner");
+            Assert.IsTrue(Sees(center, size, aspect, MapFrames.TurkeyMaxLatitude, MapFrames.TurkeyMaxLongitude), "Türkiye's north-east corner");
         }
 
         static void ExpectOneCluster(int width, int height)

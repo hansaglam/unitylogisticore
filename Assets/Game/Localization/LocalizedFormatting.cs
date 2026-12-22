@@ -230,6 +230,20 @@ namespace LogistiCore.Localization
         }
 
         /// <summary>
+        /// The calendar date of a backend UTC instant in Türkiye (<see cref="GameUtcOffset"/>), in the language's short
+        /// date pattern, date only (e.g. "21.12.2026" in tr and de, "12/21/2026" in en). An instant after 21:00 UTC is the next
+        /// day in Türkiye. The device time zone is never used.
+        /// </summary>
+        public static string GameDate(DateTime utc, CultureInfo culture)
+        {
+            if (culture == null)
+                throw new ArgumentNullException(nameof(culture));
+
+            var instant = new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc));
+            return instant.ToOffset(GameUtcOffset).ToString("d", culture);
+        }
+
+        /// <summary>
         /// Formats the offset's own clock time. It does not convert to the device time zone.
         /// </summary>
         public static string DateAndTime(DateTimeOffset value, CultureInfo culture)

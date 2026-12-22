@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "Deine Firma startet in Ankara. Auftr\xE4ge kommen aus St\xE4dten in der ganzen T\xFCrkei."
+    m_Localized: "Dein Hauptsitz ist {0}. Auftr\xE4ge starten an deinem Hauptsitz und gehen in offene St\xE4dte. Mit jeder neuen Stadt werden deine Auftr\xE4ge vielf\xE4ltiger."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -1904,6 +1904,230 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15863058044719105
     m_Localized: "Angebote werden geladen\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000000
+    m_Localized: "Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Localized: Hauptsitz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Localized: "Gegr\xFCndet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Localized: Firmendaten konnten nicht geladen werden.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "W\xE4hle deinen Hauptsitz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Wird einmal gew\xE4hlt. Deine Anlage zieht hierher, die n\xE4chsten St\xE4dte \xF6ffnen kostenlos."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "Stadt suchen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "Keine Stadt gefunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "W\xE4hle eine Stadt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "{0} als Hauptsitz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} als Hauptsitz?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "Diese Wahl ist endg\xFCltig. Deine Anlage, Rampen und Mitarbeiter ziehen nach {0}."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Best\xE4tigen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Wird gespeichert\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Hauptsitz nicht gespeichert. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "Keine Verbindung zum Spielserver. Versuche es sp\xE4ter erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Dein Hauptsitz: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} und {1} sind jetzt kostenlos ge\xF6ffnet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Deine Anlage ist jetzt hier."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Weiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Gesperrt \xB7 Stufe {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Schalte die Stadt frei, um hier Auftr\xE4ge zu nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "Freischalten \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "{0} freischalten?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "{0} werden von deinem Guthaben bezahlt. Danach kannst du Auftr\xE4ge von und nach dieser Stadt nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "Erste Lieferung hierher: +{0} Bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "Freischalten"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Zur\xFCck"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "Wird freigeschaltet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} ist frei!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "Du kannst jetzt Auftr\xE4ge von und nach {0} nehmen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Super"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Erreiche Stufe {0}, um diese Stadt freizuschalten."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Noch nicht genug LGC f\xFCr diese Stadt."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "Die Stadt wurde nicht freigeschaltet. Versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "Neue-Stadt-Bonus: +{0} \xB7 nur bei der ersten Lieferung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "Ab Stufe {0} freischaltbar"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000039
+    m_Localized: "+{0} Bonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000040
+    m_Localized: "Kostenlos dazu: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Schalte diese Stadt frei, um hier Auftr\xE4ge anzunehmen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000042
+    m_Localized: "+{0} Bonus bei erster Lieferung"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000043
+    m_Localized: "Gib deinem Unternehmen einen Namen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Localized: "Er steht auf deiner Firmenkarte und l\xE4sst sich sp\xE4ter nicht \xE4ndern."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Localized: "Firmenname"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Localized: "Stern Logistik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Localized: "Weiter"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Localized: "Dein Unternehmen wird eingerichtet\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Localized: "Dein Unternehmen wird eingerichtet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Localized: "Die Einrichtung ist nicht fertig geworden. Pr\xFCfe deine Verbindung und versuche es erneut."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Localized: "Erneut versuchen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Localized: "Der Name braucht mindestens {0} Zeichen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Localized: "Der Name darf h\xF6chstens {0} Zeichen haben."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Localized: "Nur Buchstaben, Ziffern und Leerzeichen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Localized: "Dieser Name kann nicht verwendet werden."
     m_Metadata:
       m_Items: []
   - m_Id: 16604330015494144

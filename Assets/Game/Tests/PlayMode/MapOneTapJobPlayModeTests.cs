@@ -87,15 +87,10 @@ namespace LogistiCore.Tests
             Assert.IsTrue(jobs.RouteCard.Visible, "route, truck & driver and depart show");
             AssertPose(pose, camera, "opening");
 
-            // The detail's own × at 1920×1080; fb14 (owner decision): on a short viewport the detail's × is hidden and
-            // the panel's × right above is the one close (a job opened from the city returns to the city panel), so
-            // press that one.
-            var close = jobs.DetailCloseButton != null && jobs.DetailCloseButton.gameObject.activeInHierarchy
-                ? jobs.DetailCloseButton
-                : jobs.DetailCompact
-                    ? shell.Management.CloseButton
-                    : jobs.BackButton;
-            Click(close);
+            // Owner request (21 Dec, the Fleet pattern; fb14 had it on a short viewport only): the detail has no × of its
+            // own on any screen; the panel's × is the one close (a job opened from the city returns to the city panel).
+            Assert.IsFalse(jobs.DetailCloseVisible, "one close: the panel's");
+            Click(shell.Management.CloseButton);
             yield return Settle(10);
             Assert.IsFalse(shell.ManagementOpen, "the big screen closed");
             Assert.AreEqual(MapCommandShell.PanelState.City, shell.State, "back at the city panel");

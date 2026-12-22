@@ -9,9 +9,9 @@ namespace LogistiCore.Backend
 {
     /// <summary>
     /// Firebase Functions adapters for the facility callables, following <see cref="ClientFunctionsReadInvoker"/>
-    /// and <see cref="ClientFunctionsCommandInvoker"/>. Reads run only against the approved local emulator.
-    /// Commands stay behind <see cref="ClientCommandAuthorization.AllowsLiveFunctions"/>, which is still false,
-    /// so they fail with LIVE_HOLD until the owner opens live commands. Offline tests never call these; they
+    /// and <see cref="ClientFunctionsCommandInvoker"/>. Reads pass <see cref="ClientReadAuthorization.AllowsLiveReads(ClientEnvironmentSettings, ClientBackendStatus)"/> (approved local emulator, or Production with both launch switches on; off).
+    /// Commands stay behind <see cref="ClientCommandAuthorization.AllowsDispatch"/>, closed while
+    /// <see cref="ClientLaunchSwitches.LiveCommands"/> is off, so they fail with LIVE_HOLD until the owner opens live commands. Offline tests never call these; they
     /// inject fake invokers into the facility sessions instead.
     /// </summary>
     public static class ClientFacilityFunctionsInvoker
@@ -48,12 +48,12 @@ namespace LogistiCore.Backend
         }
 
         /// <summary>
-        /// True when a facility read could go out now: the approved local emulator is allowed, the SDK is ready and a
+        /// True when a facility read could go out now: live reads are allowed (ClientReadAuthorization), the SDK is ready and a
         /// user is signed in. The facility scene uses the local demo backend when this is false.
         /// </summary>
         public static bool SessionReady()
         {
-            return ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
+            return ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
                 && FirebaseClient.SdkAppReady
                 && HasSignedInUser();
         }
@@ -72,7 +72,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
+            if (!ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
                 || !FirebaseClient.SdkAppReady)
             {
                 failed(new InvalidOperationException("hold"));
@@ -97,9 +97,11 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !FirebaseClient.SdkAppReady)
+            if (!ClientCommandAuthorization.AllowsDispatch(
+                    callable,
+                    ClientJobsRuntime.Settings,
+                    FirebaseClient.Current,
+                    FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

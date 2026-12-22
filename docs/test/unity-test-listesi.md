@@ -1225,3 +1225,150 @@ Sahibin 6312d80 koşusundaki ui kırmızıları ve iki yeni istek (yalnız telef
 | FB15U.5 | 1920×1080, tr: Ankara | Değişmedi: görsel üstte tam genişlik, "Burada deponuz var", büyük başlık | `fix/fb15-kirmizi-ui` |
 | FB15U.6 | Emülatörlü (**LogistiCore → Dev → Emulator Auth Test**, LIVE_HOLD kapalı), 844×390 ve 932×430: Ankara (5 teklif), Kayseri ya da 2 teklifli şehir | Ankara'da "Deponuz var", depo olmayan şehirde "Deponuz yok", tek satır; ilk iki kart bütün | `fix/fb15-kirmizi-ui` + backend |
 | FB15U.7 | Tesis sahnesi, dil tr, kabul edilmiş soğuk iş yanaşınca | Kartta "Dondurulmuş gıda · Soğuk yük" ve "14,5 t" | `fix/fb15-kirmizi-ui` |
+
+### Unity koşusu: `feature/ui-gorsel-cila` (`cf1cce9`), 21 Aralık — dal: `integration/v2-isler`
+
+Ana klasörde, Unity 6000.3.23f1 (Mac), yönetici tarafından Unity MCP ile çalıştırıldı. Kod değiştirilmedi.
+
+| Adım | Sonuç |
+|---|---|
+| Derleme (yenileme sonrası) | 0 hata; 6 uyarı (4 eski, 2 yeni CS0414: `MapCommandShell._cityRight`, `MapFleetView._placed`) |
+| LogistiCore/Foundation/Setup | Hatasız |
+| LogistiCore/Map/Bake Türkiye Network | "Türkiye network is up to date" |
+| LogistiCore/Map/Setup World Map | Hatasız |
+| EditMode Run All | 1625 test: 1616 geçti, 0 kaldı, 9 atlandı (elle çalıştırılan canlı emulator testleri) |
+| PlayMode Run All | 28 test: 28 geçti, 0 kaldı |
+| Console | Yeni hata yok; yalnız beklenen "google-services.json / GoogleService-Info.plist bulunamadı" bilgisi |
+
+Arkadaşın notundaki bilinen 3 kırmızı (ProjectSettings hash'i, satır sonu, ülke adı bellek ölçümü) bu koşuda çıkmadı. Unity'siz kontroller: 4 assembly 0 hata, Unity mesaj kontrolü 0 bulgu, motorsuz testler 503/0; backend birim 336/336, emulator 188/188.
+
+### İ9 [i9-ortam]: istemci ortamı tek yerden — dal: `feat/i9-ortam-livehold`
+
+`ClientEnvironmentSettings.environment` tek seçim (Unconfigured / LocalEmulator / Development / Production). Yeni Production profili (proje, iOS/Android app id ve key) commit'li asset'te boş; yalnız gitignore'lu `LocalClientEnvironment` doldurur. Production, commit'li `ClientLaunchSwitches.ProductionApproved` (kapalı) ve eksiksiz profil olmadan reddedilir. Yeni salt okunur menü: **LogistiCore → Backend → Show Active Environment**. Ayrıntı: `docs/release/canli-ortam.md`. Unity'siz: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz 510/0 (5 yeni test motor ister).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9O.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientEnvironmentLaunchTests` (12) ve `ClientConnectionPolicyTests`, `FirebaseClientTests` yeşil | `feat/i9-ortam-livehold` |
+| İ9O.2 | **LogistiCore → Backend → Show Active Environment** (yerel emülatör asset'i varken) | Console: "Source: LocalClientEnvironment", "Environment: LocalEmulator", "Decision: ConnectToEmulator", "Local emulator values pass"; hiçbir değer yazılmaz ("set/empty") | `feat/i9-ortam-livehold` |
+| İ9O.3 | `LocalClientEnvironment` Inspector'ı | Yeni "Production" bölümü boş görünür; commit'li `ClientEnvironment` asset'i değişmez, `git status` temiz | `feat/i9-ortam-livehold` |
+| İ9O.4 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**) | Öncekiyle aynı: bağlanır, okur; komutlar LIVE_HOLD | `feat/i9-ortam-livehold` |
+
+### İ9 [i9-livehold]: LIVE_HOLD ortama bağlı — dal: `feat/i9-ortam-livehold`
+
+`ClientCommandAuthorization.AllowsLiveFunctions` artık sabit `false` değil: yalnız Production + eksiksiz profil + hazır `ConnectToProduction` bağlantısı + commit'li `ClientLaunchSwitches.LiveCommands` açıkken `true`. Anahtar kapalı, yani davranış aynı: her canlı komut `LIVE_HOLD`. Dört komut çağırıcısı (harita, tesis, günlük, hesap silme) tek kontrol `AllowsDispatch` kullanıyor; emülatör kapısı değişmedi. Ayrıntı: `docs/release/canli-ortam.md`. Unity'siz: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz 515/0 (başlangıçta geçen hiçbir test düşmedi; 3 yeni test motor ister).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9L.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientLiveHoldSwitchTests` (8) yeşil; mevcut LIVE_HOLD testleri (`LiveHoldMessageTests`, `ClientCommandSessionTests.LiveFunctionsInvoker_StaysHold`, `FacilityCommandFailuresTests`, `ClientDailyTests`, `AccountTests`, `MapJobsAcceptTests`) değişmeden yeşil | `feat/i9-ortam-livehold` |
+| İ9L.2 | Emülatörlü Play (**LogistiCore → Dev → Emulator Auth Test**): bir iş kabul et, günlük ödül al, tesiste inşa dene | Öncekiyle aynı: komutlar LIVE_HOLD mesajıyla düşer, okumalar çalışır | `feat/i9-ortam-livehold` |
+
+#### İ9 sürüm (ui). Sürüm 2.0.0 ve sürüm ayarları kontrol menüsü — dal: `feat/i9-surum-build`
+
+`ProjectSettings.asset` içinde yalnız `bundleVersion` `1.0` → `2.0.0` oldu. Android versionCode (1) ve iOS Build (0) bilerek yer tutucu kaldı; gerçek sayıları sahibi verir. Paket adı/bundle id değişmedi (`com.ethemsincar.logisticore`). Yeni salt okunur menü: **LogistiCore/Release/Check Release Settings** (ayrıntı `docs/release/build-ve-yayin.md` bölüm 4a).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9S.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (28 test), yeni kırmızı yok | `feat/i9-surum-build` |
+| İ9S.2 | Player Settings > Other Settings > Version | `2.0.0` (iOS ve Android) | `feat/i9-surum-build` |
+| İ9S.3 | **LogistiCore/Release/Check Release Settings** | Console'da tek sarı rapor: Version, Android application id, iOS bundle id OK; versionCode, iOS build, keystore, team id, splash, environment, iOS/Android ikon MISSING; iOS target device DECIDE. Şifre hiçbir yerde görünmez | `feat/i9-surum-build` |
+| İ9S.4 | Menüden sonra `git status` | `ProjectSettings/` değişmemiş (menü salt okunur) | `feat/i9-surum-build` |
+
+#### İ9 ikon (ui). Üç uygulama ikonu konsepti projede, seçim yapılmadı — dal: `feat/i9-surum-build`
+
+`tools/copy-app-icons.py` üç konsepti `Assets/Game/AppIcon/<A-Dock|B-Monogram|C-Crate>/` altına kopyaladı (iOS 1024, Android legacy 512; Android adaptive katmanları yalnız A'da). Player Settings'te ikon atanmadı. Yeni menü **LogistiCore/Release/Apply App Icon/A (Dock) | B (Monogram) | C (Crate)** yalnız sahibi çalıştırınca ve onaylayınca `ProjectSettings.asset` yazar (ayrıntı `docs/release/build-ve-yayin.md` bölüm 4b).
+
+| # | Adım | Beklenen | Dal |
+|---|---|---|---|
+| İ9I.1 | Unity açılınca Console | `Assets/Game/AppIcon` içe aktarılırken hata/uyarı yok; `.meta` dosyaları değişmiyor (`git status` temiz) | `feat/i9-surum-build` |
+| İ9I.2 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AppIconPlanTests` yeşil (6 test) | `feat/i9-surum-build` |
+| İ9I.3 | Project penceresinde `Assets/Game/AppIcon/A-Dock/ios-marketing-1024.png` | Inspector: Texture Type Default, Mip Maps kapalı, Compression None, Non-Power of 2 None | `feat/i9-surum-build` |
+| İ9I.4 | (Seçim yapıldığında) **LogistiCore/Release/Apply App Icon/<seçilen>** → Apply | Console'da iOS Application/Settings/Notifications/Spotlight/Marketing ve Android Legacy/Round/Adaptive satırları; Player Settings → iOS/Android → Icon alanları dolu. Android'de Adaptive'in arka planı arkada, işaret önde | `feat/i9-surum-build` |
+| İ9I.5 | Ardından **LogistiCore/Release/Check Release Settings** | iOS app icon ve Android app icon OK; `git diff ProjectSettings` yalnız ikon satırlarını gösterir, sahibi commit eder | `feat/i9-surum-build` |
+| İ9I.6 | Cancel ile çık | Hiçbir şey değişmez | `feat/i9-surum-build` |
+
+#### İ9 sürüm değerleri. Sahibin numaraları ve iPhone Only — dal: `feat/i9-surum-degerleri`
+
+Sahibin kararı (21 Aralık): iOS sürüm 2.0.0, build 1; Android versionCode 200 (son canlı kod 33); iPhone Only. `ProjectSettings.asset`'te yalnız üç satır değişti: `targetDevice: 0`, `buildNumber.iPhone: 1`, `AndroidBundleVersionCode: 200`. Kontrol artık iOS build'i Android versionCode'la karşılaştırmaz (iOS build her sürümde 1'den başlar). Bu satırlar İ9S.3'ün yerine geçer.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9V.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (30 test), yeni kırmızı yok | `feat/i9-surum-degerleri` |
+| İ9V.2 | Player Settings > iOS > Other Settings | Build `1`, Target Device **iPhone Only**; Android > Bundle Version Code `200`; Version `2.0.0` | `feat/i9-surum-degerleri` |
+| İ9V.3 | **LogistiCore/Release/Check Release Settings** | Sarı rapor `6 OK, 6 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore, Apple team id, splash logo, client environment, iOS app icon, Android app icon (ikonu sahibi sonra seçecek) | `feat/i9-surum-degerleri` |
+| İ9V.4 | Unity'yi açıp kapattıktan sonra `git diff ProjectSettings` | Fark yok (Unity değerleri yeniden yazmaz) | `feat/i9-surum-degerleri` |
+
+#### İ9 canlı proje ve Team ID. Sahibin kararları — dal: `feat/i9-proje-team`
+
+Sahibin kararı (21 Aralık): canlı proje `logisticore-53ab4`, bölge `us-central1`, Apple Team ID `BJ24XW4P9M`. `ProjectSettings.asset`'te yalnız `appleDeveloperTeamID` satırı değişti (`appleEnableAutomaticSigning`, `cloudProjectId`, `organizationId` aynı). Proje kimliği yalnız belgelerde karar olarak durur; yapılandırma, `ClientEnvironment.asset` ve C# kodu değişmedi. Bölge istemci sabiti ve backend varsayılanıyla aynı. Bu satırlar İ9V.3'ün yerine geçer.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9T.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ReleaseSettingsCheckTests` yeşil (30 test; `CommittedProjectSettings_HaveTheOwnersV2Numbers` Team ID'yi de denetler), yeni kırmızı yok | `feat/i9-proje-team` |
+| İ9T.2 | Player Settings > iOS > Other Settings > Signing Team ID | `BJ24XW4P9M`; Automatically Sign kapalı (değişmedi) | `feat/i9-proje-team` |
+| İ9T.3 | **LogistiCore/Release/Check Release Settings** | Sarı rapor `7 OK, 5 MISSING, 0 DECIDE`. MISSING yalnız: Android keystore, splash logo, client environment, iOS app icon, Android app icon | `feat/i9-proje-team` |
+| İ9T.4 | Unity'yi açıp kapattıktan sonra `git diff ProjectSettings` | Fark yok | `feat/i9-proje-team` |
+
+### İ9 backend: Firestore kuralları ve indeksler — dal: `feat/i9-kurallar-indeks`
+
+Unity'de kontrol edilecek bir şey yok (istemci kodu değişmedi). Backend: `npm run check` ve `npm run test:emulators` (yeni `firestoreRules` testleri). Deploy komutu ve geri dönüş: `docs/release/firestore-ve-hosting.md`.
+
+### İ9 backend: hesap silme web sayfası — dal: `feat/i9-kurallar-indeks`
+
+Unity'de kontrol edilecek bir şey yok. Sahip isterse `backend/hosting/public/hesap-silme/index.html` dosyasını tarayıcıda açıp üç dili okuyabilir (sayfa dış adrese istek yapmaz). Test: `npm run check` içinde `deletionPage.unit.test.mjs`.
+
+#### İ9 uygulama içi hesap silme, misafir dahil — dal: `feat/i9-misafir-silme`
+
+Sahibin kararı (21 Aralık): Ayarlar'ın en altında "Hesap" başlığı ve "Hesabı sil" düğmesi herkese görünür, misafir (anonim) dahil, `AccountFeatures.SignIn` kapalı olsa da. Başlık Ses sütununda Oyun rehberi hizasında; düğme Efekt kalitesi hizasında. Düğme ortak düğme setinin geri alınamaz ikincil düğmesidir (`UiButtons.Secondary(..., true)`, paletin uyarı rengi `MapHudPalette.Warn`; palette ayrı bir kırmızı yok). "Giriş yap / Çıkış yap" satırı İ7'deki gibi yalnız ayar açıkken görünür; o zaman aynı hizayı paylaşırlar (solda giriş, sağda silme). Kartın boyu değişmedi, hiçbir satır küçülmedi. Onay penceresinde "Bu işlem geri alınamaz." metni ve altında uyarı renginde misafir satırı var. SİL yazarak onay, bir dokunuş = bir çağrı ve otomatik yeniden denemenin olmaması aynı kaldı. Canlı komutlar kapalıyken çağrı LIVE_HOLD ile reddedilir; pencere "Silme tamamlanmadı. Tekrar dene." der. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 551/0 (yeni 14 test vakası motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İ9M.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AccountTests` yeşil: yeni `AccountSection_*` (11 vaka) ve `DeleteDialog_SaysItCannotBeUndone_AndWarnsGuests` (3 dil), güncellenen 4 İ7 testi; yeni kırmızı yok | `feat/i9-misafir-silme` |
+| İ9M.2 | Play, haritada dişli → Ayarlar (Game view 844×390 ve 1920×1080) | Sağ sütunun altında "Hesap" başlığı, altında pembe çizgili/yazılı "Hesabı sil" düğmesi. Kesilmiş metin yok; Dil, Ses ve diğer satırlar eskisiyle aynı yerde ve boyda | `feat/i9-misafir-silme` |
+| İ9M.3 | Dili English ve Deutsch yap | Başlık "Account" / "Konto", düğme "Delete account" / "Konto löschen"; yazı düğmeye sığar | `feat/i9-misafir-silme` |
+| İ9M.4 | "Hesabı sil"e dokun | Onay penceresi: "Bu işlem geri alınamaz." metni, uyarı renginde "Misafir olarak oynuyorsan bu cihazdaki ilerlemen de silinir.", "Onaylamak için SİL yaz"; "Kalıcı olarak sil" SİL yazılana kadar kapalı | `feat/i9-misafir-silme` |
+| İ9M.5 | SİL yaz, "Kalıcı olarak sil"e bir kez dokun | "Silme tamamlanmadı. Tekrar dene." (LIVE_HOLD; oyundan çağrı çıkmaz). Kendiliğinden tekrar denemez; ikinci dokunuş yeni bir deneme | `feat/i9-misafir-silme` |
+| İ9M.6 | (İsteğe bağlı) **LogistiCore → Dev → Account Emulator Test** ile ayar açıkken Ayarlar | "Giriş yap" solda, "Hesabı sil" sağda, aynı hizada; ikisi de sığar | `feat/i9-misafir-silme` |
+
+#### Şirket kartı XP eşiği ve kuruluş tarihi — dal: `feat/xp-esik-kurulus`
+
+Sahibin kararı (21 Aralık): Şirket kartında XP çubuğu ve "Kuruluş" dolsun. `getMyEconomyState` artık `levelFloorXp` ve `nextLevelXp` (son seviyede `null`) gönderir; değerler şirketin config'indeki `thresholds` eğrisinden gelir. `getMyCompanyState` `foundedAt` gönderir; kaynak şirket belgesinde zaten saklanan `createdAt` sunucu zaman damgasıdır. Çubuk `(xp - taban) / (sonraki - taban)` kadar dolar, son seviyede tam doludur. Kuruluş Türkiye saatine göre yalnız tarih olarak görünür, ham ISO görünmez. Alanları göndermeyen eski backend'de çubuk boş kalır, Kuruluş "—" yazar. Kart düzeni c21851b ile aynıdır. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 608/0 (yeni 2 kart testi motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| XPK.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `CompanyLevelBandTests` (6) ve `CompanyCardTests` yeşil; yeni `ReadBandAndFoundedAt_FillTheXpBarAndFounded` ve `FoundedAt_FollowsTheLanguage` dahil; yeni kırmızı yok | `feat/xp-esik-kurulus` |
+| XPK.2 | Emülatörü bu dalın backend'iyle başlat, dev oyuncuyla Play → Şirket sekmesi (844×390 ve 1920×1080) | XP çubuğu seviye içindeki ilerleme kadar dolu; "Kuruluş" altında şirketin kurulduğu gün (ör. 21.12.2026). Kesilmiş metin yok | `feat/xp-esik-kurulus` |
+| XPK.3 | Dili English ve Deutsch yap | Tarih dilin kısa tarih biçiminde (en: 12/21/2026); çubuk değişmez | `feat/xp-esik-kurulus` |
+| XPK.4 | Emülatörsüz Play → Şirket sekmesi | Demo: çubuk boş, Kuruluş "—" (eskisi gibi) | `feat/xp-esik-kurulus` |
+
+#### Ş8 şehir açma istemci okuma modeli ve komutları — dal: `feat/sehir-acma-s8`
+
+Görünen bir değişiklik yok; Ş9–Ş11 ekranları bunu okuyacak. İstemci `getMyCityState`'i girişte okur (merkez, açık şehirler, kapalı şehrin fiyatı ve seviye şartı) ve `MapCityStore`'da tutar. Okuma merkez vermezse (giriş yok, okuma gelmedi, oyuncu henüz seçmedi) ev şehri Ankara sayılır. `selectHeadquarters` ve `unlockCity` yalnız şehir id'si gönderir; yalnız güvenilir okumada çıkar (demo veya fixture'da çıkmaz); canlı komutlar kapalıyken LIVE_HOLD ile reddedilir; bir dokunuş bir çağrıdır, kendiliğinden tekrar denenmez. Backend kabul ederse istemci şehri kendisi açmaz, durumu yeniden okur. Sözleşmede §7'nin alan adları (`cities`, `currency`, `scale`) sabitlendi; backend Ş3/Ş4 bunlara göre yazılmalı. Unity'siz kontroller: 4 assembly 0 hata, mesaj kontrolü 0, motorsuz harness 618/0 (yeni 13 testin 10'u geçti, 3'ü motor ister).
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| Ş8.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `ClientCityTests` (13) yeşil; özellikle motor isteyen `Session_CommandIsOneIntentAndLiveHoldIsNeverRetried`, `FunctionsInvoker_HoldsCommandsWhileLiveCommandsAreOff`, `Commands_GoOutOnlyOnATrustedStateOncePerTapAndReadAgain`; yeni kırmızı yok | `feat/sehir-acma-s8` |
+| Ş8.2 | Play (emülatörsüz ve emülatörle) | Harita, İşler, Şirket eskisi gibi; Console'da yeni hata yok (backend `getMyCityState` henüz yoksa okuma sessizce hata durumunda kalır; girişte bir kez okunur, yeniden okuma Ş10 ekranlarıyla bağlanır) | `feat/sehir-acma-s8` |
+
+#### Misafir anonim oturum (sahip kararları 22 Aralık) — dal: `feature/misafir-anonim`
+
+"Misafir olarak devam et" anonim Firebase oturumu açar; `createCompany` ve `selectHeadquarters` yalnız yerel emülatörde gönderilir; sonraki Apple/Google girişi misafire bağlanır. Yepyeni misafirde merkez ekranı henüz açılmaz (şirket adı ve ekonomi kurulumu için sahip kararı bekleniyor, `docs/release/giris.md` "Açık (22 Aralık)").
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| MA.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | `AccountGuestSessionTests`, `AccountGuestLinkTests`, `ClientEmulatorFirstRunCommandsPureTests`, `ClientEmulatorFirstRunCommandsTests` (3), `AccountFirstRunTests` (yeni: `Welcome_AGuestWithoutABackendStillPlaysOn`, `Guest_LaterSignsInFromSettings_TheProviderTapReachesTheAuthenticator`) yeşil | `feature/misafir-anonim` |
+| MA.2 | Emülatörle, yeni kurulum (PlayerPrefs ve Auth emülatörü temiz): Play → hoş geldin → **Misafir olarak devam et** | Düğme kısa süre meşgul, ekran kapanır. Auth emülatöründe yeni bir **anonim** kullanıcı (arayüz kapalı; terminalde `curl -s -H 'Authorization: Bearer owner' -X POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-logisticore-local/accounts:query -H 'Content-Type: application/json' -d '{}'` sayıyı ve sağlayıcısız kullanıcıyı gösterir); Functions emülatör günlüğünde okumalar artık kimlikli (auth MISSING yok) | `feature/misafir-anonim` |
+| MA.3 | MA.2'den sonra Stop/Play | Hoş geldin bir daha çıkmaz; Auth emülatöründe ikinci anonim kullanıcı açılmaz | `feature/misafir-anonim` |
+| MA.4 | Emülatörsüz Play → Misafir olarak devam et | Ekran eskisi gibi kapanır, demo oynanır; Console'da yeni hata yok | `feature/misafir-anonim` |
+
+#### İlk kurulum ve şirket adı (sahip kararları 22 Aralık, ikinci tur) — dal: `feature/ilk-kurulum`
+
+Giriş/misafir → şirket yoksa şirket adı ekranı → `createCompany` → ekonomi → başlangıç filosu ve tesisi → merkez seçimi → rehber. Şirketi olan ad ekranını görmez. Açılışta rehber artık hoş geldinden önce açılmaz.
+
+| # | Ne yapılır | Beklenen | Dal |
+| --- | --- | --- | --- |
+| İK.1 | **LogistiCore/Foundation/Run Edit Mode Tests** | Yeşil: `MapCompanySetupTests` (12), `ClientCompanySetupPureTests` (6), `ClientCompanySetupSessionTests` (5), `ClientEmulatorFirstRunCommandsTests`, `CompanyNamePureTests`, `CompanyNamePanelTests` (844×390 ve 1920×1080 dahil), `AppFirstRunStartupTests` (5), `AppFirstRunCompanyTests` (6), `AppTutorialTests.AnyOpen_FollowsTheGuideOnEveryScreen`, `CompanyCardTests.CreatedCompanyName_ShowsAsTheBackendStoredIt` (2) | `feature/ilk-kurulum` |
+| İK.2 | Emülatörle (backend `feature/sirket-adi` ile), yeni kurulum (PlayerPrefs ve Auth emülatörü temiz): Play → hoş geldin → **Misafir olarak devam et** | Hoş geldinden önce rehber açılmaz. Sonra şirket adı kartı açılır, alanda "Star Logistics" (tr: "Yıldız Lojistik"). **Devam** → kart "Şirketin kuruluyor…" der, Functions günlüğünde sırayla `createCompany`, `initializeCompanyEconomy`, `provisionCompanyStarterFleet`, `provisionCompanyStarterFacility` birer kez; kart kapanır, merkez seçimi açılır; seçimden sonra rehber | `feature/ilk-kurulum` |
+| İK.3 | İK.2'de **Devam**'dan önce alana `Ab` yaz | "Ad en az 3 karakter olmalı." (en: "The name needs at least 3 characters."); yazı alanda kalır; düzeltip Devam → şirket kurulur. `Ab@c` → "Yalnız harf, rakam ve boşluk."; 21+ karakter → "Ad en fazla 20 karakter olabilir." | `feature/ilk-kurulum` |
+| İK.4 | İK.2'den sonra Stop/Play | Ad ekranı çıkmaz (şirket var); merkez seçildiyse hiçbir ilk kurulum ekranı çıkmaz; Functions günlüğünde yalnız okumalar, yeni komut yok. Şirket sekmesinde ad görünür | `feature/ilk-kurulum` |
+| İK.5 | Emülatörsüz Play | Ad ekranı çıkmaz, demo eskisi gibi; rehber hemen gelir (Firebase "Offline": bekleme yok); Console'da yeni hata yok | `feature/ilk-kurulum` |
+| İK.6 | Yeni şirkette İşler sekmesi | Teklif yoksa boş: teklifleri `npm run seed:emulator-offers` (onaylı test kullanıcısı) üretir; istemci `generateCompanyContractOffers` göndermez | `feature/ilk-kurulum` |

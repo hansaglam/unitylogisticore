@@ -11,7 +11,20 @@ namespace LogistiCore.UI
     internal static class OverlayWidgets
     {
         public static readonly Color Dim = new Color(0.005f, 0.012f, 0.022f, 0.72f);
+
+        /// <summary>
+        /// İ9 (owner, 21 Dec): the background behind a full-screen panel or dialog is dark and opaque, so the map and
+        /// its city names never show through. It is the palette's screen ground (<see cref="MapHudPalette.Ground"/>,
+        /// alpha 1), not a new colour. The first-run guide keeps <see cref="Dim"/>: it must show the tab it points at.
+        /// </summary>
+        public static readonly Color PanelBackdrop = MapHudPalette.Ground;
         public static readonly Color Clear = new Color(0f, 0f, 0f, 0f);
+
+        /// <summary>
+        /// A panel or dialog card's fill: the panel glass colour made opaque (owner's rule: panels are opaque), so no
+        /// map label, marker or event icon shows through it (as Settings' card).
+        /// </summary>
+        public static readonly Color OpaqueCard = new Color(MapHudPalette.Glass.r, MapHudPalette.Glass.g, MapHudPalette.Glass.b, 1f);
 
         public static RectTransform Node(Transform parent, string name)
         {

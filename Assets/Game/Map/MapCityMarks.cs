@@ -13,7 +13,13 @@ namespace LogistiCore.Map
         Jobs = 1,
 
         /// <summary>The player's warehouse is here: a small diamond with a soft halo.</summary>
-        Warehouse = 2
+        Warehouse = 2,
+
+        /// <summary>
+        /// Ş10: the backend's city state says this city is not open for the player yet: the smallest, faintest dot.
+        /// Its panel shows the price, the level and "Unlock".
+        /// </summary>
+        Locked = 3
     }
 
     /// <summary>
@@ -28,9 +34,42 @@ namespace LogistiCore.Map
         public const float QuietPoints = 6f;
         public const float JobsPoints = 8.5f;
         public const float WarehousePoints = 12f;
+        public const float LockedPoints = 5f;
+
+        /// <summary>
+        /// Owner decision (akış 8): a locked city carries a small lock (Material Symbols "lock") over its faint dot;
+        /// its name stays. Across, in design points, and its ink.
+        /// </summary>
+        public const float LockPoints = 9f;
+
+        public static readonly Color LockInk = new Color(0.72f, 0.80f, 0.86f, 0.9f);
+
+        /// <summary>How far the mark reaches from the city's centre, across: the dot, or the lock over a locked dot.</summary>
+        public static float ReachPoints(MapCityMark mark)
+        {
+            return mark == MapCityMark.Locked ? Mathf.Max(LockedPoints, LockPoints) : Points(mark);
+        }
 
         /// <summary>The warehouse mark's soft halo, across.</summary>
         public const float HaloPoints = 34f;
+
+        /// <summary>
+        /// Akış 7: a city the headquarters screen previews (one of the chosen city's two free neighbours, from the
+        /// backend's read): a jobs-sized cyan dot with a soft cyan halo, so both stand out before Confirm.
+        /// </summary>
+        public const float PreviewPoints = 10f;
+
+        public static readonly Color Preview = MapHudPalette.Cyan;
+
+        public static Color PreviewHaloColor
+        {
+            get
+            {
+                var color = MapHudPalette.Cyan;
+                color.a = HaloAlpha;
+                return color;
+            }
+        }
 
         /// <summary>The selected city's two rings, across, and their line widths.</summary>
         public const float InnerRingPoints = 17f;
@@ -63,6 +102,8 @@ namespace LogistiCore.Map
         /// the primary button" (owner's decision, 17 December; art guide section 2).
         /// </summary>
         public static readonly Color Warehouse = MapHudPalette.Amber;
+        /// <summary>A locked city: the quiet dot's colour at under half its strength.</summary>
+        public static readonly Color Locked = new Color(0.56f, 0.67f, 0.76f, 0.38f);
         public static readonly Color Ring = MapHudPalette.Cyan;
         public const float InnerRingAlpha = 1f;
         public const float OuterRingAlpha = 0.55f;
@@ -93,6 +134,8 @@ namespace LogistiCore.Map
                     return WarehousePoints;
                 case MapCityMark.Jobs:
                     return JobsPoints;
+                case MapCityMark.Locked:
+                    return LockedPoints;
                 default:
                     return QuietPoints;
             }
@@ -106,6 +149,8 @@ namespace LogistiCore.Map
                     return Warehouse;
                 case MapCityMark.Jobs:
                     return Jobs;
+                case MapCityMark.Locked:
+                    return Locked;
                 default:
                     return Quiet;
             }
@@ -128,9 +173,21 @@ namespace LogistiCore.Map
         /// </summary>
         public static MapCityMark Of(bool warehouse, bool jobs)
         {
+            return Of(warehouse, jobs, false);
+        }
+
+        /// <summary>
+        /// The mark with the city state (Ş10): the warehouse and open jobs still win (an older offer may leave a city
+        /// that is not open), then a locked city, then quiet. <paramref name="locked"/> is true only when the city
+        /// read has arrived and says the city is not open.
+        /// </summary>
+        public static MapCityMark Of(bool warehouse, bool jobs, bool locked)
+        {
             if (warehouse)
                 return MapCityMark.Warehouse;
-            return jobs ? MapCityMark.Jobs : MapCityMark.Quiet;
+            if (jobs)
+                return MapCityMark.Jobs;
+            return locked ? MapCityMark.Locked : MapCityMark.Quiet;
         }
 
         /// <summary>Screen pixels around a dot that count as a tap on its city.</summary>

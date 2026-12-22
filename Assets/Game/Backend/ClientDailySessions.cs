@@ -222,9 +222,9 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
-    /// Firebase Functions adapters for the daily callables. The read runs only against the approved local
-    /// emulator. The claims stay behind <see cref="ClientCommandAuthorization.AllowsLiveFunctions"/>, which is
-    /// still false, so they fail with LIVE_HOLD until the owner opens live commands.
+    /// Firebase Functions adapters for the daily callables. The read passes ClientReadAuthorization.AllowsLiveReads (approved local
+    /// emulator, or Production with both launch switches on; off). The claims stay behind <see cref="ClientCommandAuthorization.AllowsDispatch"/>, closed while
+    /// <see cref="ClientLaunchSwitches.LiveCommands"/> is off, so they fail with LIVE_HOLD until the owner opens live commands.
     /// </summary>
     public static class ClientDailyFunctionsInvoker
     {
@@ -254,7 +254,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
+            if (!ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
                 || !FirebaseClient.SdkAppReady)
             {
                 failed(new InvalidOperationException("hold"));
@@ -279,9 +279,10 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, FirebaseClient.Current)
-                || !FirebaseClient.SdkAppReady)
+            if (!ClientCommandAuthorization.AllowsDispatch(
+                    ClientJobsRuntime.Settings,
+                    FirebaseClient.Current,
+                    FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

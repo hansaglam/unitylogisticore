@@ -30,7 +30,7 @@ test('settlement-v2: pinned costs, real atomic net claims and legacy compatibili
   for(const [path,data] of [[`v2WorldConfig/${version}`,f.economy],[`v2LogisticsCatalog/${version}`,f.logistics]])await own(path).set(data);
   await configRef.set(f.config);await rulesRef.set(f.rules);if(!options.legacy)await costRef.set(f.costCatalog);
   own(`v2Players/${uid}`);own(root);const receipt=key=>own(`v2Players/${uid}/commands/${key}`);
-  await initializeIdentity(db,auth,{protocolVersion:1});receipt('create');await createCompanyCommand(db,auth,request('create',{name:'Synthetic Net Settlement'}));
+  await initializeIdentity(db,auth,{protocolVersion:1});receipt('create');await createCompanyCommand(db,auth,request('create',{name:'Synthetic Net Settle'}));
   receipt('init');const initialized=await runEconomyCommand(db,auth,request('init'),{kind:'initialize',id:version});
   own(`${root}/ledger/${initialized.result.operationId}`);own(`${root}/claims/initialization`);
   const finance=own(`${root}/state/finance`),progression=own(`${root}/state/progression`),truck=own(`${root}/assets/starter_truck`),driver=own(`${root}/assets/starter_driver`);

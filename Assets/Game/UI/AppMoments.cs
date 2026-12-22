@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using LogistiCore.Backend;
 using LogistiCore.Facility;
+using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,7 +11,11 @@ namespace LogistiCore.UI
     /// <summary>
     /// Rides on every screen's bottom tab bar and opens the screen-wide moments lazily, without adding widgets
     /// until they are needed:
-    /// - the first-run guide (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
+    /// - the first run on the world map, in the owner's order (<see cref="AppFirstRun"/>): the welcome, the company
+    ///   name screen (<see cref="CompanyNamePanel"/>, only without a company; <see cref="MapCompanySetup"/> runs first
+    ///   setup and is pumped here), the headquarters screen
+    ///   (<see cref="MapHeadquartersPanel"/>, Ş9) while the backend's city state has none, then the first-run guide
+    ///   (<see cref="AppTutorial"/>) the first time the world map is shown on this device;
     /// - a level-up popup (<see cref="RewardOverlay"/>) when a trusted getMyEconomyState read in this scene shows
     ///   the same company at a higher level than the previous read (the first read is only a baseline, so
     ///   opening a screen never celebrates an old level). Claims that already showed the level are not repeated;
@@ -30,6 +36,12 @@ namespace LogistiCore.UI
 
         AppTabBar _bar;
         bool _guideChecked;
+        float _held;
+        float _welcomeHeld;
+        float _setupHeld;
+        float _signInHeld;
+        AppTutorial _tutorial;
+        IAccountAuthenticator _welcomeAuth;
         readonly List<Button> _buttons = new List<Button>(64);
         float _sweep;
         FacilityEffectsSettings _effects;
@@ -121,22 +133,182 @@ namespace LogistiCore.UI
             _sweep += Time.unscaledDeltaTime;
             if (_sweep >= PressSweepSeconds)
                 SweepButtons();
-            CheckGuide();
+            CheckFirstRun();
+            CheckNotifications();
             WatchLevel(MapCompanyStore.HasTrusted, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.CompanyId : null, MapCompanyStore.HasTrusted ? MapCompanyStore.Economy.Level : 0);
         }
 
-        void CheckGuide()
+        /// <summary>
+        /// One look at the first run (<see cref="AppFirstRun"/>), every frame on the world map: integer and bool reads,
+        /// no allocation once the screens exist. The city read's slow retry is pumped here too (Ş8: nothing else asks
+        /// for it before the city screens).
+        /// </summary>
+        void CheckFirstRun()
         {
-            if (_guideChecked || _bar == null)
+            if (_bar == null || _bar.Active != AppTab.WorldMap)
+            {
+                MapGestures.FirstRunHoldsTaps = false;
                 return;
+            }
 
-            _guideChecked = true;
-            if (!AppTutorial.AutoOpenEnabled || _bar.Active != AppTab.WorldMap || AppTutorial.HasSeen())
+            MapCityStateRead.TryRefresh();
+            MapCompanySetup.TryRefresh();
+            var city = MapCityStore.Current;
+            // The guide may also be opened from Settings: look for it with the button sweep (twice a second), not every frame.
+            if (_tutorial == null && _sweep == 0f && ScreenRoot != null)
+                _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
+            // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
+            var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen
+                || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+            var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
+            var welcomeDue = !overlayOpen && WelcomeDue();
+            if (MapCompanySetup.Step != CompanySetupStep.Idle)
+                AccountWelcome.SessionReached();
+            var step = AppFirstRun.Next(new AppFirstRunFacts
+            {
+                OnMap = true,
+                OverlayOpen = overlayOpen,
+                WelcomeDue = welcomeDue,
+                WelcomePending = !overlayOpen && !welcomeDue && WelcomePending(),
+                WelcomeHeldSeconds = _welcomeHeld,
+                CompanyDue = MapCompanySetup.NeedsPlayer,
+                SetupPending = SetupPending(MapCompanySetup.Step, MapCompanySetup.NeedsPlayer),
+                SetupHeldSeconds = _setupHeld,
+                SignInPending = SignInPending(AccountWelcome.AwaitingSession, MapCompanySetup.Step),
+                SignInHeldSeconds = _signInHeld,
+                HeadquartersDue = HeadquartersDue(city),
+                HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
+                GuideDue = guideDue,
+                HeldSeconds = _held
+            });
+            MapGestures.FirstRunHoldsTaps = AppFirstRun.HoldsMapTaps(step, MapHeadquartersPanel.Choosing, MapHeadquartersPanel.AnyOpen);
+            if (AppFirstRun.OpensCard(step))
+                ClearCitySelection();
+            switch (step)
+            {
+                case FirstRunStep.WaitWelcome:
+                    _welcomeHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Company:
+                    CompanyNamePanel.Open(ScreenRoot);
+                    break;
+                case FirstRunStep.WaitSetup:
+                    _setupHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.WaitSignIn:
+                    _signInHeld += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Welcome:
+                    if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
+                        AccountWelcome.MarkSeen();
+                    break;
+                case FirstRunStep.Headquarters:
+                    MapHeadquartersPanel.Open(ScreenRoot);
+                    break;
+                case FirstRunStep.Wait:
+                    _held += Time.unscaledDeltaTime;
+                    break;
+                case FirstRunStep.Guide:
+                    _guideChecked = true;
+                    _tutorial = AppTutorial.Attach(ScreenRoot);
+                    if (_tutorial != null && !_tutorial.IsOpen)
+                        _tutorial.Open();
+                    break;
+                default:
+                    if (!guideDue)
+                        _guideChecked = true;
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// B3/B4 every frame: the topics follow the switch and the language (cheap when nothing changed), a tap on a
+        /// notification opens the world map, and the one-time explainer comes after the first collected delivery,
+        /// on the map, when nothing else is open.
+        /// </summary>
+        void CheckNotifications()
+        {
+            AppNotifications.Tick(LocaleService.CurrentCode);
+            if (AppNotifications.TakeOpened() && _bar != null && _bar.Active != AppTab.WorldMap)
+                _bar.Select(AppTab.WorldMap);
+            if (_bar == null || _bar.Active != AppTab.WorldMap || NotificationPromptDialog.AnyOpen)
                 return;
+            if (!NotificationPrompt.Due(AppNotifications.Available, AppNotifications.Asked, MapContractResultView.CollectedThisSession > 0))
+                return;
+            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || AppTutorial.AnyOpen
+                || (_tutorial != null && _tutorial.IsOpen))
+                return;
+            NotificationPromptDialog.Open(ScreenRoot);
+        }
 
-            var tutorial = AppTutorial.Attach(ScreenRoot);
-            if (tutorial != null && !tutorial.IsOpen)
-                tutorial.Open();
+        /// <summary>
+        /// G1: the welcome once, before the headquarters screen. The authenticator (Firebase's user and its providers)
+        /// is asked only while the welcome is unseen and a provider can give a token on this device.
+        /// </summary>
+        bool WelcomeDue()
+        {
+            if (!AccountFeatures.SignIn || AccountWelcome.Seen)
+                return false;
+            if (!AccountProviders.IsAvailable(AccountProvider.Apple) && !AccountProviders.IsAvailable(AccountProvider.Google))
+                return false;
+            _welcomeAuth ??= new FirebaseAccountAuthenticator();
+            var anyProvider = _welcomeAuth.IsAvailable(AccountProvider.Apple) || _welcomeAuth.IsAvailable(AccountProvider.Google);
+            if (!anyProvider)
+                return false;
+            return AccountWelcome.Due(true, false, true, _welcomeAuth.Link != AccountLink.None);
+        }
+
+        /// <summary>
+        /// The welcome may still become due: Firebase has not finished starting, so <see cref="WelcomeDue"/> cannot
+        /// say yet (device bug, 22 Dec: the guide opened first and the welcome came over it).
+        /// </summary>
+        static bool WelcomePending()
+        {
+            var status = FirebaseClient.Current;
+            return AppFirstRun.WelcomePending(
+                AccountFeatures.SignIn,
+                AccountWelcome.Seen,
+                AccountProviders.IsAvailable(AccountProvider.Apple) || AccountProviders.IsAvailable(AccountProvider.Google),
+                FirebaseClient.SdkAppReady,
+                status.Phase);
+        }
+
+        MapMarkerLayer _markers;
+
+        /// <summary>
+        /// A first-run card opens: no selected city (its ring and its city panel) stays behind it (iOS run, 22 Dec:
+        /// Hatay, tapped before the name screen, stayed selected behind the name, headquarters and guide cards).
+        /// </summary>
+        void ClearCitySelection()
+        {
+            if (_markers == null)
+                _markers = FindAnyObjectByType<MapMarkerLayer>();
+            if (_markers != null)
+                _markers.ClearSelection();
+        }
+
+        /// <summary>First setup is under way without the player (not signed in, done or waiting for the name: not pending).</summary>
+        /// <summary>
+        /// Pure: the welcome closed on a sign-in whose session first setup has not seen yet (its step is still Idle:
+        /// no identity or company read has started), so whether there is a company is not known.
+        /// </summary>
+        internal static bool SignInPending(bool awaitingSession, CompanySetupStep step)
+        {
+            return awaitingSession && step == CompanySetupStep.Idle;
+        }
+
+        internal static bool SetupPending(CompanySetupStep step, bool needsPlayer)
+        {
+            return !needsPlayer && step != CompanySetupStep.Idle && step != CompanySetupStep.Done;
+        }
+
+        /// <summary>
+        /// The headquarters screen is due when the backend's own city state (never a fixture or the demo) says the
+        /// player has none (Ş9; players from before v2.0 too).
+        /// </summary>
+        internal static bool HeadquartersDue(MapCitySnapshot city)
+        {
+            return city.Ready && !city.Synthetic && !city.HasHeadquarters;
         }
 
         /// <summary>

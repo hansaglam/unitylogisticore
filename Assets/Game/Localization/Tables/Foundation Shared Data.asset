@@ -299,6 +299,82 @@ MonoBehaviour:
     m_Key: shell.account.delete_web
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Key: shell.account.delete_guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236410
+    m_Key: shell.account.linked_apple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Key: shell.account.linked_google
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Key: shell.account.linked_other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Key: shell.account.sign_in_failed_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236414
+    m_Key: shell.account.collision_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Key: shell.account.collision_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Key: shell.account.collision_keep
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Key: shell.account.collision_switch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Key: shell.welcome.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Key: shell.welcome.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Key: shell.welcome.guest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236421
+    m_Key: shell.notify.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236422
+    m_Key: shell.notify.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236423
+    m_Key: shell.notify.yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236424
+    m_Key: shell.notify.no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236425
+    m_Key: shell.settings.notifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236426
+    m_Key: shell.account.apple_button
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236427
+    m_Key: shell.account.google_button
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

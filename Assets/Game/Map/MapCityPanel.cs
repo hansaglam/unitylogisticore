@@ -298,6 +298,9 @@ namespace LogistiCore.Map
         bool _bonusFromBackend;
         string _goFull = "";
         bool _demoShown;
+        // Ş10: the backend's city state says this city is not open; the primary button is "Unlock · price".
+        bool _locked;
+        bool _levelGated;
         string _demoLabelFull = "";
         string _demoMarkFull = "";
         string _cityId = "";
@@ -411,6 +414,11 @@ namespace LogistiCore.Map
         }
 
         /// <summary>The primary button ("Go to job") is shown.</summary>
+        /// <summary>Ş10: the backend's city state says this city is not open; the button unlocks it.</summary>
+        public bool Locked => _locked;
+
+        /// <summary>Locked and below the city's level: the button reads "opens at level N" and is off.</summary>
+        public bool LevelGated => _levelGated;
         public bool GoVisible => _go != null && _go.gameObject.activeSelf;
         public string GoText => GoVisible && _goLabel != null ? _goLabel.text : "";
         internal Button GoButton => _go;
@@ -498,6 +506,12 @@ namespace LogistiCore.Map
             // A route pick changes the card's duration (the picked route's game time).
             MapDispatch.Changed -= Repaint;
             MapDispatch.Changed += Repaint;
+            // Ş10: a city opened (or the state arrived) while its panel is open.
+            MapCityStore.Changed -= Repaint;
+            MapCityStore.Changed += Repaint;
+            // The level gate follows the backend's level (a level-up while the panel is open).
+            MapCompanyEconomyRead.Applied -= Repaint;
+            MapCompanyEconomyRead.Applied += Repaint;
             Font.textureRebuilt -= OnFontRebuilt;
             Font.textureRebuilt += OnFontRebuilt;
         }
@@ -508,6 +522,8 @@ namespace LogistiCore.Map
             MapFacilityWarehouseRead.Applied -= Repaint;
             MapDispatchDemo.Changed -= Repaint;
             MapDispatch.Changed -= Repaint;
+            MapCityStore.Changed -= Repaint;
+            MapCompanyEconomyRead.Applied -= Repaint;
             Font.textureRebuilt -= OnFontRebuilt;
         }
 
@@ -646,9 +662,21 @@ namespace LogistiCore.Map
                     break;
             }
 
+            // Ş10: a locked city says so on the warehouse row, with the backend's level; its button unlocks it.
+            var cities = MapCityStore.Current;
+            _locked = MapCityUnlockCopy.IsLocked(cities, cityId, out var cityTerms) && cityTerms.HasPrice;
+            if (_locked && _warehouseState != MapCityWarehouse.Owned)
+                _warehouseFull = MapDispatchCopy.Format(Line(OpsContent.CityLocked), cityTerms.RequiredLevel.ToString(culture), culture);
+
             _offersTitleFull = Line(OpsContent.CityOffers);
             _allJobsFull = _openJobs != null ? Line(OpsContent.CityAllJobs) : "";
-            _goFull = Line(OpsContent.CityGoToJob);
+            _levelGated = _locked && MapCityUnlockCopy.BelowLevel(MapCompanyStore.HasTrusted, MapCompanyStore.Economy.Level, cityTerms.RequiredLevel);
+            _goFull = _levelGated
+                ? MapDispatchCopy.Format(Line(OpsContent.CityUnlockAtLevel), cityTerms.RequiredLevel.ToString(culture), culture)
+                : _locked
+                ? MapDispatchCopy.Format(Line(OpsContent.CityUnlock), MapDispatchCopy.Money(cityTerms.PriceMinor, cities.Currency, cities.Scale, culture), culture)
+                : Line(OpsContent.CityGoToJob);
+            ApplyGoState();
             var jobs = MapDispatch.Jobs;
             var offers = MapCityPanelModel.Offers(jobs, cityId);
             _rowCount = Mathf.Min(offers.Count, MaxOfferRows);
@@ -688,7 +716,12 @@ namespace LogistiCore.Map
             PreviewSelected();
 
             var ready = jobs.Status == MapJobsStatus.Ready || jobs.Status == MapJobsStatus.Empty;
-            _emptyFull = !ready ? Line(OpsContent.CityOffersUnavailable) : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty) : "";
+            // Akış 10 (owner): a locked city has no jobs for the player yet, read or not: it says how to get them,
+            // never "Jobs aren't loaded".
+            _emptyFull = _locked && offers.Count == 0 ? Line(OpsContent.CityLockedJobs)
+                : !ready ? Line(OpsContent.CityOffersUnavailable)
+                : offers.Count == 0 ? Line(OpsContent.CityOffersEmpty)
+                : "";
             _moreFull = offers.Count > MaxOfferRows
                 ? MapDispatchCopy.Format(Line(OpsContent.CityOffersMore), (offers.Count - MaxOfferRows).ToString(culture), culture)
                 : "";
@@ -916,6 +949,10 @@ namespace LogistiCore.Map
         /// <summary>The primary button: opens the selected job. False when no card is selected.</summary>
         public bool TapGo()
         {
+            if (_levelGated)
+                return false;
+            if (_locked)
+                return MapCityUnlockDialog.Open(transform, _cityId) != null;
             if (string.IsNullOrEmpty(_selectedId) || SelectedIndex < 0)
                 return false;
             _openOffer?.Invoke(_selectedId);
@@ -1022,7 +1059,7 @@ namespace LogistiCore.Map
             // row, the footer, and in the list the first two cards whole with the top of the next one. The jobs
             // title goes first when a short screen has no room for that, then the banner is drawn smaller.
             var depot = MeasureDepot(u);
-            var footer = _rowCount > 0 ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
+            var footer = _rowCount > 0 || _locked ? UiMetrics.PrimaryHeight * u : _demoShown ? UiMetrics.SecondaryHeight * u : 0f;
             var listBottom = height - (footer > 0f ? footer + gap : 0f);
             var titleRow = UiType.Section.LineHeight(u);
             var card = UiMetrics.CardHeight * u;
@@ -1499,7 +1536,7 @@ namespace LogistiCore.Map
         /// <summary>The one primary button, or the route demo's button while there is no session; fixed at the panel's bottom.</summary>
         void LayoutFooter(float width, float height, float u)
         {
-            var goOn = _rowCount > 0;
+            var goOn = _rowCount > 0 || _locked;
             if (_go != null)
             {
                 _go.gameObject.SetActive(goOn);
@@ -1741,6 +1778,24 @@ namespace LogistiCore.Map
         }
 
         /// <summary>
+        /// Below the city's level the button is the kit's disabled primary (muted glass, no edge or shadow, held
+        /// down, not interactable); otherwise on. Akış-2 (1): the owner's Play at dac6e41 showed the bright orange
+        /// button below the level: <see cref="BuildButtons"/> makes a fresh, enabled button when the layout's unit
+        /// changes, after the paint had disabled the old one, so both call this.
+        /// </summary>
+        void ApplyGoState()
+        {
+            var goFace = _go != null ? _go.GetComponent<UiButtonFace>() : null;
+            if (goFace == null)
+                return;
+            // The label says why; no second line under the button.
+            if (_levelGated)
+                goFace.Disable(string.Empty);
+            else if (goFace.State == UiButtonState.Disabled)
+                goFace.Enable();
+        }
+
+        /// <summary>
         /// The primary button, the "All jobs" link and the route demo's button, at <paramref name="u"/> units per
         /// point. The button kit takes its sizes when a button is made, so they are made again when the screen's
         /// scale changes (a resize; never during play on a phone).
@@ -1758,6 +1813,7 @@ namespace LogistiCore.Map
             _goLabel = _go.GetComponent<UiButtonFace>().Label;
             _go.onClick.AddListener(() => TapGo());
             _go.gameObject.SetActive(false);
+            ApplyGoState();
             _allJobs = UiButtons.Link(_content, "CityAllJobs", u);
             _allJobsLabel = _allJobs.GetComponent<UiButtonFace>().Label;
             _allJobs.onClick.AddListener(() => TapAllJobs());

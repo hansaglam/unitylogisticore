@@ -72,6 +72,18 @@ namespace LogistiCore.Map
         int _region = 1;
         readonly string[] _regionNames = new string[8];
         string _regionSoon = string.Empty;
+        string _regionSoonShort = string.Empty;
+        string _regionOpensSoon = string.Empty;
+        RectTransform _regionToast;
+        Text _regionToastText;
+        CanvasGroup _regionToastGroup;
+        float _regionToastLeft;
+        Rect _menuScreen;
+        float _rowTextPad = -12f;
+        int _rowFont = 15;
+
+        /// <summary>How long the "Opening soon" notice stays after a locked region is tapped (as the map's lock tag).</summary>
+        public const float RegionToastSeconds = MapLockedHint.TapSeconds;
         readonly Button[] _moduleButtons = new Button[8];
         Text _section;
         Text _prompt;
@@ -549,6 +561,13 @@ namespace LogistiCore.Map
 
         void Update()
         {
+            if (Application.isPlaying)
+            {
+                TickRegionToast(Time.unscaledDeltaTime);
+                // The top bar's economy has no other retry: a sign-in read that failed is asked again here (throttled).
+                MapCompanyEconomyRead.TryRefresh();
+            }
+
             if (!_menuAnimating || !Application.isPlaying || _regionMenu == null)
                 return;
 
@@ -750,6 +769,8 @@ namespace LogistiCore.Map
                 ShowRailRows(true);
                 Place(_metrics, screenWidth, screenHeight, _layoutSafe);
                 transform.SetAsLastSibling();
+                // An open Settings panel, popup or guide on the same parent stays above the shell.
+                AppTabBar.RaiseOpenOverlays(transform.parent);
                 Present();
                 PlaceManagement();
                 PlaceSoon();
@@ -1326,6 +1347,9 @@ namespace LogistiCore.Map
                 var text = texts[i];
                 if (text == _cityName || text == _summaryText || text == _prompt || text == _section)
                     continue;
+                // Settings and the dialogs it opens size their own text (AppSettingsPanel.Fit).
+                if (OnRootOverlay(text))
+                    continue;
                 // The city panel sizes its own text from the type scale.
                 if (_cityPanel != null && text.transform.IsChildOf(_cityPanel.transform))
                     continue;
@@ -1513,6 +1537,17 @@ namespace LogistiCore.Map
                 });
             }
 
+            TrackQuiet(MapContent.Table, MapContent.LockedSoonShort, value =>
+            {
+                _regionSoonShort = value ?? string.Empty;
+                PaintRegion();
+            });
+            TrackQuiet(MapContent.Table, MapContent.LockedOpensSoon, value =>
+            {
+                _regionOpensSoon = value ?? string.Empty;
+                if (_regionToastText != null)
+                    _regionToastText.text = _regionOpensSoon;
+            });
             TrackQuiet(MapContent.Table, MapContent.ModeSoon, value =>
             {
                 _regionSoon = value;
@@ -1637,6 +1672,9 @@ namespace LogistiCore.Map
 
         void OnSelectionChanged()
         {
+            // Ş9: while the headquarters screen is choosing, a city tap selects the city there, not the city panel.
+            if (MapHeadquartersPanel.Choosing)
+                return;
             ShowCity(_markers != null ? _markers.SelectedId : null);
         }
 
@@ -2487,16 +2525,8 @@ namespace LogistiCore.Map
                 button.targetGraphic = rowImage;
                 Quiet(button);
                 button.interactable = true;
-                var trigger = row.AddComponent<EventTrigger>();
-                var entry = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
-                entry.callback.AddListener(data =>
-                {
-                    var pointer = data as PointerEventData;
-                    if (pointer == null || pointer.button != PointerEventData.InputButton.Left || pointer.dragging)
-                        return;
-                    SelectRegion(slot);
-                });
-                trigger.triggers.Add(entry);
+                // Click only: a drag or the wheel over a row scrolls the list (owner, 21 Dec).
+                row.AddComponent<MapRegionRowTap>().Bind(slot, ChooseRegionRow);
                 var name = Line(row.transform, "Name", font, FontStyle.Normal, MapHudPalette.InkSecondary);
                 name.font = UiFonts.Regular;
                 name.alignment = TextAnchor.MiddleLeft;
@@ -2515,6 +2545,13 @@ namespace LogistiCore.Map
                 soonRect.offsetMin = new Vector2(12f, 0f);
                 soonRect.offsetMax = new Vector2(-12f, 0f);
                 soon.gameObject.SetActive(false);
+                // A locked region (every one but Türkiye in v2.0): the Material Symbols lock before "Yakında".
+                var lockIcon = Glyph(row.transform, "Lock", UiIcons.Get(UiIcons.Lock), 14f);
+                lockIcon.GetComponent<Image>().color = MapHudPalette.InkMuted;
+                lockIcon.anchorMin = new Vector2(1f, 0.5f);
+                lockIcon.anchorMax = new Vector2(1f, 0.5f);
+                lockIcon.pivot = new Vector2(1f, 0.5f);
+                lockIcon.gameObject.SetActive(false);
                 var mark = new GameObject("Active", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
                 mark.hideFlags = HideFlags.DontSave;
                 mark.transform.SetParent(row.transform, false);
@@ -2531,6 +2568,11 @@ namespace LogistiCore.Map
                 _regionRows[i] = button;
             }
 
+            // The "Opening soon" notice beside a tapped locked row: the map's lock chip (MapLockedHint), drawn above
+            // the list as the menu's own child so it fades and moves with it.
+            _regionToast = MapLockedHint.BuildChip(_regionMenu, "RegionLockedToast", 16, 18f, out _regionToastText, out _regionToastGroup);
+            _regionToastText.text = _regionOpensSoon;
+            _regionToast.gameObject.SetActive(false);
             menu.SetActive(false);
         }
 
@@ -2570,7 +2612,8 @@ namespace LogistiCore.Map
             var menuWidth = MapCommandLayout.RegionMenuWidth(
                 typePixels,
                 MapCommandLayout.PointScale(metrics.Header.xMax, metrics.Header.yMax),
-                _regionNames);
+                _regionNames,
+                _regionSoonShort);
             if (menuWidth < width * scale)
                 menuWidth = width * scale;
             var menuTop = metrics.Header.y - 4f;
@@ -2596,7 +2639,8 @@ namespace LogistiCore.Map
                 menuX = safe.xMax - 8f - menuWidth;
             if (menuX < safe.xMin + 8f)
                 menuX = safe.xMin + 8f;
-            PlaceRect(_regionMenu, new Rect(menuX, menuTop - menuHeight, menuWidth, menuHeight), safe, scale);
+            _menuScreen = new Rect(menuX, menuTop - menuHeight, menuWidth, menuHeight);
+            PlaceRect(_regionMenu, _menuScreen, safe, scale);
             var keepMenu = _regionLaidOut && _regionScroll != null ? _regionScroll.verticalNormalizedPosition : 1f;
             var contentHeight = row / Mathf.Max(0.01f, scale) * _regionRows.Length;
             _regionContent.sizeDelta = new Vector2(0f, contentHeight);
@@ -2633,6 +2677,8 @@ namespace LogistiCore.Map
             }
 
             var textPad = scrolling ? -(12f + barCanvas) : -12f;
+            _rowTextPad = textPad;
+            _rowFont = MapCommandLayout.MenuCanvasSize(metrics.Header.xMax, metrics.Header.yMax, scale);
             for (var i = 0; i < _regionRows.Length; i++)
             {
                 if (_regionRows[i] == null)
@@ -2640,6 +2686,18 @@ namespace LogistiCore.Map
                 var name = _regionRows[i].transform.Find("Name") as RectTransform;
                 if (name != null)
                     name.offsetMax = new Vector2(textPad, 0f);
+            }
+            if (_regionToast != null && _regionToastText != null)
+            {
+                // The notice reads at the menu's type size, its lock as tall as the type.
+                _regionToastText.fontSize = _rowFont;
+                var toastIcon = _regionToast.Find("Lock");
+                var toastLayout = toastIcon != null ? toastIcon.GetComponent<LayoutElement>() : null;
+                if (toastLayout != null)
+                {
+                    toastLayout.preferredWidth = _rowFont;
+                    toastLayout.preferredHeight = _rowFont;
+                }
             }
             _menuRest = _regionMenu.anchoredPosition;
             PaintRegion();
@@ -2709,6 +2767,10 @@ namespace LogistiCore.Map
             _regionBar = null;
             _regionLabel = null;
             _menuGroup = null;
+            _regionToast = null;
+            _regionToastText = null;
+            _regionToastGroup = null;
+            _regionToastLeft = 0f;
             _regionLaidOut = false;
         }
 
@@ -2772,6 +2834,8 @@ namespace LogistiCore.Map
 
         void SetRegionMenu(bool open)
         {
+            if (!open)
+                HideRegionToast();
             _menuFrom = _menuGroup != null ? _menuGroup.alpha : 0f;
             _menuOpen = open;
             _menuTime = 0f;
@@ -2850,6 +2914,109 @@ namespace LogistiCore.Map
                 lineImage.color = Color.Lerp(MapHudPalette.Line, MapHudPalette.Cyan, openAmount);
         }
 
+        /// <summary>
+        /// The player's choice from the region menu. v2.0 opens Türkiye only (owner, 21 Dec): a locked region leaves
+        /// the map, the chosen region and the open menu as they are and shows "Yakında açılacak" beside its row for
+        /// <see cref="RegionToastSeconds"/>. Türkiye goes on to <see cref="SelectRegion"/>. True when the map changed
+        /// region or was reframed.
+        /// </summary>
+        public bool ChooseRegion(int index)
+        {
+            if (index < 0 || index >= MapContent.RegionViews.Length)
+                return false;
+            if (MapLockedRegions.IsRegionLocked(index))
+            {
+                ShowRegionLocked(index);
+                return false;
+            }
+
+            HideRegionToast();
+            return SelectRegion(index);
+        }
+
+        void ChooseRegionRow(int index)
+        {
+            ChooseRegion(index);
+        }
+
+        /// <summary>True while the "Opening soon" notice shows beside a locked row.</summary>
+        public bool RegionLockedNoticeShowing => _regionToast != null && _regionToast.gameObject.activeSelf;
+
+        /// <summary>The notice's text as shown (the localized <see cref="MapContent.LockedOpensSoon"/>).</summary>
+        public string RegionLockedNoticeText => _regionToastText != null ? _regionToastText.text : string.Empty;
+
+        void ShowRegionLocked(int index)
+        {
+            if (_regionToast == null || _regionMenu == null)
+                return;
+
+            if (_regionToastText.text != _regionOpensSoon)
+                _regionToastText.text = _regionOpensSoon;
+            var scale = MapHudLayout.CanvasScale(_width, _height);
+            if (scale < 0.0001f)
+                scale = 1f;
+
+            // Beside the row: to the menu's right where the notice fits inside the safe area, else to its left, else
+            // over the row's own right end. Its centre follows the row as the list is scrolled now.
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_regionToast);
+            var toastScreen = LayoutUtility.GetPreferredWidth(_regionToast) * scale;
+            var gap = 6f;
+            var row = _regionRows[index] != null ? (RectTransform)_regionRows[index].transform : null;
+            var rowHeight = row != null ? row.rect.height : 0f;
+            var scrolled = _regionContent != null ? _regionContent.anchoredPosition.y : 0f;
+            var y = -(4f + rowHeight * (index + 0.5f)) + scrolled;
+            var menuHeight = _regionMenu.rect.height;
+            y = Mathf.Clamp(y, -menuHeight + 4f, -4f);
+            var safe = _layoutSafe.width > 1f ? _layoutSafe : new Rect(0f, 0f, _width, _height);
+            if (_menuScreen.xMax + gap * scale + toastScreen <= safe.xMax - 8f)
+                Anchor(_regionToast, new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(gap, y));
+            else if (_menuScreen.xMin - gap * scale - toastScreen >= safe.xMin + 8f)
+                Anchor(_regionToast, new Vector2(0f, 1f), new Vector2(1f, 0.5f), new Vector2(-gap, y));
+            else
+                Anchor(_regionToast, new Vector2(1f, 1f), new Vector2(1f, 0.5f), new Vector2(-8f, y));
+            _regionToast.SetAsLastSibling();
+            if (!_regionToast.gameObject.activeSelf)
+                _regionToast.gameObject.SetActive(true);
+            _regionToastGroup.alpha = 1f;
+            _regionToastLeft = RegionToastSeconds;
+        }
+
+        static void Anchor(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position)
+        {
+            rect.anchorMin = anchor;
+            rect.anchorMax = anchor;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+        }
+
+        void HideRegionToast()
+        {
+            _regionToastLeft = 0f;
+            if (_regionToast != null && _regionToast.gameObject.activeSelf)
+                _regionToast.gameObject.SetActive(false);
+        }
+
+        /// <summary>Counts the notice down and fades it in its last 0.35 s, as the map's lock tag does. No allocation.</summary>
+        internal void TickRegionToast(float seconds)
+        {
+            if (_regionToastLeft <= 0f)
+                return;
+
+            _regionToastLeft -= seconds;
+            if (_regionToastLeft <= 0f)
+            {
+                HideRegionToast();
+                return;
+            }
+
+            if (_regionToastGroup != null)
+                _regionToastGroup.alpha = Mathf.Clamp01(_regionToastLeft / 0.35f);
+        }
+
+        /// <summary>
+        /// Focuses a region whatever its lock: the camera's own path, for tests and the editor capture tool. The
+        /// player's row goes through <see cref="ChooseRegion"/>, which keeps locked regions shut.
+        /// </summary>
         public bool SelectRegion(int index)
         {
             if (index < 0 || index >= MapContent.RegionViews.Length)
@@ -2873,6 +3040,24 @@ namespace LogistiCore.Map
             CloseRegionMenu();
             PaintRegion();
             return true;
+        }
+
+        /// <summary>
+        /// Test seam: the region names, the locked rows' tag and the locked notice as one language would give them,
+        /// laid out again at once (the localized copy arrives later in edit mode).
+        /// </summary>
+        internal void PreviewRegionCopy(string[] names, string soon, string opensSoon)
+        {
+            for (var i = 0; names != null && i < names.Length && i < _regionNames.Length; i++)
+                _regionNames[i] = names[i] ?? string.Empty;
+            _regionSoonShort = soon ?? string.Empty;
+            _regionOpensSoon = opensSoon ?? string.Empty;
+            if (_regionToastText != null)
+                _regionToastText.text = _regionOpensSoon;
+            if (_regionLaidOut && _width > 0 && _height > 0)
+                PlaceRegion(_metrics, _brandEnd, 0f, MapHudLayout.CanvasScale(_width, _height), _layoutSafe);
+            else
+                PaintRegion();
         }
 
         internal void PreviewRegionLabel(string label)
@@ -2908,6 +3093,7 @@ namespace LogistiCore.Map
                     continue;
 
                 var selected = i == _region;
+                var locked = MapLockedRegions.IsRegionLocked(i);
                 var image = button.GetComponent<Image>();
                 if (image != null)
                     image.color = selected ? MapHudPalette.CyanFill : new Color(1f, 1f, 1f, 0f);
@@ -2921,13 +3107,63 @@ namespace LogistiCore.Map
                     if (name.text != value)
                         name.text = value;
                     // The shown region is the selected, live one: ink and the heavier weight; the rest stay quiet.
-                    name.color = selected ? MapHudPalette.Ink : MapHudPalette.InkSecondary;
+                    // A locked region is quieter still (owner, 21 Dec): muted ink, a lock and "Yakında".
+                    name.color = selected ? MapHudPalette.Ink : locked ? MapHudPalette.InkMuted : MapHudPalette.InkSecondary;
                     name.font = selected ? UiFonts.SemiBold : UiFonts.Regular;
                 }
 
-                var soon = FindText(button.transform, "Soon");
-                if (soon != null && soon.gameObject.activeSelf)
-                    soon.gameObject.SetActive(false);
+                PaintLock(button.transform, name, locked);
+            }
+        }
+
+        /// <summary>
+        /// A locked row's right end: "Yakında" (<see cref="MapContent.LockedSoonShort"/>) in the muted ink at 80 % of the
+        /// menu's type, the Material Symbols lock before it, and the name kept clear of both. An open row shows neither.
+        /// </summary>
+        void PaintLock(Transform row, Text name, bool locked)
+        {
+            var soon = FindText(row, "Soon");
+            var lockIcon = row.Find("Lock") as RectTransform;
+            var showSoon = locked && !string.IsNullOrEmpty(_regionSoonShort);
+            if (soon != null)
+            {
+                if (soon.gameObject.activeSelf != showSoon)
+                    soon.gameObject.SetActive(showSoon);
+                if (showSoon)
+                {
+                    if (soon.text != _regionSoonShort)
+                        soon.text = _regionSoonShort;
+                    var soonFont = Mathf.Max(10, Mathf.RoundToInt(_rowFont * MapCommandLayout.RegionSoonShare));
+                    if (soon.fontSize != soonFont)
+                        soon.fontSize = soonFont;
+                    soon.color = MapHudPalette.InkMuted;
+                    soon.font = UiFonts.Regular;
+                    soon.rectTransform.offsetMax = new Vector2(_rowTextPad, 0f);
+                }
+            }
+
+            if (lockIcon != null && lockIcon.gameObject.activeSelf != locked)
+                lockIcon.gameObject.SetActive(locked);
+            var cluster = 0f;
+            if (locked)
+            {
+                var soonWidth = showSoon && soon != null ? soon.preferredWidth : 0f;
+                var gap = _rowFont * MapCommandLayout.RegionLockGapShare;
+                var icon = _rowFont * MapCommandLayout.RegionLockShare;
+                if (lockIcon != null)
+                {
+                    lockIcon.sizeDelta = new Vector2(icon, icon);
+                    lockIcon.anchoredPosition = new Vector2(_rowTextPad - (soonWidth > 0f ? soonWidth + gap : 0f), 0f);
+                }
+
+                cluster = icon + gap + (soonWidth > 0f ? soonWidth + gap : 0f);
+            }
+
+            if (name != null)
+            {
+                var offset = new Vector2(_rowTextPad - cluster, 0f);
+                if (name.rectTransform.offsetMax != offset)
+                    name.rectTransform.offsetMax = offset;
             }
         }
 
@@ -3265,7 +3501,7 @@ namespace LogistiCore.Map
             if (scale < 0.0001f)
                 scale = 1f;
             var typePixels = MapCommandLayout.MenuTypePixels(screenWidth, screenHeight);
-            var screen = MapCommandLayout.RegionMenuWidth(typePixels, MapCommandLayout.PointScale(screenWidth, screenHeight), _regionNames);
+            var screen = MapCommandLayout.RegionMenuWidth(typePixels, MapCommandLayout.PointScale(screenWidth, screenHeight), _regionNames, _regionSoonShort);
             var chip = _regionChip != null ? ((RectTransform)_regionChip.transform).sizeDelta.x * scale : 0f;
             if (screen < chip)
                 screen = chip;
@@ -3312,6 +3548,19 @@ namespace LogistiCore.Map
                 return false;
 
             return parent.name.Length == 5 && parent.name.StartsWith("Mode");
+        }
+
+        /// <summary>
+        /// True for a text of Settings, its account dialogs or the guide: they open on the root canvas, which is this
+        /// shell only where the shell is the canvas itself (Edit Mode fixtures; in the game the shell is a child of it).
+        /// </summary>
+        bool OnRootOverlay(Text text)
+        {
+            var item = text.transform;
+            while (item.parent != null && item.parent != transform)
+                item = item.parent;
+            return item.parent == transform && (item.TryGetComponent<AppSettingsPanel>(out _) || item.TryGetComponent<AccountSignInPanel>(out _)
+                || item.TryGetComponent<AccountDeletePanel>(out _) || item.TryGetComponent<AppTutorial>(out _));
         }
 
         static bool IsRailStatus(Text text)

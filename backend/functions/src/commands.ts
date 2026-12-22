@@ -9,11 +9,17 @@ const errors = {
   BANK_RATE_LIMITED: "resource-exhausted", BANK_QUOTE_STALE: "failed-precondition", BANK_ACTIVE_LOAN: "failed-precondition",
   BANK_LOAN_NOT_ACTIVE: "failed-precondition", BANK_NO_CAPACITY: "failed-precondition",
   UNAUTHENTICATED: "unauthenticated", INVALID_ARGUMENT: "invalid-argument",
+  // CITY_UNLOCK_CONTRACT §6b (Ş4).
+  CITY_NOT_FOUND: "failed-precondition", CITY_ALREADY_OPEN: "already-exists", HEADQUARTERS_REQUIRED: "failed-precondition",
+  LEVEL_TOO_LOW: "failed-precondition", HEADQUARTERS_ALREADY_SELECTED: "already-exists",
   UNSUPPORTED_PROTOCOL: "failed-precondition", IDEMPOTENCY_CONFLICT: "already-exists",
   PERMISSION_DENIED: "permission-denied", FAILED_PRECONDITION: "failed-precondition",
   RETRY_LATER: "unavailable", INTERNAL: "internal",
   COMPANY_EXISTS: "already-exists", COMPANY_STATE_INVALID: "failed-precondition",
   MIGRATION_REQUIRED: "failed-precondition",
+  // COMPANY_CONTRACT "Şirket adı kuralları" (22 Aralık): createCompany name rejections the client localizes.
+  COMPANY_NAME_TOO_SHORT: "invalid-argument", COMPANY_NAME_TOO_LONG: "invalid-argument",
+  COMPANY_NAME_INVALID_CHARACTERS: "invalid-argument", COMPANY_NAME_BLOCKED: "invalid-argument",
   DELIVERY_STATE_INVALID: "failed-precondition", DELIVERY_NOT_ARRIVED: "failed-precondition",
   OFFER_CONSUMED: "failed-precondition", OFFER_NOT_ACTIVE: "failed-precondition", ACQUISITION_INELIGIBLE: "failed-precondition",
   WAREHOUSE_UPGRADE_INVALID: "failed-precondition", ACQUISITION_TARGET_EXISTS: "already-exists", INSUFFICIENT_FUNDS: "failed-precondition",

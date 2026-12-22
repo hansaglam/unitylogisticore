@@ -1903,6 +1903,230 @@ MonoBehaviour:
     m_Key: ops.shop.loading
     m_Metadata:
       m_Items: []
+  - m_Id: 15990000000000000
+    m_Key: ops.company.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Key: ops.company.xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Key: ops.company.hq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Key: ops.company.founded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Key: ops.company.error
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000005
+    m_Key: ops.hq.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Key: ops.hq.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Key: ops.hq.search
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Key: ops.hq.none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Key: ops.hq.pick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Key: ops.hq.choose
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Key: ops.hq.confirm_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Key: ops.hq.confirm_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Key: ops.hq.confirm_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Key: ops.hq.confirm_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Key: ops.hq.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Key: ops.hq.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Key: ops.hq.offline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Key: ops.hq.done_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Key: ops.hq.done_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Key: ops.hq.done_body_none
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Key: ops.hq.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000022
+    m_Key: ops.city.locked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Key: ops.city.locked_empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Key: ops.city.unlock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Key: ops.city.unlock_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Key: ops.city.unlock_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Key: ops.city.unlock_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Key: ops.city.unlock_yes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Key: ops.city.unlock_no
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Key: ops.city.unlock_busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Key: ops.city.unlock_done_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Key: ops.city.unlock_done_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Key: ops.city.unlock_ok
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Key: ops.city.unlock_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Key: ops.city.unlock_funds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Key: ops.city.unlock_failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Key: ops.jobs.city_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000038
+    m_Key: ops.city.unlock_at_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000039
+    m_Key: ops.jobs.city_bonus_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000040
+    m_Key: ops.hq.free_preview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000041
+    m_Key: ops.city.locked_jobs
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000042
+    m_Key: ops.hq.neighbour_bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000043
+    m_Key: ops.setup.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Key: ops.setup.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Key: ops.setup.hint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Key: ops.setup.suggestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Key: ops.setup.continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Key: ops.setup.busy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Key: ops.setup.failed_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Key: ops.setup.failed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Key: ops.setup.retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Key: ops.setup.name_too_short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Key: ops.setup.name_too_long
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Key: ops.setup.name_invalid_characters
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Key: ops.setup.name_blocked
+    m_Metadata:
+      m_Items: []
   - m_Id: 16604330015494144
     m_Key: ops.route.event.clear_road
     m_Metadata:

@@ -126,6 +126,83 @@ namespace LogistiCore.UI
             return button;
         }
 
+        /// <summary>
+        /// A button's face (plate, edge, label size, touch area) is drawn at the unit it was built with; a later
+        /// size change moves only its outer rect. A layout whose unit is known only at Fit (an overlay on a scaled
+        /// canvas) passes its buttons through here: a Primary or Secondary built at another unit is built again at
+        /// <paramref name="unit"/> in the same place, with its name, listeners, label, colour (irreversible) and
+        /// state; the old one is removed. Same unit: the same button back. (Owner's Play at 75076f6: the city
+        /// overlays built theirs at unit 1, so on an 844×390 map canvas their faces were 15 px tall.)
+        /// </summary>
+        public static Button AtUnit(Button button, float unit)
+        {
+            var face = button != null ? button.GetComponent<UiButtonFace>() : null;
+            if (face == null || Mathf.Abs(face.Unit - unit) < 0.0001f)
+                return button;
+            if (face.Kind != UiButtonKind.Primary && face.Kind != UiButtonKind.Secondary)
+                return button;
+
+            var old = (RectTransform)button.transform;
+            var parent = old.parent;
+            var irreversible = face.Kind == UiButtonKind.Secondary && face.LabelColor == MapHudPalette.Warn;
+            var fresh = face.Kind == UiButtonKind.Primary
+                ? Primary(parent, old.name, unit)
+                : Secondary(parent, old.name, unit, irreversible);
+            var rect = (RectTransform)fresh.transform;
+            rect.SetSiblingIndex(old.GetSiblingIndex());
+            rect.anchorMin = old.anchorMin;
+            rect.anchorMax = old.anchorMax;
+            rect.pivot = old.pivot;
+            rect.anchoredPosition = old.anchoredPosition;
+            rect.sizeDelta = old.sizeDelta;
+            fresh.onClick = button.onClick;
+            button.onClick = new Button.ButtonClickedEvent();
+            fresh.interactable = button.interactable;
+            var freshFace = fresh.GetComponent<UiButtonFace>();
+            if (face.Label != null && freshFace.Label != null)
+                freshFace.Label.text = face.Label.text;
+            if (face.State == UiButtonState.Disabled)
+                freshFace.Disable(face.Reason != null ? face.Reason.text : string.Empty);
+            else if (face.State == UiButtonState.Loading)
+                freshFace.Load(null);
+            freshFace.FitTouch();
+            fresh.gameObject.SetActive(button.gameObject.activeSelf);
+
+            button.gameObject.SetActive(false);
+            button.name = old.name + "(old)";
+            if (Application.isPlaying)
+                Object.Destroy(button.gameObject);
+            else
+                Object.DestroyImmediate(button.gameObject);
+            return fresh;
+        }
+
+        /// <summary>
+        /// Akış 11: makes the drawn button as tall as its placed rect. A Secondary's plate already stretches; a
+        /// Primary's face and edge (built at <see cref="UiMetrics.PrimaryFace"/>) grow so face + edge fill the rect.
+        /// Call after placing the button.
+        /// </summary>
+        public static void FillHeight(Button button)
+        {
+            var face = button != null ? button.GetComponent<UiButtonFace>() : null;
+            if (face == null)
+                return;
+            if (face.Kind == UiButtonKind.Primary && face.Face != null)
+            {
+                var height = ((RectTransform)button.transform).rect.height;
+                var edge = UiMetrics.PrimaryEdge * face.Unit;
+                var faceHeight = Mathf.Max(UiMetrics.PrimaryFace * face.Unit, height - edge);
+                face.Face.sizeDelta = new Vector2(face.Face.sizeDelta.x, faceHeight);
+                if (face.Edge != null)
+                {
+                    var rect = (RectTransform)face.Edge.transform;
+                    rect.sizeDelta = new Vector2(rect.sizeDelta.x, faceHeight);
+                }
+            }
+
+            face.FitTouch();
+        }
+
         /// <summary>The size of the area that takes a button's touches, in canvas units.</summary>
         internal static Vector2 TouchSize(Button button)
         {

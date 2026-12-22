@@ -19,7 +19,7 @@ namespace LogistiCore.Tests
     {
         const string ExpectedUid = "oVzAaTajRgPMQzwlFTFectt0Sypu";
         const string ExpectedCompanyId = "co_17ce1ad2a587a7088af4e54b18b6a347e754ed7e04f60cf2b72e1e9f186e3153";
-        const string CompanyName = "LogistiCore Test Logistics";
+        const string CompanyName = "LogistiCore Test";
         const string ConfigVersion = "lc_dev_economy_v1";
         const string RulesVersion = "synthetic_v1";
         const string KeyVariable = "LOGISTICORE_EMU_ECONOMY_IDEMPOTENCY_KEY";

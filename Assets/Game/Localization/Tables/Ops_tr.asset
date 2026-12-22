@@ -1303,7 +1303,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301666
-    m_Localized: "\u015Eirketin Ankara'da ba\u015Fl\u0131yor. S\xF6zle\u015Fmeler T\xFCrkiye'nin d\xF6rt bir yan\u0131ndaki \u015Fehirlerden gelir."
+    m_Localized: "\u015Eirketinin merkezi {0}. S\xF6zle\u015Fmeler merkezinden \xE7\u0131kar ve a\xE7\u0131k \u015Fehirlere gider. Yeni \u015Fehir a\xE7t\u0131k\xE7a i\u015Flerin \xE7e\u015Fitlenir."
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301667
@@ -1907,6 +1907,230 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 15863058044719105
     m_Localized: "Teklifler y\xFCkleniyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000000
+    m_Localized: "Seviye {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000001
+    m_Localized: "{0} XP"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000002
+    m_Localized: Merkez
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000003
+    m_Localized: "Kurulu\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000004
+    m_Localized: "\u015Eirket verisi al\u0131namad\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000005
+    m_Localized: "Merkez \u015Fehrini se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000006
+    m_Localized: "Bir kez se\xE7ilir. Tesisin buraya ta\u015F\u0131n\u0131r, en yak\u0131n \u015Fehirler \xFCcretsiz a\xE7\u0131l\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000007
+    m_Localized: "\u015Eehir ara"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000008
+    m_Localized: "\u015Eehir bulunamad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000009
+    m_Localized: "Bir \u015Fehir se\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000010
+    m_Localized: "{0} merkezim olsun"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000011
+    m_Localized: "{0} merkezin olsun mu?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000012
+    m_Localized: "Bu se\xE7im geri al\u0131namaz. Tesisin, rampalar\u0131n ve \xE7al\u0131\u015Fanlar\u0131n {0} \u015Fehrine ta\u015F\u0131n\u0131r."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000013
+    m_Localized: "Onayla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000014
+    m_Localized: "Vazge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000015
+    m_Localized: "Kaydediliyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000016
+    m_Localized: "Merkez kaydedilemedi. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000017
+    m_Localized: "Oyun sunucusuna ba\u011Flan\u0131lamad\u0131. Daha sonra tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000018
+    m_Localized: "Merkezin: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000019
+    m_Localized: "{0} ve {1} \xFCcretsiz a\xE7\u0131ld\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000020
+    m_Localized: "Tesisin art\u0131k burada."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000021
+    m_Localized: "Devam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000022
+    m_Localized: "Kilitli \xB7 {0}. seviye"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000023
+    m_Localized: "Buradan i\u015F almak i\xE7in \u015Fehri a\xE7."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000024
+    m_Localized: "A\xE7 \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000025
+    m_Localized: "{0} a\xE7\u0131ls\u0131n m\u0131?"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000026
+    m_Localized: "Bakiyenden {0} \xF6denir. Sonra bu \u015Fehirden ve bu \u015Fehre i\u015F alabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000027
+    m_Localized: "Bu \u015Fehre ilk sevkiyatta +{0} bonus."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000028
+    m_Localized: "A\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000029
+    m_Localized: "Vazge\xE7"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000030
+    m_Localized: "A\xE7\u0131l\u0131yor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000031
+    m_Localized: "{0} a\xE7\u0131ld\u0131!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000032
+    m_Localized: "Art\u0131k {0} \u015Fehrinden ve \u015Fehrine i\u015F alabilirsin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000033
+    m_Localized: "Harika"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000034
+    m_Localized: "Bu \u015Fehri a\xE7mak i\xE7in {0}. seviyeye ula\u015F."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000035
+    m_Localized: "Bu \u015Fehir i\xE7in hen\xFCz yeterli LGC yok."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000036
+    m_Localized: "\u015Eehir a\xE7\u0131lamad\u0131. Tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000037
+    m_Localized: "Yeni \u015Fehir bonusu: +{0} \xB7 yaln\u0131z bu \u015Fehre ilk sevkiyatta"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000038
+    m_Localized: "{0}. seviyede a\xE7\u0131l\u0131r"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000039
+    m_Localized: "+{0} bonus"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000040
+    m_Localized: "\xDCcretsiz a\xE7\u0131lacak: {0}, {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000041
+    m_Localized: "Bu \u015Fehri a\xE7\u0131nca buradan i\u015F alabilirsin"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000042
+    m_Localized: "+{0} ilk sevkiyat bonusu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000043
+    m_Localized: "\u015Eirketine bir ad ver"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000044
+    m_Localized: "\u015Eirket kart\u0131nda g\xF6r\xFCn\xFCr, sonradan de\u011Fi\u015Ftirilemez."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000045
+    m_Localized: "\u015Eirket ad\u0131"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000046
+    m_Localized: "Y\u0131ld\u0131z Lojistik"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000047
+    m_Localized: "Devam"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000048
+    m_Localized: "\u015Eirketin kuruluyor\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000049
+    m_Localized: "\u015Eirketin kuruluyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000050
+    m_Localized: "Kurulum tamamlanamad\u0131. Ba\u011Flant\u0131n\u0131 kontrol edip tekrar dene."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000051
+    m_Localized: "Tekrar dene"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000052
+    m_Localized: "Ad en az {0} karakter olmal\u0131."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000053
+    m_Localized: "Ad en fazla {0} karakter olabilir."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000054
+    m_Localized: "Yaln\u0131z harf, rakam ve bo\u015Fluk."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 15990000000000055
+    m_Localized: "Bu ad kullan\u0131lamaz."
     m_Metadata:
       m_Items: []
   - m_Id: 16604330015494144

@@ -34,7 +34,8 @@ export async function assertLogisticsRepinComplete(tx: Transaction, db: Firestor
   }
 }
 
-/** Internal LOCAL command. Not exported from index.ts. Never auto-invoked. */
+/** Internal LOCAL command. Not exported from index.ts. Invoked by the seed scripts and by the server's own offer generation
+ * (offerRefresh.ts, CONTRACT_CONTRACT "Sunucunun kendi teklif üretimi") with the fixed key auto_repin_fleet_v2; never by a client. */
 export function repinCompanyLogisticsCatalogCommand(
   db: Firestore, auth: { uid: string } | undefined, data: unknown,
 ) {

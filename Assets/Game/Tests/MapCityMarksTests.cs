@@ -1,4 +1,5 @@
 using System;
+using LogistiCore.Backend;
 using LogistiCore.EditorTools;
 using LogistiCore.Facility;
 using LogistiCore.Localization;
@@ -88,6 +89,12 @@ namespace LogistiCore.Tests
             Assert.AreEqual(MapCityMark.Warehouse, MapCityMarks.Of(true, false));
             Assert.AreEqual(MapCityMark.Jobs, MapCityMarks.Of(false, true));
             Assert.AreEqual(MapCityMark.Quiet, MapCityMarks.Of(false, false));
+            // Ş10: the warehouse and open jobs still win over a locked city (an older offer may leave it).
+            Assert.AreEqual(MapCityMark.Locked, MapCityMarks.Of(false, false, true));
+            Assert.AreEqual(MapCityMark.Jobs, MapCityMarks.Of(false, true, true));
+            Assert.AreEqual(MapCityMark.Warehouse, MapCityMarks.Of(true, false, true));
+            Assert.Less(MapCityMarks.Points(MapCityMark.Locked), MapCityMarks.Points(MapCityMark.Quiet));
+            Assert.Less(MapCityMarks.ColorOf(MapCityMark.Locked).a, MapCityMarks.ColorOf(MapCityMark.Quiet).a);
 
             Assert.Less(MapCityMarks.Points(MapCityMark.Quiet), MapCityMarks.Points(MapCityMark.Jobs));
             Assert.Less(MapCityMarks.Points(MapCityMark.Jobs), MapCityMarks.Points(MapCityMark.Warehouse));
@@ -321,6 +328,155 @@ namespace LogistiCore.Tests
             });
         }
 
+        /// <summary>
+        /// Akış 7: the headquarters screen asks the map to light the selected city's two free neighbours (ids from the
+        /// backend's preview). Exactly those two get a larger cyan dot and a soft cyan halo, by new or old id; clearing
+        /// it brings every dot back; the warehouse keeps its amber.
+        /// </summary>
+        [Test]
+        public void Dots_TheHeadquartersPreviewLightsExactlyItsTwoCities()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                var ankara = layer.IndexOfCity("ankara");
+                var izmir = layer.IndexOfCity("izmir");
+                Assert.GreaterOrEqual(ankara, 0);
+                Assert.GreaterOrEqual(izmir, 0);
+                var before = layer.DotOf(izmir).color;
+
+                layer.SetPreview("tr-06-ankara", "tr-35-izmir");
+                layer.ApplyViewport(844, 390, false);
+                var lit = 0;
+                for (var i = 0; i < layer.MarkerCount; i++)
+                {
+                    if (layer.Previewed(i))
+                        lit++;
+                }
+
+                Assert.AreEqual(2, lit, "exactly the two (the scene's old ids match the backend's)");
+                Assert.IsTrue(layer.Previewed(ankara));
+                Assert.IsTrue(layer.Previewed(izmir));
+                foreach (var index in new[] { ankara, izmir })
+                {
+                    var dot = layer.DotOf(index);
+                    if (!dot.enabled)
+                        continue;
+                    Assert.AreEqual(MapCityMarks.Preview.r, dot.color.r, 0.001f, "cyan");
+                    Assert.AreEqual(MapCityMarks.Preview.g, dot.color.g, 0.001f);
+                    Assert.IsTrue(layer.HaloOf(index).enabled, "a soft halo");
+                    Assert.AreEqual(MapHudPalette.Cyan.b, layer.HaloOf(index).color.b, 0.001f);
+                    Assert.Less(layer.HaloOf(index).color.a, 0.5f, "soft");
+                }
+
+                // The warehouse city stays amber under the preview.
+                Fb12OfferFixture.ShowAnkaraWarehouse();
+                layer.ApplyViewport(844, 390, true);
+                if (layer.DotOf(ankara).enabled)
+                    Assert.AreEqual(MapCityMarks.Warehouse.r, layer.DotOf(ankara).color.r, 0.001f, "the warehouse keeps its colour");
+
+                layer.ClearPreview();
+                layer.ApplyViewport(844, 390, false);
+                Assert.IsFalse(layer.Previewed(ankara));
+                Assert.IsFalse(layer.Previewed(izmir));
+                if (layer.DotOf(izmir).enabled)
+                    Assert.AreEqual(before.r, layer.DotOf(izmir).color.r, 0.001f, "back as before");
+                Assert.IsFalse(layer.HaloOf(izmir).enabled);
+                MapWarehouseStore.ClearOverride();
+            });
+        }
+
+        [Test]
+        public void Dots_LockedCitiesAreFaint_OnlyWhenTheCityStateSaysSo()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                try
+                {
+                    var izmir = layer.IndexOfCity("izmir");
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("izmir"), "no city read: as before");
+                    var cities = new[]
+                    {
+                        new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                        new ClientCityTerms("tr-35-izmir", false, 2, "1240000", 4, false, "310000", false)
+                    };
+                    MapCityStore.Override(MapCitySnapshot.Fixture(new ClientCityState("tr-06-ankara", "city_unlock_v1", "LGC", 2, cities)));
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Locked, layer.MarkOf("izmir"));
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("ankara"), "an open city stays quiet");
+                    AssertDot(layer, camera, izmir, MapCityMark.Locked, 390f);
+                    Assert.Less(layer.DotOf(izmir).color.a, MapCityMarks.Quiet.a, "fainter than an open city");
+
+                    MapCityStore.ClearOverride();
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Quiet, layer.MarkOf("izmir"));
+                }
+                finally
+                {
+                    MapCityStore.ClearOverride();
+                }
+            });
+        }
+
+        /// <summary>
+        /// Owner decision (akış 8): a locked city carries a small Material Symbols lock over its faint dot; an open city
+        /// never does, and without a city read no city does.
+        /// </summary>
+        [Test]
+        public void Dots_LockedCitiesCarryALock_OpenCitiesNever()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                Pose(shell, bar, layer, camera, canvas, 0);
+                try
+                {
+                    var izmir = layer.IndexOfCity("izmir");
+                    var ankara = layer.IndexOfCity("ankara");
+                    AssertNoLock(layer, -1, "no city read");
+
+                    var cities = new[]
+                    {
+                        new ClientCityTerms("tr-06-ankara", true, 0, "", 0, false, "", false),
+                        new ClientCityTerms("tr-35-izmir", false, 2, "1240000", 4, false, "310000", false)
+                    };
+                    MapCityStore.Override(MapCitySnapshot.Fixture(new ClientCityState("tr-06-ankara", "city_unlock_v1", "LGC", 2, cities)));
+                    layer.ApplyViewport(844, 390, true);
+                    Assert.AreEqual(MapCityMark.Locked, layer.MarkOf("izmir"));
+                    var mark = layer.LockOf(izmir);
+                    Assert.IsNotNull(mark);
+                    Assert.IsTrue(mark.enabled, "the locked city shows its lock");
+                    Assert.IsNotNull(mark.sprite);
+                    Assert.AreSame(UiIcons.Get(UiIcons.Lock), mark.sprite, "Material Symbols 'lock'");
+                    Assert.Greater(mark.sortingOrder, layer.DotOf(izmir).sortingOrder, "over its dot");
+                    Assert.AreEqual(HideFlags.DontSave, mark.gameObject.hideFlags & HideFlags.DontSave, "never saved with the scene");
+                    var lockPixels = mark.bounds.size.x / (2f * camera.orthographicSize) * 390f;
+                    Assert.AreEqual(MapCityMarks.LockPoints * UiScale.Screen(390f), lockPixels, 1.5f, "LockPoints across");
+                    AssertNoLock(layer, izmir, "only the locked city");
+                    Assert.IsFalse(layer.LockOf(ankara) != null && layer.LockOf(ankara).enabled, "an open city never");
+
+                    MapCityStore.ClearOverride();
+                    layer.ApplyViewport(844, 390, true);
+                    AssertNoLock(layer, -1, "the read goes, the lock goes");
+                }
+                finally
+                {
+                    MapCityStore.ClearOverride();
+                }
+            });
+        }
+
+        static void AssertNoLock(MapMarkerLayer layer, int except, string what)
+        {
+            for (var i = 0; i < layer.MarkerCount; i++)
+            {
+                if (i == except)
+                    continue;
+                var mark = layer.LockOf(i);
+                Assert.IsFalse(mark != null && mark.enabled, what + ": marker " + i);
+            }
+        }
+
         [Test]
         public void SelectedCity_WearsTwoRings_TheOuterSpreadsOnce_WithoutAllocating()
         {
@@ -451,6 +607,74 @@ namespace LogistiCore.Tests
                         if (pan == 0)
                             Assert.GreaterOrEqual(shown, 4, label + " names show");
                     }
+                }
+            });
+        }
+
+        /// <summary>
+        /// Owner, 21 Dec: at 844×390 with the map moved as far north as it goes, Mersin, Adana, Gaziantep, Şanlıurfa
+        /// and Antalya were drawn under the tab bar. With all 81 cities (as in play mode), on 844×390 and 1920×1080:
+        /// moved north, no name overlaps the tab bar or the top chips' band and every dot still shows; back at the
+        /// opening, every name that showed before shows again. Engine-free twin: <see cref="MapCityNameChromeTests"/>.
+        /// </summary>
+        [Test]
+        public void Names_HideUnderTheTabBarAndTheTopChips_WhenTheMapIsMovedNorth_AndComeBack()
+        {
+            WithMapScene((shell, bar, layer, camera, canvas) =>
+            {
+                layer.CompleteCities();
+                Assert.AreEqual(MapCities.All.Length, layer.MarkerCount, "every city, as in play mode");
+                for (var i = 0; i < layer.MarkerCount; i++)
+                    layer.ReceiveCityName(i, MapCities.All[i].NameTr);
+
+                for (var s = 0; s < 2; s++)
+                {
+                    var width = (int)Screens[s].x;
+                    var height = (int)Screens[s].y;
+                    var label = width + "x" + height;
+                    Pose(shell, bar, layer, camera, canvas, s);
+                    var aspect = width / (float)height;
+                    MapCameraRig.TurkeyOpening(aspect, width, height, Safes[s], UiScale.Screen(height), out var opening, out var size);
+                    camera.orthographicSize = size;
+                    camera.transform.position = new Vector3(opening.x, opening.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    var before = new bool[layer.MarkerCount];
+                    var shown = 0;
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                    {
+                        before[i] = layer.TryLabelCenter(i, out _);
+                        if (before[i])
+                            shown++;
+                    }
+
+                    Assert.GreaterOrEqual(shown, 4, label + " names show at the opening");
+
+                    MapPlayArea.Bounds(out _, out var max);
+                    var north = MapPlayArea.Clamp(new Vector2(opening.x, max.y), size, aspect);
+                    camera.transform.position = new Vector3(north.x, north.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    Assert.IsTrue(shell.TryTabBarScreenRect(width, height, out var tabs), label + " the tab bar is laid out");
+                    var chips = MapCommandLayout.Evaluate(width, height, Safes[s], false).Header;
+                    var underBar = 0;
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                    {
+                        var id = IdAt(layer, i);
+                        Assert.IsTrue(layer.DotOf(i).enabled, label + " north: " + id + " keeps its dot");
+                        Assert.IsTrue(layer.TryMarkerScreen(i, out var dot), id);
+                        if (tabs.Contains(dot))
+                            underBar++;
+                        if (!layer.TryLabelRect(id, out var name))
+                            continue;
+                        Assert.IsFalse(name.Overlaps(tabs), label + " north: " + id + " sits under the tab bar " + name + " " + tabs);
+                        Assert.IsFalse(name.Overlaps(chips), label + " north: " + id + " sits under the top chips " + name + " " + chips);
+                    }
+
+                    Assert.Greater(underBar, 0, label + " north: some dots are at the tab bar");
+
+                    camera.transform.position = new Vector3(opening.x, opening.y, MapCameraRig.CameraZ);
+                    layer.ApplyViewport(width, height, true);
+                    for (var i = 0; i < layer.MarkerCount; i++)
+                        Assert.AreEqual(before[i], layer.TryLabelCenter(i, out _), label + " back at the opening: " + IdAt(layer, i) + " shown");
                 }
             });
         }

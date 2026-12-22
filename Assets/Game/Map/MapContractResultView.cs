@@ -29,7 +29,7 @@ namespace LogistiCore.Map
         public const float RewardMomentSeconds = 0.45f;
         const float RewardStartScale = 0.82f;
 
-        static readonly Color Blocker = new Color(0.01f, 0.03f, 0.05f, 0.55f);
+        static readonly Color Blocker = OverlayWidgets.PanelBackdrop;
         static readonly Color Surface = new Color(0.027f, 0.055f, 0.094f, 0.97f);
 
         static readonly string[] CostKeys =
@@ -239,6 +239,15 @@ namespace LogistiCore.Map
         }
 
         /// <summary>Opens the result of a completed delivery the road store knows.</summary>
+        /// <summary>Real deliveries whose result the player collected in this session (B3 asks after the first).</summary>
+        public static int CollectedThisSession { get; internal set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCollected()
+        {
+            CollectedThisSession = 0;
+        }
+
         public bool ShowDelivery(string deliveryId)
         {
             if (!MapRoadDeliveryStore.Current.TryGetCompleted(deliveryId, out var result)
@@ -281,6 +290,9 @@ namespace LogistiCore.Map
         /// </summary>
         public void Continue()
         {
+            // B3: a real (not demo) delivery collected this session; the notifications ask may follow.
+            if (_open && _shown.IsValid && !MapDispatchDemo.Active)
+                CollectedThisSession++;
             if (_open && _shown.IsValid && _headline != null && _headline.gameObject.activeInHierarchy)
             {
                 var fly = RewardFly.For(this);

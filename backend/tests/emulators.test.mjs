@@ -369,7 +369,9 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
       errorCode(await invoke(first,'createCompany',{protocolVersion:1,idempotencyKey:'spoof-top',payload:{name:'Synthetic'},[field]:'spoof'}),'INVALID_ARGUMENT');
       errorCode(await invoke(first,'getMyCompanyState',{protocolVersion:1,[field]:'spoof'}),'INVALID_ARGUMENT');
     }
-    for (const [i,name] of ['', 'a'.repeat(65), 'a'.repeat(9000), 'A\u202eB', 'A\nB'].entries()) errorCode(await create(first,`invalid-${i}`,name),'INVALID_ARGUMENT');
+    // COMPANY_CONTRACT "Şirket adı kuralları" (22 Dec): name rejections carry their reason code; an oversize request stays INVALID_ARGUMENT.
+    for (const [i,[name,code]] of [['', 'COMPANY_NAME_TOO_SHORT'], ['a'.repeat(65), 'COMPANY_NAME_TOO_LONG'], ['a'.repeat(9000), 'INVALID_ARGUMENT'],
+      ['A\u202eB', 'COMPANY_NAME_INVALID_CHARACTERS'], ['A\nB', 'COMPANY_NAME_INVALID_CHARACTERS']].entries()) errorCode(await create(first,`invalid-${i}`,name),code);
     const results = await Promise.all(Array.from({length:8},()=>create(first,'concurrent','  İstanbul  Lojistik ')));
     for (const result of results) { assert.equal(result.status,200); assert.deepEqual(result.body,results[0].body); }
     const companyRef = company(first.uid);
@@ -389,7 +391,7 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
     errorCode(await create(first,'another-key'),'COMPANY_EXISTS');
     assert.equal((await receipt(first.uid,'another-key').get()).exists,false);
     const state = await read(first);
-    assert.deepEqual(state.body.result.result,{hasCompany:true,...results[0].body.result.result});
+    assert.deepEqual(state.body.result.result,{hasCompany:true,...results[0].body.result.result,foundedAt:companyData.createdAt.toDate().toISOString()});
     assert.deepEqual((await player(first.uid).get()).updateTime,stablePlayer.updateTime);
     assert.deepEqual((await companyRef.get()).updateTime,stableCompany.updateTime);
     assert.deepEqual((await receipt(first.uid,'concurrent').get()).updateTime,stableReceipt.updateTime);
@@ -671,3 +673,12 @@ await import('./upcomingEvent.emulators.test.mjs');
 await import('./facilityMoments.emulators.test.mjs');
 // Görev 8: getMyContracts routeOptions[].activeEvents and getMyRoadEvents events[].extraMs (real-time extra).
 await import('./realTimeExtra.emulators.test.mjs');
+// İ9: production Firestore rules matrix (default deny for every actor and collection the functions use).
+// CITY_UNLOCK_CONTRACT §6b/§7 (Ş4): unlockCity races and getMyCityState.
+await import('./cities.emulators.test.mjs');
+await import('./offerRefresh.emulators.test.mjs');
+await import('./offerHeadquarters.emulators.test.mjs');
+await import('./companyName.emulators.test.mjs');
+// PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
+await import('./pushTokens.emulators.test.mjs');
+await import('./firestoreRules.emulators.test.mjs');

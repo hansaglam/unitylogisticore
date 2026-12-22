@@ -62,7 +62,7 @@ namespace LogistiCore.Map
             uid = uid ?? "";
             _status = status;
             _session = session;
-            if (ClientLocalEmulatorSecurity.AllowsLiveReads(ClientJobsRuntime.Settings, status))
+            if (ClientReadAuthorization.AllowsLiveReads(ClientJobsRuntime.Settings, status))
                 MapFleetStore.ClearOverride();
             if (string.IsNullOrEmpty(uid))
             {
@@ -98,6 +98,26 @@ namespace LogistiCore.Map
         public static void TryRefresh()
         {
             TryLoad(MapFleetStore.Current.Status == MapFleetStatus.Error);
+        }
+
+        /// <summary>
+        /// One read after the backend changed the fleet (first setup provisioned the starter truck and driver): a
+        /// settled read, Empty included, is read again. <see cref="TryRefresh"/> only retries an Error, so the read
+        /// from sign-in (before the company existed: Empty) stayed (device run of b2eae55, Company "Tırlar –").
+        /// A read on its way is followed by one more.
+        /// </summary>
+        public static void RequestTrustedRefresh()
+        {
+            if (string.IsNullOrEmpty(_uid) || _session == null)
+                return;
+            _settled = false;
+            if (_inFlight)
+            {
+                _queued = true;
+                return;
+            }
+
+            TryLoad(true);
         }
 
         static void TryLoad(bool retryError)

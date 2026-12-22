@@ -165,6 +165,85 @@ namespace LogistiCore.Tests
             }
         }
 
+        /// <summary>
+        /// İ9 (owner, 21 Dec): the tab bar must not cover the Settings card's bottom row or Delete account. While
+        /// Settings is open it stays above the bar and the map shell (its dim covers the bar), however often they lay
+        /// out again; the delete dialog opened from it and a popup shown on top keep their place above Settings;
+        /// closed, the bar is on top again. At 1920×1080 the card also clears the bar's rect.
+        /// </summary>
+        [TestCase(844f, 390f)]
+        [TestCase(1920f, 1080f)]
+        public void OpenSettings_StaysAboveTheTabBarAndShell_WhenTheyLayOutAgain(float width, float height)
+        {
+            var canvas = new GameObject("TabBarRoot", typeof(RectTransform), typeof(Canvas));
+            try
+            {
+                var root = (RectTransform)canvas.transform;
+                var safe = new Rect(0f, 0f, width, height);
+                var shellObject = new GameObject("CommandShell", typeof(RectTransform));
+                shellObject.transform.SetParent(root, false);
+                var shell = shellObject.AddComponent<MapCommandShell>();
+                shell.Apply(width, height, safe);
+                var bar = shell.AttachTabBar(root);
+                var settings = AppSettingsPanel.Toggle(shell.transform);
+                Assert.AreEqual(root, settings.transform.parent, "the bar and Settings share the root canvas");
+                Assert.IsTrue(settings.IsOpen);
+                settings.Fit(width, height);
+
+                bar.Apply(width, height, safe);
+                shell.Apply(width, height, safe);
+                bar.Apply(width, height, safe);
+                shell.Apply(width, height, safe);
+                var index = settings.transform.GetSiblingIndex();
+                Assert.AreEqual(root.childCount - 1, index, "Settings drawn last");
+                Assert.Greater(index, bar.transform.GetSiblingIndex(), "Settings above the tab bar");
+                Assert.Greater(index, shell.transform.GetSiblingIndex(), "Settings above the map shell");
+
+                var dialog = settings.AccountDelete();
+                bar.Apply(width, height, safe);
+                shell.Apply(width, height, safe);
+                Assert.AreEqual(root.childCount - 1, dialog.transform.GetSiblingIndex(), "the delete dialog stays above Settings");
+                Assert.Greater(settings.transform.GetSiblingIndex(), bar.transform.GetSiblingIndex(), "Settings still above the bar");
+                dialog.SetOpen(false);
+
+                var reward = RewardOverlay.Attach(root);
+                Assert.IsTrue(reward.Show(RewardMoment.LevelUp(3, null)));
+                bar.Apply(width, height, safe);
+                shell.Apply(width, height, safe);
+                Assert.AreEqual(root.childCount - 1, reward.transform.GetSiblingIndex(), "a popup stays above Settings");
+                Assert.Greater(settings.transform.GetSiblingIndex(), bar.transform.GetSiblingIndex(), "Settings still above the bar");
+                reward.Close();
+
+                if (width >= 1920f)
+                {
+                    // Screen pixels, y up: the card is placed from the screen's centre (owner, 21 Dec: in its frame between
+                    // the top band and the tab bar, no longer at the centre); the bar is AppTabBarLayout's rect. The
+                    // delete row is placed from the top of the card's scrolled rows, which starts at the card's top.
+                    var scale = settings.GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
+                    var card = settings.CardRect.sizeDelta * scale;
+                    var centre = new Vector2(width, height) * 0.5f + settings.CardRect.anchoredPosition * scale;
+                    var cardRect = new Rect(centre.x - card.x * 0.5f, centre.y - card.y * 0.5f, card.x, card.y);
+                    var delete = settings.AccountRow(AppSettingsPanel.AccountDeleteRow);
+                    var deleteRect = Rect.MinMaxRect(
+                        cardRect.xMin + delete.offsetMin.x * scale,
+                        cardRect.yMax + delete.offsetMin.y * scale,
+                        cardRect.xMax + delete.offsetMax.x * scale,
+                        cardRect.yMax + delete.offsetMax.y * scale);
+                    var barRect = AppTabBarLayout.Evaluate(width, height, safe).Bar;
+                    Assert.IsFalse(cardRect.Overlaps(barRect), "the card, its bottom row included, clears the bar");
+                    Assert.IsFalse(deleteRect.Overlaps(barRect), "Delete account clears the bar");
+                }
+
+                settings.SetOpen(false);
+                bar.Apply(width, height, safe);
+                Assert.AreEqual(root.childCount - 1, bar.transform.GetSiblingIndex(), "closed, the bar is on top again");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
         Button Gear()
         {
             var gear = Find(_shell.transform, MapTopHud.SettingsName);

@@ -26,6 +26,9 @@ namespace LogistiCore.Map
     {
         public const int PartsPerSlot = 3;
 
+        /// <summary>A part's object name before its number: the layer clears old parts by it after a script reload.</summary>
+        internal const string PartName = "EventFx";
+
         /// <summary>Points kept per clear road corridor for its flowing light.</summary>
         public const int FlowPoints = 16;
 
@@ -410,7 +413,7 @@ namespace LogistiCore.Map
                 return;
             for (var p = 0; p < PartsPerSlot; p++)
             {
-                var item = new GameObject("EventFx" + slot + "_" + p, typeof(SpriteRenderer));
+                var item = new GameObject(PartName + (slot * PartsPerSlot + p), typeof(SpriteRenderer));
                 item.hideFlags = HideFlags.DontSave;
                 if (_parent != null)
                     item.transform.SetParent(_parent, false);

@@ -1,8 +1,8 @@
+using System.Collections.Generic;
 using LogistiCore.Backend;
 using LogistiCore.Localization;
 using LogistiCore.Map;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.Localization;
 using UnityEngine.UI;
 
@@ -11,72 +11,167 @@ namespace LogistiCore.UI
     /// <summary>
     /// Landscape company overview, the Company tab. Widgets are created at play and are not written into the scene.
     /// The shared top bar carries the brand; there is no Home screen to return to (the tab bar navigates).
-    /// There is no company read contract yet, so the frame stays the unconnected state.
-    /// The Marketplace (Pazar) action is visible but locked with a "Coming soon" badge: player-to-player
-    /// vehicle trading arrives in v2.3 (March). Tapping it only shows a short note; the old commodity market
-    /// screen was removed (9 December decision).
-    /// Where the weekly leaderboard will be, a small notice says it returns with a new season in January
-    /// (v2.0, 10 December decision); its close button hides it for the rest of the session.
-    /// Next to the notice, the Company Score tile shows the total and this week's score from
-    /// getMyCompanyState (demo values without a session). The Daily rewards action opens the
-    /// <see cref="DailyPanel"/> (login reward strip and daily quests) over the frame.
+    ///
+    /// One design pattern (owner, 21 Dec, item 2): the screen is one card like the Fleet screen's
+    /// (<see cref="UiGlass.Panel(Transform,string,float,out Image)"/> with an opaque fill, so nothing behind shows
+    /// through), laid out by <see cref="CompanyShellLayout"/>. Its title row reads "Company"; on the left the
+    /// company's identity: a picture well, the name, the level with its XP bar, the headquarters and the founding
+    /// date; under it small stat tiles for the data the client really has (Company Score, this week, trucks,
+    /// drivers). On the right Daily rewards with the countdown to the next day (it opens the
+    /// <see cref="DailyPanel"/>) and the locked "Marketplace · Coming soon" (a short note says vehicle trading
+    /// arrives in March; nothing opens or is sent). The season notice (v2.0: the weekly leaderboard returns in
+    /// January) is a thin strip above the card; its close button hides it for the session. Without data a value
+    /// reads "—" in its place; the old "Not connected yet" box is gone. A failed read shows "Try again" in the title
+    /// row.
+    ///
+    /// Every value is read, never derived: name, score and level/XP from getMyCompanyState and getMyEconomyState
+    /// (<see cref="CompanyScoreSource"/>, the signed-in session; the trusted map read in
+    /// <see cref="MapCompanyStore"/> as a fallback for level and XP), trucks and drivers from
+    /// <see cref="MapFleetStore"/>, the headquarters from the owned facility in <see cref="MapWarehouseStore"/>. The
+    /// XP bar fills from getMyEconomyState's level band (<see cref="ClientEconomyState.LevelProgress"/>: the share of
+    /// the way from this level's floor to the next threshold, full at the last level; empty when the backend sent no
+    /// band). "Founded" is getMyCompanyState's <c>foundedAt</c> as a date in Türkiye time
+    /// (<see cref="LocalizedFormatting.GameDate"/>), never raw ISO; "—" when none was read.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CompanyShell : MonoBehaviour
     {
-        Text _status;
-        Text _body;
-        Text _marketLabel;
-        Button _marketButton;
+        public const string CardName = "Overview";
+        public const string StripName = "LeaderboardNotice";
+        public const string RetryName = "CompanyRetry";
+
+        /// <summary>The stat tiles, left to right.</summary>
+        public const int TileScore = 0;
+        public const int TileWeekly = 1;
+        public const int TileTrucks = 2;
+        public const int TileDrivers = 3;
+
+        static readonly string[] TileNames = { "ScoreTile", "WeeklyTile", "TrucksTile", "DriversTile" };
+
+        /// <summary>The XP bar's height and corner, design points (the top bar's bar is 3 pt; this card has room for 6).</summary>
+        const float XpBarHeight = 6f;
+        const float XpBarRadius = 3f;
+
+        /// <summary>
+        /// What the card was last written from: plain values and references, so the per-frame check allocates
+        /// nothing (a snapshot's array is new whenever the store changes).
+        /// </summary>
+        readonly struct PresentKey
+        {
+            readonly string _locale;
+            readonly bool _hasScore;
+            readonly int _total;
+            readonly int _weekly;
+            readonly string _name;
+            readonly bool _hasEconomy;
+            readonly int _level;
+            readonly int _xp;
+            readonly int _floor;
+            readonly int _next;
+            readonly bool _atMax;
+            readonly long _foundedTicks;
+            readonly MapFleetStatus _fleetStatus;
+            readonly object _fleet;
+            readonly string _hq;
+            readonly bool _failed;
+
+            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed)
+            {
+                _locale = locale;
+                _hasScore = hasScore;
+                _total = hasScore ? score.Total : 0;
+                _weekly = hasScore ? score.Weekly : 0;
+                _name = name;
+                _hasEconomy = hasEconomy;
+                _level = hasEconomy ? economy.Level : 0;
+                _xp = hasEconomy ? economy.Xp : 0;
+                _floor = hasEconomy ? economy.LevelFloorXp : 0;
+                _next = hasEconomy ? economy.NextLevelXp : 0;
+                _atMax = hasEconomy && economy.AtMaxLevel;
+                _foundedTicks = foundedTicks;
+                _fleetStatus = fleet.Status;
+                _fleet = fleet.Assets;
+                _hq = hq;
+                _failed = failed;
+            }
+
+            public bool Same(PresentKey other)
+            {
+                return _locale == other._locale && _hasScore == other._hasScore && _total == other._total && _weekly == other._weekly
+                    && _name == other._name && _hasEconomy == other._hasEconomy && _level == other._level && _xp == other._xp
+                    && _floor == other._floor && _next == other._next && _atMax == other._atMax && _foundedTicks == other._foundedTicks
+                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed;
+            }
+        }
+
         Image _background;
-        LayoutElement _overviewElement;
-        LayoutElement _actionsElement;
-        LayoutElement _marketElement;
-        ShellWidgets.Column _column;
         ShellTopBar _topBar;
         AppTabBar _tabBar;
         bool _built;
         bool _subscribed;
         bool _marketListening;
+        bool _dailyListening;
+        bool _announcementListening;
+        bool _retryListening;
         int _width = -1;
         int _height = -1;
         Rect _safe;
         bool _layoutApplied;
-        LocalizedString _statusSource;
-        LocalizedString _bodySource;
-        LocalizedString _marketSource;
-        LocalizedString _soonSource;
-        RectTransform _soonBadge;
-        Text _soonLabel;
+        float _unit = -1f;
+        readonly List<KeyValuePair<Image, float>> _rounded = new List<KeyValuePair<Image, float>>(24);
+
+        RectTransform _safeRoot;
+        RectTransform _card;
+        Image _cardFill;
+        Text _title;
+        RectTransform _announcement;
+        Image _announcementIcon;
+        Text _announcementBody;
+        Button _announcementClose;
+        LocalizedString _announcementSource;
+
+        RectTransform _well;
+        Image _wellIcon;
+        Text _name;
+        Text _level;
+        Text _xp;
+        RectTransform _xpTrack;
+        RectTransform _xpFill;
+        Text _hqLabel;
+        Text _hqValue;
+        Text _foundedLabel;
+        Text _foundedValue;
+
+        readonly RectTransform[] _tiles = new RectTransform[CompanyShellLayout.TileCount];
+        readonly Text[] _tileLabels = new Text[CompanyShellLayout.TileCount];
+        readonly Text[] _tileValues = new Text[CompanyShellLayout.TileCount];
+
+        Button _dailyButton;
+        Image _dailyIcon;
+        Text _dailyLabel;
+        Text _dailyCountdown;
+        long _countdownSecond = long.MinValue;
+        DailyPanel _daily;
+
+        Button _marketButton;
+        Image _marketIcon;
+        Text _marketLabel;
+        string _soonText = string.Empty;
+
+        Image _errorIcon;
+        Text _errorText;
+        Button _retry;
+
         RectTransform _note;
         Text _noteText;
         CanvasGroup _noteGroup;
         float _noteLeft;
-        RectTransform _announcement;
-        LayoutElement _announcementElement;
-        Text _announcementBody;
-        Button _announcementClose;
-        LocalizedString _announcementSource;
-        bool _announcementListening;
-        RectTransform _band;
-        LayoutElement _bandElement;
-        RectTransform _score;
-        LayoutElement _scoreElement;
-        Image _scoreIcon;
-        LayoutElement _scoreIconElement;
-        Text _scoreTotalLabel;
-        Text _scoreTotalValue;
-        Text _scoreWeeklyLabel;
-        Text _scoreWeeklyValue;
-        Button _dailyButton;
-        Text _dailyLabel;
-        LayoutElement _dailyElement;
-        bool _dailyListening;
-        DailyPanel _daily;
+
         CompanyScoreSource _scoreSource;
-        ClientCompanyScore _shownScore;
-        bool _scoreShown;
-        string _scoreCulture = string.Empty;
+        PresentKey _presented;
+        bool _hasPresented;
+        string _hq = string.Empty;
+        int _hqVersion = int.MinValue;
         float _sessionClock;
 
         /// <summary>How often a demo Company screen looks for a signed-in session, in seconds.</summary>
@@ -102,10 +197,12 @@ namespace LogistiCore.UI
         /// <summary>True while the Marketplace "arrives in March" note is shown.</summary>
         public bool MarketNoteVisible => _note != null && _note.gameObject.activeSelf;
         public string MarketNoteText => MarketNoteVisible && _noteText != null ? _noteText.text : string.Empty;
-        public string MarketBadgeText => _soonLabel != null && _soonBadge.gameObject.activeInHierarchy ? _soonLabel.text : string.Empty;
+
+        /// <summary>The "Coming soon" part of the locked Marketplace's label ("Marketplace · Coming soon").</summary>
+        public string MarketBadgeText => _marketLabel != null && _marketLabel.gameObject.activeInHierarchy ? _soonText : string.Empty;
+        public string MarketText => _marketLabel != null ? _marketLabel.text : string.Empty;
         internal RectTransform MarketNoteRect => _note;
-        internal RectTransform MarketBadgeRect => _soonBadge;
-        public string Body => _body != null ? _body.text : string.Empty;
+        internal Text MarketLabel => _marketLabel;
         public ShellTopBar TopBar => _topBar;
 
         /// <summary>True while the weekly leaderboard notice is shown.</summary>
@@ -113,19 +210,55 @@ namespace LogistiCore.UI
         public string AnnouncementText => AnnouncementVisible && _announcementBody != null ? _announcementBody.text : string.Empty;
         public Button AnnouncementCloseButton => _announcementClose;
         internal RectTransform AnnouncementRect => _announcement;
+        internal Text AnnouncementLabel => _announcementBody;
         public AppTabBar TabBar => _tabBar;
 
         public Button DailyButton => _dailyButton;
         public string DailyButtonText => _dailyLabel != null ? _dailyLabel.text : string.Empty;
+        public string DailyCountdownText => _dailyCountdown != null ? _dailyCountdown.text : string.Empty;
         public DailyPanel Daily => _daily;
         public CompanyScoreSource ScoreSource => _scoreSource;
-        public bool ScoreVisible => _score != null && _score.gameObject.activeInHierarchy;
-        public string ScoreTotalLabel => _scoreTotalLabel != null ? _scoreTotalLabel.text : string.Empty;
-        public string ScoreTotalText => _scoreTotalValue != null ? _scoreTotalValue.text : string.Empty;
-        public string ScoreWeeklyLabel => _scoreWeeklyLabel != null ? _scoreWeeklyLabel.text : string.Empty;
-        public string ScoreWeeklyText => _scoreWeeklyValue != null ? _scoreWeeklyValue.text : string.Empty;
-        internal RectTransform ScoreRect => _score;
+        public bool ScoreVisible => _tiles[TileScore] != null && _tiles[TileScore].gameObject.activeInHierarchy;
+        public string ScoreTotalLabel => TileLabel(TileScore);
+        public string ScoreTotalText => TileValue(TileScore);
+        public string ScoreWeeklyLabel => TileLabel(TileWeekly);
+        public string ScoreWeeklyText => TileValue(TileWeekly);
+        internal RectTransform ScoreRect => _tiles[TileScore];
         internal RectTransform DailyRect => _dailyButton != null ? (RectTransform)_dailyButton.transform : null;
+
+        public string TileLabel(int index) => index >= 0 && index < _tileLabels.Length && _tileLabels[index] != null ? _tileLabels[index].text : string.Empty;
+        public string TileValue(int index) => index >= 0 && index < _tileValues.Length && _tileValues[index] != null ? _tileValues[index].text : string.Empty;
+        internal RectTransform TileRect(int index) => index >= 0 && index < _tiles.Length ? _tiles[index] : null;
+
+        /// <summary>The identity block's texts.</summary>
+        public string CompanyNameText => _name != null ? _name.text : string.Empty;
+        public string LevelText => _level != null ? _level.text : string.Empty;
+        public string XpText => _xp != null ? _xp.text : string.Empty;
+        public string HeadquartersText => _hqValue != null ? _hqValue.text : string.Empty;
+        public string FoundedText => _foundedValue != null ? _foundedValue.text : string.Empty;
+        public string TitleText => _title != null ? _title.text : string.Empty;
+        public bool XpBarVisible => _xpTrack != null && _xpTrack.gameObject.activeInHierarchy;
+        public float XpFill => _xpFill != null ? _xpFill.anchorMax.x : 0f;
+
+        /// <summary>True while the title row offers "Try again" (the last live read failed).</summary>
+        public bool RetryVisible => _retry != null && _retry.gameObject.activeSelf;
+        public Button RetryButton => _retry;
+        public string ErrorText => _errorText != null && _errorText.gameObject.activeSelf ? _errorText.text : string.Empty;
+
+        internal RectTransform CardRect => _card;
+        internal Image CardFill => _cardFill;
+        internal Text Title => _title;
+
+        /// <summary>Every text on the card and the strip (layout tests check none is clipped).</summary>
+        internal Text[] CardTexts()
+        {
+            var list = new List<Text>(32);
+            if (_card != null)
+                list.AddRange(_card.GetComponentsInChildren<Text>(false));
+            if (_announcement != null && _announcement.gameObject.activeSelf)
+                list.AddRange(_announcement.GetComponentsInChildren<Text>(false));
+            return list.ToArray();
+        }
 
         void Awake()
         {
@@ -157,7 +290,14 @@ namespace LogistiCore.UI
                 _dailyListening = true;
             }
 
+            if (_retry != null && !_retryListening)
+            {
+                _retry.onClick.AddListener(Retry);
+                _retryListening = true;
+            }
+
             ChooseScoreSource();
+            EnsureDailySource();
             ApplyCurrentScreen();
         }
 
@@ -181,6 +321,12 @@ namespace LogistiCore.UI
                 _dailyListening = false;
             }
 
+            if (_retry != null && _retryListening)
+            {
+                _retry.onClick.RemoveListener(Retry);
+                _retryListening = false;
+            }
+
             Unsubscribe();
         }
 
@@ -189,20 +335,11 @@ namespace LogistiCore.UI
             Unsubscribe();
             if (_topBar != null)
                 _topBar.Dispose();
-            DisposeSource(ref _statusSource);
-            DisposeSource(ref _bodySource);
-            DisposeSource(ref _marketSource);
-            DisposeSource(ref _soonSource);
-            DisposeSource(ref _announcementSource);
-        }
-
-        static void DisposeSource(ref LocalizedString source)
-        {
-            if (source == null)
-                return;
-
-            ((System.IDisposable)source).Dispose();
-            source = null;
+            if (_announcementSource != null)
+            {
+                ((System.IDisposable)_announcementSource).Dispose();
+                _announcementSource = null;
+            }
         }
 
         void LateUpdate()
@@ -223,6 +360,7 @@ namespace LogistiCore.UI
             }
 
             PresentScore();
+            PresentCountdown(false);
         }
 
         /// <summary>
@@ -237,6 +375,8 @@ namespace LogistiCore.UI
                 if (_scoreSource == null || _scoreSource.IsDemo)
                     _scoreSource = CompanyScoreSource.Live();
                 _scoreSource.Refresh();
+                // Merkez is the map's facility read: read again if the sign-in read did not land.
+                MapFacilityWarehouseRead.TryRefresh();
             }
             else if (_scoreSource == null || !_scoreSource.IsDemo)
             {
@@ -248,45 +388,194 @@ namespace LogistiCore.UI
         internal void BindScore(CompanyScoreSource source)
         {
             _scoreSource = source;
-            _scoreShown = false;
+            _hasPresented = false;
+            PresentScore();
+        }
+
+        /// <summary>"Try again": reads the company and economy again (reads only, never a command).</summary>
+        public void Retry()
+        {
+            if (_scoreSource != null)
+                _scoreSource.Refresh();
+            MapFleetStateRead.TryRefresh();
+            MapFacilityWarehouseRead.TryRefresh();
+            _hasPresented = false;
             PresentScore();
         }
 
         /// <summary>
-        /// Writes the score labels, the Daily rewards label and the score numbers when the score or the locale
-        /// changed (and again while a label waits for its table); "—" while there is no score.
+        /// Writes the card's values when one of them, or the language, changed (and again while a label waits for
+        /// its table): "—" where nothing was read, never a guess.
         /// </summary>
         public void PresentScore()
         {
-            if (_scoreTotalValue == null)
+            if (_tileValues[TileScore] == null)
                 return;
-
-            var labelsMissing = _scoreTotalLabel.text.Length == 0
-                || _scoreWeeklyLabel.text.Length == 0
-                || _dailyLabel.text.Length == 0;
 
             var culture = LocaleService.CurrentCulture;
             var score = default(ClientCompanyScore);
-            var has = _scoreSource != null && _scoreSource.TryGetScore(out score);
-            if (!has)
-                score = default;
-            var cultureName = culture != null ? culture.Name : string.Empty;
-            if (_scoreShown
-                && !labelsMissing
-                && has == _shownScore.Present
-                && score.Total == _shownScore.Total
-                && score.Weekly == _shownScore.Weekly
-                && cultureName == _scoreCulture)
+            var hasScore = _scoreSource != null && _scoreSource.TryGetScore(out score);
+            var name = string.Empty;
+            var hasName = _scoreSource != null && _scoreSource.TryGetName(out name);
+            var hasEconomy = TryEconomy(out var economy);
+            var founded = default(System.DateTime);
+            var hasFounded = _scoreSource != null && _scoreSource.TryGetFoundedUtc(out founded);
+            var fleet = MapFleetStore.Current;
+            var fleetReady = fleet.Status == MapFleetStatus.Ready && fleet.Assets != null;
+            var hq = HeadquartersCity();
+            var failed = _scoreSource != null && _scoreSource.Failed;
+            var labelsMissing = _tileLabels[TileScore].text.Length == 0 || _dailyLabel.text.Length == 0 || _title.text.Length == 0;
+            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed);
+            if (!labelsMissing && _hasPresented && key.Same(_presented))
+            {
+                // The Daily card's source is not part of the key: a source bound since the last present (the demo,
+                // or a live read that landed) still shows its countdown.
+                PresentCountdown(false);
                 return;
+            }
+            _presented = key;
+            _hasPresented = true;
 
-            _scoreShown = true;
-            _shownScore = score;
-            _scoreCulture = cultureName;
-            _scoreTotalLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyScoreTotal);
-            _scoreWeeklyLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyScoreWeekly);
-            _dailyLabel.text = FacilityHud.Lookup(OpsContent.Table, OpsContent.CompanyDaily);
-            _scoreTotalValue.text = has && culture != null ? score.Total.ToString("N0", culture) : LocalizedFormatting.Missing;
-            _scoreWeeklyValue.text = has && culture != null ? score.Weekly.ToString("N0", culture) : LocalizedFormatting.Missing;
+            var missing = LocalizedFormatting.Missing;
+            _title.text = Shell(ShellContent.CompanyHeading);
+            _tileLabels[TileScore].text = Ops(OpsContent.CompanyScoreTotal);
+            _tileLabels[TileWeekly].text = Ops(OpsContent.CompanyScoreWeekly);
+            _tileLabels[TileTrucks].text = Ops(OpsContent.FleetTabTrucks);
+            _tileLabels[TileDrivers].text = Ops(OpsContent.FleetTabDrivers);
+            _tileValues[TileScore].text = hasScore && culture != null ? score.Total.ToString("N0", culture) : missing;
+            _tileValues[TileWeekly].text = hasScore && culture != null ? score.Weekly.ToString("N0", culture) : missing;
+            _tileValues[TileTrucks].text = fleetReady && culture != null ? Count(fleet, MapFleetKind.Truck).ToString("N0", culture) : missing;
+            _tileValues[TileDrivers].text = fleetReady && culture != null ? Count(fleet, MapFleetKind.Driver).ToString("N0", culture) : missing;
+
+            _name.text = hasName ? name : missing;
+            var level = hasEconomy && economy.Level > 0 && culture != null ? economy.Level.ToString("N0", culture) : missing;
+            _level.text = OverlayWidgets.Format(Ops(OpsContent.CompanyLevel), level);
+            var xp = hasEconomy && culture != null ? economy.Xp.ToString("N0", culture) : missing;
+            _xp.text = OverlayWidgets.Format(Ops(OpsContent.CompanyXp), xp);
+            // The backend's level band; an older backend sends none and the bar keeps its place, empty.
+            _xpFill.anchorMax = new Vector2(hasEconomy ? economy.LevelProgress : 0f, 1f);
+            _hqLabel.text = Ops(OpsContent.CompanyHq);
+            _hqValue.text = hq.Length > 0 ? hq : missing;
+            _foundedLabel.text = Ops(OpsContent.CompanyFounded);
+            _foundedValue.text = hasFounded && culture != null ? LocalizedFormatting.GameDate(founded, culture) : missing;
+
+            _dailyLabel.text = Ops(OpsContent.CompanyDaily);
+            _soonText = Shell(ShellContent.CompanySoon);
+            var market = Shell(ShellContent.CompanyMarket);
+            _marketLabel.text = market.Length > 0 && _soonText.Length > 0 ? market + " · " + _soonText : market;
+
+            _errorText.text = Ops(OpsContent.CompanyError);
+            _retry.GetComponent<UiButtonFace>().Label.text = Ops(OpsContent.FleetRetry);
+            SetActive(_errorIcon.gameObject, failed);
+            SetActive(_errorText.gameObject, failed);
+            SetActive(_retry.gameObject, failed);
+            PresentCountdown(true);
+            if (_width >= 0)
+                PlaceHeader();
+        }
+
+        /// <summary>Level and XP: the Company screen's own read, else the map's trusted read; false without either.</summary>
+        bool TryEconomy(out ClientEconomyState economy)
+        {
+            if (_scoreSource != null && _scoreSource.TryGetEconomy(out economy))
+                return true;
+            economy = MapCompanyStore.Economy;
+            return MapCompanyStore.HasTrusted && economy.EconomyReady;
+        }
+
+        /// <summary>The owned facility's city as the map's table names it; empty when none was read. Looked up again only when the store changed.</summary>
+        string HeadquartersCity()
+        {
+            var version = MapWarehouseStore.Version;
+            if (version != _hqVersion || _hqLocale != LocaleService.CurrentCode)
+            {
+                _hqVersion = version;
+                _hqLocale = LocaleService.CurrentCode;
+                _hq = FindHeadquarters();
+            }
+
+            return _hq;
+        }
+
+        string _hqLocale;
+
+        static string FindHeadquarters()
+        {
+            var warehouses = MapWarehouseStore.Current;
+            if (warehouses.Items == null)
+                return string.Empty;
+            for (var i = 0; i < warehouses.Items.Length; i++)
+            {
+                var item = warehouses.Items[i];
+                if (!item.Owned || string.IsNullOrEmpty(item.CityId))
+                    continue;
+                var key = MapContent.CityKey(item.CityId);
+                var text = FacilityHud.Lookup(MapContent.Table, key);
+                return text.Length > 0 && text != key ? text : string.Empty;
+            }
+
+            return string.Empty;
+        }
+
+        static int Count(MapFleetSnapshot fleet, MapFleetKind kind)
+        {
+            var n = 0;
+            for (var i = 0; i < fleet.Assets.Length; i++)
+            {
+                if (fleet.Assets[i].Kind == kind)
+                    n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>
+        /// The Daily card's countdown to the next day (UTC+3, from the server's times): rewritten when the shown
+        /// minute changes (the last minute by the second), "—" while the state is unknown.
+        /// </summary>
+        void PresentCountdown(bool force)
+        {
+            if (_dailyCountdown == null)
+                return;
+            var source = _daily != null ? _daily.Source : null;
+            var second = -1L;
+            if (source != null && source.TryGetState(out var state) && state != null && state.DailyReady)
+            {
+                var seconds = source.ResetSeconds(Application.isPlaying ? Time.realtimeSinceStartup : 0f);
+                second = seconds < 0d ? -1L : (long)System.Math.Ceiling(seconds);
+            }
+
+            // Whole minutes are enough; the last minute shows seconds.
+            var shown = second < 0L ? -1L : second >= 60L ? (second + 59L) / 60L * 60L : second;
+            if (!force && shown == _countdownSecond)
+                return;
+            _countdownSecond = shown;
+            if (shown < 0L)
+            {
+                _dailyCountdown.text = LocalizedFormatting.Missing;
+                return;
+            }
+
+            var left = System.TimeSpan.FromSeconds(shown);
+            _dailyCountdown.text = OverlayWidgets.Format(Ops(OpsContent.DailyReset), LocalizedFormatting.Duration(left, LocaleService.CurrentCulture));
+        }
+
+        /// <summary>The Daily screen's source without opening it, so the card can count down: live with a session, else the demo.</summary>
+        void EnsureDailySource()
+        {
+            if (_daily == null)
+                return;
+            var live = ClientFacilityFunctionsInvoker.SessionReady();
+            if (live && (_daily.Source == null || _daily.Source.IsDemo))
+            {
+                // The card counts down from this source before the Daily screen is ever opened, so it reads once
+                // now (opening the screen reads again; the source keeps one read in flight).
+                var source = new DailyLiveSource();
+                _daily.Bind(source);
+                source.Refresh();
+            }
+            else if (!live && (_daily.Source == null || !_daily.Source.IsDemo))
+                _daily.BindDemo();
         }
 
         /// <summary>
@@ -298,11 +587,7 @@ namespace LogistiCore.UI
             if (_daily == null)
                 return;
 
-            var live = ClientFacilityFunctionsInvoker.SessionReady();
-            if (live && (_daily.Source == null || _daily.Source.IsDemo))
-                _daily.Bind(new DailyLiveSource());
-            else if (!live && (_daily.Source == null || !_daily.Source.IsDemo))
-                _daily.BindDemo();
+            EnsureDailySource();
             if (_width >= 0)
                 _daily.Apply(_width, _height, _safe);
             _daily.Open();
@@ -317,7 +602,7 @@ namespace LogistiCore.UI
             if (_note == null)
                 return;
 
-            _noteText.text = FacilityHud.Lookup(ShellContent.Table, ShellContent.CompanyMarketNote);
+            _noteText.text = Shell(ShellContent.CompanyMarketNote);
             _noteLeft = NoteSeconds;
             _noteGroup.alpha = 1f;
             _note.gameObject.SetActive(true);
@@ -331,7 +616,7 @@ namespace LogistiCore.UI
                 return;
 
             if (_noteText.text.Length == 0)
-                _noteText.text = FacilityHud.Lookup(ShellContent.Table, ShellContent.CompanyMarketNote);
+                _noteText.text = Shell(ShellContent.CompanyMarketNote);
             _noteLeft -= Mathf.Max(0f, seconds);
             if (_noteLeft <= 0f)
             {
@@ -352,13 +637,15 @@ namespace LogistiCore.UI
                 Apply(_width, _height, _safe);
         }
 
+        // ---------------------------------------------------------------- Build
+
         public void BuildIfNeeded()
         {
             if (_built)
                 return;
 
             _built = true;
-            EnsureEventSystem();
+            ShellEventSystem.Ensure(gameObject.scene, Application.isPlaying);
             var font = ShellWidgets.Builtin();
             var root = transform as RectTransform;
             if (root == null)
@@ -371,43 +658,14 @@ namespace LogistiCore.UI
             _background.color = ShellPalette.Background;
             _background.raycastTarget = false;
 
-            var safeObject = new GameObject("Safe", typeof(RectTransform), typeof(SafeAreaRect));
-            safeObject.transform.SetParent(root, false);
-            ShellWidgets.Mark(safeObject);
-            ShellWidgets.Stretch((RectTransform)safeObject.transform);
-
-            _column = ShellWidgets.ScrollColumn(safeObject.transform);
+            // Everything on the screen's own layer, placed from screen-pixel rects (CompanyShellLayout).
+            _safeRoot = OverlayWidgets.Node(root, "Safe");
+            OverlayWidgets.Stretch(_safeRoot);
             // Demo values until a signed-in session is found (OnEnable, then every SessionCheckSeconds).
             _scoreSource = CompanyScoreSource.Demo();
-            _band = ShellWidgets.HorizontalBand(_column.Content, "ScoreBand", ShellTypography.BlockGap);
-            _bandElement = _band.GetComponent<LayoutElement>();
-            BuildScore(_band, font);
-            _announcement = ShellWidgets.Notice(_band, font, out _announcementBody);
-            _announcement.name = "LeaderboardNotice";
-            _announcementElement = _announcement.GetComponent<LayoutElement>();
-            var noticeIcon = _announcement.Find("Pip");
-            if (noticeIcon != null)
-            {
-                var image = noticeIcon.GetComponent<Image>();
-                image.sprite = UiIcons.Get(UiIcons.Announcement);
-                image.preserveAspect = true;
-                image.color = ShellPalette.Accent;
-                var iconElement = noticeIcon.GetComponent<LayoutElement>();
-                iconElement.minWidth = iconElement.preferredWidth = 48f;
-                iconElement.minHeight = iconElement.preferredHeight = 48f;
-            }
-
-            _announcementClose = NoticeClose(_announcement);
-            _announcement.gameObject.SetActive(!LeaderboardNoticeDismissed);
-            var overview = ShellWidgets.Overview(_column.Content, font, out _status, out _body);
-            var actions = ShellWidgets.HorizontalBand(_column.Content, "Actions", ShellTypography.BlockGap);
-            _actionsElement = actions.GetComponent<LayoutElement>();
-            _dailyButton = ShellWidgets.ActionBar(actions, "Daily", font, UiIcons.Daily, out _dailyLabel);
-            _dailyElement = _dailyButton.GetComponent<LayoutElement>();
-            _marketButton = ShellWidgets.ActionBar(actions, "Market", font, UiIcons.Lock, out _marketLabel);
-            BuildMarketLock(font);
-            _overviewElement = overview.GetComponent<LayoutElement>();
-            _marketElement = _marketButton.GetComponent<LayoutElement>();
+            const float unit = 1f;
+            BuildStrip(unit);
+            BuildCard(unit);
 
             _topBar = ShellTopBar.Build(root, font);
             _tabBar = AppTabBar.Attach(root);
@@ -416,43 +674,107 @@ namespace LogistiCore.UI
             _daily = DailyPanel.Attach(root, font);
             BuildMarketNote(root, font);
 
-            _statusSource = Bind(_status, ShellContent.CompanyStatus);
-            _bodySource = Bind(_body, ShellContent.CompanyUnconnected);
-            _marketSource = Bind(_marketLabel, ShellContent.CompanyMarket);
-            _soonSource = Bind(_soonLabel, ShellContent.CompanySoon);
             if (_announcementBody != null)
-                _announcementBody.text = string.Empty;
-            _announcementSource = new LocalizedString(LogistiCore.Localization.OpsContent.Table, LogistiCore.Localization.OpsContent.CompanyLeaderboardNotice);
+                _announcementBody.text = Ops(OpsContent.CompanyLeaderboardNotice);
+            _announcementSource = new LocalizedString(OpsContent.Table, OpsContent.CompanyLeaderboardNotice);
             PresentScore();
         }
 
-        /// <summary>
-        /// The Marketplace button reads as locked: muted icon and label, and a "Coming soon" badge pinned to
-        /// its top-right corner (outside the layout, so the label keeps its room).
-        /// </summary>
-        void BuildMarketLock(Font font)
+        /// <summary>The season notice: a thin glass strip with its icon, one line and a close button.</summary>
+        void BuildStrip(float unit)
         {
-            _marketLabel.color = ShellPalette.TextSecondary;
-            var icon = _marketButton.transform.Find("Icon");
-            if (icon != null)
-                icon.GetComponent<Image>().color = ShellPalette.TextMuted;
+            _announcement = UiGlass.Chip(_safeRoot, StripName, unit, UiMetrics.RadiusChip, out var fill);
+            fill.color = Opaque(MapHudPalette.Glass);
+            Track(fill, UiMetrics.RadiusChip);
+            _announcementIcon = UiGlass.Icon(_announcement, "Pip", UiIcons.Announcement, UiMetrics.IconRow, MapHudPalette.Cyan, unit);
+            _announcementBody = UiGlass.Label(_announcement, "Text", UiType.Secondary, unit);
+            _announcementClose = UiButtons.Icon(_announcement, "Close", UiIcons.Close, unit);
+            _announcement.gameObject.SetActive(!LeaderboardNoticeDismissed);
+        }
 
-            var badge = new GameObject("SoonBadge", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
-            badge.transform.SetParent(_marketButton.transform, false);
-            ShellWidgets.Mark(badge);
-            badge.GetComponent<LayoutElement>().ignoreLayout = true;
-            var face = badge.GetComponent<Image>();
-            face.sprite = MapHudGlyphs.Rounded();
-            face.type = Image.Type.Sliced;
-            face.color = ShellPalette.Accent;
-            face.raycastTarget = false;
-            _soonBadge = (RectTransform)badge.transform;
-            _soonBadge.anchorMin = _soonBadge.anchorMax = new Vector2(1f, 1f);
-            _soonBadge.pivot = new Vector2(1f, 1f);
-            _soonLabel = ShellWidgets.Text(badge.transform, "Text", font, FontStyle.Bold, ShellPalette.Background, TextAnchor.MiddleCenter);
-            _soonLabel.GetComponent<LayoutElement>().ignoreLayout = true;
-            _soonLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
-            OverlayWidgets.Stretch(_soonLabel.rectTransform);
+        /// <summary>The card: Fleet's panel glass with an opaque fill, then its title row, identity, tiles and the two actions.</summary>
+        void BuildCard(float unit)
+        {
+            _card = UiGlass.Panel(_safeRoot, CardName, unit, out _cardFill);
+            _cardFill.color = Opaque(MapHudPalette.Glass);
+
+            _title = UiGlass.Label(_card, "CompanyTitle", UiType.PanelTitle, unit);
+            _errorIcon = UiGlass.Icon(_card, "ErrorIcon", UiIcons.Offline, UiMetrics.IconRow, MapHudPalette.Warn, unit);
+            _errorText = UiGlass.Label(_card, "ErrorText", UiType.Secondary, unit);
+            _errorText.color = MapHudPalette.Warn;
+            _retry = UiButtons.Secondary(_card, RetryName, unit);
+            SetActive(_errorIcon.gameObject, false);
+            SetActive(_errorText.gameObject, false);
+            SetActive(_retry.gameObject, false);
+
+            // Identity: the picture well (the company icon, as Fleet's detail shows its asset), name, level and XP.
+            var wellImage = OverlayWidgets.Image(_card, "Motif", MapHudPalette.Well, false, false);
+            Track(wellImage, UiMetrics.RadiusBadge);
+            _well = (RectTransform)wellImage.transform;
+            _wellIcon = UiGlass.Icon(_well, "Icon", UiIcons.Company, UiMetrics.IconReward, MapHudPalette.Ink, unit);
+            _name = UiGlass.Label(_card, "CompanyName", UiType.PanelTitle, unit);
+            _level = UiGlass.Label(_card, "Level", UiType.CardTitleStrong, unit);
+            _xp = UiGlass.Label(_card, "Xp", UiType.Secondary, unit);
+            var track = OverlayWidgets.Image(_card, "XpTrack", MapHudPalette.Well, false, false);
+            Track(track, XpBarRadius);
+            _xpTrack = (RectTransform)track.transform;
+            var fill = OverlayWidgets.Image(_xpTrack, "Fill", MapHudPalette.Cyan, false, false);
+            Track(fill, XpBarRadius);
+            _xpFill = (RectTransform)fill.transform;
+            _xpFill.anchorMin = Vector2.zero;
+            _xpFill.anchorMax = new Vector2(0f, 1f);
+            _xpFill.offsetMin = Vector2.zero;
+            _xpFill.offsetMax = Vector2.zero;
+            _hqLabel = UiGlass.Label(_card, "HqLabel", UiType.Label, unit);
+            _hqValue = UiGlass.Label(_card, "HqValue", UiType.Body, unit);
+            _foundedLabel = UiGlass.Label(_card, "FoundedLabel", UiType.Label, unit);
+            _foundedValue = UiGlass.Label(_card, "FoundedValue", UiType.Body, unit);
+
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                _tiles[i] = InnerCard(_card, TileNames[i], false, unit);
+                _tileLabels[i] = UiGlass.Label(_tiles[i], "Label", UiType.Label, unit);
+                _tileValues[i] = UiGlass.Label(_tiles[i], "Value", UiType.Balance, unit);
+                _tileValues[i].text = LocalizedFormatting.Missing;
+            }
+
+            var daily = InnerCard(_card, "Daily", true, unit);
+            _dailyButton = daily.GetComponent<Button>();
+            _dailyIcon = UiGlass.Icon(daily, "Icon", UiIcons.Daily, UiMetrics.IconNav, MapHudPalette.Cyan, unit);
+            _dailyLabel = UiGlass.Label(daily, "Label", UiType.CardTitleStrong, unit);
+            _dailyCountdown = UiGlass.Label(daily, "Countdown", UiType.Secondary, unit);
+            _dailyCountdown.text = LocalizedFormatting.Missing;
+
+            var market = InnerCard(_card, "Market", true, unit);
+            _marketButton = market.GetComponent<Button>();
+            _marketIcon = UiGlass.Icon(market, "Icon", UiIcons.Lock, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
+            _marketLabel = UiGlass.Label(market, "Label", UiType.CardTitle, unit);
+            _marketLabel.color = MapHudPalette.InkMuted;
+        }
+
+        /// <summary>
+        /// A card inside the panel (<see cref="UiGlass.Card"/>'s look: one tone lighter, quiet line). As a button its
+        /// own plate takes the touch and nothing inside it does.
+        /// </summary>
+        RectTransform InnerCard(Transform parent, string name, bool button, float unit)
+        {
+            var plate = OverlayWidgets.Image(parent, name, MapHudPalette.CardGlass, false, button);
+            Track(plate, UiMetrics.RadiusCard);
+            var line = UiGlass.Outline(plate.transform, MapHudPalette.LineQuiet, UiMetrics.RadiusCard, UiMetrics.LineWidth, unit);
+            Track(line, UiMetrics.RadiusCard);
+            if (button)
+            {
+                var action = plate.gameObject.AddComponent<Button>();
+                action.targetGraphic = plate;
+                var colors = action.colors;
+                colors.normalColor = Color.white;
+                colors.highlightedColor = Color.white;
+                colors.pressedColor = MapHudPalette.Pressed;
+                colors.selectedColor = Color.white;
+                action.colors = colors;
+            }
+
+            return (RectTransform)plate.transform;
         }
 
         /// <summary>The Marketplace note: a pill above the tab bar, hidden until the button is tapped. No button of its own.</summary>
@@ -478,102 +800,16 @@ namespace LogistiCore.UI
             item.SetActive(false);
         }
 
-        /// <summary>
-        /// The Company Score tile: the score icon, then "Company Score" over the total and "This week" over
-        /// the weekly score, each a caption over a bold number.
-        /// </summary>
-        void BuildScore(Transform parent, Font font)
+        void Track(Image image, float radiusPoints)
         {
-            var item = new GameObject(
-                "CompanyScore",
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image),
-                typeof(HorizontalLayoutGroup),
-                typeof(LayoutElement));
-            item.transform.SetParent(parent, false);
-            ShellWidgets.Mark(item);
-            _score = (RectTransform)item.transform;
-            var face = item.GetComponent<Image>();
-            face.color = ShellPalette.Card;
-            face.raycastTarget = false;
-            var layout = item.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-            layout.spacing = ShellTypography.CardPad;
-            layout.padding = new RectOffset(22, 22, 12, 12);
-            _scoreElement = item.GetComponent<LayoutElement>();
-
-            var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(LayoutElement));
-            icon.transform.SetParent(item.transform, false);
-            ShellWidgets.Mark(icon);
-            _scoreIcon = icon.GetComponent<Image>();
-            _scoreIcon.sprite = UiIcons.Get(UiIcons.Score);
-            _scoreIcon.preserveAspect = true;
-            _scoreIcon.color = ShellPalette.Accent;
-            _scoreIcon.raycastTarget = false;
-            _scoreIconElement = icon.GetComponent<LayoutElement>();
-            _scoreIconElement.minWidth = _scoreIconElement.preferredWidth = 56f;
-            _scoreIconElement.minHeight = _scoreIconElement.preferredHeight = 56f;
-            _scoreIconElement.flexibleWidth = 0f;
-
-            ScoreColumn(item.transform, "Total", font, out _scoreTotalLabel, out _scoreTotalValue);
-            ScoreColumn(item.transform, "Weekly", font, out _scoreWeeklyLabel, out _scoreWeeklyValue);
+            if (image == null)
+                return;
+            if (image.sprite == null)
+                UiShapes.Round(image, UiShapes.Fill(), radiusPoints);
+            _rounded.Add(new KeyValuePair<Image, float>(image, radiusPoints));
         }
 
-        static void ScoreColumn(Transform parent, string name, Font font, out Text label, out Text value)
-        {
-            var column = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(LayoutElement));
-            column.transform.SetParent(parent, false);
-            ShellWidgets.Mark(column);
-            var layout = column.GetComponent<VerticalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleLeft;
-            layout.childControlWidth = true;
-            layout.childControlHeight = true;
-            layout.childForceExpandWidth = true;
-            layout.childForceExpandHeight = false;
-            layout.spacing = 2f;
-            column.GetComponent<LayoutElement>().flexibleWidth = 1f;
-            label = ShellWidgets.Text(column.transform, "Label", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.MiddleLeft);
-            label.horizontalOverflow = HorizontalWrapMode.Overflow;
-            value = ShellWidgets.Text(column.transform, "Value", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
-            value.horizontalOverflow = HorizontalWrapMode.Overflow;
-            value.text = LocalizedFormatting.Missing;
-        }
-
-        /// <summary>The notice's close button: a 104 canvas-unit (at least 44 pt) touch target with the close icon at its right end.</summary>
-        static Button NoticeClose(RectTransform notice)
-        {
-            var item = new GameObject("Close", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button), typeof(LayoutElement));
-            item.transform.SetParent(notice, false);
-            ShellWidgets.Mark(item);
-            var face = item.GetComponent<Image>();
-            face.color = new Color(1f, 1f, 1f, 0f);
-            face.raycastTarget = true;
-            var element = item.GetComponent<LayoutElement>();
-            element.minWidth = element.preferredWidth = 104f;
-            element.minHeight = element.preferredHeight = 104f;
-            element.flexibleWidth = 0f;
-            element.flexibleHeight = 0f;
-            var button = item.GetComponent<Button>();
-            button.targetGraphic = face;
-            var glyph = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-            glyph.transform.SetParent(item.transform, false);
-            ShellWidgets.Mark(glyph);
-            var icon = glyph.GetComponent<Image>();
-            icon.sprite = UiIcons.Get(UiIcons.Close);
-            icon.preserveAspect = true;
-            icon.color = ShellPalette.TextSecondary;
-            icon.raycastTarget = false;
-            var rect = (RectTransform)glyph.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(48f, 48f);
-            rect.anchoredPosition = Vector2.zero;
-            return button;
-        }
+        // ---------------------------------------------------------------- Layout
 
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
@@ -581,78 +817,210 @@ namespace LogistiCore.UI
             var showNotice = !LeaderboardNoticeDismissed;
             if (_announcement != null && _announcement.gameObject.activeSelf != showNotice)
                 _announcement.gameObject.SetActive(showNotice);
-            var metrics = CompanyShellLayout.Evaluate(screenWidth, screenHeight, safeArea, showNotice);
-            var scale = metrics.CanvasScale;
-            ShellWidgets.FitFrame(_column, safeArea, screenWidth, screenHeight, metrics.Frame, scale);
-            if (_column.Layout != null)
-            {
-                var padX = Mathf.RoundToInt(metrics.Padding / scale);
-                var padY = Mathf.RoundToInt(metrics.PaddingY / scale);
-                _column.Layout.padding = new RectOffset(padX, padX, padY, padY);
-                _column.Layout.spacing = ShellTypography.BlockGap;
-            }
-
-            ShellWidgets.UseScroll(_column, metrics.Overflow);
-            ShellWidgets.SetLine(_status, metrics.StatusSize, 1);
-            ShellWidgets.SetLine(_body, metrics.BodySize, 2);
-            ShellWidgets.SetLine(_marketLabel, metrics.ButtonLabelSize, 1);
-            ShellWidgets.SetBox(_overviewElement, metrics.Notice.height / scale);
-            ShellWidgets.SetBox(_bandElement, metrics.Band.height / scale);
-            ShellWidgets.SetBox(_scoreElement, metrics.Score.height / scale);
-            ShellWidgets.SetWidth(_scoreElement, metrics.Score.width / scale);
-            ShellWidgets.SetLine(_scoreTotalLabel, ShellTypography.Caption, 1);
-            ShellWidgets.SetLine(_scoreWeeklyLabel, ShellTypography.Caption, 1);
-            ShellWidgets.SetLine(_scoreTotalValue, metrics.StatusSize, 1);
-            ShellWidgets.SetLine(_scoreWeeklyValue, metrics.StatusSize, 1);
-            if (showNotice)
-            {
-                ShellWidgets.SetBox(_announcementElement, metrics.AnnouncementHeight / scale);
-                // Two lines at most, inside the band.
-                ShellWidgets.SetLine(_announcementBody, metrics.BodySize, 2);
-            }
-            ShellWidgets.SetBox(_actionsElement, metrics.ButtonHeight / scale);
-            ShellWidgets.SetBox(_dailyElement, metrics.ButtonHeight / scale);
-            ShellWidgets.SetWidth(_dailyElement, metrics.DailyButton.width / scale);
-            ShellWidgets.SetLine(_dailyLabel, metrics.ButtonLabelSize, 1);
-            ShellWidgets.SetBox(_marketElement, metrics.ButtonHeight / scale);
-            ShellWidgets.SetWidth(_marketElement, metrics.MarketButton.width / scale);
-            PlaceMarketLock(screenWidth, screenHeight, safeArea, metrics);
+            var m = CompanyShellLayout.Evaluate(screenWidth, screenHeight, safeArea, showNotice);
+            Refit(m.Unit);
+            Place(m);
             if (_topBar != null)
                 _topBar.Apply(screenWidth, screenHeight, safeArea);
             if (_tabBar != null)
                 _tabBar.Apply(screenWidth, screenHeight, safeArea);
             if (_daily != null)
                 _daily.Apply(screenWidth, screenHeight, safeArea);
+            PlaceMarketNote(screenWidth, screenHeight, safeArea, m);
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
             _safe = safeArea;
             _layoutApplied = true;
+            _metrics = m;
+            _hasPresented = false;
+            PresentScore();
         }
 
-        /// <summary>The "Coming soon" badge's smallest type, in canvas units.</summary>
-        internal const int BadgeFontCanvas = 28;
+        CompanyShellLayout.Metrics _metrics;
 
-        /// <summary>The badge's and the note's sizes; pure geometry so tests can check them at each resolution.</summary>
-        internal static void MarketLockGeometry(
+        /// <summary>Corners, lines, icon and text sizes for <paramref name="unit"/> canvas units per point.</summary>
+        void Refit(float unit)
+        {
+            if (Mathf.Abs(unit - _unit) < 0.0005f)
+                return;
+            _unit = unit;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
+            UiGlass.Refit(_announcement, UiMetrics.RadiusChip, UiShapes.ChipShadowOffset, UiShapes.ChipShadowBlur, unit);
+            for (var i = 0; i < _rounded.Count; i++)
+            {
+                var image = _rounded[i].Key;
+                if (image != null)
+                    image.pixelsPerUnitMultiplier = UiShapes.MasterRadius / Mathf.Max(0.01f, _rounded[i].Value * unit);
+            }
+
+            Size(_title, UiType.PanelTitle, unit);
+            Size(_errorText, UiType.Secondary, unit);
+            Size(_announcementBody, UiType.Secondary, unit);
+            Size(_name, UiType.PanelTitle, unit);
+            Size(_level, UiType.CardTitleStrong, unit);
+            Size(_xp, UiType.Secondary, unit);
+            Size(_hqLabel, UiType.Label, unit);
+            Size(_hqValue, UiType.Body, unit);
+            Size(_foundedLabel, UiType.Label, unit);
+            Size(_foundedValue, UiType.Body, unit);
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                Size(_tileLabels[i], UiType.Label, unit);
+                Size(_tileValues[i], UiType.Balance, unit);
+            }
+
+            Size(_dailyLabel, UiType.CardTitleStrong, unit);
+            Size(_dailyCountdown, UiType.Secondary, unit);
+            Size(_marketLabel, UiType.CardTitle, unit);
+            Icon(_announcementIcon, UiMetrics.IconRow, unit);
+            Icon(_errorIcon, UiMetrics.IconRow, unit);
+            Icon(_wellIcon, UiMetrics.IconReward, unit);
+            Icon(_dailyIcon, UiMetrics.IconNav, unit);
+            Icon(_marketIcon, UiMetrics.IconNav, unit);
+
+            // The kit's buttons take their sizes when they are made: make the close and retry buttons again at this unit.
+            Discard(_announcementClose != null ? _announcementClose.gameObject : null);
+            _announcementClose = UiButtons.Icon(_announcement, "Close", UiIcons.Close, unit);
+            if (_announcementListening)
+                _announcementClose.onClick.AddListener(DismissAnnouncement);
+            var retryActive = _retry != null && _retry.gameObject.activeSelf;
+            Discard(_retry != null ? _retry.gameObject : null);
+            _retry = UiButtons.Secondary(_card, RetryName, unit);
+            SetActive(_retry.gameObject, retryActive);
+            if (_retryListening)
+                _retry.onClick.AddListener(Retry);
+        }
+
+        static void Discard(GameObject item)
+        {
+            if (item == null)
+                return;
+            item.SetActive(false);
+            item.transform.SetParent(null, false);
+            if (Application.isPlaying)
+                Destroy(item);
+            else
+                DestroyImmediate(item);
+        }
+
+        static void Size(Text text, UiTextStyle style, float unit)
+        {
+            if (text != null)
+                text.fontSize = style.FontSize(unit);
+        }
+
+        static void Icon(Image image, float points, float unit)
+        {
+            if (image != null)
+                image.rectTransform.sizeDelta = new Vector2(points * unit, points * unit);
+        }
+
+        void Place(CompanyShellLayout.Metrics m)
+        {
+            var scale = m.CanvasScale;
+            var p = m.Point;
+            if (_announcement != null && _announcement.gameObject.activeSelf)
+            {
+                OverlayWidgets.Place(_announcement, m.Announcement, scale);
+                var band = m.Announcement;
+                In(_announcementIcon.rectTransform, band, band, 10f, (band.height / p - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow, p, scale);
+                var closeW = UiMetrics.MinTouch;
+                In((RectTransform)_announcementClose.transform, band, band, band.width / p - closeW + (closeW - UiMetrics.IconButtonBox) * 0.5f, (band.height / p - UiMetrics.IconButtonBox) * 0.5f, UiMetrics.IconButtonBox, UiMetrics.IconButtonBox, p, scale);
+                var textX = 10f + UiMetrics.IconRow + 8f;
+                In(_announcementBody.rectTransform, band, band, textX, 0f, Mathf.Max(1f, band.width / p - textX - closeW - 4f), band.height / p, p, scale);
+            }
+
+            var card = m.Notice;
+            OverlayWidgets.Place(_card, card, scale);
+
+            // Identity: the well on the left, name / level / XP to its right, then headquarters and founded.
+            var id = m.Identity;
+            const float well = 56f;
+            In(_well, card, id, 0f, 0f, well, well, p, scale);
+            _wellIcon.rectTransform.anchoredPosition = Vector2.zero;
+            var textX2 = well + 12f;
+            var textW = Mathf.Max(1f, id.width / p - textX2);
+            In(_name.rectTransform, card, id, textX2, 0f, textW, 24f, p, scale);
+            In(_level.rectTransform, card, id, textX2, 28f, textW * 0.5f, 18f, p, scale);
+            In(_xp.rectTransform, card, id, textX2 + textW * 0.5f, 28f, textW * 0.5f, 18f, p, scale);
+            _xp.alignment = TextAnchor.MiddleRight;
+            In(_xpTrack, card, id, textX2, 50f, textW, XpBarHeight, p, scale);
+            var factW = id.width / p * 0.5f;
+            In(_hqLabel.rectTransform, card, id, 0f, 64f, factW - 8f, 15f, p, scale);
+            In(_hqValue.rectTransform, card, id, 0f, 80f, factW - 8f, 18f, p, scale);
+            In(_foundedLabel.rectTransform, card, id, factW, 64f, factW - 8f, 15f, p, scale);
+            In(_foundedValue.rectTransform, card, id, factW, 80f, factW - 8f, 18f, p, scale);
+
+            for (var i = 0; i < _tiles.Length; i++)
+            {
+                var tile = m.Tile(i);
+                OverlayWidgets.PlaceIn(_tiles[i], card, tile, scale);
+                var top = Mathf.Max(4f, (tile.height / p - 15f - 2f - 19f) * 0.5f);
+                In(_tileLabels[i].rectTransform, tile, tile, 10f, top, tile.width / p - 20f, 15f, p, scale);
+                In(_tileValues[i].rectTransform, tile, tile, 10f, top + 17f, tile.width / p - 20f, 19f, p, scale);
+            }
+
+            var daily = m.DailyButton;
+            OverlayWidgets.PlaceIn((RectTransform)_dailyButton.transform, card, daily, scale);
+            var dailyTop = Mathf.Max(4f, (daily.height / p - 20f - 2f - 16f) * 0.5f);
+            In(_dailyIcon.rectTransform, daily, daily, 12f, dailyTop, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
+            In(_dailyLabel.rectTransform, daily, daily, 12f + UiMetrics.IconNav + 8f, dailyTop, daily.width / p - 40f - 12f, 20f, p, scale);
+            In(_dailyCountdown.rectTransform, daily, daily, 12f + UiMetrics.IconNav + 8f, dailyTop + 22f, daily.width / p - 40f - 12f, 16f, p, scale);
+
+            var market = m.MarketButton;
+            OverlayWidgets.PlaceIn((RectTransform)_marketButton.transform, card, market, scale);
+            In(_marketIcon.rectTransform, market, market, 12f, (market.height / p - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
+            In(_marketLabel.rectTransform, market, market, 12f + UiMetrics.IconNav + 8f, (market.height / p - 20f) * 0.5f, market.width / p - 40f - 12f, 20f, p, scale);
+            _metrics = m;
+            PlaceHeader();
+        }
+
+        /// <summary>The title row: "Company" on the left; on a failed read the message and "Try again" on the right.</summary>
+        void PlaceHeader()
+        {
+            var m = _metrics;
+            if (_card == null || m.CanvasScale < 0.0001f)
+                return;
+            var card = m.Notice;
+            var header = m.Header;
+            var p = m.Point;
+            var scale = m.CanvasScale;
+            var headerH = header.height / p;
+            var unit = m.Unit;
+            var titleW = Mathf.Min(header.width / p * 0.5f, _title.preferredWidth / unit + 4f);
+            In(_title.rectTransform, card, header, 0f, 0f, titleW, headerH, p, scale);
+            if (_retry == null || !_retry.gameObject.activeSelf)
+                return;
+            var face = _retry.GetComponent<UiButtonFace>();
+            var retryW = Mathf.Max(110f, face.Label.preferredWidth / unit + 32f);
+            var retryX = header.width / p - retryW;
+            In((RectTransform)_retry.transform, card, header, retryX, (headerH - UiMetrics.SecondaryHeight) * 0.5f, retryW, UiMetrics.SecondaryHeight, p, scale);
+            var textW = Mathf.Max(1f, retryX - titleW - 12f - UiMetrics.IconRow - 6f - 8f);
+            var errorW = Mathf.Min(textW, _errorText.preferredWidth / unit + 2f);
+            var errorX = retryX - 8f - errorW;
+            In(_errorText.rectTransform, card, header, errorX, 0f, errorW, headerH, p, scale);
+            In(_errorIcon.rectTransform, card, header, errorX - 6f - UiMetrics.IconRow, (headerH - UiMetrics.IconRow) * 0.5f, UiMetrics.IconRow, UiMetrics.IconRow, p, scale);
+        }
+
+        /// <summary>Places <paramref name="rect"/>, a child of the item at <paramref name="parent"/>, at a point offset from <paramref name="area"/>'s top-left (design points).</summary>
+        static void In(RectTransform rect, Rect parent, Rect area, float x, float y, float w, float h, float p, float scale)
+        {
+            var screen = new Rect(area.xMin + x * p, area.yMax - (y + h) * p, Mathf.Max(0f, w) * p, Mathf.Max(0f, h) * p);
+            OverlayWidgets.PlaceIn(rect, parent, screen, scale);
+        }
+
+        /// <summary>The Marketplace note's place and type: a pill above the tab bar; pure geometry so tests can check it.</summary>
+        internal static void MarketNoteGeometry(
             float screenWidth,
             float screenHeight,
             Rect safeArea,
             CompanyShellLayout.Metrics metrics,
-            out Vector2 badgeCanvas,
-            out int badgeFont,
             out Rect noteScreen,
             out int noteFont)
         {
             var scale = metrics.CanvasScale;
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
-            // A small tag in the button's top-right corner: 12 pt type at least, short enough to stay above the
-            // label's letters (which sit around the button's middle).
-            badgeFont = Mathf.Max(BadgeFontCanvas, Mathf.CeilToInt(12f * point / scale));
-            var badgeHeight = Mathf.Min(metrics.ButtonHeight * 0.34f, badgeFont * 1.6f * scale);
-            var badgeWidth = Mathf.Min(metrics.MarketButton.width * 0.45f, badgeFont * 7.5f * scale);
-            badgeCanvas = new Vector2(badgeWidth / scale, badgeHeight / scale);
-
             // Caption type on up to two lines, in a pill above the tab bar.
             var frame = ShellFrameLayout.Frame(screenWidth, screenHeight, safeArea);
             noteFont = Mathf.Max(ShellTypography.Caption, Mathf.RoundToInt(13f * point / scale));
@@ -661,32 +1029,17 @@ namespace LogistiCore.UI
             noteScreen = new Rect(frame.center.x - noteWidth * 0.5f, frame.yMin + 10f * point, noteWidth, noteHeight);
         }
 
-        /// <summary>The badge's gap to the button's top and right edges, in canvas units.</summary>
-        internal static float BadgeInset(Vector2 badgeCanvas)
+        void PlaceMarketNote(float screenWidth, float screenHeight, Rect safeArea, CompanyShellLayout.Metrics metrics)
         {
-            return Mathf.Max(4f, badgeCanvas.y * 0.12f);
-        }
-
-        void PlaceMarketLock(float screenWidth, float screenHeight, Rect safeArea, CompanyShellLayout.Metrics metrics)
-        {
-            MarketLockGeometry(screenWidth, screenHeight, safeArea, metrics, out var badge, out var badgeFont, out var note, out var noteFont);
+            if (_note == null)
+                return;
+            MarketNoteGeometry(screenWidth, screenHeight, safeArea, metrics, out var note, out var noteFont);
             var scale = metrics.CanvasScale;
-            if (_soonBadge != null)
-            {
-                var inset = BadgeInset(badge);
-                _soonBadge.sizeDelta = badge;
-                _soonBadge.anchoredPosition = new Vector2(-inset, -inset);
-                _soonLabel.fontSize = badgeFont;
-            }
-
-            if (_note != null)
-            {
-                OverlayWidgets.Place(_note, note, scale);
-                _noteText.fontSize = noteFont;
-                var inset = 8f * MapCommandLayout.PointScale(screenWidth, screenHeight) / scale;
-                _noteText.rectTransform.offsetMin = new Vector2(inset, 0f);
-                _noteText.rectTransform.offsetMax = new Vector2(-inset, 0f);
-            }
+            OverlayWidgets.Place(_note, note, scale);
+            _noteText.fontSize = noteFont;
+            var inset = 8f * MapCommandLayout.PointScale(screenWidth, screenHeight) / scale;
+            _noteText.rectTransform.offsetMin = new Vector2(inset, 0f);
+            _noteText.rectTransform.offsetMax = new Vector2(-inset, 0f);
         }
 
         void ApplyCurrentScreen()
@@ -703,27 +1056,13 @@ namespace LogistiCore.UI
             Apply(width, height, safe);
         }
 
-        void EnsureEventSystem()
-        {
-            ShellEventSystem.Ensure(gameObject.scene, Application.isPlaying);
-        }
-
         void Subscribe()
         {
             if (_subscribed)
                 return;
 
-            if (_statusSource != null)
-                _statusSource.StringChanged += OnStatus;
-            if (_bodySource != null)
-                _bodySource.StringChanged += OnBody;
-            if (_marketSource != null)
-                _marketSource.StringChanged += OnMarket;
-            if (_soonSource != null)
-                _soonSource.StringChanged += OnSoon;
             if (_announcementSource != null)
                 _announcementSource.StringChanged += OnAnnouncement;
-
             if (_topBar != null)
                 _topBar.Subscribe();
             _subscribed = true;
@@ -734,41 +1073,38 @@ namespace LogistiCore.UI
             if (!_subscribed)
                 return;
 
-            if (_statusSource != null)
-                _statusSource.StringChanged -= OnStatus;
-            if (_bodySource != null)
-                _bodySource.StringChanged -= OnBody;
-            if (_marketSource != null)
-                _marketSource.StringChanged -= OnMarket;
-            if (_soonSource != null)
-                _soonSource.StringChanged -= OnSoon;
             if (_announcementSource != null)
                 _announcementSource.StringChanged -= OnAnnouncement;
-
             if (_topBar != null)
                 _topBar.Unsubscribe();
             _subscribed = false;
         }
 
-        void OnStatus(string value) { Set(_status, value); }
-        void OnBody(string value) { Set(_body, value); }
-        void OnMarket(string value) { Set(_marketLabel, value); }
-        void OnSoon(string value) { Set(_soonLabel, value); }
-        void OnAnnouncement(string value) { Set(_announcementBody, value); }
-
-
-        static void Set(Text text, string value)
+        void OnAnnouncement(string value)
         {
-            if (text != null)
-                text.text = value ?? string.Empty;
+            if (_announcementBody != null)
+                _announcementBody.text = value ?? string.Empty;
         }
 
-        static LocalizedString Bind(Text target, string key)
+        static Color Opaque(Color color)
         {
-            if (target != null)
-                target.text = string.Empty;
-            return new LocalizedString(ShellContent.Table, key);
+            return new Color(color.r, color.g, color.b, 1f);
         }
 
+        static void SetActive(GameObject item, bool active)
+        {
+            if (item != null && item.activeSelf != active)
+                item.SetActive(active);
+        }
+
+        static string Ops(string key)
+        {
+            return FacilityHud.Lookup(OpsContent.Table, key);
+        }
+
+        static string Shell(string key)
+        {
+            return FacilityHud.Lookup(ShellContent.Table, key);
+        }
     }
 }

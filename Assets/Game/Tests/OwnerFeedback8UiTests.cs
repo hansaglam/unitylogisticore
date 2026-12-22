@@ -86,10 +86,13 @@ namespace LogistiCore.Tests
                     var label = Screens[s].x + "x" + Screens[s].y;
                     Pose(shell, bar, s);
                     OpenJobs(shell, bar);
-                    var panel = shell.Management.PanelRect.GetComponent<Image>();
+                    // Owner request (21 Dec, the Fleet pattern; was: the panel's own plate): the opaque surface is the
+                    // Jobs screen's card, as wide as the panel; the panel's square plate steps back under its corners.
+                    var jobs = shell.Management.Jobs;
+                    var panel = jobs.CardFill;
                     Assert.IsTrue(shell.Management.Expanded, label);
                     Assert.AreEqual(1f, panel.color.a, 0.0001f, label + " expanded");
-                    var jobs = shell.Management.Jobs;
+                    AssertCardCoversPanel(shell, jobs, label + " expanded");
                     jobs.Select(MapDispatchDemo.JobYalova);
                     Assert.IsTrue(jobs.DetailVisible, label);
                     Assert.AreEqual(1f, panel.color.a, 0.0001f, label + " with the detail");
@@ -102,6 +105,7 @@ namespace LogistiCore.Tests
                     Assert.IsTrue(shell.Management.IsOpen, label);
                     Assert.IsFalse(shell.Management.Expanded, label);
                     Assert.AreEqual(1f, panel.color.a, 0.0001f, label + " compact");
+                    AssertCardCoversPanel(shell, jobs, label + " compact");
                     shell.Management.SetExpanded(true);
                 }
 
@@ -115,6 +119,25 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(MapHudPalette.Glass, glass.GetComponent<Image>().color, "city panel: the shared glass");
                 Assert.AreEqual(0.80f, MapHudPalette.GlassAlpha, 0.0001f, "glass at 80 %");
             });
+        }
+
+        /// <summary>The Jobs card fills the management panel's frame, so no corner of the map shows inside it.</summary>
+        static void AssertCardCoversPanel(MapCommandShell shell, MapJobsView jobs, string label)
+        {
+            Canvas.ForceUpdateCanvases();
+            var card = CardWorld(jobs.CardRect);
+            var panel = CardWorld(shell.Management.PanelRect);
+            Assert.AreEqual(panel.xMin, card.xMin, 0.5f, label + " card left");
+            Assert.AreEqual(panel.xMax, card.xMax, 0.5f, label + " card right");
+            Assert.AreEqual(panel.yMin, card.yMin, 0.5f, label + " card bottom");
+            Assert.AreEqual(panel.yMax, card.yMax, 0.5f, label + " card top");
+        }
+
+        static Rect CardWorld(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         // --- 4: the job detail's title and rows (engine) ----------------------------------------------------------

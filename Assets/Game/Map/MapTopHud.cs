@@ -284,6 +284,11 @@ namespace LogistiCore.Map
             if (!Intact)
                 return;
 
+            // Without a trusted economy the bar asks for it again (throttled; nothing happens signed out or once
+            // loaded). Asked before the store is read, so an answer that lands at once is the one shown.
+            if (!MapCompanyStore.HasTrusted)
+                MapCompanyEconomyRead.TryRefresh();
+
             // No gold read exists yet. The slot shows its name and a placeholder, never an invented amount.
             _goldLabel.text = _goldCopy;
             _goldValue.text = GoldPlaceholder;

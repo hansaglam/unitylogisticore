@@ -21,3 +21,10 @@ MonoBehaviour:
   emulatorAuthPort: 0
   functionsEmulatorOrigin: 
   functionsRegion: 
+  messagingSenderId: 
+  production:
+    projectId: 
+    iosAppId: 
+    iosApiKey: 
+    androidAppId: 
+    androidApiKey: 

@@ -9,7 +9,7 @@
 - [ ] Yerel konum: Unity projesinin `Assets/` klasörü altında (ör. `Assets/Firebase/`). Firebase Unity SDK dosyayı orada bulur ve Android için `Assets/Plugins/Android/FirebaseApp.androidlib/` altına bir kopya üretir. Kaynak: https://firebase.google.com/docs/unity/setup [özet]
 - [ ] **Asla commit edilmez.** Bu dalda `.gitignore`'a eklendi: `google-services.json`, `GoogleService-Info.plist` (ve `.meta`'ları), `google-services-desktop.json`, `Assets/Plugins/Android/FirebaseApp.androidlib/`. Kopyaladıktan sonra `git status`'ta görünmediğini kontrol edin.
 - [ ] Eski repoda (`logisticoreyeni/`) iki dosya da kökte duruyor. Aynı canlı projeye aitlerse bu dosyalar kullanılabilir, ama giriş ayarlarından sonra yenisini indirmek daha güvenli.
-- [ ] `LocalClientEnvironment.asset` canlı ayarı İ9'da birlikte yapılır. İstemci şu an production'ı reddediyor; bu bilinçli.
+- [ ] `LocalClientEnvironment.asset` canlı ayarı İ9'da birlikte yapılır: `environment = Production` ve Production profili (proje kimliği, iOS/Android app id ve API key). İstemci `ClientLaunchSwitches.ProductionApproved` kapalıyken production'ı reddediyor; bu bilinçli. Ayrıntı: `docs/release/canli-ortam.md`.
 
 ## 2. Apple ile giriş (Sign in with Apple)
 
@@ -20,8 +20,9 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] **Services ID**: Firebase sayfası kurulumda bir Service ID istiyor (dönüş URL'si `https://<proje>.firebaseapp.com/__/auth/handler`). Eski repoda `docs/release-audit/APPLE_SIGNIN_SECRET_*.md` raporları var; mevcut değerler oradan kontrol edilebilir.
 - [ ] Firebase Console > Authentication > Sign-in method > **Apple** etkin: "specify your Apple Team ID and the private key and key ID you created in the previous section." — aynı Firebase sayfası.
 - [ ] Hesap silmede Apple token'ı iptal edilmeli. Firebase: kullanıcının silmeden önce Apple ile tekrar giriş yapması gerekir. İ7'de yöntem yazıldı, kod İ9'da: `.p8` anahtarının sunucuda (Secret Manager) tutulmasına karar ver (`docs/release/giris.md` bölüm 6).
-- [ ] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (öneri) ya da `lupidan/apple-signin-unity` (MIT). Karar: `docs/release/giris.md` bölüm 2.
-- [ ] Xcode'da `Unity-iPhone` hedefine **Sign in with Apple** capability (build belgesi, iOS adım 6).
+- [x] Apple girişini cihazda alma yöntemi: kendi iOS köprümüz (sahip kararı 21 Aralık, G4). Kod: `Assets/Game/Plugins/iOS/LogistiCoreAppleSignIn.mm` + `AppleNativeTokenSource`. Ek paket yok.
+- [x] Xcode'da **Sign in with Apple** capability: her iOS build'inde `IosBuildCapabilities` (post-process) `Unity-iPhone/LogistiCore.entitlements` dosyasına yazar; elle eklemek gerekmez. İmzalama Xcode'da seçilir.
+- [ ] İlk cihaz denemesi (canlı geçişte, LIVE_HOLD kalktıktan sonra): Ayarlar → Hesap → "Apple ile giriş" → Apple sayfası açılır → misafir şirket Apple'a bağlanır ("Apple ile bağlı"). Firebase'e bağlanılamayan build'de (bugünkü durum) Apple düğmesi görünmez.
 
 ## 3. Google ile giriş
 
@@ -33,8 +34,20 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
   - Eski repoda `android/FIREBASE_SHA_CHECKLIST.md` aynı adımları ve yükleme anahtarının parmak izlerini içeriyor. O dosyaya göre yükleme anahtarı parmak izi eski `google-services.json`'da **yoktu**; kontrol edin.
   - Yerel anahtarın parmak izi: `keytool -list -v -keystore <dosya> -alias <alias>`.
 - [ ] Firebase Console > Authentication > Sign-in method > **Google** etkin, destek e-postası seçili.
-- [ ] Google girişini cihazda alma yöntemi: Firebase'in önerdiği `siwg-mobile-unity-plugin` (öneri; paket ve yerel bağımlılık ekler, onayın gerekir). Karar: `docs/release/giris.md` bölüm 3.
+- [x] Google girişini cihazda alma yöntemi: Firebase'in önerdiği `siwg-mobile-unity-plugin` kuruldu (21 Aralık, onayınla; `docs/release/giris.md`). Repoda istemci kimliği yok; aşağıdaki dosyalardan build sırasında okunur.
+- [ ] Google sağlayıcısı etkinleştirildikten ve SHA parmak izleri eklendikten **sonra** `google-services.json` ve `GoogleService-Info.plist` yeniden indirilir (bölüm 1): içlerinde Google OAuth istemcileri (Android'de tip 3 web client, iOS'ta `CLIENT_ID` ve `REVERSED_CLIENT_ID`) olmalı. Bu dosyalar `Assets/` altında bir yerde durur, commit edilmez.
+- [ ] Unity'de **Assets > External Dependency Manager > Android Resolver > Force Resolve** (eklentinin `GoogleSignInDependencies.xml`'i: `androidx.credentials` 1.3.0, `credentials-play-services-auth` 1.3.0, `googleid` 1.2.1). iOS'ta Xcode projesi üretilince CocoaPods `GoogleSignIn ~> 10.0.0` pod'unu ekler; `.xcworkspace` açılır. Firebase pod'larıyla sürüm çakışması çıkarsa haber verin, pod sürümünü birlikte seçelim.
+- [ ] Her Android/iOS build'inden önce `GoogleSignInLocalConfig` gitignore'lu `Assets/Game/Backend/Resources/LocalGoogleSignIn.json`'u o iki dosyadan yazar (elle: **LogistiCore → Build → Write Google Sign-In Local Config**). Konsolda "no client IDs found" uyarısı görünürse dosyalar eksik veya Google etkin değil: Google düğmesi o build'de "kullanılamıyor" kalır. `git status`'ta bu JSON görünmemeli.
+- [ ] İlk Android build'i: eklentinin `.androidlib`'i Kotlin ile derlenir. Eklentinin README'si Unity 6.5+ ile test edildiğini, daha eski Unity'de Kotlin'in varsayılan açık olmayabileceğini söylüyor (biz 6000.3). Gradle "Kotlin" hatası verirse bana iletin; Gradle şablonu ekleme kararını birlikte verelim (ProjectSettings/şablon değişikliği). README minimum API 34 diyor; Credential Manager kütüphanesi daha eski sürümlerde de çalışır, Min SDK 25'i değiştirmedim. Unity içe aktarırken `.androidlib` içindeki dosyalara `.meta` üretirse onları commit edin.
+- [ ] Eklentinin `Window > Google Sign-In Native > Settings` penceresi **kullanılmaz**: oraya yazılan kimlik commit'li `GoogleSignInNativeSettings.asset`'e kaydedilir. `GoogleSignInManager` bileşeni de sahneye eklenmez (ID token'ı loglar); oyunun kendi kaynağı aynı yerel kodu çağırır.
+- [ ] İlk deneme (canlı geçişte): cihazda Ayarlar → Hesap → "Google ile giriş"; Android'de hesap seçim sayfası, iOS'ta Google sayfası açılır, dönünce hesap bağlanır.
 - [ ] OAuth onay ekranı (Google Cloud Console > OAuth consent screen): uygulama adı, gizlilik politikası URL'si, yayın durumu "In production".
+
+## 3a. Misafir girişi (anonim, sahip kararı 22 Aralık)
+
+"Misafir olarak devam et" anonim bir Firebase oturumu açar; misafir sonra Apple/Google ile giriş yaparsa aynı kullanıcıya bağlanır (UID ve şirket korunur, `docs/release/giris.md`).
+
+- [ ] Canlı Firebase Console > **Authentication > Sign-in method** > **Anonymous** sağlayıcısını etkinleştir. Kapalıysa canlıda misafir oturumu açılamaz ve oyun demo verisinde kalır. Emülatörde ek iş yok: Auth emülatörü anonim girişi her zaman kabul eder. Repoya kimlik/kimlik bilgisi yazılmaz.
 
 ## 4. Android yükleme anahtarı
 
@@ -58,7 +71,7 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 - [ ] Play Console'da mevcut uygulama (`com.ethemsincar.logisticore`) üzerinden yeni sürüm. Geliştirici hesabı doğrulamaları güncel.
 - [ ] **Veri güvenliği formu (Data safety)**: "must complete this form and provide a link to their privacy policy." — https://support.google.com/googleplay/android-developer/answer/10787469. Reklam ve veri toplama v2.0'a göre güncellenir.
 - [ ] **Gizlilik politikası URL'si**: "All apps must post a privacy policy link in the designated field within Play Console" — https://support.google.com/googleplay/android-developer/answer/13316080. Eski repoda `logisticore-legal/` klasörü ve `LEGAL_PAGES_RESULTS.md` var; mevcut URL'ler kullanılabilir, metin v2.0'a göre güncellenmeli (piyasa kalktı, reklam gizli).
-- [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de yapıldı (Ayarlar → Hesabı sil). Web sayfası (oyunu kurmadan silme isteği) sahibinin yayınlayacağı bir sayfa; URL Data safety bölümüne girilir ve oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (boşken oyunda web satırı görünmez).
+- [ ] **Hesap silme URL'si (Play)**: "If your app enables account creation, you must:" ... "provide users with an in-app path to delete their app accounts and associated data" ve "provide a web link resource where users can request app account deletion and associated data deletion." — https://support.google.com/googleplay/android-developer/answer/13327111. Uygulama içi yol İ7'de yapıldı (Ayarlar → Hesabı sil). Web sayfası (oyunu kurmadan silme isteği) hazır: `backend/hosting/public/hesap-silme/` (21 Aralık, İ9; destek adresi `ethemsincarbusiness@gmail.com`, deploy `docs/release/firestore-ve-hosting.md` bölüm 4), adres `https://<PROJECT_ID>.web.app/hesap-silme/`; URL Data safety bölümüne girilir ve oyunda `AccountFeatures.DeletionWebUrl` sabitine yazılır (boşken oyunda web satırı görünmez).
 - [ ] **İçerik derecelendirmesi (IARC anketi)**: Play Console > Policy > App content > Content rating. Oyun değiştiği için anket yeniden doldurulur (simülasyon/tycoon, şiddet yok, kullanıcılar arası etkileşim yok, satın alma v2.0'da yok).
 - [ ] Hedef kitle ve içerik, reklam beyanı ("Contains ads": v2.0'da reklam yoksa Hayır), uygulama erişimi (giriş gerekiyorsa inceleme için test hesabı veya "anonim başla" açıklaması).
 - [ ] Hedef API: yeni güncellemeler API 36 hedeflemeli (build belgesi bölüm 4, satır 7).
@@ -67,3 +80,15 @@ Neden zorunlu: Google ile giriş sunan uygulama Apple'ın 4.8 maddesine tabidir.
 ## 6. Unity lisansı
 
 - [ ] Unity Hub > Licenses: lisans **Personal**, ve son 12 ayda gelir + yatırım 200.000 USD altında. Bu, Unity logosunu kapatmanın şartı (build belgesi bölüm 3).
+
+## 7. Bildirimler (v2.0 plan B5)
+
+Kod hazır (B1–B4): Firebase Cloud Messaging 13.17.0, ilk teslimattan sonra bir kez sorulan açıklama ("Etkinlikleri ve duyuruları kaçırma"), Ayarlar → Bildirimler anahtarı, `all` ve `lang_tr` / `lang_en` / `lang_de` konuları, bildirime dokununca dünya haritası. Cihaz belirteci okunmaz, backend'e gitmez; gönderim yalnız konuya yapılır. Firebase'e bağlanılamayan build'de (bugünkü durum, LIVE_HOLD) hiçbir şey sorulmaz ve hiçbir konuya abone olunmaz.
+
+- [ ] **Gönderen kimliği (canlı build makinesinde).** `LocalClientEnvironment.asset` > `messagingSenderId`: projenin GCM gönderen kimliği, yani proje numarası (`GoogleService-Info.plist` > `GCM_SENDER_ID`; Firebase Console > Project settings > Cloud Messaging > Sender ID). Yalnız bu yerel dosyaya girilir, repoya yazılmaz. Boşsa bildirimler hiç başlatılmaz (iOS SDK'sı gönderen kimliği olmadan Messaging'i kurarken uygulamayı kapatıyor, 6154137 simülatör denemesi); emülatör ayarlarında bu alan boştur, emülatörde bildirim yoktur.
+- [ ] **APNs anahtarı (iOS).** developer.apple.com > Keys > yeni anahtar, **Apple Push Notifications service (APNs)** işaretli. `.p8` bir kez indirilir; parola yöneticisinde veya şifreli yedekte saklanır, **repoya ve paylaşılan klasörlere konmaz**. Key ID ve Team ID (`BJ24XW4P9M`) not edilir. Sign in with Apple anahtarıyla aynı anahtar da olabilir (iki yetki birden işaretlenirse).
+- [ ] Firebase Console > Project settings > **Cloud Messaging** > Apple app configuration > **APNs Authentication Key**: `.p8` dosyası, Key ID, Team ID yüklenir. Anahtar yalnız Firebase'de durur.
+- [ ] developer.apple.com > Identifiers > `com.ethemsincar.logisticore`: **Push Notifications** yeteneği açık. Xcode tarafı her build'de `IosBuildCapabilities` ile gelir (Push Notifications + Background Modes → Remote notifications); Development build'de development, diğerlerinde production APNs ortamı.
+- [ ] Android: ek iş yok. FCM kütüphanesi `POST_NOTIFICATIONS` iznini kendi manifest'inde bildirir; Android 13+ cihazda izin açıklamadan sonra sorulur. İlk Android build'inde `Assets > External Dependency Manager > Android Resolver > Resolve` gerekebilir; Firebase eklentisi `Assets/Plugins/Android` altına dosya üretirse inceleyip commit kararını birlikte verelim.
+- [ ] İlk deneme (canlı geçişte): cihazda bir teslimat bitir → açıklamada "Bildirimleri aç" → sistem izni. Firebase Console > **Messaging** > New campaign > Notification, hedef **Topic** `lang_tr` (önce yalnız kendi cihazının dili), başlık/metin Türkçe. Bildirime dokununca oyun dünya haritasında açılmalı. Herkese gönderim `all`; dile göre gönderim `lang_tr` / `lang_en` / `lang_de`.
+- [ ] Gönderim kuralı önerisi: duyuru metni üç dilde ayrı kampanya olarak konulara gönderilir (`all`'a tek dilde metin gönderilmez). Sıklık ve saat kararı sahipte.

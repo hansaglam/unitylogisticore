@@ -63,7 +63,23 @@ namespace LogistiCore.Tests
 
             Day8Keys.AssertOps(new[] { OpsContent.TutorialStep, OpsContent.TutorialSkip, OpsContent.TutorialNext, OpsContent.TutorialDone });
             Day8Keys.AssertShell(new[] { ShellContent.SettingsGuide });
-            StringAssert.Contains("Ankara", Day8Keys.OpsLine(OpsContent.TutorialMapBody).English);
+            // Ş11 (owner, 21 Dec): the map step names the player's headquarters, no longer a fixed Ankara.
+            var map = Day8Keys.OpsLine(OpsContent.TutorialMapBody);
+            StringAssert.Contains("{0}", map.English);
+            StringAssert.Contains("{0}", map.Turkish);
+            StringAssert.Contains("{0}", map.German);
+            StringAssert.DoesNotContain("Ankara", map.English);
+            // Owner decision 4 (22 Dec, final wording): contracts leave from the headquarters and go to open cities;
+            // unlocking cities varies the jobs. The headquarters sentence stays before it.
+            Assert.AreEqual("Şirketinin merkezi Adana. Sözleşmeler merkezinden çıkar ve açık şehirlere gider. Yeni şehir açtıkça işlerin çeşitlenir.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.Turkish, "Adana"));
+            Assert.AreEqual("Your headquarters is Nevşehir. Contracts start at your headquarters and go to open cities. Each city you unlock makes your jobs more varied.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.English, "Nevşehir"));
+            Assert.AreEqual("Dein Hauptsitz ist Adana. Aufträge starten an deinem Hauptsitz und gehen in offene Städte. Mit jeder neuen Stadt werden deine Aufträge vielfältiger.",
+                AppTutorial.Body(OpsContent.TutorialMapBody, map.German, "Adana"));
+            StringAssert.DoesNotContain("dört bir yan", map.Turkish, "not every city any more");
+            StringAssert.DoesNotContain("across", map.English);
+            StringAssert.DoesNotContain("ganzen", map.German);
             var facility = Day8Keys.OpsLine(OpsContent.TutorialFacilityBody);
             StringAssert.Contains("{1}", facility.Turkish, "the largest ramp count comes from the game");
             StringAssert.Contains("5", AppTutorial.Body(OpsContent.TutorialFacilityBody, facility.Turkish), "ramps up to 5");
@@ -102,6 +118,49 @@ namespace LogistiCore.Tests
                         area += m.Dim(d).width * m.Dim(d).height;
                     Assert.AreEqual(w * h, area, w * h * 0.001f, label + " dims");
                 }
+            }
+        }
+
+        /// <summary>
+        /// The body box truncates (VerticalWrapMode.Truncate): every step's copy in every language, with the longest
+        /// headquarters names, must fit it on every screen, or its last line would vanish without a trace.
+        /// </summary>
+        [Test]
+        public void EveryBody_FitsItsBox_InEveryLanguage_WithTheLongestHeadquarters()
+        {
+            var host = new GameObject("TutorialBodyFit", typeof(RectTransform));
+            try
+            {
+                var text = host.AddComponent<Text>();
+                text.font = ShellWidgets.Builtin();
+                text.fontStyle = FontStyle.Normal;
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                text.verticalOverflow = VerticalWrapMode.Overflow;
+                text.alignment = TextAnchor.UpperLeft;
+                var rect = text.rectTransform;
+                for (var s = 0; s < Screens.Length; s++)
+                {
+                    for (var i = 0; i < AppTutorial.Steps.Length; i++)
+                    {
+                        var m = AppTutorialLayout.Evaluate(Screens[s].x, Screens[s].y, Safes[s], AppTutorial.Steps[i].Tab);
+                        rect.sizeDelta = new Vector2(m.Body.width / m.CanvasScale, m.Body.height / m.CanvasScale);
+                        text.fontSize = m.CanvasFont(AppTutorialLayout.BodyTextPoints);
+                        var line = Day8Keys.OpsLine(AppTutorial.Steps[i].BodyKey);
+                        foreach (var copy in new[] { line.English, line.Turkish, line.German })
+                        {
+                            foreach (var hq in new[] { "Kahramanmaraş", "Afyonkarahisar" })
+                            {
+                                text.text = AppTutorial.Body(AppTutorial.Steps[i].BodyKey, copy, hq);
+                                Assert.LessOrEqual(text.preferredHeight, rect.sizeDelta.y + 0.5f,
+                                    Screens[s] + " step " + i + ": " + text.text);
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
             }
         }
 
@@ -175,6 +234,27 @@ namespace LogistiCore.Tests
             Assert.IsFalse(AppTutorial.HasSeen());
             // Edit Mode does not run LateUpdate: the check is play-only, so nothing opened here.
             Assert.IsNull(Root().Find(AppTutorial.ObjectName));
+        }
+
+        /// <summary>
+        /// Device bug (22 Dec): the welcome came over an open guide. Every screen asks AnyOpen, so no screen
+        /// opens the welcome over a guide that another screen's reference does not know about.
+        /// </summary>
+        [Test]
+        public void AnyOpen_FollowsTheGuideOnEveryScreen()
+        {
+            Assert.IsFalse(AppTutorial.AnyOpen);
+            var tutorial = AppTutorial.Attach(Root());
+            Assert.IsFalse(AppTutorial.AnyOpen, "attached but closed");
+            tutorial.Open();
+            Assert.IsTrue(AppTutorial.AnyOpen);
+            tutorial.Skip();
+            Assert.IsFalse(AppTutorial.AnyOpen, "skipped");
+            tutorial.Open();
+            Assert.IsTrue(AppTutorial.AnyOpen);
+            Object.DestroyImmediate(_root);
+            _root = null;
+            Assert.IsFalse(AppTutorial.AnyOpen, "its screen is gone");
         }
 
         RectTransform Root()

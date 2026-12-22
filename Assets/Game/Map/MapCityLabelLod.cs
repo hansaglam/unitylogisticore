@@ -183,6 +183,47 @@ namespace LogistiCore.Map
             }
         }
 
+        /// <summary>
+        /// Owner, 21 Dec: a city name that would sit under the floating tab bar or the top chips is hidden; its dot
+        /// stays. Closes every open name (the selected one too) whose rectangle overlaps one of the first
+        /// <paramref name="chromeCount"/> <paramref name="chrome"/> rectangles, in screen pixels. A name that only
+        /// touches an edge stays, so a view whose names were clear is left as it was. The next placement opens the
+        /// name again once the map has moved it clear. Returns how many were hidden. No allocation.
+        /// </summary>
+        public static int HideUnderChrome(int count, bool[] open, Vector2[] center, Vector2[] half, int[] side, Rect[] chrome, int chromeCount)
+        {
+            if (open == null || center == null || half == null || chrome == null)
+                return 0;
+            if (chromeCount > chrome.Length)
+                chromeCount = chrome.Length;
+
+            var hidden = 0;
+            for (var i = 0; i < count && i < open.Length; i++)
+            {
+                if (!open[i])
+                    continue;
+
+                var c = center[i];
+                var h = half[i];
+                for (var o = 0; o < chromeCount; o++)
+                {
+                    var rect = chrome[o];
+                    if (rect.width <= 0f || rect.height <= 0f)
+                        continue;
+                    if (c.x + h.x <= rect.xMin || c.x - h.x >= rect.xMax || c.y + h.y <= rect.yMin || c.y - h.y >= rect.yMax)
+                        continue;
+
+                    open[i] = false;
+                    if (side != null && i < side.Length)
+                        side[i] = -1;
+                    hidden++;
+                    break;
+                }
+            }
+
+            return hidden;
+        }
+
         static void PlaceOne(
             int i,
             bool selected,

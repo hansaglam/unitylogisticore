@@ -51,6 +51,8 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.BeginPlaySession();
             Map.MapCompanyEconomyRead.BeginPlaySession();
             Map.MapFacilityWarehouseRead.BeginPlaySession();
+            Map.MapCityStateRead.BeginPlaySession();
+            Map.MapCompanySetup.BeginPlaySession();
             Map.MapJobsAccept.BeginPlaySession();
             Map.MapRoadEventsRead.BeginPlaySession();
             Map.MapDispatch.BeginPlaySession();
@@ -96,6 +98,7 @@ namespace LogistiCore.Backend
             // NotifyAuth also reads getMyRoadEvents (dfaa95d); without this reset its uid and
             // 60 s refresh clock leaked from the previous test, so the read count depended on test order.
             Map.MapRoadEventsRead.ResetForTests();
+            Map.MapCompanySetup.ResetForTests();
         }
 
         internal static void OverrideSettingsForTests(ClientEnvironmentSettings settings)
@@ -151,7 +154,7 @@ namespace LogistiCore.Backend
             _session = session;
             _commands = new ClientCommandSession();
             _settings = settings;
-            _liveAttached = ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status);
+            _liveAttached = ClientReadAuthorization.AllowsLiveReads(settings, status);
         }
 
         public static void NotifyAuth(string uid)
@@ -164,6 +167,8 @@ namespace LogistiCore.Backend
                 Map.MapRoadDeliveriesRead.SignOut();
                 Map.MapCompanyEconomyRead.SignOut();
                 Map.MapFacilityWarehouseRead.SignOut();
+                Map.MapCityStateRead.SignOut();
+            Map.MapCompanySetup.SignOut();
                 Map.MapJobsAccept.SignOut();
                 Map.MapRoadEventsRead.SignOut();
                 Map.MapDispatch.SignOut();
@@ -178,6 +183,9 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapCompanyEconomyRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapFacilityWarehouseRead.HandleAuth(uid ?? "", _status);
+            Map.MapCityStateRead.HandleAuth(uid ?? "", _status);
+            // First setup (22 Dec): identity, company, economy, starter fleet and facility, in the contracts' order.
+            Map.MapCompanySetup.HandleAuth(uid ?? "", _status);
             Map.MapJobsAccept.HandleAuth(uid ?? "", _status, _commands);
             Map.MapRoadEventsRead.HandleAuth(uid ?? "", _status, _session);
             Map.MapDispatch.HandleAuth(uid ?? "", _status, _commands);
@@ -190,7 +198,7 @@ namespace LogistiCore.Backend
             _settings = _settingsOverride != null
                 ? _settingsOverride
                 : ClientEnvironmentSettings.Load();
-            if (!ClientLocalEmulatorSecurity.AllowsLiveReads(_settings, status))
+            if (!ClientReadAuthorization.AllowsLiveReads(_settings, status))
             {
                 if (_liveAttached)
                     Detach();
@@ -227,6 +235,8 @@ namespace LogistiCore.Backend
             Map.MapRoadDeliveriesRead.SignOut();
             Map.MapCompanyEconomyRead.SignOut();
             Map.MapFacilityWarehouseRead.SignOut();
+            Map.MapCityStateRead.SignOut();
+            Map.MapCompanySetup.SignOut();
             Map.MapJobsAccept.SignOut();
             Map.MapRoadEventsRead.SignOut();
             Map.MapDispatch.SignOut();

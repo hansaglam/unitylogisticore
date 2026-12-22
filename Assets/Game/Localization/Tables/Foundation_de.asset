@@ -306,6 +306,82 @@ MonoBehaviour:
     m_Localized: "Du kannst die L\u00F6schung auch im Web anfordern: {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 372236356
+    m_Localized: "Spielst du als Gast? Dann geht auch dein Fortschritt auf diesem Ger\u00E4t verloren."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236410
+    m_Localized: "Mit Apple verbunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236411
+    m_Localized: "Mit Google verbunden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236412
+    m_Localized: "Angemeldet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236413
+    m_Localized: "Nicht angemeldet"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236414
+    m_Localized: "Dieses Konto hat bereits ein Unternehmen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236415
+    m_Localized: "Mit welchem Unternehmen m\u00F6chtest du weitermachen? Wenn du wechselst, wird das Gastunternehmen auf diesem Ger\u00E4t nicht gel\u00F6scht, aber du kannst es nicht mehr \u00F6ffnen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236416
+    m_Localized: "Mit diesem Ger\u00E4t weiterspielen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236417
+    m_Localized: "Zum Unternehmen des Kontos"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236418
+    m_Localized: "Willkommen bei LogistiCore"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236419
+    m_Localized: "Melde dich an, um dein Unternehmen auf jedem Ger\u00E4t weiterzuf\u00FChren, oder starte gleich als Gast. Du kannst dich sp\u00E4ter in den Einstellungen anmelden."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236420
+    m_Localized: "Als Gast fortfahren"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236421
+    m_Localized: "Verpasse keine Events und Ank\u00FCndigungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236422
+    m_Localized: "Wir informieren dich \u00FCber neue Events, Saisons und wichtige Neuigkeiten. Du kannst das jederzeit in den Einstellungen ausschalten."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236423
+    m_Localized: "Benachrichtigungen an"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236424
+    m_Localized: "Nicht jetzt"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236425
+    m_Localized: "Benachrichtigungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236426
+    m_Localized: "Mit Apple anmelden"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 372236427
+    m_Localized: "\u00DCber Google anmelden"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

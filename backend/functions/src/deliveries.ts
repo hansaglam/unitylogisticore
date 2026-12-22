@@ -1,4 +1,5 @@
 import { FieldPath, Firestore, Timestamp, Transaction } from "firebase-admin/firestore";
+import { prepareCityFirstDeliveryBonus } from "./cities";
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { readFoundation } from "./company";
 import { clockTime, ServerClock, serverClock, validateContract } from "./contractModel";
@@ -135,9 +136,12 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       if(loaded.road&&now<timing(loaded.road,MAX_TIMESTAMP).arrival)throw new CommandError("DELIVERY_NOT_ARRIVED");
       // DAILY_QUESTS_CONTRACT §4: today's quest progress, read before any write.
       const quests=await prepareDailyQuestProgress(tx,db,state,now);
+      // CITY_UNLOCK_CONTRACT §9 (Ş7): first-delivery bonuses, read before any write.
+      const cityBonus=await prepareCityFirstDeliveryBonus(tx,state,contract.terms as Parameters<typeof prepareCityFirstDeliveryBonus>[2]);
       release.apply();const paid=reward.apply();
+      const bonus=cityBonus?.apply(paid),balance=bonus?.balance??paid.balance;
       const debt=reward.bankRepayment?Number(reward.bankRepayment.debtAfter):debtBefore!;
-      const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(paid.balance)-debt,
+      const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(balance)-debt,
         deliveryPoints:deliveryPoints(contract.terms.route.distance,contract.terms.coldChain??false,contract.terms.cargo.capability)});
       // "İ10 eki": winter_pass on the final (rerouted) route of a delivery started in winter.
       const winter=loaded.road&&winterPassDelivery(loaded.road.route,loaded.road.eventPolicy)?[{kind:"road" as const,roadKind:"winter_pass" as const}]:[];
@@ -145,7 +149,8 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       tx.update(loaded.ref,{status:"completed",rewardState:"claimed",completedAt:Timestamp.fromMillis(now)});
       tx.update(loaded.contractRef,{status:"completed"});
       return {...settlementDto(terms),...(reward.bankRepayment?{bankRepayment:reward.bankRepayment}:{}),deliveryId:delivery.deliveryId,coldChain:contract.terms.coldChain??false,status:"completed",completedAt:new Date(now).toISOString(),reward:String(contract.terms.reward),currency:contract.terms.currency,
-        scale:contract.terms.scale,operationId:paid.operationId,balance:paid.balance,xp:paid.xp,level:paid.level,companyScore};
+        scale:contract.terms.scale,operationId:paid.operationId,balance,xp:paid.xp,level:paid.level,companyScore,
+        ...(bonus&&bonus.bonuses.length?{cityBonuses:bonus.bonuses}:{})};
     }
   });
 }

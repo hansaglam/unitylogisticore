@@ -128,12 +128,16 @@ namespace LogistiCore.Map
                 ScopeAsia | ScopeAfrica),
             // Big sea (owner decision 13 Dec, replaces the 39.5E coastal anchor north of Trabzon and Rize): the name
             // sits in the middle of the sea between Crimea and Sinop; the other lanes are the southern and
-            // northern halves of the basin.
+            // northern halves of the basin. The last lane (owner, 21 Dec) is for the opening view: the play area
+            // stops the map at 44N, so the other three lie under the top chips there. It runs through the open
+            // water of the eastern basin (42.1N, 36.6E-40.8E), north of Samsun-Rize and east of Sinop, about 1°
+            // off the coast, and is tried only after the others.
             Big("black_sea", MapContent.WaterBlackSea, 2.9f, 11.2f, 1,
                 ScopeTurkey | ScopeEurope | ScopeAsia,
                 Lane(28.4f, 43.2f, 40.0f, 43.2f),
                 Lane(28.4f, 42.45f, 41.2f, 42.45f),
-                Lane(29.0f, 43.95f, 38.9f, 43.95f)),
+                Lane(29.0f, 43.95f, 38.9f, 43.95f),
+                Lane(36.6f, 42.1f, 40.8f, 42.1f)),
             // Medium: the Icarian Sea between Ikaria, Patmos and Naxos first (clear of the coast plates and the
             // transport button on every phone), then the open water between Skyros, Chios and Andros, the south
             // Aegean, and the old spot between Kos and Astypalaia.
