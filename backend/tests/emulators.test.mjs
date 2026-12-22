@@ -677,6 +677,7 @@ await import('./realTimeExtra.emulators.test.mjs');
 // CITY_UNLOCK_CONTRACT §6b/§7 (Ş4): unlockCity races and getMyCityState.
 await import('./cities.emulators.test.mjs');
 await import('./offerRefresh.emulators.test.mjs');
+await import('./offerHeadquarters.emulators.test.mjs');
 await import('./companyName.emulators.test.mjs');
 // PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
 await import('./pushTokens.emulators.test.mjs');

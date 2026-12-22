@@ -109,7 +109,9 @@ test('with an HQ: every new road offer runs between open cities and pins them; a
     const t = x.terms(id);
     if (!t.routing) continue;
     seen++;
-    assert.deepEqual(t.cityAccess, { rulesVersion: 'city_unlock_v1', openCityIds: expected });
+    // §8a (22 Dec, option B): new pools pin cityAccess v2 (HQ and the pending new cities; no delivery yet, so both free neighbours).
+    assert.deepEqual(t.cityAccess, { rulesVersion: 'city_unlock_v2', openCityIds: expected, headquartersCityId: 'tr-65-van',
+      bonusCityIds: freeNeighbourCityIds(network, 'tr-65-van') });
     assert.ok(open.has(t.route.originCityId) && open.has(t.route.destinationCityId), `${t.route.originCityId} -> ${t.route.destinationCityId}`);
   }
   assert.ok(seen >= 6, `road offers seen: ${seen}`);
