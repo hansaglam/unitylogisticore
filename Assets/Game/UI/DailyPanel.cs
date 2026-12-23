@@ -573,7 +573,7 @@ namespace LogistiCore.UI
             else
             {
                 // Live commands stay off in v2.0 until the owner opens them: say so up front.
-                _note.text = ClientCommandAuthorization.AllowsLiveFunctions(ClientJobsRuntime.Settings, FirebaseClient.Current)
+                _note.text = ClientCommandAuthorization.AllowsDispatch(ClientDailyCallables.ClaimLoginReward, ClientJobsRuntime.Settings, FirebaseClient.Current, FirebaseClient.SdkAppReady)
                     ? string.Empty
                     : Lookup(OpsContent.ErrorLiveHold);
             }

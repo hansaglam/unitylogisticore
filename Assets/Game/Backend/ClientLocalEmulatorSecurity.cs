@@ -294,8 +294,34 @@ namespace LogistiCore.Backend
         };
 
         /// <summary>
+        /// Owner, 23 Dec: the commands behind the game's own buttons also go out on the local emulator, so purchases, hiring,
+        /// deliveries, construction and rewards can be tried against the real server code. Named one by one: a new command
+        /// stays held until it is added here. deleteMyAccount is left out on purpose.
+        /// </summary>
+        public static readonly string[] EmulatorPlayCallables =
+        {
+            ClientCallableCatalog.AcceptContract,
+            ClientCallableCatalog.StartDelivery,
+            ClientCallableCatalog.RerouteDelivery,
+            ClientCallableCatalog.ClaimDeliveryReward,
+            ClientCallableCatalog.RefreshMyAcquisitionOffers,
+            ClientCallableCatalog.BuyTruckWithDriver,
+            ClientCallableCatalog.HireDriver,
+            ClientCityCallables.UnlockCity,
+            ClientFacilityCallables.PlaceStructure,
+            ClientFacilityCallables.CancelConstruction,
+            ClientFacilityCallables.ClaimStructureCompletion,
+            ClientFacilityMomentCallables.ResolveFacilityMoment,
+            ClientStaffCallables.HireStaff,
+            ClientStaffCallables.FireStaff,
+            ClientStaffCallables.ClaimOfflineEarnings,
+            ClientDailyCallables.ClaimLoginReward,
+            ClientDailyCallables.ClaimQuestReward
+        };
+
+        /// <summary>
         /// The dispatch check for <paramref name="callable"/>: <see cref="AllowsDispatch(ClientEnvironmentSettings, ClientBackendStatus, bool)"/>,
-        /// or, for <see cref="EmulatorFirstRunCallables"/> only, a connection to the local emulator. The emulator check
+        /// or, for <see cref="EmulatorFirstRunCallables"/> and <see cref="EmulatorPlayCallables"/> only, a connection to the local emulator. The emulator check
         /// comes from the environment, not from a build flag: validated LocalEmulator settings (demo project, loopback
         /// host, approved ports), a ready ConnectToEmulator connection and never Production
         /// (<see cref="ClientLocalEmulatorSecurity.AllowsLiveReads"/>).
@@ -304,24 +330,23 @@ namespace LogistiCore.Backend
         {
             if (AllowsDispatch(settings, status, sdkAppReady))
                 return true;
-            return AllowsEmulatorFirstRun(callable, ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status), sdkAppReady);
+            return AllowsEmulator(callable, ClientLocalEmulatorSecurity.AllowsLiveReads(settings, status), sdkAppReady);
         }
 
-        /// <summary>Pure: a first-run command on a validated emulator connection with a ready Firebase app.</summary>
-        internal static bool AllowsEmulatorFirstRun(string callable, bool emulatorConnection, bool sdkAppReady)
+        /// <summary>Pure: a listed command on a validated emulator connection with a ready Firebase app.</summary>
+        internal static bool AllowsEmulator(string callable, bool emulatorConnection, bool sdkAppReady)
         {
-            return sdkAppReady && emulatorConnection && IsEmulatorFirstRunCallable(callable);
+            return sdkAppReady && emulatorConnection && IsEmulatorCallable(callable);
+        }
+
+        public static bool IsEmulatorCallable(string callable)
+        {
+            return IsEmulatorFirstRunCallable(callable) || Array.IndexOf(EmulatorPlayCallables, callable) >= 0;
         }
 
         public static bool IsEmulatorFirstRunCallable(string callable)
         {
-            for (var i = 0; i < EmulatorFirstRunCallables.Length; i++)
-            {
-                if (string.Equals(EmulatorFirstRunCallables[i], callable, StringComparison.Ordinal))
-                    return true;
-            }
-
-            return false;
+            return Array.IndexOf(EmulatorFirstRunCallables, callable) >= 0;
         }
     }
 }

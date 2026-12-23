@@ -389,7 +389,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsDispatch(ClientJobsRuntime.Settings, FirebaseClient.Current, FirebaseClient.SdkAppReady))
+            if (!ClientCommandAuthorization.AllowsDispatch(callable, ClientJobsRuntime.Settings, FirebaseClient.Current, FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

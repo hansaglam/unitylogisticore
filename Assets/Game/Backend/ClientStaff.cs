@@ -502,7 +502,7 @@ namespace LogistiCore.Backend
     /// <summary>
     /// Firebase Functions adapters for the staff and offline earnings callables. Reads pass
     /// ClientReadAuthorization.AllowsLiveReads; commands stay behind <see cref="ClientCommandAuthorization.AllowsDispatch"/>
-    /// without an exception for the emulator, so they answer LIVE_HOLD until the owner opens live commands.
+    /// (the local emulator only), so elsewhere they answer LIVE_HOLD until the owner opens live commands.
     /// </summary>
     public static class ClientStaffFunctionsInvoker
     {
@@ -535,7 +535,7 @@ namespace LogistiCore.Backend
                 return;
             }
 
-            if (!ClientCommandAuthorization.AllowsDispatch(ClientJobsRuntime.Settings, FirebaseClient.Current, FirebaseClient.SdkAppReady))
+            if (!ClientCommandAuthorization.AllowsDispatch(callable, ClientJobsRuntime.Settings, FirebaseClient.Current, FirebaseClient.SdkAppReady))
             {
                 failed(new ClientCommandException("LIVE_HOLD"));
                 return;

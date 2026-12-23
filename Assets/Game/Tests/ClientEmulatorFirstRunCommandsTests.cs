@@ -7,16 +7,26 @@ namespace LogistiCore.Tests
 {
     /// <summary>
     /// Owner, 22 Dec, decision 2 (a), second round: the first-setup commands (createCompany, initializeCompanyEconomy,
-    /// provisionCompanyStarterFleet, provisionCompanyStarterFacility, selectHeadquarters) go out only on the local emulator. The
+    /// provisionCompanyStarterFleet, provisionCompanyStarterFacility, selectHeadquarters) go out only on the local emulator; owner, 23 Dec: so do the commands behind the game's own buttons
+    /// (never deleteMyAccount). The
     /// allowance comes from the environment (validated LocalEmulator settings, a ready ConnectToEmulator connection),
     /// never from a build flag. In the live environment, and for every other command everywhere, LIVE_HOLD stays.
     /// </summary>
     public sealed class ClientEmulatorFirstRunCommandsPureTests
     {
-        internal static readonly string[] Allowed =
+        static readonly string[] FirstRun =
         {
             "createCompany", "initializeCompanyEconomy", "provisionCompanyStarterFleet", "provisionCompanyStarterFacility", "selectHeadquarters"
         };
+
+        static readonly string[] Play =
+        {
+            "acceptContract", "startDelivery", "rerouteDelivery", "claimDeliveryReward", "refreshMyAcquisitionOffers",
+            "buyTruckWithDriver", "hireDriver", "unlockCity", "placeStructure", "cancelConstruction", "claimStructureCompletion",
+            "resolveFacilityMoment", "hireStaff", "fireStaff", "claimOfflineEarnings", "claimLoginReward", "claimQuestReward"
+        };
+
+        internal static readonly string[] Allowed = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Concat(FirstRun, Play));
 
         /// <summary>Every other command the client knows, plus every other backend command by name.</summary>
         internal static IEnumerable<string> OtherCommands()
@@ -37,29 +47,31 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void TheAllowanceNamesExactlyTheFirstSetupCommands()
+        public void TheAllowanceNamesExactlyTheSetupAndButtonCommands()
         {
-            CollectionAssert.AreEquivalent(Allowed, ClientCommandAuthorization.EmulatorFirstRunCallables);
+            CollectionAssert.AreEquivalent(FirstRun, ClientCommandAuthorization.EmulatorFirstRunCallables);
+            CollectionAssert.AreEquivalent(Play, ClientCommandAuthorization.EmulatorPlayCallables);
+            CollectionAssert.DoesNotContain(Allowed, "deleteMyAccount");
             CollectionAssert.AreEquivalent(new[]
             {
                 ClientCallableCatalog.CreateCompany, ClientCallableCatalog.InitializeCompanyEconomy,
                 ClientCallableCatalog.ProvisionCompanyStarterFleet, ClientFacilityCallables.ProvisionCompanyStarterFacility,
                 ClientCityCallables.SelectHeadquarters
-            }, Allowed);
+            }, FirstRun);
         }
 
         [Test]
-        public void OnTheEmulator_OnlyTheFirstSetupCommandsGoOut()
+        public void OnTheEmulator_OnlyTheListedCommandsGoOut()
         {
             foreach (var callable in Allowed)
             {
-                Assert.IsTrue(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, true), callable);
-                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, false), callable + ": no Firebase app");
-                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, false, true), callable + ": not the emulator");
+                Assert.IsTrue(ClientCommandAuthorization.AllowsEmulator(callable, true, true), callable);
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulator(callable, true, false), callable + ": no Firebase app");
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulator(callable, false, true), callable + ": not the emulator");
             }
 
             foreach (var callable in OtherCommands())
-                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulatorFirstRun(callable, true, true), callable ?? "null");
+                Assert.IsFalse(ClientCommandAuthorization.AllowsEmulator(callable, true, true), callable ?? "null");
         }
 
         [Test]
@@ -133,7 +145,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void LocalEmulator_SendsOnlyTheFirstSetupCommands()
+        public void LocalEmulator_SendsOnlyTheListedCommands()
         {
             var settings = Local();
             foreach (var callable in ClientEmulatorFirstRunCommandsPureTests.Allowed)
@@ -158,7 +170,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void NonEmulatorConnections_KeepTheFirstSetupCommandsHeld()
+        public void NonEmulatorConnections_KeepTheListedCommandsHeld()
         {
             var cases = new[]
             {
