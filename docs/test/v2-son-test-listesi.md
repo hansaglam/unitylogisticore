@@ -53,3 +53,14 @@ Sahip kararı (22 Aralık): her işte tam koşu yapılmaz. Bir işte denenmeyen 
 - [ ] "Önceden biriken" satırı (personel değiştikten sonra toplama)
 - [ ] PlayMode testleri: demo kartı sekme geçişi ve iş akışı testlerini kesmiyor mu
 - [ ] Tam test koşusu (backend ve Unity)
+
+## Sonraki hedef kartı, Şirket ve Günlük ödüller
+- [ ] 1920×1080, 2400×1080 ve çentikli telefon: hedef kartı, Şirket, Günlük ödüller
+- [ ] Almanca ve İngilizce metinlerin üç ekranda sığması
+- [ ] Oturum açıkken yerel emülatörle: hedef sırası, tır fiyatı ve XP çizgisi sunucudan geliyor, demo değeri hiç görünmüyor (testle denendi)
+- [ ] Hedefin gerçek oyunla tamamlanıp yenisine geçmesi (görüntü örnek verilerle çekildi)
+- [ ] Kartın rehber, ilk açılış, karar şeridi, varış şeridi, tır kartı ve kazanç kartında gizlenmesi (oyunda yalnız İşler paneliyle denendi)
+- [ ] Karttan personel, Mağaza, şehir ve rampa ekranlarının açılması (oyunda yalnız İşler denendi)
+- [ ] Gerçek telefonda kartın yanından haritayı sürüklemek ve şehir seçmek
+- [ ] Günlük ödülde "Al" ve giriş ödülü sonrası görünüm (alındı durumu)
+- [ ] Tam test koşusu (Unity)

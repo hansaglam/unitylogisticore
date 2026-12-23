@@ -439,12 +439,12 @@ Dikey sürümü oynayan oyuncular (App Store'da 215+ indirme, reklamsız) v2.0'd
 
 | Kurucu ödülü | Neden |
 | --- | --- |
-| Başlangıç LGC bonusu (örn. normal başlangıcın 2 katı) | Hızlı bir başlangıç; çok yüksek olursa ekonomiyi bozar ve ilk günlerin zevkini alır |
-| Altın (miktarı, Altın sistemi oyuna eklendiğinde ekonomiyle birlikte belirlenir) | Premium birimi denemeleri için |
+| +15.000 LGC, bir kez (23 Aralık kararı; normal başlangıçla birlikte 30.000) | Hızlı bir başlangıç, ekonomiyi bozmadan |
 | "Kurucu" rozeti (v2.0) ve özel Kurucu giydirmesi (v2.1, kaplama sistemiyle) | Sadece eski oyuncularda olan, satın alınamayan bir ayrıcalık; paradan daha kalıcı bir teşekkür |
 
 Uygulama:
 
+- **23 Aralık sahip kararı:** eski kaydı olan oyuncu sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır. v2.0'da Altın yok; v2.1'de ayrıca ele alınır. Uygulama planı: `docs/backend/eski-oyuncular-kurucu-plani.md` (onay bekliyor).
 - Kurucu hakkı, Firebase hesabında eski kaydı bulunan oyunculara backend tarafından bir kez verilir.
 - Eski kayıtlar silinmez, arşivlenir.
 - İlk açılışta kısa bir ekran sıfırlamanın nedenini ve ödülü anlatır.
@@ -478,7 +478,7 @@ Kararlı çalışma için:
 - [x] Para biriminin adı: LGC (karar verildi)
 - [x] Gelir modeli: Altın satışı + isteğe bağlı ödüllü reklam (karar verildi)
 - [x] Model bütçesi: ücretli paket yok; v2.0 ücretsiz CC0 paketler ve kendi modellerimizle (karar verildi)
-- [x] Mevcut oyuncular: sıfırdan başlar, Kurucu ödülü alır (karar verildi)
+- [x] Mevcut oyuncular: sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır, Altın yok (23 Aralık)
 - [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
 - [x] Başlangıç: v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2 (9 Aralık) — 21 Aralık'ta değişti: v2.0'da merkez şehir seçimi ve şehir açma (yukarıda "21 Aralık kararları")
