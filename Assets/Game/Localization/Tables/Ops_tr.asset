@@ -2442,6 +2442,58 @@ MonoBehaviour:
     m_Localized: "Personel y\xFCkleniyor\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385576
+    m_Localized: Sonraki hedef
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385577
+    m_Localized: "\u0130lk teslimat\u0131n\u0131 yap"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385578
+    m_Localized: "\u0130lk personelini i\u015Fe al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385579
+    m_Localized: "{0}. t\u0131r\u0131n\u0131 al"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385580
+    m_Localized: "\u0130lk ek rampay\u0131 kur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385581
+    m_Localized: "{0}. rampay\u0131 kur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385582
+    m_Localized: "\u015Eehri a\xE7: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385583
+    m_Localized: "So\u011Fuk oday\u0131 kur"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385584
+    m_Localized: "Seviye {0} ula\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385585
+    m_Localized: "S\u0131radaki seviye: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385586
+    m_Localized: '{0} / {1} XP'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385587
+    m_Localized: "Yap\u0131m\u0131 s\xFCr\xFCyor"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385588
+    m_Localized: "Hedef tamamland\u0131"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -21,6 +21,9 @@ namespace LogistiCore.Map
 
         Canvas _canvas;
 
+        /// <summary>A small card that lives on the map (the goal card): names keep clear of it, but it is no open panel.</summary>
+        internal bool Passive;
+
         /// <summary>Marks <paramref name="panel"/>; asking twice keeps the one it has.</summary>
         public static void Mark(Component panel)
         {
@@ -65,7 +68,7 @@ namespace LogistiCore.Map
         {
             for (var i = 0; i < Open.Count; i++)
             {
-                if (Open[i] != null && Open[i] != except && (also == null || Open[i] != also) && Open[i].gameObject.scene == scene)
+                if (Open[i] != null && !Open[i].Passive && Open[i] != except && (also == null || Open[i] != also) && Open[i].gameObject.scene == scene)
                     return true;
             }
 

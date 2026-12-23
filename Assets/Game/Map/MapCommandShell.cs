@@ -2109,7 +2109,15 @@ namespace LogistiCore.Map
             if (_arrival == null)
                 _arrival = MapArrivalStrip.Attach(this);
             _arrival.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
+            if (_goal == null)
+                _goal = MapGoalCard.Attach(this);
+            _goal.Place(screenWidth, screenHeight, _layoutSafe, _rootLift);
         }
+
+        MapGoalCard _goal;
+
+        /// <summary>The "Next goal" card under the top bar; it shows itself only on a clear map.</summary>
+        internal MapGoalCard GoalCard => _goal;
 
         MapArrivalStrip _arrival;
 

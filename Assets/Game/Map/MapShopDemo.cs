@@ -25,6 +25,12 @@ namespace LogistiCore.Map
         /// <summary>The demo shop is what the player sees: no session and no test picture.</summary>
         public static bool Showing => !MapShopStore.HasOverride && MapFleetStore.Current.Status == MapFleetStatus.Unconfigured;
 
+        /// <summary>Trucks the demo company bought here.</summary>
+        internal static int TrucksBought => _trucks;
+
+        /// <summary>Drivers the demo company got here, with a truck or on their own.</summary>
+        internal static int DriversHired => Bought.Count - _trucks;
+
         /// <summary>LGC the demo company spent here, minor units.</summary>
         public static long Spent { get; private set; }
 

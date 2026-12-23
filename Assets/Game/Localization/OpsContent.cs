@@ -117,6 +117,19 @@ namespace LogistiCore.Localization
         public const string OfflineOpen = "ops.offline.open";
         public const string OfflineNoStaff = "ops.offline.no_staff";
         public const string StaffLoading = "ops.staff.loading";
+        public const string GoalLabel = "ops.goal.label";
+        public const string GoalFirstDelivery = "ops.goal.first_delivery";
+        public const string GoalFirstStaff = "ops.goal.first_staff";
+        public const string GoalTruck = "ops.goal.truck";
+        public const string GoalFirstRamp = "ops.goal.first_ramp";
+        public const string GoalRamp = "ops.goal.ramp";
+        public const string GoalCity = "ops.goal.city";
+        public const string GoalColdRoom = "ops.goal.cold_room";
+        public const string GoalLevel = "ops.goal.level";
+        public const string GoalNextLevel = "ops.goal.next_level";
+        public const string GoalXp = "ops.goal.xp";
+        public const string GoalBuilding = "ops.goal.building";
+        public const string GoalDone = "ops.goal.done";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
@@ -1020,6 +1033,19 @@ namespace LogistiCore.Localization
             OfflineOpen,
             OfflineNoStaff,
             StaffLoading,
+            GoalLabel,
+            GoalFirstDelivery,
+            GoalFirstStaff,
+            GoalTruck,
+            GoalFirstRamp,
+            GoalRamp,
+            GoalCity,
+            GoalColdRoom,
+            GoalLevel,
+            GoalNextLevel,
+            GoalXp,
+            GoalBuilding,
+            GoalDone,
             CompanyLeaderboardNotice,
             CompanyScoreTotal,
             CompanyScoreWeekly,
@@ -1556,6 +1582,19 @@ namespace LogistiCore.Localization
             new Line(OfflineOpen, "Saved earnings", "Biriken kazanç", "Angesparte Einnahmen"),
             new Line(OfflineNoStaff, "Hire staff and start earning", "Personel al, tesisin kazanmaya başlasın", "Stelle Personal ein und verdiene"),
             new Line(StaffLoading, "Loading staff…", "Personel yükleniyor…", "Personal wird geladen…"),
+            new Line(GoalLabel, "Next goal", "Sonraki hedef", "Nächstes Ziel"),
+            new Line(GoalFirstDelivery, "Make your first delivery", "İlk teslimatını yap", "Erste Lieferung abschließen"),
+            new Line(GoalFirstStaff, "Hire your first staff", "İlk personelini işe al", "Erstes Personal einstellen"),
+            new Line(GoalTruck, "Buy truck {0}", "{0}. tırını al", "{0}. Lkw kaufen"),
+            new Line(GoalFirstRamp, "Build your first extra ramp", "İlk ek rampayı kur", "Erste Zusatzrampe bauen"),
+            new Line(GoalRamp, "Build ramp {0}", "{0}. rampayı kur", "{0}. Rampe bauen"),
+            new Line(GoalCity, "Open {0}", "Şehri aç: {0}", "{0} öffnen"),
+            new Line(GoalColdRoom, "Build the cold room", "Soğuk odayı kur", "Kühlraum bauen"),
+            new Line(GoalLevel, "Reach level {0}", "Seviye {0} ulaş", "Stufe {0} erreichen"),
+            new Line(GoalNextLevel, "Next level: {0}", "Sıradaki seviye: {0}", "Nächste Stufe: {0}"),
+            new Line(GoalXp, "{0} / {1} XP", "{0} / {1} XP", "{0} / {1} XP"),
+            new Line(GoalBuilding, "Under construction", "Yapımı sürüyor", "Im Bau"),
+            new Line(GoalDone, "Goal reached", "Hedef tamamlandı", "Ziel erreicht"),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),

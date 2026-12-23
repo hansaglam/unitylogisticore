@@ -23,6 +23,37 @@ namespace LogistiCore.Map
         static bool _settled;
         static bool _queued;
 
+        /// <summary>The last facility state the server sent this player, from this read or the Facility's own; null while none is in.</summary>
+        internal static ClientFacilityState State { get; private set; }
+
+        /// <summary>The demo facility as its screen last showed it; null before it was opened.</summary>
+        internal static ClientFacilityState DemoState { get; private set; }
+
+        /// <summary>Grows whenever the player or the play session changes.</summary>
+        internal static int Generation => _generation;
+
+        /// <summary>
+        /// The Facility screen reads the same state after every build: its answer is taken here too, so the map knows a
+        /// new ramp without a read of its own. An answer for an earlier player is dropped.
+        /// </summary>
+        internal static void Take(ClientFacilityReadOutcome outcome, bool demo, int generation)
+        {
+            if (!outcome.Ok || outcome.State == null || generation != _generation)
+                return;
+            if (demo)
+            {
+                DemoState = outcome.State;
+                return;
+            }
+
+            if (_uid.Length == 0 || _inFlight)
+                return;
+            State = outcome.State;
+            MapWarehouseStore.TryApplyTrusted(FromFacility(outcome.State));
+            _settled = true;
+            Notify();
+        }
+
         public static event Action Applied;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -36,6 +67,7 @@ namespace LogistiCore.Map
         public static void ResetForTests()
         {
             Applied = null;
+            DemoState = null;
             _session = null;
             _status = default;
             _uid = "";
@@ -43,6 +75,7 @@ namespace LogistiCore.Map
             _inFlight = false;
             _settled = false;
             _queued = false;
+            State = null;
             MapWarehouseStore.ClearTrusted();
         }
 
@@ -58,6 +91,7 @@ namespace LogistiCore.Map
             _inFlight = false;
             _settled = false;
             _queued = false;
+            State = null;
             MapWarehouseStore.ClearTrusted();
             Notify();
         }
@@ -79,6 +113,7 @@ namespace LogistiCore.Map
                 _generation++;
                 _uid = uid;
                 _settled = false;
+                State = null;
                 MapWarehouseStore.ClearTrusted();
             }
 
@@ -98,6 +133,7 @@ namespace LogistiCore.Map
             _settled = false;
             _inFlight = false;
             _queued = false;
+            State = null;
             MapWarehouseStore.ClearTrusted();
             Notify();
         }
@@ -201,6 +237,7 @@ namespace LogistiCore.Map
                 return;
             if (outcome.Ok)
             {
+                State = outcome.State;
                 MapWarehouseStore.TryApplyTrusted(FromFacility(outcome.State));
                 _settled = true;
                 Notify();

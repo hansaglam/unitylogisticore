@@ -5,9 +5,9 @@ using UnityEngine;
 namespace LogistiCore.Map
 {
     /// <summary>
-    /// Auth-gated getMyAcquisitionOffers → <see cref="MapShopStore"/>. Unlike the fleet read it is not asked for when
-    /// the player signs in: the Shop page asks for it when it opens (<see cref="TryRefresh"/>), and every opening reads
-    /// again so prices and eligibility are the server's latest. One read at a time; a failure shows the error block
+    /// Auth-gated getMyAcquisitionOffers → <see cref="MapShopStore"/>. Read once per sign-in, when the company's
+    /// economy is in, so the map's goal card knows the truck's price (owner, 23 Dec); after that only the Shop page asks (<see cref="OpenShop"/>),
+    /// and every opening reads again so prices and eligibility are the server's latest. One read at a time; a failure shows the error block
     /// and the page's "Try again" asks once more (no retry loop).
     /// <para>
     /// Reading publishes nothing. When the read shows no offer of a kind that can still be bought (none yet, expired or
@@ -21,6 +21,7 @@ namespace LogistiCore.Map
         static ClientCommandSession _commands;
         static ClientAcquisitionOffer[] _rows = new ClientAcquisitionOffer[0];
         static bool _mayAsk;
+        static bool _readThisSignIn;
         static bool _queued;
         static ClientBackendStatus _status;
         static string _uid = "";
@@ -65,6 +66,7 @@ namespace LogistiCore.Map
             _inFlight = false;
             _queued = false;
             _mayAsk = false;
+            _readThisSignIn = false;
             Refreshing = false;
             ReadOk = false;
             _rows = new ClientAcquisitionOffer[0];
@@ -91,7 +93,7 @@ namespace LogistiCore.Map
             Notify();
         }
 
-        /// <summary>Keeps the session for the next read; reads nothing by itself.</summary>
+        /// <summary>Keeps the session for the next read; reads nothing by itself (see <see cref="EconomyApplied"/>).</summary>
         public static void HandleAuth(string uid, ClientBackendStatus status, ClientReadSession session, ClientCommandSession commands = null)
         {
             uid = uid ?? "";
@@ -111,6 +113,16 @@ namespace LogistiCore.Map
                 _uid = uid;
                 Forget();
             }
+
+            MapCompanyEconomyRead.Applied -= EconomyApplied;
+            MapCompanyEconomyRead.Applied += EconomyApplied;
+        }
+
+        /// <summary>The one read of a sign-in, once the company can buy anything. It never asks the server for offers.</summary>
+        static void EconomyApplied()
+        {
+            if (!_readThisSignIn && MapCompanyStore.HasTrusted && MapCompanyStore.Economy.EconomyReady)
+                TryRefresh();
         }
 
         public static void SignOut()
@@ -162,6 +174,7 @@ namespace LogistiCore.Map
 
             var gen = _generation;
             _inFlight = true;
+            _readThisSignIn = true;
             if (MapShopStore.Current.Status != MapShopStatus.Ready && MapShopStore.Current.Status != MapShopStatus.Empty)
                 MapShopStore.TryApplyTrusted(MapShopSnapshot.Loading());
             Notify();

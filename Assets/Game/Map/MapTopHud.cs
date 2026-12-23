@@ -155,6 +155,8 @@ namespace LogistiCore.Map
             hud._xpTrack = Bar(hud._levelRoot, "XpTrack", MapHudPalette.Well);
             hud._xpFill = Bar(hud._levelRoot, "XpFill", MapHudPalette.Cyan);
             hud._xpFillImage = hud._xpFill.GetComponent<Image>();
+            // Without a sprite an Image ignores its fill amount and is always drawn full.
+            hud._xpFillImage.sprite = PlainSprite();
             hud._xpFillImage.type = Image.Type.Filled;
             hud._xpFillImage.fillMethod = Image.FillMethod.Horizontal;
             hud._xpFillImage.fillAmount = 0f;
@@ -227,11 +229,18 @@ namespace LogistiCore.Map
         /// <summary>True while the bar shows the demo company's values instead of dashes.</summary>
         public bool ShowsDemo => _showsDemo;
 
-        static bool NoLiveSession()
+        internal static bool NoLiveSession()
         {
             if (DemoProbeForTests != null)
                 return DemoProbeForTests();
             return Application.isPlaying && !ClientFacilityFunctionsInvoker.SessionReady();
+        }
+
+        /// <summary>The demo company is what the player plays: no live session, and Firebase is not about to bring one.</summary>
+        internal static bool DemoCompany()
+        {
+            return NoLiveSession() && !MapCompanyStore.HasTrusted
+                && (FirebaseClient.Current.Phase != ClientBackendPhase.Starting || ClientJobsRuntime.Settings == null);
         }
 
         /// <summary>
@@ -248,7 +257,9 @@ namespace LogistiCore.Map
             MapDispatchDemo.Xp,
             RewardMoments.DemoLevel,
             "demo",
-            "demo");
+            "demo",
+            0,
+            RewardMoments.DemoNextLevelXp);
 
         public void BindCopy(string level, string xp, string loading, string unavailable, string reputation)
         {
@@ -310,7 +321,7 @@ namespace LogistiCore.Map
                 _levelLabel.text = Join(_levelCopy, demo.Level.ToString());
                 _xpLabel.text = Join(_xpCopy, demo.Xp.ToString());
                 _xpProgress = 0f;
-                _xpFillImage.fillAmount = 0f;
+                _xpFillImage.fillAmount = demo.LevelProgress;
                 ShowXpBar();
                 _reputationRoot.gameObject.SetActive(false);
                 return;
@@ -349,9 +360,9 @@ namespace LogistiCore.Map
             }
 
             _xpLabel.text = PresentXp(economy);
-            // getMyEconomyState sends XP and level but not the next level's threshold, so the fill
-            // stays at what SetXpProgress was given (0 until the backend sends progress).
-            _xpFillImage.fillAmount = _xpProgress;
+            // The server's level band fills the line; an older backend sends none and it stays at what
+            // SetXpProgress was given (0).
+            _xpFillImage.fillAmount = economy.HasLevelBand ? economy.LevelProgress : _xpProgress;
             ShowXpBar();
             _reputationRoot.gameObject.SetActive(false);
             if (_reputationLabel != null)
@@ -960,6 +971,20 @@ namespace LogistiCore.Map
             image.color = MapHudPalette.Rule;
             image.raycastTarget = false;
             return (RectTransform)item.transform;
+        }
+
+        static Sprite _plain;
+
+        static Sprite PlainSprite()
+        {
+            if (_plain == null)
+            {
+                var texture = Texture2D.whiteTexture;
+                _plain = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+                _plain.hideFlags = HideFlags.HideAndDontSave;
+            }
+
+            return _plain;
         }
 
         static RectTransform Bar(RectTransform parent, string name, Color color)

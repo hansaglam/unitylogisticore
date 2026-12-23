@@ -753,12 +753,12 @@ namespace LogistiCore.Map
             _note = Label(_card, "DeliveryResultNote", false, MapHudPalette.Warn);
             _note.alignment = TextAnchor.MiddleRight;
 
-            _earnings = UiGlass.Card(_card, "DeliveryResultEarnings", 1f, out _);
+            _earnings = Box("DeliveryResultEarnings");
             _earningsLabel = Label(_earnings, "Label", false, MapHudPalette.InkSecondary);
             _headline = Label(_earnings, "Value", true, MapHudPalette.Amber);
             _gross = Label(_earnings, "Gross", false, MapHudPalette.InkSecondary);
 
-            _breakdown = UiGlass.Card(_card, "DeliveryResultBreakdown", 1f, out _);
+            _breakdown = Box("DeliveryResultBreakdown");
             for (var i = 0; i < MapContractResultLayout.CostRows; i++)
             {
                 _costLabels[i] = Label(_breakdown, "CostLabel" + (MapDeliveryCost)i, false, MapHudPalette.InkSecondary);
@@ -773,10 +773,10 @@ namespace LogistiCore.Map
             _premiumValue = Label(_breakdown, "PremiumValue", true, MapHudPalette.Amber);
             _premiumValue.alignment = TextAnchor.MiddleRight;
 
-            _duration = UiGlass.Card(_card, "DeliveryResultDuration", 1f, out _);
+            _duration = Box("DeliveryResultDuration");
             _durationLabel = Label(_duration, "Label", false, MapHudPalette.InkSecondary);
             _durationValue = Label(_duration, "Value", true, MapHudPalette.Ink);
-            _score = UiGlass.Card(_card, "DeliveryResultCompanyScore", 1f, out _);
+            _score = Box("DeliveryResultCompanyScore");
             _scoreLabel = Label(_score, "Label", false, MapHudPalette.InkSecondary);
             _scoreValue = Label(_score, "Value", true, MapHudPalette.Ink);
             _score.gameObject.SetActive(false);
@@ -842,6 +842,14 @@ namespace LogistiCore.Map
             var entry = table != null ? table.GetEntry(key) : null;
             var text = entry != null ? entry.GetLocalizedString() : "";
             return string.IsNullOrWhiteSpace(text) ? key : text;
+        }
+
+        /// <summary>A box inside the card. The card's own glass takes the touches.</summary>
+        RectTransform Box(string name)
+        {
+            var box = UiGlass.Card(_card, name, 1f, out var fill);
+            fill.raycastTarget = false;
+            return box;
         }
 
         static RectTransform Graphic(string name, Transform parent, Color color, bool raycast)

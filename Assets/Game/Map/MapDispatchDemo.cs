@@ -199,6 +199,17 @@ namespace LogistiCore.Map
         static long _earned;
         static int _xp;
 
+        /// <summary>Sample deliveries collected so far.</summary>
+        internal static int CollectedCount => Done.Count;
+
+        /// <summary>The trucks the demo company starts with (<see cref="Fleet"/>).</summary>
+        internal const int OwnTrucks = 2;
+        internal const int OwnDrivers = 2;
+
+        /// <summary>The demo company's name and the day it was founded, for the Company screen.</summary>
+        internal const string CompanyName = "Anka Lojistik";
+        internal static readonly DateTime FoundedUtc = new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
+
         /// <summary>The demo company's balance with the sample rewards collected and the shop's sales so far, minor units: the demo plays the server.</summary>
         public static string BalanceMinor =>
             (long.Parse(RewardMoments.DemoBalanceMinor, CultureInfo.InvariantCulture) + _earned - MapShopDemo.Spent

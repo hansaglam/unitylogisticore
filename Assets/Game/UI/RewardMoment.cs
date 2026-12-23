@@ -159,6 +159,9 @@ namespace LogistiCore.UI
         public const int DemoXp = 40;
         public const int DemoLevel = 3;
 
+        /// <summary>Where the demo company's next level starts, for its XP lines.</summary>
+        public const int DemoNextLevelXp = 1000;
+
         /// <summary>
         /// The demo company's balance in minor units (95 000 LGC: enough to try the shop's first truck, 22 Dec). The top
         /// bar shows it with <see cref="DemoLevel"/> and <see cref="DemoXp"/>, marked demo, while no live session

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LogistiCore.Backend;
+using LogistiCore.Map;
 
 namespace LogistiCore.Facility
 {
@@ -87,7 +88,13 @@ namespace LogistiCore.Facility
 
         public void ReadState(Action<ClientFacilityReadOutcome> completed)
         {
-            Choose().ReadState(completed);
+            var backend = Choose();
+            var generation = MapFacilityWarehouseRead.Generation;
+            backend.ReadState(outcome =>
+            {
+                MapFacilityWarehouseRead.Take(outcome, backend is FacilityDemoBuildBackend, generation);
+                completed?.Invoke(outcome);
+            });
         }
 
         public void Execute(string callable, IReadOnlyDictionary<string, object> request, Action<ClientCommandOutcome> completed)

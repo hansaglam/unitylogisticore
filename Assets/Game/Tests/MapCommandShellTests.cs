@@ -256,7 +256,7 @@ namespace LogistiCore.Tests
                         continue;
 
                     var name = graphics[i].gameObject.name;
-                    if (ChipGlass(graphics[i].transform) || ButtonTouchArea(graphics[i].transform))
+                    if (ChipGlass(graphics[i].transform) || ButtonTouchArea(graphics[i].transform) || ResultCardPlate(graphics[i].transform))
                         continue;
                     Assert.IsTrue(AllowedRaycast(name), name);
                 }
@@ -446,6 +446,12 @@ namespace LogistiCore.Tests
                 && (chip.name == UiTopChips.BrandChipName || chip.name == MapTopHud.LevelRootName || chip.name == MapTopHud.BalanceRootName);
         }
 
+        /// <summary>The delivery result card's glass: it keeps taps off the map behind it.</summary>
+        static bool ResultCardPlate(Transform graphic)
+        {
+            return graphic.name == "Fill" && graphic.parent != null && graphic.parent.name == "DeliveryResultCard";
+        }
+
         /// <summary>
         /// The invisible touch area of a button from the shared kit (UiButtons): the one thing of the button that
         /// takes the touch, at least 44 pt each way.
@@ -470,6 +476,7 @@ namespace LogistiCore.Tests
                 case "HudGoldAdd":
                 case "HudNotifications":
                 case "HudSettings":
+                case "GoalCard":
                 case "TransportButton":
                 case "TransportList":
                 case "ModuleRail":

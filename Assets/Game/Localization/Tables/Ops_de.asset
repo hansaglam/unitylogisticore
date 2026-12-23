@@ -2439,6 +2439,58 @@ MonoBehaviour:
     m_Localized: "Personal wird geladen\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385576
+    m_Localized: "N\xE4chstes Ziel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385577
+    m_Localized: "Erste Lieferung abschlie\xDFen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385578
+    m_Localized: Erstes Personal einstellen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385579
+    m_Localized: '{0}. Lkw kaufen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385580
+    m_Localized: Erste Zusatzrampe bauen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385581
+    m_Localized: '{0}. Rampe bauen'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385582
+    m_Localized: "{0} \xF6ffnen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385583
+    m_Localized: "K\xFChlraum bauen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385584
+    m_Localized: Stufe {0} erreichen
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385585
+    m_Localized: "N\xE4chste Stufe: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385586
+    m_Localized: '{0} / {1} XP'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385587
+    m_Localized: Im Bau
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385588
+    m_Localized: Ziel erreicht
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

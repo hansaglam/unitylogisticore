@@ -2435,6 +2435,58 @@ MonoBehaviour:
     m_Key: ops.staff.loading
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385576
+    m_Key: ops.goal.label
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385577
+    m_Key: ops.goal.first_delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385578
+    m_Key: ops.goal.first_staff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385579
+    m_Key: ops.goal.truck
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385580
+    m_Key: ops.goal.first_ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385581
+    m_Key: ops.goal.ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385582
+    m_Key: ops.goal.city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385583
+    m_Key: ops.goal.cold_room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385584
+    m_Key: ops.goal.level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385585
+    m_Key: ops.goal.next_level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385586
+    m_Key: ops.goal.xp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385587
+    m_Key: ops.goal.building
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385588
+    m_Key: ops.goal.done
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

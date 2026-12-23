@@ -2438,6 +2438,58 @@ MonoBehaviour:
     m_Localized: "Loading staff\u2026"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385576
+    m_Localized: Next goal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385577
+    m_Localized: Make your first delivery
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385578
+    m_Localized: Hire your first staff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385579
+    m_Localized: Buy truck {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385580
+    m_Localized: Build your first extra ramp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385581
+    m_Localized: Build ramp {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385582
+    m_Localized: Open {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385583
+    m_Localized: Build the cold room
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385584
+    m_Localized: Reach level {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385585
+    m_Localized: 'Next level: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385586
+    m_Localized: '{0} / {1} XP'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385587
+    m_Localized: Under construction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385588
+    m_Localized: Goal reached
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

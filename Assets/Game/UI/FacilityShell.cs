@@ -11,6 +11,14 @@ using WorkersComponent = LogistiCore.Facility.FacilityWorkers;
 
 namespace LogistiCore.UI
 {
+    /// <summary>What the Facility opens when a tap on another screen led there.</summary>
+    internal enum FacilityArrivalPanel
+    {
+        None = 0,
+        Staff,
+        Build
+    }
+
     /// <summary>
     /// Screen chrome over the 3D facility scene: the shared top bar, the bottom tab bar with
     /// Facility selected, the facility HUD (<see cref="FacilityHud"/>), the build panel
@@ -137,8 +145,30 @@ namespace LogistiCore.UI
             ApplyCurrentScreen();
             SyncHud();
             SyncMoments();
+            OpenArrivalPanel();
             if (_earnings != null)
                 _earnings.Sync((_staffPanel != null && _staffPanel.IsOpen) || (_buildPanel != null && _buildPanel.CoversHud));
+        }
+
+        /// <summary>The panel the next arrival on this screen opens (a goal's tap on the map); taken once.</summary>
+        internal static FacilityArrivalPanel OpenOnArrival { get; set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetArrival()
+        {
+            OpenOnArrival = FacilityArrivalPanel.None;
+        }
+
+        void OpenArrivalPanel()
+        {
+            if (OpenOnArrival == FacilityArrivalPanel.None)
+                return;
+            var panel = OpenOnArrival;
+            OpenOnArrival = FacilityArrivalPanel.None;
+            if (panel == FacilityArrivalPanel.Staff && _staffPanel != null)
+                _staffPanel.Open();
+            else if (panel == FacilityArrivalPanel.Build && _buildPanel != null)
+                _buildPanel.OpenList();
         }
 
         /// <summary>
