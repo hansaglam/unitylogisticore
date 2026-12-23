@@ -74,9 +74,11 @@ namespace LogistiCore.UI
             readonly object _fleet;
             readonly string _hq;
             readonly bool _failed;
+            readonly int _demo;
 
-            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed)
+            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed, int demo)
             {
+                _demo = demo;
                 _locale = locale;
                 _hasScore = hasScore;
                 _total = hasScore ? score.Total : 0;
@@ -100,7 +102,7 @@ namespace LogistiCore.UI
                 return _locale == other._locale && _hasScore == other._hasScore && _total == other._total && _weekly == other._weekly
                     && _name == other._name && _hasEconomy == other._hasEconomy && _level == other._level && _xp == other._xp
                     && _floor == other._floor && _next == other._next && _atMax == other._atMax && _foundedTicks == other._foundedTicks
-                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed;
+                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed && _demo == other._demo;
             }
         }
 
@@ -133,18 +135,24 @@ namespace LogistiCore.UI
         RectTransform _well;
         Image _wellIcon;
         Text _name;
+        RectTransform _demoPlate;
+        Text _demo;
         Text _level;
         Text _xp;
         RectTransform _xpTrack;
         RectTransform _xpFill;
         Text _hqLabel;
         Text _hqValue;
+        Image _hqIcon;
+        Image _foundedIcon;
         Text _foundedLabel;
         Text _foundedValue;
 
         readonly RectTransform[] _tiles = new RectTransform[CompanyShellLayout.TileCount];
         readonly Text[] _tileLabels = new Text[CompanyShellLayout.TileCount];
         readonly Text[] _tileValues = new Text[CompanyShellLayout.TileCount];
+        readonly Image[] _tileIcons = new Image[CompanyShellLayout.TileCount];
+        static readonly string[] TileIcons = { UiIcons.Score, UiIcons.Market, UiIcons.Truck, UiIcons.Driver };
 
         Button _dailyButton;
         Image _dailyIcon;
@@ -424,8 +432,31 @@ namespace LogistiCore.UI
             var fleetReady = fleet.Status == MapFleetStatus.Ready && fleet.Assets != null;
             var hq = HeadquartersCity();
             var failed = _scoreSource != null && _scoreSource.Failed;
+            // Without a session the demo company fills the card, marked "Demo". With one, or while one may be on its way,
+            // no demo value shows: not here and not from the demo score.
+            var demo = _scoreSource != null && _scoreSource.IsDemo && MapTopHud.DemoCompany();
+            var trucks = fleetReady ? Count(fleet, MapFleetKind.Truck) : -1;
+            var drivers = fleetReady ? Count(fleet, MapFleetKind.Driver) : -1;
+            if (demo)
+            {
+                name = MapDispatchDemo.CompanyName;
+                hasName = true;
+                economy = MapTopHud.DemoEconomy;
+                hasEconomy = true;
+                founded = MapDispatchDemo.FoundedUtc;
+                hasFounded = true;
+                trucks = MapDispatchDemo.OwnTrucks + MapShopDemo.TrucksBought;
+                drivers = MapDispatchDemo.OwnDrivers + MapShopDemo.DriversHired;
+                hq = DemoHeadquarters();
+            }
+            else if (Application.isPlaying && _scoreSource != null && _scoreSource.IsDemo)
+            {
+                hasScore = false;
+                score = default;
+            }
+
             var labelsMissing = _tileLabels[TileScore].text.Length == 0 || _dailyLabel.text.Length == 0 || _title.text.Length == 0;
-            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed);
+            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed, demo ? 1 + trucks * 64 + drivers : 0);
             if (!labelsMissing && _hasPresented && key.Same(_presented))
             {
                 // The Daily card's source is not part of the key: a source bound since the last present (the demo,
@@ -444,10 +475,12 @@ namespace LogistiCore.UI
             _tileLabels[TileDrivers].text = Ops(OpsContent.FleetTabDrivers);
             _tileValues[TileScore].text = hasScore && culture != null ? score.Total.ToString("N0", culture) : missing;
             _tileValues[TileWeekly].text = hasScore && culture != null ? score.Weekly.ToString("N0", culture) : missing;
-            _tileValues[TileTrucks].text = fleetReady && culture != null ? Count(fleet, MapFleetKind.Truck).ToString("N0", culture) : missing;
-            _tileValues[TileDrivers].text = fleetReady && culture != null ? Count(fleet, MapFleetKind.Driver).ToString("N0", culture) : missing;
+            _tileValues[TileTrucks].text = trucks >= 0 && culture != null ? trucks.ToString("N0", culture) : missing;
+            _tileValues[TileDrivers].text = drivers >= 0 && culture != null ? drivers.ToString("N0", culture) : missing;
 
             _name.text = hasName ? name : missing;
+            _demo.text = demo ? Ops(OpsContent.FacilityDemo) : string.Empty;
+            SetActive(_demoPlate.gameObject, _demo.text.Length > 0);
             var level = hasEconomy && economy.Level > 0 && culture != null ? economy.Level.ToString("N0", culture) : missing;
             _level.text = OverlayWidgets.Format(Ops(OpsContent.CompanyLevel), level);
             var xp = hasEconomy && culture != null ? economy.Xp.ToString("N0", culture) : missing;
@@ -471,7 +504,25 @@ namespace LogistiCore.UI
             SetActive(_retry.gameObject, failed);
             PresentCountdown(true);
             if (_width >= 0)
+            {
                 PlaceHeader();
+                PlaceDemo();
+            }
+        }
+
+        string _demoHq = string.Empty;
+        string _demoHqLocale;
+
+        /// <summary>The demo company's city in the map's table, looked up once per language.</summary>
+        string DemoHeadquarters()
+        {
+            if (_demoHq.Length == 0 || _demoHqLocale != LocaleService.CurrentCode)
+            {
+                _demoHqLocale = LocaleService.CurrentCode;
+                _demoHq = FacilityHud.Lookup(MapContent.Table, MapContent.CityKey(MapDispatchDemo.HomeCity));
+            }
+
+            return _demoHq;
         }
 
         /// <summary>Level and XP: the Company screen's own read, else the map's trusted read; false without either.</summary>
@@ -711,8 +762,14 @@ namespace LogistiCore.UI
             var wellImage = OverlayWidgets.Image(_card, "Motif", MapHudPalette.Well, false, false);
             Track(wellImage, UiMetrics.RadiusBadge);
             _well = (RectTransform)wellImage.transform;
-            _wellIcon = UiGlass.Icon(_well, "Icon", UiIcons.Company, UiMetrics.IconReward, MapHudPalette.Ink, unit);
+            _wellIcon = UiGlass.Icon(_well, "Icon", UiIcons.Company, UiMetrics.IconReward, MapHudPalette.Cyan, unit);
             _name = UiGlass.Label(_card, "CompanyName", UiType.PanelTitle, unit);
+            _demoPlate = UiGlass.Badge(_card, "DemoPlate", unit, out var demoFill);
+            Track(demoFill, UiMetrics.RadiusBadge);
+            _demo = UiGlass.Label(_demoPlate, "Demo", UiType.Badge, unit);
+            _demo.alignment = TextAnchor.MiddleCenter;
+            OverlayWidgets.Stretch(_demo.rectTransform);
+            _demoPlate.gameObject.SetActive(false);
             _level = UiGlass.Label(_card, "Level", UiType.CardTitleStrong, unit);
             _xp = UiGlass.Label(_card, "Xp", UiType.Secondary, unit);
             var track = OverlayWidgets.Image(_card, "XpTrack", MapHudPalette.Well, false, false);
@@ -725,6 +782,8 @@ namespace LogistiCore.UI
             _xpFill.anchorMax = new Vector2(0f, 1f);
             _xpFill.offsetMin = Vector2.zero;
             _xpFill.offsetMax = Vector2.zero;
+            _hqIcon = UiGlass.Icon(_card, "HqIcon", UiIcons.Pin, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
+            _foundedIcon = UiGlass.Icon(_card, "FoundedIcon", UiIcons.Destination, UiMetrics.IconNav, MapHudPalette.InkMuted, unit);
             _hqLabel = UiGlass.Label(_card, "HqLabel", UiType.Label, unit);
             _hqValue = UiGlass.Label(_card, "HqValue", UiType.Body, unit);
             _foundedLabel = UiGlass.Label(_card, "FoundedLabel", UiType.Label, unit);
@@ -734,8 +793,9 @@ namespace LogistiCore.UI
             {
                 _tiles[i] = InnerCard(_card, TileNames[i], false, unit);
                 _tileLabels[i] = UiGlass.Label(_tiles[i], "Label", UiType.Label, unit);
-                _tileValues[i] = UiGlass.Label(_tiles[i], "Value", UiType.Balance, unit);
+                _tileValues[i] = UiGlass.Label(_tiles[i], "Value", UiType.PanelTitle, unit);
                 _tileValues[i].text = LocalizedFormatting.Missing;
+                _tileIcons[i] = UiGlass.Icon(_tiles[i], "Icon", TileIcons[i], UiMetrics.IconNav, MapHudPalette.Cyan, unit);
             }
 
             var daily = InnerCard(_card, "Daily", true, unit);
@@ -859,6 +919,9 @@ namespace LogistiCore.UI
             Size(_announcementBody, UiType.Secondary, unit);
             Size(_name, UiType.PanelTitle, unit);
             Size(_level, UiType.CardTitleStrong, unit);
+            Size(_demo, UiType.Badge, unit);
+            Icon(_hqIcon, UiMetrics.IconNav, unit);
+            Icon(_foundedIcon, UiMetrics.IconNav, unit);
             Size(_xp, UiType.Secondary, unit);
             Size(_hqLabel, UiType.Label, unit);
             Size(_hqValue, UiType.Body, unit);
@@ -867,7 +930,8 @@ namespace LogistiCore.UI
             for (var i = 0; i < _tiles.Length; i++)
             {
                 Size(_tileLabels[i], UiType.Label, unit);
-                Size(_tileValues[i], UiType.Balance, unit);
+                Size(_tileValues[i], UiType.PanelTitle, unit);
+                Icon(_tileIcons[i], UiMetrics.IconNav, unit);
             }
 
             Size(_dailyLabel, UiType.CardTitleStrong, unit);
@@ -947,18 +1011,23 @@ namespace LogistiCore.UI
             _xp.alignment = TextAnchor.MiddleRight;
             In(_xpTrack, card, id, textX2, 50f, textW, XpBarHeight, p, scale);
             var factW = id.width / p * 0.5f;
-            In(_hqLabel.rectTransform, card, id, 0f, 64f, factW - 8f, 15f, p, scale);
-            In(_hqValue.rectTransform, card, id, 0f, 80f, factW - 8f, 18f, p, scale);
-            In(_foundedLabel.rectTransform, card, id, factW, 64f, factW - 8f, 15f, p, scale);
-            In(_foundedValue.rectTransform, card, id, factW, 80f, factW - 8f, 18f, p, scale);
+            const float factX = UiMetrics.IconNav + 8f;
+            In(_hqIcon.rectTransform, card, id, 0f, 71f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
+            In(_hqLabel.rectTransform, card, id, factX, 64f, factW - factX - 8f, 15f, p, scale);
+            In(_hqValue.rectTransform, card, id, factX, 80f, factW - factX - 8f, 18f, p, scale);
+            In(_foundedIcon.rectTransform, card, id, factW, 71f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
+            In(_foundedLabel.rectTransform, card, id, factW + factX, 64f, factW - factX - 8f, 15f, p, scale);
+            In(_foundedValue.rectTransform, card, id, factW + factX, 80f, factW - factX - 8f, 18f, p, scale);
 
             for (var i = 0; i < _tiles.Length; i++)
             {
                 var tile = m.Tile(i);
                 OverlayWidgets.PlaceIn(_tiles[i], card, tile, scale);
-                var top = Mathf.Max(4f, (tile.height / p - 15f - 2f - 19f) * 0.5f);
-                In(_tileLabels[i].rectTransform, tile, tile, 10f, top, tile.width / p - 20f, 15f, p, scale);
-                In(_tileValues[i].rectTransform, tile, tile, 10f, top + 17f, tile.width / p - 20f, 19f, p, scale);
+                var top = Mathf.Max(2f, (tile.height / p - 15f - 1f - 22f) * 0.5f);
+                const float tileX = 10f + UiMetrics.IconNav + 8f;
+                In(_tileIcons[i].rectTransform, tile, tile, 10f, (tile.height / p - UiMetrics.IconNav) * 0.5f, UiMetrics.IconNav, UiMetrics.IconNav, p, scale);
+                In(_tileLabels[i].rectTransform, tile, tile, tileX, top, tile.width / p - tileX - 6f, 15f, p, scale);
+                In(_tileValues[i].rectTransform, tile, tile, tileX, top + 16f, tile.width / p - tileX - 6f, 22f, p, scale);
             }
 
             var daily = m.DailyButton;
@@ -974,6 +1043,21 @@ namespace LogistiCore.UI
             In(_marketLabel.rectTransform, market, market, 12f + UiMetrics.IconNav + 8f, (market.height / p - 20f) * 0.5f, market.width / p - 40f - 12f, 20f, p, scale);
             _metrics = m;
             PlaceHeader();
+            PlaceDemo();
+        }
+
+        /// <summary>The "Demo" mark right after the company's name.</summary>
+        void PlaceDemo()
+        {
+            var m = _metrics;
+            if (_demoPlate == null || !_demoPlate.gameObject.activeSelf || m.CanvasScale < 0.0001f)
+                return;
+            var id = m.Identity;
+            var unit = m.Unit;
+            var width = _demo.preferredWidth / unit + 14f;
+            const float nameX = 56f + 12f;
+            var x = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, id.width / m.Point - width);
+            In(_demoPlate, m.Notice, id, x, (24f - UiMetrics.BadgeHeight) * 0.5f, width, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
         }
 
         /// <summary>The title row: "Company" on the left; on a failed read the message and "Try again" on the right.</summary>
