@@ -14,6 +14,7 @@ import { CompanyState } from "./logisticsContext";
 import { digest, pageRequest } from "./logisticsModel";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { deliveryScoreDelta, outstandingDebt, prepareCompanyScore } from "./companyScore";
+import { readFounder } from "./founder";
 import { deliveryPoints } from "./companyScoreModel";
 import { prepareDailyQuestProgress } from "./dailyQuests";
 import { routeDto } from "./roadContractModel";
@@ -132,6 +133,8 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       // COMPANY_SCORE_CONTRACT §4: score reads (and the open loan when the settlement does not repay one) before any write.
       const score=await prepareCompanyScore(tx,state,`delivery_${delivery.deliveryId}`);
       const debtBefore=reward.bankRepayment?null:await outstandingDebt(tx,db,state);
+      // COMPANY_SCORE_CONTRACT §1.4: the founder reward is money, never points.
+      const founderAmount=(await readFounder(tx,state))?.amount??0;
       const now=clockTime(clock);if(now<delivery.expectedArrivalAt.toMillis())throw new CommandError("DELIVERY_NOT_ARRIVED");
       // İ3: road events on edges entered after the last write still delay the arrival.
       if(loaded.road&&now<timing(loaded.road,MAX_TIMESTAMP).arrival)throw new CommandError("DELIVERY_NOT_ARRIVED");
@@ -142,7 +145,7 @@ export function claimDeliveryRewardCommand(db:Firestore,auth:{uid:string}|undefi
       release.apply();const paid=reward.apply();
       const bonus=cityBonus?.apply(paid),balance=bonus?.balance??paid.balance;
       const debt=reward.bankRepayment?Number(reward.bankRepayment.debtAfter):debtBefore!;
-      const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(balance)-debt,
+      const companyScore=score.apply({reason:"delivery",nowMs:now,level:paid.level,netWorth:Number(balance)-debt-founderAmount,
         deliveryPoints:deliveryPoints(contract.terms.route.distance,contract.terms.coldChain??false,contract.terms.cargo.capability)});
       // "İ10 eki": winter_pass on the final (rerouted) route of a delivery started in winter.
       const winter=loaded.road&&winterPassDelivery(loaded.road.route,loaded.road.eventPolicy)?[{kind:"road" as const,roadKind:"winter_pass" as const}]:[];

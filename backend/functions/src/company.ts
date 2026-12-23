@@ -4,6 +4,7 @@ import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { assertIdentityRecord, requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { readCompanyScore } from "./companyScore";
+import { readFounder } from "./founder";
 
 import { ECONOMY_READY, invalid, validateConfig, validateEconomy, versionId } from "./economyModel";
 
@@ -90,16 +91,13 @@ export async function readFoundation(tx: Transaction, db: Firestore, uid: string
   const companyId = companyIdForUid(uid);
   const playerRef = db.collection("v2Players").doc(uid);
   const companyRef = db.collection("v2Companies").doc(companyId);
-  const [player, company, legacy, legacyState, migration] = await tx.getAll(
-    playerRef, companyRef, db.collection("users").doc(uid),
-    db.collection("users").doc(uid).collection("serverState").doc("current"),
-    db.collection("v2MigrationRecords").doc(uid),
-  );
+  // The old game's record (users/{uid}) does not stop anyone: those players start afresh (COMPANY_CONTRACT "Eski oyuncu").
+  const [player, company, migration] = await tx.getAll(playerRef, companyRef, db.collection("v2MigrationRecords").doc(uid));
   const identity = player!.data();
   try { assertIdentityRecord(identity, uid); }
   catch { throw new CommandError("FAILED_PRECONDITION"); }
   const companyData = company!.data();
-  if (legacy!.exists || legacyState!.exists || migration!.exists || hasMigrationMarker(identity!) ||
+  if (migration!.exists || hasMigrationMarker(identity!) ||
       (companyData && hasMigrationMarker(companyData))) throw new CommandError("MIGRATION_REQUIRED");
   const mapped = Object.prototype.hasOwnProperty.call(identity, "companyId");
   if ((mapped && identity!.companyId !== companyId) || mapped !== company!.exists) {
@@ -158,10 +156,10 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
   validateIdentityRequest(data);
   try {
     const now = clock();
-    const { state, companyScore } = await db.runTransaction(async tx => {
+    const { state, companyScore, founder } = await db.runTransaction(async tx => {
       const state = await readFoundation(tx, db, uid);
       // COMPANY_SCORE_CONTRACT §5.3: own company only; absent until the economy exists.
-      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null };
+      return { state, companyScore: state.economy ? await readCompanyScore(tx, state, now) : null, founder: await readFounder(tx, state) };
     }, { readOnly: true });
     const company = state.companyData;
     return { protocolVersion: 1, serverTime: new Date(now).toISOString(), result: company ? {
@@ -169,6 +167,9 @@ export async function readMyCompanyState(db: Firestore, auth: { uid: string } | 
       // COMPANY_CONTRACT foundedAt: the stored server timestamp (readFoundation enforces Timestamp), never a client clock.
       foundedAt: (company.createdAt as Timestamp).toDate().toISOString(),
       schemaVersion: 1, bootstrapStatus: company.bootstrapStatus as string, economyReady: !!state.economy, ...(companyScore ? { companyScore } : {}),
+      // COMPANY_CONTRACT founder: only for a company that was given the founder reward.
+      ...(founder ? { founder: { grantedAt: founder.grantedAt.toDate().toISOString(), amountMinor: String(founder.amount),
+        currency: founder.currency, scale: founder.scale } } : {}),
     } : { hasCompany: false } };
   } catch (error) {
     if (error instanceof CommandError) throw error;

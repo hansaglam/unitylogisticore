@@ -3,6 +3,7 @@ import { DocumentData, FieldValue, Firestore, Transaction } from "firebase-admin
 import { CommandError, executeCommand, unexpectedReadError } from "./commands";
 import { EconomyConfig } from "./economyModel";
 import { readFoundation } from "./company";
+import { FOUNDER_REASON, FOUNDER_SOURCE, founderCredit } from "./founder";
 import { requireUid, validateIdentityRequest } from "./identity";
 import { assertLocalEnvironment } from "./localEnvironment";
 import { checkedAdd, configHash, ECONOMY_READY, exact, invalid, levelBand, levelFor, safe, validateConfig, versionId } from "./economyModel";
@@ -53,10 +54,12 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
       let delta: number;
       let xpDelta: number;
       let reason: string;
+      let founder = 0;
       if (kind === "initialize") {
         if (state.economy) invalid();
         config = validateConfig((await tx.get(db.collection("v2WorldConfig").doc(id))).data(), id);
         delta = config.startingBalance; xpDelta = config.initialXp; reason = "initialization";
+        founder = await founderCredit(tx, db, uid, config);
       } else {
         if (!state.economy) invalid();
         config = state.economy.config;
@@ -70,7 +73,7 @@ export function runEconomyCommand(db: Firestore, auth: { uid: string } | undefin
             (entitlement.reason === "synthetic_debit" ? entitlement.delta >= 0 || entitlement.xpDelta !== 0 : entitlement.delta < 0)) invalid();
         delta = entitlement.delta; xpDelta = entitlement.xpDelta; reason = entitlement.reason;
       }
-      return planEconomyMutation(tx, state, config, source, delta, xpDelta, reason, kind === "initialize").apply();
+      return planEconomyMutation(tx, state, config, source, delta, xpDelta, reason, kind === "initialize", founder).apply();
     },
   });
 }
@@ -93,14 +96,15 @@ export async function readMyEconomyState(db: Firestore, auth: { uid: string } | 
   }
 }
 
-/** Pure calculation followed by write-only closure. Caller must verify the trusted source and read uniqueness first. */
+/** Pure calculation followed by write-only closure. Caller must verify the trusted source and read uniqueness first.
+ * founder > 0 (initialization only) adds the one founder_reward row and claim to the same commit. */
 export function planEconomyMutation(tx: Transaction, state: Awaited<ReturnType<typeof readFoundation>>, config: EconomyConfig,
-  source: string, delta: number, xpDelta: number, reason: string, initialize = false) {
+  source: string, delta: number, xpDelta: number, reason: string, initialize = false, founder = 0) {
   assertLocalEnvironment(process.env, true);
   const opId = operationId(state.companyId, source);
-  const claimRef = state.companyRef.collection("claims").doc(source);
-  const ledgerRef = state.companyRef.collection("ledger").doc(opId);
-  const balance = checkedAdd(state.economy?.balance ?? 0, delta, config.maxBalance);
+  if (founder !== 0 && !initialize) invalid();
+  const balanceAfter = checkedAdd(state.economy?.balance ?? 0, delta, config.maxBalance);
+  const balance = checkedAdd(balanceAfter, founder, config.maxBalance);
   const xp = checkedAdd(state.economy?.xp ?? 0, xpDelta, config.maxXp);
   const level = levelFor(xp, config);
   const timestamp = FieldValue.serverTimestamp();
@@ -114,10 +118,16 @@ export function planEconomyMutation(tx: Transaction, state: Awaited<ReturnType<t
   } else {
     tx.update(state.financeRef, finance); tx.update(state.progressionRef, progression);
   }
-  tx.create(claimRef, { schemaVersion: 1, source, operationId: opId, configVersion: config.version, committedAt: timestamp });
-  // A zero delta is retained for initialization/XP-only evidence, never a second wallet.
-  tx.create(ledgerRef, { schemaVersion: 1, operationId: opId, reason, delta, balanceAfter: balance,
-    currency: config.currency, scale: config.scale, source, configVersion: config.version, rulesVersion: config.rulesVersion, committedAt: timestamp });
+  const record = (from: string, why: string, amount: number, after: number) => {
+    const id = operationId(state.companyId, from);
+    tx.create(state.companyRef.collection("claims").doc(from),
+      { schemaVersion: 1, source: from, operationId: id, configVersion: config.version, committedAt: timestamp });
+    // A zero delta is retained for initialization/XP-only evidence, never a second wallet.
+    tx.create(state.companyRef.collection("ledger").doc(id), { schemaVersion: 1, operationId: id, reason: why, delta: amount, balanceAfter: after,
+      currency: config.currency, scale: config.scale, source: from, configVersion: config.version, rulesVersion: config.rulesVersion, committedAt: timestamp });
+  };
+  record(source, reason, delta, balanceAfter);
+  if (founder > 0) record(FOUNDER_SOURCE, FOUNDER_REASON, founder, balance);
   return { companyId: state.companyId, economyReady: true, operationId: opId, balance: String(balance), xp, level,
     currency: config.currency, scale: config.scale, configVersion: config.version, rulesVersion: config.rulesVersion };
   } };

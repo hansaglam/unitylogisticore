@@ -57,7 +57,6 @@ test('contracts: deterministic pools, eligibility, concurrent acceptance, time a
   });
   await t.test('current ownership, migration, equipment and strict intents prevent unauthorized acceptance',async()=>{
    const original=(await company.get()).data();await company.update({ownerUid:'foreign'});await assert.rejects(accept('foreign'));await company.set(original);
-   const legacy=own(`users/${uid}`);await legacy.set({synthetic:true,money:1});const before=await snapshot([legacy]);await assert.rejects(accept('legacy'));assert.deepEqual(await snapshot([legacy]),before);await legacy.delete();
    const migration=own(`v2MigrationRecords/${uid}`);await migration.set({status:'pending'});await assert.rejects(accept('migration'));await migration.delete();
    await truck.update({assignmentId:'a'.repeat(64)});await assert.rejects(accept('busy'));await truck.update({assignmentId:null});
    const saved=(await offers[0].get()).data();await offers[0].update({companyId:'foreign'});await assert.rejects(accept('scope'));await offers[0].set(saved);
@@ -66,7 +65,10 @@ test('contracts: deterministic pools, eligibility, concurrent acceptance, time a
   });
   let accepted;
   await t.test('eight accepts have one winner; receipts replay after future status and config changes without repricing',async()=>{
+   // Owner, 23 Dec: a record of the old game does not stop the player; it is there while the next command succeeds and stays as it was.
+   const legacy=own(`users/${uid}`);await legacy.set({synthetic:true,money:1});const legacyBefore=await snapshot([legacy]);
    const before=await snapshot([finance,progression,truck,driver]);const results=await Promise.allSettled(Array.from({length:8},(_,i)=>accept(`accept_${i}`)));
+   assert.deepEqual(await snapshot([legacy]),legacyBefore);await legacy.delete();
    assert.equal(results.filter(r=>r.status==='fulfilled').length,1);const index=results.findIndex(r=>r.status==='fulfilled');accepted=results[index].value;
    const httpReplay=await post(`http://127.0.0.1:5001/${LOCAL_PROJECT}/us-central1/acceptContract`,{data:req(`accept_${index}`,{contractId:offers[0].id})},token);assert.equal(httpReplay.status,200);assert.deepEqual(httpReplay.body.result,accepted);
    assert.deepEqual(await accept(`accept_${index}`),accepted);await assert.rejects(accept(`accept_${index}`,offers[1].id),e=>e.details.code==='IDEMPOTENCY_CONFLICT');await assert.rejects(accept('different'));

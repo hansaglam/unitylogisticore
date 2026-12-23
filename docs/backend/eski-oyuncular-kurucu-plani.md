@@ -1,8 +1,10 @@
 # Eski oyuncular ve Kurucu ödülü: plan
 
-23 Aralık 2026. **Yalnız plan; kod yazılmadı, canlı projeye bağlanılmadı.** Onaydan sonra yalnız yerel emülatörde yapılır.
+23 Aralık 2026. **Onaylandı, yerel emülatörde uygulandı.** Canlı projeye bağlanılmadı; canlıya geçiş maddesi 3.13.
 
 **Sahip kararı (23 Aralık):** Eski oyunun kaydı olan oyuncu v2.0'da sıfırdan başlar ve bir kez **+15.000 LGC** ile **Kurucu rozeti** alır. Altın yok (v2.1'de ayrıca).
+
+**Sahip cevapları (23 Aralık):** Kesim tarihi canlıya geçiş anıdır; sunucu ayarıdır, canlı değerini geçiş günü sahipler yazar. Değer yoksa ödül verilmez, oyuncu yine oynar. Kurucu parası Şirket Puanı'na sayılmaz. Google/Apple girişi canlı geçişte açılır: bölüm 5'te (a) geçerli, (b) yok.
 
 ## Kısaca
 
@@ -33,7 +35,7 @@
 
 ## 2. Kurucu ödülü
 
-**Hak:** `users/{uid}` ya da `users/{uid}/serverState/current` var **ve** var olanlardan en az birinin sunucu oluşturma zamanı (`DocumentSnapshot.createTime`) kesim tarihinden önce. Kesim tarihi sunucuda sabittir. Öneri: **23 Aralık 2026 00:00 (Türkiye)**.
+**Hak:** `users/{uid}` ya da `users/{uid}/serverState/current` var **ve** var olanlardan en az birinin sunucu oluşturma zamanı (`DocumentSnapshot.createTime`) kesim tarihinden önce. Kesim tarihi sunucu ayarıdır: `v2WorldConfig/founder_reward` (`cutoffAt`, `amount`, `currency`, `scale`). Canlı değeri **canlıya geçiş anı**. Belge yoksa ödül yok; belge bozuksa eski oyuncunun kurulumu hiçbir şey yazmadan durur, düzeltilince devam eder.
 
 **Verilme:** `initializeCompanyEconomy` içinde, tek transaction'da:
 
@@ -43,12 +45,12 @@
 
 - **Bir kez:** kaynak adı sabit, belgeler `create` ile yazılır, şirket kimliği UID'den türer. Tekrar, çift dokunuş ve eşzamanlı istek ikinci satır yazamaz.
 - **Yarım kalmaz:** ekonomi ve ödül birlikte yazılır ya da hiçbiri yazılmaz. İstemci tutar göndermez, para komutu otomatik yeniden denenmez.
-- 15.000 sunucu ayarıdır, istemciye yazılmaz.
+- 15.000 aynı sunucu ayarındadır (`amount`), istemciye yazılmaz.
 - Ekonomisi zaten kurulmuş şirkete sonradan ödül verilmez. v2 canlıda olmadığı için böyle bir oyuncu yok; kural ilk canlı günden önce açık olmalı.
 
-**Şirket Puanı (karar gerekir):** Puanın finans kısmı en yüksek net değere bakar, başlangıç olarak 15.000 sayar. Değişiklik yapılmazsa ödül ilk puan olayında yaklaşık **355 puan** getirir (7×√30.000 − 7×√15.000). Öneri: puan için net değerden Kurucu tutarı düşülsün, ödül puan vermesin.
+**Şirket Puanı (karar: sayılmaz):** Puanın finans kısmı en yüksek net değere bakar, başlangıç olarak 15.000 sayar. Düşülmeseydi ödül ilk puan olayında yaklaşık **355 puan** getirirdi (7×√30.000 − 7×√15.000). Puan için net değerden Kurucu tutarı düşülür. Bu parayla alınan tır, her alım gibi varlık puanı verir.
 
-**Rozet:** `getMyCompanyState` yanıtına yalnız Kurucu oyuncuda `founder: { grantedAt, amountMinor, currency, scale }` eklenir; kaynağı `claims/founder_v2`. Şirket belgesine alan **eklenmez**, çünkü okuma beş sabit alan dışında bir şey görürse şirketi geçersiz sayar. v2.0'da rozet Şirket ekranında adın yanında görünür. Sıralama tablosundaki yeri v2.1.
+**Rozet:** `getMyCompanyState` yanıtına yalnız Kurucu oyuncuda `founder: { grantedAt, amountMinor, currency, scale }` eklenir; kaynağı ödülün defter satırı (`founder_reward`). Şirket belgesine alan **eklenmez**, çünkü okuma beş sabit alan dışında bir şey görürse şirketi geçersiz sayar. v2.0'da rozet Şirket ekranında adın yanında görünür. Sıralama tablosundaki yeri v2.1.
 
 ## 3. Kötüye kullanım
 
@@ -84,13 +86,13 @@ Hak UID'ye bağlıdır. Eski uygulama (React Native, Firebase JS SDK) oturumu ke
 - **Google/Apple bağlayanlar:** aynı hesapla girince aynı UID gelir. Ama v2.0'da giriş arayüzü (`AccountFeatures.SignIn`) varsayılan olarak kapalı.
 - Oyuncu önce misafir şirket kurup sonra giriş yaparsa UID değişebilir; giriş seçeneği şirket kurulmadan **önce** gelmeli.
 
-Seçenekler: (a) girişi açıp ilk açılışta "Daha önce oynadın mı? Giriş yap" demek; misafirler ödül alamaz. (b) Buna ek olarak eski uygulamanın oturumunu cihazdan okuyup taşımak; iki platformda yerel kod ve ayrı güvenlik incelemesi ister. **Öneri: (a).** Önce, canlı veriye izinli ve salt okunur bakışla kaç oyuncunun hesap bağladığı sayılır; misafirler çoksa (b) ayrıca konuşulur.
+Seçenekler: (a) girişi açıp ilk açılışta "Daha önce oynadın mı? Giriş yap" demek; misafirler ödül alamaz. (b) Buna ek olarak eski uygulamanın oturumunu cihazdan okuyup taşımak; iki platformda yerel kod ve ayrı güvenlik incelemesi ister. **Karar: (a).** Giriş canlı geçişte açılır; (b) yapılmaz. Bağlamamış eski misafirler büyük olasılıkla ödül alamaz.
 
 ## 6. Değişecek sözleşmeler ve testler
 
 **Sözleşmeler (koddan önce):** `COMPANY_CONTRACT` (migration kapısı, `founder` alanı), `ECONOMY_CONTRACT` (`founder_reward` satırı, başlangıç sonucu), `COMPANY_SCORE_CONTRACT` (ödül puan vermez), `ACCOUNT_CONTRACT` (Kurucu kaydı silinir). Genel kapıdan söz eden `FACILITY`, `STAFF`, `OFFLINE_EARNINGS` ve benzerlerinde hata kodu aynı kalır.
 
-**Beklentisi değişecek mevcut test (onay ister):** `backend/tests/emulators.test.mjs` içindeki `legacy:true` ve `legacyState:true` satırları bugün `MIGRATION_REQUIRED` bekliyor; "şirket kurulur" olur. `bank.emulators.test.mjs`'deki `MIGRATION_REQUIRED` beklentisi uygulamada kontrol edilir. `migration*` satırları değişmez.
+**Beklentisi değişen test (onaylı):** `backend/tests/emulators.test.mjs` içindeki `legacy:true` ve `legacyState:true` satırları artık "şirket kurulur" bekliyor. `bank.emulators.test.mjs` taşıma işaretini denediği için aynı kaldı. **Planda gözden kaçan, 23 Aralık onayıyla güncellenen:** `logistics`, `contracts`, `deliveries` ve `commerce` emülatör testlerindeki "eski kayıt varsa komut reddedilir" adımı kalktı; eski kayıt artık sıradaki başarılı komut boyunca yerinde duruyor ve sonra birebir aynı olduğu denetleniyor. Taşıma işareti reddi dördünde de aynı kaldı.
 
 **Yeni testler:**
 - Eski kayıtla şirket kurulur, eski belge bayt bayt aynı kalır.
@@ -103,12 +105,6 @@ Seçenekler: (a) girişi açıp ilk açılışta "Daha önce oynadın mı? Giri�
 
 Emülatörde oluşturma zamanı geriye alınamaz; kesim tarihi testte dışarıdan verilir, istekten asla okunmaz.
 
-## 7. Canlı geçiş listesine önerilen zorunlu madde (henüz eklenmedi)
+## 7. Canlı geçiş listesi
 
-> **3.13 Zorunlu: eski oyuncu v2.0'da başlayabiliyor ve Kurucu ödülünü bir kez alıyor.** (a) `readFoundation` değişikliği ve Kurucu kuralı ilk oyuncudan önce deploy edildi. (b) Kesim tarihi doğru. (c) Eski `users` verisi taşınmadı ya da yedekten yüklenmedi. (d) Kesimden önce açılmış bir test hesabıyla güncellenmiş uygulamada: UID aynı, şirket kuruluyor, 30.000 LGC, tek `founder_reward` satırı, rozet görünüyor, eski kayıt değişmemiş. (e) Yeni hesapta 15.000 LGC, rozet yok. (f) Hesap bağlamış ve misafir oyuncu sayısı biliniyor, giriş kararı verildi.
-
-## 8. Karar bekleyenler
-
-1. Kesim tarihi 23 Aralık 2026 00:00 olsun mu?
-2. Kurucu tutarı Şirket Puanı'na sayılmasın mı?
-3. Giriş v2.0'da açılsın mı (bölüm 5 (a))? Açılmazsa eski oyuncuların çoğu ödülü alamayabilir.
+`docs/release/canli-gecis-kontrol-listesi.md` madde 3.13 olarak eklendi (zorunlu).

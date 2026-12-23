@@ -24,7 +24,19 @@ Timestamp alanları server timestamp; bozuk/eksik/ek alan, yanlış para birimi/
 
 ## Initialization ve domain kaynakları
 
-`initialize` trusted selector ID'si config version'dır. Foundation-only company, legacy/migration engeli olmaması ve finance/progression'ın ikisinin de yokluğu gerekir. Transaction company lifecycle'ı `economy_ready` yapar, finance/progression, initialization claim, initial ledger (delta sıfır olsa da) ve receipt oluşturur. Eksik/onaysız config hiçbir kayıt yaratmaz. Aynı key historical replay; farklı key state veya kalıcı initialization claim nedeniyle reddedilir.
+`initialize` trusted selector ID'si config version'dır. Foundation-only company, migration engeli olmaması ve finance/progression'ın ikisinin de yokluğu gerekir. Transaction company lifecycle'ı `economy_ready` yapar, finance/progression, initialization claim, initial ledger (delta sıfır olsa da) ve receipt oluşturur. Eksik/onaysız config hiçbir kayıt yaratmaz. Aynı key historical replay; farklı key state veya kalıcı initialization claim nedeniyle reddedilir.
+
+### Kurucu ödülü (23 Aralık 2026 sahip kararı)
+
+Eski oyunun oyuncusu, şirketinin ekonomisi kurulurken bir kez ek para alır. Ayrı callable, düğme ya da istek alanı yoktur.
+
+- **Hak:** `users/{uid}` ya da `users/{uid}/serverState/current` var **ve** var olanlardan en az birinin sunucu oluşturma zamanı (`createTime`) `cutoffAt`'ten önce. Belgelerin içindeki hiçbir alan okunmaz (oyuncu onları kendisi yazabiliyordu); belgelere yazılmaz.
+- **Sunucu ayarı:** `v2WorldConfig/founder_reward`, tam şema `schemaVersion:1, cutoffAt (Timestamp), amount (minor, > 0), currency, scale`; para birimi ve scale ekonomi config'iyle aynı olmalı. `cutoffAt` canlıya geçiş anıdır, canlı değeri geçiş günü sahipler yazar. İstekten asla okunmaz.
+  - Belge **yoksa** ödül verilmez, oyuncu normal başlar. Ödül sonradan verilmez.
+  - Belge var ama **bozuksa** eski oyuncunun kurulumu hiçbir şey yazmadan `FAILED_PRECONDITION` ile durur (ödül sessizce kaybolmasın); ayar düzeltilince aynı istek geçer. Yeni oyuncu etkilenmez, ayar onun için okunmaz.
+- **Yazı:** initialize transaction'ına iki belge eklenir: `ledger` satırı (reason `founder_reward`, source `founder_v2`, delta `amount`, `balanceAfter` başlangıç + ödül) ve `claims/founder_v2`. XP 0. Başlangıç satırı değişmez. Result'taki `balance` ikisinin toplamıdır.
+- **Bir kez:** kaynak adı sabittir, belgeler create-only'dir ve ekonomi ikinci kez kurulamaz; tekrar ve eşzamanlı istek ikinci satır yazamaz.
+- Ödül Şirket Puanı'na sayılmaz ([COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.4).
 
 **PROPOSED:** ayrı onaylanmış onboarding backend orchestration adımı, gelecekteki `completeCompanyOnboarding` domain handler'ı içinde ürün/migration/rollout eligibility doğrulandıktan sonra internal initializer çağrılabilir. Bu handler mevcut değildir. `createCompany` initializer çağırmaz; gerçek initialization kapalıdır.
 

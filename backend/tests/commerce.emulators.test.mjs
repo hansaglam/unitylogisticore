@@ -85,7 +85,7 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
    for(const change of [{companyId:'foreign'},{price:-1},{price:Number.MAX_SAFE_INTEGER+1},{currency:'USD'},{scale:3},{targetId:'starter_truck'},
     {expiresAt:Timestamp.fromMillis(now)},{createdAt:Timestamp.fromMillis(now+1)}]){await r.ref.set({...r.raw,...change});await unchangedReject('invalid_offer','reject');}await r.ref.set(r.raw);
    const c=(await company.get()).data();await company.update({ownerUid:'foreign'});await unchangedReject('owner','reject');await company.set(c);
-   for(const path of [`users/${uid}`,`v2MigrationRecords/${uid}`]){const ref=own(path);await ref.set({synthetic:true});await unchangedReject('migration','reject');await ref.delete();}
+   {const ref=own(`v2MigrationRecords/${uid}`);await ref.set({synthetic:true});await unchangedReject('migration','reject');await ref.delete();}
    const identity=(await player.get()).data();await player.update({identityStatus:'suspended'});await unchangedReject('identity','reject');await player.set(identity);
    const m=(await marker.get()).data();await marker.delete();await truck.delete();await driver.delete();await unchangedReject('not_ready','reject','STARTER_FLEET_PENDING');await marker.set(m);await truck.set(starterBefore[0].data);await driver.set(starterBefore[1].data);
    const wallet=(await finance.get()).data();await finance.delete();await unchangedReject('no_economy','reject');await finance.set(wallet);
@@ -95,7 +95,10 @@ test('commerce: authoritative acquisition, atomic spending and compatible wareho
   });
   await t.test('exact balance and eight genuine concurrent requests against one offer',async()=>{
    await offer('race');const wallet=(await finance.get()).data();await finance.update({balance:20});
+   // Owner, 23 Dec: a record of the old game does not stop the player; it is there while the next command succeeds and stays as it was.
+   const legacy=own(`users/${uid}`);await legacy.set({synthetic:true});const legacyBefore=await snapshot([legacy]);
    const outcomes=await Promise.allSettled(Array.from({length:8},(_,i)=>buy(`race_${i}`,'race')));assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);
+   assert.deepEqual(await snapshot([legacy]),legacyBefore);await legacy.delete();
    assert.equal((await finance.get()).data().balance,0);await offer('poor');await unchangedReject('insufficient','poor');await finance.set(wallet);
   });
   await t.test('eight distinct actual competing purchases cannot overspend one wallet',async()=>{

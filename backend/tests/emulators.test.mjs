@@ -443,8 +443,6 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
       {identity:{...cleanIdentity,authUid:first.uid},code:'FAILED_PRECONDITION'},
       {identity:{...cleanIdentity,migrationPending:true},code:'MIGRATION_REQUIRED'},
       {identity:{...cleanIdentity,migrationCompleted:true},code:'MIGRATION_REQUIRED'},
-      {legacy:true,code:'MIGRATION_REQUIRED'},
-      {legacyState:true,code:'MIGRATION_REQUIRED'},
       {migration:true,code:'MIGRATION_REQUIRED'},
       {company:{...companyData,ownerUid:fixture.uid},code:'COMPANY_STATE_INVALID'},
       {identity:{...cleanIdentity,companyId:company(fixture.uid).id},company:{...companyData,ownerUid:first.uid},code:'COMPANY_STATE_INVALID'},
@@ -466,6 +464,18 @@ test('company callable bootstrap: atomic uniqueness, safe state read, migration 
       const after = await Promise.all(testedRefs.map(ref=>ref.get()));
       for (let j=0;j<before.length;j++) { assert.deepEqual(after[j].data(),before[j].data()); assert.deepEqual(after[j].updateTime,before[j].updateTime); }
       await Promise.all([company(fixture.uid).delete(),legacy.delete(),legacyState.delete(),migration.delete()]);
+    }
+    // Owner, 23 Dec: a record of the old game no longer stops anyone. The company is created, the record stays as it was.
+    for (const [i,scenario] of [{legacy:true},{legacyState:true}].entries()) {
+      await player(fixture.uid).set(cleanIdentity);
+      if (scenario.legacy) await legacy.set({money:17,level:2,migrationCompleted:true});
+      if (scenario.legacyState) await legacyState.set({cash:31,companyLevel:4});
+      const before = await Promise.all([legacy.get(),legacyState.get()]);
+      assert.equal((await create(fixture,`old-player-${i}`)).status,200);
+      assert.equal((await read(fixture)).body.result.result.companyId,company(fixture.uid).id);
+      const after = await Promise.all([legacy.get(),legacyState.get()]);
+      for (let j=0;j<before.length;j++) { assert.deepEqual(after[j].data(),before[j].data()); assert.deepEqual(after[j].updateTime,before[j].updateTime); }
+      await Promise.all([company(fixture.uid).delete(),legacy.delete(),legacyState.delete()]);
     }
   } finally {
     const cleaned = await Promise.allSettled([...refs.values()].map(ref=>ref.delete()));
@@ -683,6 +693,8 @@ await import('./cities.emulators.test.mjs');
 await import('./offerRefresh.emulators.test.mjs');
 await import('./offerHeadquarters.emulators.test.mjs');
 await import('./companyName.emulators.test.mjs');
+// ECONOMY_CONTRACT "Kurucu ödülü": old players start afresh, one founder reward.
+await import('./founder.emulators.test.mjs');
 // PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
 await import('./pushTokens.emulators.test.mjs');
 await import('./firestoreRules.emulators.test.mjs');

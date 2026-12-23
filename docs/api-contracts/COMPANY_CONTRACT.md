@@ -61,7 +61,7 @@ Saklanan ve sonuçta dönen ad, 3. adımın çıktısıdır (büyük/küçük ha
 
 ## Atomiklik, concurrency ve replay
 
-`executeCommand` tekrar kullanılır; ayrı idempotency mekanizması yok. Transaction receipt'i okur; scope resolver aynı transaction'da beş sabit belgeyi okur: player, deterministic company, users/{uid}, users/{uid}/serverState/current, v2MigrationRecords/{uid}. Kimlik/eligibility/mapping/company invariant'ları doğrulanır. Bu snapshot yalnız çağrı/transaction-attempt kapsamındaki WeakMap'te tutulur; SDK retry'ında resolver tekrar okur, stale process cache yoktur. Apply aynı snapshot'ı kullanır; yinelenen DB okuması yok.
+`executeCommand` tekrar kullanılır; ayrı idempotency mekanizması yok. Transaction receipt'i okur; scope resolver aynı transaction'da üç sabit belgeyi okur: player, deterministic company, v2MigrationRecords/{uid} (eski oyun kaydı 23 Aralık'tan beri burada okunmaz, bkz. "Eski oyuncu"). Kimlik/eligibility/mapping/company invariant'ları doğrulanır. Bu snapshot yalnız çağrı/transaction-attempt kapsamındaki WeakMap'te tutulur; SDK retry'ında resolver tekrar okur, stale process cache yoktur. Apply aynı snapshot'ı kullanır; yinelenen DB okuması yok.
 
 Geçerli kimliğin companyId alanı hiç yok ve deterministic şirket yoksa create uygundur. Null/boş/farklı companyId, mapping var/company yok veya mapping yok/company var hata verir. Foreign mapping takip edilmez; başka UID şirketi okunmaz. Geçerli mevcut şirket farklı key'de COMPANY_EXISTS döndürür. İlk bootstrap company create + yalnız player.companyId update + receipt create olarak aynı commit'te tamamlanır. Bütün okumalar yazılardan öncedir. Aynı UID+farklı key yarışı da player/company contention sayesinde yalnız tek şirket ve tek başarılı receipt üretir.
 
@@ -81,7 +81,7 @@ Request yalnız:
 {"protocolVersion":1,"serverTime":"2026-10-16T12:00:00.000Z","result":{"hasCompany":false}}
 ```
 
-Şirketi olan oyuncu `hasCompany:true` ile createCompany result alanlarını alır. Ad/ID yalnız canonical mapping ve ownerUid aynı trusted UID için tutarlıysa döner. Read-only Firestore transaction beş sabit belgeyi tutarlı snapshot'tan okur; create/update/receipt yazısı yapmaz. Taze response serverTime üretir; create replay zamanından farklıdır. Arbitrary UID/companyId kabul etmez; list/query scan yoktur. Foreign/missing/malformed kayıtlar ortak COMPANY_STATE_INVALID ile reddedilir; başka şirket adı/owner/veri dönmez.
+Şirketi olan oyuncu `hasCompany:true` ile createCompany result alanlarını alır. Ad/ID yalnız canonical mapping ve ownerUid aynı trusted UID için tutarlıysa döner. Read-only Firestore transaction sabit belgeleri tutarlı snapshot'tan okur; create/update/receipt yazısı yapmaz. Taze response serverTime üretir; create replay zamanından farklıdır. Arbitrary UID/companyId kabul etmez; list/query scan yoktur. Foreign/missing/malformed kayıtlar ortak COMPANY_STATE_INVALID ile reddedilir; başka şirket adı/owner/veri dönmez.
 
 ### `foundedAt` ek alanı (21 Aralık 2026, additive)
 
@@ -95,9 +95,24 @@ Request yalnız:
 - `readFoundation` şirket belgesinde `createdAt`'in Timestamp olmasını zaten zorunlu tutar; geçersizse okuma `COMPANY_STATE_INVALID` ile reddedilir, yani `hasCompany:true` iken alan her zaman vardır. Pending ve ready şirkette aynıdır.
 - Unity bunu oyuncuya ham ISO olarak göstermez: Şirket kartındaki "Kuruluş" satırı yalnız tarihi, Türkiye saatine (sabit UTC+3, `LocalizedFormatting`) göre gösterir. Alan yoksa (eski backend) satır boş kalır.
 
+### `founder` ek alanı (23 Aralık 2026, additive)
+
+Yalnız Kurucu ödülü almış şirkette `hasCompany:true` result'una eklenir; istek değişmez, diğer herkeste alan **yoktur**:
+
+```json
+"founder":{"grantedAt":"2026-12-31T09:30:00.000Z","amountMinor":"1500000","currency":"LGC","scale":2}
+```
+
+- Kaynak, ödülün defter satırıdır (`ledger`, reason `founder_reward`; [ECONOMY_CONTRACT](ECONOMY_CONTRACT.md) "Kurucu ödülü"). Şirket belgesine alan eklenmez. Satır bozuksa okuma fail-closed olur.
+- Unity: alan varsa Şirket ekranında adın yanında Kurucu rozeti görünür ve ilk açılışta bir kez karşılama ekranı çıkar; tutar buradan gelir, istemcide sabit yoktur.
+
+## Eski oyuncu (23 Aralık 2026 sahip kararı)
+
+Eski oyunun kaydı (`users/{uid}`, `users/{uid}/serverState/current`) artık hiçbir okuma veya komutu durdurmaz: oyuncu v2.0'da sıfırdan başlar. Eski para, seviye ve filo okunmaz, çevrilmez, taşınmaz; v2 `users/` altına hiçbir şey yazmaz (tek istisna oyuncunun kendi hesap silme isteği). Kaydın yalnız varlığı ve sunucu oluşturma zamanı, ekonomi kurulurken Kurucu hakkı için okunur.
+
 ## Migration ve progress koruması
 
-Legacy `users/{uid}` veya parent yokken bile `users/{uid}/serverState/current` varlığı; `v2MigrationRecords/{uid}` belgesinin herhangi bir varlığı; player veya company üzerindeki `migration` ile başlayan herhangi bir field (case-insensitive, false/completed dahil) MIGRATION_REQUIRED üretir. Bu konservatif yerel gate'tir: marker anlamını yorumlamaz, tamamlandığını varsaymaz. Unknown legacy money/cash, level/companyLevel değerleri dönüştürülmez. Mapping inconsistency otomatik repair edilmez. Missing/suspended/malformed identity FAILED_PRECONDITION'dır.
+`v2MigrationRecords/{uid}` belgesinin herhangi bir varlığı; player veya company üzerindeki `migration` ile başlayan herhangi bir field (case-insensitive, false/completed dahil) MIGRATION_REQUIRED üretir. Bu konservatif yerel gate'tir: marker anlamını yorumlamaz, tamamlandığını varsaymaz. Unknown legacy money/cash, level/companyLevel değerleri dönüştürülmez. Mapping inconsistency otomatik repair edilmez. Missing/suspended/malformed identity FAILED_PRECONDITION'dır.
 
 Bu sabit yollar dışında üretimde kalmış orphan şirketleri veya bilinmeyen legacy şemaları keşfetmez. Gerçek kullanıcı eligibility kanıtı, UID/owner mapping, authorized discovery, backup/restore ve cutover/migration tasarımı tamamlanmadan production bootstrap **BLOCK**. Sentetik fixture başarısı production discovery/migration kanıtı değildir.
 

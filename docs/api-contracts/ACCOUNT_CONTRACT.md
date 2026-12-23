@@ -33,8 +33,8 @@ Başarılı cevap:
 
 | Yol | İçerik |
 |---|---|
-| `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims, settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
-| `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa |
+| `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims (Kurucu ödülü `founder_reward` / `founder_v2` dahil), settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
+| `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa. v2 bu kayda başka hiçbir durumda yazmaz ya da silmez. Yeni hesap yeni UID alır, Kurucu ödülü yeniden verilmez |
 | `v2MigrationRecords/{uid}` | Taşıma işareti, varsa |
 | `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`), bildirim token listesi (`push/devices`) |
 | `v2PushTokens/{tokenId}` (listede olup `uid`'si bu kullanıcı olanlar) | Bildirim cihaz token'ları ([PUSH_TOKEN_CONTRACT](PUSH_TOKEN_CONTRACT.md) §5); oyuncu ağaçlarından önce silinir |

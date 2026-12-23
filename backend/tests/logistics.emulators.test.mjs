@@ -74,19 +74,20 @@ test('logistics: starter uniqueness, atomic reservations, warehouses and safe bo
       await marker.set({schemaVersion:1});await assert.rejects(provision('corrupt_marker'));await marker.delete();
       const original=(await company.get()).data();await company.update({ownerUid:'foreign'});await assert.rejects(provision('foreign'));await company.set(original);
       const originalPlayer=(await player.get()).data();await player.update({companyId:'foreign'});await assert.rejects(provision('mapping'));await player.set(originalPlayer);
-      const legacy=own(`users/${uid}`);await legacy.set({synthetic:true,money:71});const before=await snapshot([legacy]);
-      await assert.rejects(provision('legacy'));assert.deepEqual(await snapshot([legacy]),before);await legacy.delete();
       const migration=own(`v2MigrationRecords/${uid}`);await migration.set({synthetic:true,status:'pending'});
       await assert.rejects(provision('migration'));await migration.delete();
       assert.equal((await driver.get()).exists,false);
     });
     let grant;
     await t.test('eight concurrent different keys grant exactly one truck/driver with permanent marker and stable replay',async()=>{
+      // Owner, 23 Dec: a record of the old game does not stop the player; it is there while the next command succeeds and stays as it was.
+      const legacy=own(`users/${uid}`);await legacy.set({synthetic:true,money:71});const legacyBefore=await snapshot([legacy]);
       const before=await snapshot([company,finance,progression]);
       const outcomes=await Promise.allSettled(Array.from({length:8},(_,i)=>provision(`starter_${i}`)));
       assert.equal(outcomes.filter(o=>o.status==='fulfilled').length,1);
       const winner=outcomes.findIndex(o=>o.status==='fulfilled');grant=outcomes[winner].value;
       assert.deepEqual(await provision(`starter_${winner}`),grant);
+      assert.deepEqual(await snapshot([legacy]),legacyBefore);await legacy.delete();
       await assert.rejects(provision('different_key'));
       assert.equal((await db.collection(`${root}/assets`).limit(4).get()).size,2);
       assert.equal((await db.collection(`${root}/warehouses`).limit(1).get()).empty,true);

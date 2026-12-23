@@ -48,7 +48,6 @@ test('deliveries: atomic start, trusted arrival, permanent reward and reservatio
    await assert.rejects(startDeliveryCommand(db,undefined,req('unauth',payload(first.contracts[0].id)),clock));
    for(const key of ['uid','companyId','reward','expectedArrivalAt','startedAt','now'])await assert.rejects(startDeliveryCommand(db,auth,req('spoof',{...payload(first.contracts[0].id),[key]:1}),clock));
    const original=(await company.get()).data();await company.update({ownerUid:'foreign'});await assert.rejects(start('foreign'));await company.set(original);
-   const legacy=own(`users/${uid}`);await legacy.set({money:17,synthetic:true});const before=await snapshot([legacy]);await assert.rejects(start('legacy'));assert.deepEqual(await snapshot([legacy]),before);await legacy.delete();
    const migration=own(`v2MigrationRecords/${uid}`);await migration.set({status:'pending'});await assert.rejects(start('migration'));await migration.delete();
    const identity=(await player.get()).data();await player.update({identityStatus:'suspended'});await assert.rejects(start('identity'));await player.set(identity);
    const m=(await marker.get()).data();await marker.delete();await assert.rejects(start('starter_missing'));await marker.set(m);
@@ -61,7 +60,10 @@ test('deliveries: atomic start, trusted arrival, permanent reward and reservatio
   await t.test('start rollback, eight concurrent starts, no payout and stable receipt',async()=>{
    const before=await snapshot([finance,progression,truck,driver,first.contracts[0]]);
    await assert.rejects(start('rollback',first.contracts[0],candidates,fault('rollback').db));assert.deepEqual(await snapshot([finance,progression,truck,driver,first.contracts[0]]),before);
+   // Owner, 23 Dec: a record of the old game does not stop the player; it is there while the next command succeeds and stays as it was.
+   const legacy=own(`users/${uid}`);await legacy.set({money:17,synthetic:true});const legacyBefore=await snapshot([legacy]);
    const economyBefore=await snapshot([finance,progression]);const outcomes=await Promise.allSettled(Array.from({length:8},(_,i)=>start(`start_${i}`)));
+   assert.deepEqual(await snapshot([legacy]),legacyBefore);await legacy.delete();
    assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);const winner=outcomes.findIndex(r=>r.status==='fulfilled');started=outcomes[winner].value;id=started.result.deliveryId;
    assert.deepEqual(await start(`start_${winner}`),started);await assert.rejects(start('duplicate'));await assert.rejects(start('same_equipment',first.contracts[1]));
    assert.deepEqual(await snapshot([finance,progression]),economyBefore);assert.equal((await truck.get()).data().assignmentId,assignmentId(cid,id));

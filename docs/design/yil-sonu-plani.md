@@ -444,7 +444,7 @@ Dikey sürümü oynayan oyuncular (App Store'da 215+ indirme, reklamsız) v2.0'd
 
 Uygulama:
 
-- **23 Aralık sahip kararı:** eski kaydı olan oyuncu sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır. v2.0'da Altın yok; v2.1'de ayrıca ele alınır. Uygulama planı: `docs/backend/eski-oyuncular-kurucu-plani.md` (onay bekliyor).
+- **23 Aralık sahip kararı:** eski kaydı olan oyuncu sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır. v2.0'da Altın yok; v2.1'de ayrıca ele alınır. Uygulama planı: `docs/backend/eski-oyuncular-kurucu-plani.md` (onaylandı, yerel emülatörde uygulandı).
 - Kurucu hakkı, Firebase hesabında eski kaydı bulunan oyunculara backend tarafından bir kez verilir.
 - Eski kayıtlar silinmez, arşivlenir.
 - İlk açılışta kısa bir ekran sıfırlamanın nedenini ve ödülü anlatır.

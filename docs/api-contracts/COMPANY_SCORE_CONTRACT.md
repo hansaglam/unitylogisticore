@@ -85,7 +85,7 @@ cashCurve(M) = floor(7 × sqrtMilli(min(M, 80000)) / 1000) + floor(2 × sqrtMill
 finance = min(8000, max(0, cashCurve(peakNetWorthMajor) − cashCurve(startingBalanceMajor)))
 ```
 
-- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret). Kredi çekmek net değeri artırmaz (anti-abuse).
+- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret) − Kurucu ödülü (varsa; 23 Aralık 2026: ödül puan vermez, `founder_reward` defter satırından okunur). Kredi çekmek net değeri artırmaz (anti-abuse).
 - Yalnız `claimDeliveryReward` sonrasında (bakiye ve banka geri ödemesi uygulanmış hâliyle) ölçülür; en yüksek görülen net değer (`peakNetWorth`) saklanır. Harcama (inşaat, araç) finansı düşürmez; varlık bileşeni artar.
 - Başlangıç bakiyesi (15 000 LGC) baseline'dır: yeni oyuncu 0 alır.
 
