@@ -72,6 +72,30 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void Strip_NamesTheDeliveryOnTheRoad()
+        {
+            Assert.AreEqual(MapOperationStatus.Idle, MapOperationStrip.FromDeliveries(Road()).Status);
+
+            var one = MapOperationStrip.FromDeliveries(Road("a"));
+            Assert.AreEqual(MapOperationStatus.SingleActive, one.Status);
+            Assert.AreEqual("Ankara", one.Origin);
+            Assert.AreEqual("Konya", one.Destination);
+            Assert.IsTrue(one.CanOpenJobs);
+
+            var two = MapOperationStrip.FromDeliveries(Road("a", "b"));
+            Assert.AreEqual(MapOperationStatus.MultipleActive, two.Status);
+            Assert.AreEqual(2, two.ActiveCount);
+        }
+
+        static MapRoadDeliverySnapshot Road(params string[] ids)
+        {
+            var items = System.Array.ConvertAll(ids, id => new MapRoadDeliveryItem(
+                id, "contract_" + id, MapRoadLifecycle.Active, "tr-06-ankara", "tr-42-konya", "truck_" + id, "", false));
+            return new MapRoadDeliverySnapshot(
+                items.Length == 0 ? MapRoadDeliveryStatus.Empty : MapRoadDeliveryStatus.Ready, items, "", false);
+        }
+
+        [Test]
         public void OpsStrip_HasTrEnDeWithoutInventedCounts()
         {
             MapSceneSetup.EnsureLocalization();

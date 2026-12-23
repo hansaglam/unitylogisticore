@@ -1,4 +1,5 @@
 using LogistiCore.Backend;
+using LogistiCore.Localization;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -34,7 +35,7 @@ namespace LogistiCore.Map
         public static MapOperationSnapshot FromBackend(ClientBackendStatus status)
         {
             if (MapCompanyStore.HasTrusted)
-                return MapOperationSnapshot.VerifiedRead(MapOperationStatus.Idle);
+                return FromDeliveries(MapRoadDeliveryStore.Current);
 
             switch (status.Phase)
             {
@@ -45,6 +46,23 @@ namespace LogistiCore.Map
                 default:
                     return MapOperationSnapshot.Unconfigured();
             }
+        }
+
+        /// <summary>The player's deliveries on the road, as the backend listed them. Asked every frame: allocates nothing.</summary>
+        internal static MapOperationSnapshot FromDeliveries(MapRoadDeliverySnapshot road)
+        {
+            var count = road.Synthetic || road.Items == null ? 0 : road.Items.Length;
+            if (count == 0)
+                return MapOperationSnapshot.VerifiedRead(MapOperationStatus.Idle);
+            if (count > 1)
+                return MapOperationSnapshot.VerifiedRead(MapOperationStatus.MultipleActive, count);
+            return MapOperationSnapshot.VerifiedRead(
+                MapOperationStatus.SingleActive, 1, CityName(road.Items[0].OriginCityId), CityName(road.Items[0].DestinationCityId));
+        }
+
+        static string CityName(string cityId)
+        {
+            return MapCities.TryGet(cityId, out var city) ? MapCities.Name(city, LocaleService.CurrentCode) : "";
         }
 
         public static void Override(MapOperationSnapshot snapshot)

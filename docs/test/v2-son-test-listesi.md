@@ -73,6 +73,7 @@ Sahip kararı (22 Aralık): her işte tam koşu yapılmaz. Bir işte denenmeyen 
 ## Eski oyuncu ve Kurucu ödülü
 - [x] Yerel emülatör: `backend/tests/founder.emulators.test.mjs` 9/9
 - [x] Karşılama kartının ve rozetin üç dilde sığması (test, 844×390, 1920×1080, 2532×1170)
-- [ ] Unity istemcisinden yerel emülatöre: eski kayıtlı oyuncu ad → kurulum → karşılama → merkez → rehber sırası (testle denendi)
+- [x] Unity istemcisinden yerel emülatöre: misafir girişi → ad → Kurucu karşılaması (30.000 LGC) → merkez; ardından iş kabulü, sevkiyat, ödül, tır alımı, işe alma, kazanç toplama. Tutarlar sunucu kayıtlarıyla aynı (23 Aralık, 844×390)
+- [ ] Aynı akışta rehberin merkezden sonra açılması (bu bilgisayarda daha önce görülmüş sayıldığı için açılmadı)
 - [ ] Gerçek telefonda karşılamanın yalnız bir kez açılması
 - [ ] Canlıya geçişte madde 3.13
