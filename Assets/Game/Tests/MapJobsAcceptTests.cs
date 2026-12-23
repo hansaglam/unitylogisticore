@@ -37,9 +37,13 @@ namespace LogistiCore.Tests
             SetUp();
         }
 
-        [Test]
-        public void OfferedContract_SendsAcceptThenRefreshesContracts()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OfferedContract_SendsAcceptThenRefreshesContracts(bool readsResetLast)
         {
+            // The order of the two start-up resets is not fixed; the accept must hear the refresh in both.
+            if (readsResetLast)
+                MapJobsContractsRead.ResetForTests();
             ClientConnectionAuthorization.ApproveForTests();
             _settings = ValidLocal();
             var contractsReads = 0;

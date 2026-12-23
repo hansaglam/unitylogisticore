@@ -51,14 +51,19 @@ namespace LogistiCore.Map
 
         public static void ResetForTests()
         {
-            MapJobsContractsRead.Applied -= OnContractsApplied;
-            MapJobsContractsRead.Applied += OnContractsApplied;
+            Listen();
             Changed = null;
             _session = null;
             _status = default;
             _uid = "";
             _generation++;
             ClearAction();
+        }
+
+        static void Listen()
+        {
+            MapJobsContractsRead.Applied -= OnContractsApplied;
+            MapJobsContractsRead.Applied += OnContractsApplied;
         }
 
         public static void BeginPlaySession()
@@ -79,6 +84,8 @@ namespace LogistiCore.Map
                 return;
             }
 
+            // The reads' own start-up reset clears their listeners and may run after this class's.
+            Listen();
             if (_uid != uid)
             {
                 _generation++;
