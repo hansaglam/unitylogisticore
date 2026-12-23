@@ -84,10 +84,15 @@ namespace LogistiCore.UI
         }
 
         /// <summary>The card's height in points before any shrinking.</summary>
-        public static float NaturalHeightPoints =>
-            PadPoints * 2f + IconPoints + TitlePoints + HeadlinePoints + SubPoints + RowPoints * UnlockRows + HintPoints + GapPoints * 6f;
+        public static float NaturalHeightPoints => HeightPoints(UnlockRows);
 
-        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea)
+        /// <summary>The same for a card with <paramref name="rows"/> unlock rows (a reward has none and is that much shorter).</summary>
+        public static float HeightPoints(int rows)
+        {
+            return PadPoints * 2f + IconPoints + TitlePoints + HeadlinePoints + SubPoints + RowPoints * rows + HintPoints + GapPoints * 6f;
+        }
+
+        public static Metrics Evaluate(float screenWidth, float screenHeight, Rect safeArea, int unlockRows = UnlockRows)
         {
             var safe = Normalize(screenWidth, screenHeight, safeArea);
             var point = MapCommandLayout.PointScale(screenWidth, screenHeight);
@@ -99,7 +104,7 @@ namespace LogistiCore.UI
             var room = Rect.MinMaxRect(safe.xMin + margin, safe.yMin + margin, safe.xMax - margin, safe.yMax - margin);
             if (room.width < 1f || room.height < 1f)
                 room = safe;
-            var natural = NaturalHeightPoints * point;
+            var natural = HeightPoints(unlockRows) * point;
             var fit = Mathf.Min(1f, room.height / natural);
             var width = Mathf.Min(room.width, MaxWidthPoints * point);
             var height = natural * fit;
@@ -116,8 +121,8 @@ namespace LogistiCore.UI
             var title = Band(inner, ref y, TitlePoints * unit, gap);
             var headline = Band(inner, ref y, HeadlinePoints * unit, gap);
             var sub = Band(inner, ref y, SubPoints * unit, gap);
-            var rows = new Rect[UnlockRows];
-            for (var i = 0; i < UnlockRows; i++)
+            var rows = new Rect[unlockRows];
+            for (var i = 0; i < unlockRows; i++)
                 rows[i] = Band(inner, ref y, RowPoints * unit, 0f);
             var hint = new Rect(inner.xMin, inner.yMin, inner.width, HintPoints * unit);
             return new Metrics(safe, card, icon, title, headline, sub, hint, rows, point, scale, fit);

@@ -50,9 +50,6 @@ namespace LogistiCore.UI
             new Color(0.55f, 0.88f, 0.52f, 1f)
         };
 
-        static readonly Color CardFace = new Color(0.035f, 0.075f, 0.11f, 0.98f);
-        static readonly Color RowFace = new Color(0.07f, 0.13f, 0.18f, 1f);
-
         readonly List<RewardMoment> _queue = new List<RewardMoment>(MaxQueued);
         RewardMoment _current;
         bool _open;
@@ -69,7 +66,6 @@ namespace LogistiCore.UI
         CanvasGroup _group;
         Image _backdrop;
         RectTransform _card;
-        Image _cardFace;
         Image _icon;
         Text _title;
         Text _headline;
@@ -213,8 +209,6 @@ namespace LogistiCore.UI
             _open = true;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            if (!_placed)
-                Apply(Screen.width, Screen.height, Screen.safeArea);
             Present(moment);
             return true;
         }
@@ -278,7 +272,8 @@ namespace LogistiCore.UI
         public void Apply(float screenWidth, float screenHeight, Rect safeArea)
         {
             Build();
-            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea);
+            // Only a level-up lists unlocks; a reward's card ends under its amounts.
+            _metrics = RewardOverlayLayout.Evaluate(screenWidth, screenHeight, safeArea, _current.Kind == RewardMomentKind.LevelUp ? RewardOverlayLayout.UnlockRows : 0);
             _screen = new Vector2Int(Mathf.RoundToInt(screenWidth), Mathf.RoundToInt(screenHeight));
             _safe = safeArea;
             _placed = true;
@@ -286,6 +281,8 @@ namespace LogistiCore.UI
             var scale = m.CanvasScale;
             var card = m.Card;
             OverlayWidgets.PlaceCentered(_card, card, scale);
+            var unit = m.Point / scale;
+            UiGlass.Refit(_card, UiMetrics.RadiusPanel, UiShapes.PanelShadowOffset, UiShapes.PanelShadowBlur, unit);
             OverlayWidgets.PlaceIn(_icon.rectTransform, card, m.Icon, scale);
             OverlayWidgets.PlaceIn(_title.rectTransform, card, m.Title, scale);
             OverlayWidgets.PlaceIn(_headline.rectTransform, card, m.Headline, scale);
@@ -300,6 +297,7 @@ namespace LogistiCore.UI
             _demo.fontSize = _hint.fontSize;
             for (var i = 0; i < _rows.Length; i++)
             {
+                UiGlass.Refit(_rows[i], UiMetrics.RadiusBadge, 0f, 0f, unit);
                 var row = m.Row(i);
                 OverlayWidgets.PlaceIn(_rows[i], card, row, scale);
                 var iconSize = row.height * 0.8f / scale;
@@ -357,6 +355,11 @@ namespace LogistiCore.UI
         void Present(RewardMoment moment)
         {
             _current = moment;
+            // The card's height goes with the kind of moment.
+            if (_placed)
+                Apply(_screen.x, _screen.y, _safe);
+            else
+                Apply(Screen.width, Screen.height, Screen.safeArea);
             _elapsed = 0f;
             _animating = true;
             ApplyAnimation();
@@ -572,6 +575,8 @@ namespace LogistiCore.UI
             var pending = false;
             var moment = _current;
             _title.text = Copy(moment.TitleKey, ref pending);
+            // Amber is for what was earned; a new level is news.
+            _headline.color = moment.Kind == RewardMomentKind.LevelUp ? MapHudPalette.Cyan : MapHudPalette.Amber;
             _hint.text = Copy(OpsContent.RewardContinue, ref pending);
             _demo.text = moment.IsDemo ? Copy(OpsContent.RewardDemo, ref pending) : string.Empty;
             _demo.gameObject.SetActive(moment.IsDemo);
@@ -645,7 +650,6 @@ namespace LogistiCore.UI
                 return;
 
             _built = true;
-            var font = ShellWidgets.Builtin();
             var root = (RectTransform)transform;
             OverlayWidgets.Stretch(root);
             _group = gameObject.GetComponent<CanvasGroup>();
@@ -656,30 +660,34 @@ namespace LogistiCore.UI
             _backdrop.color = OverlayWidgets.PanelBackdrop;
             _backdrop.raycastTarget = true;
 
-            _cardFace = OverlayWidgets.Image(root, "RewardCard", CardFace, true, false);
-            _card = _cardFace.rectTransform;
+            // Sizes and corners are set in Apply.
+            _card = UiGlass.Panel(root, "RewardCard", 1f, out var fill);
+            fill.color = OverlayWidgets.OpaqueCard;
+            fill.raycastTarget = false;
             MapPanelCover.Mark(_card);
-            var outline = _cardFace.gameObject.AddComponent<Outline>();
-            outline.effectColor = ShellPalette.BorderStrong;
-            outline.effectDistance = new Vector2(2f, -2f);
-            _icon = OverlayWidgets.Icon(_card, "RewardIcon", UiIcons.Wallet, ShellPalette.Accent);
-            _title = OverlayWidgets.Label(_card, "RewardTitle", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleCenter);
-            _headline = OverlayWidgets.Label(_card, "RewardHeadline", font, FontStyle.Bold, ShellPalette.Accent, TextAnchor.MiddleCenter);
+            _icon = OverlayWidgets.Icon(_card, "RewardIcon", UiIcons.Wallet, MapHudPalette.Cyan);
+            _title = Label(_card, "RewardTitle", true, MapHudPalette.Ink, TextAnchor.MiddleCenter);
+            _headline = Label(_card, "RewardHeadline", true, MapHudPalette.Amber, TextAnchor.MiddleCenter);
             _headline.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _sub = OverlayWidgets.Label(_card, "RewardSub", font, FontStyle.Normal, ShellPalette.TextSecondary, TextAnchor.MiddleCenter);
+            _sub = Label(_card, "RewardSub", false, MapHudPalette.InkSecondary, TextAnchor.MiddleCenter);
             for (var i = 0; i < _rows.Length; i++)
             {
-                var face = OverlayWidgets.Image(_card, "RewardUnlock" + i, RowFace, true, false);
-                _rows[i] = face.rectTransform;
-                _rowIcons[i] = OverlayWidgets.Icon(face.transform, "Icon", UiIcons.Warehouse, ShellPalette.Accent);
-                _rowLabels[i] = OverlayWidgets.Label(face.transform, "Name", font, FontStyle.Bold, ShellPalette.Text, TextAnchor.MiddleLeft);
-                _rowGroups[i] = face.gameObject.AddComponent<CanvasGroup>();
-                face.gameObject.SetActive(false);
+                _rows[i] = UiGlass.Card(_card, "RewardUnlock" + i, 1f, out var face);
+                face.raycastTarget = false;
+                _rowIcons[i] = OverlayWidgets.Icon(_rows[i], "Icon", UiIcons.Warehouse, MapHudPalette.Cyan);
+                _rowLabels[i] = Label(_rows[i], "Name", true, MapHudPalette.Ink, TextAnchor.MiddleLeft);
+                _rowGroups[i] = _rows[i].gameObject.AddComponent<CanvasGroup>();
+                _rows[i].gameObject.SetActive(false);
             }
 
-            _hint = OverlayWidgets.Label(_card, "RewardHint", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.MiddleCenter);
-            _demo = OverlayWidgets.Label(_card, "RewardDemo", font, FontStyle.Normal, ShellPalette.TextMuted, TextAnchor.MiddleLeft);
+            _hint = Label(_card, "RewardHint", false, MapHudPalette.InkMuted, TextAnchor.MiddleCenter);
+            _demo = Label(_card, "RewardDemo", false, MapHudPalette.InkMuted, TextAnchor.MiddleLeft);
             _demo.gameObject.SetActive(false);
+        }
+
+        static Text Label(Transform parent, string name, bool strong, Color color, TextAnchor anchor)
+        {
+            return OverlayWidgets.Label(parent, name, UiFonts.For(strong), FontStyle.Normal, color, anchor);
         }
 
         static string Shown(Text text)
