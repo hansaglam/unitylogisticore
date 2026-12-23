@@ -755,8 +755,9 @@ namespace LogistiCore.UI
             // "In progress" on a 16:9 phone's narrower button: two whole lines rather than "…".
             var twoLines = row.ActionLabel.text.IndexOf(' ') > 0 && row.ActionLabel.preferredWidth > row.ActionLabel.rectTransform.rect.width;
             row.ActionLabel.horizontalOverflow = twoLines ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            // One long word ("Abholen") on that button steps down instead of losing its end.
             if (!twoLines)
-                Clip(row.ActionLabel);
+                MapTextFit.Line(row.ActionLabel, row.ActionLabel.text, row.ActionLabel.fontSize, _metrics.CanvasFont(11f));
 
             var right = local.width - (button.x - local.x) + pad * 0.5f;
             // Three lines close together in the middle of the row, whatever its height: words, bar, reward.

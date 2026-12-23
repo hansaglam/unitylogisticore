@@ -247,6 +247,36 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void TheShopOpenedAgain_KeepsItsOwnTitleAndTextSizes()
+        {
+            Card(out var shell);
+            shell.OpenManagement(MapModule.Fleet);
+            var fleet = shell.Management.Fleet;
+            fleet.OpenShop();
+            Assert.Greater(fleet.ShopRowCount, 0);
+            var sizes = ShopSizes(fleet);
+            Assert.Greater(sizes.Count, 3);
+
+            // Closing shows the panel's title again and lays the shell out; nothing in the shop changed.
+            shell.CloseContext();
+            shell.Management.SetSwitchHidden(false);
+            shell.Apply(W, H, new Rect(0f, 0f, W, H));
+            shell.OpenManagement(MapModule.Fleet);
+            fleet.OpenShop();
+            Assert.Greater(fleet.ShopRowCount, 0);
+            Assert.IsFalse(shell.Management.SwitchButton.gameObject.activeSelf, "the Shop has its own title");
+            CollectionAssert.AreEqual(sizes, ShopSizes(fleet), "text sizes");
+        }
+
+        static System.Collections.Generic.List<int> ShopSizes(MapFleetView fleet)
+        {
+            var sizes = new System.Collections.Generic.List<int>();
+            foreach (var text in fleet.GetComponentsInChildren<UnityEngine.UI.Text>(false))
+                sizes.Add(text.fontSize);
+            return sizes;
+        }
+
+        [Test]
         public void Card_KeepsNamesClear_ButIsNoOpenPanel()
         {
             _facts = Company();

@@ -1027,11 +1027,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301515
-    m_Localized: 'Vorbereitung: {0} Ladungen pro Stunde'
+    m_Localized: 'Vorbereitung: {0} Ladungen/Std.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301516
-    m_Localized: 'Beladung: {0} Ladungen pro Stunde'
+    m_Localized: 'Beladung: {0} Ladungen/Std.'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301517

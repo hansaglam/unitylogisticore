@@ -1343,6 +1343,7 @@ namespace LogistiCore.Map
             FitCityName();
             // The city panel's badges start where the fitted name ends.
             LayoutCityPanel();
+            var fleet = Management != null ? Management.FleetIfMade : null;
             var texts = GetComponentsInChildren<Text>(true);
             for (var i = 0; i < texts.Length; i++)
             {
@@ -1354,6 +1355,9 @@ namespace LogistiCore.Map
                     continue;
                 // The city panel sizes its own text from the type scale.
                 if (_cityPanel != null && text.transform.IsChildOf(_cityPanel.transform))
+                    continue;
+                // So does the Fleet screen, which is not built again while nothing on it changed.
+                if (fleet != null && text.transform.IsChildOf(fleet.transform))
                     continue;
                 if (text == _brandLead || text == _brandTail)
                     SetFont(text, metrics.CanvasTitle);

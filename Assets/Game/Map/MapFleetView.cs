@@ -42,6 +42,8 @@ namespace LogistiCore.Map
         const float WellHeight = 60f;
         const float ShopRowHeight = 64f;
         const float ShopButtonWidth = 168f;
+        const float NarrowShopRow = 330f;
+        const float ShopTextFloor = 12f;
 
         // Built again on every change.
         RectTransform _content;
@@ -586,6 +588,11 @@ namespace LogistiCore.Map
             root.offsetMax = new Vector2(-_pad, -_top);
             _unit = MapJobsLayout.CanvasPerPoint(_touch);
 
+            // Also when nothing is built again: closing the screen showed the panel's own title, the Shop has one.
+            var panel = GetComponentInParent<MapManagementPanel>();
+            if (panel != null)
+                panel.SetSwitchHidden(_page == Page.Shop);
+
             var key = new BuildKey(this, CurrentFleet(out var isDemo), isDemo, root.rect.size);
             if (_hasBuilt && _content != null && key.Equals(_builtFor) && (!_confirming || _confirm != null) && (!MapShopPurchase.TryReceipt(out _) || _receipt != null))
                 return;
@@ -629,10 +636,6 @@ namespace LogistiCore.Map
                 Put(_head, 0f, 0f, w, UiMetrics.MinTouch);
                 bodyTop = UiMetrics.MinTouch + 6f;
             }
-
-            var panel = GetComponentInParent<MapManagementPanel>();
-            if (panel != null)
-                panel.SetSwitchHidden(_page == Page.Shop);
 
             if (_page == Page.Shop)
                 BuildShop(w, h, bodyTop);
@@ -1207,30 +1210,39 @@ namespace LogistiCore.Map
             Put(card, 0f, y, w, h);
             const float pad = 10f;
             var well = UiGlass.Badge(card, "Picture", _unit, out _);
-            var wellW = Mathf.Min(76f, h * 1.4f);
+            // A 16:9 screen's panel is narrow: the picture and the button give their width to the name and the price.
+            var narrow = w < NarrowShopRow;
+            var wellW = Mathf.Min(narrow ? 54f : 76f, h * 1.4f);
             Put(well, pad, pad * 0.8f, wellW, h - pad * 1.6f);
-            OfferIcons(well, offer, h - pad * 1.6f);
+            OfferIcons(well, offer, h - pad * 1.6f, wellW);
 
-            var textX = pad + wellW + 12f;
-            var actionW = Mathf.Min(ShopButtonWidth, w * 0.36f);
-            var textW = Mathf.Max(8f, w - textX - actionW - pad - 12f);
-            var reasonW = !offer.LevelLocked && ReasonKey(offer).Length > 0 ? textW * 0.45f : 0f;
+            var gap = narrow ? 8f : 12f;
+            var textX = pad + wellW + gap;
+            var actionW = Mathf.Min(ShopButtonWidth, w * (narrow ? 0.32f : 0.36f));
+            var textW = Mathf.Max(8f, w - textX - actionW - pad - gap);
+            var hasReason = !offer.LevelLocked && ReasonKey(offer).Length > 0;
+            // Narrow: the reason goes under the price, not beside it.
+            var stacked = narrow && hasReason;
+            var reasonW = hasReason && !stacked ? textW * 0.45f : 0f;
+            var top = stacked ? h * 0.5f - 27f : h * 0.5f - 20f;
             textW -= reasonW;
             var name = UiGlass.Label(card, "Name", UiType.CardTitleStrong, _unit);
             name.text = OfferName(offer);
-            Put(name.rectTransform, textX, h * 0.5f - 20f, textW, 20f);
-            MapManagementLayout.ClipLabel(name);
+            Put(name.rectTransform, textX, top, textW, 20f);
+            MapTextFit.Line(name, name.text, name.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
             var price = UiGlass.Label(card, "Price", UiType.Balance, _unit);
             price.text = PriceCopy(offer);
             price.color = offer.LevelLocked ? MapHudPalette.InkMuted : MapHudPalette.Ink;
-            Put(price.rectTransform, textX, h * 0.5f + 1f, textW, 20f);
-            MapManagementLayout.ClipLabel(price);
-            OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW);
+            Put(price.rectTransform, textX, top + (stacked ? 19f : 21f), textW, 20f);
+            MapTextFit.Line(price, price.text, price.fontSize, Mathf.RoundToInt(ShopTextFloor * _unit));
+            OfferAction(card, w - pad - actionW, h, actionW, offer, index, reasonW, stacked ? new Rect(textX, top + 38f, textW, 16f) : default);
         }
 
-        void OfferIcons(RectTransform well, MapShopOffer offer, float h)
+        void OfferIcons(RectTransform well, MapShopOffer offer, float h, float width)
         {
             var size = Mathf.Min(UiMetrics.IconReward, h - 14f);
+            if (offer.WithDriver)
+                size = Mathf.Min(size, (width - 4f) / 2.15f);
             if (offer.WithDriver)
             {
                 var truck = UiGlass.Icon(well, "Truck", UiIcons.Truck, size, MapHudPalette.Ink, _unit);
@@ -1250,7 +1262,7 @@ namespace LogistiCore.Map
         /// The row's state, from the offer alone: buy (amber), off with its reason (short of LGC, starter fleet being
         /// set up, not available), or the level lock line with no button.
         /// </summary>
-        void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index, float reasonW)
+        void OfferAction(RectTransform card, float x, float h, float w, MapShopOffer offer, int index, float reasonW, Rect under)
         {
             if (offer.LevelLocked)
             {
@@ -1279,6 +1291,13 @@ namespace LogistiCore.Map
                 var why = UiGlass.Label(card, "Reason", UiType.Secondary, _unit);
                 why.text = Line(reason);
                 why.color = MapHudPalette.Warn;
+                if (under.width > 0f)
+                {
+                    Put(why.rectTransform, under.x, under.y, under.width, under.height);
+                    MapTextFit.Line(why, why.text, why.fontSize, Mathf.RoundToInt(10f * _unit));
+                    return;
+                }
+
                 why.alignment = TextAnchor.MiddleRight;
                 why.horizontalOverflow = HorizontalWrapMode.Wrap;
                 Put(why.rectTransform, x - 12f - reasonW, 4f, reasonW, h - 8f);

@@ -1084,7 +1084,8 @@ namespace LogistiCore.UI
             Line(row.Line1.rectTransform, left, right, top + titleH, lineH);
             Line(row.Line2.rectTransform, left, right, top + titleH + lineH, lineH);
             FacilityBuildPanel.ClipLine(row.Line1);
-            FacilityBuildPanel.ClipLine(row.Line2);
+            // A long effect line steps down on a narrow panel; its end is the part that matters.
+            MapTextFit.Line(row.Line2, row.Line2.text, UiType.Secondary.FontSize(u), Mathf.RoundToInt(11f * u));
         }
 
         void LayoutRole(Row row, float y, float height)

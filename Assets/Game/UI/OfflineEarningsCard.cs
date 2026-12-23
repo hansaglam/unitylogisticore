@@ -292,10 +292,11 @@ namespace LogistiCore.UI
             }
 
             y += 10f;
-            Set((RectTransform)_later.transform, Pad, y, LaterWidth, UiMetrics.PrimaryHeight);
+            Set((RectTransform)_later.transform, Pad, y, LaterWidth, UiMetrics.ActionHeight);
             UiButtons.FillHeight(_later);
-            Set((RectTransform)_collect.transform, Pad + LaterWidth + ButtonGap, y, inner - LaterWidth - ButtonGap, UiMetrics.PrimaryHeight);
-            _card.sizeDelta = new Vector2(Width * _unit, (y + UiMetrics.PrimaryHeight + Pad) * _unit);
+            Set((RectTransform)_collect.transform, Pad + LaterWidth + ButtonGap, y, inner - LaterWidth - ButtonGap, UiMetrics.ActionHeight);
+            UiButtons.FillHeight(_collect);
+            _card.sizeDelta = new Vector2(Width * _unit, (y + UiMetrics.ActionHeight + Pad) * _unit);
         }
 
         void Set(RectTransform rect, float x, float y, float width, float height)
