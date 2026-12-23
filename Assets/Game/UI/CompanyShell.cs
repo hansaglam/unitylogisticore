@@ -75,9 +75,11 @@ namespace LogistiCore.UI
             readonly string _hq;
             readonly bool _failed;
             readonly int _demo;
+            readonly bool _founder;
 
-            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed, int demo)
+            public PresentKey(string locale, bool hasScore, ClientCompanyScore score, string name, bool hasEconomy, ClientEconomyState economy, long foundedTicks, MapFleetSnapshot fleet, string hq, bool failed, int demo, bool founder)
             {
+                _founder = founder;
                 _demo = demo;
                 _locale = locale;
                 _hasScore = hasScore;
@@ -102,7 +104,7 @@ namespace LogistiCore.UI
                 return _locale == other._locale && _hasScore == other._hasScore && _total == other._total && _weekly == other._weekly
                     && _name == other._name && _hasEconomy == other._hasEconomy && _level == other._level && _xp == other._xp
                     && _floor == other._floor && _next == other._next && _atMax == other._atMax && _foundedTicks == other._foundedTicks
-                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed && _demo == other._demo;
+                    && _fleetStatus == other._fleetStatus && ReferenceEquals(_fleet, other._fleet) && _hq == other._hq && _failed == other._failed && _demo == other._demo && _founder == other._founder;
             }
         }
 
@@ -135,6 +137,9 @@ namespace LogistiCore.UI
         RectTransform _well;
         Image _wellIcon;
         Text _name;
+        RectTransform _founderPlate;
+        Image _founderIcon;
+        Text _founder;
         RectTransform _demoPlate;
         Text _demo;
         Text _level;
@@ -240,6 +245,10 @@ namespace LogistiCore.UI
 
         /// <summary>The identity block's texts.</summary>
         public string CompanyNameText => _name != null ? _name.text : string.Empty;
+        public bool FounderVisible => _founderPlate != null && _founderPlate.gameObject.activeSelf;
+        public string FounderText => _founder != null ? _founder.text : string.Empty;
+        internal RectTransform FounderPlate => _founderPlate;
+        internal Text NameLabel => _name;
         public string LevelText => _level != null ? _level.text : string.Empty;
         public string XpText => _xp != null ? _xp.text : string.Empty;
         public string HeadquartersText => _hqValue != null ? _hqValue.text : string.Empty;
@@ -455,8 +464,10 @@ namespace LogistiCore.UI
                 score = default;
             }
 
+            // The badge follows the backend's founder field; the demo has it only for the sample from the Editor menu.
+            var founder = demo ? FounderWelcome.Demo : _scoreSource != null && _scoreSource.TryGetFounder(out _);
             var labelsMissing = _tileLabels[TileScore].text.Length == 0 || _dailyLabel.text.Length == 0 || _title.text.Length == 0;
-            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed, demo ? 1 + trucks * 64 + drivers : 0);
+            var key = new PresentKey(LocaleService.CurrentCode, hasScore, score, hasName ? name : null, hasEconomy, economy, hasFounded ? founded.Ticks : 0L, fleet, hq, failed, demo ? 1 + trucks * 64 + drivers : 0, founder);
             if (!labelsMissing && _hasPresented && key.Same(_presented))
             {
                 // The Daily card's source is not part of the key: a source bound since the last present (the demo,
@@ -481,6 +492,8 @@ namespace LogistiCore.UI
             _name.text = hasName ? name : missing;
             _demo.text = demo ? Ops(OpsContent.FacilityDemo) : string.Empty;
             SetActive(_demoPlate.gameObject, _demo.text.Length > 0);
+            _founder.text = founder ? Ops(OpsContent.FounderBadge) : string.Empty;
+            SetActive(_founderPlate.gameObject, _founder.text.Length > 0);
             var level = hasEconomy && economy.Level > 0 && culture != null ? economy.Level.ToString("N0", culture) : missing;
             _level.text = OverlayWidgets.Format(Ops(OpsContent.CompanyLevel), level);
             var xp = hasEconomy && culture != null ? economy.Xp.ToString("N0", culture) : missing;
@@ -764,6 +777,11 @@ namespace LogistiCore.UI
             _well = (RectTransform)wellImage.transform;
             _wellIcon = UiGlass.Icon(_well, "Icon", UiIcons.Company, UiMetrics.IconReward, MapHudPalette.Cyan, unit);
             _name = UiGlass.Label(_card, "CompanyName", UiType.PanelTitle, unit);
+            _founderPlate = UiGlass.Badge(_card, "FounderPlate", unit, out var founderFill);
+            Track(founderFill, UiMetrics.RadiusBadge);
+            _founderIcon = UiGlass.Icon(_founderPlate, "Icon", UiIcons.SpeedPremium, FounderIcon, MapHudPalette.Cyan, unit);
+            _founder = UiGlass.Label(_founderPlate, "Founder", UiType.BadgeStrong, unit);
+            _founderPlate.gameObject.SetActive(false);
             _demoPlate = UiGlass.Badge(_card, "DemoPlate", unit, out var demoFill);
             Track(demoFill, UiMetrics.RadiusBadge);
             _demo = UiGlass.Label(_demoPlate, "Demo", UiType.Badge, unit);
@@ -920,6 +938,8 @@ namespace LogistiCore.UI
             Size(_name, UiType.PanelTitle, unit);
             Size(_level, UiType.CardTitleStrong, unit);
             Size(_demo, UiType.Badge, unit);
+            Size(_founder, UiType.BadgeStrong, unit);
+            Icon(_founderIcon, FounderIcon, unit);
             Icon(_hqIcon, UiMetrics.IconNav, unit);
             Icon(_foundedIcon, UiMetrics.IconNav, unit);
             Size(_xp, UiType.Secondary, unit);
@@ -1046,17 +1066,44 @@ namespace LogistiCore.UI
             PlaceDemo();
         }
 
-        /// <summary>The "Demo" mark right after the company's name.</summary>
+        const float FounderIcon = 13f;
+
+        /// <summary>The Founder badge and the "Demo" mark right after the company's name.</summary>
         void PlaceDemo()
         {
             var m = _metrics;
-            if (_demoPlate == null || !_demoPlate.gameObject.activeSelf || m.CanvasScale < 0.0001f)
+            if (_demoPlate == null || m.CanvasScale < 0.0001f)
                 return;
             var id = m.Identity;
             var unit = m.Unit;
-            var width = _demo.preferredWidth / unit + 14f;
             const float nameX = 56f + 12f;
-            var x = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, id.width / m.Point - width);
+            var idW = id.width / m.Point;
+            var demo = _demoPlate.gameObject.activeSelf;
+            var width = demo ? _demo.preferredWidth / unit + 14f : 0f;
+            _name.fontSize = UiType.PanelTitle.FontSize(unit);
+            if (_founderPlate.gameObject.activeSelf)
+            {
+                const float textX = 5f + FounderIcon + 4f;
+                var badgeW = textX + _founder.preferredWidth / unit + 7f;
+                var right = idW - (demo ? width + 6f : 0f);
+                // A long name steps down until the badge fits beside it; the whole name always shows.
+                var room = right - badgeW - 8f - nameX;
+                var smallest = Mathf.RoundToInt(10f * unit);
+                while (_name.fontSize > smallest && _name.preferredWidth / unit > room)
+                    _name.fontSize--;
+                var badgeX = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, right - badgeW);
+                In(_founderPlate, m.Notice, id, badgeX, (24f - UiMetrics.BadgeHeight) * 0.5f, badgeW, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+                var plate = new Rect(0f, 0f, badgeW * m.Point, UiMetrics.BadgeHeight * m.Point);
+                In(_founderIcon.rectTransform, plate, plate, 5f, (UiMetrics.BadgeHeight - FounderIcon) * 0.5f, FounderIcon, FounderIcon, m.Point, m.CanvasScale);
+                In(_founder.rectTransform, plate, plate, textX, 0f, badgeW - textX, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+                if (demo)
+                    In(_demoPlate, m.Notice, id, badgeX + badgeW + 6f, (24f - UiMetrics.BadgeHeight) * 0.5f, width, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
+                return;
+            }
+
+            if (!demo)
+                return;
+            var x = Mathf.Min(nameX + _name.preferredWidth / unit + 8f, idW - width);
             In(_demoPlate, m.Notice, id, x, (24f - UiMetrics.BadgeHeight) * 0.5f, width, UiMetrics.BadgeHeight, m.Point, m.CanvasScale);
         }
 

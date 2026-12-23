@@ -2494,6 +2494,24 @@ MonoBehaviour:
     m_Localized: "Hedef tamamland\u0131"
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385589
+    m_Localized: "Tekrar ho\u015F geldin, Kurucu!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385590
+    m_Localized: "LogistiCore ba\u015Ftan yap\u0131ld\u0131, bu y\xFCzden herkes
+      s\u0131f\u0131rdan ba\u015Fl\u0131yor. \u0130lk oyuncular\u0131m\u0131zdan
+      oldu\u011Fun i\xE7in {0} ve Kurucu rozeti senin."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385591
+    m_Localized: "Ba\u015Fla"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385592
+    m_Localized: Kurucu
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using LogistiCore.Backend;
+using LogistiCore.UI;
 using UnityEngine;
 
 namespace LogistiCore.Map
@@ -158,6 +159,9 @@ namespace LogistiCore.Map
         static bool _inFlight;
         static bool _failed;
         static bool _finished;
+
+        /// <summary>initializeEconomy answered in this session: the company read before it could not name a founder.</summary>
+        static bool _economyMade;
         static int _generation;
         static int _version;
         static double _readRetryAt = double.NegativeInfinity;
@@ -194,6 +198,9 @@ namespace LogistiCore.Map
         /// </summary>
         public static bool Running => _inFlight && !NeedsPlayer;
 
+        /// <summary>The company is being read again to learn whether the player is a founder (<see cref="ReadFounder"/>).</summary>
+        public static bool FounderPending { get; private set; }
+
         /// <summary>The refresh after setup went out (once per signed-in session).</summary>
         internal static bool Finished => _finished;
 
@@ -214,6 +221,9 @@ namespace LogistiCore.Map
             _inFlight = false;
             _failed = false;
             _finished = false;
+            _economyMade = false;
+            FounderPending = false;
+            FounderWelcome.Clear();
             _readRetryAt = double.NegativeInfinity;
             Array.Clear(Keys, 0, Keys.Length);
             Read = DefaultRead;
@@ -261,6 +271,9 @@ namespace LogistiCore.Map
             _inFlight = false;
             _failed = false;
             _finished = false;
+            _economyMade = false;
+            FounderPending = false;
+            FounderWelcome.Clear();
             _readRetryAt = double.NegativeInfinity;
             Array.Clear(Keys, 0, Keys.Length);
             _version++;
@@ -410,6 +423,7 @@ namespace LogistiCore.Map
                     _facts.HasCompany = hasCompany;
                     _facts.EconomyReady = economyReady;
                     _companyName = name;
+                    FounderWelcome.Take(result);
                     return true;
                 case CompanySetupStep.ReadFleet:
                     if (!ClientSetupParser.TryReadyFlag(result, "starterFleetReady", out var fleetReady))
@@ -468,6 +482,7 @@ namespace LogistiCore.Map
                     break;
                 case CompanySetupStep.InitializeEconomy:
                     _facts.EconomyReady = true;
+                    _economyMade = true;
                     break;
                 case CompanySetupStep.ProvisionFleet:
                     _facts.FleetReady = true;
@@ -507,6 +522,33 @@ namespace LogistiCore.Map
             MapCompanyEconomyRead.RequestTrustedRefresh();
             MapFleetStateRead.RequestTrustedRefresh();
             MapFacilityWarehouseRead.RequestTrustedRefresh();
+            ReadFounder();
+        }
+
+        /// <summary>
+        /// The Founder reward is paid with the economy, after setup's own company read, so a company made now is read
+        /// once more. One read, never repeated here: when it fails, the next start's first read carries the founder.
+        /// </summary>
+        internal static void ReadFounder()
+        {
+            if (!_economyMade)
+                return;
+            _economyMade = false;
+            FounderPending = true;
+            var generation = _generation;
+            Read(ClientCallableCatalog.GetMyCompanyState, outcome =>
+            {
+                if (generation != _generation)
+                    return;
+                FounderPending = false;
+                if (outcome.Ok)
+                    FounderWelcome.Take(outcome.Envelope.Result);
+            });
+        }
+
+        internal static void MarkEconomyMadeForTests()
+        {
+            _economyMade = true;
         }
 
         static double DefaultClock()

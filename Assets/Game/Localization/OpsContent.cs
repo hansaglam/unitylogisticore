@@ -130,6 +130,10 @@ namespace LogistiCore.Localization
         public const string GoalXp = "ops.goal.xp";
         public const string GoalBuilding = "ops.goal.building";
         public const string GoalDone = "ops.goal.done";
+        public const string FounderTitle = "ops.founder.title";
+        public const string FounderBody = "ops.founder.body";
+        public const string FounderStart = "ops.founder.start";
+        public const string FounderBadge = "ops.founder.badge";
         public const string CompanyLeaderboardNotice = "ops.company.leaderboard_notice";
         public const string CompanyScoreTotal = "ops.company.score.total";
         public const string CompanyScoreWeekly = "ops.company.score.weekly";
@@ -1046,6 +1050,10 @@ namespace LogistiCore.Localization
             GoalXp,
             GoalBuilding,
             GoalDone,
+            FounderTitle,
+            FounderBody,
+            FounderStart,
+            FounderBadge,
             CompanyLeaderboardNotice,
             CompanyScoreTotal,
             CompanyScoreWeekly,
@@ -1595,6 +1603,10 @@ namespace LogistiCore.Localization
             new Line(GoalXp, "{0} / {1} XP", "{0} / {1} XP", "{0} / {1} XP"),
             new Line(GoalBuilding, "Under construction", "Yapımı sürüyor", "Im Bau"),
             new Line(GoalDone, "Goal reached", "Hedef tamamlandı", "Ziel erreicht"),
+            new Line(FounderTitle, "Welcome back, Founder!", "Tekrar hoş geldin, Kurucu!", "Willkommen zurück, Gründer!"),
+            new Line(FounderBody, "LogistiCore has been rebuilt, so everyone starts fresh. As one of our first players, you get {0} and the Founder badge.", "LogistiCore baştan yapıldı, bu yüzden herkes sıfırdan başlıyor. İlk oyuncularımızdan olduğun için {0} ve Kurucu rozeti senin.", "LogistiCore wurde neu gebaut, deshalb fangen alle von vorn an. Als Dank an unsere ersten Spieler bekommst du {0} und das Gründer-Abzeichen."),
+            new Line(FounderStart, "Start", "Başla", "Los geht's"),
+            new Line(FounderBadge, "Founder", "Kurucu", "Gründer"),
             new Line(CompanyLeaderboardNotice, "The weekly leaderboard returns with a new season in January.", "Haftalık sıralama yeni sezonla Ocak'ta dönüyor.", "Die Wochenrangliste kehrt im Januar mit einer neuen Saison zurück."),
             new Line(CompanyScoreTotal, "Company Score", "Şirket Puanı", "Firmenpunkte"),
             new Line(CompanyScoreWeekly, "This week", "Bu hafta", "Diese Woche"),

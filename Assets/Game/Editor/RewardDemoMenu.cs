@@ -29,6 +29,13 @@ namespace LogistiCore.EditorTools
                 overlay.Show(RewardMoments.DemoLevelUp());
         }
 
+        [MenuItem(Root + "Demo Founder Welcome (Play Mode)")]
+        static void DemoFounder()
+        {
+            FounderWelcome.BeginDemo();
+            FounderWelcomeCard.Open(ScreenRoot());
+        }
+
         [MenuItem(Root + "Show Game Guide (Play Mode)")]
         static void ShowGuide()
         {
@@ -47,6 +54,7 @@ namespace LogistiCore.EditorTools
 
         [MenuItem(Root + "Demo Reward Popup (Play Mode)", true)]
         [MenuItem(Root + "Demo Level-Up Screen (Play Mode)", true)]
+        [MenuItem(Root + "Demo Founder Welcome (Play Mode)", true)]
         [MenuItem(Root + "Show Game Guide (Play Mode)", true)]
         static bool InPlay()
         {
@@ -62,8 +70,14 @@ namespace LogistiCore.EditorTools
         /// <summary>The open screen's root: the parent of its bottom tab bar.</summary>
         static RectTransform ScreenRoot()
         {
-            var bar = Object.FindFirstObjectByType<AppTabBar>();
-            return bar != null ? bar.transform.parent as RectTransform : null;
+            // The shells are not saved with the scene (DontSave), so FindFirstObjectByType does not see them.
+            foreach (var bar in Resources.FindObjectsOfTypeAll<AppTabBar>())
+            {
+                if (bar.isActiveAndEnabled)
+                    return bar.transform.parent as RectTransform;
+            }
+
+            return null;
         }
     }
 }

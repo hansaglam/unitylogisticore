@@ -39,7 +39,10 @@ namespace LogistiCore.UI
         /// The welcome closed on a sign-in (guest, Apple or Google) whose session has not reached first setup yet:
         /// nothing else opens, at most <see cref="AppFirstRun.SignInHoldSeconds"/>.
         /// </summary>
-        WaitSignIn = 8
+        WaitSignIn = 8,
+
+        /// <summary>"Welcome back, Founder!" once, for a player of the first game (<see cref="FounderWelcomeCard"/>).</summary>
+        Founder = 9
     }
 
     /// <summary>What the welcome does with a sign-in's result (<see cref="AppFirstRun.AfterWelcomeSignIn"/>).</summary>
@@ -89,6 +92,12 @@ namespace LogistiCore.UI
         /// <summary>Seconds the first run has waited for the sign-in's session.</summary>
         public float SignInHeldSeconds;
 
+        /// <summary>The backend named a founder and this device has not shown the welcome (<see cref="FounderWelcome.Due"/>).</summary>
+        public bool FounderDue;
+
+        /// <summary>The company is being read again after its economy was made: it says whether the player is a founder.</summary>
+        public bool FounderPending;
+
         public bool HeadquartersDue;
         public bool HeadquartersLoading;
         public bool GuideDue;
@@ -99,7 +108,7 @@ namespace LogistiCore.UI
 
     /// <summary>
     /// The first run's order (owner, 21 Dec; the company name added 22 Dec): sign in or continue as a guest, then name
-    /// the company (only without one), then choose the headquarters, then the guide. Pure, so every combination is tested; <see cref="AppMoments"/> asks it once a frame on the world map and
+    /// the company (only without one), then a founder's welcome (once), then choose the headquarters, then the guide. Pure, so every combination is tested; <see cref="AppMoments"/> asks it once a frame on the world map and
     /// opens what it answers. The headquarters screen is due whenever the trusted city state has no headquarters, so
     /// a player from before v2.0 sees it once too, and it keeps coming back until the backend has one. A city read
     /// still on its way holds the guide (so the guide does not open under the headquarters screen) for at most
@@ -140,8 +149,10 @@ namespace LogistiCore.UI
             // company's economy, so never before setup is done), then the guide.
             if (facts.CompanyDue)
                 return FirstRunStep.Company;
-            if (facts.SetupPending && facts.SetupHeldSeconds < SetupHoldSeconds)
+            if ((facts.SetupPending || facts.FounderPending) && facts.SetupHeldSeconds < SetupHoldSeconds)
                 return FirstRunStep.WaitSetup;
+            if (facts.FounderDue)
+                return FirstRunStep.Founder;
             if (facts.HeadquartersDue && !facts.SetupPending)
                 return FirstRunStep.Headquarters;
             if (!facts.GuideDue)
@@ -191,7 +202,7 @@ namespace LogistiCore.UI
         /// <summary>A step that opens a first-run card: a selected city and its panel are cleared first.</summary>
         public static bool OpensCard(FirstRunStep step)
         {
-            return step == FirstRunStep.Welcome || step == FirstRunStep.Company
+            return step == FirstRunStep.Welcome || step == FirstRunStep.Company || step == FirstRunStep.Founder
                 || step == FirstRunStep.Headquarters || step == FirstRunStep.Guide;
         }
 

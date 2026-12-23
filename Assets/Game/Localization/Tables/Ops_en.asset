@@ -2490,6 +2490,23 @@ MonoBehaviour:
     m_Localized: Goal reached
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385589
+    m_Localized: Welcome back, Founder!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385590
+    m_Localized: LogistiCore has been rebuilt, so everyone starts fresh. As one of
+      our first players, you get {0} and the Founder badge.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385591
+    m_Localized: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385592
+    m_Localized: Founder
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

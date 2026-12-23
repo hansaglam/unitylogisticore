@@ -1027,11 +1027,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301515
-    m_Localized: "Vorbereitung: {0} Ladungen pro Stunde"
+    m_Localized: 'Vorbereitung: {0} Ladungen pro Stunde'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301516
-    m_Localized: "Beladung: {0} Ladungen pro Stunde"
+    m_Localized: 'Beladung: {0} Ladungen pro Stunde'
     m_Metadata:
       m_Items: []
   - m_Id: 1855768067301517
@@ -2489,6 +2489,23 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 17271911160385588
     m_Localized: Ziel erreicht
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385589
+    m_Localized: "Willkommen zur\xFCck, Gr\xFCnder!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385590
+    m_Localized: "LogistiCore wurde neu gebaut, deshalb fangen alle von vorn an.
+      Als Dank an unsere ersten Spieler bekommst du {0} und das Gr\xFCnder-Abzeichen."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385591
+    m_Localized: Los geht's
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385592
+    m_Localized: "Gr\xFCnder"
     m_Metadata:
       m_Items: []
   references:

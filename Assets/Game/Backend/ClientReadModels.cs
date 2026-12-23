@@ -26,7 +26,8 @@ namespace LogistiCore.Backend
             string bootstrapStatus,
             bool economyReady,
             ClientCompanyScore companyScore = default,
-            string foundedAt = "")
+            string foundedAt = "",
+            ClientFounder founder = default)
         {
             HasCompany = hasCompany;
             CompanyId = companyId ?? "";
@@ -35,6 +36,7 @@ namespace LogistiCore.Backend
             EconomyReady = economyReady;
             CompanyScore = companyScore;
             FoundedAt = foundedAt ?? "";
+            Founder = founder;
         }
 
         public bool HasCompany { get; }
@@ -52,11 +54,32 @@ namespace LogistiCore.Backend
         /// </summary>
         public string FoundedAt { get; }
 
+        /// <summary>getMyCompanyState <c>founder</c>; <c>Present</c> only for a player of the first game who got the reward.</summary>
+        public ClientFounder Founder { get; }
+
         /// <summary>The founding instant in UTC; false when <see cref="FoundedAt"/> is empty.</summary>
         public bool TryGetFoundedUtc(out System.DateTime utc)
         {
             return ClientReadParser.TryUtcInstant(FoundedAt, out utc);
         }
+    }
+
+    /// <summary>The Founder reward as the backend paid it (COMPANY_CONTRACT <c>founder</c>). Display only.</summary>
+    public readonly struct ClientFounder
+    {
+        public ClientFounder(string grantedAt, string amountMinor, string currency, int scale)
+        {
+            GrantedAt = grantedAt;
+            AmountMinor = amountMinor;
+            Currency = currency;
+            Scale = scale;
+        }
+
+        public bool Present => !string.IsNullOrEmpty(GrantedAt);
+        public string GrantedAt { get; }
+        public string AmountMinor { get; }
+        public string Currency { get; }
+        public int Scale { get; }
     }
 
     /// <summary>
@@ -839,7 +862,23 @@ namespace LogistiCore.Backend
             ClientValue.TryString(ClientValue.Get(map, "foundedAt"), out var founded);
             if (!TryUtcInstant(founded, out _))
                 founded = "";
-            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded);
+            TryFounder(ClientValue.Get(map, "founder"), out var founder);
+            parsed = new ClientCompanyState(true, companyId, name, bootstrap, ready, score, founded, founder);
+            return true;
+        }
+
+        /// <summary>COMPANY_CONTRACT <c>founder</c>: absent for everyone else; anything unreadable is no founder.</summary>
+        static bool TryFounder(object value, out ClientFounder founder)
+        {
+            founder = default;
+            if (!ClientValue.TryMap(value, out var map)
+                || !ClientValue.TryString(ClientValue.Get(map, "grantedAt"), out var grantedAt) || !TryUtcInstant(grantedAt, out _)
+                || !ClientValue.TryString(ClientValue.Get(map, "amountMinor"), out var amount)
+                || !long.TryParse(amount, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var minor) || minor <= 0
+                || !ClientValue.TryString(ClientValue.Get(map, "currency"), out var currency) || currency.Length == 0
+                || !ClientValue.TryInt(ClientValue.Get(map, "scale"), out var scale) || scale < 0)
+                return false;
+            founder = new ClientFounder(grantedAt, amount, currency, scale);
             return true;
         }
 

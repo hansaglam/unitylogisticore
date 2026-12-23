@@ -161,7 +161,7 @@ namespace LogistiCore.UI
                 _tutorial = ScreenRoot.GetComponentInChildren<AppTutorial>(true);
             // AnyOpen, not only this screen's own reference: no screen opens the welcome over an open guide.
             var overlayOpen = MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen
-                || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
+                || FounderWelcomeCard.AnyOpen || AppTutorial.AnyOpen || (_tutorial != null && _tutorial.IsOpen);
             var guideDue = !_guideChecked && AppTutorial.AutoOpenEnabled && !AppTutorial.HasSeen();
             var welcomeDue = !overlayOpen && WelcomeDue();
             if (MapCompanySetup.Step != CompanySetupStep.Idle)
@@ -178,6 +178,8 @@ namespace LogistiCore.UI
                 SetupHeldSeconds = _setupHeld,
                 SignInPending = SignInPending(AccountWelcome.AwaitingSession, MapCompanySetup.Step),
                 SignInHeldSeconds = _signInHeld,
+                FounderDue = FounderWelcome.Due,
+                FounderPending = MapCompanySetup.FounderPending,
                 HeadquartersDue = HeadquartersDue(city),
                 HeadquartersLoading = city.Status == MapCityStateStatus.Loading,
                 GuideDue = guideDue,
@@ -203,6 +205,9 @@ namespace LogistiCore.UI
                 case FirstRunStep.Welcome:
                     if (AccountSignInPanel.OpenWelcome(ScreenRoot) == null)
                         AccountWelcome.MarkSeen();
+                    break;
+                case FirstRunStep.Founder:
+                    FounderWelcomeCard.Open(ScreenRoot);
                     break;
                 case FirstRunStep.Headquarters:
                     MapHeadquartersPanel.Open(ScreenRoot);
@@ -274,7 +279,7 @@ namespace LogistiCore.UI
                 return;
             if (!NotificationPrompt.Due(AppNotifications.Available, AppNotifications.Asked, MapContractResultView.CollectedThisSession > 0))
                 return;
-            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || AppTutorial.AnyOpen
+            if (MapHeadquartersPanel.AnyOpen || AccountSignInPanel.AnyOpen || CompanyNamePanel.AnyOpen || FounderWelcomeCard.AnyOpen || AppTutorial.AnyOpen
                 || (_tutorial != null && _tutorial.IsOpen))
                 return;
             NotificationPromptDialog.Open(ScreenRoot);

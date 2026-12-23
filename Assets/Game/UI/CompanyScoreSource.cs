@@ -26,6 +26,7 @@ namespace LogistiCore.UI
         bool _failed;
         string _name = "";
         string _foundedAt = "";
+        ClientFounder _founder;
         ClientEconomyState _economy;
         bool _hasEconomy;
 
@@ -74,6 +75,13 @@ namespace LogistiCore.UI
         public bool TryGetFoundedUtc(out DateTime utc)
         {
             return ClientReadParser.TryUtcInstant(_foundedAt, out utc);
+        }
+
+        /// <summary>getMyCompanyState <c>founder</c>; false for everyone who did not get the reward.</summary>
+        public bool TryGetFounder(out ClientFounder founder)
+        {
+            founder = _founder;
+            return _founder.Present;
         }
 
         /// <summary>getMyEconomyState as read (level and XP); false while none was read or the economy is not ready.</summary>
@@ -164,6 +172,7 @@ namespace LogistiCore.UI
             _score = company.CompanyScore;
             _name = company.HasCompany ? company.Name ?? "" : "";
             _foundedAt = company.HasCompany ? company.FoundedAt : "";
+            _founder = company.Founder;
             _has = true;
             return true;
         }

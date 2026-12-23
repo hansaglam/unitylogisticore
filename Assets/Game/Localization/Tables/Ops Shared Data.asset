@@ -2487,6 +2487,22 @@ MonoBehaviour:
     m_Key: ops.goal.done
     m_Metadata:
       m_Items: []
+  - m_Id: 17271911160385589
+    m_Key: ops.founder.title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385590
+    m_Key: ops.founder.body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385591
+    m_Key: ops.founder.start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17271911160385592
+    m_Key: ops.founder.badge
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
