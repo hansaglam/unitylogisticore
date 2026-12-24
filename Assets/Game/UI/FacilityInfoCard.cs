@@ -13,7 +13,7 @@ namespace LogistiCore.UI
     /// <summary>
     /// The facility's info card: a tap on a ramp shows what it does now and the load of the truck on it, a tap on the
     /// building shows the staff, the saved earnings and the next upgrades with the level they need, and a tap on the place
-    /// of a ramp still to be built shows its price, time, level and what it adds. Everything on it is what the HUD's, the
+    /// of a ramp still to be built shows its price, time, level, what it adds and what the warehouse bonus becomes. Everything on it is what the HUD's, the
     /// build panel's and the staff screen's sources already hold; it reads nothing itself, computes nothing and wears the
     /// Demo mark whenever one of its lines is demo data.
     /// <para>
@@ -35,6 +35,7 @@ namespace LogistiCore.UI
         const float IconGapPoints = 8f;
         const float BadgePadPoints = 6f;
         const float RowsTopPoints = 2f;
+        const float ActionWidthPoints = 96f;
 
         FacilityHudLayout.Metrics _metrics;
         float _unit;
@@ -226,6 +227,7 @@ namespace LogistiCore.UI
                     hash.Add(option.PriceMinor);
                     hash.Add(option.Locked);
                     hash.Add(option.LimitReached);
+                    hash.Add(option.DepotBonus);
                 }
 
                 if (_build.TryGetConstruction(out var construction))
@@ -339,10 +341,23 @@ namespace LogistiCore.UI
                 return false;
             }
 
-            Row(OpsContent.FacilityInfoPrice, MapDeliveryResult.MoneyText(option.PriceMinor, option.Currency, option.Scale, culture));
-            Row(OpsContent.FacilityInfoTime, LocalizedFormatting.Duration(TimeSpan.FromMilliseconds(option.DurationMs), culture));
+            // Price and time share a line, so the card has room for the bonus on the smallest phone.
+            RowText(
+                MapDispatchCopy.Join(Lookup(OpsContent.FacilityInfoPrice), Lookup(OpsContent.FacilityInfoTime)),
+                MapDispatchCopy.Join(
+                    MapDeliveryResult.MoneyText(option.PriceMinor, option.Currency, option.Scale, culture),
+                    LocalizedFormatting.Duration(TimeSpan.FromMilliseconds(option.DurationMs), culture)));
             Row(OpsContent.FacilityInfoLevel, option.RequiredLevel.ToString("N0", culture));
             Row(OpsContent.FacilityInfoGain, Effects(option, culture));
+            // The same two numbers as on the build card: the backend's, none when it sends none.
+            var bonus = option.DepotBonus;
+            if (FacilityBuildPanel.ShowsBonus(bonus))
+            {
+                BonusRow(OpsContent.BuildDepotBonus, bonus.StandardFrom, bonus.StandardTo, culture);
+                BonusRow(OpsContent.BuildDepotBonusCold, bonus.ColdFrom, bonus.ColdTo, culture);
+                _note.text = Lookup(OpsContent.FacilityInfoBonusNote);
+            }
+
             if (option.Locked)
                 _status.text = FacilityBuildPanel.Format(Lookup(OpsContent.BuildLocked), option.RequiredLevel.ToString("N0", culture));
             _action.gameObject.SetActive(option.CanSelect);
@@ -443,11 +458,22 @@ namespace LogistiCore.UI
                     : 0;
         }
 
+        /// <summary>"Warehouse bonus … 15% → 17%"; no row when the structure leaves this bonus alone.</summary>
+        void BonusRow(string labelKey, int fromBps, int toBps, CultureInfo culture)
+        {
+            RowText(FacilityBuildPanel.Format(Lookup(labelKey), string.Empty).Trim(), FacilityBuildPanel.BonusChange(fromBps, toBps, culture));
+        }
+
         void Row(string labelKey, string value)
+        {
+            RowText(Lookup(labelKey), value);
+        }
+
+        void RowText(string label, string value)
         {
             if (_rows >= MaxRows || string.IsNullOrEmpty(value))
                 return;
-            _labels[_rows].text = Lookup(labelKey);
+            _labels[_rows].text = label;
             _values[_rows].text = value;
             _rows++;
         }
@@ -564,8 +590,14 @@ namespace LogistiCore.UI
             }
 
             var note = _note.text.Length > 0;
+            var action = _action.gameObject.activeSelf;
             _note.gameObject.SetActive(note);
-            if (note)
+            if (note && action)
+            {
+                // Beside the button, on up to two lines: the card stays low enough for a notched phone.
+                FacilityHud.Row(_note.rectTransform, pad, pad + (ActionWidthPoints + IconGapPoints) * u, y, touch);
+            }
+            else if (note)
             {
                 y += GapPoints * 0.5f * u;
                 FacilityHud.Row(_note.rectTransform, pad, pad, y, row);
@@ -577,14 +609,15 @@ namespace LogistiCore.UI
                 y += noteH;
             }
 
-            if (_action.gameObject.activeSelf)
+            _note.alignment = action ? TextAnchor.MiddleLeft : TextAnchor.UpperLeft;
+            if (action)
             {
+                var buttonW = note ? ActionWidthPoints * u : width - pad * 2f;
                 var button = (RectTransform)_action.transform;
-                button.anchorMin = new Vector2(0f, 1f);
-                button.anchorMax = new Vector2(1f, 1f);
+                button.anchorMin = button.anchorMax = new Vector2(1f, 1f);
                 button.pivot = new Vector2(0.5f, 0.5f);
-                button.sizeDelta = new Vector2(-pad * 2f, UiMetrics.SecondaryHeight * u);
-                button.anchoredPosition = new Vector2(0f, -(y + touch * 0.5f));
+                button.sizeDelta = new Vector2(buttonW, UiMetrics.SecondaryHeight * u);
+                button.anchoredPosition = new Vector2(-pad - buttonW * 0.5f, -(y + touch * 0.5f));
                 _action.GetComponent<UiButtonFace>().FitTouch();
                 FacilityBuildPanel.CentreIconLabel(_actionIcon, _actionLabel, u);
                 y += touch;

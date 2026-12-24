@@ -11,8 +11,8 @@ namespace LogistiCore.UI
     /// touch area, at least <see cref="TouchPoints"/> high and wide; the visible button inside it keeps
     /// the button kit's own height. The pieces stay small and at the bottom of the frame so the scene's
     /// middle and the ramp status at the top left stay visible:
-    /// the Build button (bottom right), the construction chip (bottom left), the structure tray and
-    /// the placement bar (bottom centre), and the cancel confirm (centred).
+    /// the Build button (bottom right), the construction chip (right above it: at the bottom left it lay over the gate
+    /// and the truck driving in), the structure tray and the placement bar (bottom centre), and the cancel confirm (centred).
     /// </summary>
     public static class FacilityBuildLayout
     {
@@ -26,6 +26,7 @@ namespace LogistiCore.UI
         public const float ChipHeightPoints = 52f;
         public const float ChipPadPoints = 4f;
         public const float ChipButtonWidthPoints = 100f;
+        public const float ChipGapPoints = 6f;
 
         /// <summary>One card per structure that can be built: the extra ramp and the cold room.</summary>
         public const int Columns = 2;
@@ -205,10 +206,10 @@ namespace LogistiCore.UI
             var entryH = Mathf.Min(Mathf.Max(EntryHeightPoints * point, touch), inner.height);
             var entry = new Rect(inner.xMax - entryW, inner.yMin, entryW, entryH);
 
-            // Construction chip, bottom left, beside the Build button.
-            var chipW = Mathf.Min(ChipWidthPoints * point, Mathf.Max(0f, inner.width - entryW - margin));
+            // Construction chip, bottom right, above the row of the Build button.
+            var chipW = Mathf.Min(ChipWidthPoints * point, inner.width);
             var chipH = Mathf.Min(ChipHeightPoints * point, inner.height);
-            var chip = new Rect(inner.xMin, inner.yMin, chipW, chipH);
+            var chip = new Rect(inner.xMax - chipW, Mathf.Min(entry.yMax + ChipGapPoints * point, inner.yMax - chipH), chipW, chipH);
             var chipPad = Mathf.Min(ChipPadPoints * point, chipH * 0.1f);
             var chipButtonW = Mathf.Min(ChipButtonWidthPoints * point, chipW * 0.4f);
             var chipButton = new Rect(chip.xMax - chipPad - chipButtonW, chip.y + chipPad, chipButtonW, chipH - chipPad * 2f);

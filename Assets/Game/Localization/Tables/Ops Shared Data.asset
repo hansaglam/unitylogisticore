@@ -2551,6 +2551,14 @@ MonoBehaviour:
     m_Key: ops.build.depot_bonus_cold
     m_Metadata:
       m_Items: []
+  - m_Id: 17957543167823872
+    m_Key: ops.facility.info.bonus_note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17957543192989696
+    m_Key: ops.build.depot_bonus_note
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -2560,6 +2560,15 @@ MonoBehaviour:
     m_Localized: "So\u011Fuk y\xFCk bonusu {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 17957543167823872
+    m_Localized: "Yaln\u0131z merkez \u015Fehrinden \xE7\u0131kan y\xFCklerde"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17957543192989696
+    m_Localized: "Bonus yaln\u0131z merkez \u015Fehrinden \xE7\u0131kan y\xFCklerde
+      ge\xE7erli."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

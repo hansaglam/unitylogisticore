@@ -139,6 +139,7 @@ namespace LogistiCore.UI
         RectTransform _tray;
         Text _trayTitle;
         Text _trayDemo;
+        Text _trayNote;
         Text _trayEmpty;
         Image _trayDemoPlate;
         Button _trayClose;
@@ -220,6 +221,8 @@ namespace LogistiCore.UI
 
         public string EntryText => TextOf(_entryLabel);
         public string TrayTitleText => TextOf(_trayTitle);
+        /// <summary>The line under the tray's title: which loads the bonus applies to; empty while no card shows a bonus.</summary>
+        public string TrayNoteText => _trayNote != null && _trayNote.gameObject.activeSelf ? _trayNote.text : string.Empty;
         public string DemoText => _trayDemo != null && _trayDemo.gameObject.activeSelf ? _trayDemo.text : string.Empty;
         public string ChipTitleText => TextOf(_chipTitle);
         public string ChipValueText => TextOf(_chipValue);
@@ -805,6 +808,7 @@ namespace LogistiCore.UI
             Show(_trayDemo.gameObject, demo && _trayDemo.text.Length > 0);
             Show(_trayDemoPlate.gameObject, demo && _trayDemo.text.Length > 0);
             LayoutTrayHeader();
+            WriteTrayNote();
             ClipLine(_trayTitle);
             ClipLine(_trayDemo);
             ClipLine(_cancelLabel);
@@ -866,11 +870,29 @@ namespace LogistiCore.UI
             return stateChanged;
         }
 
+        /// <summary>The note has its room only once the header is laid out with it; cut to an earlier width it would stay cut.</summary>
+        void WriteTrayNote()
+        {
+            _trayNote.text = Lookup(OpsContent.BuildDepotBonusNote);
+            if (_trayNote.gameObject.activeSelf)
+                ClipLine(_trayNote);
+        }
+
         void PresentCards(bool force)
         {
             var ready = _source != null && _source.IsReady;
             var count = ready ? Mathf.Min(_source.OptionCount, _cards.Length) : 0;
             Show(_trayEmpty.gameObject, count == 0);
+            var bonus = false;
+            for (var i = 0; i < count; i++)
+                bonus |= ShowsBonus(_source.GetOption(i).DepotBonus);
+            if (_trayNote.gameObject.activeSelf != bonus)
+            {
+                Show(_trayNote.gameObject, bonus);
+                LayoutTrayHeader();
+                WriteTrayNote();
+            }
+
             var changed = false;
             for (var i = 0; i < _cards.Length; i++)
             {
@@ -1200,9 +1222,20 @@ namespace LogistiCore.UI
         internal static string BonusText(string key, int fromBps, int toBps, CultureInfo culture)
         {
             var template = Lookup(key);
-            return fromBps == toBps || template.Length == 0
-                ? string.Empty
-                : Format(template, BonusPercent(fromBps, culture) + " → " + BonusPercent(toBps, culture));
+            var change = BonusChange(fromBps, toBps, culture);
+            return change.Length == 0 || template.Length == 0 ? string.Empty : Format(template, change);
+        }
+
+        /// <summary>Whether a structure changes the bonus at all, so its card has a bonus line.</summary>
+        internal static bool ShowsBonus(FacilityBuildDepotBonus bonus)
+        {
+            return bonus.HasValue && (bonus.StandardFrom != bonus.StandardTo || bonus.ColdFrom != bonus.ColdTo);
+        }
+
+        /// <summary>"15% → 17%"; empty when the structure leaves this bonus alone.</summary>
+        internal static string BonusChange(int fromBps, int toBps, CultureInfo culture)
+        {
+            return fromBps == toBps ? string.Empty : BonusPercent(fromBps, culture) + " → " + BonusPercent(toBps, culture);
         }
 
         /// <summary>A whole percent without decimals, anything finer with the two it needs: never rounded to another bonus.</summary>
@@ -1411,6 +1444,8 @@ namespace LogistiCore.UI
             OverlayWidgets.Stretch(_trayDemo.rectTransform);
             _trayEmpty = Line(_tray, "Empty", UiType.Secondary, u);
             _trayEmpty.alignment = TextAnchor.MiddleCenter;
+            _trayNote = Line(_tray, "BonusNote", UiType.Secondary, u);
+            _trayNote.gameObject.SetActive(false);
             _trayClose = UiButtons.Icon(_tray, "Close", UiIcons.Close, u);
             _trayClose.onClick.AddListener(() => CloseList());
             for (var i = 0; i < _cards.Length; i++)
@@ -1600,6 +1635,17 @@ namespace LogistiCore.UI
             var y = (header.y - m.Tray.y) / scale;
             var height = header.height / scale;
             var end = (m.TrayClose.xMin - m.Tray.x) / scale - UiMetrics.GapCards * u;
+            if (_trayNote.gameObject.activeSelf)
+            {
+                // Two lines in the same header: the title with its badge, then which loads the bonus is for.
+                var titleH = UiType.CardTitleStrong.LineHeight(u);
+                var noteH = UiType.Secondary.LineHeight(u);
+                y += Mathf.Max(0f, (height - titleH - noteH) * 0.5f);
+                Box(_trayNote.rectTransform, x, y, Mathf.Max(0f, end - x), noteH);
+                y += noteH;
+                height = titleH;
+            }
+
             var titleW = Mathf.Min(_trayTitle.preferredWidth + 1f, Mathf.Max(0f, end - x));
             Box(_trayTitle.rectTransform, x, y, titleW, height);
             var badgeX = x + titleW + UiMetrics.Edge * u;

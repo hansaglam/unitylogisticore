@@ -66,6 +66,7 @@ namespace LogistiCore.Localization
         public const string FacilityInfoTime = "ops.facility.info.time";
         public const string FacilityInfoLevel = "ops.facility.info.level";
         public const string FacilityInfoGain = "ops.facility.info.gain";
+        public const string FacilityInfoBonusNote = "ops.facility.info.bonus_note";
 
         public const string FleetDutyActive = "ops.fleet.duty.active";
         public const string FleetDutyOnDelivery = "ops.fleet.duty.on_delivery";
@@ -209,6 +210,7 @@ namespace LogistiCore.Localization
         public const string BuildEffectColdRoom = "ops.build.effect.cold_room";
         public const string BuildDepotBonus = "ops.build.depot_bonus";
         public const string BuildDepotBonusCold = "ops.build.depot_bonus_cold";
+        public const string BuildDepotBonusNote = "ops.build.depot_bonus_note";
         public const string BuildDemo = "ops.build.demo";
         public const string BuildDemoValue = "ops.build.demo_value";
         public const string BuildLocked = "ops.build.locked";
@@ -918,6 +920,7 @@ namespace LogistiCore.Localization
             BuildEffectColdRoom,
             BuildDepotBonus,
             BuildDepotBonusCold,
+            BuildDepotBonusNote,
             BuildDemo,
             BuildDemoValue,
             BuildLocked,
@@ -1001,6 +1004,7 @@ namespace LogistiCore.Localization
             FacilityInfoTime,
             FacilityInfoLevel,
             FacilityInfoGain,
+            FacilityInfoBonusNote,
             FleetDutyActive,
             FleetDutyOnDelivery,
             FleetDutyMaintenance,
@@ -1564,6 +1568,7 @@ namespace LogistiCore.Localization
             new Line(FacilityInfoTime, "Build time", "İnşaat süresi", "Bauzeit"),
             new Line(FacilityInfoLevel, "Company level needed", "Gereken şirket seviyesi", "Nötige Firmenstufe"),
             new Line(FacilityInfoGain, "Adds", "Kazandırır", "Bringt"),
+            new Line(FacilityInfoBonusNote, "Bonus only for loads leaving your HQ city", "Yalnız merkez şehrinden çıkan yüklerde", "Bonus nur für Fracht ab deinem Hauptsitz"),
             new Line(FleetDutyActive, "Active", "Aktif", "Aktiv"),
             new Line(FleetDutyOnDelivery, "On delivery", "Sevkiyatta", "Unterwegs"),
             new Line(FleetDutyMaintenance, "In maintenance", "Bakımda", "In Wartung"),
@@ -1706,6 +1711,7 @@ namespace LogistiCore.Localization
             new Line(BuildEffectColdRoom, "Cold room", "Soğuk oda", "Kühlraum"),
             new Line(BuildDepotBonus, "Warehouse bonus {0}", "Depo bonusu {0}", "Lagerbonus {0}"),
             new Line(BuildDepotBonusCold, "Cold cargo bonus {0}", "Soğuk yük bonusu {0}", "Kühlfracht-Bonus {0}"),
+            new Line(BuildDepotBonusNote, "The bonus applies only to loads leaving your headquarters city.", "Bonus yalnız merkez şehrinden çıkan yüklerde geçerli.", "Der Bonus gilt nur für Fracht aus der Stadt deines Hauptsitzes."),
             new Line(BuildDemo, "Demo · sample values", "Demo · örnek değerler", "Demo · Beispielwerte"),
             new Line(BuildDemoValue, "Demo value", "Demo değer", "Demowert"),
             new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),

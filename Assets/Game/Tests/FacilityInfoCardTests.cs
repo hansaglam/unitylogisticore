@@ -194,13 +194,27 @@ namespace LogistiCore.Tests
                     {
                         var source = new Source { LongCargo = true };
                         var shell = Shell(screen, ramps, source);
-                        shell.InfoCard.Close();
-                        for (var slot = 0; slot <= FacilityV3Layout.MaxRamps; slot++)
+                        var build = shell.BuildPanel.BindDemo();
+                        // Then once more with a construction running: its chip stands at the same side as the buttons.
+                        for (var site = 0; site < 2; site++)
                         {
-                            var what = locale + ", " + ramps + " ramps at " + screen + ", " + (slot == 0 ? "building" : "slot " + slot);
-                            var tap = slot == 0 ? At(_camera, Roof, screen) : At(_camera, FacilityPicker.BayMiddle(FacilityPlotLayout.Default, slot), screen);
-                            shell.OnSceneTap(tap);
-                            AssertCard(shell, what);
+                            shell.InfoCard.Close();
+                            if (site == 1)
+                            {
+                                build.BeginPlacement(FacilityBuildTypes.ExtraRamp);
+                                build.Place(_ => { });
+                                build.EndPlacement();
+                                shell.BuildPanel.Tick(1f);
+                                Assert.IsTrue(shell.BuildPanel.ChipVisible);
+                            }
+
+                            for (var slot = 0; slot <= FacilityV3Layout.MaxRamps; slot++)
+                            {
+                                var what = locale + ", " + ramps + " ramps at " + screen + ", " + (slot == 0 ? "building" : "slot " + slot) + (site == 1 ? ", under construction" : "");
+                                var tap = slot == 0 ? At(_camera, Roof, screen) : At(_camera, FacilityPicker.BayMiddle(FacilityPlotLayout.Default, slot), screen);
+                                shell.OnSceneTap(tap);
+                                AssertCard(shell, what);
+                            }
                         }
                     }
                 }
@@ -232,6 +246,8 @@ namespace LogistiCore.Tests
                 StringAssert.DoesNotContain("…", text.text, what + ": cut text");
                 if (text.horizontalOverflow == HorizontalWrapMode.Overflow && text.text.Length > 0)
                     Assert.LessOrEqual(text.preferredWidth, text.rectTransform.rect.width + 1.5f, what + ": '" + text.text + "' is wider than its room");
+                if (text.horizontalOverflow == HorizontalWrapMode.Wrap && text.text.Length > 0)
+                    Assert.LessOrEqual(text.preferredHeight, text.rectTransform.rect.height + 1.5f, what + ": '" + text.text + "' is taller than its room");
             }
 
             Assert.GreaterOrEqual(TouchSize(card.CloseButton) + 0.5f, UiMetrics.MinTouch * shell.Hud.Metrics.Point, what + ": the close button's touch area");
@@ -290,9 +306,16 @@ namespace LogistiCore.Tests
             var build = shell.BuildPanel.Demo;
             shell.OnSceneTap(At(_camera, FacilityPicker.BayMiddle(FacilityPlotLayout.Default, 3), screen));
             Assert.AreEqual("Rampa yeri 3", card.TitleText);
-            Assert.AreEqual("15.500 LGC", card.RowValue(0));
-            Assert.AreEqual("3", card.RowValue(2));
-            Assert.AreEqual("+1 rampa · +1 bekleme yeri", card.RowValue(3));
+            Assert.AreEqual("Fiyat · İnşaat süresi", card.RowLabel(0));
+            Assert.AreEqual("15.500 LGC · 3dk", card.RowValue(0));
+            Assert.AreEqual("3", card.RowValue(1));
+            Assert.AreEqual("+1 rampa · +1 bekleme yeri", card.RowValue(2));
+            // The same two bonuses as the build card, from the same field, and which loads they are for.
+            Assert.AreEqual("Depo bonusu", card.RowLabel(3));
+            Assert.AreEqual("%15 → %17", card.RowValue(3));
+            Assert.AreEqual("Soğuk yük bonusu", card.RowLabel(4));
+            Assert.AreEqual("%5 → %7", card.RowValue(4));
+            Assert.AreEqual("Yalnız merkez şehrinden çıkan yüklerde", card.NoteText);
             Assert.IsTrue(card.DemoShown, "the demo's prices say so");
             Assert.IsNotNull(card.ActionButton);
 
@@ -380,6 +403,36 @@ namespace LogistiCore.Tests
             Assert.IsFalse(card.IsOpen, "a panel has the screen");
             shell.OnSceneTap(ramp);
             Assert.IsFalse(card.IsOpen, "taps under a panel do nothing");
+        }
+
+        // ----- The construction chip -----
+
+        /// <summary>The owner saw the chip lie over the gate and the truck driving in: it keeps clear of the whole way to the ramps.</summary>
+        [Test]
+        public void TheConstructionChip_LeavesTheGateAndTheTrucksWayToTheRampsClear()
+        {
+            foreach (var screen in Screens)
+            {
+                for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps++)
+                {
+                    var camera = Opening(screen, ramps);
+                    var chip = FacilityBuildLayout.Evaluate(screen.x, screen.y, Safe(screen)).Chip;
+                    for (var bay = 0; bay < ramps; bay++)
+                    {
+                        var move = _routes.GateToBay(bay);
+                        for (var t = 0f; t <= move.Duration; t += 0.5f)
+                        {
+                            _routes.Pose(move, t, out var position, out var heading, out _);
+                            FacilityYardBox.Truck(_routes.ToYard(position), new Vector2(heading.x, -heading.z)).Corners(out var a, out var b, out var c, out var d);
+                            foreach (var corner in new[] { a, b, c, d })
+                            {
+                                for (var height = 0f; height <= FacilityCameraFraming.TruckHeight; height += FacilityCameraFraming.TruckHeight)
+                                    Assert.IsFalse(chip.Contains(At(camera, _routes.ToWorld(corner, height), screen)), "chip over the truck to ramp " + (bay + 1) + " after " + t + " s, " + ramps + " ramps at " + screen);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         // ----- The construction label -----

@@ -2555,6 +2555,14 @@ MonoBehaviour:
     m_Localized: Cold cargo bonus {0}
     m_Metadata:
       m_Items: []
+  - m_Id: 17957543167823872
+    m_Localized: Bonus only for loads leaving your HQ city
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17957543192989696
+    m_Localized: The bonus applies only to loads leaving your headquarters city.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

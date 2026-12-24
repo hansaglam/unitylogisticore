@@ -628,6 +628,7 @@ namespace LogistiCore.Tests
                     Assert.AreEqual(expected[l][i], shown[i].Replace('\u00A0', ' ').Replace('\u202F', ' '), Locales[l]);
                 StringAssert.DoesNotContain("…", panel.CardEffect(0, 0), Locales[l]);
                 Assert.AreEqual(string.Empty, panel.CardEffect(1, 2), Locales[l]);
+                Assert.AreEqual(Copy(OpsContent.BuildDepotBonusNote, l), panel.TrayNoteText, "whole, " + Locales[l]);
             }
         }
 

@@ -2556,6 +2556,14 @@ MonoBehaviour:
     m_Localized: "K\xFChlfracht-Bonus {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 17957543167823872
+    m_Localized: "Bonus nur f\xFCr Fracht ab deinem Hauptsitz"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17957543192989696
+    m_Localized: "Der Bonus gilt nur f\xFCr Fracht aus der Stadt deines Hauptsitzes."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
