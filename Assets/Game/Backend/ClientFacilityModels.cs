@@ -335,6 +335,29 @@ namespace LogistiCore.Backend
     }
 
     /// <summary>
+    /// What one structure does to the depot bonus (FACILITY_CONTRACT §0.7 depotBonus), in basis points: for a normal load
+    /// and for a cold one, without and with it. The backend computes it with the settlement's own rule; the client only
+    /// shows it. Empty when the backend states none (an older server, or the limit is reached).
+    /// </summary>
+    public readonly struct ClientFacilityDepotBonus
+    {
+        public ClientFacilityDepotBonus(int standardFromBps, int standardToBps, int coldFromBps, int coldToBps)
+        {
+            HasValue = true;
+            StandardFromBps = standardFromBps;
+            StandardToBps = standardToBps;
+            ColdFromBps = coldFromBps;
+            ColdToBps = coldToBps;
+        }
+
+        public bool HasValue { get; }
+        public int StandardFromBps { get; }
+        public int StandardToBps { get; }
+        public int ColdFromBps { get; }
+        public int ColdToBps { get; }
+    }
+
+    /// <summary>
     /// The next tier of one structure type. Prices, durations, level locks and the slot are the server's; the client
     /// only shows them. When <see cref="LimitReached"/> is true there is no next tier and the tier fields are empty.
     /// </summary>
@@ -349,7 +372,8 @@ namespace LogistiCore.Backend
             int requiredLevel,
             bool locked,
             bool limitReached,
-            ClientFacilityEffects effects)
+            ClientFacilityEffects effects,
+            ClientFacilityDepotBonus depotBonus = default)
         {
             StructureType = structureType ?? "";
             NextOrdinal = nextOrdinal;
@@ -360,6 +384,7 @@ namespace LogistiCore.Backend
             Locked = locked;
             LimitReached = limitReached;
             Effects = effects;
+            DepotBonus = depotBonus;
         }
 
         public string StructureType { get; }
@@ -374,6 +399,7 @@ namespace LogistiCore.Backend
         public bool Locked { get; }
         public bool LimitReached { get; }
         public ClientFacilityEffects Effects { get; }
+        public ClientFacilityDepotBonus DepotBonus { get; }
         public bool HasNext => !LimitReached && NextOrdinal > 0;
     }
 

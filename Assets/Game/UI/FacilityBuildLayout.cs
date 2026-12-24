@@ -31,7 +31,7 @@ namespace LogistiCore.UI
         public const int Columns = 2;
         public const float TrayPadPoints = 8f;
         public const float TrayHeaderPoints = 44f;
-        public const float TrayCardHeightPoints = 110f;
+        public const float TrayCardHeightPoints = 126f;
         public const float TrayGapPoints = 6f;
         public const float TrayCardMaxWidthPoints = 224f;
 

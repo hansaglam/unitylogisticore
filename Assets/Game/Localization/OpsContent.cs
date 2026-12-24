@@ -207,6 +207,8 @@ namespace LogistiCore.Localization
         public const string BuildEffectStorageUnits = "ops.build.effect.storage_units";
         public const string BuildEffectFeePerLoadBonus = "ops.build.effect.fee_per_load_bonus";
         public const string BuildEffectColdRoom = "ops.build.effect.cold_room";
+        public const string BuildDepotBonus = "ops.build.depot_bonus";
+        public const string BuildDepotBonusCold = "ops.build.depot_bonus_cold";
         public const string BuildDemo = "ops.build.demo";
         public const string BuildDemoValue = "ops.build.demo_value";
         public const string BuildLocked = "ops.build.locked";
@@ -914,6 +916,8 @@ namespace LogistiCore.Localization
             BuildEffectStorageUnits,
             BuildEffectFeePerLoadBonus,
             BuildEffectColdRoom,
+            BuildDepotBonus,
+            BuildDepotBonusCold,
             BuildDemo,
             BuildDemoValue,
             BuildLocked,
@@ -1700,6 +1704,8 @@ namespace LogistiCore.Localization
             new Line(BuildEffectStorageUnits, "Storage +{0} units", "Depolama +{0} birim", "Lager +{0} Einheiten"),
             new Line(BuildEffectFeePerLoadBonus, "Fee per load +{0}", "Yükleme ücreti +{0}", "Ladegebühr +{0}"),
             new Line(BuildEffectColdRoom, "Cold room", "Soğuk oda", "Kühlraum"),
+            new Line(BuildDepotBonus, "Warehouse bonus {0}", "Depo bonusu {0}", "Lagerbonus {0}"),
+            new Line(BuildDepotBonusCold, "Cold cargo bonus {0}", "Soğuk yük bonusu {0}", "Kühlfracht-Bonus {0}"),
             new Line(BuildDemo, "Demo · sample values", "Demo · örnek değerler", "Demo · Beispielwerte"),
             new Line(BuildDemoValue, "Demo value", "Demo değer", "Demowert"),
             new Line(BuildLocked, "Requires level {0}", "Seviye {0} gerekli", "Erfordert Stufe {0}"),

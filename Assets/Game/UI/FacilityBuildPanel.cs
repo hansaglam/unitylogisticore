@@ -74,6 +74,7 @@ namespace LogistiCore.UI
             public Text Time;
             public Text Effect0;
             public Text Effect1;
+            public Text Effect2;
             public Image LockIcon;
             public Text Status;
             public bool Has;
@@ -295,7 +296,7 @@ namespace LogistiCore.UI
         public string CardFootprint(int index) => CardText(index, c => c.Footprint);
         public string CardPrice(int index) => CardText(index, c => c.Price);
         public string CardTime(int index) => CardText(index, c => c.Time);
-        public string CardEffect(int index, int line) => CardText(index, c => line == 0 ? c.Effect0 : c.Effect1);
+        public string CardEffect(int index, int line) => CardText(index, c => line == 0 ? c.Effect0 : line == 1 ? c.Effect1 : c.Effect2);
         public string CardStatus(int index) => CardText(index, c => c.Status);
 
         public bool CardLockShown(int index)
@@ -922,8 +923,24 @@ namespace LogistiCore.UI
             }
 
             var effects = option.Effects;
-            card.Effect0.text = effects != null && effects.Length > 0 ? EffectText(effects[0], option, culture) : string.Empty;
-            card.Effect1.text = effects != null && effects.Length > 1 ? EffectText(effects[1], option, culture) : string.Empty;
+            var first = effects != null && effects.Length > 0 ? EffectText(effects[0], option, culture) : string.Empty;
+            var second = effects != null && effects.Length > 1 ? EffectText(effects[1], option, culture) : string.Empty;
+            var bonus = option.DepotBonus;
+            var standard = bonus.HasValue ? BonusText(OpsContent.BuildDepotBonus, bonus.StandardFrom, bonus.StandardTo, culture) : string.Empty;
+            var cold = bonus.HasValue ? BonusText(OpsContent.BuildDepotBonusCold, bonus.ColdFrom, bonus.ColdTo, culture) : string.Empty;
+            if (standard.Length + cold.Length > 0)
+            {
+                // What it adds on one line, then what the depot bonus becomes; a bonus it leaves alone has no line.
+                card.Effect0.text = second.Length == 0 ? first : first + " · " + second;
+                card.Effect1.text = standard.Length > 0 ? standard : cold;
+                card.Effect2.text = standard.Length > 0 ? cold : string.Empty;
+            }
+            else
+            {
+                card.Effect0.text = first;
+                card.Effect1.text = second;
+                card.Effect2.text = string.Empty;
+            }
 
             if (option.LimitReached)
             {
@@ -955,6 +972,7 @@ namespace LogistiCore.UI
             ClipLine(card.Name);
             ClipLine(card.Effect0);
             ClipLine(card.Effect1);
+            ClipLine(card.Effect2);
             ClipLine(card.Status);
         }
 
@@ -1178,6 +1196,21 @@ namespace LogistiCore.UI
             return n + 1;
         }
 
+        /// <summary>"Depot bonus 15% → 17%", both as the backend states them; empty when the structure leaves it alone.</summary>
+        internal static string BonusText(string key, int fromBps, int toBps, CultureInfo culture)
+        {
+            var template = Lookup(key);
+            return fromBps == toBps || template.Length == 0
+                ? string.Empty
+                : Format(template, BonusPercent(fromBps, culture) + " → " + BonusPercent(toBps, culture));
+        }
+
+        /// <summary>A whole percent without decimals, anything finer with the two it needs: never rounded to another bonus.</summary>
+        static string BonusPercent(int bps, CultureInfo culture)
+        {
+            return LocalizedFormatting.Percent(bps / 10000.0, culture, bps % 100 == 0 ? 0 : 2);
+        }
+
         internal static string EffectText(FacilityBuildEffect effect, FacilityBuildOption option, CultureInfo culture)
         {
             var template = Lookup(FacilityBuildTypes.EffectKey(effect.Id));
@@ -1242,6 +1275,7 @@ namespace LogistiCore.UI
                 || a.Height != b.Height
                 || a.Locked != b.Locked
                 || a.LimitReached != b.LimitReached
+                || !a.DepotBonus.Equals(b.DepotBonus)
                 || !string.Equals(a.StructureType, b.StructureType, StringComparison.Ordinal)
                 || !string.Equals(a.PriceMinor, b.PriceMinor, StringComparison.Ordinal)
                 || !string.Equals(a.Currency, b.Currency, StringComparison.Ordinal))
@@ -1454,6 +1488,7 @@ namespace LogistiCore.UI
             card.Time.alignment = TextAnchor.MiddleRight;
             card.Effect0 = Line(card.Rect, "Effect0", UiType.Secondary, unit);
             card.Effect1 = Line(card.Rect, "Effect1", UiType.Secondary, unit);
+            card.Effect2 = Line(card.Rect, "Effect2", UiType.Secondary, unit);
             card.LockIcon = UiGlass.Icon(card.Rect, "Lock", UiIcons.Lock, UiMetrics.IconInline, MapHudPalette.InkMuted, unit);
             card.LockIcon.enabled = card.LockIcon.sprite != null;
             card.Status = Line(card.Rect, "Status", UiType.Label, unit);
@@ -1590,7 +1625,7 @@ namespace LogistiCore.UI
             iconRect.sizeDelta = new Vector2(icon, icon);
             iconRect.anchoredPosition = new Vector2(pad, -pad);
 
-            // Name with the footprint; price with the build time; two effects; lock, limit or demo state.
+            // Name with the footprint; price with the build time; effects and depot bonus; lock, limit or demo state.
             Row(card.Name.rectTransform, pad + icon + UiMetrics.GapCards * u, pad + foot, pad, head);
             Row(card.Footprint.rectTransform, pad, pad, pad, head);
             var top = pad + head + CardGapPoints * u;
@@ -1600,6 +1635,7 @@ namespace LogistiCore.UI
             Row(card.Time.rectTransform, pad, pad, top, price);
             Row(card.Effect0.rectTransform, pad, pad, top + price, line);
             Row(card.Effect1.rectTransform, pad, pad, top + price + line, line);
+            Row(card.Effect2.rectTransform, pad, pad, top + price + line * 2f, line);
             LayoutCardStatus(card);
         }
 
@@ -1612,7 +1648,7 @@ namespace LogistiCore.UI
             var u = _unit;
             var pad = CardPadPoints * u;
             var line = UiType.Label.LineHeight(u);
-            var top = pad + CardHeadPoints * u + CardGapPoints * u + UiType.Balance.LineHeight(u) + UiType.Secondary.LineHeight(u) * 2f + CardGapPoints * u;
+            var top = pad + CardHeadPoints * u + CardGapPoints * u + UiType.Balance.LineHeight(u) + UiType.Secondary.LineHeight(u) * 3f + CardGapPoints * u;
             var lockSize = UiMetrics.IconInline * u;
             var lockRect = card.LockIcon.rectTransform;
             lockRect.anchorMin = new Vector2(0f, 1f);

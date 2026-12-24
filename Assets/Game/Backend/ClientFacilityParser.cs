@@ -470,7 +470,8 @@ namespace LogistiCore.Backend
                     || !TryStructureType(row, "structureType", out var type)
                     || !TryBool(row, "locked", out var locked)
                     || !TryBool(row, "limitReached", out var limitReached)
-                    || !TryEffects(row, out var effects))
+                    || !TryEffects(row, out var effects)
+                    || !TryDepotBonus(row, limitReached, out var depotBonus))
                     return false;
 
                 for (var j = 0; j < i; j++)
@@ -503,11 +504,36 @@ namespace LogistiCore.Backend
                 }
 
                 parsed[i] = new ClientFacilityNextBuild(
-                    type, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects);
+                    type, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects, depotBonus);
             }
 
             rows = parsed;
             return true;
+        }
+
+        /// <summary>depotBonus: absent or null reads as none (an older server); a broken one rejects the state like any other field.</summary>
+        static bool TryDepotBonus(IDictionary row, bool limitReached, out ClientFacilityDepotBonus bonus)
+        {
+            bonus = default;
+            var value = ClientValue.Get(row, "depotBonus");
+            if (value == null)
+                return true;
+            if (limitReached
+                || !ClientValue.TryMap(value, out var map)
+                || !TryBonusChange(map, "standard", out var from, out var to)
+                || !TryBonusChange(map, "coldChain", out var coldFrom, out var coldTo))
+                return false;
+            bonus = new ClientFacilityDepotBonus(from, to, coldFrom, coldTo);
+            return true;
+        }
+
+        static bool TryBonusChange(IDictionary map, string key, out int from, out int to)
+        {
+            from = 0;
+            to = 0;
+            return ClientValue.TryMap(ClientValue.Get(map, key), out var row)
+                && TryInt(row, "fromBps", 0, 10000, out from)
+                && TryInt(row, "toBps", from, 10000, out to);
         }
 
         static bool TryEffects(IDictionary row, out ClientFacilityEffects effects)

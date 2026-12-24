@@ -103,6 +103,9 @@ test('facility v3.1, offline earnings and staff on the emulators', { timeout: 30
       assert.deepEqual(view.closedZones.map(z => z.zoneId), ['entry_lane', 'exit_lane', 'waiting_yard', 'dock_apron']);
       assert.deepEqual(view.dockSlots.map(d => d.wing?.x ?? null), [null, null, 29, 33, 37]);
       assert.deepEqual(view.nextBuilds.map(b => [b.structureType, b.durationMs]), [['extra_ramp', 900000], ['cold_room', 1200000]]);
+      assert.deepEqual(view.nextBuilds.map(b => b.depotBonus), [
+        { standard: { fromBps: 1700, toBps: 1900 }, coldChain: { fromBps: 700, toBps: 900 } },
+        { standard: { fromBps: 1700, toBps: 1700 }, coldChain: { fromBps: 700, toBps: 1700 } }]);
       assert.deepEqual(view.dockSlots.map(d => d.state), ['fixed', 'fixed', 'under_construction', 'empty', 'empty']);
       assert.deepEqual(view.capacity, { loadingDocks: 2, queueSlots: 2, coldRoom: false });
     });

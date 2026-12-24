@@ -2,6 +2,7 @@ import { DocumentData, Timestamp } from "firebase-admin/firestore";
 import { CommandError } from "./commands";
 import { configHash, EconomyConfig, exact, invalid, safe, versionId } from "./economyModel";
 import { digest } from "./logisticsModel";
+import { depotBonusChange } from "./warehouseBonus";
 
 /** FACILITY_CONTRACT §0 (v3.1 layout) pure model: catalog, fixed slot geometry, state schema and build rules.
  * No Firestore, clock or randomness. Callers pass trusted server time in milliseconds.
@@ -290,10 +291,13 @@ export function nextBuilds(catalog: FacilityCatalog, structures: Pick<Structure,
   return catalog.structures.map(def => {
     const count = structures.filter(s => s.type === def.type).length;
     const tier = def.tiers[count];
+    // Every placed structure counted as claimed, without and with the next one: the difference is this build's own.
+    const owned = structures.map(s => ({ type: s.type, xpClaimed: true }));
+    const depotBonus = tier ? depotBonusChange(facilityCapacity(catalog, owned), facilityCapacity(catalog, [...owned, { type: def.type, xpClaimed: true }])) : null;
     const effects = Object.fromEntries(EFFECT_KEYS.filter(k => def.effects[k] !== 0).map(k => [k, def.effects[k]]));
     return { structureType: def.type, nextOrdinal: tier ? count + 1 : null, slot: tier ? structureSlot(catalog, def.type, count + 1).slot : null,
       price: tier ? String(tier.price) : null, durationMs: tier?.durationMs ?? null, requiredLevel: tier?.requiredLevel ?? null,
-      locked: tier ? tier.requiredLevel > level : false, limitReached: !tier, effects };
+      locked: tier ? tier.requiredLevel > level : false, limitReached: !tier, effects, depotBonus };
   });
 }
 

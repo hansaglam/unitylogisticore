@@ -277,7 +277,14 @@ namespace LogistiCore.Facility
                 build.Locked,
                 build.LimitReached,
                 ToEffects(build.Effects),
-                build.Slot);
+                build.Slot,
+                build.DepotBonus.HasValue
+                    ? new LogistiCore.UI.FacilityBuildDepotBonus(
+                        build.DepotBonus.StandardFromBps,
+                        build.DepotBonus.StandardToBps,
+                        build.DepotBonus.ColdFromBps,
+                        build.DepotBonus.ColdToBps)
+                    : default);
         }
 
         /// <summary>The effects the backend lists (non-zero), in the contract's key order.</summary>

@@ -394,10 +394,14 @@ namespace LogistiCore.Facility
             {
                 return Map(
                     "structureType", type, "nextOrdinal", null, "slot", null, "price", null, "durationMs", null,
-                    "requiredLevel", null, "locked", false, "limitReached", true, "effects", effects);
+                    "requiredLevel", null, "locked", false, "limitReached", true, "effects", effects, "depotBonus", null);
             }
 
             var tier = tiers[count];
+            var bonus = LogistiCore.UI.FacilityDemoBuildSource.DemoBonus(
+                Count(ClientFacilityVocabulary.ExtraRamp),
+                Count(ClientFacilityVocabulary.ColdRoom) > 0,
+                type == ClientFacilityVocabulary.ColdRoom);
             var slot = type == ClientFacilityVocabulary.ExtraRamp ? (object)(long)(FacilityV3Layout.FixedRamps + count + 1) : null;
             return Map(
                 "structureType", type,
@@ -408,7 +412,10 @@ namespace LogistiCore.Facility
                 "requiredLevel", (long)tier.RequiredLevel,
                 "locked", tier.RequiredLevel > _level,
                 "limitReached", false,
-                "effects", effects);
+                "effects", effects,
+                "depotBonus", Map(
+                    "standard", Map("fromBps", (long)bonus.StandardFrom, "toBps", (long)bonus.StandardTo),
+                    "coldChain", Map("fromBps", (long)bonus.ColdFrom, "toBps", (long)bonus.ColdTo)));
         }
 
         static Dictionary<string, object> DockSlotMap(int slot, string state)

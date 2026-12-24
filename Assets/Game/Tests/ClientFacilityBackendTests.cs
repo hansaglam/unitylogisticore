@@ -130,6 +130,52 @@ namespace LogistiCore.Tests
             Assert.IsFalse(Parses(withSlot), "the cold room never has a dock slot");
         }
 
+        static Dictionary<string, object> Bonus(object from, object to, object coldFrom, object coldTo)
+        {
+            return F.Map(
+                "standard", F.Map("fromBps", from, "toBps", to),
+                "coldChain", F.Map("fromBps", coldFrom, "toBps", coldTo));
+        }
+
+        [Test]
+        public void DepotBonus_IsReadAsStated_AndNoneWhenTheServerHasNone()
+        {
+            var result = F.ReadyState();
+            NextBuildAt(result, 0)["depotBonus"] = Bonus(1500L, 1700L, 500L, 700L);
+            NextBuildAt(result, 1)["depotBonus"] = null;
+            Assert.IsTrue(ClientFacilityParser.TryParseState(result, F.ServerTime, out var state));
+            Assert.IsTrue(state.TryGetNextBuild("extra_ramp", out var ramp));
+            Assert.IsTrue(ramp.DepotBonus.HasValue);
+            Assert.AreEqual(1500, ramp.DepotBonus.StandardFromBps);
+            Assert.AreEqual(1700, ramp.DepotBonus.StandardToBps);
+            Assert.AreEqual(500, ramp.DepotBonus.ColdFromBps);
+            Assert.AreEqual(700, ramp.DepotBonus.ColdToBps);
+            Assert.IsTrue(state.TryGetNextBuild("cold_room", out var cold));
+            Assert.IsFalse(cold.DepotBonus.HasValue);
+            Assert.IsTrue(ClientFacilityParser.TryParseState(F.ReadyState(), F.ServerTime, out var older), "an older server states none");
+            Assert.IsTrue(older.TryGetNextBuild("extra_ramp", out var plain));
+            Assert.IsFalse(plain.DepotBonus.HasValue);
+        }
+
+        [Test]
+        public void DemoServer_StatesADepotBonusForEveryNextBuild()
+        {
+            for (var ramps = 0; ramps <= 3; ramps++)
+            {
+                foreach (var room in new[] { false, true })
+                {
+                    var ramp = LogistiCore.UI.FacilityDemoBuildSource.DemoBonus(ramps, room, false);
+                    var cold = LogistiCore.UI.FacilityDemoBuildSource.DemoBonus(ramps, room, true);
+                    Assert.AreEqual(ramps < 3, ramp.HasValue);
+                    Assert.AreEqual(!room, cold.HasValue);
+                    if (ramp.HasValue)
+                        Assert.IsTrue(ramp.StandardTo > ramp.StandardFrom && ramp.ColdTo > ramp.ColdFrom);
+                    if (cold.HasValue)
+                        Assert.IsTrue(cold.StandardTo == cold.StandardFrom && cold.ColdTo > cold.ColdFrom);
+                }
+            }
+        }
+
         [Test]
         public void ReadyState_ThroughEnvelope()
         {
@@ -248,6 +294,11 @@ namespace LogistiCore.Tests
                 F.NextBuild("extra_ramp", 1, 3, "1", 1000, 1, F.Map())));
             yield return Case("negative effect", s => ((Dictionary<string, object>)NextBuild(s)["effects"])["loadingDocks"] = -1L);
             yield return Case("effect as string", s => ((Dictionary<string, object>)NextBuild(s)["effects"])["coldRoom"] = "1");
+            yield return Case("bonus as number", s => NextBuild(s)["depotBonus"] = 1700L);
+            yield return Case("bonus without cold cargo", s => ((Dictionary<string, object>)(NextBuild(s)["depotBonus"] = Bonus(1500L, 1700L, 500L, 700L))).Remove("coldChain"));
+            yield return Case("bonus that falls", s => NextBuild(s)["depotBonus"] = Bonus(1700L, 1500L, 500L, 700L));
+            yield return Case("bonus as string", s => NextBuild(s)["depotBonus"] = Bonus("1500", 1700L, 500L, 700L));
+            yield return Case("bonus at the limit", s => NextBuildAt(s, 1)["depotBonus"] = Bonus(1500L, 1500L, 500L, 1500L));
             yield return Case("ad refund below base", s =>
                 ((Dictionary<string, object>)((Dictionary<string, object>)s["cancelRefund"])["ad"])["refundBps"] = 100L);
             yield return Case("unknown verification", s =>

@@ -107,6 +107,9 @@ test('place → busy queue → lazy completion → claim XP; replay and conflict
   assert.deepEqual(view.dockSlots.map(d => d.state), ['fixed', 'fixed', 'completed', 'empty', 'empty']);
   assert.equal(view.nextBuilds.find(b => b.structureType === 'extra_ramp').nextOrdinal, 2);
   assert.equal(view.nextBuilds.find(b => b.structureType === 'extra_ramp').slot, 4);
+  // The ramp waiting for its claim is not paid yet, but the next ramp's own part is still 2 points.
+  assert.deepEqual(view.nextBuilds.find(b => b.structureType === 'extra_ramp').depotBonus,
+    { standard: { fromBps: 1700, toBps: 1900 }, coldChain: { fromBps: 700, toBps: 900 } });
   assert.equal(s.facility().structures[0].status, 'under_construction');
   const xp = s.xp();
   const claimed = await s.cmd(F.claimStructureCompletionCommand, 'c1', { structureId: r.structureId });

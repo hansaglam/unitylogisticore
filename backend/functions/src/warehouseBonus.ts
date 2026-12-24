@@ -20,6 +20,13 @@ export function warehouseBonusBps(inputs: WarehouseInputs, originCityId: string,
   const ramps = Math.min(r.maxRamps, Math.max(r.baseRamps, inputs.loadingDocks));
   return base + r.perExtraRampBps * (ramps - r.baseRamps);
 }
+/** FACILITY_CONTRACT §0.7 depotBonus: what one more structure does to the bonus of a load leaving the facility's own city.
+ * Presentation only; offers still pin their own quote from the claimed structures.
+ */
+export function depotBonusChange(from: Omit<WarehouseInputs, "facilityCityId">, to: Omit<WarehouseInputs, "facilityCityId">) {
+  const bps = (inputs: Omit<WarehouseInputs, "facilityCityId">, coldChain: boolean) => warehouseBonusBps({ ...inputs, facilityCityId: "own" }, "own", coldChain);
+  return { standard: { fromBps: bps(from, false), toBps: bps(to, false) }, coldChain: { fromBps: bps(from, true), toBps: bps(to, true) } };
+}
 /** floor(netProfit × bps / 10000), exact in BigInt. */
 export function bonusAmount(netProfit: number, bps: number): number {
   return Number((BigInt(safe(netProfit)) * BigInt(safe(bps, 10000))) / 10000n);

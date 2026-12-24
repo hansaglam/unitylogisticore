@@ -2552,6 +2552,14 @@ MonoBehaviour:
     m_Localized: "Kazand\u0131r\u0131r"
     m_Metadata:
       m_Items: []
+  - m_Id: 17948986368233472
+    m_Localized: Depo bonusu {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17948986389204992
+    m_Localized: "So\u011Fuk y\xFCk bonusu {0}"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

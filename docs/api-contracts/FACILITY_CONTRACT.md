@@ -130,7 +130,18 @@ capacity:{loadingDocks, queueSlots, coldRoom}                         loadingDoc
                                                                       yalnız claim edilmiş yapılar (§0.9)
 ```
 
-`construction` aktif inşaatta `{structureId, finishAt, remainingMs}`; istemci şantiye yüzdesini `placedAt`/`finishAt` ve sunucu saatinden (zarf `serverTime` ile hizalanmış yerel saat) yalnız görüntü için hesaplar, otorite değildir. `nextBuilds[]`: `{structureType, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects}`; `effects` yalnız sıfır olmayan id'leri taşır: `extra_ramp → {loadingDocks:1, queueSlots:1}`, `cold_room → {coldRoom:1}`. Etki id'leri: **`loadingDocks`, `queueSlots`, `coldRoom`**.
+`construction` aktif inşaatta `{structureId, finishAt, remainingMs}`; istemci şantiye yüzdesini `placedAt`/`finishAt` ve sunucu saatinden (zarf `serverTime` ile hizalanmış yerel saat) yalnız görüntü için hesaplar, otorite değildir. `nextBuilds[]`: `{structureType, nextOrdinal, slot, price, durationMs, requiredLevel, locked, limitReached, effects, depotBonus}` (`depotBonus` 24 Aralık eki, aşağıda); `effects` yalnız sıfır olmayan id'leri taşır: `extra_ramp → {loadingDocks:1, queueSlots:1}`, `cold_room → {coldRoom:1}`. Etki id'leri: **`loadingDocks`, `queueSlots`, `coldRoom`**.
+
+**`nextBuilds[].depotBonus` (24 Aralık 2026 owner kararı; salt okunur sunum alanı, yalnız yerel emülatör):** bu yapının depo bonusunu kaçtan kaça çıkardığı. Limit dolmuşsa (`limitReached:true`) `null`, değilse:
+
+```json
+"depotBonus":{"standard":{"fromBps":1500,"toBps":1700},"coldChain":{"fromBps":500,"toBps":700}}
+```
+
+- `standard` normal yük, `coldChain` soğuk yük içindir. Değerler integer bps (1500 = %15), `0 ≤ fromBps ≤ toBps ≤ 2100`; değişmeyen satırda ikisi eşittir (soğuk odada `standard` gibi).
+- Backend, ödemede kullanılan kuralın kendisiyle hesaplar (`warehouse_bonus_v1`, [SETTLEMENT_CONTRACT](SETTLEMENT_CONTRACT.md) "Depo bonusu"): `fromBps` şirketin bugüne kadar yerleştirdiği bütün yapılar claim edilmiş sayılarak, `toBps` buna bu yapı da eklenerek. Böylece fark her zaman yalnız bu yapının katkısıdır; süren ya da claim bekleyen bir inşaat varken de doğru kalır.
+- Bonusun koşulu değişmez: yalnız çıkış şehri `facilityCityId` olan sözleşmede uygulanır ve teklif üretilirken claim edilmiş yapılarla pinlenir (§0.9). Bu alan hiçbir ödemeyi, state'i veya kataloğu değiştirmez; komutlar onu okumaz.
+- İstemci bonusu hesaplamaz: iki değeri gösterir, `fromBps == toBps` satırı gizler. Alan yoksa (eski sunucu) satır hiç görünmez.
 
 ### 0.8 Bağlantılar
 

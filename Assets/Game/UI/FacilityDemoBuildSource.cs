@@ -42,6 +42,10 @@ namespace LogistiCore.UI
         public static readonly Vector3 DefaultAnchor = new Vector3(12f, 4.5f, 0f);
 
         static readonly string[] RampPrices = { DemoRampPrice, "3100000", "4650000" };
+        /// <summary>Demo sample rows of the backend's depotBonus, by extra ramps placed; the cold rows are without a cold room.</summary>
+        internal static readonly int[] DemoBonusBps = { 1500, 1700, 1900, 2100 };
+        internal static readonly int[] DemoColdBonusBps = { 500, 700, 900, 1100 };
+
         static readonly long[] RampDurationsMs = { DemoRampDurationMs, 900000, 2700000 };
 
         FacilityBuildOption[] _options;
@@ -214,6 +218,19 @@ namespace LogistiCore.UI
             done?.Invoke(result);
         }
 
+        /// <summary>The demo rows for the next ramp, or for the cold room (<paramref name="cold"/>); none at the limit.</summary>
+        internal static FacilityBuildDepotBonus DemoBonus(int ramps, bool coldRoom, bool cold)
+        {
+            if (cold ? coldRoom : ramps >= DemoRampTiers)
+                return default;
+            var next = cold ? ramps : ramps + 1;
+            return new FacilityBuildDepotBonus(
+                DemoBonusBps[ramps],
+                DemoBonusBps[next],
+                (coldRoom ? DemoBonusBps : DemoColdBonusBps)[ramps],
+                (coldRoom || cold ? DemoBonusBps : DemoColdBonusBps)[next]);
+        }
+
         void RebuildOptions()
         {
             var rampFull = _rampsBuilt >= DemoRampTiers;
@@ -237,7 +254,8 @@ namespace LogistiCore.UI
                         new FacilityBuildEffect(FacilityBuildTypes.EffectLoadingDocks, "1"),
                         new FacilityBuildEffect(FacilityBuildTypes.EffectQueueSlots, "1")
                     },
-                    rampFull ? 0 : LogistiCore.Facility.FacilityV3Layout.FixedRamps + _rampsBuilt + 1),
+                    rampFull ? 0 : LogistiCore.Facility.FacilityV3Layout.FixedRamps + _rampsBuilt + 1,
+                    DemoBonus(_rampsBuilt, _coldRoomBuilt, false)),
                 new FacilityBuildOption(
                     FacilityBuildTypes.ColdRoom,
                     1,
@@ -250,7 +268,9 @@ namespace LogistiCore.UI
                     0,
                     false,
                     _coldRoomBuilt,
-                    new[] { new FacilityBuildEffect(FacilityBuildTypes.EffectColdRoom, "1") })
+                    new[] { new FacilityBuildEffect(FacilityBuildTypes.EffectColdRoom, "1") },
+                    0,
+                    DemoBonus(_rampsBuilt, _coldRoomBuilt, true))
             };
         }
 

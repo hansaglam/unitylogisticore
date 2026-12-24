@@ -9,6 +9,7 @@ import {
 } from '../functions/lib/facilityModel.js';
 import { devFacilityCatalogDocument, DELIVERY_NET_UNIT_MINOR } from '../functions/lib/devFacilityCatalog.js';
 import { cancelPayload, utcDay } from '../functions/lib/facilityModel.js';
+import { warehouseBonusBps } from '../functions/lib/warehouseBonus.js';
 
 const economy = validateConfig({
   schemaVersion: 1, version: 'synthetic_economy_v1', approval: 'synthetic_emulator_only', currency: 'LGC', scale: 2,
@@ -303,9 +304,23 @@ test('nextBuilds shows slot, lock, price strings and nonzero effects only', () =
   const rows = nextBuilds(catalog, [], 1);
   assert.deepEqual(rows, [
     { structureType: 'extra_ramp', nextOrdinal: 1, slot: 3, price: '1550000', durationMs: 180000, requiredLevel: 3,
-      locked: true, limitReached: false, effects: { loadingDocks: 1, queueSlots: 1 } },
+      locked: true, limitReached: false, effects: { loadingDocks: 1, queueSlots: 1 },
+      depotBonus: { standard: { fromBps: 1500, toBps: 1700 }, coldChain: { fromBps: 500, toBps: 700 } } },
     { structureType: 'cold_room', nextOrdinal: 1, slot: null, price: '2480000', durationMs: 1200000, requiredLevel: 4,
-      locked: true, limitReached: false, effects: { coldRoom: 1 } },
+      locked: true, limitReached: false, effects: { coldRoom: 1 },
+      depotBonus: { standard: { fromBps: 1500, toBps: 1500 }, coldChain: { fromBps: 500, toBps: 1500 } } },
   ]);
   assert.equal(nextBuilds(catalog, [{ type: 'extra_ramp' }], 6)[0].slot, 4);
+});
+
+test('nextBuilds depotBonus equals the settlement rule before and after the build, for every order of building', () => {
+  for (let ramps = 0; ramps <= 3; ramps++) for (const cold of [false, true]) {
+    const placed = [...Array(ramps).fill({ type: 'extra_ramp' }), ...(cold ? [{ type: 'cold_room' }] : [])];
+    const bps = (docks, coldRoom, coldChain) => warehouseBonusBps({ facilityCityId: 'ankara', loadingDocks: docks, coldRoom }, 'ankara', coldChain);
+    const change = (docks, coldRoom) => Object.fromEntries([['standard', false], ['coldChain', true]].map(([k, chain]) =>
+      [k, { fromBps: bps(2 + ramps, cold, chain), toBps: bps(docks, coldRoom, chain) }]));
+    const [ramp, room] = nextBuilds(catalog, placed, 10);
+    assert.deepEqual(ramp.depotBonus, ramps === 3 ? null : change(3 + ramps, cold));
+    assert.deepEqual(room.depotBonus, cold ? null : change(2 + ramps, true));
+  }
 });

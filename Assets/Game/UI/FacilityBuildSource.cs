@@ -111,6 +111,41 @@ namespace LogistiCore.UI
     }
 
     /// <summary>
+    /// What a structure does to the depot bonus, in basis points as the backend states them: a normal load and a cold one,
+    /// without and with the structure. The default is none: the card then has no bonus line.
+    /// </summary>
+    public readonly struct FacilityBuildDepotBonus : IEquatable<FacilityBuildDepotBonus>
+    {
+        public readonly bool HasValue;
+        public readonly int StandardFrom;
+        public readonly int StandardTo;
+        public readonly int ColdFrom;
+        public readonly int ColdTo;
+
+        public FacilityBuildDepotBonus(int standardFrom, int standardTo, int coldFrom, int coldTo)
+        {
+            HasValue = true;
+            StandardFrom = standardFrom;
+            StandardTo = standardTo;
+            ColdFrom = coldFrom;
+            ColdTo = coldTo;
+        }
+
+        public bool Equals(FacilityBuildDepotBonus other)
+        {
+            return HasValue == other.HasValue
+                && StandardFrom == other.StandardFrom
+                && StandardTo == other.StandardTo
+                && ColdFrom == other.ColdFrom
+                && ColdTo == other.ColdTo;
+        }
+
+        public override bool Equals(object obj) => obj is FacilityBuildDepotBonus other && Equals(other);
+
+        public override int GetHashCode() => HashCode.Combine(HasValue, StandardFrom, StandardTo, ColdFrom, ColdTo);
+    }
+
+    /// <summary>
     /// The next build of one structure type, as display data from the backend (getMyFacilityState
     /// nextBuilds). Price is minor units as a decimal string with the backend's currency and scale;
     /// the duration is milliseconds. Locked and LimitReached are the backend's presentation hints.
@@ -134,6 +169,8 @@ namespace LogistiCore.UI
         /// <summary>The dock slot (3..5) the next extra ramp goes into, as the backend states it; 0 when it has none.</summary>
         public readonly int Slot;
 
+        public readonly FacilityBuildDepotBonus DepotBonus;
+
         public FacilityBuildOption(
             string structureType,
             int nextOrdinal,
@@ -147,7 +184,8 @@ namespace LogistiCore.UI
             bool locked,
             bool limitReached,
             FacilityBuildEffect[] effects,
-            int slot = 0)
+            int slot = 0,
+            FacilityBuildDepotBonus depotBonus = default)
         {
             StructureType = structureType ?? string.Empty;
             NextOrdinal = nextOrdinal < 0 ? 0 : nextOrdinal;
@@ -162,6 +200,7 @@ namespace LogistiCore.UI
             LimitReached = limitReached;
             Effects = effects ?? Array.Empty<FacilityBuildEffect>();
             Slot = slot < 0 ? 0 : slot;
+            DepotBonus = depotBonus;
         }
 
         /// <summary>True when the player may pick it to place (the backend still decides).</summary>

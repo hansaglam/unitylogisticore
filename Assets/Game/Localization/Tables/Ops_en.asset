@@ -2547,6 +2547,14 @@ MonoBehaviour:
     m_Localized: Adds
     m_Metadata:
       m_Items: []
+  - m_Id: 17948986368233472
+    m_Localized: Warehouse bonus {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17948986389204992
+    m_Localized: Cold cargo bonus {0}
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
