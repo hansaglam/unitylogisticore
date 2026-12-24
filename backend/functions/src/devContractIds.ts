@@ -22,8 +22,12 @@ export const LOCAL_DEV_CONTRACT_V8 = "lc_dev_contract_v8";
 /** İ10 (20 Dec): lc_dev_contract_v8 pinned to road_events_v3 (clear roads on motorways) with _v9 template ids (ROUTE_CHOICE_CONTRACT
  * "İ10 eki"). Pay, XP, costs, durations, ranges, pools, routes and the cargo draw unchanged; v1–v8 keep working. */
 export const LOCAL_DEV_CONTRACT_V9 = "lc_dev_contract_v9";
+/** City character (24 Dec, owner decision): lc_dev_contract_v9 with cargo_draw_v2 (a city's typical cargo in half of the jobs leaving
+ * it) and dry food in the dry slots, _v10 template ids (CONTRACT_CONTRACT "Şehir karakteri eki"). Pay, XP, costs, durations,
+ * ranges, pools, routes, events and the cold slots unchanged; v1–v9 keep working. */
+export const LOCAL_DEV_CONTRACT_V10 = "lc_dev_contract_v10";
 /** The catalog new offer pools come from (generateCompanyContractOffers). */
-export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V9;
+export const NEW_OFFER_CONTRACT_VERSION = LOCAL_DEV_CONTRACT_V10;
 /** Görev 8 (ROUTE_CHOICE_CONTRACT "Görev 8 eki"): the msPerDriveMinute of NEW_OFFER_CONTRACT_VERSION's roadNetwork. getMyRoadEvents
  * gives each event's extraMs with it ("for new jobs"); a unit test keeps it equal to the catalog's value. */
 export const NEW_OFFER_MS_PER_DRIVE_MINUTE = 800;
@@ -42,6 +46,11 @@ export const DEV_COLD_CARGO_V1 = [
   { cargoId: "lc_cargo_fresh_produce_v1", minQuantity: 1500, maxQuantity: 4500 },
   { cargoId: "lc_cargo_dairy_v1", minQuantity: 2000, maxQuantity: 5000 },
   { cargoId: "lc_cargo_pharma_v1", minQuantity: 500, maxQuantity: 2000 },
+] as const;
+/** City character: the dry set of lc_dev_contract_v10, the FB12 set plus dry food (last, so the pay basis stays general cargo). */
+export const DEV_GENERAL_CARGO_V2 = [
+  ...DEV_GENERAL_CARGO_V1,
+  { cargoId: "lc_cargo_dry_food_v1", minQuantity: 1500, maxQuantity: 5000 },
 ] as const;
 /** İ6 pool timing of lc_dev_contract_v4 (candidate): a new pool of 5 every 20 minutes, offers live for the whole epoch. */
 export const DEV_CONTRACT_V4_POOL = { epochDurationMs: 1200000, offerTtlMs: 1200000 } as const;

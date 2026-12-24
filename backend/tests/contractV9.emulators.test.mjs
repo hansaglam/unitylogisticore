@@ -78,7 +78,7 @@ test('İ10 on the emulator: v8 contract paid as pinned beside lc_dev_contract_v9
     let pick = null;
     for (let i = 0; i < 6 && !pick; i++) {
       clock.now = (Math.floor(clock.now / EPOCH) + 1) * EPOCH + 1000;
-      const pool = (await generateCompanyContractOffersCommand(db, auth, req(`v9_offers_${i}`), tick)).result;
+      const pool = (await generateContractOffers(db, auth, req(`v9_offers_${i}`), { configVersion: 'lc_dev_contract_v9', epoch: Math.floor(clock.now / EPOCH), assets }, tick)).result;
       const items = (await allContracts(db, auth, tick)).filter(x => pool.contractIds.includes(x.contractId));
       assert.equal(items.length, 5);
       for (const x of items) {

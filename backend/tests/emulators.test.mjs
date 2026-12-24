@@ -697,4 +697,6 @@ await import('./companyName.emulators.test.mjs');
 await import('./founder.emulators.test.mjs');
 // PUSH_TOKEN_CONTRACT (B2): push token registration, one owner per token, removal on account deletion.
 await import('./pushTokens.emulators.test.mjs');
+// CONTRACT_CONTRACT "Şehir karakteri eki": v10 pools beside a v9 contract, typical cargos in getMyCityState.
+await import('./cityCharacter.emulators.test.mjs');
 await import('./firestoreRules.emulators.test.mjs');

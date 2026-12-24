@@ -1,6 +1,6 @@
 // Plays the approved emulator test account forward with the REAL command code, against the LOCAL emulators only,
 // so Unity (client commands LIVE_HOLD) can read real data: company, economy, starter fleet (repinned to fleet v2),
-// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (İ10: lc_dev_contract_v9 = FB12 lc_dev_contract_v8 under road_events_v3 = İ6b lc_dev_contract_v5 pay and XP under route_choice_v3, 20-minute pools, 1–3 routes per offer on
+// facility v3.1 (lc_dev_facility_v4) in ankara, contract offers (city character: lc_dev_contract_v10 = İ10 lc_dev_contract_v9 with cargo_draw_v2 = FB12 lc_dev_contract_v8 under road_events_v3 = İ6b lc_dev_contract_v5 pay and XP under route_choice_v3, 20-minute pools, 1–3 routes per offer on
 // the 81-province road network: every slot may show one route; each offer has its own cargo type and weight), two accepted contracts from Ankara (one cold chain, so the warehouse bonus shows), one completed delivery
 // with a settlement breakdown (two when the first job's net cannot pay for the worker and the ramp, three when the cold job is short too), one warehouse worker
 // and one extra ramp. The delivery claim and the ramp completion claim
@@ -31,9 +31,11 @@ export const ENTITLEMENT_ID = 'dev_player_level3_v1';
 export const START_CITY = 'ankara';
 /** İ2/İ3: network offers (lc_dev_contract_v2/v3) name the start city by its network id; the facility keeps the legacy id. */
 export const START_CITY_ID = 'tr-06-ankara';
-/** İ10: lc_dev_contract_v9 slots (near Ankara, Ankara cold). */
-export const DELIVER_TEMPLATE = 'lc_tr_job_near_ankara_v9';
-export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v9';
+/** City character: lc_dev_contract_v10 slots (near Ankara, Ankara cold). */
+export const DELIVER_TEMPLATE = 'lc_tr_job_near_ankara_v10';
+export const COLD_TEMPLATE = 'lc_tr_job_regional_ankara_cold_v10';
+/** An emulator seeded before the city character replays its lc_dev_contract_v9 offers (same idempotency key): accept those too. */
+export const V9_TEMPLATES = { deliver: 'lc_tr_job_near_ankara_v9', cold: 'lc_tr_job_regional_ankara_cold_v9', city: START_CITY_ID };
 /** An emulator seeded before İ10 replays its lc_dev_contract_v8 offers (same idempotency key): accept those too. */
 export const V8_TEMPLATES = { deliver: 'lc_tr_job_near_ankara_v8', cold: 'lc_tr_job_regional_ankara_cold_v8', city: START_CITY_ID };
 /** An emulator seeded before FB12 replays its lc_dev_contract_v7 offers (same idempotency key): accept those too. */
@@ -162,7 +164,7 @@ export function chooseContracts(contracts) {
   const set = has(LEGACY_TEMPLATES.deliver) ? LEGACY_TEMPLATES : has(NETWORK_V1_TEMPLATES.deliver) ? NETWORK_V1_TEMPLATES
     : has(V4_TEMPLATES.deliver) ? V4_TEMPLATES : has(V5_TEMPLATES.deliver) ? V5_TEMPLATES
     : has(V6_TEMPLATES.deliver) ? V6_TEMPLATES : has(V7_TEMPLATES.deliver) ? V7_TEMPLATES
-    : has(V8_TEMPLATES.deliver) ? V8_TEMPLATES : { deliver: DELIVER_TEMPLATE, cold: COLD_TEMPLATE, city: START_CITY_ID };
+    : has(V8_TEMPLATES.deliver) ? V8_TEMPLATES : has(V9_TEMPLATES.deliver) ? V9_TEMPLATES : { deliver: DELIVER_TEMPLATE, cold: COLD_TEMPLATE, city: START_CITY_ID };
   const [deliverId, coldId, city] = [set.deliver, set.cold, set.city];
   const pick = templateId => {
     const found = contracts.filter(c => c.terms?.templateId === templateId);

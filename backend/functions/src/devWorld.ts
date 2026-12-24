@@ -8,7 +8,8 @@ import { assertContractRoutesOnNetwork, ROUTE_NETWORK_COLLECTION } from "./route
 import { validateCostCatalog } from "./operatingCosts";
 import { validateContractConfig } from "./contractModel";
 import { validateDeliveryRules } from "./deliveryModel";
-import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1 } from "./devContractIds";
+import { DEV_CONTRACT_V4_POOL, DEV_FIRST_CONTRACT_CANDIDATES as C, LOCAL_DEV_CONTRACT_V2, LOCAL_DEV_CONTRACT_V3, LOCAL_DEV_CONTRACT_V4, LOCAL_DEV_CONTRACT_V5, LOCAL_DEV_CONTRACT_V6, LOCAL_DEV_CONTRACT_V7, LOCAL_DEV_CONTRACT_V8, LOCAL_DEV_CONTRACT_V9, LOCAL_DEV_CONTRACT_V10, LOCAL_DEV_CONTRACT_VERSION, DEV_CARGO_STEP_KG, DEV_COLD_CARGO_V1, DEV_GENERAL_CARGO_V1, DEV_GENERAL_CARGO_V2 } from "./devContractIds";
+import { CITY_CARGO_V1, TYPICAL_CARGO_SHARE_BPS } from "./cityCargo";
 import { ROAD_EVENT_POLICY_V1, ROAD_EVENT_POLICY_V2, ROAD_EVENT_POLICY_V3, roadEventPolicyHash } from "./roadEventsModel";
 import { ROUTE_CHOICE_POLICY, ROUTE_CHOICE_POLICY_V2, ROUTE_CHOICE_POLICY_V3 } from "./routePlanModel";
 import { ROAD_NETWORK_COLLECTION, TR_ROAD_NETWORK_VERSION, trRoadNetwork, trRoadNetworkDigest, trRoadNetworkDocument } from "./roadNetworkModel";
@@ -137,6 +138,10 @@ export const DEV_ROAD_JOBS_V8 = DEV_ROAD_JOBS_V4.map(j => ({ ...j, id: j.id.repl
 
 /** İ10 (20 Dec): pool slots of lc_dev_contract_v9, the v8 slots (cargo options included) under new ids. */
 export const DEV_ROAD_JOBS_V9 = DEV_ROAD_JOBS_V8.map(j => ({ ...j, id: j.id.replace(/_v8$/, "_v9"), cargoOptions: j.cargoOptions.map(o => ({ ...o })) }));
+
+/** City character (24 Dec): pool slots of lc_dev_contract_v10, the v9 slots under new ids; the dry slots can also draw dry food. */
+export const DEV_ROAD_JOBS_V10 = DEV_ROAD_JOBS_V9.map(j => ({ ...j, id: j.id.replace(/_v9$/, "_v10"),
+  cargoOptions: (j.coldChain ? DEV_COLD_CARGO_V1 : DEV_GENERAL_CARGO_V2).map(o => ({ ...o })) }));
 
 export type SeedDocument = { path: string; data: Record<string, unknown> };
 
@@ -275,6 +280,16 @@ export function devWorldDocuments(): SeedDocument[] {
   assertRoadConfigOnNetwork(configV9, road, costsV3, economy.maxXp);
   const rulesV9Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V9, contractConfigHash: digest(configV9) };
   validateRoutingDeliveryRules(rulesV9Doc, { configVersion: configV9.version, configHash: digest(configV9), logisticsHash: configV9.logisticsHash, economyHash: configV9.economyHash });
+  // City character (24 Dec): v9 with the city's typical cargo (cargo_draw_v2) and dry food in the dry slots, _v10 template ids; pay,
+  // XP, costs, routes, events and which slots are cold unchanged.
+  const contractV10Doc = { ...contractV9Doc, version: LOCAL_DEV_CONTRACT_V10,
+    cargo: [...DEV_GENERAL_CARGO_V2, ...DEV_COLD_CARGO_V1].map(o => ({ id: o.cargoId, unit: "kg", capability: C.cargoCapability })),
+    cargoDraw: { ...contractV9Doc.cargoDraw, policy: "cargo_draw_v2", typicalShareBps: TYPICAL_CARGO_SHARE_BPS, cityCargo: CITY_CARGO_V1.map(c => ({ ...c })) },
+    templates: contractV9Doc.templates.map((t, slot) => ({ ...t, id: DEV_ROAD_JOBS_V10[slot]!.id, cargoOptions: DEV_ROAD_JOBS_V10[slot]!.cargoOptions })) };
+  const configV10 = validateRoadContractConfig(contractV10Doc, LOCAL_DEV_CONTRACT_V10, logistics, economy);
+  assertRoadConfigOnNetwork(configV10, road, costsV3, economy.maxXp);
+  const rulesV10Doc = { ...rulesV2Doc, version: LOCAL_DEV_CONTRACT_V10, contractConfigHash: digest(configV10) };
+  validateRoutingDeliveryRules(rulesV10Doc, { configVersion: configV10.version, configHash: digest(configV10), logisticsHash: configV10.logisticsHash, economyHash: configV10.economyHash });
   // İ6b: 2nd–4th truck and driver prices (COMMERCE_CONTRACT "İ6b eki").
   const commerceDoc = devCommerceCatalogDocument(economy, logistics);
   validateCommerceCatalog(commerceDoc, LOCAL_DEV_COMMERCE_VERSION, logistics, economy);
@@ -328,5 +343,7 @@ export function devWorldDocuments(): SeedDocument[] {
     // İ10: road and facility quests (DAILY_QUESTS_CONTRACT "İ10 eki"); active over v2 once seeded.
     { path: `${DAILY_QUEST_RULES_COLLECTION}/${LOCAL_DEV_DAILY_QUEST_RULES_V3}`, data: dailyV3Doc },
     { path: `v2CommerceCatalog/${LOCAL_DEV_COMMERCE_V2}`, data: commerceV2Doc },
+    { path: `v2ContractCatalog/${LOCAL_DEV_CONTRACT_V10}`, data: contractV10Doc },
+    { path: `v2DeliveryRules/${LOCAL_DEV_CONTRACT_V10}`, data: rulesV10Doc },
   ];
 }

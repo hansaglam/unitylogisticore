@@ -69,7 +69,7 @@ test('İ10 upcomingEvent on the emulator: event ahead, reroute preview = result,
       const pool = (await generateCompanyContractOffersCommand(db, auth, req(`offers_${i}`), tick)).result;
       for (const id of pool.contractIds) {
         const t = await terms(id), [o, ...others] = t.routeChoice.options;
-        assert.equal(t.configVersion, 'lc_dev_contract_v9');
+        assert.equal(t.configVersion, 'lc_dev_contract_v10');
         if (!others.length) continue;
         for (let s0 = clock.now; s0 < clock.now + 20 * 24 * 3600000; s0 += 10 * 60000) {
           const p = preview(t.routeChoice, o.routeId, s0, s0 + 1000);

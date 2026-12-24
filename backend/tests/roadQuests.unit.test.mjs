@@ -224,7 +224,7 @@ async function company(rules) {
       const pool = (await generateCompanyContractOffersCommand(db, auth, req(x.key('offers')), tick)).result;
       for (const id of pool.contractIds) {
         const t = x.terms(id);
-        if (t.configVersion !== 'lc_dev_contract_v9' || !t.routeChoice) continue;
+        if (t.configVersion !== 'lc_dev_contract_v10' || !t.routeChoice) continue;
         const found = pick(t);
         if (found) { await acceptContractCommand(db, auth, req(x.key('accept'), { contractId: id }), tick); return { id, t, ...found }; }
       }

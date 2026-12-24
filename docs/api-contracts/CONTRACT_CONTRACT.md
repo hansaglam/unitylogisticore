@@ -190,7 +190,7 @@ Her slotta yük ve ağırlık sunucuda, rota seçimiyle aynı biçimde determini
 
 ## Şehir karakteri eki — `lc_dev_contract_v10` (24 Aralık 2026, sahibin kararı)
 
-Durum: sözleşme onaylı (`docs/design/sehir-karakteri-plani.md`); kod ayrı commit'le gelir, yalnız emülatör. Her şehrin bir öne çıkan kuru, bir öne çıkan soğuk yükü vardır ve o şehirden **çıkan** işlerde bu yük daha sık çekilir. Değişen tek şey bir slotta hangi yükün (ve ona bağlı hangi ağırlığın) göründüğüdür.
+Durum: IMPLEMENTED, yalnız emülatör (`docs/design/sehir-karakteri-plani.md`). Her şehrin bir öne çıkan kuru, bir öne çıkan soğuk yükü vardır ve o şehirden **çıkan** işlerde bu yük daha sık çekilir. Değişen tek şey bir slotta hangi yükün (ve ona bağlı hangi ağırlığın) göründüğüdür.
 
 ### Katalog
 

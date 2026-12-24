@@ -9,7 +9,8 @@
 // its delivery rules), the FB11 catalog (lc_dev_contract_v7: single-route jobs in every slot, and its delivery rules) and the FB12
 // catalog (lc_dev_contract_v8: varied cargo type and weight per offer, and its delivery rules) and the İ10 catalog
 // (lc_dev_contract_v9: v8 under road_events_v3 with clear roads on motorways, and its delivery rules), then the İ10 daily quest rules
-// (lc_dev_daily_quests_v3: v2 + road and facility quests).
+// (lc_dev_daily_quests_v3: v2 + road and facility quests) and the city character catalog (lc_dev_contract_v10: v9 with each city's
+// typical cargo and dry food, and its delivery rules).
 // Usage (emulator already running): FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 npm run seed:emulator
 // Refuses any project other than demo-logisticore-local, any credential variable and a missing/non-local emulator host.
 // Versions are immutable: an existing document with different content is never overwritten (conflict, nothing written).

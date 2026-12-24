@@ -13,6 +13,7 @@ import { canonicalCityId, RoadNetwork, trRoadNetwork } from "./roadNetworkModel"
 import { ServerClock, serverClock } from "./contractModel";
 import { ensureContractOffers } from "./offerRefresh";
 import { CITY_ACCESS_RULES_V3, CityAccess } from "./roadContractModel";
+import { typicalCargoIds } from "./cityCargo";
 
 export const CITY_UNLOCK_REASON = "city_unlock";
 export const CITY_BONUS_REASON = "city_first_delivery_bonus";
@@ -239,6 +240,7 @@ export async function readMyCityState(db: Firestore, auth: { uid: string } | und
       ring: t.start ? null : t.ring, price: t.start ? null : String(t.priceMinor), requiredLevel: t.start ? null : t.requiredLevel,
       firstDeliveryBonus: t.start ? null : String(t.firstDeliveryBonusMinor),
       firstDeliveryBonusPaid: t.start || t.cityId === cities?.headquartersCityId ? null : paid.has(t.cityId),
+      typicalCargoIds: typicalCargoIds(t.cityId),
     }));
     return { protocolVersion: 1, serverTime, result: { hasCompany: true, economyReady: true, rulesVersion: CITY_UNLOCK_RULES_V1.version,
       headquartersCityId: cities?.headquartersCityId ?? null, currency: state.economy.config.currency, scale: state.economy.config.scale,

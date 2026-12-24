@@ -121,7 +121,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 "headquartersOptions":[{"cityId":"tr-01-adana","freeNeighbourCityIds":["tr-33-mersin","tr-80-osmaniye"]}, …]
 ```
 - `firstDeliveryBonus` kataloğun tutarıdır; `firstDeliveryBonusPaid` (bool) o şehrin bonusu ödendiyse `true`, başlangıç şehirlerinde ve merkezde `null` (hiç ödenmez). Ş7 ile eklendi.
-- **Öne çıkan yükler (24 Aralık, şehir karakteri; kod ayrı commit'le gelir):** `cities`'teki 81 satırın hepsinde `typicalCargoIds` da gelir: tam iki yük kimliği, önce kuru sonra soğuk. O şehirden çıkan işlerde en sık çekilen yüklerdir (CONTRACT_CONTRACT "Şehir karakteri eki"; değerler yeni havuzların kataloğundaki `cityCargo` ile aynıdır). Merkez seçilmeden önce de, kilitli şehirde de gelir. Yalnız bilgi içindir: fiyat, seviye ve bonus değişmez.
+- **Öne çıkan yükler (24 Aralık, şehir karakteri; IMPLEMENTED, emülatör):** `cities`'teki 81 satırın hepsinde `typicalCargoIds` da gelir: tam iki yük kimliği, önce kuru sonra soğuk. O şehirden çıkan işlerde en sık çekilen yüklerdir (CONTRACT_CONTRACT "Şehir karakteri eki"; değerler yeni havuzların kataloğundaki `cityCargo` ile aynıdır). Merkez seçilmeden önce de, kilitli şehirde de gelir. Yalnız bilgi içindir: fiyat, seviye ve bonus değişmez.
 
 ```json
 {"cityId":"tr-20-denizli", …, "typicalCargoIds":["lc_cargo_textiles_v1","lc_cargo_fresh_produce_v1"]}

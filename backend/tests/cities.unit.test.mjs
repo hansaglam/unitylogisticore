@@ -147,13 +147,15 @@ test('getMyCityState: 81 cities, terms from the model; no HQ means the 8 start c
   assert.equal(r.headquartersCityId, 'tr-50-nevsehir'); assert.equal(r.openCityCount, 12);
   const row = id => r.cities.find(c => c.cityId === id);
   assert.deepEqual(row('tr-06-ankara'), { cityId: 'tr-06-ankara', open: true, start: true, headquarters: false, freeNeighbour: false,
-    ring: null, price: null, requiredLevel: null, firstDeliveryBonus: null, firstDeliveryBonusPaid: null });
+    ring: null, price: null, requiredLevel: null, firstDeliveryBonus: null, firstDeliveryBonusPaid: null,
+    typicalCargoIds: ['lc_cargo_machinery_v1', 'lc_cargo_pharma_v1'] });
   assert.equal(row('tr-50-nevsehir').headquarters, true); assert.equal(row('tr-50-nevsehir').open, true);
   assert.equal(row('tr-38-kayseri').freeNeighbour, true); assert.equal(row('tr-51-nigde').freeNeighbour, false);
   assert.equal(row('tr-58-sivas').open, true);
   const agri = cityTerms(network, 'tr-04-agri');
   assert.deepEqual(row('tr-04-agri'), { cityId: 'tr-04-agri', open: false, start: false, headquarters: false, freeNeighbour: false,
-    ring: 4, price: String(agri.priceMinor), requiredLevel: 8, firstDeliveryBonus: String(agri.firstDeliveryBonusMinor), firstDeliveryBonusPaid: false });
+    ring: 4, price: String(agri.priceMinor), requiredLevel: 8, firstDeliveryBonus: String(agri.firstDeliveryBonusMinor), firstDeliveryBonusPaid: false,
+    typicalCargoIds: ['lc_cargo_general_v1', 'lc_cargo_dairy_v1'] });
   assert.equal(row('tr-50-nevsehir').firstDeliveryBonusPaid, null, 'the HQ is never paid');
   assert.equal(row('tr-38-kayseri').firstDeliveryBonusPaid, false, 'a free neighbour, not yet paid');
   assert.equal(r.cities.filter(c => c.open).length, 12);

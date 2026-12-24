@@ -1,5 +1,5 @@
 // Opens a fresh contract offer pool for the approved emulator test account, against the LOCAL emulators only.
-// Why: İ6/İ6b/FB8/FB11/FB12/İ10 pools (lc_dev_contract_v9, same timing as v4–v8) last one 20-minute epoch, and the client never generates offers
+// Why: İ6/İ6b/FB8/FB11/FB12/İ10/city character pools (lc_dev_contract_v10, same timing as v4–v9) last one 20-minute epoch, and the client never generates offers
 // (generateCompanyContractOffers is a dev command outside the client catalog; client commands stay LIVE_HOLD). So some
 // minutes after seed:emulator-player the city panel and the Contracts panel show no open jobs. Run this right before a
 // Unity emulator test: it runs the REAL dev command (generateCompanyContractOffersCommand) for the current epoch.
