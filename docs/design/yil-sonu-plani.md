@@ -201,6 +201,8 @@ Sahibin 24 Aralık kararları. Eski kararların değişen yerleri kendi bölüml
 
 **v2.0'da kalan işlerin sırası.** Şehir karakteri, satış paketi, genel görsel, Google/Apple ile giriş, yayın hazırlığı. Tesis gelişimi bitti (`5425d31`); v2.0'da Tesis'e yeni süs eklenmez.
 
+Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler" bağlantısı yer kalmayınca gizleniyor.
+
 **Yaşayan Şehirler.** Dört adımda gelir; v2.0'da yalnız ilki var.
 
 | Adım | Sürüm | Ne olur |
