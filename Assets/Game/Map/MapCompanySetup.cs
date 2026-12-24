@@ -224,6 +224,7 @@ namespace LogistiCore.Map
             _economyMade = false;
             FounderPending = false;
             FounderWelcome.Clear();
+            LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
             Array.Clear(Keys, 0, Keys.Length);
             Read = DefaultRead;
@@ -274,6 +275,7 @@ namespace LogistiCore.Map
             _economyMade = false;
             FounderPending = false;
             FounderWelcome.Clear();
+            LogistiCore.Facility.FacilityGrowth.Clear();
             _readRetryAt = double.NegativeInfinity;
             Array.Clear(Keys, 0, Keys.Length);
             _version++;
@@ -424,6 +426,7 @@ namespace LogistiCore.Map
                     _facts.EconomyReady = economyReady;
                     _companyName = name;
                     FounderWelcome.Take(result);
+                    LogistiCore.Facility.FacilityGrowth.Take(result);
                     return true;
                 case CompanySetupStep.ReadFleet:
                     if (!ClientSetupParser.TryReadyFlag(result, "starterFleetReady", out var fleetReady))
@@ -541,8 +544,10 @@ namespace LogistiCore.Map
                 if (generation != _generation)
                     return;
                 FounderPending = false;
-                if (outcome.Ok)
-                    FounderWelcome.Take(outcome.Envelope.Result);
+                if (!outcome.Ok)
+                    return;
+                FounderWelcome.Take(outcome.Envelope.Result);
+                LogistiCore.Facility.FacilityGrowth.Take(outcome.Envelope.Result);
             });
         }
 

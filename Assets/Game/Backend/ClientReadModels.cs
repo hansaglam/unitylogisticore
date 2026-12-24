@@ -94,15 +94,20 @@ namespace LogistiCore.Backend
         /// <summary>v2.0: the weekly leaderboard is not there yet; the client shows its notice.</summary>
         public const string LeaderboardDeferred = "deferred_v2_1";
 
+        /// <summary>The backend sent no lifetime delivery count.</summary>
+        public const int NoDeliveries = -1;
+
         public ClientCompanyScore(
             int total,
             int weekly,
             string weekKey,
             string weekStartsAt,
             string weekEndsAt,
-            string leaderboard)
+            string leaderboard,
+            int deliveries = NoDeliveries)
         {
             Present = true;
+            _deliveriesPlusOne = deliveries < 0 ? 0 : deliveries + 1;
             Total = total < 0 ? 0 : total;
             Weekly = weekly < 0 ? 0 : weekly;
             WeekKey = weekKey ?? "";
@@ -118,6 +123,12 @@ namespace LogistiCore.Backend
         public string WeekStartsAt { get; }
         public string WeekEndsAt { get; }
         public string Leaderboard { get; }
+
+        // Kept one higher, so a default score has no count.
+        readonly int _deliveriesPlusOne;
+
+        /// <summary>Deliveries collected in the company's life; <see cref="NoDeliveries"/> when the backend sent none.</summary>
+        public int Deliveries => _deliveriesPlusOne - 1;
     }
 
     public readonly struct ClientEconomyState
@@ -903,7 +914,8 @@ namespace LogistiCore.Backend
         /// <summary>
         /// getMyCompanyState <c>companyScore</c> (COMPANY_SCORE_CONTRACT §5.3). Absent, or without whole
         /// <c>total</c> and <c>weekly</c> numbers, is no score: the company state still parses and the score
-        /// stays hidden. Unknown fields (components, deliveries) are tolerated and not used.
+        /// stays hidden. <c>deliveries</c> is optional: absent or not a whole number is no count. Unknown fields
+        /// (components) are tolerated and not used.
         /// </summary>
         public static bool TryCompanyScore(object value, out ClientCompanyScore score)
         {
@@ -918,7 +930,9 @@ namespace LogistiCore.Backend
             ClientValue.TryString(ClientValue.Get(map, "weekStartsAt"), out var starts);
             ClientValue.TryString(ClientValue.Get(map, "weekEndsAt"), out var ends);
             ClientValue.TryString(ClientValue.Get(map, "leaderboard"), out var leaderboard);
-            score = new ClientCompanyScore(total, weekly, weekKey, starts, ends, leaderboard);
+            if (!ClientValue.TryInt(ClientValue.Get(map, "deliveries"), out var deliveries))
+                deliveries = ClientCompanyScore.NoDeliveries;
+            score = new ClientCompanyScore(total, weekly, weekKey, starts, ends, leaderboard, deliveries);
             return true;
         }
 

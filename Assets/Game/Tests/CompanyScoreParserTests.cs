@@ -124,6 +124,7 @@ namespace LogistiCore.Tests
             Assert.AreEqual("2026-12-06T21:00:00.000Z", score.WeekStartsAt);
             Assert.AreEqual("2026-12-13T21:00:00.000Z", score.WeekEndsAt);
             Assert.AreEqual(ClientCompanyScore.LeaderboardDeferred, score.Leaderboard);
+            Assert.AreEqual(1, score.Deliveries, "the lifetime count the facility grows with");
 
             var fresh = Company();
             fresh["companyScore"] = Score(0, 0);

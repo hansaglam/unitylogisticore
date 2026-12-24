@@ -163,6 +163,9 @@ namespace LogistiCore.EditorTools
             public Material FoliageDark;
             public Material Paving;
             public Material GrassVerge;
+            public Material Flag;
+            public Material FlowerPink;
+            public Material FlowerLilac;
             public Material RollDoor;
             public Material DockLight;
             public Material LampLight;
@@ -411,6 +414,10 @@ namespace LogistiCore.EditorTools
                 FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.21f, 0.38f, 0.30f)),
                 Paving = WriteMaterial("Paving", lit, new Color(0.67f, 0.65f, 0.62f)),
                 GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.29f, 0.46f, 0.31f)),
+                // The sign's own cyan, with its dark blue as the band: the company's flag, no country's.
+                Flag = WriteMaterial("Flag", lit, new Color(0.22f, 0.70f, 0.84f)),
+                FlowerPink = WriteMaterial("FlowerPink", lit, new Color(0.93f, 0.46f, 0.62f)),
+                FlowerLilac = WriteMaterial("FlowerLilac", lit, new Color(0.80f, 0.74f, 0.98f)),
                 RollDoor = WriteMaterial("RollDoor", lit, new Color(0.20f, 0.42f, 0.66f)),
                 DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.76f, 0.40f)),
                 LampLight = FacilityEffectsSetup.EnsureLampMaterial(),
@@ -766,6 +773,7 @@ namespace LogistiCore.EditorTools
                 CreateMainRoad(palette);
                 var fence = CreateFence(palette, out var entryArm, out var exitArm);
                 CreateDecor(palette);
+                CreateGrowth(palette);
                 CreateWorkers(palette);
                 var truck = CreateTruck(palette);
                 var forklift = CreateForklift(palette);
@@ -778,6 +786,12 @@ namespace LogistiCore.EditorTools
                 FacilityEffectsSetup.Build(siteObject.transform);
                 // Scene sound (14 December): engines, beeper, brake, forklift, pallets, doors and the warehouse ambience.
                 FacilityAudioSetup.Build(siteObject.transform);
+                CreateMomentTruck(palette);
+                // Last of all, once it is settled what casts a shadow: what the camera can never see goes (24 December).
+                var comesAndGoes = new List<GameObject>(slotMarkings) { nearTurn, farTurn };
+                comesAndGoes.AddRange(places);
+                FacilityUnseenFaces.StripStanding(scene, FacilityUnseenFaces.ToCamera, FacilityUnseenFaces.ToSuns,
+                    item => comesAndGoes.Exists(shown => shown != null && item.IsChildOf(shown.transform)));
 
                 if (!EditorSceneManager.SaveScene(scene, ScenePath))
                     throw new InvalidOperationException("The facility scene could not be saved.");
@@ -830,6 +844,7 @@ namespace LogistiCore.EditorTools
             var south = bounds.min.z - FacilityYardRoutes.DespawnSouth - GroundMargin;
             ground.transform.position = new Vector3((west + east) * 0.5f, grid.Origin.y, (north + south) * 0.5f);
             ground.transform.localScale = new Vector3((east - west) / 10f, 1f, (north - south) / 10f);
+            ground.GetComponent<MeshFilter>().sharedMesh = FacilityUnseenFaces.Ground();
             var groundRenderer = ground.GetComponent<MeshRenderer>();
             groundRenderer.sharedMaterial = palette.Ground;
             groundRenderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -1386,8 +1401,9 @@ namespace LogistiCore.EditorTools
             {
                 var car = BakedCar("Car " + (i + 1), (i & 1) == 0 ? palette.DecorBlue : palette.Trailer, palette);
                 car.SetParent(root, false);
-                // The model's front is −Z; the cars drive north (+Z).
+                // The model's front is −Z; the cars drive north (+Z), straight on: the camera only ever sees one side.
                 car.SetPositionAndRotation(routes.ToWorld(new Vector2(routes.CarLaneX, FacilityPassingCars.StartY)), Quaternion.Euler(0f, 180f, 0f));
+                FacilityUnseenFaces.StripAlone(car.gameObject);
                 car.gameObject.SetActive(false);
                 cars[i] = car;
             }
@@ -1444,6 +1460,7 @@ namespace LogistiCore.EditorTools
                 var car = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
                 car.GetComponent<MeshFilter>().sharedMesh = mesh;
                 car.GetComponent<MeshRenderer>().sharedMaterials = order.ToArray();
+                car.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
                 return car.transform;
             }
             finally
@@ -1789,6 +1806,119 @@ namespace LogistiCore.EditorTools
             }
         }
 
+        /// <summary>
+        /// The growth stages (24 December), all off: the Facility screen switches on what the player's deliveries opened
+        /// (<see cref="FacilityGrowthView"/>). Each stage is its own object at its foot, so it can rise from there, with one
+        /// renderer per material. Not batching-static: the appear effect scales them.
+        /// </summary>
+        static void CreateGrowth(Palette palette)
+        {
+            var root = new GameObject(FacilityGrowthView.ObjectName);
+            var routes = Routes;
+            var materials = new Dictionary<string, Material>
+            {
+                { FacilityModelBlueprints.Concrete, palette.Slab },
+                { FacilityModelBlueprints.Marking, palette.Trailer },
+                { FacilityModelBlueprints.Machine, palette.Machine },
+                { FacilityModelBlueprints.Roof, palette.Roof },
+                { FacilityModelBlueprints.Lamp, palette.DockLight },
+                { FacilityModelBlueprints.Wood, palette.Wood },
+                { FacilityModelBlueprints.Foliage, palette.Foliage },
+                { FacilityModelBlueprints.Cloth, palette.Flag },
+                { FacilityModelBlueprints.ClothBand, palette.DepotRoof },
+                { FacilityModelBlueprints.Petals, palette.FlowerPink },
+                { FacilityModelBlueprints.PetalsToo, palette.FlowerLilac },
+                { FacilityModelBlueprints.Soil, palette.Deck },
+                { FacilityModelBlueprints.Panel, palette.Glass }
+            };
+            var stages = new Transform[FacilityGrowth.StageCount];
+            for (var i = 0; i < stages.Length; i++)
+            {
+                FacilityGrowthLayout.Place(i + 1, out var center, out _, out var foot, out _);
+                var parts = Group("Parts", null);
+                GrowthParts(i + 1, parts, routes, materials, palette);
+                // It stands one way for good, so what the camera never sees goes at once.
+                FacilityUnseenFaces.StripModel(parts.gameObject, FacilityUnseenFaces.ToCamera);
+                var stage = Group("Stage " + (i + 1), root.transform);
+                stage.position = routes.ToWorld(center, foot);
+                MergeStatic(parts, stage);
+                UnityEngine.Object.DestroyImmediate(parts.gameObject);
+                stage.gameObject.SetActive(false);
+                stages[i] = stage;
+            }
+
+            root.AddComponent<FacilityGrowthView>().Configure(stages);
+        }
+
+        /// <summary>
+        /// The truck waiting at the gate in a facility moment, off: the moment marks copy it (<see cref="FacilityMomentView"/>).
+        /// Up to three wait at once, always facing the gate, so this one has only the faces the camera and the sun reach
+        /// instead of a whole truck's (24 December).
+        /// </summary>
+        static void CreateMomentTruck(Palette palette)
+        {
+            var root = new GameObject(FacilityMomentView.TruckTemplateName);
+            var parts = Group("Parts", null);
+            var truck = Group("Truck", parts);
+            var trailer = Group("Trailer", truck);
+            var cab = Group("Cab", truck);
+            cab.localPosition = FacilityModelKit.CabOffset;
+            if (PlaceStatic(palette, FacilityModelKit.CurtainTrailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize) == null)
+                TrailerBlocks(trailer, palette.Trailer, palette, isStatic: false);
+            if (PlaceStatic(palette, FacilityModelKit.TruckCab, cab, FacilityModelKit.CabCenter, FacilityModelKit.CabSize) == null)
+                CabBlocks(cab, palette.Cab, palette, isStatic: false);
+            MergeStatic(parts, root.transform);
+            UnityEngine.Object.DestroyImmediate(parts.gameObject);
+            FacilityUnseenFaces.StripAlone(root);
+            root.SetActive(false);
+        }
+
+        static void GrowthParts(int stage, Transform parts, FacilityYardRoutes routes, IReadOnlyDictionary<string, Material> materials, Palette palette)
+        {
+            switch (stage)
+            {
+                case FacilityGrowthLayout.Flag:
+                    Scenery("Flag", parts, FacilityModelBlueprints.GrowthFlag(), routes.ToWorld(FacilityGrowthLayout.FlagFoot), Quaternion.identity, materials);
+                    return;
+                case FacilityGrowthLayout.Garden:
+                    for (var i = 0; i < FacilityGrowthLayout.Shrubs; i++)
+                    {
+                        Scenery("Shrub", parts, FacilityModelBlueprints.GrowthShrub(), routes.ToWorld(FacilityGrowthLayout.Shrub(i)), Quaternion.Euler(0f, 23f * i, 0f), materials);
+                        if (i + 1 < FacilityGrowthLayout.Shrubs)
+                            Scenery("Bed", parts, FacilityModelBlueprints.GrowthBed(), routes.ToWorld(FacilityGrowthLayout.Bed(i)), Quaternion.identity, materials);
+                    }
+
+                    return;
+                case FacilityGrowthLayout.Entrance:
+                    FacilityGrowthLayout.Place(stage, out var gate, out _, out _, out _);
+                    Scenery("Gate", parts, FacilityModelBlueprints.GrowthGate(), routes.ToWorld(gate), Quaternion.identity, materials);
+                    for (var i = 0; i < FacilityGrowthLayout.LaneLamps; i++)
+                    {
+                        var lamp = FacilityGrowthLayout.LaneLamp(i);
+                        Scenery("LaneLamp", parts, FacilityModelBlueprints.GrowthLaneLamp(), routes.ToWorld(lamp), Quaternion.identity, materials);
+                        Sheet("Light", Group("Light", parts), routes, lamp, Vector2.one * 5f, 0f, 0.07f, palette.StreetLight).isStatic = false;
+                    }
+
+                    return;
+                case FacilityGrowthLayout.RestCorner:
+                    FacilityGrowthLayout.Place(stage, out var rest, out _, out _, out _);
+                    // Its open side to the south, towards the camera.
+                    Scenery("RestCorner", parts, FacilityModelBlueprints.GrowthRestCorner(), routes.ToWorld(rest), Quaternion.Euler(0f, 270f, 0f), materials);
+                    return;
+                default:
+                    // On the roof's south slope, turned with it, clear of the skylights near the ridge.
+                    FacilityGrowthLayout.Place(stage, out var building, out var half, out _, out _);
+                    var eaves = FacilityStructureModels.WarehouseHeight - 0.5f;
+                    var depth = half.y + 0.3f;
+                    var rise = FacilityStructureModels.WarehouseHeight + 0.4f - eaves;
+                    const float fromRidge = 5.6f;
+                    Scenery("Solar", parts, FacilityModelBlueprints.GrowthSolar(),
+                        routes.ToWorld(building + new Vector2(0f, fromRidge), eaves + rise * (1f - fromRidge / depth) + 0.03f),
+                        Quaternion.Euler(-Mathf.Atan2(rise, depth) * Mathf.Rad2Deg, 0f, 0f), materials);
+                    return;
+            }
+        }
+
         /// <summary>The Decor child that holds the merged static scenery.</summary>
         public const string MergedDecorName = "Merged";
 
@@ -2129,6 +2259,22 @@ namespace LogistiCore.EditorTools
             Block("ArmRight", PrimitiveType.Cube, body, new Vector3(0.29f, 1.18f, 0f), new Vector3(0.11f, 0.56f, 0.14f), palette.Workwear, isStatic: false, castShadows: false);
             Block("Head", PrimitiveType.Cube, body, new Vector3(0f, 1.63f, 0f), new Vector3(0.24f, 0.24f, 0.24f), palette.Skin, isStatic: false, castShadows: false);
             Block("HardHat", PrimitiveType.Cube, body, new Vector3(0f, 1.79f, 0f), new Vector3(0.3f, 0.1f, 0.3f), palette.Safety, isStatic: false, castShadows: false);
+            WithoutUndersides(body);
+        }
+
+        /// <summary>
+        /// Gives the boxes under <paramref name="parent"/> the mesh without an underside: they lean and swing less than the
+        /// camera looks down (<see cref="FacilityCameraRig.DefaultPitch"/>), so nobody sees it.
+        /// </summary>
+        static void WithoutUndersides(Transform parent)
+        {
+            var box = EnsureMesh("ShadowBox", () => FacilityUnseenFaces.Box(casts: true));
+            foreach (Transform child in parent)
+            {
+                var filter = child.GetComponent<MeshFilter>();
+                if (filter != null)
+                    filter.sharedMesh = box;
+            }
         }
 
         static FacilityBuildMaterials BuildMaterials(Palette palette)
@@ -2157,8 +2303,30 @@ namespace LogistiCore.EditorTools
                 DockLight = palette.DockLight,
                 LampLight = palette.LampLight,
                 Belt = palette.Belt,
-                Cargo = palette.Cargo
+                Cargo = palette.Cargo,
+                SeenBox = EnsureMesh("SeenBox", () => FacilityUnseenFaces.Box(casts: false)),
+                ShadowBox = EnsureMesh("ShadowBox", () => FacilityUnseenFaces.Box(casts: true)),
+                Roller = EnsureMesh("Roller", FacilityUnseenFaces.Roller),
+                SeenRound = EnsureMesh("SeenRound", FacilityUnseenFaces.SeenRound)
             };
+        }
+
+        /// <summary>The generated mesh <paramref name="name"/>, written anew into its file (which keeps its id).</summary>
+        static Mesh EnsureMesh(string name, Func<Mesh> build)
+        {
+            var path = GeneratedFolder + "/Facility" + name + ".asset";
+            var built = build();
+            built.name = "Facility" + name;
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (mesh == null)
+            {
+                AssetDatabase.CreateAsset(built, path);
+                return built;
+            }
+
+            EditorUtility.CopySerialized(built, mesh);
+            UnityEngine.Object.DestroyImmediate(built);
+            return mesh;
         }
 
         /// <summary>
@@ -2263,6 +2431,7 @@ namespace LogistiCore.EditorTools
             Block("Backrest", PrimitiveType.Cube, forks, new Vector3(0f, 0.4f, 0f), new Vector3(1f, 0.8f, 0.06f), palette.Rubber, isStatic: false);
             Block("TineLeft", PrimitiveType.Cube, forks, new Vector3(-0.3f, 0f, -0.55f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
             Block("TineRight", PrimitiveType.Cube, forks, new Vector3(0.3f, 0f, -0.55f), new Vector3(0.14f, 0.05f, 1.1f), palette.Rubber, isStatic: false);
+            WithoutUndersides(forks);
 
             var pallet = new GameObject("Pallet");
             pallet.transform.SetParent(forks, false);
@@ -2371,6 +2540,11 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("LampLight").objectReferenceValue = palette.LampLight;
             materials.FindPropertyRelative("Belt").objectReferenceValue = palette.Belt;
             materials.FindPropertyRelative("Cargo").objectReferenceValue = palette.Cargo;
+            var meshes = BuildMaterials(palette);
+            materials.FindPropertyRelative("SeenBox").objectReferenceValue = meshes.SeenBox;
+            materials.FindPropertyRelative("ShadowBox").objectReferenceValue = meshes.ShadowBox;
+            materials.FindPropertyRelative("Roller").objectReferenceValue = meshes.Roller;
+            materials.FindPropertyRelative("SeenRound").objectReferenceValue = meshes.SeenRound;
             serialized.FindProperty("modelKit").objectReferenceValue = palette.Kit;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return buildMode;

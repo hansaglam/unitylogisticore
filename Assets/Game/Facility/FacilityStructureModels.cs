@@ -6,7 +6,10 @@ using Object = UnityEngine.Object;
 
 namespace LogistiCore.Facility
 {
-    /// <summary>Materials for the build-mode placeholders. Any missing one falls back to the primitive's default material.</summary>
+    /// <summary>
+    /// Materials (and the few block meshes) for the structures built from primitives. Any missing one falls back to the
+    /// primitive's default material or its whole mesh.
+    /// </summary>
     [Serializable]
     public sealed class FacilityBuildMaterials
     {
@@ -41,6 +44,16 @@ namespace LogistiCore.Facility
         public Material Belt;
         /// <summary>The cartons riding the conveyor; Concrete stands in when missing.</summary>
         public Material Cargo;
+
+        /// <summary>
+        /// Unity's cube with only the faces the fixed camera sees (west, south, top), and for a shadow caster with all but
+        /// the bottom one; Unity's cylinder without its ends. Structures are never turned, so nothing is missing in the
+        /// picture (written by the scene setup, 24 December).
+        /// </summary>
+        public Mesh SeenBox;
+        public Mesh ShadowBox;
+        public Mesh Roller;
+        public Mesh SeenRound;
 
         static readonly int SurfaceId = Shader.PropertyToID("_Surface");
         static readonly int BlendId = Shader.PropertyToID("_Blend");
@@ -144,7 +157,7 @@ namespace LogistiCore.Facility
                     break;
                 default:
                     var m = materials ?? new FacilityBuildMaterials();
-                    Block("Body", parent, new Vector3(0f, 0.5f, 0f), new Vector3(w * cellSize - 0.2f, 1f, h * cellSize - 0.2f), m.Concrete, true);
+                    Block(m, "Body", parent, new Vector3(0f, 0.5f, 0f), new Vector3(w * cellSize - 0.2f, 1f, h * cellSize - 0.2f), m.Concrete, true);
                     break;
             }
         }
@@ -172,16 +185,16 @@ namespace LogistiCore.Facility
             var lz = h * cellSize;
             var south = -lz * 0.5f;
             var north = lz * 0.5f;
-            Block("Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), m.Concrete, true);
-            Block("Leveler", parent, new Vector3(0f, DockHeight + 0.02f, south + 0.35f), new Vector3(lx * 0.65f, 0.05f, 0.7f), m.Safety, false);
-            Block("EdgeStripe", parent, new Vector3(0f, DockHeight - 0.12f, south - 0.01f), new Vector3(lx - 0.1f, 0.24f, 0.04f), m.Safety, false);
-            Block("BumperLeft", parent, new Vector3(-lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
-            Block("BumperRight", parent, new Vector3(lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
+            Block(m, "Platform", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(lx - 0.1f, DockHeight, lz), m.Concrete, true);
+            Block(m, "Leveler", parent, new Vector3(0f, DockHeight + 0.02f, south + 0.35f), new Vector3(lx * 0.65f, 0.05f, 0.7f), m.Safety, false);
+            Block(m, "EdgeStripe", parent, new Vector3(0f, DockHeight - 0.12f, south - 0.01f), new Vector3(lx - 0.1f, 0.24f, 0.04f), m.Safety, false);
+            Block(m, "BumperLeft", parent, new Vector3(-lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
+            Block(m, "BumperRight", parent, new Vector3(lx * 0.38f, DockHeight * 0.65f, south - 0.05f), new Vector3(0.35f, 0.5f, 0.1f), m.Rubber, true);
 
             var doorWidth = DoorWidth(lx);
             var doorHeight = DoorHeight - DockHeight;
             var doorZ = north - DoorInset;
-            Block("DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
+            Block(m, "DoorFrame", parent, new Vector3(0f, DockHeight + doorHeight * 0.5f + 0.1f, north - 0.03f), new Vector3(doorWidth + 0.5f, doorHeight + 0.2f, 0.06f), frame, false);
             GameObject door;
             Transform[] slats;
             var doorCenter = new Vector3(0f, DockHeight + doorHeight * 0.5f, doorZ);
@@ -198,12 +211,12 @@ namespace LogistiCore.Facility
             }
             else
             {
-                door = Block("Door", parent, doorCenter, doorScale, rollDoor, false);
+                door = Block(m, "Door", parent, doorCenter, doorScale, rollDoor, false);
                 slats = new Transform[DoorSlats];
                 for (var i = 1; i <= DoorSlats; i++)
                 {
                     var y = DockHeight + doorHeight * i / (DoorSlats + 1f);
-                    slats[i - 1] = Block("Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false).transform;
+                    slats[i - 1] = Block(m, "Slat" + i, parent, new Vector3(0f, y, doorZ - 0.05f), new Vector3(doorWidth - 0.1f, 0.06f, 0.02f), m.Door, false).transform;
                 }
             }
 
@@ -213,15 +226,15 @@ namespace LogistiCore.Facility
                 dockDoor = parent.gameObject.AddComponent<FacilityDockDoor>();
             dockDoor.Configure(door.transform, slats);
 
-            Block("DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.1f), new Vector3(doorWidth + 0.5f, 0.3f, 0.14f), m.Safety, false);
-            Block("Drum", parent, new Vector3(0f, DoorHeight + 0.55f, north - 0.25f), new Vector3(doorWidth + 0.2f, 0.4f, 0.4f), m.Machine != null ? m.Machine : m.Door, false);
-            Block("Canopy", parent, new Vector3(0f, CanopyHeight, north - CanopyDepth * 0.5f), new Vector3(lx - 0.2f, 0.12f, CanopyDepth), m.Roof, true);
+            Block(m, "DoorHeader", parent, new Vector3(0f, DoorHeight + 0.15f, north - 0.1f), new Vector3(doorWidth + 0.5f, 0.3f, 0.14f), m.Safety, false);
+            Block(m, "Drum", parent, new Vector3(0f, DoorHeight + 0.55f, north - 0.25f), new Vector3(doorWidth + 0.2f, 0.4f, 0.4f), m.Machine != null ? m.Machine : m.Door, false);
+            Block(m, "Canopy", parent, new Vector3(0f, CanopyHeight, north - CanopyDepth * 0.5f), new Vector3(lx - 0.2f, 0.12f, CanopyDepth), m.Roof, true);
 
             // The dock light: a dark housing on an arm east of the door, its lens facing the bay.
             var lightX = doorWidth * 0.5f + 0.35f;
-            Block("DockLightArm", parent, new Vector3(lightX, DockLightHeight, north - 0.25f), new Vector3(0.08f, 0.08f, 0.5f), frame, false);
-            Block("DockLightHousing", parent, new Vector3(lightX, DockLightHeight, north - 0.55f), new Vector3(0.32f, 0.32f, 0.3f), frame, false);
-            Block("DockLight", parent, new Vector3(lightX, DockLightHeight, north - 0.72f), new Vector3(0.24f, 0.24f, 0.06f), lens, false);
+            Block(m, "DockLightArm", parent, new Vector3(lightX, DockLightHeight, north - 0.25f), new Vector3(0.08f, 0.08f, 0.5f), frame, false);
+            Block(m, "DockLightHousing", parent, new Vector3(lightX, DockLightHeight, north - 0.55f), new Vector3(0.32f, 0.32f, 0.3f), frame, false);
+            Block(m, "DockLight", parent, new Vector3(lightX, DockLightHeight, north - 0.72f), new Vector3(0.24f, 0.24f, 0.06f), lens, false);
 
             // What the lamp lights: the wall round the door, the dock floor and the ground in front of the dock.
             if (m.LampLight != null)
@@ -293,12 +306,12 @@ namespace LogistiCore.Facility
             {
                 var x = (i & 1) == 0 ? -halfX + 0.06f : halfX - 0.06f;
                 var z = (i & 2) == 0 ? -halfZ + 0.2f : halfZ - 0.2f;
-                Block("Leg" + i, parent, new Vector3(x, (top - 0.1f) * 0.5f, z), new Vector3(0.06f, top - 0.1f, 0.06f), frame, false);
+                ShadowBlock(m, "Leg" + i, parent, new Vector3(x, (top - 0.1f) * 0.5f, z), new Vector3(0.06f, top - 0.1f, 0.06f), frame, false);
             }
 
-            Block("RailLeft", parent, new Vector3(-halfX + 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
-            Block("RailRight", parent, new Vector3(halfX - 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
-            Block("Bed", parent, new Vector3(0f, top - 0.06f, 0f), new Vector3(size.x - 0.12f, 0.1f, size.z - 0.1f), m.Rubber, false);
+            ShadowBlock(m, "RailLeft", parent, new Vector3(-halfX + 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
+            ShadowBlock(m, "RailRight", parent, new Vector3(halfX - 0.03f, top - 0.02f, 0f), new Vector3(0.06f, 0.16f, size.z), frame, true);
+            ShadowBlock(m, "Bed", parent, new Vector3(0f, top - 0.06f, 0f), new Vector3(size.x - 0.12f, 0.1f, size.z - 0.1f), m.Rubber, false);
 
             var beltQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             beltQuad.name = "Belt";
@@ -312,10 +325,10 @@ namespace LogistiCore.Facility
                 beltRenderer.sharedMaterial = belt;
             beltRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
-            Roller("Roller0", parent, new Vector3(0f, top - 0.04f, -halfZ + 0.08f), size.x - 0.12f, frame);
-            Roller("Roller1", parent, new Vector3(0f, top - 0.04f, halfZ - 0.08f), size.x - 0.12f, frame);
-            Block("Carton0", parent, new Vector3(0f, top + 0.16f, -0.5f), new Vector3(0.38f, 0.3f, 0.42f), cargo, false);
-            Block("Carton1", parent, new Vector3(0f, top + 0.13f, 0.7f), new Vector3(0.32f, 0.24f, 0.34f), cargo, false);
+            Roller(m, "Roller0", parent, new Vector3(0f, top - 0.04f, -halfZ + 0.08f), size.x - 0.12f, frame);
+            Roller(m, "Roller1", parent, new Vector3(0f, top - 0.04f, halfZ - 0.08f), size.x - 0.12f, frame);
+            ShadowBlock(m, "Carton0", parent, new Vector3(0f, top + 0.16f, -0.5f), new Vector3(0.38f, 0.3f, 0.42f), cargo, false);
+            ShadowBlock(m, "Carton1", parent, new Vector3(0f, top + 0.13f, 0.7f), new Vector3(0.32f, 0.24f, 0.34f), cargo, false);
         }
 
         /// <summary>Height of the conveyor's belt surface over its floor.</summary>
@@ -326,11 +339,11 @@ namespace LogistiCore.Facility
         {
             var m = materials ?? new FacilityBuildMaterials();
             var rollDoor = m.RollDoor != null ? m.RollDoor : m.Door;
-            Block("Leaf", parent, Vector3.zero, Vector3.one, rollDoor, false);
+            Block(m, "Leaf", parent, Vector3.zero, Vector3.one, rollDoor, false);
             for (var i = 1; i <= DoorSlats; i++)
             {
                 var y = i / (DoorSlats + 1f) - 0.5f;
-                Block("Slat" + i, parent, new Vector3(0f, y, -0.62f), new Vector3(0.96f, 0.02f, 0.25f), m.Door, false);
+                Block(m, "Slat" + i, parent, new Vector3(0f, y, -0.62f), new Vector3(0.96f, 0.02f, 0.25f), m.Door, false);
             }
         }
 
@@ -347,21 +360,19 @@ namespace LogistiCore.Facility
         public static void BuildWarehousePrimitives(Transform parent, float footprintX, float footprintZ, FacilityBuildMaterials materials)
         {
             var m = materials ?? new FacilityBuildMaterials();
-            Block("Walls", parent, new Vector3(0f, WarehouseHeight * 0.5f, 0f), new Vector3(footprintX, WarehouseHeight, footprintZ), m.Wall, true);
-            Block("Roof", parent, new Vector3(0f, WarehouseHeight + 0.2f, 0f), new Vector3(footprintX + 0.6f, 0.4f, footprintZ + 0.6f), m.Roof, true);
-            Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(footprintX + 0.3f, 0.5f, footprintZ + 0.3f), m.Concrete, true);
+            Block(m, "Walls", parent, new Vector3(0f, WarehouseHeight * 0.5f, 0f), new Vector3(footprintX, WarehouseHeight, footprintZ), m.Wall, true);
+            Block(m, "Roof", parent, new Vector3(0f, WarehouseHeight + 0.2f, 0f), new Vector3(footprintX + 0.6f, 0.4f, footprintZ + 0.6f), m.Roof, true);
+            Block(m, "Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(footprintX + 0.3f, 0.5f, footprintZ + 0.3f), m.Concrete, true);
         }
 
-        static void Roller(string name, Transform parent, Vector3 localPosition, float length, Material material)
+        static void Roller(FacilityBuildMaterials materials, string name, Transform parent, Vector3 localPosition, float length, Material material)
         {
             // The cylinder is 2 units tall along Y; turned onto X it becomes a roller along the belt's width.
-            var roller = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            roller.name = name;
+            var roller = Shape(name, PrimitiveType.Cylinder, materials.Roller);
             roller.transform.SetParent(parent, false);
             roller.transform.localPosition = localPosition;
             roller.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             roller.transform.localScale = new Vector3(0.12f, length * 0.5f, 0.12f);
-            RemoveCollider(roller);
             var renderer = roller.GetComponent<MeshRenderer>();
             if (material != null)
                 renderer.sharedMaterial = material;
@@ -420,9 +431,9 @@ namespace LogistiCore.Facility
         public static void BuildWingPrimitives(Transform parent, float lx, float lz, FacilityBuildMaterials materials)
         {
             var m = materials ?? new FacilityBuildMaterials();
-            Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx, 0.5f, lz), m.Concrete, true);
-            Block("Walls", parent, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(lx - 0.1f, WingHeight, lz - 0.1f), m.Wall, true);
-            Block("Roof", parent, new Vector3(0f, WingHeight + 0.15f, 0f), new Vector3(lx + 0.2f, 0.3f, lz + 0.3f), m.Roof, true);
+            Block(m, "Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx, 0.5f, lz), m.Concrete, true);
+            Block(m, "Walls", parent, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(lx - 0.1f, WingHeight, lz - 0.1f), m.Wall, true);
+            Block(m, "Roof", parent, new Vector3(0f, WingHeight + 0.15f, 0f), new Vector3(lx + 0.2f, 0.3f, lz + 0.3f), m.Roof, true);
         }
 
         /// <summary>The cold room: an insulated section against the building with its door south and a refrigeration unit on the roof.</summary>
@@ -443,29 +454,28 @@ namespace LogistiCore.Facility
             var panel = m.ColdPanel != null ? m.ColdPanel : m.Wall;
             var machine = m.Machine != null ? m.Machine : m.Concrete;
             var bodyHeight = ColdRoomHeight - 0.5f;
-            Block("Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx - 0.1f, 0.5f, lz - 0.1f), m.Concrete, true);
-            Block("Walls", parent, new Vector3(0f, 0.5f + bodyHeight * 0.5f, 0f), new Vector3(lx - 0.3f, bodyHeight, lz - 0.3f), panel, true);
-            Block("Roof", parent, new Vector3(0f, ColdRoomHeight + 0.1f, 0f), new Vector3(lx - 0.1f, 0.2f, lz - 0.1f), m.Roof, true);
-            Block("Door", parent, new Vector3(0f, 2f, -lz * 0.5f + 0.1f), new Vector3(lx * 0.35f, 3f, 0.12f), m.Door, true);
-            Block("DoorStrip", parent, new Vector3(0f, 3.65f, -lz * 0.5f + 0.08f), new Vector3(lx * 0.4f, 0.2f, 0.12f), m.Safety, false);
+            Block(m, "Plinth", parent, new Vector3(0f, 0.25f, 0f), new Vector3(lx - 0.1f, 0.5f, lz - 0.1f), m.Concrete, true);
+            Block(m, "Walls", parent, new Vector3(0f, 0.5f + bodyHeight * 0.5f, 0f), new Vector3(lx - 0.3f, bodyHeight, lz - 0.3f), panel, true);
+            Block(m, "Roof", parent, new Vector3(0f, ColdRoomHeight + 0.1f, 0f), new Vector3(lx - 0.1f, 0.2f, lz - 0.1f), m.Roof, true);
+            Block(m, "Door", parent, new Vector3(0f, 2f, -lz * 0.5f + 0.1f), new Vector3(lx * 0.35f, 3f, 0.12f), m.Door, true);
+            Block(m, "DoorStrip", parent, new Vector3(0f, 3.65f, -lz * 0.5f + 0.08f), new Vector3(lx * 0.4f, 0.2f, 0.12f), m.Safety, false);
 
             var unit = new GameObject("RefrigerationUnit").transform;
             unit.SetParent(parent, false);
             unit.localPosition = new Vector3(0f, ColdRoomHeight + 0.2f, lz * 0.15f);
-            Block("Housing", unit, new Vector3(0f, 0.55f, 0f), new Vector3(lx * 0.5f, 1.1f, lz * 0.3f), machine, true);
-            Fan("FanA", unit, new Vector3(-lx * 0.12f, 1.15f, 0f), m.Rubber);
-            Fan("FanB", unit, new Vector3(lx * 0.12f, 1.15f, 0f), m.Rubber);
-            Block("Pipe", unit, new Vector3(lx * 0.3f, -1.2f, 0f), new Vector3(0.25f, 2.6f, 0.25f), machine, true);
+            Block(m, "Housing", unit, new Vector3(0f, 0.55f, 0f), new Vector3(lx * 0.5f, 1.1f, lz * 0.3f), machine, true);
+            Fan(m, "FanA", unit, new Vector3(-lx * 0.12f, 1.15f, 0f));
+            Fan(m, "FanB", unit, new Vector3(lx * 0.12f, 1.15f, 0f));
+            Block(m, "Pipe", unit, new Vector3(lx * 0.3f, -1.2f, 0f), new Vector3(0.25f, 2.6f, 0.25f), machine, true);
         }
 
-        static void Fan(string name, Transform parent, Vector3 localPosition, Material material)
+        static void Fan(FacilityBuildMaterials materials, string name, Transform parent, Vector3 localPosition)
         {
-            var fan = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            fan.name = name;
+            var material = materials.Rubber;
+            var fan = Shape(name, PrimitiveType.Cylinder, materials.SeenRound);
             fan.transform.SetParent(parent, false);
             fan.transform.localPosition = localPosition;
             fan.transform.localScale = new Vector3(1.1f, 0.06f, 1.1f);
-            RemoveCollider(fan);
             var renderer = fan.GetComponent<MeshRenderer>();
             if (material != null)
                 renderer.sharedMaterial = material;
@@ -478,21 +488,21 @@ namespace LogistiCore.Facility
             var lx = w * cellSize;
             var lz = h * cellSize;
             var m = materials ?? new FacilityBuildMaterials();
-            Block("Foundation", parent, new Vector3(0f, 0.15f, 0f), new Vector3(lx - 0.4f, 0.3f, lz - 0.4f), m.Foundation, true);
+            Block(m, "Foundation", parent, new Vector3(0f, 0.15f, 0f), new Vector3(lx - 0.4f, 0.3f, lz - 0.4f), m.Foundation, true);
 
             var px = lx * 0.5f - 0.35f;
             var pz = lz * 0.5f - 0.35f;
             var postScale = new Vector3(0.15f, ScaffoldHeight, 0.15f);
             var postY = ScaffoldHeight * 0.5f;
-            Block("PostA", parent, new Vector3(-px, postY, -pz), postScale, m.Scaffold, true);
-            Block("PostB", parent, new Vector3(px, postY, -pz), postScale, m.Scaffold, true);
-            Block("PostC", parent, new Vector3(-px, postY, pz), postScale, m.Scaffold, true);
-            Block("PostD", parent, new Vector3(px, postY, pz), postScale, m.Scaffold, true);
-            Block("RailFront", parent, new Vector3(0f, ScaffoldHeight, -pz), new Vector3(px * 2f, 0.12f, 0.12f), m.Scaffold, true);
-            Block("RailBack", parent, new Vector3(0f, ScaffoldHeight, pz), new Vector3(px * 2f, 0.12f, 0.12f), m.Scaffold, true);
-            Block("RailLeft", parent, new Vector3(-px, ScaffoldHeight, 0f), new Vector3(0.12f, 0.12f, pz * 2f), m.Scaffold, true);
-            Block("RailRight", parent, new Vector3(px, ScaffoldHeight, 0f), new Vector3(0.12f, 0.12f, pz * 2f), m.Scaffold, true);
-            Block("RailMid", parent, new Vector3(0f, ScaffoldHeight * 0.5f, -pz), new Vector3(px * 2f, 0.1f, 0.1f), m.Scaffold, true);
+            Block(m, "PostA", parent, new Vector3(-px, postY, -pz), postScale, m.Scaffold, true);
+            Block(m, "PostB", parent, new Vector3(px, postY, -pz), postScale, m.Scaffold, true);
+            Block(m, "PostC", parent, new Vector3(-px, postY, pz), postScale, m.Scaffold, true);
+            Block(m, "PostD", parent, new Vector3(px, postY, pz), postScale, m.Scaffold, true);
+            Block(m, "RailFront", parent, new Vector3(0f, ScaffoldHeight, -pz), new Vector3(px * 2f, 0.12f, 0.12f), m.Scaffold, true);
+            Block(m, "RailBack", parent, new Vector3(0f, ScaffoldHeight, pz), new Vector3(px * 2f, 0.12f, 0.12f), m.Scaffold, true);
+            Block(m, "RailLeft", parent, new Vector3(-px, ScaffoldHeight, 0f), new Vector3(0.12f, 0.12f, pz * 2f), m.Scaffold, true);
+            Block(m, "RailRight", parent, new Vector3(px, ScaffoldHeight, 0f), new Vector3(0.12f, 0.12f, pz * 2f), m.Scaffold, true);
+            Block(m, "RailMid", parent, new Vector3(0f, ScaffoldHeight * 0.5f, -pz), new Vector3(px * 2f, 0.1f, 0.1f), m.Scaffold, true);
         }
 
         /// <summary>The name of the wall that goes up inside a construction site's scaffold as the build progresses.</summary>
@@ -541,7 +551,7 @@ namespace LogistiCore.Facility
             var lz = h * cellSize;
             BuildScaffold(parent, cellSize, w, h, m);
             // The wall that goes up inside the scaffold; hidden until the build has progress to show.
-            var rise = Block(RiseName, parent, new Vector3(0f, FoundationTop, 0f), new Vector3(Mathf.Max(0.2f, lx - RiseInset * 2f), 0.01f, Mathf.Max(0.2f, lz - RiseInset * 2f)), m.Wall, true);
+            var rise = Block(m, RiseName, parent, new Vector3(0f, FoundationTop, 0f), new Vector3(Mathf.Max(0.2f, lx - RiseInset * 2f), 0.01f, Mathf.Max(0.2f, lz - RiseInset * 2f)), m.Wall, true);
             PoseRise(rise.transform, 0f);
 
             var barrier = m.Barrier != null ? m.Barrier : m.Safety;
@@ -552,20 +562,20 @@ namespace LogistiCore.Facility
             for (var i = 0; i < count; i++)
             {
                 var x = -lx * 0.5f + span * (i + 0.5f);
-                Block("Barrier" + i, parent, new Vector3(x, 0.4f, south), new Vector3(span - 0.25f, 0.8f, 0.35f), (i & 1) == 0 ? barrier : m.Marking, true);
+                Block(m, "Barrier" + i, parent, new Vector3(x, 0.4f, south), new Vector3(span - 0.25f, 0.8f, 0.35f), (i & 1) == 0 ? barrier : m.Marking, true);
             }
 
             var hx = lx * 0.5f + 0.3f;
             var hz = lz * 0.5f + 0.3f;
             var postScale = new Vector3(0.1f, 1.1f, 0.1f);
-            Block("TapePostA", parent, new Vector3(-hx, 0.55f, hz), postScale, m.Marking, false);
-            Block("TapePostB", parent, new Vector3(hx, 0.55f, hz), postScale, m.Marking, false);
-            Block("TapePostC", parent, new Vector3(-hx, 0.55f, -hz), postScale, m.Marking, false);
-            Block("TapePostD", parent, new Vector3(hx, 0.55f, -hz), postScale, m.Marking, false);
-            Block("TapeNorth", parent, new Vector3(0f, 0.95f, hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
-            Block("TapeSouth", parent, new Vector3(0f, 0.95f, -hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
-            Block("TapeWest", parent, new Vector3(-hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
-            Block("TapeEast", parent, new Vector3(hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
+            Block(m, "TapePostA", parent, new Vector3(-hx, 0.55f, hz), postScale, m.Marking, false);
+            Block(m, "TapePostB", parent, new Vector3(hx, 0.55f, hz), postScale, m.Marking, false);
+            Block(m, "TapePostC", parent, new Vector3(-hx, 0.55f, -hz), postScale, m.Marking, false);
+            Block(m, "TapePostD", parent, new Vector3(hx, 0.55f, -hz), postScale, m.Marking, false);
+            Block(m, "TapeNorth", parent, new Vector3(0f, 0.95f, hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
+            Block(m, "TapeSouth", parent, new Vector3(0f, 0.95f, -hz), new Vector3(hx * 2f, 0.08f, 0.02f), tape, false);
+            Block(m, "TapeWest", parent, new Vector3(-hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
+            Block(m, "TapeEast", parent, new Vector3(hx, 0.95f, 0f), new Vector3(0.02f, 0.08f, hz * 2f), tape, false);
         }
 
         /// <summary>
@@ -589,41 +599,65 @@ namespace LogistiCore.Facility
             switch (structureType)
             {
                 case ClientFacilityVocabulary.ExtraRamp:
-                    Block("Dock", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, DockHeight, h * cellSize), material, false);
+                    Block(null, "Dock", parent, new Vector3(0f, DockHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, DockHeight, h * cellSize), material, false);
                     if (hasWing)
                     {
                         var wing = new GameObject("Wing").transform;
                         wing.SetParent(parent, false);
                         wing.localPosition = wingOffset;
-                        Block("Body", wing, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(wingW * cellSize - 0.1f, WingHeight, wingH * cellSize - 0.1f), material, false);
+                        Block(null, "Body", wing, new Vector3(0f, WingHeight * 0.5f, 0f), new Vector3(wingW * cellSize - 0.1f, WingHeight, wingH * cellSize - 0.1f), material, false);
                     }
 
                     break;
                 case ClientFacilityVocabulary.ColdRoom:
-                    Block("Body", parent, new Vector3(0f, ColdRoomHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.2f, ColdRoomHeight, h * cellSize - 0.2f), material, false);
+                    Block(null, "Body", parent, new Vector3(0f, ColdRoomHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.2f, ColdRoomHeight, h * cellSize - 0.2f), material, false);
                     break;
                 default:
-                    Block("Body", parent, new Vector3(0f, GhostHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, GhostHeight, h * cellSize - 0.1f), material, false);
+                    Block(null, "Body", parent, new Vector3(0f, GhostHeight * 0.5f, 0f), new Vector3(w * cellSize - 0.1f, GhostHeight, h * cellSize - 0.1f), material, false);
                     break;
             }
 
             return parent.GetComponentsInChildren<Renderer>(true);
         }
 
-        public static GameObject Block(string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material, bool castShadows)
+        public static GameObject Block(FacilityBuildMaterials materials, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material, bool castShadows)
         {
-            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            block.name = name;
+            var mesh = materials == null ? null : castShadows ? materials.ShadowBox : materials.SeenBox;
+            var block = Shape(name, PrimitiveType.Cube, mesh);
             block.transform.SetParent(parent, false);
             block.transform.localPosition = localPosition;
             block.transform.localScale = localScale;
-            RemoveCollider(block);
 
             var renderer = block.GetComponent<MeshRenderer>();
             if (material != null)
                 renderer.sharedMaterial = material;
             renderer.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
             return block;
+        }
+
+        /// <summary>A block whose model slot switches shadows on later: it has the faces a caster needs from the start.</summary>
+        static GameObject ShadowBlock(FacilityBuildMaterials materials, string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material, bool castShadows)
+        {
+            var block = Block(materials, name, parent, localPosition, localScale, material, castShadows);
+            if (materials.ShadowBox != null)
+                block.GetComponent<MeshFilter>().sharedMesh = materials.ShadowBox;
+            return block;
+        }
+
+        /// <summary>An object showing <paramref name="mesh"/>, or the whole primitive when there is none.</summary>
+        static GameObject Shape(string name, PrimitiveType primitive, Mesh mesh)
+        {
+            if (mesh == null)
+            {
+                var whole = GameObject.CreatePrimitive(primitive);
+                whole.name = name;
+                RemoveCollider(whole);
+                return whole;
+            }
+
+            var shape = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            shape.GetComponent<MeshFilter>().sharedMesh = mesh;
+            return shape;
         }
 
         internal static void RemoveCollider(GameObject target)

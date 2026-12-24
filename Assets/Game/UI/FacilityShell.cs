@@ -49,6 +49,10 @@ namespace LogistiCore.UI
         FacilityStaffPanel _staffPanel;
         FacilityEarningsButton _earnings;
         FacilityInfoCard _info;
+        FacilityGrowthNote _growthNote;
+        FacilityGrowthView _growth;
+        int _growthVersion = -1;
+        int _growthFrom = -1;
         int _staffGeneration = -1;
         LogistiCore.Facility.FacilityMomentView _moments;
         readonly LogistiCore.Facility.FacilitySessionSignal _session = new LogistiCore.Facility.FacilitySessionSignal();
@@ -72,6 +76,8 @@ namespace LogistiCore.UI
         internal LogistiCore.Facility.FacilityMomentView Moments => _moments;
         internal FacilityEarningsButton EarningsButton => _earnings;
         internal FacilityInfoCard InfoCard => _info;
+        internal FacilityGrowthNote GrowthNote => _growthNote;
+        internal FacilityGrowthView Growth => _growth;
 
         /// <summary>
         /// The scene's facility shell, made once as a root overlay canvas in <paramref name="scene"/>.
@@ -122,6 +128,7 @@ namespace LogistiCore.UI
             BindMoments();
             BindStaff();
             OfflineEarnings.Refresh();
+            FacilityGrowth.EnsureFresh();
             ApplyCurrentScreen();
         }
 
@@ -151,12 +158,68 @@ namespace LogistiCore.UI
 
             ApplyCurrentScreen();
             SyncOpening();
+            SyncGrowth(Time.unscaledDeltaTime);
             SyncInfo();
             SyncHud();
             SyncMoments();
             OpenArrivalPanel();
             if (_earnings != null)
                 _earnings.Sync((_staffPanel != null && _staffPanel.IsOpen) || (_buildPanel != null && _buildPanel.CoversHud));
+        }
+
+        /// <summary>
+        /// The growth stages (<see cref="FacilityGrowth"/>): what the player knows stands there; what opened since rises, with
+        /// one message for all of it, as soon as no panel covers the yard. It counts as shown the moment the Facility is open
+        /// (the tab's dot goes), so it never comes twice. One compare per frame otherwise. Allocates only with a message.
+        /// </summary>
+        internal void SyncGrowth(float deltaSeconds)
+        {
+            if (_growth == null)
+                return;
+            if (_growthVersion != FacilityGrowth.Version)
+            {
+                _growthVersion = FacilityGrowth.Version;
+                if (!FacilityGrowth.Known)
+                {
+                    _growthFrom = -1;
+                    _growth.Show(0);
+                    if (_growthNote != null)
+                        _growthNote.Hide();
+                }
+                else if (FacilityGrowth.Unseen)
+                {
+                    if (_growthFrom < 0)
+                        _growthFrom = FacilityGrowth.Seen;
+                    _growth.Show(_growthFrom);
+                    FacilityGrowth.MarkSeen();
+                    _growthVersion = FacilityGrowth.Version;
+                }
+                else if (_growthFrom < 0)
+                {
+                    _growth.Show(FacilityGrowth.Stages);
+                }
+            }
+
+            if (_growthFrom >= 0 && !PanelOpen)
+            {
+                var message = FacilityGrowthNote.TextFor(_growthFrom, FacilityGrowth.Stages);
+                if (message != null)
+                {
+                    _growthFrom = -1;
+                    _growth.Appear(FacilityGrowth.Stages);
+                    if (_growthNote != null)
+                        _growthNote.Show(message);
+                    if (Application.isPlaying)
+                        UiSoundPlayer.Play(this, UiSoundCue.RewardPopup);
+                }
+            }
+
+            if (_growthNote == null || !_growthNote.Visible)
+                return;
+            if (PanelOpen)
+                _growthNote.Hide();
+            else
+                _growthNote.Sync(_hud != null ? _hud.RampScreenRect : default, _hud != null ? _hud.CardScreenRect : default, deltaSeconds);
         }
 
         /// <summary>
@@ -254,6 +317,8 @@ namespace LogistiCore.UI
                 count = _staffPanel.CollectSurfaces(_surfaces, count);
             if (_earnings != null)
                 count = _earnings.Collect(_surfaces, count);
+            if (_growthNote != null)
+                count = _growthNote.Collect(_surfaces, count);
             if (_hud != null)
                 count = _hud.CollectLabels(_surfaces, count);
             _moments.SetSurroundings(_surfaces, count, covered, _info != null ? _info.ScreenRect : default);
@@ -383,6 +448,8 @@ namespace LogistiCore.UI
                 count = _earnings.Collect(_avoid, count);
             if (_info != null)
                 count = _info.Collect(_avoid, count);
+            if (_growthNote != null)
+                count = _growthNote.Collect(_avoid, count);
             _hud.SetAvoidRects(_avoid, count);
             _hud.BindBuild(_buildPanel.Shown);
         }
@@ -420,6 +487,7 @@ namespace LogistiCore.UI
                     if (_buildPanel != null)
                         _buildPanel.OpenList();
                 };
+            _growthNote = FacilityGrowthNote.Attach(_hud != null ? (RectTransform)_hud.transform : root);
             // Over the HUD, under the bars.
             _buildPanel = FacilityBuildPanel.Attach(root, font);
             if (_buildPanel != null)
@@ -464,10 +532,13 @@ namespace LogistiCore.UI
             if (!Application.isPlaying && _staffPanel != null && _staffPanel.Source == null)
                 _staffPanel.BindDemo();
             BindWorkers(scene);
+            if (_growth == null)
+                _growth = FindGrowth(scene);
             if (_moments != null)
             {
                 var site = FindBuildMode(scene);
-                _moments.BindScene(FindCamera(scene), site != null ? site.Gestures : null, FindWorkers(scene), site != null ? site.ModelKit : null);
+                _moments.BindScene(FindCamera(scene), site != null ? site.Gestures : null, FindWorkers(scene), site != null ? site.ModelKit : null,
+                    FindRoot(scene, LogistiCore.Facility.FacilityMomentView.TruckTemplateName)?.gameObject);
             }
 
             if (_hud == null || _hud.Source != null)
@@ -509,6 +580,22 @@ namespace LogistiCore.UI
         internal static int HiredCount(IFacilityStaffSource source)
         {
             return source != null && source.TryGetRoster(out var roster) && roster != null ? roster.TotalHired : 0;
+        }
+
+        /// <summary>The scene's growth stages, or null.</summary>
+        internal static FacilityGrowthView FindGrowth(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+                return null;
+
+            var roots = scene.GetRootGameObjects();
+            for (var i = 0; i < roots.Length; i++)
+            {
+                if (roots[i].TryGetComponent<FacilityGrowthView>(out var growth))
+                    return growth;
+            }
+
+            return null;
         }
 
         /// <summary>The scene's walking workers, or null.</summary>
@@ -625,6 +712,8 @@ namespace LogistiCore.UI
                 _moments.Apply(screenWidth, screenHeight, safeArea);
             if (_info != null && _hud != null)
                 _info.Apply(_hud.Metrics);
+            if (_growthNote != null && _hud != null)
+                _growthNote.Apply(_hud.Metrics);
             SyncHud();
 
             _width = screenWidth < 1f ? 0 : Mathf.RoundToInt(screenWidth);

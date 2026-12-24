@@ -12,7 +12,8 @@ namespace LogistiCore.UI
 {
     /// <summary>
     /// The facility's info card: a tap on a ramp shows what it does now and the load of the truck on it, a tap on the
-    /// building shows the staff, the saved earnings and the next upgrades with the level they need, and a tap on the place
+    /// building shows the staff, the saved earnings, the next upgrades with the level they need and the next part of the
+    /// facility's growth, and a tap on the place
     /// of a ramp still to be built shows its price, time, level, what it adds and what the warehouse bonus becomes. Everything on it is what the HUD's, the
     /// build panel's and the staff screen's sources already hold; it reads nothing itself, computes nothing and wears the
     /// Demo mark whenever one of its lines is demo data.
@@ -241,6 +242,7 @@ namespace LogistiCore.UI
             {
                 hash.Add(_hud != null ? _hud.RampCount : 0);
                 hash.Add(OfflineEarnings.Current);
+                hash.Add(FacilityGrowth.Version);
                 if (_staff != null)
                 {
                     hash.Add(_staff.IsDemo);
@@ -373,6 +375,14 @@ namespace LogistiCore.UI
             var ramps = _hud != null ? _hud.RampCount : 0;
             _status.text = FacilityHud.Format(Lookup(OpsContent.FacilityRampsTitle), ramps.ToString("N0", culture), string.Empty);
             _pip.color = MapHudPalette.Cyan;
+            // The next part of the facility's growth, only while the server's delivery count is known.
+            if (FacilityGrowth.TryNext(out var stage))
+            {
+                _note.text = FacilityHud.Format(
+                    Lookup(OpsContent.FacilityGrowthNext),
+                    Lookup(FacilityGrowth.NameKey(stage)),
+                    FacilityGrowth.Deliveries.ToString("N0", culture) + "/" + FacilityGrowth.Need(stage).ToString("N0", culture));
+            }
 
             var demo = false;
             var roster = default(FacilityStaffRoster);

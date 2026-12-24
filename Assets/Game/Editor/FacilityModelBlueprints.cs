@@ -24,7 +24,13 @@ namespace LogistiCore.EditorTools
         Column = 4,
 
         /// <summary>An upright cone, apex up, <see cref="FacilityModelPart.Sides"/> sides: a conifer tier or the top of a crown.</summary>
-        Cone = 5
+        Cone = 5,
+
+        /// <summary>
+        /// Only the +X side of a box filling the part's size (the −X side at yaw 180): a wheel's lug, black on the black
+        /// tyre, whose other sides stand out a centimetre and cannot be told apart.
+        /// </summary>
+        Plate = 6
     }
 
     /// <summary>
@@ -336,9 +342,10 @@ namespace LogistiCore.EditorTools
             var b = new FacilityModelBlueprint(FacilityModelKit.Trailer, FacilityModelFit.AsAuthored, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
             var body = b.Group("Body");
             body.Box(new Vector3(-1.25f, 1.25f, -6f), new Vector3(1.25f, 3.95f, 5.94f), TrailerPaint);
-            body.Box(new Vector3(-1.25f, 3.88f, -6f), new Vector3(-1.13f, 4f, 5.94f), Machine);
-            body.Box(new Vector3(1.13f, 3.88f, -6f), new Vector3(1.25f, 4f, 5.94f), Machine);
-            body.Box(new Vector3(-1.25f, 1.15f, -6f), new Vector3(1.25f, 1.27f, 5.94f), Machine);
+            // The rails end where the body's sides begin: overlapping in one plane, the two flickered along the edge.
+            body.Box(new Vector3(-1.25f, 3.95f, -6f), new Vector3(-1.13f, 4f, 5.94f), Machine);
+            body.Box(new Vector3(1.13f, 3.95f, -6f), new Vector3(1.25f, 4f, 5.94f), Machine);
+            body.Box(new Vector3(-1.25f, 1.15f, -6f), new Vector3(1.25f, 1.25f, 5.94f), Machine);
             body.Box(new Vector3(-1.25f, 1.15f, 5.94f), new Vector3(-1.12f, 4f, 6f), Machine);
             body.Box(new Vector3(1.12f, 1.15f, 5.94f), new Vector3(1.25f, 4f, 6f), Machine);
             body.Box(new Vector3(-1.12f, 3.86f, 5.94f), new Vector3(1.12f, 4f, 6f), Machine);
@@ -369,8 +376,8 @@ namespace LogistiCore.EditorTools
             var wheel = b.Group(name, center);
             wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(width, radius * 2f, radius * 2f), Rubber, sides: 10));
             wheel.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center + new Vector3(side * (width * 0.5f + 0.01f), 0f, 0f), new Vector3(0.04f, radius * 1.1f, radius * 1.1f), Machine, sides: 6));
-            // A lug block off-centre, so the spin reads from the camera.
-            wheel.Box(center + new Vector3(side * (width * 0.5f + 0.01f) - 0.03f, radius * 0.25f, -0.06f), center + new Vector3(side * (width * 0.5f + 0.01f) + 0.03f, radius * 0.45f, 0.06f), Rubber);
+            // A lug off-centre, so the spin reads from the camera.
+            wheel.Add(new FacilityModelPart(FacilityModelShape.Plate, center + new Vector3(side * (width * 0.5f + 0.01f), radius * 0.35f, 0f), new Vector3(0.06f, radius * 0.2f, 0.12f), Rubber, yaw: side < 0 ? 180f : 0f));
         }
 
         // ----- Forklift -----
@@ -931,6 +938,170 @@ namespace LogistiCore.EditorTools
             g.Box(new Vector3(-0.06f, h - 0.14f, 0.1f), new Vector3(0.06f, h, arm - 0.35f), Machine);
             g.Box(new Vector3(-0.2f, h - 0.1f, arm - 0.45f), new Vector3(0.2f, h + 0.04f, arm + 0.45f), Machine);
             g.Box(new Vector3(-0.17f, h - 0.24f, arm - 0.4f), new Vector3(0.17f, h - 0.1f, arm + 0.4f), Lamp);
+            return b;
+        }
+
+        // ----- Growth stages (24 December) -----
+
+        /// <summary>A stage's own colours, named for what they are; the scene gives each one a palette material.</summary>
+        public const string Cloth = "Cloth";
+        public const string ClothBand = "ClothBand";
+        public const string Petals = "Petals";
+        public const string PetalsToo = "PetalsToo";
+        public const string Soil = "Soil";
+        public const string Panel = "Panel";
+
+        /// <summary>The company's flag on its pole, blowing along −X in three soft folds; the pole stands at the origin.</summary>
+        public static FacilityModelBlueprint GrowthFlag()
+        {
+            var h = FacilityGrowthLayout.FlagHeight;
+            var b = new FacilityModelBlueprint("GrowthFlag", FacilityModelFit.AsAuthored, new Vector3(-1.5f, h * 0.5f, 0f), new Vector3(3.6f, h, 0.6f));
+            var g = b.Group("Flag");
+            g.Box(new Vector3(-0.35f, 0f, -0.35f), new Vector3(0.35f, 0.3f, 0.35f), Concrete);
+            g.Box(new Vector3(-0.07f, 0.3f, -0.07f), new Vector3(0.07f, h, 0.07f), Marking);
+            const float fold = 1.05f;
+            const float band = 0.62f;
+            var x = 0.07f;
+            for (var i = 0; i < 3; i++)
+            {
+                // Each fold swings the other way and hangs a little lower than the one before.
+                var yaw = i == 1 ? -16f : 14f;
+                var step = fold * Mathf.Cos(yaw * Mathf.Deg2Rad);
+                var z = i == 1 ? 0f : -0.02f;
+                for (var row = 0; row < 3; row++)
+                {
+                    g.Add(new FacilityModelPart(
+                        FacilityModelShape.Box,
+                        new Vector3(-x - step * 0.5f, h - 0.25f - band * (row + 0.5f) - 0.07f * i, z),
+                        new Vector3(fold, band, 0.05f),
+                        row == 1 ? ClothBand : Cloth,
+                        yaw: yaw));
+                }
+
+                x += step;
+            }
+
+            return b;
+        }
+
+        /// <summary>A low round shrub.</summary>
+        public static FacilityModelBlueprint GrowthShrub()
+        {
+            var h = FacilityGrowthLayout.ShrubHeight;
+            var b = new FacilityModelBlueprint("GrowthShrub", FacilityModelFit.AsAuthored, new Vector3(0f, h * 0.5f, 0f), new Vector3(1.4f, h, 1.4f));
+            b.Group("Shrub")
+                .Column(0f, 0f, 1.4f, 0f, h * 0.6f, TreeSides, Foliage)
+                .Cone(0f, 0f, 1.4f, h * 0.6f, h, TreeSides, Foliage);
+            return b;
+        }
+
+        /// <summary>A flower bed: dark soil with five little bushes of flowers in two colours.</summary>
+        public static FacilityModelBlueprint GrowthBed()
+        {
+            var size = FacilityGrowthLayout.BedSize;
+            var x = size.x * 0.5f;
+            var z = size.y * 0.5f;
+            var b = new FacilityModelBlueprint("GrowthBed", FacilityModelFit.AsAuthored, new Vector3(0f, 0.3f, 0f), new Vector3(size.x, 0.6f, size.y));
+            var g = b.Group("Bed");
+            g.Box(new Vector3(-x, 0f, -z), new Vector3(x, 0.14f, z), Soil);
+            for (var i = 0; i < 5; i++)
+            {
+                var at = -x + size.x * (i + 0.5f) / 5f;
+                g.Cone(at, (i & 1) == 0 ? -0.12f : 0.14f, 0.72f, 0.14f, (i & 1) == 0 ? 0.62f : 0.52f, FacilityModelPart.MinUprightSides, (i & 1) == 0 ? Petals : PetalsToo);
+            }
+
+            return b;
+        }
+
+        /// <summary>
+        /// The entrance's frame across both lanes (along Z, centred): two posts, a beam over every truck, a lit strip under it
+        /// and lamps down the posts.
+        /// </summary>
+        public static FacilityModelBlueprint GrowthGate()
+        {
+            var half = (FacilityGrowthLayout.FrameSouth - FacilityGrowthLayout.FrameNorth) * 0.5f;
+            var clear = FacilityGrowthLayout.FrameClear;
+            var top = FacilityGrowthLayout.FrameTop;
+            var b = new FacilityModelBlueprint("GrowthGate", FacilityModelFit.AsAuthored, new Vector3(0f, top * 0.5f, 0f), new Vector3(0.6f, top, half * 2f + 0.5f));
+            var g = b.Group("Gate");
+            for (var side = -1; side <= 1; side += 2)
+            {
+                g.Box(new Vector3(-0.2f, 0f, side * half - 0.2f), new Vector3(0.2f, clear, side * half + 0.2f), Roof);
+                g.Box(new Vector3(-0.23f, 1.2f, side * half - 0.23f), new Vector3(-0.1f, clear - 0.3f, side * half - 0.05f), Lamp);
+            }
+
+            g.Box(new Vector3(-0.25f, clear, -half - 0.25f), new Vector3(0.25f, top, half + 0.25f), Roof);
+            g.Box(new Vector3(-0.29f, clear + 0.02f, -half + 0.3f), new Vector3(-0.25f, clear + 0.16f, half - 0.3f), Lamp);
+            return b;
+        }
+
+        /// <summary>A knee-high lamp beside a lane.</summary>
+        public static FacilityModelBlueprint GrowthLaneLamp()
+        {
+            var h = FacilityGrowthLayout.LaneLampHeight;
+            var b = new FacilityModelBlueprint("GrowthLaneLamp", FacilityModelFit.AsAuthored, new Vector3(0f, h * 0.5f, 0f), new Vector3(0.3f, h, 0.3f));
+            var g = b.Group("Lamp");
+            g.Box(new Vector3(-0.1f, 0f, -0.1f), new Vector3(0.1f, h - 0.3f, 0.1f), Machine);
+            g.Box(new Vector3(-0.15f, h - 0.3f, -0.15f), new Vector3(0.15f, h, 0.15f), Lamp);
+            return b;
+        }
+
+        /// <summary>The drivers' corner, long side along Z, centred: a slatted wooden roof on four posts over two benches and a table.</summary>
+        public static FacilityModelBlueprint GrowthRestCorner()
+        {
+            var size = FacilityGrowthLayout.RestMax - FacilityGrowthLayout.RestMin;
+            var x = size.y * 0.5f;
+            var z = size.x * 0.5f;
+            var h = FacilityGrowthLayout.RestHeight;
+            var b = new FacilityModelBlueprint("GrowthRestCorner", FacilityModelFit.AsAuthored, new Vector3(0f, h * 0.5f, 0f), new Vector3(size.y, h, size.x));
+            var g = b.Group("RestCorner");
+            g.Box(new Vector3(-x, 0f, -z), new Vector3(x, 0.1f, z), Concrete);
+            for (var i = 0; i < 4; i++)
+            {
+                var px = (i & 1) == 0 ? -x + 0.2f : x - 0.2f;
+                var pz = (i & 2) == 0 ? -z + 0.25f : z - 0.25f;
+                g.Box(new Vector3(px - 0.08f, 0.1f, pz - 0.08f), new Vector3(px + 0.08f, h - 0.24f, pz + 0.08f), Machine);
+            }
+
+            for (var side = -1; side <= 1; side += 2)
+                g.Box(new Vector3(side * (x - 0.2f) - 0.08f, h - 0.24f, -z + 0.05f), new Vector3(side * (x - 0.2f) + 0.08f, h - 0.1f, z - 0.05f), Machine);
+            const int slats = 7;
+            for (var i = 0; i < slats; i++)
+            {
+                var at = Mathf.Lerp(-z + 0.3f, z - 0.3f, i / (slats - 1f));
+                g.Box(new Vector3(-x, h - 0.1f, at - 0.2f), new Vector3(x, h, at + 0.2f), Wood);
+            }
+
+            // Benches on the open −X side and at the table, where the camera looks under the roof.
+            g.Box(new Vector3(-x + 0.45f, 0.42f, -z + 0.6f), new Vector3(-x + 0.95f, 0.54f, z - 0.6f), Wood);
+            g.Box(new Vector3(-x + 0.55f, 0.1f, -z + 0.9f), new Vector3(-x + 0.85f, 0.42f, z - 0.9f), Machine);
+            g.Box(new Vector3(0.1f, 0.72f, -z + 1.2f), new Vector3(0.95f, 0.82f, z - 1.2f), Marking);
+            g.Box(new Vector3(0.4f, 0.1f, -0.4f), new Vector3(0.65f, 0.72f, 0.4f), Machine);
+            return b;
+        }
+
+        /// <summary>A row of solar panels lying in the XZ plane, centred, the sun side up: a light frame, the dark panel and its cells' lines.</summary>
+        public static FacilityModelBlueprint GrowthSolar()
+        {
+            var count = FacilityGrowthLayout.Panels;
+            var pitch = FacilityGrowthLayout.PanelPitch;
+            var size = FacilityGrowthLayout.PanelSize;
+            var width = pitch * (count - 1) + size.x;
+            var b = new FacilityModelBlueprint("GrowthSolar", FacilityModelFit.AsAuthored, new Vector3(0f, 0.09f, 0f), new Vector3(width, 0.18f, size.y));
+            var g = b.Group("Solar");
+            for (var i = 0; i < count; i++)
+            {
+                var x = (i - (count - 1) * 0.5f) * pitch;
+                g.Box(new Vector3(x - size.x * 0.5f, 0f, -size.y * 0.5f), new Vector3(x + size.x * 0.5f, 0.14f, size.y * 0.5f), Marking);
+                // Two rows of cells, the frame showing between and round them.
+                for (var row = 0; row < 2; row++)
+                {
+                    var z0 = row == 0 ? -size.y * 0.5f + 0.12f : 0.05f;
+                    var z1 = row == 0 ? -0.05f : size.y * 0.5f - 0.12f;
+                    g.Box(new Vector3(x - size.x * 0.5f + 0.12f, 0.1f, z0), new Vector3(x + size.x * 0.5f - 0.12f, 0.18f, z1), Panel);
+                }
+            }
+
             return b;
         }
 

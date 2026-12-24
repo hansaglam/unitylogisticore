@@ -351,6 +351,7 @@ namespace LogistiCore.Map
             MapJobsContractsRead.RequestTrustedRefresh();
             MapRoadDeliveriesRead.RequestTrustedRefresh();
             MapCityStateRead.RequestTrustedRefresh();
+            LogistiCore.Facility.FacilityGrowth.Refresh();
         }
 
         static void Notify()

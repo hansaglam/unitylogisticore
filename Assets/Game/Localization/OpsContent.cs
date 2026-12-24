@@ -68,6 +68,17 @@ namespace LogistiCore.Localization
         public const string FacilityInfoGain = "ops.facility.info.gain";
         public const string FacilityInfoBonusNote = "ops.facility.info.bonus_note";
 
+        /// <summary>Facility growth (24 December): {0} the next part, {1} "7/10".</summary>
+        public const string FacilityGrowthNext = "ops.facility.growth.next";
+
+        /// <summary>{0}: the parts that opened.</summary>
+        public const string FacilityGrowthOpened = "ops.facility.growth.opened";
+        public const string FacilityGrowthFlag = "ops.facility.growth.flag";
+        public const string FacilityGrowthGarden = "ops.facility.growth.garden";
+        public const string FacilityGrowthEntrance = "ops.facility.growth.entrance";
+        public const string FacilityGrowthRestCorner = "ops.facility.growth.rest_corner";
+        public const string FacilityGrowthSolar = "ops.facility.growth.solar";
+
         public const string FleetDutyActive = "ops.fleet.duty.active";
         public const string FleetDutyOnDelivery = "ops.fleet.duty.on_delivery";
         public const string FleetDutyMaintenance = "ops.fleet.duty.maintenance";
@@ -1005,6 +1016,13 @@ namespace LogistiCore.Localization
             FacilityInfoLevel,
             FacilityInfoGain,
             FacilityInfoBonusNote,
+            FacilityGrowthNext,
+            FacilityGrowthOpened,
+            FacilityGrowthFlag,
+            FacilityGrowthGarden,
+            FacilityGrowthEntrance,
+            FacilityGrowthRestCorner,
+            FacilityGrowthSolar,
             FleetDutyActive,
             FleetDutyOnDelivery,
             FleetDutyMaintenance,
@@ -1569,6 +1587,13 @@ namespace LogistiCore.Localization
             new Line(FacilityInfoLevel, "Company level needed", "Gereken şirket seviyesi", "Nötige Firmenstufe"),
             new Line(FacilityInfoGain, "Adds", "Kazandırır", "Bringt"),
             new Line(FacilityInfoBonusNote, "Bonus only for loads leaving your HQ city", "Yalnız merkez şehrinden çıkan yüklerde", "Bonus nur für Fracht ab deinem Hauptsitz"),
+            new Line(FacilityGrowthNext, "Next: {0} · {1} deliveries", "Sıradaki: {0} · {1} teslimat", "Nächstes: {0} · {1} Lieferungen"),
+            new Line(FacilityGrowthOpened, "Your facility grew: {0}", "Tesisin gelişti: {0}", "Dein Standort wächst: {0}"),
+            new Line(FacilityGrowthFlag, "Flag", "Bayrak", "Fahne"),
+            new Line(FacilityGrowthGarden, "Garden", "Bahçe", "Garten"),
+            new Line(FacilityGrowthEntrance, "Lit entrance", "Işıklı giriş", "Lichttor"),
+            new Line(FacilityGrowthRestCorner, "Rest corner", "Dinlenme köşesi", "Pausenecke"),
+            new Line(FacilityGrowthSolar, "Solar panels", "Güneş panelleri", "Solardach"),
             new Line(FleetDutyActive, "Active", "Aktif", "Aktiv"),
             new Line(FleetDutyOnDelivery, "On delivery", "Sevkiyatta", "Unterwegs"),
             new Line(FleetDutyMaintenance, "In maintenance", "Bakımda", "In Wartung"),

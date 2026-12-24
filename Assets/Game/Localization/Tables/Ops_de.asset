@@ -2564,6 +2564,34 @@ MonoBehaviour:
     m_Localized: "Der Bonus gilt nur f\xFCr Fracht aus der Stadt deines Hauptsitzes."
     m_Metadata:
       m_Items: []
+  - m_Id: 17991400436961280
+    m_Localized: "N\xE4chstes: {0} \xB7 {1} Lieferungen"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321408
+    m_Localized: "Dein Standort w\xE4chst: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321409
+    m_Localized: Fahne
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321410
+    m_Localized: Garten
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321411
+    m_Localized: Lichttor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321412
+    m_Localized: Pausenecke
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321413
+    m_Localized: Solardach
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

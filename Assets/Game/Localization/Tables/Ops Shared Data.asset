@@ -2559,6 +2559,34 @@ MonoBehaviour:
     m_Key: ops.build.depot_bonus_note
     m_Metadata:
       m_Items: []
+  - m_Id: 17991400436961280
+    m_Key: ops.facility.growth.next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321408
+    m_Key: ops.facility.growth.opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321409
+    m_Key: ops.facility.growth.flag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321410
+    m_Key: ops.facility.growth.garden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321411
+    m_Key: ops.facility.growth.entrance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321412
+    m_Key: ops.facility.growth.rest_corner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321413
+    m_Key: ops.facility.growth.solar
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

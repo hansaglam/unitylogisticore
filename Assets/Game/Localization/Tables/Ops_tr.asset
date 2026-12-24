@@ -2569,6 +2569,34 @@ MonoBehaviour:
       ge\xE7erli."
     m_Metadata:
       m_Items: []
+  - m_Id: 17991400436961280
+    m_Localized: "S\u0131radaki: {0} \xB7 {1} teslimat"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321408
+    m_Localized: "Tesisin geli\u015Fti: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321409
+    m_Localized: Bayrak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321410
+    m_Localized: "Bah\xE7e"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321411
+    m_Localized: "I\u015F\u0131kl\u0131 giri\u015F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321412
+    m_Localized: "Dinlenme k\xF6\u015Fesi"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321413
+    m_Localized: "G\xFCne\u015F panelleri"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

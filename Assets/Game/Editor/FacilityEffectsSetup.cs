@@ -99,7 +99,7 @@ namespace LogistiCore.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>The build mode's appear effect puts its dust and flash into these effects (13 December).</summary>
+        /// <summary>The build mode's and the growth stages' appear effect puts its dust and flash into these effects (13 and 24 December).</summary>
         static void WireBuildMode(Scene scene, FacilityEffects effects)
         {
             foreach (var root in scene.GetRootGameObjects())
@@ -108,6 +108,12 @@ namespace LogistiCore.EditorTools
                 {
                     buildMode.ConfigureEffects(effects);
                     EditorUtility.SetDirty(buildMode);
+                }
+
+                foreach (var growth in root.GetComponentsInChildren<FacilityGrowthView>(true))
+                {
+                    growth.ConfigureEffects(effects);
+                    EditorUtility.SetDirty(growth);
                 }
             }
         }

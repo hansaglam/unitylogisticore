@@ -2563,6 +2563,34 @@ MonoBehaviour:
     m_Localized: The bonus applies only to loads leaving your headquarters city.
     m_Metadata:
       m_Items: []
+  - m_Id: 17991400436961280
+    m_Localized: "Next: {0} \xB7 {1} deliveries"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321408
+    m_Localized: 'Your facility grew: {0}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321409
+    m_Localized: Flag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321410
+    m_Localized: Garden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321411
+    m_Localized: Lit entrance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321412
+    m_Localized: Rest corner
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17991400466321413
+    m_Localized: Solar panels
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

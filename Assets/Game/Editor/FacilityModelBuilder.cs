@@ -123,7 +123,8 @@ namespace LogistiCore.EditorTools
         /// <summary>
         /// Makes a blueprint's model in the open scene: a root named after the slot carrying the
         /// <see cref="FacilityModelPrefab"/> marker (fit and authored box from the blueprint, not generated), one child per
-        /// group with its ProBuilder mesh. The caller owns (and destroys) it.
+        /// group with its ProBuilder mesh, without the faces nobody can see (<see cref="FacilityUnseenFaces.StripModel"/>).
+        /// The caller owns (and destroys) it.
         /// </summary>
         public static GameObject Instantiate(FacilityModelBlueprint blueprint, IReadOnlyDictionary<string, Material> materials)
         {
@@ -144,6 +145,8 @@ namespace LogistiCore.EditorTools
                     mesh.transform.localRotation = Quaternion.identity;
                     mesh.transform.localScale = Vector3.one;
                 }
+
+                FacilityUnseenFaces.StripModel(root, SeenFrom(blueprint.Slot));
 
                 var marker = root.AddComponent<FacilityModelPrefab>();
                 marker.Configure(blueprint.Fit, blueprint.BoxCenter, blueprint.BoxSize, isGenerated: false);
@@ -200,13 +203,18 @@ namespace LogistiCore.EditorTools
                     mesh = ShapeGenerator.GeneratePrism(PivotLocation.Center, Vector3.one);
                     break;
                 case FacilityModelShape.Cylinder:
-                    mesh = ShapeGenerator.GenerateCylinder(PivotLocation.Center, Mathf.Max(6, part.Sides), 0.5f, 1f, 0);
+                    mesh = Round(Mathf.Max(6, part.Sides));
                     // The generated cylinder stands on Y; lay its axis along X.
                     turn *= Quaternion.Euler(0f, 0f, 90f);
                     break;
+                case FacilityModelShape.Plate:
+                    mesh = ProBuilderMesh.Create(
+                        new[] { new Vector3(0f, -0.5f, -0.5f), new Vector3(0f, 0.5f, -0.5f), new Vector3(0f, 0.5f, 0.5f), new Vector3(0f, -0.5f, 0.5f) },
+                        new[] { new Face(new[] { 0, 1, 2, 0, 2, 3 }) });
+                    break;
                 case FacilityModelShape.Column:
                     // Stands on Y as generated: a faceted trunk or crown.
-                    mesh = ShapeGenerator.GenerateCylinder(PivotLocation.Center, Mathf.Max(FacilityModelPart.MinUprightSides, part.Sides), 0.5f, 1f, 0);
+                    mesh = Round(Mathf.Max(FacilityModelPart.MinUprightSides, part.Sides));
                     break;
                 case FacilityModelShape.Cone:
                     // Apex up, as generated: a conifer tier or a crown's top.
@@ -242,7 +250,7 @@ namespace LogistiCore.EditorTools
             {
                 var p = positions[i] - center;
                 var unit = new Vector3(
-                    extent.x > 1e-6f ? p.x / extent.x : 0f,
+                    extent.x > 1e-6f ? p.x / extent.x : part.Shape == FacilityModelShape.Plate ? 0.5f : 0f,
                     extent.y > 1e-6f ? p.y / extent.y : 0f,
                     extent.z > 1e-6f ? p.z / extent.z : 0f);
                 var local = Vector3.Scale(unit, size);
@@ -269,6 +277,82 @@ namespace LogistiCore.EditorTools
             mesh.ToMesh();
             mesh.Refresh();
             return mesh;
+        }
+
+        /// <summary>From where a model that never turns is seen; empty for the others (vehicles, trees, pallets).</summary>
+        static Vector3[] SeenFrom(string slot)
+        {
+            switch (slot)
+            {
+                case FacilityModelKit.RampDoor:
+                    // The door leaf casts no shadow, so only the camera's side of it counts. Its model fills a unit box that
+                    // the ramp stretches to the opening and the rolling door squeezes in height: seen from inside that box
+                    // the camera stands in another direction each time.
+                    var ramp = FacilityV3Layout.Ramp(1);
+                    var width = FacilityStructureModels.DoorWidth(ramp.W * FacilityPlotLayout.DefaultCellSize);
+                    var looks = new Vector3[5];
+                    for (var i = 0; i < looks.Length; i++)
+                    {
+                        var height = (FacilityStructureModels.DoorHeight - FacilityStructureModels.DockHeight) * (1f - 0.24f * i);
+                        var toCamera = FacilityUnseenFaces.ToCamera;
+                        looks[i] = new Vector3(toCamera.x / width, toCamera.y / height, toCamera.z / FacilityStructureModels.DoorThickness);
+                    }
+
+                    return looks;
+                case FacilityModelKit.WarehouseBase:
+                case FacilityModelKit.Wing:
+                case FacilityModelKit.Booth:
+                    return FacilityUnseenFaces.OnBuildings;
+                default:
+                    return Array.Empty<Vector3>();
+            }
+        }
+
+        /// <summary>
+        /// ProBuilder's cylinder (standing on Y, 1 m across and high) with each end as one flat face: the same shape on two
+        /// triangles fewer per end than its fans round a middle point.
+        /// </summary>
+        static ProBuilderMesh Round(int sides)
+        {
+            // An even number, like ProBuilder's own.
+            sides += sides & 1;
+            var positions = new List<Vector3>(sides * 6);
+            var faces = new List<Face>(sides + 2);
+            var circle = new Vector3[sides];
+            for (var i = 0; i < sides; i++)
+            {
+                var angle = 360f / sides * i * Mathf.Deg2Rad;
+                circle[i] = new Vector3(Mathf.Cos(angle) * 0.5f, 0f, Mathf.Sin(angle) * 0.5f);
+            }
+
+            for (var i = 0; i < sides; i++)
+            {
+                var at = positions.Count;
+                var next = circle[(i + 1) % sides];
+                positions.Add(circle[i]);
+                positions.Add(circle[i] + Vector3.up);
+                positions.Add(next);
+                positions.Add(next + Vector3.up);
+                faces.Add(new Face(new[] { at, at + 1, at + 2, at + 1, at + 3, at + 2 }));
+            }
+
+            for (var end = 0; end < 2; end++)
+            {
+                var at = positions.Count;
+                foreach (var point in circle)
+                    positions.Add(end == 0 ? point : point + Vector3.up);
+                var indexes = new List<int>((sides - 2) * 3);
+                for (var i = 1; i < sides - 1; i++)
+                {
+                    indexes.Add(at);
+                    indexes.Add(end == 0 ? at + i : at + i + 1);
+                    indexes.Add(end == 0 ? at + i + 1 : at + i);
+                }
+
+                faces.Add(new Face(indexes));
+            }
+
+            return ProBuilderMesh.Create(positions, faces);
         }
 
         /// <summary>The palette materials the blueprints use, written by the facility setup when missing.</summary>

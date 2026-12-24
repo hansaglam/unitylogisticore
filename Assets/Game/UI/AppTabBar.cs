@@ -47,6 +47,7 @@ namespace LogistiCore.UI
         public const string CellLineName = "CellLine";
         public const string VeilName = "SwitchVeil";
         public const string RewardMarkName = "RewardMark";
+        public const string GrowthDotName = "GrowthDot";
 
         readonly Button[] _buttons = new Button[AppNavigation.TabCount];
         readonly Image[] _icons = new Image[AppNavigation.TabCount];
@@ -81,10 +82,14 @@ namespace LogistiCore.UI
         Image _mark;
         Text _markText;
         int _markCount;
+        Image _growthDot;
         float _unit = 1f;
 
         /// <summary>How many delivery rewards the Jobs tab's mark shows waiting; 0 hides it.</summary>
         internal int RewardMark => _mark != null && _mark.gameObject.activeSelf ? _markCount : 0;
+
+        /// <summary>The Facility tab's small dot: a new part of the facility opened since the player was last there.</summary>
+        internal bool GrowthDot => _growthDot != null && _growthDot.gameObject.activeSelf;
 
         /// <summary>The lit tab: the one a tap is leaving for while its screen loads, else the screen's own.</summary>
         public AppTab Active => _leaving != AppTab.None ? _leaving : _activeSource != null ? _activeSource() : _active;
@@ -369,6 +374,33 @@ namespace LogistiCore.UI
                 Paint();
             if (_applied && _markCount != MapDeliveryClaim.Count)
                 PaintRewardMark();
+            if (_applied && GrowthDot != WantsGrowthDot)
+                PaintGrowthDot();
+        }
+
+        /// <summary>Not on the Facility itself, where the new part is shown.</summary>
+        bool WantsGrowthDot => LogistiCore.Facility.FacilityGrowth.Unseen && Active != AppTab.Facility;
+
+        /// <summary>The cyan dot at the Facility icon's corner (amber stays with the rewards).</summary>
+        internal void PaintGrowthDot()
+        {
+            const float size = 8f;
+            var icon = _icons[(int)AppTab.Facility];
+            var wanted = WantsGrowthDot;
+            if (icon == null || (_growthDot == null && !wanted))
+                return;
+            if (_growthDot == null)
+                _growthDot = UiGlass.Plate(icon.transform, GrowthDotName, MapHudPalette.Cyan, size * 0.5f, _unit, false);
+            _growthDot.gameObject.SetActive(wanted);
+            if (!wanted)
+                return;
+            UiShapes.Round(_growthDot, UiShapes.Fill(), size * 0.5f * _unit);
+            var rect = _growthDot.rectTransform;
+            rect.anchorMin = Vector2.one;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(2f * _unit, -2f * _unit);
+            rect.sizeDelta = new Vector2(size * _unit, size * _unit);
         }
 
         /// <summary>The amber mark at the Jobs icon's corner: the number of rewards waiting to be collected.</summary>
@@ -606,6 +638,7 @@ namespace LogistiCore.UI
             _applied = true;
             _unit = unit;
             PaintRewardMark();
+            PaintGrowthDot();
             transform.SetAsLastSibling();
             RaiseOpenOverlays(transform.parent);
             Paint();

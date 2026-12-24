@@ -24,6 +24,9 @@ namespace LogistiCore.Facility
     public sealed class FacilityMomentView : MonoBehaviour, IFacilityDragTarget
     {
         public const string ObjectName = "FacilityMoments";
+
+        /// <summary>The scene's truck for the moment at the gate, off; written by FacilitySceneSetup.</summary>
+        public const string TruckTemplateName = "MomentTruck";
         public const int MaxMarks = ClientFacilityMoments.MaxMoments;
         public const int MaxAvoid = 24;
 
@@ -91,6 +94,7 @@ namespace LogistiCore.Facility
         FacilityGestures _gestures;
         FacilityCameraRig _rig;
         FacilityWorkers _workers;
+        GameObject _truckTemplate;
         FacilityModelKit _kit;
         Camera _camera;
         Transform _things;
@@ -191,8 +195,9 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>What the scene gives: its camera (and rig), gestures, walking workers and model slots; any may be null.</summary>
-        public void BindScene(Camera camera, FacilityGestures gestures, FacilityWorkers workers, FacilityModelKit kit)
+        public void BindScene(Camera camera, FacilityGestures gestures, FacilityWorkers workers, FacilityModelKit kit, GameObject truck = null)
         {
+            _truckTemplate = truck;
             Unhook();
             _camera = camera;
             _rig = camera != null ? camera.GetComponent<FacilityCameraRig>() : null;
@@ -607,6 +612,15 @@ namespace LogistiCore.Facility
         {
             // A truck's front is local −Z; the gate is south (world −Z).
             mark.Thing = Node("Truck", Things(), mark.Ground);
+            if (_truckTemplate != null)
+            {
+                var truck = Instantiate(_truckTemplate, mark.Thing, false);
+                truck.hideFlags = HideFlags.DontSave;
+                truck.transform.localPosition = Vector3.zero;
+                truck.SetActive(true);
+                return;
+            }
+
             var trailer = Node("Trailer", mark.Thing, Vector3.zero);
             FacilityModelSlot.Place(_kit, FacilityModelKit.CurtainTrailer, trailer, FacilityModelKit.TrailerCenter, FacilityModelKit.TrailerSize);
             var cab = Node("Cab", mark.Thing, FacilityModelKit.CabOffset);

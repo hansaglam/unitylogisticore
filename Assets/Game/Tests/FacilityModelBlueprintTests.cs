@@ -41,6 +41,8 @@ namespace LogistiCore.Tests
                     return 8;
                 case FacilityModelShape.Cylinder:
                     return Math.Max(6, part.Sides) * 4;
+                case FacilityModelShape.Plate:
+                    return 2;
                 case FacilityModelShape.Column:
                     return Math.Max(FacilityModelPart.MinUprightSides, part.Sides) * 4;
                 case FacilityModelShape.Cone:

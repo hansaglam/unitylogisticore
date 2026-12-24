@@ -169,6 +169,7 @@ namespace LogistiCore.UI
         {
             if (_demo || !ClientReadParser.TryCompany(result, out var company))
                 return false;
+            LogistiCore.Facility.FacilityGrowth.Take(result);
             _score = company.CompanyScore;
             _name = company.HasCompany ? company.Name ?? "" : "";
             _foundedAt = company.HasCompany ? company.FoundedAt : "";
