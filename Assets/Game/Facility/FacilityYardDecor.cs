@@ -78,6 +78,26 @@ namespace LogistiCore.Facility
         public FacilityYardBox Box => new FacilityYardBox(Center, Vector2.right, FacilityYardDecor.PalletHalfSize, FacilityYardDecor.PalletHalfSize);
     }
 
+    /// <summary>A 20-foot container of the east margin: its centre in the yard, its place in the stack (0 on the ground) and its colour.</summary>
+    public readonly struct FacilityDecorContainer
+    {
+        public FacilityDecorContainer(Vector2 center, int level, int livery)
+        {
+            Center = center;
+            Level = level;
+            Livery = livery;
+        }
+
+        public Vector2 Center { get; }
+        public int Level { get; }
+
+        /// <summary>Colour index, 0..<see cref="FacilityYardDecor.ContainerColors"/>−1.</summary>
+        public int Livery { get; }
+
+        /// <summary>The footprint: its long side runs east–west.</summary>
+        public FacilityYardBox Box => new FacilityYardBox(Center, Vector2.right, FacilityYardDecor.ContainerLength * 0.5f, FacilityYardDecor.ContainerWidth * 0.5f);
+    }
+
     /// <summary>The low-poly tree shapes (each its own model slot).</summary>
     public enum FacilityTreeKind
     {
@@ -125,8 +145,8 @@ namespace LogistiCore.Facility
 
     /// <summary>
     /// The facility's decor, in yard metres (x east, y south from the plot's north-west corner): a white-lined parking
-    /// lot in the west yard with trucks and trailers "from other companies", pallet stacks, the loops the yard workers
-    /// walk, the gate guard's spot and tree clusters outside the fence. All of it stays off the trucks' ground (the zones
+    /// lot in the west yard with trucks and trailers "from other companies", pallet stacks, containers and empty trailers
+    /// in the east margin, the loops the yard workers walk, the gate guard's spot and tree clusters outside the fence. All of it stays off the trucks' ground (the zones
     /// of <see cref="FacilityYardRoutes"/>: waiting places, bays, lanes, the main road), off the building, its wings,
     /// ramps and the cold room's place, and inside the plot (trees outside it); the traffic tests check every truck path
     /// against it. FACILITY_CONTRACT §0.3 leaves the west yard (cells x 1..12, y 1..10), the strip north of the wings and
@@ -159,6 +179,12 @@ namespace LogistiCore.Facility
         /// <summary>Where a parked vehicle's trailer rear stands, just inside the lot's back line.</summary>
         public const float LotRearY = LotNorth + 0.6f;
 
+        /// <summary>A 20-foot container, metres.</summary>
+        public const float ContainerLength = 6.06f;
+        public const float ContainerWidth = 2.44f;
+        public const float ContainerHeight = 2.6f;
+        public const int ContainerColors = 3;
+
         /// <summary>A walking worker's footprint half size, for the clearance checks.</summary>
         public const float WorkerHalfSize = 0.35f;
 
@@ -187,11 +213,29 @@ namespace LogistiCore.Facility
             new FacilityPalletStack(new Vector2(28.0f, 17.2f), 2),
             new FacilityPalletStack(new Vector2(29.4f, 17.2f), 1),
             new FacilityPalletStack(new Vector2(31.6f, 17.2f), 3),
-            // The east margin.
-            new FacilityPalletStack(new Vector2(86.0f, 8.0f), 3),
-            new FacilityPalletStack(new Vector2(87.4f, 8.0f), 2),
-            new FacilityPalletStack(new Vector2(86.0f, 9.4f), 1),
-            new FacilityPalletStack(new Vector2(86.8f, 15.6f), 2)
+            // The east margin, north of the containers.
+            new FacilityPalletStack(new Vector2(83.2f, 1.3f), 3),
+            new FacilityPalletStack(new Vector2(84.6f, 1.3f), 2),
+            new FacilityPalletStack(new Vector2(86.0f, 1.3f), 1),
+            new FacilityPalletStack(new Vector2(87.4f, 1.3f), 2)
+        };
+
+        /// <summary>
+        /// Containers in the east margin's north end, the higher stack behind the lower one as the camera sees them. No
+        /// truck claims this ground, and what they hide lies north-east of the plot, never a lane.
+        /// </summary>
+        static readonly FacilityDecorContainer[] Containers =
+        {
+            new FacilityDecorContainer(new Vector2(88f, 3.9f), 0, 0),
+            new FacilityDecorContainer(new Vector2(88f, 3.9f), 1, 2),
+            new FacilityDecorContainer(new Vector2(88f, 6.9f), 0, 1)
+        };
+
+        /// <summary>Empty flatbed trailers parked south of the containers, their fronts to the south: the trailers' centres.</summary>
+        static readonly Vector2[] EmptyTrailers =
+        {
+            new Vector2(86.9f, 15.6f),
+            new Vector2(90f, 15.6f)
         };
 
         static readonly Vector2[][] Loops =
@@ -202,9 +246,9 @@ namespace LogistiCore.Facility
             // (FacilityMomentView.PalletSpot).
             new[] { new Vector2(26.6f, 19.3f), new Vector2(34.6f, 19.3f), new Vector2(34.6f, 20.9f), new Vector2(26.6f, 20.9f) },
             // North of the wings.
-            new[] { new Vector2(60.0f, 3.0f), new Vector2(88.0f, 3.0f), new Vector2(88.0f, 4.8f), new Vector2(60.0f, 4.8f) },
-            // Round the pallets in the east margin.
-            new[] { new Vector2(84.0f, 11.5f), new Vector2(89.6f, 11.5f), new Vector2(89.6f, 20.4f), new Vector2(84.0f, 20.4f) }
+            new[] { new Vector2(60.0f, 3.0f), new Vector2(81.2f, 3.0f), new Vector2(81.2f, 4.8f), new Vector2(60.0f, 4.8f) },
+            // Along the containers and the empty trailers in the east margin.
+            new[] { new Vector2(82.7f, 3.4f), new Vector2(84.4f, 3.4f), new Vector2(84.4f, 20.4f), new Vector2(82.7f, 20.4f) }
         };
 
         /// <summary>
@@ -225,13 +269,15 @@ namespace LogistiCore.Facility
             new Vector4(101f, -6f, 5f, 4f),
             new Vector4(104f, 14f, 6f, 5f),
             new Vector4(108f, 36f, 5f, 4f),
-            new Vector4(14f, 60f, 6f, 6f),
-            new Vector4(40f, 64f, 7f, 6f),
-            new Vector4(66f, 59f, 5f, 4f),
-            new Vector4(92f, 62f, 6f, 5f),
-            new Vector4(-33f, -8f, 4f, 3f),
-            new Vector4(-33f, 30f, 4f, 3f),
-            new Vector4(-34f, 66f, 4f, 3f)
+            // Between the neighbours' depots (FacilitySurroundings), south of the side street and west of the main road.
+            new Vector4(8f, 67f, 5f, 5f),
+            new Vector4(26f, 68f, 6f, 6f),
+            new Vector4(42f, 66f, 4.2f, 5f),
+            new Vector4(66f, 88f, 5f, 4f),
+            new Vector4(100f, 90f, 6f, 5f),
+            new Vector4(-31f, -25f, 4f, 3f),
+            new Vector4(-32f, 57f, 4f, 3f),
+            new Vector4(44f, 84f, 5f, 4f)
         };
 
         static FacilityDecorTree[] _trees;
@@ -241,6 +287,15 @@ namespace LogistiCore.Facility
 
         public static int PalletStackCount => Pallets.Length;
         public static FacilityPalletStack PalletStack(int index) => Pallets[index];
+
+        public static int ContainerCount => Containers.Length;
+        public static FacilityDecorContainer Container(int index) => Containers[index];
+
+        public static int EmptyTrailerCount => EmptyTrailers.Length;
+        public static Vector2 EmptyTrailer(int index) => EmptyTrailers[index];
+
+        /// <summary>The footprint of an empty trailer standing at <paramref name="root"/>.</summary>
+        public static FacilityYardBox EmptyTrailerBox(Vector2 root) => new FacilityYardBox(root, Vector2.up, TrailerHalfLength, FacilityYardRoutes.HalfWidth);
 
         public static int LoopCount => Loops.Length;
 

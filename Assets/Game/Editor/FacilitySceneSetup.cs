@@ -156,6 +156,7 @@ namespace LogistiCore.EditorTools
             public Material Road;
             public Material Apron;
             public Material Fence;
+            public Material FenceWire;
             public Material Barrier;
             public Material Tape;
             public Material Foliage;
@@ -165,6 +166,12 @@ namespace LogistiCore.EditorTools
             public Material RollDoor;
             public Material DockLight;
             public Material LampLight;
+            public Material StreetLight;
+            public Material DepotWall;
+            public Material DepotRoof;
+            public Material DepotWindow;
+            public Material Footway;
+            public Material Deck;
             public Material Window;
             public Material Slab;
             public Material PlaceLine;
@@ -397,6 +404,7 @@ namespace LogistiCore.EditorTools
                 Lane = WriteMaterial("TruckLane", lit, new Color(0.47f, 0.49f, 0.51f)),
                 Slab = WriteMaterial("DockSlab", lit, new Color(0.56f, 0.56f, 0.56f)),
                 Fence = WriteMaterial("Fence", lit, new Color(0.49f, 0.54f, 0.59f)),
+                FenceWire = WriteWireMaterial(lit),
                 Barrier = WriteMaterial("Barrier", lit, new Color(0.85f, 0.18f, 0.15f)),
                 Tape = WriteMaterial("ConstructionTape", unlit, new Color(0.98f, 0.80f, 0.10f)),
                 Foliage = WriteMaterial("Foliage", lit, new Color(0.31f, 0.50f, 0.36f)),
@@ -406,6 +414,13 @@ namespace LogistiCore.EditorTools
                 RollDoor = WriteMaterial("RollDoor", lit, new Color(0.20f, 0.42f, 0.66f)),
                 DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.76f, 0.40f)),
                 LampLight = FacilityEffectsSetup.EnsureLampMaterial(),
+                StreetLight = FacilityEffectsSetup.EnsureStreetLightMaterial(),
+                // The neighbours stay dark: silhouettes behind the yard's lights.
+                DepotWall = WriteMaterial("DepotWall", lit, new Color(0.25f, 0.30f, 0.38f)),
+                DepotRoof = WriteMaterial("DepotRoof", lit, new Color(0.17f, 0.22f, 0.30f)),
+                DepotWindow = WriteMaterial("DepotWindow", unlit, new Color(0.52f, 0.47f, 0.40f)),
+                Footway = WriteMaterial("Footway", lit, new Color(0.30f, 0.32f, 0.35f)),
+                Deck = WriteMaterial("TrailerDeck", lit, new Color(0.36f, 0.32f, 0.29f)),
                 Window = WriteMaterial("WindowLit", unlit, new Color(1f, 0.82f, 0.54f)),
                 PlaceLine = WriteMaterial("PlaceLine", lit, new Color(0.69f, 0.70f, 0.71f)),
                 PlaceNumber = WritePictureMaterial(WriteTransparentMaterial("PlaceNumber", unlit, new Color(0.72f, 0.78f, 0.88f, 0.9f)), NumbersTexturePath),
@@ -463,6 +478,27 @@ namespace LogistiCore.EditorTools
             material.mainTexture = texture;
             material.SetTextureScale("_BaseMap", new Vector2(1f, BeltTiles));
             material.SetTextureOffset("_BaseMap", Vector2.zero);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>The generated picture of one fence panel: a post, two rails and the wire between them.</summary>
+        public const string WireTexturePath = GeneratedFolder + "/FacilityFenceWire.png";
+
+        /// <summary>One panel of the fence, post to post, metres.</summary>
+        public const float FencePanel = 4f;
+
+        /// <summary>
+        /// The fence's wire: the panel picture on a lit, see-through material that shows from both sides. Thin wires as a
+        /// picture stay calm on a small screen (they fade to a light veil), where thin boxes would flicker.
+        /// </summary>
+        static Material WriteWireMaterial(Shader lit)
+        {
+            var texture = EnsureTexture(WireTexturePath, FacilityGroundTextures.WireSize, FacilityGroundTextures.WirePixels, FilterMode.Bilinear);
+            var material = WriteTransparentMaterial("FenceWire", lit, new Color(0.40f, 0.45f, 0.52f, 1f));
+            material.SetTexture("_BaseMap", texture);
+            material.mainTexture = texture;
+            material.SetFloat("_Cull", (float)CullMode.Off);
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -827,8 +863,8 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// Grass verge <paramref name="index"/> inside the fence, in yard metres: along the north fence west of the building
-        /// and north of the wings, in the north-east corner, and along the south fence east of the booth. Nothing drives or
-        /// walks on them.
+        /// and north of the wings, along the east fence beside the waiting yard, and along the south fence east of the booth.
+        /// Nothing drives or walks on them.
         /// </summary>
         public static void GrassVerge(int index, out Vector2 min, out Vector2 max)
         {
@@ -843,11 +879,11 @@ namespace LogistiCore.EditorTools
                     return;
                 case 1:
                     min = new Vector2(FacilityV3Layout.Building.XMax * c + 0.4f, 0.2f);
-                    max = new Vector2(w - 0.2f, 2.4f);
+                    max = new Vector2(82f, 2.4f);
                     return;
                 case 2:
-                    min = new Vector2(w - 1.6f, 5.2f);
-                    max = new Vector2(w - 0.2f, 10.6f);
+                    min = new Vector2(w - 1.5f, 22.6f);
+                    max = new Vector2(w - 0.2f, 37.4f);
                     return;
                 default:
                     min = new Vector2(6f, h - 1.8f);
@@ -1285,18 +1321,46 @@ namespace LogistiCore.EditorTools
             marks.SetParent(root, false);
             Pad("EdgeWest", marks, routes, west + 0.3f, north, west + 0.5f, south, 0.045f, palette.Marking);
             Pad("EdgeEast", marks, routes, east - 0.5f, north, east - 0.3f, gateTop - 4f, 0.045f, palette.Marking);
-            Pad("EdgeEastSouth", marks, routes, east - 0.5f, gateBottom + 4f, east - 0.3f, south, 0.045f, palette.Marking);
+            // The side street joins south of the gate.
+            var streetNorth = FacilitySurroundings.StreetNorth - FacilitySurroundings.FootwayWidth;
+            var streetSouth = FacilitySurroundings.StreetSouth + FacilitySurroundings.FootwayWidth;
+            Pad("EdgeEastGate", marks, routes, east - 0.5f, gateBottom + 4f, east - 0.3f, streetNorth, 0.045f, palette.Marking);
+            Pad("EdgeEastSouth", marks, routes, east - 0.5f, streetSouth, east - 0.3f, south, 0.045f, palette.Marking);
             for (var y = north + 2f; y < south - 3f; y += 6f)
                 Pad("Dash", marks, routes, routes.RoadX - 0.1f, y, routes.RoadX + 0.1f, y + 3f, 0.045f, palette.Marking);
             Pad("StopLine", marks, routes, east + 0.4f, FacilityV3Layout.ExitLane.Y * c + 0.4f, east + 0.9f, FacilityV3Layout.ExitLane.YMax * c, 0.045f, palette.Marking);
             Pad("KerbWest", marks, routes, west - KerbWidth, north, west, south, KerbHeight, palette.Concrete);
             Pad("KerbEastNorth", marks, routes, east, north, east + KerbWidth, gateTop - 4f, KerbHeight, palette.Concrete);
-            Pad("KerbEastSouth", marks, routes, east, gateBottom + 4f, east + KerbWidth, south, KerbHeight, palette.Concrete);
+            Pad("KerbEastGate", marks, routes, east, gateBottom + 4f, east + KerbWidth, streetNorth, KerbHeight, palette.Concrete);
+            Pad("KerbEastSouth", marks, routes, east, streetSouth, east + KerbWidth, south, KerbHeight, palette.Concrete);
             Pad("KerbGateNorth", marks, routes, east + KerbWidth, gateTop - 4f - KerbWidth, routes.GateX, gateTop - 4f, KerbHeight, palette.Concrete);
             Pad("KerbGateSouth", marks, routes, east + KerbWidth, gateBottom + 4f, routes.GateX, gateBottom + 4f + KerbWidth, KerbHeight, palette.Concrete);
+            SideStreet(marks, routes, east, palette);
             MergeInto(marks, root);
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+        }
+
+        /// <summary>
+        /// The side street along the south fence (<see cref="FacilitySurroundings"/>): the main road's asphalt from its east
+        /// edge to the end of the grass, a dashed centre line and a footway on each side. Nothing drives on it.
+        /// </summary>
+        static void SideStreet(Transform parent, FacilityYardRoutes routes, float from, Palette palette)
+        {
+            var to = routes.PlotWidth + GroundMargin;
+            var north = FacilitySurroundings.StreetNorth;
+            var south = FacilitySurroundings.StreetSouth;
+            var foot = FacilitySurroundings.FootwayWidth;
+            void Strip(string name, float x0, float y0, float x1, float y1, float height, Material material)
+            {
+                Sheet(name, parent, routes, new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), new Vector2(x1 - x0, y1 - y0), 0f, height, material);
+            }
+
+            Strip("SideStreet", from, north, to, south, 0.03f, palette.Road);
+            Strip("FootwayNorth", from, north - foot, to, north, 0.034f, palette.Footway);
+            Strip("FootwaySouth", from, south, to, south + foot, 0.034f, palette.Footway);
+            for (var x = from + 4f; x < to - 3f; x += 7f)
+                Strip("StreetDash", x, (north + south) * 0.5f - 0.1f, x + 2.6f, (north + south) * 0.5f + 0.1f, 0.04f, palette.PlaceLine);
         }
 
         const float KerbWidth = 0.35f;
@@ -1387,7 +1451,7 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// The fence on the plot edge with its opening at the gate, the two barrier posts with their arms (down across their
+        /// The wire fence on the plot edge (a low kerb with <see cref="FenceWire"/> on it) with its opening at the gate, the two barrier posts with their arms (down across their
         /// lanes; <see cref="FacilityGateBarriers"/> raises them for the trucks) and the security booth just inside the gate
         /// beside the exit barrier (<see cref="FacilityYardScenery"/>). The arms move, so they are not static.
         /// </summary>
@@ -1415,9 +1479,16 @@ namespace LogistiCore.EditorTools
                 }
 
                 var post = i == FacilityYardScenery.EntryBarrierIndex || i == FacilityYardScenery.ExitBarrierIndex;
-                var height = i == FacilityYardScenery.BoothIndex ? 2.6f : post ? 1.2f : 1.8f;
+                var wire = i != FacilityYardScenery.BoothIndex && !post;
+                var height = i == FacilityYardScenery.BoothIndex ? 2.6f : post ? 1.2f : FenceKerb;
                 var material = i == FacilityYardScenery.BoothIndex ? palette.Wall : post ? palette.Safety : palette.Fence;
                 var piece = Pad(PieceName(i), root, routes, min.x, min.y, max.x, max.y, height, material);
+                if (wire)
+                {
+                    FenceWire(PieceName(i) + "Wire", root, routes, FacilityYardScenery.Box(i, c), palette.FenceWire);
+                    continue;
+                }
+
                 piece.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.On;
                 if (post)
                 {
@@ -1448,6 +1519,40 @@ namespace LogistiCore.EditorTools
             }
 
             return root;
+        }
+
+        /// <summary>The fence: a low kerb with wire on it up to <see cref="FenceTop"/>, metres.</summary>
+        const float FenceKerb = 0.25f;
+        public const float FenceTop = 1.9f;
+
+        /// <summary>
+        /// The wire of one side of the fence: an upright sheet along the piece's long axis with a whole number of panels on
+        /// it, one metre of picture per metre of fence. Its normals point up, so the wire is equally bright on every side.
+        /// </summary>
+        static void FenceWire(string name, Transform parent, FacilityYardRoutes routes, FacilityYardBox box, Material material)
+        {
+            var half = box.HalfExtents;
+            var along = half.x > half.y ? new Vector2(half.x, 0f) : new Vector2(0f, half.y);
+            var from = routes.ToWorld(box.Center - along);
+            var to = routes.ToWorld(box.Center + along);
+            var panels = Mathf.Max(1, Mathf.RoundToInt(along.magnitude * 2f / FencePanel));
+            var bottom = Vector3.up * FenceKerb;
+            var top = Vector3.up * FenceTop;
+            var mesh = new Mesh
+            {
+                name = name,
+                vertices = new[] { from + bottom, from + top, to + top, to + bottom },
+                uv = new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(panels, 1f), new Vector2(panels, 0f) },
+                normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
+            mesh.RecalculateBounds();
+            var sheet = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            sheet.transform.SetParent(parent, false);
+            sheet.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = sheet.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         public const string EntryBarrierArmName = "BarrierArm";
@@ -1532,8 +1637,9 @@ namespace LogistiCore.EditorTools
 
         /// <summary>
         /// The static decor (<see cref="FacilityYardDecor"/>), batched: tree clusters outside the fence, the white-lined
-        /// parking lot in the west yard with trucks and trailers of other companies, pallet stacks, and the guard by the
-        /// booth. Nothing here moves or has logic.
+        /// parking lot in the west yard with trucks and trailers of other companies, pallet stacks, the containers and empty
+        /// trailers of the east margin, the guard by the booth, and the quarter round the plot
+        /// (<see cref="FacilitySurroundings"/>: neighbours' depots and street lamps). Nothing here moves or has logic.
         /// </summary>
         static void CreateDecor(Palette palette)
         {
@@ -1565,6 +1671,33 @@ namespace LogistiCore.EditorTools
             for (var i = 0; i < FacilityYardDecor.PalletStackCount; i++)
                 PalletStack(pallets, routes, FacilityYardDecor.PalletStack(i), palette);
 
+            var containers = Group(ContainersName, root);
+            for (var i = 0; i < FacilityYardDecor.ContainerCount; i++)
+            {
+                var data = FacilityYardDecor.Container(i);
+                Scenery("Container", containers, FacilityModelBlueprints.Container(), routes.ToWorld(data.Center, data.Level * FacilityYardDecor.ContainerHeight), Quaternion.identity, new Dictionary<string, Material>
+                {
+                    { FacilityModelBlueprints.Cab, ContainerPaint(data.Livery, palette) },
+                    { FacilityModelBlueprints.Machine, palette.Machine },
+                    { FacilityModelBlueprints.Marking, palette.DecorGrey }
+                });
+            }
+
+            var trailers = Group(EmptyTrailersName, root);
+            for (var i = 0; i < FacilityYardDecor.EmptyTrailerCount; i++)
+            {
+                Scenery("EmptyTrailer", trailers, FacilityModelBlueprints.FlatTrailer(), routes.ToWorld(FacilityYardDecor.EmptyTrailer(i)), Quaternion.identity, new Dictionary<string, Material>
+                {
+                    { FacilityModelBlueprints.Machine, palette.Machine },
+                    { FacilityModelBlueprints.Wood, palette.Deck },
+                    { FacilityModelBlueprints.Rubber, palette.Rubber },
+                    { FacilityModelBlueprints.TailLamp, palette.Barrier }
+                });
+            }
+
+            var quarter = Group(QuarterName, root);
+            CreateQuarter(quarter, routes, palette);
+
             var guard = Worker("Guard", root, palette, out _, isStatic: true);
             guard.position = routes.ToWorld(FacilityYardDecor.GuardSpot(routes.Layout.CellSize));
             guard.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
@@ -1577,9 +1710,79 @@ namespace LogistiCore.EditorTools
             MergeStatic(trees, merged);
             MergeStatic(vehicles, merged);
             MergeStatic(pallets, merged);
+            MergeStatic(containers, merged);
+            MergeStatic(trailers, merged);
+            MergeStatic(quarter, merged);
 
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+        }
+
+        /// <summary>Decor children: the east margin's containers and empty trailers, and the quarter round the plot.</summary>
+        public const string ContainersName = "Containers";
+        public const string EmptyTrailersName = "EmptyTrailers";
+        public const string QuarterName = "Quarter";
+
+        static Transform Group(string name, Transform parent)
+        {
+            var group = new GameObject(name).transform;
+            group.SetParent(parent, false);
+            return group;
+        }
+
+        /// <summary>One of our low-poly models that is not a model slot, standing at a world position; the caller merges it.</summary>
+        static void Scenery(string name, Transform parent, FacilityModelBlueprint blueprint, Vector3 position, Quaternion rotation, IReadOnlyDictionary<string, Material> materials)
+        {
+            var anchor = Group(name, parent);
+            var model = FacilityModelBuilder.Instantiate(blueprint, materials);
+            model.transform.SetParent(anchor, false);
+            anchor.SetPositionAndRotation(position, rotation);
+        }
+
+        static Material ContainerPaint(int livery, Palette palette)
+        {
+            switch (livery % FacilityYardDecor.ContainerColors)
+            {
+                case 0: return palette.DecorBlue;
+                case 1: return palette.DecorGreen;
+                default: return palette.DepotWall;
+            }
+        }
+
+        /// <summary>The neighbours' yards and depots, and the street lamps with their light on the ground (a soft surface, no light).</summary>
+        static void CreateQuarter(Transform quarter, FacilityYardRoutes routes, Palette palette)
+        {
+            for (var i = 0; i < FacilitySurroundings.YardCount; i++)
+            {
+                var yard = FacilitySurroundings.Yard(i);
+                var ground = Group("Yard", quarter);
+                Sheet("Asphalt", ground, routes, new Vector2((yard.x + yard.z) * 0.5f, (yard.y + yard.w) * 0.5f), new Vector2(yard.z - yard.x, yard.w - yard.y), 0f, 0.02f, palette.Footway);
+            }
+
+            for (var i = 0; i < FacilitySurroundings.DepotCount; i++)
+            {
+                var depot = FacilitySurroundings.Depot(i);
+                Scenery("Depot", quarter, FacilityModelBlueprints.Depot(depot.Size.x, depot.Size.y, depot.Eaves), routes.ToWorld(depot.Center), Quaternion.identity, new Dictionary<string, Material>
+                {
+                    { FacilityModelBlueprints.Wall, palette.DepotWall },
+                    { FacilityModelBlueprints.Roof, palette.DepotRoof },
+                    { FacilityModelBlueprints.Dark, palette.Glass },
+                    { FacilityModelBlueprints.Window, palette.DepotWindow }
+                });
+            }
+
+            for (var i = 0; i < FacilitySurroundings.LampCount; i++)
+            {
+                var lamp = FacilitySurroundings.Lamp(i);
+                var toStreet = new Vector3(lamp.ToStreet.x, 0f, -lamp.ToStreet.y);
+                Scenery("StreetLamp", quarter, FacilityModelBlueprints.StreetLamp(), routes.ToWorld(lamp.Foot), Quaternion.LookRotation(toStreet, Vector3.up), new Dictionary<string, Material>
+                {
+                    { FacilityModelBlueprints.Machine, palette.Machine },
+                    { FacilityModelBlueprints.Lamp, palette.Trailer }
+                });
+                var light = Group("Light", quarter);
+                Sheet("Light", light, routes, lamp.LightCenter, Vector2.one * FacilitySurroundings.LampLightSize, 0f, 0.06f, palette.StreetLight);
+            }
         }
 
         /// <summary>The Decor child that holds the merged static scenery.</summary>

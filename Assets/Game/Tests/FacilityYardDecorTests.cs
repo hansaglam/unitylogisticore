@@ -17,7 +17,7 @@ namespace LogistiCore.Tests
         const float SampleSeconds = 0.05f;
 
         /// <summary>Least gap between a decor piece and a truck at any moment of any move, metres.</summary>
-        const float MoveClearance = 0.5f;
+        internal const float MoveClearance = 0.5f;
 
         static FacilityYardRoutes _routes;
         static List<FacilityYardBox> _structures;
@@ -59,7 +59,7 @@ namespace LogistiCore.Tests
 
         static List<FacilityYardBox> _footprints;
 
-        static List<FacilityYardBox> Footprints => _footprints ?? (_footprints = TruckFootprints(Routes));
+        internal static List<FacilityYardBox> Footprints => _footprints ?? (_footprints = TruckFootprints(Routes));
 
         /// <summary>
         /// Clear of every sampled truck footprint, and (with <paramref name="offZones"/>) off the ground the trucks' claims
@@ -103,6 +103,54 @@ namespace LogistiCore.Tests
                 yield return FacilityYardDecor.Vehicle(i).Box;
             for (var i = 0; i < FacilityYardDecor.PalletStackCount; i++)
                 yield return FacilityYardDecor.PalletStack(i).Box;
+            for (var i = 0; i < FacilityYardDecor.ContainerCount; i++)
+            {
+                if (FacilityYardDecor.Container(i).Level == 0)
+                    yield return FacilityYardDecor.Container(i).Box;
+            }
+
+            for (var i = 0; i < FacilityYardDecor.EmptyTrailerCount; i++)
+                yield return FacilityYardDecor.EmptyTrailerBox(FacilityYardDecor.EmptyTrailer(i));
+        }
+
+        [Test]
+        public void ContainersAndEmptyTrailers_StandInTheEastMargin_ClearOfTheTrucksAndTheTurningArea()
+        {
+            var routes = Routes;
+            Assert.GreaterOrEqual(FacilityYardDecor.ContainerCount, 2);
+            Assert.GreaterOrEqual(FacilityYardDecor.EmptyTrailerCount, 1);
+            var wings = 0f;
+            for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+            {
+                if (FacilityV3Layout.TryGetWing(slot, out var wing))
+                    wings = Mathf.Max(wings, wing.XMax * routes.Layout.CellSize);
+            }
+
+            void Check(FacilityYardBox box, string what)
+            {
+                AssertInsidePlot(box, what);
+                AssertClearOfTrucks(box, what);
+                AssertClearOfStructures(box, 0.3f, what);
+                Assert.Greater(box.Center.x - box.HalfExtents.x, wings, what + " leaves the places of the extra ramps free");
+                // It hides ground to its north-east only, and the lanes lie to its south.
+                Assert.Less(box.Center.y + box.HalfExtents.y, FacilityV3Layout.EntryLane.Y * routes.Layout.CellSize, what + " north of the lanes");
+            }
+
+            for (var i = 0; i < FacilityYardDecor.ContainerCount; i++)
+            {
+                var container = FacilityYardDecor.Container(i);
+                Check(container.Box, "container " + i);
+                Assert.That(container.Livery, Is.InRange(0, FacilityYardDecor.ContainerColors - 1));
+                if (container.Level == 0)
+                    continue;
+                var below = false;
+                for (var j = 0; j < FacilityYardDecor.ContainerCount; j++)
+                    below |= FacilityYardDecor.Container(j).Level == container.Level - 1 && FacilityYardDecor.Container(j).Center == container.Center;
+                Assert.IsTrue(below, "container " + i + " stands on another one");
+            }
+
+            for (var i = 0; i < FacilityYardDecor.EmptyTrailerCount; i++)
+                Check(FacilityYardDecor.EmptyTrailerBox(FacilityYardDecor.EmptyTrailer(i)), "empty trailer " + i);
         }
 
         [Test]

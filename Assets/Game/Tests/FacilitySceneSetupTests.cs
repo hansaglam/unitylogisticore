@@ -347,6 +347,17 @@ namespace LogistiCore.Tests
 
                 var fence = FindRoot(scene, FacilitySceneSetup.FenceName);
                 Assert.IsNotNull(fence, "Fence");
+                foreach (var side in new[] { "FenceNorth", "FenceEast", "FenceSouth", "FenceWestNorth", "FenceWestSouth" })
+                {
+                    var kerb = fence.transform.Find(side);
+                    var wire = fence.transform.Find(side + "Wire");
+                    Assert.IsNotNull(kerb, side);
+                    Assert.IsNotNull(wire, side + "'s wire");
+                    Assert.Less(kerb.GetComponent<Renderer>().bounds.max.y, 0.3f, side + ": the yard shows over a low kerb");
+                    Assert.AreEqual(FacilitySceneSetup.FenceTop, wire.GetComponent<Renderer>().bounds.max.y, 0.01f, side);
+                    Assert.IsTrue(FacilityBuildMaterials.IsTransparent(wire.GetComponent<Renderer>().sharedMaterial), side + " is see-through");
+                }
+
                 var booth = fence.transform.Find("Booth");
                 Assert.IsNotNull(booth);
                 // The booth comes from its model slot (13 December): its renderers sit under the anchor.
@@ -387,6 +398,11 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(FacilityYardDecor.TreeCount, decor.transform.Find("Trees").childCount, "tree clusters");
                 Assert.AreEqual(FacilityYardDecor.VehicleCount, decor.transform.Find("ParkedVehicles").childCount, "other companies' trucks");
                 Assert.AreEqual(FacilityYardDecor.PalletStackCount, decor.transform.Find("PalletStacks").childCount);
+                Assert.AreEqual(FacilityYardDecor.ContainerCount, decor.transform.Find(FacilitySceneSetup.ContainersName).childCount);
+                Assert.AreEqual(FacilityYardDecor.EmptyTrailerCount, decor.transform.Find(FacilitySceneSetup.EmptyTrailersName).childCount);
+                var quarter = decor.transform.Find(FacilitySceneSetup.QuarterName);
+                Assert.IsNotNull(quarter, "the neighbours' depots and the street lamps");
+                Assert.AreEqual(FacilitySurroundings.YardCount + FacilitySurroundings.DepotCount + 2 * FacilitySurroundings.LampCount, quarter.childCount);
                 Assert.IsNotNull(decor.transform.Find("ParkingLot"));
                 Assert.IsNotNull(decor.transform.Find("Guard"));
                 Assert.IsTrue(GameObjectUtility.AreStaticEditorFlagsSet(decor.transform.Find("ParkedVehicles").GetChild(0).gameObject, StaticEditorFlags.BatchingStatic), "static decor is batched");

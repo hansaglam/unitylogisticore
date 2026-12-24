@@ -825,6 +825,115 @@ namespace LogistiCore.EditorTools
             return b;
         }
 
+        // ----- The quarter and the east margin (24 December) -----
+
+        /// <summary>
+        /// A 20-foot container, standing on the ground, its long side along X and its doors at −X: the box in the paint the
+        /// scene gives it, dark ribs round it, a dark base and the doors' bars. Not a model slot: the scene merges it.
+        /// </summary>
+        public static FacilityModelBlueprint Container()
+        {
+            var size = new Vector3(FacilityYardDecor.ContainerLength, FacilityYardDecor.ContainerHeight, FacilityYardDecor.ContainerWidth);
+            var h = size * 0.5f;
+            var b = new FacilityModelBlueprint("Container", FacilityModelFit.AsAuthored, new Vector3(0f, h.y, 0f), size);
+            var g = b.Group("Body");
+            g.Box(new Vector3(-h.x + 0.02f, 0.14f, -h.z + 0.02f), new Vector3(h.x - 0.02f, size.y - 0.02f, h.z - 0.02f), Cab);
+            g.Box(new Vector3(-h.x, 0f, -h.z), new Vector3(h.x, 0.14f, h.z), Machine);
+            for (var i = 0; i < ContainerRibs; i++)
+            {
+                var x = Mathf.Lerp(-h.x + 0.05f, h.x - 0.05f, i / (ContainerRibs - 1f));
+                g.Box(new Vector3(x - 0.05f, 0.14f, -h.z), new Vector3(x + 0.05f, size.y, h.z), Machine);
+            }
+
+            for (var side = -1; side <= 1; side += 2)
+                g.Box(new Vector3(-h.x, 0.3f, side * 0.35f - 0.04f), new Vector3(-h.x + 0.02f, size.y - 0.2f, side * 0.35f + 0.04f), Marking);
+            return b;
+        }
+
+        /// <summary>Dark ribs round a container.</summary>
+        public const int ContainerRibs = 5;
+
+        /// <summary>
+        /// An empty flatbed trailer in the trailers' space (front −Z, 12 × 2.5 m, standing on its legs): a wooden deck on a
+        /// dark frame, the headboard, tail lamps and four plain wheels. Low, so it hides nothing.
+        /// </summary>
+        public static FacilityModelBlueprint FlatTrailer()
+        {
+            var b = new FacilityModelBlueprint("FlatTrailer", FacilityModelFit.AsAuthored, new Vector3(0f, 1.2f, 0f), new Vector3(2.5f, 2.4f, 12f));
+            var body = b.Group("Body");
+            body.Box(new Vector3(-1.25f, 1.05f, -6f), new Vector3(1.25f, 1.25f, 6f), Machine);
+            body.Box(new Vector3(-1.13f, 1.25f, -5.88f), new Vector3(1.13f, 1.3f, 5.9f), Wood);
+            body.Box(new Vector3(-1.25f, 1.25f, -6f), new Vector3(1.25f, 2.4f, -5.88f), Machine);
+            body.Box(new Vector3(-0.5f, 0.75f, -5.4f), new Vector3(0.5f, 1.05f, 5.6f), Rubber);
+            body.Box(new Vector3(-1f, 0f, -3.55f), new Vector3(1f, 1.05f, -3.35f), Machine);
+            body.Box(new Vector3(-1.15f, 0.8f, 5.9f), new Vector3(1.15f, 1f, 6f), TailLamp);
+            for (var i = 0; i < 4; i++)
+            {
+                var center = new Vector3((i & 1) == 0 ? -1f : 1f, TruckWheelRadius, i < 2 ? 3f : 4.4f);
+                body.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(0.5f, TruckWheelRadius * 2f, TruckWheelRadius * 2f), Rubber, sides: 8));
+            }
+
+            return b;
+        }
+
+        /// <summary>
+        /// A neighbour's depot as a dark silhouette, centred on its footprint (<paramref name="lx"/> × <paramref name="lz"/>
+        /// metres): walls, a low gable roof along the longer side with a light strip and two units on it, closed dock doors on
+        /// the south face and a few dim windows on the two faces the camera sees (−Z and −X). Plainer than our own building.
+        /// </summary>
+        public static FacilityModelBlueprint Depot(float lx, float lz, float eaves)
+        {
+            var rise = FacilitySurroundings.DepotRoofRise;
+            var b = new FacilityModelBlueprint("Depot", FacilityModelFit.AsAuthored, new Vector3(0f, (eaves + rise) * 0.5f, 0f), new Vector3(lx, eaves + rise, lz));
+            var hx = lx * 0.5f;
+            var hz = lz * 0.5f;
+            var g = b.Group("Depot");
+            g.Box(new Vector3(-hx + 0.1f, 0f, -hz + 0.1f), new Vector3(hx - 0.1f, eaves, hz - 0.1f), Wall);
+            var alongX = lx >= lz;
+            g.Add(new FacilityModelPart(
+                FacilityModelShape.Gable,
+                new Vector3(0f, eaves + rise * 0.5f, 0f),
+                alongX ? new Vector3(lz, rise, lx) : new Vector3(lx, rise, lz),
+                Roof,
+                yaw: alongX ? 90f : 0f));
+            for (var side = -1; side <= 1; side += 2)
+            {
+                var unit = alongX ? new Vector3(side * hx * 0.45f, 0f, 0f) : new Vector3(0f, 0f, side * hz * 0.45f);
+                g.Box(unit + new Vector3(-0.9f, eaves + rise - 0.5f, -0.9f), unit + new Vector3(0.9f, eaves + rise + 0.5f, 0.9f), Wall);
+            }
+
+            var doors = Mathf.Max(2, Mathf.FloorToInt(lx / 6f));
+            for (var i = 0; i < doors; i++)
+            {
+                var x = Mathf.Lerp(-hx, hx, (i + 0.5f) / doors);
+                g.Box(new Vector3(x - 1.4f, 0.9f, -hz), new Vector3(x + 1.4f, 3.6f, -hz + 0.1f), Dark);
+                if (i % 3 != 1)
+                    g.Box(new Vector3(x - 0.9f, eaves - 0.9f, -hz + 0.02f), new Vector3(x + 0.9f, eaves - 0.35f, -hz + 0.1f), Window);
+            }
+
+            for (var i = 0; i < 3; i++)
+            {
+                var z = Mathf.Lerp(-hz, hz, (i + 0.5f) / 3f);
+                g.Box(new Vector3(-hx + 0.02f, eaves - 1.5f, z - 0.9f), new Vector3(-hx + 0.1f, eaves - 0.8f, z + 0.9f), i == 1 ? Dark : Window);
+            }
+
+            return b;
+        }
+
+        /// <summary>A street lamp, its foot at the origin and its arm along +Z: post, arm, head and the lamp under it.</summary>
+        public static FacilityModelBlueprint StreetLamp()
+        {
+            var h = FacilitySurroundings.LampHeight;
+            var arm = FacilitySurroundings.LampArm;
+            var b = new FacilityModelBlueprint("StreetLamp", FacilityModelFit.AsAuthored, new Vector3(0f, h * 0.5f, arm * 0.5f), new Vector3(0.4f, h, arm + 0.6f));
+            var g = b.Group("Lamp");
+            g.Box(new Vector3(-0.1f, 0f, -0.1f), new Vector3(0.1f, h, 0.1f), Machine);
+            g.Box(new Vector3(-0.06f, h - 0.14f, 0.1f), new Vector3(0.06f, h, arm - 0.35f), Machine);
+            g.Box(new Vector3(-0.2f, h - 0.1f, arm - 0.45f), new Vector3(0.2f, h + 0.04f, arm + 0.45f), Machine);
+            g.Box(new Vector3(-0.17f, h - 0.24f, arm - 0.4f), new Vector3(0.17f, h - 0.1f, arm + 0.4f), Lamp);
+            return b;
+        }
+
         // ----- Trees (13 December) -----
 
         /// <summary>Sides of the trees' faceted columns and cones: few, for the low-poly look and the triangle budget.</summary>

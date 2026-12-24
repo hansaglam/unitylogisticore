@@ -50,6 +50,44 @@ namespace LogistiCore.EditorTools
             return pixels;
         }
 
+        /// <summary>The fence panel's side in pixels: 4 m of fence across, its full height up.</summary>
+        public const int WireSize = 128;
+
+        /// <summary>Wire crossings along one panel, and a wire's width in pixels: thicker than real, so it still shows as wire on a phone.</summary>
+        const int WireMeshes = 8;
+        const int WireWidth = 2;
+
+        /// <summary>
+        /// One panel of the wire fence, white with its shape in the alpha: a post on the tile's edge, a rail at the top and
+        /// at the bottom, and diagonal wire between them. Seamless along the fence.
+        /// </summary>
+        public static Color32[] WirePixels(int size)
+        {
+            if (size < 32)
+                size = 32;
+            var pixels = new Color32[size * size];
+            var step = size / WireMeshes;
+            var post = size / 42;
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var alpha = 0f;
+                    // A panel is wider than high: two pixels up go with one along, so the meshes stand upright.
+                    var up = y / 2;
+                    if ((x + up) % step < WireWidth || (x - up + size * 2) % step < WireWidth)
+                        alpha = 0.6f;
+                    if (y >= size - size / 16 || y < size / 32)
+                        alpha = 0.8f;
+                    if (x < post || x >= size - post)
+                        alpha = 1f;
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            return pixels;
+        }
+
         /// <summary>The grass tile's pixels, row by row from the bottom; seamless when tiled.</summary>
         public static Color32[] GrassPixels(int size)
         {

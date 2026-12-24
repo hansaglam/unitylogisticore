@@ -197,6 +197,21 @@ namespace LogistiCore.EditorTools
             return material;
         }
 
+        public const string StreetLightMaterialPath = GeneratedFolder + "/FacilityStreetLight.mat";
+
+        /// <summary>A street lamp's light on the ground: cool and weak, so the warm ramps stay the brightest place.</summary>
+        public static readonly Color StreetLightColor = new Color(0.62f, 0.74f, 0.95f, 0.26f);
+
+        /// <summary>The street lamps' light: the soft dot, alpha blended like the ramp lamps' but cool.</summary>
+        internal static Material EnsureStreetLightMaterial()
+        {
+            EnsureFolder(GeneratedFolder);
+            var material = EnsureParticleMaterial(StreetLightMaterialPath, EnsureSoftDot(), additive: false);
+            material.SetColor("_BaseColor", StreetLightColor);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>A transparent URP particle material (alpha blended, or additive for the glow), as an asset.</summary>
         static Material EnsureParticleMaterial(string path, Texture texture, bool additive)
         {
