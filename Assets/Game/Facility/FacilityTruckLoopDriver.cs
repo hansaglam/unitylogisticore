@@ -50,6 +50,9 @@ namespace LogistiCore.Facility
         [Tooltip("Per dock slot 1..5: its waiting place lines and its bay markings. Shown only for active ramps.")]
         [SerializeField] GameObject[] slotMarkings = System.Array.Empty<GameObject>();
 
+        [Tooltip("Per dock slot 1..5: the painted place of a ramp still to be built (none for the starter ramps). Shown until its ramp is active.")]
+        [SerializeField] GameObject[] slotPlaces = System.Array.Empty<GameObject>();
+
         [Tooltip("The painted turning area at the lanes' east end: near with up to 3 ramps, farther east with more.")]
         [SerializeField] GameObject nearTurn;
         [SerializeField] GameObject farTurn;
@@ -231,6 +234,9 @@ namespace LogistiCore.Facility
             return slotMarkings != null && slotIndex >= 0 && slotIndex < slotMarkings.Length ? slotMarkings[slotIndex] : null;
         }
 
+        /// <summary>The painted number in a <c>slotPlaces</c> group: shown on the next ramp's place only.</summary>
+        public const string PlaceNumberName = "Number";
+
         void ApplySlotMarkings()
         {
             var ramps = _yard.RampCount;
@@ -244,6 +250,19 @@ namespace LogistiCore.Facility
                 var show = SlotMarkingVisible(i, ramps);
                 if (marking != null && marking.activeSelf != show)
                     marking.SetActive(show);
+            }
+
+            for (var i = 0; i < slotPlaces.Length; i++)
+            {
+                var place = slotPlaces[i];
+                if (place == null)
+                    continue;
+                var built = SlotMarkingVisible(i, ramps);
+                if (place.activeSelf == built)
+                    place.SetActive(!built);
+                var number = place.transform.Find(PlaceNumberName);
+                if (number != null)
+                    number.gameObject.SetActive(i == ramps);
             }
 
             var far = ramps > FacilityYardRoutes.NearTurnRamps;

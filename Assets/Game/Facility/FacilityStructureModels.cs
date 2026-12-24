@@ -35,6 +35,8 @@ namespace LogistiCore.Facility
         public Material RollDoor;
         /// <summary>The dock light's lens, an unlit "emissive" colour (no real light); Safety stands in when missing.</summary>
         public Material DockLight;
+        /// <summary>The warm light a ramp's lamp throws, a soft dot (no real light); no light is drawn when missing.</summary>
+        public Material LampLight;
         /// <summary>The conveyor's belt (a striped texture that scrolls); Rubber stands in when missing.</summary>
         public Material Belt;
         /// <summary>The cartons riding the conveyor; Concrete stands in when missing.</summary>
@@ -221,6 +223,14 @@ namespace LogistiCore.Facility
             Block("DockLightHousing", parent, new Vector3(lightX, DockLightHeight, north - 0.55f), new Vector3(0.32f, 0.32f, 0.3f), frame, false);
             Block("DockLight", parent, new Vector3(lightX, DockLightHeight, north - 0.72f), new Vector3(0.24f, 0.24f, 0.06f), lens, false);
 
+            // What the lamp lights: the wall round the door, the dock floor and the ground in front of the dock.
+            if (m.LampLight != null)
+            {
+                LampLight("LampWall", parent, new Vector3(0f, DockHeight + 1.9f, north - 0.32f), new Vector2(lx + 5f, 8f), false, m.LampLight);
+                LampLight("LampFloor", parent, new Vector3(0f, DockHeight + 0.06f, 0f), new Vector2(lx, lz), true, m.LampLight);
+                LampLight("LampGround", parent, new Vector3(0f, 0.08f, south - 2.2f), new Vector2(lx + 4f, 9f), true, m.LampLight);
+            }
+
             // The conveyor on the dock floor west of the door (the forklift drives through the door's middle, the dock
             // light is east): it runs into the building while the door is up.
             var conveyor = new GameObject(ConveyorName).transform;
@@ -230,6 +240,22 @@ namespace LogistiCore.Facility
                 BuildConveyorPrimitives(conveyor, m);
             var belt = conveyor.gameObject.AddComponent<FacilityConveyor>();
             belt.Configure(dockDoor);
+        }
+
+        /// <summary>One soft patch of lamp light, standing before a wall (facing the yard, −Z) or lying on the ground.</summary>
+        static void LampLight(string name, Transform parent, Vector3 localPosition, Vector2 size, bool flat, Material material)
+        {
+            var patch = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            patch.name = name;
+            patch.transform.SetParent(parent, false);
+            patch.transform.localPosition = localPosition;
+            patch.transform.localRotation = flat ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
+            patch.transform.localScale = new Vector3(size.x, size.y, 1f);
+            RemoveCollider(patch);
+            var renderer = patch.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         /// <summary>Name of the conveyor's anchor on a ramp.</summary>

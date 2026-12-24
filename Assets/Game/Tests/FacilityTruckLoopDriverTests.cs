@@ -258,6 +258,37 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(marks[i].activeSelf);
         }
 
+        /// <summary>The painted places are the ramps still to be built: each hides once its ramp is active, only the next one carries its number.</summary>
+        [Test]
+        public void Driver_ShowsThePlacesOfTheRampsStillToBeBuilt()
+        {
+            var driver = CreateDriver();
+            var places = new GameObject[FacilityV3Layout.MaxRamps];
+            var settings = new SerializedObject(driver);
+            var list = settings.FindProperty("slotPlaces");
+            list.arraySize = places.Length;
+            for (var i = FacilityV3Layout.FixedRamps; i < places.Length; i++)
+            {
+                places[i] = new GameObject("Place " + (i + 1));
+                places[i].transform.SetParent(_root.transform, false);
+                new GameObject(FacilityTruckLoopDriver.PlaceNumberName).transform.SetParent(places[i].transform, false);
+                list.GetArrayElementAtIndex(i).objectReferenceValue = places[i];
+            }
+
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps++)
+            {
+                driver.Yard.SetRampCount(ramps);
+                driver.Tick(0.01f);
+                for (var i = FacilityV3Layout.FixedRamps; i < places.Length; i++)
+                {
+                    var what = "place " + (i + 1) + " with " + ramps + " ramps";
+                    Assert.AreEqual(i >= ramps, places[i].activeSelf, what);
+                    Assert.AreEqual(i == ramps, places[i].transform.Find(FacilityTruckLoopDriver.PlaceNumberName).gameObject.activeSelf, what + ": number");
+                }
+            }
+        }
+
         [Test]
         public void Driver_FollowsTheRampCountOfTheFacilityRead()
         {

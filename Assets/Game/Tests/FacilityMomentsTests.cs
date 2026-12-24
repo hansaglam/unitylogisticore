@@ -287,6 +287,83 @@ namespace LogistiCore.Tests
                 FacilityPlotLayout.DefaultOrigin.x + FacilityV3Layout.Waiting(1).X * FacilityV3Layout.CellMeters);
         }
 
+        /// <summary>
+        /// With a truck on every dock and in every waiting place a tipped pallet still lies in the open, and its mark stands
+        /// beside it, on no truck (24 December: it lay between two ramps with its mark on the docked trailer).
+        /// </summary>
+        [Test]
+        public void TippedPallet_AndItsMark_AreClearOfEveryTruck()
+        {
+            var routes = new FacilityYardRoutes(FacilityPlotLayout.Default);
+            var view = View(new FacilityMomentsDemo(ClientServerClock.UtcNow));
+            var camera = ((GameObject)_made[0]).GetComponent<Camera>();
+            var spot = FacilityMomentView.PalletSpot(0);
+            foreach (var screen in new[] { new Vector2(844f, 390f), new Vector2(1920f, 1080f) })
+            {
+                for (var ramps = FacilityV3Layout.FixedRamps; ramps <= FacilityV3Layout.MaxRamps; ramps++)
+                {
+                    var what = ramps + " ramps at " + screen;
+                    var safe = new Rect(0f, 0f, screen.x, screen.y);
+                    Assert.IsTrue(FacilityOpeningView.TryEvaluate(screen.x, screen.y, safe, ramps, routes, FacilityCameraRig.DefaultPitch, FacilityCameraRig.DefaultYaw, out var focus, out var size), what);
+                    camera.orthographicSize = size;
+                    camera.aspect = screen.x / screen.y;
+                    camera.transform.rotation = Quaternion.Euler(FacilityCameraRig.DefaultPitch, FacilityCameraRig.DefaultYaw, 0f);
+                    camera.transform.position = new Vector3(focus.x, 0f, focus.y) - camera.transform.forward * 150f;
+                    view.Apply(screen.x, screen.y, safe);
+                    view.Tick(0.02f);
+
+                    var right = camera.transform.right;
+                    for (var side = 0f; side <= 1f; side += 0.25f)
+                    {
+                        for (var height = 0.1f; height <= 1.6f; height += 0.5f)
+                        {
+                            var ray = new Ray(spot - right * (FacilityMomentView.PalletReach * side) + Vector3.up * height, -camera.transform.forward);
+                            Assert.IsFalse(HitsATruck(routes, ramps, ray), what + ": the pallet is hidden at " + ray.origin);
+                        }
+                    }
+
+                    Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.PalletTipped, out var mark, out var touch, out _), what);
+                    Assert.GreaterOrEqual(touch.width, 44f * screen.y / 390f, what + ": touch area");
+                    Assert.GreaterOrEqual(touch.height, 44f * screen.y / 390f, what + ": touch area");
+                    var foot = camera.WorldToViewportPoint(spot);
+                    var pixels = screen.y / (2f * size);
+                    Assert.LessOrEqual(mark.xMax, foot.x * screen.x - FacilityMomentView.PalletReach * pixels, what + ": the mark is left of the pallet, not on it");
+                    Assert.LessOrEqual(foot.x * screen.x - mark.xMax, 6f * pixels, what + ": and next to it");
+                    // The employee stands before the building's corner here, where the pallet's mark takes the place above them.
+                    Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.StaffBreak, out var coffee, out _, out _), what);
+                    var origin = FacilityPlotLayout.DefaultOrigin;
+                    for (var height = 0f; height <= 2f; height += 0.5f)
+                    {
+                        var body = camera.WorldToViewportPoint(new Vector3(origin.x + 35f, origin.y + height, origin.z - 19.3f));
+                        Assert.IsFalse(coffee.Contains(new Vector2(body.x * screen.x, body.y * screen.y)), what + ": the coffee mark hides its employee");
+                    }
+
+                    for (var a = 0; a < 16; a++)
+                    {
+                        var angle = a * Mathf.PI / 8f;
+                        var edge = mark.center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (mark.width * 0.5f);
+                        var ray = camera.ViewportPointToRay(new Vector3(edge.x / screen.x, edge.y / screen.y, 0f));
+                        Assert.IsFalse(HitsATruck(routes, ramps, ray), what + ": the mark is on a truck at " + edge);
+                    }
+                }
+            }
+        }
+
+        static bool HitsATruck(FacilityYardRoutes routes, int ramps, Ray ray)
+        {
+            for (var i = 0; i < ramps * 2; i++)
+            {
+                var root = i < ramps ? routes.Docked(i) : routes.Waiting(i - ramps);
+                // The truck's rear is north of its root, its cab south.
+                var middle = root + new Vector3(0f, 2f, (FacilityYardRoutes.RearOverhang - FacilityYardRoutes.FrontOverhang) * 0.5f);
+                var truck = new Bounds(middle, new Vector3(FacilityYardRoutes.HalfWidth * 2f, 4f, FacilityYardRoutes.RearOverhang + FacilityYardRoutes.FrontOverhang));
+                if (truck.IntersectRay(ray))
+                    return true;
+            }
+
+            return false;
+        }
+
         [Test]
         public void Marks_KeepClearOfASurface()
         {
@@ -386,23 +463,7 @@ namespace LogistiCore.Tests
         [Test]
         public void Workers_StandWhileTheyWait_AndWalkOnFromThere()
         {
-            var root = new GameObject("Workers");
-            _made.Add(root);
-            var walkers = new Transform[2];
-            for (var i = 0; i < walkers.Length; i++)
-            {
-                walkers[i] = new GameObject("Worker" + i).transform;
-                walkers[i].SetParent(root.transform, false);
-            }
-
-            var workers = root.AddComponent<FacilityWorkers>();
-            var serialized = new UnityEditor.SerializedObject(workers);
-            var list = serialized.FindProperty("workers");
-            list.arraySize = walkers.Length;
-            for (var i = 0; i < walkers.Length; i++)
-                list.GetArrayElementAtIndex(i).objectReferenceValue = walkers[i];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
+            var workers = Workers(out var walkers);
             workers.Tick(0.1f);
             Assert.IsTrue(workers.TryGetPosition(0, out var stood));
             var other = walkers[1].position;
@@ -420,7 +481,51 @@ namespace LogistiCore.Tests
             Assert.Less(Vector3.Distance(still, next), 0.6f, "it walks on from where it stood, no jump");
         }
 
+        /// <summary>The staff read may come after the break moment: the employee then still stops, and the mark goes to them.</summary>
+        [Test]
+        public void ABreak_FindsItsEmployee_OnceTheStaffIsKnown()
+        {
+            var view = View(new FacilityMomentsDemo(ClientServerClock.UtcNow));
+            var camera = ((GameObject)_made[0]).GetComponent<Camera>();
+            var workers = Workers(out var walkers);
+            var hired = 0;
+            workers.BindHiredCount(() => hired);
+            view.BindScene(camera, null, workers, null);
+            view.Tick(0.02f);
+            Assert.IsFalse(workers.IsWaiting(0), "nobody is known yet");
+
+            hired = 1;
+            workers.Tick(FacilityWorkers.CountPollSeconds + 0.1f);
+            view.Tick(0.02f);
+            Assert.IsTrue(workers.IsWaiting(0), "the employee stops for the break");
+            view.Tick(0.02f);
+            Assert.IsTrue(view.TryGetMark(ClientFacilityMomentType.StaffBreak, out var mark, out _, out _));
+            var at = camera.WorldToViewportPoint(walkers[0].position);
+            Assert.AreEqual(at.x * Width, mark.center.x, mark.width * 1.5f, "the mark is by the employee");
+        }
+
         // ----- Help -----
+
+        FacilityWorkers Workers(out Transform[] walkers)
+        {
+            var root = new GameObject("Workers");
+            _made.Add(root);
+            walkers = new Transform[2];
+            for (var i = 0; i < walkers.Length; i++)
+            {
+                walkers[i] = new GameObject("Worker" + i).transform;
+                walkers[i].SetParent(root.transform, false);
+            }
+
+            var workers = root.AddComponent<FacilityWorkers>();
+            var serialized = new UnityEditor.SerializedObject(workers);
+            var list = serialized.FindProperty("workers");
+            list.arraySize = walkers.Length;
+            for (var i = 0; i < walkers.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = walkers[i];
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return workers;
+        }
 
         sealed class MemoryPreferences : IFacilityEffectsPreferences
         {
@@ -454,7 +559,7 @@ namespace LogistiCore.Tests
             camera.orthographicSize = 45f;
             camera.aspect = Width / Height;
             // From above over the middle of the yard: the three things all fall inside the frame.
-            var middle = FacilityMomentView.PalletSpot(0, 0);
+            var middle = FacilityMomentView.PalletSpot(0);
             eye.transform.position = middle + new Vector3(0f, 80f, 0f);
             eye.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
 

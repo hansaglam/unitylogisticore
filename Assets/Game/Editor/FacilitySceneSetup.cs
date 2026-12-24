@@ -83,8 +83,6 @@ namespace LogistiCore.EditorTools
         /// <summary>How far the camera may pan west of the plot: far enough to see the gate and the main road.</summary>
         public const float CameraWestMargin = 18f;
 
-        static readonly Color Sky = new Color(0.62f, 0.76f, 0.86f, 1f);
-
         /// <summary>
         /// The base building's plot cells (FACILITY_CONTRACT §0 v3.1, building {17,1,12,8}): 24 x 16 m at X −12..12,
         /// Z 6..22 through <see cref="FacilityPlotLayout.Default"/>, dock face south with dock slots 1 and 2. Each built
@@ -166,6 +164,12 @@ namespace LogistiCore.EditorTools
             public Material GrassVerge;
             public Material RollDoor;
             public Material DockLight;
+            public Material LampLight;
+            public Material Window;
+            public Material Slab;
+            public Material PlaceLine;
+            public Material PlaceNumber;
+            public Material Sign;
             public Material DecorBlue;
             public Material DecorGreen;
             public Material DecorGrey;
@@ -364,16 +368,16 @@ namespace LogistiCore.EditorTools
             return new Palette
             {
                 Ground = WriteGrassMaterial(lit),
-                GridLine = WriteMaterial("GridLine", unlit, new Color(0.55f, 0.58f, 0.61f)),
-                Wall = WriteMaterial("WarehouseWall", lit, new Color(0.82f, 0.80f, 0.74f)),
-                Roof = WriteMaterial("WarehouseRoof", lit, new Color(0.33f, 0.42f, 0.52f)),
-                Concrete = WriteMaterial("Concrete", lit, new Color(0.66f, 0.66f, 0.64f)),
+                GridLine = WriteMaterial("GridLine", unlit, new Color(0.45f, 0.50f, 0.56f)),
+                Wall = WriteMaterial("WarehouseWall", lit, new Color(0.84f, 0.83f, 0.80f)),
+                Roof = WriteMaterial("WarehouseRoof", lit, new Color(0.27f, 0.37f, 0.49f)),
+                Concrete = WriteMaterial("Concrete", lit, new Color(0.63f, 0.66f, 0.69f)),
                 DockDoor = WriteMaterial("DockDoor", lit, new Color(0.22f, 0.25f, 0.29f)),
                 Safety = WriteMaterial("SafetyYellow", lit, new Color(0.95f, 0.75f, 0.15f)),
                 Rubber = WriteMaterial("Rubber", lit, new Color(0.08f, 0.08f, 0.09f)),
                 Marking = WriteMaterial("Marking", lit, new Color(0.92f, 0.92f, 0.90f)),
                 Pad = WriteMaterial("WaitingPad", lit, new Color(0.45f, 0.47f, 0.50f)),
-                Cab = WriteMaterial("TruckCab", lit, new Color(0.80f, 0.20f, 0.16f)),
+                Cab = WriteMaterial("TruckCab", lit, new Color(0.96f, 0.20f, 0.14f)),
                 Trailer = WriteMaterial("TruckTrailer", lit, new Color(0.88f, 0.89f, 0.90f)),
                 Livery = WriteMaterial("TruckLivery", lit, Color.white),
                 Glass = WriteMaterial("TruckGlass", lit, new Color(0.12f, 0.18f, 0.24f)),
@@ -385,20 +389,27 @@ namespace LogistiCore.EditorTools
                 BuildClosed = WriteTransparentMaterial("BuildClosed", unlit, new Color(0.92f, 0.22f, 0.20f, 0.30f)),
                 ColdPanel = WriteMaterial("ColdPanel", lit, new Color(0.90f, 0.93f, 0.96f)),
                 Machine = WriteMaterial("Machine", lit, new Color(0.40f, 0.44f, 0.48f)),
-                // The lanes inside the fence are yard ground, lighter than the main road (24 December): dark asphalt read as
-                // a second public road.
-                Lane = WriteMaterial("TruckLane", lit, new Color(0.455f, 0.467f, 0.482f)),
-                Road = WriteMaterial("MainRoad", lit, new Color(0.22f, 0.23f, 0.25f)),
-                Apron = WriteMaterial("Apron", lit, new Color(0.40f, 0.41f, 0.43f)),
-                Fence = WriteMaterial("Fence", lit, new Color(0.55f, 0.60f, 0.58f)),
+                // The grounds tell themselves apart by brightness (24 December): the main road darkest, then the dock apron
+                // and the waiting yard, the lanes inside the fence (yard ground, not a second public road), the ramps'
+                // concrete, and the parking and walking areas lightest.
+                Road = WriteMaterial("MainRoad", lit, new Color(0.17f, 0.19f, 0.22f)),
+                Apron = WriteMaterial("Apron", lit, new Color(0.34f, 0.36f, 0.39f)),
+                Lane = WriteMaterial("TruckLane", lit, new Color(0.47f, 0.49f, 0.51f)),
+                Slab = WriteMaterial("DockSlab", lit, new Color(0.56f, 0.56f, 0.56f)),
+                Fence = WriteMaterial("Fence", lit, new Color(0.49f, 0.54f, 0.59f)),
                 Barrier = WriteMaterial("Barrier", lit, new Color(0.85f, 0.18f, 0.15f)),
                 Tape = WriteMaterial("ConstructionTape", unlit, new Color(0.98f, 0.80f, 0.10f)),
-                Foliage = WriteMaterial("Foliage", lit, new Color(0.33f, 0.52f, 0.30f)),
-                FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.20f, 0.38f, 0.22f)),
-                Paving = WriteMaterial("Paving", lit, new Color(0.56f, 0.57f, 0.57f)),
-                GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.36f, 0.55f, 0.27f)),
-                RollDoor = WriteMaterial("RollDoor", lit, new Color(0.13f, 0.40f, 0.78f)),
-                DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.70f, 0.12f)),
+                Foliage = WriteMaterial("Foliage", lit, new Color(0.31f, 0.50f, 0.36f)),
+                FoliageDark = WriteMaterial("FoliageDark", lit, new Color(0.21f, 0.38f, 0.30f)),
+                Paving = WriteMaterial("Paving", lit, new Color(0.67f, 0.65f, 0.62f)),
+                GrassVerge = WriteMaterial("GrassVerge", lit, new Color(0.29f, 0.46f, 0.31f)),
+                RollDoor = WriteMaterial("RollDoor", lit, new Color(0.20f, 0.42f, 0.66f)),
+                DockLight = WriteMaterial("DockLight", unlit, new Color(1f, 0.76f, 0.40f)),
+                LampLight = FacilityEffectsSetup.EnsureLampMaterial(),
+                Window = WriteMaterial("WindowLit", unlit, new Color(1f, 0.82f, 0.54f)),
+                PlaceLine = WriteMaterial("PlaceLine", lit, new Color(0.69f, 0.70f, 0.71f)),
+                PlaceNumber = WritePictureMaterial(WriteTransparentMaterial("PlaceNumber", unlit, new Color(0.72f, 0.78f, 0.88f, 0.9f)), NumbersTexturePath),
+                Sign = WritePictureMaterial(WriteMaterial("Sign", unlit, Color.white), SignTexturePath),
                 DecorBlue = WriteMaterial("DecorBlue", lit, new Color(0.18f, 0.34f, 0.66f)),
                 DecorGreen = WriteMaterial("DecorGreen", lit, new Color(0.22f, 0.48f, 0.30f)),
                 DecorGrey = WriteMaterial("DecorGrey", lit, new Color(0.60f, 0.62f, 0.64f)),
@@ -414,6 +425,27 @@ namespace LogistiCore.EditorTools
         {
             EnsureMaterials();
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// The building sign's picture: the game's wordmark as in the top bar (Barlow SemiBold, white and cyan on navy). A
+        /// brand, so the same in every language.
+        /// </summary>
+        public const string SignTexturePath = "Assets/Game/Facility/Models/FacilitySign.png";
+
+        /// <summary>The numbers painted on the places of ramps 3, 4 and 5: white Barlow SemiBold in the first three of four square cells.</summary>
+        public const string NumbersTexturePath = "Assets/Game/Facility/Models/FacilityRampNumbers.png";
+        const float NumberCells = 4f;
+
+        static Material WritePictureMaterial(Material material, string path)
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (texture == null)
+                throw new InvalidOperationException("The picture " + path + " is missing.");
+            material.SetTexture("_BaseMap", texture);
+            material.mainTexture = texture;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         /// <summary>Path of the generated conveyor belt texture.</summary>
@@ -567,12 +599,15 @@ namespace LogistiCore.EditorTools
         static Material WriteGrassMaterial(Shader lit)
         {
             var texture = EnsureGrassTexture();
-            var material = WriteMaterial("Ground", lit, Color.white);
+            var material = WriteMaterial("Ground", lit, GrassTint);
             material.SetTexture("_BaseMap", texture);
             material.mainTexture = texture;
             EditorUtility.SetDirty(material);
             return material;
         }
+
+        /// <summary>Cools the grass texture's daylight greens to the evening light.</summary>
+        static readonly Color GrassTint = new Color(0.88f, 0.94f, 1f);
 
         static Texture2D EnsureGrassTexture()
         {
@@ -687,7 +722,7 @@ namespace LogistiCore.EditorTools
 
                 CreateWarehouse(palette);
                 CreateStarterRamps(palette);
-                var slotMarkings = CreateYard(palette, out var nearTurn, out var farTurn);
+                var slotMarkings = CreateYard(palette, out var places, out var nearTurn, out var farTurn);
                 CreateMainRoad(palette);
                 var fence = CreateFence(palette, out var entryArm, out var exitArm);
                 CreateDecor(palette);
@@ -696,7 +731,7 @@ namespace LogistiCore.EditorTools
                 var forklift = CreateForklift(palette);
                 var camera = CreateCamera(rendererIndex, grid);
                 var buildMode = CreateBuildMode(camera, palette);
-                var truckLoop = CreateTruckLoop(truck, forklift, buildMode, slotMarkings, nearTurn, farTurn);
+                var truckLoop = CreateTruckLoop(truck, forklift, buildMode, slotMarkings, places, nearTurn, farTurn);
                 CreateGateBarriers(fence, entryArm, exitArm, truckLoop);
                 CreateRoadTraffic(truckLoop, palette);
                 // Effects, light and colour last, once every object they find (trucks, forklifts, dock lights) exists.
@@ -721,26 +756,16 @@ namespace LogistiCore.EditorTools
 
         static Light CreateLight()
         {
-            var lightObject = new GameObject("Directional Light");
-            lightObject.transform.rotation = Quaternion.Euler(50f, -35f, 0f);
-            var light = lightObject.AddComponent<Light>();
+            var light = new GameObject("Directional Light").AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = new Color(1f, 0.96f, 0.90f, 1f);
-            light.intensity = 1.2f;
-            light.shadows = LightShadows.Soft;
-            light.shadowStrength = 0.6f;
             return light;
         }
 
+        /// <summary>No sky picture; the light's values come with <see cref="FacilityEffectsSetup.Build"/> (<see cref="FacilityLight"/>).</summary>
         static void ConfigureEnvironment(Light sun)
         {
             RenderSettings.skybox = null;
             RenderSettings.sun = sun;
-            RenderSettings.fog = false;
-            RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.66f, 0.74f, 0.82f, 1f);
-            RenderSettings.ambientEquatorColor = new Color(0.56f, 0.58f, 0.60f, 1f);
-            RenderSettings.ambientGroundColor = new Color(0.34f, 0.33f, 0.31f, 1f);
         }
 
         /// <summary>
@@ -843,6 +868,8 @@ namespace LogistiCore.EditorTools
             var slot = root.GetComponent<FacilityModelSlot>();
             if (slot != null)
                 MarkSlotStatic(slot);
+            // The lit sign on the model's board. Unity's quad faces −Z, the dock face's side.
+            Block("Sign", PrimitiveType.Quad, root, FacilityModelBlueprints.SignCenter, FacilityModelBlueprints.SignSize, palette.Sign, castShadows: false);
             MarkStaticTree(root);
         }
 
@@ -909,12 +936,13 @@ namespace LogistiCore.EditorTools
         /// The yard on its cells: the entry and exit lanes running from the gate to the east fence with thin yellow edge
         /// lines and direction arrows (east on the entry lane, west on the exit lane), the turning area that ends them
         /// (<see cref="TurningArea"/>; two, the truck loop shows the one for the ramp count), the dock apron and the
-        /// waiting yard. No centre line: the lanes are yard ground, not a road. Each dock slot gets a group under <see cref="SlotMarkingsName"/>: its waiting place's yellow lines
+        /// waiting yard. The ramps' places are concrete from the start, all five; one not built yet carries its painted
+        /// outline and number (<see cref="RampPlaces"/>). No centre line: the lanes are yard ground, not a road. Each dock slot gets a group under <see cref="SlotMarkingsName"/>: its waiting place's yellow lines
         /// and its bay's white side lines, yellow stop line and chevrons pointing at the door. The truck loop shows a slot's
         /// group only while its ramp is active (2 before any build). Build mode draws the closed zones red over it when
         /// placing. Returns the groups, slot 1 first.
         /// </summary>
-        static GameObject[] CreateYard(Palette palette, out GameObject nearTurn, out GameObject farTurn)
+        static GameObject[] CreateYard(Palette palette, out GameObject[] places, out GameObject nearTurn, out GameObject farTurn)
         {
             var root = new GameObject(YardName).transform;
             var routes = Routes;
@@ -923,6 +951,7 @@ namespace LogistiCore.EditorTools
             Pad("ExitLane", root, routes, FacilityV3Layout.ExitLane, 0.03f, palette.Lane);
             Pad("DockApron", root, routes, FacilityV3Layout.DockApron, 0.025f, palette.Apron);
             Pad("WaitingYard", root, routes, FacilityV3Layout.WaitingYard, 0.025f, palette.Apron);
+            RampSlabs(root, routes, palette.Slab);
 
             var edges = new GameObject("LaneEdges").transform;
             edges.SetParent(root, false);
@@ -960,10 +989,141 @@ namespace LogistiCore.EditorTools
             }
 
             MarkStatic(groups.gameObject);
+            places = RampPlaces(root, routes, palette.PlaceLine, palette.PlaceNumber);
             var far = FacilityTruckLoopDriver.DemoRampCount > FacilityYardRoutes.NearTurnRamps;
             nearTurn.SetActive(!far);
             farTurn.SetActive(far);
             return slots;
+        }
+
+        /// <summary>Name of the group with the painted places of the ramps still to be built.</summary>
+        public const string RampPlacesName = "RampPlaces";
+
+        /// <summary>Gap between two ramps' concrete, and how far a place's outline runs inside it.</summary>
+        const float SlabJoint = 0.3f;
+        const float PlaceInset = 0.55f;
+        const float PlaceDash = 1.4f;
+        const float PlaceGap = 1f;
+        const float PlaceLineWidth = 0.22f;
+
+        /// <summary>
+        /// The ramps' concrete: under every bay (all five) and under the place each extra ramp's wing takes, with its dock
+        /// strip. A built wing stands on its own piece. One merged mesh.
+        /// </summary>
+        static void RampSlabs(Transform root, FacilityYardRoutes routes, Material material)
+        {
+            var c = routes.Layout.CellSize;
+            var slabs = new GameObject("RampSlabs").transform;
+            slabs.SetParent(root, false);
+            for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+            {
+                BayEdges(slot, c, out var west, out var east, out var top, out var bottom);
+                Sheet("BaySlab", slabs, routes, new Vector2((west + east) * 0.5f, (top + bottom) * 0.5f), new Vector2(east - west, bottom - top), 0f, 0.032f, material);
+                if (FacilityV3Layout.TryGetWing(slot, out var wing))
+                    Sheet("WingSlab", slabs, routes, new Vector2((wing.X + wing.W * 0.5f) * c, (wing.Y * c + top - SlabJoint) * 0.5f), new Vector2(wing.W * c - SlabJoint, top - SlabJoint - wing.Y * c), 0f, 0.03f, material);
+            }
+
+            MergeInto(slabs, root);
+        }
+
+        /// <summary>A bay's concrete in yard metres: one metre wider than the ramp on each side, from the dock down to the entry lane.</summary>
+        static void BayEdges(int slot, float cell, out float west, out float east, out float top, out float bottom)
+        {
+            var bay = FacilityV3Layout.Bay(slot);
+            west = (bay.X - 0.5f) * cell;
+            east = (bay.XMax + 0.5f) * cell;
+            top = bay.Y * cell;
+            bottom = bay.YMax * cell;
+        }
+
+        /// <summary>
+        /// The places of the ramps still to be built, slot 1 first (null for the starter ramps): a dashed outline round the
+        /// wing's ground and round the bay, and the ramp's number painted large at the bay's lane end, where the shipment card
+        /// covers it at no screen size while its ramp is the next to build. The truck loop shows the next ramp's number only,
+        /// and hides a place as soon as its ramp is active and its real markings show.
+        /// </summary>
+        static GameObject[] RampPlaces(Transform root, FacilityYardRoutes routes, Material material, Material numbers)
+        {
+            var c = routes.Layout.CellSize;
+            var group = new GameObject(RampPlacesName).transform;
+            group.SetParent(root, false);
+            var places = new GameObject[FacilityV3Layout.MaxRamps];
+            for (var slot = FacilityV3Layout.FixedRamps + 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+            {
+                var place = new GameObject("Place " + slot).transform;
+                place.SetParent(group, false);
+                var marks = new GameObject("Marks").transform;
+                marks.SetParent(place, false);
+                BayEdges(slot, c, out var west, out var east, out var top, out var bottom);
+                DashedBox(marks, routes, west + PlaceInset, top + PlaceInset, east - PlaceInset, bottom - PlaceInset - 0.4f, material);
+                FacilityV3Layout.TryGetWing(slot, out var wing);
+                DashedBox(marks, routes, wing.X * c + PlaceInset, wing.Y * c + PlaceInset, wing.XMax * c - PlaceInset, top - SlabJoint - PlaceInset, material);
+                MergeInto(marks, place);
+                var number = new GameObject(FacilityTruckLoopDriver.PlaceNumberName).transform;
+                number.SetParent(place, false);
+                RampNumber(number, routes, slot, new Vector2((west + east) * 0.5f, bottom - 4f), numbers);
+                number.gameObject.SetActive(slot == FacilityV3Layout.FixedRamps + 1);
+                foreach (var child in place.GetComponentsInChildren<Transform>(true))
+                    MarkStatic(child.gameObject);
+                places[slot - 1] = place.gameObject;
+            }
+
+            MarkStatic(group.gameObject);
+            return places;
+        }
+
+        static void DashedBox(Transform parent, FacilityYardRoutes routes, float west, float north, float east, float south, Material material)
+        {
+            Dashes(parent, routes, new Vector2(west, north), new Vector2(east, north), material);
+            Dashes(parent, routes, new Vector2(east, north), new Vector2(east, south), material);
+            Dashes(parent, routes, new Vector2(east, south), new Vector2(west, south), material);
+            Dashes(parent, routes, new Vector2(west, south), new Vector2(west, north), material);
+        }
+
+        /// <summary>Dashes along a line, spread so it starts and ends with one: the corners stay closed.</summary>
+        static void Dashes(Transform parent, FacilityYardRoutes routes, Vector2 from, Vector2 to, Material material)
+        {
+            var length = Vector2.Distance(from, to);
+            var gaps = Mathf.Max(1, Mathf.RoundToInt((length - PlaceDash) / (PlaceDash + PlaceGap)));
+            var step = (length - PlaceDash) / gaps;
+            var along = (to - from) / length;
+            var yaw = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
+            for (var i = 0; i <= gaps; i++)
+                Sheet("Dash", parent, routes, from + along * (step * i + PlaceDash * 0.5f), new Vector2(PlaceDash + PlaceLineWidth, PlaceLineWidth), yaw, 0.045f, material);
+        }
+
+        /// <summary>
+        /// A flat sheet lying on the ground round yard point <paramref name="center"/>, turned by <paramref name="yaw"/>. It has
+        /// no sides: a pad's shaded side is thinner than a pixel and shows as a dotted line along a light edge.
+        /// </summary>
+        static GameObject Sheet(string name, Transform parent, FacilityYardRoutes routes, Vector2 center, Vector2 size, float yaw, float height, Material material)
+        {
+            var at = routes.ToWorld(center);
+            var sheet = Block(name, PrimitiveType.Quad, parent, new Vector3(at.x, height, at.z), new Vector3(size.x, size.y, 1f), material, castShadows: false);
+            sheet.transform.localRotation = Quaternion.Euler(90f, yaw, 0f);
+            return sheet;
+        }
+
+        /// <summary>
+        /// Size of a painted ramp number on the ground, metres. Longer than wide: the camera looks down at half its length.
+        /// </summary>
+        static readonly Vector2 NumberSize = new Vector2(2.9f, 4.6f);
+
+        /// <summary>
+        /// A ramp's number painted on the ground round <paramref name="center"/>, turned to the camera's fixed yaw so it reads
+        /// upright: a quad on its cell of <see cref="NumbersTexturePath"/>.
+        /// </summary>
+        static void RampNumber(Transform parent, FacilityYardRoutes routes, int slot, Vector2 center, Material material)
+        {
+            var number = Sheet("Paint", parent, routes, center, NumberSize, CameraYaw, 0.05f, material);
+            var filter = number.GetComponent<MeshFilter>();
+            var mesh = UnityEngine.Object.Instantiate(filter.sharedMesh);
+            mesh.name = "RampNumber" + slot;
+            var uv = mesh.uv;
+            for (var i = 0; i < uv.Length; i++)
+                uv[i].x = (slot - FacilityV3Layout.FixedRamps - 1 + uv[i].x) / NumberCells;
+            mesh.uv = uv;
+            filter.sharedMesh = mesh;
         }
 
         /// <summary>The lanes' edge lines: how far inside the lanes they run, their width, and where they start inside the gate.</summary>
@@ -1788,6 +1948,7 @@ namespace LogistiCore.EditorTools
                 Tape = palette.Tape,
                 RollDoor = palette.RollDoor,
                 DockLight = palette.DockLight,
+                LampLight = palette.LampLight,
                 Belt = palette.Belt,
                 Cargo = palette.Cargo
             };
@@ -1941,7 +2102,7 @@ namespace LogistiCore.EditorTools
         /// The component that plays the truck yard: it clones the truck and forklift into its pools in play and takes
         /// the ramp count from build mode's facility read (two starter ramps before it), on the demo contract.
         /// </summary>
-        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode, GameObject[] slotMarkings, GameObject nearTurn, GameObject farTurn)
+        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode, GameObject[] slotMarkings, GameObject[] places, GameObject nearTurn, GameObject farTurn)
         {
             var loopObject = new GameObject("TruckLoop");
             var driver = loopObject.AddComponent<FacilityTruckLoopDriver>();
@@ -1951,14 +2112,19 @@ namespace LogistiCore.EditorTools
             serialized.FindProperty("buildMode").objectReferenceValue = buildMode;
             serialized.FindProperty("plotOrigin").vector3Value = FacilityPlotLayout.DefaultOrigin;
             serialized.FindProperty("cellSize").floatValue = FacilityPlotLayout.DefaultCellSize;
-            var markings = serialized.FindProperty("slotMarkings");
-            markings.arraySize = slotMarkings.Length;
-            for (var i = 0; i < slotMarkings.Length; i++)
-                markings.GetArrayElementAtIndex(i).objectReferenceValue = slotMarkings[i];
+            Fill(serialized.FindProperty("slotMarkings"), slotMarkings);
+            Fill(serialized.FindProperty("slotPlaces"), places);
             serialized.FindProperty("nearTurn").objectReferenceValue = nearTurn;
             serialized.FindProperty("farTurn").objectReferenceValue = farTurn;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return driver;
+
+            static void Fill(SerializedProperty list, GameObject[] items)
+            {
+                list.arraySize = items.Length;
+                for (var i = 0; i < items.Length; i++)
+                    list.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+            }
         }
 
         /// <summary>
@@ -1995,6 +2161,7 @@ namespace LogistiCore.EditorTools
             materials.FindPropertyRelative("Tape").objectReferenceValue = palette.Tape;
             materials.FindPropertyRelative("RollDoor").objectReferenceValue = palette.RollDoor;
             materials.FindPropertyRelative("DockLight").objectReferenceValue = palette.DockLight;
+            materials.FindPropertyRelative("LampLight").objectReferenceValue = palette.LampLight;
             materials.FindPropertyRelative("Belt").objectReferenceValue = palette.Belt;
             materials.FindPropertyRelative("Cargo").objectReferenceValue = palette.Cargo;
             serialized.FindProperty("modelKit").objectReferenceValue = palette.Kit;
@@ -2008,7 +2175,7 @@ namespace LogistiCore.EditorTools
             cameraObject.tag = "MainCamera";
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Sky;
+            camera.backgroundColor = FacilityLight.BlueHour.Sky;
             camera.orthographic = true;
             camera.orthographicSize = StartOrthographicSize;
             camera.nearClipPlane = 0.3f;

@@ -170,6 +170,7 @@ namespace LogistiCore.UI
         internal RectTransform CardRect => _card;
         internal RectTransform ColdIconRect => _cardCold != null ? (RectTransform)_cardCold.transform : null;
         internal RectTransform CardTitleRect => _cardTitle != null ? _cardTitle.rectTransform : null;
+        internal RectTransform CardSummaryRect => _cardSummary != null ? _cardSummary.rectTransform : null;
         internal RectTransform CardDemoRect => _cardDemo != null ? _cardDemo.rectTransform : null;
         public int LoadPercent => _shownPercent;
         public Rect RampScreenRect => ScreenRect(_ramp);
@@ -771,6 +772,14 @@ namespace LogistiCore.UI
             if (_cardChevron.gameObject.activeSelf)
                 right += icon + CardGapPoints * u;
 
+            var titleH = UiType.Label.LineHeight(u);
+            var lineH = UiType.Body.LineHeight(u);
+            var top = full ? Mathf.Max(0f, (header - lineH) * 0.5f) : Mathf.Max(0f, (header - titleH - lineH) * 0.5f);
+            var titleRow = full ? lineH : titleH;
+
+            // The demo badge shares the title's line, closed with its lower edge on it, so the summary under it runs on to
+            // the chevron.
+            var summaryRight = right;
             var demo = _cardDemo.gameObject.activeSelf;
             var demoW = demo ? _cardDemo.preferredWidth + CardBadgePadPoints * 2f * u : 0f;
             var plate = _cardDemoPlate.rectTransform;
@@ -778,15 +787,11 @@ namespace LogistiCore.UI
             plate.anchorMax = new Vector2(1f, 1f);
             plate.pivot = new Vector2(1f, 0.5f);
             plate.sizeDelta = new Vector2(demoW, UiMetrics.BadgeHeight * u);
-            plate.anchoredPosition = new Vector2(-right, -header * 0.5f);
+            plate.anchoredPosition = new Vector2(-right, -(top + (full ? titleRow : titleRow * 2f - plate.sizeDelta.y) * 0.5f));
             if (demo)
                 right += demoW + CardGapPoints * u;
 
             var left = pad + icon + RampIconGapPoints * u;
-            var titleH = UiType.Label.LineHeight(u);
-            var lineH = UiType.Body.LineHeight(u);
-            var top = full ? Mathf.Max(0f, (header - lineH) * 0.5f) : Mathf.Max(0f, (header - titleH - lineH) * 0.5f);
-            var titleRow = full ? lineH : titleH;
 
             // Cold cargo: an ac_unit icon on the title's line, before the demo badge.
             var cold = _cardCold.gameObject.activeSelf;
@@ -798,7 +803,7 @@ namespace LogistiCore.UI
             coldRect.sizeDelta = new Vector2(coldSize, coldSize);
             coldRect.anchoredPosition = new Vector2(-right, -(top + titleRow * 0.5f));
             Row(_cardTitle.rectTransform, left, right + (cold ? coldSize + CardGapPoints * u : 0f), top, titleRow);
-            Row(_cardSummary.rectTransform, left, right, top + titleH, lineH);
+            Row(_cardSummary.rectTransform, left, summaryRight, top + titleH, lineH);
             Row(_cardEmpty.rectTransform, left, right, top + titleH, lineH);
 
             var rule = _cardRule.rectTransform;
@@ -1164,6 +1169,7 @@ namespace LogistiCore.UI
         void ClipCard()
         {
             ClipLine(_cardTitle);
+            ClipLine(_cardSummary);
             for (var i = 0; i < FacilityHudLayout.CardRows; i++)
                 ClipLine(_rowValue[i]);
             ClipLine(_cardEmpty);

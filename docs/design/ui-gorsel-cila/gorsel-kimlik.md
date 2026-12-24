@@ -311,7 +311,11 @@ Bölüm 25'teki resimler Unity görüntüsü değildir (temiz bir Tesis görünt
 
 - **Işık yönü B: mavi saat.** Sahne arayüzle aynı lacivert tonda; rampa lambaları sıcak yanar. Işık sabittir, gün döngüsü yok.
 - **Sıcak rampa lambaları sahnenin ışığıdır;** arayüzde kehribar kuralı aynen sürer (yalnız ödül tutarı ve ana düğme).
-- **Başlangıç değerleri** (Unity'de ayarlanacak): ana ışık `#9DB8E8` güç 0,55; ortam ufku `#3A4C68`; gök ve sis `#1B2C44`; renk sıcaklığı −12, doygunluk −5; gölge gücü 0,35. Bugün: `#FFE6C2` güç 1,3, gök `#9EC2DB`, sıcaklık +6.
+- **Uygulanan değerler (24 Aralık, sahibin "daha aydınlık mavi saat" kararı):** hepsi tek yerde, `FacilityLight.BlueHour`. Ana ışık `#C9D9F2` güç 1,25; ortam gök `#8C9EBA`, ufuk `#707D91`, zemin `#4A5261`; gök ve sis `#1B2C44`; renk sıcaklığı −5, doygunluk 0, karşıtlık 8; gölge gücü 0,42. Gündüz-gece döngüsü yok; ileride istenirse aynı yere yeni değer takımı eklenir.
+- **Zeminler ayrı tonda:** ana yol en koyu, park ve bekleme alanı koyu gri, iç şerit orta gri, rampa betonu daha açık, avlu kaplaması en açık.
+- **3-5. rampaların yeri** baştan betondur ve kesik çizgiyle belirtilir; yalnız sıradaki rampanın numarası yerde yazar. Rampa açılınca kesik çizgi ve numara kalkar.
+- **Bina:** üst pencerelerin dörtte üçü ışıklı, ön cephede LogistiCore tabelası (`FacilitySign.png`). Rampa lambası kapının üstünde, duvarda ve zeminde sıcak bir ışık lekesi bırakır (`FacilityRampLamp.mat`, gerçek ışık değil).
+- **16 Aralık başlangıç değerleri** (telefonda fazla karanlık kaldı, kullanılmadı): ana ışık `#9DB8E8` güç 0,55; ortam ufku `#3A4C68`; gök ve sis `#1B2C44`; renk sıcaklığı −12, doygunluk −5; gölge gücü 0,35. Bugün: `#FFE6C2` güç 1,3, gök `#9EC2DB`, sıcaklık +6.
 - **Serin malzeme paleti** (başlangıç): duvar `#C6CED8`, çatı `#3F5873`, rampa kapısı `#3A6E96`, beton `#9AA3AD`, avlu şeridi `#3A4250`, yol `#2E3542`, çim `#3F6B4E`, ağaç `#3A6650`, güvenlik sarısı `#E3B93A`, rampa lambası `#FFB347`; kamyon kabini aynı.
 - **Yeni gerçek ışık eklenmez;** lambalar ışık saçmayan yüzey ve parıltı resmi olarak kalır, parlama kapalı. "Düşük" kalitede renk ayarı kapalı olduğu için serinlik malzeme ve ışıktan gelir.
 - **Göstergeler** ortak değerlerden okur: rampa etiketi cam hap ve 6 pt durum noktası (camgöbeği dolu ya da yanaşıyor, soluk boş, pembe sorun; yazı hep yanında). Tesis ekranında ana düğme yok; "İnşa" ikincil düğme, ana düğme inşa panelinde.

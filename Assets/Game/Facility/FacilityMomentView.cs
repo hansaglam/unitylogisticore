@@ -85,7 +85,6 @@ namespace LogistiCore.Facility
         readonly Rect[] _avoid = new Rect[MaxAvoid];
         readonly Rect[] _placed = new Rect[MaxMarks];
         int _avoidCount;
-
         IFacilityMomentsSource _source;
         int _version = -1;
         bool _pendingAssign;
@@ -445,7 +444,7 @@ namespace LogistiCore.Facility
             switch (moment.Type)
             {
                 case ClientFacilityMomentType.PalletTipped:
-                    mark.Ground = PalletSpot(moment.AnchorIndex, before);
+                    mark.Ground = PalletSpot(before);
                     MakePallet(mark);
                     break;
                 case ClientFacilityMomentType.TruckAtGate:
@@ -453,14 +452,20 @@ namespace LogistiCore.Facility
                     MakeTruck(mark);
                     break;
                 default:
-                    mark.Worker = FreeWorker(moment.AnchorIndex);
                     mark.Ground = World(35f, 19.3f);
-                    if (_workers != null)
-                        _workers.SetWaiting(mark.Worker, true);
+                    AskAWorker(mark);
                     break;
             }
 
             PoseLift(mark);
+        }
+
+        /// <summary>Lets the break's employee stand and wait; none yet while the staff read is on its way, then it asks again.</summary>
+        void AskAWorker(Mark mark)
+        {
+            mark.Worker = FreeWorker(mark.Moment.AnchorIndex);
+            if (mark.Worker >= 0)
+                _workers.SetWaiting(mark.Worker, true);
         }
 
         /// <summary>The employee's walker: the anchor's own when shown, else the next shown one nobody else waits on; -1 with none.</summary>
@@ -507,6 +512,9 @@ namespace LogistiCore.Facility
                 return;
             }
 
+            if (mark.Phase == Phase.Waiting && mark.Worker < 0 && mark.Moment.Type == ClientFacilityMomentType.StaffBreak)
+                AskAWorker(mark);
+
             if (!ReferenceEquals(_dragging, mark) && mark.Lift != mark.LiftTo)
             {
                 mark.Lift = still ? mark.LiftTo : Mathf.MoveTowards(mark.Lift, mark.LiftTo, seconds / LiftSeconds);
@@ -545,12 +553,18 @@ namespace LogistiCore.Facility
             return new Vector3(origin.x + x, origin.y, origin.z - y);
         }
 
-        /// <summary>In front of the dock beside ramp <paramref name="index"/>'s bay (0-based), between the docked trucks either side.</summary>
-        internal static Vector3 PalletSpot(int index, int before)
+        /// <summary>
+        /// Before the building beside the dock, the one place no docked or waiting truck hides from the camera: whichever ramp
+        /// the anchor names (the player is told none), a pallet between two ramps lies behind the trailer left of it. The rare
+        /// second one lies nearer to ramp 1, the third west of the first.
+        /// </summary>
+        internal static Vector3 PalletSpot(int before)
         {
-            var bay = FacilityV3Layout.Bay(Mathf.Clamp(index, 0, FacilityV3Layout.MaxRamps - 1) + 1);
-            return World((bay.X + bay.W) * FacilityV3Layout.CellMeters + 2.6f, bay.Y * FacilityV3Layout.CellMeters + 2.6f + before * 1.8f);
+            return World(before == 0 ? 38f : before == 1 ? 42.2f : 30f, 20.6f);
         }
+
+        /// <summary>How far the tipped pallet reaches from its spot to the left of the view, metres: its half width and its height leaning over.</summary>
+        internal static readonly float PalletReach = PalletScale * (FacilityYardDecor.PalletHalfSize + FacilityModelKit.PalletHeight * Mathf.Sin(TippedDegrees * Mathf.Deg2Rad));
 
         /// <summary>
         /// Along the fence outside the yard, cab towards the gate, where the whole truck is in the opening view at 844×390;
@@ -663,9 +677,34 @@ namespace LogistiCore.Facility
             }
         }
 
+        /// <summary>Whether a mark at <paramref name="rect"/> would cover a tipped pallet other than its own.</summary>
+        bool CoversAPallet(Mark self, Rect rect)
+        {
+            for (var i = 0; i < MaxMarks; i++)
+            {
+                var mark = _marks[i];
+                if (mark == self || mark.Phase == Phase.Free || mark.Moment.Type != ClientFacilityMomentType.PalletTipped)
+                    continue;
+                if (rect.Overlaps(PalletArea(mark)))
+                    return true;
+            }
+
+            return false;
+        }
+
+        Rect PalletArea(Mark mark)
+        {
+            var low = FacilityHud.Project(_camera, mark.Ground, _width, _height);
+            var high = FacilityHud.Project(_camera, mark.Ground + Vector3.up * HeightOf(mark.Moment.Type), _width, _height);
+            var pixels = _height / (2f * _camera.orthographicSize);
+            return Rect.MinMaxRect(low.x - PalletReach * pixels, low.y, low.x + PalletScale * FacilityYardDecor.PalletHalfSize * pixels, high.y);
+        }
+
         /// <summary>
-        /// Above its thing; when something is in the way beside it, then below it. A thing off the screen leaves its mark
-        /// at the frame's edge. False when no free place is left.
+        /// Above its thing; when something is in the way beside it, then below it. The pallet's stands on the ground to its
+        /// left: above it are the ramp labels, to its right the docked trucks. An employee's goes under their feet next, never
+        /// onto them. No mark covers another one's pallet. A thing off the screen leaves its mark at the frame's edge. False
+        /// when no free place is left.
         /// </summary>
         bool PlaceMark(Mark mark, int placed)
         {
@@ -673,31 +712,39 @@ namespace LogistiCore.Facility
             var gap = GapPoints * _point;
             var top = FacilityHud.Project(_camera, mark.Ground + Vector3.up * HeightOf(mark.Moment.Type), _width, _height);
             var thing = FacilityHud.Project(_camera, mark.Ground + Vector3.up * (HeightOf(mark.Moment.Type) * 0.5f), _width, _height);
+            var ground = FacilityHud.Project(_camera, mark.Ground, _width, _height).y;
             var margin = (TouchPoints - MarkPoints) * 0.5f * _point + BobPoints * _point;
             // The truck waits low in the corner beside the tab bar: its mark sits on the truck itself, not above it where the
             // parked ones are, so it may come down to the screen's edge there.
             var onThing = mark.Moment.Type == ClientFacilityMomentType.TruckAtGate;
             var floor = onThing ? _safeBottom : _frame.yMin;
             var area = Rect.MinMaxRect(_frame.xMin + margin, floor + margin, _frame.xMax - margin - size, _frame.yMax - margin - size);
-            var at = onThing ? new Vector2(thing.x - size * 0.5f, thing.y - size * 0.5f) : new Vector2(top.x - size * 0.5f, top.y + gap);
+            var beside = mark.Moment.Type == ClientFacilityMomentType.PalletTipped;
+            var at = onThing ? new Vector2(thing.x - size * 0.5f, thing.y - size * 0.5f)
+                : beside ? new Vector2(thing.x - PalletReach * _height / (2f * _camera.orthographicSize) - gap - size, ground)
+                : new Vector2(top.x - size * 0.5f, top.y + gap);
             mark.AtEdge = thing.x < 0f || thing.x > _width || thing.y < 0f || thing.y > _height;
             var clamped = new Vector2(Mathf.Clamp(at.x, area.xMin, area.xMax), Mathf.Clamp(at.y, area.yMin, area.yMax));
             var step = size + gap;
+            var underfoot = mark.Moment.Type == ClientFacilityMomentType.StaffBreak;
             for (var k = 0; k < 13; k++)
             {
-                // Its own place, then rings around it: up, right, left, down, one mark's width further each time.
+                // Its own place, then rings around it: up, down (an employee's down first, from under the feet), left and
+                // last right, where the docked trucks stand, one mark's width further each time.
                 var ring = (k + 3) / 4;
                 var side = (k + 3) % 4;
+                if (underfoot && side < 2)
+                    side = 1 - side;
                 var shift = k == 0 ? Vector2.zero
                     : side == 0 ? new Vector2(0f, step * ring)
-                    : side == 1 ? new Vector2(step * ring, 0f)
+                    : side == 1 ? new Vector2(0f, underfoot ? ground - gap - size - clamped.y - step * (ring - 1) : -step * ring)
                     : side == 2 ? new Vector2(-step * ring, 0f)
-                    : new Vector2(0f, -step * ring);
+                    : new Vector2(step * ring, 0f);
                 var p = clamped + shift;
                 if (p.x < area.xMin - 0.01f || p.x > area.xMax + 0.01f || p.y < area.yMin - 0.01f || p.y > area.yMax + 0.01f)
                     continue;
                 var rect = new Rect(p.x, p.y, size, size);
-                if (!Clear(rect, margin, placed))
+                if (!Clear(rect, margin, placed) || CoversAPallet(mark, rect))
                     continue;
                 mark.Screen = rect;
                 var touch = TouchPoints * _point;

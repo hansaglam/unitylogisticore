@@ -39,6 +39,7 @@ Bir tür yalnız tesisin **şu anki** sunucu durumu uygunsa çıkar (yeni durum 
 | `truck_at_gate` | her tesiste | `{kind:"gate", index:0}` |
 | `staff_break` | personel ≥ 1 | `{kind:"staff", index}`; `index` 0..personel−1, işe alım sırasıyla (`hireSeq` artan) |
 
+- Ramp `index`'i oyuncuya gösterilmez. İstemci devrilen paleti her `index` için aynı açık yere, binanın önüne çizer (24 Aralık): iki rampa arasındaki palet, yanaşmış tırın arkasında kalıyordu.
 - "Teslim alınmış rampa" = `facilityCapacity.loadingDocks` (FACILITY_CONTRACT §0.9: yalnız claim edilmiş yapılar; 2 sabit rampa dahil). Sabit rampalar hep sayıldığı için bu koşul bugün her tesiste doğrudur; `pallet_tipped`'in pratik koşulu forklift operatörüdür.
 - Filtre okuma/komut anındaki durumla uygulanır ve tür §2.2'deki gibi uygun türler arasından seçildiği için dilimin anı (aynı `momentId`) durum değişince yeniden seçilir. Örn. son personel işten çıkarılırsa o dilimin `staff_break` anı kaybolur; yerine kalan uygun türlerden biri (ör. `truck_at_gate`, kendi ödülüyle) gelir. İstemci okumada geleni çizer.
 - Tesis hazır değilse (FACILITY_CONTRACT) hiç an yoktur.

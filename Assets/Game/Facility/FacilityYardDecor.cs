@@ -198,8 +198,9 @@ namespace LogistiCore.Facility
         {
             // Around the parking lot.
             new[] { new Vector2(2.6f, 1.5f), new Vector2(25.2f, 1.5f), new Vector2(25.2f, 20.6f), new Vector2(2.6f, 20.6f) },
-            // Along the building's front, between the cold room's place and ramp 1.
-            new[] { new Vector2(27.0f, 19.3f), new Vector2(42.6f, 19.3f), new Vector2(42.6f, 20.9f), new Vector2(27.0f, 20.9f) },
+            // Before the cold room's place, up to the building's corner: farther on a tipped pallet may lie
+            // (FacilityMomentView.PalletSpot).
+            new[] { new Vector2(26.6f, 19.3f), new Vector2(34.6f, 19.3f), new Vector2(34.6f, 20.9f), new Vector2(26.6f, 20.9f) },
             // North of the wings.
             new[] { new Vector2(60.0f, 3.0f), new Vector2(88.0f, 3.0f), new Vector2(88.0f, 4.8f), new Vector2(60.0f, 4.8f) },
             // Round the pallets in the east margin.

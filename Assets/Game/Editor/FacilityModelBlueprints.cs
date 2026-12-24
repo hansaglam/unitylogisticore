@@ -246,11 +246,12 @@ namespace LogistiCore.EditorTools
         public const string Wood = "PalletWood";
         public const string Cargo = "Cargo";
         public const string Foliage = "Foliage";
+        public const string Window = "WindowLit";
 
         public static readonly string[] Materials =
         {
             Cab, TrailerPaint, Glass, Machine, Rubber, Lamp, TailLamp, Safety, Dark, Wall, Roof, Concrete, RollDoor, Marking,
-            Wood, Cargo, Foliage
+            Wood, Cargo, Foliage, Window
         };
 
         /// <summary>The blueprint of a built slot, or null for a slot not built (yet).</summary>
@@ -462,7 +463,7 @@ namespace LogistiCore.EditorTools
         /// <summary>
         /// The base warehouse in its box at the standard footprint (24 × 16 m): plinth, walls with a dark base band and
         /// pilasters, a high ribbon of windows, a cornice, a shallow gable roof with skylight strips and two roof units, corner
-        /// downpipes, a personnel door with its canopy and a blank sign panel on the dock face. The dock face (south, −Z)
+        /// downpipes, a personnel door with its canopy and the board of the lit sign on the dock face. The dock face (south, −Z)
         /// stays clear in front of the starter ramps' doors.
         /// </summary>
         static FacilityModelBlueprint Warehouse()
@@ -549,7 +550,7 @@ namespace LogistiCore.EditorTools
             Pilasters(g, -hz, hz, hx, eaves, false, null, clear);
 
             // A ribbon of windows high on each wall, above the ramp canopies (on the dock face, not behind the sign).
-            var signX = FreeSpot(-hx + 3f, hx - 3f, doors, 0f, 0f);
+            var signX = SignCenter.x;
             var signHalf = sign ? SignHalfWidth + 0.2f : 0f;
             Windows(g, -hx, hx, -hz, true, eaves, signX - signHalf, signX + signHalf);
             Windows(g, -hx, hx, hz, true, eaves);
@@ -568,12 +569,12 @@ namespace LogistiCore.EditorTools
             if (!sign)
                 return;
 
-            // The personnel door and a blank sign panel on the dock face, clear of the ramp doors.
+            // The personnel door and the sign's board on the dock face, clear of the ramp doors.
             var doorX = FreeSpot(-hx + 1.6f, hx - 1.6f, doors, clear + 0.9f, -1f);
             g.Box(new Vector3(doorX - 0.55f, 0.5f, -hz - 0.06f), new Vector3(doorX + 0.55f, 2.7f, -hz), Dark);
             g.Box(new Vector3(doorX - 0.85f, 2.85f, -bz), new Vector3(doorX + 0.85f, 2.97f, -hz), Roof);
-            g.Box(new Vector3(signX - SignHalfWidth, eaves - 1.9f, -hz - 0.08f), new Vector3(signX + SignHalfWidth, eaves - 1.0f, -hz), RollDoor);
-            g.Box(new Vector3(signX - SignHalfWidth + 0.2f, eaves - 1.62f, -hz - 0.1f), new Vector3(signX + SignHalfWidth - 0.2f, eaves - 1.28f, -hz - 0.08f), Marking);
+            var half = new Vector3(SignHalfWidth, SignSize.y * 0.5f + 0.1f, 0f);
+            g.Box(new Vector3(signX - half.x, SignCenter.y - half.y, -hz - 0.1f), new Vector3(signX + half.x, SignCenter.y + half.y, -hz), Machine);
         }
 
         /// <summary>Pilasters along a wall from <paramref name="from"/> to <paramref name="to"/> at <paramref name="at"/> (z for a wall along x).</summary>
@@ -598,14 +599,18 @@ namespace LogistiCore.EditorTools
             }
         }
 
-        /// <summary>Half the width of the blank sign panel on the base building's dock face.</summary>
-        public const float SignHalfWidth = 2.6f;
+        /// <summary>Half the width of the sign's board on the base building's dock face.</summary>
+        public const float SignHalfWidth = 3.4f;
 
-        /// <summary>Windows 2 m wide every 3 m along a wall, 0.7 m tall, just under the cornice; none between <paramref name="skipFrom"/> and <paramref name="skipTo"/>.</summary>
+        /// <summary>The lit sign (the picture is 4 : 1) on the dock face west of ramp 1, under the eaves and above the personnel door, building-local.</summary>
+        public static readonly Vector3 SignSize = new Vector3(6.6f, 1.65f, 1f);
+        public static readonly Vector3 SignCenter = new Vector3(-8.4f, 6.6f, -8.12f);
+
+        /// <summary>Windows 2 m wide every 3 m along a wall, 1 m tall, just under the cornice, most of them lit; none between <paramref name="skipFrom"/> and <paramref name="skipTo"/>.</summary>
         static void Windows(FacilityModelGroup g, float from, float to, float at, bool alongX, float eaves, float skipFrom = 0f, float skipTo = 0f)
         {
             var bottom = Mathf.Max(DoorClearHeight + 0.2f, eaves - 1.9f);
-            var top = Mathf.Min(bottom + 0.7f, eaves - 0.5f);
+            var top = Mathf.Min(bottom + 1f, eaves - 0.5f);
             if (top <= bottom)
                 return;
             var outward = at < 0f ? -1f : 1f;
@@ -621,10 +626,12 @@ namespace LogistiCore.EditorTools
                 var a = start + i * 3f;
                 if (skipTo > skipFrom && a < skipTo && a + 2f > skipFrom)
                     continue;
+                // Someone is always at work: every fourth window is dark.
+                var pane = i % 4 == 2 ? Glass : Window;
                 if (alongX)
-                    g.Box(new Vector3(a, bottom, lo), new Vector3(a + 2f, top, hi), Glass);
+                    g.Box(new Vector3(a, bottom, lo), new Vector3(a + 2f, top, hi), pane);
                 else
-                    g.Box(new Vector3(lo, bottom, a), new Vector3(hi, top, a + 2f), Glass);
+                    g.Box(new Vector3(lo, bottom, a), new Vector3(hi, top, a + 2f), pane);
             }
         }
 

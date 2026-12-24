@@ -97,7 +97,7 @@ namespace LogistiCore.Tests
         }
 
         [Test]
-        public void Profile_WarmsAndGradesGently_WithoutBloom()
+        public void Profile_CoolsAndGradesGently_WithoutBloom()
         {
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             try
@@ -109,7 +109,7 @@ namespace LogistiCore.Tests
                 Assert.IsTrue(colour.contrast.overrideState);
                 Assert.That(colour.contrast.value, NUnit.Framework.Is.InRange(0f, 15f), "light grading");
                 Assert.IsTrue(profile.TryGet<WhiteBalance>(out var balance));
-                Assert.Greater(balance.temperature.value, 0f, "warmer");
+                Assert.That(balance.temperature.value, NUnit.Framework.Is.InRange(-12f, -1f), "a touch cooler: blue hour");
                 Assert.IsTrue(profile.TryGet<Vignette>(out var vignette));
                 Assert.That(vignette.intensity.value, NUnit.Framework.Is.InRange(0.05f, 0.25f));
                 Assert.IsFalse(profile.Has<Bloom>(), "no bloom on mobile");
@@ -166,8 +166,8 @@ namespace LogistiCore.Tests
             Assert.AreSame(effects.Exhaust.GetComponent<ParticleSystemRenderer>().sharedMaterial, effects.Dust.GetComponent<ParticleSystemRenderer>().sharedMaterial, "smoke and dust share one material");
 
             Assert.AreEqual(LightShadows.Soft, sun.shadows);
-            Assert.AreEqual(FacilityEffectsSetup.SunIntensity, sun.intensity, 0.001f);
-            Assert.Greater(sun.color.r, sun.color.b, "warm");
+            Assert.AreEqual(FacilityLight.BlueHour.SunIntensity, sun.intensity, 0.001f);
+            Assert.Greater(sun.color.b, sun.color.r, "cool: blue hour");
             Assert.IsTrue(RenderSettings.fog);
             Assert.AreEqual(FogMode.Linear, RenderSettings.fogMode);
             Assert.AreEqual(camera.backgroundColor, RenderSettings.fogColor);

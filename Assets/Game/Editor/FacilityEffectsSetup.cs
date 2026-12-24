@@ -14,8 +14,9 @@ namespace LogistiCore.EditorTools
     /// <summary>
     /// Adds the Facility's effects, light and colour to a freshly generated Facility scene (<see cref="Build"/>, called
     /// once at the end of <see cref="FacilitySceneSetup"/>'s scene build): exhaust, dust and dock-light glow particle
-    /// systems driven by <see cref="FacilityEffects"/>, a warm low sun with soft shadows kept to the main objects
-    /// (building, ramps, trucks, forklift), warmer ambient light with a light haze, and a gentle colour grading volume.
+    /// systems driven by <see cref="FacilityEffects"/>, the sun with soft shadows kept to the main objects (building, ramps,
+    /// trucks, forklift), ambient light with a light haze, and a gentle colour grading volume. The values are
+    /// <see cref="FacilityLight.BlueHour"/>'s.
     /// <para>
     /// Only the Facility scene changes. The post-processing runs on the Facility camera's own Universal renderer
     /// (<see cref="FacilitySceneSetup.RendererPath"/>, which already carries post-process data); the world map's 2D
@@ -31,6 +32,7 @@ namespace LogistiCore.EditorTools
         public const string SoftDotPath = GeneratedFolder + "/FacilitySoftDot.png";
         public const string SmokeMaterialPath = GeneratedFolder + "/FacilitySmoke.mat";
         public const string GlowMaterialPath = GeneratedFolder + "/FacilityGlow.mat";
+        public const string LampMaterialPath = GeneratedFolder + "/FacilityRampLamp.mat";
         public const string ProfilePath = GeneratedFolder + "/FacilityPostProfile.asset";
 
         public const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
@@ -43,19 +45,13 @@ namespace LogistiCore.EditorTools
 
         public const int SoftDotSize = 64;
 
-        /// <summary>Sun: low and warm from the south-west, so trucks and the building throw readable shadows.</summary>
-        public static readonly Vector3 SunEuler = new Vector3(42f, -40f, 0f);
-        public static readonly Color SunColor = new Color(1f, 0.9f, 0.76f, 1f);
-        public const float SunIntensity = 1.3f;
-        public const float ShadowStrength = 0.55f;
+        /// <summary>
+        /// The warm light of a ramp's lamp on the wall, the dock floor and the ground (no real light). Laid over them brighter
+        /// than white rather than added: added to the blue ground it turned pink.
+        /// </summary>
+        public static readonly Color RampLampColor = new Color(1.35f, 0.92f, 0.45f, 0.5f);
 
-        public static readonly Color AmbientSky = new Color(0.70f, 0.76f, 0.86f, 1f);
-        public static readonly Color AmbientEquator = new Color(0.64f, 0.60f, 0.55f, 1f);
-        public static readonly Color AmbientGround = new Color(0.38f, 0.33f, 0.28f, 1f);
-
-        /// <summary>Linear haze, metres from the camera (80 m back): only the far top of the view softens.</summary>
-        public const float FogStart = 110f;
-        public const float FogEnd = 320f;
+        static FacilityLight Look => FacilityLight.BlueHour;
 
         /// <summary>
         /// Root and folder names whose renderers keep casting shadows: the building, the ramps (doors and canopies are
@@ -191,6 +187,16 @@ namespace LogistiCore.EditorTools
             return asset;
         }
 
+        /// <summary>The ramp lamps' material: the soft dot in the lamp's warm colour.</summary>
+        internal static Material EnsureLampMaterial()
+        {
+            EnsureFolder(GeneratedFolder);
+            var material = EnsureParticleMaterial(LampMaterialPath, EnsureSoftDot(), additive: false);
+            material.SetColor("_BaseColor", RampLampColor);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
         /// <summary>A transparent URP particle material (alpha blended, or additive for the glow), as an asset.</summary>
         static Material EnsureParticleMaterial(string path, Texture texture, bool additive)
         {
@@ -238,7 +244,7 @@ namespace LogistiCore.EditorTools
                 material.SetFloat(property, value);
         }
 
-        /// <summary>The colour grading profile: a touch warmer, a little more contrast and colour, a faint vignette. No bloom.</summary>
+        /// <summary>The colour grading profile: a touch cooler, a little more contrast, a faint vignette. No bloom.</summary>
         static VolumeProfile EnsureProfile()
         {
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
@@ -256,16 +262,16 @@ namespace LogistiCore.EditorTools
         internal static void ConfigureProfile(VolumeProfile profile, Action<VolumeComponent> added)
         {
             var colour = Ensure<ColorAdjustments>(profile, added);
-            colour.postExposure.Override(0.05f);
-            colour.contrast.Override(8f);
-            colour.saturation.Override(10f);
-            colour.colorFilter.Override(new Color(1f, 0.975f, 0.94f, 1f));
+            colour.postExposure.Override(Look.Exposure);
+            colour.contrast.Override(Look.Contrast);
+            colour.saturation.Override(Look.Saturation);
+            colour.colorFilter.Override(Look.Filter);
 
             var balance = Ensure<WhiteBalance>(profile, added);
-            balance.temperature.Override(6f);
+            balance.temperature.Override(Look.Temperature);
 
             var vignette = Ensure<Vignette>(profile, added);
-            vignette.intensity.Override(0.16f);
+            vignette.intensity.Override(Look.Vignette);
             vignette.smoothness.Override(0.45f);
         }
 
@@ -298,27 +304,27 @@ namespace LogistiCore.EditorTools
 
         internal static void ConfigureSun(Light sun)
         {
-            sun.transform.rotation = Quaternion.Euler(SunEuler);
-            sun.color = SunColor;
-            sun.intensity = SunIntensity;
+            sun.transform.rotation = Quaternion.Euler(Look.SunEuler);
+            sun.color = Look.Sun;
+            sun.intensity = Look.SunIntensity;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = ShadowStrength;
+            sun.shadowStrength = Look.ShadowStrength;
         }
 
-        /// <summary>Warmer trilight ambient and a light linear haze in the camera's sky colour. Applies to the active scene.</summary>
+        /// <summary>Trilight ambient and a light linear haze in the camera's sky colour. Applies to the active scene.</summary>
         static void ConfigureEnvironment(Light sun, Camera camera)
         {
             if (sun != null)
                 RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = AmbientSky;
-            RenderSettings.ambientEquatorColor = AmbientEquator;
-            RenderSettings.ambientGroundColor = AmbientGround;
+            RenderSettings.ambientSkyColor = Look.AmbientSky;
+            RenderSettings.ambientEquatorColor = Look.AmbientEquator;
+            RenderSettings.ambientGroundColor = Look.AmbientGround;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = FogStart;
-            RenderSettings.fogEndDistance = FogEnd;
-            RenderSettings.fogColor = camera != null ? camera.backgroundColor : AmbientSky;
+            RenderSettings.fogStartDistance = Look.FogStart;
+            RenderSettings.fogEndDistance = Look.FogEnd;
+            RenderSettings.fogColor = camera != null ? camera.backgroundColor : Look.Sky;
         }
 
         static Camera FindCamera(Scene scene)

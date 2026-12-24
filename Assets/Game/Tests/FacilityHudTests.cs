@@ -374,7 +374,15 @@ namespace LogistiCore.Tests
                     shell.Hud.SetShipmentExpanded(false);
                     Assert.AreEqual(string.Empty, shell.Hud.RowLabelText(0), label + " closed: no detail rows");
                     if (states[s] != FacilityHudDockState.Free)
+                    {
                         StringAssert.Contains(Copy(OpsContent.JobsCargoGeneralFreight, l), shell.Hud.ShipmentSummaryText, label + " summary");
+                        // Their edges may touch; 0.01 px is rounding.
+                        Assert.GreaterOrEqual(
+                            WorldRect(shell.Hud.CardDemoRect).yMin,
+                            WorldRect(shell.Hud.CardSummaryRect).yMax - 0.01f,
+                            label + " the demo badge covers the cargo and city");
+                    }
+
                     shell.Hud.SetShipmentExpanded(true);
                     Assert.AreEqual(states[s], shell.Hud.ShownState, label);
                     Assert.AreEqual(expected, shell.Hud.RampTitleText, label);
@@ -900,6 +908,13 @@ namespace LogistiCore.Tests
                 ramp = index >= 0 && index < Count ? Ramps[index] : default;
                 return index >= 0 && index < Count;
             }
+        }
+
+        static Rect WorldRect(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         sealed class FixedSource : IFacilityHudSource

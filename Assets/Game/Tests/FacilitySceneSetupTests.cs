@@ -279,6 +279,29 @@ namespace LogistiCore.Tests
                     Assert.AreEqual("FacilitySafetyYellow", group.Find("WaitLineWest").GetComponent<Renderer>().sharedMaterial.name, "yellow-lined waiting place");
                 }
 
+                // 24 December: the ramps still to be built have their concrete, outline and number from the start.
+                Assert.IsNotNull(yard.transform.Find("RampSlabs_FacilityDockSlab_NoShadow"), "the ramps' concrete");
+                var places = yard.transform.Find(FacilitySceneSetup.RampPlacesName);
+                Assert.IsNotNull(places, "the places of ramps 3 to 5");
+                Assert.AreEqual(FacilityV3Layout.MaxRamps - FacilityV3Layout.FixedRamps, places.childCount);
+                var slotPlaces = loopSettings.FindProperty("slotPlaces");
+                Assert.AreEqual(FacilityV3Layout.MaxRamps, slotPlaces.arraySize, "the truck loop hides them by ramp count");
+                for (var slot = 1; slot <= FacilityV3Layout.MaxRamps; slot++)
+                {
+                    var place = places.Find("Place " + slot);
+                    Assert.AreEqual(slot > FacilityV3Layout.FixedRamps, place != null, "place " + slot);
+                    Assert.AreSame(place != null ? place.gameObject : null, slotPlaces.GetArrayElementAtIndex(slot - 1).objectReferenceValue);
+                    if (place == null)
+                        continue;
+                    var number = place.Find(FacilityTruckLoopDriver.PlaceNumberName);
+                    Assert.IsNotNull(number, "place " + slot + " number");
+                    Assert.AreEqual(slot == FacilityV3Layout.FixedRamps + 1, number.gameObject.activeSelf, "only the next ramp's number shows");
+                }
+
+                var sign = warehouse.transform.Find("Sign");
+                Assert.IsNotNull(sign, "the company sign on the building");
+                Assert.AreEqual(FacilitySceneSetup.SignTexturePath, AssetDatabase.GetAssetPath(sign.GetComponent<Renderer>().sharedMaterial.GetTexture("_BaseMap")));
+
                 var arrows = yard.transform.Find("LaneArrows");
                 Assert.IsNotNull(arrows, "direction arrows on the lanes");
                 Assert.AreEqual(FacilitySceneSetup.LaneArrowCount * 2, arrows.childCount);
@@ -399,6 +422,7 @@ namespace LogistiCore.Tests
                 Assert.IsNotNull(materials.FindPropertyRelative("Rubber").objectReferenceValue, "bumper material");
                 Assert.IsNotNull(materials.FindPropertyRelative("RollDoor").objectReferenceValue, "roll-up door material for built ramps");
                 Assert.IsNotNull(materials.FindPropertyRelative("DockLight").objectReferenceValue, "dock light material for built ramps");
+                Assert.IsNotNull(materials.FindPropertyRelative("LampLight").objectReferenceValue, "warm lamp light for built ramps");
                 Assert.AreSame(buildMode, loopSettings.FindProperty("buildMode").objectReferenceValue);
             }
             finally
