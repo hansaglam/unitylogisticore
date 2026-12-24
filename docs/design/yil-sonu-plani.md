@@ -75,7 +75,7 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | 9 | Canlı Yollar (20 Aralık kararı) | Türkiye haritasında yer adlı, animasyonlu yol olayları; iyi sürpriz olay ("yol bomboş"); rota seçerken olaylı yolu görme, uzun yolculukta yolda "Devam et / Rotayı değiştir" kararı; ceza yok. Backend `road_events_v3` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §6, ROUTE_CHOICE_CONTRACT "İ10 eki") |
 | 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v1` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
 | 11 | Tesis gelişimi (24 Aralık; bitti, `5425d31`) | Toplam teslimat sayısıyla avluya beş görsel parça eklenir (3, 10, 25, 60, 150 teslimat). Para, bonus ya da puan vermez. v2.0'da Tesis'e başka süs eklenmez |
-| 12 | Şehir karakteri (24 Aralık kararı) | Her şehirden kendine uygun yükler daha sık çıkar; ödeme değişmez ("24 Aralık kararları") |
+| 12 | Şehir karakteri (24 Aralık kararı) | Her şehirden kendine uygun yükler daha sık çıkar (%50); ödeme değişmez. Yeni yük türü "Kuru gıda" ([sehir-karakteri-plani.md](sehir-karakteri-plani.md)) |
 | 13 | Satış paketi (24 Aralık kararı) | Altın'sız tek paket: 10 şehir + 30.000 LGC + özel rozet ("24 Aralık kararları") |
 
 ### Personel sistemi (v2.0'ın temeli)
@@ -210,6 +210,10 @@ Sahibin 24 Aralık kararları. Eski kararların değişen yerleri kendi bölüml
 | Şehirle ilişki | v2.1 | Oyuncu bir şehirle çalıştıkça güven artar, daha iyi işler açılır. Önce ekonomi hesabı yapılır |
 | Ortak hedef | v2.3 | Bütün oyuncular haftalık bir hedefi birlikte doldurur |
 
+Şehir karakterinin ayrıntısı ve 81 şehirlik tablo: [sehir-karakteri-plani.md](sehir-karakteri-plani.md) (24 Aralık'ta onaylandı).
+
+**Otopark anlaşması (v2.1).** Tesis için bir fikir; ayrıntısı konuşulacak. v2.0'da yok.
+
 **v2.0 satış paketi.** v2.0 tek bir satış paketiyle çıkar; Altın yoktur.
 - İçerik: 10 şehir + 30.000 LGC + özel rozet.
 - Şehirler: Kocaeli, Eskişehir, Mersin, Konya, Gaziantep, Denizli, Erzurum, Kayseri, Samsun, Van. Oyundaki toplam açma fiyatları 155.000 LGC.
@@ -245,7 +249,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Önce Altın, uygulama içi satın alma ve şehir paketleri, hemen ardından haftalık sıralama tablosu (22 Aralık kararı; 24 Aralık'ta değişti: satın alma ve Altın'sız ilk paket v2.0'da, burada Altın ve diğer paketler kalır); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.1 — Ocak | Önce Altın, uygulama içi satın alma ve şehir paketleri, hemen ardından haftalık sıralama tablosu (22 Aralık kararı; 24 Aralık'ta değişti: satın alma ve Altın'sız ilk paket v2.0'da, burada Altın ve diğer paketler kalır); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
 | v2.2 — Şubat | Başarılar ve rozetler, şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bütün oyuncuların birlikte doldurduğu haftalık ortak hedef (24 Aralık kararı), bölgesel talep (24 Aralık'ta değişti: bu konu v2.1'deki "şehrin ihtiyacı" ile gelir), **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |

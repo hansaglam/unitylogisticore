@@ -188,6 +188,135 @@ Her slotta yük ve ağırlık sunucuda, rota seçimiyle aynı biçimde determini
 
 `lc_dev_contract_v1`–`v7` belgeleri değişmez. Onlardan çıkmış teklif, sözleşme ve teslimatlar `lc_dev_general_freight_v1` · 1.000 kg ile okunur, kabul edilir ve ödenir (emülatör testi `contractV8.emulators.test.mjs`).
 
+## Şehir karakteri eki — `lc_dev_contract_v10` (24 Aralık 2026, sahibin kararı)
+
+Durum: sözleşme onaylı (`docs/design/sehir-karakteri-plani.md`); kod ayrı commit'le gelir, yalnız emülatör. Her şehrin bir öne çıkan kuru, bir öne çıkan soğuk yükü vardır ve o şehirden **çıkan** işlerde bu yük daha sık çekilir. Değişen tek şey bir slotta hangi yükün (ve ona bağlı hangi ağırlığın) göründüğüdür.
+
+### Katalog
+
+`NEW_OFFER_CONTRACT_VERSION` = `lc_dev_contract_v10`: geliştirici komutu ve sunucunun kendi üretimi yeni havuzları bununla kurar. Katalog `lc_dev_contract_v9` ile aynıdır (rota, kazanç, XP, gider, süre, havuz, `route_choice_v3`, `road_events_v3`, depo bonusu, slotların kuru/soğuk ayrımı); şablon kimlikleri `_v10` sonekini alır. Farklar:
+
+- Yeni yük **`lc_cargo_dry_food_v1`** (kuru gıda): `kg`, `road_freight`, 1.500–5.000 kg. Kuru slotların (0, 2, 3) `cargoOptions` listesinin **sonuna** eklenir. Ödeme tabanı (ilk seçenek `lc_cargo_general_v1` ve `quantity` 1000) değişmez, bu yüzden kuru gıdanın ücreti diğer kuru yüklerle aynı kuraldadır. Yük sınıfı da aynıdır (`road_freight`, Şirket Puanı "genel").
+- **`cargoDraw`** yeni biçimi:
+
+```json
+{"policy":"cargo_draw_v2","stepQuantity":500,"coldCargoIds":["…"],"typicalShareBps":5000,
+ "cityCargo":[{"cityId":"tr-01-adana","dryCargoId":"lc_cargo_textiles_v1","coldCargoId":"lc_cargo_fresh_produce_v1"}, …]}
+```
+
+Doğrulama (bozuk katalog `FAILED_PRECONDITION`; `cargo_draw_v1` kuralları aynen geçerlidir, ek olarak):
+
+- `cargo_draw_v1` kataloğu `typicalShareBps` ve `cityCargo` taşımaz; `cargo_draw_v2` ikisini de taşır.
+- `typicalShareBps` 1..10000.
+- `cityCargo` şehir kimliği sırasındadır, kimlik tekrarlanmaz ve küme yol ağının şehir kümesiyle birebir aynıdır (81 il).
+- `dryCargoId` `cargo` listesinde olup `coldCargoIds` içinde değildir; `coldCargoId` `coldCargoIds` içindedir.
+- Her şablonun en az iki `cargoOptions` seçeneği vardır ve tablodaki her şehrin o şablona uyan yükü (soğuk şablonda `coldCargoId`, diğerlerinde `dryCargoId`) bu seçeneklerdendir.
+
+### Seçim
+
+`h = sha256({domain:"cargo_draw_v2",companyId,epoch,slot})`. Öne çıkan yük, teklifin **çıkış şehrine** (`route.originCityId`) göre tablodan alınır.
+
+1. `int(h[0..13]) mod 10000 < typicalShareBps` ise yük = öne çıkan yük.
+2. Değilse yük = öne çıkan yük çıkarılmış `cargoOptions` listesinde `int(h[26..39]) mod (n − 1)` (diğerleri eşit olasılık).
+3. Ağırlık v1'deki gibi: `minQuantity + stepQuantity × (int(h[13..26]) mod adım sayısı)`.
+
+%50 payla: kuru slotta öne çıkan yük %50, diğer beş tür %10'ar; soğuk slotta öne çıkan yük %50, diğer üç tür yaklaşık %16,7'şer. Rota seçimi yükten önce ve ayrı yapılır, değişmez. Kabulde terms, teklifin kendi kataloğuyla yeniden hesaplanır.
+
+### Değişmeyenler
+
+- **Eski teklifler:** `lc_dev_contract_v1`–`v9` belgeleri değişmez. Onlardan çıkmış teklif, sözleşme ve teslimatlar kendi kataloglarıyla (v8 ve v9 için `cargo_draw_v1`) okunur, kabul edilir ve ödenir. Güncel epoch'un havuzu v9 ile kurulmuşsa o epoch bitene kadar kalır; sonraki havuz v10'dur.
+- **Soğuk yük dengesi:** soğuk slotlar şablonla sabittir (1 ve 4: 5 teklifin 2'si). Soğuk oda ve depo bonusu kuralı değişmez.
+- **Yeni oyuncunun ilk işleri:** çıkış, varış, rota, kazanç, XP, gider ve süre v9'daki ile aynıdır; yalnız yük ve ağırlık değişebilir. En ağır seçenek 5.000 kg kalır, başlangıç tırı hepsini taşır.
+- **Terms ve DTO:** şekil değişmez. Şehirlerin öne çıkan yükleri istemciye `getMyCityState` ile gider (CITY_UNLOCK_CONTRACT §7); istemci tabloyu kendi içinde tutmaz.
+
+### Tablo
+
+| `cityId` | `dryCargoId` | `coldCargoId` |
+| --- | --- | --- |
+| `tr-01-adana` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-02-adiyaman` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-03-afyonkarahisar` | `lc_cargo_building_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-04-agri` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-05-amasya` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-06-ankara` | `lc_cargo_machinery_v1` | `lc_cargo_pharma_v1` |
+| `tr-07-antalya` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-08-artvin` | `lc_cargo_furniture_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-09-aydin` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-10-balikesir` | `lc_cargo_dry_food_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-11-bilecik` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-12-bingol` | `lc_cargo_textiles_v1` | `lc_cargo_dairy_v1` |
+| `tr-13-bitlis` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-14-bolu` | `lc_cargo_furniture_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-15-burdur` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-16-bursa` | `lc_cargo_machinery_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-17-canakkale` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-18-cankiri` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-19-corum` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-20-denizli` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-21-diyarbakir` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-22-edirne` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-23-elazig` | `lc_cargo_building_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-24-erzincan` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-25-erzurum` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-26-eskisehir` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-27-gaziantep` | `lc_cargo_textiles_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-28-giresun` | `lc_cargo_dry_food_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-29-gumushane` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-30-hakkari` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-31-hatay` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-32-isparta` | `lc_cargo_furniture_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-33-mersin` | `lc_cargo_dry_food_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-34-istanbul` | `lc_cargo_textiles_v1` | `lc_cargo_pharma_v1` |
+| `tr-35-izmir` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-36-kars` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-37-kastamonu` | `lc_cargo_furniture_v1` | `lc_cargo_dairy_v1` |
+| `tr-38-kayseri` | `lc_cargo_furniture_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-39-kirklareli` | `lc_cargo_building_v1` | `lc_cargo_pharma_v1` |
+| `tr-40-kirsehir` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-41-kocaeli` | `lc_cargo_machinery_v1` | `lc_cargo_pharma_v1` |
+| `tr-42-konya` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-43-kutahya` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-44-malatya` | `lc_cargo_dry_food_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-45-manisa` | `lc_cargo_machinery_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-46-kahramanmaras` | `lc_cargo_textiles_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-47-mardin` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-48-mugla` | `lc_cargo_building_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-49-mus` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-50-nevsehir` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-51-nigde` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-52-ordu` | `lc_cargo_dry_food_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-53-rize` | `lc_cargo_dry_food_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-54-sakarya` | `lc_cargo_machinery_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-55-samsun` | `lc_cargo_machinery_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-56-siirt` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-57-sinop` | `lc_cargo_furniture_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-58-sivas` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-59-tekirdag` | `lc_cargo_textiles_v1` | `lc_cargo_pharma_v1` |
+| `tr-60-tokat` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-61-trabzon` | `lc_cargo_dry_food_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-62-tunceli` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-63-sanliurfa` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-64-usak` | `lc_cargo_textiles_v1` | `lc_cargo_dairy_v1` |
+| `tr-65-van` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-66-yozgat` | `lc_cargo_dry_food_v1` | `lc_cargo_dairy_v1` |
+| `tr-67-zonguldak` | `lc_cargo_building_v1` | `lc_cargo_frozen_food_v1` |
+| `tr-68-aksaray` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-69-bayburt` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-70-karaman` | `lc_cargo_dry_food_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-71-kirikkale` | `lc_cargo_machinery_v1` | `lc_cargo_dairy_v1` |
+| `tr-72-batman` | `lc_cargo_textiles_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-73-sirnak` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-74-bartin` | `lc_cargo_furniture_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-75-ardahan` | `lc_cargo_general_v1` | `lc_cargo_dairy_v1` |
+| `tr-76-igdir` | `lc_cargo_general_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-77-yalova` | `lc_cargo_machinery_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-78-karabuk` | `lc_cargo_building_v1` | `lc_cargo_dairy_v1` |
+| `tr-79-kilis` | `lc_cargo_dry_food_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-80-osmaniye` | `lc_cargo_building_v1` | `lc_cargo_fresh_produce_v1` |
+| `tr-81-duzce` | `lc_cargo_furniture_v1` | `lc_cargo_frozen_food_v1` |
+
+Neden bu yükler: `docs/design/sehir-karakteri-plani.md`.
+
 ## Sunucunun kendi teklif üretimi (22 Aralık sahip kararı)
 
 Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal scheduler/activation yoktur" ve getMyContracts'taki "generation/repair/write yoktur" cümlelerini daraltır: istemci hâlâ teklif üretemez ve yeni bir komut yoktur, ama **sunucu** iki yerde kendisi üretir. İkisi de aynı iç fonksiyonu (`ensureContractOffers`, `offerRefresh.ts`) ve mevcut `generateContractOffers` havuz kurallarını kullanır (epoch, sabit marker yolu, atomik create, deterministik slot).
@@ -201,7 +330,7 @@ Bu ek, yukarıdaki "public generator/refresh endpoint yoktur", "internal schedul
 3. **Merkez seçilmiş** (`state/cities`, CITY_UNLOCK_CONTRACT §6a). Teklifler yalnız açık şehirler arasında olur: çıkış ve varış açık şehirlerdendir (8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ parayla açılanlar), kademe yedeği en yakın açık şehirdir ve açık küme terms'e pinlenir (§8). Merkezi olmayan oyuncuya otomatik teklif üretilmez (§8 merkezsiz teklifleri 81 ile sınırsız bırakır; bunu otomatik yapmamak için). İstemci ilk açılışta merkez seçtirir (Ş9).
 4. Şirketin **güncel epoch'unda havuzu yok**. Havuz 20 dakikalık epoch'a bağlıdır ve TTL epoch süresine eşittir (`DEV_CONTRACT_V4_POOL`), yani önceki epoch'ların teklifleri epoch sonunda biter. "Açık teklif eşiği" bu yüzden **1**'dir: güncel epoch'ta havuz yoksa açık teklif 0'dır ve üretilir. Havuz varken (içindeki teklifler kabul edilmiş olsa da) aynı epoch'ta ikinci havuz kurulamaz; yeni teklif en geç bir sonraki epoch'ta (≤ 20 dk) gelir. Daha yüksek bir eşik bu tasarımda daha erken üretim yapamaz. İstisna: önceki epoch'un havuzu geç kurulduğu için uzamışsa (aşağıda "Geç kurulan havuz uzar") bu epoch'ta havuz kurulmaz.
 
-Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (bugün `lc_dev_contract_v9`, `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
+Yol ağı kataloğu `NEW_OFFER_CONTRACT_VERSION`'dır (24 Aralık kararıyla `lc_dev_contract_v10`, "Şehir karakteri eki"; öncesinde `lc_dev_contract_v9`; `generateCompanyContractOffers` ile aynı katalog). Yurt içi karayolu kuralı korunur: ağ yalnız Türkiye'nin 81 ilidir.
 
 **Filo kataloğu geçişi:** `lc_dev_contract_v2`+ katalogları filonun `lc_dev_fleet_v2`'ye geçirilmiş olmasını ister (`assertLogisticsRepinComplete`). İstemcinin ilk kurulum zinciri bu geçişi yapamaz (`repinCompanyLogisticsCatalog` callable değildir). Bu yüzden `ensureContractOffers`, başlangıç filosu hazır ve geçiş işareti (`provisioning/logisticsCatalogRepin`) yokken önce mevcut iç geçiş komutunu sabit anahtarla çalıştırır, sonra havuzu kurar. Geçiş kendi BACKEND-03 receipt'iyle idempotenttir ve yalnız aynı iki başlangıç varlığının katalog sürümünü değiştirir (`seed:emulator-player` bugün aynı komutu çalıştırır).
 

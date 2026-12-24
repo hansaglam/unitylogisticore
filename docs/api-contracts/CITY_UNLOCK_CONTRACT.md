@@ -121,6 +121,11 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 "headquartersOptions":[{"cityId":"tr-01-adana","freeNeighbourCityIds":["tr-33-mersin","tr-80-osmaniye"]}, …]
 ```
 - `firstDeliveryBonus` kataloğun tutarıdır; `firstDeliveryBonusPaid` (bool) o şehrin bonusu ödendiyse `true`, başlangıç şehirlerinde ve merkezde `null` (hiç ödenmez). Ş7 ile eklendi.
+- **Öne çıkan yükler (24 Aralık, şehir karakteri; kod ayrı commit'le gelir):** `cities`'teki 81 satırın hepsinde `typicalCargoIds` da gelir: tam iki yük kimliği, önce kuru sonra soğuk. O şehirden çıkan işlerde en sık çekilen yüklerdir (CONTRACT_CONTRACT "Şehir karakteri eki"; değerler yeni havuzların kataloğundaki `cityCargo` ile aynıdır). Merkez seçilmeden önce de, kilitli şehirde de gelir. Yalnız bilgi içindir: fiyat, seviye ve bonus değişmez.
+
+```json
+{"cityId":"tr-20-denizli", …, "typicalCargoIds":["lc_cargo_textiles_v1","lc_cargo_fresh_produce_v1"]}
+```
 - Seviye/bakiye uygunluğu istemcide hesaplanmaz; panel `requiredLevel`'ı gösterir, karar `unlockCity`'dedir.
 
 **İstemci okuyucusu (Ş8, 21 Aralık; Ş9 birleştirmesinde backend'in uyguladığı biçime eşitlendi):**
@@ -130,6 +135,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
 - `firstDeliveryBonusPaid` bool ya da `null`'dır (`null` = bu şehirde bonus hiç ödenmez); istemci `null`'ı "ödenmedi" değil "bonus yok" okur ve bonus etiketini göstermez.
 - `{"hasCompany":…,"economyReady":false}` yanıtı okunamadı sayılmaz: istemci "henüz hazır değil" durumuna geçer ve yavaş yeniden okumayla (10 sn) tekrar dener.
 - `headquartersOptions` yalnız `headquartersCityId: null` iken okunur; varsa 81 ili birer kez içermeli ve her satırda 2 farklı, katalogdaki, başlangıç şehri ve o satırın şehri olmayan id bulunmalıdır, değilse okunamadı sayılır.
+- `typicalCargoIds` isteğe bağlı okunur: alan yoksa, iki kimlik taşımıyorsa ya da istemcinin adını bilmediği bir yük varsa o şehrin "öne çıkan" satırı gösterilmez ve yanıtın geri kalanı geçerli kalır. İstemcide şehir–yük tablosu yoktur. Gösterildiği yerler: şehir paneli (açık ve kilitli şehir) ve merkez seçme ekranı.
 - İstemci bilinmeyen alanları (`start`, `headquarters`, `openCityCount`, `operationId`) yok sayar; kurallara uymayan yanıtı (eksik `cities`, geçersiz para, tekrarlanan şehir) okunamadı sayar, tahmin etmez.
 - Komut sonuçları §6a/§6b'deki gibidir: `selectHeadquarters` → `{headquartersCityId, freeNeighbourCityIds, openCityCount}`, `unlockCity` → `{cityId, price, balance, currency, scale, operationId, openCityCount}`. İstemci bir komuttan sonra durumu kendisi değiştirmez; `getMyCityState`'i ve ekonomiyi (üst bar bakiyesi) yeniden okur.
 
