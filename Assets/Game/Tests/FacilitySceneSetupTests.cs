@@ -162,10 +162,9 @@ namespace LogistiCore.Tests
                 Assert.Less(rig.BoundsMin.x, grid.MinXZ.x);
                 Assert.AreEqual(grid.MaxXZ, rig.BoundsMax);
                 var rigSettings = new SerializedObject(rig);
-                Assert.AreEqual(FacilitySceneSetup.StartFocus, rigSettings.FindProperty("startFocus").vector2Value, "opens on the dock face");
+                Assert.AreEqual(FacilitySceneSetup.StartFocus, rigSettings.FindProperty("startFocus").vector2Value, "opens on the ramps and the gate");
                 Assert.AreEqual(FacilitySceneSetup.StartOrthographicSize, rigSettings.FindProperty("startOrthographicSize").floatValue, 0.001f);
                 Assert.AreEqual(FacilitySceneSetup.MaxOrthographicSize, rigSettings.FindProperty("maxOrthographicSize").floatValue, 0.001f, "zooms out to the whole site");
-                Assert.Less(FacilitySceneSetup.StartOrthographicSize, 20f, "a close-up start");
                 Assert.IsNotNull(gridView);
                 Assert.AreSame(site, gridView.Site);
 
@@ -283,6 +282,21 @@ namespace LogistiCore.Tests
                 var arrows = yard.transform.Find("LaneArrows");
                 Assert.IsNotNull(arrows, "direction arrows on the lanes");
                 Assert.AreEqual(FacilitySceneSetup.LaneArrowCount * 2, arrows.childCount);
+                Assert.IsNull(yard.transform.Find("LaneDashes"), "no centre line: the lanes are yard ground, not a road");
+                var near = yard.transform.Find("TurningAreaNear");
+                var far = yard.transform.Find("TurningAreaFar");
+                Assert.IsNotNull(near, "the painted turning area at the lanes' end");
+                Assert.IsNotNull(far, "and the one for four and five ramps");
+                Assert.IsTrue(near.gameObject.activeSelf);
+                Assert.IsFalse(far.gameObject.activeSelf, "one at a time");
+                Assert.AreSame(near.gameObject, loopSettings.FindProperty("nearTurn").objectReferenceValue);
+                Assert.AreSame(far.gameObject, loopSettings.FindProperty("farTurn").objectReferenceValue);
+
+                var traffic = FindRoot(scene, FacilitySceneSetup.RoadTrafficName);
+                Assert.IsNotNull(traffic, "the passing cars");
+                Assert.AreEqual(FacilitySceneSetup.RoadCars, traffic.GetComponent<FacilityRoadTraffic>().CarCount);
+                Assert.AreEqual(FacilitySceneSetup.RoadCars, traffic.GetComponentsInChildren<Renderer>(true).Length, "one renderer per car");
+                Assert.AreEqual(0, traffic.GetComponentsInChildren<Renderer>(false).Length, "hidden until they drive");
 
                 Assert.IsNotNull(site.transform.Find("PlotPaving"), "paving inside the fence");
                 var groundMaterial = site.transform.Find("Ground").GetComponent<Renderer>().sharedMaterial;
@@ -299,6 +313,11 @@ namespace LogistiCore.Tests
                 Assert.AreEqual(routes.ToWorld(new Vector2(routes.RoadX, 0f)).x, roadBounds.center.x, 0.01f);
                 Assert.Greater(roadBounds.max.z, grid.MaxXZ.y, "past the north edge");
                 Assert.Less(roadBounds.min.z, grid.MinXZ.y, "past the south edge");
+                Assert.Less(roadBounds.min.x, routes.ToWorld(new Vector2(routes.TruckLaneX - FacilityYardRoutes.HalfWidth, 0f)).x, "the trucks' lane is on the road");
+                Assert.Greater(roadBounds.center.x, routes.ToWorld(new Vector2(routes.TruckLaneX + FacilityYardRoutes.HalfWidth, 0f)).x, "on its right-hand side");
+                var grassBounds = site.transform.Find("Ground").GetComponent<Renderer>().bounds;
+                Assert.AreEqual(grassBounds.max.z, roadBounds.max.z, 0.01f, "the road runs to the end of the grass");
+                Assert.AreEqual(grassBounds.min.z, roadBounds.min.z, 0.01f);
                 var connector = road.transform.Find("GateConnector").GetComponent<Renderer>().bounds;
                 Assert.AreEqual(grid.MinXZ.x, connector.max.x, 0.01f, "the connector meets the gate");
                 Assert.AreEqual(roadBounds.max.x, connector.min.x, 0.01f, "and the main road");

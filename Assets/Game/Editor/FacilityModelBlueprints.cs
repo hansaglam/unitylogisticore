@@ -789,6 +789,35 @@ namespace LogistiCore.EditorTools
             return b;
         }
 
+        // ----- Passing cars (24 December) -----
+
+        /// <summary>
+        /// A small passenger car for the main road (<see cref="FacilityRoadTraffic"/>), car-local (front −Z, standing on the
+        /// ground, 4.2 × 1.75 m): body and roof in the paint the scene gives it, a raked glass cabin, bumpers, lamps and four
+        /// plain wheels. Not a model slot: the scene setup bakes it into one mesh per car, so the wheels do not turn.
+        /// </summary>
+        public static FacilityModelBlueprint RoadCar()
+        {
+            var b = new FacilityModelBlueprint("RoadCar", FacilityModelFit.AsAuthored, new Vector3(0f, 0.75f, 0f), new Vector3(1.75f, 1.5f, 4.2f));
+            var body = b.Group("Body");
+            body.Box(new Vector3(-0.87f, 0.32f, -2.02f), new Vector3(0.87f, 0.86f, 2.02f), Cab);
+            body.Wedge(new Vector3(-0.78f, 0.86f, -0.95f), new Vector3(0.78f, 1.38f, 1.7f), 0.6f, Glass);
+            body.Box(new Vector3(-0.74f, 1.36f, -0.3f), new Vector3(0.74f, 1.47f, 1.6f), Cab);
+            body.Box(new Vector3(-0.8f, 0.28f, -2.1f), new Vector3(0.8f, 0.48f, -2f), Rubber);
+            body.Box(new Vector3(-0.8f, 0.28f, 2f), new Vector3(0.8f, 0.48f, 2.1f), Rubber);
+            body.Box(new Vector3(-0.8f, 0.6f, -2.06f), new Vector3(-0.48f, 0.76f, -2f), Lamp);
+            body.Box(new Vector3(0.48f, 0.6f, -2.06f), new Vector3(0.8f, 0.76f, -2f), Lamp);
+            body.Box(new Vector3(-0.82f, 0.6f, 2f), new Vector3(-0.5f, 0.76f, 2.06f), TailLamp);
+            body.Box(new Vector3(0.5f, 0.6f, 2f), new Vector3(0.82f, 0.76f, 2.06f), TailLamp);
+            for (var i = 0; i < 4; i++)
+            {
+                var center = new Vector3((i & 1) == 0 ? -0.78f : 0.78f, 0.33f, i < 2 ? -1.3f : 1.3f);
+                body.Add(new FacilityModelPart(FacilityModelShape.Cylinder, center, new Vector3(0.24f, 0.66f, 0.66f), Rubber, sides: 8));
+            }
+
+            return b;
+        }
+
         // ----- Trees (13 December) -----
 
         /// <summary>Sides of the trees' faceted columns and cones: few, for the low-poly look and the triangle budget.</summary>

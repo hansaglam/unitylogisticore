@@ -43,10 +43,12 @@ namespace LogistiCore.UI
 
         /// <summary>
         /// A short ramp label ("R1 · 78%", "R2 · Free"): a glass pill with a status dot, wide enough for
-        /// the longest short line ("R5 · Yanaşıyor") at <see cref="GaugePoints"/> without clipping.
+        /// the longest short line ("R5 · Yanaşıyor") at <see cref="GaugePoints"/> without clipping, and as high as a badge
+        /// (24 December; 24 pt before): the opening view with five ramps has the doors 20 pt apart on a phone, and every
+        /// ramp keeps its label.
         /// </summary>
         public const float GaugeWidthPoints = 134f;
-        public const float GaugeHeightPoints = 24f;
+        public const float GaugeHeightPoints = UiMetrics.BadgeHeight;
         public const float SiteWidthPoints = 134f;
         public const float SiteHeightPoints = 24f;
 

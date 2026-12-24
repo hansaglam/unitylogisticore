@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using BuildModeComponent = LogistiCore.Facility.FacilityBuildMode;
 using BuildPanelAdapter = LogistiCore.Facility.FacilityBuildPanelAdapter;
+using CameraRig = LogistiCore.Facility.FacilityCameraRig;
 using HudAdapter = LogistiCore.Facility.FacilityHudAdapter;
 using TruckLoopDriver = LogistiCore.Facility.FacilityTruckLoopDriver;
 using WorkersComponent = LogistiCore.Facility.FacilityWorkers;
@@ -56,6 +57,9 @@ namespace LogistiCore.UI
         int _height = -1;
         Rect _safe;
         bool _layoutApplied;
+        TruckLoopDriver _loop;
+        CameraRig _rig;
+        int _openingRamps = -1;
         readonly Rect[] _avoid = new Rect[FacilityHud.MaxAvoidRects];
 
         public ShellTopBar TopBar => _topBar;
@@ -143,11 +147,30 @@ namespace LogistiCore.UI
             }
 
             ApplyCurrentScreen();
+            SyncOpening();
             SyncHud();
             SyncMoments();
             OpenArrivalPanel();
             if (_earnings != null)
                 _earnings.Sync((_staffPanel != null && _staffPanel.IsOpen) || (_buildPanel != null && _buildPanel.CoversHud));
+        }
+
+        /// <summary>
+        /// Tells the camera where the facility opens on this screen with this many ramps (<see cref="FacilityOpeningView"/>):
+        /// at the start, when the screen changes and when a ramp is added. The rig goes there only while the player has not
+        /// moved the camera. One comparison per frame otherwise.
+        /// </summary>
+        void SyncOpening()
+        {
+            if (_rig == null || _loop == null || !_layoutApplied)
+                return;
+            var ramps = _loop.RampCount;
+            if (ramps == _openingRamps)
+                return;
+
+            _openingRamps = ramps;
+            if (FacilityOpeningView.TryEvaluate(_width, _height, _safe, ramps, _loop.Routes, _rig.Pitch, _rig.Yaw, out var focus, out var size))
+                _rig.SetOpening(focus, size);
         }
 
         /// <summary>The panel the next arrival on this screen opens (a goal's tap on the map); taken once.</summary>
@@ -345,6 +368,8 @@ namespace LogistiCore.UI
 
             var camera = FindCamera(scene);
             var driver = FindTruckLoop(scene);
+            _loop = driver;
+            _rig = camera != null ? camera.GetComponent<CameraRig>() : null;
             if (driver != null)
             {
                 _hud.Bind(new HudAdapter(driver), camera);
@@ -497,6 +522,7 @@ namespace LogistiCore.UI
             _height = screenHeight < 1f ? 0 : Mathf.RoundToInt(screenHeight);
             _safe = safeArea;
             _layoutApplied = true;
+            _openingRamps = -1;
         }
 
         void ApplyCurrentScreen()

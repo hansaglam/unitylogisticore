@@ -174,6 +174,40 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void SetOpening_MovesTheOpening_WhileThePlayerHasNotMovedTheCamera()
+        {
+            var focus = new Vector2(3f, -5f);
+            _rig.OpenView();
+            _rig.Step(Frame);
+            _rig.SetOpening(focus, 15f);
+            Run(FacilityCameraRig.DefaultIntroSeconds + 0.1f);
+            Assert.AreEqual(15f, _rig.OrthographicSize, 1e-3f, "the opening glide ends on the new view");
+            Assert.Less(Vector2.Distance(focus, _rig.Focus), 1e-3f);
+            Assert.IsFalse(_rig.HasMoved);
+
+            _rig.SetOpening(focus, 15f);
+            Assert.IsFalse(_rig.IsGliding, "the same view again does nothing");
+
+            // Another ramp: eased over.
+            _rig.SetOpening(new Vector2(6f, -4f), 19f);
+            Assert.IsTrue(_rig.IsGliding);
+            Assert.AreEqual(15f, _rig.OrthographicSize, 1e-3f, "from where it is, no jump");
+            Run(FacilityCameraRig.OpeningChangeSeconds + 0.1f);
+            Assert.AreEqual(19f, _rig.OrthographicSize, 1e-3f);
+
+            // The player zooms: later openings leave the camera alone, a reset goes to the newest one.
+            _rig.ZoomAtScreen(new Vector2(10f, 10f), 1.2f);
+            Run(1f);
+            Assert.IsTrue(_rig.HasMoved);
+            var size = _rig.OrthographicSize;
+            _rig.SetOpening(focus, 16f);
+            Run(1f);
+            Assert.AreEqual(size, _rig.OrthographicSize, 0.01f, "only the zoom's own easing goes on");
+            _rig.ResetView();
+            Assert.AreEqual(16f, _rig.OrthographicSize, 1e-4f);
+        }
+
+        [Test]
         public void ATouch_InterruptsTheGlide()
         {
             _rig.OpenView();

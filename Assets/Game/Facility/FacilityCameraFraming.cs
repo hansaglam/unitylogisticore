@@ -5,10 +5,9 @@ namespace LogistiCore.Facility
 {
     /// <summary>
     /// Where the facility camera starts and how far it may zoom out, worked out from the v3.1 plot rather than tuned by
-    /// eye. The plot is fixed (backend geometry), so on a phone the camera does the work: it opens close on the dock face
-    /// (the building's south wall with its doors, the starter ramps, their bays and the active waiting places), filling
-    /// the screen band between the top bar and the tab bar, and zooms out far enough to show the whole site with the gate
-    /// and the main road.
+    /// eye. The plot is fixed (backend geometry), so on a phone the camera does the work: it opens on the ramps, the gate
+    /// and the main road beside it (<c>FacilityOpeningView</c> works that view out for the screen and the ramp count), and
+    /// zooms out far enough to show the whole site.
     /// <para>
     /// The view is <see cref="FacilityCameraRig"/>'s: orthographic at <c>Quaternion.Euler(pitch, yaw, 0)</c>. A world
     /// point projects onto the view plane at <see cref="ViewOffset"/>: x along the camera right, y along the camera up,
@@ -18,34 +17,19 @@ namespace LogistiCore.Facility
     public static class FacilityCameraFraming
     {
         /// <summary>
-        /// The design screen band the start view fills, as fractions of the screen: between the shared top bar and the
+        /// The design screen band the whole-site view fills, as fractions of the screen: between the shared top bar and the
         /// tab bar, inside the side safe areas (the worst of a 932 × 430 pt phone and a 2868 × 1320 px one with its notch).
         /// </summary>
         public const float BandBottom = 0.16f;
         public const float BandTop = 0.9f;
         public const float BandLeft = 0.07f;
-
-        /// <summary>
-        /// The start view's band begins further right, so the starter ramps' doors stand clear of the all-ramps summary
-        /// in the top left corner and their gauges sit right above the doors instead of being pushed aside.
-        /// </summary>
-        public const float StartBandLeft = 0.2f;
         public const float BandRight = 0.93f;
 
-        /// <summary>Landscape phones the start view is framed for (19.5:9).</summary>
+        /// <summary>Landscape phones the views are framed for (19.5:9).</summary>
         public const float DesignAspect = 932f / 430f;
-
-        /// <summary>Share of the band the framed points fill; the rest is a small margin.</summary>
-        public const float StartFill = 0.96f;
 
         /// <summary>Share of the band the whole site fills at the farthest zoom.</summary>
         public const float SiteFill = 0.98f;
-
-        /// <summary>Ramps and waiting places the start view shows: the starter ramps (the active ones before any build).</summary>
-        public const int StartSlots = FacilityV3Layout.FixedRamps;
-
-        /// <summary>Height of the dock face the start view keeps in sight: the base warehouse's wall, up to its eaves.</summary>
-        public const float DockFaceHeight = FacilityStructureModels.WarehouseHeight;
 
         /// <summary>Height of a truck's trailer roof: a parked truck stays in view up to its roof.</summary>
         public const float TruckHeight = 4f;
@@ -138,35 +122,6 @@ namespace LogistiCore.Facility
             return new Vector2(cos * view.x + sin * depth, -sin * view.x + cos * depth);
         }
 
-        /// <summary>
-        /// What the camera opens on: the base building's dock face (its south wall up to the eaves), the starter ramps,
-        /// their bays out to the entry lane and the active waiting places (<see cref="StartSlots"/>).
-        /// </summary>
-        public static Vector3[] StartPoints(FacilityPlotLayout layout)
-        {
-            var points = new Vector3[8 + StartSlots * 16];
-            var n = 0;
-            layout.RectWorldBounds(FacilityV3Layout.Building, out var bMin, out var bMax);
-            // The dock face (z = bMin.y) at the ground and at the eaves, and the wall's depth at the ground.
-            points[n++] = new Vector3(bMin.x, 0f, bMin.y);
-            points[n++] = new Vector3(bMax.x, 0f, bMin.y);
-            points[n++] = new Vector3(bMin.x, DockFaceHeight, bMin.y);
-            points[n++] = new Vector3(bMax.x, DockFaceHeight, bMin.y);
-            points[n++] = new Vector3(bMin.x, DockFaceHeight, bMin.y + 2f);
-            points[n++] = new Vector3(bMax.x, DockFaceHeight, bMin.y + 2f);
-            points[n++] = new Vector3(bMin.x, 0f, bMin.y + 2f);
-            points[n++] = new Vector3(bMax.x, 0f, bMin.y + 2f);
-            for (var slot = 1; slot <= StartSlots; slot++)
-            {
-                n = AddRect(points, n, layout, FacilityV3Layout.Bay(slot));
-                n = AddRect(points, n, layout, FacilityV3Layout.Waiting(slot));
-            }
-
-            for (var i = 0; i < points.Length; i++)
-                points[i].y += layout.Origin.y;
-            return points;
-        }
-
         /// <summary>The whole site: the plot with the building's roof, and the main road with the gate connector west of it.</summary>
         public static Vector3[] SitePoints(FacilityPlotLayout layout)
         {
@@ -187,19 +142,5 @@ namespace LogistiCore.Facility
                 new Vector3(bMax.x, h + FacilityStructureModels.WarehouseHeight, bMin.y)
             };
         }
-
-        static int AddRect(Vector3[] points, int n, FacilityPlotLayout layout, ClientFacilityRect rect)
-        {
-            layout.RectWorldBounds(rect, out var min, out var max);
-            points[n++] = new Vector3(min.x, 0f, min.y);
-            points[n++] = new Vector3(max.x, 0f, min.y);
-            points[n++] = new Vector3(min.x, 0f, max.y);
-            points[n++] = new Vector3(max.x, 0f, max.y);
-            // A parked truck's height over its place, so a cab at the south end stays in view.
-            points[n++] = new Vector3(min.x, TruckHeight, min.y);
-            points[n++] = new Vector3(max.x, TruckHeight, min.y);
-            points[n++] = new Vector3(min.x, TruckHeight, max.y);
-            points[n++] = new Vector3(max.x, TruckHeight, max.y);
-            return n;
-        }    }
+    }
 }

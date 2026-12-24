@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using LogistiCore.Backend;
 using LogistiCore.Facility;
+using LogistiCore.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -36,11 +37,14 @@ namespace LogistiCore.EditorTools
         public const float CameraYaw = FacilityCameraRig.DefaultYaw;
         public const float MinOrthographicSize = 8f;
 
+        /// <summary>The design phone, points.</summary>
+        public const float DesignWidth = 844f;
+        public const float DesignHeight = 390f;
+
         /// <summary>
-        /// Where the camera looks first and how close: framed on the dock face (the building's south wall with its doors,
-        /// the starter ramps, their bays and the two active waiting places) so they fill the screen band between the top
-        /// bar and the tab bar on a landscape phone (<see cref="FacilityCameraFraming.StartPoints"/>). The plot is fixed by
-        /// the backend; the camera does the work.
+        /// Where the camera looks first and how close, as authored in the scene: the opening view
+        /// (<see cref="FacilityOpeningView"/>) of the design phone with the starter ramps. In play the facility shell gives
+        /// the camera the view for the real screen and ramp count. The plot is fixed by the backend; the camera does the work.
         /// </summary>
         public static readonly Vector2 StartFocus;
         public static readonly float StartOrthographicSize;
@@ -54,16 +58,16 @@ namespace LogistiCore.EditorTools
         static FacilitySceneSetup()
         {
             var layout = FacilityPlotLayout.Default;
-            FacilityCameraFraming.Fit(
-                FacilityCameraFraming.StartPoints(layout),
-                layout.Origin.y,
+            FacilityOpeningView.TryEvaluate(
+                DesignWidth,
+                DesignHeight,
+                new Rect(0f, 0f, DesignWidth, DesignHeight),
+                FacilityV3Layout.FixedRamps,
+                Routes,
                 CameraPitch,
                 CameraYaw,
-                FacilityCameraFraming.DesignAspect,
-                FacilityCameraFraming.StartFill,
                 out StartFocus,
-                out StartOrthographicSize,
-                FacilityCameraFraming.StartBandLeft);
+                out StartOrthographicSize);
             FacilityCameraFraming.Fit(
                 FacilityCameraFraming.SitePoints(layout),
                 layout.Origin.y,
@@ -381,7 +385,9 @@ namespace LogistiCore.EditorTools
                 BuildClosed = WriteTransparentMaterial("BuildClosed", unlit, new Color(0.92f, 0.22f, 0.20f, 0.30f)),
                 ColdPanel = WriteMaterial("ColdPanel", lit, new Color(0.90f, 0.93f, 0.96f)),
                 Machine = WriteMaterial("Machine", lit, new Color(0.40f, 0.44f, 0.48f)),
-                Lane = WriteMaterial("TruckLane", lit, new Color(0.27f, 0.28f, 0.30f)),
+                // The lanes inside the fence are yard ground, lighter than the main road (24 December): dark asphalt read as
+                // a second public road.
+                Lane = WriteMaterial("TruckLane", lit, new Color(0.455f, 0.467f, 0.482f)),
                 Road = WriteMaterial("MainRoad", lit, new Color(0.22f, 0.23f, 0.25f)),
                 Apron = WriteMaterial("Apron", lit, new Color(0.40f, 0.41f, 0.43f)),
                 Fence = WriteMaterial("Fence", lit, new Color(0.55f, 0.60f, 0.58f)),
@@ -666,6 +672,9 @@ namespace LogistiCore.EditorTools
             var previous = SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, mode);
             SceneManager.SetActiveScene(scene);
+            // Opening a scene may unload the kit: a ScriptableObject held only from code does not come back by itself (the
+            // materials do), and the scene would be built from the primitives without a word.
+            palette.Kit = AssetDatabase.LoadAssetAtPath<FacilityModelKit>(FacilityModelKitSetup.KitPath);
             try
             {
                 var light = CreateLight();
@@ -678,7 +687,7 @@ namespace LogistiCore.EditorTools
 
                 CreateWarehouse(palette);
                 CreateStarterRamps(palette);
-                var slotMarkings = CreateYard(palette);
+                var slotMarkings = CreateYard(palette, out var nearTurn, out var farTurn);
                 CreateMainRoad(palette);
                 var fence = CreateFence(palette, out var entryArm, out var exitArm);
                 CreateDecor(palette);
@@ -687,8 +696,9 @@ namespace LogistiCore.EditorTools
                 var forklift = CreateForklift(palette);
                 var camera = CreateCamera(rendererIndex, grid);
                 var buildMode = CreateBuildMode(camera, palette);
-                var truckLoop = CreateTruckLoop(truck, forklift, buildMode, slotMarkings);
+                var truckLoop = CreateTruckLoop(truck, forklift, buildMode, slotMarkings, nearTurn, farTurn);
                 CreateGateBarriers(fence, entryArm, exitArm, truckLoop);
+                CreateRoadTraffic(truckLoop, palette);
                 // Effects, light and colour last, once every object they find (trucks, forklifts, dock lights) exists.
                 FacilityEffectsSetup.Build(siteObject.transform);
                 // Scene sound (14 December): engines, beeper, brake, forklift, pallets, doors and the warehouse ambience.
@@ -749,7 +759,7 @@ namespace LogistiCore.EditorTools
             if (groundCollider != null)
                 UnityEngine.Object.DestroyImmediate(groundCollider);
             // Unity's plane is 10 x 10 units with 0..1 UVs, so the material's tiling sets the grass tile size.
-            var west = bounds.min.x - FacilityYardRoutes.RoadOffset - FacilityYardRoutes.RoadHalfWidth - GroundMargin;
+            var west = bounds.min.x - FacilityYardRoutes.TruckLaneOffset - FacilityYardRoutes.RoadHalfWidth - GroundMargin;
             var east = bounds.max.x + GroundMargin;
             var north = bounds.max.z + FacilityYardRoutes.SpawnNorth + GroundMargin;
             var south = bounds.min.z - FacilityYardRoutes.DespawnSouth - GroundMargin;
@@ -896,14 +906,15 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// The yard on its cells: the entry and exit lanes running from the gate to the east fence with a dashed line
-        /// between them and direction arrows (east on the entry lane, west on the exit lane), the dock apron and the
-        /// waiting yard. Each dock slot gets a group under <see cref="SlotMarkingsName"/>: its waiting place's yellow lines
+        /// The yard on its cells: the entry and exit lanes running from the gate to the east fence with thin yellow edge
+        /// lines and direction arrows (east on the entry lane, west on the exit lane), the turning area that ends them
+        /// (<see cref="TurningArea"/>; two, the truck loop shows the one for the ramp count), the dock apron and the
+        /// waiting yard. No centre line: the lanes are yard ground, not a road. Each dock slot gets a group under <see cref="SlotMarkingsName"/>: its waiting place's yellow lines
         /// and its bay's white side lines, yellow stop line and chevrons pointing at the door. The truck loop shows a slot's
         /// group only while its ramp is active (2 before any build). Build mode draws the closed zones red over it when
         /// placing. Returns the groups, slot 1 first.
         /// </summary>
-        static GameObject[] CreateYard(Palette palette)
+        static GameObject[] CreateYard(Palette palette, out GameObject nearTurn, out GameObject farTurn)
         {
             var root = new GameObject(YardName).transform;
             var routes = Routes;
@@ -913,11 +924,10 @@ namespace LogistiCore.EditorTools
             Pad("DockApron", root, routes, FacilityV3Layout.DockApron, 0.025f, palette.Apron);
             Pad("WaitingYard", root, routes, FacilityV3Layout.WaitingYard, 0.025f, palette.Apron);
 
-            var laneSplit = FacilityV3Layout.ExitLane.Y * c;
-            var dashes = new GameObject("LaneDashes").transform;
-            dashes.SetParent(root, false);
-            for (var x = 2f; x < FacilityV3Layout.EntryLane.XMax * c - 2f; x += 6f)
-                Pad("Dash", dashes, routes, x, laneSplit - 0.1f, x + 3f, laneSplit + 0.1f, 0.045f, palette.Marking);
+            var edges = new GameObject("LaneEdges").transform;
+            edges.SetParent(root, false);
+            EdgeLines(edges, routes, LaneEdgeStart, FacilityYardRoutes.NearTurnX, palette.Safety);
+            MergeInto(edges, root);
 
             var arrows = new GameObject("LaneArrows").transform;
             arrows.SetParent(root, false);
@@ -926,6 +936,10 @@ namespace LogistiCore.EditorTools
                 Arrow("EntryArrow", arrows, routes, new Vector2(EntryArrowX(i), routes.EntryLaneY), 1f, palette.Marking);
                 Arrow("ExitArrow", arrows, routes, new Vector2(ExitArrowX(i), routes.ExitLaneY), -1f, palette.Marking);
             }
+
+            MergeStatic(arrows, root);
+            nearTurn = TurningArea("TurningAreaNear", root, routes, FacilityYardRoutes.NearTurnX, FacilityYardRoutes.NearTurnX, palette);
+            farTurn = TurningArea("TurningAreaFar", root, routes, FacilityYardRoutes.FarTurnX, FacilityYardRoutes.NearTurnX, palette);
 
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
@@ -946,10 +960,80 @@ namespace LogistiCore.EditorTools
             }
 
             MarkStatic(groups.gameObject);
+            var far = FacilityTruckLoopDriver.DemoRampCount > FacilityYardRoutes.NearTurnRamps;
+            nearTurn.SetActive(!far);
+            farTurn.SetActive(far);
             return slots;
         }
 
-        public const int LaneArrowCount = 4;
+        /// <summary>The lanes' edge lines: how far inside the lanes they run, their width, and where they start inside the gate.</summary>
+        const float LaneEdgeInset = 0.25f;
+        const float LaneEdgeWidth = 0.18f;
+        const float LaneEdgeStart = 0.6f;
+
+        /// <summary>Straight pieces of a painted half circle.</summary>
+        const int TurnSegments = 12;
+
+        /// <summary>The two yellow edge lines of the lanes from yard x <paramref name="from"/> to <paramref name="to"/>.</summary>
+        static void EdgeLines(Transform parent, FacilityYardRoutes routes, float from, float to, Material material)
+        {
+            var c = routes.Layout.CellSize;
+            var north = FacilityV3Layout.EntryLane.Y * c + LaneEdgeInset;
+            var south = FacilityV3Layout.ExitLane.YMax * c - LaneEdgeInset;
+            Pad("EdgeNorth", parent, routes, from, north - LaneEdgeWidth * 0.5f, to, north + LaneEdgeWidth * 0.5f, 0.045f, material);
+            Pad("EdgeSouth", parent, routes, from, south - LaneEdgeWidth * 0.5f, to, south + LaneEdgeWidth * 0.5f, 0.045f, material);
+        }
+
+        /// <summary>
+        /// The lanes' east end as a painted turning area round yard x <paramref name="centerX"/>: the two edge lines (carried on
+        /// from <paramref name="linesFrom"/>) join in a half circle, with a white arrow turning from the entry lane back onto the
+        /// exit lane. Merged into one mesh per colour.
+        /// </summary>
+        static GameObject TurningArea(string name, Transform parent, FacilityYardRoutes routes, float centerX, float linesFrom, Palette palette)
+        {
+            var area = new GameObject(name).transform;
+            area.SetParent(parent, false);
+            var marks = new GameObject("Marks").transform;
+            marks.SetParent(area, false);
+            if (centerX > linesFrom)
+                EdgeLines(marks, routes, linesFrom, centerX, palette.Safety);
+
+            var center = new Vector2(centerX, (routes.EntryLaneY + routes.ExitLaneY) * 0.5f);
+            HalfCircle("Edge", marks, routes, center, FacilityYardRoutes.TurnRadius - LaneEdgeInset, LaneEdgeWidth, palette.Safety);
+
+            // The arrow: in along the entry lane, round, and out along the exit lane with its head pointing west.
+            var radius = (routes.ExitLaneY - routes.EntryLaneY) * 0.5f;
+            var tip = new Vector2(centerX - 2.2f, routes.ExitLaneY);
+            Bar("ArrowIn", marks, routes, new Vector2(centerX - 1.4f, routes.EntryLaneY), new Vector2(centerX, routes.EntryLaneY), 0.35f, 0.05f, palette.Marking);
+            HalfCircle("ArrowTurn", marks, routes, center, radius, 0.35f, palette.Marking);
+            Bar("ArrowOut", marks, routes, new Vector2(centerX, routes.ExitLaneY), tip + new Vector2(0.3f, 0f), 0.35f, 0.05f, palette.Marking);
+            Bar("HeadNorth", marks, routes, tip, tip + new Vector2(1.1f, -0.9f), 0.35f, 0.05f, palette.Marking);
+            Bar("HeadSouth", marks, routes, tip, tip + new Vector2(1.1f, 0.9f), 0.35f, 0.05f, palette.Marking);
+            MergeInto(marks, area);
+            return area.gameObject;
+        }
+
+        /// <summary>A painted half circle open to the west, from north of <paramref name="center"/> round the east to south of it.</summary>
+        static void HalfCircle(string name, Transform parent, FacilityYardRoutes routes, Vector2 center, float radius, float width, Material material)
+        {
+            for (var i = 0; i < TurnSegments; i++)
+                Bar(name, parent, routes, OnTurn(center, radius, i), OnTurn(center, radius, i + 1), width, 0.05f, material);
+        }
+
+        static Vector2 OnTurn(Vector2 center, float radius, int step)
+        {
+            var angle = Mathf.PI * (step / (float)TurnSegments - 0.5f);
+            return center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
+
+        /// <summary>Merges <paramref name="group"/>'s pieces into one mesh per material under <paramref name="target"/> and removes the group.</summary>
+        static void MergeInto(Transform group, Transform target)
+        {
+            MergeStatic(group, target);
+            UnityEngine.Object.DestroyImmediate(group.gameObject);
+        }
+
+        public const int LaneArrowCount = 3;
 
         /// <summary>Yard x of entry-lane arrow <paramref name="index"/> (pointing east).</summary>
         public static float EntryArrowX(int index) => 10f + 24f * index;
@@ -1018,8 +1102,10 @@ namespace LogistiCore.EditorTools
         }
 
         /// <summary>
-        /// The main road outside the plot (low poly, off the build grid): two lanes running north–south west of the gate,
-        /// past both plot edges, and the connector that carries the entry and exit lanes from the gate onto it.
+        /// The main road outside the plot (low poly, off the build grid): two lanes running north–south west of the gate from
+        /// one end of the grass to the other (24 December; it used to end inside it), with white lines and kerbs, and the
+        /// connector in the yard's ground tone that carries the entry and exit lanes from the gate onto it, with a stop line
+        /// where trucks leave. The lines and kerbs are merged into one mesh per material.
         /// </summary>
         static void CreateMainRoad(Palette palette)
         {
@@ -1028,19 +1114,116 @@ namespace LogistiCore.EditorTools
             var c = routes.Layout.CellSize;
             var west = routes.RoadX - FacilityYardRoutes.RoadHalfWidth;
             var east = routes.RoadX + FacilityYardRoutes.RoadHalfWidth;
-            var north = -FacilityYardRoutes.SpawnNorth - 14f;
-            var south = routes.PlotHeight + FacilityYardRoutes.DespawnSouth + 14f;
+            var north = -FacilityYardRoutes.SpawnNorth - GroundMargin;
+            var south = routes.PlotHeight + FacilityYardRoutes.DespawnSouth + GroundMargin;
             Pad("Road", root, routes, west, north, east, south, 0.03f, palette.Road);
             var gateTop = FacilityV3Layout.Gate.Y * c;
             var gateBottom = FacilityV3Layout.Gate.YMax * c;
             Pad("GateConnector", root, routes, east, gateTop - 4f, routes.GateX, gateBottom + 4f, 0.03f, palette.Lane);
-            Pad("EdgeWest", root, routes, west + 0.3f, north, west + 0.5f, south, 0.045f, palette.Marking);
-            Pad("EdgeEast", root, routes, east - 0.5f, north, east - 0.3f, gateTop - 4f, 0.045f, palette.Marking);
-            Pad("EdgeEastSouth", root, routes, east - 0.5f, gateBottom + 4f, east - 0.3f, south, 0.045f, palette.Marking);
+
+            var marks = new GameObject("RoadMarks").transform;
+            marks.SetParent(root, false);
+            Pad("EdgeWest", marks, routes, west + 0.3f, north, west + 0.5f, south, 0.045f, palette.Marking);
+            Pad("EdgeEast", marks, routes, east - 0.5f, north, east - 0.3f, gateTop - 4f, 0.045f, palette.Marking);
+            Pad("EdgeEastSouth", marks, routes, east - 0.5f, gateBottom + 4f, east - 0.3f, south, 0.045f, palette.Marking);
             for (var y = north + 2f; y < south - 3f; y += 6f)
-                Pad("Dash", root, routes, routes.RoadX - 0.1f, y, routes.RoadX + 0.1f, y + 3f, 0.045f, palette.Marking);
+                Pad("Dash", marks, routes, routes.RoadX - 0.1f, y, routes.RoadX + 0.1f, y + 3f, 0.045f, palette.Marking);
+            Pad("StopLine", marks, routes, east + 0.4f, FacilityV3Layout.ExitLane.Y * c + 0.4f, east + 0.9f, FacilityV3Layout.ExitLane.YMax * c, 0.045f, palette.Marking);
+            Pad("KerbWest", marks, routes, west - KerbWidth, north, west, south, KerbHeight, palette.Concrete);
+            Pad("KerbEastNorth", marks, routes, east, north, east + KerbWidth, gateTop - 4f, KerbHeight, palette.Concrete);
+            Pad("KerbEastSouth", marks, routes, east, gateBottom + 4f, east + KerbWidth, south, KerbHeight, palette.Concrete);
+            Pad("KerbGateNorth", marks, routes, east + KerbWidth, gateTop - 4f - KerbWidth, routes.GateX, gateTop - 4f, KerbHeight, palette.Concrete);
+            Pad("KerbGateSouth", marks, routes, east + KerbWidth, gateBottom + 4f, routes.GateX, gateBottom + 4f + KerbWidth, KerbHeight, palette.Concrete);
+            MergeInto(marks, root);
             foreach (var child in root.GetComponentsInChildren<Transform>(true))
                 MarkStatic(child.gameObject);
+        }
+
+        const float KerbWidth = 0.35f;
+        const float KerbHeight = 0.14f;
+
+        /// <summary>Cars that can be on the main road at once.</summary>
+        public const int RoadCars = 2;
+
+        /// <summary>The root of the cars that pass on the main road (<see cref="FacilityRoadTraffic"/>).</summary>
+        public const string RoadTrafficName = "RoadTraffic";
+
+        /// <summary>The passing cars: our own low-poly car (<see cref="FacilityModelBlueprints.RoadCar"/>) in two paints, hidden until they drive.</summary>
+        static void CreateRoadTraffic(FacilityTruckLoopDriver truckLoop, Palette palette)
+        {
+            var root = new GameObject(RoadTrafficName).transform;
+            var routes = Routes;
+            var cars = new Transform[RoadCars];
+            for (var i = 0; i < cars.Length; i++)
+            {
+                var car = BakedCar("Car " + (i + 1), (i & 1) == 0 ? palette.DecorBlue : palette.Trailer, palette);
+                car.SetParent(root, false);
+                // The model's front is −Z; the cars drive north (+Z).
+                car.SetPositionAndRotation(routes.ToWorld(new Vector2(routes.CarLaneX, FacilityPassingCars.StartY)), Quaternion.Euler(0f, 180f, 0f));
+                car.gameObject.SetActive(false);
+                cars[i] = car;
+            }
+
+            root.gameObject.AddComponent<FacilityRoadTraffic>().Configure(truckLoop, cars);
+        }
+
+        /// <summary>One car as one renderer: the blueprint's parts merged into a submesh per material. The mesh lives in the scene file.</summary>
+        static Transform BakedCar(string name, Material paint, Palette palette)
+        {
+            var model = FacilityModelBuilder.Instantiate(FacilityModelBlueprints.RoadCar(), new Dictionary<string, Material>
+            {
+                { FacilityModelBlueprints.Cab, paint },
+                { FacilityModelBlueprints.Glass, palette.Glass },
+                { FacilityModelBlueprints.Rubber, palette.Rubber },
+                { FacilityModelBlueprints.Lamp, palette.DockLight },
+                { FacilityModelBlueprints.TailLamp, palette.Barrier }
+            });
+            var pieces = new List<Mesh>();
+            try
+            {
+                var parts = new Dictionary<Material, List<CombineInstance>>();
+                var order = new List<Material>();
+                foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var source = renderer.GetComponent<MeshFilter>().sharedMesh;
+                    var used = renderer.sharedMaterials;
+                    for (var sub = 0; sub < source.subMeshCount; sub++)
+                    {
+                        var material = used[Mathf.Min(sub, used.Length - 1)];
+                        if (!parts.TryGetValue(material, out var list))
+                        {
+                            list = new List<CombineInstance>();
+                            parts.Add(material, list);
+                            order.Add(material);
+                        }
+
+                        list.Add(new CombineInstance { mesh = source, subMeshIndex = sub, transform = renderer.transform.localToWorldMatrix });
+                    }
+                }
+
+                var whole = new CombineInstance[order.Count];
+                for (var i = 0; i < order.Count; i++)
+                {
+                    var piece = new Mesh();
+                    piece.CombineMeshes(parts[order[i]].ToArray(), mergeSubMeshes: true, useMatrices: true);
+                    pieces.Add(piece);
+                    whole[i] = new CombineInstance { mesh = piece, transform = Matrix4x4.identity };
+                }
+
+                var mesh = new Mesh { name = name };
+                mesh.CombineMeshes(whole, mergeSubMeshes: false, useMatrices: true);
+                mesh.RecalculateBounds();
+                var car = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+                car.GetComponent<MeshFilter>().sharedMesh = mesh;
+                car.GetComponent<MeshRenderer>().sharedMaterials = order.ToArray();
+                return car.transform;
+            }
+            finally
+            {
+                foreach (var piece in pieces)
+                    UnityEngine.Object.DestroyImmediate(piece);
+                UnityEngine.Object.DestroyImmediate(model);
+            }
         }
 
         /// <summary>
@@ -1758,7 +1941,7 @@ namespace LogistiCore.EditorTools
         /// The component that plays the truck yard: it clones the truck and forklift into its pools in play and takes
         /// the ramp count from build mode's facility read (two starter ramps before it), on the demo contract.
         /// </summary>
-        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode, GameObject[] slotMarkings)
+        static FacilityTruckLoopDriver CreateTruckLoop(FacilityTruckView truck, FacilityForkliftView forklift, FacilityBuildMode buildMode, GameObject[] slotMarkings, GameObject nearTurn, GameObject farTurn)
         {
             var loopObject = new GameObject("TruckLoop");
             var driver = loopObject.AddComponent<FacilityTruckLoopDriver>();
@@ -1772,6 +1955,8 @@ namespace LogistiCore.EditorTools
             markings.arraySize = slotMarkings.Length;
             for (var i = 0; i < slotMarkings.Length; i++)
                 markings.GetArrayElementAtIndex(i).objectReferenceValue = slotMarkings[i];
+            serialized.FindProperty("nearTurn").objectReferenceValue = nearTurn;
+            serialized.FindProperty("farTurn").objectReferenceValue = farTurn;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return driver;
         }

@@ -165,7 +165,7 @@ namespace LogistiCore.Tests
             for (var place = 0; place < FacilityYardRoutes.PlaceCount; place++)
             {
                 routes.ArriveAt(place).Path.StartPose(out var start, out var heading);
-                Assert.AreEqual(routes.RoadX, start.x, 0.001f, "trucks come down the main road");
+                Assert.AreEqual(routes.TruckLaneX, start.x, 0.001f, "trucks come down the main road in its right-hand lane");
                 Assert.Less(start.y, 0f, "north of the plot");
                 Assert.AreEqual(1f, heading.y, 0.001f, "heading south");
                 routes.ArriveAt(place).Path.EndPose(out var end, out var endHeading);
@@ -177,7 +177,7 @@ namespace LogistiCore.Tests
             for (var r = 0; r < FacilityYardRoutes.MaxRamps; r++)
             {
                 routes.Departure(r).Path.EndPose(out var end, out var heading);
-                Assert.AreEqual(routes.RoadX, end.x, 0.001f);
+                Assert.AreEqual(routes.TruckLaneX, end.x, 0.001f);
                 Assert.Greater(end.y, routes.PlotHeight, "south of the plot");
                 Assert.AreEqual(1f, heading.y, 0.001f);
             }

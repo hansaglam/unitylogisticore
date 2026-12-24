@@ -58,17 +58,37 @@ namespace LogistiCore.Facility
         public const float DefaultReverseSpeed = 3.2f;
 
         /// <summary>The main road's centre line, this far west of the plot's west edge.</summary>
-        public const float RoadOffset = 10f;
+        public const float RoadOffset = 8f;
+
+        /// <summary>
+        /// The trucks' line on the main road, this far west of the plot's west edge: the middle of the southbound lane, on
+        /// the right as traffic drives (24 December; before, the road lay 2 m farther west with the trucks on its centre line).
+        /// </summary>
+        public const float TruckLaneOffset = 10f;
+
+        /// <summary>The middle of the northbound lane, where the passing cars drive (<see cref="FacilityRoadTraffic"/>).</summary>
+        public const float CarLaneOffset = 6f;
 
         /// <summary>Half the main road's width (one lane each way).</summary>
         public const float RoadHalfWidth = 4f;
 
         /// <summary>Radius of the turns between the main road and the lanes at the gate.</summary>
-        public const float GateTurnRadius = 10f;
+        public const float GateTurnRadius = TruckLaneOffset;
 
         /// <summary>Where trucks appear, north of the plot on the main road, and vanish, south of it.</summary>
         public const float SpawnNorth = 30f;
         public const float DespawnSouth = 36f;
+
+        /// <summary>
+        /// The painted turning area at the lanes' east end: a half circle of this radius that joins the two edge lines. Its
+        /// centre (<see cref="TurnX"/>) lies past the reach of the trucks backing onto the active ramps.
+        /// </summary>
+        public const float TurnRadius = 4f;
+
+        /// <summary>The turning area's centre with up to <see cref="NearTurnRamps"/> ramps, and with more.</summary>
+        public const float NearTurnX = 74f;
+        public const float FarTurnX = 86f;
+        public const int NearTurnRamps = 3;
 
         /// <summary>Half the width of a parked truck's zone: the truck plus its claim margin.</summary>
         public const float PlaceZoneHalfWidth = 1.45f;
@@ -114,6 +134,8 @@ namespace LogistiCore.Facility
             ExitLaneY = (FacilityV3Layout.ExitLane.Y + FacilityV3Layout.ExitLane.H * 0.5f) * c;
             GateX = FacilityV3Layout.Gate.X * c;
             RoadX = GateX - RoadOffset;
+            TruckLaneX = GateX - TruckLaneOffset;
+            CarLaneX = GateX - CarLaneOffset;
 
             Zones = BuildZones(c);
 
@@ -166,6 +188,13 @@ namespace LogistiCore.Facility
         /// <summary>Yard x of the gate (the plot's west edge) and of the main road's centre line.</summary>
         public float GateX { get; }
         public float RoadX { get; }
+
+        /// <summary>Yard x of the trucks' (southbound) lane and of the cars' (northbound) lane on the main road.</summary>
+        public float TruckLaneX { get; }
+        public float CarLaneX { get; }
+
+        /// <summary>Yard x of the turning area's centre for <paramref name="ramps"/> active ramps.</summary>
+        public static float TurnX(int ramps) => ramps <= NearTurnRamps ? NearTurnX : FarTurnX;
 
         public FacilityYardZones Zones { get; }
 
@@ -295,8 +324,8 @@ namespace LogistiCore.Facility
         {
             var swing = BackIn(place);
             swing.Pose(0f, out var swingStart, out _);
-            var turnStart = new Vector2(RoadX, EntryLaneY - GateTurnRadius);
-            var builder = Builder(new Vector2(RoadX, -SpawnNorth))
+            var turnStart = new Vector2(TruckLaneX, EntryLaneY - GateTurnRadius);
+            var builder = Builder(new Vector2(TruckLaneX, -SpawnNorth))
                 .LineTo(turnStart)
                 .ArcAround(new Vector2(GateX, EntryLaneY - GateTurnRadius), -90f)
                 .LineTo(swingStart)
@@ -333,7 +362,7 @@ namespace LogistiCore.Facility
                 .Swing(swing, true)
                 .LineTo(new Vector2(GateX, ExitLaneY))
                 .ArcAround(new Vector2(GateX, ExitLaneY + GateTurnRadius), -90f)
-                .LineTo(new Vector2(RoadX, PlotHeight + DespawnSouth))
+                .LineTo(new Vector2(TruckLaneX, PlotHeight + DespawnSouth))
                 .Build();
         }
 
@@ -363,7 +392,7 @@ namespace LogistiCore.Facility
             xs[n] = stripEast;
             zones.AddGrid(xs, new[] { stripTop, stripBottom });
 
-            var west = RoadX - RoadHalfWidth - 10f;
+            var west = TruckLaneX - 14f;
             var bandBottom = PlotHeight;
             zones.AddGrid(FacilityYardZones.Edges(west, PlotWidth, 2f), new[] { stripBottom, (FacilityV3Layout.ExitLane.Y) * c, bandBottom });
             zones.AddGrid(FacilityYardZones.Edges(west, GateX, 4f), FacilityYardZones.Edges(-SpawnNorth - CornerReach - 2f, stripBottom, 4f));

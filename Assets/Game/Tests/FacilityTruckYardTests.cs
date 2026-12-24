@@ -96,6 +96,29 @@ namespace LogistiCore.Tests
         }
 
         [Test]
+        public void BeginDocked_OpensWithAPartlyLoadedTruck_AndTheNextOneMayComeAtOnce()
+        {
+            var source = new Numbered();
+            var yard = new FacilityTruckYard(Quick(5), source);
+            var raised = 0;
+            yard.DockStateChanged += (ramp, state) => raised += ramp == 0 && state == FacilityDockState.Docked ? 1 : 0;
+            Assert.IsTrue(yard.BeginDocked(0, 2));
+            Assert.AreEqual(1, raised);
+            Assert.AreEqual(FacilityDockState.Docked, yard.RampState(0));
+            Assert.AreEqual(0.4f, yard.RampLoadProgress(0), 0.0001f, "2 of 5 pallets");
+            Assert.AreEqual(FacilityForkliftState.Picking, yard.RampForklift(0).State, "the forklift is at the third");
+            Assert.AreEqual("C1", yard.ActiveShipment.ContractId, "the card shows its shipment");
+            Assert.IsFalse(yard.BeginDocked(0, 2), "the ramp is taken");
+            Assert.IsFalse(yard.BeginDocked(4, 2), "ramp 5 is not active");
+            Assert.AreEqual(1, source.Calls);
+
+            yard.Step(0.05f);
+            Assert.AreEqual(FacilityDockState.Arriving, yard.RampState(1), "the next truck is already on its way to ramp 2");
+            Assert.IsTrue(RunUntil(yard, () => yard.TrucksServed == 3), "and the yard runs on as always");
+            Assert.IsFalse(new FacilityTruckYard(Quick(), new NoShipments()).BeginDocked(0, 1), "no shipment, no truck");
+        }
+
+        [Test]
         public void Timings_RejectInvalidValues()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new FacilityLoopTimings(0f, 2, 1f, 1f, 1f));

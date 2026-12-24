@@ -35,6 +35,12 @@ namespace LogistiCore.Facility
         const float GlideEndTolerance = 1e-4f;
         public const float DefaultIntroZoomOut = 1.3f;
 
+        /// <summary>Seconds of the glide onto a new opening view while the player has not moved the camera (a ramp more).</summary>
+        public const float OpeningChangeSeconds = 0.6f;
+
+        /// <summary>A new opening view this early in the opening glide starts the glide again instead of bending it.</summary>
+        const float OpeningRestartSeconds = 0.15f;
+
         /// <summary>Fastest zoom inertia, in e-folds of size per second, and fastest pan inertia, in screen heights per second.</summary>
         public const float MaxZoomVelocity = 3f;
         public const float MaxPanScreensPerSecond = 3f;
@@ -88,6 +94,13 @@ namespace LogistiCore.Facility
         float _glideFromSize;
         float _glideToSize;
 
+        // The opening view in use: the authored one until SetOpening gives the one worked out for this screen.
+        bool _openingSet;
+        Vector2 _openingFocus;
+        float _openingSize;
+        bool _openingGlide;
+        bool _moved;
+
         public float Pitch => pitch;
         public float Yaw => yaw;
         public Vector2 Focus => _focus;
@@ -97,6 +110,13 @@ namespace LogistiCore.Facility
 
         /// <summary>The size the zoom is easing to.</summary>
         public float TargetOrthographicSize => _targetSize;
+
+        /// <summary>Where the facility opens and <see cref="ResetView"/> returns to.</summary>
+        public Vector2 OpeningFocus => _openingSet ? _openingFocus : startFocus;
+        public float OpeningSize => _openingSet ? _openingSize : startOrthographicSize;
+
+        /// <summary>True once the player (or a panel) moved the camera away from the opening view.</summary>
+        public bool HasMoved => _moved;
 
         /// <summary>True while the opening glide (or another <see cref="GlideTo"/>) runs.</summary>
         public bool IsGliding => _gliding;
@@ -127,19 +147,52 @@ namespace LogistiCore.Facility
             Step(Time.unscaledDeltaTime);
         }
 
-        /// <summary>Returns to the authored start focus and size at once (no glide, no inertia).</summary>
+        /// <summary>Returns to the opening focus and size at once (no glide, no inertia).</summary>
         public void ResetView()
         {
-            _focus = startFocus;
-            _size = startOrthographicSize;
+            _focus = OpeningFocus;
+            _size = OpeningSize;
             _targetSize = _size;
             _initialized = true;
+            _moved = false;
             StopMotion();
             ApplyView();
         }
 
         /// <summary>
-        /// Opens the facility: starts <see cref="introZoomOut"/> wider on the start focus and glides onto the start framing
+        /// Sets where the facility opens on this screen (<c>FacilityOpeningView</c>: the gate, the ramps and their labels
+        /// clear of the panels). The camera goes there only while the player has not moved it: during the opening glide the
+        /// glide ends there, later (another ramp, another screen size) it eases over. Setting the same view does nothing.
+        /// </summary>
+        public void SetOpening(Vector2 focus, float size)
+        {
+            if (!EnsureCamera())
+                return;
+
+            focus = ClampFocus(focus, boundsMin, boundsMax);
+            size = ClampSize(size, minOrthographicSize, maxOrthographicSize);
+            if (_openingSet && focus == _openingFocus && size == _openingSize)
+                return;
+
+            _openingSet = true;
+            _openingFocus = focus;
+            _openingSize = size;
+            if (_moved)
+                return;
+
+            if (_openingGlide && _gliding && _glideElapsed <= OpeningRestartSeconds)
+            {
+                OpenView();
+                return;
+            }
+
+            var seconds = _openingGlide && _gliding ? Mathf.Max(OpeningChangeSeconds, _glideSeconds - _glideElapsed) : OpeningChangeSeconds;
+            Glide(focus, size, introSeconds > 0f ? seconds : 0f);
+            _openingGlide = true;
+        }
+
+        /// <summary>
+        /// Opens the facility: starts <see cref="introZoomOut"/> wider on the opening focus and glides onto the opening view
         /// over <see cref="introSeconds"/> (straight onto it when that is 0).
         /// </summary>
         public void OpenView()
@@ -147,10 +200,11 @@ namespace LogistiCore.Facility
             ResetView();
             if (introSeconds > 0f && introZoomOut > 1f)
             {
-                _size = ClampSize(startOrthographicSize * introZoomOut, minOrthographicSize, maxOrthographicSize);
+                _size = ClampSize(OpeningSize * introZoomOut, minOrthographicSize, maxOrthographicSize);
                 _targetSize = _size;
                 ApplyView();
-                GlideTo(new Vector3(startFocus.x, groundHeight, startFocus.y), startOrthographicSize, introSeconds);
+                Glide(OpeningFocus, OpeningSize, introSeconds);
+                _openingGlide = true;
             }
         }
 
@@ -160,8 +214,14 @@ namespace LogistiCore.Facility
             if (!EnsureCamera())
                 return;
 
+            _moved = true;
+            Glide(new Vector2(world.x, world.z), size, seconds);
+        }
+
+        void Glide(Vector2 focus, float size, float seconds)
+        {
             StopMotion();
-            var to = ClampFocus(new Vector2(world.x, world.z), boundsMin, boundsMax);
+            var to = ClampFocus(focus, boundsMin, boundsMax);
             var toSize = ClampSize(size, minOrthographicSize, maxOrthographicSize);
             if (!(seconds > 0f))
             {
@@ -188,6 +248,7 @@ namespace LogistiCore.Facility
                 return;
 
             _gliding = false;
+            _moved = true;
             var ground = GroundOffset(screenDelta, _size, Screen.height, pitch, yaw);
             var moved = _focus - ground;
             _focus = ClampFocus(moved, boundsMin, boundsMax);
@@ -208,6 +269,8 @@ namespace LogistiCore.Facility
         {
             _panVelocity = Vector2.zero;
             _zoomVelocity = 0f;
+            // A touch that stops the opening glide keeps the view where the player stopped it.
+            _moved |= _gliding;
             _gliding = false;
             _targetSize = _size;
         }
@@ -219,6 +282,7 @@ namespace LogistiCore.Facility
                 return;
 
             _gliding = false;
+            _moved = true;
             _zoomVelocity = 0f;
             _smoothing = wheelSmoothing;
             SetZoomTarget(screen, zoomInFactor);
@@ -231,6 +295,7 @@ namespace LogistiCore.Facility
                 return;
 
             _gliding = false;
+            _moved = true;
             _smoothing = pinchSmoothing;
             SetZoomTarget(screen, zoomInFactor);
             var factor = zoomInFactor > 0.0001f ? zoomInFactor : 0.0001f;
@@ -255,6 +320,7 @@ namespace LogistiCore.Facility
             if (!EnsureCamera())
                 return;
 
+            _moved = true;
             StopMotion();
             _focus = ClampFocus(new Vector2(world.x, world.z), boundsMin, boundsMax);
             ApplyView();
@@ -354,6 +420,7 @@ namespace LogistiCore.Facility
         void StopMotion()
         {
             _gliding = false;
+            _openingGlide = false;
             _panHeld = false;
             _zoomHeld = false;
             _panVelocity = Vector2.zero;
@@ -407,8 +474,8 @@ namespace LogistiCore.Facility
 
             if (!_initialized)
             {
-                _focus = startFocus;
-                _size = startOrthographicSize;
+                _focus = OpeningFocus;
+                _size = OpeningSize;
                 _targetSize = _size;
                 _initialized = true;
             }

@@ -50,6 +50,10 @@ namespace LogistiCore.Facility
         [Tooltip("Per dock slot 1..5: its waiting place lines and its bay markings. Shown only for active ramps.")]
         [SerializeField] GameObject[] slotMarkings = System.Array.Empty<GameObject>();
 
+        [Tooltip("The painted turning area at the lanes' east end: near with up to 3 ramps, farther east with more.")]
+        [SerializeField] GameObject nearTurn;
+        [SerializeField] GameObject farTurn;
+
         [Header("Plot (backend x along world +X, y along world -Z)")]
         [SerializeField] Vector3 plotOrigin = FacilityPlotLayout.DefaultOrigin;
         [SerializeField] float cellSize = FacilityPlotLayout.DefaultCellSize;
@@ -159,10 +163,16 @@ namespace LogistiCore.Facility
             Yard.SetShipmentSource(source);
         }
 
+        /// <summary>Pallets already in the truck that stands at ramp 1 when the facility opens.</summary>
+        internal const int OpeningPallets = 2;
+
         void Awake()
         {
             EnsureYard();
             EnsureViews();
+            // The first look shows a truck being loaded, not an empty yard; the next one is already on the road.
+            if (Application.isPlaying)
+                _yard.BeginDocked(0, OpeningPallets);
             Apply(0f);
         }
 
@@ -235,6 +245,12 @@ namespace LogistiCore.Facility
                 if (marking != null && marking.activeSelf != show)
                     marking.SetActive(show);
             }
+
+            var far = ramps > FacilityYardRoutes.NearTurnRamps;
+            if (nearTurn != null && nearTurn.activeSelf == far)
+                nearTurn.SetActive(!far);
+            if (farTurn != null && farTurn.activeSelf != far)
+                farTurn.SetActive(far);
         }
 
         /// <summary>

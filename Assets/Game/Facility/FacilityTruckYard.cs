@@ -434,6 +434,39 @@ namespace LogistiCore.Facility
         }
 
         /// <summary>
+        /// Puts a truck at the free ramp <paramref name="ramp"/> (0-based) at once, with <paramref name="palletsLoaded"/> of
+        /// its pallets in and the forklift at the next one, so the yard opens mid-work instead of empty; the next truck may
+        /// enter right away. Its shipment comes from the shipment source like any other truck's. False when the ramp is
+        /// taken or not active, or there is no shipment.
+        /// </summary>
+        public bool BeginDocked(int ramp, int palletsLoaded)
+        {
+            if (!ValidRamp(ramp) || ramp >= _rampCount || _ramps[ramp].Truck >= 0)
+                return false;
+            var free = FreeTruck();
+            if (free < 0 || !TakeShipment(free))
+                return false;
+
+            _gateElapsed = _timings.ArrivalGapSeconds;
+            _ramps[ramp].Truck = free;
+            var truck = _trucks[free];
+            truck.Ramp = ramp;
+            truck.FromSlot = -1;
+            truck.Move = null;
+            Enter(free, FacilityYardTruckState.Docked);
+            var forklift = _ramps[ramp].Forklift;
+            forklift.BeginLoading(_timings.PalletsPerTruck);
+            var target = Mathf.Clamp(palletsLoaded, 0, _timings.PalletsPerTruck - 1);
+            // Four states a pallet: pick, carry, drop, return. The last pass ends with the next pallet being picked.
+            for (var guard = 0; guard < _timings.PalletsPerTruck * 4
+                && (forklift.PalletsDelivered < target || forklift.State == FacilityForkliftState.Returning); guard++)
+                forklift.CompleteState();
+            UpdateFocus();
+            RaiseRamp(ramp);
+            return true;
+        }
+
+        /// <summary>
         /// Advances the yard by <paramref name="deltaSeconds"/>. Zero, negative and NaN steps do nothing;
         /// steps above <see cref="MaxStepSeconds"/> are cut to it.
         /// </summary>
