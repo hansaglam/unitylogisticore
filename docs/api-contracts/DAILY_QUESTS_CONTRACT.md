@@ -8,7 +8,7 @@ CLIENT SENDS INTENT. BACKEND VALIDATES AND DECIDES. İstemci yalnız "bugünün 
 
 | | v2.0 | Sonra |
 |---|---|---|
-| 7 günlük giriş ödülü serisi (LGC) | VAR | 7. gün Altın'a geçer (Altın gelince, yeni kurallar sürümü) |
+| 7 günlük giriş ödülü serisi (LGC) | VAR | 7. gün Altın: **açık karar** (25 Aralık: Altın v2.0'a girdi ama bu tablonun Altın vermesi ayrıca onaylanacak; [satis-paketi-plani](../design/satis-paketi-plani.md) Ö6). Verilirse yeni kurallar sürümü gerekir |
 | Günde 3 görev (kolay/orta/zor) | VAR | haftalık zincir, reroll |
 | Görev türleri `delivery`, `city`, `build`, `staff`, `fleet` | VAR | — |
 | Ödül türleri LGC + XP | VAR | Altın, hızlandırma, kozmetik |

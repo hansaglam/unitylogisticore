@@ -85,7 +85,7 @@ cashCurve(M) = floor(7 × sqrtMilli(min(M, 80000)) / 1000) + floor(2 × sqrtMill
 finance = min(8000, max(0, cashCurve(peakNetWorthMajor) − cashCurve(startingBalanceMajor)))
 ```
 
-- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret) − Kurucu ödülü (varsa; 23 Aralık 2026: ödül puan vermez, `founder_reward` defter satırından okunur). Kredi çekmek net değeri artırmaz (anti-abuse).
+- **Net değer** = cüzdan bakiyesi − açık banka borcu (kalan anapara + kalan ücret) − Kurucu ödülü (varsa; 23 Aralık 2026: ödül puan vermez, `founder_reward` defter satırından okunur) − satın alınmış LGC (varsa; 25 Aralık 2026: `state/store.purchasedMinor`, üç paketin toplamı, iadede geri alınan kısım çıkmış hâliyle; [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5). **Altın** (satın alınan ve Kurucu'nun 50 Altın'ı) ayrı cüzdandadır, net değere hiç girmez. Paketle ya da Altınla açılan şehirlerin ilk sevkiyat bonusu oyunda kazanıldığı için sayılır. Kredi çekmek net değeri artırmaz (anti-abuse).
 - Yalnız `claimDeliveryReward` sonrasında (bakiye ve banka geri ödemesi uygulanmış hâliyle) ölçülür; en yüksek görülen net değer (`peakNetWorth`) saklanır. Harcama (inşaat, araç) finansı düşürmez; varlık bileşeni artar.
 - Başlangıç bakiyesi (15 000 LGC) baseline'dır: yeni oyuncu 0 alır.
 
@@ -129,7 +129,7 @@ Kaynaklar (`source`): `delivery_{deliveryId}`, `facility_complete_{structureId}`
 
 Her olay okuma fazında `state/companyScore`, `scoreLedger/{operationId}` (yokluğu) ve gerekiyorsa banka durumunu okur; yazma fazında puan belgesini, ledger satırını ve hafta belgesini yazar (+2/3 okuma, +3 yazı). Domain komutu başarısızsa puan da yazılmaz. Sıfır artışlı olay (tavan) da ledger'a yazılır (kanıt).
 
-Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazanç, günlük ödül, giriş ödülü, inşaat iptali/iadesi, reklam ödülleri ve gelecekteki Altın harcamaları (hızlandırma dahil). **Altınla alınan hiçbir şey doğrudan puan vermez**; Altın sistemi geldiğinde Altın'la ödenen bir satın alma `fleet`/`facility` puan olayı üretmez.
+Diğer hiçbir komut puan yazmaz: personel, kredi al/öde, çevrimdışı kazanç, günlük ödül, giriş ödülü, inşaat iptali/iadesi, reklam ödülleri ve gelecekteki Altın harcamaları (hızlandırma dahil). **Altınla alınan hiçbir şey doğrudan puan vermez**; Altın'la ödenen bir satın alma `fleet`/`facility` puan olayı üretmez. v2.0'da Altın yalnız şehir açar; LGC ile, Altınla ya da paketle şehir açmak puan yazmaz (25 Aralık).
 
 ## 5. İstemciye açılış
 

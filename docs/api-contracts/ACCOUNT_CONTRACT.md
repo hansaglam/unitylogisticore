@@ -33,7 +33,7 @@ Başarılı cevap:
 
 | Yol | İçerik |
 |---|---|
-| `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims (Kurucu ödülü `founder_reward` / `founder_v2` dahil), settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
+| `v2Companies/{co_sha256(uid)}` ve tüm alt koleksiyonları | Şirket, `state` (finans, ilerleme, Şirket Puanı), filo/varlıklar, sözleşmeler, teslimatlar, tesis ve inşaat, personel, depolar, günlük görevler, ledger, claims (Kurucu ödülü `founder_reward` / `founder_v2` dahil), mağaza kaydı (`state/store`, `storePurchases`; mağaza numarasıyla), Altın (`state/gold`, `goldLedger`, `goldClaims`), settlement/bank journal'ları, krediler, `scoreLedger`, `scoreWeeks` |
 | `users/{uid}` ve alt koleksiyonları | Eski oyunun kaydı (`serverState` vb.), varsa. v2 bu kayda başka hiçbir durumda yazmaz ya da silmez. Yeni hesap yeni UID alır, Kurucu ödülü yeniden verilmez |
 | `v2MigrationRecords/{uid}` | Taşıma işareti, varsa |
 | `v2Players/{uid}` ve alt koleksiyonları | Kimlik, komut receipt'leri (`commands`), hız sayaçları (`rateLimits`), bildirim token listesi (`push/devices`) |
@@ -44,7 +44,14 @@ Ortak kataloglar (`v2WorldConfig`, `v2*Catalog`, `v2*Rules`) oyuncu verisi taş�
 
 ### Saklanan veri
 
-Hiçbir şey saklanmaz; silme makbuzu da yazılmaz. Gerekçe: v2.0'da başka oyunculara görünen ortak bir kayıt yok (haftalık sıralama tablosu v2.1'de). Şirket Puanı ve haftalık puanlar şirketin altında durduğu için şirketle birlikte silinir. Loglar yalnız sabit olay adı (`account_deleted`, `account_auth_delete_failed`) ve hata sınıfı taşır; UID, e-posta veya token yazılmaz.
+Tek istisna mağaza satın almalarıdır (sahip kararı 25 Aralık 2026). Paket ya da Altın almış, ya da paket geri yüklemiş oyuncunun hesabı silinince `v2StorePurchases/{özet}` kayıtları kalır: **kişisel bilgi içermeyen, mağaza işlem numarasının özeti** (Google'da satın alma belirtecinin özeti), yanında ürün, mağaza, adet, iade oranı, verilen ve geri alınan LGC ile Altın, geri yükleme sayısı ve zamanlar ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5a). UID, şirket kimliği, ad, e-posta ve numaranın kendisi bu kayıtta yoktur; numara şirketin `storePurchases` belgeleriyle birlikte silinir.
+
+- **Neden:** LGC ve Altın bir kez verilir, geri yükleme sayısı sınırlıdır ve iade bütün şirketlerde geçerlidir. Kayıt olmasa hesabını silen oyuncu aynı ödemeyle her yeni şirkette LGC'yi ve Altın'ı yeniden alırdı.
+- **Ne kadar:** oyun yayında kaldığı sürece; mağaza kalıcı paketleri süresiz geri yükletir. Altın kayıtları geri yüklenmez ama aynı satın almanın ikinci kez kullanılmasını engeller; onlar için daha kısa bir sınır hukukçuya sorulacak. Oyun kapanırsa kayıtların hepsi silinir. Üst sınır gerekip gerekmediği ve gizlilik metninin cümlesi hukukçuya sorulacak ([satis-paketi-plani](../design/satis-paketi-plani.md) bölüm 10).
+- Silme isteği mağazada iade yapmaz. Yeni hesapta aynı mağaza hesabıyla paketlerin şehirleri ve rozeti geri yüklenir; LGC ve Altın gelmez.
+- **Altın geri gelmez:** cüzdandaki Altın ve Altınla açılan şehirler hesapla birlikte silinir. Hesapta Altın ya da mağaza alımı varsa silme penceresi bunu **silmeden önce** açıkça yazar (üç dilde). Oyunu kurmadan silme sayfası (`hesap-silme`) da aynı cümleyi taşımalıdır; sayfa henüz güncellenmedi.
+
+Mağazadan alımı olmayan oyuncuda hiçbir şey saklanmaz; silme makbuzu da yazılmaz. Gerekçe: v2.0'da başka oyunculara görünen ortak bir kayıt yok (haftalık sıralama tablosu v2.1'de). Şirket Puanı ve haftalık puanlar şirketin altında durduğu için şirketle birlikte silinir. Loglar yalnız sabit olay adı (`account_deleted`, `account_auth_delete_failed`) ve hata sınıfı taşır; UID, e-posta veya token yazılmaz.
 
 v2.1 kuralı: haftalık sıralama geçmişi şirket dışında bir koleksiyona kopyalanırsa, silinen oyuncunun satırı silinmez ama anonimleştirilir (şirket adı "Silinmiş şirket", kimlik tek yönlü ve tuzlu bir özetle değiştirilir); sıralama ve ödül geçmişi bu sayede bozulmaz. Bu sözleşme o koleksiyon eklenince güncellenir.
 

@@ -100,11 +100,22 @@ Request yalnız:
 Yalnız Kurucu ödülü almış şirkette `hasCompany:true` result'una eklenir; istek değişmez, diğer herkeste alan **yoktur**:
 
 ```json
-"founder":{"grantedAt":"2026-12-31T09:30:00.000Z","amountMinor":"1500000","currency":"LGC","scale":2}
+"founder":{"grantedAt":"2026-12-31T09:30:00.000Z","amountMinor":"1500000","currency":"LGC","scale":2,"gold":50}
 ```
 
 - Kaynak, ödülün defter satırıdır (`ledger`, reason `founder_reward`; [ECONOMY_CONTRACT](ECONOMY_CONTRACT.md) "Kurucu ödülü"). Şirket belgesine alan eklenmez. Satır bozuksa okuma fail-closed olur.
 - Unity: alan varsa Şirket ekranında adın yanında Kurucu rozeti görünür ve ilk açılışta bir kez karşılama ekranı çıkar; tutar buradan gelir, istemcide sabit yoktur.
+- `gold` (25 Aralık 2026, additive; henüz uygulanmadı): ödülün Altın'ı, tam sayı; kaynağı Altın defterindeki `gold_founder` satırıdır. Satır yoksa `0`.
+
+### `packBadge` ek alanı (25 Aralık 2026, additive; henüz uygulanmadı)
+
+Yalnız **rozetli** paketi (v2.0'da Anadolu Hattı) etkin olan şirkette `hasCompany:true` result'una eklenir ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5b); Ege ve Karadeniz Hattı'nda, diğer herkeste ve tam iadeden sonra alan **yoktur**:
+
+```json
+"packBadge":{"badgeId":"anatolian_line","grantedAt":"2026-12-25T10:00:00.000Z"}
+```
+
+- Unity: Şirket ekranında adın yanında "Anadolu Hattı" rozeti görünür; Kurucu rozeti de varsa ikisi yan yanadır. v2.0'da rozeti yalnız sahibi görür. İstemcinin tanımadığı `badgeId` gösterilmez.
 
 ## Eski oyuncu (23 Aralık 2026 sahip kararı)
 

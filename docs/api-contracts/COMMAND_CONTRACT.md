@@ -62,6 +62,14 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 | RETRY_LATER | unavailable | errors.retry_later |
 | INTERNAL | internal | errors.internal |
 | COMMAND_RATE_LIMITED | resource-exhausted | errors.command_rate_limited |
+| STORE_UNAVAILABLE | unavailable | errors.store_unavailable (yalnız `claimStorePurchase`) |
+| STORE_EVIDENCE_INVALID | invalid-argument | errors.store_evidence_invalid (yalnız `claimStorePurchase`) |
+| STORE_PURCHASE_PENDING | failed-precondition | errors.store_purchase_pending (yalnız `claimStorePurchase`) |
+| STORE_PURCHASE_REFUNDED | failed-precondition | errors.store_purchase_refunded (yalnız `claimStorePurchase`) |
+| STORE_PACK_ALREADY_OWNED | already-exists | errors.store_pack_already_owned (yalnız `claimStorePurchase`) |
+| STORE_RESTORE_LIMIT | resource-exhausted | errors.store_restore_limit (yalnız `claimStorePurchase`) |
+| STORE_PURCHASE_USED | already-exists | errors.store_purchase_used (yalnız `claimStorePurchase`, Altın ürünleri) |
+| INSUFFICIENT_GOLD | failed-precondition | errors.insufficient_gold (yalnız `unlockCity`, `payWith:"gold"`) |
 | READ_RATE_LIMITED | resource-exhausted | errors.read_rate_limited (yalnız okuma callable'ları) |
 
 ```json
@@ -71,6 +79,14 @@ Başarısız transaction başarılı receipt bırakmaz. Önkoşullar sonradan sa
 Örnek HttpsError.details'tır; yeni callable wire endpoint'i değildir. EN/TR/DE client localization. Stack, DB path, private state veya raw exception public hata içine konmaz. Tanınan transient gRPC 4/10/14 unavailable olarak eşlenir; bilinmeyen hatalar INTERNAL kalır, beklenen domain hatası diye sunulmaz. Framework/network hatası details taşımayabilir; client fallback gerekir. Production observability/redaction politikası ertelendi.
 
 Timeout/kayıp cevap/RETRY_LATER için bounded exponential backoff+jitter ve aynı key/intent kullanın; hatada yeni key üretmeyin. INTERNAL commit sonucunu belirsiz bırakabilir; aynı key korunmalı, sonsuz otomatik döngü yapılmamalı. Conflict/invalid/protocol hatasında otomatik retry yok. UID'ye bağlı pending intent cache'i client yetki kanıtı değildir. Direct Firestore read/write default-deny; receipt istemci tarafından değiştirilemez.
+
+## Mağaza satın alması istisnası (25 Aralık 2026 sahip kararı)
+
+"Finansal komut otomatik yeniden denenmez" kuralının tek istisnası `claimStorePurchase`'tır ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md)). Oyuncu parasını ödemiştir; oyun kapansa da cevap kaybolsa da paketin ya da Altın'ın teslim edilmesi gerekir.
+
+- İstemci aynı kanıtı yalnız **mağaza bekleyen satın almayı yeniden bildirdiğinde** (oyun açılışı, mağazaya yeniden bağlanma, "Satın alımları geri yükle") yeniden yollar. Kendi zamanlayıcısıyla döngü kurmaz.
+- Güvenlidir: server receipt'ten bağımsız olarak mağaza işlem numarasının özetine bakar. Aynı satın alma farklı key ile gelse de ikinci LGC ya da Altın yazılmaz (`already_applied`; Altın başka şirkete verilmişse `STORE_PURCHASE_USED`).
+- Başka hiçbir finansal komut bu istisnaya girmez; Altınla şehir açma (`unlockCity`) da girmez.
 
 ## UID başına komut hızı (v2.0, 9 Aralık 2026 güvenlik denetimi) — IMPLEMENTED
 

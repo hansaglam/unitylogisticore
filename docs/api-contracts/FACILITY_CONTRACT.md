@@ -380,7 +380,7 @@ Liste taraması, scheduler, global lock/counter, yeni dependency yoktur.
 
 ## 10. Hızlandırma kancası — DEFERRED
 
-Gelecekte `speedUpConstruction` komutu: payload `{structureId, method}`; `method` `"altin"` veya `"rewarded_ad"`.
+(25 Aralık: Altın v2.0'da var ama yalnız şehir açar; hızlandırma v2.0'da **yok**.) Gelecekte `speedUpConstruction` komutu: payload `{structureId, method}`; `method` `"altin"` veya `"rewarded_ad"`.
 
 - Invariant: yeni `finishAt' = max(now, finishAt − reductionMs)`; **finishAt asla trusted now'dan geriye çekilmez**, böylece geçmiş çevrimdışı pencereler ve settle edilmiş hesaplar değişmez.
 - `rewarded_ad`: reductionMs aday 1800000 (30 dk), günde 5. Yalnız reklam ağının server-side verification (SSV) callback'iyle server'ın yazdığı tek kullanımlık reklam ödül kaydı tüketilerek; istemcinin "izledim" beyanı kabul edilmez. Günlük sayaç server UTC gününe bağlı.

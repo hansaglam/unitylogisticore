@@ -33,7 +33,7 @@ Aşağıdaki dört karar, kod yazımına başlamadan önce sabitleniyor. Gönder
 | Görsel yaklaşım | 2.5D: düşük poligonlu 3D modeller, sabit izometrik kamera, URP | Kamyon kaplaması ve reklam ihaleleriyle gelen marka giydirmeleri doku değişimine iner; kamyon, forklift ve inşa ızgarası 2D sprite'a göre çok daha az iş |
 | Ekran yönü | Yatay (landscape) | Geçiş zaten yapıldı; tüm yeni ekranlar yatay tasarlanır |
 | Alt menü | 5 sekme: Dünya Haritası, Tesis, Sözleşmeler, Filo, Şirket | 7–8 sekme telefonda okunmuyor. İnşa modu Tesis'in içinde, İşletmeler Şirket'in içinde. Eski depo ticareti kaldırıldı; Şirket'teki "Pazar" düğmesi kilitli ve "Yakında" (oyuncular arası araç pazarı v2.3) |
-| Para birimi | İki birim: LGC (oyunda kazanılan) + Altın (gerçek parayla alınan premium birim) | Ayrıntı: Para birimleri bölümü |
+| Para birimi | İki birim: LGC (oyunda kazanılan) + Altın (gerçek parayla alınan premium birim) | Ayrıntı: Para birimleri bölümü. Altın v2.0'da yalnız satın alınır ve şehir açar (25 Aralık) |
 
 Görsel varlıklar: Mekanik önce basit yer tutucu modellerle kurulur. Ücretli paket bütçesi yok; v2.0 için asgari varlık seti ücretsiz kaynaklardan ve kendi modellerimizden oluşur (aşağıdaki tablo). Kamyon tasarımları gerçek markalara benzememeli (Vektor gibi kurgusal markalar kalır).
 
@@ -76,7 +76,7 @@ v2.0, temel döngünün tamamını oynanabilir ve canlı görünür hale getiriy
 | 10 | Tesis Anları (20 Aralık kararı) | Tesiste devrilen palet, kapıdaki tır, mola isteyen çalışan; dokunarak (palet el hareketiyle) çözülür, küçük LGC + XP; ekranda en fazla 3, günde 6 ödüllü. Backend `facility_moments_v1` ([canli-yollar-tesis-anlari.md](canli-yollar-tesis-anlari.md) §7, FACILITY_MOMENTS_CONTRACT). İkisi de günlük görevlere (`road`, `facility`) bağlanır |
 | 11 | Tesis gelişimi (24 Aralık; bitti, `5425d31`) | Toplam teslimat sayısıyla avluya beş görsel parça eklenir (3, 10, 25, 60, 150 teslimat). Para, bonus ya da puan vermez. v2.0'da Tesis'e başka süs eklenmez |
 | 12 | Şehir karakteri (24 Aralık kararı) | Her şehirden kendine uygun yükler daha sık çıkar (%50); ödeme değişmez. Yeni yük türü "Kuru gıda" ([sehir-karakteri-plani.md](sehir-karakteri-plani.md)) |
-| 13 | Satış paketi (24 Aralık kararı) | Altın'sız tek paket: 10 şehir + 30.000 LGC + özel rozet ("24 Aralık kararları") |
+| 13 | Mağaza: üç paket ve Altın (25 Aralık'ta değişti; 24 Aralık'ta Altın'sız tek paketti) | Ege, Karadeniz ve Anadolu Hattı; 20/45/125 Altın; şehir başına 10 Altın; Kurucu'ya 50 Altın ("25 Aralık kararları") |
 
 ### Personel sistemi (v2.0'ın temeli)
 
@@ -120,12 +120,12 @@ Takvim etkisi: Personel sistemi 5–6. günlerde Backend ajanına, işe alım ek
 
 - **Başlangıç şehri:** v2.0'da herkes Ankara'dan başlar (tesis Ankara'da). Şehir seçimi v2.2'ye kalır.
 - **İnşaat süreleri (gerçek zaman, sunucu saatiyle):** ek rampa 1. kademe 3 dk, 2. kademe 15 dk, 3. kademe 45 dk; soğuk oda 24.800 LGC ve 20 dk. Fiyatlar değişmez.
-- **Günlük giriş ödülü:** 1.000 / 1.500 / 2.000 / 2.500 / 3.000 / 4.000 / 10.000 LGC (1–7. gün). Seri kırılırsa 1. güne döner, 7. günden sonra döngü baştan başlar. Ödüllü reklamla o günün ödülü 2 katına çıkar. Altın gelince 7. gün ödülü Altın'a geçer.
+- **Günlük giriş ödülü:** 1.000 / 1.500 / 2.000 / 2.500 / 3.000 / 4.000 / 10.000 LGC (1–7. gün). Seri kırılırsa 1. güne döner, 7. günden sonra döngü baştan başlar. Ödüllü reklamla o günün ödülü 2 katına çıkar. Altın gelince 7. gün ödülü Altın'a geçer. *(25 Aralık: Altın v2.0'a girdi, ama 7. günün Altın vermesi ayrı karar bekliyor.)*
 - **Soğuk yükte rampa payı:** Soğuk yüklü sözleşmelerde de 2'nin üstündeki her rampa +%2 ekler.
 - **Tesis görseli düzeltmeleri:** Rampa yerleri arasında en az bir tır genişliği boşluk; yükleme yüzdesi her rampa kapısının üstünde sabit gösterge ("Rampa 1 · %78"); giriş ve çıkış için ayrı şerit, kuyrukta sabit güvenli mesafe, rampaya yanaşmayı aynı anda tek tır yapar, hiçbir tır başka tırın ya da yapının içinden geçmez; şerit arsa girişinde biter, dışarıda ana yol görünür.
 - **İnşa modu düzeltmeleri:** Hayalet yapı atanan yerde yarı saydam görünür; döndürme yok; süren inşaat sahnede şantiye görseli, ilerleme yüzdesi ve kalan süreyle görünür; "inşaat kuyruğu dolu" yerine kalan süreyi söyleyen açıklayıcı mesaj; demo modunda inşaat yerel olarak simüle edilir.
 
-**Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür.
+**Günlük görevler.** Gün sınırı UTC+3. Seri kırılırsa 1. güne döner. 7. gün ödülü, Altın sistemi gelene kadar büyük bir LGC ödülüdür *(25 Aralık: 7. günde Altın ayrı karar bekliyor)*.
 
 **Canlı ortam.** İstemcide canlı komutlar (LIVE_HOLD) şimdilik kapalı kalır; canlı ortama geçişte birlikte açılır.
 
@@ -153,7 +153,7 @@ Sahibin 21 Aralık kararı (madde 4) ve onaylı uygulama planı (Ş1–Ş12). S�
 - **Başlangıç şehirleri:** Ankara, İstanbul, İzmir, Bursa, Antalya, Adana, Diyarbakır, Trabzon herkese açık (`tr-cities.json`'da `legacyId`'li 8 il).
 - **Merkez şehir:** ilk açılışta, giriş ekranından sonra ve rehberden önce, 81 ilden biri bir kez seçilir ("sonradan değiştirilemez" uyarısı ve onay). Depo (2 rampa) orada kurulur, Ankara deposu verilmez. Depo bonusu merkezden çıkan işlere uygulanır. Kodda "tesis şehri herkes için Ankara" olan her yer (tesis, depo bonusu, şehir panelindeki depo satırı, harita açılış odağı) merkeze bağlanır. Eski oyuncular v2.0'a ilk girişte bir kez seçer.
 - **Ücretsiz komşular:** merkeze en kısa karayoluyla en yakın 2 kapalı şehir ücretsiz açılır (eşitlikte küçük id); seviye şartı yok.
-- **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok (22 Aralık: gerçek parayla satılan şehir paketleri ayrı bir yoldur, "22 Aralık kararları"; 24 Aralık: ilk paket v2.0'da çıkar, "24 Aralık kararları").
+- **Fiyat:** en yakın başlangıç şehrine karayolu mesafesiyle halka. ≤150 km 2 birim (sv. 2), 151–300 km 4 birim (sv. 4), 301–450 km 6 birim (sv. 6), 451+ km 8 birim (sv. 8); nüfus kademesi 1–2 olana +1 birim; 1 birim = 3.100 LGC. 73 şehir, toplam 942.400 LGC; halkalar 19/39/13/2. Altınla açma yok (22 Aralık: gerçek parayla satılan şehir paketleri ayrı bir yoldur, "22 Aralık kararları"; 24 Aralık: ilk paket v2.0'da çıkar, "24 Aralık kararları"). *25 Aralık'ta değişti: Altınla açma v2.0'da var, her kilitli şehir 10 Altın, seviye şartı yok; LGC fiyatları aynen kalır ("25 Aralık kararları").*
 - **İş üretimi:** teklifler yalnız açık şehirler arasında (çıkış ve varış). 22 Aralık: çoğu iş merkezden çıkar ve yeni açılan şehre her havuzda iş gelir ("22 Aralık kararları", teklifler).
 - **İlk sevkiyat bonusu:** açılan şehre **varışlı** ilk tamamlanan teslimatta bir kez (çıkışı yeni şehir olan teslimat bonus almaz; sahip kararı a, 21 Aralık), fiyatın %25'i, 50 LGC'ye yuvarlanır; ledger'da ayrı satır.
 - **Arayüz:** kapalı şehir haritada soluk ve kilitli; şehir panelinde fiyat, gereken seviye, "Aç" (yetmiyorsa "Seviye N'de açılır"), onay, kısa kutlama. Merkez seçim ekranı Filo kalıbında (harita, liste/arama, ücretsiz komşu önizlemesi).
@@ -173,11 +173,11 @@ Sahibin 22 Aralık kararları. Aşağıdaki yol haritası ve v2.1 listeleri bu s
 
 **Açılış ekranı (yayın öncesi).** Açılıştaki "Made with Unity" ekranı kaldırılacak (Unity 6 Personal'da izinli). Yeni açılış görselini biz hazırlıyoruz. Görsel gelene kadar açılış ekranına ve diğer görsellere dokunulmaz, bu iş başlamaz.
 
-**v2.0 sonrası sıra.** İlk iş Altın, uygulama içi satın alma ve şehir paketleri; hemen ardından haftalık sıralama tablosu. Diğer v2.1 işleri bunlardan sonra gelir. *(24 Aralık'ta değişti: uygulama içi satın alma ve Altın'sız ilk paket v2.0'a alındı. Altın ve diğer paketler v2.1'de kalır; haftalık sıralama yine onların ardından gelir.)*
+**v2.0 sonrası sıra.** İlk iş Altın, uygulama içi satın alma ve şehir paketleri; hemen ardından haftalık sıralama tablosu. Diğer v2.1 işleri bunlardan sonra gelir. *(24 Aralık'ta değişti: uygulama içi satın alma ve Altın'sız ilk paket v2.0'a alındı. Altın ve diğer paketler v2.1'de kalır; haftalık sıralama yine onların ardından gelir. 25 Aralık'ta yine değişti: Altın ve üç paketin hepsi v2.0'da; v2.1 haftalık sıralamayla başlar.)*
 
 **Şehir paketleri.**
-- Gerçek parayla, uygulama içi satın almayla doğrudan satılır; Altın'la alınmaz.
-- Her paket birkaç şehri açar, yanında LGC ve Altın verir (örnek: 10 şehir + LGC + 5 Altın; 5 şehir + 50.000 LGC + 10 Altın). *(24 Aralık'ta değişti: v2.0'daki paket Altın vermez; Altın'lı paketler v2.1'de.)*
+- Gerçek parayla, uygulama içi satın almayla doğrudan satılır; Altın'la alınmaz. *(25 Aralık: paketler için aynen geçerli. Tek tek şehirler Altınla açılabilir.)*
+- Her paket birkaç şehri açar, yanında LGC ve Altın verir (örnek: 10 şehir + LGC + 5 Altın; 5 şehir + 50.000 LGC + 10 Altın). *(24 Aralık'ta değişti: v2.0'daki paket Altın vermez; Altın'lı paketler v2.1'de. 25 Aralık'ta değişti: üç paket v2.0'da, Karadeniz Hattı 20 Altın verir.)*
 - Paket içeriğini, fiyatını ve hangi şehirlerin açılacağını biz belirleriz (örnek: Ege'den 5 şehir). Oyuncu şehir seçmez.
 - Satın alınan LGC ve Altın Şirket Puanı'na eklenmez.
 - LGC ile tek tek şehir açma yolu aynen kalır (21 Aralık kararları).
@@ -216,7 +216,7 @@ Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler"
 
 **Otopark anlaşması (v2.1).** Tesis için bir fikir; ayrıntısı konuşulacak. v2.0'da yok.
 
-**v2.0 satış paketi.** v2.0 tek bir satış paketiyle çıkar; Altın yoktur.
+**v2.0 satış paketi.** *(25 Aralık'ta değişti: üç paket ve Altın, "25 Aralık kararları". Aşağıdaki paket Anadolu Hattı olarak kaldı.)* v2.0 tek bir satış paketiyle çıkar; Altın yoktur.
 - İçerik: 10 şehir + 30.000 LGC + özel rozet.
 - Şehirler: Kocaeli, Eskişehir, Mersin, Konya, Gaziantep, Denizli, Erzurum, Kayseri, Samsun, Van. Oyundaki toplam açma fiyatları 155.000 LGC.
 - Paketteki bir şehir oyuncuda zaten açıksa yerine o şehrin açma fiyatı kadar LGC verilir.
@@ -224,7 +224,35 @@ Genel görsel işine not: Almanca 1080'de kilitli şehir panelinde "Tüm işler"
 - Satın alınan LGC Şirket Puanı'na eklenmez.
 - Satın alma yalnız sunucu doğrulamasıyla işlenir.
 - Açık kalanlar: son fiyat (öneri 499 TL), rozetin adı (öneri "Anadolu Hattı") ve görünümü, küçük bir ikinci paket olup olmayacağı.
-- Altın ve diğer paketler v2.1'de kalır.
+- Altın ve diğer paketler v2.1'de kalır. *(25 Aralık'ta değişti: hepsi v2.0'da.)*
+
+### 25 Aralık kararları
+
+Sahibin 25 Aralık kararları. **"v2.0'da Altın yok, tek paket" kararı değişti.** Eski metinlerin değişen yerleri kendi bölümlerinde "25 Aralık'ta değişti" diye işaretlendi. Ayrıntı, fiyatlar, denge hesabı ve bekleyen öneriler: [satis-paketi-plani.md](satis-paketi-plani.md); teknik kurallar: [STORE_PURCHASE_CONTRACT](../api-contracts/STORE_PURCHASE_CONTRACT.md).
+
+**Altın v2.0'da, yalnız iki işe yarar:** satın alınır ve şehir açar. Hızlandırma, süsleme ve tır özelleştirme sonraya kalır.
+- Her kilitli şehir 10 Altın. Altınla açarken seviye şartı yok, ilk sevkiyat bonusu geçerli. LGC ile açma ve fiyatları aynen kalır; oyuncu ikisinden birini seçer.
+- Altın ürünleri: 20, 45 ve 125 Altın. Tekrar alınabilir, süresi dolmaz.
+- Kurucu ödülü: 15.000 LGC + rozet + 50 Altın. Tek sefer, mevcut Kurucu hakkı kontrolüyle.
+
+**Üç paket**, her biri kalıcı ve şirket başına bir kez:
+
+| Paket | Şehirler | Yanında |
+| --- | --- | --- |
+| Ege Hattı | Manisa, Aydın, Muğla, Balıkesir, Kütahya | 20.000 LGC |
+| Karadeniz Hattı ("Önerilen") | Giresun, Rize, Ordu, Artvin, Sinop, Zonguldak | 25.000 LGC + 20 Altın |
+| Anadolu Hattı | Kocaeli, Eskişehir, Mersin, Konya, Gaziantep, Denizli, Erzurum, Kayseri, Samsun, Van | 30.000 LGC + özel rozet |
+
+- Zaten açık şehrin yerine LGC açma fiyatı verilir; seviye şartı yok.
+- Satın alınan LGC ve Altın Şirket Puanı'na eklenmez.
+- Fiyatlar yalnız satış planında yazar; koda, oyun metnine ve sözleşmeye yazılmaz. Oyunda mağazadan gelen fiyat görünür, gelmezse düğme kapalı kalır. Yayından 30 gün sonra bakılır.
+- Ürün içerikleri sunucuda tek sürümlü katalogda durur.
+
+**İade ve geri yükleme.** İadede paketin şehirleri kilitlenir, rozet kalkar, verilen LGC ve Altın geri alınır. Yetmeyen kısım kaydedilir ve sonraki satın almada düşülür; oyuncu bunu almadan önce görür. İade bütün şirketlerde geçerlidir. Paketler geri yüklenir; LGC ve Altın geri yüklenmez, bu misafire ve hesabını silene önceden yazılır.
+
+**v2.1 listesine:** reklam izleyip şehri yarı LGC'ye açma; günde en çok bir şehir, sunucu doğrulamalı.
+
+**Karar bekleyen öneriler** (satış planı bölüm 11): Altın iade edilince Altınla açılan şehir, Apple'ın kısmi iadesi, Altınla açılmış şehrin pakette çıkması, 45 ve 125 Altın'ın 10'a bölünmemesi, açacak şehir kalmayınca Altın satışı, 7. gün girişinde Altın.
 
 ## Oyuncuyu tutacak sistemler
 
@@ -251,7 +279,7 @@ Metindeki fikirlerin hepsi işe yarıyor, ama hepsi yıl sonuna sığmıyor. Dü
 
 | Sürüm | Gelecekler |
 | --- | --- |
-| v2.1 — Ocak | Önce Altın, uygulama içi satın alma ve şehir paketleri, hemen ardından haftalık sıralama tablosu (22 Aralık kararı; 24 Aralık'ta değişti: satın alma ve Altın'sız ilk paket v2.0'da, burada Altın ve diğer paketler kalır); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
+| v2.1 — Ocak | Önce haftalık sıralama tablosu (25 Aralık'ta değişti: Altın, satın alma ve üç paket v2.0'a alındı); mağazaların anlık iade bildirimleri (Altın'a hızlandırma gibi yeni bir kullanım gelmeden önce); reklam izleyip şehri yarı LGC'ye açma: günde en çok bir şehir, sunucu doğrulamalı (25 Aralık kararı); Yaşayan Şehirler'den şehrin ihtiyacı ("günün özel yükü" dahil) ve şehirle ilişki, ikisi de ekonomi hesabından sonra (24 Aralık kararı); otopark anlaşması (fikir, ayrıntısı konuşulacak); sonra ekipman yönetimi (forklift, raf, transpalet), vardiyalar ve uzmanlaşma, ek personel rolleri, kaplama mağazası (dorse, logo, üniforma), reklam ihaleleri, Premium üyelik (yetişmezse Şubat'a) |
 | v2.2 — Şubat | Başarılar ve rozetler, şehir atmosferleri: önce Ankara, İstanbul, İzmir |
 | v2.3 — Mart | Otomasyon (rutin işlerin personele devri), haftalık etkinlikler, bütün oyuncuların birlikte doldurduğu haftalık ortak hedef (24 Aralık kararı), bölgesel talep (24 Aralık'ta değişti: bu konu v2.1'deki "şehrin ihtiyacı" ile gelir), **Pazar** (oyuncular arası araç alım-satımı: backend doğrulaması, LGC komisyonu, fiyat sınırları, ilan sınırı, yeni alınan araca satış bekleme süresi) |
 | v3.0 — Bahar | İşletmeler: ilk olarak E-Ticaret; bölgesel ve global sıralamalar (haftalık sıralama zaten var) |
@@ -459,13 +487,13 @@ Oyunda iki ayrı birim olacak: oynayarak kazanılan **LGC** ve gerçek parayla s
 
 |  | LGC | Altın |
 | --- | --- | --- |
-| Nasıl elde edilir | Sevkiyat, çevrimdışı kazanç, görevler; satış paketinin içinde (24 Aralık) | Mağazadan satın alma; az miktarda başarı ve günlük ödülden |
-| Neye harcanır | Araç, inşa, bakım, yakıt, maaş | Süre hızlandırma, özel kaplamalar, ek rampa/araç yuvası |
+| Nasıl elde edilir | Sevkiyat, çevrimdışı kazanç, görevler; satış paketlerinin içinde (24 Aralık) | v2.0: Altın ürünleri, Karadeniz Hattı paketi, Kurucu ödülü (25 Aralık). Başarı ve günlük ödülden az miktar: ayrı karar |
+| Neye harcanır | Araç, inşa, bakım, yakıt, maaş | v2.0: yalnız şehir açma, şehir başına 10 Altın (25 Aralık). Sonra: süre hızlandırma, özel kaplamalar |
 | Ekonomideki yeri | Sürekli döner, oyunun ana ekonomisi | Kıt ve değerli, gelir kaynağı |
 
 Neden bu şekilde:
 
-- **LGC ücretli yapılmamalı:** Oyuncu her sevkiyatta LGC kazanıyor. Satın alınan birim bol kazanılırsa kimse para vermez; az kazanılırsa oyun ilerlemez. *(24 Aralık'ta değişti: v2.0 satış paketi şehirlerin yanında 30.000 LGC verir. Bu LGC Şirket Puanı'na eklenmez.)*
+- **LGC ücretli yapılmamalı:** Oyuncu her sevkiyatta LGC kazanıyor. Satın alınan birim bol kazanılırsa kimse para vermez; az kazanılırsa oyun ilerlemez. *(24 Aralık'ta değişti: v2.0 satış paketi şehirlerin yanında 30.000 LGC verir. Bu LGC Şirket Puanı'na eklenmez. 25 Aralık: üç paket 20.000, 25.000 ve 30.000 LGC verir; LGC tek başına satılmaz.)*
 - **TL ya da dolar kullanılmamalı:** Gerçek para birimi isimleri oyuncuyu karıştırır (oyun içi para ile gerçek para karışır), global oyuncuya da yabancı gelir. Konseptlerdeki ₺ işaretleri LGC simgesiyle değiştirilir.
 - **İsim:** Premium birimin adı Altın olarak kararlaştırıldı; simgesi konseptteki altın para.
 
@@ -480,7 +508,7 @@ Dikey sürümü oynayan oyuncular (App Store'da 215+ indirme, reklamsız) v2.0'd
 
 Uygulama:
 
-- **23 Aralık sahip kararı:** eski kaydı olan oyuncu sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır. v2.0'da Altın yok; v2.1'de ayrıca ele alınır. Uygulama planı: `docs/backend/eski-oyuncular-kurucu-plani.md` (onaylandı, yerel emülatörde uygulandı).
+- **23 Aralık sahip kararı:** eski kaydı olan oyuncu sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır. v2.0'da Altın yok; v2.1'de ayrıca ele alınır. *(25 Aralık'ta değişti: ödüle 50 Altın eklendi, v2.0'da verilir.)* Uygulama planı: `docs/backend/eski-oyuncular-kurucu-plani.md` (onaylandı, yerel emülatörde uygulandı).
 - Kurucu hakkı, Firebase hesabında eski kaydı bulunan oyunculara backend tarafından bir kez verilir.
 - Eski kayıtlar silinmez, arşivlenir.
 - İlk açılışta kısa bir ekran sıfırlamanın nedenini ve ödülü anlatır.
@@ -490,7 +518,7 @@ Haftalık liderlik sıralaması (şirket puanına göre, haftalık ödüllü) ko
 
 ## Gelir modeli
 
-Oyun iki yoldan gelir elde ediyor: Altın gerçek parayla satılıyor, reklamlar ise tamamen isteğe bağlı. Zorunlu reklam yok. *(24 Aralık'ta değişti: v2.0'da satılan tek şey Altın'sız satış paketidir; Altın satışı v2.1'de başlar.)* Reklamlar, oyuncunun beklemek ile devam etmek arasında kaldığı anlara yerleştiriliyor. Reklam sistemi oyunda zaten var; v2.0'da yerleşimler sabitleniyor ve daha kararlı çalışması sağlanıyor.
+Oyun iki yoldan gelir elde ediyor: Altın gerçek parayla satılıyor, reklamlar ise tamamen isteğe bağlı. Zorunlu reklam yok. *(24 Aralık'ta değişti: v2.0'da satılan tek şey Altın'sız satış paketidir; Altın satışı v2.1'de başlar. 25 Aralık'ta değişti: v2.0'da üç paket ve üç Altın ürünü satılır.)* Reklamlar, oyuncunun beklemek ile devam etmek arasında kaldığı anlara yerleştiriliyor. Reklam sistemi oyunda zaten var; v2.0'da yerleşimler sabitleniyor ve daha kararlı çalışması sağlanıyor.
 
 | Reklam yeri | Oyuncu ne kazanır | Günlük sınır |
 | --- | --- | --- |
@@ -512,10 +540,10 @@ Kararlı çalışma için:
 
 - [x] Premium birimin adı: Altın (karar verildi)
 - [x] Para biriminin adı: LGC (karar verildi)
-- [x] Gelir modeli: Altın satışı + isteğe bağlı ödüllü reklam (karar verildi) — 24 Aralık'ta değişti: v2.0 Altın'sız tek satış paketiyle çıkar, Altın v2.1'de
+- [x] Gelir modeli: Altın satışı + isteğe bağlı ödüllü reklam (karar verildi) — 24 Aralık'ta değişti: v2.0 Altın'sız tek satış paketiyle çıkar, Altın v2.1'de; 25 Aralık'ta değişti: Altın ve üç paket v2.0'da
 - [x] Model bütçesi: ücretli paket yok; v2.0 ücretsiz CC0 paketler ve kendi modellerimizle (karar verildi)
-- [x] Mevcut oyuncular: sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır, Altın yok (23 Aralık)
-- [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak
+- [x] Mevcut oyuncular: sıfırdan başlar, bir kez +15.000 LGC ve Kurucu rozeti alır, Altın yok (23 Aralık) — 25 Aralık'ta değişti: 50 Altın da alır
+- [x] Kurucu oyunculara verilecek Altın miktarı: Altın sistemi oyuna eklenirken para birimleriyle birlikte yeniden ele alınacak — 25 Aralık: 50 Altın
 - [x] authdiag yamaları: artık gerekmiyor, dosyalar silindi (kapatıldı)
 - [x] Başlangıç: v2.0'da herkes Türkiye/Ankara'dan başlar; şehir seçimi v2.2 (9 Aralık) — 21 Aralık'ta değişti: v2.0'da merkez şehir seçimi ve şehir açma (yukarıda "21 Aralık kararları")
 - [x] Personel 2–3. seviye maaşları, tazminat, negatif dönem (8 Aralık: onaylandı)
@@ -526,6 +554,7 @@ Kararlı çalışma için:
 - [ ] Kenney modelleri: kullanıcı modellere bakınca karar verilecek
 - [ ] Canlı Firebase proje kimliği ve bölge: yönetici bulacak, kullanıcı onaylayacak
 - [x] Şehir paketleri: fiyatlar ve paket sayısı, pakette zaten açık şehirlerin karşılığı, paketle açılan şehirlerde seviye şartı ve ilk sevkiyat bonusu (22 Aralık kararları) — 24 Aralık'ta v2.0 paketi için karara bağlandı; kalanlar aşağıdaki iki satırda
-- [ ] v2.0 satış paketi: son fiyat (öneri 499 TL), rozetin adı (öneri "Anadolu Hattı") ve görünümü, küçük ikinci paket (24 Aralık kararları)
-- [ ] v2.1 paketleri: Altın'lı paketlerin sayısı, içeriği ve fiyatları
+- [x] v2.0 paketleri: üç paket, içerikleri ve başlangıç fiyatları (25 Aralık kararları, `satis-paketi-plani.md` bölüm 1)
+- [x] Altın'ın v2.0'daki yeri, şehir başına Altın ve Altın ürünleri (25 Aralık kararları)
+- [ ] Altın önerileri: iadede Altınla açılan şehir, kısmi iade, pakette çıkan Altın şehri, 45/125 yerine 50/130, açacak şehir kalmayınca satış, 7. gün girişinde Altın (`satis-paketi-plani.md` bölüm 11, Ö1–Ö6)
 - [x] Şehir açma kararları (21 Aralık, onaylandı): eski Ankara tesisi, merkezin ilk sevkiyat bonusu, açık varışı olmayan mesafe kademesi, eski açık teklif/teslimatlar — önerilen varsayılanlar "21 Aralık kararları"nda

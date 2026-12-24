@@ -1,5 +1,7 @@
 # Altın — premium para birimi tasarım notu
 
+> **25 Aralık 2026: karara bağlandı, Altın v2.0'da.** Yalnız satın alınır ve şehir açar (şehir başına 10 Altın). Geçerli kurallar [STORE_PURCHASE_CONTRACT](../api-contracts/STORE_PURCHASE_CONTRACT.md) §2 ve [satis-paketi-plani.md](satis-paketi-plani.md) içindedir; bu not yalnız geçmiş kaydıdır. Açık soruların cevapları: (1) v2.0; 7. gün girişi ayrı karar, Kurucu 50 Altın. (2) Cüzdan şirkete bağlı, `state/gold`. (3) Tam sayı, küsurat yok; ayrı wire kodu yok, alan adı `gold`. (4) Üç Altın ürünü ve üç paket. (5) Ek rampa Altınla satılmaz. (6) Bakiye eksiye düşmez, yetmeyen kısım kaydedilir. (7) Anahtarlar Secret Manager'da, canlı geçiş günü.
+
 8 Aralık 2026. **PROPOSED. Uygulanmadı.** Production/deploy/migration **BLOCK devam eder**; sign-in, mağaza entegrasyonu ve production işleri beklemededir. Premium birimin adı **Altın**'dır ("elmas" kullanılmaz). Kaynak: [yil-sonu-plani.md](yil-sonu-plani.md) "Para birimleri" ve "Gelir modeli".
 
 ## Sorun

@@ -28,7 +28,7 @@ Bir kapalı şehrin halkası, **en yakın başlangıç şehrine** en kısa karay
 - `populationTier` 1 veya 2 olan şehre **+1 birim**. 1 birim = **3.100 LGC** (minor: 310000).
 - `price = units × 3100 LGC`. 73 şehrin toplamı **942.400 LGC**.
 - Sınır örnekleri: Balıkesir 151 km → 2. halka; Bartın 301 km → 3. halka.
-- Altınla açma yok (Altın gelince ayrı sürüm).
+- **Altınla açma (25 Aralık'ta değişti; önce "yok"tu):** her kilitli şehir **10 Altın** (`store_catalog_v1.cityGoldPrice`, [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §1). Altınla açarken seviye şartı yoktur, ilk sevkiyat bonusu geçerlidir. LGC fiyatları ve seviye şartları aynen kalır; oyuncu ikisinden birini seçer.
 
 ## 4. Merkez şehir (HQ)
 
@@ -53,7 +53,7 @@ unlockedCityIds: [id, …]                  parayla açılanlar, açılış sır
 selectedAt, updatedAt: Timestamp          server zamanı
 ```
 
-Açık şehirler = 8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ `unlockedCityIds`. Belge yoksa oyuncunun merkezi yoktur; açık şehirler yalnız 8 başlangıç şehridir. Belge yalnız `selectHeadquarters` (§6a) ile oluşur. Bozuk belge `FAILED_PRECONDITION`; onarılmaz.
+Açık şehirler = 8 başlangıç ∪ merkez ∪ ücretsiz komşular ∪ `unlockedCityIds` ∪ **etkin satış paketlerinin açtığı şehirler** (25 Aralık; `state/store`, [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5b) ∪ **Altınla açılan şehirler** (`state/gold.openedCities`, aynı sözleşme §2). Paket ve Altın şehirleri `unlockedCityIds`'e yazılmaz, `state/cities` şeması değişmez; paket şehirleri tam iadede kendiliğinden kapanır. Paketle ya da Altınla açık bir şehir `unlockCity`'de `CITY_ALREADY_OPEN`'dır; iade yüzünden kilitlenirse LGC ya da Altınla yeniden açılabilir. Belge yoksa oyuncunun merkezi yoktur; açık şehirler yalnız 8 başlangıç şehridir. Belge yalnız `selectHeadquarters` (§6a) ile oluşur. Bozuk belge `FAILED_PRECONDITION`; onarılmaz.
 
 Teklif üretimi §8'e bakar: açık şehir süzgeci yalnız merkezi olan oyuncuya uygulanır; merkezi olmayan oyuncunun teklifleri 81 ilin hepsini kullanabilir.
 
@@ -79,7 +79,7 @@ Başarıda tek transaction'da `state/cities` oluşur: merkez + §5'in 2 ücretsi
 
 ## 6b. unlockCity (Ş4 — IMPLEMENTED, emülatör)
 
-Gen 2 callable, `us-central1`, komut hız sınırlı. Zarf BACKEND-03: aynı `idempotencyKey` + aynı payload özgün sonucu (receipt) döndürür, farklı payload `IDEMPOTENCY_CONFLICT`. Payload yalnız `{cityId}`; `cityId` `tr-NN-ad` biçiminde değilse `INVALID_ARGUMENT`.
+Gen 2 callable, `us-central1`, komut hız sınırlı. Zarf BACKEND-03: aynı `idempotencyKey` + aynı payload özgün sonucu (receipt) döndürür, farklı payload `IDEMPOTENCY_CONFLICT`. Payload `{cityId}` ve isteğe bağlı `payWith` (`"lgc"` | `"gold"`; yoksa `lgc`, 25 Aralık eki). `cityId` `tr-NN-ad` biçiminde değilse ya da `payWith` başka bir değerse `INVALID_ARGUMENT`. Fiyat gönderilemez.
 
 Server sırayla doğrular (ilk tutan hata döner, hiçbir şey yazılmaz):
 
@@ -89,15 +89,24 @@ Server sırayla doğrular (ilk tutan hata döner, hiçbir şey yazılmaz):
 | 2 | Şehir katalogda yok | `CITY_NOT_FOUND` | failed-precondition |
 | 3 | Başlangıç şehri (herkese açık, satın alınamaz) | `CITY_ALREADY_OPEN` | already-exists |
 | 4 | Merkez seçilmemiş | `HEADQUARTERS_REQUIRED` | failed-precondition |
-| 5 | Merkez, ücretsiz komşu ya da zaten açılmış | `CITY_ALREADY_OPEN` | already-exists |
-| 6 | Seviye < halkanın şartı | `LEVEL_TOO_LOW` | failed-precondition |
-| 7 | Bakiye < fiyat | `INSUFFICIENT_FUNDS` | failed-precondition |
+| 5 | Merkez, ücretsiz komşu ya da zaten açık (LGC, paket ya da Altınla) | `CITY_ALREADY_OPEN` | already-exists |
+| 6 | Yalnız `lgc`: seviye < halkanın şartı | `LEVEL_TOO_LOW` | failed-precondition |
+| 7 | `lgc`: bakiye < fiyat | `INSUFFICIENT_FUNDS` | failed-precondition |
+| 8 | `gold`: Altın < 10 | `INSUFFICIENT_GOLD` | failed-precondition |
 
 Başarıda tek transaction: `planEconomyMutation` ile `-price` delta (XP 0), ledger reason **`city_unlock`**, kalıcı source `city_unlock_{cityId}` (claim + ledger; aynı şehir ikinci kez ödenemez), `state/cities.unlockedCityIds` sonuna şehir eklenir, receipt. Kısmi yazı yoktur. Şirket Puanı ve günlük görev ilerlemesi vermez. Sonuç:
 
 ```json
 {"cityId":"tr-71-kirikkale","price":"620000","balance":"880000","currency":"LGC","scale":2,"operationId":"<sha256>","openCityCount":12}
 ```
+
+**Altınla açma (25 Aralık 2026):** tek transaction'da Altın defterine `gold_city_unlock` satırı (−10), `state/gold.openedCities` sonuna `{cityId, paidGold}` ve receipt yazılır. LGC cüzdanına, LGC defterine ve `state/cities`'e yazılmaz. Sonuç:
+
+```json
+{"cityId":"tr-04-agri","payWith":"gold","goldPrice":10,"goldBalance":40,"operationId":"<sha256>","openCityCount":12}
+```
+
+LGC ile açmanın sonucu değişmez, yalnız `"payWith":"lgc"` eklenir. Altın, tam sayıdır.
 
 Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denemez**; istemcide `LIVE_HOLD` arkasındadır, canlıda `LIVE_CLOSED_CALLABLES` içindedir.
 
@@ -113,6 +122,7 @@ Para decimal minor-unit string. İstemci bu komutu **asla otomatik yeniden denem
  ]}
 ```
 
+- **`goldPrice` (25 Aralık, additive):** `price`'ı olan her satırda Altın fiyatı da gelir (`10`), başlangıç şehirlerinde `null`. Kilitli şehir panelinde iki fiyat yan yana gösterilir; istemcide sabit yoktur. Altın bakiyesi `getMyEconomyState.gold`'dadır.
 - `cities` 81 il, id sırasıyla. Başlangıç şehirlerinde `ring/price/requiredLevel/firstDeliveryBonus` `null`; diğerlerinde merkez ya da açık olsalar da katalog değerleri gelir (görüntü için; ödenmez).
 - `headquartersCityId: null` = merkez yok (merkez seçmemiş oyuncular); açık şehirler 8 başlangıç şehridir.
 - **Merkez önizlemesi (akış bulgusu 7, 21 Aralık):** `headquartersCityId: null` iken sonuçta `headquartersOptions` da gelir: 81 il, id sırasıyla, her biri `{"cityId":"tr-NN-ad","freeNeighbourCityIds":["tr-…","tr-…"]}`. Liste `selectHeadquarters`'ın kullandığı aynı §5 hesabıyla (`cityUnlockModel.freeNeighbourCityIds`) üretilir; o şehir seçilirse komutun döndürdüğü `freeNeighbourCityIds` ile birebir aynıdır (sıra dahil). Merkez seçildikten sonra alan **hiç gelmez** (`null` değil, yok). İstemci merkez ekranında seçilen şehrin iki ücretsiz komşusunu onaydan önce bu alandan gösterir, kendisi hesaplamaz.
@@ -157,14 +167,14 @@ Açık şehir kuralı değişmez (8 başlangıç ∪ merkez ∪ ücretsiz komşu
 ```
 
 - **Merkez slotları:** katalogda çıkışı belirli bir şehir olan şablonlar (`lc_dev_contract_v9`'da `…_ankara_v9` adlı slot 0, 1, 2) merkezden çıkar; katalogdaki şehir (Ankara) yok sayılır. Depo bonusu bu işlere uygulanır (§10a). Çıkışı `any` olan şablonlar (slot 3, 4) çeşitlilik içindir ve bütün açık şehirler arasından çekilir (§8). Bölüşüm: **5 tekliften 3'ü merkezden, 2'si açık şehirler arasında.** Varış her zaman açık bir şehirdir; bant ve kademe yedeği §8 ile aynıdır.
-- **Yeni şehir güvencesi:** ilk sevkiyat bonusu henüz alınmamış her ücretsiz komşu ve parayla açılmış şehir "bekleyen" şehirdir (sıra: ücretsiz komşular kayıtlı sırayla, sonra `unlockedCityIds` açılış sırasıyla; bonusu ödenen çıkar, §9). Her yeni havuzda bekleyen şehirlerin ilk ikisi `bonusCityIds`'e girer; **ilk merkez slotu birinciye, ikinci merkez slotu ikinciye** gider: çıkış merkez, varış o şehir, km bandı uygulanmaz (ücret km'ye göredir). İkiden çok bekleyen şehir varsa pencere epoch ile döner: başlangıç `2·epoch mod n`, sonra bir sonraki (ardışık havuzlar ikişer kayar) (n bekleyen şehir için her şehir en geç ⌈n/2⌉ havuzda bir gelir; n ≤ 2 iken her havuzda). Merkezden o şehre kabul edilir rota yoksa (rota seçimi kataloglarında `minRouteOptions`), varışa en yakın açık şehirden başlayan ilk kabul edilen çift kullanılır; hiçbiri yoksa slot normal kuralına döner.
+- **Yeni şehir güvencesi:** ilk sevkiyat bonusu henüz alınmamış her ücretsiz komşu ve parayla açılmış şehir "bekleyen" şehirdir (sıra: ücretsiz komşular kayıtlı sırayla, sonra `unlockedCityIds` açılış sırasıyla, sonra Altınla açılanlar açılış sırasıyla, sonra etkin satış paketlerinin şehirleri katalog sırasıyla; bonusu ödenen çıkar, §9). Her yeni havuzda bekleyen şehirlerin ilk ikisi `bonusCityIds`'e girer; **ilk merkez slotu birinciye, ikinci merkez slotu ikinciye** gider: çıkış merkez, varış o şehir, km bandı uygulanmaz (ücret km'ye göredir). İkiden çok bekleyen şehir varsa pencere epoch ile döner: başlangıç `2·epoch mod n`, sonra bir sonraki (ardışık havuzlar ikişer kayar) (n bekleyen şehir için her şehir en geç ⌈n/2⌉ havuzda bir gelir; n ≤ 2 iken her havuzda). Merkezden o şehre kabul edilir rota yoksa (rota seçimi kataloglarında `minRouteOptions`), varışa en yakın açık şehirden başlayan ilk kabul edilen çift kullanılır; hiçbiri yoksa slot normal kuralına döner.
 - Pin teklif anındadır: kabul aynı pinle aynı terms'i üretir; sonradan alınan bonus ya da açılan şehir verilmiş teklifi değiştirmez. `city_unlock_v1` pinli eski teklifler eski kuralla (katalog çıkışı) biter (karar 4).
 - `bonusCityIds` 0–2 farklı id, her biri açık, merkez ve başlangıç şehri değil; `headquartersCityId` açık listede. `city_unlock_v3` pini aynı şekildedir. Şekle uymayan pin `FAILED_PRECONDITION`.
 - **Merkezden gidilemeyen güvence şehri (`city_unlock_v3`, 22 Aralık sahip kararı):** merkezden o şehre kabul edilir rota yoksa (ör. sürüş süresi katalogdaki en kısa teslimat süresinin altında: Burdur–Isparta 24 dk, İzmir–Manisa 32 dk, Kocaeli–Sakarya 36 dk; sınır 30 sn = 37,5 sürüş dakikası) o şehrin işi merkez slotunu almaz: merkez slotu normal merkez işi olur (bant ve kademe yedeği §8), güvence işi sıradaki **çeşitlilik slotuna** (`any`, slot 3, sonra 4) geçer. O slotta çıkış önce merkez denenir, kabul edilmezse varışa en yakın açık şehir; km bandı uygulanmaz. Hiçbir çıkış kabul edilmezse çeşitlilik slotu normal kuralına döner. Böylece merkezden her zaman 3 iş çıkar ve güvence tutar. Merkezden gidilebilen güvence şehirleri v2 ile aynıdır (81 merkezin 76'sında havuz değişmez). Yeni havuzlar `city_unlock_v3` ile pinlenir; `city_unlock_v2` pinli teklifler v2 kuralıyla (güvence merkez slotunda, gerekirse başka çıkıştan) biter (karar 4).
 
 ## 9. İlk sevkiyat bonusu (Ş7 — IMPLEMENTED, emülatör)
 
-- `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), **yalnız varış şehri** için (sahip kararı a, 21 Aralık: yeni açılan şehir teslimatın çıkışıysa bonus yoktur): şehir `state/cities`'te ücretsiz komşu ya da parayla açılmış **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Teslimat başına en çok bir bonus. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.
+- `claimDeliveryReward` sırasında, teslimatın sözleşmesi `cityAccess` taşıyorsa (karar 4: eski teslimatlar bonus almaz), **yalnız varış şehri** için (sahip kararı a, 21 Aralık: yeni açılan şehir teslimatın çıkışıysa bonus yoktur): şehir `state/cities`'te ücretsiz komşu, LGC ile, Altınla ya da etkin satış paketiyle açık **ve** teklif anında açıksa (pinli `openCityIds`), bonus bir kez ödenir. Teslimat başına en çok bir bonus. Merkez ve başlangıç şehirleri almaz (karar 2); ücretsiz komşular kendi fiyatlarının %25'ini alır.
 - Tutar: açma fiyatının %25'i, **50 LGC'ye yuvarlanır** (tam ortada yukarı: 9.300 → 2.325 → 2.350), `cityUnlockModel.firstDeliveryBonusMinor`.
 - Ledger'da teslimattan ayrı satır: reason `city_first_delivery_bonus`, kalıcı source `city_bonus_{cityId}` (şehir başına tek; claim + ledger). XP vermez, günlük görev ilerletmez; Şirket Puanı'nın teslimat anı net değeri bonus dahil bakiyeyle hesaplanır.
 - Sonuçta isteğe bağlı alan (yalnız ödeme olduysa; biçim dizi olarak kalır, en çok bir öğe): `"cityBonuses":[{"cityId":"tr-40-kirsehir","bonus":"310000","operationId":"<sha256>"}]`; `balance` bonus dahildir.
@@ -189,8 +199,8 @@ SETTLEMENT_CONTRACT "Gün 5" kuralı değişmez (`warehouse_bonus_v1`: %15, 2'ni
 
 ## 11. Analytics (Ş12)
 
-`hq_selected {city_id}`, `city_unlocked {city_id, ring, price_minor, free}` (IMPLEMENTED istemcide, Ş12). Fiyat analitik kuralı gereği backend'in minor-unit tutarıdır (`price_lgc` yerine `price_minor`, docs/design/analytics-olaylari.md). Kimlik içermez. Olaylar istemcide kaydedilir; Firebase'e gönderim 10 Aralık kararıyla yalnız oturum olaylarıdır ve `AnalyticsUpload.Enabled` kapalı kalır.
+`hq_selected {city_id}`, `city_unlocked {city_id, ring, price_minor, free}` (IMPLEMENTED istemcide, Ş12). Fiyat analitik kuralı gereği backend'in minor-unit tutarıdır (`price_lgc` yerine `price_minor`, docs/design/analytics-olaylari.md). Altınla açılışta `price_minor` 0 gider ve `pay_with: "gold"` eklenir (LGC'de `"lgc"`; 25 Aralık eki, istemciyle birlikte uygulanacak). Kimlik içermez. Olaylar istemcide kaydedilir; Firebase'e gönderim 10 Aralık kararıyla yalnız oturum olaylarıdır ve `AnalyticsUpload.Enabled` kapalı kalır.
 
 ## 12. Durum
 
-IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4; merkez önizlemesi `headquartersOptions`, akış bulgusu 7), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD` (sahip kararı 22 Aralık (a): istemci `selectHeadquarters`'ı yalnız doğrulanmış yerel emülatör bağlantısında gönderir; backend değişmedi). Production/deploy BLOCK.
+IMPLEMENTED (emülatör): §2–§5 saf hesap (Ş2), §6a `selectHeadquarters` (Ş3), §6 şehir durumu, §6b `unlockCity`, §7 `getMyCityState` (Ş4; merkez önizlemesi `headquartersOptions`, akış bulgusu 7), §10a depo bonusu merkezde (Ş5), §8 teklifler açık şehirler arasında (Ş6), §9 ilk sevkiyat bonusu (Ş7). §11 (Ş12) istemcide IMPLEMENTED. İstemci ekranları: Ş9 merkez seçimi (`MapHeadquartersPanel`, ilk açılışta) ve Ş10 kilitli şehir (haritada soluk nokta, şehir panelinde "Kilitli · N. seviye", "Aç · fiyat", onay ve kutlama: `MapCityUnlockDialog`); fiyat, seviye ve bonus yalnız §7 okumasından gelir, açılıştan sonra şehir durumu ve bakiye yeniden okunur. §10 kararları verildi. Canlıda `selectHeadquarters`, `unlockCity` ve `getMyCityState` `LIVE_CLOSED_CALLABLES` içindedir; istemcide `LIVE_HOLD` (sahip kararı 22 Aralık (a): istemci `selectHeadquarters`'ı yalnız doğrulanmış yerel emülatör bağlantısında gönderir; backend değişmedi). Altınla açma ve satış paketi şehirleri (25 Aralık) **sözleşmede yazılı, henüz uygulanmadı**. Production/deploy BLOCK.

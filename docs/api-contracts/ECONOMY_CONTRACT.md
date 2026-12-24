@@ -37,6 +37,13 @@ Eski oyunun oyuncusu, şirketinin ekonomisi kurulurken bir kez ek para alır. Ay
 - **Yazı:** initialize transaction'ına iki belge eklenir: `ledger` satırı (reason `founder_reward`, source `founder_v2`, delta `amount`, `balanceAfter` başlangıç + ödül) ve `claims/founder_v2`. XP 0. Başlangıç satırı değişmez. Result'taki `balance` ikisinin toplamıdır.
 - **Bir kez:** kaynak adı sabittir, belgeler create-only'dir ve ekonomi ikinci kez kurulamaz; tekrar ve eşzamanlı istek ikinci satır yazamaz.
 - Ödül Şirket Puanı'na sayılmaz ([COMPANY_SCORE_CONTRACT](COMPANY_SCORE_CONTRACT.md) §1.4).
+- **Altın (25 Aralık 2026 sahip kararı; henüz uygulanmadı):** aynı hak ve aynı transaction'da **50 Altın** da verilir. Sunucu ayarı `schemaVersion:2` olur ve `gold` (tam sayı ≥ 0) alanı eklenir; canlı değeri 50. Yazı: `state/gold`, Altın defterinde `gold_founder` satırı ve `goldClaims/founder_v2` ([STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §2). Hak, tek sefer ve "bozuksa dur" kuralları LGC ile aynıdır; ikisi birlikte yazılır ya da hiçbiri.
+
+### Mağaza: paketler ve Altın (25 Aralık 2026 sahip kararı)
+
+Üç paketin LGC'si, karşılıkları, borç kesintisi ve iadesi aynı defter ve cüzdandan geçer: reason `store_pack`, `store_pack_city`, `store_pack_deduction`, `store_pack_refund`; XP 0. Kurallar ve kaynak adları [STORE_PURCHASE_CONTRACT](STORE_PURCHASE_CONTRACT.md) §5 ve §7'dedir. Gerçek para tutarı deftere yazılmaz.
+
+**Altın ikinci bir LGC cüzdanı değildir**, ayrı bir birimdir: kendi cüzdanı (`state/gold`), kendi defteri (`goldLedger`) ve tek yazarı (`planGoldMutation`) vardır. `planEconomyMutation` Altın'a dokunmaz; iki birim birbirine çevrilmez. "İkinci balance yoktur" kuralı LGC için aynen geçerlidir.
 
 **PROPOSED:** ayrı onaylanmış onboarding backend orchestration adımı, gelecekteki `completeCompanyOnboarding` domain handler'ı içinde ürün/migration/rollout eligibility doğrulandıktan sonra internal initializer çağrılabilir. Bu handler mevcut değildir. `createCompany` initializer çağırmaz; gerçek initialization kapalıdır.
 
@@ -77,6 +84,10 @@ Ready result'a iki alan eklenir; istek değişmez, pending/companiesiz result'ta
 - `nextLevelXp`: bir sonraki seviyenin eşiği, `config.thresholds[level]`; son seviyede (`level == thresholds.length`) `null`.
 - Değerler okumada şirketin pinlenmiş config'inin `thresholds` dizisinden, `levelFor` ile aynı eğriden türetilir; ayrı kopya/sabit yoktur. Her zaman `levelFloorXp <= xp` ve `nextLevelXp` doluysa `xp < nextLevelXp`.
 - İstemci çubuk oranını yalnız sunum için hesaplar: `(xp - levelFloorXp) / (nextLevelXp - levelFloorXp)`, `nextLevelXp:null` iken dolu. Alanlar yoksa (eski backend) çubuk gizli/boş kalır; eski istemciler bilinmeyen alanları tolere eder.
+
+### `gold` ek alanı (25 Aralık 2026, additive; henüz uygulanmadı)
+
+Ready result'a `"gold":50` eklenir: `state/gold.balance`, tam sayı; belge yoksa `0`. Üst bardaki Altın sayısının tek kaynağıdır. Belge bozuksa okuma fail-closed olur. Alan yoksa (eski backend) istemci Altın'ı göstermez.
 
 Read `serverTime` response anıdır; command replay ilk commit zamanıdır. Unity EN/TR/DE sunum ve yerelleştirmeyi yapar, wire değerlerini otorite veya fiyat kaynağı olarak kullanmaz. balance string'i float para aritmetiğine çevrilmez. Sabit `details.code/messageKey`: mevcut `UNAUTHENTICATED/errors.unauthenticated`, `INVALID_ARGUMENT/errors.invalid_argument`, `UNSUPPORTED_PROTOCOL`, `IDEMPOTENCY_CONFLICT`, `COMPANY_EXISTS`, `COMPANY_STATE_INVALID`, `MIGRATION_REQUIRED`, `FAILED_PRECONDITION`, `RETRY_LATER`, `INTERNAL` (diğer key'ler `errors.` + lowercase code). Ekonomi/config/claim/bounds hataları generic FAILED_PRECONDITION; özel veri sızdırmaz. Receipt retry yalnız aynı key ve aynı intent ile yapılır.
 
